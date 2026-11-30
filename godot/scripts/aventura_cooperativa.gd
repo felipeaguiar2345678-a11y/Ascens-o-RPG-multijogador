@@ -39,12 +39,18 @@ func _ready() -> void:
 	interface_recompensas_cooperativas = INTERFACE_RECOMPENSAS_SCRIPT.new()
 	interface_recompensas_cooperativas.name = "InterfaceRecompensasCooperativas"
 	add_child(interface_recompensas_cooperativas)
-	RedeMultiplayer.aventura_sala_atualizada.connect(_atualizar_aventura)
-	RedeMultiplayer.sala_atualizada.connect(_atualizar_sala)
-	RedeMultiplayer.resultado_mensagem_aventura.connect(_resultado_envio)
-	RedeMultiplayer.erro_combate.connect(_erro_combate)
-	_atualizar_sala({"codigo": RedeMultiplayer.codigo_sala_cliente, "jogadores": 1, "limite": 4})
-	_atualizar_aventura(RedeMultiplayer.estado_aventura_sala_atual)
+	var rede := _obter_rede_multiplayer()
+	if rede == null:
+		return
+	rede.aventura_sala_atualizada.connect(_atualizar_aventura)
+	rede.sala_atualizada.connect(_atualizar_sala)
+	rede.resultado_mensagem_aventura.connect(_resultado_envio)
+	rede.erro_combate.connect(_erro_combate)
+	_atualizar_sala({"codigo": rede.codigo_sala_cliente, "jogadores": 1, "limite": 4})
+	_atualizar_aventura(rede.estado_aventura_sala_atual)
+
+func _obter_rede_multiplayer() -> Node:
+	return get_node_or_null("/root/RedeMultiplayer")
 
 func _montar_interface() -> void:
 	var fundo := ColorRect.new()
@@ -424,7 +430,7 @@ func _selecionar_alvo(id_alvo: String) -> void:
 
 
 func _solicitar_acao_combate(acao: String) -> void:
-	RedeMultiplayer.solicitar_acao_encontro_cooperativo(acao, alvo_selecionado_id)
+	_obter_rede_multiplayer().solicitar_acao_encontro_cooperativo(acao, alvo_selecionado_id)
 
 func _erro_combate(mensagem: String) -> void:
 	if is_instance_valid(estado):
@@ -439,7 +445,7 @@ func _enviar(_texto: String = "") -> void:
 		estado.text = "Escreva uma mensagem antes de enviar."
 		return
 	botao_enviar.disabled = true
-	RedeMultiplayer.enviar_mensagem_aventura_sala(mensagem)
+	_obter_rede_multiplayer().enviar_mensagem_aventura_sala(mensagem)
 	campo.clear()
 
 func _resultado_envio(_sucesso: bool, mensagem: String) -> void:
@@ -450,5 +456,5 @@ func _resultado_envio(_sucesso: bool, mensagem: String) -> void:
 		botao_enviar.disabled = membros_ativos < 2
 
 func _desconectar() -> void:
-	RedeMultiplayer.desconectar()
+	_obter_rede_multiplayer().desconectar()
 	get_tree().change_scene_to_file("res://scenes/conexao_multiplayer.tscn")
