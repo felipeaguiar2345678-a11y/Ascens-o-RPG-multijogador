@@ -6,6 +6,15 @@ class_name CatalogoVisualEquipamentos
 ## Arquivos finais serão adicionados em assets/equipamentos; ausência não gera placeholder.
 
 const RECURSOS := {
+	"machado_carvalho": {"inventario":"res://assets/equipamentos/machado_carvalho.svg","equipada":"res://assets/equipamentos/machado_carvalho.svg"},
+	"espada_madeira": {"inventario":"res://assets/equipamentos/espada_madeira.svg","equipada":"res://assets/equipamentos/espada_madeira.svg"},
+	"lanca_freixo": {"inventario":"res://assets/equipamentos/lanca_freixo.svg","equipada":"res://assets/equipamentos/lanca_freixo.svg"},
+	"adagas_galho": {"inventario":"res://assets/equipamentos/adagas_galho.svg","equipada":"res://assets/equipamentos/adagas_galho.svg"},
+	"arco_teixo": {"inventario":"res://assets/equipamentos/arco_teixo.svg","equipada":"res://assets/equipamentos/arco_teixo.svg"},
+	"cajado_raiz": {"inventario":"res://assets/equipamentos/cajado_raiz.svg","equipada":"res://assets/equipamentos/cajado_raiz.svg"},
+	"bastao_lunar": {"inventario":"res://assets/equipamentos/bastao_lunar.svg","equipada":"res://assets/equipamentos/bastao_lunar.svg"},
+	"bastao_monge": {"inventario":"res://assets/equipamentos/bastao_monge.svg","equipada":"res://assets/equipamentos/bastao_monge.svg"},
+	"cetro_brotos": {"inventario":"res://assets/equipamentos/cetro_brotos.svg","equipada":"res://assets/equipamentos/cetro_brotos.svg"},
 	"espada_ferro": {"inventario":"res://assets/equipamentos/inventario/espada_ferro.png","equipada":"res://assets/equipamentos/equipados/espada_ferro.png"},
 	"machado_batalha": {"inventario":"res://assets/equipamentos/inventario/machado_batalha.png","equipada":"res://assets/equipamentos/equipados/machado_batalha.png"},
 	"martelo_guerra": {"inventario":"res://assets/equipamentos/inventario/martelo_guerra.png","equipada":"res://assets/equipamentos/equipados/martelo_guerra.png"},
