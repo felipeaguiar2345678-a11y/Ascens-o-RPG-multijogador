@@ -32,7 +32,7 @@ const ESCALAS_CATEGORIA := {
 	"par_de_espadas": 0.9, "conjunto_santoryu": 1.3, "machado": 1.55,
 	"bisento": 2.25, "bastao": 1.25, "tridente": 1.35, "foices": 1.2,
 	"garras": 0.8, "chicote": 1.35, "lanca": 1.35, "adaga": 0.78,
-	"arco": 1.05, "cajado": 1.2, "orbe": 0.85, "bastao": 1.25, "arma": 1.0
+	"arco": 1.05, "cajado": 1.2, "orbe": 0.85, "arma": 1.0
 }
 const ESCALAS_ID := {
 	"kikoku": 1.45, "gryphon": 1.2, "murakumogiri": 2.25,
