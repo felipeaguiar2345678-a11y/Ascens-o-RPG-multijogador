@@ -123,7 +123,7 @@ func _ready() -> void:
 	interface_interacao_jogador = INTERFACE_INTERACAO_JOGADOR.new()
 	add_child(interface_interacao_jogador)
 	jogador = PLAYER_SCENE.instantiate() as CharacterBody2D
-	jogador.position = Vector2(1190, 1580)
+	jogador.position = Vector2(1190, 1400)
 	var snapshot: Dictionary = RedeMultiplayer.perfil_personagem_atual
 	if not snapshot.is_empty():
 		var perfil = PerfilPersonagem.new()
@@ -199,8 +199,8 @@ func _criar_interface_descanso_clareira() -> void:
 	painel_descanso_clareira.anchor_bottom = 1.0
 	painel_descanso_clareira.anchor_left = 0.0
 	painel_descanso_clareira.anchor_right = 0.0
-	painel_descanso_clareira.offset_left = 210.0
-	painel_descanso_clareira.offset_right = 390.0
+	painel_descanso_clareira.offset_left = 194.0
+	painel_descanso_clareira.offset_right = 360.0
 	painel_descanso_clareira.offset_top = -92.0
 	painel_descanso_clareira.offset_bottom = -24.0
 	painel_descanso_clareira.visible = false
@@ -319,15 +319,25 @@ func _criar_interface_abrigos_clareira() -> void:
 	camada.layer = 18
 	add_child(camada)
 	painel_abrigos_clareira = PanelContainer.new()
-	painel_abrigos_clareira.anchor_left = 0.5
-	painel_abrigos_clareira.anchor_right = 0.5
+	painel_abrigos_clareira.anchor_left = 1.0
+	painel_abrigos_clareira.anchor_right = 1.0
 	painel_abrigos_clareira.anchor_top = 1.0
 	painel_abrigos_clareira.anchor_bottom = 1.0
-	painel_abrigos_clareira.offset_left = -150.0
-	painel_abrigos_clareira.offset_right = 150.0
-	painel_abrigos_clareira.offset_top = -190.0
-	painel_abrigos_clareira.offset_bottom = -72.0
+	painel_abrigos_clareira.offset_left = -270.0
+	painel_abrigos_clareira.offset_right = -16.0
+	painel_abrigos_clareira.offset_top = -148.0
+	painel_abrigos_clareira.offset_bottom = -24.0
 	painel_abrigos_clareira.visible = false
+	var estilo_abrigo := StyleBoxFlat.new()
+	estilo_abrigo.bg_color = Color("#18231f", 0.95)
+	estilo_abrigo.border_color = Color("#b99a5b", 0.88)
+	estilo_abrigo.set_border_width_all(1)
+	estilo_abrigo.set_corner_radius_all(10)
+	estilo_abrigo.content_margin_left = 8
+	estilo_abrigo.content_margin_right = 8
+	estilo_abrigo.content_margin_top = 6
+	estilo_abrigo.content_margin_bottom = 6
+	painel_abrigos_clareira.add_theme_stylebox_override("panel", estilo_abrigo)
 	camada.add_child(painel_abrigos_clareira)
 	var coluna := VBoxContainer.new()
 	coluna.add_theme_constant_override("separation", 5)
@@ -335,9 +345,10 @@ func _criar_interface_abrigos_clareira() -> void:
 	texto_abrigos_clareira = Label.new()
 	texto_abrigos_clareira.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	texto_abrigos_clareira.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	texto_abrigos_clareira.add_theme_font_size_override("font_size", 11)
+	texto_abrigos_clareira.add_theme_font_size_override("font_size", 9)
 	coluna.add_child(texto_abrigos_clareira)
 	botao_abrigos_clareira = Button.new()
+	botao_abrigos_clareira.add_theme_font_size_override("font_size", 10)
 	botao_abrigos_clareira.pressed.connect(_usar_abrigo_clareira)
 	coluna.add_child(botao_abrigos_clareira)
 
