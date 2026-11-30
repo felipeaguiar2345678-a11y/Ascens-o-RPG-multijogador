@@ -92,13 +92,17 @@ func _initialize() -> void:
 	if not bool(acao_b.get("sucesso", false)):
 		_falhar("O integrante que retomou o turno não conseguiu agir.")
 		return
-	var acao_a_fora_turno: Dictionary = servidor_reiniciado.executar_acao_encontro(701, "uid-dupla-a", Combate.ACAO_ATAQUE, 333)
-	if bool(acao_a_fora_turno.get("sucesso", false)):
-		_falhar("A reconexão em ordem diferente permitiu uma ação fora do turno.")
+	var acao_b_fora_turno: Dictionary = servidor_reiniciado.executar_acao_encontro(702, "uid-dupla-b", Combate.ACAO_ATAQUE, 333)
+	if bool(acao_b_fora_turno.get("sucesso", false)):
+		_falhar("O integrante que já agiu conseguiu agir novamente antes do aliado.")
+		return
+	var acao_a: Dictionary = servidor_reiniciado.executar_acao_encontro(701, "uid-dupla-a", Combate.ACAO_ATAQUE, 444)
+	if not bool(acao_a.get("sucesso", false)):
+		_falhar("O aliado não conseguiu agir após o turno passar para ele.")
 		return
 	var vida_final := int(servidor_reiniciado.obter_estado_aventura(701).get("estado", {}).get("encontro", {}).get("combate", {}).get("criatura", {}).get("vida", -1))
 	if vida_final >= vida_apos_ataque or vida_final < 0:
-		_falhar("O ataque após as duas reconexões não foi persistido.")
+		_falhar("Os ataques após as duas reconexões não foram persistidos.")
 		return
 
 	print("OK: desconexão total, reinício, dano persistido e reconexão dos dois integrantes em ordem inversa.")
