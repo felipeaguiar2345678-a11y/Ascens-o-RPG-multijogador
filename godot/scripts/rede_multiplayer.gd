@@ -42,6 +42,7 @@ signal resultado_mensagem_aventura(sucesso: bool, mensagem: String)
 signal resultado_interacao_criatura(sucesso: bool, mensagem: String)
 signal resultado_coleta_recurso(sucesso: bool, mensagem: String)
 signal resultado_fabricacao(sucesso: bool, mensagem: String)
+signal resultado_consumivel(sucesso: bool, mensagem: String)
 signal mimicos_recebidos(mimicos: Array)
 signal resultado_convite_ally(sucesso: bool, mensagem: String)
 signal proposta_troca_recebida(proposta: Dictionary)
@@ -4241,6 +4242,49 @@ func _enviar_pedido_fabricacao(receita_id: String) -> void:
 @rpc("authority", "call_remote", "reliable")
 func _receber_resultado_fabricacao(sucesso: bool, mensagem: String, _dados: Dictionary = {}) -> void:
 	resultado_fabricacao.emit(sucesso, mensagem)
+
+## Poções são consumidas somente após validação e salvamento no servidor.
+func solicitar_usar_consumivel(item_id: String) -> void:
+	if estado == EstadoConexao.CONECTADO:
+		_enviar_pedido_consumivel.rpc_id(1, item_id)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _enviar_pedido_consumivel(item_id: String) -> void:
+	if _encerrando_persistencia_global or not multiplayer.is_server():
+		return
+	var peer_id := multiplayer.get_remote_sender_id()
+	if not _uid_por_peer.has(peer_id) or not _geracao_sessao_por_peer.has(peer_id) or _combates_por_peer.has(peer_id):
+		return
+	var uid := str(_uid_por_peer[peer_id])
+	var geracao := int(_geracao_sessao_por_peer[peer_id])
+	if not _sessao_autenticacao_ativa(peer_id, uid, geracao):
+		return
+	var resultado: Dictionary = _repositorio_perfis.usar_consumivel(uid, item_id)
+	if not bool(resultado.get("ok", false)):
+		rpc_id(peer_id, "_receber_resultado_consumivel", false, str(resultado.get("erro", "Não foi possível usar a poção.")))
+		return
+	if not await _confirmar_perfil_global(uid):
+		rpc_id(peer_id, "_receber_resultado_consumivel", false, "Uso da poção não confirmado na persistência global.")
+		return
+	if not _sessao_autenticacao_ativa(peer_id, uid, geracao):
+		return
+	var perfil := _repositorio_perfis.carregar_ou_criar(uid)
+	if perfil.is_empty():
+		encerrar_servidor_por_falha_persistencia_global("Perfil indisponível após usar consumível: " + uid)
+		return
+	_perfil_por_peer[peer_id] = perfil.duplicate(true)
+	var texto := "Poção utilizada: %d pontos de %s restaurados." % [int(resultado.get("restaurado", 0)), "vida" if str(resultado.get("efeito", "")) == "cura" else "mana"]
+	if peer_id == multiplayer.get_unique_id():
+		perfil_personagem_atual = perfil.duplicate(true)
+		perfil_personagem_recebido.emit(perfil_personagem_atual)
+		resultado_consumivel.emit(true, texto)
+	else:
+		rpc_id(peer_id, "_receber_perfil_personagem", perfil)
+		rpc_id(peer_id, "_receber_resultado_consumivel", true, texto)
+
+@rpc("authority", "call_remote", "reliable")
+func _receber_resultado_consumivel(sucesso: bool, mensagem: String) -> void:
+	resultado_consumivel.emit(sucesso, mensagem)
 
 ## Pedido de equipamento: o servidor identifica a conta pelo peer autenticado.
 func solicitar_equipar_item(item_id: String) -> void:
