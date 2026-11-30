@@ -911,16 +911,16 @@ func _criar_interface_relogio_mundo() -> void:
 	conjunto.anchor_right = 1.0
 	conjunto.anchor_top = 0.0
 	conjunto.anchor_bottom = 0.0
-	conjunto.offset_left = -276.0
+	conjunto.offset_left = -234.0
 	conjunto.offset_right = -124.0
-	conjunto.offset_top = 34.0
-	conjunto.offset_bottom = 108.0
+	conjunto.offset_top = 56.0
+	conjunto.offset_bottom = 100.0
 	conjunto.add_theme_constant_override("separation", 3)
 	camada.add_child(conjunto)
 
 	painel_relogio_mundo = PanelContainer.new()
 	painel_relogio_mundo.name = "MostradorDoTempo"
-	painel_relogio_mundo.custom_minimum_size = Vector2(152.0, 62.0)
+	painel_relogio_mundo.custom_minimum_size = Vector2(110.0, 44.0)
 	var estilo := StyleBoxFlat.new()
 	estilo.bg_color = Color("#35251d", 0.97)
 	estilo.border_color = Color("#bd8740")
@@ -928,20 +928,20 @@ func _criar_interface_relogio_mundo() -> void:
 	estilo.set_corner_radius_all(7)
 	estilo.shadow_color = Color("#080d0b", 0.48)
 	estilo.shadow_size = 4
-	estilo.content_margin_left = 5
-	estilo.content_margin_right = 5
-	estilo.content_margin_top = 4
-	estilo.content_margin_bottom = 4
+	estilo.content_margin_left = 3
+	estilo.content_margin_right = 3
+	estilo.content_margin_top = 2
+	estilo.content_margin_bottom = 2
 	painel_relogio_mundo.add_theme_stylebox_override("panel", estilo)
 	conjunto.add_child(painel_relogio_mundo)
 
 	var linha := HBoxContainer.new()
-	linha.add_theme_constant_override("separation", 6)
+	linha.add_theme_constant_override("separation", 3)
 	painel_relogio_mundo.add_child(linha)
 
 	mostrador_relogio_mundo = preload("res://scripts/relogio_ascensao.gd").new()
 	mostrador_relogio_mundo.name = "MostradorCeleste"
-	mostrador_relogio_mundo.custom_minimum_size = Vector2(48.0, 48.0)
+	mostrador_relogio_mundo.custom_minimum_size = Vector2(36.0, 36.0)
 	linha.add_child(mostrador_relogio_mundo)
 
 	var coluna := VBoxContainer.new()
@@ -952,7 +952,7 @@ func _criar_interface_relogio_mundo() -> void:
 	texto_periodo_mundo = Label.new()
 	texto_periodo_mundo.text = "DIA 01"
 	texto_periodo_mundo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	texto_periodo_mundo.add_theme_font_size_override("font_size", 11)
+	texto_periodo_mundo.add_theme_font_size_override("font_size", 9)
 	texto_periodo_mundo.add_theme_color_override("font_color", Color("#f0c77d"))
 	coluna.add_child(texto_periodo_mundo)
 
@@ -960,13 +960,13 @@ func _criar_interface_relogio_mundo() -> void:
 	texto_relogio_mundo.text = "--:--"
 	texto_relogio_mundo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	texto_relogio_mundo.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	texto_relogio_mundo.add_theme_font_size_override("font_size", 21)
+	texto_relogio_mundo.add_theme_font_size_override("font_size", 16)
 	texto_relogio_mundo.add_theme_color_override("font_color", Color("#f7dfad"))
 	coluna.add_child(texto_relogio_mundo)
 
 	painel_indicador_lunar = PanelContainer.new()
 	painel_indicador_lunar.name = "IndicadorLunar"
-	painel_indicador_lunar.custom_minimum_size = Vector2(152.0, 19.0)
+	painel_indicador_lunar.custom_minimum_size = Vector2(110.0, 16.0)
 	painel_indicador_lunar.visible = false
 	var estilo_lunar := StyleBoxFlat.new()
 	estilo_lunar.bg_color = Color("#202b3b", 0.96)
@@ -982,7 +982,7 @@ func _criar_interface_relogio_mundo() -> void:
 
 	texto_indicador_lunar = Label.new()
 	texto_indicador_lunar.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	texto_indicador_lunar.add_theme_font_size_override("font_size", 9)
+	texto_indicador_lunar.add_theme_font_size_override("font_size", 8)
 	texto_indicador_lunar.add_theme_color_override("font_color", Color("#e1e7f4"))
 	painel_indicador_lunar.add_child(texto_indicador_lunar)
 
