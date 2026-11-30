@@ -1682,8 +1682,9 @@ func _desenhar_aurelia() -> void:
 		var pos := centro + Vector2(cos(angulo), sin(angulo)) * (119.0 + float(i % 3) * 13.0)
 		_desenhar_casa_aurelia(pos, 0.78 + float(i % 4) * 0.08, i)
 	for i in range(8):
-		var angulo := TAU * float(i) / 8.0
-		var pos := centro + Vector2(cos(angulo), sin(angulo)) * 177.0
+		# Torres ficam entre os quatro portoes, reforcando a leitura defensiva.
+		var angulo := TAU * (float(i) + 0.5) / 8.0
+		var pos := centro + Vector2(cos(angulo), sin(angulo)) * 184.0
 		draw_texture_rect(TORRE_AURELIA, Rect2(pos + Vector2(-18, -23), Vector2(36, 48)), false)
 	# Praça central: comércio e iluminação em escala menor que as construções.
 	draw_texture_rect(BARRACA_MERCADO_AURELIA, Rect2(centro + Vector2(-116, -18), Vector2(62, 48)), false)
