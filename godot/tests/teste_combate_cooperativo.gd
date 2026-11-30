@@ -15,6 +15,8 @@ func _initialize() -> void:
 		return
 	if not _testar_derrota_coletiva_em_grupo_de_criaturas():
 		return
+	if not _testar_reconexao_quando_toda_equipe_desconecta():
+		return
 	print("OK: morte individual, derrota coletiva, reconexão lógica e grupos de até três criaturas.")
 	quit(0)
 
@@ -244,3 +246,38 @@ func _falhar(mensagem: String) -> bool:
 	printerr("FALHA: " + mensagem)
 	quit(1)
 	return false
+
+
+func _testar_reconexao_quando_toda_equipe_desconecta() -> bool:
+	var estado := Combate.criar_estado(
+		{"id":"criatura_reconexao","nome":"Sentinela da Reconexão","vidaMaxima":500,"ataque":1,"defesa":0},
+		[
+			{"uid":"uid-reconexao-a","nome":"Aventureiro A","vida":100,"vidaMaxima":100,"ataque":10,"defesa":10},
+			{"uid":"uid-reconexao-b","nome":"Aventureiro B","vida":100,"vidaMaxima":100,"ataque":10,"defesa":10}
+		]
+	)
+	if estado.is_empty():
+		return _falhar("Não foi possível criar o encontro para testar a desconexão total.")
+	estado = Combate.marcar_desconectado(estado, "uid-reconexao-a")
+	estado = Combate.marcar_desconectado(estado, "uid-reconexao-b")
+	if int(estado.get("indiceTurno", 0)) != -1 or not bool(estado.get("aguardandoReconexao", false)):
+		return _falhar("O combate não aguardou quando todos os integrantes vivos desconectaram.")
+	var acao_sem_conexao := Combate.executar_acao(estado, "uid-reconexao-a", Combate.ACAO_ATAQUE, 4001)
+	if bool(acao_sem_conexao.get("ok", false)):
+		return _falhar("Um integrante desconectado conseguiu agir no combate.")
+	estado = Combate.marcar_reconectado(estado, "uid-reconexao-a")
+	if int(estado.get("indiceTurno", -1)) < 0 or bool(estado.get("aguardandoReconexao", true)):
+		return _falhar("A reconexão não devolveu o turno à equipe.")
+	var acao_apos_retorno := Combate.executar_acao(estado, "uid-reconexao-a", Combate.ACAO_ATAQUE, 4002)
+	if not bool(acao_apos_retorno.get("ok", false)):
+		return _falhar("O jogador que retornou não conseguiu agir: " + str(acao_apos_retorno.get("erro", "")))
+	var estado_apos_retorno: Dictionary = acao_apos_retorno.get("estado", {})
+	var participante_a_preservado := false
+	for participante in estado_apos_retorno.get("participantes", []):
+		if str(participante.get("uid", "")) == "uid-reconexao-a":
+			participante_a_preservado = bool(participante.get("conectado", false)) and int(participante.get("vida", 0)) > 0
+			break
+	if not participante_a_preservado:
+		return _falhar("A ação após reconexão não preservou a sessão e a vida do integrante.")
+	return true
+
