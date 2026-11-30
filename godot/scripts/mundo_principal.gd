@@ -175,6 +175,10 @@ func _ready() -> void:
 	_receber_estado_serpente(RedeMultiplayer.obter_estado_serpente_mundo_publico())
 	RedeMultiplayer.grupos_selvagens_recebidos.connect(_carregar_individuos_grupos)
 	RedeMultiplayer.posicoes_grupos_selvagens_atualizadas.connect(_atualizar_posicoes_grupos)
+	# A resposta inicial pode chegar antes desta cena conectar os sinais.
+	# Reaplica os últimos snapshots em cache para não entrar num mundo sem fauna.
+	_carregar_criaturas_persistentes(RedeMultiplayer.obter_criaturas_persistentes_publicas())
+	_carregar_individuos_grupos(RedeMultiplayer.obter_grupos_selvagens_publicos())
 	_carregar_mimicos(RedeMultiplayer.obter_mimicos_publicos())
 
 	_adicionar_joystick()
