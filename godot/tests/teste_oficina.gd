@@ -40,6 +40,11 @@ func _initialize() -> void:
 		var definicao := Equip.obter(arma_id)
 		if definicao.is_empty() or not definicao.get("classesRecomendadas", []).has(classe_id):
 			_falhar("Arma inicial ausente ou afinidade incorreta para " + classe_id); return
+	for receita in Ofic.listar_receitas():
+		var resultado: Dictionary = receita.get("resultado", {})
+		var categoria := str(resultado.get("categoria", ""))
+		if categoria in ["arma", "equipamento"] and Equip.obter(str(resultado.get("itemId", ""))).is_empty():
+			_falhar("Receita produz equipamento sem definição: " + str(receita.get("id", ""))); return
 	var pocao_cura := Ofic.obter("pocao_cura")
 	var pocao_mana := Ofic.obter("pocao_mana")
 	if pocao_cura.is_empty() or str(pocao_cura["resultado"].get("efeito", "")) != "cura":
