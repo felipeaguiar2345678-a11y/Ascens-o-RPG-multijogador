@@ -298,7 +298,6 @@ func _abrir_menu_pocoes() -> void:
 	var perfil: Dictionary = rede.perfil_personagem_atual
 	var contadores: Dictionary = estado_combate_visual.get("pocoesCombate", {"cura":0,"mana":0})
 	# O estado recebido do servidor é a referência visual da contagem desta batalha.
-	var estado_visual: Dictionary = {}
 	var inventario: Array = perfil.get("inventario", [])
 	var itens_encontrados: Dictionary = {}
 	for item in inventario:
@@ -322,7 +321,9 @@ func _abrir_menu_pocoes() -> void:
 			var usados := int(contadores.get(efeito_pocao, 0))
 			var nome_pocao := str(item_pocao.get("nome", "Poção"))
 			var restante := int(item_pocao.get("quantidade", 0))
-			menu_pocoes.add_item("%s ×%d • limite de combate: %d/2 usados" % [nome_pocao, restante, usados], proximo_id)
+			menu_pocoes.add_item("%s ×%d • %d/2 usadas" % [nome_pocao, restante, usados], proximo_id)
+			if usados >= 2:
+				menu_pocoes.set_item_disabled(menu_pocoes.get_item_index(proximo_id), true)
 			_pocoes_menu_ids[proximo_id] = item_id
 			proximo_id += 1
 	menu_pocoes.position = Vector2i(botao_pocoes.global_position.x, botao_pocoes.global_position.y + botao_pocoes.size.y)
@@ -509,7 +510,8 @@ func _ao_atualizar_combate(estado: Dictionary) -> void:
 	else:
 		mensagem.text = "A batalha terminou. Aguarde o resultado confirmado pelo servidor."
 	_atualizar_botoes()
-	botao_pocoes.disabled = not combate_ativo or aguardando_resposta or not minha_vez
+	botao_pocoes.visible = not bool(estado.get("pvp", false))
+	botao_pocoes.disabled = not combate_ativo or aguardando_resposta or not minha_vez or bool(estado.get("pvp", false))
 	_botao_fechar().visible = false
 
 func _atualizar_botao_habilidade(jogador: Dictionary) -> void:
