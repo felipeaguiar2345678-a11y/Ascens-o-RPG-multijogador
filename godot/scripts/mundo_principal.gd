@@ -21,6 +21,8 @@ const ABRIGO_CLAREIRA: Texture2D = preload("res://assets/biomas/abrigo_clareira.
 const FOGUEIRA_CLAREIRA: Texture2D = preload("res://assets/biomas/fogueira_clareira.svg")
 const TRILHA_TERRA: Texture2D = preload("res://assets/biomas/trilha_terra.svg")
 const CLAREIRA_SOLO: Texture2D = preload("res://assets/biomas/clareira_solo.svg")
+const CASA_AURELIA_01: Texture2D = preload("res://assets/biomas/casa_aurelia_01.svg")
+const CASA_AURELIA_02: Texture2D = preload("res://assets/biomas/casa_aurelia_02.svg")
 
 @export var companheiro_desbloqueado: bool = false
 
@@ -1693,16 +1695,11 @@ func _desenhar_aurelia() -> void:
 
 
 func _desenhar_casa_aurelia(centro: Vector2, escala: float, indice: int) -> void:
-	var pedra := Color("#8d8068")
-	var reboco := Color("#d0b98d") if indice % 3 != 0 else Color("#b9a17c")
-	var telhado := Color("#713f35") if indice % 2 == 0 else Color("#4d5150")
-	draw_rect(Rect2(centro + Vector2(-17, -8) * escala, Vector2(34, 25) * escala), pedra)
-	draw_rect(Rect2(centro + Vector2(-14, -6) * escala, Vector2(28, 21) * escala), reboco)
-	draw_colored_polygon(PackedVector2Array([centro + Vector2(-21, -8) * escala, centro + Vector2(0, -25) * escala, centro + Vector2(21, -8) * escala, centro + Vector2(15, -3) * escala, centro + Vector2(-15, -3) * escala]), telhado)
-	draw_line(centro + Vector2(-17, -7) * escala, centro + Vector2(0, -23) * escala, Color("#d1a17a"), 2.0 * escala, true)
-	draw_rect(Rect2(centro + Vector2(-4, 4) * escala, Vector2(8, 13) * escala), Color("#49372b"))
-	draw_rect(Rect2(centro + Vector2(7, -2) * escala, Vector2(5, 6) * escala), Color("#f1cf83"))
-	draw_rect(Rect2(centro + Vector2(-13, -2) * escala, Vector2(5, 6) * escala), Color("#f1cf83"))
+	var textura: Texture2D = CASA_AURELIA_01 if indice % 2 == 0 else CASA_AURELIA_02
+	var tamanho := Vector2(64.0, 58.0) * escala
+	var destino := Rect2(centro - Vector2(tamanho.x * 0.5, tamanho.y * 0.58), tamanho)
+	draw_texture_rect(textura, destino, false)
+
 
 func _desenhar_rotulos() -> void:
 	var fonte := ThemeDB.fallback_font
