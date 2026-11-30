@@ -2638,14 +2638,21 @@ func _finalizar_duelo_pvp(duelo_id: String) -> void:
 		if _sessao_peer_ativa(perdedor_peer, uid_perdedor, geracao_perdedor):
 			_enviar_resultado_pvp(perdedor_peer, false, "Duelo encerrado, mas a transferência foi bloqueada.")
 	_duelos_pvp_liquidando.erase(duelo_id)
-	# Só limpa índices de peer se ainda apontarem para este duelo e esta sessão.
-	if str(_duelo_por_peer.get(vencedor_peer, "")) == duelo_id and _sessao_peer_ativa(vencedor_peer, uid_vencedor, geracao_vencedor):
-		_duelo_por_peer.erase(vencedor_peer)
-		_combates_por_peer.erase(vencedor_peer)
-	if str(_duelo_por_peer.get(perdedor_peer, "")) == duelo_id and _sessao_peer_ativa(perdedor_peer, uid_perdedor, geracao_perdedor):
-		_duelo_por_peer.erase(perdedor_peer)
-		_combates_por_peer.erase(perdedor_peer)
+	# A limpeza é por identidade do duelo, não pela sessão: um participante
+	# pode ter desconectado durante o await. A comparação evita apagar índices
+	# de uma nova conexão que já reutilizou o mesmo peer_id.
+	_limpar_indices_duelo_pvp(duelo_id, [vencedor_peer, perdedor_peer])
 	_duelos_pvp.erase(duelo_id)
+
+func _limpar_indices_duelo_pvp(duelo_id: String, peers: Array) -> void:
+	if duelo_id.is_empty():
+		return
+	for peer_id_var in peers:
+		var peer_id := int(peer_id_var)
+		if str(_duelo_por_peer.get(peer_id, "")) != duelo_id:
+			continue
+		_duelo_por_peer.erase(peer_id)
+		_combates_por_peer.erase(peer_id)
 	if _sessao_peer_ativa(vencedor_peer, uid_vencedor, geracao_vencedor):
 		if vencedor_peer == multiplayer.get_unique_id():
 			combate_finalizado.emit("vitoria", [])
