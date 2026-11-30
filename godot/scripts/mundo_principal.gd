@@ -23,6 +23,8 @@ const TRILHA_TERRA: Texture2D = preload("res://assets/biomas/trilha_terra.svg")
 const CLAREIRA_SOLO: Texture2D = preload("res://assets/biomas/clareira_solo.svg")
 const CASA_AURELIA_01: Texture2D = preload("res://assets/biomas/casa_aurelia_01.svg")
 const CASA_AURELIA_02: Texture2D = preload("res://assets/biomas/casa_aurelia_02.svg")
+const TORRE_AURELIA: Texture2D = preload("res://assets/biomas/torre_aurelia.svg")
+const CASTELO_AURELIA: Texture2D = preload("res://assets/biomas/castelo_aurelia.svg")
 
 @export var companheiro_desbloqueado: bool = false
 
@@ -1679,19 +1681,8 @@ func _desenhar_aurelia() -> void:
 	for i in range(8):
 		var angulo := TAU * float(i) / 8.0
 		var pos := centro + Vector2(cos(angulo), sin(angulo)) * 177.0
-		draw_rect(Rect2(pos + Vector2(-10, -13), Vector2(20, 27)), Color("#6f6655"))
-		draw_rect(Rect2(pos + Vector2(-7, -11), Vector2(14, 22)), Color("#b9a98a"))
-		draw_rect(Rect2(pos + Vector2(-12, -17), Vector2(24, 7)), Color("#574b3e"))
-		for ameia in range(3):
-			draw_rect(Rect2(pos + Vector2(-9 + ameia * 7, -21), Vector2(4, 5)), Color("#c8b99a"))
-	draw_circle(centro, 52.0, Color("#8c8068"))
-	draw_circle(centro, 44.0, Color("#d5c49f"))
-	draw_arc(centro, 37.0, 0.0, TAU, 48, Color("#806b4d"), 3.0, true)
-	draw_rect(Rect2(centro + Vector2(-22, -22), Vector2(44, 48)), Color("#76634d"))
-	draw_rect(Rect2(centro + Vector2(-17, -18), Vector2(34, 40)), Color("#d6c39a"))
-	draw_colored_polygon(PackedVector2Array([centro + Vector2(-25, -18), centro + Vector2(0, -49), centro + Vector2(25, -18)]), Color("#8d493b"))
-	draw_rect(Rect2(centro + Vector2(-5, 3), Vector2(10, 19)), Color("#49372c"))
-	draw_circle(centro + Vector2(0, -34), 5.0, Color("#e5c77b"))
+		draw_texture_rect(TORRE_AURELIA, Rect2(pos + Vector2(-18, -23), Vector2(36, 48)), false)
+	draw_texture_rect(CASTELO_AURELIA, Rect2(centro + Vector2(-58, -58), Vector2(116, 116)), false)
 
 
 func _desenhar_casa_aurelia(centro: Vector2, escala: float, indice: int) -> void:
