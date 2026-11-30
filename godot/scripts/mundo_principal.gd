@@ -20,6 +20,7 @@ const VEGETACAO_ARCANA: Texture2D = preload("res://assets/biomas/vegetacao_arcan
 const ABRIGO_CLAREIRA: Texture2D = preload("res://assets/biomas/abrigo_clareira.svg")
 const FOGUEIRA_CLAREIRA: Texture2D = preload("res://assets/biomas/fogueira_clareira.svg")
 const TRILHA_TERRA: Texture2D = preload("res://assets/biomas/trilha_terra.svg")
+const CLAREIRA_SOLO: Texture2D = preload("res://assets/biomas/clareira_solo.svg")
 
 @export var companheiro_desbloqueado: bool = false
 
@@ -1592,9 +1593,7 @@ func _desenhar_floresta_detalhada() -> void:
 func _desenhar_clareira_inicial() -> void:
 	var centro := Vector2(1190.0, 1120.0)
 	draw_circle(centro + Vector2(0, 12), 188.0, Color("#263c2c", 0.22))
-	draw_circle(centro, 174.0, Color("#6e8050", 0.78))
-	draw_circle(centro + Vector2(-8, -5), 145.0, Color("#82915b", 0.55))
-	draw_arc(centro, 176.0, 0.0, TAU, 96, Color("#c1ae78", 0.72), 5.0, true)
+	draw_texture_rect(CLAREIRA_SOLO, Rect2(centro + Vector2(-220.0, -165.0), Vector2(440.0, 330.0)), false)
 	var trilha := PackedVector2Array([centro + Vector2(0, 145), centro + Vector2(22, 205), Vector2(1230, 1390), Vector2(1190, 1510)])
 	draw_polyline(trilha, Color("#594b36"), 29.0, true)
 	_desenhar_trilha_texturizada(trilha, 25.0)
