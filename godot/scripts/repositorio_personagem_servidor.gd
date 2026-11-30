@@ -621,6 +621,58 @@ func fabricar_item(uid: String, receita_id: String) -> Dictionary:
 		return {"ok":false,"erro":"A fabricação não foi salva; os materiais não foram confirmados como consumidos."}
 	return {"ok":true,"perfil":perfil.duplicate(true),"item":resultado,"nomeReceita":str(receita.get("nome", receita_id))}
 
+## Consome uma poção fora de combate e persiste restauração no perfil.
+func usar_consumivel(uid: String, item_id: String) -> Dictionary:
+	if not _uid_valido(uid):
+		return {"ok":false,"erro":"Conta inválida."}
+	var perfil := carregar_ou_criar(uid)
+	if perfil.is_empty() or not bool(perfil.get("personagemCriado", false)):
+		return {"ok":false,"erro":"Personagem não encontrado."}
+	var inventario: Array = perfil.get("inventario", []).duplicate(true)
+	var indice := -1
+	var modelo: Dictionary = {}
+	for i in range(inventario.size()):
+		var item: Dictionary = inventario[i]
+		if str(item.get("itemId", "")) == item_id and str(item.get("categoria", "")) == "consumivel" and int(item.get("quantidade", 0)) > 0:
+			indice = i
+			modelo = item.duplicate(true)
+			break
+	if indice < 0:
+		return {"ok":false,"erro":"Essa poção não está na mochila."}
+	var efeito := str(modelo.get("efeito", ""))
+	var percentual := clampi(int(modelo.get("valor", 0)), 1, 100)
+	var atributos_base := {
+		"forca":int(perfil.get("forca",5)),"inteligencia":int(perfil.get("inteligencia",5)),
+		"agilidade":int(perfil.get("agilidade",5)),"vitalidade":int(perfil.get("vitalidade",5)),
+		"espirito":int(perfil.get("espirito",5)),"vidaMaxima":int(perfil.get("vidaMaxima",100)),
+		"manaMaxima":int(perfil.get("manaMaxima",50))
+	}
+	var efetivos := SistemaEquipamentos.calcular_atributos_efetivos(atributos_base, perfil.get("equipamentos", {}), str(perfil.get("classeId", "")))
+	var restaurado := 0
+	if efeito == "cura":
+		var maximo := int(efetivos.get("vidaMaxima", 100))
+		restaurado = mini(maximo - int(perfil.get("vida", maximo)), maxi(0, int(round(float(maximo) * float(percentual) / 100.0))))
+		if restaurado <= 0:
+			return {"ok":false,"erro":"Sua vida já está completa."}
+		perfil["vida"] = int(perfil.get("vida", maximo)) + restaurado
+	elif efeito == "mana":
+		var maximo := int(efetivos.get("manaMaxima", 50))
+		restaurado = mini(maximo - int(perfil.get("mana", maximo)), maxi(0, int(round(float(maximo) * float(percentual) / 100.0))))
+		if restaurado <= 0:
+			return {"ok":false,"erro":"Sua mana já está completa."}
+		perfil["mana"] = int(perfil.get("mana", maximo)) + restaurado
+	else:
+		return {"ok":false,"erro":"Efeito de consumível desconhecido."}
+	var restante := int(inventario[indice].get("quantidade", 0)) - 1
+	if restante <= 0:
+		inventario.remove_at(indice)
+	else:
+		inventario[indice]["quantidade"] = restante
+	perfil["inventario"] = inventario
+	if not salvar(uid, perfil):
+		return {"ok":false,"erro":"Não foi possível salvar o uso da poção."}
+	return {"ok":true,"perfil":perfil.duplicate(true),"restaurado":restaurado,"efeito":efeito}
+
 ## Operações chamadas pela lógica autoritativa do servidor; nunca expostas como RPC de cliente.
 func equipar_item(uid: String, item_id: String) -> Dictionary:
 	if not _uid_valido(uid):
