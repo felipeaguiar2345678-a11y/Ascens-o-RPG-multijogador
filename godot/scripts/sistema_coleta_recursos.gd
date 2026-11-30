@@ -4,12 +4,12 @@ extends RefCounted
 
 const DISTANCIA_COLETA := 82.0
 const NOS := [
-	{"id":"madeira_arcana_01","tipo":"madeira","nome":"Árvore Arcana","itemId":"madeira_arcana","itemNome":"Madeira Arcana","quantidade":2,"raridade":"incomum","x":520.0,"y":740.0,"respawnSegundos":900},
-	{"id":"madeira_arcana_02","tipo":"madeira","nome":"Árvore Arcana","itemId":"madeira_arcana","itemNome":"Madeira Arcana","quantidade":2,"raridade":"incomum","x":760.0,"y":600.0,"respawnSegundos":900},
-	{"id":"madeira_arcana_03","tipo":"madeira","nome":"Árvore Arcana","itemId":"madeira_arcana","itemNome":"Madeira Arcana","quantidade":3,"raridade":"incomum","x":920.0,"y":820.0,"respawnSegundos":900},
-	{"id":"erva_lunar_01","tipo":"erva","nome":"Erva Lunar","itemId":"erva_lunar","itemNome":"Erva Lunar","quantidade":2,"raridade":"incomum","x":680.0,"y":930.0,"respawnSegundos":600},
-	{"id":"erva_lunar_02","tipo":"erva","nome":"Erva Lunar","itemId":"erva_lunar","itemNome":"Erva Lunar","quantidade":2,"raridade":"incomum","x":840.0,"y":1040.0,"respawnSegundos":600},
-	{"id":"cogumelo_arcano_01","tipo":"fungo","nome":"Cogumelo Arcano","itemId":"cogumelo_arcano","itemNome":"Cogumelo Arcano","quantidade":1,"raridade":"rara","x":990.0,"y":900.0,"respawnSegundos":1200}
+	{"id":"madeira_arcana_01","tipo":"madeira","nome":"Árvore Arcana","itemId":"madeira_arcana","itemNome":"Madeira Arcana","quantidade":2,"raridade":"incomum","x":520.0,"y":1140.0,"respawnSegundos":900},
+	{"id":"madeira_arcana_02","tipo":"madeira","nome":"Árvore Arcana","itemId":"madeira_arcana","itemNome":"Madeira Arcana","quantidade":2,"raridade":"incomum","x":760.0,"y":1000.0,"respawnSegundos":900},
+	{"id":"madeira_arcana_03","tipo":"madeira","nome":"Árvore Arcana","itemId":"madeira_arcana","itemNome":"Madeira Arcana","quantidade":3,"raridade":"incomum","x":920.0,"y":1220.0,"respawnSegundos":900},
+	{"id":"erva_lunar_01","tipo":"erva","nome":"Erva Lunar","itemId":"erva_lunar","itemNome":"Erva Lunar","quantidade":2,"raridade":"incomum","x":680.0,"y":1330.0,"respawnSegundos":600},
+	{"id":"erva_lunar_02","tipo":"erva","nome":"Erva Lunar","itemId":"erva_lunar","itemNome":"Erva Lunar","quantidade":2,"raridade":"incomum","x":840.0,"y":1440.0,"respawnSegundos":600},
+	{"id":"cogumelo_arcano_01","tipo":"fungo","nome":"Cogumelo Arcano","itemId":"cogumelo_arcano","itemNome":"Cogumelo Arcano","quantidade":1,"raridade":"rara","x":990.0,"y":1300.0,"respawnSegundos":1200}
 ]
 
 static func listar_nos() -> Array:
