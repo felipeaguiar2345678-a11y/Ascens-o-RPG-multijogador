@@ -111,7 +111,7 @@ static func estado_para_peer(duelo: Dictionary, peer: int) -> Dictionary:
 	var inimigo: Dictionary = lutadores.get(adversario,{}).duplicate(true)
 	# O adversário recebe apenas dados de combate e apresentação; IDs de peer
 	# e identificadores internos nunca atravessam a fronteira entre clientes.
-	for campo_privado in ["habilidades","forca","inteligencia","agilidade","espirito","armaDano","mana","manaMaxima","peerId"]:
+	for campo_privado in ["habilidades","forca","inteligencia","agilidade","espirito","vitalidade","defesa","ataque","poderMagico","armaDano","mana","manaMaxima","peerId","padroesAtaque","turnoAtaqueEspecial"]:
 		inimigo.erase(campo_privado)
 	inimigo["id"] = "adversario"
 	var eh_turno := int(duelo.get("turnoPeer",-1)) == peer
