@@ -19,6 +19,15 @@ func _ready() -> void:
 	if not RedeMultiplayer.perfil_personagem_atual.is_empty():
 		_avatar_personagem.configurar(RedeMultiplayer.perfil_personagem_atual)
 		_aplicar_velocidade_por_equipamento(RedeMultiplayer.perfil_personagem_atual)
+	else:
+		# O fallback visual mantém o personagem visível durante a conexão inicial.
+		_avatar_personagem.configurar({
+			"racaId":"humano",
+			"sexo":"masculino",
+			"aparenciaId":"",
+			"anatomiaRacial":{"altura":1.0,"porte":"medio","orelhas":"humanas"},
+			"equipamentos":{}
+		})
 	RedeMultiplayer.perfil_personagem_recebido.connect(_atualizar_perfil_visual)
 
 func _atualizar_perfil_visual(perfil: Dictionary) -> void:
