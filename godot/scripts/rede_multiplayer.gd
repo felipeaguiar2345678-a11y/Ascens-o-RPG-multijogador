@@ -5714,6 +5714,8 @@ func _processar_acao_pve_peer(peer_id: int, acao: String, alvo_selecionado_id: S
 		_perfil_por_peer[peer_id] = perfil_pos_consumo.duplicate(true)
 		contadores[efeito_consumivel] = int(contadores.get(efeito_consumivel, 0)) + 1
 		sessao["pocoesCombate"] = contadores
+		estado_atual["pocoesCombate"] = contadores.duplicate(true)
+		sessao["estado"] = estado_atual
 		_combates_por_peer[peer_id] = sessao
 	var semente_servidor := int(Time.get_ticks_usec()) ^ (peer_id * 7919)
 	var resultado := SistemaCombate.executar_rodada(estado_atual, acao, semente_servidor, alvo_selecionado_id, habilidade_id, efeito_consumivel, valor_consumivel)
