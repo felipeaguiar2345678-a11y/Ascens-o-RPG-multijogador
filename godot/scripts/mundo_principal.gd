@@ -14,6 +14,9 @@ const Geometria = preload("res://scripts/sistema_geometria_mundo.gd")
 const SISTEMA_SERPENTE_MUNDO = preload("res://scripts/sistema_serpente_mundo.gd")
 const COR_TERRA := Color("#526b45")
 const COR_CAMINHO := Color("#a9956d")
+const ARVORE_ARCANA_01: Texture2D = preload("res://assets/biomas/arvore_arcana_01.svg")
+const ARVORE_ARCANA_02: Texture2D = preload("res://assets/biomas/arvore_arcana_02.svg")
+const VEGETACAO_ARCANA: Texture2D = preload("res://assets/biomas/vegetacao_arcana.svg")
 
 @export var companheiro_desbloqueado: bool = false
 
@@ -1555,19 +1558,12 @@ func _desenhar_floresta_detalhada() -> void:
 		if _ponto_atingido_pelo_sopro(ponto):
 			continue
 		var escala := 0.72 + float((i * 7) % 6) * 0.105
-		draw_circle(ponto + Vector2(5.0, 11.0), 17.0 * escala, Color("#172b25", 0.36))
-		draw_rect(Rect2(ponto + Vector2(-3.5, -1.0), Vector2(7.0, 25.0) * escala), Color("#382b24"))
-		draw_rect(Rect2(ponto + Vector2(-1.0, 5.0), Vector2(2.0, 15.0) * escala), Color("#806044"))
-		draw_line(ponto + Vector2(0, 16) * escala, ponto + Vector2(-10, 21) * escala, Color("#382b24"), 3.0 * escala, true)
-		draw_line(ponto + Vector2(0, 16) * escala, ponto + Vector2(11, 20) * escala, Color("#382b24"), 3.0 * escala, true)
-		draw_circle(ponto + Vector2(0, -5) * escala, 22.0 * escala, Color("#14271f", 0.8))
-		draw_circle(ponto + Vector2(-8, -12) * escala, 14.0 * escala, Color("#203d30"))
-		draw_circle(ponto + Vector2(8, -10) * escala, 16.0 * escala, Color("#315b3d"))
-		draw_circle(ponto + Vector2(-2, -19) * escala, 12.0 * escala, Color("#64834a"))
-		draw_rect(Rect2(ponto + Vector2(-11, -18) * escala, Vector2(7, 4) * escala), Color("#89a85a", 0.8))
-		draw_rect(Rect2(ponto + Vector2(4, -5) * escala, Vector2(6, 4) * escala), Color("#1d392b", 0.9))
+		var textura_arvore: Texture2D = ARVORE_ARCANA_01 if i % 2 == 0 else ARVORE_ARCANA_02
+		var tamanho_arvore := Vector2(68.0, 68.0) * escala
+		var destino_arvore := Rect2(ponto - Vector2(tamanho_arvore.x * 0.5, tamanho_arvore.y * 0.58), tamanho_arvore)
+		draw_texture_rect(textura_arvore, destino_arvore, false)
 		if i % 7 == 0:
-			draw_circle(ponto + Vector2(-7, -18) * escala, 2.0 * escala, Color("#d8a95c"))
+			draw_texture_rect(VEGETACAO_ARCANA, Rect2(ponto + Vector2(-24.0, 18.0) * escala, Vector2(48.0, 36.0) * escala), false)
 	for i in range(96):
 		var ponto := Vector2(735.0 + float((i * 97 + 13) % 790), 720.0 + float((i * 163 + 41) % 720))
 		if ponto.distance_to(Vector2(1190.0, 1120.0)) < 150.0 or ponto.distance_to(Vector2(1260.0, 610.0)) < 345.0:
