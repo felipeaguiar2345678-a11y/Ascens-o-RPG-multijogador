@@ -2643,16 +2643,6 @@ func _finalizar_duelo_pvp(duelo_id: String) -> void:
 	# de uma nova conexão que já reutilizou o mesmo peer_id.
 	_limpar_indices_duelo_pvp(duelo_id, [vencedor_peer, perdedor_peer])
 	_duelos_pvp.erase(duelo_id)
-
-func _limpar_indices_duelo_pvp(duelo_id: String, peers: Array) -> void:
-	if duelo_id.is_empty():
-		return
-	for peer_id_var in peers:
-		var peer_id := int(peer_id_var)
-		if str(_duelo_por_peer.get(peer_id, "")) != duelo_id:
-			continue
-		_duelo_por_peer.erase(peer_id)
-		_combates_por_peer.erase(peer_id)
 	if _sessao_peer_ativa(vencedor_peer, uid_vencedor, geracao_vencedor):
 		if vencedor_peer == multiplayer.get_unique_id():
 			combate_finalizado.emit("vitoria", [])
@@ -2663,6 +2653,17 @@ func _limpar_indices_duelo_pvp(duelo_id: String, peers: Array) -> void:
 			combate_finalizado.emit("derrota", [])
 		else:
 			rpc_id(perdedor_peer, "_receber_combate_finalizado", "derrota", [])
+
+func _limpar_indices_duelo_pvp(duelo_id: String, peers: Array) -> void:
+	if duelo_id.is_empty():
+		return
+	for peer_id_var in peers:
+		var peer_id := int(peer_id_var)
+		if str(_duelo_por_peer.get(peer_id, "")) != duelo_id:
+			continue
+		_duelo_por_peer.erase(peer_id)
+		_combates_por_peer.erase(peer_id)
+
 
 func _cancelar_duelo_pvp(peer_id: int) -> void:
 	var duelo_id := str(_duelo_por_peer.get(peer_id, ""))
