@@ -5677,6 +5677,9 @@ func _processar_acao_pve_peer(peer_id: int, acao: String, alvo_selecionado_id: S
 	var efeito_consumivel := ""
 	var valor_consumivel := 0
 	if acao == SistemaCombate.ACAO_CONSUMIVEL:
+		if str(estado_atual.get("status", "")) != SistemaCombate.STATUS_EM_ANDAMENTO or str(estado_atual.get("turno", "")) != "jogador":
+			_enviar_erro_combate_peer(peer_id, "Não é possível usar uma poção agora.")
+			return
 		var contadores: Dictionary = sessao.get("pocoesCombate", {"cura":0,"mana":0}).duplicate(true)
 		var perfil_consumivel: Dictionary = _repositorio_perfis.carregar_ou_criar(uid_sessao)
 		var item_consumivel: Dictionary = {}
