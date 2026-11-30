@@ -6,7 +6,8 @@ func _initialize() -> void:
 	_testar_cancelamento_normal()
 	_testar_liquidacao_em_andamento_nao_cancelada()
 	_testar_limpeza_apos_reutilizacao_de_peer()
-	print("TESTE PvP: cancelamento normal, liquidação protegida e limpeza segura após reutilização de peer aprovados.")
+	_testar_liberacao_apos_falha_de_liquidacao()
+	print("TESTE PvP: cancelamento, liquidação protegida, peer reutilizado e liberação após falha aprovados.")
 	quit(0)
 
 func _novo_duelo(rede, duelo_id: String) -> void:
@@ -88,6 +89,20 @@ func _testar_limpeza_apos_reutilizacao_de_peer() -> void:
 		return
 	if rede._duelo_por_peer.has(13) or rede._combates_por_peer.has(13):
 		_falhar("Os índices antigos do participante desconectado não foram removidos.")
+		return
+	rede.queue_free()
+
+func _testar_liberacao_apos_falha_de_liquidacao() -> void:
+	var rede = RedeMultiplayer.new()
+	var duelo_id := "duelo_falha_liquidacao"
+	_novo_duelo(rede, duelo_id)
+	rede._duelos_pvp_liquidando[duelo_id] = true
+	rede._liberar_duelo_pvp_bloqueado(duelo_id, 12, 13, "uid_a", "uid_b", 1, 1, "Falha simulada")
+	if rede._duelos_pvp.has(duelo_id) or rede._duelos_pvp_liquidando.has(duelo_id):
+		_falhar("O duelo ou o bloqueio permaneceu após falha de liquidação.")
+		return
+	if not rede._duelo_por_peer.is_empty() or not rede._combates_por_peer.is_empty():
+		_falhar("Os participantes continuaram presos após falha de liquidação.")
 		return
 	rede.queue_free()
 
