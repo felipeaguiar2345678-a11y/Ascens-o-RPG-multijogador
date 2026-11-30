@@ -1,0 +1,24 @@
+extends SceneTree
+
+const CAMINHOS_ARTE := [
+	"res://assets/biomas/arvore_arcana_01.svg",
+	"res://assets/biomas/arvore_arcana_02.svg",
+	"res://assets/biomas/vegetacao_arcana.svg"
+]
+
+func _initialize() -> void:
+	for caminho in CAMINHOS_ARTE:
+		var textura := load(caminho) as Texture2D
+		if textura == null:
+			_falhar("A arte ambiental não foi importada como textura: " + caminho)
+			return
+		var dimensoes := textura.get_size()
+		if dimensoes.x < 32.0 or dimensoes.y < 32.0:
+			_falhar("A textura ambiental possui dimensões inválidas: " + caminho)
+			return
+	print("TESTE DE ARTE DA FLORESTA ARCANA: três texturas vetoriais importadas e válidas.")
+	quit(0)
+
+func _falhar(mensagem: String) -> void:
+	push_error("TESTE DE ARTE DA FLORESTA ARCANA: " + mensagem)
+	quit(1)
