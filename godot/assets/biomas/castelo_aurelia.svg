@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">
+<defs>
+ <linearGradient id="wall" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e0d3b5"/><stop offset=".55" stop-color="#9b8c72"/><stop offset="1" stop-color="#544c42"/></linearGradient>
+ <linearGradient id="roof" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b96b50"/><stop offset="1" stop-color="#64382f"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="180%"><feGaussianBlur stdDeviation="4"/></filter>
+</defs>
+<ellipse cx="80" cy="134" rx="66" ry="16" fill="#17251e" opacity=".42" filter="url(#shadow)"/>
+<path d="M22 64 80 27 138 64 128 129 80 148 32 129Z" fill="#554b40"/>
+<path d="M29 62 80 32 131 62 122 120 80 139 38 120Z" fill="url(#wall)" stroke="#645746" stroke-width="4"/>
+<path d="M18 61 80 13 142 61 129 81 80 47 31 81Z" fill="url(#roof)" stroke="#54352d" stroke-width="4" stroke-linejoin="round"/>
+<path d="M80 14 80 47 129 81M18 61 80 47 31 81" fill="none" stroke="#e0a27a" stroke-width="3" opacity=".65"/>
+<path d="M58 88 80 73 102 88 102 138 58 138Z" fill="#564538" stroke="#40352c" stroke-width="3"/>
+<path d="M65 91 80 81 95 91 95 136 65 136Z" fill="#342c26"/>
+<path d="M69 94 80 87 91 94 91 111 69 111Z" fill="#e5c27b"/>
+<path d="M40 75 52 67 62 74 62 90 40 90Z" fill="#5e5142"/>
+<path d="M98 74 108 67 120 75 120 90 98 90Z" fill="#5e5142"/>
+<path d="M45 77 52 72 58 77 58 85 45 85Z" fill="#f0d89c"/>
+<path d="M102 77 108 72 115 77 115 85 102 85Z" fill="#f0d89c"/>
+<path d="M80 13V5" stroke="#654631" stroke-width="3"/><path d="M80 6 99 12 80 19Z" fill="#e0c17c"/>
+</svg>
