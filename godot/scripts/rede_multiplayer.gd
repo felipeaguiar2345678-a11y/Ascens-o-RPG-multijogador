@@ -2797,6 +2797,11 @@ func _criar_snapshot_publico_ally(ally_id: String) -> Dictionary:
 				membros_publicos.append({
 					"peerId": int(peer),
 					"nome": str(_perfil_por_peer.get(peer, {}).get("nome", "Aventureiro")),
+					"nivel": int(_perfil_por_peer.get(peer, {}).get("nivel", 1)),
+					"vida": int(_perfil_por_peer.get(peer, {}).get("vida", 0)),
+					"vidaMaxima": int(_perfil_por_peer.get(peer, {}).get("vidaMaxima", 1)),
+					"mana": int(_perfil_por_peer.get(peer, {}).get("mana", 0)),
+					"manaMaxima": int(_perfil_por_peer.get(peer, {}).get("manaMaxima", 1)),
 					"lider": str(uid) == str(ally.get("liderUid", ""))
 				})
 	return {

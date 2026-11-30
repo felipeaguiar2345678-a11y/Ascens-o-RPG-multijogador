@@ -119,10 +119,23 @@ func _criar_painel_ally() -> void:
 	painel_ally = PanelContainer.new()
 	painel_ally.name = "PainelAlly"
 	painel_ally.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	painel_ally.offset_left = 14.0
-	painel_ally.offset_top = 14.0
-	painel_ally.offset_right = 142.0
-	painel_ally.offset_bottom = 54.0
+	var estilo_ally := StyleBoxFlat.new()
+	estilo_ally.bg_color = Color("#18231f", 0.92)
+	estilo_ally.border_color = Color("#b99a5b", 0.72)
+	estilo_ally.set_border_width_all(1)
+	estilo_ally.set_corner_radius_all(8)
+	estilo_ally.content_margin_left = 6
+	estilo_ally.content_margin_right = 6
+	estilo_ally.content_margin_top = 4
+	estilo_ally.content_margin_bottom = 4
+	painel_ally.add_theme_stylebox_override("panel", estilo_ally)
+	painel_ally.anchor_left = 1.0
+	painel_ally.anchor_right = 1.0
+	painel_ally.offset_left = -174.0
+	painel_ally.offset_top = 166.0
+	painel_ally.offset_right = -14.0
+	painel_ally.offset_bottom = 166.0
+	painel_ally.visible = false
 	add_child(painel_ally)
 	var coluna := VBoxContainer.new()
 	coluna.add_theme_constant_override("separation", 5)
@@ -131,20 +144,20 @@ func _criar_painel_ally() -> void:
 	linha_cabecalho.add_theme_constant_override("separation", 5)
 	coluna.add_child(linha_cabecalho)
 	titulo_ally = Label.new()
-	titulo_ally.text = "ALLY"
+	titulo_ally.text = "GRUPO"
 	titulo_ally.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	titulo_ally.add_theme_font_size_override("font_size", 11)
+	titulo_ally.add_theme_font_size_override("font_size", 9)
 	titulo_ally.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	linha_cabecalho.add_child(titulo_ally)
 	botao_expandir_ally = Button.new()
-	botao_expandir_ally.text = "+"
-	botao_expandir_ally.custom_minimum_size = Vector2(28.0, 26.0)
+	botao_expandir_ally.text = "⋯"
+	botao_expandir_ally.custom_minimum_size = Vector2(22.0, 22.0)
 	botao_expandir_ally.add_theme_font_size_override("font_size", 12)
 	botao_expandir_ally.pressed.connect(_alternar_painel_ally)
 	linha_cabecalho.add_child(botao_expandir_ally)
 	lista_membros_ally = VBoxContainer.new()
-	lista_membros_ally.add_theme_constant_override("separation", 3)
-	lista_membros_ally.visible = false
+	lista_membros_ally.add_theme_constant_override("separation", 4)
+	lista_membros_ally.visible = true
 	coluna.add_child(lista_membros_ally)
 	botao_sair_ally = Button.new()
 	botao_sair_ally.text = "Sair da Ally"
@@ -162,57 +175,71 @@ func _criar_painel_ally() -> void:
 
 func _alternar_painel_ally() -> void:
 	ally_expandida = not ally_expandida
-	if ally_expandida:
-		painel_ally.set_anchors_preset(Control.PRESET_CENTER)
-		painel_ally.offset_left = -105.0
-		painel_ally.offset_right = 105.0
-		painel_ally.offset_top = -78.0
-		painel_ally.offset_bottom = 78.0
-		lista_membros_ally.visible = true
-		botao_expandir_ally.text = "−"
-		var membros: Array = estado_ally.get("membros", [])
-		var vazio := painel_ally.find_child("EstadoAllyVazia", true, false)
-		if vazio is Label:
-			vazio.visible = ally_expandida and membros.is_empty()
-		botao_sair_ally.visible = not membros.is_empty()
-	else:
-		painel_ally.set_anchors_preset(Control.PRESET_TOP_LEFT)
-		painel_ally.offset_left = 14.0
-		painel_ally.offset_top = 14.0
-		painel_ally.offset_right = 142.0
-		painel_ally.offset_bottom = 54.0
-		lista_membros_ally.visible = false
-		botao_sair_ally.visible = false
-		var vazio := painel_ally.find_child("EstadoAllyVazia", true, false)
-		if vazio is Label:
-			vazio.visible = false
-		botao_expandir_ally.text = "+"
+	lista_membros_ally.visible = true
+	botao_sair_ally.visible = ally_expandida and not estado_ally.get("membros", []).is_empty()
+	botao_expandir_ally.text = "−" if ally_expandida else "⋯"
+	painel_ally.offset_bottom = 166.0 + (48.0 if ally_expandida else 0.0)
 
 func _ao_atualizar_ally(ally: Dictionary) -> void:
 	estado_ally = ally.duplicate(true)
-	if is_instance_valid(titulo_ally):
-		var total_membros := int(estado_ally.get("membros", []).size())
-		titulo_ally.text = "ALLY" if total_membros == 0 else "ALLY · %d" % total_membros
+	var membros: Array = estado_ally.get("membros", [])
+	var membros_remotos: Array = []
+	for membro in membros:
+		if membro is Dictionary and int(membro.get("peerId", 0)) != multiplayer.get_unique_id():
+			membros_remotos.append(membro)
+	painel_ally.visible = not membros_remotos.is_empty()
 	if is_instance_valid(botao_sair_ally):
-		botao_sair_ally.visible = not estado_ally.get("membros", []).is_empty()
+		botao_sair_ally.visible = ally_expandida and not membros_remotos.is_empty()
 	if not is_instance_valid(lista_membros_ally):
 		return
 	for filho in lista_membros_ally.get_children():
 		filho.queue_free()
-	var membros: Array = estado_ally.get("membros", [])
-	for membro in membros:
-		if not membro is Dictionary:
-			continue
-		var linha := Label.new()
-		var nome := str(membro.get("nome", "Aventureiro"))
-		var peer_id := int(membro.get("peerId", 0))
-		var lider := bool(membro.get("lider", false))
-		linha.text = "• %s%s" % [nome, " (Líder)" if lider else ""]
-		linha.tooltip_text = "Jogador conectado: %d" % peer_id
-		lista_membros_ally.add_child(linha)
+	for membro in membros_remotos:
+		var cartao := VBoxContainer.new()
+		cartao.add_theme_constant_override("separation", 1)
+		lista_membros_ally.add_child(cartao)
+		var cabecalho := HBoxContainer.new()
+		cartao.add_child(cabecalho)
+		var nome := Label.new()
+		nome.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		nome.text = str(membro.get("nome", "Aventureiro")).substr(0, 16)
+		nome.add_theme_font_size_override("font_size", 9)
+		cabecalho.add_child(nome)
+		var nivel := Label.new()
+		nivel.text = "Nv. %d" % int(membro.get("nivel", 1))
+		nivel.add_theme_font_size_override("font_size", 8)
+		cabecalho.add_child(nivel)
+		_adicionar_barra_status_ally(cartao, "Vida", int(membro.get("vida", 0)), int(membro.get("vidaMaxima", 1)), Color("#b95750"))
+		_adicionar_barra_status_ally(cartao, "Mana", int(membro.get("mana", 0)), int(membro.get("manaMaxima", 1)), Color("#5798bd"))
 	var vazio := painel_ally.find_child("EstadoAllyVazia", true, false)
 	if vazio is Label:
-		vazio.visible = membros.is_empty()
+		vazio.visible = false
+
+func _adicionar_barra_status_ally(destino: VBoxContainer, rotulo: String, atual: int, maximo: int, cor: Color) -> void:
+	var linha := HBoxContainer.new()
+	linha.add_theme_constant_override("separation", 4)
+	destino.add_child(linha)
+	var titulo := Label.new()
+	titulo.text = rotulo
+	titulo.custom_minimum_size.x = 27.0
+	titulo.add_theme_font_size_override("font_size", 7)
+	linha.add_child(titulo)
+	var barra := ProgressBar.new()
+	barra.custom_minimum_size = Vector2(88.0, 7.0)
+	barra.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	barra.min_value = 0
+	barra.max_value = maxf(1.0, float(maximo))
+	barra.value = clampf(float(atual), 0.0, barra.max_value)
+	barra.show_percentage = false
+	var fundo := StyleBoxFlat.new()
+	fundo.bg_color = Color("#0b1412")
+	fundo.set_corner_radius_all(3)
+	barra.add_theme_stylebox_override("background", fundo)
+	var preenchimento := StyleBoxFlat.new()
+	preenchimento.bg_color = cor
+	preenchimento.set_corner_radius_all(3)
+	barra.add_theme_stylebox_override("fill", preenchimento)
+	linha.add_child(barra)
 
 func _confirmar_saida_ally() -> void:
 	if not estado_ally.get("membros", []).is_empty():
