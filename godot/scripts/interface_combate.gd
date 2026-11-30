@@ -295,7 +295,7 @@ func _abrir_menu_pocoes() -> void:
 	var rede := _obter_rede_multiplayer()
 	if rede == null:
 		return
-	var perfil: Dictionary = rede.perfil_personagem_atual
+	var perfil: Dictionary = rede.get("perfil_personagem_atual")
 	var contadores: Dictionary = estado_combate_visual.get("pocoesCombate", {"cura":0,"mana":0})
 	# O estado recebido do servidor é a referência visual da contagem desta batalha.
 	var inventario: Array = perfil.get("inventario", [])
