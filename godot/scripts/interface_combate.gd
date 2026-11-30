@@ -46,6 +46,7 @@ var barra_combo: ProgressBar
 var botao_pocoes: Button
 var menu_pocoes: PopupMenu
 var _pocoes_menu_ids: Dictionary = {}
+var estado_combate_visual: Dictionary = {}
 
 func _ready() -> void:
 	layer = 20
@@ -295,7 +296,7 @@ func _abrir_menu_pocoes() -> void:
 	if rede == null:
 		return
 	var perfil: Dictionary = rede.perfil_personagem_atual
-	var contadores: Dictionary = {}
+	var contadores: Dictionary = estado_combate_visual.get("pocoesCombate", {"cura":0,"mana":0})
 	# O estado recebido do servidor é a referência visual da contagem desta batalha.
 	var estado_visual: Dictionary = {}
 	var inventario: Array = perfil.get("inventario", [])
@@ -369,6 +370,7 @@ func _ao_atualizar_combate(estado: Dictionary) -> void:
 	minha_vez = str(estado.get("turno", "jogador")) == "jogador"
 	aguardando_resposta = false
 	visible = true
+	estado_combate_visual = estado.duplicate(true)
 	var jogador: Dictionary = estado.get("jogador", {})
 	var inimigo: Dictionary = estado.get("inimigo", {})
 	var inimigos: Array = estado.get("inimigos", [inimigo])
