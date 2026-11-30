@@ -194,6 +194,8 @@ func _ready() -> void:
 	_criar_aviso_guardiao()
 	_criar_interface_evento_celeste()
 	_criar_interface_relogio_mundo()
+	# Usa o último horário recebido antes da criação da HUD; não espera o próximo RPC de 1s.
+	_atualizar_interface_relogio_mundo(RedeMultiplayer.obter_contexto_celeste_publico())
 	_criar_interface_mapa_mundo()
 	_criar_ceu_mundo()
 	_criar_interface_descanso_clareira()
