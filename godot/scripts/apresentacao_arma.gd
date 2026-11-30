@@ -37,7 +37,11 @@ const ESCALAS_CATEGORIA := {
 const ESCALAS_ID := {
 	"kikoku": 1.45, "gryphon": 1.2, "murakumogiri": 2.25,
 	"tripla_katana": 1.3, "bruiser_axe": 1.65, "yoru": 1.4,
-	"ace": 1.15, "nonosama_bo": 1.3, "mogura": 1.35
+	"ace": 1.15, "nonosama_bo": 1.3, "mogura": 1.35,
+	"machado_carvalho": 0.43, "espada_madeira": 0.43,
+	"lanca_freixo": 0.48, "adagas_galho": 0.38,
+	"arco_teixo": 0.43, "cajado_raiz": 0.43,
+	"bastao_lunar": 0.43, "bastao_monge": 0.43, "cetro_brotos": 0.40
 }
 
 var arma_id := ""
