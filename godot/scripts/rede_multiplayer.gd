@@ -3622,7 +3622,7 @@ func _registrar_ecologia_encontro_cooperativo(encontro: Dictionary) -> bool:
 		rpc("_receber_grupos_selvagens", _lista_visual_individuos_grupos())
 	return true
 
-## Distribui XP igualmente e entrega os drops ao maior causador de dano.
+## Distribui XP igualmente e entrega rolagens individuais a cada participante elegível.
 ## Cada perfil registra o ID do encontro no mesmo salvamento que recebe os itens.
 func _conceder_recompensas_encontro_cooperativo(encontro: Dictionary) -> bool:
 	var combate: Dictionary = encontro.get("combate", {})
@@ -3641,6 +3641,7 @@ func _conceder_recompensas_encontro_cooperativo(encontro: Dictionary) -> bool:
 	var distribuicao: Array = SistemaCombateCooperativo.calcular_distribuicao_recompensas(combate, xp_total)
 	if distribuicao.size() != participantes.size():
 		return false
+	var apresentacao_por_uid: Dictionary = {}
 	for i in range(participantes.size()):
 		var membro: Dictionary = participantes[i]
 		var uid := str(membro.get("uid", ""))
@@ -3650,6 +3651,7 @@ func _conceder_recompensas_encontro_cooperativo(encontro: Dictionary) -> bool:
 		var vida_final := int(membro.get("vida", 0))
 		var mana_final := int(perfil.get("mana", perfil.get("manaMaxima", 0)))
 		var drops_entregues: Array = []
+		var drops_apresentacao: Array = []
 		if bool(distribuicao[i].get("receberDrops", false)):
 			# Cada participante elegível faz suas próprias rolagens; ninguém perde
 			# itens por ter caído antes do golpe final ou causado menos dano.
@@ -3676,6 +3678,7 @@ func _conceder_recompensas_encontro_cooperativo(encontro: Dictionary) -> bool:
 					if not ovo.is_empty():
 						tabela.append(ovo)
 				for resultado_drop in SistemaDrops.resolver_tabela(tabela, str(criatura_recompensa.get("id", "")), contexto):
+					drops_apresentacao.append(resultado_drop.duplicate(true))
 					if bool(resultado_drop.get("obtido", false)):
 						drops_entregues.append(resultado_drop)
 		var xp_individual := int(distribuicao[i].get("experiencia", 0))
@@ -3683,6 +3686,8 @@ func _conceder_recompensas_encontro_cooperativo(encontro: Dictionary) -> bool:
 		if not bool(concessao.get("ok", false)):
 			push_error("Falha ao conceder recompensa cooperativa para um participante.")
 			return false
+		if bool(distribuicao[i].get("receberDrops", false)):
+			apresentacao_por_uid[uid] = drops_apresentacao
 		for peer_atual in _uid_por_peer.keys():
 			if str(_uid_por_peer[peer_atual]) == uid:
 				_perfil_por_peer[int(peer_atual)] = concessao.get("perfil", perfil).duplicate(true)
@@ -3702,6 +3707,16 @@ func _conceder_recompensas_encontro_cooperativo(encontro: Dictionary) -> bool:
 			break
 	if not sala_recompensada.is_empty():
 		_publicar_estado_sala(str(sala_recompensada.get("codigo", "")))
+	# A roleta é enviada individualmente: cada cliente vê somente as próprias
+	# tentativas, sem revelar os resultados privados dos demais integrantes.
+	for uid_apresentacao in apresentacao_por_uid.keys():
+		var resultado_individual: Array = apresentacao_por_uid[uid_apresentacao]
+		if resultado_individual.is_empty():
+			continue
+		for peer_apresentacao in _uid_por_peer.keys():
+			if str(_uid_por_peer[peer_apresentacao]) == str(uid_apresentacao):
+				_enviar_combate_finalizado_peer(int(peer_apresentacao), "vitoria", resultado_individual)
+				break
 	return true
 
 ## Derrota total: restaura HP e Mana de todos, inclusive quem estava desconectado.
