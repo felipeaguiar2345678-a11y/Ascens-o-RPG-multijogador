@@ -5686,7 +5686,7 @@ func _processar_acao_pve_peer(peer_id: int, acao: String, alvo_selecionado_id: S
 				break
 		efeito_consumivel = str(item_consumivel.get("efeito", ""))
 		valor_consumivel = int(item_consumivel.get("valor", 0))
-		if item_consumivel.is_empty() or efeito_consumivel not in ["cura", "mana"]:
+		if item_consumivel.is_empty() or efeito_consumivel not in ["cura", "mana"] or valor_consumivel < 1 or valor_consumivel > 100:
 			_enviar_erro_combate_peer(peer_id, "Essa poção não está disponível na mochila.")
 			return
 		if int(contadores.get(efeito_consumivel, 0)) >= 2:
