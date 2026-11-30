@@ -598,6 +598,28 @@ func conceder_arma_mimico(uid: String, id_encontro: String, drop: Dictionary) ->
 	perfil["recompensasMimicosProcessadas"] = processadas
 	return salvar(uid, perfil)
 
+## Fabricação atômica: valida custos, consome materiais e concede o item no mesmo salvamento.
+func fabricar_item(uid: String, receita_id: String) -> Dictionary:
+	if not _uid_valido(uid):
+		return {"ok":false,"erro":"Conta inválida."}
+	var perfil := carregar_ou_criar(uid)
+	if perfil.is_empty() or not bool(perfil.get("personagemCriado", false)):
+		return {"ok":false,"erro":"Personagem não encontrado."}
+	var inventario: Array = perfil.get("inventario", []).duplicate(true)
+	var validacao := SistemaOficina.validar_inventario(inventario, receita_id)
+	if not bool(validacao.get("ok", false)):
+		return validacao
+	var receita: Dictionary = validacao["receita"]
+	for material in receita.get("materiais", []):
+		if not SistemaOficina.consumir_material(inventario, str(material["itemId"]), int(material["quantidade"])):
+			return {"ok":false,"erro":"Não foi possível reservar todos os materiais."}
+	var resultado: Dictionary = receita.get("resultado", {}).duplicate(true)
+	_adicionar_item_transferido(inventario, resultado, int(resultado.get("quantidade", 1)))
+	perfil["inventario"] = inventario
+	if not salvar(uid, perfil):
+		return {"ok":false,"erro":"A fabricação não foi salva; os materiais não foram confirmados como consumidos."}
+	return {"ok":true,"perfil":perfil.duplicate(true),"item":resultado,"nomeReceita":str(receita.get("nome", receita_id))}
+
 ## Operações chamadas pela lógica autoritativa do servidor; nunca expostas como RPC de cliente.
 func equipar_item(uid: String, item_id: String) -> Dictionary:
 	if not _uid_valido(uid):
