@@ -5628,7 +5628,7 @@ func solicitar_acao_combate(acao: String, alvo_selecionado_id: String = "", habi
 		var peer_local := multiplayer.get_unique_id()
 		if not _combates_por_peer.has(peer_local) or not _uid_por_peer.has(peer_local):
 			return
-		if not [SistemaCombate.ACAO_ATAQUE, SistemaCombate.ACAO_MAGIA, SistemaCombate.ACAO_HABILIDADE, SistemaCombate.ACAO_DEFENDER, SistemaCombate.ACAO_ESQUIVAR, SistemaCombate.ACAO_SUPREMA, SistemaCombate.ACAO_SUPREMA_CLASSE, SistemaCombate.ACAO_SUPREMA_AVANCADA, SistemaCombate.ACAO_SUPREMA_COMBINADA].has(acao):
+		if not [SistemaCombate.ACAO_ATAQUE, SistemaCombate.ACAO_MAGIA, SistemaCombate.ACAO_HABILIDADE, SistemaCombate.ACAO_DEFENDER, SistemaCombate.ACAO_ESQUIVAR, SistemaCombate.ACAO_SUPREMA, SistemaCombate.ACAO_SUPREMA_CLASSE, SistemaCombate.ACAO_SUPREMA_AVANCADA, SistemaCombate.ACAO_SUPREMA_COMBINADA, SistemaCombate.ACAO_CONSUMIVEL].has(acao):
 			erro_combate.emit("Ação de combate inválida.")
 			return
 		if not _registrar_acao_combate_se_permitida(peer_local, Time.get_ticks_msec()):
@@ -5674,8 +5674,49 @@ func _processar_acao_pve_peer(peer_id: int, acao: String, alvo_selecionado_id: S
 	if sessao.is_empty() or str(sessao.get("uidSessao", "")) != uid_sessao or int(sessao.get("geracaoSessao", -1)) != geracao_sessao:
 		return
 	var estado_atual: Dictionary = sessao.get("estado", {})
+	var efeito_consumivel := ""
+	var valor_consumivel := 0
+	if acao == SistemaCombate.ACAO_CONSUMIVEL:
+		var contadores: Dictionary = sessao.get("pocoesCombate", {"cura":0,"mana":0}).duplicate(true)
+		var perfil_consumivel: Dictionary = _repositorio_perfis.carregar_ou_criar(uid_sessao)
+		var item_consumivel: Dictionary = {}
+		for item_mochila in perfil_consumivel.get("inventario", []):
+			if item_mochila is Dictionary and str(item_mochila.get("itemId", "")) == habilidade_id and str(item_mochila.get("categoria", "")) == "consumivel" and int(item_mochila.get("quantidade", 0)) > 0:
+				item_consumivel = item_mochila.duplicate(true)
+				break
+		efeito_consumivel = str(item_consumivel.get("efeito", ""))
+		valor_consumivel = int(item_consumivel.get("valor", 0))
+		if item_consumivel.is_empty() or efeito_consumivel not in ["cura", "mana"]:
+			_enviar_erro_combate_peer(peer_id, "Essa poção não está disponível na mochila.")
+			return
+		if int(contadores.get(efeito_consumivel, 0)) >= 2:
+			_enviar_erro_combate_peer(peer_id, "Limite de 2 poções de %s por combate atingido." % ("cura" if efeito_consumivel == "cura" else "mana"))
+			return
+		var jogador_atual: Dictionary = estado_atual.get("jogador", {})
+		var chave_atual := "vida" if efeito_consumivel == "cura" else "mana"
+		var chave_maxima := "vidaMaxima" if efeito_consumivel == "cura" else "manaMaxima"
+		if int(jogador_atual.get(chave_atual, 0)) >= int(jogador_atual.get(chave_maxima, 1)):
+			_enviar_erro_combate_peer(peer_id, "Sua %s já está completa." % ("vida" if efeito_consumivel == "cura" else "mana"))
+			return
+		var consumo := _repositorio_perfis.consumir_consumivel_combate(uid_sessao, habilidade_id)
+		if not bool(consumo.get("ok", false)):
+			_enviar_erro_combate_peer(peer_id, str(consumo.get("erro", "Não foi possível consumir a poção.")))
+			return
+		if not await _confirmar_perfil_global(uid_sessao):
+			encerrar_servidor_por_falha_persistencia_global("Consumo de poção em combate não confirmado: " + uid_sessao)
+			return
+		if not _sessao_peer_ativa(peer_id, uid_sessao, geracao_sessao):
+			return
+		var perfil_pos_consumo: Dictionary = _repositorio_perfis.carregar_ou_criar(uid_sessao)
+		if perfil_pos_consumo.is_empty():
+			encerrar_servidor_por_falha_persistencia_global("Perfil indisponível após consumir poção em combate: " + uid_sessao)
+			return
+		_perfil_por_peer[peer_id] = perfil_pos_consumo.duplicate(true)
+		contadores[efeito_consumivel] = int(contadores.get(efeito_consumivel, 0)) + 1
+		sessao["pocoesCombate"] = contadores
+		_combates_por_peer[peer_id] = sessao
 	var semente_servidor := int(Time.get_ticks_usec()) ^ (peer_id * 7919)
-	var resultado := SistemaCombate.executar_rodada(estado_atual, acao, semente_servidor, alvo_selecionado_id, habilidade_id)
+	var resultado := SistemaCombate.executar_rodada(estado_atual, acao, semente_servidor, alvo_selecionado_id, habilidade_id, efeito_consumivel, valor_consumivel)
 	if not bool(resultado.get("ok", false)):
 		_enviar_erro_combate_peer(peer_id, str(resultado.get("erro", "Não foi possível executar a ação.")))
 		return
@@ -5914,7 +5955,7 @@ func _enviar_acao_combate(acao: String, alvo_selecionado_id: String = "", habili
 	var peer_id := multiplayer.get_remote_sender_id()
 	if not _uid_por_peer.has(peer_id) or not _combates_por_peer.has(peer_id):
 		return
-	if not [SistemaCombate.ACAO_ATAQUE, SistemaCombate.ACAO_MAGIA, SistemaCombate.ACAO_HABILIDADE, SistemaCombate.ACAO_DEFENDER, SistemaCombate.ACAO_ESQUIVAR, SistemaCombate.ACAO_SUPREMA, SistemaCombate.ACAO_SUPREMA_CLASSE, SistemaCombate.ACAO_SUPREMA_AVANCADA, SistemaCombate.ACAO_SUPREMA_COMBINADA].has(acao):
+	if not [SistemaCombate.ACAO_ATAQUE, SistemaCombate.ACAO_MAGIA, SistemaCombate.ACAO_HABILIDADE, SistemaCombate.ACAO_DEFENDER, SistemaCombate.ACAO_ESQUIVAR, SistemaCombate.ACAO_SUPREMA, SistemaCombate.ACAO_SUPREMA_CLASSE, SistemaCombate.ACAO_SUPREMA_AVANCADA, SistemaCombate.ACAO_SUPREMA_COMBINADA, SistemaCombate.ACAO_CONSUMIVEL].has(acao):
 		rpc_id(peer_id, "_receber_erro_combate", "Ação de combate inválida.")
 		return
 	# Evita que pacotes repetidos avancem várias rodadas em sequência.
