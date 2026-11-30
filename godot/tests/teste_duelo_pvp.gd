@@ -21,7 +21,7 @@ func _initialize() -> void:
 	if str(inimigo_a.get("id", "")) != "adversario" or inimigo_a.has("peerId"):
 		_falhar("O snapshot PvP revelou o identificador interno ou peer_id do adversário.")
 		return
-	for campo_privado in ["habilidades", "forca", "inteligencia", "agilidade", "espirito", "armaDano", "mana", "manaMaxima"]:
+	for campo_privado in ["habilidades", "forca", "inteligencia", "agilidade", "vitalidade", "espirito", "defesa", "ataque", "poderMagico", "armaDano", "mana", "manaMaxima", "peerId", "padroesAtaque", "turnoAtaqueEspecial"]:
 		if inimigo_a.has(campo_privado):
 			_falhar("O snapshot PvP revelou o campo privado do adversário: " + campo_privado)
 			return
