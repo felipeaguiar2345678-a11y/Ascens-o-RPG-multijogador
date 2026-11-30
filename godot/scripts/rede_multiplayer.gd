@@ -1657,6 +1657,7 @@ func _ao_jogador_desconectado(id_jogador: int) -> void:
 	if not uid_desconectado.is_empty() and _ally_por_uid.has(uid_desconectado):
 		_publicar_estado_ally(str(_ally_por_uid[uid_desconectado]))
 	# Preserva apenas PvE válido por cinco minutos; duelos PvP são cancelados ao sair.
+	_limpar_combates_pendentes_expirados(int(Time.get_unix_time_from_system()))
 	var combate_desconectado: Dictionary = _combates_por_peer.get(id_jogador, {})
 	if not uid_desconectado.is_empty() and not combate_desconectado.is_empty() and not _duelo_por_peer.has(id_jogador):
 		var estado_desconectado: Dictionary = combate_desconectado.get("estado", {})
@@ -1951,7 +1952,18 @@ func _ao_validar_token_firebase(resultado: int, codigo_http: int, _cabecalhos: P
 
 ## Retoma o snapshot PvE mantido em memória quando o mesmo UID volta dentro da janela.
 ## O servidor continua sendo a autoridade: UID e geração da nova conexão são revalidados.
+## Remove snapshots expirados para impedir acúmulo indefinido após desconexões.
+func _limpar_combates_pendentes_expirados(agora_unix: int) -> int:
+	var removidos := 0
+	for uid_var in _combates_pendentes_por_uid.keys().duplicate():
+		var snapshot: Dictionary = _combates_pendentes_por_uid.get(uid_var, {})
+		if snapshot.is_empty() or int(snapshot.get("expiraUnix", 0)) <= agora_unix:
+			_combates_pendentes_por_uid.erase(uid_var)
+			removidos += 1
+	return removidos
+
 func _restaurar_combate_pendente_peer(peer_id: int) -> bool:
+	_limpar_combates_pendentes_expirados(int(Time.get_unix_time_from_system()))
 	if not multiplayer.is_server() or not _uid_por_peer.has(peer_id) or not _geracao_sessao_por_peer.has(peer_id):
 		return false
 	var uid := str(_uid_por_peer[peer_id])
