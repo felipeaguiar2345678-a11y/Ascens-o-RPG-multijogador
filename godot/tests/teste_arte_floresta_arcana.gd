@@ -5,7 +5,8 @@ const CAMINHOS_ARTE := [
 	"res://assets/biomas/arvore_arcana_02.svg",
 	"res://assets/biomas/vegetacao_arcana.svg",
 	"res://assets/biomas/abrigo_clareira.svg",
-	"res://assets/biomas/fogueira_clareira.svg"
+	"res://assets/biomas/fogueira_clareira.svg",
+	"res://assets/biomas/trilha_terra.svg"
 ]
 
 func _initialize() -> void:
@@ -22,7 +23,7 @@ func _initialize() -> void:
 		if dimensoes.x < 32.0 or dimensoes.y < 32.0:
 			_falhar("A textura ambiental possui dimensões inválidas: " + caminho)
 			return
-	print("TESTE DE ARTE DA FLORESTA ARCANA: cinco texturas vetoriais importadas e válidas.")
+	print("TESTE DE ARTE DA FLORESTA ARCANA: seis texturas vetoriais importadas e válidas.")
 	quit(0)
 
 func _falhar(mensagem: String) -> void:
