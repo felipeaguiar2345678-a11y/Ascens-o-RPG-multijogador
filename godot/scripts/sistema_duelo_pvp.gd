@@ -109,11 +109,13 @@ static func estado_para_peer(duelo: Dictionary, peer: int) -> Dictionary:
 	var lutadores: Dictionary = duelo.get("lutadores",{})
 	var jogador: Dictionary = lutadores.get(proprio,{}).duplicate(true)
 	var inimigo: Dictionary = lutadores.get(adversario,{}).duplicate(true)
-	# O adversário recebe apenas dados de combate e apresentação; IDs de peer
-	# e identificadores internos nunca atravessam a fronteira entre clientes.
-	for campo_privado in ["habilidades","forca","inteligencia","agilidade","espirito","vitalidade","defesa","ataque","poderMagico","armaDano","mana","manaMaxima","peerId","padroesAtaque","turnoAtaqueEspecial"]:
-		inimigo.erase(campo_privado)
-	inimigo["id"] = "adversario"
+	# Lista positiva: novos campos internos nunca serão expostos por acidente.
+	var campos_publicos := ["nome","racaId","classeId","sexo","aparenciaId","vida","vidaMaxima","rank","defendendo","esquivando"]
+	var inimigo_publico := {"id":"adversario"}
+	for campo_publico in campos_publicos:
+		if inimigo.has(campo_publico):
+			inimigo_publico[campo_publico] = inimigo[campo_publico]
+	inimigo = inimigo_publico
 	var eh_turno := int(duelo.get("turnoPeer",-1)) == peer
 	return {"status":str(duelo.get("status","em_andamento")),"turno":"jogador" if eh_turno else "inimigo","jogador":jogador,"inimigo":inimigo,"historico":duelo.get("historico",[]).duplicate(true),"pvp":true,"dueloId":str(duelo.get("id","")),"rodada":int(duelo.get("rodada",1))}
 
