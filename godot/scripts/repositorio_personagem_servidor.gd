@@ -622,6 +622,38 @@ func fabricar_item(uid: String, receita_id: String) -> Dictionary:
 	return {"ok":true,"perfil":perfil.duplicate(true),"item":resultado,"nomeReceita":str(receita.get("nome", receita_id))}
 
 ## Consome uma poção fora de combate e persiste restauração no perfil.
+
+## Consome uma poção em combate sem alterar os recursos da batalha.
+## Vida e mana são controladas pelo estado de combate e salvas ao terminar a luta.
+func consumir_consumivel_combate(uid: String, item_id: String) -> Dictionary:
+	if not _uid_valido(uid):
+		return {"ok":false,"erro":"Conta inválida."}
+	var perfil := carregar_ou_criar(uid)
+	if perfil.is_empty() or not bool(perfil.get("personagemCriado", false)):
+		return {"ok":false,"erro":"Personagem não encontrado."}
+	var inventario: Array = perfil.get("inventario", []).duplicate(true)
+	for i in range(inventario.size()):
+		var item: Dictionary = inventario[i]
+		if str(item.get("itemId", "")) != item_id or str(item.get("categoria", "")) != "consumivel" or int(item.get("quantidade", 0)) <= 0:
+			continue
+		var efeito := str(item.get("efeito", ""))
+		if efeito not in ["cura", "mana"]:
+			return {"ok":false,"erro":"Efeito de poção desconhecido."}
+		var percentual := clampi(int(item.get("valor", 0)), 1, 100)
+		if percentual <= 0:
+			return {"ok":false,"erro":"Poção sem efeito válido."}
+		var nome := str(item.get("nome", "Poção"))
+		var restante := int(item.get("quantidade", 0)) - 1
+		if restante <= 0:
+			inventario.remove_at(i)
+		else:
+			inventario[i]["quantidade"] = restante
+		perfil["inventario"] = inventario
+		if not salvar(uid, perfil):
+			return {"ok":false,"erro":"Não foi possível salvar o consumo da poção."}
+		return {"ok":true,"efeito":efeito,"valor":percentual,"nome":nome,"perfil":perfil.duplicate(true)}
+	return {"ok":false,"erro":"Essa poção não está na mochila."}
+
 func usar_consumivel(uid: String, item_id: String) -> Dictionary:
 	if not _uid_valido(uid):
 		return {"ok":false,"erro":"Conta inválida."}
