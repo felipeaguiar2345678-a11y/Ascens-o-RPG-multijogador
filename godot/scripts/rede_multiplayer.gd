@@ -3345,6 +3345,12 @@ func _confirmar_salas_globais() -> bool:
 		var registros := _salas_publicas.exportar_estado_persistente()
 		var payload := {"versao": 1, "salas": registros}
 		var gravacao: Dictionary = await _repositorio_mundo_remoto.salvar_documento("cooperative_rooms", payload, _revisao_salas_remota)
+		# A chamada remota pode terminar depois de a lease expirar ou ser tomada
+		# por outro host. Nunca aceite a resposta como confirmação sem revalidar
+		# a propriedade exclusiva do mundo global após o await.
+		if not multiplayer.is_server() or not _repositorio_mundo_remoto.lease_ativa:
+			push_error("Lease global perdida durante a confirmação das salas cooperativas.")
+			break
 		if not bool(gravacao.get("ok", false)):
 			push_error("Falha ao confirmar salas cooperativas no D1: " + str(gravacao.get("erro", "")))
 			break
