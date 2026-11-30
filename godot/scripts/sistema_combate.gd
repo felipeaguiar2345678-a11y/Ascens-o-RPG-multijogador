@@ -16,10 +16,28 @@ const ACAO_SUPREMA := "suprema"
 const ACAO_SUPREMA_CLASSE := "suprema_classe"
 const ACAO_SUPREMA_AVANCADA := "suprema_avancada"
 const ACAO_SUPREMA_COMBINADA := "suprema_combinada"
+const ACAO_CONSUMIVEL := "consumivel"
 const ACOES_SUPREMAS_CLASSE := [ACAO_SUPREMA_CLASSE, ACAO_SUPREMA_AVANCADA, ACAO_SUPREMA_COMBINADA]
 const STATUS_EM_ANDAMENTO := "em_andamento"
 const STATUS_VITORIA := "vitoria"
 const STATUS_DERROTA := "derrota"
+
+
+## A poção é uma ação de turno; o servidor fornece efeito e percentual vindos do inventário.
+static func _aplicar_pocao_ao_jogador(jogador: Dictionary, efeito: String, percentual: int, historico: Array) -> Dictionary:
+	if efeito not in ["cura", "mana"] or percentual < 1 or percentual > 100:
+		return {"ok":false,"erro":"Poção inválida."}
+	var chave_atual := "vida" if efeito == "cura" else "mana"
+	var chave_maxima := "vidaMaxima" if efeito == "cura" else "manaMaxima"
+	var maximo := maxi(1, int(jogador.get(chave_maxima, 1)))
+	var atual := clampi(int(jogador.get(chave_atual, maximo)), 0, maximo)
+	var restauracao := mini(maximo - atual, maxi(1, int(round(float(maximo) * float(percentual) / 100.0))))
+	if restauracao <= 0:
+		return {"ok":false,"erro":"Sua %s já está completa." % ("vida" if efeito == "cura" else "mana")}
+	jogador[chave_atual] = atual + restauracao
+	historico.append("%s usou uma poção e restaurou %d pontos de %s." % [jogador.get("nome", "Aventureiro"), restauracao, "vida" if efeito == "cura" else "mana"])
+	return {"ok":true,"restaurado":restauracao}
+
 
 static func criar_estado(perfil: Dictionary, criatura: Dictionary, contexto_ciclo: Dictionary = {}) -> Dictionary:
 	if not bool(perfil.get("personagemCriado", false)) or criatura.is_empty():
@@ -393,14 +411,14 @@ static func aplicar_comando_companheiro(estado_original: Dictionary, modo: Strin
 ## Executa uma rodada: ação escolhida pelo jogador e resposta da criatura.
 ## A semente deve ser gerada no servidor e nunca recebida do cliente.
 
-static func executar_rodada(estado_original: Dictionary, acao: String, semente_servidor: int, alvo_selecionado_id: String = "", habilidade_id: String = "") -> Dictionary:
+static func executar_rodada(estado_original: Dictionary, acao: String, semente_servidor: int, alvo_selecionado_id: String = "", habilidade_id: String = "", consumivel_efeito: String = "", consumivel_valor: int = 0) -> Dictionary:
 	if estado_original.has("inimigos") and estado_original.get("inimigos", []) is Array and not estado_original.get("inimigos", []).is_empty():
-		return _executar_rodada_grupo(estado_original, acao, semente_servidor, alvo_selecionado_id, habilidade_id)
+		return _executar_rodada_grupo(estado_original, acao, semente_servidor, alvo_selecionado_id, habilidade_id, consumivel_efeito, consumivel_valor)
 	if estado_original.is_empty() or str(estado_original.get("status", "")) != STATUS_EM_ANDAMENTO:
 		return {"ok":false,"erro":"Não existe combate ativo."}
 	if str(estado_original.get("turno", "")) != "jogador":
 		return {"ok":false,"erro":"Ainda não é o turno do jogador."}
-	if not [ACAO_ATAQUE, ACAO_MAGIA, ACAO_HABILIDADE, ACAO_DEFENDER, ACAO_ESQUIVAR, ACAO_SUPREMA, ACAO_SUPREMA_CLASSE, ACAO_SUPREMA_AVANCADA, ACAO_SUPREMA_COMBINADA].has(acao):
+	if not [ACAO_ATAQUE, ACAO_MAGIA, ACAO_HABILIDADE, ACAO_DEFENDER, ACAO_ESQUIVAR, ACAO_SUPREMA, ACAO_SUPREMA_CLASSE, ACAO_SUPREMA_AVANCADA, ACAO_SUPREMA_COMBINADA, ACAO_CONSUMIVEL].has(acao):
 		return {"ok":false,"erro":"Ação de combate inválida."}
 	var estado := estado_original.duplicate(true)
 	var acao_extra_em_uso := bool(estado.get("acaoExtraDisponivel", false))
@@ -418,7 +436,11 @@ static func executar_rodada(estado_original: Dictionary, acao: String, semente_s
 	var rng := RandomNumberGenerator.new()
 	rng.seed = absi(semente_servidor) + 1
 	var historico: Array = estado.get("historico", [])
-	if acao == ACAO_SUPREMA:
+	if acao == ACAO_CONSUMIVEL:
+		var resultado_pocao := _aplicar_pocao_ao_jogador(jogador, consumivel_efeito, consumivel_valor, historico)
+		if not bool(resultado_pocao.get("ok", false)):
+			return resultado_pocao
+	elif acao == ACAO_SUPREMA:
 		var resultado_suprema := SistemaSupremas.executar(estado.get("suprema", {}), [inimigo], str(inimigo.get("id", "")))
 		if not bool(resultado_suprema.get("ok", false)):
 			return resultado_suprema
@@ -662,10 +684,10 @@ static func executar_rodada(estado_original: Dictionary, acao: String, semente_s
 	return {"ok":true,"estado":estado}
 
 ## Resolve uma rodada contra até três inimigos; cada sobrevivente pode responder.
-static func _executar_rodada_grupo(estado_original: Dictionary, acao: String, semente_servidor: int, alvo_solicitado_id: String = "", habilidade_id: String = "") -> Dictionary:
+static func _executar_rodada_grupo(estado_original: Dictionary, acao: String, semente_servidor: int, alvo_solicitado_id: String = "", habilidade_id: String = "", consumivel_efeito: String = "", consumivel_valor: int = 0) -> Dictionary:
 	if str(estado_original.get("status", "")) != STATUS_EM_ANDAMENTO or str(estado_original.get("turno", "")) != "jogador":
 		return {"ok":false,"erro":"Não existe turno de combate válido."}
-	if not [ACAO_ATAQUE, ACAO_MAGIA, ACAO_HABILIDADE, ACAO_DEFENDER, ACAO_ESQUIVAR, ACAO_SUPREMA].has(acao):
+	if not [ACAO_ATAQUE, ACAO_MAGIA, ACAO_HABILIDADE, ACAO_DEFENDER, ACAO_ESQUIVAR, ACAO_SUPREMA, ACAO_SUPREMA_CLASSE, ACAO_SUPREMA_AVANCADA, ACAO_SUPREMA_COMBINADA, ACAO_CONSUMIVEL].has(acao):
 		return {"ok":false,"erro":"Ação de combate inválida."}
 	var estado := estado_original.duplicate(true)
 	var acao_extra_em_uso := bool(estado.get("acaoExtraDisponivel", false))
@@ -699,7 +721,11 @@ static func _executar_rodada_grupo(estado_original: Dictionary, acao: String, se
 	if indice_alvo < 0:
 		return {"ok":false,"erro":"Não há inimigos vivos neste combate."}
 	estado["alvoSelecionadoId"] = str(inimigos[indice_alvo].get("id", ""))
-	if acao == ACAO_SUPREMA:
+	if acao == ACAO_CONSUMIVEL:
+		var resultado_pocao_grupo := _aplicar_pocao_ao_jogador(jogador, consumivel_efeito, consumivel_valor, historico)
+		if not bool(resultado_pocao_grupo.get("ok", false)):
+			return resultado_pocao_grupo
+	elif acao == ACAO_SUPREMA:
 		var resultado_suprema_grupo := SistemaSupremas.executar(estado.get("suprema", {}), inimigos, alvo_id)
 		if not bool(resultado_suprema_grupo.get("ok", false)):
 			return resultado_suprema_grupo
