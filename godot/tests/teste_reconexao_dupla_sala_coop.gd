@@ -96,8 +96,8 @@ func _initialize() -> void:
 	if bool(acao_b_fora_turno.get("sucesso", false)):
 		_falhar("O integrante que já agiu conseguiu agir novamente antes do aliado.")
 		return
-	var acao_a: Dictionary = servidor_reiniciado.executar_acao_encontro(701, "uid-dupla-a", Combate.ACAO_ATAQUE, 444)
-	if not bool(acao_a.get("sucesso", false)):
+	var acao_a_retomada: Dictionary = servidor_reiniciado.executar_acao_encontro(701, "uid-dupla-a", Combate.ACAO_ATAQUE, 444)
+	if not bool(acao_a_retomada.get("sucesso", false)):
 		_falhar("O aliado não conseguiu agir após o turno passar para ele.")
 		return
 	var vida_final := int(servidor_reiniciado.obter_estado_aventura(701).get("estado", {}).get("encontro", {}).get("combate", {}).get("criatura", {}).get("vida", -1))
