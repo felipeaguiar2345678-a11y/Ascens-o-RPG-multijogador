@@ -174,6 +174,9 @@ var _revisao_piedade_mimicos_remota := 0
 var _snapshot_piedade_mimicos_remoto := ""
 var _piedade_mimicos_gravacao_remota_em_andamento := false
 var mimicos_publicos_cache: Array = []
+## Snapshots confiáveis recebidos antes ou depois da cena do mundo carregar.
+var criaturas_persistentes_publicas_cache: Array = []
+var grupos_selvagens_publicos_cache: Array = []
 var _repositorio_piedade_mimicos = REPOSITORIO_PIEDADE_MIMICOS.new()
 var _servico_missoes_mundo = null
 var _ultima_gravacao_ms: Dictionary = {}
@@ -4498,6 +4501,12 @@ func _receber_mimicos(lista: Array) -> void:
 func obter_mimicos_publicos() -> Array:
 	return mimicos_publicos_cache.duplicate(true)
 
+func obter_criaturas_persistentes_publicas() -> Array:
+	return criaturas_persistentes_publicas_cache.duplicate(true)
+
+func obter_grupos_selvagens_publicos() -> Array:
+	return grupos_selvagens_publicos_cache.duplicate(true)
+
 ## A piedade é progresso por UID: a troca de host nunca pode reiniciar os contadores.
 ## O documento único é protegido por lease global + revisão CAS.
 func _carregar_piedade_mimicos_global() -> bool:
@@ -6763,7 +6772,8 @@ func _calcular_forca_comparativa(dados: Dictionary, jogador: bool) -> float:
 
 @rpc("authority", "call_remote", "reliable")
 func _receber_grupos_selvagens(individuos: Array) -> void:
-	grupos_selvagens_recebidos.emit(individuos.duplicate(true))
+	grupos_selvagens_publicos_cache = individuos.duplicate(true)
+	grupos_selvagens_recebidos.emit(grupos_selvagens_publicos_cache.duplicate(true))
 
 @rpc("authority", "call_remote", "unreliable_ordered")
 func _receber_posicoes_grupos_selvagens(atualizacoes: Array) -> void:
@@ -6771,7 +6781,8 @@ func _receber_posicoes_grupos_selvagens(atualizacoes: Array) -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func _receber_criaturas_persistentes(lista: Array) -> void:
-	criaturas_persistentes_recebidas.emit(lista.duplicate(true))
+	criaturas_persistentes_publicas_cache = lista.duplicate(true)
+	criaturas_persistentes_recebidas.emit(criaturas_persistentes_publicas_cache.duplicate(true))
 
 @rpc("authority", "call_remote", "unreliable_ordered")
 func _receber_posicoes_criaturas(atualizacoes: Array) -> void:
