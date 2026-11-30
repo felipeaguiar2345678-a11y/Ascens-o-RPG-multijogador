@@ -3641,49 +3641,6 @@ func _conceder_recompensas_encontro_cooperativo(encontro: Dictionary) -> bool:
 	var distribuicao: Array = SistemaCombateCooperativo.calcular_distribuicao_recompensas(combate, xp_total)
 	if distribuicao.size() != participantes.size():
 		return false
-	var indice_destaque := -1
-	for i in range(distribuicao.size()):
-		if bool(distribuicao[i].get("receberDrops", false)):
-			indice_destaque = i
-			break
-	if indice_destaque < 0:
-		return false
-	var uid_destaque := str(participantes[indice_destaque].get("uid", "")).strip_edges()
-	if uid_destaque.is_empty():
-		return false
-	var perfil_destaque: Dictionary = _repositorio_perfis.carregar_ou_criar(uid_destaque)
-	if perfil_destaque.is_empty():
-		return false
-	var contexto_base := {
-		"sorte":float(participantes[indice_destaque].get("sorte", 0.0)),
-		"periodo":str(criatura.get("periodoRecompensa", "dia")),
-		"nivelPerigo":int(criatura.get("perigo", 0))
-	}
-	var classe_destaque := str(participantes[indice_destaque].get("classeId", "")).strip_edges().to_lower()
-	if classe_destaque.is_empty():
-		classe_destaque = str(perfil_destaque.get("classeId", "")).strip_edges().to_lower()
-	var drops_obtidos: Array = []
-	for criatura_recompensa in criaturas_recompensa:
-		if not (criatura_recompensa is Dictionary):
-			return false
-		var contexto := contexto_base.duplicate(true)
-		contexto["periodo"] = str(criatura_recompensa.get("periodoRecompensa", contexto_base.get("periodo", "dia")))
-		contexto["nivelPerigo"] = int(criatura_recompensa.get("perigo", contexto_base.get("nivelPerigo", 0)))
-		# Cada indivíduo usa semente própria e estável para retomar a concessão sem rerrolar.
-		var identidade_individuo := str(criatura_recompensa.get("individuoId", criatura_recompensa.get("id", "")))
-		contexto["semente"] = (encontro_id.hash() ^ identidade_individuo.hash()) & 0x7fffffff
-		var tabela: Array = criatura_recompensa.get("tabelaDrops", []).duplicate(true) if criatura_recompensa.get("tabelaDrops", []) is Array else []
-		var moeda := SistemaDrops.criar_entrada_moeda_criatura(criatura_recompensa, contexto)
-		if not moeda.is_empty():
-			tabela.append(moeda)
-		if classe_destaque != "invocador":
-			var ovo := SistemaDrops.criar_entrada_ovo(criatura_recompensa)
-			if not ovo.is_empty():
-				tabela.append(ovo)
-		var rolagens: Array = SistemaDrops.resolver_tabela(tabela, str(criatura_recompensa.get("id", "")), contexto)
-		for resultado_drop in rolagens:
-			if bool(resultado_drop.get("obtido", false)):
-				drops_obtidos.append(resultado_drop)
 	for i in range(participantes.size()):
 		var membro: Dictionary = participantes[i]
 		var uid := str(membro.get("uid", ""))
@@ -3692,7 +3649,35 @@ func _conceder_recompensas_encontro_cooperativo(encontro: Dictionary) -> bool:
 			return false
 		var vida_final := int(membro.get("vida", 0))
 		var mana_final := int(perfil.get("mana", perfil.get("manaMaxima", 0)))
-		var drops_entregues: Array = drops_obtidos if bool(distribuicao[i].get("receberDrops", false)) else []
+		var drops_entregues: Array = []
+		if bool(distribuicao[i].get("receberDrops", false)):
+			# Cada participante elegível faz suas próprias rolagens; ninguém perde
+			# itens por ter caído antes do golpe final ou causado menos dano.
+			var classe_membro := str(membro.get("classeId", perfil.get("classeId", ""))).strip_edges().to_lower()
+			var contexto_base := {
+				"sorte":float(membro.get("sorte", perfil.get("sorte", 0.0))),
+				"periodo":str(criatura.get("periodoRecompensa", "dia")),
+				"nivelPerigo":int(criatura.get("perigo", 0))
+			}
+			for criatura_recompensa in criaturas_recompensa:
+				if not (criatura_recompensa is Dictionary):
+					return false
+				var contexto := contexto_base.duplicate(true)
+				contexto["periodo"] = str(criatura_recompensa.get("periodoRecompensa", contexto_base.get("periodo", "dia")))
+				contexto["nivelPerigo"] = int(criatura_recompensa.get("perigo", contexto_base.get("nivelPerigo", 0)))
+				var identidade_individuo := str(criatura_recompensa.get("individuoId", criatura_recompensa.get("id", "")))
+				contexto["semente"] = (encontro_id.hash() ^ identidade_individuo.hash() ^ uid.hash()) & 0x7fffffff
+				var tabela: Array = criatura_recompensa.get("tabelaDrops", []).duplicate(true) if criatura_recompensa.get("tabelaDrops", []) is Array else []
+				var moeda := SistemaDrops.criar_entrada_moeda_criatura(criatura_recompensa, contexto)
+				if not moeda.is_empty():
+					tabela.append(moeda)
+				if classe_membro != "invocador":
+					var ovo := SistemaDrops.criar_entrada_ovo(criatura_recompensa)
+					if not ovo.is_empty():
+						tabela.append(ovo)
+				for resultado_drop in SistemaDrops.resolver_tabela(tabela, str(criatura_recompensa.get("id", "")), contexto):
+					if bool(resultado_drop.get("obtido", false)):
+						drops_entregues.append(resultado_drop)
 		var xp_individual := int(distribuicao[i].get("experiencia", 0))
 		var concessao: Dictionary = _repositorio_perfis.conceder_recompensa_encontro(uid, encontro_id, xp_individual, drops_entregues, vida_final, mana_final)
 		if not bool(concessao.get("ok", false)):
