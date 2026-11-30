@@ -40,6 +40,7 @@ signal sala_atualizada(dados: Dictionary)
 signal aventura_sala_atualizada(dados: Dictionary)
 signal resultado_mensagem_aventura(sucesso: bool, mensagem: String)
 signal resultado_interacao_criatura(sucesso: bool, mensagem: String)
+signal resultado_coleta_recurso(sucesso: bool, mensagem: String)
 signal mimicos_recebidos(mimicos: Array)
 signal resultado_convite_ally(sucesso: bool, mensagem: String)
 signal proposta_troca_recebida(proposta: Dictionary)
@@ -92,6 +93,7 @@ const SISTEMA_AJUDA_ALIMENTAR = preload("res://scripts/sistema_ajuda_alimentar.g
 const SISTEMA_VALIDACAO_MOVIMENTO = preload("res://scripts/sistema_validacao_movimento.gd")
 const SISTEMA_COLISOES_MUNDO = preload("res://scripts/sistema_colisoes_mundo.gd")
 const REPOSITORIO_RECURSOS_ECOLOGICOS = preload("res://scripts/repositorio_recursos_ecologicos_servidor.gd")
+const SISTEMA_COLETA_RECURSOS = preload("res://scripts/sistema_coleta_recursos.gd")
 const SISTEMA_LOCAIS_MISSOES = preload("res://scripts/sistema_locais_missoes_mundo.gd")
 const SISTEMA_VALIDACAO_SESSAO = preload("res://scripts/sistema_validacao_sessao.gd")
 const INTERVALO_GRAVACAO_MS := 5000
@@ -4501,6 +4503,82 @@ func registrar_criatura_gerada_servidor(criatura: Dictionary) -> Dictionary:
 	if not multiplayer.is_server() or _encerrando_persistencia_global:
 		return {"ok":false,"erro":"Somente o servidor pode registrar criaturas."}
 	return _repositorio_criaturas.registrar_criatura_gerada(criatura)
+
+## Coleta de recursos: o cliente envia apenas o ID fixo do ponto.
+## Posição, alcance, bioma, recompensa e recuperação são validados no servidor.
+func solicitar_coleta_recurso(no_id: String) -> void:
+	var id := no_id.strip_edges()
+	if id.is_empty() or id.length() > 128:
+		resultado_coleta_recurso.emit(false, "Recurso inválido.")
+		return
+	if estado == EstadoConexao.SERVIDOR and multiplayer.is_server():
+		_processar_coleta_recurso(multiplayer.get_unique_id(), id)
+	elif estado == EstadoConexao.CONECTADO:
+		_solicitar_coleta_recurso.rpc_id(1, id)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _solicitar_coleta_recurso(no_id: String) -> void:
+	if _encerrando_persistencia_global or not multiplayer.is_server():
+		return
+	_processar_coleta_recurso(multiplayer.get_remote_sender_id(), no_id)
+
+func _processar_coleta_recurso(peer_id: int, no_id: String) -> void:
+	if not multiplayer.is_server() or not _uid_por_peer.has(peer_id) or not _perfil_por_peer.has(peer_id) or not _jogadores_no_mundo.has(peer_id):
+		return
+	var uid := str(_uid_por_peer[peer_id])
+	var geracao := int(_geracao_sessao_por_peer.get(peer_id, -1))
+	if not _sessao_peer_ativa(peer_id, uid, geracao):
+		return
+	if _combates_por_peer.has(peer_id):
+		_enviar_resultado_coleta_recurso(peer_id, false, "Não é possível coletar durante um combate.")
+		return
+	var no := SISTEMA_COLETA_RECURSOS.obter_no(no_id)
+	if no.is_empty():
+		_enviar_resultado_coleta_recurso(peer_id, false, "Este recurso não existe nesta região.")
+		return
+	var posicao_jogador: Vector2 = _jogadores_no_mundo[peer_id]
+	var posicao_no := Vector2(float(no["x"]), float(no["y"]))
+	var contexto_jogador := SISTEMA_AMBIENTES_MUNDO.obter_contexto(posicao_jogador)
+	var contexto_recurso := SISTEMA_AMBIENTES_MUNDO.obter_contexto(posicao_no)
+	if contexto_jogador.is_empty() or contexto_recurso.is_empty() or str(contexto_jogador.get("bioma", "")) != str(contexto_recurso.get("bioma", "")):
+		_enviar_resultado_coleta_recurso(peer_id, false, "Este recurso pertence a outro ambiente.")
+		return
+	var perfil: Dictionary = _perfil_por_peer[peer_id]
+	var historico: Dictionary = perfil.get("coletaRecursos", {})
+	var ultima := int(historico.get(no_id, 0))
+	var agora := int(Time.get_unix_time_from_system())
+	var validacao := SISTEMA_COLETA_RECURSOS.validar_coleta(no_id, posicao_jogador, ultima, agora)
+	if not bool(validacao.get("ok", false)):
+		_enviar_resultado_coleta_recurso(peer_id, false, str(validacao.get("erro", "Não foi possível coletar.")))
+		return
+	var drop: Dictionary = validacao.get("drop", {})
+	var gravacao := _repositorio_perfis.registrar_coleta_recurso(uid, no_id, drop, int(no["respawnSegundos"]), agora)
+	if not bool(gravacao.get("ok", false)):
+		_enviar_resultado_coleta_recurso(peer_id, false, str(gravacao.get("erro", "Falha ao salvar a coleta.")))
+		return
+	_perfil_por_peer[peer_id] = gravacao["perfil"].duplicate(true)
+	if not _salvar_perfil_jogador(peer_id):
+		_enviar_resultado_coleta_recurso(peer_id, false, "A coleta foi registrada localmente, mas a sincronização do perfil falhou. Tente novamente após reconectar.")
+		return
+	var perfil_atualizado: Dictionary = _perfil_por_peer[peer_id]
+	var mensagem := "%d × %s adicionados à mochila." % [int(drop.get("quantidade", 0)), str(drop.get("nome", "Material"))]
+	if peer_id == multiplayer.get_unique_id():
+		perfil_personagem_atual = perfil_atualizado.duplicate(true)
+		perfil_personagem_recebido.emit(perfil_personagem_atual)
+		resultado_coleta_recurso.emit(true, mensagem)
+	else:
+		rpc_id(peer_id, "_receber_perfil_personagem", perfil_atualizado)
+		rpc_id(peer_id, "_receber_resultado_coleta_recurso", true, mensagem)
+
+func _enviar_resultado_coleta_recurso(peer_id: int, sucesso: bool, mensagem: String) -> void:
+	if peer_id == multiplayer.get_unique_id():
+		resultado_coleta_recurso.emit(sucesso, mensagem)
+	else:
+		rpc_id(peer_id, "_receber_resultado_coleta_recurso", sucesso, mensagem)
+
+@rpc("authority", "call_remote", "reliable")
+func _receber_resultado_coleta_recurso(sucesso: bool, mensagem: String) -> void:
+	resultado_coleta_recurso.emit(sucesso, mensagem)
 
 ## O cliente envia somente o ID visual; o servidor confirma existência, posição e ecossistema.
 func solicitar_interacao_criatura(criatura_id: String) -> void:
