@@ -26,6 +26,12 @@ func _executar() -> void:
 	if not bool(distribuicao[0].get("receberDrops", false)) or not bool(distribuicao[1].get("receberDrops", false)) or not bool(distribuicao[2].get("receberDrops", false)):
 		_falhar("Todos os participantes devem receber drops quando a equipe vence, inclusive quem foi derrotado durante a luta.")
 		return
+ 	var estado_com_inelegivel := estado.duplicate(true)
+	estado_com_inelegivel["participantes"][1]["elegivelRecompensas"] = false
+	var distribuicao_inelegivel: Array = Combate.calcular_distribuicao_recompensas(estado_com_inelegivel, 90)
+	if distribuicao_inelegivel.size() != 3 or bool(distribuicao_inelegivel[1].get("receberDrops", true)):
+		_falhar("O cálculo deve respeitar a elegibilidade individual para drops.")
+		return
 	var tabela_teste := [
 		{"itemId":"material_teste_cooperativo","nome":"Material de teste","categoria":"material","raridade":"comum","chance":0.5,"quantidadeMinima":1,"quantidadeMaxima":3}
 	]
@@ -71,7 +77,7 @@ func _executar() -> void:
 			_falhar("A experiência individual não foi persistida corretamente.")
 			return
 		var inventario: Array = perfil.get("inventario", [])
-		var deve_receber := true
+		var deve_receber := bool(distribuicao[i].get("receberDrops", false))
 		if deve_receber and (inventario.size() != 1 or int(inventario[0].get("quantidade", 0)) != 2):
 			_falhar("Um participante elegível não recebeu exatamente o drop garantido.")
 			return
