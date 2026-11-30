@@ -1185,6 +1185,14 @@ func _snapshot_valido(d: Dictionary) -> bool:
 		if not (recibo_derrota is String) or recibo_derrota.strip_edges().is_empty() or recibo_derrota.length() > 160 or ids_derrotas.has(recibo_derrota):
 			return false
 		ids_derrotas[recibo_derrota] = true
+	var recibos_pvp = d.get("duelosPvPProcessados", [])
+	if not (recibos_pvp is Array) or recibos_pvp.size() > 5000:
+		return false
+	var ids_pvp: Dictionary = {}
+	for recibo_pvp in recibos_pvp:
+		if not (recibo_pvp is String) or recibo_pvp.strip_edges().is_empty() or recibo_pvp.length() > 160 or ids_pvp.has(recibo_pvp):
+			return false
+		ids_pvp[recibo_pvp] = true
 	var ids_recibos: Dictionary = {}
 	for recibo in recibos:
 		if not (recibo is String) or recibo.strip_edges().is_empty() or recibo.length() > 160 or ids_recibos.has(recibo):
