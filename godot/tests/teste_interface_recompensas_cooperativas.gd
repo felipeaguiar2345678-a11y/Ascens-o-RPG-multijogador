@@ -19,7 +19,11 @@ func _executar() -> void:
 		{"nome":"Erva Lunar","itemId":"erva_lunar","obtido":true,"quantidade":2,"chanceFinal":1.0,"raridade":"comum"},
 		{"nome":"Ovo Arcano","itemId":"ovo_arcano","obtido":false,"quantidade":0,"chanceFinal":0.02,"raridade":"raro"}
 	]
-	RedeMultiplayer.combate_finalizado.emit("vitoria", drops)
+	var rede := root.get_node_or_null("RedeMultiplayer")
+	if rede == null:
+		_falhar("O autoload RedeMultiplayer não está disponível no teste.")
+		return
+	rede.combate_finalizado.emit("vitoria", drops)
 	await process_frame
 	if not bool(interface.fundo.visible) or not bool(interface.painel.visible):
 		_falhar("A roleta não abriu após receber o resultado individual do combate cooperativo.")
