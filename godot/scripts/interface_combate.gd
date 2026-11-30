@@ -43,6 +43,9 @@ var botao_ordem_proteger: Button
 var botao_ordem_habilidade: Button
 var texto_combo: Label
 var barra_combo: ProgressBar
+var botao_pocoes: Button
+var menu_pocoes: PopupMenu
+var _pocoes_menu_ids: Dictionary = {}
 
 func _ready() -> void:
 	layer = 20
@@ -187,6 +190,15 @@ func _construir_interface() -> void:
 	botao_suprema_combinada = _criar_botao_suprema_classe(acoes, "Suprema combinada", SistemaCombate.ACAO_SUPREMA_COMBINADA)
 	_adicionar_botao(acoes, "Defender", SistemaCombate.ACAO_DEFENDER)
 	_adicionar_botao(acoes, "Esquivar", SistemaCombate.ACAO_ESQUIVAR)
+	botao_pocoes = Button.new()
+	botao_pocoes.text = "Poções"
+	botao_pocoes.custom_minimum_size = Vector2(0, 38)
+	botao_pocoes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	botao_pocoes.pressed.connect(_abrir_menu_pocoes)
+	acoes.add_child(botao_pocoes)
+	menu_pocoes = PopupMenu.new()
+	menu_pocoes.id_pressed.connect(_ao_selecionar_pocao)
+	add_child(menu_pocoes)
 
 	var titulo_pet := Label.new()
 	titulo_pet.text = "COMANDOS DO COMPANHEIRO"
@@ -272,6 +284,71 @@ func _adicionar_botao(conteiner: GridContainer, rotulo: String, acao: String) ->
 	botao.pressed.connect(_solicitar_acao.bind(acao))
 	conteiner.add_child(botao)
 	botoes.append(botao)
+
+
+func _abrir_menu_pocoes() -> void:
+	if not combate_ativo or aguardando_resposta or not minha_vez or not is_instance_valid(menu_pocoes):
+		return
+	menu_pocoes.clear()
+	_pocoes_menu_ids.clear()
+	var rede := _obter_rede_multiplayer()
+	if rede == null:
+		return
+	var perfil: Dictionary = rede.perfil_personagem_atual
+	var contadores: Dictionary = {}
+	# O estado recebido do servidor é a referência visual da contagem desta batalha.
+	var estado_visual: Dictionary = {}
+	var inventario: Array = perfil.get("inventario", [])
+	var itens_encontrados: Dictionary = {}
+	for item in inventario:
+		if not item is Dictionary or str(item.get("categoria", "")) != "consumivel" or int(item.get("quantidade", 0)) <= 0:
+			continue
+		var efeito := str(item.get("efeito", ""))
+		if efeito not in ["cura", "mana"]:
+			continue
+		var item_id := str(item.get("itemId", ""))
+		if item_id.is_empty():
+			continue
+		itens_encontrados[item_id] = item.duplicate(true)
+	if itens_encontrados.is_empty():
+		menu_pocoes.add_item("Nenhuma poção na mochila", 0)
+		menu_pocoes.set_item_disabled(0, true)
+	else:
+		var proximo_id := 1
+		for item_id in itens_encontrados:
+			var item_pocao: Dictionary = itens_encontrados[item_id]
+			var efeito_pocao := str(item_pocao.get("efeito", ""))
+			var usados := int(contadores.get(efeito_pocao, 0))
+			var nome_pocao := str(item_pocao.get("nome", "Poção"))
+			var restante := int(item_pocao.get("quantidade", 0))
+			menu_pocoes.add_item("%s ×%d • limite de combate: %d/2 usados" % [nome_pocao, restante, usados], proximo_id)
+			_pocoes_menu_ids[proximo_id] = item_id
+			proximo_id += 1
+	menu_pocoes.position = Vector2i(botao_pocoes.global_position.x, botao_pocoes.global_position.y + botao_pocoes.size.y)
+	menu_pocoes.popup()
+
+func _ao_selecionar_pocao(menu_id: int) -> void:
+	if not _pocoes_menu_ids.has(menu_id):
+		return
+	var rede := _obter_rede_multiplayer()
+	if rede == null:
+		return
+	_solicitar_acao_com_item(SistemaCombate.ACAO_CONSUMIVEL, str(_pocoes_menu_ids[menu_id]))
+
+func _solicitar_acao_com_item(acao: String, item_id: String) -> void:
+	if not combate_ativo or aguardando_resposta or not minha_vez:
+		return
+	aguardando_resposta = true
+	_atualizar_botoes()
+	mensagem.text = "Confirmando poção com o servidor..."
+	var rede := _obter_rede_multiplayer()
+	if rede == null:
+		aguardando_resposta = false
+		mensagem.text = "Conexão multiplayer indisponível."
+		_atualizar_botoes()
+		return
+	rede.solicitar_acao_combate(acao, alvo_selecionado_id, item_id)
+
 
 func _solicitar_acao(acao: String) -> void:
 	if not combate_ativo or aguardando_resposta or not minha_vez:
@@ -430,6 +507,7 @@ func _ao_atualizar_combate(estado: Dictionary) -> void:
 	else:
 		mensagem.text = "A batalha terminou. Aguarde o resultado confirmado pelo servidor."
 	_atualizar_botoes()
+	botao_pocoes.disabled = not combate_ativo or aguardando_resposta or not minha_vez
 	_botao_fechar().visible = false
 
 func _atualizar_botao_habilidade(jogador: Dictionary) -> void:
@@ -595,6 +673,8 @@ func _ao_erro_combate(texto: String) -> void:
 func _atualizar_botoes() -> void:
 	for botao in botoes:
 		botao.disabled = not combate_ativo or aguardando_resposta or not minha_vez
+	if is_instance_valid(botao_pocoes):
+		botao_pocoes.disabled = not combate_ativo or aguardando_resposta or not minha_vez
 	if is_instance_valid(botao_habilidade):
 		botao_habilidade.disabled = not combate_ativo or aguardando_resposta or not minha_vez or habilidade_atual_id.is_empty()
 	if is_instance_valid(botao_suprema):
