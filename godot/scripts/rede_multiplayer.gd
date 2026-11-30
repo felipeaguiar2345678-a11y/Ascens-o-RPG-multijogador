@@ -262,6 +262,7 @@ func _process(_delta: float) -> void:
 	_ciclo_servidor_em_andamento = false
 
 func _executar_ciclo_servidor(agora: int) -> void:
+	_limpar_combates_pendentes_expirados(int(Time.get_unix_time_from_system()))
 	_atualizar_ciclo_celeste_autoritativo()
 	if agora - _ultima_verificacao_eventos_ms >= INTERVALO_VERIFICACAO_EVENTOS_MS:
 		await _atualizar_eventos_mundo(agora)
