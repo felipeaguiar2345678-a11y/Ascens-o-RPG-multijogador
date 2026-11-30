@@ -59,7 +59,8 @@ jobs:
                   quit(1)
                   return
 
-              var erro := imagem.save_png("/home/runner/work/Ascens-o-RPG-multijogador/Ascens-o-RPG-multijogador/artifacts/ascensao-mundo-real.png")
+              var caminho := OS.get_environment("GITHUB_WORKSPACE").path_join("artifacts/ascensao-mundo-real.png")
+              var erro := imagem.save_png(caminho)
               if erro != OK:
                   push_error("Falha ao salvar a captura: %s" % erro)
                   quit(1)
