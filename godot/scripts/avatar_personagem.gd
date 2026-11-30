@@ -210,6 +210,9 @@ func _desenhar_equipamentos() -> void:
 		elif torso == "peitoral_malha":
 			for y in range(3, 9, 2):
 				_poligono([Vector2(-4, y), Vector2(4, y), Vector2(4, y + 1), Vector2(-4, y + 1)], Color("#9da6a9"))
+		elif torso == "peitoral_casca":
+			_poligono([Vector2(-4, 1), Vector2(-2, 3), Vector2(-3, 8), Vector2(-5, 7)], Color("#a97945"))
+			_poligono([Vector2(2, 0), Vector2(4, 3), Vector2(3, 8), Vector2(1, 7)], Color("#5d3927"))
 	if not maos.is_empty():
 		var cor_maos := _cor_peca(maos)
 		_poligono([Vector2(-9, 3), Vector2(-5, 4), Vector2(-5, 8), Vector2(-9, 8)], cor_maos)
@@ -233,12 +236,25 @@ func _desenhar_equipamentos() -> void:
 	# Armas são renderizadas por ApresentacaoArma; não desenhar silhuetas genéricas.
 
 func _cor_peca(item_id: String) -> Color:
-	if item_id in ["elmo_couro", "peitoral_couro", "calcas_couro", "luvas_couro", "botas_caminhante"]:
-		return Color("#80583d")
-	if item_id in ["elmo_placas", "peitoral_placas", "grevas_aco", "manoplas_placas", "botas_placas"]:
-		return Color("#8998a5")
-	if item_id == "peitoral_malha":
-		return Color("#737f89")
+	match item_id:
+		"capuz_folhas":
+			return Color("#557b43")
+		"peitoral_casca":
+			return Color("#80512f")
+		"calcas_fibra":
+			return Color("#9a784d")
+		"luvas_cipo":
+			return Color("#66804a")
+		"botas_raiz":
+			return Color("#70472e")
+		"manto_folhas":
+			return Color("#476b3d")
+		"elmo_couro", "peitoral_couro", "calcas_couro", "luvas_couro", "botas_caminhante":
+			return Color("#80583d")
+		"elmo_placas", "peitoral_placas", "grevas_aco", "manoplas_placas", "botas_placas":
+			return Color("#8998a5")
+		"peitoral_malha":
+			return Color("#737f89")
 	return Color("#66517e")
 
 func _apresentar_arma_equipada() -> void:
