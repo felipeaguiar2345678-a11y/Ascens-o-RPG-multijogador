@@ -6,12 +6,30 @@ const Duelo = preload("res://scripts/sistema_duelo_pvp.gd")
 func _initialize() -> void:
 	var perfil_a := _perfil("Aventureiro A", 100, 100, 30)
 	var perfil_b := _perfil("Aventureiro B", 100, 100, 30)
+	perfil_a["habilidades"] = [{"id":"golpe_secreto"}]
+	perfil_b["habilidades"] = [{"id":"magia_secreta"}]
 	var duelo: Dictionary = Duelo.criar_duelo("duelo_teste", 11, 12, perfil_a, perfil_b)
 	if duelo.is_empty():
 		_falhar("O sistema não criou um duelo com dois personagens válidos.")
 		return
 	if str(Duelo.estado_para_peer(duelo, 11).get("turno", "")) != "jogador" or str(Duelo.estado_para_peer(duelo, 12).get("turno", "")) != "inimigo":
 		_falhar("A orientação do turno inicial não foi publicada corretamente.")
+		return
+	var estado_privado_a: Dictionary = Duelo.estado_para_peer(duelo, 11)
+	var inimigo_a: Dictionary = estado_privado_a.get("inimigo", {})
+	var jogador_a: Dictionary = estado_privado_a.get("jogador", {})
+	if str(inimigo_a.get("id", "")) != "adversario" or inimigo_a.has("peerId"):
+		_falhar("O snapshot PvP revelou o identificador interno ou peer_id do adversário.")
+		return
+	for campo_privado in ["habilidades", "forca", "inteligencia", "agilidade", "espirito", "armaDano", "mana", "manaMaxima"]:
+		if inimigo_a.has(campo_privado):
+			_falhar("O snapshot PvP revelou o campo privado do adversário: " + campo_privado)
+			return
+	if not inimigo_a.has("vida") or not inimigo_a.has("vidaMaxima") or str(inimigo_a.get("nome", "")) != "Aventureiro B":
+		_falhar("O snapshot PvP removeu dados necessários para exibir o adversário.")
+		return
+	if not (jogador_a.get("habilidades", []) as Array).any(func(h): return str(h.get("id", "")) == "golpe_secreto"):
+		_falhar("O snapshot PvP removeu as habilidades do próprio jogador.")
 		return
 	var acao_fora_de_turno := Duelo.executar_acao(duelo, 12, "ataque", "", 123)
 	if bool(acao_fora_de_turno.get("ok", false)):
