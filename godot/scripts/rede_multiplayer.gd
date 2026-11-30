@@ -207,6 +207,7 @@ var _ultimo_periodo_celeste: String = "indefinido"
 var _ultimo_dia_celeste: int = -1
 var _ultimo_envio_relogio_ms := 0
 var _contexto_celeste_atual: Dictionary = {}
+var _contexto_celeste_publico_cache: Dictionary = {}
 var _estado_serpente_mundo: Dictionary = {}
 var _eventos_mundo_payload: Dictionary = SISTEMA_EVENTOS_MUNDO.criar_documento()
 var _revisao_eventos_mundo_remota := 0
@@ -6794,6 +6795,7 @@ func _receber_posicoes_criaturas(atualizacoes: Array) -> void:
 func _atualizar_ciclo_celeste_autoritativo() -> void:
 	var contexto := _obter_contexto_celeste_servidor()
 	_contexto_celeste_atual = contexto.duplicate(true)
+	_contexto_celeste_publico_cache = contexto.duplicate(true)
 	var dia_mundo := int(contexto.get("dia", 1))
 	var periodo := str(contexto.get("periodo", "indefinido"))
 	if dia_mundo != _ultimo_dia_celeste or periodo != _ultimo_periodo_celeste:
@@ -7077,7 +7079,13 @@ func _contexto_relogio_global_valido(contexto: Dictionary) -> bool:
 func _receber_relogio_mundo(contexto: Dictionary) -> void:
 	if not _contexto_relogio_global_valido(contexto):
 		return
-	relogio_mundo_atualizado.emit(contexto.duplicate(true))
+	_contexto_celeste_publico_cache = contexto.duplicate(true)
+	relogio_mundo_atualizado.emit(_contexto_celeste_publico_cache.duplicate(true))
+
+func obter_contexto_celeste_publico() -> Dictionary:
+	if not _contexto_celeste_publico_cache.is_empty():
+		return _contexto_celeste_publico_cache.duplicate(true)
+	return _contexto_celeste_atual.duplicate(true)
 
 ## Resolve e concede qualquer tabela de recompensas originada pelo servidor.
 ## Não é RPC: o cliente nunca escolhe tabela, chance, contexto ou resultado.
