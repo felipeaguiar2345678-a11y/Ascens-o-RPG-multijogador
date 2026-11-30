@@ -1,0 +1,275 @@
+extends Control
+## HUD cartográfico: minimapa circular e mapa-múndi com zoom e arrasto.
+const Geometria = preload("res://scripts/sistema_geometria_mundo.gd")
+const COR_OCEANO := Color("#183c49")
+const COR_TERRA := Color("#78905b")
+const COR_COSTA := Color("#d5c18f")
+const COR_ESTRADA := Color("#d4bd8b")
+const COR_RIO := Color("#77b9b2")
+
+var jogador: Node2D
+var jogadores_remotos: Dictionary
+var mapa_aberto := false
+var zoom_mapa := 1.0
+var deslocamento_mapa := Vector2.ZERO
+var arrastando := false
+var ultimo_toque := Vector2.ZERO
+var _toques: Dictionary = {}
+var _viewport_tamanho := Vector2(1280.0, 720.0)
+
+func configurar(alvo: Node2D, remotos: Dictionary) -> void:
+	jogador = alvo
+	jogadores_remotos = remotos
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	queue_redraw()
+
+func _process(_delta: float) -> void:
+	if is_instance_valid(jogador):
+		queue_redraw()
+
+func _draw() -> void:
+	_viewport_tamanho = get_viewport_rect().size
+	if mapa_aberto:
+		_desenhar_mapa_completo()
+	else:
+		_desenhar_minimapa()
+
+func _desenhar_minimapa() -> void:
+	var centro := Vector2(82.0, 88.0)
+	var raio := 61.0
+	draw_circle(centro + Vector2(0, 3), raio + 5.0, Color("#080f0e", 0.58))
+	draw_circle(centro, raio + 3.0, Color("#c2a56d"))
+	draw_circle(centro, raio, COR_OCEANO)
+	_desenhar_geografia(centro, raio, raio / Geometria.RAIO_TERRA, Vector2.ZERO, false)
+	draw_arc(centro, raio - 1.0, 0.0, TAU, 80, Color("#e1cf9e", 0.95), 2.0, true)
+	if is_instance_valid(jogador):
+		var pos := _projetar(jogador.global_position, centro, raio / Geometria.RAIO_TERRA, Vector2.ZERO)
+		draw_circle(pos, 5.5, Color("#fff2c5"))
+		draw_circle(pos, 3.0, Color("#d64c42"))
+		draw_line(pos, pos + Vector2(0, -9), Color("#fff2c5"), 2.0, true)
+	for id in jogadores_remotos:
+		var remoto: Node2D = jogadores_remotos[id]
+		if is_instance_valid(remoto):
+			var ponto := _projetar(remoto.global_position, centro, raio / Geometria.RAIO_TERRA, Vector2.ZERO)
+			if ponto.distance_to(centro) <= raio - 4.0:
+				draw_circle(ponto, 3.0, Color("#78d7ee"))
+	_desenhar_botao_mapa()
+
+func _desenhar_botao_mapa() -> void:
+	var caixa := Rect2(20.0, 157.0, 124.0, 34.0)
+	var estilo := StyleBoxFlat.new()
+	estilo.bg_color = Color("#192923", 0.94)
+	estilo.border_color = Color("#b99a5b", 0.9)
+	estilo.set_border_width_all(1)
+	estilo.set_corner_radius_all(9)
+	draw_style_box(estilo, caixa)
+	var fonte := ThemeDB.fallback_font
+	if fonte:
+		draw_string(fonte, Vector2(40.0, 179.0), "⌖  MAPA-MÚNDI", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#f1dfb6"))
+
+func _desenhar_mapa_completo() -> void:
+	draw_rect(Rect2(Vector2.ZERO, _viewport_tamanho), Color("#091512", 0.94), true)
+	var centro := _viewport_tamanho * 0.5 + Vector2(0.0, 10.0)
+	var raio := minf(_viewport_tamanho.x, _viewport_tamanho.y) * 0.405
+	draw_circle(centro + Vector2(0, 5), raio + 8.0, Color("#050a09", 0.75))
+	draw_circle(centro, raio + 5.0, Color("#c4a66a"))
+	draw_circle(centro, raio, COR_OCEANO)
+	var escala := (raio / Geometria.RAIO_TERRA) * zoom_mapa
+	_desenhar_geografia(centro, raio, escala, deslocamento_mapa, true)
+	draw_arc(centro, raio, 0.0, TAU, 128, Color("#e4d2a4"), 2.5, true)
+	var fonte := ThemeDB.fallback_font
+	if fonte:
+		draw_string(fonte, Vector2(centro.x - 74, 34), "MAPA-MÚNDI", HORIZONTAL_ALIGNMENT_CENTER, 148, 18, Color("#f0dfb7"))
+		draw_string(fonte, Vector2(centro.x - 88, _viewport_tamanho.y - 22), "Arraste para explorar • Use + e − para zoom", HORIZONTAL_ALIGNMENT_CENTER, 176, 11, Color("#d3c7a7"))
+	_desenhar_controles_mapa()
+
+func _desenhar_geografia(centro: Vector2, raio: float, escala: float, pan: Vector2, completo: bool) -> void:
+	var costa := PackedVector2Array()
+	for i in range(97):
+		var a := TAU * float(i) / 96.0
+		costa.append(centro + Vector2(cos(a), sin(a)) * Geometria.RAIO_TERRA * escala + pan)
+	draw_colored_polygon(costa, COR_TERRA)
+	draw_polyline(costa, COR_COSTA, maxf(1.0, escala * 18.0), true)
+	var rio := PackedVector2Array([
+		Vector2(1510, 1090), Vector2(1430, 1220), Vector2(1320, 1330),
+		Vector2(1370, 1460), Vector2(1280, 1590), Vector2(1320, 1750),
+		Vector2(1190, 1910), Vector2(1110, 2060)
+	])
+	_desenhar_caminho_mapeado(rio, centro, escala, pan, raio, COR_RIO, maxf(1.4, escala * 27.0))
+	var estrada_principal := PackedVector2Array([
+		Vector2(1190, 1520), Vector2(1130, 1380), Vector2(1050, 1250),
+		Vector2(1110, 1120), Vector2(1260, 1010), Vector2(1390, 920), Vector2(1450, 790)
+	])
+	var estrada_leste := PackedVector2Array([
+		Vector2(1260, 1010), Vector2(1480, 1050), Vector2(1710, 1160),
+		Vector2(1940, 1300), Vector2(2220, 1380)
+	])
+	var estrada_oeste := PackedVector2Array([
+		Vector2(1260, 1010), Vector2(1010, 960), Vector2(760, 1000),
+		Vector2(520, 1140), Vector2(270, 1250)
+	])
+	_desenhar_caminho_mapeado(estrada_principal, centro, escala, pan, raio, COR_ESTRADA, maxf(1.0, escala * 32.0))
+	_desenhar_caminho_mapeado(estrada_leste, centro, escala, pan, raio, COR_ESTRADA, maxf(1.0, escala * 24.0))
+	_desenhar_caminho_mapeado(estrada_oeste, centro, escala, pan, raio, COR_ESTRADA, maxf(1.0, escala * 24.0))
+	_desenhar_ponto_mapa(Vector2(1260, 1010), centro, escala, pan, raio, Color("#e8c47c"), 7.0, "A" if completo else "")
+	_desenhar_ponto_mapa(Vector2(1190, 1520), centro, escala, pan, raio, Color("#b5d78d"), 5.5, "C" if completo else "")
+	if completo:
+		_desenhar_ponto_mapa(Vector2(1200, 80), centro, escala, pan, raio, Color("#d96b55"), 6.0, "J")
+		_desenhar_ponto_mapa(Vector2(1530, 820), centro, escala, pan, raio, Color("#6db4a9"), 4.0, "")
+		var fonte := ThemeDB.fallback_font
+		if fonte:
+			_rotulo_mapa("AURÉLIA", Vector2(1260, 1010), centro, escala, pan, raio, Color("#f8e4b7"))
+			_rotulo_mapa("CLAREIRA INICIAL", Vector2(1190, 1520), centro, escala, pan, raio, Color("#e5efc9"))
+			_rotulo_mapa("FLORESTA ARCANA", Vector2(650, 800), centro, escala, pan, raio, Color("#e0e8c7"))
+			_rotulo_mapa("CAMPOS CENTRAIS", Vector2(1830, 1580), centro, escala, pan, raio, Color("#e0e8c7"))
+	if is_instance_valid(jogador):
+		var pos := _projetar(jogador.global_position, centro, escala, pan)
+		if pos.distance_to(centro) <= raio:
+			draw_circle(pos, 7.0 if completo else 5.0, Color("#fff0b5"))
+			draw_circle(pos, 3.5 if completo else 2.8, Color("#c84c42"))
+	for id in jogadores_remotos:
+		var remoto: Node2D = jogadores_remotos[id]
+		if is_instance_valid(remoto):
+			var pos_remoto := _projetar(remoto.global_position, centro, escala, pan)
+			if pos_remoto.distance_to(centro) <= raio:
+				draw_circle(pos_remoto, 4.0, Color("#75d9f0"))
+
+func _desenhar_ponto_mapa(mundo: Vector2, centro: Vector2, escala: float, pan: Vector2, raio: float, cor: Color, tamanho: float, letra: String) -> void:
+	var ponto := _projetar(mundo, centro, escala, pan)
+	if ponto.distance_to(centro) > raio - 2.0:
+		return
+	draw_circle(ponto, tamanho + 2.0, Color("#17221a", 0.8))
+	draw_circle(ponto, tamanho, cor)
+	if letra != "":
+		var fonte := ThemeDB.fallback_font
+		if fonte:
+			draw_string(fonte, ponto + Vector2(-4, 4), letra, HORIZONTAL_ALIGNMENT_CENTER, 8, 8, Color("#20251c"))
+
+func _rotulo_mapa(rotulo: String, mundo: Vector2, centro: Vector2, escala: float, pan: Vector2, raio: float, cor: Color) -> void:
+	var pos := _projetar(mundo, centro, escala, pan) + Vector2(0, -12)
+	if pos.distance_to(centro) <= raio - 8.0:
+		draw_string(ThemeDB.fallback_font, pos, rotulo, HORIZONTAL_ALIGNMENT_CENTER, 150, 10, cor)
+
+func _projetar(mundo: Vector2, centro: Vector2, escala: float, pan: Vector2) -> Vector2:
+	return centro + (mundo - Geometria.CENTRO_MUNDO) * escala + pan
+
+func _desenhar_caminho_mapeado(pontos: PackedVector2Array, centro: Vector2, escala: float, pan: Vector2, raio: float, cor: Color, largura: float) -> void:
+	for i in range(pontos.size() - 1):
+		var a := _projetar(pontos[i], centro, escala, pan)
+		var b := _projetar(pontos[i + 1], centro, escala, pan)
+		var trecho := PackedVector2Array()
+		for passo in range(17):
+			var p := a.lerp(b, float(passo) / 16.0)
+			if p.distance_to(centro) <= raio - 1.0:
+				trecho.append(p)
+			elif trecho.size() > 1:
+				draw_polyline(trecho, cor, largura, true)
+				trecho.clear()
+			else:
+				trecho.clear()
+		if trecho.size() > 1:
+			draw_polyline(trecho, cor, largura, true)
+
+func _desenhar_controles_mapa() -> void:
+	var fonte := ThemeDB.fallback_font
+	var x := _viewport_tamanho.x - 118.0
+	for i in range(3):
+		var caixa := Rect2(x, 24.0 + float(i) * 48.0, 42.0, 38.0)
+		var estilo := StyleBoxFlat.new()
+		estilo.bg_color = Color("#1b2a23", 0.96)
+		estilo.border_color = Color("#c0a46c")
+		estilo.set_border_width_all(1)
+		estilo.set_corner_radius_all(8)
+		draw_style_box(estilo, caixa)
+		if fonte:
+			var rotulo := "×" if i == 0 else ("+" if i == 1 else "−")
+			draw_string(fonte, caixa.position + Vector2(14, 26), rotulo, HORIZONTAL_ALIGNMENT_LEFT, 20, 21, Color("#f1dfb6"))
+
+func _input(event: InputEvent) -> void:
+	var pos := Vector2.ZERO
+	if event is InputEventMouseButton:
+		pos = event.position
+		if mapa_aberto:
+			if event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
+				zoom_mapa = minf(zoom_mapa * 1.2, 3.5)
+				queue_redraw()
+				get_viewport().set_input_as_handled()
+				return
+			if event.button_index == MOUSE_BUTTON_WHEEL_DOWN and event.pressed:
+				zoom_mapa = maxf(zoom_mapa / 1.2, 0.8)
+				queue_redraw()
+				get_viewport().set_input_as_handled()
+				return
+			if event.button_index == MOUSE_BUTTON_LEFT:
+				if event.pressed:
+					if _tratar_controles_mapa(pos):
+						get_viewport().set_input_as_handled()
+						return
+					arrastando = true
+					ultimo_toque = pos
+				else:
+					arrastando = false
+				get_viewport().set_input_as_handled()
+				return
+		elif event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+			if Rect2(20, 157, 124, 34).has_point(pos) or pos.distance_to(Vector2(82, 88)) <= 64.0:
+				_abrir_mapa()
+				get_viewport().set_input_as_handled()
+				return
+	elif event is InputEventMouseMotion and mapa_aberto and arrastando:
+		deslocamento_mapa += event.position - ultimo_toque
+		ultimo_toque = event.position
+		queue_redraw()
+		get_viewport().set_input_as_handled()
+		return
+	elif event is InputEventScreenTouch:
+		pos = event.position
+		if event.pressed:
+			_toques[event.index] = pos
+			if mapa_aberto:
+				if _tratar_controles_mapa(pos):
+					get_viewport().set_input_as_handled()
+					return
+				arrastando = true
+				ultimo_toque = pos
+			elif Rect2(20, 157, 124, 34).has_point(pos) or pos.distance_to(Vector2(82, 88)) <= 64.0:
+				_abrir_mapa()
+				get_viewport().set_input_as_handled()
+				return
+		else:
+			_toques.erase(event.index)
+			arrastando = false
+		get_viewport().set_input_as_handled()
+		return
+	elif event is InputEventScreenDrag and mapa_aberto:
+		deslocamento_mapa += event.relative
+		queue_redraw()
+		get_viewport().set_input_as_handled()
+		return
+
+func _tratar_controles_mapa(pos: Vector2) -> bool:
+	var x := _viewport_tamanho.x - 118.0
+	if Rect2(x, 24, 42, 38).has_point(pos):
+		_fechar_mapa()
+		return true
+	if Rect2(x, 72, 42, 38).has_point(pos):
+		zoom_mapa = minf(zoom_mapa * 1.25, 3.5)
+		queue_redraw()
+		return true
+	if Rect2(x, 120, 42, 38).has_point(pos):
+		zoom_mapa = maxf(zoom_mapa / 1.25, 0.8)
+		queue_redraw()
+		return true
+	return false
+
+func _abrir_mapa() -> void:
+	mapa_aberto = true
+	zoom_mapa = 1.0
+	deslocamento_mapa = Vector2.ZERO
+	queue_redraw()
+
+func _fechar_mapa() -> void:
+	mapa_aberto = false
+	arrastando = false
+	queue_redraw()

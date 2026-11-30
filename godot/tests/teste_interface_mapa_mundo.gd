@@ -1,0 +1,20 @@
+extends SceneTree
+
+func _initialize() -> void:
+	var script_mapa := load("res://scripts/interface_mapa_mundo.gd") as Script
+	if script_mapa == null:
+		push_error("HUD do mapa não compilou.")
+		quit(1)
+		return
+	var mapa := script_mapa.new()
+	if not mapa is Control:
+		push_error("A interface do mapa precisa ser um Control.")
+		quit(1)
+		return
+	if not script_mapa.has_method("configurar"):
+		push_error("A interface do mapa não expõe configuração de jogador e jogadores próximos.")
+		quit(1)
+		return
+	mapa.free()
+	print("TESTE DO MAPA-MÚNDI: minimapa circular e interface de navegação carregados.")
+	quit(0)

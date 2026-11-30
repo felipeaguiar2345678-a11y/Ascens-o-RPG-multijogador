@@ -8,6 +8,7 @@ const INTERFACE_EQUIPAMENTOS = preload("res://scripts/interface_inventario_equip
 const CRIATURA_ERRANTE_VISUAL = preload("res://scripts/criatura_errante_visual.gd")
 const SISTEMA_DIALOGO_VIAJANTE = preload("res://scripts/sistema_dialogo_viajante.gd")
 const INTERFACE_INTERACAO_JOGADOR = preload("res://scripts/interface_interacao_jogador.gd")
+const INTERFACE_MAPA_MUNDO = preload("res://scripts/interface_mapa_mundo.gd")
 
 const TAMANHO_MUNDO := Vector2(2400.0, 2400.0)
 const Geometria = preload("res://scripts/sistema_geometria_mundo.gd")
@@ -172,6 +173,7 @@ func _ready() -> void:
 	_criar_aviso_guardiao()
 	_criar_interface_evento_celeste()
 	_criar_interface_relogio_mundo()
+	_criar_interface_mapa_mundo()
 	_criar_ceu_mundo()
 	_criar_interface_descanso_clareira()
 	RedeMultiplayer.resultado_descanso_clareira.connect(_ao_resultado_descanso_clareira)
@@ -942,6 +944,16 @@ func _atualizar_interface_relogio_mundo(contexto: Dictionary) -> void:
 	elif noite_ativa:
 		cor_hora = Color("#d7dff5")
 	texto_relogio_mundo.add_theme_color_override("font_color", cor_hora)
+
+func _criar_interface_mapa_mundo() -> void:
+	var camada := CanvasLayer.new()
+	camada.name = "InterfaceMapaMundo"
+	camada.layer = 18
+	add_child(camada)
+	var mapa = INTERFACE_MAPA_MUNDO.new()
+	mapa.name = "MapaCircular"
+	camada.add_child(mapa)
+	mapa.configurar(jogador, jogadores_remotos)
 
 func _criar_interface_evento_celeste() -> void:
 	var camada := CanvasLayer.new()
