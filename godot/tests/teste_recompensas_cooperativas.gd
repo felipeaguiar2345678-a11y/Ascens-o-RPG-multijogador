@@ -26,7 +26,7 @@ func _executar() -> void:
 	if not bool(distribuicao[0].get("receberDrops", false)) or not bool(distribuicao[1].get("receberDrops", false)) or not bool(distribuicao[2].get("receberDrops", false)):
 		_falhar("Todos os participantes devem receber drops quando a equipe vence, inclusive quem foi derrotado durante a luta.")
 		return
- 	var estado_com_inelegivel := estado.duplicate(true)
+	var estado_com_inelegivel := estado.duplicate(true)
 	estado_com_inelegivel["participantes"][1]["elegivelRecompensas"] = false
 	var distribuicao_inelegivel: Array = Combate.calcular_distribuicao_recompensas(estado_com_inelegivel, 90)
 	if distribuicao_inelegivel.size() != 3 or bool(distribuicao_inelegivel[1].get("receberDrops", true)):
