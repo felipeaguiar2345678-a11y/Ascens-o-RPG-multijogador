@@ -849,48 +849,52 @@ func _criar_interface_relogio_mundo() -> void:
 	painel_relogio_mundo.anchor_right = 1.0
 	painel_relogio_mundo.anchor_top = 0.0
 	painel_relogio_mundo.anchor_bottom = 0.0
-	painel_relogio_mundo.offset_left = -190.0
+	painel_relogio_mundo.offset_left = -164.0
 	painel_relogio_mundo.offset_right = -12.0
 	painel_relogio_mundo.offset_top = 12.0
-	painel_relogio_mundo.offset_bottom = 112.0
+	painel_relogio_mundo.offset_bottom = 78.0
 	var estilo := StyleBoxFlat.new()
-	estilo.bg_color = Color("#171b20", 0.92)
-	estilo.border_color = Color("#b99a5b", 0.9)
-	estilo.set_border_width_all(2)
-	estilo.set_corner_radius_all(7)
-	estilo.content_margin_left = 10
-	estilo.content_margin_right = 10
-	estilo.content_margin_top = 7
-	estilo.content_margin_bottom = 7
+	estilo.bg_color = Color("#18231f", 0.94)
+	estilo.border_color = Color("#b99a5b", 0.88)
+	estilo.set_border_width_all(1)
+	estilo.set_corner_radius_all(9)
+	estilo.shadow_color = Color("#080d0b", 0.42)
+	estilo.shadow_size = 5
+	estilo.content_margin_left = 9
+	estilo.content_margin_right = 9
+	estilo.content_margin_top = 5
+	estilo.content_margin_bottom = 5
 	painel_relogio_mundo.add_theme_stylebox_override("panel", estilo)
 	camada.add_child(painel_relogio_mundo)
 	var coluna := VBoxContainer.new()
-	coluna.add_theme_constant_override("separation", 2)
+	coluna.add_theme_constant_override("separation", 1)
 	painel_relogio_mundo.add_child(coluna)
+	texto_periodo_mundo = Label.new()
+	texto_periodo_mundo.text = "DIA 01"
+	texto_periodo_mundo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	texto_periodo_mundo.add_theme_font_size_override("font_size", 9)
+	texto_periodo_mundo.add_theme_color_override("font_color", Color("#d8c79e"))
+	coluna.add_child(texto_periodo_mundo)
 	texto_relogio_mundo = Label.new()
-	texto_relogio_mundo.text = "--:--  |  DIA 1"
+	texto_relogio_mundo.text = "--:--"
 	texto_relogio_mundo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	texto_relogio_mundo.add_theme_font_size_override("font_size", 19)
+	texto_relogio_mundo.add_theme_font_size_override("font_size", 21)
 	texto_relogio_mundo.add_theme_color_override("font_color", Color("#f2d99b"))
 	coluna.add_child(texto_relogio_mundo)
-	texto_periodo_mundo = Label.new()
-	texto_periodo_mundo.text = "Aguardando o mundo..."
-	texto_periodo_mundo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	texto_periodo_mundo.add_theme_font_size_override("font_size", 12)
-	texto_periodo_mundo.add_theme_color_override("font_color", Color("#d8d2c4"))
-	coluna.add_child(texto_periodo_mundo)
 	texto_lua_mundo = Label.new()
-	texto_lua_mundo.text = "Lua: --"
+	texto_lua_mundo.text = ""
 	texto_lua_mundo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	texto_lua_mundo.add_theme_font_size_override("font_size", 11)
-	texto_lua_mundo.add_theme_color_override("font_color", Color("#b9c8e8"))
+	texto_lua_mundo.add_theme_font_size_override("font_size", 10)
+	texto_lua_mundo.add_theme_color_override("font_color", Color("#d7d9e8"))
+	texto_lua_mundo.visible = false
 	coluna.add_child(texto_lua_mundo)
 	texto_evento_mundo = Label.new()
-	texto_evento_mundo.text = "Céu tranquilo"
+	texto_evento_mundo.text = ""
 	texto_evento_mundo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	texto_evento_mundo.add_theme_font_size_override("font_size", 10)
-	texto_evento_mundo.add_theme_color_override("font_color", Color("#cbbd9b"))
+	texto_evento_mundo.add_theme_font_size_override("font_size", 9)
+	texto_evento_mundo.add_theme_color_override("font_color", Color("#e6bd78"))
 	texto_evento_mundo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	texto_evento_mundo.visible = false
 	coluna.add_child(texto_evento_mundo)
 
 func _atualizar_interface_relogio_mundo(contexto: Dictionary) -> void:
@@ -901,38 +905,43 @@ func _atualizar_interface_relogio_mundo(contexto: Dictionary) -> void:
 	var hora_visual := int(minutos_visuais / 60) % 24
 	var minuto_visual := minutos_visuais % 60
 	var dia := int(contexto.get("dia", 1))
-	texto_relogio_mundo.text = "%02d:%02d  |  DIA %d" % [hora_visual, minuto_visual, dia]
+	texto_relogio_mundo.text = "%02d:%02d" % [hora_visual, minuto_visual]
+	texto_periodo_mundo.text = "DIA %02d" % dia
 	var periodo := str(contexto.get("periodo", "indefinido"))
-	var nome_periodo := "Dia"
-	var cor_periodo := Color("#e6c56f")
-	match periodo:
-		"crepusculo":
-			nome_periodo = "Crepúsculo"
-			cor_periodo = Color("#e9a06b")
-		"noite":
-			nome_periodo = "Noite profunda"
-			cor_periodo = Color("#a9b8ef")
-		"madrugada":
-			nome_periodo = "Madrugada"
-			cor_periodo = Color("#9b9beF")
-	texto_periodo_mundo.text = nome_periodo + ("  •  bônus noturno ativo" if bool(contexto.get("noturno", false)) else "")
-	texto_periodo_mundo.add_theme_color_override("font_color", cor_periodo)
+	var noite_ativa := periodo == "noite" or periodo == "madrugada"
 	var fase := str(contexto.get("faseLunar", "indefinida"))
 	var nomes_lua := {
 		"lua_nova":"Lua nova", "lua_crescente":"Lua crescente",
-		"quarto_crescente":"Quarto crescente", "lua_gibosa_crescente":"Lua gibosa crescente",
-		"lua_cheia":"Lua cheia", "lua_gibosa_minguante":"Lua gibosa minguante",
+		"quarto_crescente":"Quarto crescente", "lua_gibosa_crescente":"Lua gibosa",
+		"lua_cheia":"Lua cheia", "lua_gibosa_minguante":"Lua minguante",
 		"quarto_minguante":"Quarto minguante", "lua_minguante":"Lua minguante",
 		"fase_intermediaria":"Lua em transição"
 	}
-	texto_lua_mundo.text = "☾ " + str(nomes_lua.get(fase, "Fase lunar indefinida"))
+	var simbolos_lua := {
+		"lua_nova":"○", "lua_crescente":"◔", "quarto_crescente":"◐",
+		"lua_gibosa_crescente":"◕", "lua_cheia":"●",
+		"lua_gibosa_minguante":"◕", "quarto_minguante":"◑",
+		"lua_minguante":"◕", "fase_intermediaria":"◐"
+	}
+	texto_lua_mundo.visible = noite_ativa
+	if noite_ativa:
+		texto_lua_mundo.text = "%s  %s" % [str(simbolos_lua.get(fase, "○")), str(nomes_lua.get(fase, "Lua"))]
 	var evento: Dictionary = contexto.get("eventoCeleste", {})
-	var nome_evento := str(evento.get("nome", "Céu tranquilo"))
-	if str(evento.get("id", "nenhum")) == "nenhum":
-		texto_evento_mundo.text = "Céu tranquilo"
-	else:
-		texto_evento_mundo.text = "✦ " + nome_evento
-	texto_evento_mundo.add_theme_color_override("font_color", Color("#e6bd78") if str(evento.get("id", "nenhum")) != "nenhum" else Color("#a8a49a"))
+	var evento_ativo := str(evento.get("id", "nenhum")) != "nenhum"
+	texto_evento_mundo.visible = evento_ativo
+	if evento_ativo:
+		texto_evento_mundo.text = "✦ " + str(evento.get("nome", "Evento celeste"))
+	painel_relogio_mundo.offset_bottom = 78.0
+	if noite_ativa:
+		painel_relogio_mundo.offset_bottom = 96.0
+	if evento_ativo:
+		painel_relogio_mundo.offset_bottom += 14.0
+	var cor_hora := Color("#f2d99b")
+	if periodo == "crepusculo":
+		cor_hora = Color("#e9a06b")
+	elif noite_ativa:
+		cor_hora = Color("#d7dff5")
+	texto_relogio_mundo.add_theme_color_override("font_color", cor_hora)
 
 func _criar_interface_evento_celeste() -> void:
 	var camada := CanvasLayer.new()
