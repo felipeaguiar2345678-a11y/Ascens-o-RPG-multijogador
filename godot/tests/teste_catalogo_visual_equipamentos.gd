@@ -25,7 +25,7 @@ func _initialize() -> void:
 		if caminho.is_empty() or not ResourceLoader.exists(caminho):
 			_falhar("Arma inicial sem arte equipada importável: " + arma_id)
 			return
-		var escala := load("res://scripts/apresentacao_arma.gd").obter_escala_visual(arma_id)
+		var escala: float = load("res://scripts/apresentacao_arma.gd").obter_escala_visual(arma_id)
 		if escala < 0.3 or escala > 0.6:
 			_falhar("Escala visual fora da proporção do personagem: " + arma_id)
 			return
