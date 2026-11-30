@@ -47,7 +47,10 @@ func _desenhar_minimapa() -> void:
 		var pos := _projetar(jogador.global_position, centro, raio / Geometria.RAIO_TERRA, Vector2.ZERO)
 		draw_circle(pos, 5.5, Color("#fff2c5"))
 		draw_circle(pos, 3.0, Color("#d64c42"))
-		draw_line(pos, pos + Vector2(0, -9), Color("#fff2c5"), 2.0, true)
+		var direcao := _direcao_jogador()
+		var ponta := pos + direcao * 10.0
+		var base := pos - direcao * 4.0
+		draw_colored_polygon(PackedVector2Array([ponta, base + direcao.rotated(0.72) * 5.0, base + direcao.rotated(-0.72) * 5.0]), Color("#fff2c5"))
 	for id in jogadores_remotos:
 		var remoto: Node2D = jogadores_remotos[id]
 		if is_instance_valid(remoto):
@@ -114,6 +117,7 @@ func _desenhar_geografia(centro: Vector2, raio: float, escala: float, pan: Vecto
 	_desenhar_caminho_mapeado(estrada_oeste, centro, escala, pan, raio, COR_ESTRADA, maxf(1.0, escala * 24.0))
 	_desenhar_ponto_mapa(Vector2(1260, 1010), centro, escala, pan, raio, Color("#e8c47c"), 7.0, "A" if completo else "")
 	_desenhar_ponto_mapa(Vector2(1190, 1520), centro, escala, pan, raio, Color("#b5d78d"), 5.5, "C" if completo else "")
+	_desenhar_ponto_mapa(Vector2(1370, 1510), centro, escala, pan, raio, Color("#80c8d7"), 4.5, "I" if completo else "")
 	if completo:
 		_desenhar_ponto_mapa(Vector2(1200, 80), centro, escala, pan, raio, Color("#d96b55"), 6.0, "J")
 		_desenhar_ponto_mapa(Vector2(1530, 820), centro, escala, pan, raio, Color("#6db4a9"), 4.0, "")
@@ -121,6 +125,7 @@ func _desenhar_geografia(centro: Vector2, raio: float, escala: float, pan: Vecto
 		if fonte:
 			_rotulo_mapa("AURÉLIA", Vector2(1260, 1010), centro, escala, pan, raio, Color("#f8e4b7"))
 			_rotulo_mapa("CLAREIRA INICIAL", Vector2(1190, 1520), centro, escala, pan, raio, Color("#e5efc9"))
+			_rotulo_mapa("VIAJANTE", Vector2(1370, 1510), centro, escala, pan, raio, Color("#c9e8ec"))
 			_rotulo_mapa("FLORESTA ARCANA", Vector2(650, 800), centro, escala, pan, raio, Color("#e0e8c7"))
 			_rotulo_mapa("CAMPOS CENTRAIS", Vector2(1830, 1580), centro, escala, pan, raio, Color("#e0e8c7"))
 	if is_instance_valid(jogador):
@@ -150,6 +155,18 @@ func _rotulo_mapa(rotulo: String, mundo: Vector2, centro: Vector2, escala: float
 	var pos := _projetar(mundo, centro, escala, pan) + Vector2(0, -12)
 	if pos.distance_to(centro) <= raio - 8.0:
 		draw_string(ThemeDB.fallback_font, pos, rotulo, HORIZONTAL_ALIGNMENT_CENTER, 150, 10, cor)
+
+func _direcao_jogador() -> Vector2:
+	if not is_instance_valid(jogador):
+		return Vector2.UP
+	if jogador is CharacterBody2D:
+		var movimento := (jogador as CharacterBody2D).velocity
+		if movimento.length_squared() > 1.0:
+			return movimento.normalized()
+	var direcao_virtual = jogador.get("direcao_virtual")
+	if direcao_virtual is Vector2 and direcao_virtual.length_squared() > 0.01:
+		return direcao_virtual.normalized()
+	return Vector2.UP
 
 func _projetar(mundo: Vector2, centro: Vector2, escala: float, pan: Vector2) -> Vector2:
 	return centro + (mundo - Geometria.CENTRO_MUNDO) * escala + pan

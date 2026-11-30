@@ -554,9 +554,10 @@ func _criar_hud_companheiro() -> void:
 	camada.layer = 8
 	add_child(camada)
 	painel_companheiro_hud = Label.new()
-	painel_companheiro_hud.position = Vector2(16, 74)
-	painel_companheiro_hud.custom_minimum_size = Vector2(230, 34)
-	painel_companheiro_hud.add_theme_font_size_override("font_size", 11)
+	painel_companheiro_hud.position = Vector2(18, 198)
+	painel_companheiro_hud.custom_minimum_size = Vector2(210, 24)
+	painel_companheiro_hud.add_theme_font_size_override("font_size", 10)
+	painel_companheiro_hud.visible = false
 	painel_companheiro_hud.add_theme_color_override("font_color", Color("#f0dfb9"))
 	painel_companheiro_hud.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	camada.add_child(painel_companheiro_hud)
@@ -577,8 +578,8 @@ func _atualizar_hud_companheiro(perfil: Dictionary) -> void:
 		painel_companheiro_hud.text = resumo
 		painel_companheiro_hud.visible = true
 		return
-	painel_companheiro_hud.text = "✦ Nenhum companheiro ativo"
-	painel_companheiro_hud.visible = true
+	painel_companheiro_hud.text = ""
+	painel_companheiro_hud.visible = false
 
 func _configurar_companheiro_ativo(perfil: Dictionary) -> void:
 	var ativa_id := str(perfil.get("invocacaoAtivaId", ""))
@@ -1060,16 +1061,17 @@ func _adicionar_botao_ally() -> void:
 	camada.layer = 24
 	add_child(camada)
 	var botao := Button.new()
-	botao.text = "ALLY • GRUPO"
+	botao.text = "ALLY"
 	botao.tooltip_text = "Abrir o painel da equipe e do combate cooperativo"
 	botao.anchor_left = 1.0
 	botao.anchor_right = 1.0
 	botao.anchor_top = 0.0
 	botao.anchor_bottom = 0.0
-	botao.offset_left = -142.0
+	botao.offset_left = -108.0
 	botao.offset_right = -16.0
-	botao.offset_top = 18.0
-	botao.offset_bottom = 58.0
+	botao.offset_top = 116.0
+	botao.offset_bottom = 150.0
+	botao.add_theme_font_size_override("font_size", 10)
 	botao.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/aventura_cooperativa.tscn"))
 	camada.add_child(botao)
 
