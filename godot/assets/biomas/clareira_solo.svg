@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="384" viewBox="0 0 512 384">
+<defs>
+ <radialGradient id="meadow"><stop stop-color="#8b9b60" stop-opacity=".96"/><stop offset=".62" stop-color="#718650" stop-opacity=".92"/><stop offset="1" stop-color="#607648" stop-opacity="0"/></radialGradient>
+ <radialGradient id="soil"><stop stop-color="#9b8158" stop-opacity=".7"/><stop offset="1" stop-color="#9b8158" stop-opacity="0"/></radialGradient>
+</defs>
+<path d="M43 193C26 126 94 70 163 63c50-45 129-34 168-4 73-13 139 32 140 99 51 52 9 132-57 142-50 53-128 47-174 31-72 22-153-3-161-67C33 255 11 221 43 193Z" fill="url(#meadow)"/>
+<path d="M93 173c37-43 95-36 131-14 36-29 96-25 130 5 35 31 12 73-30 85-51 22-111 7-147 12-55 10-112-39-84-88Z" fill="url(#soil)"/>
+<path d="M189 69c32 16 48 15 76 4M328 99c31 11 47 29 57 49M72 213c22 13 32 35 28 55M379 255c22-10 42-28 47-50" fill="none" stroke="#a6b36b" stroke-width="8" stroke-linecap="round" opacity=".2"/>
+<g stroke="#435e39" stroke-width="3" stroke-linecap="round" fill="none" opacity=".82">
+ <path d="M89 131q-9-13-4-24m4 24q7-14 17-16M146 91q-5-12 1-21m-1 21q9-12 18-10M239 52q-7-12-2-21m2 21q8-12 17-12M403 113q-5-12 2-21m-2 21q9-10 18-8M448 205q-7-11-2-21m2 21q8-10 17-9M343 305q-7-12-2-21m2 21q8-10 17-9M158 300q-5-12 1-21m-1 21q9-10 18-8M61 251q-5-12 1-21m-1 21q9-10 18-8"/>
+</g>
+<g fill="#b4a46b" opacity=".8">
+ <circle cx="121" cy="184" r="3"/><circle cx="174" cy="125" r="2.5"/><circle cx="284" cy="90" r="2.5"/><circle cx="365" cy="177" r="3"/>
+ <circle cx="414" cy="237" r="2.5"/><circle cx="315" cy="282" r="3"/><circle cx="201" cy="266" r="2.5"/><circle cx="112" cy="241" r="2"/>
+</g>
+<g fill="#d8d59b" opacity=".82">
+ <path d="M135 213q-5-10 0-15q5 5 0 15m0-6-7-6m7 3 7-7"/><path d="M387 142q-5-10 0-15q5 5 0 15m0-6-7-6m7 3 7-7"/>
+ <path d="M269 316q-5-10 0-15q5 5 0 15m0-6-7-6m7 3 7-7"/>
+</g>
+</svg>
