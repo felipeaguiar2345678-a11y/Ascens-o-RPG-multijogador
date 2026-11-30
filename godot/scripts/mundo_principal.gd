@@ -1633,7 +1633,7 @@ func _desenhar_trilha_texturizada(pontos: PackedVector2Array, largura: float) ->
 		if comprimento < 1.0:
 			continue
 		var escala := Vector2((comprimento + 12.0) / 256.0, largura / 96.0)
-		draw_set_transform((inicio + fim) * 0.5, vetor.angle(), escala)
+		draw_set_transform((inicio + fim) * 0.5 + Vector2(0.0, 400.0), vetor.angle(), escala)
 		draw_texture_rect(TRILHA_TERRA, Rect2(-128.0, -48.0, 256.0, 96.0), false)
 		draw_set_transform(Vector2(0.0, 400.0), 0.0, Vector2.ONE)
 
