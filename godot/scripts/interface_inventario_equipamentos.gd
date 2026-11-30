@@ -32,6 +32,7 @@ func _ready() -> void:
 		_rede_multiplayer.resultado_conversao_moedas.connect(_ao_resultado_conversao_moedas)
 		_rede_multiplayer.resultado_selecao_invocacao.connect(_ao_resultado_selecao_invocacao)
 		_rede_multiplayer.resultado_fabricacao.connect(_ao_resultado_fabricacao)
+		_rede_multiplayer.resultado_consumivel.connect(_ao_resultado_consumivel)
 		if not _rede_multiplayer.perfil_personagem_atual.is_empty():
 			_ao_receber_perfil(_rede_multiplayer.perfil_personagem_atual)
 
@@ -384,6 +385,12 @@ func _atualizar_tela() -> void:
 		descricao.add_theme_font_size_override("font_size", 11)
 		descricao.tooltip_text = "ID para troca: %s" % item_id
 		linha_item.add_child(descricao)
+		if categoria_item == "consumivel":
+			var usar_pocao := Button.new()
+			usar_pocao.text = "Usar"
+			usar_pocao.custom_minimum_size = Vector2(58, 30)
+			usar_pocao.pressed.connect(_solicitar_usar_consumivel.bind(item_id))
+			linha_item.add_child(usar_pocao)
 		if categoria_item == "ovo" and str(_perfil.get("classeId", "")) != "invocador":
 			var chocar := Button.new()
 			chocar.text = "Chocar"
@@ -431,6 +438,22 @@ func _ao_resultado_conversao_moedas(sucesso: bool, texto: String) -> void:
 	if not is_instance_valid(mensagem):
 		return
 	botao_converter.disabled = false
+	mensagem.text = texto
+	mensagem.add_theme_color_override("font_color", Color("#9bd69b") if sucesso else Color("#f09b8d"))
+	if sucesso:
+		_perfil = _rede_multiplayer.perfil_personagem_atual.duplicate(true)
+		_atualizar_tela()
+
+func _solicitar_usar_consumivel(item_id: String) -> void:
+	if not is_instance_valid(_rede_multiplayer) or _rede_multiplayer.estado != _rede_multiplayer.EstadoConexao.CONECTADO:
+		mensagem.text = "Conecte-se ao mundo para usar poções."
+		return
+	mensagem.text = "O servidor está verificando sua poção..."
+	_rede_multiplayer.solicitar_usar_consumivel(item_id)
+
+func _ao_resultado_consumivel(sucesso: bool, texto: String) -> void:
+	if not is_instance_valid(mensagem):
+		return
 	mensagem.text = texto
 	mensagem.add_theme_color_override("font_color", Color("#9bd69b") if sucesso else Color("#f09b8d"))
 	if sucesso:
