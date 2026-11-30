@@ -28,7 +28,12 @@ func _initialize() -> void:
 	if not inimigo_a.has("vida") or not inimigo_a.has("vidaMaxima") or str(inimigo_a.get("nome", "")) != "Aventureiro B":
 		_falhar("O snapshot PvP removeu dados necessários para exibir o adversário.")
 		return
-	if not (jogador_a.get("habilidades", []) as Array).any(func(h): return str(h.get("id", "")) == "golpe_secreto"):
+	var habilidade_propria_preservada := false
+	for habilidade_propria in jogador_a.get("habilidades", []):
+		if habilidade_propria is Dictionary and str(habilidade_propria.get("id", "")) == "golpe_secreto":
+			habilidade_propria_preservada = true
+			break
+	if not habilidade_propria_preservada:
 		_falhar("O snapshot PvP removeu as habilidades do próprio jogador.")
 		return
 	var acao_fora_de_turno := Duelo.executar_acao(duelo, 12, "ataque", "", 123)
