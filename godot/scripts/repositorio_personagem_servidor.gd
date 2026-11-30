@@ -12,6 +12,7 @@ const SistemaMigracao = preload("res://scripts/sistema_migracao_coordenadas.gd")
 const SistemaHabilidadeInicial = preload("res://scripts/sistema_habilidade_inicial.gd")
 const SistemaInvocacoes = preload("res://scripts/sistema_invocacoes.gd")
 const SistemaMoedas = preload("res://scripts/sistema_moedas.gd")
+const SistemaOficina = preload("res://scripts/sistema_oficina.gd")
 
 ## Chave opaca e estável por conta. O UID nunca aparece no nome do documento D1.
 static func chave_documento_global(uid: String) -> String:
