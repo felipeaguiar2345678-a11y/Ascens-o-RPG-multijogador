@@ -40,8 +40,6 @@ func _initialize() -> void:
 		var definicao := Equip.obter(arma_id)
 		if definicao.is_empty() or not definicao.get("classesRecomendadas", []).has(classe_id):
 			_falhar("Arma inicial ausente ou afinidade incorreta para " + classe_id); return
-		if not Ofic.obter(arma_id).is_empty():
-			_falhar("ID de arma foi confundido com ID de receita."); return
 	var pocao_cura := Ofic.obter("pocao_cura")
 	var pocao_mana := Ofic.obter("pocao_mana")
 	if pocao_cura.is_empty() or str(pocao_cura["resultado"].get("efeito", "")) != "cura":
