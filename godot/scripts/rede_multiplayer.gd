@@ -2576,11 +2576,7 @@ func _finalizar_duelo_pvp(duelo_id: String) -> void:
 	# não a uma eventual conexão futura que reutilize o mesmo peer_id.
 	_duelos_pvp_liquidando[duelo_id] = true
 	if not await _bloquear_perfis_para_transacao(uid_vencedor, uid_perdedor):
-		_duelos_pvp_liquidando.erase(duelo_id)
-		if _sessao_peer_ativa(vencedor_peer, uid_vencedor, geracao_vencedor):
-			_enviar_resultado_pvp(vencedor_peer, false, "As carteiras estão ocupadas. A recompensa foi bloqueada.")
-		if _sessao_peer_ativa(perdedor_peer, uid_perdedor, geracao_perdedor):
-			_enviar_resultado_pvp(perdedor_peer, false, "A liquidação foi bloqueada por segurança.")
+		_liberar_duelo_pvp_bloqueado(duelo_id, vencedor_peer, perdedor_peer, uid_vencedor, uid_perdedor, geracao_vencedor, geracao_perdedor, "As carteiras estão ocupadas. A recompensa foi bloqueada.")
 		return
 	var transferencia: Dictionary = _repositorio_perfis.transferir_recompensa_pvp(uid_vencedor, uid_perdedor, duelo_id, int(vencedor_estado.get("vida", 1)), int(vencedor_estado.get("mana", 0)))
 	var transacao_confirmada := false
@@ -2600,11 +2596,7 @@ func _finalizar_duelo_pvp(duelo_id: String) -> void:
 			var id_transacao := duelo_id.sha256_text().substr(0, 32)
 			confirmacao_pvp = await _confirmar_transacao_perfis_globais(id_transacao, uid_vencedor, uid_perdedor, true)
 		if not bool(confirmacao_pvp.get("ok", false)):
-			_duelos_pvp_liquidando.erase(duelo_id)
-			if _sessao_peer_ativa(vencedor_peer, uid_vencedor, geracao_vencedor):
-				_enviar_resultado_pvp(vencedor_peer, false, "A recompensa PvP não foi confirmada globalmente.")
-			if _sessao_peer_ativa(perdedor_peer, uid_perdedor, geracao_perdedor):
-				_enviar_resultado_pvp(perdedor_peer, false, "A liquidação PvP foi bloqueada por segurança.")
+			_liberar_duelo_pvp_bloqueado(duelo_id, vencedor_peer, perdedor_peer, uid_vencedor, uid_perdedor, geracao_vencedor, geracao_perdedor, "A recompensa PvP não foi confirmada globalmente.")
 			return
 		transacao_confirmada = true
 		var perfil_vencedor: Dictionary = _repositorio_perfis.carregar_ou_criar(uid_vencedor)
@@ -2633,10 +2625,7 @@ func _finalizar_duelo_pvp(duelo_id: String) -> void:
 	else:
 		_perfis_gravacao_remota_em_andamento.erase(uid_vencedor)
 		_perfis_gravacao_remota_em_andamento.erase(uid_perdedor)
-		if _sessao_peer_ativa(vencedor_peer, uid_vencedor, geracao_vencedor):
-			_enviar_resultado_pvp(vencedor_peer, false, str(transferencia.get("erro", "A recompensa não pôde ser transferida.")))
-		if _sessao_peer_ativa(perdedor_peer, uid_perdedor, geracao_perdedor):
-			_enviar_resultado_pvp(perdedor_peer, false, "Duelo encerrado, mas a transferência foi bloqueada.")
+		_liberar_duelo_pvp_bloqueado(duelo_id, vencedor_peer, perdedor_peer, uid_vencedor, uid_perdedor, geracao_vencedor, geracao_perdedor, str(transferencia.get("erro", "A recompensa não pôde ser transferida.")))
 	_duelos_pvp_liquidando.erase(duelo_id)
 	# A limpeza é por identidade do duelo, não pela sessão: um participante
 	# pode ter desconectado durante o await. A comparação evita apagar índices
@@ -2663,6 +2652,23 @@ func _limpar_indices_duelo_pvp(duelo_id: String, peers: Array) -> void:
 			continue
 		_duelo_por_peer.erase(peer_id)
 		_combates_por_peer.erase(peer_id)
+
+func _liberar_duelo_pvp_bloqueado(duelo_id: String, vencedor_peer: int, perdedor_peer: int, uid_vencedor: String, uid_perdedor: String, geracao_vencedor: int, geracao_perdedor: int, mensagem: String) -> void:
+	_duelos_pvp_liquidando.erase(duelo_id)
+	_limpar_indices_duelo_pvp(duelo_id, [vencedor_peer, perdedor_peer])
+	_duelos_pvp.erase(duelo_id)
+	if _sessao_peer_ativa(vencedor_peer, uid_vencedor, geracao_vencedor):
+		_enviar_resultado_pvp(vencedor_peer, false, mensagem)
+		if vencedor_peer == multiplayer.get_unique_id():
+			combate_finalizado.emit("cancelado", [])
+		else:
+			rpc_id(vencedor_peer, "_receber_combate_finalizado", "cancelado", [])
+	if _sessao_peer_ativa(perdedor_peer, uid_perdedor, geracao_perdedor):
+		_enviar_resultado_pvp(perdedor_peer, false, "A liquidação PvP foi bloqueada por segurança.")
+		if perdedor_peer == multiplayer.get_unique_id():
+			combate_finalizado.emit("cancelado", [])
+		else:
+			rpc_id(perdedor_peer, "_receber_combate_finalizado", "cancelado", [])
 
 
 func _cancelar_duelo_pvp(peer_id: int) -> void:
