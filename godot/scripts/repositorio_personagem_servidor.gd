@@ -992,6 +992,13 @@ func _adicionar_item_transferido(inventario: Array, modelo: Dictionary, quantida
 		restante -= adicionar
 
 func _snapshot_valido(d: Dictionary) -> bool:
+	var coletas: Variant = d.get("coletaRecursos", {})
+	if not (coletas is Dictionary) or coletas.size() > 512:
+		return false
+	for no_id in coletas:
+		var instante := int(coletas[no_id])
+		if str(no_id).strip_edges().is_empty() or str(no_id).length() > 128 or instante < 0:
+			return false
 	var maestrias = d.get("maestriaArmas", {})
 	if not (maestrias is Dictionary) or not _maestrias_validas(maestrias):
 		return false
