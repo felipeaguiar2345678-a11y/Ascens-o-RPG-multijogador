@@ -73,6 +73,30 @@ func _initialize() -> void:
 	if not segundo_integrante_ativo:
 		_falhar("O integrante sobrevivente perdeu sua participação após a desconexão do aliado.")
 		return
+
+	# A desconexão não pode apenas preservar visualmente o encontro: o aliado
+	# conectado precisa conseguir executar seu turno e manter o combate ativo.
+	var acao_sobrevivente: Dictionary = Combate.executar_acao(
+		combate_com_um_ausente,
+		"uid-integracao-b",
+		Combate.ACAO_ATAQUE,
+		12345
+	)
+	if not bool(acao_sobrevivente.get("ok", false)):
+		_falhar("O integrante conectado não conseguiu agir após a desconexão do aliado: " + str(acao_sobrevivente.get("erro", "")))
+		return
+	var combate_apos_acao: Dictionary = acao_sobrevivente.get("estado", {})
+	if str(combate_apos_acao.get("status", "")) != Combate.EM_ANDAMENTO:
+		_falhar("O combate terminou indevidamente após a ação do integrante sobrevivente.")
+		return
+	var aliado_desconectado_preservado := false
+	for participante_apos_acao in combate_apos_acao.get("participantes", []):
+		if str(participante_apos_acao.get("uid", "")) == "uid-integracao-a":
+			aliado_desconectado_preservado = not bool(participante_apos_acao.get("conectado", true))
+			break
+	if not aliado_desconectado_preservado:
+		_falhar("A ação do sobrevivente apagou ou reativou indevidamente o aliado desconectado.")
+		return
 	peers.erase(501)
 	uids.erase(501)
 	geracoes.erase(501)
