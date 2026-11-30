@@ -7,6 +7,10 @@ const CAMINHOS_ARTE := [
 ]
 
 func _initialize() -> void:
+	var script_mundo := load("res://scripts/mundo_principal.gd") as Script
+	if script_mundo == null:
+		_falhar("O renderizador do mundo não compilou com a nova biblioteca de arte.")
+		return
 	for caminho in CAMINHOS_ARTE:
 		var textura := load(caminho) as Texture2D
 		if textura == null:
