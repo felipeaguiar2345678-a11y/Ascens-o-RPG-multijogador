@@ -34,15 +34,18 @@ func _ready() -> void:
 
 func _criar_interface() -> void:
 	botao_abrir = Button.new()
-	botao_abrir.text = "✦ Mochila"
+	botao_abrir.text = "Mochila"
 	TEMA_VISUAL.aplicar(botao_abrir)
 	botao_abrir.custom_minimum_size = Vector2(104, 42)
 	botao_abrir.anchor_left = 1.0
 	botao_abrir.anchor_right = 1.0
-	botao_abrir.offset_left = -122.0
-	botao_abrir.offset_right = -18.0
-	botao_abrir.offset_top = 18.0
-	botao_abrir.offset_bottom = 60.0
+	botao_abrir.anchor_top = 0.5
+	botao_abrir.anchor_bottom = 0.5
+	botao_abrir.offset_left = -112.0
+	botao_abrir.offset_right = -16.0
+	botao_abrir.offset_top = -18.0
+	botao_abrir.offset_bottom = 18.0
+	botao_abrir.add_theme_font_size_override("font_size", 10)
 	botao_abrir.pressed.connect(_alternar_painel)
 	add_child(botao_abrir)
 

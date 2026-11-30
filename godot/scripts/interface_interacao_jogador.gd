@@ -10,6 +10,9 @@ var convite_recebido_id := ""
 var dialogo_convite: ConfirmationDialog
 var painel_ally: PanelContainer
 var lista_membros_ally: VBoxContainer
+var botao_expandir_ally: Button
+var titulo_ally: Label
+var ally_expandida := false
 var estado_ally: Dictionary = {}
 var botao_sair_ally: Button
 var dialogo_saida_ally: ConfirmationDialog
@@ -118,19 +121,30 @@ func _criar_painel_ally() -> void:
 	painel_ally.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	painel_ally.offset_left = 14.0
 	painel_ally.offset_top = 14.0
-	painel_ally.offset_right = 218.0
-	painel_ally.offset_bottom = 150.0
+	painel_ally.offset_right = 164.0
+	painel_ally.offset_bottom = 54.0
 	add_child(painel_ally)
 	var coluna := VBoxContainer.new()
 	coluna.add_theme_constant_override("separation", 5)
 	painel_ally.add_child(coluna)
-	var cabecalho := Label.new()
-	cabecalho.text = "Minha Ally"
-	cabecalho.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	cabecalho.add_theme_font_size_override("font_size", 15)
-	coluna.add_child(cabecalho)
+	var linha_cabecalho := HBoxContainer.new()
+	linha_cabecalho.add_theme_constant_override("separation", 5)
+	coluna.add_child(linha_cabecalho)
+	titulo_ally = Label.new()
+	titulo_ally.text = "ALLY"
+	titulo_ally.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	titulo_ally.add_theme_font_size_override("font_size", 11)
+	titulo_ally.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	linha_cabecalho.add_child(titulo_ally)
+	botao_expandir_ally = Button.new()
+	botao_expandir_ally.text = "+"
+	botao_expandir_ally.custom_minimum_size = Vector2(28.0, 26.0)
+	botao_expandir_ally.add_theme_font_size_override("font_size", 12)
+	botao_expandir_ally.pressed.connect(_alternar_painel_ally)
+	linha_cabecalho.add_child(botao_expandir_ally)
 	lista_membros_ally = VBoxContainer.new()
 	lista_membros_ally.add_theme_constant_override("separation", 3)
+	lista_membros_ally.visible = false
 	coluna.add_child(lista_membros_ally)
 	botao_sair_ally = Button.new()
 	botao_sair_ally.text = "Sair da Ally"
@@ -142,10 +156,43 @@ func _criar_painel_ally() -> void:
 	vazio.text = "Você ainda não tem uma Ally."
 	vazio.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vazio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vazio.add_theme_font_size_override("font_size", 10)
+	vazio.visible = false
 	coluna.add_child(vazio)
+
+func _alternar_painel_ally() -> void:
+	ally_expandida = not ally_expandida
+	if ally_expandida:
+		painel_ally.set_anchors_preset(Control.PRESET_CENTER)
+		painel_ally.offset_left = -105.0
+		painel_ally.offset_right = 105.0
+		painel_ally.offset_top = -78.0
+		painel_ally.offset_bottom = 78.0
+		lista_membros_ally.visible = true
+		botao_expandir_ally.text = "−"
+		var membros: Array = estado_ally.get("membros", [])
+		var vazio := painel_ally.find_child("EstadoAllyVazia", true, false)
+		if vazio is Label:
+			vazio.visible = ally_expandida and membros.is_empty()
+		botao_sair_ally.visible = not membros.is_empty()
+	else:
+		painel_ally.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		painel_ally.offset_left = 14.0
+		painel_ally.offset_top = 14.0
+		painel_ally.offset_right = 164.0
+		painel_ally.offset_bottom = 54.0
+		lista_membros_ally.visible = false
+		botao_sair_ally.visible = false
+		var vazio := painel_ally.find_child("EstadoAllyVazia", true, false)
+		if vazio is Label:
+			vazio.visible = false
+		botao_expandir_ally.text = "+"
 
 func _ao_atualizar_ally(ally: Dictionary) -> void:
 	estado_ally = ally.duplicate(true)
+	if is_instance_valid(titulo_ally):
+		var total_membros := int(estado_ally.get("membros", []).size())
+		titulo_ally.text = "ALLY" if total_membros == 0 else "ALLY · %d" % total_membros
 	if is_instance_valid(botao_sair_ally):
 		botao_sair_ally.visible = not estado_ally.get("membros", []).is_empty()
 	if not is_instance_valid(lista_membros_ally):

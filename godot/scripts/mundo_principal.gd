@@ -56,6 +56,7 @@ var criaturas_persistentes: Dictionary = {}
 var mimicos_mapa: Dictionary = {}
 var botao_domesticar: Button
 var texto_domesticacao: Label
+var painel_domesticacao: PanelContainer
 var aguardando_domesticacao := false
 var painel_serpente: PanelContainer
 var texto_estado_serpente: Label
@@ -100,6 +101,7 @@ func _process(_delta: float) -> void:
 	_atualizar_aviso_guardiao()
 	_atualizar_interface_serpente()
 	_atualizar_interface_descanso_clareira()
+	_atualizar_interface_domesticacao()
 	_atualizar_interface_placa_clareira()
 	_atualizar_interface_abrigos_clareira()
 	_atualizar_interface_viajante_clareira()
@@ -195,23 +197,25 @@ func _criar_interface_descanso_clareira() -> void:
 	painel_descanso_clareira.anchor_right = 0.5
 	painel_descanso_clareira.anchor_top = 1.0
 	painel_descanso_clareira.anchor_bottom = 1.0
-	painel_descanso_clareira.offset_left = -116.0
-	painel_descanso_clareira.offset_right = 116.0
-	painel_descanso_clareira.offset_top = -158.0
-	painel_descanso_clareira.offset_bottom = -72.0
+	painel_descanso_clareira.anchor_left = 0.0
+	painel_descanso_clareira.anchor_right = 0.0
+	painel_descanso_clareira.offset_left = 194.0
+	painel_descanso_clareira.offset_right = 400.0
+	painel_descanso_clareira.offset_top = -92.0
+	painel_descanso_clareira.offset_bottom = -24.0
 	painel_descanso_clareira.visible = false
 	camada.add_child(painel_descanso_clareira)
 	var coluna := VBoxContainer.new()
 	coluna.add_theme_constant_override("separation", 3)
 	painel_descanso_clareira.add_child(coluna)
 	texto_descanso_clareira = Label.new()
-	texto_descanso_clareira.text = "Uma pausa junto à fogueira recupera suas forças."
+	texto_descanso_clareira.text = "Recupere forças na fogueira."
 	texto_descanso_clareira.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	texto_descanso_clareira.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	texto_descanso_clareira.add_theme_font_size_override("font_size", 10)
+	texto_descanso_clareira.add_theme_font_size_override("font_size", 9)
 	coluna.add_child(texto_descanso_clareira)
 	botao_descansar_clareira = Button.new()
-	botao_descansar_clareira.text = "Descansar na fogueira"
+	botao_descansar_clareira.text = "Descansar"
 	botao_descansar_clareira.pressed.connect(_solicitar_descanso_clareira)
 	coluna.add_child(botao_descansar_clareira)
 
@@ -614,28 +618,48 @@ func _adicionar_interface_domesticacao() -> void:
 	camada.name = "InterfaceDomesticacao"
 	camada.layer = 15
 	add_child(camada)
-	var painel := PanelContainer.new()
-	painel.anchor_left = 0.5
-	painel.anchor_right = 0.5
-	painel.anchor_top = 1.0
-	painel.anchor_bottom = 1.0
-	painel.offset_left = -132.0
-	painel.offset_right = 132.0
-	painel.offset_top = -104.0
-	painel.offset_bottom = -24.0
-	camada.add_child(painel)
+	painel_domesticacao = PanelContainer.new()
+	painel_domesticacao.anchor_left = 1.0
+	painel_domesticacao.anchor_right = 1.0
+	painel_domesticacao.anchor_top = 1.0
+	painel_domesticacao.anchor_bottom = 1.0
+	painel_domesticacao.offset_left = -230.0
+	painel_domesticacao.offset_right = -16.0
+	painel_domesticacao.offset_top = -92.0
+	painel_domesticacao.offset_bottom = -24.0
+	painel_domesticacao.visible = false
+	camada.add_child(painel_domesticacao)
 	var coluna := VBoxContainer.new()
-	painel.add_child(coluna)
+	painel_domesticacao.add_child(coluna)
 	texto_domesticacao = Label.new()
 	texto_domesticacao.text = "Derrote uma criatura e aproxime-se do corpo. Você tem até 3 tentativas por indivíduo."
 	texto_domesticacao.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	texto_domesticacao.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	texto_domesticacao.add_theme_font_size_override("font_size", 9)
 	coluna.add_child(texto_domesticacao)
 	botao_domesticar = Button.new()
-	botao_domesticar.text = "Tentar domesticar"
+	botao_domesticar.text = "Tentar vínculo"
+	botao_domesticar.add_theme_font_size_override("font_size", 10)
 	botao_domesticar.pressed.connect(_solicitar_domesticacao)
 	coluna.add_child(botao_domesticar)
 	RedeMultiplayer.resultado_domesticacao.connect(_ao_resultado_domesticacao)
+
+func _atualizar_interface_domesticacao() -> void:
+	if not is_instance_valid(painel_domesticacao) or not is_instance_valid(jogador):
+		return
+	var classe_id := str(RedeMultiplayer.perfil_personagem_atual.get("classeId", "")).to_lower()
+	var pode_domesticar := classe_id == "invocador"
+	var carcaca_proxima := false
+	if pode_domesticar:
+		for entidade in criaturas_persistentes.values():
+			if not is_instance_valid(entidade) or not bool(entidade.get("esta_morta")):
+				continue
+			if jogador.global_position.distance_to(entidade.global_position) <= 110.0:
+				carcaca_proxima = true
+				break
+	painel_domesticacao.visible = carcaca_proxima or aguardando_domesticacao
+	if carcaca_proxima and not aguardando_domesticacao:
+		texto_domesticacao.text = "Criatura abatida. Tente criar vínculo."
 
 func _solicitar_domesticacao() -> void:
 	if aguardando_domesticacao:
