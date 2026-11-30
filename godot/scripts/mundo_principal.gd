@@ -9,6 +9,10 @@ const CRIATURA_ERRANTE_VISUAL = preload("res://scripts/criatura_errante_visual.g
 const SISTEMA_DIALOGO_VIAJANTE = preload("res://scripts/sistema_dialogo_viajante.gd")
 const INTERFACE_INTERACAO_JOGADOR = preload("res://scripts/interface_interacao_jogador.gd")
 const INTERFACE_MAPA_MUNDO = preload("res://scripts/interface_mapa_mundo.gd")
+const SISTEMA_COLETA_RECURSOS = preload("res://scripts/sistema_coleta_recursos.gd")
+const RECURSO_ARVORE_COLETA: Texture2D = preload("res://assets/biomas/recurso_arvore_coleta.svg")
+const RECURSO_ERVA_COLETA: Texture2D = preload("res://assets/biomas/recurso_erva_coleta.svg")
+const RECURSO_FUNGO_COLETA: Texture2D = preload("res://assets/biomas/recurso_fungo_coleta.svg")
 
 const TAMANHO_MUNDO := Vector2(2400.0, 2400.0)
 const Geometria = preload("res://scripts/sistema_geometria_mundo.gd")
@@ -98,6 +102,11 @@ var estava_perto_viajante_clareira := false
 var botao_missoes_viajante: Button
 var lista_missoes_viajante: VBoxContainer
 var aguardando_missoes_viajante := false
+var painel_coleta_recursos: PanelContainer
+var texto_coleta_recursos: Label
+var botao_coletar_recurso: Button
+var recurso_proximo_id := ""
+var aguardando_coleta_recurso := false
 var _transicao_para_ally_em_andamento := false
 
 func _process(_delta: float) -> void:
@@ -108,6 +117,7 @@ func _process(_delta: float) -> void:
 	_atualizar_interface_placa_clareira()
 	_atualizar_interface_abrigos_clareira()
 	_atualizar_interface_viajante_clareira()
+	_atualizar_interface_coleta_recursos()
 	var ataque: Dictionary = estado_serpente_publico.get("ataquePreparando", {})
 	var sopro_preparando := str(ataque.get("id", "")) == "sopro_primordial"
 	var instante_devastacao := int(estado_serpente_publico.get("ultimaDevastacaoUnix", 0))
@@ -187,8 +197,114 @@ func _ready() -> void:
 	_criar_interface_abrigos_clareira()
 	_criar_viajante_clareira()
 	_criar_interface_viajante_clareira()
+	_criar_interface_coleta_recursos()
+	RedeMultiplayer.resultado_coleta_recurso.connect(_ao_resultado_coleta_recurso)
 	queue_redraw()
 
+
+func _desenhar_recursos_coletaveis() -> void:
+	for no in SISTEMA_COLETA_RECURSOS.listar_nos():
+		var posicao := Vector2(float(no["x"]), float(no["y"]))
+		var textura: Texture2D
+		match str(no.get("tipo", "")):
+			"madeira":
+				textura = RECURSO_ARVORE_COLETA
+			"erva":
+				textura = RECURSO_ERVA_COLETA
+			_:
+				textura = RECURSO_FUNGO_COLETA
+		draw_texture_rect(textura, Rect2(posicao + Vector2(-25.0, -42.0), Vector2(50.0, 50.0)), false)
+
+func _criar_interface_coleta_recursos() -> void:
+	var camada := CanvasLayer.new()
+	camada.name = "InterfaceColetaRecursos"
+	camada.layer = 18
+	add_child(camada)
+	painel_coleta_recursos = PanelContainer.new()
+	painel_coleta_recursos.anchor_left = 1.0
+	painel_coleta_recursos.anchor_right = 1.0
+	painel_coleta_recursos.anchor_top = 1.0
+	painel_coleta_recursos.anchor_bottom = 1.0
+	painel_coleta_recursos.offset_left = -224.0
+	painel_coleta_recursos.offset_right = -14.0
+	painel_coleta_recursos.offset_top = -88.0
+	painel_coleta_recursos.offset_bottom = -18.0
+	painel_coleta_recursos.visible = false
+	var estilo := StyleBoxFlat.new()
+	estilo.bg_color = Color("#18231f", 0.96)
+	estilo.border_color = Color("#b99a5b", 0.9)
+	estilo.set_border_width_all(1)
+	estilo.set_corner_radius_all(9)
+	estilo.content_margin_left = 7
+	estilo.content_margin_right = 7
+	estilo.content_margin_top = 4
+	estilo.content_margin_bottom = 4
+	painel_coleta_recursos.add_theme_stylebox_override("panel", estilo)
+	camada.add_child(painel_coleta_recursos)
+	var linha := HBoxContainer.new()
+	linha.add_theme_constant_override("separation", 7)
+	painel_coleta_recursos.add_child(linha)
+	texto_coleta_recursos = Label.new()
+	texto_coleta_recursos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	texto_coleta_recursos.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	texto_coleta_recursos.add_theme_font_size_override("font_size", 9)
+	texto_coleta_recursos.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	linha.add_child(texto_coleta_recursos)
+	botao_coletar_recurso = Button.new()
+	botao_coletar_recurso.text = "Coletar"
+	botao_coletar_recurso.custom_minimum_size = Vector2(66.0, 30.0)
+	botao_coletar_recurso.add_theme_font_size_override("font_size", 10)
+	botao_coletar_recurso.pressed.connect(_solicitar_coleta_recurso)
+	linha.add_child(botao_coletar_recurso)
+
+func _atualizar_interface_coleta_recursos() -> void:
+	if not is_instance_valid(painel_coleta_recursos) or not is_instance_valid(jogador):
+		return
+	var melhor: Dictionary = {}
+	var menor_distancia := 130.0
+	for no in SISTEMA_COLETA_RECURSOS.listar_nos():
+		var distancia := jogador.global_position.distance_to(Vector2(float(no["x"]), float(no["y"])))
+		if distancia < menor_distancia:
+			menor_distancia = distancia
+			melhor = no
+	if melhor.is_empty():
+		recurso_proximo_id = ""
+		painel_coleta_recursos.visible = false
+		return
+	recurso_proximo_id = str(melhor["id"])
+	painel_coleta_recursos.visible = true
+	var perfil: Dictionary = RedeMultiplayer.perfil_personagem_atual
+	var historico: Dictionary = perfil.get("coletaRecursos", {})
+	var ultima := int(historico.get(recurso_proximo_id, 0))
+	var restante := int(melhor["respawnSegundos"]) - (int(Time.get_unix_time_from_system()) - ultima)
+	if ultima > 0 and restante > 0:
+		texto_coleta_recursos.text = "%s • recuperando (%s)" % [str(melhor["nome"]), _formatar_tempo_coleta(restante)]
+		botao_coletar_recurso.text = "Aguardar"
+		botao_coletar_recurso.disabled = true
+	else:
+		texto_coleta_recursos.text = "%s disponível" % str(melhor["nome"])
+		botao_coletar_recurso.text = "Coletar"
+		botao_coletar_recurso.disabled = aguardando_coleta_recurso or menor_distancia > SISTEMA_COLETA_RECURSOS.DISTANCIA_COLETA
+
+func _formatar_tempo_coleta(segundos: int) -> String:
+	var minutos := ceili(float(maxi(0, segundos)) / 60.0)
+	return "%d min" % minutos
+
+func _solicitar_coleta_recurso() -> void:
+	if aguardando_coleta_recurso or recurso_proximo_id.is_empty():
+		return
+	aguardando_coleta_recurso = true
+	botao_coletar_recurso.disabled = true
+	botao_coletar_recurso.text = "..."
+	RedeMultiplayer.solicitar_coleta_recurso(recurso_proximo_id)
+
+func _ao_resultado_coleta_recurso(sucesso: bool, mensagem: String) -> void:
+	aguardando_coleta_recurso = false
+	if is_instance_valid(texto_coleta_recursos):
+		texto_coleta_recursos.text = mensagem
+	if is_instance_valid(botao_coletar_recurso):
+		botao_coletar_recurso.text = "Coletar"
+	_atualizar_interface_coleta_recursos()
 
 func _criar_interface_descanso_clareira() -> void:
 	var camada := CanvasLayer.new()
@@ -1208,6 +1324,7 @@ func _draw() -> void:
 	_desenhar_terreno()
 	_desenhar_biomas()
 	_desenhar_floresta_detalhada()
+	_desenhar_recursos_coletaveis()
 	_desenhar_clareira_inicial()
 	_desenhar_estradas()
 	_desenhar_aurelia()
