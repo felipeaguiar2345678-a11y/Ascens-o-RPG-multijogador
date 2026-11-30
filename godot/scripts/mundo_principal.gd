@@ -204,7 +204,7 @@ func _ready() -> void:
 
 func _desenhar_recursos_coletaveis() -> void:
 	for no in SISTEMA_COLETA_RECURSOS.listar_nos():
-		var posicao := Vector2(float(no["x"]), float(no["y"]))
+		var posicao := Vector2(float(no["x"]), float(no["y"]) - 400.0)
 		var textura: Texture2D
 		match str(no.get("tipo", "")):
 			"madeira":
