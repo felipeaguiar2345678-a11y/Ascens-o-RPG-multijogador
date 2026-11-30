@@ -13,17 +13,17 @@ const RECEITAS := {
 		],
 		"resultado":{"itemId":"escudo_madeira","nome":"Escudo de Madeira","categoria":"equipamento","raridade":"comum","quantidade":1}
 	},
-	"varinha_luz": {
-		"nome":"Varinha da Luz",
-		"descricao":"Uma varinha simples que canaliza energia arcana.",
-		"estacao":"bancada_viajantes",
-		"materiais":[
-			{"itemId":"madeira_arcana","quantidade":3},
-			{"itemId":"cogumelo_arcano","quantidade":2},
-			{"itemId":"erva_lunar","quantidade":2}
-		],
-		"resultado":{"itemId":"varinha_luz","nome":"Varinha da Luz","categoria":"arma","raridade":"comum","quantidade":1}
-	}
+	"machado_carvalho": {"nome":"Machado de Carvalho","descricao":"Receita inicial da oficina da Clareira.","estacao":"bancada_viajantes","materiais":[{"itemId":"madeira_arcana","quantidade":5},{"itemId":"erva_lunar","quantidade":1}],"resultado":{"itemId":"machado_carvalho","nome":"Machado de Carvalho","categoria":"arma","raridade":"comum","quantidade":1}},
+	"espada_madeira": {"nome":"Espada de Madeira","descricao":"Receita inicial da oficina da Clareira.","estacao":"bancada_viajantes","materiais":[{"itemId":"madeira_arcana","quantidade":5},{"itemId":"erva_lunar","quantidade":1}],"resultado":{"itemId":"espada_madeira","nome":"Espada de Madeira","categoria":"arma","raridade":"comum","quantidade":1}},
+	"lanca_freixo": {"nome":"Lança de Freixo","descricao":"Receita inicial da oficina da Clareira.","estacao":"bancada_viajantes","materiais":[{"itemId":"madeira_arcana","quantidade":6},{"itemId":"erva_lunar","quantidade":1}],"resultado":{"itemId":"lanca_freixo","nome":"Lança de Freixo","categoria":"arma","raridade":"comum","quantidade":1}},
+	"adagas_galho": {"nome":"Adagas de Galho","descricao":"Receita inicial da oficina da Clareira.","estacao":"bancada_viajantes","materiais":[{"itemId":"madeira_arcana","quantidade":4},{"itemId":"cogumelo_arcano","quantidade":1}],"resultado":{"itemId":"adagas_galho","nome":"Adagas de Galho","categoria":"arma","raridade":"comum","quantidade":1}},
+	"arco_teixo": {"nome":"Arco de Teixo","descricao":"Receita inicial da oficina da Clareira.","estacao":"bancada_viajantes","materiais":[{"itemId":"madeira_arcana","quantidade":6},{"itemId":"erva_lunar","quantidade":1}],"resultado":{"itemId":"arco_teixo","nome":"Arco de Teixo","categoria":"arma","raridade":"comum","quantidade":1}},
+	"cajado_raiz": {"nome":"Cajado de Raiz","descricao":"Receita inicial da oficina da Clareira.","estacao":"bancada_viajantes","materiais":[{"itemId":"madeira_arcana","quantidade":5},{"itemId":"cogumelo_arcano","quantidade":2}],"resultado":{"itemId":"cajado_raiz","nome":"Cajado de Raiz","categoria":"arma","raridade":"comum","quantidade":1}},
+	"bastao_lunar": {"nome":"Bastão Lunar","descricao":"Receita inicial da oficina da Clareira.","estacao":"bancada_viajantes","materiais":[{"itemId":"madeira_arcana","quantidade":4},{"itemId":"erva_lunar","quantidade":3}],"resultado":{"itemId":"bastao_lunar","nome":"Bastão Lunar","categoria":"arma","raridade":"comum","quantidade":1}},
+	"bastao_monge": {"nome":"Bastão do Peregrino","descricao":"Receita inicial da oficina da Clareira.","estacao":"bancada_viajantes","materiais":[{"itemId":"madeira_arcana","quantidade":5},{"itemId":"cogumelo_arcano","quantidade":1}],"resultado":{"itemId":"bastao_monge","nome":"Bastão do Peregrino","categoria":"arma","raridade":"comum","quantidade":1}},
+	"cetro_brotos": {"nome":"Cetro dos Brotos","descricao":"Receita inicial da oficina da Clareira.","estacao":"bancada_viajantes","materiais":[{"itemId":"madeira_arcana","quantidade":4},{"itemId":"cogumelo_arcano","quantidade":2},{"itemId":"erva_lunar","quantidade":1}],"resultado":{"itemId":"cetro_brotos","nome":"Cetro dos Brotos","categoria":"arma","raridade":"comum","quantidade":1}},
+	"pocao_cura": {"nome":"Poção de Cura","descricao":"Receita inicial da oficina da Clareira.","estacao":"bancada_viajantes","materiais":[{"itemId":"erva_lunar","quantidade":2},{"itemId":"cogumelo_arcano","quantidade":1}],"resultado":{"itemId":"pocao_cura","nome":"Poção de Cura","categoria":"consumivel","raridade":"comum","quantidade":1,"efeito":"cura","valor":35}},
+	"pocao_mana": {"nome":"Poção de Mana","descricao":"Receita inicial da oficina da Clareira.","estacao":"bancada_viajantes","materiais":[{"itemId":"erva_lunar","quantidade":1},{"itemId":"cogumelo_arcano","quantidade":2}],"resultado":{"itemId":"pocao_mana","nome":"Poção de Mana","categoria":"consumivel","raridade":"comum","quantidade":1,"efeito":"mana","valor":30}},
 }
 
 static func listar_receitas() -> Array:
