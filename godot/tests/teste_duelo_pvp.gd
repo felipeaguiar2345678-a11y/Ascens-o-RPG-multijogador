@@ -25,6 +25,11 @@ func _initialize() -> void:
 		if inimigo_a.has(campo_privado):
 			_falhar("O snapshot PvP revelou o campo privado do adversário: " + campo_privado)
 			return
+	var campos_publicos_esperados := ["id","nome","racaId","classeId","sexo","aparenciaId","vida","vidaMaxima","rank","defendendo","esquivando"]
+	for campo_publico in inimigo_a.keys():
+		if not campos_publicos_esperados.has(str(campo_publico)):
+			_falhar("O snapshot PvP publicou um campo fora da lista permitida: " + str(campo_publico))
+			return
 	if not inimigo_a.has("vida") or not inimigo_a.has("vidaMaxima") or str(inimigo_a.get("nome", "")) != "Aventureiro B":
 		_falhar("O snapshot PvP removeu dados necessários para exibir o adversário.")
 		return
