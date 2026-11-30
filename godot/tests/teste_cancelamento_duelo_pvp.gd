@@ -5,7 +5,8 @@ const RedeMultiplayer = preload("res://scripts/rede_multiplayer.gd")
 func _initialize() -> void:
 	_testar_cancelamento_normal()
 	_testar_liquidacao_em_andamento_nao_cancelada()
-	print("TESTE PvP: cancelamento normal, limpeza idempotente e proteção da liquidação em andamento aprovados.")
+	_testar_limpeza_apos_reutilizacao_de_peer()
+	print("TESTE PvP: cancelamento normal, liquidação protegida e limpeza segura após reutilização de peer aprovados.")
 	quit(0)
 
 func _novo_duelo(rede, duelo_id: String) -> void:
@@ -67,6 +68,26 @@ func _testar_liquidacao_em_andamento_nao_cancelada() -> void:
 		return
 	if not rede._combates_por_peer.has(12) or not rede._combates_por_peer.has(13):
 		_falhar("A desconexão liberou os participantes antes da liquidação terminar.")
+		return
+	rede.queue_free()
+
+func _testar_limpeza_apos_reutilizacao_de_peer() -> void:
+	var rede = RedeMultiplayer.new()
+	var duelo_antigo := "duelo_antigo"
+	_novo_duelo(rede, duelo_antigo)
+	# Simula o peer 12 sendo reutilizado por outra conexão/duelo enquanto a
+	# finalização antiga aguardava persistência global.
+	rede._duelo_por_peer[12] = "duelo_novo"
+	rede._combates_por_peer[12] = {"tipo":"pvp","dueloId":"duelo_novo"}
+	rede._limpar_indices_duelo_pvp(duelo_antigo, [12, 13])
+	if str(rede._duelo_por_peer.get(12, "")) != "duelo_novo":
+		_falhar("A limpeza antiga apagou o duelo da nova sessão que reutilizou o peer.")
+		return
+	if str(rede._combates_por_peer.get(12, {}).get("dueloId", "")) != "duelo_novo":
+		_falhar("A limpeza antiga apagou o combate da nova sessão.")
+		return
+	if rede._duelo_por_peer.has(13) or rede._combates_por_peer.has(13):
+		_falhar("Os índices antigos do participante desconectado não foram removidos.")
 		return
 	rede.queue_free()
 
