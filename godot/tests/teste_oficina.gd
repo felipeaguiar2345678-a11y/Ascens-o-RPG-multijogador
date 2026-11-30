@@ -11,13 +11,13 @@ func _initialize() -> void:
 	var valida := Ofic.validar_inventario(inventario, "varinha_luz")
 	if not bool(valida.get("ok", false)):
 		_falhar("Receita válida foi recusada."); return
-	if not Ofic.consumir_material(inventario, "madeira_arcana", 3):
+	if not Ofic.consumir_material(inventario, "madeira_arcana", 5):
 		_falhar("Não consumiu madeira em pilha parcial."); return
 	var madeira := 0
 	for item in inventario:
 		if str(item.get("itemId", "")) == "madeira_arcana":
 			madeira += int(item.get("quantidade", 0))
-	if madeira != 4:
+	if madeira != 2:
 		_falhar("Consumo de material não preservou a quantidade restante."); return
 	var insuficiente := Ofic.validar_inventario(inventario, "varinha_luz")
 	if bool(insuficiente.get("ok", false)):
