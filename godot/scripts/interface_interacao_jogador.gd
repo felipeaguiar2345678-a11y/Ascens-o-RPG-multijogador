@@ -134,7 +134,7 @@ func _criar_painel_ally() -> void:
 	painel_ally.offset_left = -174.0
 	painel_ally.offset_top = 166.0
 	painel_ally.offset_right = -14.0
-	painel_ally.offset_bottom = 166.0
+	painel_ally.offset_bottom = 252.0
 	painel_ally.visible = false
 	add_child(painel_ally)
 	var coluna := VBoxContainer.new()
@@ -178,7 +178,7 @@ func _alternar_painel_ally() -> void:
 	lista_membros_ally.visible = true
 	botao_sair_ally.visible = ally_expandida and not estado_ally.get("membros", []).is_empty()
 	botao_expandir_ally.text = "−" if ally_expandida else "⋯"
-	painel_ally.offset_bottom = 166.0 + (48.0 if ally_expandida else 0.0)
+	painel_ally.offset_bottom = 252.0 + (42.0 if ally_expandida else 0.0)
 
 func _ao_atualizar_ally(ally: Dictionary) -> void:
 	estado_ally = ally.duplicate(true)
@@ -220,12 +220,12 @@ func _adicionar_barra_status_ally(destino: VBoxContainer, rotulo: String, atual:
 	linha.add_theme_constant_override("separation", 4)
 	destino.add_child(linha)
 	var titulo := Label.new()
-	titulo.text = rotulo
-	titulo.custom_minimum_size.x = 27.0
+	titulo.text = "%s %d/%d" % [rotulo, atual, maximo]
+	titulo.custom_minimum_size.x = 66.0
 	titulo.add_theme_font_size_override("font_size", 7)
 	linha.add_child(titulo)
 	var barra := ProgressBar.new()
-	barra.custom_minimum_size = Vector2(88.0, 7.0)
+	barra.custom_minimum_size = Vector2(52.0, 7.0)
 	barra.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	barra.min_value = 0
 	barra.max_value = maxf(1.0, float(maximo))
