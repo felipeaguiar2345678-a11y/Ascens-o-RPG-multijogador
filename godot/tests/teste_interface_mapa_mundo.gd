@@ -6,7 +6,7 @@ func _initialize() -> void:
 		push_error("HUD do mapa não compilou.")
 		quit(1)
 		return
-	var mapa := script_mapa.new()
+	var mapa: Control = script_mapa.new() as Control
 	if not mapa is Control:
 		push_error("A interface do mapa precisa ser um Control.")
 		quit(1)
