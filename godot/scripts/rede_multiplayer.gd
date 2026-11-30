@@ -4272,6 +4272,10 @@ func _enviar_pedido_fabricacao(receita_id: String) -> void:
 	var geracao := int(_geracao_sessao_por_peer[peer_id])
 	if not _sessao_autenticacao_ativa(peer_id, uid, geracao):
 		return
+	var posicao_jogador: Variant = _jogadores_no_mundo.get(peer_id, null)
+	if not (posicao_jogador is Vector2) or not SistemaOficina.esta_perto_da_bancada(posicao_jogador):
+		rpc_id(peer_id, "_receber_resultado_fabricacao", false, "Aproxime-se da Bancada dos Viajantes para fabricar.", {})
+		return
 	var resultado: Dictionary = _repositorio_perfis.fabricar_item(uid, receita_id)
 	if not bool(resultado.get("ok", false)):
 		rpc_id(peer_id, "_receber_resultado_fabricacao", false, str(resultado.get("erro", "Não foi possível fabricar.")), {})
