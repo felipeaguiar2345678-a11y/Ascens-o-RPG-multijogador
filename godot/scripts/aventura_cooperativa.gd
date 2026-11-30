@@ -3,7 +3,9 @@ extends Control
 const TEMA_VISUAL = preload("res://scripts/tema_visual.gd")
 const AVATAR_SCRIPT = preload("res://scripts/avatar_personagem.gd")
 const PALCO_SCRIPT = preload("res://scripts/palco_aventura_compartilhada.gd")
+const INTERFACE_RECOMPENSAS_SCRIPT = preload("res://scripts/interface_recompensas.gd")
 
+var interface_recompensas_cooperativas: CanvasLayer
 var lista: RichTextLabel
 var campo: LineEdit
 var estado: Label
@@ -31,6 +33,12 @@ var texto_suprema: Label
 func _ready() -> void:
 	TEMA_VISUAL.aplicar(self)
 	_montar_interface()
+	# A aventura cooperativa usa uma cena própria e precisa carregar sua
+	# própria apresentação de drops; o servidor envia o resultado individual
+	# pelo mesmo sinal usado pelos combates normais.
+	interface_recompensas_cooperativas = INTERFACE_RECOMPENSAS_SCRIPT.new()
+	interface_recompensas_cooperativas.name = "InterfaceRecompensasCooperativas"
+	add_child(interface_recompensas_cooperativas)
 	RedeMultiplayer.aventura_sala_atualizada.connect(_atualizar_aventura)
 	RedeMultiplayer.sala_atualizada.connect(_atualizar_sala)
 	RedeMultiplayer.resultado_mensagem_aventura.connect(_resultado_envio)
