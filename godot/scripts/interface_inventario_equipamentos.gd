@@ -6,6 +6,7 @@ const SistemaEquipamentos = preload("res://scripts/sistema_equipamentos.gd")
 const SistemaMoedas = preload("res://scripts/sistema_moedas.gd")
 const TEMA_VISUAL = preload("res://scripts/tema_visual.gd")
 const ApresentacaoArma = preload("res://scripts/apresentacao_arma.gd")
+const SistemaOficina = preload("res://scripts/sistema_oficina.gd")
 
 var painel: PanelContainer
 var lista_inventario: VBoxContainer
@@ -17,6 +18,7 @@ var saldo_moedas: Label
 var seletor_moeda: OptionButton
 var quantidade_moeda: SpinBox
 var botao_converter: Button
+var lista_oficina: VBoxContainer
 var botao_abrir: Button
 var _perfil: Dictionary = {}
 var _rede_multiplayer
@@ -29,6 +31,7 @@ func _ready() -> void:
 		_rede_multiplayer.resultado_equipamento.connect(_ao_resultado_equipamento)
 		_rede_multiplayer.resultado_conversao_moedas.connect(_ao_resultado_conversao_moedas)
 		_rede_multiplayer.resultado_selecao_invocacao.connect(_ao_resultado_selecao_invocacao)
+		_rede_multiplayer.resultado_fabricacao.connect(_ao_resultado_fabricacao)
 		if not _rede_multiplayer.perfil_personagem_atual.is_empty():
 			_ao_receber_perfil(_rede_multiplayer.perfil_personagem_atual)
 
@@ -154,6 +157,19 @@ func _criar_interface() -> void:
 	lista_inventario.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rolagem_itens.add_child(lista_inventario)
 
+	var titulo_oficina := Label.new()
+	titulo_oficina.text = "Oficina dos Viajantes"
+	titulo_oficina.add_theme_font_size_override("font_size", 13)
+	coluna.add_child(titulo_oficina)
+	var descricao_oficina := Label.new()
+	descricao_oficina.text = "Fabrique equipamentos usando materiais coletados."
+	descricao_oficina.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	descricao_oficina.add_theme_font_size_override("font_size", 10)
+	coluna.add_child(descricao_oficina)
+	lista_oficina = VBoxContainer.new()
+	lista_oficina.add_theme_constant_override("separation", 4)
+	coluna.add_child(lista_oficina)
+
 	mensagem = Label.new()
 	mensagem.text = "As alterações são confirmadas pelo servidor."
 	mensagem.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -170,6 +186,50 @@ func _ao_receber_perfil(dados: Dictionary) -> void:
 	# A carteira mantém o saldo sincronizado mesmo com a mochila fechada.
 	_atualizar_carteira()
 	if is_instance_valid(painel) and painel.visible:
+		_atualizar_tela()
+
+func _atualizar_oficina() -> void:
+	if not is_instance_valid(lista_oficina):
+		return
+	_limpar(lista_oficina)
+	var inventario: Array = _perfil.get("inventario", [])
+	for receita in SistemaOficina.listar_receitas():
+		var validacao := SistemaOficina.validar_inventario(inventario, str(receita["id"]))
+		var linha := VBoxContainer.new()
+		var titulo := Label.new()
+		titulo.text = str(receita["nome"])
+		titulo.add_theme_font_size_override("font_size", 11)
+		linha.add_child(titulo)
+		var custo := Label.new()
+		var partes: Array[String] = []
+		for material in receita.get("materiais", []):
+			partes.append("%d × %s" % [int(material["quantidade"]), str(material["itemId"]).replace("_", " ").capitalize()])
+		custo.text = "Materiais: " + " • ".join(partes)
+		custo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		custo.add_theme_font_size_override("font_size", 9)
+		linha.add_child(custo)
+		var fabricar := Button.new()
+		fabricar.text = "Fabricar" if bool(validacao.get("ok", false)) else "Materiais insuficientes"
+		fabricar.disabled = not bool(validacao.get("ok", false))
+		fabricar.add_theme_font_size_override("font_size", 10)
+		fabricar.pressed.connect(_solicitar_fabricacao.bind(str(receita["id"])))
+		linha.add_child(fabricar)
+		lista_oficina.add_child(linha)
+
+func _solicitar_fabricacao(receita_id: String) -> void:
+	if not is_instance_valid(_rede_multiplayer):
+		mensagem.text = "Conecte-se ao mundo para fabricar."
+		return
+	mensagem.text = "Enviando pedido à oficina..."
+	_rede_multiplayer.solicitar_fabricacao(receita_id)
+
+func _ao_resultado_fabricacao(sucesso: bool, texto: String) -> void:
+	if not is_instance_valid(mensagem):
+		return
+	mensagem.text = texto
+	mensagem.add_theme_color_override("font_color", Color("#9bd69b") if sucesso else Color("#f09b8d"))
+	if sucesso:
+		_perfil = _rede_multiplayer.perfil_personagem_atual.duplicate(true)
 		_atualizar_tela()
 
 func _ao_resultado_equipamento(sucesso: bool, texto: String) -> void:
@@ -189,6 +249,7 @@ func _atualizar_tela() -> void:
 	_limpar(lista_habilidades)
 	_limpar(lista_invocacoes)
 	_atualizar_carteira()
+	_atualizar_oficina()
 	var habilidades: Array = _perfil.get("habilidades", [])
 	if habilidades.is_empty():
 		var sem_habilidade := Label.new()
