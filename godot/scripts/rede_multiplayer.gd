@@ -3690,7 +3690,9 @@ func _conceder_recompensas_encontro_cooperativo(encontro: Dictionary) -> bool:
 			apresentacao_por_uid[uid] = drops_apresentacao
 		for peer_atual in _uid_por_peer.keys():
 			if str(_uid_por_peer[peer_atual]) == uid:
-				_perfil_por_peer[int(peer_atual)] = concessao.get("perfil", perfil).duplicate(true)
+				var perfil_atualizado: Dictionary = concessao.get("perfil", perfil).duplicate(true)
+				_perfil_por_peer[int(peer_atual)] = perfil_atualizado
+				_enviar_perfil_peer(int(peer_atual), perfil_atualizado)
 				break
 	# Atualiza os cartões visuais de todos os integrantes com os recursos recém-persistidos.
 	# Sem esta publicação, o perfil no servidor estaria correto, mas a tela poderia exibir HP antigo.
