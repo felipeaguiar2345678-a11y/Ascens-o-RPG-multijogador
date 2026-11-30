@@ -1688,7 +1688,7 @@ func _desenhar_aurelia() -> void:
 	draw_texture_rect(BARRACA_MERCADO_AURELIA, Rect2(centro + Vector2(-116, -18), Vector2(62, 48)), false)
 	draw_texture_rect(BARRACA_MERCADO_AURELIA, Rect2(centro + Vector2(54, -18), Vector2(62, 48)), false)
 	for direcao in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
-		var pos_luz := centro + direcao * 207.0
+		var pos_luz: Vector2 = centro + direcao * 207.0
 		draw_texture_rect(LAMPIAO_AURELIA, Rect2(pos_luz + Vector2(-12, -18), Vector2(24, 35)), false)
 	draw_texture_rect(CASTELO_AURELIA, Rect2(centro + Vector2(-58, -58), Vector2(116, 116)), false)
 
