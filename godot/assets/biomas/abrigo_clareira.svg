@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="160" viewBox="0 0 192 160">
+<defs>
+ <linearGradient id="roof" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#bd9561"/><stop offset=".48" stop-color="#805438"/><stop offset="1" stop-color="#49352d"/></linearGradient>
+ <linearGradient id="cloth" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#e1c99a"/><stop offset="1" stop-color="#9b7951"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="180%"><feGaussianBlur stdDeviation="5"/></filter>
+</defs>
+<ellipse cx="96" cy="132" rx="73" ry="16" fill="#17251d" opacity=".38" filter="url(#shadow)"/>
+<path d="M27 78 96 23 165 78 154 121 96 145 38 121Z" fill="#382d28" opacity=".9"/>
+<path d="M22 72 96 12 170 72 151 112 96 139 41 112Z" fill="url(#roof)" stroke="#382c25" stroke-width="5" stroke-linejoin="round"/>
+<path d="M96 12 96 139M22 72 96 97 170 72" fill="none" stroke="#d3ad75" stroke-width="4" opacity=".65"/>
+<path d="M31 73 96 23 96 88Z" fill="#d3aa70" opacity=".35"/>
+<path d="M96 88 162 73 148 108 96 132Z" fill="#332b29" opacity=".45"/>
+<path d="M70 91 96 80 122 91 122 129 96 141 70 129Z" fill="#49372b" stroke="#2d2723" stroke-width="4"/>
+<path d="M78 94 96 86 114 94 114 129 96 136 78 129Z" fill="url(#cloth)"/>
+<path d="M88 103 96 98 104 103 104 134 88 134Z" fill="#332820"/>
+<path d="M55 80 69 70 81 79 81 90 68 97 55 90Z" fill="#ead39c" stroke="#61472f" stroke-width="3"/>
+<path d="M111 79 124 70 137 79 137 90 124 97 111 90Z" fill="#ead39c" stroke="#61472f" stroke-width="3"/>
+<path d="M57 81 68 75 78 81M113 81 124 75 135 81" fill="none" stroke="#fff0c9" stroke-width="3" opacity=".8"/>
+<path d="M41 112 96 139 151 112" fill="none" stroke="#d6b27a" stroke-width="3" opacity=".55"/>
+<path d="M96 12 101 19 96 24 91 19Z" fill="#f0d7a2"/>
+</svg>
