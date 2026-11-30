@@ -17,6 +17,8 @@ const COR_CAMINHO := Color("#a9956d")
 const ARVORE_ARCANA_01: Texture2D = preload("res://assets/biomas/arvore_arcana_01.svg")
 const ARVORE_ARCANA_02: Texture2D = preload("res://assets/biomas/arvore_arcana_02.svg")
 const VEGETACAO_ARCANA: Texture2D = preload("res://assets/biomas/vegetacao_arcana.svg")
+const ABRIGO_CLAREIRA: Texture2D = preload("res://assets/biomas/abrigo_clareira.svg")
+const FOGUEIRA_CLAREIRA: Texture2D = preload("res://assets/biomas/fogueira_clareira.svg")
 
 @export var companheiro_desbloqueado: bool = false
 
@@ -1605,11 +1607,7 @@ func _desenhar_clareira_inicial() -> void:
 	_desenhar_abrigo_clareira(centro + Vector2(-94, -35), 0.9)
 	_desenhar_abrigo_clareira(centro + Vector2(88, -56), 0.78)
 	_desenhar_abrigo_clareira(centro + Vector2(8, 88), 0.72)
-	draw_circle(centro + Vector2(0, 23), 17.0, Color("#4a3a2d"))
-	draw_arc(centro + Vector2(0, 23), 14.0, 0.0, TAU, 24, Color("#9c8a68"), 3.0, true)
-	for i in range(5):
-		var lenha := centro + Vector2(-9 + i * 4, 20 + (i % 2) * 5)
-		draw_line(lenha, lenha + Vector2(10, 3), Color("#49352a"), 3.0, true)
+	draw_texture_rect(FOGUEIRA_CLAREIRA, Rect2(centro + Vector2(-38, -15), Vector2(76, 76)), false)
 	var marco := centro + Vector2(132, 38)
 	draw_rect(Rect2(marco + Vector2(-3, -18), Vector2(6, 38)), Color("#4a3828"))
 	draw_rect(Rect2(marco + Vector2(-17, -18), Vector2(34, 14)), Color("#876644"))
@@ -1620,12 +1618,9 @@ func _desenhar_clareira_inicial() -> void:
 
 
 func _desenhar_abrigo_clareira(centro: Vector2, escala: float) -> void:
-	draw_rect(Rect2(centro + Vector2(-20, -5) * escala, Vector2(40, 28) * escala), Color("#4a392c"))
-	draw_rect(Rect2(centro + Vector2(-17, -3) * escala, Vector2(34, 22) * escala), Color("#8b6947"))
-	draw_colored_polygon(PackedVector2Array([centro + Vector2(-25, -5) * escala, centro + Vector2(0, -27) * escala, centro + Vector2(25, -5) * escala, centro + Vector2(18, 1) * escala, centro + Vector2(-18, 1) * escala]), Color("#51382c"))
-	draw_colored_polygon(PackedVector2Array([centro + Vector2(-19, -7) * escala, centro + Vector2(0, -23) * escala, centro + Vector2(19, -7) * escala]), Color("#a06a43"))
-	draw_rect(Rect2(centro + Vector2(-5, 8) * escala, Vector2(10, 15) * escala), Color("#302820"))
-	draw_rect(Rect2(centro + Vector2(9, 2) * escala, Vector2(5, 5) * escala), Color("#e4c47a"))
+	var tamanho := Vector2(96.0, 80.0) * escala
+	var destino := Rect2(centro - Vector2(tamanho.x * 0.5, tamanho.y * 0.62), tamanho)
+	draw_texture_rect(ABRIGO_CLAREIRA, destino, false)
 
 func _desenhar_estradas() -> void:
 	var estrada_principal := PackedVector2Array([
