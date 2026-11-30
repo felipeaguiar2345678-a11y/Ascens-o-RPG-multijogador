@@ -31,10 +31,11 @@ func _draw() -> void:
 		"crepusculo": cor_ceu = Color("#f08a59", 0.12)
 		"noite": cor_ceu = Color("#101b45", 0.24)
 		"madrugada": cor_ceu = Color("#344a79", 0.18)
-	for faixa in range(12):
-		var y := float(faixa) * area.size.y / 12.0
-		var alpha := cor_ceu.a * (1.0 - float(faixa) / 12.0) * 0.72
-		draw_rect(Rect2(0, y, area.size.x, area.size.y / 12.0 + 1.0), Color(cor_ceu, alpha / maxf(cor_ceu.a, 0.001)), true)
+	for faixa in range(48):
+		var y := float(faixa) * area.size.y / 48.0
+		var alpha := cor_ceu.a * (1.0 - float(faixa) / 48.0) * 0.72
+		var cor_faixa := Color(cor_ceu.r, cor_ceu.g, cor_ceu.b, alpha)
+		draw_rect(Rect2(0, y, area.size.x, area.size.y / 48.0 + 1.0), cor_faixa, true)
 	if periodo == "dia":
 		_desenhar_sol(area)
 	else:
@@ -69,9 +70,8 @@ func _desenhar_lua(area: Rect2, evento_id: String) -> void:
 		cor = Color("#8bcaff")
 	elif "lua_negra" in evento_id:
 		cor = Color("#7b8295")
-	draw_circle(centro, 32.0, Color(cor, 0.045))
-	draw_circle(centro, 22.0, Color(cor, 0.10))
 	draw_circle(centro, 14.0, cor)
+	draw_arc(centro, 14.0, 0.0, TAU, 48, Color("#c5c8c2", 0.72), 1.0, true)
 	var fase := str(contexto.get("faseLunar", "lua_cheia"))
 	if fase == "lua_nova":
 		draw_circle(centro, 14.0, Color("#172039"))

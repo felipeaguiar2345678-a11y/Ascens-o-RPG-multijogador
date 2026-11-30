@@ -123,7 +123,7 @@ func _ready() -> void:
 	interface_interacao_jogador = INTERFACE_INTERACAO_JOGADOR.new()
 	add_child(interface_interacao_jogador)
 	jogador = PLAYER_SCENE.instantiate() as CharacterBody2D
-	jogador.position = Vector2(1190, 1520)
+	jogador.position = Vector2(1190, 1580)
 	var snapshot: Dictionary = RedeMultiplayer.perfil_personagem_atual
 	if not snapshot.is_empty():
 		var perfil = PerfilPersonagem.new()
@@ -199,11 +199,21 @@ func _criar_interface_descanso_clareira() -> void:
 	painel_descanso_clareira.anchor_bottom = 1.0
 	painel_descanso_clareira.anchor_left = 0.0
 	painel_descanso_clareira.anchor_right = 0.0
-	painel_descanso_clareira.offset_left = 194.0
-	painel_descanso_clareira.offset_right = 400.0
+	painel_descanso_clareira.offset_left = 210.0
+	painel_descanso_clareira.offset_right = 390.0
 	painel_descanso_clareira.offset_top = -92.0
 	painel_descanso_clareira.offset_bottom = -24.0
 	painel_descanso_clareira.visible = false
+	var estilo_descanso := StyleBoxFlat.new()
+	estilo_descanso.bg_color = Color("#18231f", 0.94)
+	estilo_descanso.border_color = Color("#b99a5b", 0.88)
+	estilo_descanso.set_border_width_all(1)
+	estilo_descanso.set_corner_radius_all(10)
+	estilo_descanso.content_margin_left = 8
+	estilo_descanso.content_margin_right = 8
+	estilo_descanso.content_margin_top = 5
+	estilo_descanso.content_margin_bottom = 5
+	painel_descanso_clareira.add_theme_stylebox_override("panel", estilo_descanso)
 	camada.add_child(painel_descanso_clareira)
 	var coluna := VBoxContainer.new()
 	coluna.add_theme_constant_override("separation", 3)
@@ -216,6 +226,16 @@ func _criar_interface_descanso_clareira() -> void:
 	coluna.add_child(texto_descanso_clareira)
 	botao_descansar_clareira = Button.new()
 	botao_descansar_clareira.text = "Descansar"
+	botao_descansar_clareira.add_theme_font_size_override("font_size", 10)
+	var estilo_botao_descanso := StyleBoxFlat.new()
+	estilo_botao_descanso.bg_color = Color("#344b39")
+	estilo_botao_descanso.border_color = Color("#a88d58")
+	estilo_botao_descanso.set_border_width_all(1)
+	estilo_botao_descanso.set_corner_radius_all(8)
+	botao_descansar_clareira.add_theme_stylebox_override("normal", estilo_botao_descanso)
+	var estilo_botao_descanso_hover := estilo_botao_descanso.duplicate() as StyleBoxFlat
+	estilo_botao_descanso_hover.bg_color = Color("#486448")
+	botao_descansar_clareira.add_theme_stylebox_override("hover", estilo_botao_descanso_hover)
 	botao_descansar_clareira.pressed.connect(_solicitar_descanso_clareira)
 	coluna.add_child(botao_descansar_clareira)
 

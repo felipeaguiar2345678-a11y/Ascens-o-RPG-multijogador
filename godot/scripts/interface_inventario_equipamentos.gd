@@ -46,6 +46,17 @@ func _criar_interface() -> void:
 	botao_abrir.offset_top = -18.0
 	botao_abrir.offset_bottom = 18.0
 	botao_abrir.add_theme_font_size_override("font_size", 10)
+	var estilo_mochila := StyleBoxFlat.new()
+	estilo_mochila.bg_color = Color("#18231f", 0.96)
+	estilo_mochila.border_color = Color("#b99a5b", 0.9)
+	estilo_mochila.set_border_width_all(1)
+	estilo_mochila.set_corner_radius_all(9)
+	estilo_mochila.content_margin_left = 8
+	estilo_mochila.content_margin_right = 8
+	botao_abrir.add_theme_stylebox_override("normal", estilo_mochila)
+	var estilo_mochila_hover := estilo_mochila.duplicate() as StyleBoxFlat
+	estilo_mochila_hover.bg_color = Color("#304737", 0.98)
+	botao_abrir.add_theme_stylebox_override("hover", estilo_mochila_hover)
 	botao_abrir.pressed.connect(_alternar_painel)
 	add_child(botao_abrir)
 

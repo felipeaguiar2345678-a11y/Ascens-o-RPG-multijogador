@@ -121,7 +121,7 @@ func _criar_painel_ally() -> void:
 	painel_ally.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	painel_ally.offset_left = 14.0
 	painel_ally.offset_top = 14.0
-	painel_ally.offset_right = 164.0
+	painel_ally.offset_right = 142.0
 	painel_ally.offset_bottom = 54.0
 	add_child(painel_ally)
 	var coluna := VBoxContainer.new()
@@ -179,7 +179,7 @@ func _alternar_painel_ally() -> void:
 		painel_ally.set_anchors_preset(Control.PRESET_TOP_LEFT)
 		painel_ally.offset_left = 14.0
 		painel_ally.offset_top = 14.0
-		painel_ally.offset_right = 164.0
+		painel_ally.offset_right = 142.0
 		painel_ally.offset_bottom = 54.0
 		lista_membros_ally.visible = false
 		botao_sair_ally.visible = false
