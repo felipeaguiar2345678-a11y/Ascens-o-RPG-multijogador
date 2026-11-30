@@ -27,6 +27,8 @@ const TORRE_AURELIA: Texture2D = preload("res://assets/biomas/torre_aurelia.svg"
 const CASTELO_AURELIA: Texture2D = preload("res://assets/biomas/castelo_aurelia.svg")
 const LAMPIAO_AURELIA: Texture2D = preload("res://assets/biomas/lampiao_aurelia.svg")
 const BARRACA_MERCADO_AURELIA: Texture2D = preload("res://assets/biomas/barraca_mercado_aurelia.svg")
+const MURALHA_AURELIA: Texture2D = preload("res://assets/biomas/muralha_aurelia.svg")
+const PORTAO_AURELIA: Texture2D = preload("res://assets/biomas/portao_aurelia.svg")
 
 @export var companheiro_desbloqueado: bool = false
 
@@ -1669,8 +1671,7 @@ func _desenhar_aurelia() -> void:
 	var centro := Vector2(1260.0, 610.0)
 	draw_circle(centro + Vector2(0, 15), 210.0, Color("#1c3029", 0.42))
 	draw_circle(centro, 196.0, Color("#354a3e", 0.62))
-	draw_arc(centro, 184.0, 0.0, TAU, 112, Color("#b8a47a"), 13.0, true)
-	draw_arc(centro, 174.0, 0.0, TAU, 112, Color("#e0c99a"), 3.0, true)
+	_desenhar_muralha_aurelia(centro)
 	for i in range(8):
 		var angulo := TAU * float(i) / 8.0
 		var direcao := Vector2(cos(angulo), sin(angulo))
@@ -1691,6 +1692,31 @@ func _desenhar_aurelia() -> void:
 		var pos_luz: Vector2 = centro + direcao * 207.0
 		draw_texture_rect(LAMPIAO_AURELIA, Rect2(pos_luz + Vector2(-12, -18), Vector2(24, 35)), false)
 	draw_texture_rect(CASTELO_AURELIA, Rect2(centro + Vector2(-58, -58), Vector2(116, 116)), false)
+
+
+func _desenhar_muralha_aurelia(centro: Vector2) -> void:
+	# Segmentos de pedra acompanham o anel da capital, deixando quatro acessos livres.
+	var direcoes_portoes: Array[float] = [0.0, PI * 0.5, PI, PI * 1.5]
+	for indice in range(64):
+		var angulo := TAU * float(indice) / 64.0
+		var reservado_para_portao := false
+		for direcao in direcoes_portoes:
+			if absf(wrapf(angulo - direcao, -PI, PI)) < 0.105:
+				reservado_para_portao = true
+				break
+		if reservado_para_portao:
+			continue
+		var radial := Vector2(cos(angulo), sin(angulo))
+		var posicao := centro + radial * 184.0
+		draw_set_transform(posicao + Vector2(0.0, 400.0), angulo + PI * 0.5, Vector2(0.19, 0.34))
+		draw_texture_rect(MURALHA_AURELIA, Rect2(-64.0, -32.0, 128.0, 64.0), false)
+		draw_set_transform(Vector2(0.0, 400.0), 0.0, Vector2.ONE)
+	for direcao in direcoes_portoes:
+		var radial := Vector2(cos(direcao), sin(direcao))
+		var posicao := centro + radial * 184.0
+		draw_set_transform(posicao + Vector2(0.0, 400.0), direcao + PI * 0.5, Vector2(0.39, 0.39))
+		draw_texture_rect(PORTAO_AURELIA, Rect2(-64.0, -56.0, 128.0, 112.0), false)
+		draw_set_transform(Vector2(0.0, 400.0), 0.0, Vector2.ONE)
 
 
 func _desenhar_casa_aurelia(centro: Vector2, escala: float, indice: int) -> void:
