@@ -66,6 +66,15 @@ func _executar() -> void:
 	if bool(repositorio.transferir_recompensa_pvp(uid_vencedor, uid_vencedor, "duelo_invalido").get("ok", false)):
 		_falhar("O repositório aceitou um duelo entre o mesmo jogador.")
 		return
+	var snapshot_recibos_invalidos := vencedor_apos_repeticao.duplicate(true)
+	snapshot_recibos_invalidos["duelosPvPProcessados"] = ["duelo_valido", "duelo_valido"]
+	if repositorio._snapshot_valido(snapshot_recibos_invalidos):
+		_falhar("O repositório aceitou recibos PvP duplicados no snapshot.")
+		return
+	snapshot_recibos_invalidos["duelosPvPProcessados"] = [""]
+	if repositorio._snapshot_valido(snapshot_recibos_invalidos):
+		_falhar("O repositório aceitou um recibo PvP vazio.")
+		return
 
 	print("TESTE DE LIQUIDAÇÃO PvP: 20%, conversão entre denominações, persistência, recursos finais e idempotência aprovados.")
 	quit(0)
