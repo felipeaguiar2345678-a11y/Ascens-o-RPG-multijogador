@@ -1848,7 +1848,7 @@ func _desenhar_floresta_detalhada() -> void:
 func _atualizar_proximidade_oficina() -> void:
 	var interface_mochila := get_node_or_null("InterfaceInventarioEquipamentos")
 	if interface_mochila != null and interface_mochila.has_method("definir_oficina_disponivel") and is_instance_valid(jogador):
-		interface_mochila.definir_oficina_disponivel(SISTEMA_COLETA_RECURSOS != null and jogador.global_position.distance_to(SISTEMA_OFICINA.POSICAO_BANCADA_VIAJANTES) <= SISTEMA_OFICINA.DISTANCIA_BANCADA_VIAJANTES)
+		interface_mochila.definir_oficina_disponivel(SISTEMA_OFICINA.esta_perto_da_bancada(jogador.global_position))
 
 func _desenhar_clareira_inicial() -> void:
 	var centro := Vector2(1190.0, 1120.0)
@@ -1874,6 +1874,9 @@ func _desenhar_clareira_inicial() -> void:
 	draw_rect(Rect2(centro + bancada + Vector2(-38.0, -17.0), Vector2(76.0, 10.0)), Color("#a98252"))
 	draw_line(centro + bancada + Vector2(-25.0, 7.0), centro + bancada + Vector2(-25.0, 28.0), Color("#493728"), 5.0)
 	draw_line(centro + bancada + Vector2(25.0, 7.0), centro + bancada + Vector2(25.0, 28.0), Color("#493728"), 5.0)
+	var fonte_bancada := ThemeDB.fallback_font
+	if fonte_bancada != null:
+		draw_string(fonte_bancada, centro + bancada + Vector2(-64.0, -27.0), "BANCADA DOS VIAJANTES", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#f0dfb6"))
 	var marco := centro + Vector2(132, 38)
 	draw_rect(Rect2(marco + Vector2(-3, -18), Vector2(6, 38)), Color("#4a3828"))
 	draw_rect(Rect2(marco + Vector2(-17, -18), Vector2(34, 14)), Color("#876644"))
