@@ -5712,6 +5712,7 @@ func _processar_acao_pve_peer(peer_id: int, acao: String, alvo_selecionado_id: S
 			encerrar_servidor_por_falha_persistencia_global("Perfil indisponível após consumir poção em combate: " + uid_sessao)
 			return
 		_perfil_por_peer[peer_id] = perfil_pos_consumo.duplicate(true)
+		_enviar_perfil_peer(peer_id, perfil_pos_consumo)
 		contadores[efeito_consumivel] = int(contadores.get(efeito_consumivel, 0)) + 1
 		sessao["pocoesCombate"] = contadores
 		estado_atual["pocoesCombate"] = contadores.duplicate(true)
