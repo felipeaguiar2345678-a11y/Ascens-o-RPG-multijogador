@@ -177,6 +177,9 @@ var _repositorio_piedade_mimicos = REPOSITORIO_PIEDADE_MIMICOS.new()
 var _servico_missoes_mundo = null
 var _ultima_gravacao_ms: Dictionary = {}
 var _combates_por_peer: Dictionary = {}
+## Combates PvE mantidos temporariamente por UID para reconexão na mesma luta.
+var _combates_pendentes_por_uid: Dictionary = {}
+const PRAZO_RECONEXAO_COMBATE_SEGUNDOS := 300
 var _ultima_acao_combate_ms: Dictionary = {}
 var _repositorio_criaturas = REPOSITORIO_CRIATURAS.new()
 var _revisao_catalogo_criaturas_remota := 0
@@ -1653,6 +1656,14 @@ func _ao_jogador_desconectado(id_jogador: int) -> void:
 	# Mantém a Ally persistida, mas publica a lista sem o peer desconectado.
 	if not uid_desconectado.is_empty() and _ally_por_uid.has(uid_desconectado):
 		_publicar_estado_ally(str(_ally_por_uid[uid_desconectado]))
+	# Preserva apenas PvE válido por cinco minutos; duelos PvP são cancelados ao sair.
+	var combate_desconectado: Dictionary = _combates_por_peer.get(id_jogador, {})
+	if not uid_desconectado.is_empty() and not combate_desconectado.is_empty() and not _duelo_por_peer.has(id_jogador):
+		var estado_desconectado: Dictionary = combate_desconectado.get("estado", {})
+		if str(combate_desconectado.get("uidSessao", "")) == uid_desconectado and str(estado_desconectado.get("status", "")) == SistemaCombate.STATUS_EM_ANDAMENTO:
+			var combate_pendente := combate_desconectado.duplicate(true)
+			combate_pendente["expiraUnix"] = int(Time.get_unix_time_from_system()) + PRAZO_RECONEXAO_COMBATE_SEGUNDOS
+			_combates_pendentes_por_uid[uid_desconectado] = combate_pendente
 	_combates_por_peer.erase(id_jogador)
 	_ultima_acao_combate_ms.erase(id_jogador)
 	_perfil_por_peer.erase(id_jogador)
@@ -1932,8 +1943,39 @@ func _ao_validar_token_firebase(resultado: int, codigo_http: int, _cabecalhos: P
 		# uma cópia do mundo. Todo membro autenticado também entra na simulação
 		# espacial compartilhada para explorar, mover-se e alcançar a Serpente.
 		await _adicionar_jogador_autenticado(peer_id)
+		if _sessao_peer_ativa(peer_id, uid, geracao_sessao):
+			_restaurar_combate_pendente_peer(peer_id)
 	_autenticacoes_em_andamento.erase(peer_id)
 	requisicao.queue_free()
+
+
+## Retoma o snapshot PvE mantido em memória quando o mesmo UID volta dentro da janela.
+## O servidor continua sendo a autoridade: UID e geração da nova conexão são revalidados.
+func _restaurar_combate_pendente_peer(peer_id: int) -> bool:
+	if not multiplayer.is_server() or not _uid_por_peer.has(peer_id) or not _geracao_sessao_por_peer.has(peer_id):
+		return false
+	var uid := str(_uid_por_peer[peer_id])
+	var pendente: Dictionary = _combates_pendentes_por_uid.get(uid, {})
+	if pendente.is_empty():
+		return false
+	_combates_pendentes_por_uid.erase(uid)
+	if int(pendente.get("expiraUnix", 0)) < int(Time.get_unix_time_from_system()):
+		return false
+	if str(pendente.get("uidSessao", "")) != uid or not pendente.has("estado") or _duelo_por_peer.has(peer_id):
+		return false
+	var estado_retido: Dictionary = pendente.get("estado", {}).duplicate(true)
+	if str(estado_retido.get("status", "")) != SistemaCombate.STATUS_EM_ANDAMENTO:
+		return false
+	var geracao := int(_geracao_sessao_por_peer[peer_id])
+	pendente["uidSessao"] = uid
+	pendente["geracaoSessao"] = geracao
+	pendente["estado"] = estado_retido
+	var contadores: Dictionary = pendente.get("pocoesCombate", estado_retido.get("pocoesCombate", {"cura":0,"mana":0})).duplicate(true)
+	pendente["pocoesCombate"] = contadores
+	estado_retido["pocoesCombate"] = contadores.duplicate(true)
+	_combates_por_peer[peer_id] = pendente
+	_enviar_estado_combate_peer(peer_id, estado_retido)
+	return true
 
 func _esta_em_sala_cooperativa_peer(peer_id: int) -> bool:
 	return not _salas_publicas.obter_sala_do_jogador(peer_id).is_empty()
