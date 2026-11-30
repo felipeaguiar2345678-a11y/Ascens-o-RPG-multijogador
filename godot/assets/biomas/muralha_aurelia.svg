@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="64" viewBox="0 0 128 64">
+<defs>
+ <linearGradient id="stone" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#d7c9a9"/><stop offset=".38" stop-color="#a99a7e"/><stop offset="1" stop-color="#655c50"/></linearGradient>
+ <filter id="shadow" x="-20%" y="-40%" width="140%" height="190%"><feGaussianBlur stdDeviation="3"/></filter>
+</defs>
+<path d="M5 20 122 20 127 48 7 52Z" fill="#17241e" opacity=".4" filter="url(#shadow)"/>
+<path d="M3 13 125 13 121 43 7 47Z" fill="#62594c" stroke="#403b34" stroke-width="3"/>
+<path d="M7 10 121 10 117 37 11 41Z" fill="url(#stone)" stroke="#746956" stroke-width="2"/>
+<path d="M8 10 27 10 26 22 7 22ZM34 10 53 10 52 22 33 22ZM60 10 79 10 78 22 59 22ZM86 10 105 10 104 22 85 22ZM112 10 122 10 121 22 111 22Z" fill="#cfc1a2" stroke="#756b59" stroke-width="1.5"/>
+<path d="M13 27 35 25 34 38 12 39ZM43 25 66 24 65 37 42 38ZM74 24 97 23 96 36 73 37ZM104 23 116 23 115 35 103 36Z" fill="#93866f" stroke="#6d6252" stroke-width="1"/>
+<path d="M29 12 28 20M55 12 54 20M81 12 80 20M107 12 106 20" stroke="#eee1c2" stroke-width="2" opacity=".65"/>
+</svg>
