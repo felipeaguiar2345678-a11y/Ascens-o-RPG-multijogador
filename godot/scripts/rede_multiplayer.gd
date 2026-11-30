@@ -41,6 +41,7 @@ signal aventura_sala_atualizada(dados: Dictionary)
 signal resultado_mensagem_aventura(sucesso: bool, mensagem: String)
 signal resultado_interacao_criatura(sucesso: bool, mensagem: String)
 signal resultado_coleta_recurso(sucesso: bool, mensagem: String)
+signal resultado_fabricacao(sucesso: bool, mensagem: String)
 signal mimicos_recebidos(mimicos: Array)
 signal resultado_convite_ally(sucesso: bool, mensagem: String)
 signal proposta_troca_recebida(proposta: Dictionary)
@@ -4199,6 +4200,48 @@ func _enviar_pedido_converter_moedas(denominacao: String, quantidade: int) -> vo
 @rpc("authority", "call_remote", "reliable")
 func _receber_resultado_conversao_moedas(sucesso: bool, mensagem: String) -> void:
 	resultado_conversao_moedas.emit(sucesso, mensagem)
+## Fabricação autoritativa: o cliente envia apenas o ID da receita.
+func solicitar_fabricacao(receita_id: String) -> void:
+	if estado == EstadoConexao.CONECTADO:
+		_enviar_pedido_fabricacao.rpc_id(1, receita_id)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _enviar_pedido_fabricacao(receita_id: String) -> void:
+	if _encerrando_persistencia_global or not multiplayer.is_server():
+		return
+	var peer_id := multiplayer.get_remote_sender_id()
+	if not _uid_por_peer.has(peer_id) or not _geracao_sessao_por_peer.has(peer_id) or _combates_por_peer.has(peer_id):
+		return
+	var uid := str(_uid_por_peer[peer_id])
+	var geracao := int(_geracao_sessao_por_peer[peer_id])
+	if not _sessao_autenticacao_ativa(peer_id, uid, geracao):
+		return
+	var resultado: Dictionary = _repositorio_perfis.fabricar_item(uid, receita_id)
+	if not bool(resultado.get("ok", false)):
+		rpc_id(peer_id, "_receber_resultado_fabricacao", false, str(resultado.get("erro", "Não foi possível fabricar.")), {})
+		return
+	if not await _confirmar_perfil_global(uid):
+		rpc_id(peer_id, "_receber_resultado_fabricacao", false, "Fabricação não confirmada na persistência global.", {})
+		return
+	if not _sessao_autenticacao_ativa(peer_id, uid, geracao):
+		return
+	var perfil := _repositorio_perfis.carregar_ou_criar(uid)
+	if perfil.is_empty():
+		encerrar_servidor_por_falha_persistencia_global("Perfil indisponível após fabricar item: " + uid)
+		return
+	_perfil_por_peer[peer_id] = perfil.duplicate(true)
+	if peer_id == multiplayer.get_unique_id():
+		perfil_personagem_atual = perfil.duplicate(true)
+		perfil_personagem_recebido.emit(perfil_personagem_atual)
+		resultado_fabricacao.emit(true, "Item fabricado: %s." % str(resultado.get("item", {}).get("nome", "Equipamento")))
+	else:
+		rpc_id(peer_id, "_receber_perfil_personagem", perfil)
+		rpc_id(peer_id, "_receber_resultado_fabricacao", true, "Item fabricado: %s." % str(resultado.get("item", {}).get("nome", "Equipamento")))
+
+@rpc("authority", "call_remote", "reliable")
+func _receber_resultado_fabricacao(sucesso: bool, mensagem: String, _dados: Dictionary = {}) -> void:
+	resultado_fabricacao.emit(sucesso, mensagem)
+
 ## Pedido de equipamento: o servidor identifica a conta pelo peer autenticado.
 func solicitar_equipar_item(item_id: String) -> void:
 	if estado == EstadoConexao.CONECTADO:
