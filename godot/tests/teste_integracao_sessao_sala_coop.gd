@@ -76,18 +76,22 @@ func _initialize() -> void:
 
 	# A desconexão não pode apenas preservar visualmente o encontro: o aliado
 	# conectado precisa conseguir executar seu turno e manter o combate ativo.
-	var acao_sobrevivente: Dictionary = Combate.executar_acao(
-		combate_com_um_ausente,
+	var vida_inimigo_antes := int(combate_com_um_ausente.get("criatura", {}).get("vida", 0))
+	var acao_sobrevivente: Dictionary = salas.executar_acao_encontro(
+		502,
 		"uid-integracao-b",
 		Combate.ACAO_ATAQUE,
 		12345
 	)
-	if not bool(acao_sobrevivente.get("ok", false)):
-		_falhar("O integrante conectado não conseguiu agir após a desconexão do aliado: " + str(acao_sobrevivente.get("erro", "")))
+	if not bool(acao_sobrevivente.get("sucesso", false)):
+		_falhar("O integrante conectado não conseguiu agir no estado autoritativo da sala após a desconexão do aliado: " + str(acao_sobrevivente.get("erro", "")))
 		return
-	var combate_apos_acao: Dictionary = acao_sobrevivente.get("estado", {})
+	var combate_apos_acao: Dictionary = acao_sobrevivente.get("estado", {}).get("encontro", {}).get("combate", {})
 	if str(combate_apos_acao.get("status", "")) != Combate.EM_ANDAMENTO:
 		_falhar("O combate terminou indevidamente após a ação do integrante sobrevivente.")
+		return
+	if int(combate_apos_acao.get("criatura", {}).get("vida", vida_inimigo_antes)) >= vida_inimigo_antes:
+		_falhar("O dano do integrante sobrevivente não foi persistido no estado compartilhado da sala.")
 		return
 	var aliado_desconectado_preservado := false
 	for participante_apos_acao in combate_apos_acao.get("participantes", []):
@@ -142,6 +146,9 @@ func _initialize() -> void:
 		return
 	if str(combate_retomado.get("status", "")) != Combate.EM_ANDAMENTO:
 		_falhar("A batalha foi encerrada indevidamente durante a reconexão.")
+		return
+	if int(combate_retomado.get("criatura", {}).get("vida", -1)) != int(combate_apos_acao.get("criatura", {}).get("vida", -2)):
+		_falhar("A reconexão restaurou uma cópia antiga do combate e perdeu o dano aplicado pelo aliado.")
 		return
 	if int(snapshot_retomado.get("revisao", 0)) <= int(snapshot_inicial.get("revisao", 0)):
 		_falhar("A reconexão não avançou a revisão do estado compartilhado.")
