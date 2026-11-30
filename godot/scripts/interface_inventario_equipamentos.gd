@@ -167,9 +167,14 @@ func _criar_interface() -> void:
 	descricao_oficina.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	descricao_oficina.add_theme_font_size_override("font_size", 10)
 	coluna.add_child(descricao_oficina)
+	var rolagem_oficina := ScrollContainer.new()
+	rolagem_oficina.custom_minimum_size = Vector2(0, 112)
+	rolagem_oficina.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	coluna.add_child(rolagem_oficina)
 	lista_oficina = VBoxContainer.new()
 	lista_oficina.add_theme_constant_override("separation", 4)
-	coluna.add_child(lista_oficina)
+	lista_oficina.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rolagem_oficina.add_child(lista_oficina)
 
 	mensagem = Label.new()
 	mensagem.text = "As alterações são confirmadas pelo servidor."
