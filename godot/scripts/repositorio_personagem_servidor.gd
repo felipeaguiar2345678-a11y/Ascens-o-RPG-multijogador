@@ -94,6 +94,7 @@ func carregar_ou_criar(uid: String) -> Dictionary:
 		"yRenascimento": 1520.0,
 		"aparenciaId": "",
 		"inventario": [],
+		"coletaRecursos": {},
 		"moedas": SistemaMoedas.criar_saldo_vazio(),
 		"missoes": {},
 		"missoesConcluidas": {},
@@ -243,7 +244,7 @@ func salvar(uid: String, snapshot: Dictionary) -> bool:
 	# Somente campos conhecidos são persistidos; a revisão é controlada aqui.
 	var revisao := revisao_atual + 1
 	var salvo := atual.duplicate(true)
-	for chave in ["nome", "personagemCriado", "sexo", "racaId", "racaNome", "classeId", "classeNome", "descricaoRaca", "descricaoClasse", "afinidadesFisicas", "afinidadesMagicas", "anatomiaRacial", "nivel", "experiencia", "vida", "vidaMaxima", "mana", "manaMaxima", "forca", "inteligencia", "agilidade", "vitalidade", "espirito", "pontoMundoId", "x", "y", "pontoRenascimentoId", "xRenascimento", "yRenascimento", "aparenciaId", "inventario", "moedas", "missoes", "missoesConcluidas", "equipamentos", "habilidades", "habilidadeInicialId", "habilidadesIniciaisGeradas", "invocacoes", "invocacaoInicialId", "invocacaoAtivaId", "invocacaoInicialGerada", "tentativasDomesticacao", "encontrosRecompensados", "derrotasCooperativasProcessadas", "maestriaArmas"]:
+	for chave in ["nome", "personagemCriado", "sexo", "racaId", "racaNome", "classeId", "classeNome", "descricaoRaca", "descricaoClasse", "afinidadesFisicas", "afinidadesMagicas", "anatomiaRacial", "nivel", "experiencia", "vida", "vidaMaxima", "mana", "manaMaxima", "forca", "inteligencia", "agilidade", "vitalidade", "espirito", "pontoMundoId", "x", "y", "pontoRenascimentoId", "xRenascimento", "yRenascimento", "aparenciaId", "inventario", "coletaRecursos", "moedas", "missoes", "missoesConcluidas", "equipamentos", "habilidades", "habilidadeInicialId", "habilidadesIniciaisGeradas", "invocacoes", "invocacaoInicialId", "invocacaoAtivaId", "invocacaoInicialGerada", "tentativasDomesticacao", "encontrosRecompensados", "derrotasCooperativasProcessadas", "maestriaArmas"]:
 		if snapshot.has(chave):
 			salvo[chave] = snapshot[chave]
 	salvo["uid"] = uid
@@ -474,6 +475,43 @@ func concluir_missao(uid: String, missao_id: String, dificuldade: String) -> Dic
 		"denominacao":"bronze","nomeMoeda":SistemaMoedas.nome_com_simbolo("bronze"),
 		"moedas":saldo.duplicate(true),"perfil":perfil.duplicate(true)
 	}
+
+## Registra coleta individual e recompensa no mesmo snapshot do personagem.
+## O chamador é o servidor e já validou posição, bioma e definição do ponto.
+func registrar_coleta_recurso(uid: String, no_id: String, drop: Dictionary, respawn_segundos: int, agora_unix: int) -> Dictionary:
+	if not _uid_valido(uid) or no_id.strip_edges().is_empty() or no_id.length() > 128:
+		return {"ok":false,"erro":"Identificação do recurso inválida."}
+	var item_id := str(drop.get("itemId", "")).strip_edges()
+	var quantidade := int(drop.get("quantidade", 0))
+	var raridade := str(drop.get("raridade", ""))
+	if item_id.is_empty() or item_id.length() > 128 or quantidade < 1 or quantidade > 999 or respawn_segundos < 60 or respawn_segundos > 86400 or agora_unix <= 0 or not SistemaDrops.RARIDADES.has(raridade):
+		return {"ok":false,"erro":"Recompensa de coleta inválida."}
+	var perfil := carregar_ou_criar(uid)
+	if perfil.is_empty() or not bool(perfil.get("personagemCriado", false)):
+		return {"ok":false,"erro":"Personagem não encontrado."}
+	var coletas: Dictionary = perfil.get("coletaRecursos", {}).duplicate(true)
+	if coletas.size() > 512:
+		return {"ok":false,"erro":"Registro de coleta atingiu o limite seguro."}
+	var ultima := int(coletas.get(no_id, 0))
+	if ultima < 0 or agora_unix < ultima:
+		return {"ok":false,"erro":"Relógio de coleta inválido."}
+	if ultima > 0 and agora_unix - ultima < respawn_segundos:
+		return {"ok":false,"erro":"Este recurso ainda está se recuperando."}
+	var inventario: Array = perfil.get("inventario", []).duplicate(true)
+	var modelo := {
+		"itemId":item_id,
+		"nome":str(drop.get("nome", item_id)),
+		"categoria":"material",
+		"raridade":raridade,
+		"quantidade":quantidade
+	}
+	_adicionar_item_transferido(inventario, modelo, quantidade)
+	coletas[no_id] = agora_unix
+	perfil["inventario"] = inventario
+	perfil["coletaRecursos"] = coletas
+	if not salvar(uid, perfil):
+		return {"ok":false,"erro":"Não foi possível salvar a coleta no personagem."}
+	return {"ok":true,"perfil":perfil.duplicate(true),"drop":modelo}
 
 func conceder_drops(uid: String, drops: Array) -> bool:
 	if not _uid_valido(uid) or drops.is_empty() or drops.size() > 100:
