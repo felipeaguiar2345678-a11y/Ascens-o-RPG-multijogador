@@ -19,7 +19,13 @@ func _initialize() -> void:
 		if Sistema.obter(item_id).is_empty():
 			_falhar("ID visual sem item correspondente no sistema de equipamentos: " + item_id)
 			return
-	print("TESTE CATÁLOGO VISUAL: %d itens possuem ID funcional e caminhos individuais para inventário e equipamento." % ids.size())
+	var armas_iniciais := ["machado_carvalho","espada_madeira","lanca_freixo","adagas_galho","arco_teixo","cajado_raiz","bastao_lunar","bastao_monge","cetro_brotos"]
+	for arma_id in armas_iniciais:
+		var caminho := Catalogo.obter_caminho_equipado(arma_id)
+		if caminho.is_empty() or not ResourceLoader.exists(caminho):
+			_falhar("Arma inicial sem arte equipada importável: " + arma_id)
+			return
+	print("TESTE CATÁLOGO VISUAL: %d itens registrados; as %d armas iniciais possuem arte vetorial importável." % [ids.size(), armas_iniciais.size()])
 	quit(0)
 
 func _falhar(mensagem: String) -> void:
