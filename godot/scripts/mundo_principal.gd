@@ -19,6 +19,7 @@ const ARVORE_ARCANA_02: Texture2D = preload("res://assets/biomas/arvore_arcana_0
 const VEGETACAO_ARCANA: Texture2D = preload("res://assets/biomas/vegetacao_arcana.svg")
 const ABRIGO_CLAREIRA: Texture2D = preload("res://assets/biomas/abrigo_clareira.svg")
 const FOGUEIRA_CLAREIRA: Texture2D = preload("res://assets/biomas/fogueira_clareira.svg")
+const TRILHA_TERRA: Texture2D = preload("res://assets/biomas/trilha_terra.svg")
 
 @export var companheiro_desbloqueado: bool = false
 
@@ -1596,7 +1597,7 @@ func _desenhar_clareira_inicial() -> void:
 	draw_arc(centro, 176.0, 0.0, TAU, 96, Color("#c1ae78", 0.72), 5.0, true)
 	var trilha := PackedVector2Array([centro + Vector2(0, 145), centro + Vector2(22, 205), Vector2(1230, 1390), Vector2(1190, 1510)])
 	draw_polyline(trilha, Color("#594b36"), 29.0, true)
-	draw_polyline(trilha, Color("#b69a6a"), 20.0, true)
+	_desenhar_trilha_texturizada(trilha, 25.0)
 	for i in range(44):
 		var angulo := float(i) * 2.399963
 		var distancia := 38.0 + float((i * 31) % 105)
@@ -1622,6 +1623,22 @@ func _desenhar_abrigo_clareira(centro: Vector2, escala: float) -> void:
 	var destino := Rect2(centro - Vector2(tamanho.x * 0.5, tamanho.y * 0.62), tamanho)
 	draw_texture_rect(ABRIGO_CLAREIRA, destino, false)
 
+func _desenhar_trilha_texturizada(pontos: PackedVector2Array, largura: float) -> void:
+	if pontos.size() < 2:
+		return
+	for indice in range(pontos.size() - 1):
+		var inicio := pontos[indice]
+		var fim := pontos[indice + 1]
+		var vetor := fim - inicio
+		var comprimento := vetor.length()
+		if comprimento < 1.0:
+			continue
+		var escala := Vector2((comprimento + 12.0) / 256.0, largura / 96.0)
+		draw_set_transform((inicio + fim) * 0.5, vetor.angle(), escala)
+		draw_texture_rect(TRILHA_TERRA, Rect2(-128.0, -48.0, 256.0, 96.0), false)
+		draw_set_transform(Vector2(0.0, 400.0), 0.0, Vector2.ONE)
+
+
 func _desenhar_estradas() -> void:
 	var estrada_principal := PackedVector2Array([
 		Vector2(1190, 1120), Vector2(1130, 980), Vector2(1050, 850),
@@ -1629,19 +1646,19 @@ func _desenhar_estradas() -> void:
 		Vector2(1450, 390)
 	])
 	draw_polyline(estrada_principal, Color("#594d3b"), 34.0, true)
-	draw_polyline(estrada_principal, COR_CAMINHO, 25.0, true)
+	_desenhar_trilha_texturizada(estrada_principal, 32.0)
 	var estrada_leste := PackedVector2Array([
 		Vector2(1260, 610), Vector2(1480, 650), Vector2(1710, 760),
 		Vector2(1940, 900), Vector2(2220, 980)
 	])
 	draw_polyline(estrada_leste, Color("#594d3b"), 25.0, true)
-	draw_polyline(estrada_leste, COR_CAMINHO, 17.0, true)
+	_desenhar_trilha_texturizada(estrada_leste, 23.0)
 	var estrada_oeste := PackedVector2Array([
 		Vector2(1260, 610), Vector2(1010, 560), Vector2(760, 600),
 		Vector2(520, 740), Vector2(270, 850)
 	])
 	draw_polyline(estrada_oeste, Color("#594d3b"), 25.0, true)
-	draw_polyline(estrada_oeste, COR_CAMINHO, 17.0, true)
+	_desenhar_trilha_texturizada(estrada_oeste, 23.0)
 
 func _desenhar_aurelia() -> void:
 	var centro := Vector2(1260.0, 610.0)
