@@ -2661,6 +2661,12 @@ func _cancelar_duelo_pvp(peer_id: int) -> void:
 	var duelo_id := str(_duelo_por_peer.get(peer_id, ""))
 	if duelo_id.is_empty():
 		return
+	# Depois que a liquidação começou, ela pertence aos UIDs já capturados
+	# e pode estar aguardando confirmação global. Cancelar aqui anunciaria
+	# uma derrota sem transferência, embora a transação ainda pudesse concluir.
+	# A finalização é responsável por limpar os índices ao terminar.
+	if _duelos_pvp_liquidando.has(duelo_id):
+		return
 	var duelo: Dictionary = _duelos_pvp.get(duelo_id, {})
 	var outro := int(duelo.get("peerB", -1)) if int(duelo.get("peerA", -1)) == peer_id else int(duelo.get("peerA", -1))
 	_duelo_por_peer.erase(peer_id)
