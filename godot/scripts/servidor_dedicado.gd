@@ -53,6 +53,7 @@ func _iniciar_com_lease() -> void:
 	if resultado_servidor != OK:
 		if is_instance_valid(_timer_lease):
 			_timer_lease.stop()
+		await _aguardar_renovacao_lease()
 		await _cliente_lease.liberar_lease()
 		_falhar_inicio("Falha ao iniciar servidor ENet: %s" % error_string(resultado_servidor))
 		return
@@ -61,6 +62,10 @@ func _iniciar_com_lease() -> void:
 	print("Lease global adquirida; renovação automática a cada %d segundos." % INTERVALO_RENOVACAO_SEGUNDOS)
 	print("D1 autoritativo: Serpente, calendário, recursos ecológicos, 16 fragmentos da fauna, perfis, catálogo de criaturas, salas cooperativas, Allys, eventos, mímicos e piedade.")
 	print("Arquivos user:// são espelhos/cache locais de recuperação; o D1 mantém a autoridade global enquanto a lease estiver ativa.")
+
+func _aguardar_renovacao_lease() -> void:
+	while _renovacao_em_andamento:
+		await get_tree().process_frame
 
 func _iniciar_timer_renovacao_lease() -> void:
 	_timer_lease = Timer.new()
@@ -107,6 +112,18 @@ func _encerrar_ordenadamente(codigo_saida: int = 0) -> void:
 	if _encerramento_em_andamento:
 		return
 	_encerramento_em_andamento = true
+	# Falhas críticas nunca podem ser tratadas como desligamento normal.
+	# Não tenta novo flush nem libera a lease: ela expira pelo TTL.
+	if RedeMultiplayer.encerramento_exige_expiracao_lease():
+		_flush_persistencia_global_em_andamento = false
+		if is_instance_valid(_timer_lease):
+			_timer_lease.stop()
+		while _renovacao_em_andamento:
+			await get_tree().process_frame
+		RedeMultiplayer.desconectar()
+		push_warning("Encerramento por falha crítica: a lease não será liberada e expirará automaticamente.")
+		get_tree().quit(codigo_saida)
+		return
 	# Mantém o timer ativo durante a drenagem: o TTL é de 30s e o flush final
 	# pode fazer várias confirmações HTTP sequenciais antes de terminar.
 	_flush_persistencia_global_em_andamento = true

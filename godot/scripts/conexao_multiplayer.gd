@@ -1,6 +1,7 @@
 extends Control
 
 const TEMA_VISUAL = preload("res://scripts/tema_visual.gd")
+const ENDERECO_SERVIDOR_PADRAO := "79.182.4.131"
 ## Login Firebase obrigatório antes de abrir a conexão com o mundo.
 
 var campo_email: LineEdit
@@ -91,6 +92,7 @@ func _criar_interface() -> void:
 	label_servidor.text = "Servidor do mundo"
 	coluna.add_child(label_servidor)
 	campo_endereco = LineEdit.new()
+	campo_endereco.text = ENDERECO_SERVIDOR_PADRAO
 	campo_endereco.placeholder_text = "IP ou domínio do servidor"
 	coluna.add_child(campo_endereco)
 	campo_porta = SpinBox.new()

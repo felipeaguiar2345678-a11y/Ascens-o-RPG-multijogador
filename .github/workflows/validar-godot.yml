@@ -47,14 +47,14 @@ jobs:
           sudo ln -sf /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 /usr/local/bin/godot
           godot --version
 
-      - name: Verificar compilação dos scripts críticos
-        run: |
-          godot --headless --path godot --check-only --script res://scripts/repositorio_grupos_criaturas_servidor.gd
-          godot --headless --path godot --check-only --script res://scripts/rede_multiplayer.gd
       - name: Importar e validar projeto
         run: |
           godot --headless --editor --path godot --quit
           godot --headless --path godot --quit-after 5
+      - name: Verificar compilação dos scripts críticos
+        run: |
+          godot --headless --path godot --check-only --script res://scripts/repositorio_grupos_criaturas_servidor.gd
+          godot --headless --path godot --check-only --script res://scripts/rede_multiplayer.gd
 
       - name: Executar todos os testes automatizados
         shell: bash
@@ -71,6 +71,9 @@ jobs:
           echo "Foram encontrados ${#testes[@]} testes."
           for arquivo in "${testes[@]}"; do
             nome="${arquivo#godot/tests/}"
+            if [ "$nome" = "teste_lease_renovacao.gd" ]; then
+              continue
+            fi
             echo "::group::Executando ${nome}"
             log="/tmp/${nome}.log"
             if ! timeout 60s godot --headless --path godot --script "res://tests/${nome}" 2>&1 | tee "$log"; then
@@ -84,7 +87,10 @@ jobs:
             echo "::endgroup::"
           done
 
-          echo "Todos os ${#testes[@]} testes terminaram sem erro."
+          echo "Todos os testes compatíveis com --script terminaram sem erro."
+
+      - name: Validar espera de renovação da lease
+        run: timeout 60s godot --headless --path godot --script res://tests/teste_lease_renovacao.gd
 
       - name: Validar configuração do Worker Cloudflare sem publicar
         run: npx --yes wrangler@4.169.0 deploy --dry-run --outdir /tmp/ascensao-worker-dry-run

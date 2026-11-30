@@ -95,6 +95,10 @@ function makeD1({ failAfterStatement = -1, takeoverOnBatchStart = false } = {}) 
                 const tx = transactions.get(values[0] + ":" + values[1]);
                 return tx ? { ...tx } : null;
               }
+              if (sql.startsWith("SELECT revision, payload FROM world_documents")) {
+                const row = documents.get(values[0] + ":" + values[1]);
+                return row ? { revision: row.revision, payload: row.payload } : null;
+              }
               if (sql.startsWith("SELECT revision FROM world_documents")) {
                 const row = documents.get(values[0] + ":" + values[1]);
                 return row ? { revision: row.revision } : null;
@@ -193,6 +197,30 @@ test("world cycle retries are idempotent and transaction IDs cannot be reused wi
   const conflict = await worker.fetch(makeRequest(changed), env);
   assert.equal(conflict.status, 409);
   assert.equal(env.WORLD_STATE.documents.size, 17);
+});
+
+test("world cycle replay is rejected when documents were superseded", async () => {
+  const env = { WORLD_STATE: makeD1(), WORLD_STORAGE_TOKEN: secret };
+  const body = { transactionId: "9".repeat(32), documents: makeDocuments() };
+
+  const first = await worker.fetch(makeRequest(body), env);
+  assert.equal(first.status, 200);
+
+  for (const key of keys) {
+    const row = env.WORLD_STATE.documents.get(worldId + ":" + key);
+    row.revision += 1;
+    row.payload = JSON.stringify({ marker: "newer-cycle", key });
+  }
+
+  const replay = await worker.fetch(makeRequest(body), env);
+  assert.equal(replay.status, 409);
+  assert.equal((await replay.json()).error, "WORLD_CYCLE_REPLAY_SUPERSEDED");
+
+  for (const key of keys) {
+    const row = env.WORLD_STATE.documents.get(worldId + ":" + key);
+    assert.equal(row.revision, 2);
+    assert.deepEqual(JSON.parse(row.payload), { marker: "newer-cycle", key });
+  }
 });
 
 test("world cycle requires server authorization and complete shard set", async () => {

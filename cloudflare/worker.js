@@ -815,13 +815,20 @@ async function handleAtomicWorldCycle(request, env) {
     const revisions = {};
     for (const document of ordered) {
       const row = await env.WORLD_STATE.prepare(
-        "SELECT revision FROM world_documents WHERE world_id = ? AND document_key = ?"
+        "SELECT revision, payload FROM world_documents WHERE world_id = ? AND document_key = ?"
       ).bind(GLOBAL_WORLD_ID, document.key).first();
       if (!row) return jsonResponse({ error: "WORLD_CYCLE_INCOMPLETE_COMMIT" }, 503);
+      if (row.revision !== document.expectedRevision + 1 || row.payload !== document.serialized) {
+        return jsonResponse({
+          error: "WORLD_CYCLE_REPLAY_SUPERSEDED",
+          message: "O ciclo foi confirmado anteriormente, mas os documentos avançaram desde então."
+        }, 409);
+      }
       revisions[document.key] = row.revision;
     }
     return jsonResponse({ ok: true, replayed: committed.nonce !== nonce, revisions }, 200);
-  } catch {
+  } catch (error) {
+    console.error("WORLD_CYCLE_FAILURE:", error?.message || String(error));
     return jsonResponse({ error: "WORLD_CYCLE_FAILURE", message: "O ciclo global não foi confirmado." }, 503);
   }
 }
@@ -895,8 +902,14 @@ async function handleAtomicCharacterTrade(request, env) {
       return jsonResponse({ error: "TRADE_IDEMPOTENCY_CONFLICT", message: "Identificador de troca já utilizado com outros dados." }, 409);
     }
     if (transaction.nonce !== nonce) {
-      const a = await env.WORLD_STATE.prepare("SELECT revision FROM world_documents WHERE world_id = ? AND document_key = ?").bind(GLOBAL_WORLD_ID, playerA.key).first();
-      const b = await env.WORLD_STATE.prepare("SELECT revision FROM world_documents WHERE world_id = ? AND document_key = ?").bind(GLOBAL_WORLD_ID, playerB.key).first();
+      const a = await env.WORLD_STATE.prepare("SELECT revision, payload FROM world_documents WHERE world_id = ? AND document_key = ?").bind(GLOBAL_WORLD_ID, playerA.key).first();
+      const b = await env.WORLD_STATE.prepare("SELECT revision, payload FROM world_documents WHERE world_id = ? AND document_key = ?").bind(GLOBAL_WORLD_ID, playerB.key).first();
+      if (!a || !b ||
+          a.revision !== playerA.expectedRevision + 1 ||
+          b.revision !== playerB.expectedRevision + 1 ||
+          a.payload !== serializedA || b.payload !== serializedB) {
+        return jsonResponse({ error: "TRADE_REPLAY_SUPERSEDED", message: "A troca já foi confirmada, mas os perfis avançaram desde então." }, 409);
+      }
       return jsonResponse({ ok: true, replayed: true, revisions: { [playerA.key]: a.revision, [playerB.key]: b.revision } }, 200);
     }
     const a = await env.WORLD_STATE.prepare("SELECT revision FROM world_documents WHERE world_id = ? AND document_key = ?").bind(GLOBAL_WORLD_ID, playerA.key).first();

@@ -32,3 +32,7 @@ migrations_dir = "migrations"
 # Configure também o segredo WORLD_STORAGE_TOKEN com pelo menos 32 caracteres:
 # npx wrangler secret put WORLD_STORAGE_TOKEN
 # A credencial correspondente deve existir somente no ambiente do servidor dedicado.
+
+[exports.PersistentWorldState]
+type = "durable-object"
+storage = "sqlite"

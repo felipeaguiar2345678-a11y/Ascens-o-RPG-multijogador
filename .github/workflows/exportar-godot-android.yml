@@ -1,0 +1,94 @@
+name: Exportar APK Android Godot
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  exportar-apk:
+    name: Exportar APK ARM64
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Baixar codigo-fonte
+        uses: actions/checkout@v4
+
+      - name: Configurar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Configurar Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Instalar componentes Android
+        run: sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Baixar Godot 4.7.2 e modelos Android
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/godot" "$HOME/.local/share/godot/export_templates/4.7.2.stable"
+          curl -L --fail --retry 3 \
+            "https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip" \
+            -o "$RUNNER_TEMP/godot/godot.zip"
+          unzip -q "$RUNNER_TEMP/godot/godot.zip" -d "$RUNNER_TEMP/godot"
+          GODOT_BIN="$(find "$RUNNER_TEMP/godot" -maxdepth 2 -type f -name 'Godot_v4.7.2-stable_linux.x86_64' -print -quit)"
+          test -n "$GODOT_BIN"
+          chmod +x "$GODOT_BIN"
+          echo "GODOT_BIN=$GODOT_BIN" >> "$GITHUB_ENV"
+          curl -L --fail --retry 3 \
+            "https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_export_templates.tpz" \
+            -o "$RUNNER_TEMP/godot/templates.tpz"
+          mkdir -p "$RUNNER_TEMP/godot/templates"
+          unzip -q "$RUNNER_TEMP/godot/templates.tpz" -d "$RUNNER_TEMP/godot/templates"
+          find "$RUNNER_TEMP/godot/templates" -type f \
+            \( -name 'android_debug.apk' -o -name 'android_release.apk' \) \
+            -exec cp {} "$HOME/.local/share/godot/export_templates/4.7.2.stable/" \;
+          test -s "$HOME/.local/share/godot/export_templates/4.7.2.stable/android_debug.apk"
+          test -s "$HOME/.local/share/godot/export_templates/4.7.2.stable/android_release.apk"
+          "$GODOT_BIN" --version
+
+      - name: Preparar configuracao Firebase sem exibir a chave
+        env:
+          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${FIREBASE_API_KEY:-}" ]; then
+            echo "ERRO: configure o segredo FIREBASE_API_KEY nas configuracoes do repositorio."
+            exit 1
+          fi
+          python3 - <<'PYTHON'
+          import json, os
+          from pathlib import Path
+          Path('godot/firebase_config.json').write_text(
+              json.dumps({'apiKey': os.environ['FIREBASE_API_KEY']}),
+              encoding='utf-8'
+          )
+          PYTHON
+
+      - name: Importar projeto e validar scripts
+        run: |
+          set -euo pipefail
+          "$GODOT_BIN" --headless --editor --path godot --quit
+
+      - name: Exportar APK de depuracao
+        run: |
+          set -euo pipefail
+          mkdir -p godot/build
+          "$GODOT_BIN" --headless --path godot --export-debug "Android" godot/build/Ascensao-do-Soberano.apk
+          test -s godot/build/Ascensao-do-Soberano.apk
+
+      - name: Remover configuracao Firebase temporaria
+        if: always()
+        run: rm -f godot/firebase_config.json
+
+      - name: Publicar APK para download
+        uses: actions/upload-artifact@v4
+        with:
+          name: ascensao-do-soberano-apk-android
+          path: godot/build/Ascensao-do-Soberano.apk
+          if-no-files-found: error
+          retention-days: 7

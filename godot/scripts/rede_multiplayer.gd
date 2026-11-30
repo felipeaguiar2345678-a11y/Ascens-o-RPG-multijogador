@@ -217,6 +217,7 @@ var _revisao_serpente_remota := 0
 var _revisao_relogio_remota := 0
 var _revisao_recursos_ecologicos_remota := 0
 var _snapshot_recursos_ecologicos_remoto := ""
+var _ciclo_ecologico_pendente: Dictionary = {}
 var _revisao_salas_remota := 0
 var _salas_gravacao_remota_em_andamento := false
 var _revisao_ally_remota := 0
@@ -244,9 +245,10 @@ const DURACAO_CONVITE_ALLY_MS := 30000
 const LIMITE_MEMBROS_ALLY := 4
 
 var _ciclo_servidor_em_andamento := false
+var _inicializacao_servidor_concluida := false
 
 func _process(_delta: float) -> void:
-	if multiplayer.multiplayer_peer == null or not multiplayer.is_server() or _ciclo_servidor_em_andamento or _encerrando_persistencia_global:
+	if multiplayer.multiplayer_peer == null or not multiplayer.is_server() or not _inicializacao_servidor_concluida or _ciclo_servidor_em_andamento or _encerrando_persistencia_global:
 		return
 	_ciclo_servidor_em_andamento = true
 	await _executar_ciclo_servidor(Time.get_ticks_msec())
@@ -289,6 +291,7 @@ var _persistencia_encerramento_executada := false
 var _persistencia_encerramento_em_andamento := false
 var _encerrando_persistencia_global := false
 var _perfis_globais_confirmados_encerramento := false
+var _encerramento_por_falha_global := false
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_PREDELETE:
@@ -298,11 +301,15 @@ func _notification(what: int) -> void:
 ## Não depende de RPC: o estado precisa estar no disco antes de fechar ENet.
 ## Se algum repositório falhar, permite nova tentativa em outra notificação.
 func _persistir_estado_antes_de_encerrar() -> bool:
+	# Falha global: não gravar caches locais potencialmente não confirmados.
+	if _encerramento_por_falha_global:
+		push_warning("Persistência final local ignorada após falha crítica global.")
+		return false
 	if _persistencia_encerramento_executada:
 		return true
 	if _persistencia_encerramento_em_andamento:
 		return false
-	if multiplayer == null or not multiplayer.is_server():
+	if multiplayer == null or multiplayer.multiplayer_peer == null or not multiplayer.is_server():
 		return true
 	_persistencia_encerramento_em_andamento = true
 	var sucesso := true
@@ -372,6 +379,7 @@ func configurar_persistencia_mundo_remota(repositorio) -> void:
 	_piedade_mimicos_gravacao_remota_em_andamento = false
 	_revisao_recursos_ecologicos_remota = 0
 	_snapshot_recursos_ecologicos_remoto = ""
+	_ciclo_ecologico_pendente.clear()
 	_revisao_salas_remota = 0
 	_salas_gravacao_remota_em_andamento = false
 	_revisoes_fauna_remotas.clear()
@@ -386,9 +394,28 @@ func configurar_persistencia_mundo_remota(repositorio) -> void:
 func _chave_documento_personagem(uid: String) -> String:
 	return REPOSITORIO_PERFIL.chave_documento_global(uid)
 
+func _drenar_perfil_global_pendente(uid: String) -> bool:
+	if uid.is_empty():
+		return false
+	var quadros_espera := 0
+	while _perfis_gravacao_remota_em_andamento.has(uid):
+		if _encerrando_persistencia_global:
+			return false
+		if quadros_espera >= 600:
+			encerrar_servidor_por_falha_persistencia_global("Tempo limite aguardando gravação pendente antes de carregar perfil: " + uid)
+			return false
+		quadros_espera += 1
+		await get_tree().process_frame
+	if not _perfis_globais_pendentes.has(uid):
+		return true
+	return await _sincronizar_perfil_global(uid)
+
 func _carregar_perfil_global(uid: String) -> bool:
 	if _repositorio_mundo_remoto == null or not _repositorio_mundo_remoto.lease_ativa:
 		return false
+	if _perfis_globais_pendentes.has(uid) or _perfis_gravacao_remota_em_andamento.has(uid):
+		if not await _drenar_perfil_global_pendente(uid):
+			return false
 	var chave := _chave_documento_personagem(uid)
 	if chave.is_empty():
 		return false
@@ -427,51 +454,78 @@ func _carregar_perfil_global(uid: String) -> bool:
 func _sincronizar_perfil_global(uid: String, snapshot: Dictionary = {}) -> bool:
 	if uid.is_empty() or _repositorio_mundo_remoto == null or not _repositorio_mundo_remoto.lease_ativa:
 		return false
-	# Se já existe uma gravação para esta conta, registra explicitamente que
-	# houve nova alteração. A gravação ativa fará outra rodada mesmo se o peer
-	# desconectar antes da resposta HTTP.
 	if _perfis_gravacao_remota_em_andamento.has(uid):
 		_perfis_globais_pendentes[uid] = true
 		return true
+
 	var chave := _chave_documento_personagem(uid)
 	var revisao := int(_revisoes_perfil_remotas.get(uid, -1))
 	if chave.is_empty() or revisao < 0:
 		encerrar_servidor_por_falha_persistencia_global("Perfil sem chave ou revisão remota: " + uid)
 		return false
-	# Sempre exporta a revisão local mais recente; um snapshot capturado antes
-	# de entrar na fila nunca pode fazer a gravação regredir.
-	var snapshot_atual: Dictionary = _repositorio_perfis.exportar_perfil_persistente(uid)
-	if snapshot_atual.is_empty():
-		encerrar_servidor_por_falha_persistencia_global("Snapshot local inválido para o perfil " + uid)
-		return false
-	var perfil_enviado: Dictionary = snapshot_atual.get("perfil", {})
-	var revisao_perfil_enviada := int(perfil_enviado.get("revisaoServidor", -1))
-	if revisao_perfil_enviada < 0:
-		encerrar_servidor_por_falha_persistencia_global("Revisão local inválida para o perfil " + uid)
-		return false
-	_perfis_globais_pendentes.erase(uid)
-	_perfis_gravacao_remota_em_andamento[uid] = true
-	var gravacao: Dictionary = await _repositorio_mundo_remoto.salvar_documento(chave, snapshot_atual, revisao)
-	_perfis_gravacao_remota_em_andamento.erase(uid)
-	if not bool(gravacao.get("ok", false)):
-		encerrar_servidor_por_falha_persistencia_global("Falha ao confirmar perfil global: " + str(gravacao.get("erro", "")))
-		return false
-	var nova_revisao := int(gravacao.get("revisao", -1))
-	if nova_revisao <= revisao:
-		encerrar_servidor_por_falha_persistencia_global("Revisão inválida ao salvar perfil global.")
-		return false
-	_revisoes_perfil_remotas[uid] = nova_revisao
-	# Não depende de o jogador continuar conectado: compara o banco local
-	# validado com o snapshot que acabou de ser confirmado no D1.
-	var snapshot_mais_recente: Dictionary = _repositorio_perfis.exportar_perfil_persistente(uid)
-	var perfil_mais_recente: Dictionary = snapshot_mais_recente.get("perfil", {})
-	var revisao_mais_recente := int(perfil_mais_recente.get("revisaoServidor", -1))
-	var precisa_repetir := _perfis_globais_pendentes.has(uid) or revisao_mais_recente > revisao_perfil_enviada
-	_perfis_globais_pendentes.erase(uid)
-	if precisa_repetir:
-		call_deferred("_sincronizar_perfil_global", uid)
-	return true
 
+	# Mantém o UID reservado durante todas as rodadas. Nenhuma chamada
+	# deferred fica pendente fora da fila monitorada pelo encerramento.
+	_perfis_gravacao_remota_em_andamento[uid] = true
+
+	while true:
+		_perfis_globais_pendentes.erase(uid)
+		var snapshot_atual: Dictionary = _repositorio_perfis.exportar_perfil_persistente(uid)
+		if snapshot_atual.is_empty():
+			_perfis_gravacao_remota_em_andamento.erase(uid)
+			encerrar_servidor_por_falha_persistencia_global("Snapshot local inválido para o perfil " + uid)
+			return false
+
+		var perfil_enviado: Dictionary = snapshot_atual.get("perfil", {})
+		var revisao_perfil_enviada := int(perfil_enviado.get("revisaoServidor", -1))
+		if revisao_perfil_enviada < 0:
+			_perfis_gravacao_remota_em_andamento.erase(uid)
+			encerrar_servidor_por_falha_persistencia_global("Revisão local inválida para o perfil " + uid)
+			return false
+
+		var gravacao: Dictionary = await _repositorio_mundo_remoto.salvar_documento(chave, snapshot_atual, revisao)
+		if not bool(gravacao.get("ok", false)):
+			_perfis_gravacao_remota_em_andamento.erase(uid)
+			encerrar_servidor_por_falha_persistencia_global("Falha ao confirmar perfil global: " + str(gravacao.get("erro", "")))
+			return false
+
+		var nova_revisao := int(gravacao.get("revisao", -1))
+		if nova_revisao <= revisao:
+			_perfis_gravacao_remota_em_andamento.erase(uid)
+			encerrar_servidor_por_falha_persistencia_global("Revisão inválida ao salvar perfil global.")
+			return false
+
+		revisao = nova_revisao
+		_revisoes_perfil_remotas[uid] = nova_revisao
+		var snapshot_mais_recente: Dictionary = _repositorio_perfis.exportar_perfil_persistente(uid)
+		if snapshot_mais_recente.is_empty():
+			_perfis_globais_pendentes.erase(uid)
+			_perfis_gravacao_remota_em_andamento.erase(uid)
+			encerrar_servidor_por_falha_persistencia_global("Snapshot mais recente vazio após salvar perfil global: " + uid)
+			return false
+		var perfil_mais_recente_bruto = snapshot_mais_recente.get("perfil", null)
+		if not (perfil_mais_recente_bruto is Dictionary):
+			_perfis_globais_pendentes.erase(uid)
+			_perfis_gravacao_remota_em_andamento.erase(uid)
+			encerrar_servidor_por_falha_persistencia_global("Perfil mais recente inválido após salvar: " + uid)
+			return false
+		var perfil_mais_recente: Dictionary = perfil_mais_recente_bruto
+		var revisao_mais_recente := int(perfil_mais_recente.get("revisaoServidor", -1))
+		if revisao_mais_recente < revisao_perfil_enviada:
+			_perfis_globais_pendentes.erase(uid)
+			_perfis_gravacao_remota_em_andamento.erase(uid)
+			encerrar_servidor_por_falha_persistencia_global("Revisão do perfil regrediu após salvar: " + uid)
+			return false
+		var precisa_repetir := _perfis_globais_pendentes.has(uid) or revisao_mais_recente > revisao_perfil_enviada
+
+		if precisa_repetir:
+			continue
+
+		_perfis_globais_pendentes.erase(uid)
+		_perfis_gravacao_remota_em_andamento.erase(uid)
+		return true
+
+	return false
 ## Aguarda uma escrita anterior do mesmo UID terminar antes de confirmar uma
 ## recompensa/alteração crítica. Evita tratar a marcação de pendência como commit.
 func _confirmar_perfil_global(uid: String) -> bool:
@@ -479,7 +533,10 @@ func _confirmar_perfil_global(uid: String) -> bool:
 		return false
 	var quadros_espera := 0
 	while _perfis_gravacao_remota_em_andamento.has(uid):
-		if _encerrando_persistencia_global or quadros_espera >= 600:
+		if _encerrando_persistencia_global:
+			return false
+		if quadros_espera >= 600:
+			encerrar_servidor_por_falha_persistencia_global("Tempo limite aguardando gravação anterior do perfil: " + uid)
 			return false
 		quadros_espera += 1
 		await get_tree().process_frame
@@ -555,9 +612,19 @@ func _confirmar_transacao_perfis_globais(transacao_id: String, uid_a: String, ui
 	var revisoes_enviadas := {uid_a:revisao_local_a, uid_b:revisao_local_b}
 	for uid in uid_lista:
 		var snapshot_recente: Dictionary = _repositorio_perfis.exportar_perfil_persistente(uid)
-		var perfil_recente: Dictionary = snapshot_recente.get("perfil", {})
+		var perfil_recente_bruto: Variant = snapshot_recente.get("perfil", null)
+		if snapshot_recente.is_empty() or not (perfil_recente_bruto is Dictionary):
+			_perfis_globais_pendentes.erase(uid)
+			encerrar_servidor_por_falha_persistencia_global("Snapshot inválido após transação bilateral: " + uid)
+			return {"ok":false,"erro":"Um dos perfis ficou inválido após a transação."}
+		var perfil_recente: Dictionary = perfil_recente_bruto
 		var revisao_recente := int(perfil_recente.get("revisaoServidor", -1))
-		var pendente := _perfis_globais_pendentes.has(uid) or revisao_recente > int(revisoes_enviadas[uid])
+		var revisao_enviada := int(revisoes_enviadas[uid])
+		if revisao_recente < revisao_enviada or revisao_recente < 0:
+			_perfis_globais_pendentes.erase(uid)
+			encerrar_servidor_por_falha_persistencia_global("Revisão local regrediu após transação bilateral: " + uid)
+			return {"ok":false,"erro":"A revisão de um perfil regrediu após a transação."}
+		var pendente := _perfis_globais_pendentes.has(uid) or revisao_recente > revisao_enviada
 		_perfis_globais_pendentes.erase(uid)
 		if pendente and not await _confirmar_perfil_global(uid):
 			return {"ok":false,"erro":"Uma alteração posterior do personagem não foi confirmada."}
@@ -565,26 +632,66 @@ func _confirmar_transacao_perfis_globais(transacao_id: String, uid_a: String, ui
 
 ## Chamado pelo entrypoint antes de liberar a lease no desligamento normal.
 func sincronizar_perfis_globais_antes_de_encerrar() -> bool:
-	if not multiplayer.is_server():
+	if multiplayer == null or multiplayer.multiplayer_peer == null or not multiplayer.is_server():
 		return true
 	_encerrando_persistencia_global = true
 	var sucesso := true
+	var uids_para_confirmar: Dictionary = {}
+	var peer_por_uid: Dictionary = {}
 	for peer_var in _uid_por_peer.keys():
 		var peer_id := int(peer_var)
 		var uid := str(_uid_por_peer[peer_id])
+		if not uid.is_empty():
+			uids_para_confirmar[uid] = true
+			peer_por_uid[uid] = peer_id
+	for uid_var in _perfis_globais_pendentes.keys():
+		uids_para_confirmar[str(uid_var)] = true
+	for uid_var in _perfis_gravacao_remota_em_andamento.keys():
+		uids_para_confirmar[str(uid_var)] = true
+	for uid_var in uids_para_confirmar.keys():
+		var uid := str(uid_var)
+		var peer_id := int(peer_por_uid.get(uid, -1))
+		if peer_id > 0 and _uid_por_peer.has(peer_id) and str(_uid_por_peer[peer_id]) == uid:
+			if not _salvar_perfil_jogador(peer_id):
+				sucesso = false
+				continue
 		var inicio_espera := Time.get_ticks_msec()
-		while _perfis_gravacao_remota_em_andamento.has(uid) and Time.get_ticks_msec() - inicio_espera < 22000:
+		while _perfis_gravacao_remota_em_andamento.has(uid):
+			if Time.get_ticks_msec() - inicio_espera >= 22000:
+				sucesso = false
+				break
 			await get_tree().process_frame
 		if _perfis_gravacao_remota_em_andamento.has(uid):
-			sucesso = false
-			continue
-		if not _salvar_perfil_jogador(peer_id):
-			sucesso = false
 			continue
 		if not await _confirmar_perfil_global(uid):
 			sucesso = false
-	_perfis_globais_confirmados_encerramento = sucesso
-	return sucesso
+	var inicio_drenagem := Time.get_ticks_msec()
+	while not _perfis_globais_pendentes.is_empty() or not _perfis_gravacao_remota_em_andamento.is_empty():
+		if Time.get_ticks_msec() - inicio_drenagem >= 22000:
+			push_error("Tempo limite drenando a fila de perfis; a lease não será liberada.")
+			sucesso = false
+			break
+		if _perfis_globais_pendentes.is_empty():
+			await get_tree().process_frame
+			continue
+		var pendentes := _perfis_globais_pendentes.keys()
+		for uid_var in pendentes:
+			var uid := str(uid_var)
+			while _perfis_gravacao_remota_em_andamento.has(uid):
+				if Time.get_ticks_msec() - inicio_drenagem >= 22000:
+					sucesso = false
+					break
+				await get_tree().process_frame
+			if _perfis_gravacao_remota_em_andamento.has(uid):
+				sucesso = false
+				break
+			if not await _confirmar_perfil_global(uid):
+				sucesso = false
+				break
+		if not sucesso:
+			break
+	_perfis_globais_confirmados_encerramento = sucesso and _perfis_globais_pendentes.is_empty() and _perfis_gravacao_remota_em_andamento.is_empty()
+	return _perfis_globais_confirmados_encerramento
 
 ## Indica se uma operação assíncrona já iniciada ainda pode alterar um snapshot global.
 func _ha_gravacao_global_em_andamento() -> bool:
@@ -609,8 +716,8 @@ func _ha_gravacao_global_em_andamento() -> bool:
 ## Isso fecha a janela em que uma parada normal poderia perder os últimos segundos
 ## do catálogo de espécies ou do movimento da fauna ainda não enviados ao D1.
 func sincronizar_estado_global_antes_de_encerrar() -> bool:
-	if multiplayer == null or not multiplayer.is_server():
-		return false
+	if multiplayer == null or multiplayer.multiplayer_peer == null or not multiplayer.is_server():
+		return true
 	if _repositorio_mundo_remoto == null or not _repositorio_mundo_remoto.lease_ativa:
 		return false
 
@@ -693,7 +800,7 @@ func sincronizar_estado_global_antes_de_encerrar() -> bool:
 		return false
 	if not await sincronizar_perfis_globais_antes_de_encerrar():
 		return false
-	if _ha_gravacao_global_em_andamento() or not _repositorio_mundo_remoto.lease_ativa:
+	if _ha_gravacao_global_em_andamento() or not _perfis_globais_pendentes.is_empty() or not _repositorio_mundo_remoto.lease_ativa:
 		push_error("O estado global não ficou completamente confirmado; a lease será mantida até expirar.")
 		return false
 	return true
@@ -760,67 +867,123 @@ func _carregar_fauna_global() -> bool:
 ## fecha se qualquer gravação falhar, evitando continuar com ecossistemas divergentes.
 func _sincronizar_fauna_global(forcar: bool = false) -> bool:
 	if _fauna_gravacao_remota_em_andamento:
+		push_error("DIAGNOSTICO SINCRONIZACAO: gravação da fauna já está em andamento.")
 		return false
 	if _repositorio_mundo_remoto == null or not _repositorio_mundo_remoto.lease_ativa:
+		push_error("DIAGNOSTICO SINCRONIZACAO: repositório remoto ausente ou lease inativa.")
 		return false
-	var documentos_fauna: Array = []
-	var houve_alteracao := forcar
-	for indice in range(REPOSITORIO_GRUPOS.QUANTIDADE_FRAGMENTOS_GLOBAIS):
-		var chave := _chave_fragmento_fauna(indice)
-		var snapshot := _repositorio_grupos.exportar_fragmento_global(indice)
-		if snapshot.is_empty():
-			encerrar_servidor_por_falha_persistencia_global("Snapshot local inválido no fragmento " + chave + ".")
+
+	# Uma operação pendente sempre tem prioridade. Nunca misturar snapshots
+	# novos com o ID de uma transação que já pode ter sido confirmada no D1.
+	if _ciclo_ecologico_pendente.is_empty():
+		var documentos_novos: Array = []
+		var houve_alteracao := forcar
+
+		for indice in range(REPOSITORIO_GRUPOS.QUANTIDADE_FRAGMENTOS_GLOBAIS):
+			var chave := _chave_fragmento_fauna(indice)
+			var snapshot := _repositorio_grupos.exportar_fragmento_global(indice)
+			if snapshot.is_empty():
+				encerrar_servidor_por_falha_persistencia_global("Snapshot local inválido no fragmento " + chave + ".")
+				return false
+
+			var serializado := JSON.stringify(snapshot)
+			if serializado != str(_snapshots_fauna_remotos.get(chave, "")):
+				houve_alteracao = true
+
+			var revisao := int(_revisoes_fauna_remotas.get(chave, -1))
+			if revisao < 0:
+				encerrar_servidor_por_falha_persistencia_global("Revisão remota ausente para " + chave + ".")
+				return false
+
+			documentos_novos.append({
+				"key":chave,
+				"expectedRevision":revisao,
+				"payload":snapshot.duplicate(true)
+			})
+
+		if not houve_alteracao:
+			return true
+
+		var payload_recursos: Variant = JSON.parse_string(_snapshot_recursos_ecologicos_remoto)
+		if not (payload_recursos is Dictionary) or payload_recursos.is_empty():
+			payload_recursos = _repositorio_recursos_ecologicos.exportar_estado_persistente(int(Time.get_unix_time_from_system()))
+		if not (payload_recursos is Dictionary) or payload_recursos.is_empty():
+			encerrar_servidor_por_falha_persistencia_global("Snapshot de recursos ausente durante o commit ecológico.")
 			return false
-		var serializado := JSON.stringify(snapshot)
-		if serializado != str(_snapshots_fauna_remotos.get(chave, "")):
-			houve_alteracao = true
-		var revisao := int(_revisoes_fauna_remotas.get(chave, -1))
-		if revisao < 0:
-			encerrar_servidor_por_falha_persistencia_global("Revisão remota ausente para " + chave + ".")
+
+		var bytes_transacao := Crypto.new().generate_random_bytes(16)
+		if bytes_transacao.size() != 16:
+			encerrar_servidor_por_falha_persistencia_global("Não foi possível gerar o identificador do ciclo ecológico.")
 			return false
-		documentos_fauna.append({
-			"key":chave,
-			"expectedRevision":revisao,
-			"payload":snapshot
-		})
-	if not houve_alteracao:
-		return true
-	var payload_recursos: Variant = JSON.parse_string(_snapshot_recursos_ecologicos_remoto)
-	if not (payload_recursos is Dictionary) or payload_recursos.is_empty():
-		payload_recursos = _repositorio_recursos_ecologicos.exportar_estado_persistente(int(Time.get_unix_time_from_system()))
-	if not (payload_recursos is Dictionary) or payload_recursos.is_empty():
-		encerrar_servidor_por_falha_persistencia_global("Snapshot de recursos ausente durante o commit ecológico.")
+
+		# Congela ID, payloads e revisões para todas as tentativas desta operação.
+		_ciclo_ecologico_pendente = {
+			"transacaoId":bytes_transacao.hex_encode(),
+			"payloadRecursos":payload_recursos.duplicate(true),
+			"revisaoRecursos":_revisao_recursos_ecologicos_remota,
+			"documentosFauna":documentos_novos.duplicate(true)
+		}
+
+	var pendente: Dictionary = _ciclo_ecologico_pendente
+	var transacao_id := str(pendente.get("transacaoId", ""))
+	var payload_congelado: Variant = pendente.get("payloadRecursos", null)
+	var revisao_recursos := int(pendente.get("revisaoRecursos", -1))
+	var documentos_congelados: Variant = pendente.get("documentosFauna", null)
+
+	if transacao_id.length() != 32 or not transacao_id.is_valid_hex_number(false) or not (payload_congelado is Dictionary) or not (documentos_congelados is Array) or documentos_congelados.size() != 16 or revisao_recursos < 0:
+		encerrar_servidor_por_falha_persistencia_global("Transação ecológica pendente inválida; operação bloqueada.")
 		return false
-	var crypto := Crypto.new()
-	var bytes_transacao := crypto.generate_random_bytes(16)
-	if bytes_transacao.size() != 16:
-		encerrar_servidor_por_falha_persistencia_global("Não foi possível gerar o identificador do ciclo ecológico.")
-		return false
+
 	_fauna_gravacao_remota_em_andamento = true
 	var confirmacao: Dictionary = await _repositorio_mundo_remoto.salvar_ciclo_ecologico_atomico(
-		bytes_transacao.hex_encode(),
-		payload_recursos,
-		_revisao_recursos_ecologicos_remota,
-		documentos_fauna
+		transacao_id,
+		payload_congelado,
+		revisao_recursos,
+		documentos_congelados
 	)
 	_fauna_gravacao_remota_em_andamento = false
+
 	if not bool(confirmacao.get("ok", false)):
 		encerrar_servidor_por_falha_persistencia_global("Falha ao confirmar ciclo ecológico atômico: " + str(confirmacao.get("erro", "")))
 		return false
-	_revisao_recursos_ecologicos_remota = int(confirmacao.get("revisaoRecursos", -1))
-	if _revisao_recursos_ecologicos_remota <= 0:
-		encerrar_servidor_por_falha_persistencia_global("Revisão dos recursos inválida após o commit ecológico.")
+
+	# Valida todas as revisões antes de alterar qualquer estado local.
+	var revisoes: Variant = confirmacao.get("revisoesFauna", null)
+	var nova_revisao_recursos := int(confirmacao.get("revisaoRecursos", -1))
+	if nova_revisao_recursos != revisao_recursos + 1 or not (revisoes is Dictionary) or revisoes.size() != 17:
+		encerrar_servidor_por_falha_persistencia_global("Confirmação ecológica incompleta ou revisão dos recursos inválida.")
 		return false
-	var revisoes_fauna: Dictionary = confirmacao.get("revisoesFauna", {})
-	for documento in documentos_fauna:
+
+	if int(revisoes.get("ecological_resources", -1)) != nova_revisao_recursos:
+		encerrar_servidor_por_falha_persistencia_global("Revisão dos recursos diverge da confirmação ecológica.")
+		return false
+
+	var novas_revisoes_fauna: Dictionary = {}
+	var novos_snapshots_fauna: Dictionary = {}
+	for documento in documentos_congelados:
+		if not (documento is Dictionary):
+			encerrar_servidor_por_falha_persistencia_global("Documento inválido na confirmação ecológica.")
+			return false
 		var chave := str(documento.get("key", ""))
-		var nova_revisao := int(revisoes_fauna.get(chave, -1))
-		if nova_revisao <= int(documento.get("expectedRevision", -1)):
+		var revisao_anterior := int(documento.get("expectedRevision", -1))
+		var nova: Variant = revisoes.get(chave, null)
+		if revisao_anterior < 0 or not (nova is int or nova is float) or int(nova) != revisao_anterior + 1:
 			encerrar_servidor_por_falha_persistencia_global("Revisão inválida após confirmar " + chave + ".")
 			return false
-		_revisoes_fauna_remotas[chave] = nova_revisao
-		_snapshots_fauna_remotos[chave] = JSON.stringify(documento.get("payload", {}))
-	_snapshot_recursos_ecologicos_remoto = JSON.stringify(payload_recursos)
+		novas_revisoes_fauna[chave] = int(nova)
+		novos_snapshots_fauna[chave] = JSON.stringify(documento.get("payload", {}))
+
+	if novas_revisoes_fauna.size() != 16:
+		encerrar_servidor_por_falha_persistencia_global("A confirmação não contém os 16 fragmentos da fauna.")
+		return false
+
+	# Aplicação local integral: só ocorre depois da validação dos 17 documentos.
+	_revisao_recursos_ecologicos_remota = nova_revisao_recursos
+	for chave in novas_revisoes_fauna:
+		_revisoes_fauna_remotas[chave] = novas_revisoes_fauna[chave]
+		_snapshots_fauna_remotos[chave] = novos_snapshots_fauna[chave]
+	_snapshot_recursos_ecologicos_remoto = JSON.stringify(payload_congelado)
+	_ciclo_ecologico_pendente.clear()
 	return true
 
 ## O catálogo de espécies é global: um host novo não pode depender do JSON local anterior.
@@ -932,6 +1095,8 @@ func _carregar_recursos_ecologicos_globais() -> bool:
 
 
 func iniciar_servidor(porta: int = PORTA_PADRAO, maximo_jogadores: int = MAXIMO_JOGADORES_PADRAO, lease_global_confirmada: bool = false) -> Error:
+	_encerramento_por_falha_global = false
+	_inicializacao_servidor_concluida = false
 	if not lease_global_confirmada or not lease_global_ativa():
 		return _falhar("O servidor dedicado precisa adquirir a lease do mundo global antes de abrir a porta ENet.")
 	if porta < 1 or porta > 65535:
@@ -1027,8 +1192,15 @@ func iniciar_servidor(porta: int = PORTA_PADRAO, maximo_jogadores: int = MAXIMO_
 	_ultimo_tick_populacional_ms = agora_inicio_ms - INTERVALO_SIMULACAO_POPULACIONAL_MS
 	multiplayer.multiplayer_peer = _peer
 	_mudar_estado(EstadoConexao.SERVIDOR)
+	if not _salvar_ally_persistentes():
+		push_warning("Servidor iniciou, mas o espelho local das Allys não foi atualizado.")
 	_atualizar_ciclo_celeste_autoritativo()
-	await _atualizar_eventos_mundo(agora_inicio_ms, true)
+	if not await _atualizar_eventos_mundo(agora_inicio_ms, true):
+		push_error("A atualização dos eventos globais falhou; inicialização cancelada.")
+		if multiplayer != null and multiplayer.multiplayer_peer != null and multiplayer.is_server():
+			_limpar_peer()
+		_mudar_estado(EstadoConexao.FALHA)
+		return ERR_FILE_CANT_WRITE
 	await _atualizar_incursao_serpente(agora_inicio_ms)
 	if not await _processar_ciclo_alimentar(agora_inicio_ms):
 		push_error("A recuperação ecológica offline não foi confirmada globalmente; inicialização cancelada.")
@@ -1039,6 +1211,7 @@ func iniciar_servidor(porta: int = PORTA_PADRAO, maximo_jogadores: int = MAXIMO_
 		_limpar_peer()
 		_mudar_estado(EstadoConexao.FALHA)
 		return ERR_UNAUTHORIZED
+	_inicializacao_servidor_concluida = true
 	return OK
 
 ## API interna para a interação futura com NPCs e eventos do mundo.
@@ -1250,7 +1423,8 @@ func _sincronizar_resultado_missao_peer(peer_id: int, resultado: Dictionary) -> 
 ## Interrompe imediatamente o host quando a lease global deixa de ser válida.
 ## A porta ENet é fechada antes que novos comandos de jogadores possam ser aceitos.
 func encerrar_servidor_por_falha_lease() -> void:
-	if multiplayer != null and multiplayer.is_server():
+	_encerramento_por_falha_global = true
+	if multiplayer != null and multiplayer.multiplayer_peer != null and multiplayer.is_server():
 		_persistir_estado_antes_de_encerrar()
 	_limpar_peer()
 	_mudar_estado(EstadoConexao.FALHA)
@@ -1258,17 +1432,22 @@ func encerrar_servidor_por_falha_lease() -> void:
 
 ## Uma falha de gravação global encerra o host: não é seguro continuar com estado divergente.
 func encerrar_servidor_por_falha_persistencia_global(mensagem: String) -> void:
+	_encerramento_por_falha_global = true
+	push_error("DIAGNOSTICO PERSISTENCIA GLOBAL: " + mensagem)
 	_encerrando_persistencia_global = true
-	if multiplayer != null and multiplayer.is_server():
+	if multiplayer != null and multiplayer.multiplayer_peer != null and multiplayer.is_server():
 		_persistir_estado_antes_de_encerrar()
 	_limpar_peer()
 	_mudar_estado(EstadoConexao.FALHA)
 	erro_conexao.emit("Persistência global indisponível. O servidor foi fechado para proteger o mundo: " + mensagem)
 
+func encerramento_exige_expiracao_lease() -> bool:
+	return _encerramento_por_falha_global
+
 func desconectar() -> void:
 	_parar_renovacao_firebase()
 
-	if multiplayer != null and multiplayer.is_server():
+	if multiplayer != null and multiplayer.multiplayer_peer != null and multiplayer.is_server():
 		_persistir_estado_antes_de_encerrar()
 	_limpar_peer()
 	endereco_servidor = ""
@@ -1476,6 +1655,9 @@ func solicitar_autenticacao(token: String, acao_sala: String = "mundo", codigo_s
 	var peer_id := multiplayer.get_remote_sender_id()
 	if peer_id <= 0:
 		return
+	if not _inicializacao_servidor_concluida:
+		rpc_id(peer_id, "_receber_autenticacao_rejeitada", "O mundo ainda está sendo preparado. Tente conectar novamente em instantes.")
+		return
 	# A limitação também cobre pacotes malformados/vazios; validar o token antes
 	# do controle permitiria inundar o servidor com RPCs inválidas sem intervalo.
 	var agora_autenticacao_ms := Time.get_ticks_msec()
@@ -1513,7 +1695,7 @@ func solicitar_autenticacao(token: String, acao_sala: String = "mundo", codigo_s
 		rpc_id(peer_id, "_receber_autenticacao_rejeitada", "Não foi possível validar a conta.")
 
 func _sessao_autenticacao_ativa(peer_id: int, uid: String, geracao: int) -> bool:
-	if multiplayer == null or not multiplayer.is_server():
+	if multiplayer == null or not multiplayer.is_server() or not _inicializacao_servidor_concluida:
 		return false
 	if _encerrando_persistencia_global and not _autenticacoes_em_andamento.has(peer_id):
 		return false
@@ -1522,7 +1704,7 @@ func _sessao_autenticacao_ativa(peer_id: int, uid: String, geracao: int) -> bool
 ## Revalida o ID token renovado sem criar outra sessão nem reentrar na sala.
 @rpc("any_peer", "call_remote", "reliable")
 func solicitar_renovacao_token(token: String) -> void:
-	if not servidor_aceita_operacoes(multiplayer != null and multiplayer.is_server(), _encerrando_persistencia_global):
+	if not servidor_aceita_operacoes(multiplayer != null and multiplayer.is_server(), _encerrando_persistencia_global) or not _inicializacao_servidor_concluida:
 		return
 	var peer_id := multiplayer.get_remote_sender_id()
 	if peer_id <= 0 or token.is_empty() or token.length() > 8192:
@@ -1572,7 +1754,7 @@ func _ao_validar_renovacao_firebase(resultado: int, codigo_http: int, _cabecalho
 
 ## Inclui o peer local quando o servidor também controla um personagem.
 func _sessao_peer_ativa(peer_id: int, uid: String, geracao: int) -> bool:
-	if not servidor_aceita_operacoes(multiplayer != null and multiplayer.is_server(), _encerrando_persistencia_global):
+	if not servidor_aceita_operacoes(multiplayer != null and multiplayer.is_server(), _encerrando_persistencia_global) or not _inicializacao_servidor_concluida:
 		return false
 	if peer_id == multiplayer.get_unique_id():
 		return estado == EstadoConexao.SERVIDOR and str(_uid_por_peer.get(peer_id, "")) == uid and int(_geracao_sessao_por_peer.get(peer_id, -1)) == geracao
@@ -1586,6 +1768,10 @@ func _ao_validar_token_firebase(resultado: int, codigo_http: int, _cabecalhos: P
 		requisicao.queue_free()
 		return
 	if not multiplayer.is_server() or not multiplayer.get_peers().has(peer_id):
+		requisicao.queue_free()
+		return
+	if not _inicializacao_servidor_concluida:
+		rpc_id(peer_id, "_receber_autenticacao_rejeitada", "O mundo ainda está sendo preparado. Tente conectar novamente em instantes.")
 		requisicao.queue_free()
 		return
 	if _encerrando_persistencia_global:
@@ -1727,16 +1913,28 @@ func _esta_em_sala_cooperativa_peer(peer_id: int) -> bool:
 func _criar_personagem_para_peer(peer_id: int, nome: String, sexo: String, aparencia_id: String, raca_id: String, classe_id: String) -> void:
 	if not _uid_por_peer.has(peer_id) or not _geracao_sessao_por_peer.has(peer_id) or not _perfil_por_peer.has(peer_id) or _jogadores_no_mundo.has(peer_id):
 		return
-	if not _sessao_peer_ativa(peer_id, str(_uid_por_peer[peer_id]), int(_geracao_sessao_por_peer[peer_id])):
-		return
 	var uid := str(_uid_por_peer[peer_id])
+	var geracao_sessao := int(_geracao_sessao_por_peer[peer_id])
+	if not _sessao_peer_ativa(peer_id, uid, geracao_sessao):
+		return
 	var perfil: Dictionary = _repositorio_perfis.criar_personagem(uid, nome, sexo, aparencia_id, raca_id, classe_id)
 	if perfil.is_empty():
 		rpc_id(peer_id, "_receber_criacao_personagem_falhou", "Não foi possível criar. Confira o nome e tente novamente.")
 		return
-	_perfil_por_peer[peer_id] = perfil
-	call_deferred("_sincronizar_perfil_global", uid, _repositorio_perfis.exportar_perfil_persistente(uid))
-	rpc_id(peer_id, "_receber_perfil_personagem", perfil)
+	# A criação só é confirmada ao jogador depois da gravação autoritativa no D1.
+	if not await _confirmar_perfil_global(uid):
+		if _sessao_peer_ativa(peer_id, uid, geracao_sessao):
+			rpc_id(peer_id, "_receber_criacao_personagem_falhou", "Não foi possível confirmar seu personagem no mundo global. Tente novamente.")
+		return
+	# A sessão pode ter sido encerrada ou reutilizada durante a gravação remota.
+	if not _sessao_peer_ativa(peer_id, uid, geracao_sessao):
+		return
+	var perfil_confirmado: Dictionary = _repositorio_perfis.carregar_ou_criar(uid)
+	if perfil_confirmado.is_empty() or not bool(perfil_confirmado.get("personagemCriado", false)):
+		encerrar_servidor_por_falha_persistencia_global("Perfil criado não pôde ser recarregado após confirmação global: " + uid)
+		return
+	_perfil_por_peer[peer_id] = perfil_confirmado.duplicate(true)
+	rpc_id(peer_id, "_receber_perfil_personagem", perfil_confirmado)
 	# O personagem criado em sala também entra no mesmo mundo espacial.
 	await _adicionar_jogador_autenticado(peer_id)
 
@@ -2219,6 +2417,55 @@ func _processar_acao_duelo_pvp(peer_id: int, acao: String, habilidade_id: String
 	else:
 		await _finalizar_duelo_pvp(duelo_id)
 
+func _confirmar_pvp_duplicado_global(uid_vencedor: String, uid_perdedor: String, duelo_id: String) -> bool:
+	if _repositorio_mundo_remoto == null or not _repositorio_mundo_remoto.lease_ativa:
+		return false
+	var chave_vencedor := _chave_documento_personagem(uid_vencedor)
+	var chave_perdedor := _chave_documento_personagem(uid_perdedor)
+	if chave_vencedor.is_empty() or chave_perdedor.is_empty() or chave_vencedor == chave_perdedor:
+		return false
+	var remoto_vencedor: Dictionary = await _repositorio_mundo_remoto.carregar_documento(chave_vencedor)
+	var remoto_perdedor: Dictionary = await _repositorio_mundo_remoto.carregar_documento(chave_perdedor)
+	if not _repositorio_mundo_remoto.lease_ativa:
+		return false
+	if not bool(remoto_vencedor.get("ok", false)) or not bool(remoto_perdedor.get("ok", false)):
+		return false
+	var revisao_vencedor := int(remoto_vencedor.get("revisao", -1))
+	var revisao_perdedor := int(remoto_perdedor.get("revisao", -1))
+	if revisao_vencedor < 1 or revisao_perdedor < 1:
+		return false
+	if revisao_vencedor < int(_revisoes_perfil_remotas.get(uid_vencedor, -1)) or revisao_perdedor < int(_revisoes_perfil_remotas.get(uid_perdedor, -1)):
+		return false
+	var payload_vencedor: Variant = remoto_vencedor.get("payload", null)
+	var payload_perdedor: Variant = remoto_perdedor.get("payload", null)
+	if not (payload_vencedor is Dictionary) or not (payload_perdedor is Dictionary):
+		return false
+	if int(payload_vencedor.get("versao", 0)) != 1 or int(payload_perdedor.get("versao", 0)) != 1:
+		return false
+	if str(payload_vencedor.get("uid", "")) != uid_vencedor or str(payload_perdedor.get("uid", "")) != uid_perdedor:
+		return false
+	var perfil_vencedor: Variant = payload_vencedor.get("perfil", null)
+	var perfil_perdedor: Variant = payload_perdedor.get("perfil", null)
+	if not (perfil_vencedor is Dictionary) or not (perfil_perdedor is Dictionary):
+		return false
+	if str(perfil_vencedor.get("uid", "")) != uid_vencedor or str(perfil_perdedor.get("uid", "")) != uid_perdedor:
+		return false
+	var recibos_vencedor: Variant = perfil_vencedor.get("duelosPvPProcessados", null)
+	var recibos_perdedor: Variant = perfil_perdedor.get("duelosPvPProcessados", null)
+	if not (recibos_vencedor is Array) or not (recibos_perdedor is Array):
+		return false
+	if not recibos_vencedor.has(duelo_id) or not recibos_perdedor.has(duelo_id):
+		return false
+	var snapshot_local_vencedor: Dictionary = _repositorio_perfis.exportar_perfil_persistente(uid_vencedor)
+	var snapshot_local_perdedor: Dictionary = _repositorio_perfis.exportar_perfil_persistente(uid_perdedor)
+	if snapshot_local_vencedor.is_empty() or snapshot_local_perdedor.is_empty():
+		return false
+	if payload_vencedor != snapshot_local_vencedor or payload_perdedor != snapshot_local_perdedor:
+		return false
+	_revisoes_perfil_remotas[uid_vencedor] = revisao_vencedor
+	_revisoes_perfil_remotas[uid_perdedor] = revisao_perdedor
+	return true
+
 func _finalizar_duelo_pvp(duelo_id: String) -> void:
 	var duelo: Dictionary = _duelos_pvp.get(duelo_id, {})
 	if duelo.is_empty() or _duelos_pvp_liquidando.has(duelo_id):
@@ -2251,8 +2498,19 @@ func _finalizar_duelo_pvp(duelo_id: String) -> void:
 	var transacao_confirmada := false
 	if bool(transferencia.get("ok", false)):
 		# A liquidação continua para os UIDs originais mesmo se alguém desconectar.
-		var id_transacao := duelo_id.sha256_text().substr(0, 32)
-		var confirmacao_pvp: Dictionary = await _confirmar_transacao_perfis_globais(id_transacao, uid_vencedor, uid_perdedor, true)
+		var confirmacao_pvp: Dictionary = {}
+		if bool(transferencia.get("duplicada", false)):
+			var duplicada_confirmada := await _confirmar_pvp_duplicado_global(uid_vencedor, uid_perdedor, duelo_id)
+			_perfis_gravacao_remota_em_andamento.erase(uid_vencedor)
+			_perfis_gravacao_remota_em_andamento.erase(uid_perdedor)
+			if duplicada_confirmada:
+				confirmacao_pvp = {"ok":true,"replayed":true}
+			else:
+				encerrar_servidor_por_falha_persistencia_global("Não foi possível provar a confirmação remota da liquidação PvP duplicada.")
+				confirmacao_pvp = {"ok":false,"erro":"A liquidação duplicada não foi comprovada nos dois perfis globais."}
+		else:
+			var id_transacao := duelo_id.sha256_text().substr(0, 32)
+			confirmacao_pvp = await _confirmar_transacao_perfis_globais(id_transacao, uid_vencedor, uid_perdedor, true)
 		if not bool(confirmacao_pvp.get("ok", false)):
 			_duelos_pvp_liquidando.erase(duelo_id)
 			if _sessao_peer_ativa(vencedor_peer, uid_vencedor, geracao_vencedor):
@@ -2636,8 +2894,6 @@ func _carregar_ally_persistentes() -> bool:
 	if not _restaurar_allys(registros):
 		return false
 	_revisao_ally_remota = revisao
-	if not _salvar_ally_persistentes():
-		push_warning("D1 carregou as Allys, mas o espelho local não foi atualizado.")
 	print("Allys globais restauradas: %d (D1 revisão %d)." % [_ally_ativa.size(), revisao])
 	return true
 
@@ -5708,6 +5964,7 @@ func _atualizar_grupos_selvagens(agora_ms: int) -> void:
 
 func _processar_ciclo_alimentar(agora_ms: int) -> bool:
 	if _ciclo_alimentar_em_andamento or _fauna_gravacao_remota_em_andamento or _recursos_gravacao_remota_em_andamento:
+		push_error("DIAGNOSTICO CICLO: bloqueado. ciclo=%s fauna=%s recursos=%s" % [str(_ciclo_alimentar_em_andamento), str(_fauna_gravacao_remota_em_andamento), str(_recursos_gravacao_remota_em_andamento)])
 		return false
 	_ciclo_alimentar_em_andamento = true
 	var sucesso: bool = await _executar_ciclo_alimentar(agora_ms)
@@ -5716,6 +5973,7 @@ func _processar_ciclo_alimentar(agora_ms: int) -> bool:
 
 func _executar_ciclo_alimentar(agora_ms: int) -> bool:
 	if _recursos_gravacao_remota_em_andamento or _fauna_gravacao_remota_em_andamento:
+		push_error("DIAGNOSTICO EXECUCAO ECOLOGICA: gravação ocupada. fauna=%s recursos=%s" % [str(_fauna_gravacao_remota_em_andamento), str(_recursos_gravacao_remota_em_andamento)])
 		return false
 	if agora_ms - _ultimo_tick_populacional_ms < INTERVALO_SIMULACAO_POPULACIONAL_MS:
 		return true
@@ -6342,7 +6600,8 @@ func registrar_evento_mundo(evento: Dictionary) -> Dictionary:
 		return {"ok": false, "erro": "Revisão inválida."}
 	_revisao_eventos_mundo_remota = nova_revisao
 	_eventos_mundo_payload = resultado["payload"].duplicate(true)
-	await _atualizar_eventos_mundo(Time.get_ticks_msec(), true)
+	if not await _atualizar_eventos_mundo(Time.get_ticks_msec(), true):
+		return {"ok": false, "erro": "O evento foi registrado, mas a atualização dos eventos ativos falhou."}
 	return {"ok": true, "eventosAtivos": SISTEMA_EVENTOS_MUNDO.listar_ativos(_eventos_mundo_payload, int(Time.get_unix_time_from_system()))}
 
 @rpc("authority", "call_remote", "reliable")
@@ -6592,6 +6851,13 @@ func _atributos_efetivos_perfil(perfil: Dictionary) -> Dictionary:
 	}
 	return SistemaEquipamentos.calcular_atributos_efetivos(base, perfil.get("equipamentos", {}))
 
+func _iniciar_sincronizacao_perfil_global_se_pendente(uid: String) -> void:
+	if uid.is_empty() or not _perfis_globais_pendentes.has(uid):
+		return
+	if _perfis_gravacao_remota_em_andamento.has(uid):
+		return
+	await _sincronizar_perfil_global(uid)
+
 func _salvar_perfil_jogador(id_jogador: int) -> bool:
 	if not _uid_por_peer.has(id_jogador) or not _perfil_por_peer.has(id_jogador):
 		return false
@@ -6604,8 +6870,9 @@ func _salvar_perfil_jogador(id_jogador: int) -> bool:
 	if _repositorio_perfis.salvar(uid, perfil):
 		_perfil_por_peer[id_jogador] = perfil
 		_ultima_gravacao_ms[id_jogador] = Time.get_ticks_msec()
+		_perfis_globais_pendentes[uid] = true
 		if not _encerrando_persistencia_global:
-			call_deferred("_sincronizar_perfil_global", uid, _repositorio_perfis.exportar_perfil_persistente(uid))
+			call_deferred("_iniciar_sincronizacao_perfil_global_se_pendente", uid)
 		return true
 	push_error("Falha ao salvar personagem do UID autenticado.")
 	return false

@@ -389,15 +389,46 @@ func _initialize() -> void:
 	var grupo_fragmentado := repositorio_fragmento.obter_grupo("grupo_fome_offline_teste")
 	if grupo_fragmentado.is_empty() or grupo_fragmentado.get("individuos", []).size() != grupo_fome_salvo.get("individuos", []).size():
 		_falhar("A importação não preservou os indivíduos e o histórico do grupo."); return
+	if int(fragmento_fauna.get("versaoCoordenadas", -1)) != 2:
+		_falhar("O fragmento exportado não declarou a versão atual das coordenadas."); return
 	if repositorio_fragmento.importar_fragmento_global(fragmento_fauna, (indice_fauna + 1) % RepositorioGrupos.QUANTIDADE_FRAGMENTOS_GLOBAIS):
 		_falhar("Aceitou fragmento atribuído a outro índice."); return
+
+	var fragmento_antigo := fragmento_fauna.duplicate(true)
+	fragmento_antigo.erase("versaoCoordenadas")
+	if repositorio_fragmento.importar_fragmento_global(fragmento_antigo, indice_fauna):
+		_falhar("Aceitou fragmento antigo preenchido sem versão de coordenadas."); return
+
+	var fragmento_futuro := fragmento_fauna.duplicate(true)
+	fragmento_futuro["versaoCoordenadas"] = 3
+	if repositorio_fragmento.importar_fragmento_global(fragmento_futuro, indice_fauna):
+		_falhar("Aceitou fragmento com versão futura de coordenadas."); return
+
+	var fragmento_fracionario := fragmento_fauna.duplicate(true)
+	fragmento_fracionario["versaoCoordenadas"] = 2.5
+	if repositorio_fragmento.importar_fragmento_global(fragmento_fracionario, indice_fauna):
+		_falhar("Aceitou versão fracionária de coordenadas."); return
+
 	var fragmento_preservado := repositorio_fragmento.exportar_fragmento_global(indice_fauna)
 	if fragmento_preservado != fragmento_fauna:
 		_falhar("Payload inválido alterou o fragmento já importado."); return
-	for sufixo_fragmento in ["", ".bak", ".tmp"]:
-		var arquivo_fragmento := caminho_fragmento + str(sufixo_fragmento)
-		if FileAccess.file_exists(arquivo_fragmento):
-			DirAccess.remove_absolute(ProjectSettings.globalize_path(arquivo_fragmento))
+
+	var caminho_legado_vazio := "user://teste_fragmento_legado_vazio_" + sufixo + ".json"
+	var repositorio_legado_vazio := RepositorioGrupos.new(caminho_legado_vazio, repositorio_criaturas)
+	var legado_vazio := {
+		"versao":1,
+		"indice":indice_fauna,
+		"quantidadeFragmentos":RepositorioGrupos.QUANTIDADE_FRAGMENTOS_GLOBAIS,
+		"grupos":{}
+	}
+	if not repositorio_legado_vazio.importar_fragmento_global(legado_vazio, indice_fauna):
+		_falhar("Rejeitou fragmento legado vazio, que é seguro importar."); return
+
+	for caminho_base in [caminho_fragmento, caminho_legado_vazio]:
+		for sufixo_fragmento in ["", ".bak", ".tmp"]:
+			var arquivo_fragmento: String = str(caminho_base) + str(sufixo_fragmento)
+			if FileAccess.file_exists(arquivo_fragmento):
+				DirAccess.remove_absolute(ProjectSettings.globalize_path(arquivo_fragmento))
 
 	print("TESTE DE GRUPOS SELVAGENS: aprovado.")
 	quit(0)

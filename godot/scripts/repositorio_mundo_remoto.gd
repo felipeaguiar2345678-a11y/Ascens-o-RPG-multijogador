@@ -57,7 +57,7 @@ static func confirmacao_gravacao_valida(chave: String, documento: Variant, revis
 	if str(documento.get("worldId", "")) != ID_MUNDO_GLOBAL or str(documento.get("key", "")) != chave:
 		return false
 	var revisao: Variant = documento.get("revision", null)
-	return revisao is int and int(revisao) > revisao_esperada
+	return (revisao is int or revisao is float) and float(revisao) > revisao_esperada and float(revisao) == floor(float(revisao))
 
 static func payload_valido(payload: Variant) -> bool:
 	if not (payload is Dictionary or payload is Array):
@@ -73,7 +73,7 @@ static func documento_remoto_valido(chave: String, documento: Variant) -> bool:
 	if str(documento.get("worldId", "")) != ID_MUNDO_GLOBAL or str(documento.get("key", "")) != chave:
 		return false
 	var revisao: Variant = documento.get("revision", null)
-	if not (revisao is int) or int(revisao) < 0:
+	if not (revisao is int or revisao is float) or float(revisao) < 0.0 or float(revisao) != floor(float(revisao)):
 		return false
 	var payload: Variant = documento.get("payload", null)
 	if int(revisao) == 0:
@@ -213,7 +213,12 @@ static func confirmacao_ciclo_valida(revisoes: Variant, documentos: Array) -> bo
 			return false
 	for chave in esperadas:
 		var nova: Variant = revisoes.get(chave, null)
-		if not (nova is int) or int(nova) <= int(esperadas[chave]):
+		if not (nova is int or nova is float):
+			return false
+		var nova_numero := float(nova)
+		if nova_numero < 0.0 or not is_equal_approx(nova_numero, floor(nova_numero)):
+			return false
+		if nova_numero <= float(esperadas[chave]):
 			return false
 	return true
 
@@ -258,6 +263,15 @@ func salvar_ciclo_ecologico_atomico(transacao_id: String, payload_recursos: Dict
 	for documento in documentos_fauna:
 		documentos_esperados.append(documento)
 	if not confirmacao_ciclo_valida(revisoes, documentos_esperados):
+		var diagnostico := "tipo_revisoes=" + type_string(typeof(revisoes))
+		if revisoes is Dictionary:
+			for chave in revisoes:
+				diagnostico += " | " + str(chave) + "=" + str(revisoes[chave]) + " (" + type_string(typeof(revisoes[chave])) + ")"
+		var esperadas_debug := ""
+		for documento_debug in documentos_esperados:
+			if documento_debug is Dictionary:
+				esperadas_debug += " | " + str(documento_debug.get("key", "")) + "=" + str(documento_debug.get("expectedRevision", null))
+		push_error("DIAGNOSTICO CICLO D1: " + diagnostico + " | esperadas=" + esperadas_debug + " | resposta=" + JSON.stringify(dados))
 		return {"ok":false,"erro":"A transação não confirmou os 17 documentos e suas revisões corretas."}
 	return {"ok":true,"revisaoRecursos":int(revisoes["ecological_resources"]),"revisoesFauna":revisoes,"replayed":bool(dados.get("replayed",false))}
 
@@ -270,7 +284,8 @@ func _executar_rota(metodo: String, rota: String, corpo: String) -> Dictionary:
 	add_child(requisicao)
 	var cabecalhos := PackedStringArray([
 		"Authorization: Bearer " + token_servidor,
-		"Content-Type: application/json"
+		"Content-Type: application/json",
+		"User-Agent: AscensaoSoberano-GameServer/1.0"
 	])
 	if not identificador_instancia.is_empty() and not token_lease.is_empty():
 		cabecalhos.append("X-World-Server-ID: " + identificador_instancia)

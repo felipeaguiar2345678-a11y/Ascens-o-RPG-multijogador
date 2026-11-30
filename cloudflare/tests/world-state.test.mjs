@@ -210,12 +210,27 @@ test("character trade commits both profiles atomically and is idempotent", async
   const replay = await worker.fetch(request("/api/server/character-trade", "POST", body, secret, ownerId, leaseA), env);
   assert.equal(replay.status, 200);
   assert.equal((await replay.json()).replayed, true);
+
+  for (const [key, payload] of [
+    [keyA, { uid: "a", items: ["shield"] }],
+    [keyB, { uid: "b", items: ["helmet"] }]
+  ]) {
+    const updated = await worker.fetch(request("/api/server/world-state/" + key, "PUT", {
+      expectedRevision: 2, payload
+    }, secret, ownerId, leaseA), env);
+    assert.equal(updated.status, 200);
+  }
+
+  const staleReplay = await worker.fetch(request("/api/server/character-trade", "POST", body, secret, ownerId, leaseA), env);
+  assert.equal(staleReplay.status, 409);
+  assert.equal((await staleReplay.json()).error, "TRADE_REPLAY_SUPERSEDED");
+
   const a = await (await worker.fetch(request("/api/server/world-state/" + keyA), env)).json();
   const b = await (await worker.fetch(request("/api/server/world-state/" + keyB), env)).json();
-  assert.deepEqual(a.payload.items, ["potion"]);
-  assert.deepEqual(b.payload.items, ["sword"]);
-  assert.equal(a.revision, 2);
-  assert.equal(b.revision, 2);
+  assert.deepEqual(a.payload.items, ["shield"]);
+  assert.deepEqual(b.payload.items, ["helmet"]);
+  assert.equal(a.revision, 3);
+  assert.equal(b.revision, 3);
 });
 
 test("character trade aborts atomically if the host loses its lease during commit", async () => {

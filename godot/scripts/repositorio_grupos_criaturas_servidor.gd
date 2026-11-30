@@ -2995,7 +2995,7 @@ func exportar_fragmento_global(indice: int) -> Dictionary:
 		if not _grupo_fragmento_valido(grupo, grupo_id):
 			return {}
 		fragmento[grupo_id] = grupo
-	return {"versao":1,"indice":indice,"quantidadeFragmentos":QUANTIDADE_FRAGMENTOS_GLOBAIS,"grupos":fragmento}
+	return {"versao":1,"versaoCoordenadas":SISTEMA_MIGRACAO.VERSAO_COORDENADAS,"indice":indice,"quantidadeFragmentos":QUANTIDADE_FRAGMENTOS_GLOBAIS,"grupos":fragmento}
 
 func importar_fragmento_global(payload: Variant, indice: int) -> bool:
 	if indice < 0 or indice >= QUANTIDADE_FRAGMENTOS_GLOBAIS:
@@ -3005,6 +3005,18 @@ func importar_fragmento_global(payload: Variant, indice: int) -> bool:
 	var grupos_remotos: Variant = payload.get("grupos", null)
 	if not (grupos_remotos is Dictionary):
 		return false
+
+	# Fragmentos antigos sem marcador só são seguros quando vazios.
+	if not payload.has("versaoCoordenadas"):
+		if not grupos_remotos.is_empty():
+			return false
+	else:
+		var versao_coordenadas: Variant = payload.get("versaoCoordenadas")
+		if not (versao_coordenadas is int or versao_coordenadas is float):
+			return false
+		if float(versao_coordenadas) != float(SISTEMA_MIGRACAO.VERSAO_COORDENADAS):
+			return false
+
 	for grupo_id_var in grupos_remotos.keys():
 		var grupo_id := str(grupo_id_var)
 		if indice_fragmento_global(grupo_id) != indice or not _grupo_fragmento_valido(grupos_remotos[grupo_id_var], grupo_id):
