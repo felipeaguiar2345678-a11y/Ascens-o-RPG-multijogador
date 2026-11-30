@@ -10,6 +10,7 @@ const SISTEMA_DIALOGO_VIAJANTE = preload("res://scripts/sistema_dialogo_viajante
 const INTERFACE_INTERACAO_JOGADOR = preload("res://scripts/interface_interacao_jogador.gd")
 const INTERFACE_MAPA_MUNDO = preload("res://scripts/interface_mapa_mundo.gd")
 const SISTEMA_COLETA_RECURSOS = preload("res://scripts/sistema_coleta_recursos.gd")
+const SISTEMA_OFICINA = preload("res://scripts/sistema_oficina.gd")
 const RECURSO_ARVORE_COLETA: Texture2D = preload("res://assets/biomas/recurso_arvore_coleta.svg")
 const RECURSO_ERVA_COLETA: Texture2D = preload("res://assets/biomas/recurso_erva_coleta.svg")
 const RECURSO_FUNGO_COLETA: Texture2D = preload("res://assets/biomas/recurso_fungo_coleta.svg")
@@ -110,6 +111,7 @@ var aguardando_coleta_recurso := false
 var _transicao_para_ally_em_andamento := false
 
 func _process(_delta: float) -> void:
+	_atualizar_proximidade_oficina()
 	_atualizar_aviso_guardiao()
 	_atualizar_interface_serpente()
 	_atualizar_interface_descanso_clareira()
@@ -1843,6 +1845,11 @@ func _desenhar_floresta_detalhada() -> void:
 		draw_circle(ponto + Vector2(3, -4), 1.2, Color("#d9e8a8", 0.72))
 
 
+func _atualizar_proximidade_oficina() -> void:
+	var interface_mochila := get_node_or_null("InterfaceInventarioEquipamentos")
+	if interface_mochila != null and interface_mochila.has_method("definir_oficina_disponivel") and is_instance_valid(jogador):
+		interface_mochila.definir_oficina_disponivel(SISTEMA_COLETA_RECURSOS != null and jogador.global_position.distance_to(SISTEMA_OFICINA.POSICAO_BANCADA_VIAJANTES) <= SISTEMA_OFICINA.DISTANCIA_BANCADA_VIAJANTES)
+
 func _desenhar_clareira_inicial() -> void:
 	var centro := Vector2(1190.0, 1120.0)
 	draw_circle(centro + Vector2(0, 12), 188.0, Color("#263c2c", 0.22))
@@ -1861,6 +1868,12 @@ func _desenhar_clareira_inicial() -> void:
 	_desenhar_abrigo_clareira(centro + Vector2(88, -56), 0.78)
 	_desenhar_abrigo_clareira(centro + Vector2(8, 88), 0.72)
 	draw_texture_rect(FOGUEIRA_CLAREIRA, Rect2(centro + Vector2(-38, -15), Vector2(76, 76)), false)
+	# Bancada artesanal dos Viajantes, posicionada ao lado da fogueira.
+	var bancada := Vector2(130.0, 390.0)
+	draw_rect(Rect2(centro + bancada + Vector2(-34.0, -9.0), Vector2(68.0, 18.0)), Color("#59402c"))
+	draw_rect(Rect2(centro + bancada + Vector2(-38.0, -17.0), Vector2(76.0, 10.0)), Color("#a98252"))
+	draw_line(centro + bancada + Vector2(-25.0, 7.0), centro + bancada + Vector2(-25.0, 28.0), Color("#493728"), 5.0)
+	draw_line(centro + bancada + Vector2(25.0, 7.0), centro + bancada + Vector2(25.0, 28.0), Color("#493728"), 5.0)
 	var marco := centro + Vector2(132, 38)
 	draw_rect(Rect2(marco + Vector2(-3, -18), Vector2(6, 38)), Color("#4a3828"))
 	draw_rect(Rect2(marco + Vector2(-17, -18), Vector2(34, 14)), Color("#876644"))
