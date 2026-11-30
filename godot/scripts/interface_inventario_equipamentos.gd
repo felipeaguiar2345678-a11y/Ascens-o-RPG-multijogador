@@ -22,6 +22,7 @@ var lista_oficina: VBoxContainer
 var botao_abrir: Button
 var _perfil: Dictionary = {}
 var _rede_multiplayer
+var _oficina_disponivel := false
 
 func _ready() -> void:
 	_criar_interface()
@@ -194,10 +195,24 @@ func _ao_receber_perfil(dados: Dictionary) -> void:
 	if is_instance_valid(painel) and painel.visible:
 		_atualizar_tela()
 
+func definir_oficina_disponivel(disponivel: bool) -> void:
+	if _oficina_disponivel == disponivel:
+		return
+	_oficina_disponivel = disponivel
+	if is_instance_valid(lista_oficina):
+		_atualizar_oficina()
+
 func _atualizar_oficina() -> void:
 	if not is_instance_valid(lista_oficina):
 		return
 	_limpar(lista_oficina)
+	if not _oficina_disponivel:
+		var aviso := Label.new()
+		aviso.text = "Aproxime-se da Bancada dos Viajantes na Clareira para fabricar."
+		aviso.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		aviso.add_theme_font_size_override("font_size", 10)
+		lista_oficina.add_child(aviso)
+		return
 	var inventario: Array = _perfil.get("inventario", [])
 	for receita in SistemaOficina.listar_receitas():
 		var validacao := SistemaOficina.validar_inventario(inventario, str(receita["id"]))
