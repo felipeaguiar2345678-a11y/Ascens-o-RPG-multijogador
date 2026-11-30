@@ -11,10 +11,11 @@ func _initialize() -> void:
 		push_error("A interface do mapa precisa ser um Control.")
 		quit(1)
 		return
-	if not script_mapa.has_method("configurar"):
+	if not mapa.has_method("configurar"):
 		push_error("A interface do mapa não expõe configuração de jogador e jogadores próximos.")
 		quit(1)
 		return
+	mapa.configurar(null, {})
 	mapa.free()
 	print("TESTE DO MAPA-MÚNDI: minimapa circular e interface de navegação carregados.")
 	quit(0)
