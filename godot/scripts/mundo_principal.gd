@@ -25,6 +25,8 @@ const CASA_AURELIA_01: Texture2D = preload("res://assets/biomas/casa_aurelia_01.
 const CASA_AURELIA_02: Texture2D = preload("res://assets/biomas/casa_aurelia_02.svg")
 const TORRE_AURELIA: Texture2D = preload("res://assets/biomas/torre_aurelia.svg")
 const CASTELO_AURELIA: Texture2D = preload("res://assets/biomas/castelo_aurelia.svg")
+const LAMPIAO_AURELIA: Texture2D = preload("res://assets/biomas/lampiao_aurelia.svg")
+const BARRACA_MERCADO_AURELIA: Texture2D = preload("res://assets/biomas/barraca_mercado_aurelia.svg")
 
 @export var companheiro_desbloqueado: bool = false
 
@@ -1682,6 +1684,12 @@ func _desenhar_aurelia() -> void:
 		var angulo := TAU * float(i) / 8.0
 		var pos := centro + Vector2(cos(angulo), sin(angulo)) * 177.0
 		draw_texture_rect(TORRE_AURELIA, Rect2(pos + Vector2(-18, -23), Vector2(36, 48)), false)
+	# Praça central: comércio e iluminação em escala menor que as construções.
+	draw_texture_rect(BARRACA_MERCADO_AURELIA, Rect2(centro + Vector2(-116, -18), Vector2(62, 48)), false)
+	draw_texture_rect(BARRACA_MERCADO_AURELIA, Rect2(centro + Vector2(54, -18), Vector2(62, 48)), false)
+	for direcao in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+		var pos_luz := centro + direcao * 207.0
+		draw_texture_rect(LAMPIAO_AURELIA, Rect2(pos_luz + Vector2(-12, -18), Vector2(24, 35)), false)
 	draw_texture_rect(CASTELO_AURELIA, Rect2(centro + Vector2(-58, -58), Vector2(116, 116)), false)
 
 
