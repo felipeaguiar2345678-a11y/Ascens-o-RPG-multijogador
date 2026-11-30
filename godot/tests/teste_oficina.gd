@@ -1,5 +1,6 @@
 extends SceneTree
 const Ofic = preload("res://scripts/sistema_oficina.gd")
+const Equip = preload("res://scripts/sistema_equipamentos.gd")
 
 func _initialize() -> void:
 	var inventario := [
@@ -23,7 +24,33 @@ func _initialize() -> void:
 		_falhar("Fabricou item sem materiais suficientes."); return
 	if bool(Ofic.validar_inventario(inventario, "receita_inventada").get("ok", false)):
 		_falhar("Aceitou receita desconhecida."); return
-	print("TESTE DA OFICINA: receitas, custos, consumo parcial e validação aprovados.")
+	var armas_por_classe := {
+		"guerreiro":"machado_carvalho",
+		"espadachim":"espada_madeira",
+		"cavaleiro":"lanca_freixo",
+		"assassino":"adagas_galho",
+		"arqueiro":"arco_teixo",
+		"mago":"cajado_raiz",
+		"curandeiro":"bastao_lunar",
+		"monge":"bastao_monge",
+		"invocador":"cetro_brotos"
+	}
+	for classe_id in armas_por_classe:
+		var arma_id := str(armas_por_classe[classe_id])
+		var definicao := Equip.obter(arma_id)
+		if definicao.is_empty() or not definicao.get("classesRecomendadas", []).has(classe_id):
+			_falhar("Arma inicial ausente ou afinidade incorreta para " + classe_id); return
+		if not Ofic.obter(arma_id).is_empty():
+			_falhar("ID de arma foi confundido com ID de receita."); return
+	var pocao_cura := Ofic.obter("pocao_cura")
+	var pocao_mana := Ofic.obter("pocao_mana")
+	if pocao_cura.is_empty() or str(pocao_cura["resultado"].get("efeito", "")) != "cura":
+		_falhar("Poção de cura sem efeito configurado."); return
+	if pocao_mana.is_empty() or str(pocao_mana["resultado"].get("efeito", "")) != "mana":
+		_falhar("Poção de mana sem efeito configurado."); return
+	if int(pocao_cura["resultado"].get("valor", 0)) != 35 or int(pocao_mana["resultado"].get("valor", 0)) != 30:
+		_falhar("Percentuais iniciais das poções estão incorretos."); return
+	print("TESTE DA OFICINA: receitas, custos, consumo parcial e validação e afinidades de classe aprovados.")
 	quit(0)
 
 func _falhar(mensagem: String) -> void:
