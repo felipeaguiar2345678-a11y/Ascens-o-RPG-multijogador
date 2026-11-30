@@ -3,8 +3,12 @@ extends SceneTree
 const RedeMultiplayer = preload("res://scripts/rede_multiplayer.gd")
 
 func _initialize() -> void:
-	var rede = RedeMultiplayer.new()
-	var duelo_id := "duelo_desconexao_teste"
+	_testar_cancelamento_normal()
+	_testar_liquidacao_em_andamento_nao_cancelada()
+	print("TESTE PvP: cancelamento normal, limpeza idempotente e proteção da liquidação em andamento aprovados.")
+	quit(0)
+
+func _novo_duelo(rede, duelo_id: String) -> void:
 	rede._duelos_pvp[duelo_id] = {
 		"id": duelo_id,
 		"peerA": 12,
@@ -16,6 +20,12 @@ func _initialize() -> void:
 	rede._combates_por_peer[12] = {"tipo":"pvp","dueloId":duelo_id}
 	rede._combates_por_peer[13] = {"tipo":"pvp","dueloId":duelo_id}
 
+func _testar_cancelamento_normal() -> void:
+	var rede = RedeMultiplayer.new()
+	var duelo_id := "duelo_desconexao_teste"
+	_novo_duelo(rede, duelo_id)
+
+	# Exercita a desconexão iniciada por cada lado do duelo em execuções separadas.
 	rede._cancelar_duelo_pvp(12)
 	if rede._duelos_pvp.has(duelo_id):
 		_falhar("O duelo permaneceu ativo após a desconexão.")
@@ -33,9 +43,32 @@ func _initialize() -> void:
 		_falhar("A segunda limpeza alterou incorretamente o estado dos duelos.")
 		return
 
+	_novo_duelo(rede, "duelo_desconexao_lado_b")
+	rede._cancelar_duelo_pvp(13)
+	if not rede._duelos_pvp.is_empty() or not rede._duelo_por_peer.is_empty() or not rede._combates_por_peer.is_empty():
+		_falhar("A desconexão do segundo participante não limpou os dois lados.")
+		return
 	rede.queue_free()
-	print("TESTE PvP: cancelamento por desconexão e liberação dos dois participantes aprovados.")
-	quit(0)
+
+func _testar_liquidacao_em_andamento_nao_cancelada() -> void:
+	var rede = RedeMultiplayer.new()
+	var duelo_id := "duelo_liquidacao_protegida"
+	_novo_duelo(rede, duelo_id)
+	rede._duelos_pvp_liquidando[duelo_id] = true
+
+	# Uma transação que já iniciou confirmação global não pode ser anunciada
+	# como cancelada; deve permanecer sob responsabilidade da rotina de liquidação.
+	rede._cancelar_duelo_pvp(12)
+	if not rede._duelos_pvp.has(duelo_id):
+		_falhar("A desconexão apagou um duelo cuja liquidação já havia começado.")
+		return
+	if str(rede._duelo_por_peer.get(12, "")) != duelo_id or str(rede._duelo_por_peer.get(13, "")) != duelo_id:
+		_falhar("A desconexão removeu índices durante a confirmação global.")
+		return
+	if not rede._combates_por_peer.has(12) or not rede._combates_por_peer.has(13):
+		_falhar("A desconexão liberou os participantes antes da liquidação terminar.")
+		return
+	rede.queue_free()
 
 func _falhar(mensagem: String) -> void:
 	push_error("TESTE PvP: " + mensagem)
