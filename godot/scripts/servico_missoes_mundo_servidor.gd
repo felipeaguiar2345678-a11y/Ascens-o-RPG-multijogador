@@ -19,6 +19,15 @@ func _init(repositorio: Object = null, caminho: String = CAMINHO_CATALOGO_PADRAO
 	caminho_catalogo = caminho
 	_carregar_catalogo()
 
+## Registra conteúdo padrão sem duplicar ofertas em reinicializações do servidor.
+func garantir_oferta_padrao(definicao: Dictionary) -> Dictionary:
+	var id := str(definicao.get("id", "")).strip_edges()
+	if id.is_empty():
+		return {"ok": false, "erro": "Oferta padrão sem identificação."}
+	if _catalogo_ofertas.has(id):
+		return {"ok": true, "existente": true, "missaoId": id, "npcId": str(_catalogo_ofertas[id].get("npcId", ""))}
+	return registrar_oferta(definicao)
+
 func registrar_oferta(definicao: Dictionary) -> Dictionary:
 	if _catalogo_bloqueado:
 		return {"ok": false, "erro": "O catálogo foi bloqueado por erro de leitura; corrija o arquivo antes de registrar ofertas."}
@@ -78,12 +87,13 @@ func listar_missoes_do_npc(uid: String, npc_id: String) -> Array:
 		var status := str(registro.get("status", ""))
 		if status not in ["em_andamento", "objetivos_concluidos", "abandonada"]:
 			continue
+		var definicao: Dictionary = _catalogo_ofertas.get(str(missao_id), {})
 		resultado.append({
 			"id": str(missao_id),
-			"titulo": str(registro.get("titulo", "Missão")),
+			"titulo": str(registro.get("titulo", definicao.get("titulo", "Missão"))),
 			"status": status,
 			"progresso": registro.get("progresso", {}).duplicate(true),
-			"objetivos": registro.get("objetivos", []).duplicate(true)
+			"objetivos": definicao.get("objetivos", []).duplicate(true)
 		})
 	return resultado
 

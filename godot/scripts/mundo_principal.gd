@@ -562,6 +562,27 @@ func _ao_receber_dados_missoes_npc(dados: Dictionary) -> void:
 		titulo_ativo.text = "%s • %s" % [str(missao.get("titulo", "Missão")), str(missao.get("status", "")).replace("_", " ").capitalize()]
 		titulo_ativo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		bloco_ativa.add_child(titulo_ativo)
+		var objetivos: Array = missao.get("objetivos", [])
+		var progresso: Dictionary = missao.get("progresso", {})
+		for objetivo in objetivos:
+			if not (objetivo is Dictionary):
+				continue
+			var id_objetivo := str(objetivo.get("id", ""))
+			var tipo_objetivo := str(objetivo.get("tipo", ""))
+			var local_objetivo := str(objetivo.get("alvoId", ""))
+			var quantidade_objetivo := int(objetivo.get("quantidade", 1))
+			var atual_objetivo := int(progresso.get(id_objetivo, 0))
+			var nome_objetivo := "Visitar a placa da trilha" if local_objetivo == "placa_clareira" else ("Visitar o abrigo dos viajantes" if local_objetivo == "abrigo_viajante" else local_objetivo.replace("_", " ").capitalize())
+			if tipo_objetivo == "visitar_local":
+				var linha_objetivo := Label.new()
+				linha_objetivo.text = "%s  %d/%d" % [("✓" if atual_objetivo >= quantidade_objetivo else "○"), atual_objetivo, quantidade_objetivo]
+				linha_objetivo.add_theme_font_size_override("font_size", 9)
+				bloco_ativa.add_child(linha_objetivo)
+				var descricao_objetivo := Label.new()
+				descricao_objetivo.text = nome_objetivo
+				descricao_objetivo.add_theme_font_size_override("font_size", 9)
+				descricao_objetivo.add_theme_color_override("font_color", Color("#d8c8aa"))
+				bloco_ativa.add_child(descricao_objetivo)
 		if str(missao.get("status", "")) == "objetivos_concluidos":
 			var concluir := Button.new()
 			concluir.text = "Concluir e receber recompensa"

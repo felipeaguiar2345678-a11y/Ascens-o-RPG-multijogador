@@ -1124,6 +1124,7 @@ func iniciar_servidor(porta: int = PORTA_PADRAO, maximo_jogadores: int = MAXIMO_
 		_mudar_estado(EstadoConexao.FALHA)
 		return ERR_FILE_CORRUPT
 	_servico_missoes_mundo = SERVICO_MISSOES_MUNDO.new(_repositorio_perfis)
+	_registrar_missoes_iniciais()
 	_carregar_criaturas_persistentes()
 	if not await _carregar_estado_serpente_mundo():
 		_limpar_peer()
@@ -1216,6 +1217,29 @@ func iniciar_servidor(porta: int = PORTA_PADRAO, maximo_jogadores: int = MAXIMO_
 
 ## API interna para a interação futura com NPCs e eventos do mundo.
 ## Todas as operações exigem identidade já autenticada e são recusadas no cliente.
+## Conteúdo opcional inicial da Clareira; ofertas são idempotentes e ficam no catálogo persistente.
+func _registrar_missoes_iniciais() -> void:
+	if not multiplayer.is_server() or _servico_missoes_mundo == null:
+		return
+	var ofertas: Array[Dictionary] = [
+		{
+			"id": "conhecendo_a_clareira",
+			"npcId": "iren_viajante",
+			"titulo": "Conhecendo a Clareira",
+			"descricao": "Iren pede que você conheça dois pontos importantes da Clareira Inicial. Visite a placa da trilha e o abrigo dos viajantes; depois volte para contar o que encontrou.",
+			"dificuldade": "facil",
+			"objetivos": [
+				{"id": "visitar_placa", "tipo": "visitar_local", "alvoId": "placa_clareira", "quantidade": 1},
+				{"id": "visitar_abrigo", "tipo": "visitar_local", "alvoId": "abrigo_viajante", "quantidade": 1}
+			]
+		}
+	]
+	for oferta in ofertas:
+		var resultado: Dictionary = _servico_missoes_mundo.garantir_oferta_padrao(oferta)
+		if not bool(resultado.get("ok", false)):
+			push_error("Não foi possível registrar missão inicial %s: %s" % [str(oferta.get("id", "")), str(resultado.get("erro", "erro desconhecido"))])
+
+
 func registrar_oferta_missao_mundo(definicao: Dictionary) -> Dictionary:
 	if not multiplayer.is_server() or _encerrando_persistencia_global or _servico_missoes_mundo == null:
 		return {"ok": false, "erro": "Operação disponível somente no servidor."}

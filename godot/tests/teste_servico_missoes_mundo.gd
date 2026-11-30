@@ -53,6 +53,9 @@ func _initialize() -> void:
 	}
 	if not bool(servico.registrar_oferta(oferta).get("ok", false)):
 		_falhar("A oferta válida não foi registrada."); return
+	var oferta_repetida := servico.garantir_oferta_padrao(oferta)
+	if not bool(oferta_repetida.get("ok", false)) or not bool(oferta_repetida.get("existente", false)):
+		_falhar("A oferta padrão não foi reconhecida como já registrada."); return
 	if servico.listar_ofertas("jogador_teste", "iren_viajante").size() != 1:
 		_falhar("A oferta não foi consultada pelo personagem."); return
 	var servico_apos_reinicio := Servico.new(repositorio, caminho_catalogo)
@@ -65,6 +68,8 @@ func _initialize() -> void:
 	var ativas_iren := servico.listar_missoes_do_npc("jogador_teste", "iren_viajante")
 	if ativas_iren.size() != 1 or str(ativas_iren[0].get("id", "")) != "rastros_integracao":
 		_falhar("A missão aceita não apareceu na consulta de progresso do NPC."); return
+	if (ativas_iren[0].get("objetivos", []) as Array).size() != 1:
+		_falhar("A consulta da missão ativa não devolveu a definição do objetivo."); return
 	if servico.missao_vinculada_ao_npc("jogador_teste", "outro_npc", "rastros_integracao", "abandonar"):
 		_falhar("Uma missão foi considerada vinculada ao NPC incorreto."); return
 	var evento_errado := servico.registrar_evento_confirmado("jogador_teste", "visitar_local", "outro_local", 1)
