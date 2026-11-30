@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="96" viewBox="0 0 256 96">
+<defs>
+ <linearGradient id="soil" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#8d7652"/><stop offset=".28" stop-color="#b49a6b"/><stop offset=".72" stop-color="#9f8358"/><stop offset="1" stop-color="#715d42"/></linearGradient>
+ <linearGradient id="edge" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#465b39"/><stop offset=".5" stop-color="#68794a"/><stop offset="1" stop-color="#344c34"/></linearGradient>
+</defs>
+<path d="M0 0H256V96H0Z" fill="none"/>
+<path d="M0 0H256V96H0Z" fill="url(#edge)" opacity=".18"/>
+<path d="M0 11C28 4 45 16 71 10S116 5 143 11 193 5 221 10 244 8 256 12V84C229 91 211 80 184 86S133 91 106 84 58 91 31 85 10 89 0 84Z" fill="#574b36" opacity=".78"/>
+<path d="M0 17C25 11 46 21 72 16S117 12 144 17 193 12 220 16 244 15 256 18V78C229 84 210 75 184 80S133 85 106 78 58 85 31 79 10 83 0 78Z" fill="url(#soil)"/>
+<path d="M0 24C28 18 47 28 72 23S118 19 144 24 193 19 220 23 244 22 256 25M0 71C28 65 47 75 72 70S118 66 144 71 193 66 220 70 244 69 256 72" fill="none" stroke="#d0b887" stroke-width="3" opacity=".42"/>
+<g fill="#594a38" opacity=".55">
+ <ellipse cx="22" cy="43" rx="5" ry="2.5"/><ellipse cx="49" cy="61" rx="3.5" ry="2"/><ellipse cx="81" cy="35" rx="4" ry="2"/>
+ <ellipse cx="111" cy="56" rx="5" ry="2.5"/><ellipse cx="145" cy="39" rx="3.5" ry="2"/><ellipse cx="177" cy="59" rx="4.5" ry="2"/>
+ <ellipse cx="207" cy="37" rx="5" ry="2.5"/><ellipse cx="237" cy="57" rx="3.5" ry="2"/>
+</g>
+<g fill="#d8c394" opacity=".72">
+ <circle cx="34" cy="31" r="1.7"/><circle cx="65" cy="52" r="1.5"/><circle cx="95" cy="27" r="1.8"/>
+ <circle cx="129" cy="67" r="1.6"/><circle cx="158" cy="29" r="1.5"/><circle cx="192" cy="49" r="1.8"/><circle cx="226" cy="29" r="1.4"/>
+</g>
+<g fill="#82915a" opacity=".8">
+ <path d="M12 9q5 5 0 9q-5-4 0-9M62 9q5 5 0 9q-5-4 0-9M101 8q5 5 0 9q-5-4 0-9M154 8q5 5 0 9q-5-4 0-9M201 8q5 5 0 9q-5-4 0-9M245 10q5 5 0 9q-5-4 0-9"/>
+ <path d="M28 78q5-5 8 0q-4 5-8 0M87 78q5-5 8 0q-4 5-8 0M137 78q5-5 8 0q-4 5-8 0M187 78q5-5 8 0q-4 5-8 0M233 78q5-5 8 0q-4 5-8 0"/>
+</g>
+</svg>
