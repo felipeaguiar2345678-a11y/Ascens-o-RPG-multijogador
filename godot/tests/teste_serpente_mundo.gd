@@ -12,6 +12,8 @@ func _initialize() -> void:
 	assert(not Sistema.pertence_a_ally_valida("uid_solto", "", ally_por_uid_teste, allys_ativas_teste), "Jogador sem Ally não pode entrar na incursão mundial.")
 	assert(not Sistema.pertence_a_ally_valida("uid_a", "ALLY_FALSA", ally_por_uid_teste, allys_ativas_teste), "Mapeamento divergente não pode autorizar entrada na incursão.")
 	assert(not Sistema.pertence_a_ally_valida("uid_a", "ALLY_GLOBAL", {"uid_a":"ALLY_GLOBAL"}, {"ALLY_GLOBAL":{"membros":["uid_b","uid_c"]}}), "A Ally precisa conter o próprio UID para autorizar a entrada.")
+	assert(not Sistema.pertence_a_ally_valida("uid_a", "ALLY_GLOBAL", {"uid_a":"ALLY_GLOBAL"}, {"ALLY_GLOBAL":{"membros":["uid_a"]}}), "Ally incompleta não pode autorizar a incursão.")
+	assert(not Sistema.pertence_a_ally_valida("uid_a", "ALLY_GLOBAL", {"uid_a":"ALLY_GLOBAL"}, {"ALLY_GLOBAL":{"membros":["uid_a","uid_b","uid_c","uid_d","uid_e"]}}), "A validação deve respeitar o limite máximo de quatro membros.")
 	var serpente_gerada := Sistema.preparar_criatura_gerada({"id":"serpente_marinha_teste","nome":"Serpente Marinha","familiaCriatura":"serpente","habitat":"mar profundo","bioma":"oceano","chefe":true,"vidaMaxima":1200,"ataque":40,"defesa":30})
 	assert(int(serpente_gerada.vidaMaxima) == 30000, "Chefe serpente deve receber 25x a vida-base.")
 	assert(int(serpente_gerada.ataque) == 80 and int(serpente_gerada.defesa) == 60, "Chefe serpente deve receber atributos ofensivos e defensivos reforçados.")
