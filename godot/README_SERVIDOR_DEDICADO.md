@@ -35,7 +35,7 @@ ASCENSAO_WORLD_STORAGE_TOKEN=SEU_SEGREDO_FORTE
 
 A chave Web Firebase é pública por natureza; não coloque aqui credenciais administrativas. O `ASCENSAO_WORLD_STORAGE_TOKEN`, por outro lado, é segredo servidor-servidor: mantenha-o somente no `.env` local e no segredo `WORLD_STORAGE_TOKEN` do Worker. O `.env` é ignorado pelo Git.
 
-Antes de iniciar, o Worker e o D1 precisam ser configurados seguindo `../docs/PERSISTENCIA_REMOTA_MUNDO.md`. Não há banco, Worker, segredo ou hospedagem criados automaticamente por este repositório.
+O Worker `ascensao-soberano-api` e o banco D1 `ascensao-world-state` já foram publicados/configurados na conta Cloudflare do projeto. Antes de iniciar o host, confirme que o endpoint público `/health` retorna `worldStorageReady: true` e configure o mesmo segredo `WORLD_STORAGE_TOKEN` no Worker e como `ASCENSAO_WORLD_STORAGE_TOKEN` no `.env` local. A publicação anterior não cria uma VM nem configura firewall ou endereço público; esses passos continuam dependendo do responsável pela hospedagem.
 
 ## Iniciar
 
@@ -52,7 +52,7 @@ O servidor usa a porta UDP 2456 e aceita até 40 conexões no mundo principal. P
 docker compose -f docker-compose.servidor.yml down
 ```
 
-O volume `ascensao_dados` preserva caches/espelhos locais e repositórios ainda não migrados entre reinicializações do contêiner. **Não remova o volume** ao atualizar a imagem. Faça também backups externos regulares. A lease impede dois hosts dedicados ativos; os principais estados compartilhados já usam D1 como fonte autoritativa no código, mas a implantação Cloudflare e a validação com clientes reais continuam pendentes.
+O volume `ascensao_dados` preserva caches/espelhos locais e repositórios ainda não migrados entre reinicializações do contêiner. **Não remova o volume** ao atualizar a imagem. Faça também backups externos regulares. A lease impede dois hosts dedicados ativos; os principais estados compartilhados já usam D1 como fonte autoritativa no código. A implantação Cloudflare e o D1 já foram publicados/configurados, mas a prontidão pública ainda precisa ser confirmada pelo health check e o servidor dedicado ainda precisa ser iniciado em uma VM real e validado com clientes reais.
 
 ## Conectar os dois celulares
 
