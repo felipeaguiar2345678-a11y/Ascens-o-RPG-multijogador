@@ -1889,17 +1889,12 @@ func _ao_validar_token_firebase(resultado: int, codigo_http: int, _cabecalhos: P
 		rpc_id(peer_id, "_receber_autenticacao_rejeitada", "Conta não pôde ser validada. Entre novamente.")
 		requisicao.queue_free()
 		return
-	var usuarios = dados.get("users", [])
-	if not (usuarios is Array) or usuarios.is_empty() or not (usuarios[0] is Dictionary):
-		rpc_id(peer_id, "_receber_autenticacao_rejeitada", "A conta não foi encontrada.")
+	var validacao_usuario := validar_usuario_firebase_lookup(dados)
+	if not bool(validacao_usuario.get("ok", false)):
+		rpc_id(peer_id, "_receber_autenticacao_rejeitada", str(validacao_usuario.get("erro", "A conta não pode acessar o mundo.")))
 		requisicao.queue_free()
 		return
-	var usuario: Dictionary = usuarios[0]
-	var uid := str(usuario.get("localId", ""))
-	if uid.is_empty() or bool(usuario.get("disabled", false)):
-		rpc_id(peer_id, "_receber_autenticacao_rejeitada", "Esta conta não pode acessar o mundo.")
-		requisicao.queue_free()
-		return
+	var uid := str(validacao_usuario.get("uid", ""))
 	if _uid_por_peer.values().has(uid):
 		rpc_id(peer_id, "_receber_autenticacao_rejeitada", "Esta conta já está conectada ao mundo.")
 		requisicao.queue_free()
@@ -3982,6 +3977,20 @@ static func resolver_chave_firebase(api_key_ambiente: String, dados_arquivo: Var
 
 ## Valida a configuração sem registrar nem expor a chave nos logs.
 ## Credenciais administrativas nunca devem ser usadas aqui.
+## Valida a resposta accounts:lookup do Firebase sem depender de HTTP.
+## Mantém a extração do UID testável e rejeita contas desativadas ou respostas incompletas.
+static func validar_usuario_firebase_lookup(dados: Variant) -> Dictionary:
+	if not (dados is Dictionary):
+		return {"ok": false, "erro": "A conta não foi encontrada."}
+	var usuarios = dados.get("users", [])
+	if not (usuarios is Array) or usuarios.is_empty() or not (usuarios[0] is Dictionary):
+		return {"ok": false, "erro": "A conta não foi encontrada."}
+	var usuario: Dictionary = usuarios[0]
+	var uid := str(usuario.get("localId", "")).strip_edges()
+	if uid.is_empty() or bool(usuario.get("disabled", false)):
+		return {"ok": false, "erro": "Esta conta não pode acessar o mundo."}
+	return {"ok": true, "uid": uid}
+
 static func validar_configuracao_firebase(dados: Variant) -> Dictionary:
 	if not (dados is Dictionary):
 		return {"ok": false, "erro": "o conteúdo precisa ser um objeto JSON."}
