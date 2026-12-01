@@ -740,3 +740,69 @@ test("migrações D1 definem todas as tabelas exigidas pela persistência global
   assert.match(cycles, /CREATE TABLE IF NOT EXISTS world_cycle_transactions/);
   assert.match(cycles, /PRIMARY KEY \(world_id, transaction_id\)/);
 });
+
+
+test("health informa persistência indisponível quando D1 ou segredo não estão configurados", async () => {
+  const response = await worker.fetch(new Request("https://api.example.test/health"), {});
+  assert.equal(response.status, 200);
+  const health = await response.json();
+  assert.equal(health.status, "online");
+  assert.equal(health.worldStorageConfigured, false);
+  assert.equal(health.worldStorageSchemaReady, false);
+  assert.equal(health.worldStorageReady, false);
+});
+
+test("health só libera prontidão quando D1, segredo e todas as tabelas obrigatórias existem", async () => {
+  const requiredTables = [
+    "world_documents",
+    "world_server_lease",
+    "world_trade_transactions",
+    "world_cycle_transactions",
+  ];
+  const completeD1 = {
+    prepare(sql) {
+      assert.match(sql, /sqlite_master/);
+      return {
+        bind(...names) {
+          assert.deepEqual(names, requiredTables);
+          return {
+            async all() {
+              return { results: requiredTables.map((name) => ({ name })) };
+            },
+          };
+        },
+      };
+    },
+  };
+  const incompleteD1 = {
+    prepare() {
+      return {
+        bind() {
+          return {
+            async all() {
+              return { results: [{ name: "world_documents" }, { name: "world_server_lease" }] };
+            },
+          };
+        },
+      };
+    },
+  };
+
+  const readyResponse = await worker.fetch(
+    new Request("https://api.example.test/health"),
+    { WORLD_STATE: completeD1, WORLD_STORAGE_TOKEN: secret },
+  );
+  const ready = await readyResponse.json();
+  assert.equal(ready.worldStorageConfigured, true);
+  assert.equal(ready.worldStorageSchemaReady, true);
+  assert.equal(ready.worldStorageReady, true);
+
+  const incompleteResponse = await worker.fetch(
+    new Request("https://api.example.test/health"),
+    { WORLD_STATE: incompleteD1, WORLD_STORAGE_TOKEN: secret },
+  );
+  const incomplete = await incompleteResponse.json();
+  assert.equal(incomplete.worldStorageConfigured, true);
+  assert.equal(incomplete.worldStorageSchemaReady, false);
+  assert.equal(incomplete.worldStorageReady, false);
+});
