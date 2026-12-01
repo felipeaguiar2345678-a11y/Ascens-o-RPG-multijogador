@@ -56,6 +56,9 @@ func _initialize() -> void:
 	if not bool(resposta_valida.get("ok", false)) or str(resposta_valida.get("uid", "")) != "uid-teste-123":
 		_falhar("A resposta válida accounts:lookup não extraiu o UID.")
 		return
+	if str(resposta_valida.get("email", "")) != "teste@example.com":
+		_falhar("O e-mail da resposta accounts:lookup não foi preservado.")
+		return
 
 	var resposta_sem_usuarios := Rede.validar_usuario_firebase_lookup({"users": []})
 	if bool(resposta_sem_usuarios.get("ok", false)):
