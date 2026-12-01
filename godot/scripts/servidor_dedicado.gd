@@ -95,6 +95,7 @@ func _renovar_lease() -> void:
 			push_error("A lease global expirou durante o flush final: %s" % str(resultado.get("erro", "renovação recusada")))
 		return
 	if bool(resultado.get("ok", false)):
+		print("LEASE GLOBAL RENOVADA: D1 confirmou a instância; validade estendida por %d segundos." % TTL_LEASE_SEGUNDOS)
 		return
 	if is_instance_valid(_timer_lease):
 		_timer_lease.stop()
