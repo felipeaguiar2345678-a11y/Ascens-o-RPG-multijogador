@@ -70,6 +70,19 @@ func _initialize() -> void:
 			_falhar("Uma resposta incompleta ou inválida de renovação foi aceita.")
 			return
 
+	# Duas requisições da mesma conta/geração: somente o objeto HTTPRequest ativo pode concluir.
+	var refresh_antigo := RefCounted.new()
+	var refresh_atual := RefCounted.new()
+	if ValidacaoSessao.refresh_corresponde_requisicao(refresh_antigo, refresh_atual, 8, 8, "uid-original", "uid-original"):
+		_falhar("Uma resposta HTTP antiga foi aceita enquanto a nova requisição estava ativa.")
+		return
+	if not ValidacaoSessao.refresh_corresponde_requisicao(refresh_atual, refresh_atual, 8, 8, "uid-original", "uid-original"):
+		_falhar("A resposta da requisição HTTP ativa foi recusada.")
+		return
+	if ValidacaoSessao.refresh_corresponde_requisicao(refresh_atual, refresh_antigo, 8, 8, "uid-original", "uid-original"):
+		_falhar("A resposta fora de ordem alterou a identidade da requisição ativa.")
+		return
+
 	if not ValidacaoSessao.refresh_corresponde_sessao(8, 8, "uid-original", "uid-original"):
 		_falhar("O callback da geração e conta atuais foi recusado.")
 		return
