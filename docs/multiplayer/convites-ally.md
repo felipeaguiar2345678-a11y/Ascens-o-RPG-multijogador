@@ -4,27 +4,39 @@
 
 - O jogador toca no avatar remoto e abre o menu contextual.
 - A opção **Convidar para Ally** envia somente o peer de destino; o cliente não envia UID nem posição.
-- O servidor resolve as identidades pela sessão autenticada e valida que os dois personagens estão no mundo, fora de combate, a até 150 unidades e na mesma sala cooperativa.
+- O servidor resolve as identidades pelas sessões autenticadas e valida que os dois personagens estão no mundo, fora de combate e a até 150 unidades.
+- A formação da Ally é global: os jogadores podem estar em salas cooperativas diferentes. A associação de Ally não altera automaticamente a sala nem o encontro cooperativo de cada jogador.
 - Cada convite expira em 30 segundos e o jogador convidado precisa aceitar explicitamente.
 - Uma Ally comporta até quatro integrantes. O servidor controla a associação entre UID e Ally e publica apenas os membros conectados.
+- Ao aceitar convite, o servidor revalida conexão, distância, estado de combate, associação do remetente e limite de membros. Convites antigos são recusados se a Ally de origem tiver sido removida ou estiver inconsistente.
 - Os dados públicos da Ally não expõem UID de conta; cada cliente recebe nome, peer conectado e indicação de liderança.
 - A composição é persistida no documento global D1, com revisão otimista, e restaurada quando o servidor inicia. O arquivo local funciona como espelho/migração.
 - Um convite pendente por destinatário e intervalo mínimo de 2,5 segundos por remetente reduzem spam.
 - Convites são removidos ao expirar ou quando uma das contas desconecta. A composição da Ally permanece persistida durante a desconexão; ao voltar, o membro pode reaparecer na lista conectada.
 
+## Integração com a incursão mundial
+
+- A Serpente do Mundo possui estado e vida globais, compartilhados entre as salas.
+- Para entrar na incursão, o jogador precisa estar autenticado, presente no mundo e pertencer a uma Ally ativa e consistente.
+- A verificação exige que o UID conste na lista de membros e que a Ally respeite o limite de dois a quatro integrantes.
+- A participação na incursão não depende de todos os membros estarem na mesma sala cooperativa.
+- Encontros comuns continuam usando as regras próprias de sala; Ally global não funde automaticamente salas ou progressos de aventura.
+
 ## Limites desta entrega
 
-- A Ally é mantida em memória no processo do servidor. Ainda não há persistência entre reinicializações.
-- A formação inicial exige que ambos estejam na mesma sala cooperativa. Isso evita formar uma equipe que a implementação atual de combate por sala ainda não consegue representar.
-- O painel de membros e a saída voluntária da Ally estão implementados. Troca e PvP possuem fluxos separados no menu contextual.
-- O teste de integração com dois clientes reais ainda é necessário. Não declarar o fluxo aprovado apenas pela presença do código.
+- A compilação dos scripts Godot foi confirmada pela CI; os testes automatizados da última revisão ainda precisam concluir.
+- Testes automatizados cobrem snapshots sem UIDs, limpeza de convites e consistência da Ally de origem. O fluxo completo com dois clientes reais ainda precisa ser validado.
+- Não declarar o multiplayer ponta a ponta concluído apenas pela compilação ou pelos testes unitários.
 
 ## Roteiro de validação manual
 
-1. Entrar com duas contas na mesma sala e aproximar os personagens.
+1. Entrar com duas contas próximas, mesmo que estejam em salas cooperativas diferentes.
 2. Tocar no avatar remoto e enviar convite.
 3. Confirmar que o outro cliente recebe o diálogo com o nome do remetente.
-4. Aceitar e confirmar que os dois recebem o estado da Ally.
-5. Repetir com recusa, distância acima de 150, combate ativo, salas diferentes e convite expirado.
-6. Desconectar um membro e conferir remoção e transferência de liderança.
-7. Tentar enviar convites em sequência e confirmar o bloqueio temporário.
+4. Aceitar e confirmar que os dois recebem o estado global da Ally.
+5. Repetir com recusa, distância acima de 150, combate ativo e convite expirado.
+6. Testar remetente que sai da Ally ou troca de grupo antes da aceitação; o convite antigo deve ser recusado.
+7. Tentar convidar um quinto integrante e confirmar o limite de quatro.
+8. Desconectar um membro, reconectar e conferir a composição persistida e a lista de membros conectados.
+9. Com Ally ativa, entrar na incursão mundial em clientes que estejam em salas diferentes e conferir a mesma vida global.
+10. Confirmar que jogador sem Ally ou com associação inconsistente não consegue entrar na incursão.
