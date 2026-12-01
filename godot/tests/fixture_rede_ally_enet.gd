@@ -1,8 +1,13 @@
 extends "res://scripts/rede_multiplayer.gd"
-## Substitui somente a confirmação remota e a checagem de geração de sessão
-## para exercitar os RPCs reais sem Firebase, D1 ou credenciais externas.
+## Isola somente autenticação e persistência externa para exercitar os RPCs reais
+## e o transporte ENet sem Firebase, D1 ou credenciais externas.
 
 func _confirmar_ally_global() -> bool:
+	return true
+
+func _confirmar_salas_globais() -> bool:
+	# A desconexão remove o jogador da sala e o teste valida Ally/RPCs;
+	# não há lease D1 neste fixture e não se deve encerrar o peer ENet.
 	return true
 
 func _sessao_peer_ativa(peer_id: int, uid: String, geracao: int) -> bool:
