@@ -27,6 +27,14 @@ func _initialize() -> void:
 		return
 
 	var uids := {17: "uid-original"}
+	var uids_reconectados := {17: "uid-novo"}
+	var geracoes_reconectadas := {17: 9}
+	if ValidacaoSessao.identidade_sessao_corresponde(17, "uid-original", 4, uids_reconectados, geracoes_reconectadas):
+		_falhar("Uma coroutine antiga foi autorizada a limpar a identidade de uma nova conexão.")
+		return
+	if not ValidacaoSessao.identidade_sessao_corresponde(17, "uid-novo", 9, uids_reconectados, geracoes_reconectadas):
+		_falhar("A nova geração não foi reconhecida como proprietária do peer reutilizado.")
+		return
 	if not ValidacaoSessao.sessao_ativa(17, "uid-original", 4, PackedInt32Array([17, 23]), uids, {17: 4}):
 		_falhar("Uma sessão conectada e com UID correspondente foi recusada.")
 		return
