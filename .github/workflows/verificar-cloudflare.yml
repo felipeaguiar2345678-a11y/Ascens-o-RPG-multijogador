@@ -1,0 +1,67 @@
+name: Verificar saúde pública Cloudflare
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 12 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verificar-cloudflare-saude
+  cancel-in-progress: true
+
+jobs:
+  health:
+    name: Consultar Worker e prontidão D1 (somente leitura)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Consultar endpoint público
+        env:
+          WORKER_URL: https://ascensao-soberano-api.felipeaguiar2345678.workers.dev
+        run: |
+          set -euo pipefail
+          response=""
+          for tentativa in $(seq 1 5); do
+            if curl --fail --silent --show-error --connect-timeout 10 --max-time 20 "${WORKER_URL}/health" -o /tmp/health.json; then
+              response="ok"
+              break
+            fi
+            sleep 5
+          done
+          if [ "$response" != "ok" ]; then
+            echo "::error::O endpoint público /health não respondeu após cinco tentativas."
+            exit 1
+          fi
+
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          const health = JSON.parse(fs.readFileSync("/tmp/health.json", "utf8"));
+          const summary = {
+            status: health.status,
+            worldStorageConfigured: health.worldStorageConfigured,
+            worldStorageSchemaReady: health.worldStorageSchemaReady,
+            worldStorageReady: health.worldStorageReady
+          };
+          console.log(JSON.stringify(summary, null, 2));
+          if (health.status !== "online" ||
+              health.worldStorageConfigured !== true ||
+              health.worldStorageSchemaReady !== true ||
+              health.worldStorageReady !== true) {
+            console.error("Worker respondeu, mas a persistência global D1 não está pronta.");
+            process.exit(1);
+          }
+          NODE
+
+      - name: Registrar resultado
+        if: always()
+        run: |
+          {
+            echo "## Verificação pública Cloudflare"
+            echo
+            echo "- Tipo: somente leitura; nenhuma publicação ou alteração foi executada."
+            echo "- Endpoint: `/health` do Worker Ascensão do Soberano."
+            echo "- O sucesso exige API online, binding/segredo presentes e todas as tabelas D1 obrigatórias."
+          } >> "$GITHUB_STEP_SUMMARY"
