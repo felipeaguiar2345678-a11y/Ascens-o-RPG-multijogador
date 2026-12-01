@@ -3057,28 +3057,33 @@ func _carregar_allys_locais() -> Dictionary:
 	return {"sucesso": true, "allys": dados.get("allys", [])}
 
 func _restaurar_allys(registros: Array) -> bool:
-	_ally_por_uid.clear()
-	_ally_ativa.clear()
+	# Reconstrói em estruturas temporárias: um documento inválido nunca deixa
+	# metade das Allys instalada no estado ativo do servidor.
+	var ally_por_uid_novo: Dictionary = {}
+	var ally_ativa_nova: Dictionary = {}
 	for registro in registros:
 		if not (registro is Dictionary):
+			push_error("Registro global de Ally inválido; inicialização interrompida.")
 			return false
 		var ally_id := str(registro.get("id", ""))
 		var lider := str(registro.get("liderUid", ""))
 		var membros = registro.get("membros", [])
-		if ally_id.is_empty() or ally_id.length() > 100 or lider.is_empty() or not (membros is Array) or membros.size() < 2 or membros.size() > LIMITE_MEMBROS_ALLY or not membros.has(lider) or _ally_ativa.has(ally_id):
+		if ally_id.is_empty() or ally_id.length() > 100 or lider.is_empty() or not (membros is Array) or membros.size() < 2 or membros.size() > LIMITE_MEMBROS_ALLY or not membros.has(lider) or ally_ativa_nova.has(ally_id):
 			push_error("Registro global de Ally inválido; inicialização interrompida.")
 			return false
 		var membros_validos: Array = []
 		for valor in membros:
 			var uid := str(valor)
-			if uid.is_empty() or uid.length() > 256 or membros_validos.has(uid) or _ally_por_uid.has(uid):
+			if uid.is_empty() or uid.length() > 256 or membros_validos.has(uid) or ally_por_uid_novo.has(uid):
 				push_error("Membros duplicados ou inválidos no documento global de Allys.")
 				return false
 			membros_validos.append(uid)
 		var ally := {"id": ally_id, "liderUid": lider, "membros": membros_validos}
-		_ally_ativa[ally_id] = ally
+		ally_ativa_nova[ally_id] = ally
 		for uid in membros_validos:
-			_ally_por_uid[uid] = ally_id
+			ally_por_uid_novo[uid] = ally_id
+	_ally_por_uid = ally_por_uid_novo
+	_ally_ativa = ally_ativa_nova
 	return true
 
 func _exportar_allys_globais() -> Array:
