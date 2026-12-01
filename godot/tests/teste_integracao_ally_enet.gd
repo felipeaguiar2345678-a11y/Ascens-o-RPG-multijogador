@@ -159,6 +159,9 @@ func _executar() -> void:
 	# isolada no fixture; a associação UID/sessão é montada como após autenticar.
 	var cliente_b2_api := SceneMultiplayer.new()
 	var cliente_b2: Variant = _criar_rede(cliente_b2_api, "ClienteBReconectado")
+	# O callback connected_to_server encerra clientes sem token; usar o mesmo
+	# token fictício dos clientes iniciais mantém o transporte aberto no teste.
+	cliente_b2.token_firebase = "token-de-teste-sem-credencial"
 	cliente_b2.estado = 2
 	var eventos_cliente_b2: Array[String] = []
 	cliente_b2_api.connected_to_server.connect(func() -> void:
