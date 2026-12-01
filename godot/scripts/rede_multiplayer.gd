@@ -136,6 +136,10 @@ var _requisicao_refresh_firebase: HTTPRequest
 var _temporizador_refresh_firebase: Timer
 var _renovacao_firebase_em_andamento := false
 var _expiracao_token_firebase_unix: int = 0
+## Invalida callbacks de refresh que pertencem a uma autenticação anterior.
+var _geracao_refresh_firebase: int = 0
+var _geracao_requisicao_refresh_firebase: int = -1
+var _uid_requisicao_refresh_firebase: String = ""
 var _validacoes_renovacao_em_andamento: Dictionary = {}
 var _ultima_renovacao_solicitada_ms: Dictionary = {}
 const INTERVALO_MINIMO_RENOVACAO_MS := 60000
@@ -1501,6 +1505,11 @@ func esta_conectado() -> bool:
 
 ## Agenda a troca antes do vencimento do ID token. O refresh token nunca sai do cliente.
 func iniciar_renovacao_firebase(refresh_token: String, duracao_segundos: int) -> void:
+	# Uma nova autenticação invalida qualquer resposta HTTP da conta anterior.
+	_geracao_refresh_firebase += 1
+	_renovacao_firebase_em_andamento = false
+	_uid_requisicao_refresh_firebase = ""
+	_geracao_requisicao_refresh_firebase = -1
 	refresh_token_firebase = refresh_token.strip_edges()
 	_expiracao_token_firebase_unix = int(Time.get_unix_time_from_system()) + maxi(duracao_segundos, 0)
 	_agendar_renovacao_firebase(duracao_segundos)
@@ -1522,6 +1531,10 @@ func _reagendar_apos_falha_refresh() -> void:
 		_temporizador_refresh_firebase.start(30.0)
 
 func _parar_renovacao_firebase() -> void:
+	# Mesmo que cancel_request gere um callback tardio, ele não poderá alterar a sessão.
+	_geracao_refresh_firebase += 1
+	_uid_requisicao_refresh_firebase = ""
+	_geracao_requisicao_refresh_firebase = -1
 	if _temporizador_refresh_firebase != null:
 		_temporizador_refresh_firebase.stop()
 	if _requisicao_refresh_firebase != null and _renovacao_firebase_em_andamento:
@@ -1536,6 +1549,8 @@ func _renovar_token_firebase() -> void:
 		_reagendar_apos_falha_refresh()
 		return
 	_renovacao_firebase_em_andamento = true
+	_geracao_requisicao_refresh_firebase = _geracao_refresh_firebase
+	_uid_requisicao_refresh_firebase = uid_autenticado
 	var corpo := "grant_type=refresh_token&refresh_token=" + refresh_token_firebase.uri_encode()
 	var cabecalhos := PackedStringArray(["Content-Type: application/x-www-form-urlencoded"])
 	var url := "https://securetoken.googleapis.com/v1/token?key=" + _chave_firebase
@@ -1545,7 +1560,12 @@ func _renovar_token_firebase() -> void:
 		_reagendar_apos_falha_refresh()
 
 func _ao_resultado_refresh_firebase(resultado: int, codigo_http: int, _cabecalhos: PackedStringArray, corpo: PackedByteArray) -> void:
+	# Não deixe uma resposta da conta/sessão anterior limpar ou sobrescrever a atual.
+	if not SISTEMA_VALIDACAO_SESSAO.refresh_corresponde_sessao(_geracao_requisicao_refresh_firebase, _geracao_refresh_firebase, _uid_requisicao_refresh_firebase, uid_autenticado):
+		return
 	_renovacao_firebase_em_andamento = false
+	_geracao_requisicao_refresh_firebase = -1
+	_uid_requisicao_refresh_firebase = ""
 	var dados = JSON.parse_string(corpo.get_string_from_utf8())
 	if resultado != HTTPRequest.RESULT_SUCCESS or codigo_http != 200 or not (dados is Dictionary):
 		var erro_firebase := ""
