@@ -2817,6 +2817,7 @@ func _processar_convite_ally(peer_origem: int, peer_alvo: int) -> void:
 		"uidAlvo": uid_alvo,
 		"peerOrigem": peer_origem,
 		"peerAlvo": peer_alvo,
+		"allyIdOrigem": str(_ally_por_uid.get(uid_origem, "")),
 		"expiraEm": Time.get_ticks_msec() + DURACAO_CONVITE_ALLY_MS
 	}
 	rpc_id(peer_alvo, "_receber_convite_ally", {"id": convite_id, "nome": str(perfil_origem.get("nome", "Aventureiro")), "expiraEmSegundos": 30})
@@ -2839,6 +2840,13 @@ func _origem_tem_ally_consistente(uid_origem: String) -> bool:
 			return false
 		membros_unicos[uid_membro] = true
 	return true
+
+func _convite_ally_origem_inalterada(convite: Dictionary, uid_origem: String) -> bool:
+	if str(convite.get("uidOrigem", "")) != uid_origem:
+		return false
+	var ally_registrada := str(convite.get("allyIdOrigem", ""))
+	var ally_atual := str(_ally_por_uid.get(uid_origem, ""))
+	return ally_registrada == ally_atual
 
 func _processar_resposta_convite_ally(peer_alvo: int, convite_id: String, aceitar: bool) -> void:
 	if not multiplayer.is_server() or not _uid_por_peer.has(peer_alvo):
@@ -2877,8 +2885,8 @@ func _processar_resposta_convite_ally(peer_alvo: int, convite_id: String, aceita
 	if _ally_por_uid.has(uid_alvo):
 		_enviar_resultado_convite_ally(peer_alvo, false, "Você já pertence a uma Ally.")
 		return
-	if not _origem_tem_ally_consistente(uid_origem):
-		_enviar_resultado_convite_ally(peer_alvo, false, "A Ally de quem enviou o convite mudou ou está inconsistente. Peça um novo convite.")
+	if not _convite_ally_origem_inalterada(convite, uid_origem) or not _origem_tem_ally_consistente(uid_origem):
+		_enviar_resultado_convite_ally(peer_alvo, false, "Quem enviou o convite saiu ou mudou de Ally. Peça um novo convite.")
 		return
 	var ally_id := str(_ally_por_uid.get(uid_origem, ""))
 	if ally_id.is_empty():
