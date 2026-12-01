@@ -2797,8 +2797,12 @@ func _processar_convite_ally(peer_origem: int, peer_alvo: int) -> void:
 		return
 	var ally_id := str(_ally_por_uid.get(uid_origem, ""))
 	if not ally_id.is_empty():
+		if not _origem_tem_ally_consistente(uid_origem):
+			_enviar_resultado_convite_ally(peer_origem, false, "Sua Ally está inconsistente. Resolva o vínculo antes de enviar novos convites.")
+			return
 		var ally_atual: Dictionary = _ally_ativa.get(ally_id, {})
-		if (ally_atual.get("membros", []) as Array).size() >= LIMITE_MEMBROS_ALLY:
+		var membros_atuais: Array = ally_atual.get("membros", [])
+		if membros_atuais.size() >= LIMITE_MEMBROS_ALLY:
 			_enviar_resultado_convite_ally(peer_origem, false, "Sua Ally já atingiu o limite de quatro jogadores.")
 			return
 	for convite_existente in _convites_ally.values():
@@ -2826,7 +2830,15 @@ func _origem_tem_ally_consistente(uid_origem: String) -> bool:
 		return false
 	var ally: Dictionary = _ally_ativa.get(ally_id, {})
 	var membros: Variant = ally.get("membros", [])
-	return membros is Array and membros.size() >= 2 and membros.size() < LIMITE_MEMBROS_ALLY and membros.has(uid_origem)
+	if not membros is Array or membros.size() < 2 or membros.size() > LIMITE_MEMBROS_ALLY or not membros.has(uid_origem):
+		return false
+	var membros_unicos: Dictionary = {}
+	for membro in membros:
+		var uid_membro := str(membro)
+		if uid_membro.is_empty() or membros_unicos.has(uid_membro) or str(_ally_por_uid.get(uid_membro, "")) != ally_id:
+			return false
+		membros_unicos[uid_membro] = true
+	return true
 
 func _processar_resposta_convite_ally(peer_alvo: int, convite_id: String, aceitar: bool) -> void:
 	if not multiplayer.is_server() or not _uid_por_peer.has(peer_alvo):
