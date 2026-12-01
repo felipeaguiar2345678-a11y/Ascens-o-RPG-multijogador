@@ -55,4 +55,6 @@ Foi criado `.github/workflows/verificar-cloudflare.yml`, com execução manual e
 - O teste `teste_configuracao_firebase.gd` agora cobre respostas `accounts:lookup`: extração de UID, ausência de usuários/UID, conta desativada e formato inválido. A validação foi extraída para helper puro, sem exigir credenciais reais ou rede.
 
 
-- CI #1817, execução `46651974203`, disparada pelo commit `112912ac4d8c8ee19b920938c0a9a7e7ac627d50`: em execução no momento desta atualização; não contabilizar como aprovada até conclusão. [Execução #1817](https://github.com/felipeaguiar2345678-a11y/Ascens-o-RPG-multijogador/actions/runs/46651974203).
+- CI #1825, execução `46653604843`, commit `bfe3704` (01/12/2026): sucesso integral nas 13 etapas, incluindo importação Godot 4.7.2, compilação dos scripts críticos, todos os testes automatizados, validação de lease, dry-run do Worker sem publicação, API de persistência global e imagens do servidor dedicado AMD64/ARM64. [Execução #1825](https://github.com/felipeaguiar2345678-a11y/Ascens-o-RPG-multijogador/actions/runs/46653604843).
+- Renderização #201, execução `46653604692`, no mesmo commit `bfe3704`: sucesso na captura das cenas reais do mundo. [Execução de renderização #201](https://github.com/felipeaguiar2345678-a11y/Ascens-o-RPG-multijogador/actions/runs/46653604692).
+- O commit `bfe3704` adiciona revalidação da identidade/geração da sessão após cada confirmação assíncrona no D1 durante entrada e recuperação de sala, evitando que uma conexão antiga prossiga após reutilização do `peer_id`.
