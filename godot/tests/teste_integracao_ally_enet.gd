@@ -143,28 +143,91 @@ func _executar() -> void:
 		_falhar("O convite aceito não foi removido da fila pendente.")
 		return
 
-	# Terceiro ciclo: um convite pendente precisa ser cancelado quando o alvo
-	# desconecta de verdade. Limpa a Ally somente para preparar outro convite.
-	servidor._ally_ativa.clear()
-	servidor._ally_por_uid.clear()
-	servidor._ultimo_convite_ally_ms.erase(peer_a)
-	cliente_a.solicitar_convidar_para_ally(peer_b)
-	if not await _aguardar(func() -> bool: return convites_b.size() == 3 and resultados_a.size() >= 5):
-		_falhar("O convite de desconexão não chegou ao alvo.")
-		return
+	# Reconexão: a Ally permanece vinculada ao UID quando B perde o transporte.
 	cliente_b_api.multiplayer_peer.close()
 	cliente_b_api.multiplayer_peer = null
 	if not await _aguardar(func() -> bool:
-		return not servidor._uid_por_peer.has(peer_b) and servidor._convites_ally.is_empty() and resultados_a.size() >= 6
+		return not servidor._uid_por_peer.has(peer_b) and servidor._ally_por_uid.get(uid_b, "") == ally_id
 	, 5000):
-		_falhar("A desconexão ENet não invalidou a sessão e o convite pendente.")
+		_falhar("A desconexão removeu a sessão ou dissolveu indevidamente a Ally.")
+		return
+	if servidor._ally_ativa.get(ally_id, {}).get("membros", []).size() != 2:
+		_falhar("A Ally persistida perdeu o membro desconectado.")
+		return
+
+	# Novo transporte ENet para a mesma conta. A autenticação Firebase/D1 é
+	# isolada no fixture; a associação UID/sessão é montada como após autenticar.
+	var cliente_b2_api := SceneMultiplayer.new()
+	var cliente_b2: Variant = _criar_rede(cliente_b2_api, "ClienteBReconectado")
+	cliente_b2.estado = 2
+	var peer_cliente_b2 := ENetMultiplayerPeer.new()
+	if peer_cliente_b2.create_client("127.0.0.1", porta) != OK:
+		_falhar("Não foi possível iniciar o transporte ENet da reconexão.")
+		return
+	cliente_b2_api.multiplayer_peer = peer_cliente_b2
+	if not await _aguardar(func() -> bool:
+		return cliente_b2_api.get_unique_id() > 1 and servidor_api.get_peers().has(cliente_b2_api.get_unique_id())
+	, 5000):
+		_falhar("O cliente reconectado não estabeleceu um novo peer ENet.")
+		return
+	var peer_b2 := cliente_b2_api.get_unique_id()
+	if peer_b2 == peer_b:
+		_falhar("A reconexão deveria usar um novo peer_id.")
+		return
+	servidor._uid_por_peer[peer_b2] = uid_b
+	servidor._geracao_sessao_por_peer[peer_b2] = 303
+	servidor._perfil_por_peer[peer_b2] = {"nome":"Aventureiro B", "nivel":14, "vida":100, "vidaMaxima":100, "mana":50, "manaMaxima":50}
+	servidor._jogadores_no_mundo[peer_b2] = Vector2(120, 100)
+	var sala_reconectada: Dictionary = servidor._salas_publicas.criar_sala(peer_b2, uid_b, "ENETC4")
+	if not bool(sala_reconectada.get("sucesso", false)):
+		_falhar("Não foi possível preparar a sala técnica da sessão reconectada.")
+		return
+	var estados_b2: Array = []
+	cliente_b2.ally_atualizada.connect(func(ally: Dictionary) -> void:
+		estados_b2.append(ally.duplicate(true))
+	)
+	servidor._publicar_estado_ally(ally_id)
+	if not await _aguardar(func() -> bool: return not estados_b2.is_empty(), 5000):
+		_falhar("O novo peer ENet não recebeu o snapshot da Ally do mesmo UID.")
+		return
+	var snapshot_reconectado: Dictionary = estados_b2.back()
+	var membros_reconectados: Array = snapshot_reconectado.get("membros", [])
+	var membro_b_reconectado := false
+	for membro in membros_reconectados:
+		if int(membro.get("peerId", -1)) == peer_b2:
+			membro_b_reconectado = true
+	if membros_reconectados.size() != 2 or not membro_b_reconectado:
+		_falhar("O snapshot não restaurou os dois membros com o novo peer_id.")
+		return
+	if JSON.stringify(snapshot_reconectado).contains(uid_a) or JSON.stringify(snapshot_reconectado).contains(uid_b):
+		_falhar("O snapshot após reconexão expôs UID privado.")
+		return
+
+	# Novo convite pendente: desconectar o alvo deve cancelar o convite.
+	servidor._ally_ativa.clear()
+	servidor._ally_por_uid.clear()
+	servidor._ultimo_convite_ally_ms.erase(peer_a)
+	var convites_b2: Array = []
+	cliente_b2.convite_ally_recebido.connect(func(convite: Dictionary) -> void:
+		convites_b2.append(convite.duplicate(true))
+	)
+	cliente_a.solicitar_convidar_para_ally(peer_b2)
+	if not await _aguardar(func() -> bool: return convites_b2.size() == 1 and resultados_a.size() >= 5):
+		_falhar("O convite de desconexão não chegou ao alvo reconectado.")
+		return
+	cliente_b2_api.multiplayer_peer.close()
+	cliente_b2_api.multiplayer_peer = null
+	if not await _aguardar(func() -> bool:
+		return not servidor._uid_por_peer.has(peer_b2) and servidor._convites_ally.is_empty() and resultados_a.size() >= 6
+	, 5000):
+		_falhar("A desconexão não invalidou a sessão reconectada e o convite pendente.")
 		return
 	var resultado_cancelamento: Dictionary = resultados_a.back()
 	if bool(resultado_cancelamento.get("sucesso", true)) or not str(resultado_cancelamento.get("mensagem", "")).contains("desconectou"):
 		_falhar("O remetente não recebeu a notificação correta do cancelamento por desconexão.")
 		return
 
-	print("OK: ENet real com dois clientes, salas técnicas distintas, convite, recusa, aceitação, cancelamento por desconexão, snapshot global e ausência de UIDs privados.")
+	print("OK: ENet real com dois clientes, convite/recusa/aceitação, desconexão, reconexão do mesmo UID com novo peer_id, snapshot Ally restaurado, cancelamento de convite e ausência de UIDs privados.")
 	quit(0)
 
 func _criar_rede(api: SceneMultiplayer, nome_ramo: String):
