@@ -39,13 +39,25 @@ func _initialize() -> void:
 		[{"id":"ALLY_X","liderUid":"uid-x","membros":["uid-x",""]}],
 		["registro-invalido"]
 	]
+	# Uma falha durante a substituição deve preservar integralmente o snapshot
+	# anterior. Em uma inicialização vazia, a mesma falha não pode ativar nada.
+	var allys_antes: Dictionary = rede._ally_ativa.duplicate(true)
+	var indices_antes: Dictionary = rede._ally_por_uid.duplicate(true)
 	for documento in documentos_invalidos:
 		if rede._restaurar_allys(documento):
 			_falhar("O restaurador aceitou um documento global de Ally inválido.")
 			return
-		if not rede._ally_ativa.is_empty() or not rede._ally_por_uid.is_empty():
-			_falhar("Uma restauração inválida deixou Allys parciais no estado ativo.")
+		if rede._ally_ativa != allys_antes or rede._ally_por_uid != indices_antes:
+			_falhar("Uma restauração inválida alterou parcialmente o estado Ally anterior.")
 			return
+		var rede_vazia = RedeMultiplayer.new()
+		if rede_vazia._restaurar_allys(documento):
+			_falhar("Uma instância vazia aceitou um documento global de Ally inválido.")
+			return
+		if not rede_vazia._ally_ativa.is_empty() or not rede_vazia._ally_por_uid.is_empty():
+			_falhar("Uma restauração inválida deixou estado parcial na inicialização.")
+			return
+		rede_vazia.free()
 
 	rede.queue_free()
 	segunda_instancia.queue_free()
