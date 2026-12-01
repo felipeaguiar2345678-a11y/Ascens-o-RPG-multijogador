@@ -31,6 +31,19 @@ func _initialize() -> void:
 	if not rede._origem_tem_ally_consistente("uid_origem"):
 		_falhar("Uma Ally de origem válida deve continuar aceitando novos membros.")
 		return
+	# Uma Ally completa ainda é íntegra; a capacidade é validada separadamente.
+	rede._ally_ativa["ALLY_OK"]["membros"] = ["uid_origem", "uid_b", "uid_c", "uid_d"]
+	rede._ally_por_uid["uid_b"] = "ALLY_OK"
+	rede._ally_por_uid["uid_c"] = "ALLY_OK"
+	rede._ally_por_uid["uid_d"] = "ALLY_OK"
+	if not rede._origem_tem_ally_consistente("uid_origem"):
+		_falhar("Uma Ally com quatro membros deve ser íntegra, embora não aceite outro integrante.")
+		return
+	rede._ally_ativa["ALLY_OK"]["membros"] = ["uid_origem", "uid_b", "uid_b"]
+	if rede._origem_tem_ally_consistente("uid_origem"):
+		_falhar("Uma Ally com membro duplicado precisa ser considerada inconsistente.")
+		return
+	rede._ally_por_uid["uid_b"] = "ALLY_OK"
 	rede._ally_ativa.clear()
 	if rede._origem_tem_ally_consistente("uid_origem"):
 		_falhar("Um convite pendente não pode usar uma Ally que foi removida.")
