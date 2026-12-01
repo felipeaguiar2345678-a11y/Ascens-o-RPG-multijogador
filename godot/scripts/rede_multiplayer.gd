@@ -71,6 +71,7 @@ const REPOSITORIO_PIEDADE_MIMICOS = preload("res://scripts/repositorio_piedade_m
 const SISTEMA_MIMICOS = preload("res://scripts/sistema_mimicos.gd")
 const CATALOGO_ARMAS_ONE_PIECE = preload("res://scripts/catalogo_armas_one_piece.gd")
 const SERVICO_MISSOES_MUNDO = preload("res://scripts/servico_missoes_mundo_servidor.gd")
+const ValidacaoSessao = preload("res://scripts/sistema_validacao_sessao.gd")
 const SistemaDrops = preload("res://scripts/sistema_drops.gd")
 const SistemaOficina = preload("res://scripts/sistema_oficina.gd")
 const SistemaEquipamentos = preload("res://scripts/sistema_equipamentos.gd")
@@ -3306,11 +3307,11 @@ func esta_em_sala_cooperativa() -> bool:
 func _reverter_entrada_sala_obsoleta(peer_id: int, uid: String, geracao_original: int, codigo_sala: String) -> void:
 	# UID igual não basta: a mesma conta pode reconectar usando o mesmo peer_id.
 	# Só reverta se a geração ainda for a original e a reserva continuar vinculada ao UID.
-	if int(_geracao_sessao_por_peer.get(peer_id, -1)) != geracao_original:
+	if not ValidacaoSessao.identidade_sessao_corresponde(peer_id, uid, geracao_original, _uid_por_peer, _geracao_sessao_por_peer):
 		return
 	var sala_atual: Dictionary = _salas_publicas.obter_sala(codigo_sala)
 	var uid_atual := str(sala_atual.get("uidPorPeer", {}).get(str(peer_id), ""))
-	if uid_atual != uid or uid.is_empty():
+	if uid_atual != uid:
 		return
 	_salas_publicas.remover_jogador(peer_id)
 	await _confirmar_salas_globais()
