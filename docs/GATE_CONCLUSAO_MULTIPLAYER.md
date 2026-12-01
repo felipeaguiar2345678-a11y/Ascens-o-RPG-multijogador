@@ -25,7 +25,8 @@ O workflow `Validar projeto Godot` executa todos os arquivos `godot/tests/teste_
 
 ## Limites conhecidos
 
-- O teste integrado novo simula a reutilização de identidade de sessão e a reconexão sobre os serviços reais de sala/combate, mas não substitui um teste ENet entre dispositivos.
+- A revisão `6655daed` passou no workflow Godot, incluindo a suíte automatizada e a construção das imagens AMD64/ARM64. O teste de Ally entre salas ainda simula os peers e snapshots; não comprova o envio/recebimento dos RPCs por clientes ENet independentes.
+- O teste integrado de sessão/sala simula a reutilização de identidade e a reconexão sobre os serviços reais de sala/combate, mas não substitui um teste ENet entre dispositivos.
 - O repositório não publica nem contrata hospedagem. O endereço público, firewall UDP e credenciais Cloudflare/Firebase dependem da configuração da conta do responsável.
 - Não habilitar múltiplas instâncias independentes enquanto o armazenamento local dos repositórios ainda existir.
 - Não gerar APK de teste como critério intermediário; a exportação Android permanece para o fim da Mini Versão Completa.
