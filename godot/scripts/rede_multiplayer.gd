@@ -1807,6 +1807,19 @@ func _sessao_autenticacao_ativa(peer_id: int, uid: String, geracao: int) -> bool
 		return false
 	return SISTEMA_VALIDACAO_SESSAO.sessao_ativa(peer_id, uid, geracao, multiplayer.get_peers(), _uid_por_peer, _geracao_sessao_por_peer)
 
+## Uma coroutine antiga só pode limpar registros se ainda possuir a geração do peer.
+func _limpar_autenticacao_se_corresponder(peer_id: int, uid: String, geracao: int, limpar_sessao: bool = false) -> bool:
+	if str(_uid_por_peer.get(peer_id, "")) != uid or int(_geracao_sessao_por_peer.get(peer_id, -1)) != geracao:
+		return false
+	if int(_autenticacoes_em_andamento.get(peer_id, -1)) == geracao:
+		_autenticacoes_em_andamento.erase(peer_id)
+	if limpar_sessao:
+		_uid_por_peer.erase(peer_id)
+		_geracao_sessao_por_peer.erase(peer_id)
+		_intencao_sala_por_peer.erase(peer_id)
+		_perfil_por_peer.erase(peer_id)
+	return true
+
 ## Revalida o ID token renovado sem criar outra sessão nem reentrar na sala.
 @rpc("any_peer", "call_remote", "reliable")
 func solicitar_renovacao_token(token: String) -> void:
@@ -1913,37 +1926,28 @@ func _ao_validar_token_firebase(resultado: int, codigo_http: int, _cabecalhos: P
 	# Nunca continue a autenticação nem associe um perfil a um peer já desconectado
 	# ou cujo identificador tenha sido reutilizado por outra sessão.
 	if _encerrando_persistencia_global:
-		_autenticacoes_em_andamento.erase(peer_id)
-		_uid_por_peer.erase(peer_id)
-		_geracao_sessao_por_peer.erase(peer_id)
-		_intencao_sala_por_peer.erase(peer_id)
+		_limpar_autenticacao_se_corresponder(peer_id, uid, geracao_sessao, true)
 		requisicao.queue_free()
 		return
 	if not _sessao_autenticacao_ativa(peer_id, uid, geracao_sessao):
-		_autenticacoes_em_andamento.erase(peer_id)
+		# A desconexão já limpou a sessão antiga; não toque no peer reutilizado.
 		requisicao.queue_free()
 		return
 	if not perfil_global_carregado:
-		_autenticacoes_em_andamento.erase(peer_id)
-		_uid_por_peer.erase(peer_id)
-		_geracao_sessao_por_peer.erase(peer_id)
-		_intencao_sala_por_peer.erase(peer_id)
+		_limpar_autenticacao_se_corresponder(peer_id, uid, geracao_sessao, true)
 		rpc_id(peer_id, "_receber_autenticacao_rejeitada", "Não foi possível recuperar seu perfil global com segurança.")
 		requisicao.queue_free()
 		return
 	var perfil: Dictionary = _repositorio_perfis.carregar_ou_criar(uid)
 	if perfil.is_empty():
-		_autenticacoes_em_andamento.erase(peer_id)
-		_uid_por_peer.erase(peer_id)
-		_geracao_sessao_por_peer.erase(peer_id)
-		_intencao_sala_por_peer.erase(peer_id)
+		_limpar_autenticacao_se_corresponder(peer_id, uid, geracao_sessao, true)
 		rpc_id(peer_id, "_receber_autenticacao_rejeitada", "Não foi possível carregar ou criar seu personagem no servidor.")
 		requisicao.queue_free()
 		return
 	var intencao: Dictionary = _intencao_sala_por_peer.get(peer_id, {"acao":"mundo","codigo":""})
 	var resultado_sala: Dictionary = await _processar_entrada_sala(peer_id, uid, intencao)
 	if not _sessao_autenticacao_ativa(peer_id, uid, geracao_sessao):
-		_autenticacoes_em_andamento.erase(peer_id)
+		# Não limpe o marcador: ele pode pertencer à geração de uma reconexão.
 		# Se a desconexão aconteceu durante a criação da vaga, a rotina normal
 		# pode já tê-la removido. Só reverta aqui quando o peer não foi reutilizado.
 		if not _uid_por_peer.has(peer_id):
@@ -1958,10 +1962,7 @@ func _ao_validar_token_firebase(resultado: int, codigo_http: int, _cabecalhos: P
 		# confirmar a persistência global. Reverte a reserva local para não
 		# deixar um peer fantasma ocupando a sala nem bloquear o UID.
 		var sala_revertida_falha: Dictionary = _salas_publicas.remover_jogador(peer_id)
-		_autenticacoes_em_andamento.erase(peer_id)
-		_uid_por_peer.erase(peer_id)
-		_geracao_sessao_por_peer.erase(peer_id)
-		_intencao_sala_por_peer.erase(peer_id)
+		_limpar_autenticacao_se_corresponder(peer_id, uid, geracao_sessao, true)
 		if bool(sala_revertida_falha.get("removido", false)):
 			await _confirmar_salas_globais()
 			_publicar_estado_sala(str(sala_revertida_falha.get("codigo", "")))
@@ -1977,11 +1978,7 @@ func _ao_validar_token_firebase(resultado: int, codigo_http: int, _cabecalhos: P
 		# para que uma reconexão com o mesmo peer_id não seja apagada pela
 		# persistência assíncrona da reversão.
 		var sala_revertida: Dictionary = _salas_publicas.remover_jogador(peer_id)
-		_autenticacoes_em_andamento.erase(peer_id)
-		_uid_por_peer.erase(peer_id)
-		_geracao_sessao_por_peer.erase(peer_id)
-		_intencao_sala_por_peer.erase(peer_id)
-		_perfil_por_peer.erase(peer_id)
+		_limpar_autenticacao_se_corresponder(peer_id, uid, geracao_sessao, true)
 		if bool(sala_revertida.get("removido", false)):
 			await _confirmar_salas_globais()
 			_publicar_estado_sala(str(sala_revertida.get("codigo", "")))
@@ -2007,7 +2004,8 @@ func _ao_validar_token_firebase(resultado: int, codigo_http: int, _cabecalhos: P
 		await _adicionar_jogador_autenticado(peer_id)
 		if _sessao_peer_ativa(peer_id, uid, geracao_sessao):
 			_restaurar_combate_pendente_peer(peer_id)
-	_autenticacoes_em_andamento.erase(peer_id)
+	if int(_autenticacoes_em_andamento.get(peer_id, -1)) == geracao_sessao:
+		_autenticacoes_em_andamento.erase(peer_id)
 	requisicao.queue_free()
 
 
