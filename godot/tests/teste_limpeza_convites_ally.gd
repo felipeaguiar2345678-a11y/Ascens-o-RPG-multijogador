@@ -57,7 +57,8 @@ func _initialize() -> void:
 	if rede.notificacoes.size() != 2 or int(rede.notificacoes[1].get("peer", -1)) != 2:
 		_falhar("Ao desconectar o alvo, somente a origem conectada deve ser notificada.")
 		return
-	rede._uid_por_peer.erase(2)
+	# Se o outro participante também perdeu a sessão, não há destinatário válido.
+	rede._uid_por_peer.erase(3)
 	rede._notificar_cancelamento_convite_ally({"peerOrigem": 2, "peerAlvo": 3}, 2)
 	if rede.notificacoes.size() != 2:
 		_falhar("Um peer sem sessão ativa não pode receber notificação de cancelamento.")
