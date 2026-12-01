@@ -1573,7 +1573,7 @@ func _renovar_token_firebase() -> void:
 func _ao_resultado_refresh_firebase(resultado: int, codigo_http: int, _cabecalhos: PackedStringArray, corpo: PackedByteArray, geracao_callback: int, uid_callback: String, requisicao_callback: HTTPRequest) -> void:
 	# A geração/UID vêm do Callable conectado à requisição específica, nunca
 	# de variáveis mutáveis que uma autenticação nova poderia sobrescrever.
-	if not SISTEMA_VALIDACAO_SESSAO.refresh_corresponde_sessao(geracao_callback, _geracao_refresh_firebase, uid_callback, uid_autenticado):
+	if not SISTEMA_VALIDACAO_SESSAO.refresh_corresponde_requisicao(requisicao_callback, _requisicao_refresh_firebase, geracao_callback, _geracao_refresh_firebase, uid_callback, uid_autenticado):
 		requisicao_callback.queue_free()
 		return
 	if _requisicao_refresh_firebase == requisicao_callback:
