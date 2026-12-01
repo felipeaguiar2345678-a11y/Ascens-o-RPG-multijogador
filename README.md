@@ -53,10 +53,10 @@ done
 - Trocas bilaterais de itens com aceitação explícita, validação de inventário e gravação conjunta dos perfis.
 - Duelos PvP por turnos, com convite/aceitação, validação de proximidade e sala, ações calculadas pelo servidor e liquidação única de 20% do valor da carteira comum do derrotado.
 - A carteira atualmente possui Bronzhar, Ferrak, Auréon, Diamyr e Jaderys; Ankhar ainda não está integrado ao repositório monetário.
-- O servidor dedicado limita a capacidade a 40 jogadores. O compose publica UDP 2456 e mantém dados em volume local.
-- **Ainda pendente:** publicar uma instância real em VPS/host, configurar DNS/firewall, validar autenticação Firebase no servidor público e testar dois aparelhos simultâneos. Não há descoberta automática de servidor nem banco compartilhado em nuvem.
+- O servidor dedicado limita a capacidade configurada a 40 jogadores. O compose publica UDP 2456 e mantém caches/espelhos locais em volume.
+- **Ainda pendente:** iniciar uma instância real em VPS/host, configurar DNS/firewall, validar autenticação Firebase no servidor público e testar dois aparelhos simultâneos. A prontidão pública do Worker/D1 foi confirmada pelo health check `46665529421`; os estados compartilhados integrados usam D1 como fonte autoritativa, enquanto caches e repositórios ainda não migrados permanecem no volume local. Não há descoberta automática de servidor.
 
-Consulte `docs/HOSPEDAGEM_SERVIDOR_PUBLICO.md` para preparar uma instância única do mundo. Não execute várias instâncias independentes: a persistência atual é local ao processo e isso dividiria o estado global.
+Consulte `docs/HOSPEDAGEM_SERVIDOR_PUBLICO.md` para preparar uma instância única do mundo. Não execute várias instâncias independentes: partes ainda dependem do volume local e a operação multi-host não foi validada.
 
 ## Estrutura principal
 
