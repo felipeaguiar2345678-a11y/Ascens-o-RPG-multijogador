@@ -67,6 +67,16 @@ func _initialize() -> void:
 		_falhar("A resposta accounts:lookup sem localId foi aceita.")
 		return
 
+	var resposta_uid_vazio := Rede.validar_usuario_firebase_lookup({"users": [{"localId": "   "}]})
+	if bool(resposta_uid_vazio.get("ok", false)):
+		_falhar("A resposta accounts:lookup com localId vazio após normalização foi aceita.")
+		return
+
+	var resposta_users_tipo_invalido := Rede.validar_usuario_firebase_lookup({"users": {"localId": "uid-teste"}})
+	if bool(resposta_users_tipo_invalido.get("ok", false)):
+		_falhar("A resposta accounts:lookup com users fora de um array foi aceita.")
+		return
+
 	var conta_desativada := Rede.validar_usuario_firebase_lookup({"users": [{"localId": "uid-desativado", "disabled": true}]})
 	if bool(conta_desativada.get("ok", false)):
 		_falhar("A conta Firebase desativada foi aceita.")
