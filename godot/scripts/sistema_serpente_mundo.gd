@@ -21,6 +21,16 @@ const STATUS_DISPONIVEL := "disponivel"
 const STATUS_EM_COMBATE := "em_combate"
 const STATUS_DERROTADA := "derrotada"
 
+## Confirma a associação global e consistente do jogador a uma Ally ativa.
+static func pertence_a_ally_valida(uid: String, ally_id: String, ally_por_uid: Dictionary, allys_ativas: Dictionary) -> bool:
+	if uid.strip_edges().is_empty() or ally_id.strip_edges().is_empty():
+		return false
+	if str(ally_por_uid.get(uid, "")) != ally_id or not allys_ativas.has(ally_id):
+		return false
+	var ally: Dictionary = allys_ativas.get(ally_id, {})
+	var membros: Variant = ally.get("membros", [])
+	return membros is Array and membros.size() >= 2 and membros.size() <= 4 and membros.has(uid)
+
 ## Normaliza serpentes geradas e atribui padrões de ataque coerentes com o habitat.
 ## Chefes serpentes recebem 25x a vida-base normal; a marca evita multiplicação duplicada.
 static func preparar_criatura_gerada(criatura_original: Dictionary) -> Dictionary:
