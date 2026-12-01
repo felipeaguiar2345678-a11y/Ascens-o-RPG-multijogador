@@ -67,10 +67,10 @@ func _executar() -> void:
 	servidor._jogadores_no_mundo = {peer_a:Vector2(100, 100), peer_b:Vector2(120, 100)}
 	# Prova que os dois peers estão em salas cooperativas diferentes. O convite Ally
 	# deve atravessar essa separação sem fundir as salas.
-	var sala_a: Dictionary = servidor._salas_publicas.criar_sala(peer_a, uid_a, "ENETA1")
-	var sala_b: Dictionary = servidor._salas_publicas.criar_sala(peer_b, uid_b, "ENETB2")
+	var sala_a: Dictionary = servidor._salas_publicas.criar_sala(peer_a, uid_a, "ENETA2")
+	var sala_b: Dictionary = servidor._salas_publicas.criar_sala(peer_b, uid_b, "ENETB3")
 	if not bool(sala_a.get("sucesso", false)) or not bool(sala_b.get("sucesso", false)):
-		_falhar("Não foi possível preparar duas salas técnicas distintas.")
+		_falhar("Não foi possível preparar duas salas técnicas distintas: A=" + str(sala_a) + " B=" + str(sala_b))
 		return
 	if str(sala_a.get("codigo", "")) == str(sala_b.get("codigo", "")):
 		_falhar("Os clientes de teste acabaram na mesma sala técnica.")
