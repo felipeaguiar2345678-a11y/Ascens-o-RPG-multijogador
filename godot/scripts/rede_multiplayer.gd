@@ -1610,6 +1610,20 @@ func _ao_desconectar_servidor() -> void:
 func _ao_jogador_conectado(id_jogador: int) -> void:
 	jogador_conectado.emit(id_jogador)
 
+## Retorna os convites pendentes ligados à identidade que saiu.
+## Separar a seleção da notificação facilita testar o cancelamento sem RPCs.
+func _ids_convites_ally_para_cancelar_por_uid(uid: String) -> Array:
+	var ids: Array = []
+	if uid.is_empty():
+		return ids
+	for convite_id in _convites_ally.keys():
+		var convite: Variant = _convites_ally.get(convite_id, {})
+		if not convite is Dictionary:
+			continue
+		if str(convite.get("uidOrigem", "")) == uid or str(convite.get("uidAlvo", "")) == uid:
+			ids.append(convite_id)
+	return ids
+
 func _ao_jogador_desconectado(id_jogador: int) -> void:
 	var renovacao_pendente = _validacoes_renovacao_em_andamento.get(id_jogador)
 	if renovacao_pendente is HTTPRequest:
@@ -1652,11 +1666,10 @@ func _ao_jogador_desconectado(id_jogador: int) -> void:
 			_convites_pvp.erase(convite_pvp_id)
 			if peer_notificar > 0 and _uid_por_peer.has(peer_notificar):
 				_enviar_resultado_pvp(peer_notificar, false, "Desafio cancelado porque o outro jogador desconectou.")
-	for convite_id in _convites_ally.keys():
-		var convite_pendente: Dictionary = _convites_ally[convite_id]
-		if str(convite_pendente.get("uidOrigem", "")) == uid_desconectado or str(convite_pendente.get("uidAlvo", "")) == uid_desconectado:
-			_notificar_cancelamento_convite_ally(convite_pendente, id_jogador)
-			_convites_ally.erase(convite_id)
+	for convite_id in _ids_convites_ally_para_cancelar_por_uid(uid_desconectado):
+		var convite_pendente: Dictionary = _convites_ally.get(convite_id, {})
+		_notificar_cancelamento_convite_ally(convite_pendente, id_jogador)
+		_convites_ally.erase(convite_id)
 	_uid_por_peer.erase(id_jogador)
 	_geracao_sessao_por_peer.erase(id_jogador)
 	# Mantém a Ally persistida, mas publica a lista sem o peer desconectado.
