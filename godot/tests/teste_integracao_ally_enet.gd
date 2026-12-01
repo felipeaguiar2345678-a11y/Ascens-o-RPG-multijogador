@@ -94,7 +94,7 @@ func _executar() -> void:
 	)
 
 	# Primeiro ciclo: o convite atravessa ENet e a recusa retorna ao remetente.
-	cliente_a.solicitar_convite_ally(peer_b)
+	cliente_a.solicitar_convidar_para_ally(peer_b)
 	if not await _aguardar(func() -> bool: return convites_b.size() == 1 and resultados_a.size() >= 1):
 		_falhar("O convite não chegou ao segundo cliente via RPC ENet.")
 		return
@@ -115,7 +115,7 @@ func _executar() -> void:
 
 	# Segundo ciclo: novo convite e aceitação com confirmação de persistência isolada.
 	servidor._ultimo_convite_ally_ms.erase(peer_a)
-	cliente_a.solicitar_convite_ally(peer_b)
+	cliente_a.solicitar_convidar_para_ally(peer_b)
 	if not await _aguardar(func() -> bool: return convites_b.size() == 2 and resultados_a.size() >= 3):
 		_falhar("O segundo convite não chegou ao cliente convidado.")
 		return
