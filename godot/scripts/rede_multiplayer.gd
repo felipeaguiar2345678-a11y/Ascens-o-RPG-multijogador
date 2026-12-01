@@ -2790,12 +2790,6 @@ func _processar_convite_ally(peer_origem: int, peer_alvo: int) -> void:
 	if pos_origem.distance_to(pos_alvo) > DISTANCIA_CONVITE_ALLY:
 		_enviar_resultado_convite_ally(peer_origem, false, "Aproxime-se do jogador para convidá-lo.")
 		return
-	var sala_origem: Dictionary = _salas_publicas.obter_sala_do_jogador(peer_origem)
-	var sala_alvo: Dictionary = _salas_publicas.obter_sala_do_jogador(peer_alvo)
-	var codigo_sala := str(sala_origem.get("codigo", ""))
-	if codigo_sala.is_empty() or codigo_sala != str(sala_alvo.get("codigo", "")):
-		_enviar_resultado_convite_ally(peer_origem, false, "Para formar uma Ally, os dois jogadores precisam estar na mesma sala.")
-		return
 	var uid_origem := str(_uid_por_peer[peer_origem])
 	var uid_alvo := str(_uid_por_peer[peer_alvo])
 	if _ally_por_uid.has(uid_alvo):
@@ -2819,7 +2813,6 @@ func _processar_convite_ally(peer_origem: int, peer_alvo: int) -> void:
 		"uidAlvo": uid_alvo,
 		"peerOrigem": peer_origem,
 		"peerAlvo": peer_alvo,
-		"codigoSala": codigo_sala,
 		"expiraEm": Time.get_ticks_msec() + DURACAO_CONVITE_ALLY_MS
 	}
 	rpc_id(peer_alvo, "_receber_convite_ally", {"id": convite_id, "nome": str(perfil_origem.get("nome", "Aventureiro")), "expiraEmSegundos": 30})
@@ -2853,11 +2846,6 @@ func _processar_resposta_convite_ally(peer_alvo: int, convite_id: String, aceita
 		return
 	if not _jogadores_no_mundo.has(peer_origem) or not _jogadores_no_mundo.has(peer_alvo) or _combates_por_peer.has(peer_origem) or _combates_por_peer.has(peer_alvo):
 		_enviar_resultado_convite_ally(peer_alvo, false, "A situação dos jogadores mudou; convide novamente quando estiverem livres.")
-		return
-	var sala_origem: Dictionary = _salas_publicas.obter_sala_do_jogador(peer_origem)
-	var sala_alvo: Dictionary = _salas_publicas.obter_sala_do_jogador(peer_alvo)
-	if str(sala_origem.get("codigo", "")) != str(convite.get("codigoSala", "")) or str(sala_alvo.get("codigo", "")) != str(convite.get("codigoSala", "")):
-		_enviar_resultado_convite_ally(peer_alvo, false, "Os jogadores não estão mais na mesma sala.")
 		return
 	var pos_origem: Vector2 = _jogadores_no_mundo[peer_origem]
 	var pos_alvo: Vector2 = _jogadores_no_mundo[peer_alvo]
@@ -5253,6 +5241,10 @@ func _enviar_entrada_incursao_serpente() -> void:
 	var uid := str(_uid_por_peer[peer_id])
 	var geracao_sessao := int(_geracao_sessao_por_peer[peer_id])
 	if not _sessao_autenticacao_ativa(peer_id, uid, geracao_sessao):
+		return
+	var ally_id := str(_ally_por_uid.get(uid, ""))
+	if not SISTEMA_SERPENTE_MUNDO.pertence_a_ally_valida(uid, ally_id, _ally_por_uid, _ally_ativa):
+		rpc_id(peer_id, "_receber_erro_combate", "Você precisa pertencer a uma Ally ativa para entrar na incursão mundial.")
 		return
 	var posicao: Vector2 = _jogadores_no_mundo[peer_id]
 	var perfil_participante: Dictionary = _repositorio_perfis.carregar_ou_criar(uid)
