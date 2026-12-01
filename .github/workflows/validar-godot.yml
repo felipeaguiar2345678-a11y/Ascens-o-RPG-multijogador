@@ -97,7 +97,7 @@ jobs:
           set -euo pipefail
           timeout --signal=TERM --kill-after=30s 8m \
             npx --yes wrangler@4.169.0 deploy --dry-run \
-              --outdir /tmp/ascensao-worker-dry-run --log-level debug
+              --outdir /tmp/ascensao-worker-dry-run
         working-directory: cloudflare
 
       - name: Validar API de persistência global
