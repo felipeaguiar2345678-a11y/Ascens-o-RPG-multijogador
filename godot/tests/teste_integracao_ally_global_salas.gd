@@ -7,11 +7,11 @@ const Rede = preload("res://scripts/rede_multiplayer.gd")
 
 func _initialize() -> void:
 	var salas = Salas.new()
-	var sala_a: Dictionary = salas.criar_sala(701, "uid-ally-global-a", "ALY712")
+	var sala_a: Dictionary = salas.criar_sala(701, "uid-ally-global-a", "ALY7A2")
 	if not bool(sala_a.get("sucesso", false)):
 		_falhar("Não foi possível criar a primeira sala técnica.")
 		return
-	var sala_b: Dictionary = salas.criar_sala(702, "uid-ally-global-b", "ALY713")
+	var sala_b: Dictionary = salas.criar_sala(702, "uid-ally-global-b", "ALY7A3")
 	if not bool(sala_b.get("sucesso", false)):
 		_falhar("Não foi possível criar a segunda sala técnica.")
 		return
@@ -21,7 +21,7 @@ func _initialize() -> void:
 	if str(sala_a.get("sala", {}).get("mundoId", "")) != Salas.ID_MUNDO_COMPARTILHADO or str(sala_b.get("sala", {}).get("mundoId", "")) != Salas.ID_MUNDO_COMPARTILHADO:
 		_falhar("As duas salas precisam pertencer ao mesmo mundo persistente.")
 		return
-	if str(salas.obter_sala_do_jogador(701).get("codigo", "")) != "ALY712" or str(salas.obter_sala_do_jogador(702).get("codigo", "")) != "ALY713":
+	if str(salas.obter_sala_do_jogador(701).get("codigo", "")) != "ALY7A2" or str(salas.obter_sala_do_jogador(702).get("codigo", "")) != "ALY7A3":
 		_falhar("Os jogadores não permaneceram em salas técnicas separadas.")
 		return
 
