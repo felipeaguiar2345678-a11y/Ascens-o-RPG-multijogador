@@ -22,6 +22,10 @@ Antes de publicar, o workflow consulta todos os namespaces da conta pela API som
 
 A CI também executa `wrangler deploy --dry-run`, que compila e valida a configuração sem enviar uma publicação. A configuração do repositório inclui o binding `WORLD_STATE`, o banco remoto e as migrações SQL. O cadastro efetivo do segredo `WORLD_STORAGE_TOKEN` e a prontidão do endpoint público precisam ser confirmados pelo workflow de publicação. O smoke test em `/health` exige `worldStorageReady=true`; um dry-run da CI não substitui esse teste de produção.
 
+## Verificação pública automatizada
+
+O workflow `.github/workflows/verificar-cloudflare.yml` executa uma consulta somente leitura ao endpoint `/health`, manualmente ou uma vez por dia. Ele exige API online, binding/segredo presentes e todas as tabelas D1 obrigatórias. Esse monitoramento não publica o Worker, não altera o D1 e não inicia o servidor dedicado. Até existir uma execução bem-sucedida desse workflow, a prontidão pública continua pendente de confirmação.
+
 ## Oracle Cloud Always Free (primeiro ambiente de testes)
 
 A Oracle Cloud pode ser usada como primeira hospedagem sem mensalidade, desde que a conta e a instância permaneçam dentro dos limites **Always Free**. A disponibilidade de capacidade Ampere A1 varia por região e não é garantida. A Oracle também aplica regras de recuperação a instâncias ociosas; portanto, não trate o plano gratuito como SLA de produção.
