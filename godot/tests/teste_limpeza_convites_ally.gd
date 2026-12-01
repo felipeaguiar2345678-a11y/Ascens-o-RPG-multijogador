@@ -26,11 +26,21 @@ func _initialize() -> void:
 
 	# A aceitação de um convite pendente não pode anexar o alvo a uma Ally
 	# que deixou de existir ou cujo mapa de membros ficou inconsistente.
-	rede._ally_por_uid = {"uid_origem":"ALLY_OK"}
+	rede._ally_por_uid = {"uid_origem":"ALLY_OK", "uid_colega":"ALLY_OK"}
 	rede._ally_ativa = {"ALLY_OK":{"id":"ALLY_OK","membros":["uid_origem","uid_colega"]}}
 	if not rede._origem_tem_ally_consistente("uid_origem"):
 		_falhar("Uma Ally de origem válida deve continuar aceitando novos membros.")
 		return
+	# Todos os membros precisam apontar de volta para a mesma Ally.
+	rede._ally_por_uid.erase("uid_colega")
+	if rede._origem_tem_ally_consistente("uid_origem"):
+		_falhar("Uma Ally com índice reverso ausente precisa ser considerada inconsistente.")
+		return
+	rede._ally_por_uid["uid_colega"] = "ALLY_OUTRA"
+	if rede._origem_tem_ally_consistente("uid_origem"):
+		_falhar("Um membro vinculado a outra Ally precisa invalidar a consistência.")
+		return
+	rede._ally_por_uid["uid_colega"] = "ALLY_OK"
 	# Uma Ally completa ainda é íntegra; a capacidade é validada separadamente.
 	rede._ally_ativa["ALLY_OK"]["membros"] = ["uid_origem", "uid_b", "uid_c", "uid_d"]
 	rede._ally_por_uid["uid_b"] = "ALLY_OK"
