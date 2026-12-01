@@ -62,8 +62,9 @@ O menu de interação oferece convite para Ally, troca bilateral e desafio PvP. 
 
 ## Estado de validação
 
-- **CI Godot #1811 aprovado integralmente** no commit `8cf340d` (01/12/2026): importação e validação Godot 4.7.2, compilação dos scripts críticos, suíte automatizada, renovação/encerramento da lease, dry-run do Worker Cloudflare, API de persistência global e imagens Docker AMD64/ARM64.
-- [Consultar execução #1811 no GitHub Actions](https://github.com/felipeaguiar2345678-a11y/Ascens-o-RPG-multijogador/actions/runs/46648234124).
+- **CI Godot #1800 aprovado integralmente** em 01/12/2026: as 13 etapas concluíram com sucesso, incluindo importação e validação Godot 4.7.2, compilação dos scripts críticos, suíte automatizada, renovação/encerramento da lease, dry-run do Worker Cloudflare, API de persistência global e imagens Docker AMD64/ARM64.
+- [Consultar execução #1800 no GitHub Actions](https://github.com/felipeaguiar2345678-a11y/Ascens-o-RPG-multijogador/actions/runs/46650003999).
+- A documentação do gate também registra a execução #1811 aprovada anteriormente.
 - A aprovação confirma os testes automatizados daquele commit. **Não comprova** login Firebase real, Worker/D1 público saudável, servidor dedicado hospedado, porta UDP 2456 acessível ou teste em dois aparelhos.
 - O gate e os bloqueios externos estão detalhados em `../docs/GATE_CONCLUSAO_MULTIPLAYER.md` e `../docs/HOSPEDAGEM_SERVIDOR_PUBLICO.md`.
 - A exportação APK permanece reservada para o final da Mini Versão Completa.
