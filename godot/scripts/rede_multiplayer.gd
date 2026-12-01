@@ -289,10 +289,6 @@ func _executar_ciclo_servidor(agora: int) -> void:
 
 func _ready() -> void:
 	_carregar_configuracao_firebase()
-	_requisicao_refresh_firebase = HTTPRequest.new()
-	_requisicao_refresh_firebase.timeout = 15.0
-	_requisicao_refresh_firebase.request_completed.connect(_ao_resultado_refresh_firebase)
-	add_child(_requisicao_refresh_firebase)
 	_temporizador_refresh_firebase = Timer.new()
 	_temporizador_refresh_firebase.one_shot = true
 	_temporizador_refresh_firebase.timeout.connect(_renovar_token_firebase)
@@ -1537,8 +1533,10 @@ func _parar_renovacao_firebase() -> void:
 	_geracao_requisicao_refresh_firebase = -1
 	if _temporizador_refresh_firebase != null:
 		_temporizador_refresh_firebase.stop()
-	if _requisicao_refresh_firebase != null and _renovacao_firebase_em_andamento:
+	if _requisicao_refresh_firebase != null:
 		_requisicao_refresh_firebase.cancel_request()
+		_requisicao_refresh_firebase.queue_free()
+		_requisicao_refresh_firebase = null
 	_renovacao_firebase_em_andamento = false
 	_expiracao_token_firebase_unix = 0
 
@@ -1551,18 +1549,36 @@ func _renovar_token_firebase() -> void:
 	_renovacao_firebase_em_andamento = true
 	_geracao_requisicao_refresh_firebase = _geracao_refresh_firebase
 	_uid_requisicao_refresh_firebase = uid_autenticado
+	# Cada geração usa seu próprio HTTPRequest. O callback carrega a identidade
+	# imutável da requisição; uma resposta antiga não pode se passar pela nova
+	# apenas porque o objeto HTTPRequest foi reutilizado.
+	_requisicao_refresh_firebase = HTTPRequest.new()
+	_requisicao_refresh_firebase.timeout = 15.0
+	add_child(_requisicao_refresh_firebase)
+	var requisicao := _requisicao_refresh_firebase
+	var geracao_callback := _geracao_refresh_firebase
+	var uid_callback := uid_autenticado
+	requisicao.request_completed.connect(_ao_resultado_refresh_firebase.bind(geracao_callback, uid_callback, requisicao))
 	var corpo := "grant_type=refresh_token&refresh_token=" + refresh_token_firebase.uri_encode()
 	var cabecalhos := PackedStringArray(["Content-Type: application/x-www-form-urlencoded"])
 	var url := "https://securetoken.googleapis.com/v1/token?key=" + _chave_firebase
-	var erro := _requisicao_refresh_firebase.request(url, cabecalhos, HTTPClient.METHOD_POST, corpo)
+	var erro := requisicao.request(url, cabecalhos, HTTPClient.METHOD_POST, corpo)
 	if erro != OK:
-		_renovacao_firebase_em_andamento = false
+		if _requisicao_refresh_firebase == requisicao:
+			_requisicao_refresh_firebase = null
+			_renovacao_firebase_em_andamento = false
+		requisicao.queue_free()
 		_reagendar_apos_falha_refresh()
 
-func _ao_resultado_refresh_firebase(resultado: int, codigo_http: int, _cabecalhos: PackedStringArray, corpo: PackedByteArray) -> void:
-	# Não deixe uma resposta da conta/sessão anterior limpar ou sobrescrever a atual.
-	if not SISTEMA_VALIDACAO_SESSAO.refresh_corresponde_sessao(_geracao_requisicao_refresh_firebase, _geracao_refresh_firebase, _uid_requisicao_refresh_firebase, uid_autenticado):
+func _ao_resultado_refresh_firebase(resultado: int, codigo_http: int, _cabecalhos: PackedStringArray, corpo: PackedByteArray, geracao_callback: int, uid_callback: String, requisicao_callback: HTTPRequest) -> void:
+	# A geração/UID vêm do Callable conectado à requisição específica, nunca
+	# de variáveis mutáveis que uma autenticação nova poderia sobrescrever.
+	if not SISTEMA_VALIDACAO_SESSAO.refresh_corresponde_sessao(geracao_callback, _geracao_refresh_firebase, uid_callback, uid_autenticado):
+		requisicao_callback.queue_free()
 		return
+	if _requisicao_refresh_firebase == requisicao_callback:
+		_requisicao_refresh_firebase = null
+	requisicao_callback.queue_free()
 	_renovacao_firebase_em_andamento = false
 	_geracao_requisicao_refresh_firebase = -1
 	_uid_requisicao_refresh_firebase = ""
