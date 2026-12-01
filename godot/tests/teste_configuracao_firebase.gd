@@ -52,7 +52,32 @@ func _initialize() -> void:
 		_falhar("A configuração local deixou de funcionar como fallback.")
 		return
 
-	print("TESTE CONFIGURAÇÃO FIREBASE: arquivo, precedência de ambiente e validação de chave foram aprovados.")
+	var resposta_valida := Rede.validar_usuario_firebase_lookup({"users": [{"localId": "uid-teste-123", "email": "teste@example.com"}]})
+	if not bool(resposta_valida.get("ok", false)) or str(resposta_valida.get("uid", "")) != "uid-teste-123":
+		_falhar("A resposta válida accounts:lookup não extraiu o UID.")
+		return
+
+	var resposta_sem_usuarios := Rede.validar_usuario_firebase_lookup({"users": []})
+	if bool(resposta_sem_usuarios.get("ok", false)):
+		_falhar("A resposta accounts:lookup sem usuários foi aceita.")
+		return
+
+	var resposta_sem_uid := Rede.validar_usuario_firebase_lookup({"users": [{"email": "teste@example.com"}]})
+	if bool(resposta_sem_uid.get("ok", false)):
+		_falhar("A resposta accounts:lookup sem localId foi aceita.")
+		return
+
+	var conta_desativada := Rede.validar_usuario_firebase_lookup({"users": [{"localId": "uid-desativado", "disabled": true}]})
+	if bool(conta_desativada.get("ok", false)):
+		_falhar("A conta Firebase desativada foi aceita.")
+		return
+
+	var resposta_invalida := Rede.validar_usuario_firebase_lookup(["users"])
+	if bool(resposta_invalida.get("ok", false)):
+		_falhar("Uma resposta accounts:lookup que não é objeto foi aceita.")
+		return
+
+	print("TESTE CONFIGURAÇÃO FIREBASE: chave, precedência de ambiente e resposta accounts:lookup foram aprovadas.")
 	quit(0)
 
 func _falhar(mensagem: String) -> void:
