@@ -1990,7 +1990,7 @@ func _ao_validar_token_firebase(resultado: int, codigo_http: int, _cabecalhos: P
 	# Reassocia a sessão recém-autenticada à Ally persistida, sem expor o UID.
 	if _ally_por_uid.has(uid):
 		_publicar_estado_ally(str(_ally_por_uid[uid]))
-	var email := str(usuario.get("email", ""))
+	var email := str(validacao_usuario.get("email", ""))
 	rpc_id(peer_id, "_receber_autenticacao_aprovada", uid, email)
 	if resultado_sala.has("codigo"):
 		rpc_id(peer_id, "_receber_sala_atualizada", resultado_sala)
@@ -3987,7 +3987,7 @@ static func validar_usuario_firebase_lookup(dados: Variant) -> Dictionary:
 	var uid := str(usuario.get("localId", "")).strip_edges()
 	if uid.is_empty() or bool(usuario.get("disabled", false)):
 		return {"ok": false, "erro": "Esta conta não pode acessar o mundo."}
-	return {"ok": true, "uid": uid}
+	return {"ok": true, "uid": uid, "email": str(usuario.get("email", "")).strip_edges()}
 
 static func validar_configuracao_firebase(dados: Variant) -> Dictionary:
 	if not (dados is Dictionary):
