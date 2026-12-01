@@ -73,7 +73,7 @@ O volume `ascensao_dados` preserva caches/espelhos locais e repositórios ainda 
 - O motor de missões cooperativas ainda não possui catálogo de missões pronto; a tela narrativa e o registro de mensagens não significam que combate ou missões compartilhadas estejam concluídos.
 - O servidor não possui descoberta automática de endereço público.
 - É necessário confirmar no painel do Firebase que o login por e-mail/senha está habilitado.
-- O workflow `Validar projeto Godot` passou integralmente nas execuções #1799 e #1801, incluindo testes automatizados e imagens AMD64/ARM64. Isso não substitui a publicação/validação pública do Worker, a inicialização do host real nem os testes de conexão, combate, sala e reconexão em dois dispositivos.
+- O workflow `Validar projeto Godot` passou integralmente nas execuções #1799, #1801 e #1808. A execução #1808, no commit `2d8fb7d`, concluiu os testes automatizados, a validação da lease, o dry-run do Worker, a API de persistência global e a construção/validação das imagens AMD64 e ARM64 ([execução #1808](https://github.com/felipeaguiar2345678-a11y/Ascens-o-RPG-multijogador/actions/runs/46645391508)). Isso não substitui a publicação/validação pública do Worker, a inicialização do host real nem os testes de conexão, combate, sala e reconexão em dois dispositivos.
 
 ## Segurança operacional
 
