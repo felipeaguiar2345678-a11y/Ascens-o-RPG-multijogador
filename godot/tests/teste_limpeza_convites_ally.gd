@@ -4,6 +4,23 @@ const RedeMultiplayer = preload("res://scripts/rede_multiplayer.gd")
 
 func _initialize() -> void:
 	var rede = RedeMultiplayer.new()
+	# Desconectar a origem ou o alvo deve selecionar o convite; terceiros ficam intactos.
+	rede._convites_ally = {
+		"origem_saiu": {"uidOrigem": "uid_saiu", "uidAlvo": "uid_a"},
+		"alvo_saiu": {"uidOrigem": "uid_b", "uidAlvo": "uid_saiu"},
+		"nao_relacionado": {"uidOrigem": "uid_c", "uidAlvo": "uid_d"},
+		"registro_invalido": "dados_invalidos"
+	}
+	var convites_cancelar: Array = rede._ids_convites_ally_para_cancelar_por_uid("uid_saiu")
+	if convites_cancelar.size() != 2 or not convites_cancelar.has("origem_saiu") or not convites_cancelar.has("alvo_saiu"):
+		_falhar("A desconexão deve selecionar convites em que o UID é origem ou alvo.")
+		return
+	if rede._ids_convites_ally_para_cancelar_por_uid("").size() != 0:
+		_falhar("UID vazio não pode cancelar convites Ally.")
+		return
+	if rede._ids_convites_ally_para_cancelar_por_uid("uid_terceiro").size() != 0:
+		_falhar("A desconexão não pode selecionar convites de terceiros.")
+		return
 	rede._convites_ally = {
 		"expirado": {"peerOrigem": 2, "peerAlvo": 3, "expiraEm": 99, "uidOrigem": "uid2", "uidAlvo": "uid3"},
 		"no_limite": {"peerOrigem": 4, "peerAlvo": 5, "expiraEm": 100, "uidOrigem": "uid4", "uidAlvo": "uid5"},
