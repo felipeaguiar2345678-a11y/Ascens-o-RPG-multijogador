@@ -24,6 +24,7 @@ O workflow `Validar projeto Godot` executa todos os arquivos `godot/tests/teste_
 - Workflow Godot #1800, execução `46650003999` (01/12/2026): sucesso integral confirmado após a compilação ARM64 terminar. As 13 etapas passaram: importação/validação Godot 4.7.2, compilação dos scripts críticos, todos os testes automatizados, lease, dry-run do Worker sem publicação, API de persistência global e imagens AMD64/ARM64. [Execução #1800](https://github.com/felipeaguiar2345678-a11y/Ascens-o-RPG-multijogador/actions/runs/46650003999).
 - O conjunto de testes inclui a integração ENet com dois clientes, RPCs sociais, desconexão, reconexão do mesmo UID com novo `peer_id`, restauração do snapshot Ally, cancelamento de convite e proteção contra vazamento de UIDs privados.
 - Workflow de renderização #176: sucesso ao capturar as cenas reais de Aurelia e Clareira; artefato de captura visual gerado.
+- Workflow de renderização `46651078966`, no commit `93531ff` (01/12/2026): importação dos recursos, registro das classes, captura das cenas reais de Aurelia e Clareira e publicação do artefato `captura-real-ascensao-do-soberano` concluídos com sucesso. O artefato fica disponível até 08/12/2026. [Execução de renderização](https://github.com/felipeaguiar2345678-a11y/Ascens-o-RPG-multijogador/actions/runs/46651078966).
 - Essas evidências comprovam validação automatizada no commit indicado; não comprovam Firebase real, dispositivos físicos, hospedagem pública ou restauração de backup em produção.
 
 ## Monitoramento da infraestrutura externa
