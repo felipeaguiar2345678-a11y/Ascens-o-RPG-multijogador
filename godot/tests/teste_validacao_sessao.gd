@@ -79,6 +79,12 @@ func _initialize() -> void:
 	if not ValidacaoSessao.refresh_corresponde_requisicao(refresh_atual, refresh_atual, 8, 8, "uid-original", "uid-original"):
 		_falhar("A resposta da requisição HTTP ativa foi recusada.")
 		return
+	if ValidacaoSessao.refresh_corresponde_requisicao(null, refresh_atual, 8, 8, "uid-original", "uid-original") or ValidacaoSessao.refresh_corresponde_requisicao(refresh_atual, null, 8, 8, "uid-original", "uid-original"):
+		_falhar("Uma requisição HTTP nula foi considerada ativa.")
+		return
+	if ValidacaoSessao.refresh_corresponde_requisicao(refresh_atual, refresh_atual, 7, 8, "uid-original", "uid-original") or ValidacaoSessao.refresh_corresponde_requisicao(refresh_atual, refresh_atual, 8, 8, "uid-antigo", "uid-novo"):
+		_falhar("Uma requisição ativa com geração ou UID divergente foi aceita.")
+		return
 	if ValidacaoSessao.refresh_corresponde_requisicao(refresh_atual, refresh_antigo, 8, 8, "uid-original", "uid-original"):
 		_falhar("A resposta fora de ordem alterou a identidade da requisição ativa.")
 		return
