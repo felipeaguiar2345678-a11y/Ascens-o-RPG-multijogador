@@ -34,3 +34,7 @@ static func validar_usuario_renovacao(dados: Variant, uid_esperado: String) -> b
 		return false
 	var usuario: Dictionary = usuarios[0]
 	return str(usuario.get("localId", "")) == uid_esperado and not bool(usuario.get("disabled", false))
+
+## Aceita somente o callback da geração e da identidade que ainda estão ativas.
+static func refresh_corresponde_sessao(geracao_requisicao: int, geracao_atual: int, uid_requisicao: String, uid_atual: String) -> bool:
+	return geracao_requisicao > 0 and geracao_requisicao == geracao_atual and not uid_requisicao.is_empty() and uid_requisicao == uid_atual
