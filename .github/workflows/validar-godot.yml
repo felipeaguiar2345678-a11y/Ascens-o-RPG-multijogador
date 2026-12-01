@@ -93,7 +93,11 @@ jobs:
         run: timeout 60s godot --headless --path godot --script res://tests/teste_lease_renovacao.gd
 
       - name: Validar configuração do Worker Cloudflare sem publicar
-        run: npx --yes wrangler@4.169.0 deploy --dry-run --outdir /tmp/ascensao-worker-dry-run
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=30s 8m \
+            npx --yes wrangler@4.169.0 deploy --dry-run \
+              --outdir /tmp/ascensao-worker-dry-run --log-level debug
         working-directory: cloudflare
 
       - name: Validar API de persistência global
