@@ -14,9 +14,9 @@ func _executar() -> void:
 	var servidor_api := SceneMultiplayer.new()
 	var cliente_a_api := SceneMultiplayer.new()
 	var cliente_b_api := SceneMultiplayer.new()
-	var servidor := _criar_rede(servidor_api, "ServidorENet")
-	var cliente_a := _criar_rede(cliente_a_api, "ClienteA")
-	var cliente_b := _criar_rede(cliente_b_api, "ClienteB")
+	var servidor: Variant = _criar_rede(servidor_api, "ServidorENet")
+	var cliente_a: Variant = _criar_rede(cliente_a_api, "ClienteA")
+	var cliente_b: Variant = _criar_rede(cliente_b_api, "ClienteB")
 
 	var peer_servidor := ENetMultiplayerPeer.new()
 	var porta := -1
