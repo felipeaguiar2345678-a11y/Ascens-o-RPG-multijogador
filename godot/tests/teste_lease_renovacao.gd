@@ -3,27 +3,35 @@ extends SceneTree
 var _renovacao_finalizada := false
 
 func _initialize() -> void:
-	_testar_permissao_renovacao()
+	if not _testar_permissao_renovacao():
+		quit(1)
+		return
 	call_deferred("_executar")
 
-func _testar_permissao_renovacao() -> void:
+func _testar_permissao_renovacao() -> bool:
 	var rede = load("res://scripts/rede_multiplayer.gd")
 	if not rede.renovacao_lease_permitida(false, false, false):
 		push_error("FALHA: a renovação normal da lease foi bloqueada.")
-		quit(1)
-		return
+		return false
 	if rede.renovacao_lease_permitida(false, false, true):
 		push_error("FALHA: foi permitida uma segunda renovação concorrente.")
-		quit(1)
-		return
+		return false
 	if not rede.renovacao_lease_permitida(true, true, false):
 		push_error("FALHA: a lease deixou de renovar durante o flush final.")
-		quit(1)
-		return
+		return false
+	if rede.renovacao_lease_permitida(true, true, true):
+		push_error("FALHA: foi permitida renovação concorrente durante o flush final.")
+		return false
 	if rede.renovacao_lease_permitida(true, false, false):
 		push_error("FALHA: a renovação foi permitida depois do encerramento do flush.")
-		quit(1)
-		return
+		return false
+	if not rede.servidor_aceita_operacoes(true, false):
+		push_error("FALHA: o servidor ativo recusou operações normais.")
+		return false
+	if rede.servidor_aceita_operacoes(true, true):
+		push_error("FALHA: o servidor aceitou operações mutáveis durante o encerramento.")
+		return false
+	return true
 
 func _executar() -> void:
 	var script_servidor = load("res://tests/servidor_dedicado_teste_node.gd")
