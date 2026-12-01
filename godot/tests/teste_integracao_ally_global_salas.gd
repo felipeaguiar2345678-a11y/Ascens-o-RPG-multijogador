@@ -80,7 +80,6 @@ func _initialize() -> void:
 		return
 
 	rede.free()
-	salas.free()
 	print("OK: Ally global, salas técnicas distintas, snapshot público e desconexão preservados.")
 	quit(0)
 
