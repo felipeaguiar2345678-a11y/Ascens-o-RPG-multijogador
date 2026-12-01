@@ -3303,9 +3303,11 @@ func _receber_resultado_mensagem_aventura(sucesso: bool, mensagem: String) -> vo
 func esta_em_sala_cooperativa() -> bool:
 	return ["criar_sala", "sala_publica", "entrar_codigo"].has(acao_sala_cliente)
 
-func _reverter_entrada_sala_obsoleta(peer_id: int, uid: String, codigo_sala: String) -> void:
-	# Só remova a reserva se ela ainda pertencer ao UID que iniciou esta entrada.
-	# Uma conexão nova pode reutilizar o peer_id enquanto a confirmação remota aguarda.
+func _reverter_entrada_sala_obsoleta(peer_id: int, uid: String, geracao_original: int, codigo_sala: String) -> void:
+	# UID igual não basta: a mesma conta pode reconectar usando o mesmo peer_id.
+	# Só reverta se a geração ainda for a original e a reserva continuar vinculada ao UID.
+	if int(_geracao_sessao_por_peer.get(peer_id, -1)) != geracao_original:
+		return
 	var sala_atual: Dictionary = _salas_publicas.obter_sala(codigo_sala)
 	var uid_atual := str(sala_atual.get("uidPorPeer", {}).get(str(peer_id), ""))
 	if uid_atual != uid or uid.is_empty():
@@ -3341,7 +3343,7 @@ func _processar_entrada_sala(peer_id: int, uid: String, intencao: Dictionary) ->
 	# A gravação no D1 pode terminar depois de o peer_id ser reutilizado.
 	# Não continue a preparar a resposta para uma sessão que já perdeu a posse.
 	if not _sessao_peer_ativa(peer_id, uid, geracao_entrada):
-		await _reverter_entrada_sala_obsoleta(peer_id, uid, codigo_sala)
+		await _reverter_entrada_sala_obsoleta(peer_id, uid, geracao_entrada, codigo_sala)
 		return {"sucesso": false, "erro": "A sessão mudou durante a confirmação da sala."}
 	var sala: Dictionary = _salas_publicas.obter_sala(codigo_sala)
 	var estado_sala: Dictionary = sala.get("estadoAventura", {}).duplicate(true)
@@ -3355,7 +3357,7 @@ func _processar_entrada_sala(peer_id: int, uid: String, intencao: Dictionary) ->
 				if not await _confirmar_salas_globais():
 					return {"sucesso": false, "erro": "A recuperação ecológica da sala não foi confirmada no D1."}
 				if not _sessao_peer_ativa(peer_id, uid, geracao_entrada):
-					await _reverter_entrada_sala_obsoleta(peer_id, uid, codigo_sala)
+					await _reverter_entrada_sala_obsoleta(peer_id, uid, geracao_entrada, codigo_sala)
 					return {"sucesso": false, "erro": "A sessão mudou durante a recuperação da sala."}
 				sala = _salas_publicas.obter_sala(codigo_sala)
 				estado_sala = sala.get("estadoAventura", {}).duplicate(true)
@@ -3372,7 +3374,7 @@ func _processar_entrada_sala(peer_id: int, uid: String, intencao: Dictionary) ->
 				if not await _confirmar_salas_globais():
 					return {"sucesso": false, "erro": "As recompensas não foram confirmadas no D1."}
 				if not _sessao_peer_ativa(peer_id, uid, geracao_entrada):
-					await _reverter_entrada_sala_obsoleta(peer_id, uid, codigo_sala)
+					await _reverter_entrada_sala_obsoleta(peer_id, uid, geracao_entrada, codigo_sala)
 					return {"sucesso": false, "erro": "A sessão mudou durante a confirmação das recompensas."}
 	elif str(encontro_pendente.get("resultado", "")) == "derrota" and not bool(encontro_pendente.get("recursosDerrotaConcluidos", false)):
 		if _processar_derrota_total_encontro_cooperativo(codigo_sala, encontro_pendente):
@@ -3384,10 +3386,10 @@ func _processar_entrada_sala(peer_id: int, uid: String, intencao: Dictionary) ->
 				if not await _confirmar_salas_globais():
 					return {"sucesso": false, "erro": "A derrota não foi confirmada no D1."}
 				if not _sessao_peer_ativa(peer_id, uid, geracao_entrada):
-					await _reverter_entrada_sala_obsoleta(peer_id, uid, codigo_sala)
+					await _reverter_entrada_sala_obsoleta(peer_id, uid, geracao_entrada, codigo_sala)
 					return {"sucesso": false, "erro": "A sessão mudou durante a confirmação da derrota."}
 	if not _sessao_peer_ativa(peer_id, uid, geracao_entrada):
-		await _reverter_entrada_sala_obsoleta(peer_id, uid, codigo_sala)
+		await _reverter_entrada_sala_obsoleta(peer_id, uid, geracao_entrada, codigo_sala)
 		return {"sucesso": false, "erro": "A sessão não está mais ativa ao concluir a entrada."}
 	sala = _salas_publicas.obter_sala(codigo_sala)
 	return {"sucesso":true, "codigo":codigo_sala, "jogadores":(sala.get("jogadores",[]) as Array).size(), "limite":SISTEMA_SALAS.MAXIMO_JOGADORES_POR_SALA, "anfitriaoPeerId":int(sala.get("anfitriaoPeerId",peer_id))}
