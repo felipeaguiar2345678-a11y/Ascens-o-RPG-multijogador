@@ -26,6 +26,25 @@ func _initialize() -> void:
 
 	# A aceitação de um convite pendente não pode anexar o alvo a uma Ally
 	# que deixou de existir ou cujo mapa de membros ficou inconsistente.
+	# Convites guardam o vínculo da origem; sair ou trocar de Ally invalida o convite.
+	var convite_sem_ally: Dictionary = {"uidOrigem":"uid_solo", "allyIdOrigem":""}
+	if not rede._convite_ally_origem_inalterada(convite_sem_ally, "uid_solo"):
+		_falhar("Um convite de jogador sem Ally deve manter o vínculo original.")
+		return
+	var convite_com_ally: Dictionary = {"uidOrigem":"uid_origem", "allyIdOrigem":"ALLY_OK"}
+	rede._ally_por_uid = {"uid_origem":"ALLY_OK"}
+	if not rede._convite_ally_origem_inalterada(convite_com_ally, "uid_origem"):
+		_falhar("O convite deve continuar válido enquanto a origem permanece na mesma Ally.")
+		return
+	rede._ally_por_uid.erase("uid_origem")
+	if rede._convite_ally_origem_inalterada(convite_com_ally, "uid_origem"):
+		_falhar("Sair da Ally deve invalidar o convite já enviado.")
+		return
+	rede._ally_por_uid["uid_origem"] = "ALLY_NOVA"
+	if rede._convite_ally_origem_inalterada(convite_com_ally, "uid_origem"):
+		_falhar("Trocar de Ally deve invalidar o convite já enviado.")
+		return
+
 	rede._ally_por_uid = {"uid_origem":"ALLY_OK", "uid_colega":"ALLY_OK"}
 	rede._ally_ativa = {"ALLY_OK":{"id":"ALLY_OK","membros":["uid_origem","uid_colega"]}}
 	if not rede._origem_tem_ally_consistente("uid_origem"):
