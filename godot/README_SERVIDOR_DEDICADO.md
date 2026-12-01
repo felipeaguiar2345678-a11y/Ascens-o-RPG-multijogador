@@ -35,7 +35,7 @@ ASCENSAO_WORLD_STORAGE_TOKEN=SEU_SEGREDO_FORTE
 
 A chave Web Firebase é pública por natureza; não coloque aqui credenciais administrativas. O `ASCENSAO_WORLD_STORAGE_TOKEN`, por outro lado, é segredo servidor-servidor: mantenha-o somente no `.env` local e no segredo `WORLD_STORAGE_TOKEN` do Worker. O `.env` é ignorado pelo Git.
 
-O Worker `ascensao-soberano-api` e o banco D1 `ascensao-world-state` já foram publicados/configurados na conta Cloudflare do projeto. Antes de iniciar o host, confirme que o endpoint público `/health` retorna `worldStorageReady: true` e configure o mesmo segredo `WORLD_STORAGE_TOKEN` no Worker e como `ASCENSAO_WORLD_STORAGE_TOKEN` no `.env` local. A publicação anterior não cria uma VM nem configura firewall ou endereço público; esses passos continuam dependendo do responsável pela hospedagem.
+O banco D1 `ascensao-world-state` foi criado e as migrações foram aplicadas conforme o histórico do projeto, mas a publicação do Worker `ascensao-soberano-api` ainda não está comprovada e consta como pendente na documentação de persistência. Antes de iniciar o host, é necessário publicar o Worker preservando o namespace Durable Object legado, confirmar o endpoint público `/health` com `worldStorageReady: true` e configurar o mesmo segredo `WORLD_STORAGE_TOKEN` no Worker e como `ASCENSAO_WORLD_STORAGE_TOKEN` no `.env` local. A publicação do Worker não cria uma VM nem configura firewall ou endereço público; esses passos dependem do responsável pela hospedagem.
 
 ## Iniciar
 
@@ -52,7 +52,7 @@ O servidor usa a porta UDP 2456 e aceita até 40 conexões no mundo principal. P
 docker compose -f docker-compose.servidor.yml down
 ```
 
-O volume `ascensao_dados` preserva caches/espelhos locais e repositórios ainda não migrados entre reinicializações do contêiner. **Não remova o volume** ao atualizar a imagem. Faça também backups externos regulares. A lease impede dois hosts dedicados ativos; os principais estados compartilhados já usam D1 como fonte autoritativa no código. A implantação Cloudflare e o D1 já foram publicados/configurados, mas a prontidão pública ainda precisa ser confirmada pelo health check e o servidor dedicado ainda precisa ser iniciado em uma VM real e validado com clientes reais.
+O volume `ascensao_dados` preserva caches/espelhos locais e repositórios ainda não migrados entre reinicializações do contêiner. **Não remova o volume** ao atualizar a imagem. Faça também backups externos regulares. A lease impede dois hosts dedicados ativos; os principais estados compartilhados já usam D1 como fonte autoritativa no código. O banco D1 e suas migrações estão preparados, mas a publicação do Worker, a prontidão pública, o início do servidor dedicado em uma VM real e a validação com clientes reais continuam pendentes.
 
 ## Conectar os dois celulares
 
