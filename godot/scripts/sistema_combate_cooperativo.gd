@@ -380,6 +380,7 @@ static func _executar_acao_grupo(estado_original: Dictionary, uid: String, acao:
 		return {"ok":false,"erro":"Ação cooperativa inválida."}
 	var estado: Dictionary = estado_original.duplicate(true)
 	estado.erase("supremaExecutada")
+	estado.erase("supremaClasseExecutada")
 	estado.erase("supremaParticipanteUid")
 	estado.erase("danosSuprema")
 	var membros: Array = estado.get("participantes", [])
