@@ -17,6 +17,8 @@ func _initialize() -> void:
 		return
 	if not _testar_reconexao_quando_toda_equipe_desconecta():
 		return
+	if not _testar_desconexao_individual_em_grupo():
+		return
 	print("OK: morte individual, derrota coletiva, reconexão lógica e grupos de até três criaturas.")
 	quit(0)
 
@@ -242,6 +244,44 @@ func _testar_derrota_coletiva_em_grupo_de_criaturas() -> bool:
 	for participante in estado.get("participantes", []):
 		if bool(participante.get("elegivelRecompensas", false)):
 			return _falhar("Um integrante derrotado na derrota coletiva recebeu recompensas indevidas.")
+	return true
+
+
+func _testar_desconexao_individual_em_grupo() -> bool:
+	var criaturas := [
+		{"id":"criatura-rede-a","individuoId":"individuo-rede-a","nome":"Sentinela A","vidaMaxima":1000,"ataque":1,"defesa":0},
+		{"id":"criatura-rede-b","individuoId":"individuo-rede-b","nome":"Sentinela B","vidaMaxima":1000,"ataque":1,"defesa":0}
+	]
+	var estado := Combate.criar_estado_grupo(criaturas, [
+		{"uid":"uid-rede-a","nome":"Aventureiro A","vida":100,"vidaMaxima":100,"ataque":10,"defesa":100},
+		{"uid":"uid-rede-b","nome":"Aventureiro B","vida":100,"vidaMaxima":100,"ataque":10,"defesa":100}
+	])
+	if estado.is_empty():
+		return _falhar("Não foi possível criar o grupo para testar desconexão individual.")
+	estado = Combate.marcar_desconectado(estado, "uid-rede-a")
+	if int(estado.get("indiceTurno", -1)) != 1:
+		return _falhar("A desconexão do jogador ativo não passou o turno ao companheiro conectado.")
+	var acao_desconectado := Combate.executar_acao(estado, "uid-rede-a", Combate.ACAO_ATAQUE, 5001, "individuo-rede-a")
+	if bool(acao_desconectado.get("ok", false)):
+		return _falhar("O jogador desconectado conseguiu agir no encontro com várias criaturas.")
+	var acao_companheiro := Combate.executar_acao(estado, "uid-rede-b", Combate.ACAO_ATAQUE, 5002, "individuo-rede-a")
+	if not bool(acao_companheiro.get("ok", false)):
+		return _falhar("O companheiro conectado não conseguiu manter o combate.")
+	estado = acao_companheiro.get("estado", {})
+	if int(estado.get("indiceTurno", -1)) != 1:
+		return _falhar("O turno não permaneceu com o único jogador conectado.")
+	estado = Combate.marcar_reconectado(estado, "uid-rede-a")
+	if not bool(estado.get("participantes", [])[0].get("conectado", false)):
+		return _falhar("A reconexão individual não restaurou o participante.")
+	acao_reconectado := Combate.executar_acao(estado, "uid-rede-b", Combate.ACAO_ATAQUE, 5003, "individuo-rede-b")
+	if not bool(acao_reconectado.get("ok", false)):
+		return _falhar("O companheiro não conseguiu concluir seu turno após a reconexão.")
+	estado = acao_reconectado.get("estado", {})
+	if int(estado.get("indiceTurno", -1)) != 0:
+		return _falhar("O jogador reconectado não recebeu o próximo turno na ordem da equipe.")
+	var acao_a := Combate.executar_acao(estado, "uid-rede-a", Combate.ACAO_ATAQUE, 5004, "individuo-rede-a")
+	if not bool(acao_a.get("ok", false)):
+		return _falhar("O jogador reconectado não conseguiu retomar sua participação.")
 	return true
 
 func _falhar(mensagem: String) -> bool:
