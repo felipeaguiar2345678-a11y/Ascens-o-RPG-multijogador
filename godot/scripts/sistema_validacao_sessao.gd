@@ -11,6 +11,10 @@ static func consumir_se_corresponder(pendentes: Dictionary, peer_id: int, requis
 static func sessao_ativa(peer_id: int, uid: String, geracao: int, peers_conectados: PackedInt32Array, uids_por_peer: Dictionary, geracoes_por_peer: Dictionary) -> bool:
 	return peer_id > 0 and not uid.is_empty() and geracao > 0 and peers_conectados.has(peer_id) and str(uids_por_peer.get(peer_id, "")) == uid and int(geracoes_por_peer.get(peer_id, -1)) == geracao
 
+## Verifica propriedade da identidade sem depender do estado de transporte.
+static func identidade_sessao_corresponde(peer_id: int, uid: String, geracao: int, uids_por_peer: Dictionary, geracoes_por_peer: Dictionary) -> bool:
+	return peer_id > 0 and not uid.is_empty() and geracao > 0 and str(uids_por_peer.get(peer_id, "")) == uid and int(geracoes_por_peer.get(peer_id, -1)) == geracao
+
 ## Valida o retorno do endpoint Secure Token antes de substituir credenciais.
 static func validar_resposta_refresh(dados: Variant, uid_esperado: String) -> Dictionary:
 	if not (dados is Dictionary):
