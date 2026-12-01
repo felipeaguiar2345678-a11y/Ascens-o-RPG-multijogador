@@ -90,7 +90,7 @@ jobs:
           echo "Todos os testes compatíveis com --script terminaram sem erro."
 
       - name: Validar espera de renovação da lease
-        run: timeout 60s godot --headless --path godot --script res://tests/teste_lease_renovacao.gd
+        run: timeout 60s godot --headless --path godot res://tests/teste_lease_renovacao.tscn
 
       - name: Validar configuração do Worker Cloudflare sem publicar
         run: |
