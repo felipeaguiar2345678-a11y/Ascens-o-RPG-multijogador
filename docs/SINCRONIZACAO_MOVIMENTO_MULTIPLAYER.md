@@ -3,9 +3,9 @@
 ## Implementado
 
 - O cliente envia sua posição ao servidor em intervalos de aproximadamente 100 ms.
-- O servidor verifica se o peer entrou no mundo e limita a posição aos limites da região central (2400 × 1600).
+- O servidor verifica a sessão autenticada e a presença do peer no mundo, limita a posição aos limites do mapa e aplica a borda circular do mundo quando configurada.
 - O servidor mede o tempo usando seu próprio relógio monotônico, rejeita pacotes recebidos com intervalo inferior a 35 ms e calcula a distância permitida conforme o tempo decorrido e a velocidade-base de 165 px/s, com tolerância inicial para variações de rede.
-- Pacotes fora dos limites ou com deslocamento excessivo são rejeitados e o servidor envia a última posição aceita ao cliente.
+- Pacotes fora dos limites, com deslocamento excessivo ou que atravessem obstáculos do cenário são rejeitados; o servidor envia a última posição aceita ao cliente. A colisão autoritativa percorre o trajeto em amostras de 5 px e considera árvores, abrigos, fogueira, placa, rochas, estruturas, áreas destruídas e marcas temporárias de destruição.
 - Posições aceitas são retransmitidas aos clientes.
 - Após operações assíncronas de visita/persistência, o servidor revalida UID e geração da sessão antes de alterar o perfil ou retransmitir a posição. Se chegarem novos pacotes durante a espera, publica a posição aceita mais recente, evitando que uma coroutine antiga sobrescreva uma sessão reconectada.
 - O cliente atualiza a posição dos jogadores remotos e corrige sua própria posição quando recebe confirmação/correção do servidor.
@@ -13,9 +13,9 @@
 
 ## Limites
 
-Esta é uma barreira inicial contra spam e teletransporte grosseiro, não um sistema antitrapaça completo. A tolerância de movimento ainda precisa ser calibrada com latência real e teste de carga. Ainda faltam validação de colisões e rotas no servidor, sincronização com autoridade completa do estado do personagem, interpolação visual, predição e reconciliação, autenticação, persistência e testes com vários clientes. Não usar esta etapa como segurança suficiente para PvP, economia ou recompensas.
+Esta é uma barreira inicial contra spam e teletransporte grosseiro, não um sistema antitrapaça completo. O servidor já valida velocidade, limites e trajeto contra a geometria estática conhecida do mapa, mas ainda não usa navmesh/rotas completas nem valida todas as colisões dinâmicas (outros jogadores, criaturas e objetos móveis). A tolerância precisa ser calibrada com latência real e teste de carga. Ainda faltam interpolação visual dos jogadores remotos, predição e reconciliação mais robustas no cliente e testes com vários clientes em rede externa. Não usar esta etapa, isoladamente, como segurança suficiente para PvP, economia ou recompensas.
 
-A tela inicial agora exige endereço e conexão ENet confirmada antes de carregar o mapa. Isso impede a entrada offline, mas não significa que exista servidor público: o servidor dedicado ainda precisa ser hospedado e configurado. Sem um endereço de servidor ativo, o jogador não consegue entrar. A conexão ENet também ainda não autentica a identidade do jogador.
+A tela inicial exige endereço e conexão ENet confirmada antes de carregar o mapa. O fluxo de cadastro/login por e-mail e senha usa Firebase Authentication; o cliente envia o ID token pelo ENet e o servidor valida o token diretamente no Firebase, obtendo o UID da resposta oficial antes de criar a presença. Isso confirma que a autenticação está implementada no código, mas ainda precisa de teste com o provedor E-mail/senha habilitado e credenciais reais. A exigência de endereço também não significa que exista servidor público: o host dedicado ainda precisa ser implantado e configurado.
 
 O movimento local continua sendo preditivo simples no cliente; a posição aceita pelo servidor é retransmitida como confirmação/correção. O teste real exige dois clientes conectados ao mesmo servidor ENet acessível.
 
