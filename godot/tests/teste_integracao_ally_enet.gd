@@ -166,9 +166,19 @@ func _executar() -> void:
 		return
 	cliente_b2_api.multiplayer_peer = peer_cliente_b2
 	if not await _aguardar(func() -> bool:
-		return cliente_b2_api.get_unique_id() > 1 and servidor_api.get_peers().has(cliente_b2_api.get_unique_id())
+		if cliente_b2_api.multiplayer_peer == null or servidor_api.multiplayer_peer == null:
+			return false
+		var peer_id_cliente := cliente_b2_api.get_unique_id()
+		return peer_id_cliente > 1 and servidor_api.get_peers().has(peer_id_cliente)
 	, 5000):
-		_falhar("O cliente reconectado não estabeleceu um novo peer ENet.")
+		var estado_api_servidor := "sem MultiplayerPeer" if servidor_api.multiplayer_peer == null else "MultiplayerPeer atribuído"
+		var estado_api_cliente := "sem MultiplayerPeer" if cliente_b2_api.multiplayer_peer == null else "MultiplayerPeer atribuído"
+		_falhar("A reconexão ENet não foi estabelecida. API servidor: %s; ENet servidor: %s; API cliente B2: %s; ENet cliente B2: %s." % [
+			estado_api_servidor,
+			str(peer_servidor.get_connection_status()),
+			estado_api_cliente,
+			str(peer_cliente_b2.get_connection_status())
+		])
 		return
 	var peer_b2 := cliente_b2_api.get_unique_id()
 	if peer_b2 == peer_b:
