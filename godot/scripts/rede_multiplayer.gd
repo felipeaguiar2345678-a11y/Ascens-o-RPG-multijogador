@@ -1395,8 +1395,12 @@ func _processar_acao_missao_npc(peer_id: int, npc_id: String, missao_id: String,
 		_enviar_dados_missoes_npc(peer_id, [], [], "Ação de missão inválida.")
 		return
 	var uid := str(_uid_por_peer[peer_id])
+	var geracao_sessao := int(_geracao_sessao_por_peer.get(peer_id, -1))
+	if not _sessao_peer_ativa(peer_id, uid, geracao_sessao):
+		return
 	if not _servico_missoes_mundo.missao_vinculada_ao_npc(uid, npc_id, missao_id, acao):
-		_enviar_dados_missoes_npc(peer_id, _servico_missoes_mundo.listar_ofertas(uid, npc_id), _servico_missoes_mundo.listar_missoes_do_npc(uid, npc_id), "Essa missão não pertence a este viajante.")
+		if _sessao_peer_ativa(peer_id, uid, geracao_sessao):
+			_enviar_dados_missoes_npc(peer_id, _servico_missoes_mundo.listar_ofertas(uid, npc_id), _servico_missoes_mundo.listar_missoes_do_npc(uid, npc_id), "Essa missão não pertence a este viajante.")
 		return
 	var resultado: Dictionary
 	match acao:
@@ -1408,14 +1412,21 @@ func _processar_acao_missao_npc(peer_id: int, npc_id: String, missao_id: String,
 			resultado = _servico_missoes_mundo.abandonar(uid, missao_id)
 		"concluir":
 			resultado = await concluir_missao_mundo(peer_id, missao_id)
+			if not _sessao_peer_ativa(peer_id, uid, geracao_sessao):
+				return
 		_:
 			resultado = {"ok": false, "erro": "Ação inválida."}
-	if bool(resultado.get("ok", false)):
-		if acao != "concluir":
-			resultado = await _sincronizar_resultado_missao_peer(peer_id, resultado)
+	if bool(resultado.get("ok", false)) and acao != "concluir":
+		resultado = await _sincronizar_resultado_missao_peer(peer_id, resultado)
+		if not _sessao_peer_ativa(peer_id, uid, geracao_sessao):
+			return
+	# Não envie dados de uma conta anterior para um peer_id reutilizado.
+	if not _sessao_peer_ativa(peer_id, uid, geracao_sessao):
+		return
 	var ofertas: Array = _servico_missoes_mundo.listar_ofertas(uid, npc_id)
 	var ativas: Array = _servico_missoes_mundo.listar_missoes_do_npc(uid, npc_id)
-	_enviar_dados_missoes_npc(peer_id, ofertas, ativas, "Escolha registrada." if bool(resultado.get("ok", false)) else str(resultado.get("erro", "Não foi possível atualizar a missão.")))
+	if _sessao_peer_ativa(peer_id, uid, geracao_sessao):
+		_enviar_dados_missoes_npc(peer_id, ofertas, ativas, "Escolha registrada." if bool(resultado.get("ok", false)) else str(resultado.get("erro", "Não foi possível atualizar a missão.")))
 
 func _enviar_dados_missoes_npc(peer_id: int, ofertas: Array, ativas: Array, mensagem: String) -> void:
 	var dados := {"ofertas": ofertas.duplicate(true), "ativas": ativas.duplicate(true), "mensagem": mensagem}
