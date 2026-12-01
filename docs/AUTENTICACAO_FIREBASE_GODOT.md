@@ -24,7 +24,7 @@
 - O servidor dedicado ainda não está hospedado; o usuário precisa de um endereço ENet ativo para entrar.
 - A sessão não é restaurada automaticamente após fechar o aplicativo. O usuário precisa fazer login novamente; tokens e senhas não são persistidos localmente nesta etapa.
 - Ainda não há verificação obrigatória de e-mail, recuperação de senha, troca de senha ou vínculo com provedores sociais.
-- O UID autenticado ainda não está conectado a um repositório de personagem persistente no Godot. A próxima etapa é carregar/criar o personagem pelo UID sem duplicar identidades.
+- O UID autenticado já está ligado ao fluxo de carregar/criar o perfil no servidor Godot. Após validar o ID token no Firebase, o servidor recupera o documento D1 `character_` derivado por SHA-256 do UID, migra o perfil local validado somente quando a revisão remota é zero e usa o snapshot remoto como autoridade. A admissão só continua após a recuperação global e o carregamento/criação local do personagem. Essa integração está coberta pela CI, mas ainda depende de health check público do Worker/D1 e de teste ponta a ponta com conta real.
 - A renovação automática está implementada no cliente e cada ID token renovado é revalidado pelo servidor contra o UID e a geração da sessão ativa. A verificação de revogação administrativa via Firebase Admin SDK ainda não está implementada; `accounts:lookup` confirma a validade do token e o estado `disabled`, mas não equivale à verificação de `tokensValidAfterTime`.
 - Não considerar esta camada, sozinha, segurança suficiente para economia, combate ou recompensas. O servidor autoritativo completo ainda está pendente.
 
