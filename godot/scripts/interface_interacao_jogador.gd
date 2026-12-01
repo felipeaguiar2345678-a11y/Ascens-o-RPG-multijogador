@@ -81,7 +81,7 @@ func _criar_interface() -> void:
 	coluna.add_child(botao_pvp)
 
 	aviso = Label.new()
-	aviso.text = "Trocas e desafios exigem proximidade e a mesma sala."
+	aviso.text = "Ally exige proximidade. Trocas e PvP exigem proximidade e a mesma sala."
 	aviso.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	aviso.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	aviso.add_theme_font_size_override("font_size", 10)
@@ -370,7 +370,7 @@ func abrir(peer_id: int, nome: String) -> void:
 		return
 	jogador_selecionado_peer_id = peer_id
 	titulo.text = nome
-	aviso.text = "Convites exigem proximidade e a mesma sala."
+	aviso.text = "Convites para Ally exigem proximidade; não precisam estar na mesma sala."
 	botao_ally.disabled = false
 	painel.visible = true
 
