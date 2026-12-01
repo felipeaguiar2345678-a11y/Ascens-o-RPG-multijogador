@@ -1,9 +1,15 @@
 extends SceneTree
 
-const RedeMultiplayer = preload("res://scripts/rede_multiplayer.gd")
+class RedeTeste:
+	extends "res://scripts/rede_multiplayer.gd"
+
+	var notificacoes: Array = []
+
+	func _enviar_resultado_convite_ally(peer_id: int, sucesso: bool, mensagem: String) -> void:
+		notificacoes.append({"peer": peer_id, "sucesso": sucesso, "mensagem": mensagem})
 
 func _initialize() -> void:
-	var rede = RedeMultiplayer.new()
+	var rede = RedeTeste.new()
 	# Desconectar a origem ou o alvo deve selecionar o convite; terceiros ficam intactos.
 	rede._convites_ally = {
 		"origem_saiu": {"uidOrigem": "uid_saiu", "uidAlvo": "uid_a"},
@@ -39,6 +45,22 @@ func _initialize() -> void:
 	rede._notificar_cancelamento_convite_ally(convite_terceiros, 10)
 	if rede._convites_ally.size() != 1 or not rede._convites_ally.has("ativo"):
 		_falhar("A notificação de desconexão alterou convites não relacionados.")
+		return
+
+	# A desconexão deve avisar somente o outro participante, qualquer que seja o lado.
+	rede._uid_por_peer = {2: "uid_origem", 3: "uid_alvo"}
+	rede._notificar_cancelamento_convite_ally({"peerOrigem": 2, "peerAlvo": 3}, 2)
+	if rede.notificacoes.size() != 1 or int(rede.notificacoes[0].get("peer", -1)) != 3 or bool(rede.notificacoes[0].get("sucesso", true)):
+		_falhar("Ao desconectar a origem, somente o alvo conectado deve ser notificado.")
+		return
+	rede._notificar_cancelamento_convite_ally({"peerOrigem": 2, "peerAlvo": 3}, 3)
+	if rede.notificacoes.size() != 2 or int(rede.notificacoes[1].get("peer", -1)) != 2:
+		_falhar("Ao desconectar o alvo, somente a origem conectada deve ser notificada.")
+		return
+	rede._uid_por_peer.erase(2)
+	rede._notificar_cancelamento_convite_ally({"peerOrigem": 2, "peerAlvo": 3}, 2)
+	if rede.notificacoes.size() != 2:
+		_falhar("Um peer sem sessão ativa não pode receber notificação de cancelamento.")
 		return
 
 	# A aceitação de um convite pendente não pode anexar o alvo a uma Ally
