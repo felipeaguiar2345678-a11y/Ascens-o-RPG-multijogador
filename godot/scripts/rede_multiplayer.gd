@@ -1574,6 +1574,13 @@ func _ao_resultado_refresh_firebase(resultado: int, codigo_http: int, _cabecalho
 	# A geração/UID vêm do Callable conectado à requisição específica, nunca
 	# de variáveis mutáveis que uma autenticação nova poderia sobrescrever.
 	if not SISTEMA_VALIDACAO_SESSAO.refresh_corresponde_requisicao(requisicao_callback, _requisicao_refresh_firebase, geracao_callback, _geracao_refresh_firebase, uid_callback, uid_autenticado):
+		# Limpa o ponteiro somente se ele ainda aponta para esta requisição antiga.
+		# Nunca altera o estado de uma renovação mais nova que já esteja em curso.
+		if _requisicao_refresh_firebase == requisicao_callback:
+			_requisicao_refresh_firebase = null
+			_renovacao_firebase_em_andamento = false
+			_geracao_requisicao_refresh_firebase = -1
+			_uid_requisicao_refresh_firebase = ""
 		requisicao_callback.queue_free()
 		return
 	if _requisicao_refresh_firebase == requisicao_callback:
