@@ -16,11 +16,11 @@ O workflow `Validar projeto Godot` executa todos os arquivos `godot/tests/teste_
 
 ## Evidência automatizada atual
 
-- Commit `f70b355cb4096470389f59ce94469edbeca8e117`.
-- Workflow Godot #1788: sucesso; os 104 testes encontrados terminaram sem erro impeditivo.
-- O teste ENet registrou explicitamente sucesso para os dois clientes, RPCs sociais e reconexão/restauração da Ally.
-- Validação da importação Godot 4.7.2, scripts críticos, espera de renovação da lease, configuração do Worker sem publicação, API de persistência global e imagens do servidor AMD64/ARM64: sucesso.
-- Workflow de renderização #166: sucesso ao capturar as cenas reais de Aurelia e Clareira; artefato `captura-real-ascensao-do-soberano` gerado.
+- Commit `4476e1456677a3d0b417223e6cc8d68ac4bfc040`.
+- Workflow Godot #1798: sucesso integral em todas as etapas, incluindo importação Godot 4.7.2, compilação dos scripts críticos, todos os testes automatizados, espera de renovação da lease, validação do Worker sem publicação, API de persistência global e construção das imagens AMD64 e ARM64.
+- O conjunto de testes inclui a integração ENet com dois clientes, RPCs sociais, desconexão, reconexão do mesmo UID com novo `peer_id`, restauração do snapshot Ally, cancelamento de convite e proteção contra vazamento de UIDs privados.
+- Workflow de renderização #176: sucesso ao capturar as cenas reais de Aurelia e Clareira; artefato de captura visual gerado.
+- Essas evidências comprovam validação automatizada no commit indicado; não comprovam Firebase real, dispositivos físicos, hospedagem pública ou restauração de backup em produção.
 
 ## Critérios para declarar a etapa concluída
 
