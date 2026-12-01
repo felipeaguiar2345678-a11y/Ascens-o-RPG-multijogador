@@ -24,8 +24,8 @@
 
 ## Limites desta entrega
 
-- A compilação dos scripts Godot foi confirmada pela CI; os testes automatizados da última revisão ainda precisam concluir.
-- Testes automatizados cobrem snapshots sem UIDs, expiração/cancelamento, Ally completa, membros duplicados, vínculos reversos ausentes/divergentes e invalidação do convite após saída ou troca de Ally. O fluxo completo com dois clientes reais ainda precisa ser validado.
+- Na revisão `6655daed`, o workflow `Validar projeto Godot` terminou com sucesso: importação, compilação dos scripts críticos, suíte automatizada, validações de persistência/Worker e imagens do servidor AMD64/ARM64.
+- Testes automatizados cobrem snapshots sem UIDs, expiração/cancelamento, Ally completa, membros duplicados, vínculos reversos ausentes/divergentes, invalidação após saída/troca de Ally e a separação entre salas técnicas. O teste de salas ainda é simulado: não comprova os RPCs de convite/aceitação em tráfego ENet. O fluxo completo com dois clientes reais continua pendente.
 - Não declarar o multiplayer ponta a ponta concluído apenas pela compilação ou pelos testes unitários.
 
 ## Roteiro de validação manual
