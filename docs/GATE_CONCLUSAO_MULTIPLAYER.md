@@ -50,3 +50,9 @@ Foi criado `.github/workflows/verificar-cloudflare.yml`, com execução manual e
 - O repositório não publica nem contrata hospedagem. O endereço público, firewall UDP e credenciais Cloudflare/Firebase dependem da configuração da conta do responsável.
 - Não habilitar múltiplas instâncias independentes enquanto o armazenamento local dos repositórios ainda existir.
 - Não gerar APK de teste como critério intermediário; a exportação Android permanece para o fim da Mini Versão Completa.
+
+
+- O teste `teste_configuracao_firebase.gd` agora cobre respostas `accounts:lookup`: extração de UID, ausência de usuários/UID, conta desativada e formato inválido. A validação foi extraída para helper puro, sem exigir credenciais reais ou rede.
+
+
+- CI #1817, execução `46651974203`, disparada pelo commit `112912ac4d8c8ee19b920938c0a9a7e7ac627d50`: em execução no momento desta atualização; não contabilizar como aprovada até conclusão. [Execução #1817](https://github.com/felipeaguiar2345678-a11y/Ascens-o-RPG-multijogador/actions/runs/46651974203).
