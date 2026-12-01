@@ -73,7 +73,7 @@ O volume `ascensao_dados` preserva caches/espelhos locais e repositórios ainda 
 - O motor de missões cooperativas ainda não possui catálogo de missões pronto; a tela narrativa e o registro de mensagens não significam que combate ou missões compartilhadas estejam concluídos.
 - O servidor não possui descoberta automática de endereço público.
 - É necessário confirmar no painel do Firebase que o login por e-mail/senha está habilitado.
-- O projeto ainda precisa passar integralmente pelo workflow `Validar projeto Godot` e por um teste real de conexão, combate, sala e reconexão em dois dispositivos.
+- O workflow `Validar projeto Godot` passou integralmente nas execuções #1799 e #1801, incluindo testes automatizados e imagens AMD64/ARM64. Isso não substitui a publicação/validação pública do Worker, a inicialização do host real nem os testes de conexão, combate, sala e reconexão em dois dispositivos.
 
 ## Segurança operacional
 
