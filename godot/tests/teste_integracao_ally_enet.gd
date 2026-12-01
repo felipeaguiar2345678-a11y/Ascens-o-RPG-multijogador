@@ -28,8 +28,12 @@ func _executar() -> void:
 		_falhar("Não foi possível abrir uma porta UDP local para o servidor ENet.")
 		return
 	servidor_api.multiplayer_peer = peer_servidor
-	servidor.estado = servidor.EstadoConexao.SERVIDOR
+	servidor.estado = 3 # EstadoConexao.SERVIDOR
 
+	# Evita que o callback de conexão local desconecte os clientes antes do teste.
+	# O servidor rejeita esse token de teste; nenhuma autenticação Firebase é simulada.
+	cliente_a.token_firebase = "token-de-teste-sem-credencial"
+	cliente_b.token_firebase = "token-de-teste-sem-credencial"
 	var peer_cliente_a := ENetMultiplayerPeer.new()
 	var peer_cliente_b := ENetMultiplayerPeer.new()
 	if peer_cliente_a.create_client("127.0.0.1", porta) != OK or peer_cliente_b.create_client("127.0.0.1", porta) != OK:
@@ -50,8 +54,8 @@ func _executar() -> void:
 		_falhar("O servidor não identificou dois peers ENet distintos.")
 		return
 
-	cliente_a.estado = cliente_a.EstadoConexao.CONECTADO
-	cliente_b.estado = cliente_b.EstadoConexao.CONECTADO
+	cliente_a.estado = 2 # EstadoConexao.CONECTADO
+	cliente_b.estado = 2 # EstadoConexao.CONECTADO
 	var uid_a := "uid-enet-ally-a"
 	var uid_b := "uid-enet-ally-b"
 	servidor._uid_por_peer = {peer_a:uid_a, peer_b:uid_b}
