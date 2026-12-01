@@ -1501,8 +1501,12 @@ func esta_conectado() -> bool:
 
 ## Agenda a troca antes do vencimento do ID token. O refresh token nunca sai do cliente.
 func iniciar_renovacao_firebase(refresh_token: String, duracao_segundos: int) -> void:
-	# Uma nova autenticação invalida qualquer resposta HTTP da conta anterior.
+	# Uma nova autenticação invalida e encerra qualquer HTTP da conta anterior.
 	_geracao_refresh_firebase += 1
+	if _requisicao_refresh_firebase != null:
+		_requisicao_refresh_firebase.cancel_request()
+		_requisicao_refresh_firebase.queue_free()
+		_requisicao_refresh_firebase = null
 	_renovacao_firebase_em_andamento = false
 	_uid_requisicao_refresh_firebase = ""
 	_geracao_requisicao_refresh_firebase = -1
