@@ -18,6 +18,7 @@ O workflow `Validar projeto Godot` executa todos os arquivos `godot/tests/teste_
 
 - Commit `7700c58` (`test: cobrir prontidão pública da persistência D1`).
 - Workflow Godot #1799: sucesso integral em todas as etapas, incluindo importação Godot 4.7.2, compilação dos scripts críticos, todos os testes automatizados, espera de renovação da lease, validação do Worker sem publicação, API de persistência global e construção das imagens AMD64 e ARM64.
+- Workflow Godot #1808, no commit `2d8fb7d` (01/12/2026): sucesso integral; todos os testes automatizados, validação da lease, dry-run do Worker, API de persistência global e construção/validação das imagens AMD64 e ARM64 concluídos com sucesso. [Execução #1808](https://github.com/felipeaguiar2345678-a11y/Ascens-o-RPG-multijogador/actions/runs/46645391508).
 - Workflow Godot #1801, no commit `036727a`: sucesso integral em todas as etapas, incluindo importação Godot 4.7.2, compilação dos scripts críticos, todos os testes automatizados, espera de renovação da lease, dry-run do Worker sem publicação, API de persistência global e construção das imagens AMD64 e ARM64.
 - O conjunto de testes inclui a integração ENet com dois clientes, RPCs sociais, desconexão, reconexão do mesmo UID com novo `peer_id`, restauração do snapshot Ally, cancelamento de convite e proteção contra vazamento de UIDs privados.
 - Workflow de renderização #176: sucesso ao capturar as cenas reais de Aurelia e Clareira; artefato de captura visual gerado.
