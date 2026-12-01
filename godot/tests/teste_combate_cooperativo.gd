@@ -122,6 +122,7 @@ func _testar_grupo_de_tres_criaturas() -> bool:
 		{"uid":"uid-grupo-a","nome":"Aventureiro A","vida":100,"vidaMaxima":100,"ataque":100,"defesa":100,"agilidade":100},
 		{"uid":"uid-grupo-b","nome":"Aventureiro B","vida":100,"vidaMaxima":100,"ataque":100,"defesa":100,"agilidade":100}
 	])
+	estado["supremaClasseExecutada"] = {"nome":"efeito anterior"}
 	if estado.is_empty() or estado.get("inimigos", []).size() != 3:
 		return _falhar("O motor cooperativo não criou os três inimigos.")
 	var ids := {}
@@ -132,6 +133,8 @@ func _testar_grupo_de_tres_criaturas() -> bool:
 	if int(estado.get("inimigos", [])[0].get("vida", 0)) != 17 or int(estado.get("inimigos", [])[0].get("vidaMaxima", 0)) != 30:
 		return _falhar("O encontro não preservou a vida atual do indivíduo ferido no mundo.")
 	var primeira := Combate.executar_acao(estado, "uid-grupo-a", Combate.ACAO_ATAQUE, 1001, "lobo-01")
+	if estado.has("supremaClasseExecutada"):
+		return _falhar("O encontro em grupo preservou um efeito visual de Suprema de classe de uma ação anterior.")
 	if not bool(primeira.get("ok", false)):
 		return _falhar("O primeiro alvo não pôde ser atacado.")
 	estado = primeira.get("estado", {})
