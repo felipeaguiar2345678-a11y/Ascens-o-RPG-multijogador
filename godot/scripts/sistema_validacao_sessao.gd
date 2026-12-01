@@ -38,3 +38,7 @@ static func validar_usuario_renovacao(dados: Variant, uid_esperado: String) -> b
 ## Aceita somente o callback da geração e da identidade que ainda estão ativas.
 static func refresh_corresponde_sessao(geracao_requisicao: int, geracao_atual: int, uid_requisicao: String, uid_atual: String) -> bool:
 	return geracao_requisicao > 0 and geracao_requisicao == geracao_atual and not uid_requisicao.is_empty() and uid_requisicao == uid_atual
+
+## Exige também a identidade do HTTPRequest específico, evitando callbacks cruzados.
+static func refresh_corresponde_requisicao(requisicao_callback: Object, requisicao_atual: Object, geracao_requisicao: int, geracao_atual: int, uid_requisicao: String, uid_atual: String) -> bool:
+	return requisicao_callback != null and requisicao_atual != null and requisicao_callback == requisicao_atual and refresh_corresponde_sessao(geracao_requisicao, geracao_atual, uid_requisicao, uid_atual)
