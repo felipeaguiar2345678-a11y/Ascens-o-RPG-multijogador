@@ -273,7 +273,7 @@ func _testar_desconexao_individual_em_grupo() -> bool:
 	estado = Combate.marcar_reconectado(estado, "uid-rede-a")
 	if not bool(estado.get("participantes", [])[0].get("conectado", false)):
 		return _falhar("A reconexão individual não restaurou o participante.")
-	acao_reconectado := Combate.executar_acao(estado, "uid-rede-b", Combate.ACAO_ATAQUE, 5003, "individuo-rede-b")
+	var acao_reconectado := Combate.executar_acao(estado, "uid-rede-b", Combate.ACAO_ATAQUE, 5003, "individuo-rede-b")
 	if not bool(acao_reconectado.get("ok", false)):
 		return _falhar("O companheiro não conseguiu concluir seu turno após a reconexão.")
 	estado = acao_reconectado.get("estado", {})
