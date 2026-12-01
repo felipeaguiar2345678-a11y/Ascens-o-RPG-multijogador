@@ -47,6 +47,10 @@ A API Cloudflare Worker oferece armazenamento de documentos globais em D1:
 - `tests/world-cycle.test.mjs`: testes de atomicidade, conflito, replay idempotente, autorização e rollback após falha simulada.
 - `../godot/scripts/repositorio_mundo_remoto.gd`: cliente HTTP exclusivo do servidor Godot, configurado por variáveis de ambiente, com geração de identidade efêmera e operações de lease.
 
+## Verificação operacional pública
+
+Foi adicionado o workflow `.github/workflows/verificar-cloudflare.yml`, acionável manualmente e agendado diariamente. Ele consulta somente `GET /health` e considera a verificação aprovada apenas quando a API está online, o binding e o segredo estão presentes e as quatro tabelas obrigatórias do D1 são acessíveis. O workflow não executa deploy, migrations, escritas no D1 nem operações de lease. A existência do monitor não comprova a prontidão: é necessário observar uma execução bem-sucedida. A execução CI #1799 e a #1801 validaram o código e o dry-run local, não o Worker público.
+
 ## Ativação manual futura
 
 A integração de código está preparada. O banco D1 `ascensao-world-state` já foi criado pelo usuário e seu identificador foi vinculado em `cloudflare/wrangler.toml` (commit `fb91b4b`). O usuário informou que executou as três migrações pelo console D1, mas essa execução ainda não foi verificada pelo Wrangler nem por consulta de produção. O usuário confirmou que o segredo `WORLD_STORAGE_TOKEN` foi cadastrado no Worker. As migrations `0001`, `0002` e `0003` foram aplicadas com sucesso pelo workflow GitHub Actions no D1 remoto em 27/11/2026. A publicação do Worker ainda está pendente: o deploy identificou um namespace Durable Object legado `PersistentWorldState` que precisa permanecer declarado para não apagar seus dados. O ajuste seguinte mantém esse namespace exportado e fora do caminho ativo, enquanto D1 continua sendo a fonte autoritativa. Portanto, a persistência de produção ainda **não está validada**. O primeiro início real exige configurar o Worker/D1 e os segredos antes de subir o servidor dedicado.
