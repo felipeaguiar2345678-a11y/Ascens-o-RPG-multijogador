@@ -186,7 +186,7 @@ func _executar() -> void:
 	, 5000):
 		var estado_api_servidor := "sem MultiplayerPeer" if servidor_api.multiplayer_peer == null else "MultiplayerPeer atribuído"
 		var estado_api_cliente := "sem MultiplayerPeer" if cliente_b2_api.multiplayer_peer == null else "MultiplayerPeer atribuído"
-		var api_do_no := cliente_b2.get_multiplayer()
+		var api_do_no: MultiplayerAPI = cliente_b2.get_multiplayer()
 		var api_do_no_estado := "sem MultiplayerPeer" if api_do_no.multiplayer_peer == null else "MultiplayerPeer atribuído"
 		_falhar("A reconexão ENet não foi estabelecida. API servidor: %s; ENet servidor: %s; API cliente B2: %s; ENet cliente B2: %s; API vinculada ao nó: %s; sinais: %s." % [
 			estado_api_servidor,
