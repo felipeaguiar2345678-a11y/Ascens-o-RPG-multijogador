@@ -8,7 +8,7 @@
 - A formação da Ally é global: os jogadores podem estar em salas cooperativas diferentes. A associação de Ally não altera automaticamente a sala nem o encontro cooperativo de cada jogador.
 - Cada convite expira em 30 segundos e o jogador convidado precisa aceitar explicitamente.
 - Uma Ally comporta até quatro integrantes. O servidor controla a associação entre UID e Ally e publica apenas os membros conectados.
-- Ao aceitar convite, o servidor revalida conexão, distância, estado de combate, associação do remetente e limite de membros. Convites antigos são recusados se a Ally de origem tiver sido removida ou estiver inconsistente.
+- Ao aceitar convite, o servidor revalida conexão, distância, estado de combate, associação do remetente e limite de membros. O convite registra a Ally de origem no envio; se o remetente sair, trocar de Ally ou apresentar vínculos inconsistentes antes da aceitação, o convite antigo é recusado.
 - Os dados públicos da Ally não expõem UID de conta; cada cliente recebe nome, peer conectado e indicação de liderança.
 - A composição é persistida no documento global D1, com revisão otimista, e restaurada quando o servidor inicia. O arquivo local funciona como espelho/migração.
 - Um convite pendente por destinatário e intervalo mínimo de 2,5 segundos por remetente reduzem spam.
@@ -25,7 +25,7 @@
 ## Limites desta entrega
 
 - A compilação dos scripts Godot foi confirmada pela CI; os testes automatizados da última revisão ainda precisam concluir.
-- Testes automatizados cobrem snapshots sem UIDs, limpeza de convites e consistência da Ally de origem. O fluxo completo com dois clientes reais ainda precisa ser validado.
+- Testes automatizados cobrem snapshots sem UIDs, expiração/cancelamento, Ally completa, membros duplicados, vínculos reversos ausentes/divergentes e invalidação do convite após saída ou troca de Ally. O fluxo completo com dois clientes reais ainda precisa ser validado.
 - Não declarar o multiplayer ponta a ponta concluído apenas pela compilação ou pelos testes unitários.
 
 ## Roteiro de validação manual
