@@ -70,6 +70,19 @@ func _initialize() -> void:
 			_falhar("Uma resposta incompleta ou inválida de renovação foi aceita.")
 			return
 
+	if not ValidacaoSessao.refresh_corresponde_sessao(8, 8, "uid-original", "uid-original"):
+		_falhar("O callback da geração e conta atuais foi recusado.")
+		return
+	if ValidacaoSessao.refresh_corresponde_sessao(7, 8, "uid-original", "uid-original"):
+		_falhar("Um callback atrasado de uma geração anterior foi aceito.")
+		return
+	if ValidacaoSessao.refresh_corresponde_sessao(8, 8, "uid-antigo", "uid-novo"):
+		_falhar("Um callback da conta anterior foi aceito após troca de conta.")
+		return
+	if ValidacaoSessao.refresh_corresponde_sessao(0, 0, "uid-original", "uid-original") or ValidacaoSessao.refresh_corresponde_sessao(8, 8, "", ""):
+		_falhar("Uma geração ou identidade de refresh inválida foi aceita.")
+		return
+
 	if not ValidacaoSessao.validar_usuario_renovacao({"users":[{"localId":"uid-original","disabled":false}]}, "uid-original"):
 		_falhar("A conta correta e ativa foi recusada na revalidação do servidor.")
 		return
