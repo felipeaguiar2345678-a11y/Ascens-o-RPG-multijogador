@@ -133,11 +133,11 @@ func _testar_grupo_de_tres_criaturas() -> bool:
 	if int(estado.get("inimigos", [])[0].get("vida", 0)) != 17 or int(estado.get("inimigos", [])[0].get("vidaMaxima", 0)) != 30:
 		return _falhar("O encontro não preservou a vida atual do indivíduo ferido no mundo.")
 	var primeira := Combate.executar_acao(estado, "uid-grupo-a", Combate.ACAO_ATAQUE, 1001, "lobo-01")
-	if estado.has("supremaClasseExecutada"):
-		return _falhar("O encontro em grupo preservou um efeito visual de Suprema de classe de uma ação anterior.")
 	if not bool(primeira.get("ok", false)):
 		return _falhar("O primeiro alvo não pôde ser atacado.")
 	estado = primeira.get("estado", {})
+	if estado.has("supremaClasseExecutada"):
+		return _falhar("O encontro em grupo preservou um efeito visual de Suprema de classe de uma ação anterior.")
 	if str(estado.get("status", "")) != Combate.EM_ANDAMENTO:
 		return _falhar("A batalha terminou após derrotar somente uma criatura.")
 	if int(estado.get("inimigos", [])[0].get("vida", 1)) != 0:
