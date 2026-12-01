@@ -23,6 +23,10 @@ O workflow `Validar projeto Godot` executa todos os arquivos `godot/tests/teste_
 - Workflow de renderização #176: sucesso ao capturar as cenas reais de Aurelia e Clareira; artefato de captura visual gerado.
 - Essas evidências comprovam validação automatizada no commit indicado; não comprovam Firebase real, dispositivos físicos, hospedagem pública ou restauração de backup em produção.
 
+## Monitoramento da infraestrutura externa
+
+Foi criado `.github/workflows/verificar-cloudflare.yml`, com execução manual e agendamento diário, para consultar `GET /health` sem modificar a produção. A verificação só aprova quando o Worker está online e o binding, o segredo e as tabelas obrigatórias do D1 estão acessíveis. O workflow foi adicionado, mas ainda não há resultado de execução nesta evidência; portanto, não contar a prontidão Cloudflare como aprovada até observar um run bem-sucedido.
+
 ## Critérios para declarar a etapa concluída
 
 1. O workflow Godot da branch `main` termina com sucesso em todos os testes.
