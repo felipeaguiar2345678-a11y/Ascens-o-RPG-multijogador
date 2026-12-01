@@ -24,8 +24,24 @@ func _initialize() -> void:
 		_falhar("A notificação de desconexão alterou convites não relacionados.")
 		return
 
+	# A aceitação de um convite pendente não pode anexar o alvo a uma Ally
+	# que deixou de existir ou cujo mapa de membros ficou inconsistente.
+	rede._ally_por_uid = {"uid_origem":"ALLY_OK"}
+	rede._ally_ativa = {"ALLY_OK":{"id":"ALLY_OK","membros":["uid_origem","uid_colega"]}}
+	if not rede._origem_tem_ally_consistente("uid_origem"):
+		_falhar("Uma Ally de origem válida deve continuar aceitando novos membros.")
+		return
+	rede._ally_ativa.clear()
+	if rede._origem_tem_ally_consistente("uid_origem"):
+		_falhar("Um convite pendente não pode usar uma Ally que foi removida.")
+		return
+	rede._ally_ativa = {"ALLY_OK":{"id":"ALLY_OK","membros":["uid_colega","uid_terceiro"]}}
+	if rede._origem_tem_ally_consistente("uid_origem"):
+		_falhar("O convite deve ser recusado se a origem não consta mais na própria Ally.")
+		return
+
 	rede.queue_free()
-	print("TESTE MULTIPLAYER: expiração e cancelamento de convites Ally aprovados.")
+	print("TESTE MULTIPLAYER: expiração, cancelamento e consistência de Ally aprovados.")
 	quit(0)
 
 func _falhar(mensagem: String) -> void:
