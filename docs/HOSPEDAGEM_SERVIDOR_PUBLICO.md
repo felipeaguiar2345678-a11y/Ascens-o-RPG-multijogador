@@ -4,7 +4,7 @@
 
 O projeto possui um servidor ENet dedicado e uma imagem Docker. Isso prepara o processo para hospedagem, mas **não cria nem publica um servidor na internet**. É necessário um computador/servidor Linux acessível publicamente (por exemplo, uma VPS escolhida pelo responsável pelo projeto).
 
-Os principais estados compartilhados possuem integração D1 no código. O repositório contém a configuração do Worker `ascensao-soberano-api`, o binding `WORLD_STATE`, o banco remoto `ascensao-world-state` e as migrações SQL. Entretanto, não há nesta etapa uma evidência verificável de execução bem-sucedida do workflow de publicação seguida de health check público com `worldStorageReady=true`. Portanto, trate a prontidão operacional do Worker/D1 como **pendente de confirmação**, mesmo que uma publicação anterior tenha sido registrada em documentação histórica. O volume local continua necessário para caches, backups e repositórios ainda não migrados. Use **uma única instância** do servidor; não faça escala horizontal enquanto todos os estados operacionais não estiverem compartilhados e validados.
+Os principais estados compartilhados possuem integração D1 no código. O repositório contém a configuração do Worker `ascensao-soberano-api`, o binding `WORLD_STATE`, o banco remoto `ascensao-world-state` e as migrações SQL. A execução de verificação pública `46665529421` confirmou `status=online`, `worldStorageConfigured=true`, `worldStorageSchemaReady=true` e `worldStorageReady=true` em 01/12/2026 às 14:16:45Z. Portanto, a prontidão pública do Worker/D1 está comprovada naquele momento. Isso não comprova que o servidor dedicado esteja hospedado ou conectado. O volume local continua necessário para caches, backups e repositórios ainda não migrados. Use **uma única instância** do servidor; não faça escala horizontal enquanto todos os estados operacionais não estiverem compartilhados e validados.
 
 ## Requisitos de rede
 
@@ -24,7 +24,7 @@ A CI também executa `wrangler deploy --dry-run`, que compila e valida a configu
 
 ## Verificação pública automatizada
 
-O workflow `.github/workflows/verificar-cloudflare.yml` executa uma consulta somente leitura ao endpoint `/health`, manualmente ou uma vez por dia. Ele exige API online, binding/segredo presentes e todas as tabelas D1 obrigatórias. Esse monitoramento não publica o Worker, não altera o D1 e não inicia o servidor dedicado. Até existir uma execução bem-sucedida desse workflow, a prontidão pública continua pendente de confirmação.
+O workflow `.github/workflows/verificar-cloudflare.yml` executa uma consulta somente leitura ao endpoint `/health`, manualmente ou uma vez por dia. Ele exige API online, binding/segredo presentes e todas as tabelas D1 obrigatórias. Esse monitoramento não publica o Worker, não altera o D1 e não inicia o servidor dedicado. A execução `46665529421` foi bem-sucedida e confirmou a prontidão pública do Worker/D1 em 01/12/2026 às 14:16:45Z.
 
 ## Oracle Cloud Always Free (primeiro ambiente de testes)
 
@@ -73,7 +73,7 @@ A Oracle Cloud pode ser usada como primeira hospedagem sem mensalidade, desde qu
 ### Limites antes de convidar jogadores
 
 - A configuração Oracle não cria conta, VM, IP público, regra de firewall, banco D1 nem segredo automaticamente.
-- A prontidão do Worker/D1 permanece pendente de evidência verificável do smoke test público com `worldStorageReady=true`; depois disso, ainda é necessária uma inicialização real do host dedicado usando o mesmo segredo no ambiente do servidor.
+- A prontidão pública do Worker/D1 foi confirmada pela execução `46665529421` com `worldStorageReady=true`; ainda é necessária uma inicialização real do host dedicado usando o mesmo segredo no ambiente do servidor.
 - O volume Docker mantém os dados locais da VM; configure cópias de segurança externas antes de confiar nele como único armazenamento.
 - Primeiro validar login Firebase, entrada de dois aparelhos, desconexão/reconexão e recuperação após reiniciar a VM. Não anunciar disponibilidade pública antes desses testes.
 - O limite de 40 jogadores configurado no servidor é um teto de código, não uma promessa de que a instância gratuita suportará 40 jogadores.
@@ -110,7 +110,7 @@ A Oracle Cloud pode ser usada como primeira hospedagem sem mensalidade, desde qu
 
 - O servidor ainda não está implantado em um host real; nenhum IP ou domínio público foi configurado.
 - A descoberta automática não existe: o jogador informa o IP/domínio manualmente.
-- Não há evidência verificada nesta etapa de health check público bem-sucedido do Worker/D1. Ainda faltam a confirmação do `/health`, a inicialização do host dedicado real e os testes de recuperação/reconexão. Não há replicação/recuperação entre múltiplos hosts validada.
+- O health check público do Worker/D1 foi aprovado na execução `46665529421` (`worldStorageReady=true`). Ainda faltam a inicialização do host dedicado real e os testes de recuperação/reconexão. Não há replicação/recuperação entre múltiplos hosts validada.
 - A autenticação Firebase precisa ser validada no host público com as regras e configuração do projeto.
 - O servidor deve passar por teste com dois ou mais celulares, inclusive desconexão, reconexão, troca, PvP e persistência após reinício.
 - O projeto não inclui monitoramento externo, proteção DDoS ou sistema de escalabilidade. Não exponha a instância a tráfego amplo antes de validar os controles de abuso e os limites operacionais.
