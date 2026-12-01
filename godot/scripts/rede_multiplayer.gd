@@ -1809,7 +1809,7 @@ func _sessao_autenticacao_ativa(peer_id: int, uid: String, geracao: int) -> bool
 
 ## Uma coroutine antiga só pode limpar registros se ainda possuir a geração do peer.
 func _limpar_autenticacao_se_corresponder(peer_id: int, uid: String, geracao: int, limpar_sessao: bool = false) -> bool:
-	if str(_uid_por_peer.get(peer_id, "")) != uid or int(_geracao_sessao_por_peer.get(peer_id, -1)) != geracao:
+	if not SISTEMA_VALIDACAO_SESSAO.identidade_sessao_corresponde(peer_id, uid, geracao, _uid_por_peer, _geracao_sessao_por_peer):
 		return false
 	if int(_autenticacoes_em_andamento.get(peer_id, -1)) == geracao:
 		_autenticacoes_em_andamento.erase(peer_id)
