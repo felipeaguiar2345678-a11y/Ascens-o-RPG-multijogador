@@ -160,6 +160,16 @@ func _executar() -> void:
 	var cliente_b2_api := SceneMultiplayer.new()
 	var cliente_b2: Variant = _criar_rede(cliente_b2_api, "ClienteBReconectado")
 	cliente_b2.estado = 2
+	var eventos_cliente_b2: Array[String] = []
+	cliente_b2_api.connected_to_server.connect(func() -> void:
+		eventos_cliente_b2.append("connected_to_server")
+	)
+	cliente_b2_api.connection_failed.connect(func() -> void:
+		eventos_cliente_b2.append("connection_failed")
+	)
+	cliente_b2_api.server_disconnected.connect(func() -> void:
+		eventos_cliente_b2.append("server_disconnected")
+	)
 	var peer_cliente_b2 := ENetMultiplayerPeer.new()
 	if peer_cliente_b2.create_client("127.0.0.1", porta) != OK:
 		_falhar("Não foi possível iniciar o transporte ENet da reconexão.")
@@ -173,11 +183,15 @@ func _executar() -> void:
 	, 5000):
 		var estado_api_servidor := "sem MultiplayerPeer" if servidor_api.multiplayer_peer == null else "MultiplayerPeer atribuído"
 		var estado_api_cliente := "sem MultiplayerPeer" if cliente_b2_api.multiplayer_peer == null else "MultiplayerPeer atribuído"
-		_falhar("A reconexão ENet não foi estabelecida. API servidor: %s; ENet servidor: %s; API cliente B2: %s; ENet cliente B2: %s." % [
+		var api_do_no := cliente_b2.get_multiplayer()
+		var api_do_no_estado := "sem MultiplayerPeer" if api_do_no.multiplayer_peer == null else "MultiplayerPeer atribuído"
+		_falhar("A reconexão ENet não foi estabelecida. API servidor: %s; ENet servidor: %s; API cliente B2: %s; ENet cliente B2: %s; API vinculada ao nó: %s; sinais: %s." % [
 			estado_api_servidor,
 			str(peer_servidor.get_connection_status()),
 			estado_api_cliente,
-			str(peer_cliente_b2.get_connection_status())
+			str(peer_cliente_b2.get_connection_status()),
+			api_do_no_estado,
+			", ".join(eventos_cliente_b2)
 		])
 		return
 	var peer_b2 := cliente_b2_api.get_unique_id()
