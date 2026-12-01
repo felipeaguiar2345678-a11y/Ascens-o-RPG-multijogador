@@ -1,11 +1,8 @@
-extends SceneTree
+extends Node
 
 var _renovacao_finalizada := false
 
-func _initialize() -> void:
-	if not _testar_permissao_renovacao():
-		quit(1)
-		return
+func _ready() -> void:
 	call_deferred("_executar")
 
 func _testar_permissao_renovacao() -> bool:
@@ -34,14 +31,18 @@ func _testar_permissao_renovacao() -> bool:
 	return true
 
 func _executar() -> void:
+	if not _testar_permissao_renovacao():
+		get_tree().quit(1)
+		return
+
 	var script_servidor = load("res://tests/servidor_dedicado_teste_node.gd")
 	if script_servidor == null:
 		push_error("FALHA: não foi possível carregar o nó de teste.")
-		quit(1)
+		get_tree().quit(1)
 		return
 
 	var servidor = script_servidor.new()
-	root.add_child(servidor)
+	get_tree().root.add_child(servidor)
 	servidor._renovacao_em_andamento = true
 	_concluir_renovacao(servidor)
 
@@ -49,14 +50,14 @@ func _executar() -> void:
 
 	if servidor._renovacao_em_andamento or not _renovacao_finalizada:
 		push_error("FALHA: a espera terminou antes da renovação.")
-		quit(1)
+		get_tree().quit(1)
 		return
 
 	servidor.queue_free()
 	print("TESTE LEASE APROVADO: espera concluída após a renovação.")
-	quit(0)
+	get_tree().quit(0)
 
 func _concluir_renovacao(servidor) -> void:
-	await process_frame
+	await get_tree().process_frame
 	servidor._renovacao_em_andamento = false
 	_renovacao_finalizada = true
