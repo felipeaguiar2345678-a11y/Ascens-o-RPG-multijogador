@@ -143,7 +143,28 @@ func _executar() -> void:
 		_falhar("O convite aceito não foi removido da fila pendente.")
 		return
 
-	print("OK: ENet real com dois clientes, salas técnicas distintas, convite, recusa, aceitação, snapshot global e ausência de UIDs privados.")
+	# Terceiro ciclo: um convite pendente precisa ser cancelado quando o alvo
+	# desconecta de verdade. Limpa a Ally somente para preparar outro convite.
+	servidor._ally_ativa.clear()
+	servidor._ally_por_uid.clear()
+	servidor._ultimo_convite_ally_ms.erase(peer_a)
+	cliente_a.solicitar_convidar_para_ally(peer_b)
+	if not await _aguardar(func() -> bool: return convites_b.size() == 3 and resultados_a.size() >= 5):
+		_falhar("O convite de desconexão não chegou ao alvo.")
+		return
+	cliente_b_api.multiplayer_peer.close()
+	cliente_b_api.multiplayer_peer = null
+	if not await _aguardar(func() -> bool:
+		return not servidor._uid_por_peer.has(peer_b) and servidor._convites_ally.is_empty() and resultados_a.size() >= 6
+	, 5000):
+		_falhar("A desconexão ENet não invalidou a sessão e o convite pendente.")
+		return
+	var resultado_cancelamento: Dictionary = resultados_a.back()
+	if bool(resultado_cancelamento.get("sucesso", true)) or not str(resultado_cancelamento.get("mensagem", "")).contains("desconectou"):
+		_falhar("O remetente não recebeu a notificação correta do cancelamento por desconexão.")
+		return
+
+	print("OK: ENet real com dois clientes, salas técnicas distintas, convite, recusa, aceitação, cancelamento por desconexão, snapshot global e ausência de UIDs privados.")
 	quit(0)
 
 func _criar_rede(api: SceneMultiplayer, nome_ramo: String) -> Node:
