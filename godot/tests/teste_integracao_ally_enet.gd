@@ -167,7 +167,7 @@ func _executar() -> void:
 	print("OK: ENet real com dois clientes, salas técnicas distintas, convite, recusa, aceitação, cancelamento por desconexão, snapshot global e ausência de UIDs privados.")
 	quit(0)
 
-func _criar_rede(api: SceneMultiplayer, nome_ramo: String) -> Node:
+func _criar_rede(api: SceneMultiplayer, nome_ramo: String):
 	var ramo := Node.new()
 	ramo.name = nome_ramo
 	root.add_child(ramo)
