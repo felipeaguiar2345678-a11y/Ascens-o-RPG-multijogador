@@ -63,6 +63,16 @@ static func validar_ecologia(ecologia: Variant, especie_id: String = "") -> bool
 		return true
 	if not (ecologia is Dictionary):
 		return false
+	for campo_habitats in ["habitatsAlternativos", "habitatsPredacao"]:
+		var habitats: Variant = ecologia.get(campo_habitats, [])
+		if not (habitats is Array) or habitats.size() > 16:
+			return false
+		var vistos_habitats := {}
+		for habitat_var in habitats:
+			var habitat_id := str(habitat_var).strip_edges()
+			if habitat_id.is_empty() or habitat_id.length() > 80 or vistos_habitats.has(habitat_id):
+				return false
+			vistos_habitats[habitat_id] = true
 	var presas = ecologia.get("especiesPresas", [])
 	var predadores = ecologia.get("especiesPredadoras", [])
 	if not (presas is Array) or not (predadores is Array):
@@ -153,3 +163,13 @@ static func validar_ecologia(ecologia: Variant, especie_id: String = "") -> bool
 		if x < 0.0 or x > 2400.0 or y < 0.0 or y > 1600.0 or raio <= 0.0 or raio > 1000.0:
 			return false
 	return true
+
+## Caça entre habitats diferentes só ocorre quando a espécie predadora declarou
+## explicitamente o habitat da presa em ecologia.habitatsPredacao.
+static func habitats_compativeis_para_caca(ecologia_predador: Dictionary, habitat_predador: String, habitat_presa: String) -> bool:
+	if habitat_predador.is_empty() or habitat_presa.is_empty():
+		return true
+	if habitat_predador == habitat_presa:
+		return true
+	var declarados: Array = ecologia_predador.get("habitatsPredacao", []) if ecologia_predador.get("habitatsPredacao", []) is Array else []
+	return declarados.has(habitat_presa)
