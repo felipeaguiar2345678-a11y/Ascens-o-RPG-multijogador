@@ -104,6 +104,10 @@ jobs:
       - name: Validar API de persistência global
         run: npm --prefix cloudflare run check
 
+      - name: Testar consulta somente leitura ao cache de criaturas
+        run: node --test tests/server-creature-cache.test.mjs
+        working-directory: cloudflare
+
       - name: Validar imagem do servidor dedicado
         run: docker build --pull -f godot/Dockerfile.servidor -t ascensao-do-soberano-servidor:ci .
 
