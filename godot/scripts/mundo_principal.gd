@@ -1876,9 +1876,14 @@ func _desenhar_floresta_detalhada() -> void:
 		var escala := 0.68 + float((i * 11) % 9) * 0.105
 		var textura_arvore: Texture2D = ARVORE_ARCANA_01 if i % 2 == 0 else ARVORE_ARCANA_02
 		var tamanho_arvore := Vector2(88.0, 94.0) * escala
+		var destino_arvore := Rect2(Vector2(-tamanho_arvore.x * 0.5, -tamanho_arvore.y * 0.68), tamanho_arvore)
+		# Sombra projetada da copa sobre o chão, alongada na direção da luz.
+		var deslocamento_sombra := Vector2(18.0, 29.0) * escala
+		draw_set_transform(ponto + deslocamento_sombra + Vector2(0.0, 400.0), 0.0, Vector2(1.12, 0.43))
+		draw_texture_rect(textura_arvore, destino_arvore, false, Color("#101b17", 0.28))
+		draw_set_transform(Vector2(0.0, 400.0), 0.0, Vector2.ONE)
 		draw_ellipse(ponto + Vector2(2.0, 20.0) * escala, 39.0 * escala, 17.0 * escala, Color("#14231b", 0.32))
 		# A silhueta escura deslocada separa a copa do fundo; a textura iluminada vem por cima.
-		var destino_arvore := Rect2(Vector2(-tamanho_arvore.x * 0.5, -tamanho_arvore.y * 0.68), tamanho_arvore)
 		draw_set_transform(ponto + Vector2(0.0, 400.0), 0.0, Vector2(1.035, 1.035))
 		draw_texture_rect(textura_arvore, destino_arvore.grow(2.0), false, Color("#17271f", 0.52))
 		draw_set_transform(Vector2(0.0, 400.0), 0.0, Vector2.ONE)
