@@ -1892,18 +1892,20 @@ func _desenhar_floresta_detalhada() -> void:
 	var periodo_luz := "dia"
 	if is_instance_valid(ceu_mundo):
 		periodo_luz = str(ceu_mundo.contexto.get("periodo", "dia"))
-	var cor_luz := Color("#e8e0aa")
-	var intensidade_luz := 1.0
-	match periodo_luz:
-		"crepusculo":
-			cor_luz = Color("#f0a16e")
-			intensidade_luz = 0.72
-		"noite":
-			cor_luz = Color("#91a9df")
-			intensidade_luz = 0.24
-		"madrugada":
-			cor_luz = Color("#a4b7dc")
-			intensidade_luz = 0.34
+	var cor_dia := Color("#e8e0aa")
+	var cor_crepusculo := Color("#f0a16e")
+	var cor_noite := Color("#91a9df")
+	var cor_madrugada := Color("#a4b7dc")
+	var fator_noite := 0.0
+	if is_instance_valid(ceu_mundo):
+		fator_noite = ceu_mundo.intensidade_noturna_visual
+	var cor_luz := cor_dia.lerp(cor_noite, fator_noite)
+	var intensidade_luz := lerpf(1.0, 0.24, fator_noite)
+	# O crepúsculo adiciona calor sem substituir abruptamente a luz natural.
+	if periodo_luz == "crepusculo":
+		cor_luz = cor_luz.lerp(cor_crepusculo, 0.42)
+	elif periodo_luz == "madrugada":
+		cor_luz = cor_luz.lerp(cor_madrugada, 0.24)
 	# Luz filtrada pelas copas muda de cor e intensidade conforme manhã, tarde e noite.
 	for luz in range(14):
 		var centro_luz := Vector2(805.0 + float((luz * 173 + 59) % 650), 755.0 + float((luz * 127 + 43) % 680))
@@ -1972,10 +1974,10 @@ func _desenhar_floresta_detalhada() -> void:
 	if is_instance_valid(ceu_mundo):
 		periodo_bosque = str(ceu_mundo.contexto.get("periodo", "dia"))
 	var intensidade_vaga_lumes := 0.0
-	match periodo_bosque:
-		"crepusculo": intensidade_vaga_lumes = 0.35
-		"noite": intensidade_vaga_lumes = 1.0
-		"madrugada": intensidade_vaga_lumes = 0.72
+	if is_instance_valid(ceu_mundo):
+		intensidade_vaga_lumes = ceu_mundo.intensidade_noturna_visual
+	if periodo_bosque == "crepusculo":
+		intensidade_vaga_lumes = maxf(intensidade_vaga_lumes, 0.35)
 	for i in range(15):
 		var ponto := Vector2(850.0 + float((i * 79) % 560), 760.0 + float((i * 113) % 620))
 		if ponto.distance_to(Vector2(1190.0, 1120.0)) < 235.0:
