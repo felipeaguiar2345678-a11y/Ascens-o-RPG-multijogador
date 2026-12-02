@@ -1934,6 +1934,26 @@ func _desenhar_floresta_detalhada() -> void:
 		cor_luz = cor_luz.lerp(cor_crepusculo, 0.42)
 	elif periodo_luz == "madrugada":
 		cor_luz = cor_luz.lerp(cor_madrugada, 0.24)
+	# A folhagem recebe apenas uma tonalidade ambiente sutil: a arte original
+	# continua legível, mas as copas não parecem iluminadas pelo sol à meia-noite.
+	var cor_folhagem := Color.WHITE.lerp(Color("#9aaecb"), fator_noite * 0.34)
+	var cor_subbosque := Color.WHITE.lerp(Color("#8195ad"), fator_noite * 0.24)
+	if periodo_luz == "crepusculo":
+		cor_folhagem = cor_folhagem.lerp(Color("#e6a16f"), 0.13)
+		cor_subbosque = cor_subbosque.lerp(Color("#d49a70"), 0.08)
+	var evento_floresta := ""
+	if is_instance_valid(ceu_mundo):
+		var dados_evento: Dictionary = ceu_mundo.contexto.get("eventoCeleste", {})
+		evento_floresta = str(dados_evento.get("id", "")).to_lower()
+	if fator_noite > 0.05:
+		if "sangue" in evento_floresta:
+			cor_folhagem = cor_folhagem.lerp(Color("#b97878"), 0.18)
+		elif "azul" in evento_floresta:
+			cor_folhagem = cor_folhagem.lerp(Color("#779ed0"), 0.20)
+		elif "eclipse" in evento_floresta:
+			cor_folhagem = cor_folhagem.lerp(Color("#8b7da9"), 0.18)
+		elif "aurora" in evento_floresta:
+			cor_folhagem = cor_folhagem.lerp(Color("#75bda0"), 0.16)
 	# Luz filtrada pelas copas muda de cor e intensidade conforme manhã, tarde e noite.
 	for luz in range(14):
 		var centro_luz := Vector2(805.0 + float((luz * 173 + 59) % 650), 755.0 + float((luz * 127 + 43) % 680))
@@ -1975,11 +1995,11 @@ func _desenhar_floresta_detalhada() -> void:
 		var fase_vento := tempo_animacao_agua * 0.72 + float(i) * 1.37
 		var inclinacao_copa := sin(fase_vento) * 0.018 + sin(fase_vento * 0.47) * 0.008
 		draw_set_transform(ponto + Vector2(0.0, 400.0), inclinacao_copa, Vector2.ONE)
-		draw_texture_rect(textura_arvore, destino_arvore, false)
+		draw_texture_rect(textura_arvore, destino_arvore, false, cor_folhagem)
 		draw_set_transform(Vector2(0.0, 400.0), 0.0, Vector2.ONE)
-		# Vegetação baixa encobre parte do pé e conecta copa, tronco e solo.
+		# Vegetação baixa encobre parte do pé e recebe a mesma luz ambiente.
 		if i % 3 == 0:
-			draw_texture_rect(VEGETACAO_ARCANA, Rect2(ponto + Vector2(-34.0, 19.0) * escala, Vector2(68.0, 50.0) * escala), false)
+			draw_texture_rect(VEGETACAO_ARCANA, Rect2(ponto + Vector2(-34.0, 19.0) * escala, Vector2(68.0, 50.0) * escala), false, cor_subbosque)
 	for i in range(144):
 		var ponto := Vector2(720.0 + float((i * 97 + 13) % 820), 700.0 + float((i * 163 + 41) % 760))
 		if ponto.distance_to(Vector2(1190.0, 1120.0)) < 150.0 or ponto.distance_to(Vector2(1260.0, 610.0)) < 345.0:
@@ -2019,8 +2039,15 @@ func _desenhar_floresta_detalhada() -> void:
 			var pulso_vaga_lume := 0.35 + 0.65 * (0.5 + 0.5 * sin(fase_vaga_lume))
 			var brilho_vaga_lume := intensidade_vaga_lumes * pulso_vaga_lume
 			var pos_vaga_lume := ponto + deslocamento_esporo * 1.8 + Vector2(sin(fase_vaga_lume * 0.45) * 9.0, cos(fase_vaga_lume * 0.62) * 11.0)
-			draw_circle(pos_vaga_lume, 8.0, Color(0.72, 0.91, 0.42, 0.055 * brilho_vaga_lume))
-			draw_circle(pos_vaga_lume, 2.1, Color(0.86, 1.0, 0.53, 0.78 * brilho_vaga_lume))
+			var cor_bio_lume := Color("#b9e78a")
+			if "sangue" in evento_floresta:
+				cor_bio_lume = Color("#e68b83")
+			elif "azul" in evento_floresta or "eclipse" in evento_floresta:
+				cor_bio_lume = Color("#91b9ed")
+			elif "aurora" in evento_floresta:
+				cor_bio_lume = Color("#8ce4c0")
+			draw_circle(pos_vaga_lume, 8.0, Color(cor_bio_lume, 0.055 * brilho_vaga_lume))
+			draw_circle(pos_vaga_lume, 2.1, Color(cor_bio_lume.lightened(0.16), 0.78 * brilho_vaga_lume))
 		else:
 			draw_circle(ponto + deslocamento_esporo, 2.0 + float(i % 3), Color(0.61, 0.77, 0.54, 0.32 * alfa_esporo))
 			draw_circle(ponto + deslocamento_esporo + Vector2(3, -4), 1.2, Color(0.85, 0.91, 0.66, 0.72 * alfa_esporo))
