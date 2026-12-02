@@ -1296,7 +1296,7 @@ func registrar_evento_missao_mundo(peer_id: int, tipo_evento: String, alvo_id: S
 	return await _sincronizar_resultado_missao_peer(peer_id, resultado)
 
 func _registrar_visita_local_confirmada(peer_id: int, posicao: Vector2) -> void:
-	if not multiplayer.is_server() or not _uid_por_peer.has(peer_id) or not _perfil_por_peer.has(peer_id) or _combates_por_peer.has(peer_id):
+	if not multiplayer.is_server() or not _uid_por_peer.has(peer_id) or not _perfil_por_peer.has(peer_id) or _peer_em_combate_ativo(peer_id):
 		return
 	var uid_visita := str(_uid_por_peer.get(peer_id, ""))
 	var geracao_visita := int(_geracao_sessao_por_peer.get(peer_id, -1))
@@ -1377,7 +1377,7 @@ func _peer_pode_interagir_com_iren(peer_id: int) -> bool:
 		return false
 	if not _uid_por_peer.has(peer_id) or not _perfil_por_peer.has(peer_id) or not _jogadores_no_mundo.has(peer_id):
 		return false
-	if not bool(_perfil_por_peer[peer_id].get("personagemCriado", false)) or _combates_por_peer.has(peer_id):
+	if not bool(_perfil_por_peer[peer_id].get("personagemCriado", false)) or _peer_em_combate_ativo(peer_id):
 		return false
 	var posicao: Vector2 = _jogadores_no_mundo[peer_id]
 	return posicao.distance_to(POSICAO_IREN_MISSOES) <= DISTANCIA_INTERACAO_MISSOES
@@ -1448,7 +1448,7 @@ func _pode_alterar_missao(peer_id: int) -> bool:
 		return false
 	var uid := str(_uid_por_peer[peer_id])
 	var geracao := int(_geracao_sessao_por_peer[peer_id])
-	return _sessao_peer_ativa(peer_id, uid, geracao) and not _combates_por_peer.has(peer_id) and bool(_perfil_por_peer[peer_id].get("personagemCriado", false))
+	return _sessao_peer_ativa(peer_id, uid, geracao) and not _peer_em_combate_ativo(peer_id) and bool(_perfil_por_peer[peer_id].get("personagemCriado", false))
 
 func _sincronizar_resultado_missao_peer(peer_id: int, resultado: Dictionary) -> Dictionary:
 	if not bool(resultado.get("ok", false)):
@@ -4078,6 +4078,31 @@ func _receber_jogador_saiu(id_jogador: int) -> void:
 func obter_jogadores_conectados() -> Dictionary:
 	return _jogadores_no_mundo.duplicate(true)
 
+
+## Unifica os bloqueios de combate individual e cooperativo.
+## Espectadores da sala não são bloqueados; membros originais continuam bloqueados
+## inclusive quando estão derrotados e aguardam a vitória ou o retorno da equipe.
+func _peer_em_encontro_cooperativo(peer_id: int) -> bool:
+	if not multiplayer.is_server() or not _uid_por_peer.has(peer_id):
+		return false
+	var sala := _salas_publicas.obter_sala_do_jogador(peer_id)
+	if sala.is_empty():
+		return false
+	var encontro: Dictionary = sala.get("estadoAventura", {}).get("encontro", {})
+	if not bool(encontro.get("ativo", false)):
+		return false
+	var combate: Dictionary = encontro.get("combate", {})
+	var uid := str(_uid_por_peer.get(peer_id, ""))
+	if uid.is_empty():
+		return false
+	for participante in combate.get("participantes", []):
+		if str(participante.get("uid", "")) == uid:
+			return true
+	return false
+
+func _peer_em_combate_ativo(peer_id: int) -> bool:
+	return _peer_em_combate_ativo(peer_id) or _peer_em_encontro_cooperativo(peer_id)
+
 ## A seleção é validada e persistida pelo servidor autenticado.
 func solicitar_selecionar_invocacao(invocacao_id: String) -> void:
 	if estado == EstadoConexao.CONECTADO and not invocacao_id.strip_edges().is_empty():
@@ -4090,7 +4115,7 @@ func _enviar_pedido_selecionar_invocacao(invocacao_id: String) -> void:
 	if not multiplayer.is_server():
 		return
 	var peer_id := multiplayer.get_remote_sender_id()
-	if not _uid_por_peer.has(peer_id) or not _perfil_por_peer.has(peer_id) or _combates_por_peer.has(peer_id):
+	if not _uid_por_peer.has(peer_id) or not _perfil_por_peer.has(peer_id) or _peer_em_combate_ativo(peer_id):
 		return
 	if invocacao_id.strip_edges().is_empty() or invocacao_id.length() > 128:
 		rpc_id(peer_id, "_receber_resultado_selecao_invocacao", false, "Identificação do companheiro inválida.")
@@ -4163,7 +4188,7 @@ func _enviar_pedido_domesticacao() -> void:
 	if str(_perfil_por_peer[peer_id].get("classeId", "")) != "invocador":
 		rpc_id(peer_id, "_receber_resultado_domesticacao", false, "Somente a classe Invocador pode domesticar. Para as demais classes, use ovos.", {})
 		return
-	if not _jogadores_no_mundo.has(peer_id) or _combates_por_peer.has(peer_id):
+	if not _jogadores_no_mundo.has(peer_id) or _peer_em_combate_ativo(peer_id):
 		rpc_id(peer_id, "_receber_resultado_domesticacao", false, "Não é possível domesticar durante um combate.", {})
 		return
 	var posicao_jogador: Vector2 = _jogadores_no_mundo[peer_id]
@@ -4275,7 +4300,7 @@ func _processar_descanso_clareira(peer_id: int) -> void:
 		return
 	if not _sessao_peer_ativa(peer_id, str(_uid_por_peer[peer_id]), int(_geracao_sessao_por_peer[peer_id])):
 		return
-	if _combates_por_peer.has(peer_id):
+	if _peer_em_combate_ativo(peer_id):
 		_enviar_resultado_descanso_clareira(peer_id, false, "Você não pode descansar durante um combate.")
 		return
 	var posicao: Vector2 = _jogadores_no_mundo[peer_id]
@@ -4351,7 +4376,7 @@ func solicitar_atualizacao_posicao(posicao_solicitada: Vector2) -> void:
 	var geracao_sessao := int(_geracao_sessao_por_peer[id_jogador])
 	if not _sessao_autenticacao_ativa(id_jogador, uid_sessao, geracao_sessao):
 		return
-	if not _jogadores_no_mundo.has(id_jogador) or _combates_por_peer.has(id_jogador):
+	if not _jogadores_no_mundo.has(id_jogador) or _peer_em_combate_ativo(id_jogador):
 		return
 	var agora_ms := Time.get_ticks_msec()
 	var ultimo_ms := int(_ultimo_pacote_posicao_ms.get(id_jogador, agora_ms))
@@ -4409,7 +4434,7 @@ func _enviar_pedido_converter_moedas(denominacao: String, quantidade: int) -> vo
 	if not multiplayer.is_server():
 		return
 	var peer_id := multiplayer.get_remote_sender_id()
-	if not _uid_por_peer.has(peer_id) or not _perfil_por_peer.has(peer_id) or _combates_por_peer.has(peer_id):
+	if not _uid_por_peer.has(peer_id) or not _perfil_por_peer.has(peer_id) or _peer_em_combate_ativo(peer_id):
 		return
 	if quantidade < 100 or quantidade > 2000000000 or quantidade % 100 != 0:
 		rpc_id(peer_id, "_receber_resultado_conversao_moedas", false, "Quantidade inválida para conversão.")
@@ -4443,7 +4468,7 @@ func _enviar_pedido_fabricacao(receita_id: String) -> void:
 	if _encerrando_persistencia_global or not multiplayer.is_server():
 		return
 	var peer_id := multiplayer.get_remote_sender_id()
-	if not _uid_por_peer.has(peer_id) or not _geracao_sessao_por_peer.has(peer_id) or _combates_por_peer.has(peer_id):
+	if not _uid_por_peer.has(peer_id) or not _geracao_sessao_por_peer.has(peer_id) or _peer_em_combate_ativo(peer_id):
 		return
 	var uid := str(_uid_por_peer[peer_id])
 	var geracao := int(_geracao_sessao_por_peer[peer_id])
@@ -4489,7 +4514,7 @@ func _enviar_pedido_consumivel(item_id: String) -> void:
 	if _encerrando_persistencia_global or not multiplayer.is_server():
 		return
 	var peer_id := multiplayer.get_remote_sender_id()
-	if not _uid_por_peer.has(peer_id) or not _geracao_sessao_por_peer.has(peer_id) or _combates_por_peer.has(peer_id):
+	if not _uid_por_peer.has(peer_id) or not _geracao_sessao_por_peer.has(peer_id) or _peer_em_combate_ativo(peer_id):
 		return
 	var uid := str(_uid_por_peer[peer_id])
 	var geracao := int(_geracao_sessao_por_peer[peer_id])
@@ -4538,7 +4563,7 @@ func _enviar_pedido_equipar_item(item_id: String) -> void:
 	if not multiplayer.is_server():
 		return
 	var peer_id := multiplayer.get_remote_sender_id()
-	if not _uid_por_peer.has(peer_id) or not _geracao_sessao_por_peer.has(peer_id) or _combates_por_peer.has(peer_id):
+	if not _uid_por_peer.has(peer_id) or not _geracao_sessao_por_peer.has(peer_id) or _peer_em_combate_ativo(peer_id):
 		return
 	var uid := str(_uid_por_peer[peer_id])
 	var geracao_sessao := int(_geracao_sessao_por_peer[peer_id])
@@ -4554,7 +4579,7 @@ func _enviar_pedido_desequipar_slot(slot: String) -> void:
 	if not multiplayer.is_server():
 		return
 	var peer_id := multiplayer.get_remote_sender_id()
-	if not _uid_por_peer.has(peer_id) or not _geracao_sessao_por_peer.has(peer_id) or _combates_por_peer.has(peer_id):
+	if not _uid_por_peer.has(peer_id) or not _geracao_sessao_por_peer.has(peer_id) or _peer_em_combate_ativo(peer_id):
 		return
 	var uid := str(_uid_por_peer[peer_id])
 	var geracao_sessao := int(_geracao_sessao_por_peer[peer_id])
@@ -4622,7 +4647,7 @@ func _processar_interacao_mimico(peer_id: int, bau_id: String) -> void:
 	var geracao_interacao := int(_geracao_sessao_por_peer.get(peer_id, -1))
 	if not _sessao_peer_ativa(peer_id, uid_interacao, geracao_interacao):
 		return
-	if _combates_por_peer.has(peer_id):
+	if _peer_em_combate_ativo(peer_id):
 		_notificar_erro_interacao_criatura(peer_id, "Você já está em combate.")
 		return
 	var bau := _repositorio_mimicos.obter(bau_id)
@@ -4858,7 +4883,7 @@ func _processar_coleta_recurso(peer_id: int, no_id: String) -> void:
 	var geracao := int(_geracao_sessao_por_peer.get(peer_id, -1))
 	if not _sessao_peer_ativa(peer_id, uid, geracao):
 		return
-	if _combates_por_peer.has(peer_id):
+	if _peer_em_combate_ativo(peer_id):
 		_enviar_resultado_coleta_recurso(peer_id, false, "Não é possível coletar durante um combate.")
 		return
 	var no := SISTEMA_COLETA_RECURSOS.obter_no(no_id)
@@ -4934,7 +4959,7 @@ func _processar_interacao_criatura(peer_id: int, criatura_id: String) -> void:
 	var geracao_interacao := int(_geracao_sessao_por_peer.get(peer_id, -1))
 	if not _sessao_peer_ativa(peer_id, uid_interacao, geracao_interacao):
 		return
-	if _combates_por_peer.has(peer_id):
+	if _peer_em_combate_ativo(peer_id):
 		_notificar_erro_interacao_criatura(peer_id, "Você já está em combate.")
 		return
 	var id := criatura_id.strip_edges()
@@ -5239,7 +5264,7 @@ func _listar_peers_proximos_criatura(peer_id: int, posicao_criatura: Vector2, ra
 	var agora_encontro := Time.get_ticks_msec()
 	for membro in sala.get("jogadores", []):
 		var membro_id := int(membro)
-		if not _uid_por_peer.has(membro_id) or not _perfil_por_peer.has(membro_id) or not _jogadores_no_mundo.has(membro_id) or _combates_por_peer.has(membro_id):
+		if not _uid_por_peer.has(membro_id) or not _perfil_por_peer.has(membro_id) or not _jogadores_no_mundo.has(membro_id) or _peer_em_combate_ativo(membro_id):
 			continue
 		var ultimo_encontro_membro := int(_ultimo_encontro_ms.get(membro_id, 0))
 		if ultimo_encontro_membro > 0 and agora_encontro - ultimo_encontro_membro < INTERVALO_MINIMO_ENCONTROS_MS:
@@ -5291,7 +5316,7 @@ func tentar_iniciar_encontro_servidor(
 		return false
 	if not bool(_perfil_por_peer[peer_id].get("personagemCriado", false)):
 		return false
-	if not _jogadores_no_mundo.has(peer_id) or _combates_por_peer.has(peer_id):
+	if not _jogadores_no_mundo.has(peer_id) or _peer_em_combate_ativo(peer_id):
 		return false
 	# O ambiente, perigo e período são sempre calculados pelo servidor.
 	var contexto_ambiente := SISTEMA_AMBIENTES_MUNDO.obter_contexto(_jogadores_no_mundo[peer_id])
@@ -5343,7 +5368,7 @@ func tentar_iniciar_encontro_grupo_servidor(
 		return false
 	if not _perfil_por_peer.has(peer_id) or not _jogadores_no_mundo.has(peer_id):
 		return false
-	if _combates_por_peer.has(peer_id) or distancia_maxima <= 0.0 or distancia_maxima > 150.0:
+	if _peer_em_combate_ativo(peer_id) or distancia_maxima <= 0.0 or distancia_maxima > 150.0:
 		return false
 	var posicao_jogador: Vector2 = _jogadores_no_mundo[peer_id]
 	var contexto_jogador := SISTEMA_AMBIENTES_MUNDO.obter_contexto(posicao_jogador)
@@ -5407,7 +5432,7 @@ func tentar_iniciar_encontro_grupo_servidor(
 func iniciar_combate_grupo_servidor(peer_id: int, criaturas_servidor: Array) -> bool:
 	if not multiplayer.is_server() or _encerrando_persistencia_global or not _uid_por_peer.has(peer_id) or not _perfil_por_peer.has(peer_id):
 		return false
-	if _combates_por_peer.has(peer_id) or not _jogadores_no_mundo.has(peer_id) or criaturas_servidor.is_empty() or criaturas_servidor.size() > 3:
+	if _peer_em_combate_ativo(peer_id) or not _jogadores_no_mundo.has(peer_id) or criaturas_servidor.is_empty() or criaturas_servidor.size() > 3:
 		return false
 	var contexto_ciclo := _obter_contexto_celeste_servidor()
 	var criaturas_catalogadas: Array = []
@@ -5450,7 +5475,7 @@ func iniciar_combate_grupo_servidor(peer_id: int, criaturas_servidor: Array) -> 
 func iniciar_combate_servidor(peer_id: int, criatura_servidor: Dictionary) -> bool:
 	if not multiplayer.is_server() or _encerrando_persistencia_global or not _uid_por_peer.has(peer_id) or not _perfil_por_peer.has(peer_id):
 		return false
-	if _combates_por_peer.has(peer_id) or not _jogadores_no_mundo.has(peer_id):
+	if _peer_em_combate_ativo(peer_id) or not _jogadores_no_mundo.has(peer_id):
 		return false
 	var criatura_id := str(criatura_servidor.get("id", criatura_servidor.get("especieId", "")))
 	if criatura_id.is_empty():
@@ -6015,7 +6040,7 @@ func _enviar_comando_companheiro(modo: String, ordem: String, alvo_id: String = 
 	if not multiplayer.is_server():
 		return
 	var peer_id := multiplayer.get_remote_sender_id()
-	if not _uid_por_peer.has(peer_id) or not _combates_por_peer.has(peer_id):
+	if not _uid_por_peer.has(peer_id) or not _peer_em_combate_ativo(peer_id):
 		return
 	if _duelo_por_peer.has(peer_id):
 		rpc_id(peer_id, "_receber_erro_combate", "Comandos de companheiro não podem ser usados em duelos PvP.")
@@ -6324,7 +6349,7 @@ func _enviar_acao_combate(acao: String, alvo_selecionado_id: String = "", habili
 	if not multiplayer.is_server():
 		return
 	var peer_id := multiplayer.get_remote_sender_id()
-	if not _uid_por_peer.has(peer_id) or not _combates_por_peer.has(peer_id):
+	if not _uid_por_peer.has(peer_id) or not _peer_em_combate_ativo(peer_id):
 		return
 	if not [SistemaCombate.ACAO_ATAQUE, SistemaCombate.ACAO_MAGIA, SistemaCombate.ACAO_HABILIDADE, SistemaCombate.ACAO_DEFENDER, SistemaCombate.ACAO_ESQUIVAR, SistemaCombate.ACAO_FUGIR, SistemaCombate.ACAO_SUPREMA, SistemaCombate.ACAO_SUPREMA_CLASSE, SistemaCombate.ACAO_SUPREMA_AVANCADA, SistemaCombate.ACAO_SUPREMA_COMBINADA, SistemaCombate.ACAO_CONSUMIVEL].has(acao):
 		rpc_id(peer_id, "_receber_erro_combate", "Ação de combate inválida.")
