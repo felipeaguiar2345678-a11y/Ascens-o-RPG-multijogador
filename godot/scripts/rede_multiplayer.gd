@@ -2207,7 +2207,7 @@ func _enviar_proposta_troca(peer_alvo: int, item_proprio: String, quantidade_pro
 	if _propostas_troca.size() >= LIMITE_PROPOSTAS_TROCA_PENDENTES:
 		_enviar_resultado_troca(peer_origem, false, "O sistema de trocas está ocupado. Tente novamente em instantes.")
 		return
-	if not _jogadores_no_mundo.has(peer_origem) or not _jogadores_no_mundo.has(peer_alvo) or _combates_por_peer.has(peer_origem) or _combates_por_peer.has(peer_alvo):
+	if not _jogadores_no_mundo.has(peer_origem) or not _jogadores_no_mundo.has(peer_alvo) or _peer_em_combate_ativo(peer_origem) or _peer_em_combate_ativo(peer_alvo):
 		_enviar_resultado_troca(peer_origem, false, "Os dois jogadores precisam estar livres e no mundo.")
 		return
 	var posicao_origem: Vector2 = _jogadores_no_mundo[peer_origem]
@@ -2296,7 +2296,7 @@ func _responder_proposta_troca(proposta_id: String, aceitar: bool) -> void:
 		_enviar_resultado_troca(peer_origem, false, "A proposta de troca foi recusada.")
 		_enviar_resultado_troca(peer_alvo, true, "Você recusou a troca.")
 		return
-	if not _uid_por_peer.has(peer_origem) or not _uid_por_peer.has(peer_alvo) or str(_uid_por_peer[peer_origem]) != str(proposta.get("uidOrigem", "")) or str(_uid_por_peer[peer_alvo]) != str(proposta.get("uidAlvo", "")) or not _jogadores_no_mundo.has(peer_origem) or not _jogadores_no_mundo.has(peer_alvo) or _combates_por_peer.has(peer_origem) or _combates_por_peer.has(peer_alvo):
+	if not _uid_por_peer.has(peer_origem) or not _uid_por_peer.has(peer_alvo) or str(_uid_por_peer[peer_origem]) != str(proposta.get("uidOrigem", "")) or str(_uid_por_peer[peer_alvo]) != str(proposta.get("uidAlvo", "")) or not _jogadores_no_mundo.has(peer_origem) or not _jogadores_no_mundo.has(peer_alvo) or _peer_em_combate_ativo(peer_origem) or _peer_em_combate_ativo(peer_alvo):
 		_enviar_resultado_troca(peer_alvo, false, "A troca foi cancelada porque os jogadores não estão mais próximos ou disponíveis.")
 		_enviar_resultado_troca(peer_origem, false, "A troca foi cancelada.")
 		return
@@ -2426,7 +2426,7 @@ func _processar_convite_pvp(peer_origem: int, peer_alvo: int) -> void:
 	if not _uid_por_peer.has(peer_origem) or not _uid_por_peer.has(peer_alvo) or not _perfil_por_peer.has(peer_origem) or not _perfil_por_peer.has(peer_alvo) or not _jogadores_no_mundo.has(peer_origem) or not _jogadores_no_mundo.has(peer_alvo):
 		_enviar_resultado_pvp(peer_origem, false, "Os dois jogadores precisam estar conectados no mundo.")
 		return
-	if _combates_por_peer.has(peer_origem) or _combates_por_peer.has(peer_alvo) or _duelo_por_peer.has(peer_origem) or _duelo_por_peer.has(peer_alvo):
+	if _peer_em_combate_ativo(peer_origem) or _peer_em_combate_ativo(peer_alvo) or _duelo_por_peer.has(peer_origem) or _duelo_por_peer.has(peer_alvo):
 		_enviar_resultado_pvp(peer_origem, false, "Um dos jogadores já está em combate.")
 		return
 	var agora_pvp_ms := Time.get_ticks_msec()
@@ -2500,7 +2500,7 @@ func _processar_resposta_convite_pvp(peer_alvo: int, convite_id: String, aceitar
 		_enviar_resultado_pvp(peer_alvo, true, "Você recusou o desafio.")
 		_enviar_resultado_pvp(peer_origem, false, "O jogador recusou o desafio.")
 		return
-	if not _uid_por_peer.has(peer_origem) or str(_uid_por_peer[peer_origem]) != str(convite.get("uidOrigem", "")) or str(_uid_por_peer[peer_alvo]) != str(convite.get("uidAlvo", "")) or not _jogadores_no_mundo.has(peer_origem) or not _jogadores_no_mundo.has(peer_alvo) or _combates_por_peer.has(peer_origem) or _combates_por_peer.has(peer_alvo):
+	if not _uid_por_peer.has(peer_origem) or str(_uid_por_peer[peer_origem]) != str(convite.get("uidOrigem", "")) or str(_uid_por_peer[peer_alvo]) != str(convite.get("uidAlvo", "")) or not _jogadores_no_mundo.has(peer_origem) or not _jogadores_no_mundo.has(peer_alvo) or _peer_em_combate_ativo(peer_origem) or _peer_em_combate_ativo(peer_alvo):
 		_enviar_resultado_pvp(peer_alvo, false, "O desafio foi cancelado porque um dos jogadores não está disponível.")
 		return
 	var sala_a: Dictionary = _salas_publicas.obter_sala_do_jogador(peer_origem)
@@ -2853,7 +2853,7 @@ func _processar_convite_ally(peer_origem: int, peer_alvo: int) -> void:
 	if not _perfil_por_peer.has(peer_origem) or not _perfil_por_peer.has(peer_alvo) or not _jogadores_no_mundo.has(peer_origem) or not _jogadores_no_mundo.has(peer_alvo):
 		_enviar_resultado_convite_ally(peer_origem, false, "Um dos personagens ainda não está no mundo.")
 		return
-	if _combates_por_peer.has(peer_origem) or _combates_por_peer.has(peer_alvo):
+	if _peer_em_combate_ativo(peer_origem) or _peer_em_combate_ativo(peer_alvo):
 		_enviar_resultado_convite_ally(peer_origem, false, "Não é possível convidar durante um combate.")
 		return
 	var pos_origem: Vector2 = _jogadores_no_mundo[peer_origem]
@@ -2945,7 +2945,7 @@ func _processar_resposta_convite_ally(peer_alvo: int, convite_id: String, aceita
 	if not _uid_por_peer.has(peer_origem) or str(_uid_por_peer[peer_origem]) != uid_origem:
 		_enviar_resultado_convite_ally(peer_alvo, false, "Quem enviou o convite não está mais conectado.")
 		return
-	if not _jogadores_no_mundo.has(peer_origem) or not _jogadores_no_mundo.has(peer_alvo) or _combates_por_peer.has(peer_origem) or _combates_por_peer.has(peer_alvo):
+	if not _jogadores_no_mundo.has(peer_origem) or not _jogadores_no_mundo.has(peer_alvo) or _peer_em_combate_ativo(peer_origem) or _peer_em_combate_ativo(peer_alvo):
 		_enviar_resultado_convite_ally(peer_alvo, false, "A situação dos jogadores mudou; convide novamente quando estiverem livres.")
 		return
 	var pos_origem: Vector2 = _jogadores_no_mundo[peer_origem]
@@ -6040,7 +6040,7 @@ func _enviar_comando_companheiro(modo: String, ordem: String, alvo_id: String = 
 	if not multiplayer.is_server():
 		return
 	var peer_id := multiplayer.get_remote_sender_id()
-	if not _uid_por_peer.has(peer_id) or not _peer_em_combate_ativo(peer_id):
+	if not _uid_por_peer.has(peer_id) or not _combates_por_peer.has(peer_id):
 		return
 	if _duelo_por_peer.has(peer_id):
 		rpc_id(peer_id, "_receber_erro_combate", "Comandos de companheiro não podem ser usados em duelos PvP.")
@@ -6349,7 +6349,7 @@ func _enviar_acao_combate(acao: String, alvo_selecionado_id: String = "", habili
 	if not multiplayer.is_server():
 		return
 	var peer_id := multiplayer.get_remote_sender_id()
-	if not _uid_por_peer.has(peer_id) or not _peer_em_combate_ativo(peer_id):
+	if not _uid_por_peer.has(peer_id) or not _combates_por_peer.has(peer_id):
 		return
 	if not [SistemaCombate.ACAO_ATAQUE, SistemaCombate.ACAO_MAGIA, SistemaCombate.ACAO_HABILIDADE, SistemaCombate.ACAO_DEFENDER, SistemaCombate.ACAO_ESQUIVAR, SistemaCombate.ACAO_FUGIR, SistemaCombate.ACAO_SUPREMA, SistemaCombate.ACAO_SUPREMA_CLASSE, SistemaCombate.ACAO_SUPREMA_AVANCADA, SistemaCombate.ACAO_SUPREMA_COMBINADA, SistemaCombate.ACAO_CONSUMIVEL].has(acao):
 		rpc_id(peer_id, "_receber_erro_combate", "Ação de combate inválida.")
@@ -7086,7 +7086,7 @@ func _obter_contexto_jogador_proximo(posicao: Vector2, criatura: Dictionary) -> 
 	var melhor_posicao := posicao
 	for peer_id in _jogadores_no_mundo.keys():
 		var id := int(peer_id)
-		if _combates_por_peer.has(id) or not _perfil_por_peer.has(id):
+		if _peer_em_combate_ativo(id) or not _perfil_por_peer.has(id):
 			continue
 		var posicao_jogador: Vector2 = _jogadores_no_mundo[id]
 		var distancia := posicao.distance_to(posicao_jogador)
