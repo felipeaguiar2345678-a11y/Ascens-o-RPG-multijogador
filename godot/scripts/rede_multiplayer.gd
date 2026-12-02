@@ -3586,6 +3586,10 @@ func iniciar_encontro_cooperativo_servidor(peer_id: int, criatura_id: String) ->
 	var posicao_criatura := Vector2(float(posicao_dados.get("x", -10000.0)), float(posicao_dados.get("y", -10000.0)))
 	if not _jogadores_no_mundo.has(peer_id) or _jogadores_no_mundo[peer_id].distance_to(posicao_criatura) > 92.0:
 		return {"sucesso": false, "erro": "Aproxime-se da criatura para iniciar o encontro."}
+	var contexto_iniciador := SISTEMA_AMBIENTES_MUNDO.obter_contexto(_jogadores_no_mundo[peer_id])
+	var contexto_alvo := SISTEMA_AMBIENTES_MUNDO.obter_contexto(posicao_criatura)
+	if not SistemaCombateCooperativo.pode_participar_encontro_por_contexto(contexto_iniciador, contexto_alvo, int(_perfil_por_peer[peer_id].get("vida", 0))):
+		return {"sucesso": false, "erro": "Você precisa estar vivo e no mesmo habitat da criatura para iniciar o encontro."}
 	var peers_proximos: Array = _listar_peers_proximos_criatura(peer_id, posicao_criatura, 260.0, true, id)
 	if peers_proximos.size() < 2:
 		return {"sucesso": false, "erro": "Pelo menos dois integrantes da Ally precisam estar próximos da criatura."}
@@ -5128,11 +5132,26 @@ func iniciar_encontro_cooperativo_grupo_servidor(peer_id: int, criaturas: Array,
 	if sala.is_empty() or codigo_sala_encontro.is_empty() or jogadores.size() < 2 or jogadores.size() > 4:
 		return {"sucesso":false,"erro":"O encontro exige uma Ally com dois a quatro integrantes."}
 	var primeira: Dictionary = criaturas[0]
-	var posicao_dados: Dictionary = primeira.get("posicaoMundo", {})
-	var posicao_criatura := Vector2(float(posicao_dados.get("x", -10000.0)), float(posicao_dados.get("y", -10000.0)))
 	var id_encontro := criatura_interagida_id.strip_edges()
 	if id_encontro.is_empty():
 		id_encontro = str(primeira.get("individuoId", primeira.get("id", ""))).strip_edges()
+	var individuo_atual := _obter_individuo_grupo_por_id(id_encontro)
+	if individuo_atual.is_empty():
+		return {"sucesso":false,"erro":"A criatura escolhida não está mais viva no mundo."}
+	var grupo_atual: Dictionary = individuo_atual.get("grupo", {})
+	var individuo_dados_atual: Dictionary = individuo_atual.get("individuo", {})
+	var posicao_atual_dados: Dictionary = individuo_dados_atual.get("posicaoMundo", {})
+	var posicao_criatura := Vector2(float(posicao_atual_dados.get("x", -10000.0)), float(posicao_atual_dados.get("y", -10000.0)))
+	if not _jogadores_no_mundo.has(peer_id) or _jogadores_no_mundo[peer_id].distance_to(posicao_criatura) > 92.0:
+		return {"sucesso":false,"erro":"Aproxime-se novamente da criatura escolhida."}
+	var contexto_iniciador := SISTEMA_AMBIENTES_MUNDO.obter_contexto(_jogadores_no_mundo[peer_id])
+	var contexto_alvo := SISTEMA_AMBIENTES_MUNDO.obter_contexto(posicao_criatura)
+	if not SistemaCombateCooperativo.pode_participar_encontro_por_contexto(contexto_iniciador, contexto_alvo, int(_perfil_por_peer[peer_id].get("vida", 0))):
+		return {"sucesso":false,"erro":"Você precisa estar vivo e no mesmo habitat da criatura para iniciar o encontro."}
+	var criaturas_atualizadas := _montar_encontro_individuos_grupo(grupo_atual, posicao_criatura, contexto_alvo)
+	if criaturas_atualizadas.is_empty():
+		return {"sucesso":false,"erro":"O grupo de criaturas mudou e não pode mais iniciar este encontro."}
+	criaturas = criaturas_atualizadas
 	var peers_proximos := _listar_peers_proximos_criatura(peer_id, posicao_criatura, 260.0, true, id_encontro)
 	if peers_proximos.size() < 2:
 		return {"sucesso":false,"erro":"Pelo menos dois integrantes da Ally precisam estar próximos."}
@@ -5217,9 +5236,13 @@ func _listar_peers_proximos_criatura(peer_id: int, posicao_criatura: Vector2, ra
 	var contexto_criatura := SISTEMA_AMBIENTES_MUNDO.obter_contexto(posicao_criatura)
 	if contexto_criatura.is_empty():
 		return resultado
+	var agora_encontro := Time.get_ticks_msec()
 	for membro in sala.get("jogadores", []):
 		var membro_id := int(membro)
 		if not _uid_por_peer.has(membro_id) or not _perfil_por_peer.has(membro_id) or not _jogadores_no_mundo.has(membro_id) or _combates_por_peer.has(membro_id):
+			continue
+		var ultimo_encontro_membro := int(_ultimo_encontro_ms.get(membro_id, 0))
+		if ultimo_encontro_membro > 0 and agora_encontro - ultimo_encontro_membro < INTERVALO_MINIMO_ENCONTROS_MS:
 			continue
 		var uid_membro := str(_uid_por_peer[membro_id])
 		if str(_ally_por_uid.get(uid_membro, "")) != ally_id_iniciador:
