@@ -4948,7 +4948,7 @@ func _processar_interacao_criatura(peer_id: int, criatura_id: String) -> void:
 			return
 		var contexto_local := SISTEMA_AMBIENTES_MUNDO.obter_contexto(_jogadores_no_mundo[peer_id])
 		var contexto_alvo := SISTEMA_AMBIENTES_MUNDO.obter_contexto(posicao_individuo)
-		if contexto_local.is_empty() or contexto_alvo.is_empty() or str(contexto_local.get("ecossistemaId", "")) != str(contexto_alvo.get("ecossistemaId", "")) or str(contexto_local.get("bioma", "")) != str(contexto_alvo.get("bioma", "")):
+		if contexto_local.is_empty() or contexto_alvo.is_empty() or str(contexto_local.get("ecossistemaId", "")) != str(contexto_alvo.get("ecossistemaId", "")) or str(contexto_local.get("bioma", "")) != str(contexto_alvo.get("bioma", "")) or str(contexto_local.get("habitat", "")) != str(contexto_alvo.get("habitat", "")):
 			_notificar_erro_interacao_criatura(peer_id, "A criatura está em outra região do mundo.")
 			return
 		var criaturas_grupo := _montar_encontro_individuos_grupo(grupo, posicao_individuo, contexto_alvo)
@@ -4992,7 +4992,7 @@ func _processar_interacao_criatura(peer_id: int, criatura_id: String) -> void:
 		return
 	var contexto_jogador := SISTEMA_AMBIENTES_MUNDO.obter_contexto(posicao_jogador)
 	var contexto_criatura := SISTEMA_AMBIENTES_MUNDO.obter_contexto(posicao_criatura)
-	if contexto_jogador.is_empty() or contexto_criatura.is_empty() or str(contexto_jogador.get("ecossistemaId", "")) != str(contexto_criatura.get("ecossistemaId", "")) or str(contexto_jogador.get("bioma", "")) != str(contexto_criatura.get("bioma", "")):
+	if contexto_jogador.is_empty() or contexto_criatura.is_empty() or str(contexto_jogador.get("ecossistemaId", "")) != str(contexto_criatura.get("ecossistemaId", "")) or str(contexto_jogador.get("bioma", "")) != str(contexto_criatura.get("bioma", "")) or str(contexto_jogador.get("habitat", "")) != str(contexto_criatura.get("habitat", "")):
 		_notificar_erro_interacao_criatura(peer_id, "A criatura está em outra região do mundo.")
 		return
 	var agora_ms := Time.get_ticks_msec()
@@ -5043,7 +5043,7 @@ func _montar_encontro_individuos_grupo(grupo: Dictionary, centro: Vector2, conte
 		var posicao_dados: Dictionary = individuo.get("posicaoMundo", {})
 		var posicao := Vector2(float(posicao_dados.get("x", -10000.0)), float(posicao_dados.get("y", -10000.0)))
 		var contexto_individuo := SISTEMA_AMBIENTES_MUNDO.obter_contexto(posicao)
-		if contexto_individuo.is_empty() or str(contexto_individuo.get("ecossistemaId", "")) != str(contexto.get("ecossistemaId", "")) or str(contexto_individuo.get("bioma", "")) != str(contexto.get("bioma", "")):
+		if contexto_individuo.is_empty() or str(contexto_individuo.get("ecossistemaId", "")) != str(contexto.get("ecossistemaId", "")) or str(contexto_individuo.get("bioma", "")) != str(contexto.get("bioma", "")) or str(contexto_individuo.get("habitat", "")) != str(contexto.get("habitat", "")):
 			continue
 		var distancia := centro.distance_to(posicao)
 		if distancia <= 150.0:
@@ -5196,7 +5196,7 @@ func tentar_iniciar_encontro_servidor(
 	var marcas_ativas := SISTEMA_SERPENTE_MUNDO.obter_marcas_destruicao_ativas(_estado_serpente_mundo, int(Time.get_unix_time_from_system()))
 	var criatura := SISTEMA_SELECAO_ENCONTROS.selecionar(
 		catalogo, ecossistema_id, bioma, perigo_autoritativo, permitir_chefe, semente, periodo,
-		posicao_encontro, marcas_ativas, int(Time.get_unix_time_from_system())
+		posicao_encontro, marcas_ativas, int(Time.get_unix_time_from_system()), str(contexto_ambiente.get("habitat", ""))
 	)
 	if criatura.is_empty():
 		return false
@@ -5226,7 +5226,8 @@ func tentar_iniciar_encontro_grupo_servidor(
 		return false
 	var ecossistema_id := str(contexto_jogador.get("ecossistemaId", ""))
 	var bioma := str(contexto_jogador.get("bioma", ""))
-	if ecossistema_id.is_empty() or bioma.is_empty():
+	var habitat := str(contexto_jogador.get("habitat", ""))
+	if ecossistema_id.is_empty() or bioma.is_empty() or habitat.is_empty():
 		return false
 	var agora_ms := Time.get_ticks_msec()
 	var ultimo_ms := int(_ultimo_encontro_ms.get(peer_id, 0))
@@ -5235,7 +5236,7 @@ func tentar_iniciar_encontro_grupo_servidor(
 	var melhor_grupo: Dictionary = {}
 	var menor_distancia := distancia_maxima
 	for grupo in _grupos_mundo_cache.values():
-		if str(grupo.get("ecossistemaId", "")) != ecossistema_id or str(grupo.get("bioma", "")) != bioma:
+		if str(grupo.get("ecossistemaId", "")) != ecossistema_id or str(grupo.get("bioma", "")) != bioma or str(grupo.get("habitat", "")) != habitat:
 			continue
 		var candidatos_grupo: Array = []
 		for individuo in grupo.get("individuos", []):
@@ -5246,7 +5247,7 @@ func tentar_iniciar_encontro_grupo_servidor(
 			var contexto_individuo := SISTEMA_AMBIENTES_MUNDO.obter_contexto(posicao)
 			if contexto_individuo.is_empty():
 				continue
-			if str(contexto_individuo.get("ecossistemaId", "")) != ecossistema_id or str(contexto_individuo.get("bioma", "")) != bioma:
+			if str(contexto_individuo.get("ecossistemaId", "")) != ecossistema_id or str(contexto_individuo.get("bioma", "")) != bioma or str(contexto_individuo.get("habitat", "")) != habitat:
 				continue
 			var distancia := posicao_jogador.distance_to(posicao)
 			if distancia <= distancia_maxima:
@@ -6277,6 +6278,14 @@ func _receber_combate_finalizado(status: String, drops: Array) -> void:
 
 
 ## Restaura grupos existentes e cria populações somente para espécies com ecologia explícita.
+func _habitat_grupo_compativel(grupo: Dictionary, contexto: Dictionary) -> bool:
+	var habitat_atual := str(contexto.get("habitat", ""))
+	if str(grupo.get("habitat", "")) == habitat_atual:
+		return true
+	var especie := _repositorio_criaturas.obter_criatura(str(grupo.get("especieId", "")))
+	return SISTEMA_AMBIENTES_MUNDO.contexto_corresponde_a_especie(contexto, especie)
+
+
 func _carregar_grupos_selvagens() -> void:
 	_grupos_mundo_cache.clear()
 	var total_individuos := 0
@@ -6285,6 +6294,12 @@ func _carregar_grupos_selvagens() -> void:
 			break
 		var id_existente := str(grupo_existente.get("grupoId", ""))
 		if id_existente.is_empty():
+			continue
+		var territorio_existente: Dictionary = grupo_existente.get("territorio", {})
+		var centro_existente: Dictionary = territorio_existente.get("centro", {})
+		var posicao_existente := Vector2(float(centro_existente.get("x", -1.0)), float(centro_existente.get("y", -1.0)))
+		var contexto_existente := SISTEMA_AMBIENTES_MUNDO.obter_contexto(posicao_existente)
+		if contexto_existente.is_empty() or str(contexto_existente.get("ecossistemaId", "")) != str(grupo_existente.get("ecossistemaId", "")) or str(contexto_existente.get("bioma", "")) != str(grupo_existente.get("bioma", "")) or not _habitat_grupo_compativel(grupo_existente, contexto_existente):
 			continue
 		var vivos_grupo := 0
 		for individuo in grupo_existente.get("individuos", []):
@@ -6308,6 +6323,11 @@ func _carregar_grupos_selvagens() -> void:
 				continue
 			var grupo_id := str(territorio.get("grupoId", str(criatura.get("id", "")) + "_" + str(criatura.get("bioma", ""))))
 			if _grupos_mundo_cache.has(grupo_id):
+				continue
+			var centro_territorio: Dictionary = territorio.get("centro", {})
+			var posicao_territorio := Vector2(float(centro_territorio.get("x", -1.0)), float(centro_territorio.get("y", -1.0)))
+			var contexto_territorio := SISTEMA_AMBIENTES_MUNDO.obter_contexto(posicao_territorio)
+			if not SISTEMA_AMBIENTES_MUNDO.contexto_corresponde_a_especie(contexto_territorio, criatura):
 				continue
 			var quantidade_inicial := int(populacao.get("quantidadeInicial", 0))
 			if quantidade_inicial <= 0 or quantidade_inicial > LIMITE_INDIVIDUOS_GRUPO_MUNDO:
@@ -6550,7 +6570,7 @@ func _processar_encontros_sociais(agora_unix: int) -> bool:
 		for indice_b in range(indice_a + 1, ids.size()):
 			var id_b := str(ids[indice_b])
 			var grupo_b: Dictionary = _grupos_mundo_cache[id_b]
-			if str(grupo_a.get("ecossistemaId", "")) != str(grupo_b.get("ecossistemaId", "")):
+			if str(grupo_a.get("ecossistemaId", "")) != str(grupo_b.get("ecossistemaId", "")) or str(grupo_a.get("bioma", "")) != str(grupo_b.get("bioma", "")) or str(grupo_a.get("habitat", "")) != str(grupo_b.get("habitat", "")):
 				continue
 			var territorio_b: Dictionary = grupo_b.get("territorio", {})
 			var centro_b_dados: Dictionary = territorio_b.get("centro", {})
@@ -6617,6 +6637,12 @@ func _processar_combate_ecologico(agora_ms: int) -> void:
 				continue
 			var grupo_presa: Dictionary = _grupos_mundo_cache[id_presa]
 			if str(grupo_presa.get("ecossistemaId", "")) != str(grupo_predador.get("ecossistemaId", "")):
+				continue
+			if not SISTEMA_ECOLOGIA_CRIATURAS.habitats_compativeis_para_caca(
+				especie_predador.get("ecologia", {}),
+				str(grupo_predador.get("habitat", "")),
+				str(grupo_presa.get("habitat", ""))
+			):
 				continue
 			var especie_presa := _repositorio_criaturas.obter_criatura(str(grupo_presa.get("especieId", "")))
 			if especie_presa.is_empty():
