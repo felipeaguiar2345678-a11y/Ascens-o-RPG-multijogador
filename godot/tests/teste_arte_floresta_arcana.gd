@@ -37,7 +37,23 @@ func _initialize() -> void:
 		if dimensoes.x < 32.0 or dimensoes.y < 32.0:
 			_falhar("A textura ambiental possui dimensões inválidas: " + caminho)
 			return
-	print("TESTE DE ARTE DA FLORESTA ARCANA: vinte texturas vetoriais importadas e válidas.")
+
+	# Além de existir, a nova biblioteca precisa estar ligada à cena real do mundo.
+	var arquivo_mundo := FileAccess.open("res://scripts/mundo_principal.gd", FileAccess.READ)
+	if arquivo_mundo == null:
+		_falhar("Não foi possível verificar a integração da arte no mundo.")
+		return
+	var codigo_mundo := arquivo_mundo.get_as_text()
+	for caminho in CAMINHOS_ARTE:
+		var nome_arquivo := caminho.get_file()
+		if not codigo_mundo.contains(nome_arquivo):
+			_falhar("Textura sem referência no renderizador do mundo: " + nome_arquivo)
+			return
+	for identificador in ["SAMAMBAIA_ARCANA", "PEDRA_ARCANA", "FLORES_LUNARES", "TRONCO_CAIDO_ARCANO", "FUNGOS_ARCANOS"]:
+		if not codigo_mundo.contains(identificador):
+			_falhar("O renderizador não utiliza a camada visual " + identificador)
+			return
+	print("TESTE DE ARTE DA FLORESTA ARCANA: vinte texturas vetoriais válidas e referenciadas pelo mundo.")
 	quit(0)
 
 func _falhar(mensagem: String) -> void:
