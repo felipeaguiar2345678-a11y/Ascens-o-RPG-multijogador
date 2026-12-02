@@ -281,7 +281,7 @@ func _executar() -> void:
 		return
 
 	# Um membro pode cair sem encerrar a luta enquanto outro continua vivo.
-	var sala_ultimo_ciclo: Dictionary = _salas_publicas.obter_sala("CUPA57")
+	var sala_ultimo_ciclo: Dictionary = _servidor._salas_publicas.obter_sala("CUPA57")
 	var estado_ultimo_ciclo: Dictionary = sala_ultimo_ciclo.get("estadoAventura", {}).duplicate(true)
 	var encontro_ultimo_ciclo: Dictionary = estado_ultimo_ciclo.get("encontro", {}).duplicate(true)
 	var combate_ultimo_ciclo: Dictionary = encontro_ultimo_ciclo.get("combate", {}).duplicate(true)
@@ -297,7 +297,7 @@ func _executar() -> void:
 	combate_ultimo_ciclo["criatura"] = criatura_ultimo_ciclo
 	encontro_ultimo_ciclo["combate"] = combate_ultimo_ciclo
 	estado_ultimo_ciclo["encontro"] = encontro_ultimo_ciclo
-	var salvo_preparacao_morte: Dictionary = _salas_publicas.atualizar_estado_aventura_por_codigo("CUPA57", estado_ultimo_ciclo, int(sala_ultimo_ciclo.get("revisaoAventura", 0)))
+	var salvo_preparacao_morte: Dictionary = _servidor._salas_publicas.atualizar_estado_aventura_por_codigo("CUPA57", estado_ultimo_ciclo, int(sala_ultimo_ciclo.get("revisaoAventura", 0)))
 	if not bool(salvo_preparacao_morte.get("sucesso", false)):
 		_falhar("Não foi possível preparar o cenário de sobrevivência cooperativa no estado autoritativo.")
 		return
