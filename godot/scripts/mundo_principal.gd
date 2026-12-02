@@ -27,6 +27,7 @@ const ABRIGO_CLAREIRA: Texture2D = preload("res://assets/biomas/abrigo_clareira.
 const FOGUEIRA_CLAREIRA: Texture2D = preload("res://assets/biomas/fogueira_clareira.svg")
 const TRILHA_TERRA: Texture2D = preload("res://assets/biomas/trilha_terra.svg")
 const CLAREIRA_SOLO: Texture2D = preload("res://assets/biomas/clareira_solo.svg")
+const TEXTURA_SOLO_ARCANO: Texture2D = preload("res://assets/biomas/textura_solo_arcano.svg")
 const CASA_AURELIA_01: Texture2D = preload("res://assets/biomas/casa_aurelia_01.svg")
 const CASA_AURELIA_02: Texture2D = preload("res://assets/biomas/casa_aurelia_02.svg")
 const TORRE_AURELIA: Texture2D = preload("res://assets/biomas/torre_aurelia.svg")
@@ -1330,6 +1331,8 @@ func _draw() -> void:
 	draw_polyline(costa, Color("#6f9b91"), 5.0, true)
 	draw_set_transform(Vector2(0.0, 400.0), 0.0, Vector2.ONE)
 	_desenhar_terreno()
+	# Textura contínua e discreta quebra a aparência de cor chapada do terreno.
+	draw_texture_rect(TEXTURA_SOLO_ARCANO, Rect2(Vector2.ZERO, TAMANHO_MUNDO), true, Color(1.0, 1.0, 1.0, 0.42))
 	_desenhar_biomas()
 	_desenhar_floresta_detalhada()
 	_desenhar_recursos_coletaveis()
