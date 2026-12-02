@@ -191,6 +191,7 @@ func _construir_interface() -> void:
 	botao_suprema_combinada = _criar_botao_suprema_classe(acoes, "Suprema combinada", SistemaCombate.ACAO_SUPREMA_COMBINADA)
 	_adicionar_botao(acoes, "Defender", SistemaCombate.ACAO_DEFENDER)
 	_adicionar_botao(acoes, "Esquivar", SistemaCombate.ACAO_ESQUIVAR)
+	_adicionar_botao(acoes, "Fugir", SistemaCombate.ACAO_FUGIR)
 	botao_pocoes = Button.new()
 	botao_pocoes.text = "Poções"
 	botao_pocoes.custom_minimum_size = Vector2(0, 38)
