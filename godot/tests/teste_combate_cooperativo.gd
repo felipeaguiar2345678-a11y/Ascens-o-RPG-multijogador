@@ -7,6 +7,8 @@ func _initialize() -> void:
 		return
 	if not _testar_intencoes_explicitas_encontro():
 		return
+	if not _testar_bloqueio_membros_durante_encontro():
+		return
 	if not _testar_limite_contribuicao_por_criatura():
 		return
 	if not _testar_vitoria_com_companheiro_derrotado():
@@ -59,6 +61,30 @@ func _testar_intencoes_explicitas_encontro() -> bool:
 		return _falhar("A confirmação de outro alvo não deveria ser misturada ao encontro atual.")
 	if not Combate.filtrar_peers_com_intencao_encontro(peers, intencoes, "lobo-01", 10000, 0).is_empty():
 		return _falhar("Uma janela de confirmação inválida não deveria aceitar participantes.")
+	return true
+
+
+func _testar_bloqueio_membros_durante_encontro() -> bool:
+	var encontro := {
+		"ativo": true,
+		"combate": {
+			"status": Combate.EM_ANDAMENTO,
+			"participantes": [
+				{"uid":"uid-vivo","vida":75},
+				{"uid":"uid-derrotado","vida":0}
+			]
+		}
+	}
+	if not Combate.uid_participa_encontro_ativo(encontro, "uid-vivo"):
+		return _falhar("O membro vivo deveria permanecer vinculado ao combate ativo.")
+	if not Combate.uid_participa_encontro_ativo(encontro, "uid-derrotado"):
+		return _falhar("O membro derrotado deve continuar bloqueado no mapa enquanto a equipe luta.")
+	if Combate.uid_participa_encontro_ativo(encontro, "uid-espectador"):
+		return _falhar("Um espectador da sala não deve ser tratado como participante do combate.")
+	var encerrado := encontro.duplicate(true)
+	encerrado["ativo"] = false
+	if Combate.uid_participa_encontro_ativo(encerrado, "uid-vivo"):
+		return _falhar("Um membro deve ser liberado quando o encontro termina.")
 	return true
 
 
