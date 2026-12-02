@@ -168,36 +168,73 @@ func _construir_interface() -> void:
 	mensagem.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	coluna.add_child(mensagem)
 
-	var acoes := GridContainer.new()
-	acoes.columns = 2
-	acoes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	coluna.add_child(acoes)
-	_adicionar_botao(acoes, "Atacar", SistemaCombate.ACAO_ATAQUE)
-	_adicionar_botao(acoes, "Usar magia (8 PM)", SistemaCombate.ACAO_MAGIA)
+	var rotulo_acoes_principais := Label.new()
+	rotulo_acoes_principais.text = "AÇÕES PRINCIPAIS"
+	rotulo_acoes_principais.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rotulo_acoes_principais.add_theme_font_size_override("font_size", 12)
+	rotulo_acoes_principais.add_theme_color_override("font_color", Color("#e5c47b"))
+	coluna.add_child(rotulo_acoes_principais)
+
+	var acoes_principais := GridContainer.new()
+	acoes_principais.name = "AcoesPrincipais"
+	acoes_principais.columns = 2
+	acoes_principais.add_theme_constant_override("h_separation", 8)
+	acoes_principais.add_theme_constant_override("v_separation", 7)
+	acoes_principais.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	coluna.add_child(acoes_principais)
+	_aplicar_estilo_acao_principal(_adicionar_botao(acoes_principais, "Atacar", SistemaCombate.ACAO_ATAQUE))
+	_aplicar_estilo_acao_principal(_adicionar_botao(acoes_principais, "Usar magia (8 PM)", SistemaCombate.ACAO_MAGIA))
+
 	botao_habilidade = Button.new()
 	botao_habilidade.text = "Habilidade inicial"
-	botao_habilidade.custom_minimum_size = Vector2(0, 38)
+	botao_habilidade.custom_minimum_size = Vector2(0, 44)
 	botao_habilidade.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	botao_habilidade.pressed.connect(_solicitar_habilidade)
-	acoes.add_child(botao_habilidade)
+	acoes_principais.add_child(botao_habilidade)
+	_aplicar_estilo_acao_principal(botao_habilidade)
+
 	botao_suprema = Button.new()
 	botao_suprema.text = "Suprema — 0/100"
-	botao_suprema.custom_minimum_size = Vector2(0, 38)
+	botao_suprema.custom_minimum_size = Vector2(0, 44)
 	botao_suprema.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	botao_suprema.pressed.connect(_solicitar_suprema)
-	acoes.add_child(botao_suprema)
-	botao_suprema_classe = _criar_botao_suprema_classe(acoes, "Suprema da classe", SistemaCombate.ACAO_SUPREMA_CLASSE)
-	botao_suprema_avancada = _criar_botao_suprema_classe(acoes, "Suprema avançada", SistemaCombate.ACAO_SUPREMA_AVANCADA)
-	botao_suprema_combinada = _criar_botao_suprema_classe(acoes, "Suprema combinada", SistemaCombate.ACAO_SUPREMA_COMBINADA)
-	_adicionar_botao(acoes, "Defender", SistemaCombate.ACAO_DEFENDER)
-	_adicionar_botao(acoes, "Esquivar", SistemaCombate.ACAO_ESQUIVAR)
-	_adicionar_botao(acoes, "Fugir", SistemaCombate.ACAO_FUGIR)
+	acoes_principais.add_child(botao_suprema)
+	_aplicar_estilo_acao_principal(botao_suprema)
+
+	var rotulo_taticas := Label.new()
+	rotulo_taticas.text = "TÁTICAS"
+	rotulo_taticas.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rotulo_taticas.add_theme_font_size_override("font_size", 11)
+	rotulo_taticas.add_theme_color_override("font_color", Color("#c9b994"))
+	coluna.add_child(rotulo_taticas)
+
+	var acoes_taticas := HBoxContainer.new()
+	acoes_taticas.name = "AcoesTaticas"
+	acoes_taticas.add_theme_constant_override("separation", 6)
+	acoes_taticas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	coluna.add_child(acoes_taticas)
+	_adicionar_botao(acoes_taticas, "Defender", SistemaCombate.ACAO_DEFENDER)
+	_adicionar_botao(acoes_taticas, "Esquivar", SistemaCombate.ACAO_ESQUIVAR)
+	_adicionar_botao(acoes_taticas, "Fugir", SistemaCombate.ACAO_FUGIR)
+
+	var acoes_especiais := GridContainer.new()
+	acoes_especiais.name = "AcoesEspeciais"
+	acoes_especiais.columns = 2
+	acoes_especiais.add_theme_constant_override("h_separation", 6)
+	acoes_especiais.add_theme_constant_override("v_separation", 5)
+	acoes_especiais.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	coluna.add_child(acoes_especiais)
+	botao_suprema_classe = _criar_botao_suprema_classe(acoes_especiais, "Suprema da classe", SistemaCombate.ACAO_SUPREMA_CLASSE)
+	botao_suprema_avancada = _criar_botao_suprema_classe(acoes_especiais, "Suprema avançada", SistemaCombate.ACAO_SUPREMA_AVANCADA)
+	botao_suprema_combinada = _criar_botao_suprema_classe(acoes_especiais, "Suprema combinada", SistemaCombate.ACAO_SUPREMA_COMBINADA)
 	botao_pocoes = Button.new()
 	botao_pocoes.text = "Poções"
-	botao_pocoes.custom_minimum_size = Vector2(0, 38)
+	botao_pocoes.custom_minimum_size = Vector2(0, 32)
 	botao_pocoes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	botao_pocoes.pressed.connect(_abrir_menu_pocoes)
-	acoes.add_child(botao_pocoes)
+	acoes_especiais.add_child(botao_pocoes)
+	_aplicar_estilo_acao_secundaria(botao_pocoes)
+
 	menu_pocoes = PopupMenu.new()
 	menu_pocoes.id_pressed.connect(_ao_selecionar_pocao)
 	add_child(menu_pocoes)
@@ -234,14 +271,43 @@ func _construir_interface() -> void:
 	fechar.visible = false
 	fechar.name = "BotaoFecharResultado"
  
-func _criar_botao_suprema_classe(conteiner: GridContainer, rotulo: String, acao: String) -> Button:
+func _criar_botao_suprema_classe(conteiner: Container, rotulo: String, acao: String) -> Button:
 	var botao := Button.new()
 	botao.text = rotulo
-	botao.custom_minimum_size = Vector2(0, 38)
+	botao.custom_minimum_size = Vector2(0, 32)
 	botao.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	botao.pressed.connect(_solicitar_acao.bind(acao))
 	conteiner.add_child(botao)
+	_aplicar_estilo_acao_secundaria(botao)
 	return botao
+
+func _aplicar_estilo_acao_principal(botao: Button) -> void:
+	botao.custom_minimum_size.y = 44
+	botao.add_theme_font_size_override("font_size", 14)
+	botao.add_theme_stylebox_override("normal", _criar_estilo_botao_acao(Color("#39343d"), Color("#b99a62"), 2, 10))
+	botao.add_theme_stylebox_override("hover", _criar_estilo_botao_acao(Color("#514653"), Color("#e2c47d"), 2, 10))
+	botao.add_theme_stylebox_override("pressed", _criar_estilo_botao_acao(Color("#263747"), Color("#d0ad68"), 2, 10))
+	botao.add_theme_stylebox_override("disabled", _criar_estilo_botao_acao(Color("#292a30"), Color("#4b4843"), 1, 10))
+
+func _aplicar_estilo_acao_secundaria(botao: Button) -> void:
+	botao.custom_minimum_size.y = 32
+	botao.add_theme_font_size_override("font_size", 11)
+	botao.add_theme_stylebox_override("normal", _criar_estilo_botao_acao(Color("#292d36"), Color("#68583f"), 1, 7))
+	botao.add_theme_stylebox_override("hover", _criar_estilo_botao_acao(Color("#3b3b43"), Color("#b99a62"), 1, 7))
+	botao.add_theme_stylebox_override("pressed", _criar_estilo_botao_acao(Color("#222f3b"), Color("#a88c59"), 1, 7))
+	botao.add_theme_stylebox_override("disabled", _criar_estilo_botao_acao(Color("#24252b"), Color("#45413b"), 1, 7))
+
+func _criar_estilo_botao_acao(fundo: Color, borda: Color, largura_borda: int, raio: int) -> StyleBoxFlat:
+	var estilo := StyleBoxFlat.new()
+	estilo.bg_color = fundo
+	estilo.border_color = borda
+	estilo.set_border_width_all(largura_borda)
+	estilo.set_corner_radius_all(raio)
+	estilo.content_margin_left = 7
+	estilo.content_margin_right = 7
+	estilo.content_margin_top = 5
+	estilo.content_margin_bottom = 5
+	return estilo
 
 func _criar_botao_pet(conteiner: HBoxContainer, rotulo: String, modo: String, ordem: String) -> Button:
 	var botao := Button.new()
@@ -278,14 +344,16 @@ func _estilo_barra(cor: Color) -> StyleBoxFlat:
 	estilo.set_corner_radius_all(3)
 	return estilo
 
-func _adicionar_botao(conteiner: GridContainer, rotulo: String, acao: String) -> void:
+func _adicionar_botao(conteiner: Container, rotulo: String, acao: String) -> Button:
 	var botao := Button.new()
 	botao.text = rotulo
-	botao.custom_minimum_size = Vector2(0, 38)
+	botao.custom_minimum_size = Vector2(0, 32)
 	botao.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	botao.pressed.connect(_solicitar_acao.bind(acao))
 	conteiner.add_child(botao)
 	botoes.append(botao)
+	_aplicar_estilo_acao_secundaria(botao)
+	return botao
 
 
 func _abrir_menu_pocoes() -> void:
