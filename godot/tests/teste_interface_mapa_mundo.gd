@@ -14,8 +14,8 @@ func _executar() -> void:
 		push_error("A interface do mapa precisa ser um Control.")
 		quit(1)
 		return
-	if not mapa.has_method("configurar"):
-		push_error("A interface do mapa não expõe configuração de jogador e jogadores próximos.")
+	if not mapa.has_method("configurar") or not mapa.has_method("_desenhar_motivos_biomas") or not mapa.has_method("_desenhar_marcas_cartograficas"):
+		push_error("A interface do mapa não expõe configuração e desenho cartográfico dos biomas.")
 		mapa.free()
 		quit(1)
 		return

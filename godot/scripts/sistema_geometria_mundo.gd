@@ -88,7 +88,7 @@ static func obter_continentes() -> Array:
 		for indice in range(_continentes_cache.size()):
 			var continente: Dictionary = _continentes_cache[indice]
 			var pontos_base: PackedVector2Array = continente.get("pontos", PackedVector2Array())
-			continente["pontos"] = _irregularizar_costas(_suavizar_contorno(pontos_base), indice)
+			continente["pontos"] = _suavizar_contorno(pontos_base)
 			_continentes_cache[indice] = continente
 	return _continentes_cache
 
@@ -142,43 +142,6 @@ static func _suavizar_contorno(pontos_base: PackedVector2Array, subdivisoes: int
 				+ (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t3
 			)
 			resultado.append(curva)
-	return resultado
-
-
-## Acrescenta enseadas e pequenas saliências orgânicas à costa, mantendo
-## as extremidades das quatro pontes e o limite redondo do mundo estáveis.
-static func _irregularizar_costas(pontos_suaves: PackedVector2Array, semente: int) -> PackedVector2Array:
-	if pontos_suaves.size() < 12:
-		return pontos_suaves.duplicate()
-	var pontos_ponte := PackedVector2Array([
-		Vector2(920, 1300), Vector2(1015, 1300),
-		Vector2(1400, 705), Vector2(1400, 810),
-		Vector2(1695, 1350), Vector2(1785, 1350),
-		Vector2(1340, 1815), Vector2(1340, 1920)
-	])
-	var resultado := PackedVector2Array()
-	var quantidade := pontos_suaves.size()
-	var fase := float(semente) * 1.73
-	for indice in range(quantidade):
-		var anterior := pontos_suaves[(indice - 1 + quantidade) % quantidade]
-		var proximo := pontos_suaves[(indice + 1) % quantidade]
-		var tangente := (proximo - anterior).normalized()
-		var normal := Vector2(-tangente.y, tangente.x)
-		var angulo := TAU * float(indice) / float(quantidade)
-		var ruido := (
-			sin(angulo * 5.0 + fase) * 17.0
-			+ sin(angulo * 11.0 + fase * 2.3) * 7.6
-			+ sin(angulo * 19.0 + fase * 3.1) * 3.1
-		)
-		var protecao := 1.0
-		for referencia_ponte in pontos_ponte:
-			protecao = minf(protecao, clampf(pontos_suaves[indice].distance_to(referencia_ponte) / 130.0, 0.0, 1.0))
-		var ponto_ajustado := pontos_suaves[indice] + normal * ruido * protecao
-		var radial := ponto_ajustado - CENTRO_MUNDO
-		var raio_seguro := RAIO_TERRA - 12.0
-		if radial.length() > raio_seguro:
-			ponto_ajustado = CENTRO_MUNDO + radial.normalized() * raio_seguro
-		resultado.append(ponto_ajustado)
 	return resultado
 
 
