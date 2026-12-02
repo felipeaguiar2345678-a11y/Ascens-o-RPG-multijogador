@@ -49,14 +49,9 @@ var titulo_evento_celeste: Label
 var mensagem_evento_celeste: Label
 var raridade_evento_celeste: Label
 var temporizador_evento_celeste: Timer
-var painel_relogio_mundo: PanelContainer
 var ceu_mundo
 var iluminacao_ambiente_mundo
-var texto_relogio_mundo: Label
-var texto_periodo_mundo: Label
-var texto_lua_mundo: Label
 var texto_evento_mundo: Label
-var mostrador_relogio_mundo: Control
 var painel_indicador_lunar: PanelContainer
 var texto_indicador_lunar: Label
 var animacao_evento_celeste: Tween
@@ -179,7 +174,6 @@ func _ready() -> void:
 	RedeMultiplayer.mimicos_recebidos.connect(_carregar_mimicos)
 	RedeMultiplayer.posicoes_criaturas_atualizadas.connect(_atualizar_posicoes_criaturas)
 	RedeMultiplayer.anuncio_celeste_recebido.connect(_mostrar_anuncio_evento_celeste)
-	RedeMultiplayer.relogio_mundo_atualizado.connect(_atualizar_interface_relogio_mundo)
 	RedeMultiplayer.estado_serpente_mundo_atualizado.connect(_receber_estado_serpente)
 	RedeMultiplayer.aventura_sala_atualizada.connect(_ao_receber_aventura_sala)
 	_receber_estado_serpente(RedeMultiplayer.obter_estado_serpente_mundo_publico())
@@ -203,9 +197,6 @@ func _ready() -> void:
 	add_child(interface_equipamentos)
 	_criar_aviso_guardiao()
 	_criar_interface_evento_celeste()
-	_criar_interface_relogio_mundo()
-	# Usa o último horário recebido antes da criação da HUD; não espera o próximo RPC de 1s.
-	_atualizar_interface_relogio_mundo(RedeMultiplayer.obter_contexto_celeste_publico())
 	_criar_interface_mapa_mundo()
 	_criar_ceu_mundo()
 	_criar_interface_descanso_clareira()
@@ -1067,34 +1058,6 @@ func _criar_ceu_mundo() -> void:
 	if not contexto_inicial.is_empty():
 		ceu_mundo.atualizar_contexto(contexto_inicial)
 		iluminacao_ambiente_mundo.atualizar_contexto(contexto_inicial)
-
-func _criar_interface_relogio_mundo() -> void:
-	var camada := CanvasLayer.new()
-	camada.name = "RelogioDoMundo"
-	camada.layer = 15
-	add_child(camada)
-
-	mostrador_relogio_mundo = preload("res://scripts/relogio_ascensao.gd").new()
-	mostrador_relogio_mundo.name = "RelogioAscensao"
-	# Relógio compacto ao lado do minimapa circular, sem cobrir a área de jogo.
-	mostrador_relogio_mundo.anchor_left = 1.0
-	mostrador_relogio_mundo.anchor_right = 1.0
-	mostrador_relogio_mundo.anchor_top = 0.0
-	mostrador_relogio_mundo.anchor_bottom = 0.0
-	mostrador_relogio_mundo.offset_left = -296.0
-	mostrador_relogio_mundo.offset_right = -132.0
-	mostrador_relogio_mundo.offset_top = 12.0
-	mostrador_relogio_mundo.offset_bottom = 72.0
-	mostrador_relogio_mundo.custom_minimum_size = Vector2(162.0, 58.0)
-	camada.add_child(mostrador_relogio_mundo)
-
-	var contexto_inicial := RedeMultiplayer.obter_contexto_celeste_publico()
-	if not contexto_inicial.is_empty():
-		_atualizar_interface_relogio_mundo(contexto_inicial)
-
-func _atualizar_interface_relogio_mundo(contexto: Dictionary) -> void:
-	if is_instance_valid(mostrador_relogio_mundo):
-		mostrador_relogio_mundo.atualizar_contexto(contexto)
 
 func _criar_interface_mapa_mundo() -> void:
 	var camada := CanvasLayer.new()
