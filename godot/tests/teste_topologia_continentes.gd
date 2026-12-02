@@ -4,12 +4,8 @@ const Geometria = preload("res://scripts/sistema_geometria_mundo.gd")
 
 func _initialize() -> void:
 	var continentes := Geometria.obter_continentes()
-	var pontes := Geometria.obter_pontes()
 	if continentes.size() != 5:
 		_falhar("O mapa-múndi deve ter cinco massas terrestres principais.")
-		return
-	if pontes.size() != 4:
-		_falhar("Cada rota inicial deve ter uma ponte costeira entre as massas terrestres.")
 		return
 	var ids: Array[String] = []
 	for continente in continentes:
@@ -26,15 +22,21 @@ func _initialize() -> void:
 			if ponto.distance_to(Geometria.CENTRO_MUNDO) > Geometria.RAIO_TERRA:
 				_falhar("Uma costa ultrapassou a borda cartográfica do mundo: " + id)
 				return
-	for ponte in pontes:
-		var pontos_ponte: PackedVector2Array = ponte.get("pontos", PackedVector2Array())
-		if pontos_ponte.size() != 4:
-			_falhar("Uma ponte não tem um contorno válido.")
+
+	# Os antigos pontos de conexão precisam permanecer no Mar Eterno:
+	# nenhum atalho terrestre pode unir os cinco continentes.
+	var canais := [
+		{"id":"ocidental", "ponto":Vector2(967, 1300)},
+		{"id":"gelido", "ponto":Vector2(1400, 755)},
+		{"id":"sombras", "ponto":Vector2(1732, 1350)},
+		{"id":"austral", "ponto":Vector2(1340, 1872)}
+	]
+	for canal in canais:
+		if Geometria.dentro_do_continente(canal["ponto"]):
+			_falhar("O canal %s foi fechado por uma passagem terrestre." % canal["id"])
 			return
-		if not Geometria.dentro_do_continente(ponte["inicio"]) or not Geometria.dentro_do_continente(ponte["fim"]):
-			_falhar("As extremidades de uma ponte precisam conectar-se ao terreno.")
-			return
-	print("TESTE DE TOPOLOGIA: cinco continentes, quatro pontes e canais do Mar Eterno conferidos.")
+
+	print("TESTE DE TOPOLOGIA: cinco continentes separados por canais navegáveis; nenhuma ponte terrestre.")
 	quit(0)
 
 
