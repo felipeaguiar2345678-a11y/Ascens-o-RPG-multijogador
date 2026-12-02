@@ -5325,15 +5325,21 @@ func tentar_iniciar_encontro_servidor(
 	var ultimo_ms := int(_ultimo_encontro_ms.get(peer_id, 0))
 	if ultimo_ms > 0 and agora_ms - ultimo_ms < INTERVALO_MINIMO_ENCONTROS_MS:
 		return false
-	# Primeiro usa o catálogo local que foi confirmado globalmente.
-	var catalogo := _repositorio_criaturas.listar_criaturas_do_habitat(ecossistema_id, bioma, habitat_encontro)
-	if catalogo.is_empty():
-		await _importar_cache_habitat_para_catalogo(ecossistema_id, bioma, habitat_encontro)
-		if not _sessao_peer_ativa(peer_id, uid_sessao, geracao_sessao):
-			return false
-		catalogo = _repositorio_criaturas.listar_criaturas_do_habitat(ecossistema_id, bioma, habitat_encontro)
-	var semente := int(Time.get_ticks_usec()) ^ (peer_id * 7919)
+	# Atualiza o catálogo deste habitat mesmo quando já existem espécies locais.
+	# A trava de 30 s evita consultas repetidas e permite descobrir novas variações do cache.
+	await _importar_cache_habitat_para_catalogo(ecossistema_id, bioma, habitat_encontro)
+	if not _sessao_peer_ativa(peer_id, uid_sessao, geracao_sessao) or not _jogadores_no_mundo.has(peer_id):
+		return false
+	# O jogador pode ter atravessado a fronteira de um bioma durante a consulta HTTP.
+	# Não iniciar um encontro com a região antiga nem com uma posição enviada pelo cliente.
 	var posicao_encontro: Vector2 = _jogadores_no_mundo[peer_id]
+	var contexto_apos_consulta := SISTEMA_AMBIENTES_MUNDO.obter_contexto(posicao_encontro)
+	if contexto_apos_consulta.is_empty():
+		return false
+	if str(contexto_apos_consulta.get("ecossistemaId", "")) != ecossistema_id or str(contexto_apos_consulta.get("bioma", "")) != bioma or str(contexto_apos_consulta.get("habitat", "")) != habitat_encontro:
+		return false
+	var catalogo := _repositorio_criaturas.listar_criaturas_do_habitat(ecossistema_id, bioma, habitat_encontro)
+	var semente := int(Time.get_ticks_usec()) ^ (peer_id * 7919)
 	var marcas_ativas := SISTEMA_SERPENTE_MUNDO.obter_marcas_destruicao_ativas(_estado_serpente_mundo, int(Time.get_unix_time_from_system()))
 	var criatura := SISTEMA_SELECAO_ENCONTROS.selecionar(
 		catalogo, ecossistema_id, bioma, perigo_autoritativo, permitir_chefe, semente, periodo,
