@@ -1773,24 +1773,34 @@ func _desenhar_floresta_detalhada() -> void:
 			continue
 		if _ponto_atingido_pelo_sopro(ponto):
 			continue
-		var escala := 0.72 + float((i * 7) % 6) * 0.105
+		# Escala e sombra variam por árvore para criar uma copa em profundidade.
+		var escala := 0.78 + float((i * 7) % 6) * 0.13
 		var textura_arvore: Texture2D = ARVORE_ARCANA_01 if i % 2 == 0 else ARVORE_ARCANA_02
-		var tamanho_arvore := Vector2(68.0, 68.0) * escala
-		var destino_arvore := Rect2(ponto - Vector2(tamanho_arvore.x * 0.5, tamanho_arvore.y * 0.58), tamanho_arvore)
+		var tamanho_arvore := Vector2(88.0, 94.0) * escala
+		draw_ellipse(ponto + Vector2(0.0, 18.0) * escala, Vector2(35.0, 15.0) * escala, Color("#17271f", 0.38))
+		var destino_arvore := Rect2(ponto - Vector2(tamanho_arvore.x * 0.5, tamanho_arvore.y * 0.68), tamanho_arvore)
 		draw_texture_rect(textura_arvore, destino_arvore, false)
-		if i % 7 == 0:
-			draw_texture_rect(VEGETACAO_ARCANA, Rect2(ponto + Vector2(-24.0, 18.0) * escala, Vector2(48.0, 36.0) * escala), false)
-	for i in range(96):
-		var ponto := Vector2(735.0 + float((i * 97 + 13) % 790), 720.0 + float((i * 163 + 41) % 720))
+		# Moitas próximas ao tronco integram a árvore ao chão em vez de deixá-la flutuando.
+		if i % 3 == 0:
+			draw_texture_rect(VEGETACAO_ARCANA, Rect2(ponto + Vector2(-34.0, 19.0) * escala, Vector2(68.0, 50.0) * escala), false)
+	for i in range(144):
+		var ponto := Vector2(720.0 + float((i * 97 + 13) % 820), 700.0 + float((i * 163 + 41) % 760))
 		if ponto.distance_to(Vector2(1190.0, 1120.0)) < 150.0 or ponto.distance_to(Vector2(1260.0, 610.0)) < 345.0:
 			continue
-		if i % 3 == 0:
-			draw_circle(ponto, 5.0, Color("#25452f", 0.9))
-			draw_circle(ponto + Vector2(-4, -2), 3.5, Color("#5f8548", 0.95))
-			draw_circle(ponto + Vector2(4, -3), 3.0, Color("#789653", 0.9))
-		elif i % 3 == 1:
-			draw_colored_polygon(PackedVector2Array([ponto + Vector2(-7, 3), ponto + Vector2(-2, -8), ponto + Vector2(1, 3)]), Color("#8d9b5a", 0.9))
-			draw_colored_polygon(PackedVector2Array([ponto + Vector2(0, 3), ponto + Vector2(5, -10), ponto + Vector2(8, 3)]), Color("#627f4a", 0.9))
+		if i % 4 == 0:
+			draw_circle(ponto, 7.0, Color("#203f2c", 0.92))
+			draw_circle(ponto + Vector2(-5, -3), 4.5, Color("#5f8548", 0.96))
+			draw_circle(ponto + Vector2(5, -4), 4.0, Color("#789653", 0.92))
+			draw_circle(ponto + Vector2(1, -7), 3.0, Color("#a6bd68", 0.84))
+		elif i % 4 == 1:
+			draw_colored_polygon(PackedVector2Array([ponto + Vector2(-9, 4), ponto + Vector2(-4, -10), ponto + Vector2(1, 4)]), Color("#8d9b5a", 0.94))
+			draw_colored_polygon(PackedVector2Array([ponto + Vector2(-1, 4), ponto + Vector2(6, -12), ponto + Vector2(10, 4)]), Color("#627f4a", 0.94))
+			draw_line(ponto + Vector2(-4, 3), ponto + Vector2(-3, -7), Color("#c1cb7b", 0.8), 1.2, true)
+		elif i % 4 == 2:
+			draw_circle(ponto, 4.0, Color("#7d8a70", 0.88))
+			draw_circle(ponto + Vector2(5, -2), 2.5, Color("#c5b88c", 0.82))
+		else:
+			draw_colored_polygon(PackedVector2Array([ponto + Vector2(-6, 2), ponto + Vector2(-3, -5), ponto + Vector2(6, -4), ponto + Vector2(9, 3)]), Color("#77786a", 0.9))
 		else:
 			draw_colored_polygon(PackedVector2Array([ponto + Vector2(-7, 2), ponto + Vector2(-3, -5), ponto + Vector2(6, -4), ponto + Vector2(9, 3)]), Color("#77786a", 0.9))
 			draw_line(ponto + Vector2(-2, -2), ponto + Vector2(4, -1), Color("#b5ad91"), 1.5, true)
