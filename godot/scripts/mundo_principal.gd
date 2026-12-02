@@ -1052,6 +1052,10 @@ func _criar_ceu_mundo() -> void:
 	ceu_mundo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	camada.add_child(ceu_mundo)
 	RedeMultiplayer.relogio_mundo_atualizado.connect(ceu_mundo.atualizar_contexto)
+	# Aplica imediatamente o último estado global recebido; não espera o próximo pacote de relógio.
+	var contexto_inicial := RedeMultiplayer.obter_contexto_celeste_publico()
+	if not contexto_inicial.is_empty():
+		ceu_mundo.atualizar_contexto(contexto_inicial)
 
 func _criar_interface_relogio_mundo() -> void:
 	var camada := CanvasLayer.new()
