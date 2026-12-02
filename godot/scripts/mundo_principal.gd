@@ -1969,8 +1969,10 @@ func _desenhar_estradas() -> void:
 	var curva_estrada := Curve2D.new()
 	curva_estrada.bake_interval = 18.0
 	var pontos_estrada := PackedVector2Array([
-		Vector2(1190, 1120), Vector2(1130, 980), Vector2(1050, 850),
-		Vector2(1110, 720), Vector2(1260, 610), Vector2(1390, 520),
+		Vector2(1190, 1120), Vector2(1165, 1055), Vector2(1115, 1000),
+		Vector2(1080, 925), Vector2(1035, 870), Vector2(1055, 805),
+		Vector2(1110, 755), Vector2(1155, 690), Vector2(1225, 650),
+		Vector2(1305, 605), Vector2(1360, 555), Vector2(1400, 485),
 		Vector2(1450, 390)
 	])
 	for i in range(pontos_estrada.size()):
@@ -1980,10 +1982,10 @@ func _desenhar_estradas() -> void:
 		curva_estrada.add_point(pontos_estrada[i], -tangente, tangente)
 	var estrada_principal := curva_estrada.get_baked_points()
 	# Trilha estreita e orgânica: as bordas não devem competir com as construções.
-	draw_polyline(estrada_principal, Color("#4d4938", 0.70), 8.0, true)
-	draw_polyline(estrada_principal, Color("#887653", 0.86), 5.5, true)
-	draw_polyline(estrada_principal, Color("#594d3b"), 3.5, true)
-	_desenhar_trilha_texturizada(estrada_principal, 3.5)
+	draw_polyline(estrada_principal, Color("#4d4938", 0.46), 5.0, true)
+	draw_polyline(estrada_principal, Color("#887653", 0.62), 3.5, true)
+	draw_polyline(estrada_principal, Color("#594d3b", 0.78), 2.0, true)
+	_desenhar_trilha_texturizada(estrada_principal, 2.2)
 	var estrada_leste := PackedVector2Array([
 		Vector2(1260, 610), Vector2(1480, 650), Vector2(1710, 760),
 		Vector2(1940, 900), Vector2(2220, 980)
