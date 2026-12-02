@@ -223,21 +223,10 @@ func _ao_ocorrer_erro(mensagem: String) -> void:
 
 func _ao_autenticacao_concluida(uid: String, _email: String) -> void:
 	texto_estado.text = "Conta validada. Entrando no mundo..."
-	# A apresentação é opcional no fluxo de entrada: primeiro verificamos se os
-	# recursos existem e se a troca de cena foi aceita pelo Godot.
-	var configuracao := ConfigFile.new()
-	configuracao.load("user://aberturas_mundo.cfg")
-	var ja_viu_abertura := bool(configuracao.get_value("contas", uid, false))
-	var caminho := "res://scenes/criacao_personagem.tscn" if ja_viu_abertura else "res://scenes/abertura_mundo.tscn"
-	var recurso := ResourceLoader.load(caminho)
-	if not (recurso is PackedScene):
-		push_error("Cena de entrada indisponível: " + caminho)
-		_abrir_criacao_personagem_com_seguranca()
-		return
-	var erro := get_tree().change_scene_to_packed(recurso)
-	if erro != OK:
-		push_error("Falha ao abrir %s (erro %d). Abrindo criação de personagem." % [caminho, erro])
-		_abrir_criacao_personagem_com_seguranca()
+	# Diagnóstico de entrada: pula temporariamente a apresentação para
+	# confirmar que a criação do personagem renderiza corretamente no Android.
+	# A cena cinematográfica permanece no projeto e será reativada após o teste.
+	_abrir_criacao_personagem_com_seguranca()
 
 func _abrir_criacao_personagem_com_seguranca() -> void:
 	var caminho := "res://scenes/criacao_personagem.tscn"
