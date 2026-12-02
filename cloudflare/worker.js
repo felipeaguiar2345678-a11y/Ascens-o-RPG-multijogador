@@ -1004,8 +1004,11 @@ async function handleServerCreatureCache(request, env) {
   }
 
   const authorization = request.headers.get("Authorization") || "";
-  const match = authorization.match(/^Bearer\\s+(.+)$/i);
-  if (!env.WORLD_STORAGE_TOKEN || !match || !secureTokenMatches(match[1], env.WORLD_STORAGE_TOKEN)) {
+  const prefix = "Bearer ";
+  const token = authorization.slice(0, prefix.length).toLowerCase() === prefix.toLowerCase()
+    ? authorization.slice(prefix.length).trim()
+    : "";
+  if (!env.WORLD_STORAGE_TOKEN || !secureTokenMatches(token, env.WORLD_STORAGE_TOKEN)) {
     return jsonResponse({ error: "UNAUTHORIZED_SERVER" }, 401);
   }
 
