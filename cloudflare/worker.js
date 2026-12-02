@@ -1,3 +1,5 @@
+import { resolverHabitatGeracao } from "./creature-habitat.js";
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, PUT, OPTIONS",
@@ -328,7 +330,7 @@ function validGeneratedCreature(creature, requestData) {
   if (integerFields.some((field) => !Number.isInteger(creature[field]) || creature[field] < 0 || creature[field] > 1000000)) return false;
   if (creature.nivel < 1 || creature.vidaMaxima < 1 || creature.ataque < 1 || creature.experienciaBase < 1) return false;
   if (creature.perigo > 100 || !CREATURE_RARITIES.includes(creature.raridade)) return false;
-  if (!creature.bioma?.trim() || creature.bioma.length > 100 || !creature.habitat?.trim() || creature.habitat.length > 300) return false;
+  if (!creature.bioma?.trim() || creature.bioma.length > 100 || creature.habitat !== requestData.habitat) return false;
   if (!Array.isArray(creature.habilidades) || creature.habilidades.length < 1 || creature.habilidades.length > 8 ||
       creature.habilidades.some((skill) => typeof skill !== "string" || !skill.trim() || skill.length > 160)) return false;
   if (!Array.isArray(creature.ataques) || creature.ataques.length < 1 || creature.ataques.length > 6) return false;
@@ -407,7 +409,8 @@ async function generateCreature(env, requestData) {
     "Crie exatamente uma criatura original para o RPG Ascensão do Soberano.",
     "Responda somente no formato JSON definido pelo schema.",
     "Toda a escrita visível ao jogador deve estar em português do Brasil.",
-    "Respeite o ecossistema e o bioma recebidos; não misture temas de outras regiões.",
+    "Respeite exatamente o ecossistema, bioma e habitat canônico recebidos; não misture espécies nem materiais de outras regiões.",
+    "O campo habitat deve ser exatamente o ID canônico recebido no contexto. Não invente outro nome nem mude o habitat.",
     "O rank gerado deve ser igual ou inferior ao rank máximo solicitado.",
     "Crie atributos coerentes com rank, nível e perigo, sem números absurdos.",
     "Inclua habilidades, ao menos um ataque funcional e drops temáticos.",
@@ -1086,7 +1089,7 @@ export default {
       }
       const body = parsedBody.value;
 
-      const { ecosystemId, biome, rank, danger, isBoss, bossChance = 0 } = body || {};
+      const { ecosystemId, biome, habitat: habitatInformado, rank, danger, isBoss, bossChance = 0 } = body || {};
       const validRanks = ["E", "D", "C", "B", "A", "S", "SS", "SSS"];
 
       if (
@@ -1096,6 +1099,8 @@ export default {
         typeof biome !== "string" ||
         biome.trim().length === 0 ||
         biome.length > 100 ||
+        (habitatInformado !== undefined && habitatInformado !== null &&
+          (typeof habitatInformado !== "string" || habitatInformado.length > 80)) ||
         !validRanks.includes(rank) ||
         !Number.isInteger(danger) ||
         danger < 1 ||
@@ -1109,6 +1114,14 @@ export default {
         return jsonResponse({
           error: "INVALID_CREATURE_REQUEST",
           message: "Os dados da região, dificuldade ou tipo de encontro são inválidos.",
+        }, 400);
+      }
+
+      const habitat = resolverHabitatGeracao(ecosystemId, biome, habitatInformado);
+      if (!habitat) {
+        return jsonResponse({
+          error: "INVALID_CREATURE_HABITAT",
+          message: "O habitat informado não corresponde ao bioma e ao ecossistema solicitados."
         }, 400);
       }
 
@@ -1158,6 +1171,7 @@ export default {
       return generateCreature(env, {
         ecosystemId: ecosystemId.trim(),
         biome: biome.trim(),
+        habitat,
         rank,
         danger,
         isBoss,
