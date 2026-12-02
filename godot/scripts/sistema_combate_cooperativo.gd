@@ -57,6 +57,23 @@ static func filtrar_peers_com_intencao_encontro(peers_proximos: Array, intencoes
 		resultado.append(peer_id)
 	return resultado
 
+## Identifica quem pertence à luta ativa. Um integrante derrotado continua bloqueado
+## no mapa enquanto os demais lutam; espectadores da sala não entram nesta lista.
+static func uid_participa_encontro_ativo(encontro: Dictionary, uid: String) -> bool:
+	var uid_consulta := uid.strip_edges()
+	if uid_consulta.is_empty() or not bool(encontro.get("ativo", false)):
+		return false
+	var combate_bruto: Variant = encontro.get("combate", {})
+	if not (combate_bruto is Dictionary):
+		return false
+	var combate: Dictionary = combate_bruto
+	if str(combate.get("status", "")) != EM_ANDAMENTO:
+		return false
+	for participante in combate.get("participantes", []):
+		if str(participante.get("uid", "")) == uid_consulta:
+			return true
+	return false
+
 static func _registrar_contribuicao(membro: Dictionary, criatura: Dictionary, dano: int) -> void:
 	if dano <= 0:
 		return
