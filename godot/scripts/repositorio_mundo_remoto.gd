@@ -335,6 +335,65 @@ func consultar_cache_criatura_global(parametros: Dictionary) -> Dictionary:
 		return {"ok":false,"erro":"O cache retornou uma ficha de criatura inválida."}
 	return {"ok":true,"cache":"hit","criatura":criatura.duplicate(true)}
 
+static func validar_zonas_cache_criaturas(zonas: Array) -> bool:
+	if zonas.is_empty() or zonas.size() > 16:
+		return false
+	var habitats := {
+		"montanhas_gelidas":{"cordilheira":["altitude"]},
+		"floresta_arcana":{"bosque":["floresta"]},
+		"imperio":{"aurelia":["urbano"]},
+		"central":{"planicie":["planicie"],"lago_agua_doce":["agua_doce"],"rio":["rio"]},
+		"sombras":{"pantano":["lama","agua_pantanosa"]},
+		"deserto_ancestral":{"dunas":["areia"]},
+		"mar_eternal":{"oceano":["mar_aberto"]}
+	}
+	var vistos := {}
+	for zona in zonas:
+		if not (zona is Dictionary):
+			return false
+		var ecossistema := str(zona.get("ecosistemaId", "")).strip_edges()
+		var bioma := str(zona.get("bioma", "")).strip_edges()
+		var habitat := str(zona.get("habitat", "")).strip_edges()
+		if not habitats.has(ecossistema) or not habitats[ecossistema].has(bioma):
+			return false
+		if not habitats[ecossistema][bioma].has(habitat):
+			return false
+		var chave := ecossistema + "|" + bioma + "|" + habitat
+		if vistos.has(chave):
+			return false
+		vistos[chave] = true
+	return true
+
+## Lista somente espécies prontas no cache global; nunca inicia geração nem reserva orçamento.
+func listar_cache_criaturas_global(zonas: Array) -> Dictionary:
+	if not esta_configurado() or not lease_ativa or identificador_instancia.is_empty() or token_lease.is_empty():
+		return {"ok":false,"erro":"Consulta do cache global bloqueada: lease indisponível."}
+	if not validar_zonas_cache_criaturas(zonas):
+		return {"ok":false,"erro":"A lista de habitats solicitados é inválida."}
+	var corpo := JSON.stringify({"zones":zonas})
+	var resposta := await _executar_rota("POST", "/api/server/creature-cache/list", corpo)
+	if not lease_ativa:
+		return {"ok":false,"erro":"Lease global perdida durante a listagem de espécies."}
+	if not bool(resposta.get("ok", false)):
+		return {"ok":false,"erro":str(resposta.get("erro", "Falha ao listar espécies do cache.")),"status":int(resposta.get("status", 0))}
+	var dados: Variant = resposta.get("dados", {})
+	if not (dados is Dictionary):
+		return {"ok":false,"erro":"A listagem do cache retornou dados inválidos."}
+	var criaturas: Variant = dados.get("creatures", null)
+	if not (criaturas is Array) or criaturas.size() > 32:
+		return {"ok":false,"erro":"O cache retornou uma lista de espécies inválida."}
+	var resultado: Array = []
+	var ids := {}
+	for criatura in criaturas:
+		if not (criatura is Dictionary):
+			continue
+		var id := str(criatura.get("id", "")).strip_edges()
+		if id.is_empty() or ids.has(id):
+			continue
+		ids[id] = true
+		resultado.append(criatura.duplicate(true))
+	return {"ok":true,"cache":str(dados.get("cacheStatus", "miss")),"criaturas":resultado}
+
 func _executar(metodo: String, chave: String, corpo: String) -> Dictionary:
 	return await _executar_rota(metodo, "/api/server/world-state/" + chave, corpo)
 
