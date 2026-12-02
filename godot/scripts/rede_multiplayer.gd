@@ -82,6 +82,7 @@ const SISTEMA_INVOCACOES = preload("res://scripts/sistema_invocacoes.gd")
 const SISTEMA_CICLO_NOTURNO = preload("res://scripts/sistema_ciclo_noturno.gd")
 const SISTEMA_EVENTOS_MUNDO = preload("res://scripts/sistema_eventos_mundo.gd")
 const REPOSITORIO_CRIATURAS = preload("res://scripts/repositorio_criaturas_servidor.gd")
+const ADAPTADOR_CACHE_CRIATURAS = preload("res://scripts/sistema_adaptacao_criatura_cache.gd")
 const SISTEMA_SELECAO_ENCONTROS = preload("res://scripts/sistema_selecao_encontros.gd")
 const SISTEMA_AMBIENTES_MUNDO = preload("res://scripts/sistema_ambientes_mundo.gd")
 const SISTEMA_COMPORTAMENTO_CRIATURAS = preload("res://scripts/sistema_comportamento_criaturas.gd")
@@ -196,6 +197,7 @@ var _snapshot_catalogo_criaturas_remoto := ""
 var _ultima_gravacao_catalogo_criaturas_ms := 0
 var _catalogo_criaturas_gravacao_em_andamento := false
 var _ultimo_encontro_ms: Dictionary = {}
+var _ultima_consulta_cache_habitat_ms: Dictionary = {}
 var _criaturas_mundo_cache: Dictionary = {}
 var _ultima_atualizacao_criaturas_ms := 0
 var _ultima_gravacao_criaturas_ms := 0
@@ -5153,9 +5155,54 @@ func _notificar_erro_interacao_criatura(peer_id: int, mensagem: String) -> void:
 	else:
 		rpc_id(peer_id, "_receber_erro_combate", mensagem)
 
-## Orquestra um encontro a partir de contexto calculado pela lógica confiável do mundo.
+## Importa espécies já prontas no cache D1 para o catálogo global, sem pedir geração.
+## O resultado é confirmado por CAS antes de poder participar de um encontro.
+func _importar_cache_habitat_para_catalogo(ecossistema_id: String, bioma: String, habitat: String) -> bool:
+	if not multiplayer.is_server() or _repositorio_mundo_remoto == null or not _repositorio_mundo_remoto.lease_ativa:
+		return false
+	var chave_habitat := ecossistema_id + "|" + bioma + "|" + habitat
+	var agora_ms := Time.get_ticks_msec()
+	var ultima_consulta := int(_ultima_consulta_cache_habitat_ms.get(chave_habitat, 0))
+	if ultima_consulta > 0 and agora_ms - ultima_consulta < 30000:
+		return false
+	_ultima_consulta_cache_habitat_ms[chave_habitat] = agora_ms
+	var consulta: Dictionary = await _repositorio_mundo_remoto.listar_cache_criaturas_global([{
+		"ecosistemaId":ecossistema_id,
+		"bioma":bioma,
+		"habitat":habitat
+	}])
+	if not multiplayer.is_server() or not _repositorio_mundo_remoto.lease_ativa:
+		return false
+	if not bool(consulta.get("ok", false)):
+		push_warning("Não foi possível consultar espécies em cache para %s: %s" % [chave_habitat, str(consulta.get("erro", ""))])
+		return false
+	var importadas := 0
+	for ficha_cache in consulta.get("criaturas", []):
+		if not (ficha_cache is Dictionary):
+			continue
+		var criatura := ADAPTADOR_CACHE_CRIATURAS.adaptar(ficha_cache)
+		if criatura.is_empty() or not _repositorio_criaturas.validar_criatura(criatura):
+			push_warning("Uma ficha do cache global foi descartada por incompatibilidade com o catálogo Godot.")
+			continue
+		var id_criatura := str(criatura.get("id", ""))
+		if not _repositorio_criaturas.obter_criatura(id_criatura).is_empty():
+			continue
+		var registro: Dictionary = _repositorio_criaturas.registrar_criatura_gerada(criatura)
+		if bool(registro.get("ok", false)):
+			importadas += 1
+		elif not bool(registro.get("duplicada", false)):
+			push_warning("Espécie do cache não entrou no catálogo: %s" % str(registro.get("erro", "registro recusado")))
+	if importadas > 0:
+		if not await _sincronizar_catalogo_criaturas_global():
+			return false
+		print("CATÁLOGO GLOBAL: %d espécies do cache reutilizadas em %s." % [importadas, chave_habitat])
+	return importadas > 0
+
+
+## Orquestra um encontro a partir do contexto calculado pela lógica confiável do mundo.
 ## Não é RPC: o cliente não escolhe ecossistema, bioma, perigo ou criatura.
-## Até existir um gatilho de zona no mundo, esta função não inicia encontros sozinha.
+## Uma ficha em cache pode ser importada gratuitamente, com validação e persistência global.
+## O chamador deve aguardar esta função; nenhuma geração paga é iniciada aqui.
 func tentar_iniciar_encontro_servidor(
 	peer_id: int,
 	_ecossistema_id: String = "",
@@ -5171,14 +5218,19 @@ func tentar_iniciar_encontro_servidor(
 		return false
 	if not _jogadores_no_mundo.has(peer_id) or _combates_por_peer.has(peer_id):
 		return false
+	var uid_sessao := str(_uid_por_peer.get(peer_id, ""))
+	var geracao_sessao := int(_geracao_sessao_por_peer.get(peer_id, -1))
+	if not _sessao_peer_ativa(peer_id, uid_sessao, geracao_sessao):
+		return false
 	# O ambiente, perigo e período são sempre calculados pelo servidor.
 	var contexto_ambiente := SISTEMA_AMBIENTES_MUNDO.obter_contexto(_jogadores_no_mundo[peer_id])
 	if contexto_ambiente.is_empty():
 		return false
 	var ecossistema_id := str(contexto_ambiente.get("ecossistemaId", ""))
 	var bioma := str(contexto_ambiente.get("bioma", ""))
+	var habitat_encontro := str(contexto_ambiente.get("habitat", ""))
 	var perigo_autoritativo := clampi(int(contexto_ambiente.get("perigoBase", 0)), 0, 100)
-	if ecossistema_id not in REPOSITORIO_CRIATURAS.ECOSSISTEMAS or bioma.is_empty():
+	if ecossistema_id not in REPOSITORIO_CRIATURAS.ECOSSISTEMAS or bioma.is_empty() or habitat_encontro.is_empty():
 		return false
 	var periodo := str(_contexto_celeste_atual.get("periodo", "indefinido"))
 	if periodo == "indefinido" or periodo.is_empty():
@@ -5190,18 +5242,21 @@ func tentar_iniciar_encontro_servidor(
 	var ultimo_ms := int(_ultimo_encontro_ms.get(peer_id, 0))
 	if ultimo_ms > 0 and agora_ms - ultimo_ms < INTERVALO_MINIMO_ENCONTROS_MS:
 		return false
-	# Consulta primeiro o catálogo persistido no habitat exato; espécies alternativas
-	# só entram se registraram essa exceção na própria ecologia.
-	var habitat_encontro := str(contexto_ambiente.get("habitat", ""))
+	# Primeiro usa o catálogo local que foi confirmado globalmente.
 	var catalogo := _repositorio_criaturas.listar_criaturas_do_habitat(ecossistema_id, bioma, habitat_encontro)
+	if catalogo.is_empty():
+		await _importar_cache_habitat_para_catalogo(ecossistema_id, bioma, habitat_encontro)
+		if not _sessao_peer_ativa(peer_id, uid_sessao, geracao_sessao):
+			return false
+		catalogo = _repositorio_criaturas.listar_criaturas_do_habitat(ecossistema_id, bioma, habitat_encontro)
 	var semente := int(Time.get_ticks_usec()) ^ (peer_id * 7919)
 	var posicao_encontro: Vector2 = _jogadores_no_mundo[peer_id]
 	var marcas_ativas := SISTEMA_SERPENTE_MUNDO.obter_marcas_destruicao_ativas(_estado_serpente_mundo, int(Time.get_unix_time_from_system()))
 	var criatura := SISTEMA_SELECAO_ENCONTROS.selecionar(
 		catalogo, ecossistema_id, bioma, perigo_autoritativo, permitir_chefe, semente, periodo,
-		posicao_encontro, marcas_ativas, int(Time.get_unix_time_from_system()), str(contexto_ambiente.get("habitat", ""))
+		posicao_encontro, marcas_ativas, int(Time.get_unix_time_from_system()), habitat_encontro
 	)
-	if criatura.is_empty():
+	if criatura.is_empty() or not _sessao_peer_ativa(peer_id, uid_sessao, geracao_sessao):
 		return false
 	if not iniciar_combate_servidor(peer_id, criatura):
 		return false
