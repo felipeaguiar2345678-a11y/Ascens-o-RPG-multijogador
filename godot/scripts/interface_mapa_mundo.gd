@@ -18,6 +18,7 @@ var _toques: Dictionary = {}
 var _viewport_tamanho := Vector2(1280.0, 720.0)
 var _contexto_celeste: Dictionary = {}
 var _hora_mostrador := "06:00"
+var _contexto_visual_teste := false
 
 func configurar(alvo: Node2D, remotos: Dictionary) -> void:
 	jogador = alvo
@@ -26,8 +27,14 @@ func configurar(alvo: Node2D, remotos: Dictionary) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	queue_redraw()
 
+func aplicar_contexto_visual_teste(contexto: Dictionary) -> void:
+	_contexto_visual_teste = true
+	_contexto_celeste = contexto.duplicate(true)
+	_hora_mostrador = _calcular_hora_mostrador(_contexto_celeste)
+	queue_redraw()
+
 func _process(_delta: float) -> void:
-	if not mapa_aberto:
+	if not mapa_aberto and not _contexto_visual_teste:
 		var contexto: Dictionary = RedeMultiplayer.obter_contexto_celeste_publico()
 		if not contexto.is_empty():
 			_contexto_celeste = contexto
