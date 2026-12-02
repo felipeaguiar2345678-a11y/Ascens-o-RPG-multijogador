@@ -54,7 +54,7 @@ func _draw() -> void:
 		var y := float(faixa) * area.size.y / 144.0
 		var alpha := cor_ceu.a * (1.0 - float(faixa) / 144.0) * 0.72
 		var cor_faixa := Color(cor_ceu.r, cor_ceu.g, cor_ceu.b, alpha)
-		draw_rect(Rect2(0, y, area.size.x, area.size.y / 48.0 + 1.0), cor_faixa, true)
+		draw_rect(Rect2(0, y, area.size.x, area.size.y / 144.0 + 1.0), cor_faixa, true)
 	# Sol e estrelas aparecem/desaparecem gradualmente ao longo da transição.
 	if intensidade_noturna_visual < 0.995:
 		_desenhar_sol(area, 1.0 - intensidade_noturna_visual)
