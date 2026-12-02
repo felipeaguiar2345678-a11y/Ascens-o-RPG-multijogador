@@ -5190,7 +5190,10 @@ func tentar_iniciar_encontro_servidor(
 	var ultimo_ms := int(_ultimo_encontro_ms.get(peer_id, 0))
 	if ultimo_ms > 0 and agora_ms - ultimo_ms < INTERVALO_MINIMO_ENCONTROS_MS:
 		return false
-	var catalogo := _repositorio_criaturas.listar_criaturas_do_ecossistema(ecossistema_id)
+	# Consulta primeiro o catálogo persistido no habitat exato; espécies alternativas
+	# só entram se registraram essa exceção na própria ecologia.
+	var habitat_encontro := str(contexto_ambiente.get("habitat", ""))
+	var catalogo := _repositorio_criaturas.listar_criaturas_do_habitat(ecossistema_id, bioma, habitat_encontro)
 	var semente := int(Time.get_ticks_usec()) ^ (peer_id * 7919)
 	var posicao_encontro: Vector2 = _jogadores_no_mundo[peer_id]
 	var marcas_ativas := SISTEMA_SERPENTE_MUNDO.obter_marcas_destruicao_ativas(_estado_serpente_mundo, int(Time.get_unix_time_from_system()))
