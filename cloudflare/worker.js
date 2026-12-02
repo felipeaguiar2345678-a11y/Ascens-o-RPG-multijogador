@@ -1,3 +1,11 @@
+import {
+  calcularChaveCacheCriatura,
+  concluirCacheCriatura,
+  consultarCacheCriatura,
+  liberarCacheCriatura,
+  reservarCacheCriatura,
+} from "./creature-cache.js";
+
 import { resolverHabitatGeracao } from "./creature-habitat.js";
 
 const corsHeaders = {
@@ -411,6 +419,7 @@ async function generateCreature(env, requestData) {
     "Toda a escrita visível ao jogador deve estar em português do Brasil.",
     "Respeite exatamente o ecossistema, bioma e habitat canônico recebidos; não misture espécies nem materiais de outras regiões.",
     "O campo habitat deve ser exatamente o ID canônico recebido no contexto. Não invente outro nome nem mude o habitat.",
+    "A variação solicitada deve preservar identidade própria para o slot informado e não repetir nomes, anatomia ou drops de outras variações do mesmo habitat.",
     "O rank gerado deve ser igual ou inferior ao rank máximo solicitado.",
     "Crie atributos coerentes com rank, nível e perigo, sem números absurdos.",
     "Inclua habilidades, ao menos um ataque funcional e drops temáticos.",
@@ -421,6 +430,7 @@ async function generateCreature(env, requestData) {
     "Use raridades exatamente desta lista: COMUM, INCOMUM, RARO, ÉPICO, LENDÁRIO, MÍTICO, MUNDO.",
     "Não gere caminhos de imagem nem URLs; os campos de imagem serão preenchidos pelo jogo depois.",
     bossInstruction,
+    "Slot de variação global: " + strOrEmpty(requestData.variationSlot),
     "Contexto: " + JSON.stringify(requestData)
   ].join("\n");
 
@@ -495,6 +505,10 @@ async function generateCreature(env, requestData) {
   }, 201);
 }
 
+
+function strOrEmpty(value) {
+  return typeof value === "string" ? value : "";
+}
 
 const MAX_MONTHLY_AI_REQUESTS = 4000;
 
@@ -1041,9 +1055,10 @@ export default {
             "world_server_lease",
             "world_trade_transactions",
             "world_cycle_transactions",
+            "generated_creature_cache",
           ];
           const schema = await env.WORLD_STATE.prepare(
-            "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN (?, ?, ?, ?)"
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN (?, ?, ?, ?, ?)"
           ).bind(...requiredTables).all();
           const availableTables = new Set((schema.results || []).map((row) => row.name));
           worldStorageSchemaReady = requiredTables.every((name) => availableTables.has(name));
@@ -1089,7 +1104,7 @@ export default {
       }
       const body = parsedBody.value;
 
-      const { ecosystemId, biome, habitat: habitatInformado, rank, danger, isBoss, bossChance = 0 } = body || {};
+      const { ecosystemId, biome, habitat: habitatInformado, variationSlot: variationSlotInformado = "base", rank, danger, isBoss, bossChance = 0 } = body || {};
       const validRanks = ["E", "D", "C", "B", "A", "S", "SS", "SSS"];
 
       if (
@@ -1101,6 +1116,8 @@ export default {
         biome.length > 100 ||
         (habitatInformado !== undefined && habitatInformado !== null &&
           (typeof habitatInformado !== "string" || habitatInformado.length > 80)) ||
+        typeof variationSlotInformado !== "string" ||
+        !/^[a-zA-Z0-9_-]{1,64}$/.test(variationSlotInformado) ||
         !validRanks.includes(rank) ||
         !Number.isInteger(danger) ||
         danger < 1 ||
@@ -1125,8 +1142,14 @@ export default {
         }, 400);
       }
 
-      // Verifica a configuração antes de reservar uso mensal.
-      // Assim, uma API sem chave não consome a cota de gerações.
+      // A geração só pode acontecer se existir cache global persistente.
+      // Sem D1, não gerar: isso poderia cobrar novamente em toda repetição.
+      if (!env.WORLD_STATE) {
+        return jsonResponse({
+          error: "WORLD_STORAGE_NOT_CONFIGURED",
+          message: "O cache global de espécies não está configurado. Nenhuma geração foi iniciada."
+        }, 503);
+      }
       if (!env.OPENAI_API_KEY) {
         return jsonResponse({
           error: "AI_NOT_CONFIGURED",
@@ -1134,8 +1157,66 @@ export default {
         }, 503);
       }
 
+      const parametrosGeracao = {
+        ecosystemId: ecosystemId.trim(),
+        biome: biome.trim(),
+        habitat,
+        variationSlot: variationSlotInformado,
+        rank,
+        danger,
+        isBoss,
+        bossChance
+      };
+      let cacheKey;
+      try {
+        cacheKey = await calcularChaveCacheCriatura(parametrosGeracao);
+      } catch {
+        return jsonResponse({ error: "CREATURE_CACHE_KEY_FAILED", message: "Não foi possível identificar a espécie solicitada." }, 400);
+      }
+
+      let cache;
+      try {
+        cache = await consultarCacheCriatura(env.WORLD_STATE, cacheKey);
+      } catch {
+        return jsonResponse({ error: "CREATURE_CACHE_UNAVAILABLE", message: "Não foi possível consultar o cache global. Nenhuma geração foi iniciada." }, 503);
+      }
+      if (cache.state === "ready") {
+        return jsonResponse({ ...cache.payload, cacheStatus: "hit" }, 200);
+      }
+      if (cache.state === "corrupt" || cache.state === "unavailable" || cache.state === "invalid") {
+        return jsonResponse({ error: "CREATURE_CACHE_INVALID", message: "O cache global da espécie está indisponível ou corrompido. Geração bloqueada." }, 503);
+      }
+      if (cache.state === "generating") {
+        return jsonResponse({
+          error: "CREATURE_GENERATION_IN_PROGRESS",
+          message: "Esta espécie já está sendo gerada por outra solicitação.",
+          retryAfterSeconds: cache.retryAfterSeconds
+        }, 202);
+      }
+
+      const lockToken = crypto.randomUUID().replaceAll("-", "");
+      const reservaCache = await reservarCacheCriatura(env.WORLD_STATE, parametrosGeracao, cacheKey, lockToken);
+      if (!reservaCache) {
+        const cacheAtualizado = await consultarCacheCriatura(env.WORLD_STATE, cacheKey);
+        if (cacheAtualizado.state === "ready") {
+          return jsonResponse({ ...cacheAtualizado.payload, cacheStatus: "hit" }, 200);
+        }
+        if (cacheAtualizado.state === "generating") {
+          return jsonResponse({
+            error: "CREATURE_GENERATION_IN_PROGRESS",
+            message: "Esta espécie já está sendo gerada por outra solicitação.",
+            retryAfterSeconds: cacheAtualizado.retryAfterSeconds
+          }, 202);
+        }
+        return jsonResponse({ error: "CREATURE_CACHE_RESERVATION_FAILED", message: "Não foi possível reservar uma geração exclusiva. Nenhuma chamada à IA foi feita." }, 503);
+      }
+
+      const liberarReserva = async () => {
+        await liberarCacheCriatura(env.WORLD_STATE, cacheKey, lockToken);
+      };
+
       // A proteção é obrigatória: se o contador estiver indisponível,
-      // a API não chama a OpenAI.
+      // a API não chama a OpenAI e libera a reserva para uma tentativa futura.
       let budgetResponse;
       try {
         const budgetId = env.AI_BUDGET.idFromName("ascensao-global-monthly-ai");
@@ -1148,6 +1229,7 @@ export default {
           })
         });
       } catch {
+        await liberarReserva();
         return jsonResponse({
           error: "BUDGET_GUARD_UNAVAILABLE",
           message: "A proteção de orçamento está indisponível. Nenhuma geração foi iniciada."
@@ -1155,6 +1237,7 @@ export default {
       }
 
       if (budgetResponse.status === 429) {
+        await liberarReserva();
         return jsonResponse({
           error: "MONTHLY_AI_BUDGET_REACHED",
           message: "O limite mensal de geração de criaturas foi atingido."
@@ -1162,21 +1245,32 @@ export default {
       }
 
       if (!budgetResponse.ok) {
+        await liberarReserva();
         return jsonResponse({
           error: "BUDGET_GUARD_FAILED",
           message: "Não foi possível confirmar o limite mensal. Nenhuma geração foi iniciada."
         }, 503);
       }
 
-      return generateCreature(env, {
-        ecosystemId: ecosystemId.trim(),
-        biome: biome.trim(),
-        habitat,
-        rank,
-        danger,
-        isBoss,
-        bossChance
-      });
+      const geracao = await generateCreature(env, parametrosGeracao);
+      if (!geracao.ok) {
+        await liberarReserva();
+        return geracao;
+      }
+      let criaturaGerada;
+      try {
+        criaturaGerada = await geracao.json();
+      } catch {
+        await liberarReserva();
+        return jsonResponse({ error: "CREATURE_CACHE_WRITE_FAILED", message: "A resposta gerada não pôde ser persistida; tente novamente mais tarde." }, 503);
+      }
+      if (!await concluirCacheCriatura(env.WORLD_STATE, cacheKey, lockToken, criaturaGerada)) {
+        return jsonResponse({
+          error: "CREATURE_CACHE_WRITE_FAILED",
+          message: "A criatura foi gerada, mas não foi possível confirmar o cache global. A resposta não será liberada para evitar uma geração duplicada."
+        }, 503);
+      }
+      return jsonResponse({ ...criaturaGerada, cacheStatus: "created" }, 201);
     }
 
     if (path === "/api/images/upload" && method === "POST") {
