@@ -1710,107 +1710,54 @@ func _obter_marca_terreno_no_ponto(ponto_visual: Vector2) -> Dictionary:
 
 
 func _desenhar_biomas() -> void:
-	# Floresta Arcana: copas em camadas e clareiras para leitura de profundidade.
+	# Floresta Arcana: árvores ilustradas em vez de copas geométricas repetidas.
+	# A distribuição é determinística para manter o mesmo cenário em todos os clientes.
 	for i in range(46):
 		var x := 280.0 + float((i * 83) % 500)
 		var y := 110.0 + float((i * 137) % 1120)
-		if Vector2(x, y).distance_to(Vector2(1260, 610)) < 330.0:
+		var ponto := Vector2(x, y)
+		if ponto.distance_to(Vector2(1260, 610)) < 330.0:
 			continue
-		if _ponto_atingido_pelo_sopro(Vector2(x, y)):
+		if _ponto_atingido_pelo_sopro(ponto):
 			continue
-		var escala := 0.72 + float(i % 5) * 0.12
-		var marca_solo := _obter_marca_terreno_no_ponto(Vector2(x, y))
+		var escala := 0.78 + float((i * 7) % 6) * 0.105
+		var marca_solo := _obter_marca_terreno_no_ponto(ponto)
 		var tipo_marca := str(marca_solo.get("tipo", ""))
 		var influencia := float(marca_solo.get("influenciaVisual", 0.0))
-		# Fissuras profundas derrubam árvores próximas ao centro do impacto.
 		if tipo_marca == "fissura_tectonica" and influencia > 0.52:
 			continue
-		var cor_tronco := Color("#493d31")
-		var copa_base := Color("#263f32", 0.78)
-		var copa_luz := Color("#55764a", 0.88)
-		var copa_sombra := Color("#3d6240", 0.92)
-		match tipo_marca:
-			"cratera_queimada":
-				cor_tronco = Color("#211f20")
-				copa_base = Color("#292725", 0.92)
-				copa_luz = Color("#554038", 0.86)
-				copa_sombra = Color("#302a28", 0.94)
-			"solo_congelado":
-				cor_tronco = Color("#657d88")
-				copa_base = Color("#456b78", 0.84)
-				copa_luz = Color("#b0dce4", 0.88)
-				copa_sombra = Color("#709ba8", 0.94)
-			"solo_eletrificado":
-				cor_tronco = Color("#514568")
-				copa_base = Color("#34334d", 0.88)
-				copa_luz = Color("#7770a0", 0.88)
-				copa_sombra = Color("#49415f", 0.94)
-			"cicatriz_alagada":
-				cor_tronco = Color("#394e49")
-				copa_base = Color("#28534c", 0.84)
-				copa_luz = Color("#528d80", 0.88)
-				copa_sombra = Color("#315f58", 0.94)
-		if influencia > 0.0:
-			cor_tronco = Color("#493d31").lerp(cor_tronco, influencia)
-			copa_base = Color("#263f32", 0.78).lerp(copa_base, influencia)
-			copa_luz = Color("#55764a", 0.88).lerp(copa_luz, influencia)
-			copa_sombra = Color("#3d6240", 0.92).lerp(copa_sombra, influencia)
-		draw_rect(Rect2(Vector2(x - 3, y + 5) * 1.0, Vector2(6, 15) * escala), cor_tronco)
-		draw_circle(Vector2(x, y), 17.0 * escala, copa_base)
-		draw_circle(Vector2(x - 5, y - 5), 11.0 * escala, copa_luz)
-		draw_circle(Vector2(x + 5, y - 2), 9.0 * escala, copa_sombra)
-		if influencia > 0.08:
-			var tom_efeito := Color("#d17a4d", 0.48) if tipo_marca == "cratera_queimada" else Color("#b9e8f2", 0.52) if tipo_marca == "solo_congelado" else Color("#a99cff", 0.48) if tipo_marca == "solo_eletrificado" else Color("#72b9b0", 0.42)
-			draw_circle(Vector2(x, y), 18.0 * escala, Color(tom_efeito, influencia * 0.55))
-	# Cordilheira ao nordeste, com faces iluminadas e sombras frias.
-	var montanhas := [
-		PackedVector2Array([Vector2(1480, 70), Vector2(1630, 285), Vector2(1780, 70)]),
-		PackedVector2Array([Vector2(1660, 30), Vector2(1840, 330), Vector2(2020, 30)]),
-		PackedVector2Array([Vector2(1870, 75), Vector2(2010, 270), Vector2(2150, 75)])
-	]
-	for pico in montanhas:
-		draw_colored_polygon(pico, Color("#566779"))
-		draw_colored_polygon(PackedVector2Array([pico[0], pico[1], (pico[1] + pico[2]) * 0.5]), Color("#394b5d"))
-		draw_colored_polygon(PackedVector2Array([pico[1] + Vector2(-32, -52), pico[1], pico[1] + Vector2(32, -52)]), Color("#d5d9d2"))
-	# Dunas e pedras no sul-oeste.
-	for i in range(9):
-		var centro := Vector2(380 + i * 50, 1260 + (i % 3) * 34)
-		draw_arc(centro, 75.0 + float(i % 4) * 8.0, PI * 1.08, PI * 1.92, 28, Color("#c4a16a", 0.55), 5.0, true)
-		draw_circle(centro + Vector2(18, 12), 4.0, Color("#8d795b", 0.7))
-	# Pântano oriental: água escura, juncos e pequenas ilhas.
-	for i in range(13):
-		var lagoa := Vector2(1870 + (i * 37) % 200, 1040 + (i * 47) % 320)
-		draw_set_transform(lagoa + Vector2(0.0, 400.0), 0.0, Vector2(1.7, 0.85))
-		draw_circle(Vector2.ZERO, 18.0, Color("#315d59", 0.78))
+		var textura_arvore: Texture2D = ARVORE_ARCANA_01 if i % 2 == 0 else ARVORE_ARCANA_02
+		var tamanho := Vector2(82.0, 82.0) * escala
+		# Sombra suave e copa ilustrada dão volume sem recorrer a círculos como árvore.
+		draw_set_transform(ponto + Vector2(0.0, 400.0), 0.0, Vector2(1.0, 0.72))
+		draw_circle(Vector2(0.0, 12.0), 34.0 * escala, Color("#17271f", 0.24))
 		draw_set_transform(Vector2(0.0, 400.0), 0.0, Vector2.ONE)
-		draw_arc(lagoa, 24.0, 0.0, TAU * 0.82, 20, Color("#82aaa0", 0.65), 2.0, true)
-		for j in range(3):
-			draw_line(lagoa + Vector2(-8 + j * 8, 5), lagoa + Vector2(-12 + j * 9, -9), Color("#9b9a63"), 2.0)
-	# Afloramentos rochosos menores podem ser pulverizados pelo sopro primordial.
-	var rochas := [
-		Vector2(1040, 90), Vector2(1115, 145), Vector2(1290, 160), Vector2(1380, 230),
-		Vector2(1030, 340), Vector2(1400, 390), Vector2(950, 250), Vector2(1500, 300)
-	]
-	for i in range(rochas.size()):
-		var rocha: Vector2 = rochas[i]
-		if _ponto_atingido_pelo_sopro(rocha):
+		var destino := Rect2(ponto - Vector2(tamanho.x * 0.5, tamanho.y * 0.62), tamanho)
+		draw_texture_rect(textura_arvore, destino, false)
+		if i % 3 == 0:
+			draw_texture_rect(VEGETACAO_ARCANA, Rect2(ponto + Vector2(-25.0, 17.0) * escala, Vector2(50.0, 38.0) * escala), false)
+		# As cicatrizes elementais alteram a leitura da vegetação sem apagar a arte-base.
+		if influencia > 0.08:
+			var tom := Color("#d17a4d", 0.30) if tipo_marca == "cratera_queimada" else Color("#b9e8f2", 0.28) if tipo_marca == "solo_congelado" else Color("#a99cff", 0.26) if tipo_marca == "solo_eletrificado" else Color("#72b9b0", 0.24)
+			draw_circle(ponto + Vector2(0.0, 2.0), 29.0 * escala, Color(tom.r, tom.g, tom.b, influencia * tom.a))
+	# Pedras, samambaias e flores mantêm a escala do chão entre as copas.
+	for i in range(58):
+		var ponto := Vector2(255.0 + float((i * 113 + 37) % 560), 95.0 + float((i * 173 + 19) % 1160))
+		if ponto.distance_to(Vector2(1260, 610)) < 330.0 or _ponto_atingido_pelo_sopro(ponto):
 			continue
-		draw_colored_polygon(PackedVector2Array([rocha + Vector2(-15, 8), rocha + Vector2(-7, -13), rocha + Vector2(10, -9), rocha + Vector2(17, 8)]), Color("#686b68"))
-		draw_line(rocha + Vector2(-6, -7), rocha + Vector2(3, 2), Color("#a4a69b"), 2.0, true)
-	# Pequenos postos de vigia e abrigos fora da capital podem ser arrasados.
-	var estruturas := [Vector2(970, 160), Vector2(1450, 200), Vector2(1050, 340)]
-	for estrutura in estruturas:
-		if _ponto_atingido_pelo_sopro(estrutura):
-			continue
-		draw_rect(Rect2(estrutura + Vector2(-17, -10), Vector2(34, 24)), Color("#68513d"))
-		draw_colored_polygon(PackedVector2Array([estrutura + Vector2(-22, -10), estrutura + Vector2(0, -27), estrutura + Vector2(22, -10)]), Color("#8b6546"))
-		draw_rect(Rect2(estrutura + Vector2(-4, 1), Vector2(8, 13)), Color("#302c27"))
-	# Pequenos marcos de pedra nas rotas, úteis como leitura de escala.
-	for marco in [Vector2(1000, 850), Vector2(1510, 700), Vector2(760, 610), Vector2(1740, 900)]:
-		if _ponto_atingido_pelo_sopro(marco):
-			continue
-		draw_rect(Rect2(marco + Vector2(-5, -8), Vector2(10, 16)), Color("#77766a"))
-		draw_rect(Rect2(marco + Vector2(-7, -10), Vector2(14, 4)), Color("#aaa28b"))
+		match i % 4:
+			0:
+				draw_circle(ponto, 3.0 + float(i % 3), Color("#596b43", 0.82))
+				draw_circle(ponto + Vector2(-2.0, -2.0), 1.8, Color("#b3c47a", 0.82))
+			1:
+				draw_colored_polygon(PackedVector2Array([ponto + Vector2(-5, 3), ponto + Vector2(-2, -7), ponto + Vector2(2, 3)]), Color("#8d9b5a", 0.88))
+				draw_colored_polygon(PackedVector2Array([ponto + Vector2(0, 3), ponto + Vector2(5, -8), ponto + Vector2(7, 3)]), Color("#627f4a", 0.88))
+			2:
+				draw_circle(ponto, 3.0, Color("#d6c98b", 0.78))
+				draw_circle(ponto + Vector2(3, -2), 2.0, Color("#e7dca8", 0.78))
+			_:
+				draw_colored_polygon(PackedVector2Array([ponto + Vector2(-6, 2), ponto + Vector2(-3, -4), ponto + Vector2(6, -3), ponto + Vector2(8, 3)]), Color("#77786a", 0.82))
+				draw_line(ponto + Vector2(-2, -2), ponto + Vector2(4, -1), Color("#b5ad91", 0.82), 1.5, true)
 
 
 func _desenhar_floresta_detalhada() -> void:
