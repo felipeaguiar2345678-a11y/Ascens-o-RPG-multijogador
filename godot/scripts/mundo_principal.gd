@@ -1940,8 +1940,9 @@ func _desenhar_muralha_aurelia(centro: Vector2) -> void:
 
 func _desenhar_casa_aurelia(centro: Vector2, escala: float, indice: int) -> void:
 	var textura: Texture2D = CASA_AURELIA_01 if indice % 2 == 0 else CASA_AURELIA_02
-	var tamanho := Vector2(64.0, 58.0) * escala
-	var destino := Rect2(centro - Vector2(tamanho.x * 0.5, tamanho.y * 0.58), tamanho)
+	var tamanho := Vector2(78.0, 72.0) * escala
+	# Base mais larga, beiral, porta e janelas permanecem legíveis na escala de exploração.
+	var destino := Rect2(centro - Vector2(tamanho.x * 0.5, tamanho.y * 0.62), tamanho)
 	draw_texture_rect(textura, destino, false)
 
 
