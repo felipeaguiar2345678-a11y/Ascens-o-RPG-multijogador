@@ -22,6 +22,28 @@ func _executar() -> void:
 	mapa.configurar(null, {})
 	root.add_child(mapa)
 	await process_frame
+
+	# O mostrador e os ponteiros precisam acompanhar todas as fases do ciclo acelerado.
+	var casos_horario := [
+		{"segundos": 0, "hora": "06:00", "minutos": 360.0},
+		{"segundos": 3600, "hora": "12:00", "minutos": 720.0},
+		{"segundos": 7200, "hora": "18:00", "minutos": 1080.0},
+		{"segundos": 7800, "hora": "19:00", "minutos": 1140.0},
+		{"segundos": 8400, "hora": "20:00", "minutos": 1200.0},
+		{"segundos": 9600, "hora": "00:00", "minutos": 0.0},
+		{"segundos": 10800, "hora": "04:00", "minutos": 240.0},
+		{"segundos": 11700, "hora": "05:00", "minutos": 300.0},
+		{"segundos": 12600, "hora": "06:00", "minutos": 360.0}
+	]
+	for caso in casos_horario:
+		var contexto := {"segundoNoCiclo": caso.segundos, "duracaoCicloSegundos": 12600}
+		var hora_calculada := str(mapa.call("_calcular_hora_mostrador", contexto))
+		var minutos_calculados := float(mapa.call("_minutos_desde_meia_noite", contexto))
+		if hora_calculada != str(caso.hora) or not is_equal_approx(minutos_calculados, float(caso.minutos)):
+			push_error("Relógio do minimapa incorreto em %s segundos: %s / %s minutos." % [caso.segundos, hora_calculada, minutos_calculados])
+			mapa.queue_free()
+			quit(1)
+			return
 	mapa.call("_abrir_mapa")
 	await process_frame
 	mapa.call("_fechar_mapa")
