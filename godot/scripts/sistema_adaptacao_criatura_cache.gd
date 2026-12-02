@@ -31,7 +31,7 @@ static func adaptar(payload: Dictionary) -> Dictionary:
 		if habilidade_id.is_empty() or habilidade_nome.is_empty() or ids_habilidades.has(habilidade_id):
 			return {}
 		ids_habilidades[habilidade_id] = true
-		var habilidade := ataque.duplicate(true)
+		var habilidade: Dictionary = (ataque as Dictionary).duplicate(true)
 		habilidade["multiplicadorDano"] = float(ataque.get("multiplicador", 1.0))
 		habilidade["categoria"] = "magica" if str(ataque.get("tipoDano", "")).to_lower() in ["magico", "mágico", "magica", "mágica"] else "fisica"
 		habilidade["elemento"] = str(ataque.get("elemento", "neutro"))
