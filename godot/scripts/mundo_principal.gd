@@ -51,6 +51,7 @@ var raridade_evento_celeste: Label
 var temporizador_evento_celeste: Timer
 var painel_relogio_mundo: PanelContainer
 var ceu_mundo
+var iluminacao_ambiente_mundo
 var texto_relogio_mundo: Label
 var texto_periodo_mundo: Label
 var texto_lua_mundo: Label
@@ -1052,10 +1053,20 @@ func _criar_ceu_mundo() -> void:
 	ceu_mundo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	camada.add_child(ceu_mundo)
 	RedeMultiplayer.relogio_mundo_atualizado.connect(ceu_mundo.atualizar_contexto)
+	# O céu permanece atrás do cenário; a iluminação fica acima do mundo e abaixo do HUD.
+	var camada_luz := CanvasLayer.new()
+	camada_luz.name = "IluminacaoAmbienteMundo"
+	camada_luz.layer = 5
+	add_child(camada_luz)
+	iluminacao_ambiente_mundo = preload("res://scripts/iluminacao_ambiente_mundo.gd").new()
+	iluminacao_ambiente_mundo.name = "FiltroDeLuzNatural"
+	camada_luz.add_child(iluminacao_ambiente_mundo)
+	RedeMultiplayer.relogio_mundo_atualizado.connect(iluminacao_ambiente_mundo.atualizar_contexto)
 	# Aplica imediatamente o último estado global recebido; não espera o próximo pacote de relógio.
 	var contexto_inicial := RedeMultiplayer.obter_contexto_celeste_publico()
 	if not contexto_inicial.is_empty():
 		ceu_mundo.atualizar_contexto(contexto_inicial)
+		iluminacao_ambiente_mundo.atualizar_contexto(contexto_inicial)
 
 func _criar_interface_relogio_mundo() -> void:
 	var camada := CanvasLayer.new()
