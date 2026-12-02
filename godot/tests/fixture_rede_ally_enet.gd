@@ -17,3 +17,25 @@ func _sessao_peer_ativa(peer_id: int, uid: String, geracao: int) -> bool:
 
 func _salvar_perfil_jogador(_peer_id: int) -> bool:
 	return true
+
+var diagnostico_publicacoes: Array[String] = []
+var diagnostico_liquidacao: Array[String] = []
+
+func _publicar_estado_aventura_codigo(codigo_sala: String) -> void:
+	var sala: Dictionary = _salas_publicas.obter_sala(codigo_sala)
+	var mensagem := "publicar:%s peers=%s" % [codigo_sala, JSON.stringify(sala.get("jogadores", []))]
+	diagnostico_publicacoes.append(mensagem)
+	print("FIXTURE ENET: " + mensagem)
+	super._publicar_estado_aventura_codigo(codigo_sala)
+
+func _processar_derrota_total_encontro_cooperativo(codigo_sala: String, encontro: Dictionary) -> bool:
+	diagnostico_liquidacao.append("iniciada:" + codigo_sala)
+	print("FIXTURE ENET: liquidação de derrota iniciada")
+	var sucesso: bool = super._processar_derrota_total_encontro_cooperativo(codigo_sala, encontro)
+	diagnostico_liquidacao.append("concluida:" + str(sucesso))
+	print("FIXTURE ENET: liquidação de derrota concluída=%s" % str(sucesso))
+	return sucesso
+
+func _confirmar_salas_globais() -> bool:
+	print("FIXTURE ENET: confirmação global de salas")
+	return true
