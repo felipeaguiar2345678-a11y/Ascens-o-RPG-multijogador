@@ -167,9 +167,10 @@ static func validar_ecologia(ecologia: Variant, especie_id: String = "") -> bool
 ## Caça entre habitats diferentes só ocorre quando a espécie predadora declarou
 ## explicitamente o habitat da presa em ecologia.habitatsPredacao.
 static func habitats_compativeis_para_caca(ecologia_predador: Dictionary, habitat_predador: String, habitat_presa: String) -> bool:
-	if habitat_predador.is_empty() or habitat_presa.is_empty():
-		return true
 	if habitat_predador == habitat_presa:
 		return true
+	# Dados ausentes não autorizam uma relação entre habitats diferentes.
+	if habitat_predador.is_empty() or habitat_presa.is_empty():
+		return false
 	var declarados: Array = ecologia_predador.get("habitatsPredacao", []) if ecologia_predador.get("habitatsPredacao", []) is Array else []
 	return declarados.has(habitat_presa)
