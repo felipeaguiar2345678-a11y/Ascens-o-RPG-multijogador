@@ -340,7 +340,7 @@ func _desenhar_geografia(centro: Vector2, raio: float, escala: float, pan: Vecto
 		_rotulo_mapa("FLORESTA ARCANA", Vector2(550, 1120), centro, escala, pan, raio, Color("#e0e8c7"))
 		_rotulo_mapa("DESERTO ANCESTRAL", Vector2(700, 1700), centro, escala, pan, raio, Color("#f0d09b"))
 		_rotulo_mapa("IMPÉRIO", Vector2(1510, 1500), centro, escala, pan, raio, Color("#f8e4b7"))
-		_rotulo_mapa("REGIÃO DAS SOMBRAS", Vector2(1900, 1320), centro, escala, pan, raio, Color("#e1d8ec"))
+		_rotulo_mapa("REGIÃO DAS SOMBRAS", Vector2(1870, 1300), centro, escala, pan, raio, Color("#e1d8ec"))
 		_rotulo_mapa("REGIÃO CENTRAL", Vector2(1310, 2035), centro, escala, pan, raio, Color("#e0e8c7"))
 		_rotulo_mapa("ARENA", Vector2(1200, 270), centro, escala, pan, raio, Color("#f1dfa9"))
 		_rotulo_mapa("LAGO AURÉLIA", Vector2(1540, 920), centro, escala, pan, raio, Color("#d2edf0"))
@@ -358,6 +358,8 @@ func _desenhar_geografia(centro: Vector2, raio: float, escala: float, pan: Vecto
 			var pos_remoto := _projetar(remoto.global_position, centro, escala, pan)
 			if pos_remoto.distance_to(centro) <= raio:
 				draw_circle(pos_remoto, 4.0, Color("#75d9f0"))
+	if completo:
+		_desenhar_cidade_cartografica(Vector2(1260, 1010), centro, escala, pan, raio)
 
 
 func _desenhar_marcas_cartograficas(centro: Vector2, raio: float) -> void:
@@ -393,12 +395,15 @@ func _desenhar_motivos_biomas(centro: Vector2, escala: float, pan: Vector2, raio
 		draw_polyline(pontos_tela, Color("#f0d39a", 0.52), maxf(0.8, escala * 4.0), true)
 		draw_polyline(pontos_tela, Color("#72553c", 0.26), maxf(0.5, escala * 1.4), true)
 
+	# Cactos e dunas identificam o Deserto Ancestral sem invadir as praias.
+	for mundo in [Vector2(370, 1650), Vector2(560, 1800), Vector2(790, 1635)]:
+		_desenhar_cacto_cartografico(mundo, centro, escala, pan, raio)
+
 	# Cristais e rochas de obsidiana marcam a Região das Sombras.
 	for mundo in [Vector2(1900, 1030), Vector2(2070, 1190), Vector2(1980, 1480), Vector2(1855, 1640), Vector2(2140, 1360)]:
 		_desenhar_cristal_cartografico(mundo, centro, escala, pan, raio)
 
 	# Aurélia: castelo central, aldeias e campos de cultivo.
-	_desenhar_cidade_cartografica(Vector2(1260, 1010), centro, escala, pan, raio)
 	for mundo in [Vector2(1085, 1370), Vector2(1530, 1500), Vector2(1460, 1120)]:
 		_desenhar_arvore_cartografica(mundo, centro, escala, pan, raio, true)
 
@@ -425,15 +430,16 @@ func _desenhar_arvore_cartografica(mundo: Vector2, centro: Vector2, escala: floa
 	var p := _projetar(mundo, centro, escala, pan)
 	if p.distance_to(centro) > raio - 12.0:
 		return
-	var tamanho := clampf(escala * 35.0, 6.0, 23.0)
-	var sombra := Color("#1b342d", 0.92)
+	var tamanho := clampf(escala * 43.0, 7.0, 25.0)
 	var copa := Color("#244d3d") if not dourada else Color("#3f6846")
 	var luz := Color("#6e9a62") if not dourada else Color("#9baa64")
-	draw_circle(p + Vector2(0.0, tamanho * 0.20), tamanho * 0.38, Color("#12271f", 0.42))
-	draw_line(p + Vector2(0.0, tamanho * 0.10), p + Vector2(0.0, tamanho * 0.56), Color("#76543a"), maxf(1.0, tamanho * 0.14), true)
-	draw_colored_polygon(PackedVector2Array([p + Vector2(0, -tamanho), p + Vector2(-tamanho * 0.70, tamanho * 0.36), p + Vector2(tamanho * 0.70, tamanho * 0.36)]), sombra)
-	draw_colored_polygon(PackedVector2Array([p + Vector2(0, -tamanho * 0.82), p + Vector2(-tamanho * 0.50, tamanho * 0.20), p + Vector2(tamanho * 0.50, tamanho * 0.20)]), copa)
-	draw_colored_polygon(PackedVector2Array([p + Vector2(-tamanho * 0.02, -tamanho * 0.72), p + Vector2(-tamanho * 0.34, -tamanho * 0.02), p + Vector2(tamanho * 0.18, -tamanho * 0.02)]), luz)
+	var sombra := Color("#12271f", 0.48)
+	draw_circle(p + Vector2(0.0, tamanho * 0.18), tamanho * 0.52, sombra)
+	draw_circle(p + Vector2(-tamanho * 0.22, 0.02 * tamanho), tamanho * 0.34, copa)
+	draw_circle(p + Vector2(tamanho * 0.22, -tamanho * 0.06), tamanho * 0.36, copa)
+	draw_circle(p + Vector2(0.0, -tamanho * 0.25), tamanho * 0.40, copa)
+	draw_circle(p + Vector2(-tamanho * 0.10, -tamanho * 0.25), tamanho * 0.22, luz)
+	draw_circle(p + Vector2(tamanho * 0.20, tamanho * 0.12), tamanho * 0.14, luz)
 
 
 func _desenhar_cristal_cartografico(mundo: Vector2, centro: Vector2, escala: float, pan: Vector2, raio: float) -> void:
@@ -448,11 +454,27 @@ func _desenhar_cristal_cartografico(mundo: Vector2, centro: Vector2, escala: flo
 	draw_colored_polygon(PackedVector2Array([p + Vector2(0, -h), p + Vector2(h * 0.38, h * 0.48), p + Vector2(-h * 0.06, h * 0.40)]), Color("#8068af", 0.96))
 
 
+func _desenhar_cacto_cartografico(mundo: Vector2, centro: Vector2, escala: float, pan: Vector2, raio: float) -> void:
+	var p := _projetar(mundo, centro, escala, pan)
+	if p.distance_to(centro) > raio - 13.0:
+		return
+	var s := clampf(escala * 42.0, 7.0, 25.0)
+	draw_circle(p + Vector2(0, s * 0.38), s * 0.50, Color("#4a3928", 0.27))
+	var corpo := Color("#4f8056")
+	var luz := Color("#a9c27a")
+	draw_line(p + Vector2(0, s * 0.45), p + Vector2(0, -s * 0.70), corpo, maxf(2.0, s * 0.26), true)
+	draw_line(p + Vector2(-s * 0.38, s * 0.20), p + Vector2(-s * 0.38, -s * 0.12), corpo, maxf(2.0, s * 0.22), true)
+	draw_line(p + Vector2(-s * 0.38, -s * 0.12), p + Vector2(-s * 0.12, -s * 0.12), corpo, maxf(2.0, s * 0.22), true)
+	draw_line(p + Vector2(s * 0.35, s * 0.26), p + Vector2(s * 0.35, -s * 0.18), corpo, maxf(2.0, s * 0.22), true)
+	draw_line(p + Vector2(s * 0.35, -s * 0.18), p + Vector2(s * 0.12, -s * 0.18), corpo, maxf(2.0, s * 0.22), true)
+	draw_line(p + Vector2(-s * 0.07, -s * 0.55), p + Vector2(-s * 0.07, s * 0.28), luz, maxf(0.8, s * 0.06), true)
+
+
 func _desenhar_cidade_cartografica(mundo: Vector2, centro: Vector2, escala: float, pan: Vector2, raio: float) -> void:
 	var p := _projetar(mundo, centro, escala, pan)
 	if p.distance_to(centro) > raio - 18.0:
 		return
-	var s := clampf(escala * 48.0, 10.0, 31.0)
+	var s := clampf(escala * 70.0, 13.0, 37.0)
 	draw_circle(p, s * 0.82, Color("#f1d18b", 0.24))
 	draw_rect(Rect2(p + Vector2(-s * 0.42, -s * 0.12), Vector2(s * 0.84, s * 0.68)), Color("#554332"), true)
 	draw_rect(Rect2(p + Vector2(-s * 0.34, -s * 0.22), Vector2(s * 0.68, s * 0.70)), Color("#d0b078"), true)
@@ -489,10 +511,10 @@ func _rotulo_mapa(rotulo: String, mundo: Vector2, centro: Vector2, escala: float
 	var fonte := ThemeDB.fallback_font
 	if fonte == null:
 		return
-	var tamanho := 9 if rotulo.length() <= 13 else 8
+	var tamanho := 8 if rotulo.length() <= 13 else 7
 	var medida := fonte.get_string_size(rotulo, HORIZONTAL_ALIGNMENT_LEFT, -1, tamanho)
-	var largura := minf(164.0, medida.x + 16.0)
-	var altura := 18.0
+	var largura := minf(126.0, medida.x + 12.0)
+	var altura := 16.0
 	var caixa := Rect2(ancora - Vector2(largura * 0.5, altura * 0.5), Vector2(largura, altura))
 	# A placa inteira, e não apenas sua âncora, precisa permanecer dentro da máscara circular.
 	for canto in [caixa.position, Vector2(caixa.end.x, caixa.position.y), caixa.end, Vector2(caixa.position.x, caixa.end.y)]:
