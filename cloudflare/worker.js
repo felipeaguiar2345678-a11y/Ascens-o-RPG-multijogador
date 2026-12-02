@@ -996,6 +996,76 @@ async function handleWorldLease(request, env) {
   return jsonResponse({ acquired: true, ownerId: row.owner_id, expiresAt: row.expires_at });
 }
 
+
+async function handleServerCreatureCache(request, env) {
+  if (request.method !== "POST") return jsonResponse({ error: "METHOD_NOT_ALLOWED" }, 405);
+  if (!env.WORLD_STATE) {
+    return jsonResponse({ error: "WORLD_STORAGE_NOT_CONFIGURED" }, 503);
+  }
+
+  const authorization = request.headers.get("Authorization") || "";
+  const match = authorization.match(/^Bearer\\s+(.+)$/i);
+  if (!env.WORLD_STORAGE_TOKEN || !match || !secureTokenMatches(match[1], env.WORLD_STORAGE_TOKEN)) {
+    return jsonResponse({ error: "UNAUTHORIZED_SERVER" }, 401);
+  }
+
+  const ownerId = request.headers.get("X-World-Server-ID") || "";
+  const leaseToken = request.headers.get("X-World-Lease-Token") || "";
+  if (!/^[a-zA-Z0-9_-]{8,80}$/.test(ownerId) || !/^[a-fA-F0-9]{64,128}$/.test(leaseToken)) {
+    return jsonResponse({ error: "WORLD_LEASE_REQUIRED" }, 423);
+  }
+
+  const now = Date.now();
+  const lease = await env.WORLD_STATE.prepare(
+    "SELECT owner_id, lease_token, expires_at FROM world_server_lease WHERE world_id = ?"
+  ).bind(GLOBAL_WORLD_ID).first();
+  if (!lease || lease.expires_at <= now || lease.owner_id !== ownerId ||
+      !secureTokenMatches(leaseToken, lease.lease_token || "")) {
+    return jsonResponse({ error: "WORLD_LEASE_INVALID" }, 423);
+  }
+
+  const parsed = await readJsonBodyLimited(request, 4096);
+  if (!parsed.ok || !parsed.value || typeof parsed.value !== "object" || Array.isArray(parsed.value)) {
+    return jsonResponse({ error: "INVALID_JSON" }, 400);
+  }
+
+  const body = parsed.value;
+  const habitat = resolverHabitatGeracao(body.ecosystemId, body.biome, body.habitat);
+  const parametros = {
+    ecosystemId: body.ecosystemId,
+    biome: body.biome,
+    habitat,
+    variationSlot: body.variationSlot ?? "base",
+    rank: body.rank,
+    danger: body.danger,
+    isBoss: body.isBoss,
+    bossChance: body.bossChance ?? 0,
+  };
+  if (!habitat || !validarParametrosCacheCriatura(parametros)) {
+    return jsonResponse({ error: "INVALID_CREATURE_REQUEST" }, 400);
+  }
+
+  try {
+    const cacheKey = await calcularChaveCacheCriatura(parametros);
+    const cache = await consultarCacheCriatura(env.WORLD_STATE, cacheKey, now, parametros);
+    if (cache.state === "ready") {
+      return jsonResponse({ cacheStatus: "hit", creature: cache.payload }, 200);
+    }
+    if (cache.state === "generating") {
+      return jsonResponse({
+        cacheStatus: "generating",
+        retryAfterSeconds: cache.retryAfterSeconds,
+      }, 202);
+    }
+    if (cache.state === "missing" || cache.state === "expired") {
+      return jsonResponse({ cacheStatus: "miss" }, 404);
+    }
+    return jsonResponse({ error: "CREATURE_CACHE_UNAVAILABLE" }, 503);
+  } catch {
+    return jsonResponse({ error: "CREATURE_CACHE_UNAVAILABLE" }, 503);
+  }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -1006,7 +1076,11 @@ export default {
       return new Response(null, { status: 204, headers: corsHeaders });
     }
 
-    if (path === "/api/server/creature-cache") {\n      return handleServerCreatureCache(request, env);\n    }\n\n    if (path === "/api/server/lease") {
+    if (path === "/api/server/creature-cache") {
+      return handleServerCreatureCache(request, env);
+    }
+
+    if (path === "/api/server/lease") {
       return handleWorldLease(request, env);
     }
 
