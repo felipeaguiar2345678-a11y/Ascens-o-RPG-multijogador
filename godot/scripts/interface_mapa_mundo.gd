@@ -326,14 +326,14 @@ func _desenhar_geografia(centro: Vector2, raio: float, escala: float, pan: Vecto
 		_rotulo_mapa("MONTANHAS GÉLIDAS", Vector2(1390, 430), centro, escala, pan, raio, Color("#e3edf0"))
 		_rotulo_mapa("FLORESTA ARCANA", Vector2(550, 1120), centro, escala, pan, raio, Color("#e0e8c7"))
 		_rotulo_mapa("DESERTO ANCESTRAL", Vector2(590, 1760), centro, escala, pan, raio, Color("#f0d09b"))
-		_rotulo_mapa("IMPÉRIO", Vector2(1440, 1280), centro, escala, pan, raio, Color("#f8e4b7"))
-		_rotulo_mapa("SOMBRAS", Vector2(1900, 1370), centro, escala, pan, raio, Color("#e1d8ec"))
-		_rotulo_mapa("TERRAS DO SUL", Vector2(1240, 1950), centro, escala, pan, raio, Color("#e0e8c7"))
+		_rotulo_mapa("IMPÉRIO", Vector2(1480, 1350), centro, escala, pan, raio, Color("#f8e4b7"))
+		_rotulo_mapa("SOMBRAS", Vector2(1890, 1340), centro, escala, pan, raio, Color("#e1d8ec"))
+		_rotulo_mapa("TERRAS DO SUL", Vector2(1250, 1880), centro, escala, pan, raio, Color("#e0e8c7"))
 		_rotulo_mapa("ARENA", Vector2(1200, 270), centro, escala, pan, raio, Color("#f1dfa9"))
-		_rotulo_mapa("LAGO AURÉLIA", Vector2(1430, 820), centro, escala, pan, raio, Color("#d2edf0"))
+		_rotulo_mapa("LAGO AURÉLIA", Vector2(1400, 800), centro, escala, pan, raio, Color("#d2edf0"))
 		_rotulo_mapa("AURÉLIA", Vector2(1260, 1010), centro, escala, pan, raio, Color("#f8e4b7"))
-		_rotulo_mapa("CLAREIRA INICIAL", Vector2(1190, 1520), centro, escala, pan, raio, Color("#e5efc9"))
-		_rotulo_mapa("MAR ETERNO", Vector2(1850, 590), centro, escala, pan, raio, Color("#9ed9e4"))
+		_rotulo_mapa("CLAREIRA INICIAL", Vector2(1200, 1585), centro, escala, pan, raio, Color("#e5efc9"))
+		_rotulo_mapa("MAR ETERNO", Vector2(1800, 650), centro, escala, pan, raio, Color("#9ed9e4"))
 
 	if is_instance_valid(jogador):
 		var pos := _projetar(jogador.global_position, centro, escala, pan)
@@ -360,17 +360,22 @@ func _desenhar_ponto_mapa(mundo: Vector2, centro: Vector2, escala: float, pan: V
 			draw_string(fonte, ponto + Vector2(-4, 4), letra, HORIZONTAL_ALIGNMENT_CENTER, 8, 8, Color("#20251c"))
 
 func _rotulo_mapa(rotulo: String, mundo: Vector2, centro: Vector2, escala: float, pan: Vector2, raio: float, cor: Color) -> void:
-	var pos := _projetar(mundo, centro, escala, pan) + Vector2(0, -12)
-	if pos.distance_to(centro) > raio - 12.0:
-		return
+	var ancora := _projetar(mundo, centro, escala, pan) + Vector2(0, -12)
 	var fonte := ThemeDB.fallback_font
 	if fonte == null:
 		return
 	var tamanho := 10 if rotulo.length() <= 12 else 9
 	var medida := fonte.get_string_size(rotulo, HORIZONTAL_ALIGNMENT_LEFT, -1, tamanho)
 	var largura := minf(154.0, medida.x + 8.0)
-	draw_string(fonte, pos + Vector2(1.2, 1.5), rotulo, HORIZONTAL_ALIGNMENT_CENTER, largura, tamanho, Color("#101d20", 0.92))
-	draw_string(fonte, pos, rotulo, HORIZONTAL_ALIGNMENT_CENTER, largura, tamanho, cor)
+	# A âncora é o centro do rótulo; a caixa inteira precisa caber dentro do mapa circular.
+	var inicio := Vector2(ancora.x - largura * 0.5, ancora.y - tamanho - 4.0)
+	var fim := Vector2(ancora.x + largura * 0.5, ancora.y + 4.0)
+	for canto in [inicio, Vector2(fim.x, inicio.y), fim, Vector2(inicio.x, fim.y)]:
+		if canto.distance_to(centro) > raio - 7.0:
+			return
+	var linha_base := Vector2(ancora.x - largura * 0.5, ancora.y)
+	draw_string(fonte, linha_base + Vector2(1.2, 1.5), rotulo, HORIZONTAL_ALIGNMENT_LEFT, largura, tamanho, Color("#101d20", 0.92))
+	draw_string(fonte, linha_base, rotulo, HORIZONTAL_ALIGNMENT_LEFT, largura, tamanho, cor)
 
 func _direcao_jogador() -> Vector2:
 	if not is_instance_valid(jogador):
