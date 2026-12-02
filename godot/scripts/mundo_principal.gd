@@ -1850,7 +1850,23 @@ func _desenhar_biomas() -> void:
 
 
 func _desenhar_floresta_detalhada() -> void:
-	# Luz solar filtrada pelas copas: manchas suaves no chão, pulsando lentamente com o vento.
+	# A iluminação do chão acompanha o mesmo relógio global usado pelo céu e pelo HUD.
+	var periodo_luz := "dia"
+	if is_instance_valid(ceu_mundo):
+		periodo_luz = str(ceu_mundo.contexto.get("periodo", "dia"))
+	var cor_luz := Color("#e8e0aa")
+	var intensidade_luz := 1.0
+	match periodo_luz:
+		"crepusculo":
+			cor_luz = Color("#f0a16e")
+			intensidade_luz = 0.72
+		"noite":
+			cor_luz = Color("#91a9df")
+			intensidade_luz = 0.24
+		"madrugada":
+			cor_luz = Color("#a4b7dc")
+			intensidade_luz = 0.34
+	# Luz filtrada pelas copas muda de cor e intensidade conforme manhã, tarde e noite.
 	for luz in range(14):
 		var centro_luz := Vector2(805.0 + float((luz * 173 + 59) % 650), 755.0 + float((luz * 127 + 43) % 680))
 		if centro_luz.distance_to(Vector2(1190.0, 1120.0)) < 245.0 or centro_luz.distance_to(Vector2(1260.0, 610.0)) < 365.0:
@@ -1859,9 +1875,9 @@ func _desenhar_floresta_detalhada() -> void:
 		var pulsacao_luz := 0.78 + 0.22 * sin(fase_luz)
 		var largura_luz := 28.0 + float(luz % 4) * 9.0
 		draw_set_transform(centro_luz + Vector2(0.0, 400.0), float(luz % 5) * 0.31, Vector2(1.0, 0.38))
-		draw_circle(Vector2.ZERO, largura_luz * 1.65, Color("#e6d99a", 0.025 * pulsacao_luz))
-		draw_circle(Vector2(-3.0, -2.0), largura_luz, Color("#e8e0aa", 0.045 * pulsacao_luz))
-		draw_circle(Vector2(4.0, 1.0), largura_luz * 0.52, Color("#f2e7bd", 0.035 * pulsacao_luz))
+		draw_circle(Vector2.ZERO, largura_luz * 1.65, Color(cor_luz, 0.025 * pulsacao_luz * intensidade_luz))
+		draw_circle(Vector2(-3.0, -2.0), largura_luz, Color(cor_luz, 0.045 * pulsacao_luz * intensidade_luz))
+		draw_circle(Vector2(4.0, 1.0), largura_luz * 0.52, Color(cor_luz.lightened(0.12), 0.035 * pulsacao_luz * intensidade_luz))
 		draw_set_transform(Vector2(0.0, 400.0), 0.0, Vector2.ONE)
 	# Distribuição em grupos irregulares: maior densidade no interior, corredores livres na clareira.
 	for i in range(96):
