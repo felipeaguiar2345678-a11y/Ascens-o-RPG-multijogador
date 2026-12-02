@@ -32,6 +32,31 @@ static func pode_participar_encontro_por_contexto(contexto_membro: Dictionary, c
 			return false
 	return true
 
+## Mantém no encontro apenas quem interagiu com a mesma criatura na janela de confirmação.
+## A proximidade e a identidade da Ally são verificadas separadamente pelo servidor.
+static func filtrar_peers_com_intencao_encontro(peers_proximos: Array, intencoes_por_peer: Dictionary, criatura_id: String, agora_ms: int, janela_ms: int) -> Array:
+	var id := criatura_id.strip_edges()
+	if id.is_empty() or agora_ms <= 0 or janela_ms <= 0:
+		return []
+	var resultado: Array = []
+	var vistos: Dictionary = {}
+	for peer_bruto in peers_proximos:
+		var peer_id := int(peer_bruto)
+		if peer_id <= 0 or vistos.has(peer_id):
+			continue
+		var registro_bruto: Variant = intencoes_por_peer.get(peer_id, intencoes_por_peer.get(str(peer_id), {}))
+		if not (registro_bruto is Dictionary):
+			continue
+		var registro: Dictionary = registro_bruto
+		var enviada_em_ms := int(registro.get("enviadaEmMs", 0))
+		if str(registro.get("criaturaId", "")) != id or enviada_em_ms <= 0 or enviada_em_ms > agora_ms:
+			continue
+		if agora_ms - enviada_em_ms > janela_ms:
+			continue
+		vistos[peer_id] = true
+		resultado.append(peer_id)
+	return resultado
+
 static func _registrar_contribuicao(membro: Dictionary, criatura: Dictionary, dano: int) -> void:
 	if dano <= 0:
 		return
