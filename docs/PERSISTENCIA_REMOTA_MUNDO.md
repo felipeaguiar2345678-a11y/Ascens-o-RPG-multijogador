@@ -50,7 +50,7 @@ A API Cloudflare Worker oferece armazenamento de documentos globais em D1:
 
 ## Verificação operacional pública
 
-Foi adicionado o workflow `.github/workflows/verificar-cloudflare.yml`, acionável manualmente e agendado diariamente. Ele consulta somente `GET /health` e considera a verificação aprovada apenas quando a API está online, o binding e o segredo estão presentes e as quatro tabelas obrigatórias do D1 são acessíveis. O workflow não executa deploy, migrations, escritas no D1 nem operações de lease. A existência do monitor não comprova a prontidão: é necessário observar uma execução bem-sucedida. A execução CI #1799 e a #1801 validaram o código e o dry-run local, não o Worker público.
+Foi adicionado o workflow `.github/workflows/verificar-cloudflare.yml`, acionável manualmente e agendado diariamente. Ele consulta somente `GET /health` e considera a verificação aprovada apenas quando a API está online, o binding e o segredo estão presentes e as cinco tabelas obrigatórias do D1 são acessíveis, incluindo `generated_creature_cache`. O workflow não executa deploy, migrations, escritas no D1 nem operações de lease. A existência do monitor não comprova a prontidão: é necessário observar uma execução bem-sucedida. A execução CI #1799 e a #1801 validaram o código e o dry-run local, não o Worker público.
 
 ## Ativação manual futura
 
