@@ -114,8 +114,33 @@ jobs:
                   quit(1)
                   return
 
+              # Terceira vista: abrir o mapa-múndi para revisar a geografia inteira.
+              var mapa_mundi = mundo.get_node_or_null("InterfaceMapaMundo/MapaCircular")
+              if mapa_mundi == null:
+                  push_error("Não foi possível localizar a interface do mapa-múndi.")
+                  quit(1)
+                  return
+              mapa_mundi.set("mapa_aberto", true)
+              mapa_mundi.set("zoom_mapa", 1.0)
+              mapa_mundi.set("deslocamento_mapa", Vector2.ZERO)
+              mapa_mundi.queue_redraw()
+              for _i in range(4):
+                  await process_frame
+              var imagem_mapa := root.get_texture().get_image()
+              if imagem_mapa.is_empty():
+                  push_error("A captura do mapa-múndi ficou vazia.")
+                  quit(1)
+                  return
+              var caminho_mapa := OS.get_environment("GITHUB_WORKSPACE").path_join("artifacts/ascensao-mapa-mundi.png")
+              var erro_mapa := imagem_mapa.save_png(caminho_mapa)
+              if erro_mapa != OK:
+                  push_error("Falha ao salvar a captura do mapa-múndi: %s" % erro_mapa)
+                  quit(1)
+                  return
+
               print("CAPTURA_REAL_GODOT=artifacts/ascensao-mundo-real.png")
               print("CAPTURA_FLORESTA_GODOT=artifacts/ascensao-floresta-arcana.png")
+              print("CAPTURA_MAPA_MUNDI_GODOT=artifacts/ascensao-mapa-mundi.png")
               quit()
           GDSCRIPT
           GODOT=/tmp/godot/Godot_v4.7.2-stable_linux.x86_64
