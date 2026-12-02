@@ -26,7 +26,7 @@ var contexto_celeste: Dictionary = {"periodo":"dia","faseLunar":"lua_crescente",
 var _marcas_destruicao_cenario: Array[Dictionary] = []
 
 func _ready() -> void:
-	custom_minimum_size = Vector2(0, 112)
+	custom_minimum_size = Vector2(0, 164)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	set_process(true)
 
@@ -172,16 +172,9 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	var area := Rect2(Vector2.ZERO, size)
 	_desenhar_ceu_da_arena(area)
-	draw_rect(Rect2(Vector2(0, size.y * 0.68), Vector2(size.x, size.y * 0.32)), Color("#242a2d"), true)
-	for i in range(12):
-		var x := float(i) * size.x / 11.0
-		draw_line(Vector2(x, size.y * 0.68), Vector2(x - 12, size.y), Color("#4b4941", 0.35), 1.0)
+	_desenhar_cenario_arena(area)
 	_desenhar_marcas_destruicao_cenario()
-	# Arcos de pedra e luzes ao fundo.
-	draw_rect(Rect2(Vector2(size.x * 0.43, 8), Vector2(size.x * 0.14, size.y * 0.55)), Color("#252b35"))
-	draw_rect(Rect2(Vector2(size.x * 0.47, 16), Vector2(size.x * 0.06, size.y * 0.47)), Color("#111b27"))
-	draw_circle(Vector2(size.x * 0.5, 24), 7.0, Color("#d2ad65", 0.8))
-	var heroi := Vector2(size.x * 0.25, size.y * 0.63 + sin(_tempo * 3.0) * 1.5)
+	var heroi := Vector2(size.x * 0.25, size.y * 0.66 + sin(_tempo * 3.0) * 1.5)
 	var progresso_acao := clampf(_tempo_efeito / 0.48, 0.0, 1.0)
 	var impulso := sin(progresso_acao * PI) * _impacto
 	if _impacto > 0.05 and _lado_efeito == "inimigo" and _tipo_efeito in ["fisico", "critico"]:
@@ -223,6 +216,67 @@ func _draw() -> void:
 			draw_string(fonte, Vector2(x, 14), str(inimigos[indice].get("nome", "Criatura")), HORIZONTAL_ALIGNMENT_CENTER, size.x * 0.3, 9, Color("#f0b3a0"))
 
 
+
+func _desenhar_cenario_arena(area: Rect2) -> void:
+	var largura := area.size.x
+	var altura := area.size.y
+	var horizonte := altura * 0.57
+	var noite := str(contexto_celeste.get("periodo", "dia")) in ["noite", "madrugada"]
+	var pedra_distante := Color("#273341") if noite else Color("#68706b")
+	var pedra_sombra := Color("#17232f") if noite else Color("#454b4a")
+	var pedra_luz := Color("#756a5a") if noite else Color("#9c8a70")
+
+	# Silhuetas de muralhas, pináculos e montanhas dão profundidade à arena.
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(0, horizonte + 10), Vector2(largura * 0.10, horizonte - 34),
+		Vector2(largura * 0.20, horizonte - 5), Vector2(largura * 0.31, horizonte - 46),
+		Vector2(largura * 0.43, horizonte + 2), Vector2(largura * 0.58, horizonte - 30),
+		Vector2(largura * 0.70, horizonte + 1), Vector2(largura * 0.84, horizonte - 39),
+		Vector2(largura, horizonte + 8), Vector2(largura, altura), Vector2(0, altura)
+	]), pedra_distante)
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(0, horizonte + 12), Vector2(largura * 0.18, horizonte + 4),
+		Vector2(largura * 0.34, horizonte + 16), Vector2(largura * 0.50, horizonte + 2),
+		Vector2(largura * 0.69, horizonte + 17), Vector2(largura * 0.84, horizonte + 5),
+		Vector2(largura, horizonte + 14), Vector2(largura, altura), Vector2(0, altura)
+	]), pedra_sombra)
+
+	# Colunas antigas, com capitéis partidos e fendas esculpidas.
+	for lado in [-1, 1]:
+		var x := largura * 0.075 if lado < 0 else largura * 0.865
+		var topo := horizonte - altura * 0.34
+		draw_rect(Rect2(Vector2(x, topo), Vector2(largura * 0.045, altura * 0.42)), pedra_sombra, true)
+		draw_rect(Rect2(Vector2(x + 4, topo + 3), Vector2(3, altura * 0.38)), pedra_luz.darkened(0.38), true)
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(x - 5, topo + 2), Vector2(x + 7, topo - 7),
+			Vector2(x + largura * 0.05, topo + 1), Vector2(x + largura * 0.045, topo + 8),
+			Vector2(x - 2, topo + 8)
+		]), pedra_luz)
+		draw_line(Vector2(x + largura * 0.022, topo + altura * 0.19), Vector2(x + largura * 0.014, topo + altura * 0.27), pedra_distante.lightened(0.3), 1.2)
+
+	# Piso em perspectiva: juntas convergindo ao horizonte e placas irregulares.
+	for linha in range(1, 6):
+		var progresso := float(linha) / 6.0
+		var y := lerpf(horizonte + 5.0, altura + 8.0, progresso)
+		draw_line(Vector2(0, y), Vector2(largura, y - 3.0), Color(pedra_luz, 0.20 + progresso * 0.12), 1.0)
+	for coluna in range(9):
+		var x := float(coluna) * largura / 8.0
+		draw_line(Vector2(largura * 0.5, horizonte + 8), Vector2(x, altura), Color(pedra_luz, 0.18), 1.0)
+	for lasca in range(7):
+		var x_lasca := largura * (0.12 + float(lasca) * 0.125)
+		var y_lasca := altura * (0.77 + float(lasca % 3) * 0.055)
+		draw_line(Vector2(x_lasca, y_lasca), Vector2(x_lasca + 13, y_lasca - 2), Color("#c5ae86", 0.22), 1.0)
+
+	# Brasas nas laterais dão escala e profundidade sem encobrir os combatentes.
+	for lado in [-1, 1]:
+		var x_brasa := largura * 0.15 if lado < 0 else largura * 0.82
+		var y_brasa := horizonte - 7
+		draw_circle(Vector2(x_brasa, y_brasa), 9.0, Color("#d99a55", 0.12))
+		draw_circle(Vector2(x_brasa, y_brasa), 3.0, Color("#ffc77a", 0.88))
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(x_brasa, y_brasa - 11), Vector2(x_brasa + 3, y_brasa - 5),
+			Vector2(x_brasa + 1, y_brasa), Vector2(x_brasa - 3, y_brasa - 4)
+		]), Color("#f2b45f", 0.88))
 
 func _desenhar_ceu_da_arena(area: Rect2) -> void:
 	var periodo := str(contexto_celeste.get("periodo", "dia"))
@@ -789,16 +843,71 @@ static func obter_indicadores_status(efeitos: Array) -> Array:
 	return ativos
 
 func _desenhar_heroi(p: Vector2) -> void:
-	var sombra := Color("#090d12", 0.55)
-	draw_ellipse_placeholder(p + Vector2(0, 8), Vector2(17, 5), sombra)
-	draw_colored_polygon(PackedVector2Array([p + Vector2(-8, -5), p + Vector2(8, -5), p + Vector2(7, 14), p + Vector2(-7, 14)]), Color("#53677a"))
-	draw_colored_polygon(PackedVector2Array([p + Vector2(-6, -4), p + Vector2(0, -9), p + Vector2(6, -4), p + Vector2(5, 5), p + Vector2(-5, 5)]), Color("#b38b59"))
-	draw_rect(Rect2(p + Vector2(-5, -23), Vector2(10, 10)), Color("#d8b58a"))
-	draw_rect(Rect2(p + Vector2(-6, -25), Vector2(12, 4)), Color("#403b38"))
-	draw_line(p + Vector2(8, -3), p + Vector2(18, -19), Color("#cbd3d7"), 3.0)
-	draw_line(p + Vector2(5, 0), p + Vector2(15, -12), Color("#78583d"), 2.0)
-	draw_line(p + Vector2(-4, 13), p + Vector2(-7, 24), Color("#8a7156"), 4.0)
-	draw_line(p + Vector2(4, 13), p + Vector2(7, 24), Color("#8a7156"), 4.0)
+	# Silhueta vista de costas: capa, ombreiras, correias e arma acompanham o equipamento.
+	var escala := clampf(size.y / 142.0, 0.92, 1.34)
+	draw_set_transform(p, 0.0, Vector2.ONE * escala)
+	draw_circle(Vector2(0, 17), 17.0, Color("#070b10", 0.52))
+	# Capa e bainha.
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(-11, -4), Vector2(-7, -10), Vector2(0, -12), Vector2(8, -10),
+		Vector2(12, -4), Vector2(14, 14), Vector2(8, 23), Vector2(1, 17),
+		Vector2(-7, 23), Vector2(-14, 14)
+	]), Color("#34495a"))
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(-9, 3), Vector2(-3, 7), Vector2(-5, 18), Vector2(-10, 17)
+	]), Color("#526b7b", 0.88))
+	draw_line(Vector2(0, -7), Vector2(-1, 16), Color("#b99a62", 0.9), 1.4)
+	draw_line(Vector2(-8, 12), Vector2(-5, 20), Color("#1c2b38"), 1.2)
+	draw_line(Vector2(7, 12), Vector2(9, 19), Color("#1c2b38"), 1.2)
+
+	# Pernas, botas e proteção das costas.
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(-8, 13), Vector2(-1, 15), Vector2(-3, 28),
+		Vector2(-10, 28), Vector2(-12, 24)
+	]), Color("#303943"))
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(1, 15), Vector2(9, 13), Vector2(12, 24),
+		Vector2(9, 28), Vector2(2, 27)
+	]), Color("#303943"))
+	draw_rect(Rect2(Vector2(-12, 25), Vector2(9, 5)), Color("#202833"), true)
+	draw_rect(Rect2(Vector2(3, 25), Vector2(10, 5)), Color("#202833"), true)
+
+	# Ombreiras e peitoral vistos por trás.
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(-12, -7), Vector2(-17, -3), Vector2(-13, 4),
+		Vector2(-7, 2), Vector2(-6, -5)
+	]), Color("#8b7555"))
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(12, -7), Vector2(17, -3), Vector2(13, 4),
+		Vector2(7, 2), Vector2(6, -5)
+	]), Color("#8b7555"))
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(-8, -8), Vector2(0, -11), Vector2(8, -8),
+		Vector2(7, 5), Vector2(0, 9), Vector2(-7, 5)
+	]), Color("#536579"))
+	draw_line(Vector2(-5, -3), Vector2(5, 5), Color("#d0b477", 0.85), 1.4)
+	draw_line(Vector2(5, -3), Vector2(-5, 5), Color("#d0b477", 0.85), 1.4)
+	draw_circle(Vector2(0, -1), 2.0, Color("#e5c889"))
+
+	# Cabeça sem rosto, com cabelo/capuz e gola.
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(-7, -17), Vector2(-5, -24), Vector2(0, -27),
+		Vector2(6, -24), Vector2(8, -17), Vector2(5, -11),
+		Vector2(-5, -11)
+	]), Color("#b58c68"))
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(-8, -20), Vector2(-6, -27), Vector2(1, -29),
+		Vector2(8, -24), Vector2(7, -18), Vector2(2, -21),
+		Vector2(-3, -19), Vector2(-7, -17)
+	]), Color("#382f31"))
+	draw_line(Vector2(-5, -14), Vector2(5, -14), Color("#e0c39a", 0.72), 1.0)
+
+	# Espada erguida ao lado direito: lâmina, guarda e empunhadura.
+	draw_line(Vector2(12, 1), Vector2(23, -24), Color("#1b222c"), 5.0)
+	draw_line(Vector2(13, 0), Vector2(24, -25), Color("#c9d2d6"), 2.7)
+	draw_line(Vector2(10, -1), Vector2(17, 2), Color("#c69b59"), 2.5)
+	draw_line(Vector2(11, 5), Vector2(15, 1), Color("#5b3f2e"), 2.8)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _desenhar_inimigo(p: Vector2, eh_chefe: bool = false, dados: Dictionary = {}) -> void:
 	var escala := 1.25 if eh_chefe else 1.0
