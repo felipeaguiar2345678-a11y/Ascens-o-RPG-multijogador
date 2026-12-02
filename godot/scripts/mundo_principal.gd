@@ -1081,8 +1081,8 @@ func _criar_interface_relogio_mundo() -> void:
 	mostrador_relogio_mundo.anchor_right = 1.0
 	mostrador_relogio_mundo.anchor_top = 0.0
 	mostrador_relogio_mundo.anchor_bottom = 0.0
-	mostrador_relogio_mundo.offset_left = -250.0
-	mostrador_relogio_mundo.offset_right = -86.0
+	mostrador_relogio_mundo.offset_left = -296.0
+	mostrador_relogio_mundo.offset_right = -132.0
 	mostrador_relogio_mundo.offset_top = 12.0
 	mostrador_relogio_mundo.offset_bottom = 72.0
 	mostrador_relogio_mundo.custom_minimum_size = Vector2(162.0, 58.0)
