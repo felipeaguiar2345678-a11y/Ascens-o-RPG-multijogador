@@ -36,6 +36,16 @@ func _initialize() -> void:
 	if not Selecao.selecionar(criaturas,"floresta_arcana","clareira",100,true,4).is_empty():
 		_falhar("Selecionou criatura de bioma diferente.")
 		return
+	var aquatica := {"id":"peixe_rio","ecossistemaId":"central","bioma":"rio","habitat":"rio","perigo":10,"raridade":"comum"}
+	var terrestre := {"id":"lobo_planicie","ecossistemaId":"central","bioma":"rio","habitat":"planicie","perigo":10,"raridade":"comum"}
+	var encontro_rio := Selecao.selecionar([terrestre, aquatica], "central", "rio", 20, false, 88, "dia", Vector2(-1, -1), [], -1, "rio")
+	if str(encontro_rio.get("id", "")) != "peixe_rio":
+		_falhar("Um encontro no leito do rio deve selecionar apenas espécies aquáticas daquele habitat.")
+		return
+	var especie_lago := {"id":"guardiao_lago","ecossistemaId":"central","bioma":"lago_agua_doce","habitat":"agua_doce","perigo":10,"raridade":"comum","ecologia":{"habitatsAlternativos":["rio"]}}
+	if not Selecao.selecionar([especie_lago], "central", "rio", 20, false, 89, "dia", Vector2(-1, -1), [], -1, "rio").has("id"):
+		_falhar("Uma espécie deve aparecer em outro habitat somente quando o declarou como alternativo.")
+		return
 	var marca_ativa := [{"x":100.0,"y":100.0,"raio":100.0,"intensidade":1.0,"criadoUnix":1000,"expiraUnix":2800}]
 	if Selecao.calcular_influencia_destruicao(marca_ativa, Vector2(100.0, 100.0), 1000) < 0.99:
 		_falhar("Cicatriz ativa não produziu influência máxima no centro."); return
