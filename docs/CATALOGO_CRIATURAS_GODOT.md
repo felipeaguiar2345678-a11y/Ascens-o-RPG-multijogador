@@ -310,3 +310,14 @@ O classificador do mundo calcula o habitat pela posição real do servidor. Assi
 Espécies que tenham destinos ecológicos alternativos ainda precisam declarar a rota de migração completa (ecossistema, bioma, habitat e território). A declaração de habitat alternativo permite a presença numa zona compatível; não altera sozinha território, dieta, população ou caminho de migração.
 
 **Limite honesto da integração:** o Worker pode gerar uma ficha de criatura com habitat validado, e o servidor Godot sabe filtrar e catalogar fichas já confiáveis. A chamada automática do Worker pelo servidor Godot e a geração/cache de arte individual ainda não estão conectadas nesta etapa. Nenhuma chamada paga de geração de criatura ou imagem foi feita nesta atualização.
+
+
+## Cache global e idempotência da geração de espécies
+
+A rota de geração recebe um `variationSlot` estável (padrão `base`). O cache D1 usa SHA-256 do ecossistema, bioma, habitat, slot, rank máximo, perigo e autorização de chefe. Repetições da mesma combinação devolvem exatamente a espécie já persistida, inclusive o mesmo ID, sem consumir outra reserva de IA. Para solicitar uma espécie diferente no mesmo habitat, o chamador precisa usar outro slot estável, como `fauna_001`, `fauna_002` e assim por diante.
+
+A reserva tem trava temporária de 90 segundos. Duas solicitações concorrentes para a mesma combinação não podem iniciar duas gerações pagas; a segunda recebe HTTP 202 e pode consultar novamente. Se o processo cair antes da gravação, a trava expira e uma tentativa posterior pode recuperar a reserva. Só o dono atual da trava pode concluir ou liberar a geração.
+
+O cache é global em D1 e fica separado do catálogo completo `creatures`, que o servidor Godot já sincroniza pelo snapshot global e revisão CAS. Quando a espécie for importada e registrada no catálogo Godot, as ocorrências no mundo e nos encontros reutilizam essa ficha.
+
+**Migração necessária antes de habilitar a rota:** aplicar `cloudflare/migrations/0004_generated_creature_cache.sql` no D1. O endpoint `/health` passa a exigir essa tabela para declarar a persistência pronta. Esta alteração de código não executa migration, deploy nem geração paga.
