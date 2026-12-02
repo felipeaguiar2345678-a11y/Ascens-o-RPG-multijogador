@@ -100,6 +100,10 @@ func _executar() -> void:
 		return
 	_cliente_a.estado = 2 # EstadoConexao.CONECTADO
 	_cliente_b.estado = 2 # EstadoConexao.CONECTADO
+	# O fixture simula a etapa posterior à autenticação Firebase real.
+	# Sem UID local, o RPC de perfil corretamente encerraria a sessão por divergência.
+	_cliente_a.uid_autenticado = _uid_a
+	_cliente_b.uid_autenticado = _uid_b
 
 	var repositorio_teste := RepositorioPerfilTeste.new()
 	repositorio_teste.perfis[_uid_a] = {"uid":_uid_a,"nome":"Aventureiro A","personagemCriado":true,"maestriaArmas":{}}
@@ -238,6 +242,7 @@ func _executar() -> void:
 	_cliente_b = _criar_rede(_cliente_b_api, "ClienteBReconectadoCombateENet")
 	_cliente_b.token_firebase = "token-de-teste-sem-credencial"
 	_cliente_b.estado = 2
+	_cliente_b.uid_autenticado = _uid_b
 	var peer_cliente_b3 := ENetMultiplayerPeer.new()
 	if peer_cliente_b3.create_client("127.0.0.1", _porta) != OK:
 		_falhar("Não foi possível abrir o novo transporte ENet do segundo jogador.")
