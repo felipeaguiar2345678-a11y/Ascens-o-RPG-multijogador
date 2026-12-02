@@ -17,9 +17,31 @@ func _ready() -> void:
 
 func atualizar_contexto(novo_contexto: Dictionary) -> void:
 	contexto = novo_contexto.duplicate(true)
-	var minuto_ciclo := int(contexto.get("minutoNoCiclo", 0))
-	var minutos_visuais := int(floor(float(minuto_ciclo) * 1440.0 / 210.0))
-	hora_texto = "%02d:%02d" % [int(minutos_visuais / 60) % 24, minutos_visuais % 60]
+	# Converte o ciclo compartilhado em um dia legível: 06h amanhecer,
+	# 18h crepúsculo, 20h noite e 04h madrugada.
+	var segundo_ciclo := int(contexto.get("segundoNoCiclo", int(contexto.get("minutoNoCiclo", 0)) * 60))
+	var hora_visual := 6
+	var minuto_visual := 0
+	if segundo_ciclo < 7200:
+		var minutos_periodo := int(floor(float(segundo_ciclo) / 7200.0 * 720.0))
+		hora_visual = 6 + int(minutos_periodo / 60)
+		minuto_visual = minutos_periodo % 60
+	elif segundo_ciclo < 8400:
+		var tempo := segundo_ciclo - 7200
+		var minutos_periodo := int(floor(float(tempo) / 1200.0 * 120.0))
+		hora_visual = 18 + int(minutos_periodo / 60)
+		minuto_visual = minutos_periodo % 60
+	elif segundo_ciclo < 10800:
+		var tempo := segundo_ciclo - 8400
+		var minutos_periodo := int(floor(float(tempo) / 2400.0 * 480.0))
+		hora_visual = (20 + int(minutos_periodo / 60)) % 24
+		minuto_visual = minutos_periodo % 60
+	else:
+		var tempo := segundo_ciclo - 10800
+		var minutos_periodo := int(floor(float(tempo) / 1800.0 * 120.0))
+		hora_visual = 4 + int(minutos_periodo / 60)
+		minuto_visual = minutos_periodo % 60
+	hora_texto = "%02d:%02d" % [hora_visual, minuto_visual]
 	var evento: Dictionary = contexto.get("eventoCeleste", {})
 	var id := str(evento.get("id", "nenhum")).to_lower()
 	cor_fenomeno = Color("#dce8f8")
