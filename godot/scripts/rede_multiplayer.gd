@@ -85,6 +85,7 @@ const REPOSITORIO_CRIATURAS = preload("res://scripts/repositorio_criaturas_servi
 const ADAPTADOR_CACHE_CRIATURAS = preload("res://scripts/sistema_adaptacao_criatura_cache.gd")
 const SISTEMA_SELECAO_ENCONTROS = preload("res://scripts/sistema_selecao_encontros.gd")
 const SISTEMA_AMBIENTES_MUNDO = preload("res://scripts/sistema_ambientes_mundo.gd")
+const SISTEMA_TERRITORIOS_FAUNA = preload("res://scripts/sistema_territorios_fauna.gd")
 const SISTEMA_COMPORTAMENTO_CRIATURAS = preload("res://scripts/sistema_comportamento_criaturas.gd")
 const SISTEMA_ECOLOGIA_CRIATURAS = preload("res://scripts/sistema_ecologia_criaturas.gd")
 const REPOSITORIO_GRUPOS = preload("res://scripts/repositorio_grupos_criaturas_servidor.gd")
@@ -5176,28 +5177,87 @@ func _importar_cache_habitat_para_catalogo(ecossistema_id: String, bioma: String
 	if not bool(consulta.get("ok", false)):
 		push_warning("Não foi possível consultar espécies em cache para %s: %s" % [chave_habitat, str(consulta.get("erro", ""))])
 		return false
+
 	var importadas := 0
+	var grupos_criados := 0
+	var territorios_ocupados: Array = []
+	var total_individuos := 0
+	for grupo_existente in _repositorio_grupos.listar_todos_grupos():
+		territorios_ocupados.append({"territorio":grupo_existente.get("territorio", {}).duplicate(true)})
+		for individuo_existente in grupo_existente.get("individuos", []):
+			if bool(individuo_existente.get("vivo", true)):
+				total_individuos += 1
+
 	for ficha_cache in consulta.get("criaturas", []):
 		if not (ficha_cache is Dictionary):
 			continue
-		var criatura := ADAPTADOR_CACHE_CRIATURAS.adaptar(ficha_cache)
-		if criatura.is_empty() or not _repositorio_criaturas.validar_criatura(criatura):
-			push_warning("Uma ficha do cache global foi descartada por incompatibilidade com o catálogo Godot.")
+		var id_cache := str(ficha_cache.get("id", "")).strip_edges()
+		if id_cache.is_empty():
 			continue
-		var id_criatura := str(criatura.get("id", ""))
-		if not _repositorio_criaturas.obter_criatura(id_criatura).is_empty():
+		var criatura := _repositorio_criaturas.obter_criatura(id_cache)
+		var especie_nova := criatura.is_empty()
+		if especie_nova:
+			criatura = ADAPTADOR_CACHE_CRIATURAS.adaptar(ficha_cache)
+			if criatura.is_empty():
+				push_warning("Uma ficha do cache global não pôde ser convertida para o catálogo Godot.")
+				continue
+			criatura = SISTEMA_TERRITORIOS_FAUNA.preparar_especie_para_fauna(criatura, territorios_ocupados)
+			if criatura.is_empty() or not _repositorio_criaturas.validar_criatura(criatura):
+				push_warning("Uma ficha do cache global foi descartada por incompatibilidade com o catálogo/ecologia Godot.")
+				continue
+			var registro: Dictionary = _repositorio_criaturas.registrar_criatura_gerada(criatura)
+			if bool(registro.get("ok", false)):
+				importadas += 1
+				criatura = registro.get("criatura", criatura)
+			elif bool(registro.get("duplicada", false)):
+				criatura = _repositorio_criaturas.obter_criatura(id_cache)
+			else:
+				push_warning("Espécie do cache não entrou no catálogo: %s" % str(registro.get("erro", "registro recusado")))
+				continue
+		if criatura.is_empty() or bool(criatura.get("chefe", false)) or bool(criatura.get("chefeMundial", false)):
 			continue
-		var registro: Dictionary = _repositorio_criaturas.registrar_criatura_gerada(criatura)
-		if bool(registro.get("ok", false)):
-			importadas += 1
-		elif not bool(registro.get("duplicada", false)):
-			push_warning("Espécie do cache não entrou no catálogo: %s" % str(registro.get("erro", "registro recusado")))
+
+		var ecologia: Dictionary = criatura.get("ecologia", {}) if criatura.get("ecologia", {}) is Dictionary else {}
+		var populacao: Dictionary = ecologia.get("populacao", {}) if ecologia.get("populacao", {}) is Dictionary else {}
+		var territorio: Dictionary = ecologia.get("territorio", {}) if ecologia.get("territorio", {}) is Dictionary else {}
+		if populacao.is_empty() or territorio.is_empty():
+			continue
+		var quantidade_inicial := int(populacao.get("quantidadeInicial", 0))
+		if quantidade_inicial <= 0 or quantidade_inicial > LIMITE_INDIVIDUOS_GRUPO_MUNDO:
+			continue
+		var grupo_id := str(territorio.get("grupoId", id_cache + "_" + bioma))
+		if _grupos_mundo_cache.has(grupo_id):
+			continue
+		if _grupos_mundo_cache.size() >= LIMITE_GRUPOS_MUNDO or total_individuos + quantidade_inicial > LIMITE_INDIVIDUOS_MUNDO:
+			continue
+		var centro_dados: Dictionary = territorio.get("centro", {})
+		var centro := Vector2(float(centro_dados.get("x", -1.0)), float(centro_dados.get("y", -1.0)))
+		var contexto_territorio := SISTEMA_AMBIENTES_MUNDO.obter_contexto(centro)
+		if contexto_territorio.is_empty() or not SISTEMA_AMBIENTES_MUNDO.contexto_corresponde_a_especie(contexto_territorio, criatura):
+			push_warning("Território de %s não corresponde ao habitat real; o grupo não foi criado." % id_cache)
+			continue
+		var criado: Dictionary = _repositorio_grupos.criar_grupo_para_criatura(id_cache)
+		if not bool(criado.get("ok", false)):
+			if not bool(criado.get("duplicado", false)):
+				push_warning("Não foi possível criar a população selvagem de %s: %s" % [id_cache, str(criado.get("erro", ""))])
+			continue
+		var grupo: Dictionary = criado.get("grupo", {})
+		_grupos_mundo_cache[grupo_id] = grupo
+		territorios_ocupados.append({"territorio":territorio.duplicate(true)})
+		total_individuos += quantidade_inicial
+		grupos_criados += 1
+
 	if importadas > 0:
 		if not await _sincronizar_catalogo_criaturas_global():
 			return false
-		print("CATÁLOGO GLOBAL: %d espécies do cache reutilizadas em %s." % [importadas, chave_habitat])
-	return importadas > 0
-
+	if grupos_criados > 0:
+		if not await _sincronizar_fauna_global(true):
+			return false
+		if multiplayer.is_server():
+			rpc("_receber_grupos_selvagens", _lista_visual_individuos_grupos())
+	if importadas > 0 or grupos_criados > 0:
+		print("FAUNA GLOBAL: %d espécies importadas e %d populações criadas em %s." % [importadas, grupos_criados, chave_habitat])
+	return importadas > 0 or grupos_criados > 0
 
 ## Orquestra um encontro a partir do contexto calculado pela lógica confiável do mundo.
 ## Não é RPC: o cliente não escolhe ecossistema, bioma, perigo ou criatura.
