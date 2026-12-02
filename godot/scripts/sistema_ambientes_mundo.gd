@@ -107,7 +107,7 @@ static func encontrar_territorio_fauna(
 	if candidatos.is_empty():
 		return {}
 	var inicio_busca := posmod(absi(hash(identidade)), candidatos.size())
-	var raio_amostra := 4.5 if habitat == "rio" else maxf(12.0, raio - 2.0)
+	var raio_amostra := 6.0 if habitat == "rio" else maxf(12.0, raio - 2.0)
 	for deslocamento in range(candidatos.size()):
 		var centro: Vector2 = candidatos[(inicio_busca + deslocamento) % candidatos.size()]
 		if not Geometria.dentro_do_limite_circular(centro, raio):
