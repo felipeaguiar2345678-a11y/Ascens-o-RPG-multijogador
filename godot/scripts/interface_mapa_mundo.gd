@@ -118,7 +118,7 @@ func _desenhar_anel_relogio(centro: Vector2, raio: float) -> void:
 	draw_circle(ponteiro, 2.6, Color("#f3e2b9"))
 	# A hora fica dentro do disco do minimapa, sem uma segunda caixa ou painel externo.
 	var pos_hora := Vector2(centro.x, centro.y + 36.0)
-	draw_string(ThemeDB.fallback_font, pos_hora + Vector2(-15.0, 1.0), _hora_mostrador, HORIZONTAL_ALIGNMENT_CENTER, 30.0, 8, Color("#101712", 0.9))
+	draw_string(ThemeDB.fallback_font, pos_hora + Vector2(0.0, 1.0), _hora_mostrador, HORIZONTAL_ALIGNMENT_CENTER, 30.0, 8, Color("#101712", 0.9))
 	draw_string(ThemeDB.fallback_font, pos_hora, _hora_mostrador, HORIZONTAL_ALIGNMENT_CENTER, 30.0, 8, Color("#f0dfb8"))
 
 func _desenhar_botao_mapa() -> void:
