@@ -1059,6 +1059,15 @@ func _criar_ceu_mundo() -> void:
 		ceu_mundo.atualizar_contexto(contexto_inicial)
 		iluminacao_ambiente_mundo.atualizar_contexto(contexto_inicial)
 
+func _capturar_contexto_visual(contexto: Dictionary) -> void:
+	if is_instance_valid(ceu_mundo):
+		ceu_mundo.atualizar_contexto(contexto)
+	if is_instance_valid(iluminacao_ambiente_mundo):
+		iluminacao_ambiente_mundo.atualizar_contexto(contexto)
+	var mapa := get_node_or_null("InterfaceMapaMundo/MapaCircular")
+	if mapa != null and mapa.has_method("aplicar_contexto_visual_teste"):
+		mapa.call("aplicar_contexto_visual_teste", contexto)
+
 func _criar_interface_mapa_mundo() -> void:
 	var camada := CanvasLayer.new()
 	camada.name = "InterfaceMapaMundo"
