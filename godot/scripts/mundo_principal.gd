@@ -1074,153 +1074,26 @@ func _criar_interface_relogio_mundo() -> void:
 	camada.layer = 15
 	add_child(camada)
 
-	var conjunto := VBoxContainer.new()
-	conjunto.name = "RelogioAscensao"
-	conjunto.anchor_left = 1.0
-	conjunto.anchor_right = 1.0
-	conjunto.anchor_top = 0.0
-	conjunto.anchor_bottom = 0.0
-	conjunto.offset_left = -234.0
-	conjunto.offset_right = -124.0
-	conjunto.offset_top = 56.0
-	conjunto.offset_bottom = 100.0
-	conjunto.add_theme_constant_override("separation", 3)
-	camada.add_child(conjunto)
-
-	painel_relogio_mundo = PanelContainer.new()
-	painel_relogio_mundo.name = "MostradorDoTempo"
-	painel_relogio_mundo.custom_minimum_size = Vector2(110.0, 44.0)
-	var estilo := StyleBoxFlat.new()
-	estilo.bg_color = Color("#35251d", 0.97)
-	estilo.border_color = Color("#bd8740")
-	estilo.set_border_width_all(2)
-	estilo.set_corner_radius_all(7)
-	estilo.shadow_color = Color("#080d0b", 0.48)
-	estilo.shadow_size = 4
-	estilo.content_margin_left = 3
-	estilo.content_margin_right = 3
-	estilo.content_margin_top = 2
-	estilo.content_margin_bottom = 2
-	painel_relogio_mundo.add_theme_stylebox_override("panel", estilo)
-	conjunto.add_child(painel_relogio_mundo)
-
-	var linha := HBoxContainer.new()
-	linha.add_theme_constant_override("separation", 3)
-	painel_relogio_mundo.add_child(linha)
-
 	mostrador_relogio_mundo = preload("res://scripts/relogio_ascensao.gd").new()
-	mostrador_relogio_mundo.name = "MostradorCeleste"
-	mostrador_relogio_mundo.custom_minimum_size = Vector2(36.0, 36.0)
-	linha.add_child(mostrador_relogio_mundo)
+	mostrador_relogio_mundo.name = "RelogioAscensao"
+	mostrador_relogio_mundo.anchor_left = 1.0
+	mostrador_relogio_mundo.anchor_right = 1.0
+	mostrador_relogio_mundo.anchor_top = 0.0
+	mostrador_relogio_mundo.anchor_bottom = 0.0
+	mostrador_relogio_mundo.offset_left = -252.0
+	mostrador_relogio_mundo.offset_right = -12.0
+	mostrador_relogio_mundo.offset_top = 8.0
+	mostrador_relogio_mundo.offset_bottom = 112.0
+	mostrador_relogio_mundo.custom_minimum_size = Vector2(240.0, 104.0)
+	camada.add_child(mostrador_relogio_mundo)
 
-	var coluna := VBoxContainer.new()
-	coluna.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	coluna.add_theme_constant_override("separation", 1)
-	linha.add_child(coluna)
-
-	texto_periodo_mundo = Label.new()
-	texto_periodo_mundo.text = "DIA 01"
-	texto_periodo_mundo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	texto_periodo_mundo.add_theme_font_size_override("font_size", 9)
-	texto_periodo_mundo.add_theme_color_override("font_color", Color("#f0c77d"))
-	coluna.add_child(texto_periodo_mundo)
-
-	texto_relogio_mundo = Label.new()
-	texto_relogio_mundo.text = "--:--"
-	texto_relogio_mundo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	texto_relogio_mundo.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	texto_relogio_mundo.add_theme_font_size_override("font_size", 16)
-	texto_relogio_mundo.add_theme_color_override("font_color", Color("#f7dfad"))
-	coluna.add_child(texto_relogio_mundo)
-
-	painel_indicador_lunar = PanelContainer.new()
-	painel_indicador_lunar.name = "IndicadorLunar"
-	painel_indicador_lunar.custom_minimum_size = Vector2(110.0, 16.0)
-	painel_indicador_lunar.visible = false
-	var estilo_lunar := StyleBoxFlat.new()
-	estilo_lunar.bg_color = Color("#202b3b", 0.96)
-	estilo_lunar.border_color = Color("#7185a2", 0.9)
-	estilo_lunar.set_border_width_all(1)
-	estilo_lunar.set_corner_radius_all(5)
-	estilo_lunar.content_margin_left = 5
-	estilo_lunar.content_margin_right = 5
-	estilo_lunar.content_margin_top = 1
-	estilo_lunar.content_margin_bottom = 1
-	painel_indicador_lunar.add_theme_stylebox_override("panel", estilo_lunar)
-	conjunto.add_child(painel_indicador_lunar)
-
-	texto_indicador_lunar = Label.new()
-	texto_indicador_lunar.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	texto_indicador_lunar.add_theme_font_size_override("font_size", 8)
-	texto_indicador_lunar.add_theme_color_override("font_color", Color("#e1e7f4"))
-	painel_indicador_lunar.add_child(texto_indicador_lunar)
+	var contexto_inicial := RedeMultiplayer.obter_contexto_celeste_publico()
+	if not contexto_inicial.is_empty():
+		_atualizar_interface_relogio_mundo(contexto_inicial)
 
 func _atualizar_interface_relogio_mundo(contexto: Dictionary) -> void:
-	if texto_relogio_mundo == null:
-		return
-	var minuto_ciclo := int(contexto.get("minutoNoCiclo", 0))
-	var minutos_visuais := int(floor(float(minuto_ciclo) * 1440.0 / 210.0))
-	var hora_visual := int(minutos_visuais / 60) % 24
-	var minuto_visual := minutos_visuais % 60
-	var dia := int(contexto.get("dia", 1))
-	texto_relogio_mundo.text = "%02d:%02d" % [hora_visual, minuto_visual]
-	texto_periodo_mundo.text = "DIA %02d" % dia
-
-	var periodo := str(contexto.get("periodo", "indefinido"))
-	var noite_ativa := periodo == "noite" or periodo == "madrugada"
-	var fase := str(contexto.get("faseLunar", "indefinida"))
-	var nomes_lua := {
-		"lua_nova":"Lua nova", "lua_crescente":"Lua crescente",
-		"quarto_crescente":"Quarto crescente", "lua_gibosa_crescente":"Lua gibosa",
-		"lua_cheia":"Lua cheia", "lua_gibosa_minguante":"Lua minguante",
-		"quarto_minguante":"Quarto minguante", "lua_minguante":"Lua minguante",
-		"fase_intermediaria":"Lua em transição"
-	}
-	var simbolos_lua := {
-		"lua_nova":"○", "lua_crescente":"◔", "quarto_crescente":"◐",
-		"lua_gibosa_crescente":"◕", "lua_cheia":"●",
-		"lua_gibosa_minguante":"◕", "quarto_minguante":"◑",
-		"lua_minguante":"◕", "fase_intermediaria":"◐"
-	}
-	var evento: Dictionary = contexto.get("eventoCeleste", {})
-	var evento_ativo := str(evento.get("id", "nenhum")) != "nenhum"
-	painel_indicador_lunar.visible = noite_ativa or evento_ativo
-	if painel_indicador_lunar.visible:
-		var descricao := str(nomes_lua.get(fase, "Lua ativa"))
-		if evento_ativo:
-			descricao += " · " + str(evento.get("nome", "Evento celeste"))
-		texto_indicador_lunar.text = "%s  %s" % [str(simbolos_lua.get(fase, "○")), descricao]
-
-	var cor_hora := Color("#f7dfad")
-	if periodo == "crepusculo":
-		cor_hora = Color("#e9a06b")
-	elif noite_ativa:
-		cor_hora = Color("#d7dff5")
-	texto_relogio_mundo.add_theme_color_override("font_color", cor_hora)
-	var evento_id_cor := str(evento.get("id", "nenhum")).to_lower()
-	var cor_fenomeno := Color("#dce8f8")
-	var cor_fundo_fenomeno := Color("#202b3b", 0.96)
-	if "sangue" in evento_id_cor:
-		cor_fenomeno = Color("#ff8585")
-		cor_fundo_fenomeno = Color("#481d2b", 0.97)
-	elif "azul" in evento_id_cor:
-		cor_fenomeno = Color("#8bcaff")
-		cor_fundo_fenomeno = Color("#183b60", 0.97)
-	elif "eclipse" in evento_id_cor:
-		cor_fenomeno = Color("#c2b4ed")
-		cor_fundo_fenomeno = Color("#25213d", 0.97)
-	elif "superlua" in evento_id_cor or "super_lua" in evento_id_cor:
-		cor_fenomeno = Color("#ffe6a3")
-		cor_fundo_fenomeno = Color("#493b25", 0.97)
-	elif "aurora_arcana" in evento_id_cor:
-		cor_fenomeno = Color("#83f0cb")
-		cor_fundo_fenomeno = Color("#183d3b", 0.97)
-	texto_indicador_lunar.add_theme_color_override("font_color", cor_fenomeno)
-	var estilo_indicador := painel_indicador_lunar.get_theme_stylebox("panel").duplicate() as StyleBoxFlat
-	estilo_indicador.bg_color = cor_fundo_fenomeno
-	estilo_indicador.border_color = cor_fenomeno.darkened(0.18)
-	painel_indicador_lunar.add_theme_stylebox_override("panel", estilo_indicador)
-	mostrador_relogio_mundo.atualizar(periodo, fase, cor_fenomeno)
+	if is_instance_valid(mostrador_relogio_mundo):
+		mostrador_relogio_mundo.atualizar_contexto(contexto)
 
 func _criar_interface_mapa_mundo() -> void:
 	var camada := CanvasLayer.new()
