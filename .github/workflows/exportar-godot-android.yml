@@ -79,7 +79,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p godot/build
-          "$GODOT_BIN" --headless --path godot --export-debug "Android" godot/build/Ascensao-do-Soberano.apk
+          "$GODOT_BIN" --headless --path godot --export-debug "Android" build/Ascensao-do-Soberano.apk
           test -s godot/build/Ascensao-do-Soberano.apk
 
       - name: Remover configuracao Firebase temporaria
