@@ -1801,9 +1801,6 @@ func _desenhar_floresta_detalhada() -> void:
 			draw_circle(ponto + Vector2(5, -2), 2.5, Color("#c5b88c", 0.82))
 		else:
 			draw_colored_polygon(PackedVector2Array([ponto + Vector2(-6, 2), ponto + Vector2(-3, -5), ponto + Vector2(6, -4), ponto + Vector2(9, 3)]), Color("#77786a", 0.9))
-		else:
-			draw_colored_polygon(PackedVector2Array([ponto + Vector2(-7, 2), ponto + Vector2(-3, -5), ponto + Vector2(6, -4), ponto + Vector2(9, 3)]), Color("#77786a", 0.9))
-			draw_line(ponto + Vector2(-2, -2), ponto + Vector2(4, -1), Color("#b5ad91"), 1.5, true)
 	for i in range(15):
 		var ponto := Vector2(850.0 + float((i * 79) % 560), 760.0 + float((i * 113) % 620))
 		if ponto.distance_to(Vector2(1190.0, 1120.0)) < 235.0:
