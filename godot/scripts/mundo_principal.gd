@@ -1966,32 +1966,40 @@ func _desenhar_trilha_texturizada(pontos: PackedVector2Array, largura: float) ->
 
 
 func _desenhar_estradas() -> void:
-	var estrada_principal := PackedVector2Array([
+	var curva_estrada := Curve2D.new()
+	curva_estrada.bake_interval = 18.0
+	var pontos_estrada := PackedVector2Array([
 		Vector2(1190, 1120), Vector2(1130, 980), Vector2(1050, 850),
 		Vector2(1110, 720), Vector2(1260, 610), Vector2(1390, 520),
 		Vector2(1450, 390)
 	])
-	# Bordas de terra compactada e faixa central mais clara criam leitura de estrada usada.
-	draw_polyline(estrada_principal, Color("#4d4938", 0.78), 13.0, true)
-	draw_polyline(estrada_principal, Color("#887653", 0.92), 10.0, true)
-	draw_polyline(estrada_principal, Color("#594d3b"), 7.0, true)
-	_desenhar_trilha_texturizada(estrada_principal, 7.0)
+	for i in range(pontos_estrada.size()):
+		var anterior: Vector2 = pontos_estrada[maxi(i - 1, 0)]
+		var seguinte: Vector2 = pontos_estrada[mini(i + 1, pontos_estrada.size() - 1)]
+		var tangente := (seguinte - anterior) * 0.18
+		curva_estrada.add_point(pontos_estrada[i], -tangente, tangente)
+	var estrada_principal := curva_estrada.get_baked_points()
+	# Trilha estreita e orgânica: as bordas não devem competir com as construções.
+	draw_polyline(estrada_principal, Color("#4d4938", 0.70), 8.0, true)
+	draw_polyline(estrada_principal, Color("#887653", 0.86), 5.5, true)
+	draw_polyline(estrada_principal, Color("#594d3b"), 3.5, true)
+	_desenhar_trilha_texturizada(estrada_principal, 3.5)
 	var estrada_leste := PackedVector2Array([
 		Vector2(1260, 610), Vector2(1480, 650), Vector2(1710, 760),
 		Vector2(1940, 900), Vector2(2220, 980)
 	])
-	draw_polyline(estrada_leste, Color("#4d4938", 0.72), 17.0, true)
-	draw_polyline(estrada_leste, Color("#887653", 0.88), 13.0, true)
-	draw_polyline(estrada_leste, Color("#594d3b"), 10.0, true)
-	_desenhar_trilha_texturizada(estrada_leste, 10.0)
+	draw_polyline(estrada_leste, Color("#4d4938", 0.68), 12.0, true)
+	draw_polyline(estrada_leste, Color("#887653", 0.84), 8.0, true)
+	draw_polyline(estrada_leste, Color("#594d3b"), 5.0, true)
+	_desenhar_trilha_texturizada(estrada_leste, 5.0)
 	var estrada_oeste := PackedVector2Array([
 		Vector2(1260, 610), Vector2(1010, 560), Vector2(760, 600),
 		Vector2(520, 740), Vector2(270, 850)
 	])
-	draw_polyline(estrada_oeste, Color("#4d4938", 0.72), 23.0, true)
-	draw_polyline(estrada_oeste, Color("#887653", 0.88), 19.0, true)
-	draw_polyline(estrada_oeste, Color("#594d3b"), 17.0, true)
-	_desenhar_trilha_texturizada(estrada_oeste, 10.0)
+	draw_polyline(estrada_oeste, Color("#4d4938", 0.68), 12.0, true)
+	draw_polyline(estrada_oeste, Color("#887653", 0.84), 8.0, true)
+	draw_polyline(estrada_oeste, Color("#594d3b"), 5.0, true)
+	_desenhar_trilha_texturizada(estrada_oeste, 5.0)
 
 func _desenhar_aurelia() -> void:
 	var centro := Vector2(1260.0, 610.0)
