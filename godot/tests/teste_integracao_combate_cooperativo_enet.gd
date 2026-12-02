@@ -414,25 +414,14 @@ func _executar() -> void:
 	_cliente_a.solicitar_acao_encontro_cooperativo("ataque")
 	if not await _aguardar(func() -> bool: return snapshots_a.size() > contagem_a and snapshots_b3.size() > contagem_b3, 5000):
 		var sala_timeout: Dictionary = _servidor._salas_publicas.obter_sala("CUPA57")
-		var snapshot_manual_a: Dictionary = _servidor._salas_publicas.obter_snapshot_publico(_peer_a)
-		var snapshot_manual_b: Dictionary = _servidor._salas_publicas.obter_snapshot_publico(peer_b3)
-		var contagem_manual_a := snapshots_a.size()
-		var contagem_manual_b := snapshots_b3.size()
-		_servidor.rpc_id(_peer_a, "_receber_estado_aventura_sala", snapshot_manual_a)
-		_servidor.rpc_id(peer_b3, "_receber_estado_aventura_sala", snapshot_manual_b)
-		var rpc_manual_entregue := await _aguardar(func() -> bool: return snapshots_a.size() > contagem_manual_a and snapshots_b3.size() > contagem_manual_b, 1500)
 		var estado_timeout: Dictionary = sala_timeout.get("estadoAventura", {}).get("encontro", {}).get("combate", {})
-		_falhar("Derrota ENet sem snapshot automático. RPC manual entregue=%s status=%s turno=%d HP_A=%d HP_B=%d; sala_peers=%s uidPorPeer=%s peers_ENet=%s; snapshots_A=%d(+%d) B=%d(+%d); erros_A=%s B=%s" % [
-			str(rpc_manual_entregue),
+		_falhar("Derrota ENet não sincronizou os dois clientes. status=%s turno=%d HP_A=%d HP_B=%d; peers=%s; snapshots_A=%d B=%d; erros_A=%s B=%s" % [
 			str(estado_timeout.get("status", "")),
 			int(estado_timeout.get("indiceTurno", -99)),
 			int(estado_timeout.get("participantes", [])[0].get("vida", -1)),
 			int(estado_timeout.get("participantes", [])[1].get("vida", -1)),
-			JSON.stringify(sala_timeout.get("jogadores", [])),
-			JSON.stringify(sala_timeout.get("uidPorPeer", {})),
 			JSON.stringify(_servidor_api.get_peers()),
-			snapshots_a.size(), snapshots_a.size() - contagem_a,
-			snapshots_b3.size(), snapshots_b3.size() - contagem_b3,
+			snapshots_a.size(), snapshots_b3.size(),
 			JSON.stringify(erros_a), JSON.stringify(erros_b)
 		])
 		return
