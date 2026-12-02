@@ -12,12 +12,32 @@ func _executar() -> void:
 	if interface == null:
 		_falhar("A interface de combate precisa ser uma CanvasLayer.")
 		return
-	root.add_child(interface)
+	var mundo_teste := Node2D.new()
+	mundo_teste.name = "MundoPrincipalTeste"
+	root.add_child(mundo_teste)
+	var jogador_teste := Node2D.new()
+	jogador_teste.name = "Jogador"
+	mundo_teste.add_child(jogador_teste)
+	var camera_teste := Camera2D.new()
+	camera_teste.name = "Camera2D"
+	jogador_teste.add_child(camera_teste)
+	mundo_teste.add_child(interface)
 	await process_frame
 
 	var painel := interface.get_node_or_null("PainelCombate")
 	if painel == null:
 		_falhar("O painel principal de combate não foi criado.")
+		return
+	var palco := painel.find_child("PalcoVisualCombate", true, false) as Control
+	if palco == null or palco.custom_minimum_size.y < 160.0:
+		_falhar("A arena precisa reservar altura suficiente para a perspectiva cinematográfica.")
+		return
+	var overlay := interface.get_node_or_null("TransicaoCinematograficaCombate") as ColorRect
+	if overlay == null or overlay.visible:
+		_falhar("A camada de transição cinematográfica deve existir e começar oculta.")
+		return
+	if interface.call("_obter_camera_mundo") != camera_teste:
+		_falhar("A transição deve localizar a câmera do personagem no mundo.")
 		return
 	var principais := painel.find_child("AcoesPrincipais", true, false) as GridContainer
 	var taticas := painel.find_child("AcoesTaticas", true, false) as HBoxContainer
@@ -57,7 +77,7 @@ func _executar() -> void:
 			_falhar("As ações táticas devem usar o formato compacto.")
 			return
 
-	interface.queue_free()
+	mundo_teste.queue_free()
 	await process_frame
 	print("TESTE DA INTERFACE DE COMBATE: quatro comandos principais, táticas compactas e recursos especiais organizados.")
 	quit(0)
