@@ -12,7 +12,6 @@ const RAIO_CORPO_SERPENTE := 1120.0
 const RAIO_LIMITE_MUNDO := 1190.0
 
 static var _continentes_cache: Array = []
-static var _pontes_cache: Array = []
 static var _regioes_bioma_cache: Array = []
 
 static func obter_continentes() -> Array:
@@ -93,17 +92,6 @@ static func obter_continentes() -> Array:
 	return _continentes_cache
 
 
-static func obter_pontes() -> Array:
-	if _pontes_cache.is_empty():
-		_pontes_cache = [
-			_criar_ponte("ponte_ocidental", Vector2(920, 1300), Vector2(1015, 1300), 48.0, "horizontal"),
-			_criar_ponte("ponte_gelida", Vector2(1400, 705), Vector2(1400, 810), 44.0, "vertical"),
-			_criar_ponte("ponte_sombras", Vector2(1695, 1350), Vector2(1785, 1350), 48.0, "horizontal"),
-			_criar_ponte("ponte_austral", Vector2(1340, 1815), Vector2(1340, 1920), 46.0, "vertical")
-		]
-	return _pontes_cache
-
-
 static func obter_regioes_bioma() -> Array:
 	## Sub-regiões visuais não criam novas massas de terra nem alteram colisões.
 	if _regioes_bioma_cache.is_empty():
@@ -145,19 +133,6 @@ static func _suavizar_contorno(pontos_base: PackedVector2Array, subdivisoes: int
 	return resultado
 
 
-static func _criar_ponte(identificador: String, inicio: Vector2, fim: Vector2, largura: float, orientacao: String) -> Dictionary:
-	var eixo := (fim - inicio).normalized()
-	var normal := Vector2(-eixo.y, eixo.x) * largura * 0.5
-	return {
-		"id": identificador,
-		"inicio": inicio,
-		"fim": fim,
-		"largura": largura,
-		"orientacao": orientacao,
-		"pontos": PackedVector2Array([inicio - normal, fim - normal, fim + normal, inicio + normal])
-	}
-
-
 ## Converte coordenadas do mapa retangular antigo para o mapa-múndi.
 static func migrar_posicao_legada(posicao: Vector2) -> Vector2:
 	if not _vetor_finito(posicao):
@@ -184,10 +159,6 @@ static func dentro_do_continente(posicao: Vector2, margem: float = 0.0) -> bool:
 	for continente in obter_continentes():
 		var pontos: PackedVector2Array = continente["pontos"]
 		if Geometry2D.is_point_in_polygon(posicao, pontos) and _respeita_margem(posicao, pontos, margem):
-			return true
-	for ponte in obter_pontes():
-		var pontos_ponte: PackedVector2Array = ponte["pontos"]
-		if Geometry2D.is_point_in_polygon(posicao, pontos_ponte) and _respeita_margem(posicao, pontos_ponte, margem):
 			return true
 	return false
 
