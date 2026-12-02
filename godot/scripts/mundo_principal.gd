@@ -1606,9 +1606,25 @@ func _desenhar_rios_e_arena() -> void:
 		Vector2(1370, 1060), Vector2(1280, 1190), Vector2(1320, 1350),
 		Vector2(1190, 1510), Vector2(1110, 1660)
 	])
+	# Margens orgânicas em camadas, antes do leito, dão profundidade à água.
+	draw_polyline(rio, Color("#344d3e", 0.48), 43.0, true)
+	draw_polyline(rio, Color("#8b9b70", 0.72), 34.0, true)
 	draw_polyline(rio, Color("#315b60"), 27.0, true)
 	draw_polyline(rio, Color("#6da5a0"), 17.0, true)
 	draw_polyline(rio, Color("#a5c9b5", 0.55), 3.0, true)
+	# Pedrinhas e tufos fixos nas margens, evitando padrão perfeitamente regular.
+	for i in range(24):
+		var segmento := i % (rio.size() - 1)
+		var t_margem := float((i * 37) % 91) / 100.0
+		var ponto_margem := rio[segmento].lerp(rio[segmento + 1], t_margem)
+		var direcao_margem := (rio[segmento + 1] - rio[segmento]).normalized()
+		var normal_margem := Vector2(-direcao_margem.y, direcao_margem.x)
+		var lado_margem := 1.0 if i % 2 == 0 else -1.0
+		var detalhe_margem := ponto_margem + normal_margem * lado_margem * (18.0 + float(i % 4) * 3.0)
+		if i % 3 == 0:
+			draw_circle(detalhe_margem, 2.0 + float(i % 3), Color("#b2aa82", 0.82))
+		else:
+			draw_line(detalhe_margem, detalhe_margem + Vector2(3.0, -5.0), Color("#82945e", 0.78), 2.0, true)
 	# Filetes de luz deslocam-se pelo rio para comunicar correnteza.
 	for i in range(13):
 		var progresso := fposmod(tempo_animacao_agua * 0.075 + float(i) / 13.0, 1.0)
@@ -1933,18 +1949,25 @@ func _desenhar_estradas() -> void:
 		Vector2(1110, 720), Vector2(1260, 610), Vector2(1390, 520),
 		Vector2(1450, 390)
 	])
+	# Bordas de terra compactada e faixa central mais clara criam leitura de estrada usada.
+	draw_polyline(estrada_principal, Color("#4d4938", 0.78), 43.0, true)
+	draw_polyline(estrada_principal, Color("#887653", 0.92), 36.0, true)
 	draw_polyline(estrada_principal, Color("#594d3b"), 34.0, true)
 	_desenhar_trilha_texturizada(estrada_principal, 32.0)
 	var estrada_leste := PackedVector2Array([
 		Vector2(1260, 610), Vector2(1480, 650), Vector2(1710, 760),
 		Vector2(1940, 900), Vector2(2220, 980)
 	])
+	draw_polyline(estrada_leste, Color("#4d4938", 0.72), 32.0, true)
+	draw_polyline(estrada_leste, Color("#887653", 0.88), 27.0, true)
 	draw_polyline(estrada_leste, Color("#594d3b"), 25.0, true)
 	_desenhar_trilha_texturizada(estrada_leste, 23.0)
 	var estrada_oeste := PackedVector2Array([
 		Vector2(1260, 610), Vector2(1010, 560), Vector2(760, 600),
 		Vector2(520, 740), Vector2(270, 850)
 	])
+	draw_polyline(estrada_oeste, Color("#4d4938", 0.72), 32.0, true)
+	draw_polyline(estrada_oeste, Color("#887653", 0.88), 27.0, true)
 	draw_polyline(estrada_oeste, Color("#594d3b"), 25.0, true)
 	_desenhar_trilha_texturizada(estrada_oeste, 23.0)
 
