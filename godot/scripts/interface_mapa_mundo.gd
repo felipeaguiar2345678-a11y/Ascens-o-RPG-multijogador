@@ -105,28 +105,61 @@ func _desenhar_minimapa() -> void:
 	_desenhar_botao_mapa()
 
 func _desenhar_anel_relogio(centro: Vector2, raio: float) -> void:
-	var segundo := int(_contexto_celeste.get("segundoNoCiclo", 0))
-	var duracao := maxi(1, int(_contexto_celeste.get("duracaoCicloSegundos", 12600)))
-	var progresso := float(posmod(segundo, duracao)) / float(duracao)
 	var periodo := str(_contexto_celeste.get("periodo", "dia"))
 	var cor := Color("#d9bd7c")
 	if periodo == "crepusculo":
 		cor = Color("#d58b68")
 	elif periodo == "noite" or periodo == "madrugada":
 		cor = Color("#86a9c8")
-	for marca in range(12):
-		var angulo := -PI * 0.5 + TAU * float(marca) / 12.0
-		var inicio := centro + Vector2(cos(angulo), sin(angulo)) * (raio - 2.0)
-		var fim := centro + Vector2(cos(angulo), sin(angulo)) * (raio + (2.0 if marca % 3 == 0 else 0.5))
-		draw_line(inicio, fim, Color("#d4c49f", 0.8), 1.0 if marca % 3 == 0 else 0.7)
-	var angulo_final := -PI * 0.5 + TAU * progresso
-	draw_arc(centro, raio - 0.2, -PI * 0.5, angulo_final, 96, cor, 3.2, true)
-	var ponteiro := centro + Vector2(cos(angulo_final), sin(angulo_final)) * raio
-	draw_circle(ponteiro, 2.6, Color("#f3e2b9"))
-	# A hora fica dentro do disco do minimapa, sem uma segunda caixa ou painel externo.
+
+	# Mostrador integrado ao aro do minimapa, com doze horas e marcas de minutos.
+	for marca in range(60):
+		var angulo := -PI * 0.5 + TAU * float(marca) / 60.0
+		var principal := marca % 5 == 0
+		var comprimento := 5.0 if principal else 2.0
+		var inicio := centro + Vector2(cos(angulo), sin(angulo)) * (raio - comprimento)
+		var fim := centro + Vector2(cos(angulo), sin(angulo)) * (raio - 1.0)
+		draw_line(inicio, fim, Color("#e2d0a7", 0.95 if principal else 0.62), 1.25 if principal else 0.7)
+
+	# Números cardeais para leitura rápida do relógio.
+	var fonte: Font = ThemeDB.fallback_font
+	for item in [{"n": "12", "a": -PI * 0.5}, {"n": "3", "a": 0.0}, {"n": "6", "a": PI * 0.5}, {"n": "9", "a": PI}]:
+		var pos_numero := centro + Vector2(cos(item.a), sin(item.a)) * (raio - 9.0)
+		var largura := fonte.get_string_size(item.n, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x
+		draw_string(fonte, pos_numero + Vector2(-largura * 0.5, 2.5), item.n, HORIZONTAL_ALIGNMENT_LEFT, -1, 7, Color("#f0dfb8"))
+
+	# Os ponteiros acompanham o horário calculado do tempo decorrido no mundo.
+	var minutos_dia := _minutos_desde_meia_noite(_contexto_celeste)
+	var minuto := fposmod(minutos_dia, 60.0)
+	var hora := fposmod(minutos_dia / 60.0, 12.0)
+	var angulo_minuto := -PI * 0.5 + TAU * minuto / 60.0
+	var angulo_hora := -PI * 0.5 + TAU * hora / 12.0
+	var ponta_hora := centro + Vector2(cos(angulo_hora), sin(angulo_hora)) * 19.0
+	var ponta_minuto := centro + Vector2(cos(angulo_minuto), sin(angulo_minuto)) * 29.0
+	# Sombra discreta para destacar os ponteiros sobre a geografia.
+	draw_line(centro + Vector2(1, 1), ponta_minuto + Vector2(1, 1), Color("#101713", 0.8), 3.8, true)
+	draw_line(centro + Vector2(1, 1), ponta_hora + Vector2(1, 1), Color("#101713", 0.85), 4.8, true)
+	draw_line(centro, ponta_hora, Color("#f0dfb8"), 3.0, true)
+	draw_line(centro, ponta_minuto, cor, 1.8, true)
+	draw_circle(centro, 3.2, Color("#d8bd83"))
+	draw_circle(centro, 1.4, Color("#fff0c9"))
+
+	# A hora digital permanece no disco, abaixo do eixo dos ponteiros.
 	var pos_hora := Vector2(centro.x, centro.y + 36.0)
-	draw_string(ThemeDB.fallback_font, pos_hora + Vector2(0.0, 1.0), _hora_mostrador, HORIZONTAL_ALIGNMENT_CENTER, 30.0, 8, Color("#101712", 0.9))
-	draw_string(ThemeDB.fallback_font, pos_hora, _hora_mostrador, HORIZONTAL_ALIGNMENT_CENTER, 30.0, 8, Color("#f0dfb8"))
+	draw_string(fonte, pos_hora + Vector2(0.0, 1.0), _hora_mostrador, HORIZONTAL_ALIGNMENT_CENTER, 30.0, 8, Color("#101712", 0.9))
+	draw_string(fonte, pos_hora, _hora_mostrador, HORIZONTAL_ALIGNMENT_CENTER, 30.0, 8, Color("#f0dfb8"))
+
+func _minutos_desde_meia_noite(contexto: Dictionary) -> float:
+	var duracao := maxi(1, int(contexto.get("duracaoCicloSegundos", 12600)))
+	var segundo := float(posmod(int(contexto.get("segundoNoCiclo", 0)), duracao))
+	if segundo < 7200.0:
+		return 6.0 * 60.0 + segundo / 7200.0 * 720.0
+	elif segundo < 8400.0:
+		return 18.0 * 60.0 + (segundo - 7200.0) / 1200.0 * 120.0
+	elif segundo < 10800.0:
+		return 20.0 * 60.0 + (segundo - 8400.0) / 2400.0 * 480.0
+	else:
+		return 4.0 * 60.0 + (segundo - 10800.0) / 1800.0 * 120.0
 
 func _desenhar_botao_mapa() -> void:
 	var caixa := Rect2(_viewport_tamanho.x - 134.0, 138.0, 120.0, 27.0)
