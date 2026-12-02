@@ -321,3 +321,35 @@ A reserva tem trava temporária de 90 segundos. Duas solicitações concorrentes
 O cache é global em D1 e fica separado do catálogo completo `creatures`, que o servidor Godot já sincroniza pelo snapshot global e revisão CAS. Quando a espécie for importada e registrada no catálogo Godot, as ocorrências no mundo e nos encontros reutilizam essa ficha.
 
 **Migração necessária antes de habilitar a rota:** aplicar `cloudflare/migrations/0004_generated_creature_cache.sql` no D1. O endpoint `/health` passa a exigir essa tabela para declarar a persistência pronta. Esta alteração de código não executa migration, deploy nem geração paga.
+
+
+## Reutilização do cache D1 pelo servidor Godot
+
+O host dedicado agora dispõe de uma rota de consulta em lote (`/api/server/creature-cache/list`) que recebe até 16 zonas canônicas e retorna apenas fichas prontas do cache global. A consulta exige o segredo do servidor e a lease de escrita vigente; não é acessível aos clientes e não reserva orçamento de IA. Fichas corrompidas, repetidas ou cujo ecossistema, bioma, habitat e autorização de chefe não correspondam à chave persistida são descartadas.
+
+O cliente `RepositorioMundoRemoto.listar_cache_criaturas_global` valida os habitats antes da consulta. `SistemaAdaptacaoCriaturaCache` converte o contrato do Worker para os campos do catálogo Godot: IDs de ecossistema, raridades, ataques/habilidades e tabela de drops. Cada espécie passa por `RepositorioCriaturas.validar_criatura` antes do registro. Se alguma espécie nova for importada, o host sincroniza o catálogo `creatures` no D1 por revisão CAS antes de usá-la.
+
+A porta interna `tentar_iniciar_encontro_servidor` consulta primeiro o catálogo já persistido para a posição real do jogador. Quando não há espécies locais compatíveis, consulta o cache D1 daquele habitat, importa fichas válidas e só então executa a seleção determinística por perigo, período, habitat, raridade e autorização de chefe. A chamada é feita pelo servidor e revalida a sessão do jogador depois da operação assíncrona.
+
+**Limites atuais:** a integração apenas reutiliza espécies que já estejam prontas no cache; um cache vazio não dispara geração automática nem gasto de IA. O gatilho geral de encontro por exploração ainda precisa ser ligado ao fluxo de movimento/interação do mundo; a interação direta com indivíduos de grupos selvagens já usa a população persistente do servidor. Como a ficha do Worker não contém necessariamente dados de população e território, o servidor aplica uma configuração ecológica local conservadora e determinística quando encontra uma área segura. Isso não inventa relações alimentares, rotas migratórias, arte, sprites ou animações. Chefes e o centro urbano de Aurelia não recebem grupos selvagens comuns. Nenhuma migração D1, publicação Cloudflare, implantação de servidor ou chamada paga foi executada por esta alteração.
+
+
+## Populações selvagens derivadas do cache
+
+Quando uma ficha importada ainda não declara uma população e um território, o servidor cria uma configuração ecológica local e determinística, sem nova chamada ao gerador. O centro do território é encontrado por amostragem do mapa circular, e cada candidato é classificado pelo mesmo sistema de ambientes que valida a posição do jogador. A busca exige correspondência exata de ecossistema, bioma e habitat, margem dentro do limite circular e separação dos territórios já ocupados. Lagos e lagoas usam seus centros geográficos; rios usam pontos da linha central do leito.
+
+A população inicial padrão é pequena e limitada: espécies terrestres começam com cinco indivíduos (capacidade 12); espécies aquáticas começam com três (capacidade 8). Nascimentos e mortalidade são simulados pelo relógio ecológico já existente. Chefes não recebem grupos selvagens comuns e o centro urbano de Aurelia não recebe população automática. Uma ficha que não encontre território seguro permanece no catálogo para encontros, mas não é colocada fora do habitat.
+
+Rios recebem raio de dispersão e patrulha reduzidos para manter indivíduos dentro do leito estreito; lagos, lagoas, oceano, floresta, montanhas, planícies, pântano terrestre e dunas usam o território validado do respectivo habitat. A criação do grupo é idempotente, respeita os limites globais de grupos/indivíduos e grava os indivíduos no repositório autoritativo. Antes de aparecer aos clientes, o novo catálogo é confirmado por CAS e os 16 fragmentos da fauna são sincronizados em um único ciclo ecológico atômico.
+
+A atualização de espécies já catalogadas complementa somente `ecologia`, preservando descoberta global, derrotas, evolução e demais campos. O mapa antigo retangular também foi retirado dos limites de validação de posições da fauna: territórios e indivíduos agora aceitam o plano circular atual de 2400×2400. Nenhuma geração paga de espécie ou imagem foi executada para criar essas populações.
+
+
+Territórios ecológicos que já existiam em fichas antigas também passam por verificação de área: o centro precisa estar no habitat declarado e a faixa efetiva de patrulha é amostrada em 16 direções. Um centro correto não basta quando a área de movimento cruza outro bioma ou sai do limite circular; nesses casos o grupo não é criado. O teste `teste_territorios_fauna.gd` cobre tanto um território manual válido quanto outro que atravessa a fronteira do bosque.
+
+
+## Pré-carga da fauna antes de abrir o servidor multiplayer
+
+No bootstrap do host dedicado, depois de recuperar os snapshots globais e antes de abrir a porta ENet, o servidor consulta os nove habitats naturais reconhecidos do mapa em uma única requisição em lote ao D1: altitude, floresta, planície, lago, rio, água pantanosa, lama, areia e mar aberto. A resposta é limitada a espécies prontas, validadas e pertencentes exatamente às zonas solicitadas. Aurelía é excluída da população selvagem automática e chefes não recebem grupos comuns.
+
+As importações de todos os habitats são preparadas no repositório local e o catálogo e a fauna são confirmados globalmente antes de os jogadores poderem entrar. A fauna já persistida é recuperada antes da pré-carga; territórios ocupados são considerados para evitar sobreposição. Assim, o primeiro jogador não precisa iniciar um combate para que as espécies já conhecidas do cache sejam preparadas para o mundo. Cache vazio ou endpoint indisponível não inicia geração paga: o host mantém a fauna que já estava persistida e segue sem criar espécies novas.

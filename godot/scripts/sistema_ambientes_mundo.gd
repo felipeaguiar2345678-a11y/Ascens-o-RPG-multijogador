@@ -61,6 +61,82 @@ static func contexto_corresponde_a_especie(contexto: Dictionary, especie: Dictio
 	var alternativos: Array = ecologia.get("habitatsAlternativos", []) if ecologia.get("habitatsAlternativos", []) is Array else []
 	return alternativos.has(habitat)
 
+
+## Encontra um centro persistente para uma população selvagem dentro do habitat exato.
+## A identidade da espécie determina a ordem de busca; ocupação já existente evita sobreposição.
+static func encontrar_territorio_fauna(
+	ecossistema_id: String,
+	bioma: String,
+	habitat: String,
+	identidade: String,
+	territorios_ocupados: Array = [],
+	raio: float = 24.0
+) -> Dictionary:
+	if ecossistema_id.is_empty() or bioma.is_empty() or habitat.is_empty() or identidade.is_empty():
+		return {}
+	if not is_finite(raio) or raio < 20.0 or raio > 80.0:
+		return {}
+	var candidatos: Array[Vector2] = []
+	if habitat == "rio":
+		# O leito é estreito: amostra a linha central real do rio em coordenadas atuais.
+		for indice in range(PONTOS_RIO.size() - 1):
+			var inicio: Vector2 = PONTOS_RIO[indice] + Vector2(0.0, Geometria.DESLOCAMENTO_VERTICAL_LEGADO)
+			var fim: Vector2 = PONTOS_RIO[indice + 1] + Vector2(0.0, Geometria.DESLOCAMENTO_VERTICAL_LEGADO)
+			var distancia := inicio.distance_to(fim)
+			var passos := maxi(1, ceili(distancia / 8.0))
+			for passo in range(passos + 1):
+				candidatos.append(inicio.lerp(fim, float(passo) / float(passos)))
+	elif habitat == "agua_doce":
+		candidatos.append(LAGO_AURELIA + Vector2(0.0, Geometria.DESLOCAMENTO_VERTICAL_LEGADO))
+	elif habitat == "agua_pantanosa":
+		for indice_lagoa in range(13):
+			candidatos.append(Vector2(
+				1870.0 + float((indice_lagoa * 37) % 200),
+				1040.0 + float((indice_lagoa * 47) % 320) + Geometria.DESLOCAMENTO_VERTICAL_LEGADO
+			))
+	else:
+		# A amostragem cobre o mapa circular e só mantém pontos já classificados pelo servidor.
+		for y in range(40, 2361, 32):
+			for x in range(40, 2361, 32):
+				var ponto := Vector2(float(x), float(y))
+				if not Geometria.dentro_do_limite_circular(ponto, raio):
+					continue
+				var contexto := obter_contexto(ponto)
+				if str(contexto.get("ecossistemaId", "")) == ecossistema_id and str(contexto.get("bioma", "")) == bioma and str(contexto.get("habitat", "")) == habitat:
+					candidatos.append(ponto)
+	if candidatos.is_empty():
+		return {}
+	var inicio_busca := posmod(absi(hash(identidade)), candidatos.size())
+	var raio_amostra := 6.0 if habitat == "rio" else maxf(12.0, raio - 2.0)
+	for deslocamento in range(candidatos.size()):
+		var centro: Vector2 = candidatos[(inicio_busca + deslocamento) % candidatos.size()]
+		if not Geometria.dentro_do_limite_circular(centro, raio):
+			continue
+		var valido := true
+		for indice_amostra in range(8):
+			var amostra := centro + Vector2.RIGHT.rotated(TAU * float(indice_amostra) / 8.0) * raio_amostra
+			var contexto_amostra := obter_contexto(amostra)
+			if str(contexto_amostra.get("ecossistemaId", "")) != ecossistema_id or str(contexto_amostra.get("bioma", "")) != bioma or str(contexto_amostra.get("habitat", "")) != habitat:
+				valido = false
+				break
+		if not valido:
+			continue
+		for ocupado in territorios_ocupados:
+			if not (ocupado is Dictionary):
+				continue
+			var territorio_ocupado: Dictionary = ocupado.get("territorio", ocupado)
+			var centro_ocupado_dados: Dictionary = territorio_ocupado.get("centro", {})
+			if centro_ocupado_dados.is_empty():
+				continue
+			var centro_ocupado := Vector2(float(centro_ocupado_dados.get("x", -10000.0)), float(centro_ocupado_dados.get("y", -10000.0)))
+			var raio_ocupado := maxf(0.0, float(territorio_ocupado.get("raio", 0.0)))
+			if centro.distance_to(centro_ocupado) < raio + raio_ocupado + 18.0:
+				valido = false
+				break
+		if valido:
+			return {"centro":{"x":centro.x,"y":centro.y},"raio":raio}
+	return {}
+
 static func distancia_ao_rio(terreno_legado: Vector2) -> float:
 	return _distancia_ao_rio(terreno_legado)
 

@@ -48,6 +48,29 @@ func registrar_criatura_gerada(criatura: Dictionary) -> Dictionary:
 		return {"ok":false,"erro":"Não foi possível persistir a criatura."}
 	return {"ok":true,"criatura":registro.duplicate(true)}
 
+
+## Complementa somente os dados ecológicos de uma espécie existente.
+## Preserva descoberta, derrotas, evolução e todo o restante da ficha catalogada.
+func atualizar_ecologia_criatura(criatura_id: String, ecologia_nova: Dictionary) -> Dictionary:
+	if criatura_id.strip_edges().is_empty() or not SISTEMA_ECOLOGIA.validar_ecologia(ecologia_nova, criatura_id):
+		return {"ok":false,"erro":"Configuração ecológica inválida."}
+	var banco := _ler_banco()
+	if banco.is_empty() and FileAccess.file_exists(caminho_arquivo):
+		return {"ok":false,"erro":"Catálogo inválido; atualização ecológica bloqueada."}
+	var criaturas: Dictionary = banco.get("criaturas", {})
+	if not criaturas.has(criatura_id):
+		return {"ok":false,"erro":"Espécie não encontrada no catálogo."}
+	var criatura: Dictionary = criaturas[criatura_id].duplicate(true)
+	criatura["ecologia"] = ecologia_nova.duplicate(true)
+	if not validar_criatura(criatura):
+		return {"ok":false,"erro":"A ficha completa não passou pela validação após a atualização ecológica."}
+	criaturas[criatura_id] = criatura
+	banco["criaturas"] = criaturas
+	if not _gravar_banco(banco):
+		return {"ok":false,"erro":"Não foi possível persistir a ecologia da espécie."}
+	return {"ok":true,"criatura":criatura.duplicate(true)}
+
+
 ## Cria e registra uma espécie própria somente após estabilidade reprodutiva comprovada.
 func registrar_especie_emergente(especie_base_id: String, linhagem_id: String, individuo_referencia: Dictionary, registro_linhagem: Dictionary) -> Dictionary:
 	if especie_base_id.is_empty() or linhagem_id.is_empty() or not bool(registro_linhagem.get("especieEmergente", false)):

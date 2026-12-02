@@ -3,6 +3,68 @@ extends SceneTree
 const REMOTO = preload("res://scripts/repositorio_mundo_remoto.gd")
 
 func _initialize() -> void:
+	var parametros_cache := {
+		"ecosistemaId":"floresta_arcana",
+		"bioma":"bosque",
+		"habitat":"floresta",
+		"variationSlot":"fauna_001",
+		"rank":"C",
+		"perigo":25,
+		"chefe":false,
+		"bossChance":0.0
+	}
+	if not REMOTO.parametros_cache_criatura_validos(parametros_cache):
+		push_error("Parâmetros válidos para consulta do cache de espécies foram rejeitados.")
+		quit(1)
+		return
+	var parametros_cache_invalidos: Array = []
+	var habitat_invalido := parametros_cache.duplicate(true)
+	habitat_invalido["habitat"] = ""
+	parametros_cache_invalidos.append(habitat_invalido)
+	var rank_invalido := parametros_cache.duplicate(true)
+	rank_invalido["rank"] = "Z"
+	parametros_cache_invalidos.append(rank_invalido)
+	var slot_invalido := parametros_cache.duplicate(true)
+	slot_invalido["variationSlot"] = "../fauna"
+	parametros_cache_invalidos.append(slot_invalido)
+	var chefe_invalido := parametros_cache.duplicate(true)
+	chefe_invalido["chefe"] = "false"
+	parametros_cache_invalidos.append(chefe_invalido)
+	var perigo_invalido := parametros_cache.duplicate(true)
+	perigo_invalido["perigo"] = 101
+	parametros_cache_invalidos.append(perigo_invalido)
+	for parametros_invalidos in parametros_cache_invalidos:
+		if REMOTO.parametros_cache_criatura_validos(parametros_invalidos):
+			push_error("Consulta de cache aceitou parâmetros inválidos.")
+			quit(1)
+			return
+	var zonas_cache_validas: Array = [
+		{"ecosistemaId":"montanhas_gelidas","bioma":"cordilheira","habitat":"altitude"},
+		{"ecosistemaId":"floresta_arcana","bioma":"bosque","habitat":"floresta"},
+		{"ecosistemaId":"central","bioma":"planicie","habitat":"planicie"},
+		{"ecosistemaId":"central","bioma":"lago_agua_doce","habitat":"agua_doce"},
+		{"ecosistemaId":"central","bioma":"rio","habitat":"rio"},
+		{"ecosistemaId":"sombras","bioma":"pantano","habitat":"agua_pantanosa"},
+		{"ecosistemaId":"sombras","bioma":"pantano","habitat":"lama"},
+		{"ecosistemaId":"deserto_ancestral","bioma":"dunas","habitat":"areia"},
+		{"ecosistemaId":"mar_eternal","bioma":"oceano","habitat":"mar_aberto"}
+	]
+	if not REMOTO.validar_zonas_cache_criaturas(zonas_cache_validas):
+		push_error("Zonas canônicas válidas para o cache de espécies foram rejeitadas.")
+		quit(1)
+		return
+	if not REMOTO.validar_zonas_cache_criaturas([{"ecosistemaId":"imperio","bioma":"aurelia","habitat":"urbano"}]):
+		push_error("Habitat urbano canônico foi rejeitado.")
+		quit(1)
+		return
+	var zona_habitat_invalido := [{"ecosistemaId":"floresta_arcana","bioma":"bosque","habitat":"agua_doce"}]
+	var zona_ecossistema_invalido := [{"ecosistemaId":"inexistente","bioma":"bosque","habitat":"floresta"}]
+	var zona_duplicada := [zonas_cache_validas[0], zonas_cache_validas[0]]
+	for zonas_invalidas in [zona_habitat_invalido, zona_ecossistema_invalido, zona_duplicada, []]:
+		if REMOTO.validar_zonas_cache_criaturas(zonas_invalidas):
+			push_error("A validação de cache aceitou habitat ou região inválida.")
+			quit(1)
+			return
 	if not REMOTO.chave_valida("world_boss") or not REMOTO.chave_valida("cooperative_rooms") or not REMOTO.chave_valida("allies") or not REMOTO.chave_valida("wildlife_groups") or not REMOTO.chave_valida("wildlife_groups_00") or not REMOTO.chave_valida("wildlife_groups_0f") or not REMOTO.chave_valida("character_" + "a".repeat(64)):
 		push_error("Chaves válidas de documentos globais foram rejeitadas.")
 		quit(1)

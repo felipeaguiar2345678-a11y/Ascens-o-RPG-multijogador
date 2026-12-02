@@ -1,4 +1,5 @@
-# Verificação automatizada do projeto Godot 4.7.2.
+# Verificação automatizada do projeto Godot 4.7.2, incluindo a população ecológica persistente.
+# Também verifica a pré-carga em lote do cache de fauna antes de abrir a porta ENet.
 # O workflow também é validado a cada atualização desta definição.
 # Diagnóstico de persistência de recompensas de missão e validação da interface dinâmica de combate.
 
@@ -12,10 +13,12 @@ on:
       - godot-migracao-definitiva
       - felipe-aguiar-multiplayer
       - lunp-mega-combate
+      - feat/cache-criaturas-servidor-seguro
     paths:
       - "godot/**"
       - "cloudflare/**"
       - "docs/PERSISTENCIA_REMOTA_MUNDO.md"
+      - "docs/CATALOGO_CRIATURAS_GODOT.md"
       - ".github/workflows/validar-godot.yml"
 
 permissions:
@@ -55,6 +58,8 @@ jobs:
         run: |
           godot --headless --path godot --check-only --script res://scripts/repositorio_grupos_criaturas_servidor.gd
           godot --headless --path godot --check-only --script res://scripts/rede_multiplayer.gd
+          godot --headless --path godot --check-only --script res://tests/teste_territorios_fauna.gd
+          godot --headless --path godot --check-only --script res://tests/teste_atualizacao_ecologia_criaturas.gd
 
       - name: Executar todos os testes automatizados
         shell: bash
@@ -102,6 +107,10 @@ jobs:
 
       - name: Validar API de persistência global
         run: npm --prefix cloudflare run check
+
+      - name: Testar consulta somente leitura ao cache de criaturas
+        run: node --test tests/server-creature-cache.test.mjs
+        working-directory: cloudflare
 
       - name: Validar imagem do servidor dedicado
         run: docker build --pull -f godot/Dockerfile.servidor -t ascensao-do-soberano-servidor:ci .
