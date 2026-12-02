@@ -62,6 +62,12 @@ static func preparar_especie_para_fauna(criatura_original: Dictionary, territori
 	else:
 		if not _territorio_corresponde_ao_habitat(territorio, ecossistema, bioma, habitat):
 			return {}
+		if str(territorio.get("grupoId", "")).is_empty():
+			territorio["grupoId"] = _id_grupo_estavel(id)
+		if not territorio.has("raioDispersaoIndividuos"):
+			territorio["raioDispersaoIndividuos"] = 4.0 if habitat == "rio" else float(territorio.get("raio", 28.0)) * 0.75
+		if not territorio.has("raioMovimento"):
+			territorio["raioMovimento"] = 8.0 if habitat == "rio" else float(territorio.get("raio", 28.0))
 
 	ecologia["populacao"] = populacao.duplicate(true)
 	ecologia["territorio"] = territorio.duplicate(true)
