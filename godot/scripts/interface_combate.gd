@@ -442,6 +442,17 @@ func _solicitar_acao(acao: String) -> void:
 		return
 	rede.solicitar_acao_combate(acao, alvo_selecionado_id)
 
+func _atualizar_visibilidade_painel_companheiro(estado: Dictionary) -> bool:
+	var invocacao: Dictionary = estado.get("invocacao", {}) if estado.get("invocacao", {}) is Dictionary else {}
+	var companheiro_disponivel := bool(invocacao.get("ativa", false))
+	var painel_companheiro := painel.get_node_or_null("VBoxContainer/PainelCompanheiro") as VBoxContainer
+	if is_instance_valid(painel_companheiro):
+		painel_companheiro.visible = companheiro_disponivel
+	for botao_pet in [botao_modo_agressivo, botao_modo_equilibrado, botao_modo_defensivo, botao_ordem_atacar, botao_ordem_proteger, botao_ordem_habilidade]:
+		if is_instance_valid(botao_pet):
+			botao_pet.disabled = not combate_ativo or aguardando_resposta or not minha_vez or not companheiro_disponivel
+	return companheiro_disponivel
+
 func _ao_atualizar_combate(estado: Dictionary) -> void:
 	combate_ativo = str(estado.get("status", "")) == "em_andamento"
 	minha_vez = str(estado.get("turno", "jogador")) == "jogador"
@@ -466,13 +477,7 @@ func _ao_atualizar_combate(estado: Dictionary) -> void:
 	if alvo_selecionado_id.is_empty() or not _alvo_ainda_vivo(inimigos, alvo_selecionado_id):
 		alvo_selecionado_id = str(estado.get("alvoSelecionadoId", ""))
 	palco.configurar_grupo(jogador, inimigos, alvo_selecionado_id, estado.get("invocacao", {}))
-	var companheiro_disponivel: bool = bool(estado.get("invocacao", {}).get("ativa", false))
-	var painel_companheiro := painel.get_node_or_null("VBoxContainer/PainelCompanheiro") as VBoxContainer
-	if is_instance_valid(painel_companheiro):
-		painel_companheiro.visible = companheiro_disponivel
-	for botao_pet in [botao_modo_agressivo, botao_modo_equilibrado, botao_modo_defensivo, botao_ordem_atacar, botao_ordem_proteger, botao_ordem_habilidade]:
-		if is_instance_valid(botao_pet):
-			botao_pet.disabled = not combate_ativo or aguardando_resposta or not minha_vez or not companheiro_disponivel
+	var companheiro_disponivel := _atualizar_visibilidade_painel_companheiro(estado)
 	var modo_pet := str(estado.get("modoCompanheiro", "equilibrado"))
 	var carga_combo := clampi(int(estado.get("cargaCombo", 0)), 0, 3)
 	barra_combo.value = carga_combo
