@@ -5210,6 +5210,7 @@ func _importar_cache_habitat_para_catalogo(ecossistema_id: String, bioma: String
 					importadas += 1
 			continue
 
+		var ecologia_anterior: Dictionary = criatura.get("ecologia", {}).duplicate(true) if criatura.get("ecologia", {}) is Dictionary else {}
 		var preparada: Dictionary = SISTEMA_TERRITORIOS_FAUNA.preparar_especie_para_fauna(criatura, territorios_ocupados)
 		if preparada.is_empty():
 			if especie_nova:
@@ -5230,9 +5231,8 @@ func _importar_cache_habitat_para_catalogo(ecossistema_id: String, bioma: String
 				push_warning("Espécie do cache não entrou no catálogo: %s" % str(registro.get("erro", "registro recusado")))
 				continue
 		else:
-			var ecologia_existente: Dictionary = criatura.get("ecologia", {}) if criatura.get("ecologia", {}) is Dictionary else {}
 			var ecologia_preparada: Dictionary = criatura.get("ecologia", {}) if criatura.get("ecologia", {}) is Dictionary else {}
-			if JSON.stringify(ecologia_preparada) != JSON.stringify(ecologia_existente):
+			if JSON.stringify(ecologia_preparada) != JSON.stringify(ecologia_anterior):
 				var atualizacao: Dictionary = _repositorio_criaturas.atualizar_ecologia_criatura(id_cache, ecologia_preparada)
 				if bool(atualizacao.get("ok", false)):
 					ecologias_completadas += 1
