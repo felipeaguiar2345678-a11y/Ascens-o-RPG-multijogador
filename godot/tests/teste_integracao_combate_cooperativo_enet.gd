@@ -168,7 +168,7 @@ func _executar() -> void:
 	if vida_apos_b >= vida_apos_a or vida_apos_b != int(_combate(snapshots_a.back()).get("criatura", {}).get("vida", -1)):
 		_falhar("O segundo ataque não atualizou o mesmo HP autoritativo nos dois clientes.")
 		return
-	if not bool(_combate(snapshots_a.back()).get("turnoDoCliente", false)) or bool(apos_ataque_b.get("turnoDoCliente", true)):
+	if not bool(_combate(snapshots_a.back()).get("turnoDoCliente", false)) or bool(estado_apos_segundo_ataque.get("turnoDoCliente", true)):
 		_falhar("O turno não retornou ao primeiro jogador após o segundo ataque.")
 		return
 
