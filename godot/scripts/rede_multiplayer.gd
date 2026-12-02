@@ -5328,17 +5328,7 @@ func _importar_cache_fauna_inicial_global() -> bool:
 		{"ecosistemaId":"deserto_ancestral","bioma":"dunas","habitat":"areia"},
 		{"ecosistemaId":"mar_eternal","bioma":"oceano","habitat":"mar_aberto"}
 	]
-	var encontrou_mudanca := false
-	for zona in zonas:
-		if not lease_global_ativa() or _encerramento_por_falha_global:
-			return false
-		var alterou: bool = await _importar_cache_habitat_para_catalogo(
-			str(zona.get("ecosistemaId", "")),
-			str(zona.get("bioma", "")),
-			str(zona.get("habitat", "")),
-			true
-		)
-		encontrou_mudanca = encontrou_mudanca or alterou
+	var encontrou_mudanca: bool = await _importar_cache_habitats_para_catalogo(zonas, true)
 	if not lease_global_ativa() or _encerramento_por_falha_global:
 		return false
 	if encontrou_mudanca:
