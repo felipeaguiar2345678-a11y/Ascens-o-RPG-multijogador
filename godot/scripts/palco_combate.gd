@@ -1,5 +1,6 @@
 extends Control
 ## Palco 2D estilizado do combate por turnos. A lógica e o resultado continuam no servidor.
+## A aparência do herói é composta exclusivamente pelos slots efetivamente equipados no perfil.
 
 var nome_heroi := "Aventureiro"
 var nome_inimigo := "Criatura"
