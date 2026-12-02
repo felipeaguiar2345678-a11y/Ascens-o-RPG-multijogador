@@ -22,9 +22,9 @@ func _process(delta: float) -> void:
 		"crepusculo":
 			alvo = Color("#6f321d", 0.12)
 		"noite":
-			alvo = Color("#101b45", 0.48)
+			alvo = Color("#101b45", 0.40)
 		"madrugada":
-			alvo = Color("#1d315e", 0.38)
+			alvo = Color("#1d315e", 0.30)
 	if "eclipse" in evento_id:
 		alvo = alvo.lerp(Color("#090d20", 0.62), 0.72)
 	elif "lua_de_sangue" in evento_id or "sangue" in evento_id:
@@ -35,6 +35,8 @@ func _process(delta: float) -> void:
 		alvo = alvo.lerp(Color("#80633b", 0.22), 0.24)
 	elif "aurora_arcana" in evento_id:
 		alvo = alvo.lerp(Color("#155e50", 0.22), 0.32)
-	var peso := 1.0 - exp(-delta / 4.0)
+	# Usa a mesma curva de transição do céu para evitar que o cenário escureça
+	# antes das estrelas/lua aparecerem ou clareie antes do amanhecer visual.
+	var peso := 1.0 - exp(-delta / 7.0)
 	cor_atual = cor_atual.lerp(alvo, peso)
 	color = cor_atual
