@@ -32,7 +32,7 @@ func _executar() -> void:
 	if palco == null or palco.custom_minimum_size.y < 160.0:
 		_falhar("A arena precisa reservar altura suficiente para a perspectiva cinematográfica.")
 		return
-	var overlay := interface.get_node_or_null("TransicaoCinematograficaCombate") as ColorRect
+	var overlay: ColorRect = interface.get_node_or_null("TransicaoCinematograficaCombate") as ColorRect
 	if overlay == null or overlay.visible:
 		_falhar("A camada de transição cinematográfica deve existir e começar oculta.")
 		return
