@@ -40,6 +40,25 @@ func _initialize() -> void:
 	if repositorio.registrar_criatura_gerada(criatura).get("ok", false):
 		_falhar("Permitiu registrar duas criaturas com o mesmo ID.")
 		return
+	var criatura_com_habitat_alternativo := criatura.duplicate(true)
+	criatura_com_habitat_alternativo["id"] = "criatura_ci_habitat_alternativo"
+	criatura_com_habitat_alternativo["nome"] = "Guardião das Ruínas"
+	criatura_com_habitat_alternativo["habitat"] = "claustro_antigo"
+	criatura_com_habitat_alternativo["ecologia"] = {"habitatsAlternativos":["ruinas_soterradas"]}
+	if not bool(repositorio.registrar_criatura_gerada(criatura_com_habitat_alternativo).get("ok", false)):
+		_falhar("Não registrou a espécie com habitat alternativo.")
+		return
+	var especies_habitat_exato := repositorio.listar_criaturas_do_habitat("floresta_arcana", "bosque_queimado", "ruinas_soterradas")
+	if especies_habitat_exato.size() != 2:
+		_falhar("O catálogo não reutilizou todas as espécies registradas para o habitat.")
+		return
+	var especies_habitat_base := repositorio.listar_criaturas_do_habitat("floresta_arcana", "bosque_queimado", "claustro_antigo")
+	if especies_habitat_base.size() != 1 or str(especies_habitat_base[0].get("id", "")) != "criatura_ci_habitat_alternativo":
+		_falhar("O catálogo não recuperou a espécie por seu habitat de origem.")
+		return
+	if not repositorio.listar_criaturas_do_habitat("floresta_arcana", "bosque_queimado", "rio").is_empty():
+		_falhar("O catálogo permitiu reutilizar espécie num habitat não declarado.")
+		return
 	var carregada := repositorio.obter_criatura("criatura_ci_unica")
 	if str(carregada.get("nome", "")) != "Guardião de Cinzas" or int(carregada.get("totalDerrotas", -1)) != 0:
 		_falhar("Não recuperou os dados globais da criatura.")
