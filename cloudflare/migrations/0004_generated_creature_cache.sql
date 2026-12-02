@@ -16,7 +16,11 @@ CREATE TABLE IF NOT EXISTS generated_creature_cache (
   payload TEXT CHECK (payload IS NULL OR json_valid(payload)),
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL,
-  CHECK (state <> 'ready' OR payload IS NOT NULL)
+  CHECK (state <> 'ready' OR payload IS NOT NULL),
+  CHECK (
+    (state = 'generating' AND lock_token IS NOT NULL AND lease_until > 0) OR
+    (state = 'ready' AND lock_token IS NULL AND lease_until = 0)
+  )
 );
 
 CREATE INDEX IF NOT EXISTS idx_generated_creature_cache_habitat
