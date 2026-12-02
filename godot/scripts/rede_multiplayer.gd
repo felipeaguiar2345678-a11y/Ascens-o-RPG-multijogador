@@ -3903,7 +3903,25 @@ func _processar_derrota_total_encontro_cooperativo(codigo_sala: String, encontro
 			return false
 		for peer_atual in _uid_por_peer.keys():
 			if str(_uid_por_peer[peer_atual]) == uid:
-				_perfil_por_peer[int(peer_atual)] = perfil_atualizado.duplicate(true)
+				var peer_id_atual := int(peer_atual)
+				_perfil_por_peer[peer_id_atual] = perfil_atualizado.duplicate(true)
+				# O perfil já contém o último ponto seguro persistido. Atualiza também
+				# o estado autoritativo de movimento, para o personagem realmente
+				# reaparecer no mundo e não continuar na posição onde caiu.
+				if _jogadores_no_mundo.has(peer_id_atual):
+					var posicao_renascimento := Vector2(
+						float(perfil_atualizado.get("x", 1190.0)),
+						float(perfil_atualizado.get("y", 1520.0))
+					)
+					_jogadores_no_mundo[peer_id_atual] = posicao_renascimento
+					_ultimo_pacote_posicao_ms[peer_id_atual] = Time.get_ticks_msec()
+					rpc("_receber_posicao_jogador", peer_id_atual, posicao_renascimento)
+					if peer_id_atual == multiplayer.get_unique_id():
+						_receber_posicao_jogador(peer_id_atual, posicao_renascimento)
+				_enviar_perfil_peer(peer_id_atual, perfil_atualizado)
+				rpc("_receber_visual_jogador_atualizado", peer_id_atual, _perfil_visual_publico(perfil_atualizado))
+				if peer_id_atual == multiplayer.get_unique_id():
+					_receber_visual_jogador_atualizado(peer_id_atual, _perfil_visual_publico(perfil_atualizado))
 				break
 	_publicar_estado_aventura_codigo(codigo_sala)
 	return true
