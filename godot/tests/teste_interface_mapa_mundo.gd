@@ -30,7 +30,7 @@ func _executar() -> void:
 		{"segundos": 7200, "hora": "18:00", "minutos": 1080.0},
 		{"segundos": 7800, "hora": "19:00", "minutos": 1140.0},
 		{"segundos": 8400, "hora": "20:00", "minutos": 1200.0},
-		{"segundos": 9600, "hora": "00:00", "minutos": 0.0},
+		{"segundos": 9600, "hora": "00:00", "minutos": 1440.0},
 		{"segundos": 10800, "hora": "04:00", "minutos": 240.0},
 		{"segundos": 11700, "hora": "05:00", "minutos": 300.0},
 		{"segundos": 12600, "hora": "06:00", "minutos": 360.0}
