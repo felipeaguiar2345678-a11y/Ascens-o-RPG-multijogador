@@ -1903,6 +1903,38 @@ func _desenhar_floresta_detalhada() -> void:
 		draw_circle(ponto + deslocamento_esporo + Vector2(3, -4), 1.2, Color(0.85, 0.91, 0.66, 0.72 * alfa_esporo))
 
 
+	# Camadas de sub-bosque: samambaias, troncos caídos e fungos em pequenos grupos.
+	for i in range(26):
+		var base := Vector2(790.0 + float((i * 173 + 47) % 700), 735.0 + float((i * 127 + 89) % 690))
+		if base.distance_to(Vector2(1190.0, 1120.0)) < 245.0 or base.distance_to(Vector2(1260.0, 610.0)) < 360.0:
+			continue
+		var escala_moita := 0.72 + float(i % 5) * 0.12
+		draw_ellipse(base + Vector2(0.0, 7.0), 20.0 * escala_moita, 7.0 * escala_moita, Color("#1d3025", 0.24))
+		for folha in range(5):
+			var angulo := -PI * 0.82 + float(folha) * 0.39 + float(i % 3) * 0.12
+			var ponta := base + Vector2(cos(angulo) * 19.0, sin(angulo) * 13.0) * escala_moita
+			var lateral := Vector2(-sin(angulo) * 4.0, cos(angulo) * 3.0) * escala_moita
+			draw_colored_polygon(PackedVector2Array([base, ponta + lateral, ponta + Vector2(0.0, -5.0) * escala_moita, ponta - lateral]), Color("#456d43", 0.88) if folha % 2 == 0 else Color("#789653", 0.86))
+			draw_line(base, ponta, Color("#b0bd70", 0.62), 1.1, true)
+	for i in range(11):
+		var tronco := Vector2(835.0 + float((i * 191 + 63) % 610), 820.0 + float((i * 149 + 17) % 560))
+		if tronco.distance_to(Vector2(1190.0, 1120.0)) < 275.0 or tronco.distance_to(Vector2(1260.0, 610.0)) < 370.0:
+			continue
+		var fim_tronco := tronco + Vector2(22.0 + float(i % 4) * 5.0, -7.0 + float(i % 3) * 4.0)
+		draw_line(tronco + Vector2(0.0, 4.0), fim_tronco + Vector2(0.0, 4.0), Color("#243027", 0.32), 8.0, true)
+		draw_line(tronco, fim_tronco, Color("#594b38", 0.92), 5.0, true)
+		draw_line(tronco + Vector2(2.0, -1.0), fim_tronco + Vector2(-2.0, -1.0), Color("#a18a5b", 0.66), 1.5, true)
+		draw_circle(fim_tronco, 3.0, Color("#d0b98a", 0.8))
+	for i in range(17):
+		var cogumelo := Vector2(820.0 + float((i * 113 + 31) % 660), 760.0 + float((i * 181 + 53) % 650))
+		if cogumelo.distance_to(Vector2(1190.0, 1120.0)) < 255.0 or cogumelo.distance_to(Vector2(1260.0, 610.0)) < 365.0:
+			continue
+		var escala_fungo := 0.7 + float(i % 4) * 0.16
+		draw_line(cogumelo + Vector2(0.0, 7.0) * escala_fungo, cogumelo + Vector2(0.0, -1.0) * escala_fungo, Color("#e2d9b9", 0.9), 2.2 * escala_fungo, true)
+		draw_arc(cogumelo + Vector2(0.0, -2.0) * escala_fungo, 7.0 * escala_fungo, PI, TAU, 16, Color("#a66b91", 0.94) if i % 3 == 0 else Color("#c08b58", 0.92), 4.0 * escala_fungo, true)
+		draw_circle(cogumelo + Vector2(-2.0, -4.0) * escala_fungo, 1.2 * escala_fungo, Color("#f0dfbd", 0.9))
+
+
 func _atualizar_proximidade_oficina() -> void:
 	var interface_mochila := get_node_or_null("InterfaceInventarioEquipamentos")
 	if interface_mochila != null and interface_mochila.has_method("definir_oficina_disponivel") and is_instance_valid(jogador):
