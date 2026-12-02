@@ -1,0 +1,66 @@
+extends SceneTree
+
+func _initialize() -> void:
+	call_deferred("_executar")
+
+func _executar() -> void:
+	var script_interface := load("res://scripts/interface_combate.gd") as Script
+	if script_interface == null:
+		_falhar("A interface de combate não pôde ser carregada.")
+		return
+	var interface := script_interface.new() as CanvasLayer
+	if interface == null:
+		_falhar("A interface de combate precisa ser uma CanvasLayer.")
+		return
+	root.add_child(interface)
+	await process_frame
+
+	var painel := interface.get_node_or_null("PainelCombate")
+	if painel == null:
+		_falhar("O painel principal de combate não foi criado.")
+		return
+	var principais := painel.find_child("AcoesPrincipais", true, false) as GridContainer
+	var taticas := painel.find_child("AcoesTaticas", true, false) as HBoxContainer
+	var especiais := painel.find_child("AcoesEspeciais", true, false) as GridContainer
+	if principais == null or taticas == null or especiais == null:
+		_falhar("Os grupos de ações principais, táticas e especiais precisam existir.")
+		return
+
+	if not _conferir_botoes(principais, ["Atacar", "Usar magia (8 PM)", "Habilidade inicial", "Suprema — 0/100"]):
+		return
+	if not _conferir_botoes(taticas, ["Defender", "Esquivar", "Fugir"]):
+		return
+	if not _conferir_botoes(especiais, ["Suprema da classe", "Suprema avançada", "Suprema combinada", "Poções"]):
+		return
+
+	for botao in principais.get_children():
+		if botao is Button and botao.custom_minimum_size.y < 44.0:
+			_falhar("Os quatro comandos principais precisam manter altura de destaque.")
+			return
+	for botao in taticas.get_children():
+		if botao is Button and botao.custom_minimum_size.y > 34.0:
+			_falhar("As ações táticas devem usar o formato compacto.")
+			return
+
+	interface.queue_free()
+	await process_frame
+	print("TESTE DA INTERFACE DE COMBATE: quatro comandos principais, táticas compactas e recursos especiais organizados.")
+	quit(0)
+
+func _conferir_botoes(conteiner: Node, esperados: Array[String]) -> bool:
+	if conteiner.get_child_count() != esperados.size():
+		_falhar("Quantidade incorreta de botões em %s: %d." % [conteiner.name, conteiner.get_child_count()])
+		return false
+	var encontrados: Array[String] = []
+	for filho in conteiner.get_children():
+		if filho is Button:
+			encontrados.append(filho.text)
+	for rotulo in esperados:
+		if rotulo not in encontrados:
+			_falhar("O botão '%s' não está no grupo %s." % [rotulo, conteiner.name])
+			return false
+	return true
+
+func _falhar(mensagem: String) -> void:
+	push_error("TESTE DA INTERFACE DE COMBATE: " + mensagem)
+	quit(1)
