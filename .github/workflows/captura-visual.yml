@@ -98,7 +98,7 @@ jobs:
                   push_error("Não foi possível localizar o avatar para a captura da floresta.")
                   quit(1)
                   return
-              jogador_captura.global_position = Vector2(980.0, 1320.0)
+              jogador_captura.global_position = Vector2(650.0, 1320.0)
               for _i in range(60):
                   await process_frame
               await create_timer(0.5).timeout
