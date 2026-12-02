@@ -39,6 +39,23 @@ func _executar() -> void:
 	if interface.call("_obter_camera_mundo") != camera_teste:
 		_falhar("A transição deve localizar a câmera do personagem no mundo.")
 		return
+	var zoom_original := camera_teste.zoom
+	interface.call("_iniciar_transicao_entrada")
+	await create_timer(1.05).timeout
+	if not is_equal_approx(camera_teste.zoom.x, zoom_original.x * 1.24):
+		_falhar("A entrada do combate deve aproximar a câmera suavemente.")
+		return
+	if overlay.visible:
+		_falhar("A camada escura deve desaparecer depois de revelar a arena.")
+		return
+	interface.call("_animar_transicao_saida")
+	await create_timer(1.00).timeout
+	if not camera_teste.zoom.is_equal_approx(zoom_original):
+		_falhar("A saída do combate deve restaurar o zoom original da câmera.")
+		return
+	if interface.visible or overlay.visible:
+		_falhar("A saída deve ocultar o combate e liberar novamente a visão do mundo.")
+		return
 	var principais := painel.find_child("AcoesPrincipais", true, false) as GridContainer
 	var taticas := painel.find_child("AcoesTaticas", true, false) as HBoxContainer
 	var especiais := painel.find_child("AcoesEspeciais", true, false) as GridContainer
