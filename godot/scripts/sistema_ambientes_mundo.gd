@@ -86,6 +86,14 @@ static func encontrar_territorio_fauna(
 			var passos := maxi(1, ceili(distancia / 8.0))
 			for passo in range(passos + 1):
 				candidatos.append(inicio.lerp(fim, float(passo) / float(passos)))
+	elif habitat == "agua_doce":
+		candidatos.append(LAGO_AURELIA + Vector2(0.0, Geometria.DESLOCAMENTO_VERTICAL_LEGADO))
+	elif habitat == "agua_pantanosa":
+		for indice_lagoa in range(13):
+			candidatos.append(Vector2(
+				1870.0 + float((indice_lagoa * 37) % 200),
+				1040.0 + float((indice_lagoa * 47) % 320) + Geometria.DESLOCAMENTO_VERTICAL_LEGADO
+			))
 	else:
 		# A amostragem cobre o mapa circular e só mantém pontos já classificados pelo servidor.
 		for y in range(40, 2361, 32):
