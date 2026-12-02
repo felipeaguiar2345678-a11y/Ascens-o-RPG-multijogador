@@ -1,0 +1,74 @@
+extends SceneTree
+
+const MAPA_PATH := "res://maps/clareira_inicial.tmj"
+const CLAREIRA_CENTRO := Vector2(1190.0, 1520.0)
+const RAIO_LIVRE_MINIMO := 300.0
+
+func _initialize() -> void:
+	var arquivo := FileAccess.open(MAPA_PATH, FileAccess.READ)
+	if arquivo == null:
+		_falhar("O mapa autoral da Clareira Inicial não existe.")
+		return
+	var dados: Variant = JSON.parse_string(arquivo.get_as_text())
+	if not dados is Dictionary or str(dados.get("type", "")) != "map":
+		_falhar("O mapa não é um JSON Tiled válido.")
+		return
+	if int(dados.get("width", 0)) != 75 or int(dados.get("height", 0)) != 75:
+		_falhar("O mapa deve preservar o limite de mundo 2400x2400.")
+		return
+
+	var nomes_camadas: Array[String] = []
+	var quantidade_arvores := 0
+	var total_objetos := 0
+	for camada in dados.get("layers", []):
+		if not camada is Dictionary:
+			continue
+		nomes_camadas.append(str(camada.get("name", "")))
+		if str(camada.get("type", "")) != "objectgroup":
+			continue
+		for objeto in camada.get("objects", []):
+			if not objeto is Dictionary:
+				continue
+			var gid := int(objeto.get("gid", 0))
+			if gid <= 0:
+				continue
+			total_objetos += 1
+			if str(camada.get("name", "")) == "Arvores":
+				quantidade_arvores += 1
+				var largura := float(objeto.get("width", 0.0))
+				var altura := float(objeto.get("height", 0.0))
+				var centro_objeto := Vector2(float(objeto.get("x", 0.0)) + largura * 0.5, float(objeto.get("y", 0.0)) - altura * 0.5)
+				if centro_objeto.distance_to(CLAREIRA_CENTRO) < RAIO_LIVRE_MINIMO:
+					_falhar("Uma árvore invadiu o corredor central da Clareira Inicial.")
+					return
+
+	if not nomes_camadas.has("Arvores") or not nomes_camadas.has("Subbosque") or not nomes_camadas.has("Troncos_e_rochas"):
+		_falhar("As camadas editoriais de vegetação estão incompletas.")
+		return
+	if quantidade_arvores < 30:
+		_falhar("O mapa precisa ter uma massa arbórea legível, sem depender de dispersão em runtime.")
+		return
+	if total_objetos < 50:
+		_falhar("O mapa autoral está incompleto: faltam objetos de ambiente.")
+		return
+
+	var script_mapa := load("res://scripts/mapa_tiled_runtime.gd") as Script
+	if script_mapa == null:
+		_falhar("O importador Tiled não compilou.")
+		return
+	var instancia := script_mapa.new() as Node2D
+	root.add_child(instancia)
+	if not bool(instancia.get("esta_carregado")):
+		_falhar("O importador não conseguiu carregar as camadas Tiled: " + str(instancia.get("erro_carregamento")))
+		return
+	if int(instancia.get("quantidade_objetos")) != total_objetos:
+		_falhar("O runtime importou uma quantidade diferente de objetos do mapa.")
+		return
+
+	print("TESTE TILED: %d árvores e %d objetos importados; clareira central e camadas conferidas." % [quantidade_arvores, total_objetos])
+	quit(0)
+
+
+func _falhar(mensagem: String) -> void:
+	push_error("TESTE MAPA TILED: " + mensagem)
+	quit(1)

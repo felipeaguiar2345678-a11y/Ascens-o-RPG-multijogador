@@ -14,6 +14,7 @@ const SISTEMA_OFICINA = preload("res://scripts/sistema_oficina.gd")
 const RECURSO_ARVORE_COLETA: Texture2D = preload("res://assets/biomas/recurso_arvore_coleta.svg")
 const RECURSO_ERVA_COLETA: Texture2D = preload("res://assets/biomas/recurso_erva_coleta.svg")
 const RECURSO_FUNGO_COLETA: Texture2D = preload("res://assets/biomas/recurso_fungo_coleta.svg")
+const MAPA_TILED_SCRIPT = preload("res://scripts/mapa_tiled_runtime.gd")
 
 const TAMANHO_MUNDO := Vector2(2400.0, 2400.0)
 const Geometria = preload("res://scripts/sistema_geometria_mundo.gd")
@@ -61,6 +62,7 @@ func _obter_textura_arvore_arcana(indice: int) -> Texture2D:
 
 @export var companheiro_desbloqueado: bool = false
 
+var mapa_bioma_tiled: Node2D
 var jogador: CharacterBody2D
 var companheiro: CharacterBody2D
 var painel_companheiro_hud: Label
@@ -133,6 +135,7 @@ var tempo_animacao_agua := 0.0
 var acumulador_redesenho_agua := 0.0
 
 func _process(delta: float) -> void:
+	_atualizar_profundidade_atores()
 	tempo_animacao_agua = fposmod(tempo_animacao_agua + delta, 120.0)
 	acumulador_redesenho_agua += delta
 	if acumulador_redesenho_agua >= 0.083:
@@ -162,6 +165,10 @@ func _process(delta: float) -> void:
 		queue_redraw()
 
 func _ready() -> void:
+	# Vegetação posicionada em mapa Tiled desenhado à mão; não usa dispersão aleatória.
+	mapa_bioma_tiled = MAPA_TILED_SCRIPT.new() as Node2D
+	mapa_bioma_tiled.name = "VegetacaoMapaTiled"
+	add_child(mapa_bioma_tiled)
 	interface_interacao_jogador = INTERFACE_INTERACAO_JOGADOR.new()
 	add_child(interface_interacao_jogador)
 	jogador = PLAYER_SCENE.instantiate() as CharacterBody2D
@@ -316,6 +323,15 @@ func _atualizar_interface_coleta_recursos() -> void:
 		texto_coleta_recursos.text = "%s disponível" % str(melhor["nome"])
 		botao_coletar_recurso.text = "Coletar"
 		botao_coletar_recurso.disabled = aguardando_coleta_recurso or menor_distancia > SISTEMA_COLETA_RECURSOS.DISTANCIA_COLETA
+
+func _atualizar_profundidade_atores() -> void:
+	# O pé do sprite define sua profundidade: árvores ficam atrás ou à frente conforme o Y.
+	for ator in get_children():
+		if ator is Node2D and ator != mapa_bioma_tiled:
+			var ator_2d := ator as Node2D
+			ator_2d.z_as_relative = false
+			ator_2d.z_index = clampi(roundi(ator_2d.global_position.y / 8.0) + 1, -4096, 4096)
+
 
 func _formatar_tempo_coleta(segundos: int) -> String:
 	var minutos := ceili(float(maxi(0, segundos)) / 60.0)
@@ -1246,8 +1262,7 @@ func _draw() -> void:
 	draw_set_transform(Vector2(0.0, 400.0), 0.0, Vector2.ONE)
 	_desenhar_terreno()
 	# Textura contínua e discreta quebra a aparência de cor chapada do terreno.
-	_desenhar_biomas()
-	_desenhar_floresta_detalhada()
+	# Árvores e sub-bosque vêm do mapa Tiled, com posicionamento autoral e corredores livres.
 	_desenhar_recursos_coletaveis()
 	_desenhar_clareira_inicial()
 	_desenhar_estradas()
@@ -1755,24 +1770,7 @@ func _desenhar_terreno() -> void:
 		draw_arc(Vector2(-4.0, -2.0), largura_colina * 0.72, PI * 1.08, PI * 1.92, 28, Color("#b4bd7b", 0.13), 3.0, true)
 		draw_arc(Vector2(2.0, 2.0), largura_colina * 0.91, 0.12, PI * 0.88, 28, Color("#344c35", 0.12), 3.0, true)
 		draw_set_transform(Vector2(0.0, 400.0), 0.0, Vector2.ONE)
-	# Touceiras na transição entre clareira e mata: quebram a borda uniforme do bioma.
-	# Posições determinísticas para manter o mesmo desenho em todos os clientes.
-	for i in range(84):
-		var x_touceira := 690.0 + float((i * 71 + 23) % 660)
-		var y_touceira := 610.0 + float((i * 127 + 41) % 790)
-		var touceira := Vector2(x_touceira, y_touceira)
-		if touceira.distance_to(Vector2(1260.0, 610.0)) < 300.0:
-			continue
-		if _ponto_atingido_pelo_sopro(touceira):
-			continue
-		var fase_grama := tempo_animacao_agua * 0.9 + float(i) * 1.71
-		var balanço := sin(fase_grama) * 2.4
-		var altura := 5.0 + float(i % 4) * 1.5
-		var verde := Color("#718b50") if i % 2 == 0 else Color("#8da45e")
-		draw_line(touceira, touceira + Vector2(-3.0 + balanço, -altura), Color("#526c42", 0.86), 1.8, true)
-		draw_line(touceira + Vector2(1.0, 0.0), touceira + Vector2(2.0 + balanço, -altura * 1.25), verde, 2.0, true)
-		if i % 5 == 0:
-			draw_circle(touceira + Vector2(balanço, -altura * 1.2), 2.0, Color("#d6c98b", 0.82))
+	# Vegetação baixa também é posicionada no arquivo Tiled, evitando repetição procedural.
 	# Textura do chão fica abaixo da água, preservando a leitura do lago.
 	draw_texture_rect(TEXTURA_SOLO_ARCANO, Rect2(Vector2.ZERO, TAMANHO_MUNDO), true, Color(1.0, 1.0, 1.0, 0.48))
 	# Lago ao norte da capital.
