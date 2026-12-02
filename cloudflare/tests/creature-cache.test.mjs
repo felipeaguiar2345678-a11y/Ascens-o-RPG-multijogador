@@ -134,4 +134,7 @@ test("slots e limites inválidos não podem criar chaves de cache", () => {
   assert.equal(validarParametrosCacheCriatura({ ...perfil, variationSlot:"slot com espaço" }), false);
   assert.equal(validarParametrosCacheCriatura({ ...perfil, danger:101 }), false);
   assert.equal(validarParametrosCacheCriatura({ ...perfil, habitat:"" }), false);
+  assert.equal(validarParametrosCacheCriatura({ ...perfil, bossChance:50.001 }), false);
+  assert.equal(validarParametrosCacheCriatura({ ...perfil, rank:"Z" }), false);
+  assert.equal(validarParametrosCacheCriatura({ ...perfil, ecosystemId:"x".repeat(101) }), false);
 });
