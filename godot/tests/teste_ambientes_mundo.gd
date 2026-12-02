@@ -34,6 +34,25 @@ func _initialize() -> void:
 	if str(mar.get("ecossistemaId", "")) != "mar_eternal" or str(mar.get("habitat", "")) != "mar_aberto" or not bool(mar.get("agua", false)):
 		_falhar("A faixa oceânica navegável não foi reconhecida como Mar Eterno.")
 		return
+	var especie_base := {"ecossistemaId":"floresta_arcana","bioma":"bosque","habitat":"floresta"}
+	if not Ambientes.contexto_corresponde_a_especie(floresta, especie_base):
+		_falhar("Uma espécie deve reconhecer seu habitat de origem.")
+		return
+	var especie_habitat_errado := especie_base.duplicate(true)
+	especie_habitat_errado["habitat"] = "rio"
+	if Ambientes.contexto_corresponde_a_especie(floresta, especie_habitat_errado):
+		_falhar("Uma espécie não pode aparecer fora de seu habitat sem autorização.")
+		return
+	var especie_alternativa := especie_habitat_errado.duplicate(true)
+	especie_alternativa["ecologia"] = {"habitatsAlternativos":["floresta"]}
+	if not Ambientes.contexto_corresponde_a_especie(floresta, especie_alternativa):
+		_falhar("A espécie deve poder ocupar um habitat alternativo declarado.")
+		return
+	var bioma_incorreto := especie_base.duplicate(true)
+	bioma_incorreto["bioma"] = "dunas"
+	if Ambientes.contexto_corresponde_a_especie(floresta, bioma_incorreto):
+		_falhar("A declaração de habitat alternativo não pode ignorar o bioma.")
+		return
 	var planicie := Ambientes.obter_contexto(Vector2(1200, 1520))
 	if str(planicie.get("ecossistemaId", "")) != "central":
 		_falhar("A região central/sul não foi classificada como planície.")
