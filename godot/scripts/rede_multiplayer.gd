@@ -4101,7 +4101,7 @@ func _peer_em_encontro_cooperativo(peer_id: int) -> bool:
 	return false
 
 func _peer_em_combate_ativo(peer_id: int) -> bool:
-	return _peer_em_combate_ativo(peer_id) or _peer_em_encontro_cooperativo(peer_id)
+	return _combates_por_peer.has(peer_id) or _peer_em_encontro_cooperativo(peer_id)
 
 ## A seleção é validada e persistida pelo servidor autenticado.
 func solicitar_selecionar_invocacao(invocacao_id: String) -> void:
