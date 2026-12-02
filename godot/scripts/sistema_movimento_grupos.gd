@@ -99,7 +99,7 @@ static func avancar(grupo: Dictionary, delta_segundos: float, semente: int, perm
 			alvo = centro_grupo + Vector2.RIGHT.rotated(rng.randf_range(0.0, TAU)) * rng.randf_range(0.0, 24.0)
 		elif rng.randf() < 0.12:
 			alvo = posicao + Vector2.RIGHT.rotated(rng.randf_range(0.0, TAU)) * rng.randf_range(8.0, 28.0)
-		var limite := maxf(3.0, raio_movimento - 3.0)
+		var limite := maxf(3.0, raio_movimento - (3.0 if raio_movimento <= 10.0 else 5.0))
 		var do_centro := alvo - centro
 		if do_centro.length() > limite:
 			alvo = centro + do_centro.normalized() * limite
