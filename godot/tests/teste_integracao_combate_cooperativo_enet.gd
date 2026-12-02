@@ -138,6 +138,10 @@ func _executar() -> void:
 	var snapshots_a: Array = []
 	var snapshots_b: Array = []
 	var erros_b: Array[String] = []
+	var erros_a: Array[String] = []
+	_cliente_a.erro_combate.connect(func(mensagem: String) -> void:
+		erros_a.append(mensagem)
+	)
 	_cliente_a.aventura_sala_atualizada.connect(func(dados: Dictionary) -> void:
 		snapshots_a.append(dados.duplicate(true))
 	)
@@ -404,7 +408,16 @@ func _executar() -> void:
 	contagem_b3 = snapshots_b3.size()
 	_cliente_a.solicitar_acao_encontro_cooperativo("ataque")
 	if not await _aguardar(func() -> bool: return snapshots_a.size() > contagem_a and snapshots_b3.size() > contagem_b3, 5000):
-		_falhar("O último jogador vivo não conseguiu resolver o turno que causa a derrota coletiva.")
+		var estado_timeout: Dictionary = _servidor._salas_publicas.obter_sala("CUPA57").get("estadoAventura", {}).get("encontro", {}).get("combate", {})
+		_falhar("O último jogador vivo não conseguiu resolver o turno que causa a derrota coletiva. Estado servidor: status=%s turno=%d HP_A=%d conectado_A=%s HP_B=%d; erros A=%s B=%s" % [
+			str(estado_timeout.get("status", "")),
+			int(estado_timeout.get("indiceTurno", -99)),
+			int(estado_timeout.get("participantes", [])[0].get("vida", -1)),
+			str(estado_timeout.get("participantes", [])[0].get("conectado", "ausente")),
+			int(estado_timeout.get("participantes", [])[1].get("vida", -1)),
+			JSON.stringify(erros_a),
+			JSON.stringify(erros_b)
+		])
 		return
 	var combate_derrota_a := _combate(snapshots_a.back())
 	var combate_derrota_b := _combate(snapshots_b3.back())
