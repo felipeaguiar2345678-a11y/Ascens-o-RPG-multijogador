@@ -1592,11 +1592,11 @@ func _desenhar_rios_e_arena() -> void:
 	var periodo_agua := "dia"
 	if is_instance_valid(ceu_mundo):
 		periodo_agua = str(ceu_mundo.contexto.get("periodo", "dia"))
+	# Usa o mesmo fade contínuo do céu: o reflexo nasce no crepúsculo
+	# e enfraquece suavemente na madrugada, sem saltos entre períodos.
 	var brilho_noturno := 0.0
-	match periodo_agua:
-		"crepusculo": brilho_noturno = 0.22
-		"noite": brilho_noturno = 0.72
-		"madrugada": brilho_noturno = 0.52
+	if is_instance_valid(ceu_mundo):
+		brilho_noturno = 0.72 * ceu_mundo.intensidade_noturna_visual
 	if brilho_noturno > 0.0:
 		var fase_lunar := "lua_cheia"
 		var evento_lunar_id := "nenhum"
@@ -1613,6 +1613,8 @@ func _desenhar_rios_e_arena() -> void:
 			"lua_gibosa_crescente", "lua_gibosa_minguante": intensidade_fase = 0.78
 			"lua_cheia": intensidade_fase = 1.0
 		var cor_lunar := Color("#d9e8ff")
+		if periodo_agua == "crepusculo" and evento_lunar_id == "nenhum":
+			cor_lunar = Color("#f4ad78")
 		if "lua_de_sangue" in evento_lunar_id or "sangue" in evento_lunar_id:
 			cor_lunar = Color("#e65b62")
 		elif "lua_azul" in evento_lunar_id or "azul" in evento_lunar_id:
@@ -1773,12 +1775,13 @@ func _desenhar_terreno() -> void:
 		fase_lunar_lago = str(ceu_mundo.contexto.get("faseLunar", "lua_cheia"))
 		var evento_lago: Dictionary = ceu_mundo.contexto.get("eventoCeleste", {})
 		evento_lunar_lago = str(evento_lago.get("id", "nenhum")).to_lower()
+	# O lago acompanha exatamente a transição luminosa do céu.
 	var brilho_lago := 0.0
-	match periodo_lago:
-		"crepusculo": brilho_lago = 0.22
-		"noite": brilho_lago = 0.72
-		"madrugada": brilho_lago = 0.52
+	if is_instance_valid(ceu_mundo):
+		brilho_lago = 0.72 * ceu_mundo.intensidade_noturna_visual
 	var cor_lago := Color("#d9e8ff")
+	if periodo_lago == "crepusculo" and evento_lunar_lago == "nenhum":
+		cor_lago = Color("#f4ad78")
 	if "sangue" in evento_lunar_lago:
 		cor_lago = Color("#e65b62")
 	elif "azul" in evento_lunar_lago:
