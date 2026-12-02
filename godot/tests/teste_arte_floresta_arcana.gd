@@ -20,7 +20,10 @@ const CAMINHOS_ARTE := [
 	"res://assets/biomas/pedra_arcana.svg",
 	"res://assets/biomas/flores_lunares.svg",
 	"res://assets/biomas/tronco_caido_arcano.svg",
-	"res://assets/biomas/fungos_arcanos.svg"
+	"res://assets/biomas/fungos_arcanos.svg",
+	"res://assets/biomas/arvore_salgueiro_arcano.svg",
+	"res://assets/biomas/arvore_conifera_arcana.svg",
+	"res://assets/biomas/arvore_ancestral_arcana.svg"
 ]
 
 func _initialize() -> void:
@@ -49,11 +52,11 @@ func _initialize() -> void:
 		if not codigo_mundo.contains(nome_arquivo):
 			_falhar("Textura sem referência no renderizador do mundo: " + nome_arquivo)
 			return
-	for identificador in ["SAMAMBAIA_ARCANA", "PEDRA_ARCANA", "FLORES_LUNARES", "TRONCO_CAIDO_ARCANO", "FUNGOS_ARCANOS"]:
+	for identificador in ["SAMAMBAIA_ARCANA", "PEDRA_ARCANA", "FLORES_LUNARES", "TRONCO_CAIDO_ARCANO", "FUNGOS_ARCANOS", "ARVORE_SALGUEIRO_ARCANO", "ARVORE_CONIFERA_ARCANA", "ARVORE_ANCESTRAL_ARCANA", "_obter_textura_arvore_arcana"]:
 		if not codigo_mundo.contains(identificador):
 			_falhar("O renderizador não utiliza a camada visual " + identificador)
 			return
-	print("TESTE DE ARTE DA FLORESTA ARCANA: vinte texturas vetoriais válidas e referenciadas pelo mundo.")
+	print("TESTE DE ARTE DA FLORESTA ARCANA: vinte e três texturas vetoriais válidas e referenciadas pelo mundo.")
 	quit(0)
 
 func _falhar(mensagem: String) -> void:
