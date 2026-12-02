@@ -108,10 +108,11 @@ static func obter_regioes_bioma() -> Array:
 	## Sub-regiões visuais não criam novas massas de terra nem alteram colisões.
 	if _regioes_bioma_cache.is_empty():
 		var deserto_base := PackedVector2Array([
-			Vector2(205, 1400), Vector2(270, 1600), Vector2(360, 1780),
+			Vector2(210, 1420), Vector2(270, 1600), Vector2(360, 1780),
 			Vector2(435, 1900), Vector2(560, 1940), Vector2(700, 1870),
 			Vector2(820, 1780), Vector2(900, 1660), Vector2(930, 1510),
-			Vector2(945, 1450)
+			Vector2(860, 1560), Vector2(760, 1538), Vector2(650, 1570),
+			Vector2(540, 1525), Vector2(420, 1560), Vector2(310, 1530)
 		])
 		_regioes_bioma_cache = [
 			{"id": "deserto_ancestral", "nome": "DESERTO ANCESTRAL", "pontos": _suavizar_contorno(deserto_base)}

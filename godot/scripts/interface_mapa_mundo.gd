@@ -219,20 +219,22 @@ func _obter_textura_terreno_continente(id: String) -> Texture2D:
 func _desenhar_poligono_geografico(pontos_mundo: PackedVector2Array, centro: Vector2, escala: float, pan: Vector2, textura: Texture2D, cor_base: Color, opacidade: float = 0.92) -> void:
 	if pontos_mundo.size() < 3:
 		return
-	var pontos_tela := PackedVector2Array()
-	for ponto in pontos_mundo:
-		pontos_tela.append(_projetar(ponto, centro, escala, pan))
-	draw_colored_polygon(pontos_tela, cor_base)
 	var triangulos := Geometry2D.triangulate_polygon(pontos_mundo)
+	if triangulos.is_empty():
+		return
 	var cor_textura := Color(1.0, 1.0, 1.0, opacidade)
 	for indice in range(0, triangulos.size(), 3):
 		var triangulo_tela := PackedVector2Array()
+		var triangulo_mundo := PackedVector2Array()
 		var uvs := PackedVector2Array()
 		for indice_ponto in range(3):
 			var ponto_mundo: Vector2 = pontos_mundo[triangulos[indice + indice_ponto]]
+			triangulo_mundo.append(ponto_mundo)
 			triangulo_tela.append(_projetar(ponto_mundo, centro, escala, pan))
 			uvs.append(ponto_mundo / 512.0)
-		draw_polygon(triangulo_tela, PackedColorArray([cor_textura, cor_textura, cor_textura]), uvs, textura)
+		draw_colored_polygon(triangulo_tela, cor_base)
+		if textura != null:
+			draw_polygon(triangulo_tela, PackedColorArray([cor_textura, cor_textura, cor_textura]), uvs, textura)
 
 
 func _desenhar_oceano_texturizado(centro: Vector2, raio: float) -> void:
@@ -324,11 +326,11 @@ func _desenhar_geografia(centro: Vector2, raio: float, escala: float, pan: Vecto
 		_rotulo_mapa("MONTANHAS GÉLIDAS", Vector2(1390, 430), centro, escala, pan, raio, Color("#e3edf0"))
 		_rotulo_mapa("FLORESTA ARCANA", Vector2(550, 1120), centro, escala, pan, raio, Color("#e0e8c7"))
 		_rotulo_mapa("DESERTO ANCESTRAL", Vector2(590, 1760), centro, escala, pan, raio, Color("#f0d09b"))
-		_rotulo_mapa("IMPÉRIO", Vector2(1470, 1320), centro, escala, pan, raio, Color("#f8e4b7"))
-		_rotulo_mapa("SOMBRAS", Vector2(2030, 1370), centro, escala, pan, raio, Color("#e1d8ec"))
-		_rotulo_mapa("TERRAS DO SUL", Vector2(1320, 2010), centro, escala, pan, raio, Color("#e0e8c7"))
+		_rotulo_mapa("IMPÉRIO", Vector2(1440, 1280), centro, escala, pan, raio, Color("#f8e4b7"))
+		_rotulo_mapa("SOMBRAS", Vector2(1900, 1370), centro, escala, pan, raio, Color("#e1d8ec"))
+		_rotulo_mapa("TERRAS DO SUL", Vector2(1240, 1950), centro, escala, pan, raio, Color("#e0e8c7"))
 		_rotulo_mapa("ARENA", Vector2(1200, 270), centro, escala, pan, raio, Color("#f1dfa9"))
-		_rotulo_mapa("LAGO DE AURÉLIA", Vector2(1530, 820), centro, escala, pan, raio, Color("#d2edf0"))
+		_rotulo_mapa("LAGO AURÉLIA", Vector2(1430, 820), centro, escala, pan, raio, Color("#d2edf0"))
 		_rotulo_mapa("AURÉLIA", Vector2(1260, 1010), centro, escala, pan, raio, Color("#f8e4b7"))
 		_rotulo_mapa("CLAREIRA INICIAL", Vector2(1190, 1520), centro, escala, pan, raio, Color("#e5efc9"))
 		_rotulo_mapa("MAR ETERNO", Vector2(1850, 590), centro, escala, pan, raio, Color("#9ed9e4"))
@@ -365,7 +367,8 @@ func _rotulo_mapa(rotulo: String, mundo: Vector2, centro: Vector2, escala: float
 	if fonte == null:
 		return
 	var tamanho := 10 if rotulo.length() <= 12 else 9
-	var largura := 174.0 if tamanho == 9 else 142.0
+	var medida := fonte.get_string_size(rotulo, HORIZONTAL_ALIGNMENT_LEFT, -1, tamanho)
+	var largura := minf(154.0, medida.x + 8.0)
 	draw_string(fonte, pos + Vector2(1.2, 1.5), rotulo, HORIZONTAL_ALIGNMENT_CENTER, largura, tamanho, Color("#101d20", 0.92))
 	draw_string(fonte, pos, rotulo, HORIZONTAL_ALIGNMENT_CENTER, largura, tamanho, cor)
 

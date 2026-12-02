@@ -1273,10 +1273,11 @@ func _obter_textura_terreno_continente(id: String) -> Texture2D:
 
 
 func _desenhar_poligono_com_textura(pontos: PackedVector2Array, textura: Texture2D, cor_base: Color, opacidade: float = 0.78) -> void:
-	if pontos.size() < 3 or textura == null:
+	if pontos.size() < 3:
 		return
-	draw_colored_polygon(pontos, cor_base)
 	var triangulos := Geometry2D.triangulate_polygon(pontos)
+	if triangulos.is_empty():
+		return
 	var cor_textura := Color(1.0, 1.0, 1.0, opacidade)
 	for indice in range(0, triangulos.size(), 3):
 		var triangulo := PackedVector2Array([
@@ -1284,6 +1285,9 @@ func _desenhar_poligono_com_textura(pontos: PackedVector2Array, textura: Texture
 			pontos[triangulos[indice + 1]],
 			pontos[triangulos[indice + 2]]
 		])
+		draw_colored_polygon(triangulo, cor_base)
+		if textura == null:
+			continue
 		var uvs := PackedVector2Array()
 		for ponto in triangulo:
 			uvs.append(ponto / 512.0)
