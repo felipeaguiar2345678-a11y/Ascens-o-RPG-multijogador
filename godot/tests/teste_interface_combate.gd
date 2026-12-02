@@ -51,9 +51,13 @@ func _executar() -> void:
 	if camadas_peitoral.size() != 1 or str(camadas_peitoral.get("torso", "")) != "peitoral_placas":
 		_falhar("Ao equipar apenas o peitoral, somente essa peça pode aparecer.")
 		return
-	var camadas_separadas: Dictionary = PalcoCombate.obter_camadas_equipadas({"equipamentos": {"torso": "peitoral_couro", "costas": "manto_folhas", "mao_principal": "espada_ferro"}})
-	if camadas_separadas.size() != 3 or not camadas_separadas.has("torso") or not camadas_separadas.has("costas") or not camadas_separadas.has("mao_principal"):
-		_falhar("Peitoral, manto e arma devem aparecer somente quando seus próprios slots estiverem preenchidos.")
+	var camadas_separadas: Dictionary = PalcoCombate.obter_camadas_equipadas({"equipamentos": {"torso": "peitoral_couro", "costas": "manto_folhas", "mao_principal": "espada_ferro", "cinto": "cinto_viajante"}})
+	if camadas_separadas.size() != 4 or not camadas_separadas.has("torso") or not camadas_separadas.has("costas") or not camadas_separadas.has("mao_principal") or str(camadas_separadas.get("cinto", "")) != "cinto_viajante":
+		_falhar("Peitoral, manto, arma e cinto devem aparecer somente quando seus próprios slots estiverem preenchidos.")
+		return
+	var anatomia_draconiana: Dictionary = PalcoCombate.obter_tracos_raciais({"anatomiaRacial": {"asas": "draconicas_recolhidas", "cauda": "draconica", "chifres": "draconicos"}})
+	if str(anatomia_draconiana.get("asas", "")) != "draconicas_recolhidas" or str(anatomia_draconiana.get("cauda", "")) != "draconica" or str(anatomia_draconiana.get("chifres", "")) != "draconicos":
+		_falhar("Asas, cauda e chifres precisam seguir a anatomia racial recebida do servidor.")
 		return
 	var perfil_visual := {
 		"personagemCriado": true,
