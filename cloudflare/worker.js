@@ -1069,6 +1069,104 @@ async function handleServerCreatureCache(request, env) {
   }
 }
 
+
+async function handleServerCreatureCacheList(request, env) {
+  if (request.method !== "POST") return jsonResponse({ error: "METHOD_NOT_ALLOWED" }, 405);
+  if (!env.WORLD_STATE) {
+    return jsonResponse({ error: "WORLD_STORAGE_NOT_CONFIGURED" }, 503);
+  }
+
+  const authorization = request.headers.get("Authorization") || "";
+  const prefix = "Bearer ";
+  const token = authorization.slice(0, prefix.length).toLowerCase() === prefix.toLowerCase()
+    ? authorization.slice(prefix.length).trim()
+    : "";
+  if (!env.WORLD_STORAGE_TOKEN || !secureTokenMatches(token, env.WORLD_STORAGE_TOKEN)) {
+    return jsonResponse({ error: "UNAUTHORIZED_SERVER" }, 401);
+  }
+
+  const ownerId = request.headers.get("X-World-Server-ID") || "";
+  const leaseToken = request.headers.get("X-World-Lease-Token") || "";
+  if (!/^[a-zA-Z0-9_-]{8,80}$/.test(ownerId) || !/^[a-fA-F0-9]{64,128}$/.test(leaseToken)) {
+    return jsonResponse({ error: "WORLD_LEASE_REQUIRED" }, 423);
+  }
+
+  const now = Date.now();
+  const lease = await env.WORLD_STATE.prepare(
+    "SELECT owner_id, lease_token, expires_at FROM world_server_lease WHERE world_id = ?"
+  ).bind(GLOBAL_WORLD_ID).first();
+  if (!lease || lease.expires_at <= now || lease.owner_id !== ownerId ||
+      !secureTokenMatches(leaseToken, lease.lease_token || "")) {
+    return jsonResponse({ error: "WORLD_LEASE_INVALID" }, 423);
+  }
+
+  const parsed = await readJsonBodyLimited(request, 8192);
+  if (!parsed.ok || !parsed.value || typeof parsed.value !== "object" || Array.isArray(parsed.value)) {
+    return jsonResponse({ error: "INVALID_JSON" }, 400);
+  }
+
+  const zonasSolicitadas = parsed.value.zones;
+  if (!Array.isArray(zonasSolicitadas) || zonasSolicitadas.length < 1 || zonasSolicitadas.length > 16) {
+    return jsonResponse({ error: "INVALID_CREATURE_ZONES" }, 400);
+  }
+
+  const zonas = [];
+  const vistas = new Set();
+  for (const zona of zonasSolicitadas) {
+    if (!zona || typeof zona !== "object" || Array.isArray(zona)) {
+      return jsonResponse({ error: "INVALID_CREATURE_ZONE" }, 400);
+    }
+    const ecosystemId = typeof zona.ecosystemId === "string" ? zona.ecosystemId.trim() : "";
+    const biome = typeof zona.biome === "string" ? zona.biome.trim() : "";
+    const habitat = resolverHabitatGeracao(ecosystemId, biome, zona.habitat);
+    if (!habitat || habitat !== zona.habitat) {
+      return jsonResponse({ error: "INVALID_CREATURE_HABITAT" }, 400);
+    }
+    const key = ecosystemId + "|" + biome + "|" + habitat;
+    if (vistas.has(key)) continue;
+    vistas.add(key);
+    zonas.push({ ecosystemId, biome, habitat });
+  }
+
+  const clausulas = zonas.map(() => "(ecosystem_id = ? AND biome = ? AND habitat = ?)");
+  const parametros = zonas.flatMap((zona) => [zona.ecosystemId, zona.biome, zona.habitat]);
+  try {
+    const resultado = await env.WORLD_STATE.prepare(
+      "SELECT ecosystem_id, biome, habitat, rank, danger, is_boss, state, payload, updated_at " +
+      "FROM generated_creature_cache WHERE state = 'ready' AND (" + clausulas.join(" OR ") + ") " +
+      "ORDER BY updated_at DESC LIMIT 32"
+    ).bind(...parametros).all();
+
+    const criaturas = [];
+    const ids = new Set();
+    let bytes = 0;
+    for (const row of resultado.results || []) {
+      try {
+        const criatura = JSON.parse(row.payload);
+        if (!criatura || typeof criatura !== "object" || Array.isArray(criatura) ||
+            typeof criatura.id !== "string" || !criatura.id.trim() || ids.has(criatura.id)) continue;
+        if (criatura.ecosystemId !== row.ecosystem_id ||
+            criatura.bioma !== row.biome ||
+            criatura.habitat !== row.habitat ||
+            criatura.chefe !== Boolean(row.is_boss)) continue;
+        const tamanho = new TextEncoder().encode(JSON.stringify(criatura)).byteLength;
+        if (tamanho > 64_000 || bytes + tamanho > 700_000) continue;
+        criaturas.push(criatura);
+        ids.add(criatura.id);
+        bytes += tamanho;
+      } catch {
+        // Fichas corrompidas não são expostas nem registradas no catálogo Godot.
+      }
+    }
+    return jsonResponse({
+      cacheStatus: criaturas.length > 0 ? "ready" : "miss",
+      creatures: criaturas
+    });
+  } catch {
+    return jsonResponse({ error: "CREATURE_CACHE_UNAVAILABLE" }, 503);
+  }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -1079,7 +1177,7 @@ export default {
       return new Response(null, { status: 204, headers: corsHeaders });
     }
 
-    if (path === "/api/server/creature-cache") {
+    if (path === "/api/server/creature-cache/list") {\n      return handleServerCreatureCacheList(request, env);\n    }\n\n    if (path === "/api/server/creature-cache") {
       return handleServerCreatureCache(request, env);
     }
 
