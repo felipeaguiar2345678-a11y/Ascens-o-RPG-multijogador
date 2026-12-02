@@ -111,7 +111,15 @@ var recurso_proximo_id := ""
 var aguardando_coleta_recurso := false
 var _transicao_para_ally_em_andamento := false
 
-func _process(_delta: float) -> void:
+var tempo_animacao_agua := 0.0
+var acumulador_redesenho_agua := 0.0
+
+func _process(delta: float) -> void:
+	tempo_animacao_agua = fposmod(tempo_animacao_agua + delta, 120.0)
+	acumulador_redesenho_agua += delta
+	if acumulador_redesenho_agua >= 0.083:
+		acumulador_redesenho_agua = 0.0
+		queue_redraw()
 	_atualizar_proximidade_oficina()
 	_atualizar_aviso_guardiao()
 	_atualizar_interface_serpente()
@@ -1601,6 +1609,14 @@ func _desenhar_rios_e_arena() -> void:
 	draw_polyline(rio, Color("#315b60"), 27.0, true)
 	draw_polyline(rio, Color("#6da5a0"), 17.0, true)
 	draw_polyline(rio, Color("#a5c9b5", 0.55), 3.0, true)
+	# Filetes de luz deslocam-se pelo rio para comunicar correnteza.
+	for i in range(13):
+		var progresso := fposmod(tempo_animacao_agua * 0.075 + float(i) / 13.0, 1.0)
+		var indice := mini(int(progresso * float(rio.size() - 1)), rio.size() - 2)
+		var ponto_corrente := rio[indice].lerp(rio[indice + 1], fposmod(progresso * float(rio.size() - 1), 1.0))
+		var direcao := (rio[indice + 1] - rio[indice]).normalized()
+		var lateral := Vector2(-direcao.y, direcao.x) * sin(tempo_animacao_agua * 1.8 + float(i)) * 3.0
+		draw_line(ponto_corrente + lateral, ponto_corrente + lateral + direcao * 9.0, Color("#c0ddd0", 0.48), 2.0, true)
 	# Arena costeira da cabeça: clareira ampla, reconhecível e separada do corpo.
 	var arena := Vector2(1200, -130)
 	draw_circle(arena, 118.0, Color("#4b5747"))
@@ -1683,6 +1699,19 @@ func _desenhar_terreno() -> void:
 	# Lago ao norte da capital.
 	draw_circle(Vector2(1530, 420), 155, Color("#426f78"))
 	draw_circle(Vector2(1530, 420), 137, Color("#568894"))
+	# Ondulações suaves do lago, animadas localmente sem depender do servidor.
+	for i in range(7):
+		var fase := fposmod(tempo_animacao_agua * 0.32 + float(i) / 7.0, 1.0)
+		var raio_onda := 22.0 + fase * 96.0
+		var centro_onda := Vector2(1530.0 + sin(float(i) * 2.1 + tempo_animacao_agua * 0.18) * 43.0, 420.0 + cos(float(i) * 1.7 + tempo_animacao_agua * 0.15) * 35.0)
+		var alfa := 0.24 * (1.0 - fase)
+		draw_arc(centro_onda, raio_onda, 0.15, 2.55, 32, Color(0.70, 0.88, 0.82, alfa), 2.0, true)
+	# Pequenos reflexos percorrem a superfície sem criar brilho excessivo.
+	for i in range(11):
+		var x_reflexo := 1450.0 + float((i * 37) % 155)
+		var y_reflexo := 365.0 + float((i * 23) % 105) + sin(tempo_animacao_agua * 1.1 + float(i)) * 2.2
+		var largura_reflexo := 5.0 + float(i % 4) * 2.0
+		draw_line(Vector2(x_reflexo, y_reflexo), Vector2(x_reflexo + largura_reflexo, y_reflexo - 1.0), Color("#c3ded0", 0.22 + 0.10 * sin(tempo_animacao_agua + float(i))), 1.5, true)
 
 func _obter_marca_terreno_no_ponto(ponto_visual: Vector2) -> Dictionary:
 	var ponto_mundo := ponto_visual + Vector2(0.0, 400.0)
