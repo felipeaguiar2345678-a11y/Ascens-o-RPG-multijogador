@@ -1332,7 +1332,6 @@ func _draw() -> void:
 	draw_set_transform(Vector2(0.0, 400.0), 0.0, Vector2.ONE)
 	_desenhar_terreno()
 	# Textura contínua e discreta quebra a aparência de cor chapada do terreno.
-	draw_texture_rect(TEXTURA_SOLO_ARCANO, Rect2(Vector2.ZERO, TAMANHO_MUNDO), true, Color(1.0, 1.0, 1.0, 0.42))
 	_desenhar_biomas()
 	_desenhar_floresta_detalhada()
 	_desenhar_recursos_coletaveis()
@@ -1679,6 +1678,8 @@ func _desenhar_terreno() -> void:
 		var influencia := clampf(float(marca.get("influenciaVisual", 0.0)), 0.0, 1.0)
 		var cor := Color("#78905a", 0.55).lerp(Color("#665b43", 0.55), influencia)
 		draw_circle(ponto, float(10 + i % 9), cor)
+	# Textura do chão fica abaixo da água, preservando a leitura do lago.
+	draw_texture_rect(TEXTURA_SOLO_ARCANO, Rect2(Vector2.ZERO, TAMANHO_MUNDO), true, Color(1.0, 1.0, 1.0, 0.48))
 	# Lago ao norte da capital.
 	draw_circle(Vector2(1530, 420), 155, Color("#426f78"))
 	draw_circle(Vector2(1530, 420), 137, Color("#568894"))
