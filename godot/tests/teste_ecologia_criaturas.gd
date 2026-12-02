@@ -42,6 +42,14 @@ func _initialize() -> void:
 	var populacao_invalida := {"populacao":{"quantidadeInicial":40,"minima":2,"maxima":20,"nascimentosPorDia":1.0,"mortesPorDia":0.2}}
 	if Ecologia.validar_ecologia(populacao_invalida):
 		_falhar("População inicial acima da capacidade deveria ser inválida."); return
+	var ecologia_predador := {"habitatsPredacao":["rio"]}
+	if not Ecologia.habitats_compativeis_para_caca(ecologia_predador, "planicie", "rio"):
+		_falhar("Predador com permissão explícita não reconheceu presa aquática."); return
+	if Ecologia.habitats_compativeis_para_caca({}, "planicie", "rio"):
+		_falhar("Habitat diferente não pode gerar caça sem declaração explícita."); return
+	var habitats_invalidos := {"habitatsAlternativos":["rio", "rio"]}
+	if Ecologia.validar_ecologia(habitats_invalidos):
+		_falhar("A ecologia aceitou habitats alternativos duplicados."); return
 	print("TESTE DE ECOLOGIA DE CRIATURAS: aprovado.")
 	quit(0)
 func _falhar(mensagem: String) -> void:
