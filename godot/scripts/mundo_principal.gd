@@ -1318,33 +1318,11 @@ func _desenhar_continentes() -> void:
 		draw_polyline(contorno, Color("#e6d8b1", 0.68), 3.5, true)
 
 
-func _desenhar_pontes() -> void:
-	for ponte in Geometria.obter_pontes():
-		var inicio: Vector2 = ponte["inicio"]
-		var fim: Vector2 = ponte["fim"]
-		var largura := float(ponte["largura"])
-		var eixo := (fim - inicio).normalized()
-		var normal := Vector2(-eixo.y, eixo.x)
-		draw_line(inicio, fim, Color("#30271f"), largura + 10.0, true)
-		draw_line(inicio, fim, Color("#79583a"), largura, true)
-		draw_line(inicio, fim, Color("#b28a58"), largura - 8.0, true)
-		# Tábuas e guarda-corpos discretos, dimensionados pela orientação da ponte.
-		draw_line(inicio + normal * (largura * 0.5 - 3.0), fim + normal * (largura * 0.5 - 3.0), Color("#493727"), 2.0, true)
-		draw_line(inicio - normal * (largura * 0.5 - 3.0), fim - normal * (largura * 0.5 - 3.0), Color("#493727"), 2.0, true)
-		var comprimento := inicio.distance_to(fim)
-		var quantidade := maxi(2, int(ceil(comprimento / 8.0)))
-		for indice in range(quantidade + 1):
-			var t := float(indice) / float(quantidade)
-			var ponto := inicio.lerp(fim, t)
-			draw_line(ponto - normal * (largura * 0.36), ponto + normal * (largura * 0.36), Color("#5a412d", 0.78), 1.6, true)
-
-
 func _draw() -> void:
 	# O Mar Eterno separa cinco massas terrestres dentro do anel de Jǫrmungandr.
 	draw_rect(Rect2(Vector2.ZERO, TAMANHO_MUNDO), Color("#143b4b"), true)
 	draw_texture_rect(TEXTURA_OCEANO_MAR_ETRNO, Rect2(Vector2.ZERO, TAMANHO_MUNDO), true, Color.WHITE)
 	_desenhar_continentes()
-	_desenhar_pontes()
 	# Detalhes legados permanecem alinhados às coordenadas migradas do mundo.
 	draw_set_transform(Vector2(0.0, 400.0), 0.0, Vector2.ONE)
 	_desenhar_terreno()
