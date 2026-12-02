@@ -20,8 +20,8 @@ O catálogo recebe criaturas completas fornecidas por um gerador confiável. As 
 - O repositório é uma classe de armazenamento para uso no processo servidor; não cria RPC público para o cliente.
 - O servidor deve validar a origem dos dados antes de chamar `registrar_criatura_gerada`.
 - O arquivo local é adequado somente ao desenvolvimento em um servidor com disco persistente. Ainda não é banco distribuído nem persistência em nuvem.
-- Ainda não há gerador de IA conectado, gatilhos de zona no mapa ou sincronização de descobertas entre servidores. Não iniciar encontros a partir de dados enviados pelo cliente.
-- Não há uso de API paga ou serviço externo nesta etapa.
+- O Worker legado possui uma rota protegida de geração por IA, mas o servidor Godot ainda não a chama automaticamente. A origem da geração continua restrita à lógica confiável do servidor; não iniciar encontros a partir de dados enviados pelo cliente.
+- Não houve chamada de API paga nem geração de imagem nesta etapa.
 
 ## Integração com a sessão multiplayer
 - `RedeMultiplayer.registrar_criatura_gerada_servidor` só aceita chamadas no processo servidor.
@@ -31,16 +31,26 @@ O catálogo recebe criaturas completas fornecidas por um gerador confiável. As 
 - Uma vitória confirmada registra a derrota global e individual antes de conceder os drops.
 - `RedeMultiplayer.tentar_iniciar_encontro_servidor` é a porta interna para a lógica confiável do mundo: recebe o ecossistema, bioma, perigo e autorização de chefe calculados no servidor, consulta o catálogo, seleciona uma criatura e inicia o combate. Não é RPC e não aceita chamadas de clientes.
 - O método exige jogador autenticado, personagem criado, presença no mundo, ausência de combate ativo e intervalo mínimo de 30 segundos entre encontros iniciados para o mesmo jogador.
-- A função não é chamada automaticamente ainda: falta definir zonas/biomas reais por coordenadas e conectar um gatilho de exploração que derive o contexto da posição validada no servidor.
+- O classificador de mundo já deriva ecossistema, bioma e habitat a partir das coordenadas validadas no servidor. A chamada de encontro por exploração ainda não é automática: falta conectar o gatilho de exploração a esta porta interna.
 
 ## Seleção de encontros
 - `SistemaSelecaoEncontros` seleciona somente criaturas que já existem no catálogo.
-- A seleção exige correspondência exata de ecossistema e bioma e não ultrapassa o nível de perigo informado pelo servidor.
+- A seleção exige correspondência de ecossistema e bioma e habitat exatos; habitats alternativos só são aceitos quando declarados em `ecologia.habitatsAlternativos`. Também não ultrapassa o nível de perigo informado pelo servidor.
 - Chefes ficam excluídos por padrão e só entram quando a lógica confiável autoriza explicitamente.
 - A raridade determina o peso relativo da seleção: criaturas comuns são mais frequentes; raridades superiores são progressivamente mais difíceis de selecionar.
 - A semente é fornecida pelo servidor para permitir testes reproduzíveis.
-- Este componente não determina a posição do jogador nem cria criaturas. O contexto de zona deve ser calculado pela lógica do mundo no servidor. A seleção só funciona quando já existem criaturas registradas que correspondam exatamente ao ecossistema e bioma.
+- Este componente não determina a posição do jogador nem cria criaturas. O contexto de zona é calculado pela lógica do mundo no servidor. A seleção só funciona quando já existem criaturas registradas que correspondam ao ecossistema, bioma e habitat solicitado (ou a uma exceção declarada).
 
+
+
+
+## Reaproveitamento do catálogo por habitat
+
+- Antes de selecionar um encontro, o servidor consulta `RepositorioCriaturas.listar_criaturas_do_habitat` pelo ecossistema, bioma e habitat da posição validada do jogador.
+- A consulta devolve as espécies persistidas que pertencem àquela zona e as que declararam explicitamente aquele habitat como alternativo.
+- O sistema de seleção recebe essa lista já filtrada e faz a escolha determinística pela semente do servidor, perigo, rank/raridade, chefe e período do mundo.
+- O mesmo registro e ID de espécie são reutilizados em encontros futuros. A ficha não é gerada novamente a cada aparição; descoberta, derrotas e evolução continuam ligadas ao registro global.
+- Se não houver espécie registrada compatível, o encontro não inventa uma criatura genérica nem chama a IA automaticamente. A geração por Worker permanece uma etapa controlada e sujeita ao orçamento aprovado.
 
 ## Criaturas sobreviventes e evolução persistente
 
