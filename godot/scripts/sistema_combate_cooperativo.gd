@@ -284,6 +284,8 @@ static func executar_acao(estado_original: Dictionary, uid: String, acao: String
 		return {"ok": false, "erro": "Ainda não é o turno deste participante."}
 	var criatura: Dictionary = estado.get("criatura", {})
 	var membro: Dictionary = membros[indice]
+	if not bool(membro.get("conectado", true)):
+		return {"ok": false, "erro": "Este participante está desconectado e não pode agir."}
 	if int(membro.get("vida", 0)) <= 0:
 		return {"ok": false, "erro": "Este participante está fora de combate."}
 	var historico: Array = estado.get("historico", []).duplicate()
@@ -451,6 +453,8 @@ static func _executar_acao_grupo(estado_original: Dictionary, uid: String, acao:
 	if indice < 0 or indice >= membros.size() or str(membros[indice].get("uid", "")) != uid:
 		return {"ok":false,"erro":"Ainda não é o turno deste participante."}
 	var membro: Dictionary = membros[indice]
+	if not bool(membro.get("conectado", true)):
+		return {"ok":false,"erro":"Este participante está desconectado e não pode agir."}
 	if int(membro.get("vida", 0)) <= 0:
 		return {"ok":false,"erro":"Este participante está fora de combate."}
 	var inimigos: Array = estado.get("inimigos", []).duplicate(true)
