@@ -1184,7 +1184,6 @@ func _atualizar_interface_relogio_mundo(contexto: Dictionary) -> void:
 	}
 	var evento: Dictionary = contexto.get("eventoCeleste", {})
 	var evento_ativo := str(evento.get("id", "nenhum")) != "nenhum"
-	mostrador_relogio_mundo.atualizar(periodo, fase)
 	painel_indicador_lunar.visible = noite_ativa or evento_ativo
 	if painel_indicador_lunar.visible:
 		var descricao := str(nomes_lua.get(fase, "Lua ativa"))
@@ -1198,6 +1197,30 @@ func _atualizar_interface_relogio_mundo(contexto: Dictionary) -> void:
 	elif noite_ativa:
 		cor_hora = Color("#d7dff5")
 	texto_relogio_mundo.add_theme_color_override("font_color", cor_hora)
+	var evento_id_cor := str(evento.get("id", "nenhum")).to_lower()
+	var cor_fenomeno := Color("#dce8f8")
+	var cor_fundo_fenomeno := Color("#202b3b", 0.96)
+	if "sangue" in evento_id_cor:
+		cor_fenomeno = Color("#ff8585")
+		cor_fundo_fenomeno = Color("#481d2b", 0.97)
+	elif "azul" in evento_id_cor:
+		cor_fenomeno = Color("#8bcaff")
+		cor_fundo_fenomeno = Color("#183b60", 0.97)
+	elif "eclipse" in evento_id_cor:
+		cor_fenomeno = Color("#c2b4ed")
+		cor_fundo_fenomeno = Color("#25213d", 0.97)
+	elif "superlua" in evento_id_cor or "super_lua" in evento_id_cor:
+		cor_fenomeno = Color("#ffe6a3")
+		cor_fundo_fenomeno = Color("#493b25", 0.97)
+	elif "aurora_arcana" in evento_id_cor:
+		cor_fenomeno = Color("#83f0cb")
+		cor_fundo_fenomeno = Color("#183d3b", 0.97)
+	texto_indicador_lunar.add_theme_color_override("font_color", cor_fenomeno)
+	var estilo_indicador := painel_indicador_lunar.get_theme_stylebox("panel").duplicate() as StyleBoxFlat
+	estilo_indicador.bg_color = cor_fundo_fenomeno
+	estilo_indicador.border_color = cor_fenomeno.darkened(0.18)
+	painel_indicador_lunar.add_theme_stylebox_override("panel", estilo_indicador)
+	mostrador_relogio_mundo.atualizar(periodo, fase, cor_fenomeno)
 
 func _criar_interface_mapa_mundo() -> void:
 	var camada := CanvasLayer.new()
