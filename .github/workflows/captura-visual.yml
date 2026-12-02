@@ -52,7 +52,25 @@ jobs:
               root.add_child(mundo)
               for _i in range(8):
                   await process_frame
-              await create_timer(2.0).timeout
+
+              # A captura automatizada não conecta ao servidor. Injeta um contexto
+              # noturno apenas nesta instância de teste para validar a iluminação.
+              var contexto_noite := {
+                  "dia": 1,
+                  "hora": 0,
+                  "minuto": 0,
+                  "periodo": "noite",
+                  "faseLunar": "lua_cheia",
+                  "eventoCeleste": {"id": "nenhum", "nome": "Céu comum"}
+              }
+              if mundo.has_method("_capturar_contexto_visual"):
+                  mundo.call("_capturar_contexto_visual", contexto_noite)
+              else:
+                  if mundo.get("ceu_mundo") != null:
+                      mundo.ceu_mundo.atualizar_contexto(contexto_noite)
+                  if mundo.get("iluminacao_ambiente_mundo") != null:
+                      mundo.iluminacao_ambiente_mundo.atualizar_contexto(contexto_noite)
+              await create_timer(5.0).timeout
 
               var imagem := root.get_texture().get_image()
               if imagem.is_empty():
