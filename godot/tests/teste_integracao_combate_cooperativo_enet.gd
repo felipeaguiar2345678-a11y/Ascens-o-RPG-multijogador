@@ -53,7 +53,6 @@ func _executar() -> void:
 
 	_cliente_a.token_firebase = "token-de-teste-sem-credencial"
 	_cliente_b.token_firebase = "token-de-teste-sem-credencial"
-	_cliente_b_api = _cliente_b_api
 	var peer_cliente_a := ENetMultiplayerPeer.new()
 	var peer_cliente_b := ENetMultiplayerPeer.new()
 	if peer_cliente_a.create_client("127.0.0.1", _porta) != OK or peer_cliente_b.create_client("127.0.0.1", _porta) != OK:
@@ -164,8 +163,8 @@ func _executar() -> void:
 	if not await _aguardar(func() -> bool: return snapshots_a.size() > contagem_a and snapshots_b.size() > contagem_b, 5000):
 		_falhar("O ataque do segundo cliente não foi sincronizado.")
 		return
-	var apos_ataque_b := _combate(snapshots_b.back())
-	var vida_apos_b := int(apos_ataque_b.get("criatura", {}).get("vida", 50000))
+	var estado_apos_segundo_ataque := _combate(snapshots_b.back())
+	var vida_apos_b := int(estado_apos_segundo_ataque.get("criatura", {}).get("vida", 50000))
 	if vida_apos_b >= vida_apos_a or vida_apos_b != int(_combate(snapshots_a.back()).get("criatura", {}).get("vida", -1)):
 		_falhar("O segundo ataque não atualizou o mesmo HP autoritativo nos dois clientes.")
 		return
@@ -176,7 +175,6 @@ func _executar() -> void:
 	# O servidor deve rejeitar B tentando agir fora do turno, sem alterar o estado.
 	await create_timer(0.4).timeout
 	contagem_erros := erros_b.size()
-	var revisao_antes_acao_invalida := int(snapshots_b.back().get("revisao", -1))
 	_cliente_b.solicitar_acao_encontro_cooperativo("ataque")
 	if not await _aguardar(func() -> bool: return erros_b.size() > contagem_erros, 5000):
 		_falhar("O cliente que agiu fora de turno não recebeu a rejeição do servidor.")
@@ -244,7 +242,7 @@ func _executar() -> void:
 	if not bool(combate_reconectado.get("participantes", [])[1].get("conectado", false)) or int(combate_reconectado.get("indiceTurno", -1)) != 0:
 		_falhar("A reconexão não restaurou a participação sem roubar o turno atual.")
 		return
-	if not bool(combate_reconectado.get("turnoDoCliente", true)):
+	if bool(combate_reconectado.get("turnoDoCliente", false)):
 		_falhar("O jogador reconectado recebeu um turno que ainda pertence ao companheiro.")
 		return
 	if JSON.stringify(snapshots_b3.back()).contains(_uid_a) or JSON.stringify(snapshots_b3.back()).contains(_uid_b):
