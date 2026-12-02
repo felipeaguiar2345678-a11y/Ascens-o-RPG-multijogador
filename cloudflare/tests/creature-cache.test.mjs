@@ -138,3 +138,18 @@ test("slots e limites inválidos não podem criar chaves de cache", () => {
   assert.equal(validarParametrosCacheCriatura({ ...perfil, rank:"Z" }), false);
   assert.equal(validarParametrosCacheCriatura({ ...perfil, ecosystemId:"x".repeat(101) }), false);
 });
+
+test("um registro pronto que não corresponde ao habitat solicitado é recusado", async () => {
+  const db = new MemoryCacheD1();
+  const key = await calcularChaveCacheCriatura(perfil);
+  assert.equal(await reservarCacheCriatura(db, perfil, key, "9".repeat(32), 1000), true);
+  const outraRegiao = {
+    id:"criatura_outra_regiao",
+    ecosystemId:"central",
+    bioma:"rio",
+    habitat:"rio",
+    chefe:false
+  };
+  assert.equal(await concluirCacheCriatura(db, key, "9".repeat(32), outraRegiao, 1100), true);
+  assert.equal((await consultarCacheCriatura(db, key, 1200, perfil)).state, "corrupt");
+});
