@@ -12,6 +12,7 @@ on:
       - godot-migracao-definitiva
       - felipe-aguiar-multiplayer
       - lunp-mega-combate
+      - feat/cache-criaturas-servidor-seguro
     paths:
       - "godot/**"
       - "cloudflare/**"
