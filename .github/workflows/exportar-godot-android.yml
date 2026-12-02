@@ -1,6 +1,11 @@
 name: Exportar APK Android Godot
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'godot/**'
+      - '.github/workflows/exportar-godot-android.yml'
 
 permissions:
   contents: read
