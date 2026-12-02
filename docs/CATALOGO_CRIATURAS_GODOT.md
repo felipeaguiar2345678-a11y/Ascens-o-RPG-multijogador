@@ -1,7 +1,7 @@
 # Catálogo global de criaturas geradas
 
 ## Objetivo
-O catálogo recebe criaturas completas fornecidas por um gerador confiável executado no servidor. Ele não mantém uma lista artesanal de inimigos e não finge produzir IA: a integração com um provedor de geração será uma etapa separada, sujeita à escolha e aprovação de custos.
+O catálogo recebe criaturas completas fornecidas por um gerador confiável. As espécies não são uma lista artesanal e não são inventadas pelo cliente. O Worker legado já dispõe de uma rota JSON de geração; a versão Godot usa por enquanto o catálogo confiável e as espécies já persistidas, sem disparar geração paga automaticamente.
 
 ## Registro e validação
 - Arquivo de desenvolvimento: `user://dados/criaturas_online.json`, com cópia `.bak` e gravação temporária.
@@ -279,3 +279,24 @@ As criaturas errantes persistentes já recebem as mutações registradas na evol
 - `palco_combate.gd` adiciona uma arena 2D ilustrada com herói, inimigo, chefe, cenário, movimento sutil e pulso visual ao receber novos eventos do combate. O servidor continua sendo a autoridade das ações, dano e resultados.
 - Teste automatizado `teste_visual_completo.gd` verifica o tema e a configuração do palco.
 - Esta é a fundação visual; não representa ainda a conclusão de todas as animações, sprites finais, efeitos específicos por habilidade, cenários internos e áudio. Essas etapas seguem em sequência.
+
+
+## Habitat como regra de geração e presença no mundo
+
+O habitat é agora um dado obrigatório e canônico no contrato entre o gerador e o jogo. A rota do Worker aceita o campo `habitat`; chamadas antigas que não o enviam recebem um padrão derivado do par ecossistema/bioma. Quando o chamador informa um habitat, o Worker valida se ele pertence àquela região antes de reservar orçamento e pedir a geração. A resposta também precisa devolver exatamente o habitat solicitado.
+
+| Ecossistema | Biomas/zonas reconhecidos | Habitats |
+|---|---|---|
+| Montanhas Geladas | Cordilheira | altitude |
+| Floresta Arcana | Bosque | floresta |
+| Império | Aurelia | urbano |
+| Central | Planície, lago de água doce, rio | planicie, agua_doce, rio |
+| Sombras | Pântano | lama, agua_pantanosa |
+| Deserto Ancestral | Dunas | areia |
+| Mar Eterno | Oceano | mar_aberto |
+
+O classificador do mundo calcula o habitat pela posição real do servidor. Assim, uma criatura aquática não aparece numa planície só porque compartilha o ecossistema `central`; ela precisa corresponder ao habitat da zona, ou declarar esse habitat em `ecologia.habitatsAlternativos`. A caça entre dois habitats diferentes também exige declaração explícita do predador em `ecologia.habitatsPredacao`.
+
+Espécies que tenham destinos ecológicos alternativos ainda precisam declarar a rota de migração completa (ecossistema, bioma, habitat e território). A declaração de habitat alternativo permite a presença numa zona compatível; não altera sozinha território, dieta, população ou caminho de migração.
+
+**Limite honesto da integração:** o Worker pode gerar uma ficha de criatura com habitat validado, e o servidor Godot sabe filtrar e catalogar fichas já confiáveis. A chamada automática do Worker pelo servidor Godot e a geração/cache de arte individual ainda não estão conectadas nesta etapa. Nenhuma chamada paga de geração de criatura ou imagem foi feita nesta atualização.
