@@ -1,0 +1,306 @@
+extends SceneTree
+## Exercita um combate cooperativo pelos RPCs reais de produção:
+## dois clientes ENet, estado autoritativo, turnos, rejeição fora de turno e reconexão.
+
+const Fixture = preload("res://tests/fixture_rede_ally_enet.gd")
+
+class RepositorioPerfilTeste:
+	extends RefCounted
+	var perfis: Dictionary = {}
+
+	func salvar_maestria_armas(uid: String, maestrias: Dictionary) -> Dictionary:
+		if not perfis.has(uid):
+			return {"ok":false,"erro":"Perfil de teste não encontrado."}
+		var perfil: Dictionary = perfis[uid].duplicate(true)
+		perfil["maestriaArmas"] = maestrias.duplicate(true)
+		perfis[uid] = perfil.duplicate(true)
+		return {"ok":true,"perfil":perfil}
+
+var _servidor: Variant
+var _cliente_a: Variant
+var _cliente_b: Variant
+var _cliente_b_api: SceneMultiplayer
+var _servidor_api: SceneMultiplayer
+var _cliente_a_api: SceneMultiplayer
+var _porta := -1
+var _uid_a := "uid-enet-combate-a"
+var _uid_b := "uid-enet-combate-b"
+var _peer_a := -1
+var _peer_b := -1
+var _peer_servidor: ENetMultiplayerPeer
+
+func _initialize() -> void:
+	call_deferred("_executar")
+
+func _executar() -> void:
+	_servidor_api = SceneMultiplayer.new()
+	_cliente_a_api = SceneMultiplayer.new()
+	_cliente_b_api = SceneMultiplayer.new()
+	_servidor = _criar_rede(_servidor_api, "ServidorCombateENet")
+	_cliente_a = _criar_rede(_cliente_a_api, "ClienteACombateENet")
+	_cliente_b = _criar_rede(_cliente_b_api, "ClienteBCombateENet")
+
+	_peer_servidor = ENetMultiplayerPeer.new()
+	for candidata in range(24640, 24670):
+		if _peer_servidor.create_server(candidata, 8) == OK:
+			_porta = candidata
+			break
+	if _porta < 0:
+		_falhar("Não foi possível abrir uma porta UDP local para o teste cooperativo.")
+		return
+	_servidor_api.multiplayer_peer = _peer_servidor
+	_servidor.estado = 3 # EstadoConexao.SERVIDOR
+
+	_cliente_a.token_firebase = "token-de-teste-sem-credencial"
+	_cliente_b.token_firebase = "token-de-teste-sem-credencial"
+	_cliente_b_api = _cliente_b_api
+	var peer_cliente_a := ENetMultiplayerPeer.new()
+	var peer_cliente_b := ENetMultiplayerPeer.new()
+	if peer_cliente_a.create_client("127.0.0.1", _porta) != OK or peer_cliente_b.create_client("127.0.0.1", _porta) != OK:
+		_falhar("Não foi possível iniciar os dois clientes ENet.")
+		return
+	_cliente_a_api.multiplayer_peer = peer_cliente_a
+	_cliente_b_api.multiplayer_peer = peer_cliente_b
+	if not await _aguardar(func() -> bool:
+		return _servidor_api.get_peers().size() == 2 and _cliente_a_api.get_unique_id() > 1 and _cliente_b_api.get_unique_id() > 1
+	, 5000):
+		_falhar("Os dois clientes não conectaram ao servidor ENet.")
+		return
+
+	_peer_a = _cliente_a_api.get_unique_id()
+	_peer_b = _cliente_b_api.get_unique_id()
+	if _peer_a == _peer_b or not _servidor_api.get_peers().has(_peer_a) or not _servidor_api.get_peers().has(_peer_b):
+		_falhar("Os clientes não receberam identificadores ENet distintos.")
+		return
+	_cliente_a.estado = 2 # EstadoConexao.CONECTADO
+	_cliente_b.estado = 2 # EstadoConexao.CONECTADO
+
+	var repositorio_teste := RepositorioPerfilTeste.new()
+	repositorio_teste.perfis[_uid_a] = {"uid":_uid_a,"nome":"Aventureiro A","personagemCriado":true,"maestriaArmas":{}}
+	repositorio_teste.perfis[_uid_b] = {"uid":_uid_b,"nome":"Aventureiro B","personagemCriado":true,"maestriaArmas":{}}
+	_servidor._repositorio_perfis = repositorio_teste
+	_servidor._uid_por_peer = {_peer_a:_uid_a,_peer_b:_uid_b}
+	_servidor._geracao_sessao_por_peer = {_peer_a:101,_peer_b:202}
+	_servidor._perfil_por_peer = {
+		_peer_a:{"uid":_uid_a,"nome":"Aventureiro A","personagemCriado":true,"nivel":10,"vida":100,"vidaMaxima":100,"mana":50,"manaMaxima":50},
+		_peer_b:{"uid":_uid_b,"nome":"Aventureiro B","personagemCriado":true,"nivel":10,"vida":100,"vidaMaxima":100,"mana":50,"manaMaxima":50}
+	}
+	_servidor._jogadores_no_mundo = {_peer_a:Vector2(100,100),_peer_b:Vector2(120,100)}
+
+	var sala_criada: Dictionary = _servidor._salas_publicas.criar_sala(_peer_a, _uid_a, "COOPA5")
+	if not bool(sala_criada.get("sucesso", false)):
+		_falhar("Não foi possível criar a sala do combate: " + str(sala_criada.get("erro","")))
+		return
+	var entrada_b: Dictionary = _servidor._salas_publicas.entrar_sala(_peer_b, _uid_b, "COOPA5")
+	if not bool(entrada_b.get("sucesso", false)):
+		_falhar("O segundo cliente não entrou na sala cooperativa.")
+		return
+
+	var criatura := {
+		"id":"criatura-enet-coop","nome":"Guardião ENet","rank":"E","nivel":1,
+		"vidaMaxima":50000,"ataque":1,"defesa":0,"experienciaBase":0,"tabelaDrops":[]
+	}
+	var participantes := [
+		{"uid":_uid_a,"nome":"Aventureiro A","vida":100,"vidaMaxima":100,"ataque":20,"defesa":100},
+		{"uid":_uid_b,"nome":"Aventureiro B","vida":100,"vidaMaxima":100,"ataque":20,"defesa":100}
+	]
+	var encontro: Dictionary = _servidor._salas_publicas.registrar_encontro(_peer_a, criatura, participantes)
+	if not bool(encontro.get("sucesso", false)):
+		_falhar("O servidor recusou o encontro cooperativo de rede: " + str(encontro.get("erro","")))
+		return
+
+	var snapshots_a: Array = []
+	var snapshots_b: Array = []
+	var erros_b: Array[String] = []
+	_cliente_a.aventura_sala_atualizada.connect(func(dados: Dictionary) -> void:
+		snapshots_a.append(dados.duplicate(true))
+	)
+	_cliente_b.aventura_sala_atualizada.connect(func(dados: Dictionary) -> void:
+		snapshots_b.append(dados.duplicate(true))
+	)
+	_cliente_b.erro_combate.connect(func(mensagem: String) -> void:
+		erros_b.append(mensagem)
+	)
+	_servidor._publicar_estado_aventura_codigo("COOPA5")
+	if not await _aguardar(func() -> bool: return not snapshots_a.is_empty() and not snapshots_b.is_empty(), 5000):
+		_falhar("Os dois clientes não receberam o snapshot inicial da batalha por RPC.")
+		return
+	var inicial_a := _combate(snapshots_a.back())
+	var inicial_b := _combate(snapshots_b.back())
+	if not bool(snapshots_a.back().get("participanteDoCombate", false)) or not bool(snapshots_b.back().get("participanteDoCombate", false)):
+		_falhar("Um dos clientes não foi reconhecido como participante da batalha.")
+		return
+	if not bool(inicial_a.get("turnoDoCliente", false)) or bool(inicial_b.get("turnoDoCliente", true)):
+		_falhar("O primeiro turno não foi entregue exclusivamente ao primeiro jogador.")
+		return
+	if JSON.stringify(snapshots_a.back()).contains(_uid_a) or JSON.stringify(snapshots_a.back()).contains(_uid_b):
+		_falhar("O snapshot público da luta expôs os UIDs internos.")
+		return
+	if (inicial_a.get("participantes", []) as Array).size() != 2:
+		_falhar("O snapshot público não preservou os dois participantes da equipe.")
+		return
+
+	# Ação do primeiro cliente: os dois clientes devem receber o mesmo HP e a troca de turno.
+	var contagem_a := snapshots_a.size()
+	var contagem_b := snapshots_b.size()
+	_cliente_a.solicitar_acao_encontro_cooperativo("ataque")
+	if not await _aguardar(func() -> bool: return snapshots_a.size() > contagem_a and snapshots_b.size() > contagem_b, 5000):
+		_falhar("O ataque do primeiro cliente não foi sincronizado aos dois participantes.")
+		return
+	var apos_ataque_a := _combate(snapshots_a.back())
+	var apos_ataque_b := _combate(snapshots_b.back())
+	var vida_apos_a := int(apos_ataque_a.get("criatura", {}).get("vida", 50000))
+	if vida_apos_a >= 50000 or vida_apos_a != int(apos_ataque_b.get("criatura", {}).get("vida", -1)):
+		_falhar("O dano do primeiro jogador não ficou igual nos dois clientes.")
+		return
+	if bool(apos_ataque_a.get("turnoDoCliente", true)) or not bool(apos_ataque_b.get("turnoDoCliente", false)):
+		_falhar("O servidor não transferiu o turno para o segundo jogador após o primeiro ataque.")
+		return
+
+	# Ação do segundo cliente: o estado volta sincronizado ao primeiro.
+	contagem_a = snapshots_a.size()
+	contagem_b = snapshots_b.size()
+	_cliente_b.solicitar_acao_encontro_cooperativo("ataque")
+	if not await _aguardar(func() -> bool: return snapshots_a.size() > contagem_a and snapshots_b.size() > contagem_b, 5000):
+		_falhar("O ataque do segundo cliente não foi sincronizado.")
+		return
+	var apos_ataque_b := _combate(snapshots_b.back())
+	var vida_apos_b := int(apos_ataque_b.get("criatura", {}).get("vida", 50000))
+	if vida_apos_b >= vida_apos_a or vida_apos_b != int(_combate(snapshots_a.back()).get("criatura", {}).get("vida", -1)):
+		_falhar("O segundo ataque não atualizou o mesmo HP autoritativo nos dois clientes.")
+		return
+	if not bool(_combate(snapshots_a.back()).get("turnoDoCliente", false)) or bool(apos_ataque_b.get("turnoDoCliente", true)):
+		_falhar("O turno não retornou ao primeiro jogador após o segundo ataque.")
+		return
+
+	# O servidor deve rejeitar B tentando agir fora do turno, sem alterar o estado.
+	await create_timer(0.4).timeout
+	contagem_erros := erros_b.size()
+	var revisao_antes_acao_invalida := int(snapshots_b.back().get("revisao", -1))
+	_cliente_b.solicitar_acao_encontro_cooperativo("ataque")
+	if not await _aguardar(func() -> bool: return erros_b.size() > contagem_erros, 5000):
+		_falhar("O cliente que agiu fora de turno não recebeu a rejeição do servidor.")
+		return
+	var estado_servidor_antes_desconexao: Dictionary = _servidor._salas_publicas.obter_sala("COOPA5").get("estadoAventura", {}).get("encontro", {}).get("combate", {})
+	if int(estado_servidor_antes_desconexao.get("criatura", {}).get("vida", -1)) != vida_apos_b or int(estado_servidor_antes_desconexao.get("indiceTurno", -1)) != 0:
+		_falhar("A tentativa fora de turno alterou HP ou turno no estado autoritativo.")
+		return
+
+	# A desconexão real precisa marcar B offline sem encerrar a luta nem perder o turno A.
+	_cliente_b_api.multiplayer_peer.close()
+	_cliente_b_api.multiplayer_peer = null
+	contagem_a = snapshots_a.size()
+	if not await _aguardar(func() -> bool:
+		var combate_servidor: Dictionary = _servidor._salas_publicas.obter_sala("COOPA5").get("estadoAventura", {}).get("encontro", {}).get("combate", {})
+		return not _servidor._uid_por_peer.has(_peer_b) and snapshots_a.size() > contagem_a and not bool(combate_servidor.get("participantes", [])[1].get("conectado", true))
+	, 5000):
+		_falhar("A desconexão ENet não foi refletida na equipe ou no snapshot do aliado.")
+		return
+	var combate_offline := _combate(snapshots_a.back())
+	if str(combate_offline.get("status", "")) != "em_andamento" or int(combate_offline.get("indiceTurno", -1)) != 0:
+		_falhar("A luta não continuou com o aliado conectado após a desconexão.")
+		return
+	if int(combate_offline.get("criatura", {}).get("vida", -1)) != vida_apos_b:
+		_falhar("A desconexão perdeu o dano já aplicado ao inimigo.")
+		return
+
+	# O mesmo UID reconecta por outro socket/peer_id; o servidor reata a conta à equipe original.
+	_cliente_b_api = SceneMultiplayer.new()
+	_cliente_b = _criar_rede(_cliente_b_api, "ClienteBReconectadoCombateENet")
+	_cliente_b.token_firebase = "token-de-teste-sem-credencial"
+	_cliente_b.estado = 2
+	var peer_cliente_b3 := ENetMultiplayerPeer.new()
+	if peer_cliente_b3.create_client("127.0.0.1", _porta) != OK:
+		_falhar("Não foi possível abrir o novo transporte ENet do segundo jogador.")
+		return
+	_cliente_b_api.multiplayer_peer = peer_cliente_b3
+	if not await _aguardar(func() -> bool:
+		var peer_id := _cliente_b_api.get_unique_id()
+		return peer_id > 1 and _servidor_api.get_peers().has(peer_id)
+	, 5000):
+		_falhar("O novo transporte ENet não reconectou ao servidor.")
+		return
+	var peer_b3 := _cliente_b_api.get_unique_id()
+	if peer_b3 == _peer_b:
+		_falhar("A reconexão deveria receber um novo peer_id.")
+		return
+	_servidor._uid_por_peer[peer_b3] = _uid_b
+	_servidor._geracao_sessao_por_peer[peer_b3] = 303
+	_servidor._perfil_por_peer[peer_b3] = {"uid":_uid_b,"nome":"Aventureiro B","personagemCriado":true,"nivel":10,"vida":100,"vidaMaxima":100,"mana":50,"manaMaxima":50}
+	_servidor._jogadores_no_mundo[peer_b3] = Vector2(120,100)
+	var entrada_reconectada: Dictionary = _servidor._salas_publicas.entrar_sala(peer_b3, _uid_b, "COOPA5")
+	if not bool(entrada_reconectada.get("sucesso", false)):
+		_falhar("O mesmo UID não conseguiu retornar à batalha ativa: " + str(entrada_reconectada.get("erro","")))
+		return
+	var snapshots_b3: Array = []
+	_cliente_b.aventura_sala_atualizada.connect(func(dados: Dictionary) -> void:
+		snapshots_b3.append(dados.duplicate(true))
+	)
+	_servidor._publicar_estado_aventura_codigo("COOPA5")
+	if not await _aguardar(func() -> bool: return not snapshots_a.is_empty() and not snapshots_b3.is_empty(), 5000):
+		_falhar("Os clientes não receberam o snapshot após a reconexão.")
+		return
+	var combate_reconectado := _combate(snapshots_b3.back())
+	if not bool(combate_reconectado.get("participantes", [])[1].get("conectado", false)) or int(combate_reconectado.get("indiceTurno", -1)) != 0:
+		_falhar("A reconexão não restaurou a participação sem roubar o turno atual.")
+		return
+	if not bool(combate_reconectado.get("turnoDoCliente", true)):
+		_falhar("O jogador reconectado recebeu um turno que ainda pertence ao companheiro.")
+		return
+	if JSON.stringify(snapshots_b3.back()).contains(_uid_a) or JSON.stringify(snapshots_b3.back()).contains(_uid_b):
+		_falhar("O snapshot após reconexão expôs UIDs internos.")
+		return
+
+	# Depois do ataque A, o turno passa ao peer B3; seu ataque volta a sincronizar ambos.
+	contagem_a = snapshots_a.size()
+	var contagem_b3 := snapshots_b3.size()
+	_cliente_a.solicitar_acao_encontro_cooperativo("ataque")
+	if not await _aguardar(func() -> bool: return snapshots_a.size() > contagem_a and snapshots_b3.size() > contagem_b3, 5000):
+		_falhar("O combate não avançou após a reconexão do segundo jogador.")
+		return
+	if not bool(_combate(snapshots_b3.back()).get("turnoDoCliente", false)):
+		_falhar("O servidor não devolveu o turno ao jogador que reconectou.")
+		return
+	contagem_a = snapshots_a.size()
+	contagem_b3 = snapshots_b3.size()
+	_cliente_b.solicitar_acao_encontro_cooperativo("ataque")
+	if not await _aguardar(func() -> bool: return snapshots_a.size() > contagem_a and snapshots_b3.size() > contagem_b3, 5000):
+		_falhar("O jogador reconectado não conseguiu atacar pelo RPC.")
+		return
+	var combate_final_a := _combate(snapshots_a.back())
+	var combate_final_b := _combate(snapshots_b3.back())
+	var vida_final := int(combate_final_a.get("criatura", {}).get("vida", -1))
+	if vida_final >= vida_apos_b or vida_final != int(combate_final_b.get("criatura", {}).get("vida", -2)):
+		_falhar("Os dois clientes não terminaram com o mesmo HP após a reconexão.")
+		return
+	if not bool(combate_final_a.get("turnoDoCliente", false)) or bool(combate_final_b.get("turnoDoCliente", true)):
+		_falhar("A ordem de turnos não foi preservada depois da reconexão.")
+		return
+
+	print("OK: combate cooperativo ENet real, estado único, turnos, ação fora de turno rejeitada, desconexão e reconexão do mesmo UID com novo peer_id.")
+	quit(0)
+
+func _criar_rede(api: SceneMultiplayer, nome_ramo: String):
+	var ramo := Node.new()
+	ramo.name = nome_ramo
+	root.add_child(ramo)
+	set_multiplayer(api, ramo.get_path())
+	var rede = Fixture.new()
+	rede.name = "RedeMultiplayer"
+	ramo.add_child(rede)
+	return rede
+
+func _combate(snapshot: Dictionary) -> Dictionary:
+	return snapshot.get("estado", {}).get("encontro", {}).get("combate", {})
+
+func _aguardar(condicao: Callable, timeout_ms: int = 4000) -> bool:
+	var inicio := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - inicio < timeout_ms:
+		if condicao.call():
+			return true
+		await process_frame
+	return condicao.call()
+
+func _falhar(mensagem: String) -> void:
+	push_error("TESTE COMBATE COOPERATIVO ENET: " + mensagem)
+	quit(1)
