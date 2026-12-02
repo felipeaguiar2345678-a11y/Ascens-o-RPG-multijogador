@@ -32,6 +32,9 @@ jobs:
       - name: Importar recursos e registrar classes do projeto
         run: /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --editor --path godot --quit
 
+      - name: Validar câmera, transição e equipamentos do combate
+        run: /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path godot --script res://tests/teste_interface_combate.gd
+
       - name: Capturar cena real de Aurelia e da Clareira
         run: |
           mkdir -p artifacts
