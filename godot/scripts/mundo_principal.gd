@@ -1718,6 +1718,20 @@ func _desenhar_terreno() -> void:
 		var influencia := clampf(float(marca.get("influenciaVisual", 0.0)), 0.0, 1.0)
 		var cor := Color("#78905a", 0.55).lerp(Color("#665b43", 0.55), influencia)
 		draw_circle(ponto, float(10 + i % 9), cor)
+	# Relevos baixos em camadas: ondulações amplas dão volume sem bloquear o movimento.
+	for i in range(18):
+		var colina := Vector2(180.0 + float((i * 317 + 91) % 1900), 150.0 + float((i * 211 + 67) % 1250))
+		if colina.distance_to(Vector2(1260.0, 610.0)) < 270.0:
+			continue
+		var largura_colina := 54.0 + float(i % 4) * 17.0
+		var altura_colina := 20.0 + float(i % 3) * 8.0
+		var rotacao_colina := float(i % 7) * 0.19
+		draw_set_transform(colina + Vector2(0.0, 400.0), rotacao_colina, Vector2(1.0, 0.34))
+		draw_circle(Vector2(0.0, 5.0), largura_colina * 1.12, Color("#263b2c", 0.12))
+		draw_circle(Vector2.ZERO, largura_colina, Color("#78905a", 0.10))
+		draw_arc(Vector2(-4.0, -2.0), largura_colina * 0.72, PI * 1.08, PI * 1.92, 28, Color("#b4bd7b", 0.13), 3.0, true)
+		draw_arc(Vector2(2.0, 2.0), largura_colina * 0.91, 0.12, PI * 0.88, 28, Color("#344c35", 0.12), 3.0, true)
+		draw_set_transform(Vector2(0.0, 400.0), 0.0, Vector2.ONE)
 	# Touceiras na transição entre clareira e mata: quebram a borda uniforme do bioma.
 	# Posições determinísticas para manter o mesmo desenho em todos os clientes.
 	for i in range(84):
@@ -1927,7 +1941,7 @@ func _desenhar_clareira_inicial() -> void:
 	draw_rect(Rect2(marco + Vector2(-13, -15), Vector2(26, 8)), Color("#c2a16b"))
 	var fonte := ThemeDB.fallback_font
 	if fonte != null:
-		draw_string(fonte, centro + Vector2(-220.0, -150.0), "CLAREIRA INICIAL", HORIZONTAL_ALIGNMENT_CENTER, 260.0, 17, Color("#f0e2b9"))
+		draw_string(fonte, centro + Vector2(-350.0, -150.0), "CLAREIRA INICIAL", HORIZONTAL_ALIGNMENT_CENTER, 260.0, 17, Color("#f0e2b9"))
 
 
 func _desenhar_abrigo_clareira(centro: Vector2, escala: float) -> void:
