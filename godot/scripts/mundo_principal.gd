@@ -1807,8 +1807,13 @@ func _desenhar_floresta_detalhada() -> void:
 		var textura_arvore: Texture2D = ARVORE_ARCANA_01 if i % 2 == 0 else ARVORE_ARCANA_02
 		var tamanho_arvore := Vector2(88.0, 94.0) * escala
 		draw_ellipse(ponto + Vector2(0.0, 18.0) * escala, 35.0 * escala, 15.0 * escala, Color("#17271f", 0.38))
-		var destino_arvore := Rect2(ponto - Vector2(tamanho_arvore.x * 0.5, tamanho_arvore.y * 0.68), tamanho_arvore)
+		# A copa oscila poucos graus; tronco/sombra ficam estáveis para preservar a leitura do chão.
+		var fase_vento := tempo_animacao_agua * 0.72 + float(i) * 1.37
+		var inclinacao_copa := sin(fase_vento) * 0.018 + sin(fase_vento * 0.47) * 0.008
+		draw_set_transform(ponto + Vector2(0.0, 400.0), inclinacao_copa, Vector2.ONE)
+		var destino_arvore := Rect2(Vector2(-tamanho_arvore.x * 0.5, -tamanho_arvore.y * 0.68), tamanho_arvore)
 		draw_texture_rect(textura_arvore, destino_arvore, false)
+		draw_set_transform(Vector2(0.0, 400.0), 0.0, Vector2.ONE)
 		# Moitas próximas ao tronco integram a árvore ao chão em vez de deixá-la flutuando.
 		if i % 3 == 0:
 			draw_texture_rect(VEGETACAO_ARCANA, Rect2(ponto + Vector2(-34.0, 19.0) * escala, Vector2(68.0, 50.0) * escala), false)
@@ -1834,8 +1839,12 @@ func _desenhar_floresta_detalhada() -> void:
 		var ponto := Vector2(850.0 + float((i * 79) % 560), 760.0 + float((i * 113) % 620))
 		if ponto.distance_to(Vector2(1190.0, 1120.0)) < 235.0:
 			continue
-		draw_circle(ponto, 2.0 + float(i % 3), Color("#9bc58a", 0.32))
-		draw_circle(ponto + Vector2(3, -4), 1.2, Color("#d9e8a8", 0.72))
+		# Esporos luminosos derivam lentamente com o vento e variam a opacidade.
+		var fase_esporo := tempo_animacao_agua * 0.34 + float(i) * 2.1
+		var deslocamento_esporo := Vector2(sin(fase_esporo) * 5.0, cos(fase_esporo * 0.7) * 7.0)
+		var alfa_esporo := 0.48 + 0.24 * sin(fase_esporo * 1.3)
+		draw_circle(ponto + deslocamento_esporo, 2.0 + float(i % 3), Color(0.61, 0.77, 0.54, 0.32 * alfa_esporo))
+		draw_circle(ponto + deslocamento_esporo + Vector2(3, -4), 1.2, Color(0.85, 0.91, 0.66, 0.72 * alfa_esporo))
 
 
 func _atualizar_proximidade_oficina() -> void:
