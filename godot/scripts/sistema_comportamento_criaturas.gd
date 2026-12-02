@@ -318,7 +318,7 @@ static func distribuir_papeis_defensivos(individuos: Array, individuo_protegido_
 			posicao_protegida = Vector2(float(dados.get("x", 0.0)), float(dados.get("y", 0.0)))
 		if bool(copia.get("vivo", false)) and str(copia.get("faseVida", "adulto")) != "filhote" and str(copia.get("individuoId", "")) != individuo_protegido_id and dados is Dictionary:
 			var pos := Vector2(float(dados.get("x", -1.0)), float(dados.get("y", -1.0)))
-			if is_finite(pos.x) and is_finite(pos.y) and pos.x >= 0.0 and pos.y >= 0.0 and pos.x <= 2400.0 and pos.y <= 1600.0:
+			if is_finite(pos.x) and is_finite(pos.y) and pos.x >= 0.0 and pos.y >= 0.0 and pos.x <= 2400.0 and pos.y <= 2400.0:
 				candidatos.append({"id":str(copia.get("individuoId", "")), "distancia":pos.distance_to(posicao_protegida), "ameaca":pos.distance_to(centro_ameaca)})
 		resultado.append(copia)
 	candidatos.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.get("distancia", INF)) < float(b.get("distancia", INF)))
