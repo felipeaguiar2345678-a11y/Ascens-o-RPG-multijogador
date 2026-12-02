@@ -86,7 +86,7 @@ func _executar() -> void:
 	if companheiro.get_child_count() != 5:
 		_falhar("O painel do companheiro deve agrupar título, combo, barra e dois grupos de ordens.")
 		return
-	var metodo_visibilidade := interface.call("_atualizar_visibilidade_painel_companheiro", {"invocacao": {"ativa": true}})
+	var metodo_visibilidade: Variant = interface.call("_atualizar_visibilidade_painel_companheiro", {"invocacao": {"ativa": true}})
 	if not bool(metodo_visibilidade) or not companheiro.visible:
 		_falhar("O painel do companheiro deve aparecer quando a invocação está ativa.")
 		return
