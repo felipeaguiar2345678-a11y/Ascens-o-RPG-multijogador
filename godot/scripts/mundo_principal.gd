@@ -1367,12 +1367,47 @@ func _draw() -> void:
 	_desenhar_margem_oceano()
 	_desenhar_sopro_e_devastacao_serpente()
 	_desenhar_marcas_destruicao_mundo()
+	_desenhar_luzes_locais_noturnas()
 	# Ondas costeiras discretas dão leitura de escala ao Mar Eterno.
 	for i in range(48):
 		var angulo := TAU * float(i) / 48.0
 		var centro := Geometria.CENTRO_MUNDO + Vector2(cos(angulo), sin(angulo)) * (Geometria.RAIO_TERRA + 34.0)
 		draw_arc(centro, 12.0, angulo - 0.8, angulo + 0.8, 8, Color("#8bb8b0", 0.5), 2.0, true)
 
+
+
+func _desenhar_luzes_locais_noturnas() -> void:
+	var periodo := "dia"
+	if is_instance_valid(ceu_mundo):
+		periodo = str(ceu_mundo.contexto.get("periodo", "dia"))
+	var intensidade := 0.0
+	match periodo:
+		"crepusculo": intensidade = 0.34
+		"noite": intensidade = 1.0
+		"madrugada": intensidade = 0.78
+	if intensidade <= 0.0:
+		return
+	var pulsacao := 0.88 + 0.12 * sin(tempo_animacao_agua * 2.1)
+	# Halo quente da fogueira na Clareira Inicial.
+	var fogueira := Vector2(1190.0, 1520.0)
+	draw_circle(fogueira + Vector2(0.0, 10.0), 104.0, Color(1.0, 0.48, 0.16, 0.055 * intensidade * pulsacao))
+	draw_circle(fogueira, 62.0, Color(1.0, 0.61, 0.25, 0.09 * intensidade * pulsacao))
+	draw_circle(fogueira, 29.0, Color(1.0, 0.77, 0.43, 0.12 * intensidade * pulsacao))
+	# Lampiões no anel externo da capital.
+	var centro := Vector2(1260.0, 1010.0)
+	for indice in range(4):
+		var direcao: Vector2 = [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT][indice]
+		var pos := centro + direcao * 207.0
+		var fase := pulsacao + sin(tempo_animacao_agua * 2.8 + float(indice) * 1.6) * 0.06
+		draw_circle(pos, 52.0, Color(1.0, 0.58, 0.25, 0.035 * intensidade * fase))
+		draw_circle(pos, 25.0, Color(1.0, 0.72, 0.39, 0.075 * intensidade * fase))
+	# Janelas acesas nas casas da capital.
+	for indice in range(16):
+		var angulo := TAU * float(indice) / 16.0
+		var casa := centro + Vector2(cos(angulo), sin(angulo)) * (119.0 + float(indice % 3) * 13.0)
+		var janela := casa + Vector2(0.0, 8.0)
+		draw_circle(janela, 13.0, Color(1.0, 0.62, 0.31, 0.045 * intensidade))
+		draw_circle(janela, 5.0, Color(1.0, 0.82, 0.53, 0.12 * intensidade))
 
 func _desenhar_marcas_destruicao_mundo() -> void:
 	var agora := int(Time.get_unix_time_from_system())
