@@ -102,6 +102,7 @@ const SISTEMA_LOCAIS_MISSOES = preload("res://scripts/sistema_locais_missoes_mun
 const SISTEMA_VALIDACAO_SESSAO = preload("res://scripts/sistema_validacao_sessao.gd")
 const INTERVALO_GRAVACAO_MS := 5000
 const INTERVALO_MINIMO_ENCONTROS_MS := 30000
+const JANELA_CONFIRMAR_ENTRADA_ENCONTRO_MS := 5000
 const INTERVALO_MINIMO_ACAO_COMBATE_MS := 350
 const INTERVALO_MOVIMENTO_CRIATURAS_MS := 1000
 const INTERVALO_GRAVACAO_CRIATURAS_MS := 5000
@@ -196,6 +197,8 @@ var _snapshot_catalogo_criaturas_remoto := ""
 var _ultima_gravacao_catalogo_criaturas_ms := 0
 var _catalogo_criaturas_gravacao_em_andamento := false
 var _ultimo_encontro_ms: Dictionary = {}
+## Intenções temporárias por peer: só entra no co-op quem interagiu com a mesma criatura.
+var _intencao_encontro_por_peer: Dictionary = {}
 var _criaturas_mundo_cache: Dictionary = {}
 var _ultima_atualizacao_criaturas_ms := 0
 var _ultima_gravacao_criaturas_ms := 0
@@ -3583,7 +3586,7 @@ func iniciar_encontro_cooperativo_servidor(peer_id: int, criatura_id: String) ->
 	var posicao_criatura := Vector2(float(posicao_dados.get("x", -10000.0)), float(posicao_dados.get("y", -10000.0)))
 	if not _jogadores_no_mundo.has(peer_id) or _jogadores_no_mundo[peer_id].distance_to(posicao_criatura) > 92.0:
 		return {"sucesso": false, "erro": "Aproxime-se da criatura para iniciar o encontro."}
-	var peers_proximos: Array = _listar_peers_proximos_criatura(peer_id, posicao_criatura, 260.0)
+	var peers_proximos: Array = _listar_peers_proximos_criatura(peer_id, posicao_criatura, 260.0, true, id)
 	if peers_proximos.size() < 2:
 		return {"sucesso": false, "erro": "Pelo menos dois integrantes da Ally precisam estar próximos da criatura."}
 	var participantes: Array = []
@@ -4966,16 +4969,35 @@ func _processar_interacao_criatura(peer_id: int, criatura_id: String) -> void:
 			if bool(encontro_grupo_atual.get("ativo", false)):
 				_notificar_erro_interacao_criatura(peer_id, "Sua Ally já está em um encontro.")
 				return
-			var peers_grupo := _listar_peers_proximos_criatura(peer_id, posicao_individuo, 260.0)
-			if peers_grupo.size() >= 2:
-				var coop_grupo: Dictionary = await iniciar_encontro_cooperativo_grupo_servidor(peer_id, criaturas_grupo)
-				# O peer pode ter sido desconectado e reutilizado enquanto a sala era confirmada no D1.
-				if not _sessao_peer_ativa(peer_id, uid_interacao, geracao_interacao):
+			var peers_grupo_potenciais := _listar_peers_proximos_criatura(peer_id, posicao_individuo, 260.0)
+			if peers_grupo_potenciais.size() >= 2:
+				_registrar_intencao_encontro(peer_id, id)
+				var peers_grupo_confirmados := _listar_peers_proximos_criatura(peer_id, posicao_individuo, 260.0, true, id)
+				if peers_grupo_confirmados.size() < 2:
+					_notificar_erro_interacao_criatura(peer_id, "Aguardando a confirmação de outro membro da Ally. Interaja com a mesma criatura para entrar junto.")
+					await get_tree().create_timer(float(JANELA_CONFIRMAR_ENTRADA_ENCONTRO_MS) / 1000.0).timeout
+					if not _sessao_peer_ativa(peer_id, uid_interacao, geracao_interacao):
+						_intencao_encontro_por_peer.erase(peer_id)
+						return
+					var sala_apos_espera_grupo := _salas_publicas.obter_sala_do_jogador(peer_id)
+					var encontro_apos_espera_grupo: Dictionary = sala_apos_espera_grupo.get("estadoAventura", {}).get("encontro", {})
+					if bool(encontro_apos_espera_grupo.get("ativo", false)):
+						_intencao_encontro_por_peer.erase(peer_id)
+						return
+					peers_grupo_confirmados = _listar_peers_proximos_criatura(peer_id, posicao_individuo, 260.0, true, id)
+				if peers_grupo_confirmados.size() >= 2:
+					var coop_grupo: Dictionary = await iniciar_encontro_cooperativo_grupo_servidor(peer_id, criaturas_grupo)
+					_limpar_intencoes_encontro(peers_grupo_confirmados)
+					# O peer pode ter sido desconectado e reutilizado enquanto a sala era confirmada no D1.
+					if not _sessao_peer_ativa(peer_id, uid_interacao, geracao_interacao):
+						return
+					if not bool(coop_grupo.get("sucesso", false)):
+						_notificar_erro_interacao_criatura(peer_id, str(coop_grupo.get("erro", "Não foi possível iniciar o combate cooperativo do grupo.")))
+						return
+					_ultimo_encontro_ms[peer_id] = agora_grupo
 					return
-				if not bool(coop_grupo.get("sucesso", false)):
-					_notificar_erro_interacao_criatura(peer_id, str(coop_grupo.get("erro", "Não foi possível iniciar o combate cooperativo do grupo.")))
-					return
-			elif not iniciar_combate_grupo_servidor(peer_id, criaturas_grupo):
+				_intencao_encontro_por_peer.erase(peer_id)
+			if not iniciar_combate_grupo_servidor(peer_id, criaturas_grupo):
 				_notificar_erro_interacao_criatura(peer_id, "Não foi possível iniciar o combate contra o grupo.")
 				return
 		elif not iniciar_combate_grupo_servidor(peer_id, criaturas_grupo):
@@ -5007,16 +5029,33 @@ func _processar_interacao_criatura(peer_id: int, criatura_id: String) -> void:
 		if bool(encontro_atual.get("ativo", false)):
 			_notificar_erro_interacao_criatura(peer_id, "Sua Ally já está em um encontro.")
 			return
-		var peers_proximos := _listar_peers_proximos_criatura(peer_id, posicao_criatura, 260.0)
-		if peers_proximos.size() >= 2:
-			var cooperativo: Dictionary = await iniciar_encontro_cooperativo_servidor(peer_id, id)
-			if not _sessao_peer_ativa(peer_id, uid_interacao, geracao_interacao):
+		var peers_potenciais := _listar_peers_proximos_criatura(peer_id, posicao_criatura, 260.0)
+		if peers_potenciais.size() >= 2:
+			_registrar_intencao_encontro(peer_id, id)
+			var peers_confirmados := _listar_peers_proximos_criatura(peer_id, posicao_criatura, 260.0, true, id)
+			if peers_confirmados.size() < 2:
+				_notificar_erro_interacao_criatura(peer_id, "Aguardando a confirmação de outro membro da Ally. Interaja com a mesma criatura para entrar junto.")
+				await get_tree().create_timer(float(JANELA_CONFIRMAR_ENTRADA_ENCONTRO_MS) / 1000.0).timeout
+				if not _sessao_peer_ativa(peer_id, uid_interacao, geracao_interacao):
+					_intencao_encontro_por_peer.erase(peer_id)
+					return
+				var sala_apos_espera := _salas_publicas.obter_sala_do_jogador(peer_id)
+				var encontro_apos_espera: Dictionary = sala_apos_espera.get("estadoAventura", {}).get("encontro", {})
+				if bool(encontro_apos_espera.get("ativo", false)):
+					_intencao_encontro_por_peer.erase(peer_id)
+					return
+				peers_confirmados = _listar_peers_proximos_criatura(peer_id, posicao_criatura, 260.0, true, id)
+			if peers_confirmados.size() >= 2:
+				var cooperativo: Dictionary = await iniciar_encontro_cooperativo_servidor(peer_id, id)
+				_limpar_intencoes_encontro(peers_confirmados)
+				if not _sessao_peer_ativa(peer_id, uid_interacao, geracao_interacao):
+					return
+				if not bool(cooperativo.get("sucesso", false)):
+					_notificar_erro_interacao_criatura(peer_id, str(cooperativo.get("erro", "Não foi possível iniciar o combate cooperativo.")))
+					return
+				_ultimo_encontro_ms[peer_id] = agora_ms
 				return
-			if not bool(cooperativo.get("sucesso", false)):
-				_notificar_erro_interacao_criatura(peer_id, str(cooperativo.get("erro", "Não foi possível iniciar o combate cooperativo.")))
-				return
-			_ultimo_encontro_ms[peer_id] = agora_ms
-			return
+			_intencao_encontro_por_peer.erase(peer_id)
 	var criatura_catalogada := _repositorio_criaturas.obter_criatura(id)
 	if criatura_catalogada.is_empty() or not iniciar_combate_servidor(peer_id, criatura_catalogada):
 		_notificar_erro_interacao_criatura(peer_id, "Não foi possível iniciar o combate com esta criatura.")
@@ -5087,7 +5126,8 @@ func iniciar_encontro_cooperativo_grupo_servidor(peer_id: int, criaturas: Array)
 	var primeira: Dictionary = criaturas[0]
 	var posicao_dados: Dictionary = primeira.get("posicaoMundo", {})
 	var posicao_criatura := Vector2(float(posicao_dados.get("x", -10000.0)), float(posicao_dados.get("y", -10000.0)))
-	var peers_proximos := _listar_peers_proximos_criatura(peer_id, posicao_criatura, 260.0)
+	var id_encontro := str(primeira.get("individuoId", primeira.get("id", ""))).strip_edges()
+	var peers_proximos := _listar_peers_proximos_criatura(peer_id, posicao_criatura, 260.0, true, id_encontro)
 	if peers_proximos.size() < 2:
 		return {"sucesso":false,"erro":"Pelo menos dois integrantes da Ally precisam estar próximos."}
 	var participantes: Array = []
@@ -5124,7 +5164,40 @@ func iniciar_encontro_cooperativo_grupo_servidor(peer_id: int, criaturas: Array)
 	_publicar_estado_aventura_codigo(codigo_sala_encontro)
 	return resultado
 
-func _listar_peers_proximos_criatura(peer_id: int, posicao_criatura: Vector2, raio: float) -> Array:
+func _limpar_intencoes_encontro_expiradas() -> void:
+	var agora_ms := Time.get_ticks_msec()
+	for peer_bruto in _intencao_encontro_por_peer.keys():
+		var peer_id := int(peer_bruto)
+		var intencao: Dictionary = _intencao_encontro_por_peer.get(peer_bruto, {})
+		var uid := str(intencao.get("uid", ""))
+		var geracao := int(intencao.get("geracaoSessao", -1))
+		var enviada_em_ms := int(intencao.get("enviadaEmMs", 0))
+		if enviada_em_ms <= 0 or agora_ms < enviada_em_ms or agora_ms - enviada_em_ms > JANELA_CONFIRMAR_ENTRADA_ENCONTRO_MS:
+			_intencao_encontro_por_peer.erase(peer_bruto)
+			continue
+		if not _sessao_peer_ativa(peer_id, uid, geracao):
+			_intencao_encontro_por_peer.erase(peer_bruto)
+
+func _registrar_intencao_encontro(peer_id: int, criatura_id: String) -> void:
+	_limpar_intencoes_encontro_expiradas()
+	var uid := str(_uid_por_peer.get(peer_id, ""))
+	var geracao := int(_geracao_sessao_por_peer.get(peer_id, -1))
+	var id := criatura_id.strip_edges()
+	if id.is_empty() or not _sessao_peer_ativa(peer_id, uid, geracao):
+		return
+	_intencao_encontro_por_peer[peer_id] = {
+		"uid": uid,
+		"geracaoSessao": geracao,
+		"criaturaId": id,
+		"enviadaEmMs": Time.get_ticks_msec()
+	}
+
+func _limpar_intencoes_encontro(peers: Array) -> void:
+	for peer_bruto in peers:
+		_intencao_encontro_por_peer.erase(int(peer_bruto))
+
+func _listar_peers_proximos_criatura(peer_id: int, posicao_criatura: Vector2, raio: float, exigir_intencao: bool = false, criatura_id: String = "") -> Array:
+	_limpar_intencoes_encontro_expiradas()
 	var resultado: Array = []
 	var sala := _salas_publicas.obter_sala_do_jogador(peer_id)
 	if sala.is_empty() or not _uid_por_peer.has(peer_id):
@@ -5157,6 +5230,14 @@ func _listar_peers_proximos_criatura(peer_id: int, posicao_criatura: Vector2, ra
 		):
 			continue
 		resultado.append(membro_id)
+	if exigir_intencao:
+		return SistemaCombateCooperativo.filtrar_peers_com_intencao_encontro(
+			resultado,
+			_intencao_encontro_por_peer,
+			criatura_id,
+			Time.get_ticks_msec(),
+			JANELA_CONFIRMAR_ENTRADA_ENCONTRO_MS
+		)
 	return resultado
 
 func _notificar_erro_interacao_criatura(peer_id: int, mensagem: String) -> void:
