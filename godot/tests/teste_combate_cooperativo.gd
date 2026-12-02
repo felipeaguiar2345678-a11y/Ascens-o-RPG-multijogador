@@ -3,6 +3,8 @@ extends SceneTree
 const Combate = preload("res://scripts/sistema_combate_cooperativo.gd")
 
 func _initialize() -> void:
+	if not _testar_eligibilidade_contexto_membros():
+		return
 	if not _testar_limite_contribuicao_por_criatura():
 		return
 	if not _testar_vitoria_com_companheiro_derrotado():
@@ -21,6 +23,23 @@ func _initialize() -> void:
 		return
 	print("OK: morte individual, derrota coletiva, reconexão lógica e grupos de até três criaturas.")
 	quit(0)
+
+func _testar_eligibilidade_contexto_membros() -> bool:
+	var floresta := {"ecossistemaId":"floresta_arcana","bioma":"bosque","habitat":"clareira"}
+	var mesmo_habitat := {"ecossistemaId":"floresta_arcana","bioma":"bosque","habitat":"clareira"}
+	var outro_bioma := {"ecossistemaId":"floresta_arcana","bioma":"montanha","habitat":"encosta"}
+	var outro_ecossistema := {"ecossistemaId":"lago_cristalino","bioma":"bosque","habitat":"clareira"}
+	if not Combate.pode_participar_encontro_por_contexto(mesmo_habitat, floresta, 100):
+		return _falhar("Um aliado vivo no mesmo ecossistema, bioma e habitat deveria poder participar.")
+	if Combate.pode_participar_encontro_por_contexto(outro_bioma, floresta, 100):
+		return _falhar("Um aliado em outro bioma não deveria ser incluído no encontro.")
+	if Combate.pode_participar_encontro_por_contexto(outro_ecossistema, floresta, 100):
+		return _falhar("Um aliado em outro ecossistema não deveria ser incluído no encontro.")
+	if Combate.pode_participar_encontro_por_contexto({"ecossistemaId":"floresta_arcana","bioma":"bosque"}, floresta, 100):
+		return _falhar("Um contexto sem habitat não deveria autorizar a participação.")
+	if Combate.pode_participar_encontro_por_contexto(mesmo_habitat, floresta, 0):
+		return _falhar("Um aliado com 0 HP não deveria entrar em um novo encontro.")
+	return true
 
 func _testar_vitoria_com_companheiro_derrotado() -> bool:
 	var estado := Combate.criar_estado(
