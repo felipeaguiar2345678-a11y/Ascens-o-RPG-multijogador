@@ -1076,16 +1076,16 @@ func _criar_interface_relogio_mundo() -> void:
 
 	mostrador_relogio_mundo = preload("res://scripts/relogio_ascensao.gd").new()
 	mostrador_relogio_mundo.name = "RelogioAscensao"
-	# Canto superior esquerdo: deixa o minimapa circular livre à direita.
-	mostrador_relogio_mundo.anchor_left = 0.0
-	mostrador_relogio_mundo.anchor_right = 0.0
+	# Relógio compacto ao lado do minimapa circular, sem cobrir a área de jogo.
+	mostrador_relogio_mundo.anchor_left = 1.0
+	mostrador_relogio_mundo.anchor_right = 1.0
 	mostrador_relogio_mundo.anchor_top = 0.0
 	mostrador_relogio_mundo.anchor_bottom = 0.0
-	mostrador_relogio_mundo.offset_left = 12.0
-	mostrador_relogio_mundo.offset_right = 252.0
-	mostrador_relogio_mundo.offset_top = 8.0
-	mostrador_relogio_mundo.offset_bottom = 112.0
-	mostrador_relogio_mundo.custom_minimum_size = Vector2(240.0, 104.0)
+	mostrador_relogio_mundo.offset_left = -250.0
+	mostrador_relogio_mundo.offset_right = -86.0
+	mostrador_relogio_mundo.offset_top = 12.0
+	mostrador_relogio_mundo.offset_bottom = 72.0
+	mostrador_relogio_mundo.custom_minimum_size = Vector2(162.0, 58.0)
 	camada.add_child(mostrador_relogio_mundo)
 
 	var contexto_inicial := RedeMultiplayer.obter_contexto_celeste_publico()
