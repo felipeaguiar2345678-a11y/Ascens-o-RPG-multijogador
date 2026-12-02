@@ -47,6 +47,12 @@ var botao_pocoes: Button
 var menu_pocoes: PopupMenu
 var _pocoes_menu_ids: Dictionary = {}
 var estado_combate_visual: Dictionary = {}
+var _overlay_transicao: ColorRect
+var _camera_mundo: Camera2D
+var _zoom_camera_original := Vector2.ONE
+var _offset_camera_original := Vector2.ZERO
+var _combate_visual_iniciado := false
+var _transicao_em_andamento := false
 
 func _ready() -> void:
 	layer = 20
@@ -85,6 +91,23 @@ func _construir_interface() -> void:
 	estilo.content_margin_bottom = 10
 	painel.add_theme_stylebox_override("panel", estilo)
 	add_child(painel)
+
+	_overlay_transicao = ColorRect.new()
+	_overlay_transicao.name = "TransicaoCinematograficaCombate"
+	_overlay_transicao.anchor_left = 0.0
+	_overlay_transicao.anchor_top = 0.0
+	_overlay_transicao.anchor_right = 1.0
+	_overlay_transicao.anchor_bottom = 1.0
+	_overlay_transicao.offset_left = 0.0
+	_overlay_transicao.offset_top = 0.0
+	_overlay_transicao.offset_right = 0.0
+	_overlay_transicao.offset_bottom = 0.0
+	_overlay_transicao.color = Color("#080d16", 0.0)
+	_overlay_transicao.z_index = 100
+	_overlay_transicao.mouse_filter = Control.MOUSE_FILTER_STOP
+	_overlay_transicao.focus_mode = Control.FOCUS_NONE
+	_overlay_transicao.visible = false
+	add_child(_overlay_transicao)
 
 	var coluna := VBoxContainer.new()
 	coluna.add_theme_constant_override("separation", 7)
@@ -453,11 +476,82 @@ func _atualizar_visibilidade_painel_companheiro(estado: Dictionary) -> bool:
 			botao_pet.disabled = not combate_ativo or aguardando_resposta or not minha_vez or not companheiro_disponivel
 	return companheiro_disponivel
 
+func _obter_camera_mundo() -> Camera2D:
+	var mundo := get_parent()
+	if mundo == null:
+		return null
+	var jogador_mundo := mundo.get_node_or_null("Jogador")
+	if jogador_mundo == null:
+		return null
+	return jogador_mundo.get_node_or_null("Camera2D") as Camera2D
+
+func _iniciar_transicao_entrada() -> void:
+	if _transicao_em_andamento or not is_instance_valid(_overlay_transicao):
+		return
+	_transicao_em_andamento = true
+	visible = true
+	painel.modulate.a = 0.0
+	_overlay_transicao.visible = true
+	_overlay_transicao.color = Color("#080d16", 0.0)
+	_camera_mundo = _obter_camera_mundo()
+	if is_instance_valid(_camera_mundo):
+		_zoom_camera_original = _camera_mundo.zoom
+		_offset_camera_original = _camera_mundo.offset
+
+	var aproximacao := create_tween()
+	aproximacao.set_parallel(true)
+	aproximacao.tween_property(_overlay_transicao, "color", Color("#080d16", 0.94), 0.34).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	if is_instance_valid(_camera_mundo):
+		aproximacao.tween_property(_camera_mundo, "zoom", _zoom_camera_original * 1.24, 0.36).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+		aproximacao.tween_property(_camera_mundo, "offset", _offset_camera_original + Vector2(0.0, -12.0), 0.36).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	await aproximacao.finished
+
+	var revelar_arena := create_tween()
+	revelar_arena.set_parallel(true)
+	revelar_arena.tween_property(_overlay_transicao, "color", Color("#080d16", 0.0), 0.58).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	revelar_arena.tween_property(painel, "modulate:a", 1.0, 0.46).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	await revelar_arena.finished
+	_overlay_transicao.visible = false
+	_overlay_transicao.color = Color("#080d16", 0.0)
+	_transicao_em_andamento = false
+
+func _animar_transicao_saida() -> void:
+	if _transicao_em_andamento or not is_instance_valid(_overlay_transicao):
+		return
+	_transicao_em_andamento = true
+	_overlay_transicao.visible = true
+	_overlay_transicao.color = Color("#080d16", 0.0)
+
+	var encerrar_cena := create_tween()
+	encerrar_cena.set_parallel(true)
+	encerrar_cena.tween_property(_overlay_transicao, "color", Color("#080d16", 0.94), 0.34).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	encerrar_cena.tween_property(painel, "modulate:a", 0.0, 0.28).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	if is_instance_valid(_camera_mundo):
+		encerrar_cena.tween_property(_camera_mundo, "zoom", _zoom_camera_original, 0.38).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+		encerrar_cena.tween_property(_camera_mundo, "offset", _offset_camera_original, 0.38).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	await encerrar_cena.finished
+
+	visible = false
+	var retornar_mundo := create_tween()
+	retornar_mundo.tween_property(_overlay_transicao, "color", Color("#080d16", 0.0), 0.48).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	await retornar_mundo.finished
+	_overlay_transicao.visible = false
+	_overlay_transicao.color = Color("#080d16", 0.0)
+	painel.modulate = Color.WHITE
+	_camera_mundo = null
+	_combate_visual_iniciado = false
+	_transicao_em_andamento = false
+
 func _ao_atualizar_combate(estado: Dictionary) -> void:
+	var primeiro_estado_visual := not _combate_visual_iniciado
 	combate_ativo = str(estado.get("status", "")) == "em_andamento"
 	minha_vez = str(estado.get("turno", "jogador")) == "jogador"
 	aguardando_resposta = false
-	visible = true
+	if primeiro_estado_visual:
+		_combate_visual_iniciado = true
+		_iniciar_transicao_entrada()
+	else:
+		visible = true
 	estado_combate_visual = estado.duplicate(true)
 	var jogador: Dictionary = estado.get("jogador", {})
 	var inimigo: Dictionary = estado.get("inimigo", {})
@@ -778,8 +872,8 @@ func _botao_fechar() -> Button:
 	return painel.get_node("VBoxContainer/BotaoFecharResultado") as Button
 
 func _fechar_resultado() -> void:
-	if combate_ativo:
+	if combate_ativo or _transicao_em_andamento:
 		return
-	visible = false
+	await _animar_transicao_saida()
 	historico.clear()
 	mensagem.text = ""
