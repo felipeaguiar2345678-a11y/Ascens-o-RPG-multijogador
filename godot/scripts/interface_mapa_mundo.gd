@@ -253,14 +253,14 @@ func _desenhar_geografia(centro: Vector2, raio: float, escala: float, pan: Vecto
 		_rotulo_mapa("MONTANHAS GÉLIDAS", Vector2(1390, 430), centro, escala, pan, raio, Color("#e3edf0"))
 		_rotulo_mapa("FLORESTA ARCANA", Vector2(550, 1120), centro, escala, pan, raio, Color("#e0e8c7"))
 		_rotulo_mapa("DESERTO ANCESTRAL", Vector2(590, 1760), centro, escala, pan, raio, Color("#f0d09b"))
-		_rotulo_mapa("IMPÉRIO", Vector2(1260, 1010), centro, escala, pan, raio, Color("#f8e4b7"))
+		_rotulo_mapa("IMPÉRIO", Vector2(1460, 1340), centro, escala, pan, raio, Color("#f8e4b7"))
 		_rotulo_mapa("REGIÃO DAS SOMBRAS", Vector2(1990, 1370), centro, escala, pan, raio, Color("#e1d8ec"))
 		_rotulo_mapa("REGIÃO CENTRAL", Vector2(1430, 2050), centro, escala, pan, raio, Color("#e0e8c7"))
 		_rotulo_mapa("ARENA DA CABEÇA", Vector2(1200, 270), centro, escala, pan, raio, Color("#f1dfa9"))
 		_rotulo_mapa("LAGO DE AURÉLIA", Vector2(1530, 820), centro, escala, pan, raio, Color("#d2edf0"))
 		_rotulo_mapa("AURÉLIA", Vector2(1260, 1010), centro, escala, pan, raio, Color("#f8e4b7"))
 		_rotulo_mapa("CLAREIRA INICIAL", Vector2(1190, 1520), centro, escala, pan, raio, Color("#e5efc9"))
-		_rotulo_mapa("MAR ETERNO", Vector2(1900, 740), centro, escala, pan, raio, Color("#9ed9e4"))
+		_rotulo_mapa("MAR ETERNO", Vector2(1850, 590), centro, escala, pan, raio, Color("#9ed9e4"))
 
 	if is_instance_valid(jogador):
 		var pos := _projetar(jogador.global_position, centro, escala, pan)

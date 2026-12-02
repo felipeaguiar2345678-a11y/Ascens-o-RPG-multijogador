@@ -1110,7 +1110,7 @@ func _capturar_contexto_visual(contexto: Dictionary) -> void:
 func _criar_interface_mapa_mundo() -> void:
 	var camada := CanvasLayer.new()
 	camada.name = "InterfaceMapaMundo"
-	camada.layer = 18
+	camada.layer = 40
 	add_child(camada)
 	var mapa = INTERFACE_MAPA_MUNDO.new()
 	mapa.name = "MapaCircular"
