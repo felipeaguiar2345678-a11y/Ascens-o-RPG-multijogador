@@ -21,10 +21,22 @@ func _initialize() -> void:
 	var nomes_camadas: Array[String] = []
 	var quantidade_arvores := 0
 	var total_objetos := 0
+	var quantidade_celulas_mapa := 0
+	var tem_camada_terreno := false
 	for camada in dados.get("layers", []):
 		if not camada is Dictionary:
 			continue
 		nomes_camadas.append(str(camada.get("name", "")))
+		if str(camada.get("type", "")) == "tilelayer" and str(camada.get("name", "")) == "Detalhes_do_terreno":
+			tem_camada_terreno = true
+			var dados_terreno: Variant = camada.get("data", [])
+			if not dados_terreno is Array or dados_terreno.size() != 75 * 75:
+				_falhar("A camada de detalhes do terreno precisa preencher a grade 75x75.")
+				return
+			for gid_terreno in dados_terreno:
+				if int(gid_terreno) > 0:
+					quantidade_celulas_mapa += 1
+			continue
 		if str(camada.get("type", "")) != "objectgroup":
 			continue
 		for objeto in camada.get("objects", []):
@@ -52,6 +64,9 @@ func _initialize() -> void:
 	if not nomes_camadas.has("Arvores") or not nomes_camadas.has("Subbosque") or not nomes_camadas.has("Troncos_e_rochas"):
 		_falhar("As camadas editoriais de vegetação estão incompletas.")
 		return
+	if not tem_camada_terreno or quantidade_celulas_mapa < 180:
+		_falhar("O terreno precisa de uma camada Tiled pintável com detalhes distribuídos pelos biomas.")
+		return
 	if quantidade_arvores < 60:
 		_falhar("O mapa precisa ter uma massa arbórea legível, sem depender de dispersão em runtime.")
 		return
@@ -74,8 +89,15 @@ func _initialize() -> void:
 	if int(instancia.get("quantidade_objetos")) != total_objetos:
 		_falhar("O runtime importou uma quantidade diferente de objetos do mapa.")
 		return
+	if int(instancia.get("quantidade_celulas_terreno")) != quantidade_celulas_mapa:
+		_falhar("O runtime não importou todas as células da camada de terreno.")
+		return
+	var camada_runtime := instancia.get_node_or_null("Detalhes_do_terreno") as TileMapLayer
+	if camada_runtime == null or camada_runtime.get_used_cells().size() != quantidade_celulas_mapa:
+		_falhar("A camada Tiled não foi convertida em TileMapLayer nativa.")
+		return
 
-	print("TESTE TILED: %d árvores e %d objetos importados; clareira central e camadas conferidas." % [quantidade_arvores, total_objetos])
+	print("TESTE TILED: %d árvores, %d objetos e %d células de terreno importados; clareira central conferida." % [quantidade_arvores, total_objetos, quantidade_celulas_mapa])
 	quit(0)
 
 
