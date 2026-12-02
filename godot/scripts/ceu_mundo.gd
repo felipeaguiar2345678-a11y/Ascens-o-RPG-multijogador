@@ -95,7 +95,7 @@ func _desenhar_chuva_de_estrelas(area: Rect2) -> void:
 ## Lua desenhada diretamente no céu, sem halo ou brilho externo.
 func _desenhar_lua(area: Rect2, opacidade: float) -> void:
 	# Lua ocupa o lado oposto ao sol para que ambos não se sobreponham no crepúsculo.
-	var centro := Vector2(area.size.x * 0.22, area.size.y * 0.16)
+	var centro := Vector2(area.size.x * 0.36, area.size.y * 0.13)
 	var fase := str(contexto.get("faseLunar", "lua_crescente"))
 	var evento: Dictionary = contexto.get("eventoCeleste", {})
 	var evento_id := str(evento.get("id", "nenhum")).to_lower()
