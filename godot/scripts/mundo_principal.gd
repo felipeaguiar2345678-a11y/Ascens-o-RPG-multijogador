@@ -1943,8 +1943,13 @@ func _desenhar_aurelia() -> void:
 	# Praça central: comércio e iluminação em escala menor que as construções.
 	draw_texture_rect(BARRACA_MERCADO_AURELIA, Rect2(centro + Vector2(-116, -18), Vector2(62, 48)), false)
 	draw_texture_rect(BARRACA_MERCADO_AURELIA, Rect2(centro + Vector2(54, -18), Vector2(62, 48)), false)
-	for direcao in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+	for indice_luz in range(4):
+		var direcao: Vector2 = [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT][indice_luz]
 		var pos_luz: Vector2 = centro + direcao * 207.0
+		var pulsacao := 0.88 + 0.12 * sin(tempo_animacao_agua * 2.4 + float(indice_luz) * 1.7)
+		# Halo quente e discreto: luz decorativa sem bloom pesado no celular.
+		draw_circle(pos_luz, 29.0, Color(1.0, 0.66, 0.30, 0.055 * pulsacao))
+		draw_circle(pos_luz, 17.0, Color(1.0, 0.72, 0.39, 0.085 * pulsacao))
 		draw_texture_rect(LAMPIAO_AURELIA, Rect2(pos_luz + Vector2(-12, -18), Vector2(24, 35)), false)
 	draw_texture_rect(CASTELO_AURELIA, Rect2(centro + Vector2(-58, -58), Vector2(116, 116)), false)
 
@@ -1977,6 +1982,10 @@ func _desenhar_muralha_aurelia(centro: Vector2) -> void:
 func _desenhar_casa_aurelia(centro: Vector2, escala: float, indice: int) -> void:
 	var textura: Texture2D = CASA_AURELIA_01 if indice % 2 == 0 else CASA_AURELIA_02
 	var tamanho := Vector2(78.0, 72.0) * escala
+	# Sombra projetada no chão, achatada para acompanhar a perspectiva superior.
+	draw_set_transform(centro + Vector2(0.0, 414.0), 0.0, Vector2(1.28, 0.38))
+	draw_circle(Vector2.ZERO, 31.0 * escala, Color("#17251d", 0.34))
+	draw_set_transform(Vector2(0.0, 400.0), 0.0, Vector2.ONE)
 	# Base mais larga, beiral, porta e janelas permanecem legíveis na escala de exploração.
 	var destino := Rect2(centro - Vector2(tamanho.x * 0.5, tamanho.y * 0.62), tamanho)
 	draw_texture_rect(textura, destino, false)
