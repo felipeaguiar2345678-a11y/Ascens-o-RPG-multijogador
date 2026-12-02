@@ -9,6 +9,8 @@ func _initialize() -> void:
 		return
 	if not _testar_bloqueio_membros_durante_encontro():
 		return
+	if not _testar_acao_de_participante_desconectado():
+		return
 	if not _testar_limite_contribuicao_por_criatura():
 		return
 	if not _testar_vitoria_com_companheiro_derrotado():
@@ -109,6 +111,45 @@ func _testar_bloqueio_membros_durante_encontro() -> bool:
 	derrota_pendente["recursosDerrotaConcluidos"] = true
 	if Combate.uid_participa_encontro_ativo(derrota_pendente, "uid-vivo"):
 		return _falhar("A equipe deve ser liberada depois da restauração da derrota.")
+	return true
+
+
+func _testar_acao_de_participante_desconectado() -> bool:
+	var participantes := [
+		{"uid":"uid-desconectado","nome":"Desconectado","vida":100,"vidaMaxima":100,"ataque":10,"defesa":0},
+		{"uid":"uid-conectado","nome":"Conectado","vida":100,"vidaMaxima":100,"ataque":10,"defesa":0}
+	]
+	var inimigo := {"id":"criatura-conexao","nome":"Criatura de teste","vidaMaxima":100,"ataque":1,"defesa":0}
+	var estado_individual := Combate.criar_estado(inimigo, participantes)
+	if estado_individual.is_empty():
+		return _falhar("Não foi possível criar o encontro individual para testar desconexão.")
+	var individual_desconectado: Dictionary = estado_individual.duplicate(true)
+	var membros_individuais: Array = individual_desconectado.get("participantes", []).duplicate(true)
+	membros_individuais[0]["conectado"] = false
+	individual_desconectado["participantes"] = membros_individuais
+	var acao_individual := Combate.executar_acao(individual_desconectado, "uid-desconectado", Combate.ACAO_ATAQUE, 7123)
+	if bool(acao_individual.get("ok", false)):
+		return _falhar("O motor aceitou uma ação individual de um participante desconectado, apesar do turno antigo.")
+	if int(individual_desconectado.get("criatura", {}).get("vida", 0)) != 100:
+		return _falhar("A tentativa bloqueada alterou a vida da criatura no estado original.")
+
+	var criatura_grupo := {
+		"id":"criatura-grupo-conexao","individuoId":"individuo-grupo-conexao",
+		"nome":"Criatura do grupo","rank":"E","nivel":1,
+		"vidaMaxima":100,"ataque":1,"defesa":0
+	}
+	var estado_grupo := Combate.criar_estado_grupo([criatura_grupo], participantes)
+	if estado_grupo.is_empty():
+		return _falhar("Não foi possível criar o encontro em grupo para testar desconexão.")
+	var grupo_desconectado: Dictionary = estado_grupo.duplicate(true)
+	var membros_grupo: Array = grupo_desconectado.get("participantes", []).duplicate(true)
+	membros_grupo[0]["conectado"] = false
+	grupo_desconectado["participantes"] = membros_grupo
+	var acao_grupo := Combate.executar_acao(grupo_desconectado, "uid-desconectado", Combate.ACAO_ATAQUE, 8456, "individuo-grupo-conexao")
+	if bool(acao_grupo.get("ok", false)):
+		return _falhar("O motor aceitou uma ação contra um grupo de criaturas de um participante desconectado.")
+	if int(grupo_desconectado.get("inimigos", [])[0].get("vida", 0)) != 100:
+		return _falhar("A tentativa bloqueada alterou a vida de uma criatura do grupo.")
 	return true
 
 
