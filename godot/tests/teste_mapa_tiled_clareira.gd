@@ -41,11 +41,14 @@ func _initialize() -> void:
 				return
 			if str(camada.get("name", "")) == "Arvores":
 				quantidade_arvores += 1
+				if largura > 120.0 or altura > 130.0:
+					_falhar("Uma árvore ainda está grande demais em relação ao personagem.")
+					return
 
 	if not nomes_camadas.has("Arvores") or not nomes_camadas.has("Subbosque") or not nomes_camadas.has("Troncos_e_rochas"):
 		_falhar("As camadas editoriais de vegetação estão incompletas.")
 		return
-	if quantidade_arvores < 30:
+	if quantidade_arvores < 60:
 		_falhar("O mapa precisa ter uma massa arbórea legível, sem depender de dispersão em runtime.")
 		return
 	if total_objetos < 50:

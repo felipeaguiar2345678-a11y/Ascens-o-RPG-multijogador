@@ -1716,63 +1716,9 @@ func _desenhar_margem_oceano() -> void:
 
 
 func _desenhar_terreno() -> void:
-	# Clareiras, manchas de vegetação e regeneração gradual do solo.
-	for i in range(115):
-		var x := float((i * 193 + 71) % int(TAMANHO_MUNDO.x))
-		var y := float((i * 317 + 43) % int(TAMANHO_MUNDO.y))
-		var ponto := Vector2(x, y)
-		var raio := float(18 + (i * 17) % 34)
-		var tom := Color("#3d5b3e") if i % 3 == 0 else Color("#456342")
-		var marca := _obter_marca_terreno_no_ponto(ponto)
-		var influencia := clampf(float(marca.get("influenciaVisual", 0.0)), 0.0, 1.0)
-		if influencia > 0.0:
-			var tipo := str(marca.get("tipo", ""))
-			var solo := Color("#4a4035")
-			if tipo == "solo_congelado":
-				solo = Color("#7897a2")
-			elif tipo == "cicatriz_alagada":
-				solo = Color("#315d5a")
-			elif tipo == "solo_eletrificado":
-				solo = Color("#49445f")
-			elif tipo == "cratera_queimada":
-				solo = Color("#302a27")
-			tom = tom.lerp(solo, influencia * 0.88)
-		draw_circle(ponto, raio, Color(tom, 0.72))
-		# Brotos aparecem primeiro nas bordas e ficam mais verdes conforme a cicatriz some.
-		if influencia > 0.025 and influencia < 0.82:
-			var regeneracao := 1.0 - influencia
-			var angulo_broto := float(i) * 2.399963
-			var deslocamento := Vector2(cos(angulo_broto), sin(angulo_broto)) * raio * 0.48
-			var base_broto := ponto + deslocamento
-			var cor_broto := Color("#80a85a", 0.18 + regeneracao * 0.62)
-			draw_line(base_broto, base_broto + Vector2(0, -5.0 - regeneracao * 5.0), cor_broto, 2.0, true)
-			draw_circle(base_broto + Vector2(-2.5, -4.0), 2.2, cor_broto)
-			draw_circle(base_broto + Vector2(2.5, -6.0), 2.2, cor_broto)
-	for i in range(34):
-		var x := float(250 + (i * 227) % 1850)
-		var y := float(180 + (i * 149) % 1180)
-		var ponto := Vector2(x, y)
-		var marca := _obter_marca_terreno_no_ponto(ponto)
-		var influencia := clampf(float(marca.get("influenciaVisual", 0.0)), 0.0, 1.0)
-		var cor := Color("#78905a", 0.55).lerp(Color("#665b43", 0.55), influencia)
-		draw_circle(ponto, float(10 + i % 9), cor)
-	# Relevos baixos em camadas: ondulações amplas dão volume sem bloquear o movimento.
-	for i in range(18):
-		var colina := Vector2(180.0 + float((i * 317 + 91) % 1900), 150.0 + float((i * 211 + 67) % 1250))
-		if colina.distance_to(Vector2(1260.0, 610.0)) < 270.0:
-			continue
-		var largura_colina := 54.0 + float(i % 4) * 17.0
-		var altura_colina := 20.0 + float(i % 3) * 8.0
-		var rotacao_colina := float(i % 7) * 0.19
-		draw_set_transform(colina + Vector2(0.0, 400.0), rotacao_colina, Vector2(1.0, 0.34))
-		draw_circle(Vector2(0.0, 5.0), largura_colina * 1.12, Color("#263b2c", 0.12))
-		draw_circle(Vector2.ZERO, largura_colina, Color("#78905a", 0.10))
-		draw_arc(Vector2(-4.0, -2.0), largura_colina * 0.72, PI * 1.08, PI * 1.92, 28, Color("#b4bd7b", 0.13), 3.0, true)
-		draw_arc(Vector2(2.0, 2.0), largura_colina * 0.91, 0.12, PI * 0.88, 28, Color("#344c35", 0.12), 3.0, true)
-		draw_set_transform(Vector2(0.0, 400.0), 0.0, Vector2.ONE)
-	# Vegetação baixa também é posicionada no arquivo Tiled, evitando repetição procedural.
+	# O solo usa textura contínua; os detalhes de vegetação ficam nas posições autorais do Tiled.
 	# Textura do chão fica abaixo da água, preservando a leitura do lago.
-	draw_texture_rect(TEXTURA_SOLO_ARCANO, Rect2(Vector2.ZERO, TAMANHO_MUNDO), true, Color(1.0, 1.0, 1.0, 0.48))
+	draw_texture_rect(TEXTURA_SOLO_ARCANO, Rect2(Vector2.ZERO, TAMANHO_MUNDO), true, Color(1.0, 1.0, 1.0, 0.70))
 	# Lago ao norte da capital.
 	draw_circle(Vector2(1530, 420), 155, Color("#426f78"))
 	draw_circle(Vector2(1530, 420), 137, Color("#568894"))
