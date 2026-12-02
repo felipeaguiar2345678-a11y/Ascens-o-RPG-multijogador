@@ -52,7 +52,7 @@ func criar_grupo_para_criatura(criatura_id: String, agora_unix: int = -1) -> Dic
 		"bioma":str(criatura.get("bioma", "")),
 		"habitat":str(criatura.get("habitat", "")),
 		"territorio":territorio.duplicate(true),
-		"raioMovimento":clampf(float(territorio.get("raioMovimento", territorio.get("raio", 24.0))), 8.0, float(territorio.get("raio", 24.0)),),
+		"raioMovimento":clampf(float(territorio.get("raioMovimento", territorio.get("raio", 24.0))), 8.0, float(territorio.get("raio", 24.0))),
 		"rotasMigracao":ecologia.get("rotasMigracao", []).duplicate(true),
 		"ciclosEscassezAlimentar":0,
 		"ultimaMigracaoUnix":0,
