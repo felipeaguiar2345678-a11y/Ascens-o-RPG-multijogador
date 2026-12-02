@@ -48,7 +48,7 @@ func _initialize() -> void:
 		return
 	var codigo_mundo := arquivo_mundo.get_as_text()
 	for caminho in CAMINHOS_ARTE:
-		var nome_arquivo := caminho.get_file()
+		var nome_arquivo: String = caminho.get_file()
 		if not codigo_mundo.contains(nome_arquivo):
 			_falhar("Textura sem referência no renderizador do mundo: " + nome_arquivo)
 			return
