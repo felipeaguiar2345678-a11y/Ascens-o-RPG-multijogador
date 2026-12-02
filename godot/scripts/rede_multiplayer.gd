@@ -4089,16 +4089,8 @@ func _peer_em_encontro_cooperativo(peer_id: int) -> bool:
 	if sala.is_empty():
 		return false
 	var encontro: Dictionary = sala.get("estadoAventura", {}).get("encontro", {})
-	if not bool(encontro.get("ativo", false)):
-		return false
-	var combate: Dictionary = encontro.get("combate", {})
 	var uid := str(_uid_por_peer.get(peer_id, ""))
-	if uid.is_empty():
-		return false
-	for participante in combate.get("participantes", []):
-		if str(participante.get("uid", "")) == uid:
-			return true
-	return false
+	return SistemaCombateCooperativo.uid_participa_encontro_ativo(encontro, uid)
 
 func _peer_em_combate_ativo(peer_id: int) -> bool:
 	return _combates_por_peer.has(peer_id) or _peer_em_encontro_cooperativo(peer_id)
