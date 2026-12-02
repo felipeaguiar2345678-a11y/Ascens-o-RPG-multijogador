@@ -233,6 +233,271 @@ func _draw() -> void:
 
 
 func _desenhar_cenario_arena(area: Rect2) -> void:
+	var dados_cenario: Dictionary = inimigos[0] if not inimigos.is_empty() and inimigos[0] is Dictionary else {}
+	match obter_ecossistema_arena(dados_cenario):
+		"floresta_arcana":
+			_desenhar_cenario_floresta(area)
+		"montanhas_gelidas":
+			_desenhar_cenario_montanhas(area)
+		"imperio":
+			_desenhar_cenario_imperio(area)
+		"sombras":
+			_desenhar_cenario_sombras(area)
+		"deserto_ancestral":
+			_desenhar_cenario_deserto(area)
+		"mar_eternal":
+			_desenhar_cenario_mar(area)
+		_:
+			_desenhar_cenario_central(area)
+
+## A identidade do campo vem dos dados reais da criatura, nunca do nome sorteado.
+static func obter_ecossistema_arena(dados_inimigo: Dictionary) -> String:
+	var ecossistema := str(dados_inimigo.get("ecossistemaId", "")).strip_edges().to_lower()
+	var permitidos := ["montanhas_gelidas", "floresta_arcana", "imperio", "central", "sombras", "deserto_ancestral", "mar_eternal"]
+	if permitidos.has(ecossistema):
+		return ecossistema
+	var contexto := "%s %s %s" % [
+		str(dados_inimigo.get("bioma", "")).to_lower(),
+		str(dados_inimigo.get("habitat", "")).to_lower(),
+		str(dados_inimigo.get("ecossistema", "")).to_lower()
+	]
+	if "montanha" in contexto or "neve" in contexto or "gelad" in contexto or "glacial" in contexto:
+		return "montanhas_gelidas"
+	if "floresta" in contexto or "bosque" in contexto or "mata arcana" in contexto:
+		return "floresta_arcana"
+	if "deserto" in contexto or "duna" in contexto or "oasis" in contexto or "oásis" in contexto:
+		return "deserto_ancestral"
+	if "mar" in contexto or "oceano" in contexto or "recife" in contexto or "costeiro" in contexto:
+		return "mar_eternal"
+	if "sombra" in contexto or "abismo" in contexto or "corrompid" in contexto:
+		return "sombras"
+	if "imperio" in contexto or "império" in contexto or "cidade" in contexto or "muralha" in contexto:
+		return "imperio"
+	return "central"
+
+func _desenhar_cenario_floresta(area: Rect2) -> void:
+	var largura := area.size.x
+	var altura := area.size.y
+	var horizonte := altura * 0.57
+	var noite := str(contexto_celeste.get("periodo", "dia")) in ["noite", "madrugada"]
+	var fundo := Color("#18372f") if noite else Color("#668767")
+	var copa_escura := Color("#102a26") if noite else Color("#345b3b")
+	var copa_luz := Color("#315b45") if noite else Color("#78955d")
+	var tronco := Color("#352c27") if noite else Color("#624b35")
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(0, horizonte + 12), Vector2(largura * 0.14, horizonte - 23),
+		Vector2(largura * 0.30, horizonte + 2), Vector2(largura * 0.48, horizonte - 17),
+		Vector2(largura * 0.68, horizonte + 3), Vector2(largura * 0.86, horizonte - 25),
+		Vector2(largura, horizonte + 10), Vector2(largura, altura), Vector2(0, altura)
+	]), fundo)
+	for arvore in range(8):
+		var x := largura * (0.025 + float(arvore) * 0.137)
+		var base_y := horizonte + float(arvore % 3) * 5.0
+		var escala := 0.72 + float((arvore * 3) % 5) * 0.11
+		var topo := base_y - (37.0 + float(arvore % 4) * 9.0) * escala
+		draw_rect(Rect2(Vector2(x - 3.0 * escala, topo + 13.0 * escala), Vector2(6.0 * escala, base_y - topo)), tronco, true)
+		for copa in range(3):
+			var deslocamento := float(copa - 1) * 10.0 * escala
+			var centro := Vector2(x + deslocamento, topo + float(copa % 2) * 8.0 * escala)
+			draw_circle(centro, (14.0 - float(copa) * 1.5) * escala, copa_escura)
+			draw_arc(centro + Vector2(-2, -2), 11.0 * escala, PI, TAU - 0.25, 18, Color(copa_luz, 0.52), 1.5)
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(0, horizonte + 23), Vector2(largura * 0.20, horizonte + 13),
+		Vector2(largura * 0.42, horizonte + 25), Vector2(largura * 0.68, horizonte + 12),
+		Vector2(largura, horizonte + 21), Vector2(largura, altura), Vector2(0, altura)
+	]), Color("#1d3027") if noite else Color("#465b36"))
+	for raiz in range(9):
+		var x := largura * (0.06 + float(raiz) * 0.11)
+		var y := altura * (0.75 + float(raiz % 3) * 0.06)
+		draw_line(Vector2(x - 10, y + 4), Vector2(x + 7, y - 5), Color("#8b7849", 0.44), 2.0)
+		draw_line(Vector2(largura * 0.5, horizonte + 18), Vector2(x, altura), Color("#a9a06a", 0.17), 1.0)
+	for vaga_lume in range(7):
+		var p := Vector2(largura * (0.12 + float(vaga_lume) * 0.12), horizonte - 18.0 - float(vaga_lume % 3) * 12.0)
+		draw_circle(p, 2.0, Color("#c7ef9a", 0.16 if noite else 0.08))
+		draw_circle(p, 0.8, Color("#dfffb2", 0.8 if noite else 0.38))
+
+func _desenhar_cenario_montanhas(area: Rect2) -> void:
+	var largura := area.size.x
+	var altura := area.size.y
+	var horizonte := altura * 0.58
+	var noite := str(contexto_celeste.get("periodo", "dia")) in ["noite", "madrugada"]
+	var montanha_fundo := Color("#34485d") if noite else Color("#91a7b3")
+	var montanha_perto := Color("#24394d") if noite else Color("#718995")
+	var neve := Color("#d7e5e9") if noite else Color("#f0f5ed")
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(0, horizonte + 8), Vector2(largura * 0.17, horizonte - 49),
+		Vector2(largura * 0.31, horizonte - 4), Vector2(largura * 0.52, horizonte - 65),
+		Vector2(largura * 0.73, horizonte + 1), Vector2(largura * 0.88, horizonte - 42),
+		Vector2(largura, horizonte + 6), Vector2(largura, altura), Vector2(0, altura)
+	]), montanha_fundo)
+	for pico in [Vector2(largura * 0.17, horizonte - 49), Vector2(largura * 0.52, horizonte - 65), Vector2(largura * 0.88, horizonte - 42)]:
+		draw_colored_polygon(PackedVector2Array([
+			pico, pico + Vector2(-13, 20), pico + Vector2(-3, 13),
+			pico + Vector2(4, 22), pico + Vector2(14, 20)
+		]), neve)
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(0, horizonte + 17), Vector2(largura * 0.22, horizonte - 10),
+		Vector2(largura * 0.43, horizonte + 12), Vector2(largura * 0.67, horizonte - 17),
+		Vector2(largura, horizonte + 13), Vector2(largura, altura), Vector2(0, altura)
+	]), montanha_perto)
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(0, horizonte + 31), Vector2(largura * 0.5, horizonte + 19),
+		Vector2(largura, horizonte + 29), Vector2(largura, altura), Vector2(0, altura)
+	]), Color("#526b7a") if noite else Color("#c4d4d2"))
+	for pinheiro in range(7):
+		var x := largura * (0.04 + float(pinheiro) * 0.15)
+		var base_y := horizonte + 19.0 + float(pinheiro % 2) * 7.0
+		var h := 16.0 + float(pinheiro % 3) * 4.0
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(x, base_y - h), Vector2(x - 8, base_y - h * 0.48),
+			Vector2(x - 4, base_y - h * 0.48), Vector2(x - 11, base_y - 2),
+			Vector2(x + 11, base_y - 2), Vector2(x + 4, base_y - h * 0.48),
+			Vector2(x + 8, base_y - h * 0.48)
+		]), Color("#1d3840") if noite else Color("#355b50"))
+	for trilha in range(6):
+		var x := largura * (0.12 + float(trilha) * 0.15)
+		draw_line(Vector2(largura * 0.5, horizonte + 26), Vector2(x, altura), Color("#e7f0f1", 0.22), 1.2)
+		draw_line(Vector2(x, altura * 0.84), Vector2(x + 7, altura * 0.82), Color("#ffffff", 0.5), 1.0)
+
+func _desenhar_cenario_imperio(area: Rect2) -> void:
+	var largura := area.size.x
+	var altura := area.size.y
+	var horizonte := altura * 0.57
+	var noite := str(contexto_celeste.get("periodo", "dia")) in ["noite", "madrugada"]
+	var pedra := Color("#313d4b") if noite else Color("#9a927f")
+	var luz := Color("#7e8b98") if noite else Color("#d3c19a")
+	var sombra := Color("#1c2835") if noite else Color("#625d55")
+	draw_rect(Rect2(Vector2(0, horizonte - 38), Vector2(largura, 55)), sombra, true)
+	for torre in [0, 1]:
+		var x := largura * (0.10 if torre == 0 else 0.78)
+		draw_rect(Rect2(Vector2(x, horizonte - 82), Vector2(largura * 0.12, 95)), pedra, true)
+		draw_rect(Rect2(Vector2(x - 5, horizonte - 87), Vector2(largura * 0.13, 9)), luz, true)
+		for ameia in range(3):
+			draw_rect(Rect2(Vector2(x + 5 + float(ameia) * largura * 0.035, horizonte - 93), Vector2(8, 12)), pedra, true)
+		draw_rect(Rect2(Vector2(x + 12, horizonte - 58), Vector2(6, 15)), Color("#d7b879", 0.8), true)
+		draw_line(Vector2(x + largura * 0.06, horizonte - 80), Vector2(x + largura * 0.06, horizonte - 105), luz, 1.5)
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(x + largura * 0.06, horizonte - 105),
+			Vector2(x + largura * 0.06 + 15, horizonte - 99),
+			Vector2(x + largura * 0.06, horizonte - 93)
+		]), Color("#a74e47"))
+	draw_arc(Vector2(largura * 0.5, horizonte + 12), 38.0, PI, TAU, 32, luz, 4.0)
+	draw_rect(Rect2(Vector2(0, horizonte + 15), Vector2(largura, altura - horizonte)), sombra, true)
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(0, horizonte + 16), Vector2(largura * 0.5, horizonte + 5),
+		Vector2(largura, horizonte + 16), Vector2(largura, altura), Vector2(0, altura)
+	]), pedra)
+	for linha in range(1, 7):
+		var progresso := float(linha) / 7.0
+		var y := lerpf(horizonte + 22.0, altura, progresso)
+		draw_line(Vector2(0, y), Vector2(largura, y - 2), Color(luz, 0.3), 1.0 + progresso)
+	for coluna in range(9):
+		var x := float(coluna) * largura / 8.0
+		draw_line(Vector2(largura * 0.5, horizonte + 18), Vector2(x, altura), Color(luz, 0.25), 1.0)
+
+func _desenhar_cenario_sombras(area: Rect2) -> void:
+	var largura := area.size.x
+	var altura := area.size.y
+	var horizonte := altura * 0.57
+	var noite := str(contexto_celeste.get("periodo", "dia")) in ["noite", "madrugada"]
+	var rocha := Color("#211c32") if noite else Color("#4c405d")
+	var cristal := Color("#63427e") if noite else Color("#79618c")
+	var brilho := Color("#a46be8", 0.42) if noite else Color("#c49be5", 0.32)
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(0, horizonte + 14), Vector2(largura * 0.12, horizonte - 56),
+		Vector2(largura * 0.22, horizonte - 4), Vector2(largura * 0.36, horizonte - 73),
+		Vector2(largura * 0.49, horizonte + 2), Vector2(largura * 0.66, horizonte - 51),
+		Vector2(largura * 0.82, horizonte - 7), Vector2(largura, horizonte - 48),
+		Vector2(largura, altura), Vector2(0, altura)
+	]), rocha)
+	for espinho in range(6):
+		var x := largura * (0.08 + float(espinho) * 0.17)
+		var h := 24.0 + float((espinho * 3) % 5) * 9.0
+		var base_y := horizonte + 15.0
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(x - 10, base_y), Vector2(x - 3, base_y - h * 0.68),
+			Vector2(x, base_y - h), Vector2(x + 7, base_y - h * 0.55),
+			Vector2(x + 12, base_y)
+		]), cristal)
+		draw_line(Vector2(x, base_y - h + 5), Vector2(x + 4, base_y - 7), brilho, 1.4)
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(0, horizonte + 22), Vector2(largura * 0.5, horizonte + 13),
+		Vector2(largura, horizonte + 24), Vector2(largura, altura), Vector2(0, altura)
+	]), Color("#151321") if noite else Color("#30283a"))
+	for fissura in range(8):
+		var x := largura * (0.08 + float(fissura) * 0.12)
+		draw_line(Vector2(x, altura * 0.76), Vector2(x + 9, altura * 0.88), brilho, 1.3)
+		draw_line(Vector2(x + 9, altura * 0.88), Vector2(x + 4, altura * 0.98), brilho, 1.0)
+	draw_arc(Vector2(largura * 0.5, altura * 0.79), largura * 0.22, PI + 0.2, TAU - 0.2, 36, Color("#8555aa", 0.16), 3.0)
+
+func _desenhar_cenario_deserto(area: Rect2) -> void:
+	var largura := area.size.x
+	var altura := area.size.y
+	var horizonte := altura * 0.58
+	var noite := str(contexto_celeste.get("periodo", "dia")) in ["noite", "madrugada"]
+	var duna_distante := Color("#8c6b63") if noite else Color("#d1a36f")
+	var duna_perto := Color("#5e4a4c") if noite else Color("#b98251")
+	var areia := Color("#4a4143") if noite else Color("#d6aa72")
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(0, horizonte + 9), Vector2(largura * 0.17, horizonte - 25),
+		Vector2(largura * 0.37, horizonte + 6), Vector2(largura * 0.58, horizonte - 20),
+		Vector2(largura * 0.79, horizonte + 7), Vector2(largura, horizonte - 14),
+		Vector2(largura, altura), Vector2(0, altura)
+	]), duna_distante)
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(0, horizonte + 24), Vector2(largura * 0.22, horizonte + 8),
+		Vector2(largura * 0.48, horizonte + 27), Vector2(largura * 0.75, horizonte + 5),
+		Vector2(largura, horizonte + 25), Vector2(largura, altura), Vector2(0, altura)
+	]), duna_perto)
+	for monolito in [0, 1]:
+		var x := largura * (0.18 if monolito == 0 else 0.79)
+		var topo := horizonte - (44.0 if monolito == 0 else 33.0)
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(x - 9, horizonte + 17), Vector2(x - 6, topo + 5),
+			Vector2(x, topo), Vector2(x + 8, topo + 7), Vector2(x + 11, horizonte + 17)
+		]), areia.darkened(0.35))
+		draw_line(Vector2(x - 3, topo + 9), Vector2(x - 5, horizonte + 12), Color("#edc18a", 0.48), 1.5)
+	for ondulacao in range(6):
+		var y := horizonte + 29.0 + float(ondulacao) * 10.0
+		draw_arc(Vector2(largura * 0.53, y), largura * (0.2 + float(ondulacao) * 0.04), PI + 0.1, TAU - 0.1, 40, Color("#f2d1a0", 0.18 + float(ondulacao) * 0.025), 1.2)
+	for trilha in range(7):
+		var x := largura * (0.08 + float(trilha) * 0.14)
+		draw_line(Vector2(largura * 0.5, horizonte + 24), Vector2(x, altura), Color("#f5d6a5", 0.23), 1.0)
+
+func _desenhar_cenario_mar(area: Rect2) -> void:
+	var largura := area.size.x
+	var altura := area.size.y
+	var horizonte := altura * 0.53
+	var noite := str(contexto_celeste.get("periodo", "dia")) in ["noite", "madrugada"]
+	var mar_fundo := Color("#193c58") if noite else Color("#3d91a7")
+	var mar_claro := Color("#387b91") if noite else Color("#78c2c0")
+	var areia := Color("#4a5051") if noite else Color("#c5ae83")
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(0, horizonte + 6), Vector2(largura * 0.15, horizonte - 25),
+		Vector2(largura * 0.31, horizonte - 2), Vector2(largura * 0.49, horizonte + 5),
+		Vector2(largura * 0.67, horizonte - 18), Vector2(largura * 0.83, horizonte + 4),
+		Vector2(largura, horizonte - 16), Vector2(largura, altura), Vector2(0, altura)
+	]), mar_fundo)
+	draw_rect(Rect2(Vector2(0, horizonte + 8), Vector2(largura, altura - horizonte)), mar_fundo, true)
+	for ondulacao in range(8):
+		var y := horizonte + 9.0 + float(ondulacao) * 8.0
+		var inicio := largura * (0.06 + float(ondulacao % 3) * 0.13)
+		draw_arc(Vector2(inicio, y), largura * (0.12 + float(ondulacao % 4) * 0.025), 0.05, PI - 0.05, 36, Color(mar_claro, 0.32 - float(ondulacao) * 0.018), 1.5)
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(0, horizonte + 31), Vector2(largura * 0.18, horizonte + 24),
+		Vector2(largura * 0.38, horizonte + 35), Vector2(largura * 0.64, horizonte + 25),
+		Vector2(largura * 0.82, horizonte + 37), Vector2(largura, horizonte + 26),
+		Vector2(largura, altura), Vector2(0, altura)
+	]), areia)
+	for espuma in range(7):
+		var x := largura * (0.08 + float(espuma) * 0.14)
+		var y := horizonte + 32.0 + float(espuma % 3) * 2.0
+		draw_arc(Vector2(x, y), 13.0, PI + 0.1, TAU - 0.1, 20, Color("#c8ecdf", 0.46), 1.4)
+	for reflexo in range(6):
+		var x := largura * (0.22 + float(reflexo) * 0.11)
+		draw_line(Vector2(x, altura * 0.73), Vector2(x + 5, altura * 0.75), Color("#b8e4e5", 0.18), 1.0)
+
+func _desenhar_cenario_central(area: Rect2) -> void:
 	var largura := area.size.x
 	var altura := area.size.y
 	var horizonte := altura * 0.57
