@@ -742,7 +742,7 @@ test("migrações D1 definem todas as tabelas exigidas pela persistência global
   assert.match(cycles, /CREATE TABLE IF NOT EXISTS world_cycle_transactions/);
   assert.match(cycles, /PRIMARY KEY \(world_id, transaction_id\)/);
   assert.match(creatureCache, /CREATE TABLE IF NOT EXISTS generated_creature_cache/);
-  assert.match(creatureCache, /PRIMARY KEY \(cache_key\)/);
+  assert.match(creatureCache, /cache_key TEXT PRIMARY KEY/);
   assert.match(creatureCache, /state IN \('generating', 'ready'\)/);
   assert.match(creatureCache, /CHECK \(state <> 'ready' OR payload IS NOT NULL\)/);
 });
