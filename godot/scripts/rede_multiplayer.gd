@@ -5164,19 +5164,43 @@ func _notificar_erro_interacao_criatura(peer_id: int, mensagem: String) -> void:
 ## Importa espécies já prontas no cache D1 para o catálogo global, sem pedir geração.
 ## O resultado é confirmado por CAS antes de poder participar de um encontro.
 func _importar_cache_habitat_para_catalogo(ecossistema_id: String, bioma: String, habitat: String, deferir_sincronizacao: bool = false) -> bool:
-	if not lease_global_ativa() or _repositorio_mundo_remoto == null or not _repositorio_mundo_remoto.lease_ativa:
-		return false
-	var chave_habitat := ecossistema_id + "|" + bioma + "|" + habitat
-	var agora_ms := Time.get_ticks_msec()
-	var ultima_consulta := int(_ultima_consulta_cache_habitat_ms.get(chave_habitat, 0))
-	if ultima_consulta > 0 and agora_ms - ultima_consulta < 30000:
-		return false
-	_ultima_consulta_cache_habitat_ms[chave_habitat] = agora_ms
-	var consulta: Dictionary = await _repositorio_mundo_remoto.listar_cache_criaturas_global([{
+	return await _importar_cache_habitats_para_catalogo([{
 		"ecosistemaId":ecossistema_id,
 		"bioma":bioma,
 		"habitat":habitat
-	}])
+	}], deferir_sincronizacao)
+
+
+## A consulta em lote busca as espécies prontas de vários habitats numa única ida ao D1.
+## Cada habitat mantém seu próprio intervalo de consulta para evitar tráfego repetido.
+func _importar_cache_habitats_para_catalogo(zonas: Array, deferir_sincronizacao: bool = false) -> bool:
+	if not lease_global_ativa() or _repositorio_mundo_remoto == null or not _repositorio_mundo_remoto.lease_ativa:
+		return false
+	if zonas.is_empty() or zonas.size() > 16:
+		return false
+	var agora_ms := Time.get_ticks_msec()
+	var zonas_pendentes: Array[Dictionary] = []
+	var chaves_zonas := PackedStringArray()
+	for zona_var in zonas:
+		if not (zona_var is Dictionary):
+			return false
+		var zona: Dictionary = zona_var
+		var ecossistema_zona := str(zona.get("ecosistemaId", "")).strip_edges()
+		var bioma_zona := str(zona.get("bioma", "")).strip_edges()
+		var habitat_zona := str(zona.get("habitat", "")).strip_edges()
+		if ecossistema_zona.is_empty() or bioma_zona.is_empty() or habitat_zona.is_empty():
+			return false
+		var chave_zona := ecossistema_zona + "|" + bioma_zona + "|" + habitat_zona
+		var ultima_consulta := int(_ultima_consulta_cache_habitat_ms.get(chave_zona, 0))
+		if ultima_consulta > 0 and agora_ms - ultima_consulta < 30000:
+			continue
+		chaves_zonas.append(chave_zona)
+		zonas_pendentes.append(zona.duplicate(true))
+		_ultima_consulta_cache_habitat_ms[chave_zona] = agora_ms
+	if zonas_pendentes.is_empty():
+		return false
+	var chave_habitat := ";".join(chaves_zonas)
+	var consulta: Dictionary = await _repositorio_mundo_remoto.listar_cache_criaturas_global(zonas_pendentes)
 	if not lease_global_ativa() or not _repositorio_mundo_remoto.lease_ativa:
 		return false
 	if not bool(consulta.get("ok", false)):
