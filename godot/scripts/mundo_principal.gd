@@ -2054,13 +2054,28 @@ func _desenhar_muralha_aurelia(centro: Vector2) -> void:
 func _desenhar_casa_aurelia(centro: Vector2, escala: float, indice: int) -> void:
 	var textura: Texture2D = CASA_AURELIA_01 if indice % 2 == 0 else CASA_AURELIA_02
 	var tamanho := Vector2(78.0, 72.0) * escala
-	# Sombra projetada no chão, achatada para acompanhar a perspectiva superior.
-	draw_set_transform(centro + Vector2(0.0, 414.0), 0.0, Vector2(1.28, 0.38))
-	draw_circle(Vector2.ZERO, 31.0 * escala, Color("#17251d", 0.34))
+	# Sombra de contato em duas camadas para separar a casa do solo sem parecer flutuante.
+	draw_set_transform(centro + Vector2(0.0, 414.0), 0.0, Vector2(1.34, 0.40))
+	draw_circle(Vector2.ZERO, 34.0 * escala, Color("#17251d", 0.22))
+	draw_circle(Vector2(0.0, -2.0), 26.0 * escala, Color("#101a16", 0.18))
 	draw_set_transform(Vector2(0.0, 400.0), 0.0, Vector2.ONE)
+	# Pedras de fundação visíveis apenas nas laterais, integrando paredes e terreno.
+	for lado in [-1.0, 1.0]:
+		var pedra := centro + Vector2(lado * 25.0, 17.0) * escala
+		draw_ellipse(pedra + Vector2(0.0, 414.0), 5.0 * escala, 2.2 * escala, Color("#77735e", 0.66))
+		draw_line(pedra + Vector2(-2.0, 413.0), pedra + Vector2(2.0, 413.0), Color("#c2b58e", 0.34), 1.0, true)
 	# Base mais larga, beiral, porta e janelas permanecem legíveis na escala de exploração.
 	var destino := Rect2(centro - Vector2(tamanho.x * 0.5, tamanho.y * 0.62), tamanho)
 	draw_texture_rect(textura, destino, false)
+	# Fumaça discreta em algumas chaminés: movimento local, sem custo de física.
+	if indice % 5 == 0:
+		var fase_fumaca := tempo_animacao_agua * 0.42 + float(indice) * 0.8
+		for puff in range(3):
+			var progresso := fposmod(fase_fumaca + float(puff) * 0.34, 1.0)
+			var origem_fumaca := centro + Vector2(tamanho.x * 0.23, -tamanho.y * 0.67)
+			var deslocamento_fumaca := Vector2(sin(fase_fumaca + float(puff)) * 3.0, -progresso * 13.0 * escala)
+			var raio_fumaca := (2.0 + progresso * 2.0) * escala
+			draw_circle(origem_fumaca + deslocamento_fumaca, raio_fumaca, Color("#d8d2bf", 0.16 * (1.0 - progresso)))
 
 
 func _desenhar_rotulos() -> void:
