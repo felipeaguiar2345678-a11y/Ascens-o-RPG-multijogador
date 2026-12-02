@@ -275,6 +275,66 @@ func salvar_ciclo_ecologico_atomico(transacao_id: String, payload_recursos: Dict
 		return {"ok":false,"erro":"A transação não confirmou os 17 documentos e suas revisões corretas."}
 	return {"ok":true,"revisaoRecursos":int(revisoes["ecological_resources"]),"revisoesFauna":revisoes,"replayed":bool(dados.get("replayed",false))}
 
+## Consulta somente leitura ao cache global de espécies. Nunca inicia geração nem consome orçamento.
+static func parametros_cache_criatura_validos(parametros: Dictionary) -> bool:
+	var ranks := ["E", "D", "C", "B", "A", "S", "SS", "SSS"]
+	var ecossistema := str(parametros.get("ecosistemaId", "")).strip_edges()
+	var bioma := str(parametros.get("bioma", "")).strip_edges()
+	var habitat := str(parametros.get("habitat", "")).strip_edges()
+	var slot := str(parametros.get("variationSlot", "base"))
+	var rank := str(parametros.get("rank", ""))
+	var perigo: Variant = parametros.get("perigo", null)
+	var chefe: Variant = parametros.get("chefe", null)
+	var chance_chefe: Variant = parametros.get("bossChance", 0.0)
+	if ecossistema.is_empty() or ecossistema.length() > 100 or bioma.is_empty() or bioma.length() > 100:
+		return false
+	if habitat.is_empty() or habitat.length() > 80 or slot.length() < 1 or slot.length() > 64:
+		return false
+	if not ranks.has(rank) or not (perigo is int) or int(perigo) < 1 or int(perigo) > 100 or not (chefe is bool):
+		return false
+	if not (chance_chefe is int or chance_chefe is float) or not is_finite(float(chance_chefe)):
+		return false
+	if float(chance_chefe) < 0.0 or float(chance_chefe) > float(perigo):
+		return false
+	if not is_equal_approx(float(chance_chefe) * 100.0, roundf(float(chance_chefe) * 100.0)):
+		return false
+	for caractere in slot:
+		if not ("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-".contains(caractere)):
+			return false
+	return true
+
+func consultar_cache_criatura_global(parametros: Dictionary) -> Dictionary:
+	if not esta_configurado() or not lease_ativa or identificador_instancia.is_empty() or token_lease.is_empty():
+		return {"ok":false,"erro":"Consulta de espécies bloqueada: lease global indisponível."}
+	if not parametros_cache_criatura_validos(parametros):
+		return {"ok":false,"erro":"Parâmetros de habitat ou espécie inválidos."}
+	var corpo := JSON.stringify({
+		"ecosystemId":str(parametros.get("ecosistemaId", "")),
+		"biome":str(parametros.get("bioma", "")),
+		"habitat":str(parametros.get("habitat", "")),
+		"variationSlot":str(parametros.get("variationSlot", "base")),
+		"rank":str(parametros.get("rank", "")),
+		"danger":int(parametros.get("perigo", 0)),
+		"isBoss":bool(parametros.get("chefe", false)),
+		"bossChance":float(parametros.get("bossChance", 0.0))
+	})
+	var resposta := await _executar_rota("POST", "/api/server/creature-cache", corpo)
+	if not lease_ativa:
+		return {"ok":false,"erro":"Lease global perdida durante a consulta do cache."}
+	var status := int(resposta.get("status", 0))
+	if status == 404:
+		return {"ok":true,"cache":"miss","criatura":{}}
+	if status == 202:
+		var pendente: Dictionary = resposta.get("dados", {})
+		return {"ok":true,"cache":"generating","retryAfterSeconds":int(pendente.get("retryAfterSeconds", 1))}
+	if not bool(resposta.get("ok", false)):
+		return {"ok":false,"erro":str(resposta.get("erro", "Falha ao consultar cache global.")),"status":status}
+	var dados: Variant = resposta.get("dados", {})
+	var criatura: Variant = dados.get("creature", null) if dados is Dictionary else null
+	if not (criatura is Dictionary) or str(criatura.get("id", "")).is_empty():
+		return {"ok":false,"erro":"O cache retornou uma ficha de criatura inválida."}
+	return {"ok":true,"cache":"hit","criatura":criatura.duplicate(true)}
+
 func _executar(metodo: String, chave: String, corpo: String) -> Dictionary:
 	return await _executar_rota(metodo, "/api/server/world-state/" + chave, corpo)
 
