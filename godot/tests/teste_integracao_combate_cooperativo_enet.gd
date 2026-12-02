@@ -16,6 +16,33 @@ class RepositorioPerfilTeste:
 		perfis[uid] = perfil.duplicate(true)
 		return {"ok":true,"perfil":perfil}
 
+	func processar_derrota_cooperativa(uid: String, encontro_id: String) -> Dictionary:
+		if not perfis.has(uid) or encontro_id.strip_edges().is_empty():
+			return {"ok":false,"erro":"Perfil ou encontro inválido no fixture."}
+		var perfil: Dictionary = perfis[uid].duplicate(true)
+		var recibos: Array = perfil.get("derrotasCooperativasProcessadas", []).duplicate()
+		if not recibos.has(encontro_id):
+			recibos.append(encontro_id)
+		perfil["derrotasCooperativasProcessadas"] = recibos
+		perfil["experiencia"] = int(floor(float(perfil.get("experiencia", 0)) * 0.5))
+		perfil["pontoMundoId"] = "clareira_inicial"
+		perfil["x"] = 1190.0
+		perfil["y"] = 1520.0
+		perfis[uid] = perfil.duplicate(true)
+		return {"ok":true,"perfil":perfil}
+
+	func registrar_recursos_combate(uid: String, vida: int, mana: int, derrotado: bool = false) -> bool:
+		if not perfis.has(uid):
+			return false
+		var perfil: Dictionary = perfis[uid].duplicate(true)
+		perfil["vida"] = int(perfil.get("vidaMaxima", 100)) if derrotado else clampi(vida, 0, int(perfil.get("vidaMaxima", 100)))
+		perfil["mana"] = int(perfil.get("manaMaxima", 50)) if derrotado else clampi(mana, 0, int(perfil.get("manaMaxima", 50)))
+		perfis[uid] = perfil.duplicate(true)
+		return true
+
+	func carregar_ou_criar(uid: String) -> Dictionary:
+		return perfis.get(uid, {}).duplicate(true)
+
 var _servidor: Variant
 var _cliente_a: Variant
 var _cliente_b: Variant
@@ -343,6 +370,63 @@ func _executar() -> void:
 	if int(_combate(snapshots_b3.back()).get("participantes", [])[1].get("vida", -1)) != 0 or int(combate_apos_morte_b.get("criatura", {}).get("vida", -1)) != int(combate_apos_morte_a.get("criatura", {}).get("vida", -2)):
 		_falhar("O cliente reconectado não recebeu o mesmo resultado da morte individual e HP do inimigo.")
 		return
+
+	# A luta só termina e restaura os dois perfis quando toda a equipe cai.
+	var sala_derrota_total: Dictionary = _servidor._salas_publicas.obter_sala("CUPA57")
+	var estado_derrota_total: Dictionary = sala_derrota_total.get("estadoAventura", {}).duplicate(true)
+	var encontro_derrota_total: Dictionary = estado_derrota_total.get("encontro", {}).duplicate(true)
+	var combate_derrota_total: Dictionary = encontro_derrota_total.get("combate", {}).duplicate(true)
+	var participantes_derrota_total: Array = combate_derrota_total.get("participantes", []).duplicate(true)
+	if participantes_derrota_total.size() != 2:
+		_falhar("A equipe não preservou os dois participantes para a validação de derrota total.")
+		return
+	participantes_derrota_total[0]["vida"] = 1
+	participantes_derrota_total[0]["defesa"] = 0
+	participantes_derrota_total[1]["vida"] = 0
+	combate_derrota_total["participantes"] = participantes_derrota_total
+	var criatura_derrota_total: Dictionary = combate_derrota_total.get("criatura", {}).duplicate(true)
+	criatura_derrota_total["ataque"] = 150
+	combate_derrota_total["criatura"] = criatura_derrota_total
+	encontro_derrota_total["combate"] = combate_derrota_total
+	estado_derrota_total["encontro"] = encontro_derrota_total
+	var salvo_derrota_total: Dictionary = _servidor._salas_publicas.atualizar_estado_aventura_por_codigo("CUPA57", estado_derrota_total, int(sala_derrota_total.get("revisaoAventura", 0)))
+	if not bool(salvo_derrota_total.get("sucesso", false)):
+		_falhar("Não foi possível preparar o cenário de derrota total.")
+		return
+	contagem_a = snapshots_a.size()
+	contagem_b3 = snapshots_b3.size()
+	_servidor._publicar_estado_aventura_codigo("CUPA57")
+	if not await _aguardar(func() -> bool: return snapshots_a.size() > contagem_a and snapshots_b3.size() > contagem_b3, 5000):
+		_falhar("Os dois clientes não receberam o estado antes da derrota total.")
+		return
+	await create_timer(0.4).timeout
+	contagem_a = snapshots_a.size()
+	contagem_b3 = snapshots_b3.size()
+	_cliente_a.solicitar_acao_encontro_cooperativo("ataque")
+	if not await _aguardar(func() -> bool: return snapshots_a.size() > contagem_a and snapshots_b3.size() > contagem_b3, 5000):
+		_falhar("O último jogador vivo não conseguiu resolver o turno que causa a derrota coletiva.")
+		return
+	var combate_derrota_a := _combate(snapshots_a.back())
+	var combate_derrota_b := _combate(snapshots_b3.back())
+	if str(combate_derrota_a.get("status", "")) != "derrota" or str(combate_derrota_a.get("retornoGrupo", "")) != "ponto_renascimento":
+		_falhar("A derrota total não encerrou a luta nem marcou o retorno ao ponto de renascimento.")
+		return
+	if str(combate_derrota_b.get("status", "")) != "derrota" or int(combate_derrota_b.get("criatura", {}).get("vida", -1)) != int(combate_derrota_a.get("criatura", {}).get("vida", -2)):
+		_falhar("Os clientes não receberam o mesmo estado de derrota total.")
+		return
+	var sala_derrota_confirmada: Dictionary = _servidor._salas_publicas.obter_sala("CUPA57")
+	var encontro_derrota_confirmada: Dictionary = sala_derrota_confirmada.get("estadoAventura", {}).get("encontro", {})
+	if not bool(encontro_derrota_confirmada.get("recursosDerrotaConcluidos", false)):
+		_falhar("O servidor não confirmou a restauração dos recursos após a derrota total.")
+		return
+	for uid_derrotado in [_uid_a, _uid_b]:
+		var perfil_derrotado: Dictionary = repositorio_teste.carregar_ou_criar(uid_derrotado)
+		if int(perfil_derrotado.get("vida", 0)) != int(perfil_derrotado.get("vidaMaxima", 100)) or int(perfil_derrotado.get("mana", 0)) != int(perfil_derrotado.get("manaMaxima", 50)):
+			_falhar("O perfil de um participante não foi restaurado após a derrota total.")
+			return
+		if not (perfil_derrotado.get("derrotasCooperativasProcessadas", []) as Array).has(str(encontro_derrota_confirmada.get("idRecompensa", ""))):
+			_falhar("A penalidade da derrota não recebeu recibo idempotente para todos os participantes.")
+			return
 
 	print("OK: combate cooperativo ENet real, estado único, turnos, ação fora de turno rejeitada, desconexão e reconexão do mesmo UID com novo peer_id.")
 	quit(0)
