@@ -92,7 +92,30 @@ jobs:
                   quit(1)
                   return
 
+              # Segunda vista: enquadramento real da borda da Floresta Arcana.
+              var jogador_captura := mundo.get("jogador") as Node2D
+              if jogador_captura == null:
+                  push_error("Não foi possível localizar o avatar para a captura da floresta.")
+                  quit(1)
+                  return
+              jogador_captura.global_position = Vector2(980.0, 1320.0)
+              for _i in range(60):
+                  await process_frame
+              await create_timer(0.5).timeout
+              var imagem_floresta := root.get_texture().get_image()
+              if imagem_floresta.is_empty():
+                  push_error("A captura da Floresta Arcana ficou vazia.")
+                  quit(1)
+                  return
+              var caminho_floresta := OS.get_environment("GITHUB_WORKSPACE").path_join("artifacts/ascensao-floresta-arcana.png")
+              var erro_floresta := imagem_floresta.save_png(caminho_floresta)
+              if erro_floresta != OK:
+                  push_error("Falha ao salvar a captura da floresta: %s" % erro_floresta)
+                  quit(1)
+                  return
+
               print("CAPTURA_REAL_GODOT=artifacts/ascensao-mundo-real.png")
+              print("CAPTURA_FLORESTA_GODOT=artifacts/ascensao-floresta-arcana.png")
               quit()
           GDSCRIPT
           GODOT=/tmp/godot/Godot_v4.7.2-stable_linux.x86_64
@@ -102,6 +125,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: captura-real-ascensao-do-soberano
-          path: artifacts/ascensao-mundo-real.png
+          path: artifacts/*.png
           if-no-files-found: error
           retention-days: 7
