@@ -81,10 +81,34 @@ func _testar_bloqueio_membros_durante_encontro() -> bool:
 		return _falhar("O membro derrotado deve continuar bloqueado no mapa enquanto a equipe luta.")
 	if Combate.uid_participa_encontro_ativo(encontro, "uid-espectador"):
 		return _falhar("Um espectador da sala não deve ser tratado como participante do combate.")
-	var encerrado := encontro.duplicate(true)
-	encerrado["ativo"] = false
-	if Combate.uid_participa_encontro_ativo(encerrado, "uid-vivo"):
-		return _falhar("Um membro deve ser liberado quando o encontro termina.")
+	var vitoria_pendente := {
+		"ativo": false,
+		"ecologiaConcluida": true,
+		"recompensasConcluidas": false,
+		"combate": {
+			"status": Combate.VITORIA,
+			"participantes": [{"uid":"uid-vivo","vida":75}]
+		}
+	}
+	if not Combate.uid_participa_encontro_ativo(vitoria_pendente, "uid-vivo"):
+		return _falhar("O participante deve continuar bloqueado enquanto as recompensas não forem confirmadas.")
+	var vitoria_concluida := vitoria_pendente.duplicate(true)
+	vitoria_concluida["recompensasConcluidas"] = true
+	if Combate.uid_participa_encontro_ativo(vitoria_concluida, "uid-vivo"):
+		return _falhar("O participante deve ser liberado após confirmar as recompensas.")
+	var derrota_pendente := {
+		"ativo": false,
+		"recursosDerrotaConcluidos": false,
+		"combate": {
+			"status": Combate.DERROTA,
+			"participantes": [{"uid":"uid-vivo","vida":0}]
+		}
+	}
+	if not Combate.uid_participa_encontro_ativo(derrota_pendente, "uid-vivo"):
+		return _falhar("A equipe deve continuar bloqueada enquanto a restauração da derrota está pendente.")
+	derrota_pendente["recursosDerrotaConcluidos"] = true
+	if Combate.uid_participa_encontro_ativo(derrota_pendente, "uid-vivo"):
+		return _falhar("A equipe deve ser liberada depois da restauração da derrota.")
 	return true
 
 
