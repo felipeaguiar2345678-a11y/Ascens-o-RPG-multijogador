@@ -688,6 +688,7 @@ test("health só declara persistência global pronta com todas as tabelas D1", a
     "world_server_lease",
     "world_trade_transactions",
     "world_cycle_transactions",
+    "generated_creature_cache",
   ];
   const makeSchemaDb = (names) => ({
     prepare(sql) {
@@ -722,10 +723,11 @@ test("health só declara persistência global pronta com todas as tabelas D1", a
 });
 
 test("migrações D1 definem todas as tabelas exigidas pela persistência global", async () => {
-  const [base, trades, cycles] = await Promise.all([
+  const [base, trades, cycles, creatureCache] = await Promise.all([
     readFile(new URL("../migrations/0001_world_documents.sql", import.meta.url), "utf8"),
     readFile(new URL("../migrations/0002_atomic_character_trades.sql", import.meta.url), "utf8"),
-    readFile(new URL("../migrations/0003_atomic_world_cycles.sql", import.meta.url), "utf8")
+    readFile(new URL("../migrations/0003_atomic_world_cycles.sql", import.meta.url), "utf8"),
+    readFile(new URL("../migrations/0004_generated_creature_cache.sql", import.meta.url), "utf8")
   ]);
 
   assert.match(base, /CREATE TABLE IF NOT EXISTS world_documents/);
@@ -739,6 +741,10 @@ test("migrações D1 definem todas as tabelas exigidas pela persistência global
   assert.match(trades, /CHECK \(player_a_key <> player_b_key\)/);
   assert.match(cycles, /CREATE TABLE IF NOT EXISTS world_cycle_transactions/);
   assert.match(cycles, /PRIMARY KEY \(world_id, transaction_id\)/);
+  assert.match(creatureCache, /CREATE TABLE IF NOT EXISTS generated_creature_cache/);
+  assert.match(creatureCache, /PRIMARY KEY \(cache_key\)/);
+  assert.match(creatureCache, /state IN \('generating', 'ready'\)/);
+  assert.match(creatureCache, /CHECK \(state <> 'ready' OR payload IS NOT NULL\)/);
 });
 
 
@@ -758,6 +764,7 @@ test("health só libera prontidão quando D1, segredo e todas as tabelas obrigat
     "world_server_lease",
     "world_trade_transactions",
     "world_cycle_transactions",
+    "generated_creature_cache",
   ];
   const completeD1 = {
     prepare(sql) {
