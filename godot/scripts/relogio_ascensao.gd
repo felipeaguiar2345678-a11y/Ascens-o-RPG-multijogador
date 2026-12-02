@@ -10,7 +10,6 @@ var cor_fenomeno := Color("#dce8f8")
 var cor_fundo := Color("#1b2838")
 var hora_texto := "06:50"
 
-const FONTE := preload("res://assets/fonts/fonte_pixel.ttf")
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -120,7 +119,7 @@ func _caixa(retangulo: Rect2, fundo: Color, borda: Color, raio: int) -> void:
 	estilo.draw(get_canvas_item(), retangulo)
 
 func _texto(valor: String, posicao: Vector2, tamanho: int, cor: Color, centralizar: bool = false) -> void:
-	var fonte: Font = FONTE if ResourceLoader.exists("res://assets/fonts/fonte_pixel.ttf") else ThemeDB.fallback_font
+	var fonte: Font = ThemeDB.fallback_font
 	var largura := fonte.get_string_size(valor, HORIZONTAL_ALIGNMENT_LEFT, -1, tamanho).x
 	var x := posicao.x - largura * 0.5 if centralizar else posicao.x
 	draw_string(fonte, Vector2(x, posicao.y), valor, HORIZONTAL_ALIGNMENT_LEFT, -1, tamanho, cor)
