@@ -27,8 +27,14 @@ func _process(delta: float) -> void:
 			alvo = Color("#1d315e", 0.38)
 	if "eclipse" in evento_id:
 		alvo = alvo.lerp(Color("#090d20", 0.62), 0.72)
-	elif "lua_de_sangue" in evento_id:
+	elif "lua_de_sangue" in evento_id or "sangue" in evento_id:
 		alvo = alvo.lerp(Color("#501b27", 0.30), 0.42)
+	elif "lua_azul" in evento_id or "azul" in evento_id:
+		alvo = alvo.lerp(Color("#174b83", 0.28), 0.38)
+	elif "superlua" in evento_id or "super_lua" in evento_id:
+		alvo = alvo.lerp(Color("#80633b", 0.22), 0.24)
+	elif "aurora_arcana" in evento_id:
+		alvo = alvo.lerp(Color("#155e50", 0.22), 0.32)
 	var peso := 1.0 - exp(-delta / 4.0)
 	cor_atual = cor_atual.lerp(alvo, peso)
 	color = cor_atual
