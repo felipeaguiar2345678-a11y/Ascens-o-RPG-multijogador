@@ -60,6 +60,8 @@ func _draw() -> void:
 		_desenhar_sol(area, 1.0 - intensidade_noturna_visual)
 	if intensidade_noturna_visual > 0.005:
 		_desenhar_estrelas(area, intensidade_noturna_visual)
+	if intensidade_noturna_visual > 0.28:
+		_desenhar_lua(area, intensidade_noturna_visual)
 	if "aurora_arcana" in evento_id:
 		_desenhar_aurora(area)
 	if "chuva_de_estrelas" in evento_id:
@@ -89,3 +91,48 @@ func _desenhar_chuva_de_estrelas(area: Rect2) -> void:
 		var x := fposmod(float(i * 113) + _tempo * (25.0 + float(i % 3) * 8.0), maxf(area.size.x, 1.0))
 		var y := fposmod(float(i * 47 + 12), maxf(area.size.y * 0.55, 1.0))
 		draw_line(Vector2(x, y), Vector2(x - 13, y + 8), Color("#fff0c4", 0.72), 1.4)
+
+## Lua desenhada diretamente no céu, sem halo ou brilho externo.
+func _desenhar_lua(area: Rect2, opacidade: float) -> void:
+	var centro := Vector2(area.size.x * 0.78, area.size.y * 0.16)
+	var fase := str(contexto.get("faseLunar", "lua_crescente"))
+	var evento: Dictionary = contexto.get("eventoCeleste", {})
+	var evento_id := str(evento.get("id", "nenhum")).to_lower()
+	var cor := Color("#dce5ef")
+	if "sangue" in evento_id:
+		cor = Color("#d77b72")
+	elif "azul" in evento_id:
+		cor = Color("#91b9d8")
+	elif "superlua" in evento_id or "super_lua" in evento_id:
+		cor = Color("#e8d49d")
+	elif "eclipse" in evento_id:
+		cor = Color("#a9a3bd")
+	elif "aurora_arcana" in evento_id:
+		cor = Color("#a6d9c7")
+	elif "lua_negra" in evento_id:
+		cor = Color("#657080")
+	var raio := 11.0
+	if "superlua" in evento_id or "super_lua" in evento_id:
+		raio = 13.0
+	var alpha := clampf(opacidade, 0.0, 1.0)
+	if fase == "lua_nova" or "lua_negra" in evento_id:
+		draw_arc(centro, raio, 0.0, TAU, 32, Color(cor, 0.62 * alpha), 1.2, true)
+		return
+	draw_circle(centro, raio, Color(cor, 0.92 * alpha))
+	var sombra := Color("#182238", 0.96 * alpha)
+	match fase:
+		"lua_crescente", "quarto_crescente":
+			draw_circle(centro - Vector2(raio * 0.78, 0.0), raio * 0.88, sombra)
+		"lua_gibosa_crescente":
+			draw_circle(centro - Vector2(raio * 1.18, 0.0), raio * 0.72, sombra)
+		"lua_minguante", "quarto_minguante":
+			draw_circle(centro + Vector2(raio * 0.78, 0.0), raio * 0.88, sombra)
+		"lua_gibosa_minguante":
+			draw_circle(centro + Vector2(raio * 1.18, 0.0), raio * 0.72, sombra)
+		"fase_intermediaria":
+			draw_circle(centro - Vector2(raio * 1.12, 0.0), raio * 0.66, sombra)
+	if "eclipse" in evento_id:
+		draw_circle(centro + Vector2(raio * 0.56, 0.0), raio * 0.82, Color("#111827", 0.9 * alpha))
+	# Pequenos relevos discretos mantêm a leitura da superfície sem criar aura.
+	draw_circle(centro + Vector2(-3.2, -2.4), 1.0, Color("#7f8993", 0.22 * alpha))
+	draw_circle(centro + Vector2(3.4, 3.1), 0.8, Color("#7f8993", 0.18 * alpha))
