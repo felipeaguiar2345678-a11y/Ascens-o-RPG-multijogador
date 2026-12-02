@@ -35,7 +35,7 @@ export async function calcularChaveCacheCriatura(parametros) {
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-export async function consultarCacheCriatura(db, cacheKey, agora = Date.now()) {
+export async function consultarCacheCriatura(db, cacheKey, agora = Date.now(), parametrosEsperados = null) {
   if (!db || typeof cacheKey !== "string" || !/^[a-f0-9]{64}$/.test(cacheKey)) {
     return { state: "invalid" };
   }
@@ -53,6 +53,14 @@ export async function consultarCacheCriatura(db, cacheKey, agora = Date.now()) {
       const payload = JSON.parse(row.payload);
       if (!payload || typeof payload !== "object" || Array.isArray(payload) || typeof payload.id !== "string") {
         return { state: "corrupt" };
+      }
+      if (parametrosEsperados) {
+        const corresponde =
+          payload.ecosystemId === parametrosEsperados.ecosystemId &&
+          payload.bioma === parametrosEsperados.biome &&
+          payload.habitat === parametrosEsperados.habitat &&
+          payload.chefe === parametrosEsperados.isBoss;
+        if (!corresponde) return { state: "corrupt" };
       }
       return { state: "ready", payload };
     } catch {
