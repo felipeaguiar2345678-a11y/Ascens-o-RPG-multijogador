@@ -37,6 +37,9 @@ jobs:
       - name: Baixar repositório
         uses: actions/checkout@v4
 
+      - name: Validar sintaxe das ferramentas Blender
+        run: python3 -m py_compile godot/tools/blender/exportar_glb_ascensao.py
+
       - name: Instalar Godot 4.7.2
         run: |
           curl -L --fail --retry 3 \
