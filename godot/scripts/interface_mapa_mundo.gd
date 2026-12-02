@@ -260,7 +260,7 @@ func _desenhar_geografia(centro: Vector2, raio: float, escala: float, pan: Vecto
 		_rotulo_mapa("LAGO DE AURÉLIA", Vector2(1530, 820), centro, escala, pan, raio, Color("#d2edf0"))
 		_rotulo_mapa("AURÉLIA", Vector2(1260, 1010), centro, escala, pan, raio, Color("#f8e4b7"))
 		_rotulo_mapa("CLAREIRA INICIAL", Vector2(1190, 1520), centro, escala, pan, raio, Color("#e5efc9"))
-		_rotulo_mapa("MAR ETERNO", Vector2(1740, 760), centro, escala, pan, raio, Color("#9ed9e4"))
+		_rotulo_mapa("MAR ETERNO", Vector2(1900, 740), centro, escala, pan, raio, Color("#9ed9e4"))
 
 	if is_instance_valid(jogador):
 		var pos := _projetar(jogador.global_position, centro, escala, pan)

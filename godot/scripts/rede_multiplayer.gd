@@ -2105,7 +2105,7 @@ func _adicionar_jogador_autenticado(id_jogador: int) -> void:
 	var perfil: Dictionary = _perfil_por_peer.get(id_jogador, {})
 	var posicao := Vector2(float(perfil.get("x", 1190.0)), float(perfil.get("y", 1520.0)))
 	# Nunca restaura uma posição persistida corrompida ou fora do mundo.
-	if not SISTEMA_VALIDACAO_MOVIMENTO.posicao_inicial_valida(posicao):
+	if not SISTEMA_VALIDACAO_MOVIMENTO.posicao_inicial_valida(posicao, Vector2(2400.0, 2400.0), false, true):
 		push_warning("Posição persistida inválida para peer %d; personagem reposicionado no ponto inicial seguro." % id_jogador)
 		posicao = Vector2(1190.0, 1520.0)
 		perfil["x"] = posicao.x
@@ -4414,7 +4414,7 @@ func solicitar_atualizacao_posicao(posicao_solicitada: Vector2) -> void:
 	var perfil_movimento: Dictionary = _perfil_por_peer.get(id_jogador, {})
 	var atributos_movimento := _atributos_efetivos_perfil(perfil_movimento)
 	var velocidade_autorizada := VELOCIDADE_BASE_JOGADOR * (float(atributos_movimento.get("velocidadePercentual", 100)) / 100.0)
-	if not SISTEMA_VALIDACAO_MOVIMENTO.posicao_valida(posicao_anterior, posicao_solicitada, decorrido_ms, velocidade_autorizada) or not SISTEMA_COLISOES_MUNDO.trajeto_valido(posicao_anterior, posicao_solicitada, false, _estado_serpente_mundo.get("zonaDevastada", {}), SISTEMA_SERPENTE_MUNDO.obter_marcas_destruicao_ativas(_estado_serpente_mundo, int(Time.get_unix_time_from_system()))):
+	if not SISTEMA_VALIDACAO_MOVIMENTO.posicao_valida(posicao_anterior, posicao_solicitada, decorrido_ms, velocidade_autorizada, Vector2(2400.0, 2400.0), false, true) or not SISTEMA_COLISOES_MUNDO.trajeto_valido(posicao_anterior, posicao_solicitada, false, _estado_serpente_mundo.get("zonaDevastada", {}), SISTEMA_SERPENTE_MUNDO.obter_marcas_destruicao_ativas(_estado_serpente_mundo, int(Time.get_unix_time_from_system())), true):
 		rpc_id(id_jogador, "_receber_posicao_jogador", id_jogador, posicao_anterior)
 		return
 	_jogadores_no_mundo[id_jogador] = posicao_solicitada
