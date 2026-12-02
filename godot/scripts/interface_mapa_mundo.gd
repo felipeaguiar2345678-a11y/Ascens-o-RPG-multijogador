@@ -37,24 +37,10 @@ func _process(_delta: float) -> void:
 
 func _calcular_hora_mostrador(contexto: Dictionary) -> String:
 	var segundo := int(contexto.get("segundoNoCiclo", 0))
-	var hora := 6
-	var minuto := 0
-	if segundo < 7200:
-		var total := int(floor(float(segundo) / 7200.0 * 720.0))
-		hora = 6 + int(total / 60)
-		minuto = total % 60
-	elif segundo < 8400:
-		var total := int(floor(float(segundo - 7200) / 1200.0 * 120.0))
-		hora = 18 + int(total / 60)
-		minuto = total % 60
-	elif segundo < 10800:
-		var total := int(floor(float(segundo - 8400) / 2400.0 * 480.0))
-		hora = (20 + int(total / 60)) % 24
-		minuto = total % 60
-	else:
-		var total := int(floor(float(segundo - 10800) / 1800.0 * 120.0))
-		hora = 4 + int(total / 60)
-		minuto = total % 60
+	var duracao := maxi(1, int(contexto.get("duracaoCicloSegundos", 12600)))
+	var minutos_visuais := int(floor(float(posmod(segundo, duracao)) / float(duracao) * 1440.0))
+	var hora := int(minutos_visuais / 60) % 24
+	var minuto := minutos_visuais % 60
 	return "%02d:%02d" % [hora, minuto]
 
 func _draw() -> void:
