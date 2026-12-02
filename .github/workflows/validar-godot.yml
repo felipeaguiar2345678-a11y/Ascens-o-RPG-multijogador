@@ -17,6 +17,7 @@ on:
       - "godot/**"
       - "cloudflare/**"
       - "docs/PERSISTENCIA_REMOTA_MUNDO.md"
+      - "docs/CATALOGO_CRIATURAS_GODOT.md"
       - ".github/workflows/validar-godot.yml"
 
 permissions:
