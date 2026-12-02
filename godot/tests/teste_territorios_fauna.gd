@@ -4,6 +4,8 @@ const Ambientes = preload("res://scripts/sistema_ambientes_mundo.gd")
 const TerritoriosFauna = preload("res://scripts/sistema_territorios_fauna.gd")
 const Ecologia = preload("res://scripts/sistema_ecologia_criaturas.gd")
 const Geometria = preload("res://scripts/sistema_geometria_mundo.gd")
+const RepositorioCriaturas = preload("res://scripts/repositorio_criaturas_servidor.gd")
+const RepositorioGrupos = preload("res://scripts/repositorio_grupos_criaturas_servidor.gd")
 
 func _initialize() -> void:
 	var habitats: Array[Dictionary] = [
@@ -76,6 +78,44 @@ func _initialize() -> void:
 	var territorio: Dictionary = ecologia.get("territorio", {})
 	if str(territorio.get("grupoId", "")) != "fauna_criatura_fauna_teste":
 		_falhar("O ID do grupo não foi estável.")
+		return
+
+	var sufixo := str(Time.get_ticks_usec())
+	var repositorio_criaturas = RepositorioCriaturas.new("user://teste_fauna_cache_" + sufixo + ".json")
+	var ficha_completa := {
+		"id":"criatura_fauna_grupo_teste",
+		"nome":"Sentinela da Clareira",
+		"descricao":"Espécie de teste para criação populacional persistente.",
+		"rank":"C","raridade":"incomum","nivel":12,
+		"vidaMaxima":240,"ataque":32,"defesa":18,"manaMaxima":20,
+		"agilidade":28,"poderMagico":5,"experienciaBase":30,"perigo":20,
+		"ecossistemaId":"floresta_arcana","bioma":"bosque","habitat":"floresta",
+		"habilidades":[{"id":"mordida_teste","nome":"Mordida de Teste"}],
+		"tabelaDrops":[{"itemId":"pelo_teste","raridade":"comum","chance":0.4}],
+		"chefe":false
+	}
+	var ecologia_completa := TerritoriosFauna.preparar_especie_para_fauna(ficha_completa)
+	if not bool(repositorio_criaturas.registrar_criatura_gerada(ecologia_completa).get("ok", false)):
+		_falhar("Não conseguiu registrar espécie com ecologia gerada.")
+		return
+	var repositorio_grupos = RepositorioGrupos.new("user://teste_fauna_grupos_" + sufixo + ".json", repositorio_criaturas)
+	var grupo_criado := repositorio_grupos.criar_grupo_para_criatura("criatura_fauna_grupo_teste", 5000)
+	if not bool(grupo_criado.get("ok", false)):
+		_falhar("Não criou população persistente: " + str(grupo_criado.get("erro", "")))
+		return
+	var grupo: Dictionary = grupo_criado.get("grupo", {})
+	if grupo.get("individuos", []).size() != 5:
+		_falhar("A população inicial não correspondeu à configuração terrestre.")
+		return
+	for individuo in grupo.get("individuos", []):
+		var posicao_dados: Dictionary = individuo.get("posicaoMundo", {})
+		var posicao := Vector2(float(posicao_dados.get("x", -1.0)), float(posicao_dados.get("y", -1.0)))
+		var contexto_individuo := Ambientes.obter_contexto(posicao)
+		if str(contexto_individuo.get("ecossistemaId", "")) != "floresta_arcana" or str(contexto_individuo.get("habitat", "")) != "floresta":
+			_falhar("Um indivíduo inicial foi criado fora do habitat da sua espécie.")
+			return
+	if repositorio_grupos.obter_grupo(str(grupo.get("grupoId", ""))).is_empty():
+		_falhar("O grupo criado não ficou persistido no repositório.")
 		return
 
 	var rio := criatura.duplicate(true)
