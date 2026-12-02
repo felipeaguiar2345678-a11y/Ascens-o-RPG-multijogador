@@ -1850,27 +1850,32 @@ func _desenhar_biomas() -> void:
 
 
 func _desenhar_floresta_detalhada() -> void:
-	for i in range(78):
-		var x := 760.0 + float((i * 137 + 29) % 700)
-		var y := 690.0 + float((i * 211 + 71) % 760)
+	# Distribuição em grupos irregulares: maior densidade no interior, corredores livres na clareira.
+	for i in range(96):
+		var x := 748.0 + float((i * 137 + 29) % 735)
+		var y := 672.0 + float((i * 211 + 71) % 790)
 		var ponto := Vector2(x, y)
-		if ponto.distance_to(Vector2(1190.0, 1120.0)) < 205.0 or ponto.distance_to(Vector2(1260.0, 610.0)) < 350.0:
+		if ponto.distance_to(Vector2(1190.0, 1120.0)) < 220.0 or ponto.distance_to(Vector2(1260.0, 610.0)) < 355.0:
 			continue
 		if _ponto_atingido_pelo_sopro(ponto):
 			continue
-		# Escala e sombra variam por árvore para criar uma copa em profundidade.
-		var escala := 0.78 + float((i * 7) % 6) * 0.13
+		# Variação mais ampla de porte cria primeiro plano e árvores distantes.
+		var escala := 0.68 + float((i * 11) % 9) * 0.105
 		var textura_arvore: Texture2D = ARVORE_ARCANA_01 if i % 2 == 0 else ARVORE_ARCANA_02
 		var tamanho_arvore := Vector2(88.0, 94.0) * escala
-		draw_ellipse(ponto + Vector2(0.0, 18.0) * escala, 35.0 * escala, 15.0 * escala, Color("#17271f", 0.38))
-		# A copa oscila poucos graus; tronco/sombra ficam estáveis para preservar a leitura do chão.
+		draw_ellipse(ponto + Vector2(2.0, 20.0) * escala, 39.0 * escala, 17.0 * escala, Color("#14231b", 0.32))
+		# A silhueta escura deslocada separa a copa do fundo; a textura iluminada vem por cima.
+		var destino_arvore := Rect2(Vector2(-tamanho_arvore.x * 0.5, -tamanho_arvore.y * 0.68), tamanho_arvore)
+		draw_set_transform(ponto + Vector2(0.0, 400.0), 0.0, Vector2(1.035, 1.035))
+		draw_texture_rect(textura_arvore, destino_arvore.grow(2.0), false, Color("#17271f", 0.52))
+		draw_set_transform(Vector2(0.0, 400.0), 0.0, Vector2.ONE)
+		# A copa oscila poucos graus; sombra e base permanecem estáveis.
 		var fase_vento := tempo_animacao_agua * 0.72 + float(i) * 1.37
 		var inclinacao_copa := sin(fase_vento) * 0.018 + sin(fase_vento * 0.47) * 0.008
 		draw_set_transform(ponto + Vector2(0.0, 400.0), inclinacao_copa, Vector2.ONE)
-		var destino_arvore := Rect2(Vector2(-tamanho_arvore.x * 0.5, -tamanho_arvore.y * 0.68), tamanho_arvore)
 		draw_texture_rect(textura_arvore, destino_arvore, false)
 		draw_set_transform(Vector2(0.0, 400.0), 0.0, Vector2.ONE)
-		# Moitas próximas ao tronco integram a árvore ao chão em vez de deixá-la flutuando.
+		# Vegetação baixa encobre parte do pé e conecta copa, tronco e solo.
 		if i % 3 == 0:
 			draw_texture_rect(VEGETACAO_ARCANA, Rect2(ponto + Vector2(-34.0, 19.0) * escala, Vector2(68.0, 50.0) * escala), false)
 	for i in range(144):
