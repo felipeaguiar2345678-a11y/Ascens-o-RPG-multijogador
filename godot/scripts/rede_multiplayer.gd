@@ -2549,6 +2549,9 @@ func _processar_acao_duelo_pvp(peer_id: int, acao: String, habilidade_id: String
 	if acao == SistemaCombate.ACAO_SUPREMA or SistemaCombate.ACOES_SUPREMAS_CLASSE.has(acao):
 		_enviar_resultado_pvp(peer_id, false, "Supremas só podem ser usadas em combates contra criaturas.")
 		return
+	if acao == SistemaCombate.ACAO_FUGIR:
+		_enviar_resultado_pvp(peer_id, false, "Você não pode fugir de um duelo PvP.")
+		return
 	var duelo_id := str(_duelo_por_peer.get(peer_id, ""))
 	if duelo_id.is_empty() or not _duelos_pvp.has(duelo_id):
 		_enviar_resultado_pvp(peer_id, false, "Este duelo não está mais ativo.")
@@ -5864,7 +5867,7 @@ func solicitar_acao_combate(acao: String, alvo_selecionado_id: String = "", habi
 		var peer_local := multiplayer.get_unique_id()
 		if not _combates_por_peer.has(peer_local) or not _uid_por_peer.has(peer_local):
 			return
-		if not [SistemaCombate.ACAO_ATAQUE, SistemaCombate.ACAO_MAGIA, SistemaCombate.ACAO_HABILIDADE, SistemaCombate.ACAO_DEFENDER, SistemaCombate.ACAO_ESQUIVAR, SistemaCombate.ACAO_SUPREMA, SistemaCombate.ACAO_SUPREMA_CLASSE, SistemaCombate.ACAO_SUPREMA_AVANCADA, SistemaCombate.ACAO_SUPREMA_COMBINADA, SistemaCombate.ACAO_CONSUMIVEL].has(acao):
+		if not [SistemaCombate.ACAO_ATAQUE, SistemaCombate.ACAO_MAGIA, SistemaCombate.ACAO_HABILIDADE, SistemaCombate.ACAO_DEFENDER, SistemaCombate.ACAO_ESQUIVAR, SistemaCombate.ACAO_FUGIR, SistemaCombate.ACAO_SUPREMA, SistemaCombate.ACAO_SUPREMA_CLASSE, SistemaCombate.ACAO_SUPREMA_AVANCADA, SistemaCombate.ACAO_SUPREMA_COMBINADA, SistemaCombate.ACAO_CONSUMIVEL].has(acao):
 			erro_combate.emit("Ação de combate inválida.")
 			return
 		if not _registrar_acao_combate_se_permitida(peer_local, Time.get_ticks_msec()):
@@ -5982,7 +5985,7 @@ func _processar_acao_pve_peer(peer_id: int, acao: String, alvo_selecionado_id: S
 	_combates_por_peer[peer_id] = sessao
 	_enviar_estado_combate_peer(peer_id, novo_estado)
 	var status := str(novo_estado.get("status", SistemaCombate.STATUS_EM_ANDAMENTO))
-	if status != SistemaCombate.STATUS_VITORIA and status != SistemaCombate.STATUS_DERROTA:
+	if status != SistemaCombate.STATUS_VITORIA and status != SistemaCombate.STATUS_DERROTA and status != SistemaCombate.STATUS_FUGA:
 		return
 	var uid := str(_uid_por_peer.get(peer_id, ""))
 	var estado_jogador: Dictionary = novo_estado.get("jogador", {})
@@ -6197,7 +6200,7 @@ func _enviar_acao_combate(acao: String, alvo_selecionado_id: String = "", habili
 	var peer_id := multiplayer.get_remote_sender_id()
 	if not _uid_por_peer.has(peer_id) or not _combates_por_peer.has(peer_id):
 		return
-	if not [SistemaCombate.ACAO_ATAQUE, SistemaCombate.ACAO_MAGIA, SistemaCombate.ACAO_HABILIDADE, SistemaCombate.ACAO_DEFENDER, SistemaCombate.ACAO_ESQUIVAR, SistemaCombate.ACAO_SUPREMA, SistemaCombate.ACAO_SUPREMA_CLASSE, SistemaCombate.ACAO_SUPREMA_AVANCADA, SistemaCombate.ACAO_SUPREMA_COMBINADA, SistemaCombate.ACAO_CONSUMIVEL].has(acao):
+	if not [SistemaCombate.ACAO_ATAQUE, SistemaCombate.ACAO_MAGIA, SistemaCombate.ACAO_HABILIDADE, SistemaCombate.ACAO_DEFENDER, SistemaCombate.ACAO_ESQUIVAR, SistemaCombate.ACAO_FUGIR, SistemaCombate.ACAO_SUPREMA, SistemaCombate.ACAO_SUPREMA_CLASSE, SistemaCombate.ACAO_SUPREMA_AVANCADA, SistemaCombate.ACAO_SUPREMA_COMBINADA, SistemaCombate.ACAO_CONSUMIVEL].has(acao):
 		rpc_id(peer_id, "_receber_erro_combate", "Ação de combate inválida.")
 		return
 	# Evita que pacotes repetidos avancem várias rodadas em sequência.
