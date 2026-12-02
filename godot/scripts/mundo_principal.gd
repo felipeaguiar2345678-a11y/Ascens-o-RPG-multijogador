@@ -1274,37 +1274,62 @@ func _draw() -> void:
 
 
 func _desenhar_luzes_locais_noturnas() -> void:
-	var periodo := "dia"
-	if is_instance_valid(ceu_mundo):
-		periodo = str(ceu_mundo.contexto.get("periodo", "dia"))
+	# A intensidade acompanha o mesmo fade do céu; lanternas e janelas
+	# não aparecem de repente na virada do período.
 	var intensidade := 0.0
-	match periodo:
-		"crepusculo": intensidade = 0.34
-		"noite": intensidade = 1.0
-		"madrugada": intensidade = 0.78
-	if intensidade <= 0.0:
+	var evento_id := "nenhum"
+	if is_instance_valid(ceu_mundo):
+		intensidade = ceu_mundo.intensidade_noturna_visual
+		var evento: Dictionary = ceu_mundo.contexto.get("eventoCeleste", {})
+		evento_id = str(evento.get("id", "nenhum")).to_lower()
+	if intensidade < 0.012:
 		return
-	var pulsacao := 0.88 + 0.12 * sin(tempo_animacao_agua * 2.1)
-	# Halo quente da fogueira na Clareira Inicial.
+
+	var pulsacao := 0.94 + 0.06 * sin(tempo_animacao_agua * 1.7)
+	var chama := 0.92 + 0.08 * sin(tempo_animacao_agua * 3.1)
+	var cor_luz := Color("#ffc477")
+	var cor_brilho := Color("#ffe0a0")
+	# O fenômeno celeste colore apenas o halo ambiente; a chama continua quente.
+	var cor_ambiente := Color("#e8c58d")
+	if "sangue" in evento_id:
+		cor_ambiente = Color("#c96c70")
+	elif "azul" in evento_id:
+		cor_ambiente = Color("#78b9ef")
+	elif "eclipse" in evento_id:
+		cor_ambiente = Color("#a99acb")
+	elif "superlua" in evento_id or "super_lua" in evento_id:
+		cor_ambiente = Color("#f2d6a0")
+	elif "aurora_arcana" in evento_id:
+		cor_ambiente = Color("#78d9b5")
+
+	# Fogueira da Clareira Inicial: núcleo quente e halo amplo, sem estourar a tela.
 	var fogueira := Vector2(1190.0, 1520.0)
-	draw_circle(fogueira + Vector2(0.0, 10.0), 104.0, Color(1.0, 0.48, 0.16, 0.055 * intensidade * pulsacao))
-	draw_circle(fogueira, 62.0, Color(1.0, 0.61, 0.25, 0.09 * intensidade * pulsacao))
-	draw_circle(fogueira, 29.0, Color(1.0, 0.77, 0.43, 0.12 * intensidade * pulsacao))
-	# Lampiões no anel externo da capital.
+	draw_circle(fogueira + Vector2(0.0, 10.0), 104.0, Color(cor_luz, 0.045 * intensidade * pulsacao))
+	draw_circle(fogueira, 62.0, Color(cor_luz, 0.075 * intensidade * chama))
+	draw_circle(fogueira, 29.0, Color(cor_brilho, 0.10 * intensidade * chama))
+	draw_circle(fogueira, 78.0, Color(cor_ambiente, 0.018 * intensidade))
+
+	# Quatro lampiões do anel de Aurelia, cada um com variação de chama sutil.
 	var centro := Vector2(1260.0, 1010.0)
 	for indice in range(4):
 		var direcao: Vector2 = [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT][indice]
 		var pos := centro + direcao * 207.0
-		var fase := pulsacao + sin(tempo_animacao_agua * 2.8 + float(indice) * 1.6) * 0.06
-		draw_circle(pos, 52.0, Color(1.0, 0.58, 0.25, 0.035 * intensidade * fase))
-		draw_circle(pos, 25.0, Color(1.0, 0.72, 0.39, 0.075 * intensidade * fase))
-	# Janelas acesas nas casas da capital.
+		var fase := pulsacao + sin(tempo_animacao_agua * 2.4 + float(indice) * 1.6) * 0.045
+		draw_circle(pos, 48.0, Color(cor_luz, 0.028 * intensidade * fase))
+		draw_circle(pos, 26.0, Color(cor_luz, 0.052 * intensidade * fase))
+		draw_circle(pos, 8.0, Color(cor_brilho, 0.095 * intensidade * fase))
+		draw_circle(pos + Vector2(0.0, 3.0), 34.0, Color(cor_ambiente, 0.012 * intensidade))
+
+	# Janelas das casas acendem em âmbar, com brilho suave e não retangular.
 	for indice in range(16):
 		var angulo := TAU * float(indice) / 16.0
 		var casa := centro + Vector2(cos(angulo), sin(angulo)) * (119.0 + float(indice % 3) * 13.0)
 		var janela := casa + Vector2(0.0, 8.0)
-		draw_circle(janela, 13.0, Color(1.0, 0.62, 0.31, 0.045 * intensidade))
-		draw_circle(janela, 5.0, Color(1.0, 0.82, 0.53, 0.12 * intensidade))
+		var variacao := 0.88 + 0.12 * sin(tempo_animacao_agua * 1.15 + float(indice) * 2.1)
+		draw_circle(janela, 15.0, Color(cor_luz, 0.028 * intensidade * variacao))
+		draw_circle(janela, 6.0, Color(cor_brilho, 0.105 * intensidade * variacao))
+		if indice % 4 == 0:
+			draw_circle(janela + Vector2(0.0, 1.0), 22.0, Color(cor_ambiente, 0.012 * intensidade))
 
 func _desenhar_marcas_destruicao_mundo() -> void:
 	var agora := int(Time.get_unix_time_from_system())
