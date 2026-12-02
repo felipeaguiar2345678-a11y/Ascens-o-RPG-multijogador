@@ -39,12 +39,22 @@ func _initialize() -> void:
 			quit(1)
 			return
 	var zonas_cache_validas: Array = [
+		{"ecosistemaId":"montanhas_gelidas","bioma":"cordilheira","habitat":"altitude"},
 		{"ecosistemaId":"floresta_arcana","bioma":"bosque","habitat":"floresta"},
+		{"ecosistemaId":"central","bioma":"planicie","habitat":"planicie"},
+		{"ecosistemaId":"central","bioma":"lago_agua_doce","habitat":"agua_doce"},
 		{"ecosistemaId":"central","bioma":"rio","habitat":"rio"},
-		{"ecosistemaId":"central","bioma":"lago_agua_doce","habitat":"agua_doce"}
+		{"ecosistemaId":"sombras","bioma":"pantano","habitat":"agua_pantanosa"},
+		{"ecosistemaId":"sombras","bioma":"pantano","habitat":"lama"},
+		{"ecosistemaId":"deserto_ancestral","bioma":"dunas","habitat":"areia"},
+		{"ecosistemaId":"mar_eternal","bioma":"oceano","habitat":"mar_aberto"}
 	]
 	if not REMOTO.validar_zonas_cache_criaturas(zonas_cache_validas):
 		push_error("Zonas canônicas válidas para o cache de espécies foram rejeitadas.")
+		quit(1)
+		return
+	if not REMOTO.validar_zonas_cache_criaturas([{"ecosistemaId":"imperio","bioma":"aurelia","habitat":"urbano"}]):
+		push_error("Habitat urbano canônico foi rejeitado.")
 		quit(1)
 		return
 	var zona_habitat_invalido := [{"ecosistemaId":"floresta_arcana","bioma":"bosque","habitat":"agua_doce"}]
