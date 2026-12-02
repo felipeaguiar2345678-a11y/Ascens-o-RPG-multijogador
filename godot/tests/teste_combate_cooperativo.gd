@@ -5,6 +5,8 @@ const Combate = preload("res://scripts/sistema_combate_cooperativo.gd")
 func _initialize() -> void:
 	if not _testar_eligibilidade_contexto_membros():
 		return
+	if not _testar_intencoes_explicitas_encontro():
+		return
 	if not _testar_limite_contribuicao_por_criatura():
 		return
 	if not _testar_vitoria_com_companheiro_derrotado():
@@ -40,6 +42,25 @@ func _testar_eligibilidade_contexto_membros() -> bool:
 	if Combate.pode_participar_encontro_por_contexto(mesmo_habitat, floresta, 0):
 		return _falhar("Um aliado com 0 HP não deveria entrar em um novo encontro.")
 	return true
+
+func _testar_intencoes_explicitas_encontro() -> bool:
+	var peers := [1, 2, 3, 4, 5, 1]
+	var intencoes := {
+		1: {"criaturaId":"lobo-01", "enviadaEmMs":10000},
+		2: {"criaturaId":"lobo-01", "enviadaEmMs":9200},
+		3: {"criaturaId":"urso-01", "enviadaEmMs":9900},
+		4: {"criaturaId":"lobo-01", "enviadaEmMs":7000},
+		5: {"criaturaId":"lobo-01", "enviadaEmMs":10001}
+	}
+	var confirmados := Combate.filtrar_peers_com_intencao_encontro(peers, intencoes, "lobo-01", 10000, 2000)
+	if confirmados != [1, 2]:
+		return _falhar("Somente quem confirmou a mesma criatura dentro da janela deveria entrar no encontro.")
+	if not Combate.filtrar_peers_com_intencao_encontro(peers, intencoes, "urso-01", 10000, 2000) == [3]:
+		return _falhar("A confirmação de outro alvo não deveria ser misturada ao encontro atual.")
+	if not Combate.filtrar_peers_com_intencao_encontro(peers, intencoes, "lobo-01", 10000, 0).is_empty():
+		return _falhar("Uma janela de confirmação inválida não deveria aceitar participantes.")
+	return true
+
 
 func _testar_vitoria_com_companheiro_derrotado() -> bool:
 	var estado := Combate.criar_estado(
