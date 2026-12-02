@@ -10,10 +10,19 @@ var _tempo := 0.0
 var _cor_ceu_atual := Color("#75b8e8", 0.035)
 var _periodo_visual := "dia"
 var intensidade_noturna_visual := 0.0
+var _gradiente_ceu := Gradient.new()
+var _textura_gradiente_ceu := GradientTexture2D.new()
 
 func _ready() -> void:
 	set_process(true)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_textura_gradiente_ceu.gradient = _gradiente_ceu
+	_textura_gradiente_ceu.fill = GradientTexture2D.FILL_LINEAR
+	_textura_gradiente_ceu.width = 1
+	_textura_gradiente_ceu.height = 512
+	_textura_gradiente_ceu.fill_from = Vector2.ZERO
+	_textura_gradiente_ceu.fill_to = Vector2(0.0, 1.0)
 
 func atualizar_contexto(novo_contexto: Dictionary) -> void:
 	contexto = novo_contexto.duplicate(true)
@@ -50,11 +59,10 @@ func _draw() -> void:
 	var evento: Dictionary = contexto.get("eventoCeleste", {})
 	var evento_id := str(evento.get("id", "nenhum"))
 	var cor_ceu := _cor_ceu_atual
-	for faixa in range(144):
-		var y := float(faixa) * area.size.y / 144.0
-		var alpha := cor_ceu.a * (1.0 - float(faixa) / 144.0) * 0.72
-		var cor_faixa := Color(cor_ceu.r, cor_ceu.g, cor_ceu.b, alpha)
-		draw_rect(Rect2(0, y, area.size.x, area.size.y / 144.0 + 1.0), cor_faixa, true)
+	# Gradiente contínuo por textura para evitar faixas horizontais no céu.
+	_gradiente_ceu.set_color(0, Color(cor_ceu.r, cor_ceu.g, cor_ceu.b, cor_ceu.a * 0.72))
+	_gradiente_ceu.set_color(1, Color(cor_ceu.r, cor_ceu.g, cor_ceu.b, 0.0))
+	draw_texture_rect(_textura_gradiente_ceu, area, false)
 	# Sol e estrelas aparecem/desaparecem gradualmente ao longo da transição.
 	if intensidade_noturna_visual < 0.995:
 		_desenhar_sol(area, 1.0 - intensidade_noturna_visual)
