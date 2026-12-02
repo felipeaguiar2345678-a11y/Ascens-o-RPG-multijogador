@@ -59,6 +59,8 @@ jobs:
                   "dia": 1,
                   "hora": 0,
                   "minuto": 0,
+                  "segundoNoCiclo": 9600,
+                  "duracaoCicloSegundos": 12600,
                   "periodo": "noite",
                   "faseLunar": "lua_cheia",
                   "eventoCeleste": {"id": "nenhum", "nome": "Céu comum"}
