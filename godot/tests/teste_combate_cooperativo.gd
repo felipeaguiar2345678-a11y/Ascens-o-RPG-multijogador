@@ -55,7 +55,7 @@ func _testar_intencoes_explicitas_encontro() -> bool:
 	var confirmados := Combate.filtrar_peers_com_intencao_encontro(peers, intencoes, "lobo-01", 10000, 2000)
 	if confirmados != [1, 2]:
 		return _falhar("Somente quem confirmou a mesma criatura dentro da janela deveria entrar no encontro.")
-	if not Combate.filtrar_peers_com_intencao_encontro(peers, intencoes, "urso-01", 10000, 2000) == [3]:
+	if Combate.filtrar_peers_com_intencao_encontro(peers, intencoes, "urso-01", 10000, 2000) != [3]:
 		return _falhar("A confirmação de outro alvo não deveria ser misturada ao encontro atual.")
 	if not Combate.filtrar_peers_com_intencao_encontro(peers, intencoes, "lobo-01", 10000, 0).is_empty():
 		return _falhar("Uma janela de confirmação inválida não deveria aceitar participantes.")
