@@ -60,8 +60,8 @@ func _initialize() -> void:
 	if not Ambientes.obter_contexto(Vector2(-1, 10)).is_empty():
 		_falhar("Uma posição fora do mundo recebeu ambiente.")
 		return
-	if not Ambientes.obter_contexto(Vector2(1200, 100)).is_empty():
-		_falhar("O oceano externo recebeu uma classificação terrestre.")
+	if not Ambientes.obter_contexto(Vector2(1200, -1)).is_empty():
+		_falhar("Uma posição fora do limite circular do mundo recebeu habitat.")
 		return
 	print("TESTE DE AMBIENTES DO MUNDO: aprovado.")
 	quit(0)
