@@ -57,9 +57,12 @@ func _initialize() -> void:
 		_falhar("O importador Tiled não compilou.")
 		return
 	var instancia := script_mapa.new() as Node2D
-	root.add_child(instancia)
-	if not bool(instancia.get("esta_carregado")):
+	# Chama o importador explicitamente: SceneTree._initialize pode ocorrer antes de _ready.
+	if not bool(instancia.call("carregar_mapa", MAPA_PATH)):
 		_falhar("O importador não conseguiu carregar as camadas Tiled: " + str(instancia.get("erro_carregamento")))
+		return
+	if not bool(instancia.get("esta_carregado")):
+		_falhar("O importador não confirmou que o mapa foi carregado.")
 		return
 	if int(instancia.get("quantidade_objetos")) != total_objetos:
 		_falhar("O runtime importou uma quantidade diferente de objetos do mapa.")
