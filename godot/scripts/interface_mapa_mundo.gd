@@ -118,7 +118,7 @@ func _desenhar_anel_relogio(centro: Vector2, raio: float) -> void:
 	draw_string(ThemeDB.fallback_font, Vector2(centro.x - 14.0, centro.y + 54.0), _hora_mostrador, HORIZONTAL_ALIGNMENT_LEFT, 30.0, 8, Color("#f0dfb8"))
 
 func _desenhar_botao_mapa() -> void:
-	var caixa := Rect2(_viewport_tamanho.x - 134.0, 126.0, 120.0, 27.0)
+	var caixa := Rect2(_viewport_tamanho.x - 134.0, 138.0, 120.0, 27.0)
 	var estilo := StyleBoxFlat.new()
 	estilo.bg_color = Color("#192923", 0.94)
 	estilo.border_color = Color("#b99a5b", 0.9)
@@ -127,7 +127,7 @@ func _desenhar_botao_mapa() -> void:
 	draw_style_box(estilo, caixa)
 	var fonte := ThemeDB.fallback_font
 	if fonte:
-		draw_string(fonte, Vector2(_viewport_tamanho.x - 119.0, 144.0), "⌖  MAPA-MÚNDI", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#f1dfb6"))
+		draw_string(fonte, Vector2(_viewport_tamanho.x - 119.0, 156.0), "⌖  MAPA-MÚNDI", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#f1dfb6"))
 
 func _desenhar_mapa_completo() -> void:
 	draw_rect(Rect2(Vector2.ZERO, _viewport_tamanho), Color("#091512", 0.94), true)
@@ -288,7 +288,7 @@ func _input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 				return
 		elif event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-			if Rect2(_viewport_tamanho.x - 134.0, 126.0, 120.0, 27.0).has_point(pos) or pos.distance_to(Vector2(_viewport_tamanho.x - 72.0, 76.0)) <= 46.0:
+			if Rect2(_viewport_tamanho.x - 134.0, 126.0, 120.0, 27.0).has_point(pos) or pos.distance_to(Vector2(_viewport_tamanho.x - 72.0, 76.0)) <= 54.0:
 				_abrir_mapa()
 				get_viewport().set_input_as_handled()
 				return
@@ -308,7 +308,7 @@ func _input(event: InputEvent) -> void:
 					return
 				arrastando = true
 				ultimo_toque = pos
-			elif Rect2(_viewport_tamanho.x - 134.0, 126.0, 120.0, 27.0).has_point(pos) or pos.distance_to(Vector2(_viewport_tamanho.x - 72.0, 76.0)) <= 46.0:
+			elif Rect2(_viewport_tamanho.x - 134.0, 126.0, 120.0, 27.0).has_point(pos) or pos.distance_to(Vector2(_viewport_tamanho.x - 72.0, 76.0)) <= 54.0:
 				_abrir_mapa()
 				get_viewport().set_input_as_handled()
 				return
