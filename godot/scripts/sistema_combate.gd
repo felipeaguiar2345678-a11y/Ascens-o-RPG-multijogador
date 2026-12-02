@@ -108,6 +108,12 @@ static func criar_estado(perfil: Dictionary, criatura: Dictionary, contexto_cicl
 			"defesa": maxi(0, int(criatura.get("defesa", 0))),
 			"agilidade": maxi(0, int(criatura.get("agilidade", 0))),
 			"rank": str(criatura.get("rank", "E")),
+			"ecossistemaId": str(criatura.get("ecossistemaId", "central")),
+			"bioma": str(criatura.get("bioma", "")),
+			"habitat": str(criatura.get("habitat", "")),
+			"elemento": str(criatura.get("elemento", "arcano")),
+			"tipoCorpo": str(criatura.get("tipoCorpo", criatura.get("categoriaCorpo", ""))),
+			"imagemId": str(criatura.get("imagemId", "")),
 			"padroesAtaque": (criatura.get("padroesAtaque", []) if criatura.get("padroesAtaque", []) is Array else []).duplicate(true),
 			"turnoAtaqueEspecial": 0,
 			"defendendo": false, "esquivando": false
