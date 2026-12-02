@@ -513,7 +513,7 @@ func _rotulo_mapa(rotulo: String, mundo: Vector2, centro: Vector2, escala: float
 		return
 	var tamanho := 8 if rotulo.length() <= 13 else 7
 	var medida := fonte.get_string_size(rotulo, HORIZONTAL_ALIGNMENT_LEFT, -1, tamanho)
-	var largura := minf(126.0, medida.x + 12.0)
+	var largura := minf(160.0, medida.x + 18.0)
 	var altura := 16.0
 	var caixa := Rect2(ancora - Vector2(largura * 0.5, altura * 0.5), Vector2(largura, altura))
 	# A placa inteira, e não apenas sua âncora, precisa permanecer dentro da máscara circular.
@@ -526,7 +526,7 @@ func _rotulo_mapa(rotulo: String, mundo: Vector2, centro: Vector2, escala: float
 	placa.set_border_width_all(1)
 	placa.set_corner_radius_all(4)
 	draw_style_box(placa, caixa)
-	draw_string(fonte, Vector2(caixa.position.x + 8.0, caixa.position.y + 12.5), rotulo, HORIZONTAL_ALIGNMENT_LEFT, largura - 16.0, tamanho, cor)
+	draw_string(fonte, Vector2(caixa.position.x + 8.0, caixa.position.y + 12.5), rotulo, HORIZONTAL_ALIGNMENT_LEFT, -1.0, tamanho, cor)
 
 func _direcao_jogador() -> Vector2:
 	if not is_instance_valid(jogador):
