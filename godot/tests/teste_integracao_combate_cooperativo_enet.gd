@@ -174,7 +174,7 @@ func _executar() -> void:
 
 	# O servidor deve rejeitar B tentando agir fora do turno, sem alterar o estado.
 	await create_timer(0.4).timeout
-	contagem_erros := erros_b.size()
+	var contagem_erros := erros_b.size()
 	_cliente_b.solicitar_acao_encontro_cooperativo("ataque")
 	if not await _aguardar(func() -> bool: return erros_b.size() > contagem_erros, 5000):
 		_falhar("O cliente que agiu fora de turno não recebeu a rejeição do servidor.")
