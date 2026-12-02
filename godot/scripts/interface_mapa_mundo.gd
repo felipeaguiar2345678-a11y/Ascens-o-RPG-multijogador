@@ -199,14 +199,15 @@ func _desenhar_mapa_completo() -> void:
 	_desenhar_marcas_cartograficas(centro, raio)
 	var fonte := ThemeDB.fallback_font
 	if fonte:
-		var titulo := Rect2(centro.x - 94.0, 17.0, 188.0, 31.0)
+		# O título fica na margem superior esquerda, sem cobrir as regiões do norte.
+		var titulo := Rect2(12.0, 17.0, 136.0, 28.0)
 		var placa := StyleBoxFlat.new()
 		placa.bg_color = Color("#12241f", 0.96)
 		placa.border_color = Color("#b99a5b", 0.94)
 		placa.set_border_width_all(1)
-		placa.set_corner_radius_all(7)
+		placa.set_corner_radius_all(6)
 		draw_style_box(placa, titulo)
-		draw_string(fonte, Vector2(centro.x - 75.0, 38.0), "MAPA-MÚNDI", HORIZONTAL_ALIGNMENT_CENTER, 150.0, 17, Color("#f0dfb7"))
+		draw_string(fonte, Vector2(20.0, 36.0), "MAPA-MÚNDI", HORIZONTAL_ALIGNMENT_CENTER, 120.0, 14, Color("#f0dfb7"))
 	_desenhar_controles_mapa()
 
 func _obter_textura_terreno_continente(id: String) -> Texture2D:
@@ -332,19 +333,19 @@ func _desenhar_geografia(centro: Vector2, raio: float, escala: float, pan: Vecto
 	_desenhar_ponto_mapa(Vector2(1190, 1520), centro, escala, pan, raio, Color("#b5d78d"), 5.0, "")
 	_desenhar_ponto_mapa(Vector2(1370, 1510), centro, escala, pan, raio, Color("#80c8d7"), 4.0, "")
 	if completo:
-		_desenhar_ponto_mapa(Vector2(1200, 80), centro, escala, pan, raio, Color("#d96b55"), 5.5, "")
+		_desenhar_ponto_mapa(Vector2(1600, 350), centro, escala, pan, raio, Color("#d96b55"), 5.5, "")
 		_desenhar_ponto_mapa(Vector2(1200, 270), centro, escala, pan, raio, Color("#d7c58f"), 4.5, "")
 		_desenhar_ponto_mapa(Vector2(1530, 820), centro, escala, pan, raio, Color("#6db4a9"), 4.0, "")
-		_rotulo_mapa("MONTANHAS GÉLIDAS", Vector2(1390, 430), centro, escala, pan, raio, Color("#e3edf0"))
+		_rotulo_mapa("MONTANHAS GÉLIDAS", Vector2(1380, 565), centro, escala, pan, raio, Color("#e3edf0"))
 		_rotulo_mapa("FLORESTA ARCANA", Vector2(550, 1120), centro, escala, pan, raio, Color("#e0e8c7"))
-		_rotulo_mapa("DESERTO ANCESTRAL", Vector2(590, 1760), centro, escala, pan, raio, Color("#f0d09b"))
-		_rotulo_mapa("IMPÉRIO", Vector2(1510, 1435), centro, escala, pan, raio, Color("#f8e4b7"))
-		_rotulo_mapa("REGIÃO DAS SOMBRAS", Vector2(1980, 1310), centro, escala, pan, raio, Color("#e1d8ec"))
-		_rotulo_mapa("REGIÃO CENTRAL", Vector2(1280, 2030), centro, escala, pan, raio, Color("#e0e8c7"))
+		_rotulo_mapa("DESERTO ANCESTRAL", Vector2(700, 1700), centro, escala, pan, raio, Color("#f0d09b"))
+		_rotulo_mapa("IMPÉRIO", Vector2(1510, 1500), centro, escala, pan, raio, Color("#f8e4b7"))
+		_rotulo_mapa("REGIÃO DAS SOMBRAS", Vector2(1900, 1320), centro, escala, pan, raio, Color("#e1d8ec"))
+		_rotulo_mapa("REGIÃO CENTRAL", Vector2(1310, 2035), centro, escala, pan, raio, Color("#e0e8c7"))
 		_rotulo_mapa("ARENA", Vector2(1200, 270), centro, escala, pan, raio, Color("#f1dfa9"))
-		_rotulo_mapa("LAGO AURÉLIA", Vector2(1450, 850), centro, escala, pan, raio, Color("#d2edf0"))
-		_rotulo_mapa("AURÉLIA", Vector2(1190, 920), centro, escala, pan, raio, Color("#f8e4b7"))
-		_rotulo_mapa("CLAREIRA INICIAL", Vector2(1130, 1665), centro, escala, pan, raio, Color("#e5efc9"))
+		_rotulo_mapa("LAGO AURÉLIA", Vector2(1540, 920), centro, escala, pan, raio, Color("#d2edf0"))
+		_rotulo_mapa("AURÉLIA", Vector2(1180, 1080), centro, escala, pan, raio, Color("#f8e4b7"))
+		_rotulo_mapa("CLAREIRA INICIAL", Vector2(1100, 1650), centro, escala, pan, raio, Color("#e5efc9"))
 
 	if is_instance_valid(jogador):
 		var pos := _projetar(jogador.global_position, centro, escala, pan)
@@ -378,7 +379,7 @@ func _desenhar_motivos_biomas(centro: Vector2, escala: float, pan: Vector2, raio
 		_desenhar_montanha_cartografica(mundo, centro, escala, pan, raio)
 
 	# Copas individuais em pequenas clareiras da Floresta Arcana e do Império.
-	for mundo in [Vector2(320, 1000), Vector2(455, 890), Vector2(610, 940), Vector2(770, 1015), Vector2(375, 1210), Vector2(555, 1300), Vector2(760, 1240), Vector2(1080, 1120), Vector2(1550, 1190), Vector2(1540, 1570)]:
+	for mundo in [Vector2(320, 1000), Vector2(455, 890), Vector2(610, 940), Vector2(770, 1015), Vector2(375, 1210), Vector2(555, 1300), Vector2(760, 1240), Vector2(270, 1110), Vector2(520, 1110), Vector2(840, 1320), Vector2(1080, 1120), Vector2(1550, 1190), Vector2(1540, 1570)]:
 		_desenhar_arvore_cartografica(mundo, centro, escala, pan, raio, false)
 
 	# Dunas seguem a faixa sul-oeste do continente, sem atravessar a costa.
@@ -393,7 +394,7 @@ func _desenhar_motivos_biomas(centro: Vector2, escala: float, pan: Vector2, raio
 		draw_polyline(pontos_tela, Color("#72553c", 0.26), maxf(0.5, escala * 1.4), true)
 
 	# Cristais e rochas de obsidiana marcam a Região das Sombras.
-	for mundo in [Vector2(1900, 1030), Vector2(2070, 1190), Vector2(1980, 1480), Vector2(1855, 1640)]:
+	for mundo in [Vector2(1900, 1030), Vector2(2070, 1190), Vector2(1980, 1480), Vector2(1855, 1640), Vector2(2140, 1360)]:
 		_desenhar_cristal_cartografico(mundo, centro, escala, pan, raio)
 
 	# Aurélia: castelo central, aldeias e campos de cultivo.
