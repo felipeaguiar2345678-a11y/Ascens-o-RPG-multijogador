@@ -57,6 +57,8 @@ jobs:
         run: |
           godot --headless --path godot --check-only --script res://scripts/repositorio_grupos_criaturas_servidor.gd
           godot --headless --path godot --check-only --script res://scripts/rede_multiplayer.gd
+          godot --headless --path godot --check-only --script res://tests/teste_territorios_fauna.gd
+          godot --headless --path godot --check-only --script res://tests/teste_atualizacao_ecologia_criaturas.gd
 
       - name: Executar todos os testes automatizados
         shell: bash
