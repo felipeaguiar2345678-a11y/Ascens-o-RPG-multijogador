@@ -4390,7 +4390,17 @@ func solicitar_atualizacao_posicao(posicao_solicitada: Vector2) -> void:
 	var geracao_sessao := int(_geracao_sessao_por_peer[id_jogador])
 	if not _sessao_autenticacao_ativa(id_jogador, uid_sessao, geracao_sessao):
 		return
-	if not _jogadores_no_mundo.has(id_jogador) or _peer_em_combate_ativo(id_jogador):
+	if not _jogadores_no_mundo.has(id_jogador):
+		return
+	if _peer_em_combate_ativo(id_jogador):
+		# O cliente pode continuar prevendo movimento localmente. Reenvia a última
+		# posição autoritativa para mantê-lo parado durante o combate cooperativo
+		# ou individual, sem aceitar o novo pacote de movimento.
+		var posicao_bloqueada: Vector2 = _jogadores_no_mundo[id_jogador]
+		if id_jogador == multiplayer.get_unique_id():
+			_receber_posicao_jogador(id_jogador, posicao_bloqueada)
+		else:
+			rpc_id(id_jogador, "_receber_posicao_jogador", id_jogador, posicao_bloqueada)
 		return
 	var agora_ms := Time.get_ticks_msec()
 	var ultimo_ms := int(_ultimo_pacote_posicao_ms.get(id_jogador, agora_ms))
