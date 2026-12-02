@@ -1867,12 +1867,48 @@ func _desenhar_terreno() -> void:
 		var centro_onda := Vector2(1530.0 + sin(float(i) * 2.1 + tempo_animacao_agua * 0.18) * 43.0, 420.0 + cos(float(i) * 1.7 + tempo_animacao_agua * 0.15) * 35.0)
 		var alfa := 0.24 * (1.0 - fase)
 		draw_arc(centro_onda, raio_onda, 0.15, 2.55, 32, Color(0.70, 0.88, 0.82, alfa), 2.0, true)
-	# Pequenos reflexos percorrem a superfície sem criar brilho excessivo.
+	# Reflexos do lago usam a mesma fase e o mesmo evento lunar do rio.
+	var periodo_lago := "dia"
+	var fase_lunar_lago := "lua_cheia"
+	var evento_lunar_lago := "nenhum"
+	if is_instance_valid(ceu_mundo):
+		periodo_lago = str(ceu_mundo.contexto.get("periodo", "dia"))
+		fase_lunar_lago = str(ceu_mundo.contexto.get("faseLunar", "lua_cheia"))
+		var evento_lago: Dictionary = ceu_mundo.contexto.get("eventoCeleste", {})
+		evento_lunar_lago = str(evento_lago.get("id", "nenhum")).to_lower()
+	var brilho_lago := 0.0
+	match periodo_lago:
+		"crepusculo": brilho_lago = 0.22
+		"noite": brilho_lago = 0.72
+		"madrugada": brilho_lago = 0.52
+	var cor_lago := Color("#d9e8ff")
+	if "sangue" in evento_lunar_lago:
+		cor_lago = Color("#e65b62")
+	elif "azul" in evento_lunar_lago:
+		cor_lago = Color("#78bfff")
+	elif "eclipse" in evento_lunar_lago:
+		cor_lago = Color("#7771a8")
+	elif "superlua" in evento_lunar_lago or "super_lua" in evento_lunar_lago:
+		cor_lago = Color("#fff0c2")
+	if "aurora_arcana" in evento_lunar_lago:
+		cor_lago = cor_lago.lerp(Color("#65e0bd"), 0.34)
+	var forca_lago := brilho_lago
+	match fase_lunar_lago:
+		"lua_nova": forca_lago *= 0.08
+		"lua_crescente", "lua_minguante": forca_lago *= 0.38
+		"quarto_crescente", "quarto_minguante": forca_lago *= 0.52
+		"lua_gibosa_crescente", "lua_gibosa_minguante": forca_lago *= 0.78
 	for i in range(11):
 		var x_reflexo := 1450.0 + float((i * 37) % 155)
 		var y_reflexo := 365.0 + float((i * 23) % 105) + sin(tempo_animacao_agua * 1.1 + float(i)) * 2.2
 		var largura_reflexo := 5.0 + float(i % 4) * 2.0
-		draw_line(Vector2(x_reflexo, y_reflexo), Vector2(x_reflexo + largura_reflexo, y_reflexo - 1.0), Color("#c3ded0", 0.22 + 0.10 * sin(tempo_animacao_agua + float(i))), 1.5, true)
+		var cintilacao_lago := 0.55 + 0.45 * sin(tempo_animacao_agua + float(i))
+		var alfa_lago := 0.22 + 0.10 * sin(tempo_animacao_agua + float(i))
+		if brilho_lago > 0.0:
+			var cor_reflexo_lago := Color(cor_lago.r, cor_lago.g, cor_lago.b, clampf(forca_lago * cintilacao_lago * 0.42, 0.0, 0.78))
+			draw_line(Vector2(x_reflexo, y_reflexo), Vector2(x_reflexo + largura_reflexo, y_reflexo - 1.0), cor_reflexo_lago, 1.8, true)
+		else:
+			draw_line(Vector2(x_reflexo, y_reflexo), Vector2(x_reflexo + largura_reflexo, y_reflexo - 1.0), Color("#c3ded0", alfa_lago), 1.5, true)
 
 func _obter_marca_terreno_no_ponto(ponto_visual: Vector2) -> Dictionary:
 	var ponto_mundo := ponto_visual + Vector2(0.0, 400.0)
