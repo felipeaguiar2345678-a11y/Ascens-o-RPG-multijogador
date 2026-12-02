@@ -22,6 +22,18 @@ func _initialize() -> void:
 	if str(deserto.get("ecossistemaId", "")) != "deserto_ancestral":
 		_falhar("As dunas não foram identificadas no ecossistema correto.")
 		return
+	var rio := Ambientes.obter_contexto(Vector2(1430, 1220))
+	if str(rio.get("ecossistemaId", "")) != "central" or str(rio.get("bioma", "")) != "rio" or str(rio.get("habitat", "")) != "rio" or not bool(rio.get("agua", false)):
+		_falhar("O leito do rio não foi identificado como habitat aquático.")
+		return
+	var aurelia := Ambientes.obter_contexto(Vector2(1260, 1010))
+	if str(aurelia.get("ecossistemaId", "")) != "imperio" or str(aurelia.get("habitat", "")) != "urbano":
+		_falhar("A área urbana de Aurelia não foi identificada.")
+		return
+	var mar := Ambientes.obter_contexto(Vector2(1200, 100))
+	if str(mar.get("ecossistemaId", "")) != "mar_eternal" or str(mar.get("habitat", "")) != "mar_aberto" or not bool(mar.get("agua", false)):
+		_falhar("A faixa oceânica navegável não foi reconhecida como Mar Eterno.")
+		return
 	var planicie := Ambientes.obter_contexto(Vector2(1200, 1520))
 	if str(planicie.get("ecossistemaId", "")) != "central":
 		_falhar("A região central/sul não foi classificada como planície.")
