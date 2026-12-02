@@ -7,6 +7,8 @@ var contexto: Dictionary = {
 	"eventoCeleste":{"id":"nenhum","nome":"Céu comum"}
 }
 var _tempo := 0.0
+var _cor_ceu_atual := Color("#75b8e8", 0.035)
+var _periodo_visual := "dia"
 
 func _ready() -> void:
 	set_process(true)
@@ -18,7 +20,19 @@ func atualizar_contexto(novo_contexto: Dictionary) -> void:
 
 func _process(delta: float) -> void:
 	_tempo += delta
-	if str(contexto.get("periodo", "dia")) != "dia":
+	var periodo_alvo := str(contexto.get("periodo", "dia"))
+	var cor_alvo := Color("#75b8e8", 0.035)
+	match periodo_alvo:
+		"crepusculo": cor_alvo = Color("#f08a59", 0.12)
+		"noite": cor_alvo = Color("#101b45", 0.24)
+		"madrugada": cor_alvo = Color("#344a79", 0.18)
+	# Interpolação exponencial evita mudanças bruscas quando o relógio global troca de período.
+	var peso_transicao := 1.0 - exp(-delta / 3.5)
+	_cor_ceu_atual = _cor_ceu_atual.lerp(cor_alvo, peso_transicao)
+	if periodo_alvo != _periodo_visual or periodo_alvo != "dia":
+		_periodo_visual = periodo_alvo
+		queue_redraw()
+	elif absf(_cor_ceu_atual.a - cor_alvo.a) > 0.001:
 		queue_redraw()
 
 func _draw() -> void:
@@ -26,11 +40,7 @@ func _draw() -> void:
 	var periodo := str(contexto.get("periodo", "dia"))
 	var evento: Dictionary = contexto.get("eventoCeleste", {})
 	var evento_id := str(evento.get("id", "nenhum"))
-	var cor_ceu := Color("#75b8e8", 0.035)
-	match periodo:
-		"crepusculo": cor_ceu = Color("#f08a59", 0.12)
-		"noite": cor_ceu = Color("#101b45", 0.24)
-		"madrugada": cor_ceu = Color("#344a79", 0.18)
+	var cor_ceu := _cor_ceu_atual
 	for faixa in range(48):
 		var y := float(faixa) * area.size.y / 48.0
 		var alpha := cor_ceu.a * (1.0 - float(faixa) / 48.0) * 0.72
