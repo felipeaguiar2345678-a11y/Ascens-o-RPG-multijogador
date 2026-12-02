@@ -38,6 +38,23 @@ func _initialize() -> void:
 			push_error("Consulta de cache aceitou parâmetros inválidos.")
 			quit(1)
 			return
+	var zonas_cache_validas: Array = [
+		{"ecosistemaId":"floresta_arcana","bioma":"bosque","habitat":"floresta"},
+		{"ecosistemaId":"central","bioma":"rio","habitat":"rio"},
+		{"ecosistemaId":"central","bioma":"lago_agua_doce","habitat":"agua_doce"}
+	]
+	if not REMOTO.validar_zonas_cache_criaturas(zonas_cache_validas):
+		push_error("Zonas canônicas válidas para o cache de espécies foram rejeitadas.")
+		quit(1)
+		return
+	var zona_habitat_invalido := [{"ecosistemaId":"floresta_arcana","bioma":"bosque","habitat":"agua_doce"}]
+	var zona_ecossistema_invalido := [{"ecosistemaId":"inexistente","bioma":"bosque","habitat":"floresta"}]
+	var zona_duplicada := [zonas_cache_validas[0], zonas_cache_validas[0]]
+	for zonas_invalidas in [zona_habitat_invalido, zona_ecossistema_invalido, zona_duplicada, []]:
+		if REMOTO.validar_zonas_cache_criaturas(zonas_invalidas):
+			push_error("A validação de cache aceitou habitat ou região inválida.")
+			quit(1)
+			return
 	if not REMOTO.chave_valida("world_boss") or not REMOTO.chave_valida("cooperative_rooms") or not REMOTO.chave_valida("allies") or not REMOTO.chave_valida("wildlife_groups") or not REMOTO.chave_valida("wildlife_groups_00") or not REMOTO.chave_valida("wildlife_groups_0f") or not REMOTO.chave_valida("character_" + "a".repeat(64)):
 		push_error("Chaves válidas de documentos globais foram rejeitadas.")
 		quit(1)
