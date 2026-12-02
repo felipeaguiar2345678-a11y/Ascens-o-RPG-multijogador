@@ -280,6 +280,68 @@ func _executar() -> void:
 		_falhar("A ordem de turnos não foi preservada depois da reconexão.")
 		return
 
+	# Um membro pode cair sem encerrar a luta enquanto outro continua vivo.
+	var sala_ultimo_ciclo: Dictionary = _salas_publicas.obter_sala("CUPA57")
+	var estado_ultimo_ciclo: Dictionary = sala_ultimo_ciclo.get("estadoAventura", {}).duplicate(true)
+	var encontro_ultimo_ciclo: Dictionary = estado_ultimo_ciclo.get("encontro", {}).duplicate(true)
+	var combate_ultimo_ciclo: Dictionary = encontro_ultimo_ciclo.get("combate", {}).duplicate(true)
+	var participantes_ultimo_ciclo: Array = combate_ultimo_ciclo.get("participantes", []).duplicate(true)
+	if participantes_ultimo_ciclo.size() != 2:
+		_falhar("O encontro reconectado perdeu um dos participantes antes do teste de sobrevivência.")
+		return
+	participantes_ultimo_ciclo[1]["vida"] = 1
+	participantes_ultimo_ciclo[1]["defesa"] = 0
+	combate_ultimo_ciclo["participantes"] = participantes_ultimo_ciclo
+	var criatura_ultimo_ciclo: Dictionary = combate_ultimo_ciclo.get("criatura", {}).duplicate(true)
+	criatura_ultimo_ciclo["ataque"] = 1000
+	combate_ultimo_ciclo["criatura"] = criatura_ultimo_ciclo
+	encontro_ultimo_ciclo["combate"] = combate_ultimo_ciclo
+	estado_ultimo_ciclo["encontro"] = encontro_ultimo_ciclo
+	var salvo_preparacao_morte: Dictionary = _salas_publicas.atualizar_estado_aventura_por_codigo("CUPA57", estado_ultimo_ciclo, int(sala_ultimo_ciclo.get("revisaoAventura", 0)))
+	if not bool(salvo_preparacao_morte.get("sucesso", false)):
+		_falhar("Não foi possível preparar o cenário de sobrevivência cooperativa no estado autoritativo.")
+		return
+	contagem_a = snapshots_a.size()
+	contagem_b3 = snapshots_b3.size()
+	_servidor._publicar_estado_aventura_codigo("CUPA57")
+	if not await _aguardar(func() -> bool: return snapshots_a.size() > contagem_a and snapshots_b3.size() > contagem_b3, 5000):
+		_falhar("Os dois clientes não receberam a preparação do teste de sobrevivência.")
+		return
+	if int(_combate(snapshots_a.back()).get("participantes", [])[1].get("vida", -1)) != 1 or int(_combate(snapshots_b3.back()).get("participantes", [])[1].get("vida", -1)) != 1:
+		_falhar("O HP crítico do segundo participante não foi sincronizado aos dois clientes.")
+		return
+
+	# A ataca e entrega o turno a B; B ataca, recebe o contra-ataque e cai.
+	await create_timer(0.4).timeout
+	contagem_a = snapshots_a.size()
+	contagem_b3 = snapshots_b3.size()
+	_cliente_a.solicitar_acao_encontro_cooperativo("ataque")
+	if not await _aguardar(func() -> bool: return snapshots_a.size() > contagem_a and snapshots_b3.size() > contagem_b3, 5000):
+		_falhar("O combate não avançou para o turno do aliado com HP crítico.")
+		return
+	if not bool(_combate(snapshots_b3.back()).get("turnoDoCliente", false)):
+		_falhar("O turno do segundo participante não foi preservado no teste de sobrevivência.")
+		return
+	await create_timer(0.4).timeout
+	contagem_a = snapshots_a.size()
+	contagem_b3 = snapshots_b3.size()
+	_cliente_b.solicitar_acao_encontro_cooperativo("ataque")
+	if not await _aguardar(func() -> bool: return snapshots_a.size() > contagem_a and snapshots_b3.size() > contagem_b3, 5000):
+		_falhar("O aliado com HP crítico não conseguiu agir antes de ser derrotado.")
+		return
+	var combate_apos_morte_a := _combate(snapshots_a.back())
+	var combate_apos_morte_b := _combate(snapshots_b3.back())
+	var membros_apos_morte: Array = combate_apos_morte_a.get("participantes", [])
+	if str(combate_apos_morte_a.get("status", "")) != "em_andamento" or int(combate_apos_morte_a.get("indiceTurno", -1)) != 0:
+		_falhar("A morte de um integrante encerrou a luta ou impediu o aliado vivo de continuar.")
+		return
+	if membros_apos_morte.size() != 2 or int(membros_apos_morte[1].get("vida", -1)) != 0 or int(membros_apos_morte[0].get("vida", 0)) <= 0:
+		_falhar("O servidor não preservou corretamente os estados de vida após a morte individual.")
+		return
+	if int(_combate(snapshots_b3.back()).get("participantes", [])[1].get("vida", -1)) != 0 or int(combate_apos_morte_b.get("criatura", {}).get("vida", -1)) != int(combate_apos_morte_a.get("criatura", {}).get("vida", -2)):
+		_falhar("O cliente reconectado não recebeu o mesmo resultado da morte individual e HP do inimigo.")
+		return
+
 	print("OK: combate cooperativo ENet real, estado único, turnos, ação fora de turno rejeitada, desconexão e reconexão do mesmo UID com novo peer_id.")
 	quit(0)
 
