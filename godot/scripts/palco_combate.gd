@@ -24,6 +24,10 @@ var _tempo_arma_normal := 99.0
 var _tempo_suprema := 99.0
 var contexto_celeste: Dictionary = {"periodo":"dia","faseLunar":"lua_crescente","eventoCeleste":{"id":"nenhum"}}
 var _marcas_destruicao_cenario: Array[Dictionary] = []
+var dados_visuais_jogador: Dictionary = {}
+var equipamentos_visuais_jogador: Dictionary = {}
+var _textura_arma_batalha: Texture2D
+const CatalogoVisual = preload("res://scripts/catalogo_visual_equipamentos.gd")
 
 func _ready() -> void:
 	custom_minimum_size = Vector2(0, 164)
@@ -35,6 +39,9 @@ func configurar(jogador: Dictionary, inimigo: Dictionary) -> void:
 
 func configurar_grupo(jogador: Dictionary, lista_inimigos: Array, alvo_id: String = "", invocacao: Dictionary = {}) -> void:
 	nome_heroi = str(jogador.get("nome", "Aventureiro"))
+	dados_visuais_jogador = jogador.duplicate(true)
+	equipamentos_visuais_jogador = obter_camadas_equipadas(jogador)
+	_carregar_arma_batalha()
 	invocacao_aliada = invocacao.duplicate(true) if bool(invocacao.get("ativa", false)) else {}
 	inimigos = lista_inimigos.duplicate(true).slice(0, 3)
 	alvo_selecionado_id = alvo_id if not alvo_id.is_empty() else str(inimigos[0].get("id", "")) if not inimigos.is_empty() else ""
@@ -842,71 +849,251 @@ static func obter_indicadores_status(efeitos: Array) -> Array:
 		ativos.append({"id":id,"icone":visual.icone,"cor":visual.cor,"turnos":turnos})
 	return ativos
 
+static func obter_camadas_equipadas(dados_jogador: Dictionary) -> Dictionary:
+	var bruto: Variant = dados_jogador.get("equipamentos", {})
+	if not bruto is Dictionary:
+		return {}
+	var camadas: Dictionary = {}
+	for slot in ["torso", "cabeca", "pernas", "maos", "pes", "costas", "mao_principal", "mao_secundaria", "colar", "bracelete", "anel"]:
+		var item_id := str(bruto.get(slot, "")).strip_edges()
+		if not item_id.is_empty():
+			camadas[slot] = item_id
+	return camadas
+
+func _carregar_arma_batalha() -> void:
+	_textura_arma_batalha = null
+	var arma_id := str(equipamentos_visuais_jogador.get("mao_principal", ""))
+	if arma_id.is_empty():
+		return
+	var caminho := CatalogoVisual.obter_caminho_equipado(arma_id)
+	if caminho.is_empty() or not ResourceLoader.exists(caminho):
+		return
+	_textura_arma_batalha = load(caminho) as Texture2D
+
+func _obter_cor_pele_batalha() -> Color:
+	match str(dados_visuais_jogador.get("racaId", "humano")):
+		"elfo":
+			return Color("#d5b58e")
+		"anao":
+			return Color("#b98561")
+		"orc":
+			return Color("#668b55")
+		"fera":
+			return Color("#c18b68")
+		"draconiano":
+			return Color("#8d7866")
+		"silvestre":
+			return Color("#c6c99a")
+		"umbral":
+			return Color("#75658e")
+		"gigante":
+			return Color("#b58b68")
+	return Color("#d8a879")
+
+func _cor_equipamento_batalha(item_id: String) -> Color:
+	if "placas" in item_id or "aco" in item_id or "malha" in item_id:
+		return Color("#8798a7")
+	if "couro" in item_id or "caminhante" in item_id:
+		return Color("#80583d")
+	if "casca" in item_id or "raiz" in item_id or "carvalho" in item_id:
+		return Color("#80512f")
+	if "folhas" in item_id or "cipo" in item_id or "fibra" in item_id:
+		return Color("#557b43")
+	if "arcano" in item_id or "lunar" in item_id or "runico" in item_id:
+		return Color("#66517e")
+	return Color("#78634c")
+
 func _desenhar_heroi(p: Vector2) -> void:
-	# Silhueta vista de costas: capa, ombreiras, correias e arma acompanham o equipamento.
-	var escala := clampf(size.y / 142.0, 0.92, 1.34)
+	# Corpo-base sem roupas: cada peça aparece somente se o slot correspondente estiver equipado.
+	var raca := str(dados_visuais_jogador.get("racaId", "humano"))
+	var sexo_jogador := str(dados_visuais_jogador.get("sexo", "masculino"))
+	var aparencia := str(dados_visuais_jogador.get("aparenciaId", ""))
+	var pele := _obter_cor_pele_batalha()
+	var sombra_pele := pele.darkened(0.24)
+	var luz_pele := pele.lightened(0.16)
+	var escala := 1.0
+	match raca:
+		"anao":
+			escala = 0.88
+		"gigante":
+			escala = 1.28
+		"draconiano":
+			escala = 1.08
 	draw_set_transform(p, 0.0, Vector2.ONE * escala)
-	draw_circle(Vector2(0, 17), 17.0, Color("#070b10", 0.52))
-	# Capa e bainha.
-	draw_colored_polygon(PackedVector2Array([
-		Vector2(-11, -4), Vector2(-7, -10), Vector2(0, -12), Vector2(8, -10),
-		Vector2(12, -4), Vector2(14, 14), Vector2(8, 23), Vector2(1, 17),
-		Vector2(-7, 23), Vector2(-14, 14)
-	]), Color("#34495a"))
-	draw_colored_polygon(PackedVector2Array([
-		Vector2(-9, 3), Vector2(-3, 7), Vector2(-5, 18), Vector2(-10, 17)
-	]), Color("#526b7b", 0.88))
-	draw_line(Vector2(0, -7), Vector2(-1, 16), Color("#b99a62", 0.9), 1.4)
-	draw_line(Vector2(-8, 12), Vector2(-5, 20), Color("#1c2b38"), 1.2)
-	draw_line(Vector2(7, 12), Vector2(9, 19), Color("#1c2b38"), 1.2)
+	draw_circle(Vector2(0, 18), 18.0, Color("#070b10", 0.52))
 
-	# Pernas, botas e proteção das costas.
+	# Costas só recebem capa/manto quando existe uma peça no slot costas.
+	var costas_id := str(equipamentos_visuais_jogador.get("costas", ""))
+	if not costas_id.is_empty():
+		var cor_capa := _cor_equipamento_batalha(costas_id)
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(-9, -7), Vector2(-13, -3), Vector2(-12, 16),
+			Vector2(-6, 23), Vector2(0, 18), Vector2(7, 23),
+			Vector2(13, 16), Vector2(12, -3), Vector2(8, -7)
+		]), cor_capa)
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(-7, -3), Vector2(0, 1), Vector2(7, -3),
+			Vector2(7, 17), Vector2(0, 20), Vector2(-7, 17)
+		]), cor_capa.lightened(0.16))
+
+	# Anatomia racial e corporal é sempre desenhada, independente de armadura.
+	var largura_torso := 7.0 if sexo_jogador == "masculino" else 6.2
 	draw_colored_polygon(PackedVector2Array([
-		Vector2(-8, 13), Vector2(-1, 15), Vector2(-3, 28),
-		Vector2(-10, 28), Vector2(-12, 24)
-	]), Color("#303943"))
+		Vector2(-largura_torso, -8), Vector2(-5, -12), Vector2(5, -12),
+		Vector2(largura_torso, -8), Vector2(6, 8), Vector2(4, 13),
+		Vector2(-4, 13), Vector2(-6, 8)
+	]), pele)
+	# Braços nus aparecem quando não há luvas/peitoral cobrindo as respectivas áreas.
 	draw_colored_polygon(PackedVector2Array([
-		Vector2(1, 15), Vector2(9, 13), Vector2(12, 24),
+		Vector2(-9, -7), Vector2(-14, -4), Vector2(-12, 10),
+		Vector2(-8, 11), Vector2(-6, 1)
+	]), pele)
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(9, -7), Vector2(14, -4), Vector2(12, 10),
+		Vector2(8, 11), Vector2(6, 1)
+	]), pele)
+	# Pernas sem calças continuam sendo pele; não há calça ou bota genérica.
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(-5, 10), Vector2(-1, 11), Vector2(-2, 27),
+		Vector2(-9, 28), Vector2(-10, 24)
+	]), pele)
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(1, 11), Vector2(5, 10), Vector2(10, 24),
 		Vector2(9, 28), Vector2(2, 27)
-	]), Color("#303943"))
-	draw_rect(Rect2(Vector2(-12, 25), Vector2(9, 5)), Color("#202833"), true)
-	draw_rect(Rect2(Vector2(3, 25), Vector2(10, 5)), Color("#202833"), true)
+	]), pele)
+	draw_line(Vector2(-7, 18), Vector2(-7, 25), sombra_pele, 1.2)
+	draw_line(Vector2(7, 18), Vector2(7, 25), sombra_pele, 1.2)
+	draw_line(Vector2(-4, -5), Vector2(0, -2), luz_pele, 1.0)
+	draw_line(Vector2(4, -5), Vector2(0, -2), sombra_pele, 1.0)
 
-	# Ombreiras e peitoral vistos por trás.
+	# Cabeça e cabelo seguem raça e aparência do perfil; rosto não aparece na vista traseira.
 	draw_colored_polygon(PackedVector2Array([
-		Vector2(-12, -7), Vector2(-17, -3), Vector2(-13, 4),
-		Vector2(-7, 2), Vector2(-6, -5)
-	]), Color("#8b7555"))
-	draw_colored_polygon(PackedVector2Array([
-		Vector2(12, -7), Vector2(17, -3), Vector2(13, 4),
-		Vector2(7, 2), Vector2(6, -5)
-	]), Color("#8b7555"))
-	draw_colored_polygon(PackedVector2Array([
-		Vector2(-8, -8), Vector2(0, -11), Vector2(8, -8),
-		Vector2(7, 5), Vector2(0, 9), Vector2(-7, 5)
-	]), Color("#536579"))
-	draw_line(Vector2(-5, -3), Vector2(5, 5), Color("#d0b477", 0.85), 1.4)
-	draw_line(Vector2(5, -3), Vector2(-5, 5), Color("#d0b477", 0.85), 1.4)
-	draw_circle(Vector2(0, -1), 2.0, Color("#e5c889"))
+		Vector2(-7, -19), Vector2(-6, -26), Vector2(0, -29),
+		Vector2(6, -26), Vector2(7, -19), Vector2(5, -13),
+		Vector2(-5, -13)
+	]), pele)
+	var cabelo := Color("#382b27")
+	if "prateado" in aparencia or "cor_de_lua" in aparencia:
+		cabelo = Color("#d5d7df")
+	elif "ruivo" in aparencia:
+		cabelo = Color("#a94e2f")
+	elif "trancas" in aparencia:
+		cabelo = Color("#5a3929")
+	elif raca == "umbral":
+		cabelo = Color("#211d35")
+	elif raca == "draconiano":
+		cabelo = Color("#403f4a")
+	if not "careca" in aparencia:
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(-7, -23), Vector2(-5, -29), Vector2(1, -31),
+			Vector2(7, -26), Vector2(6, -18), Vector2(3, -15),
+			Vector2(-4, -15), Vector2(-7, -18)
+		]), cabelo)
+	# Orelhas, chifres e marcas raciais continuam aparentes sem depender de equipamento.
+	if raca in ["elfo", "fera", "orc", "draconiano"]:
+		var ponta_orelha := Vector2(-13, -22) if raca == "elfo" else Vector2(-11, -24)
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(-5, -22), ponta_orelha, Vector2(-5, -17)
+		]), pele.darkened(0.05))
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(5, -22), Vector2(-ponta_orelha.x, ponta_orelha.y), Vector2(5, -17)
+		]), pele.darkened(0.05))
+	if raca == "draconiano":
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(-4, -26), Vector2(-8, -34), Vector2(-1, -29)
+		]), Color("#62564f"))
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(4, -26), Vector2(8, -34), Vector2(1, -29)
+		]), Color("#62564f"))
 
-	# Cabeça sem rosto, com cabelo/capuz e gola.
-	draw_colored_polygon(PackedVector2Array([
-		Vector2(-7, -17), Vector2(-5, -24), Vector2(0, -27),
-		Vector2(6, -24), Vector2(8, -17), Vector2(5, -11),
-		Vector2(-5, -11)
-	]), Color("#b58c68"))
-	draw_colored_polygon(PackedVector2Array([
-		Vector2(-8, -20), Vector2(-6, -27), Vector2(1, -29),
-		Vector2(8, -24), Vector2(7, -18), Vector2(2, -21),
-		Vector2(-3, -19), Vector2(-7, -17)
-	]), Color("#382f31"))
-	draw_line(Vector2(-5, -14), Vector2(5, -14), Color("#e0c39a", 0.72), 1.0)
+	# Cada slot é independente. Peitoral não cria calça, capa, luva ou elmo automaticamente.
+	var pernas_id := str(equipamentos_visuais_jogador.get("pernas", ""))
+	if not pernas_id.is_empty():
+		var cor_pernas := _cor_equipamento_batalha(pernas_id)
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(-6, 10), Vector2(-1, 11), Vector2(-2, 25),
+			Vector2(-9, 25), Vector2(-10, 20)
+		]), cor_pernas)
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(1, 11), Vector2(6, 10), Vector2(10, 20),
+			Vector2(9, 25), Vector2(2, 25)
+		]), cor_pernas.darkened(0.08))
+	var pes_id := str(equipamentos_visuais_jogador.get("pes", ""))
+	if not pes_id.is_empty():
+		var cor_pes := _cor_equipamento_batalha(pes_id).darkened(0.16)
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(-10, 24), Vector2(-2, 24), Vector2(-1, 30),
+			Vector2(-12, 30)
+		]), cor_pes)
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(2, 24), Vector2(10, 24), Vector2(12, 30),
+			Vector2(1, 30)
+		]), cor_pes)
+	var torso_id := str(equipamentos_visuais_jogador.get("torso", ""))
+	if not torso_id.is_empty():
+		var cor_torso := _cor_equipamento_batalha(torso_id)
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(-10, -8), Vector2(-7, -12), Vector2(0, -14),
+			Vector2(7, -12), Vector2(10, -8), Vector2(8, 8),
+			Vector2(0, 11), Vector2(-8, 8)
+		]), cor_torso)
+		# Placas/costuras nas costas variam com o tipo real da peça equipada.
+		if "placas" in torso_id or "aco" in torso_id:
+			draw_line(Vector2(-6, -7), Vector2(6, -7), Color("#d4dce1"), 1.5)
+			draw_line(Vector2(0, -10), Vector2(0, 8), Color("#c2cbd1"), 1.2)
+		elif "malha" in torso_id:
+			for y in range(-7, 7, 3):
+				draw_line(Vector2(-5, y), Vector2(5, y), Color("#b0bac1", 0.72), 1.0)
+		else:
+			draw_line(Vector2(-6, -4), Vector2(6, 5), cor_torso.lightened(0.2), 1.2)
+	var maos_id := str(equipamentos_visuais_jogador.get("maos", ""))
+	if not maos_id.is_empty():
+		var cor_maos := _cor_equipamento_batalha(maos_id)
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(-14, 4), Vector2(-8, 5), Vector2(-8, 11), Vector2(-13, 12)
+		]), cor_maos)
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(8, 5), Vector2(14, 4), Vector2(13, 12), Vector2(8, 11)
+		]), cor_maos)
+	var cabeca_id := str(equipamentos_visuais_jogador.get("cabeca", ""))
+	if not cabeca_id.is_empty():
+		var cor_cabeca := _cor_equipamento_batalha(cabeca_id)
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(-8, -23), Vector2(-6, -30), Vector2(0, -32),
+			Vector2(6, -30), Vector2(8, -23), Vector2(5, -17),
+			Vector2(-5, -17)
+		]), cor_cabeca)
+		if "placas" in cabeca_id:
+			draw_line(Vector2(-5, -25), Vector2(5, -25), Color("#d7dfe4"), 1.4)
+	var colar_id := str(equipamentos_visuais_jogador.get("colar", ""))
+	if not colar_id.is_empty():
+		draw_line(Vector2(-3, -9), Vector2(0, -4), Color("#e4c66d"), 1.7)
+		draw_circle(Vector2(0, -3), 2.0, Color("#e4c66d"))
+	var bracelete_id := str(equipamentos_visuais_jogador.get("bracelete", ""))
+	if not bracelete_id.is_empty():
+		draw_line(Vector2(-13, 6), Vector2(-9, 7), Color("#d7b65f"), 2.0)
+		draw_line(Vector2(9, 7), Vector2(13, 6), Color("#d7b65f"), 2.0)
+	var anel_id := str(equipamentos_visuais_jogador.get("anel", ""))
+	if not anel_id.is_empty():
+		draw_circle(Vector2(12, 10), 1.5, Color("#e7d17a"))
 
-	# Espada erguida ao lado direito: lâmina, guarda e empunhadura.
-	draw_line(Vector2(12, 1), Vector2(23, -24), Color("#1b222c"), 5.0)
-	draw_line(Vector2(13, 0), Vector2(24, -25), Color("#c9d2d6"), 2.7)
-	draw_line(Vector2(10, -1), Vector2(17, 2), Color("#c69b59"), 2.5)
-	draw_line(Vector2(11, 5), Vector2(15, 1), Color("#5b3f2e"), 2.8)
+	# Escudo aparece somente se o slot secundário contiver um escudo real.
+	var secundaria_id := str(equipamentos_visuais_jogador.get("mao_secundaria", ""))
+	if secundaria_id.begins_with("escudo_"):
+		var cor_escudo := _cor_equipamento_batalha(secundaria_id)
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(-17, -5), Vector2(-10, -8), Vector2(-7, -3),
+			Vector2(-8, 11), Vector2(-13, 15), Vector2(-18, 9)
+		]), cor_escudo)
+		draw_line(Vector2(-13, -3), Vector2(-13, 10), Color("#e1c37c"), 1.4)
+
+	# A arma usa a arte do próprio item equipado; sem arma, nenhuma lâmina é desenhada.
+	if is_instance_valid(_textura_arma_batalha):
+		var tamanho_original := _textura_arma_batalha.get_size()
+		if tamanho_original.y > 0.0:
+			var altura_arma := 34.0
+			var largura_arma := altura_arma * tamanho_original.x / tamanho_original.y
+			draw_texture_rect(_textura_arma_batalha, Rect2(Vector2(11, -22), Vector2(largura_arma, altura_arma)), false)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _desenhar_inimigo(p: Vector2, eh_chefe: bool = false, dados: Dictionary = {}) -> void:
