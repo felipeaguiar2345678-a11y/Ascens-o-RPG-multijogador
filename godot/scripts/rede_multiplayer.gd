@@ -1155,6 +1155,11 @@ func iniciar_servidor(porta: int = PORTA_PADRAO, maximo_jogadores: int = MAXIMO_
 		_limpar_peer()
 		_mudar_estado(EstadoConexao.FALHA)
 		return ERR_FILE_CORRUPT
+	if not await _importar_cache_fauna_inicial_global():
+		push_error("Não foi possível confirmar a carga inicial da fauna do cache global.")
+		_limpar_peer()
+		_mudar_estado(EstadoConexao.FALHA)
+		return ERR_FILE_CANT_WRITE
 	_carregar_grupos_selvagens()
 	if not _recuperar_movimento_grupos_offline():
 		push_error("Não foi possível recuperar o movimento offline da fauna; inicialização cancelada para proteger o estado compartilhado.")
@@ -5158,8 +5163,8 @@ func _notificar_erro_interacao_criatura(peer_id: int, mensagem: String) -> void:
 
 ## Importa espécies já prontas no cache D1 para o catálogo global, sem pedir geração.
 ## O resultado é confirmado por CAS antes de poder participar de um encontro.
-func _importar_cache_habitat_para_catalogo(ecossistema_id: String, bioma: String, habitat: String) -> bool:
-	if not multiplayer.is_server() or _repositorio_mundo_remoto == null or not _repositorio_mundo_remoto.lease_ativa:
+func _importar_cache_habitat_para_catalogo(ecossistema_id: String, bioma: String, habitat: String, deferir_sincronizacao: bool = false) -> bool:
+	if not lease_global_ativa() or _repositorio_mundo_remoto == null or not _repositorio_mundo_remoto.lease_ativa:
 		return false
 	var chave_habitat := ecossistema_id + "|" + bioma + "|" + habitat
 	var agora_ms := Time.get_ticks_msec()
@@ -5172,7 +5177,7 @@ func _importar_cache_habitat_para_catalogo(ecossistema_id: String, bioma: String
 		"bioma":bioma,
 		"habitat":habitat
 	}])
-	if not multiplayer.is_server() or not _repositorio_mundo_remoto.lease_ativa:
+	if not lease_global_ativa() or not _repositorio_mundo_remoto.lease_ativa:
 		return false
 	if not bool(consulta.get("ok", false)):
 		push_warning("Não foi possível consultar espécies em cache para %s: %s" % [chave_habitat, str(consulta.get("erro", ""))])
@@ -5270,17 +5275,56 @@ func _importar_cache_habitat_para_catalogo(ecossistema_id: String, bioma: String
 		total_individuos += quantidade_inicial
 		grupos_criados += 1
 
-	if importadas > 0 or ecologias_completadas > 0:
-		if not await _sincronizar_catalogo_criaturas_global():
-			return false
-	if grupos_criados > 0:
-		if not await _sincronizar_fauna_global(true):
-			return false
-		if multiplayer.is_server():
-			rpc("_receber_grupos_selvagens", _lista_visual_individuos_grupos())
+	if not deferir_sincronizacao:
+		if importadas > 0 or ecologias_completadas > 0:
+			if not await _sincronizar_catalogo_criaturas_global():
+				return false
+		if grupos_criados > 0:
+			if not await _sincronizar_fauna_global(true):
+				return false
+			if multiplayer.is_server():
+				rpc("_receber_grupos_selvagens", _lista_visual_individuos_grupos())
 	if importadas > 0 or ecologias_completadas > 0 or grupos_criados > 0:
 		print("FAUNA GLOBAL: %d espécies importadas, %d ecologias completadas e %d populações criadas em %s." % [importadas, ecologias_completadas, grupos_criados, chave_habitat])
 	return importadas > 0 or ecologias_completadas > 0 or grupos_criados > 0
+
+## Pré-carrega espécies já prontas do cache para os habitats compartilhados.
+## É executado antes de abrir a porta UDP; todas as alterações são sincronizadas em um único commit no fim.
+func _importar_cache_fauna_inicial_global() -> bool:
+	if not lease_global_ativa() or _repositorio_mundo_remoto == null or not _repositorio_mundo_remoto.lease_ativa:
+		return false
+	var zonas: Array[Dictionary] = [
+		{"ecosistemaId":"montanhas_gelidas","bioma":"cordilheira","habitat":"altitude"},
+		{"ecosistemaId":"floresta_arcana","bioma":"bosque","habitat":"floresta"},
+		{"ecosistemaId":"central","bioma":"planicie","habitat":"planicie"},
+		{"ecosistemaId":"central","bioma":"lago_agua_doce","habitat":"agua_doce"},
+		{"ecosistemaId":"central","bioma":"rio","habitat":"rio"},
+		{"ecosistemaId":"sombras","bioma":"pantano","habitat":"agua_pantanosa"},
+		{"ecosistemaId":"sombras","bioma":"pantano","habitat":"lama"},
+		{"ecosistemaId":"deserto_ancestral","bioma":"dunas","habitat":"areia"},
+		{"ecosistemaId":"mar_eternal","bioma":"oceano","habitat":"mar_aberto"}
+	]
+	var encontrou_mudanca := false
+	for zona in zonas:
+		if not lease_global_ativa() or _encerramento_por_falha_global:
+			return false
+		var alterou: bool = await _importar_cache_habitat_para_catalogo(
+			str(zona.get("ecosistemaId", "")),
+			str(zona.get("bioma", "")),
+			str(zona.get("habitat", "")),
+			true
+		)
+		encontrou_mudanca = encontrou_mudanca or alterou
+	if not lease_global_ativa() or _encerramento_por_falha_global:
+		return false
+	if encontrou_mudanca:
+		if not await _sincronizar_catalogo_criaturas_global():
+			return false
+		if not await _sincronizar_fauna_global(true):
+			return false
+		print("FAUNA INICIAL: cache global consultado e alterações confirmadas antes da entrada dos jogadores.")
+	return true
+
 
 ## Orquestra um encontro a partir do contexto calculado pela lógica confiável do mundo.
 ## Não é RPC: o cliente não escolhe ecossistema, bioma, perigo ou criatura.
