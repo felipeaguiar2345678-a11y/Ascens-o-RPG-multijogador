@@ -1,7 +1,7 @@
 extends RefCounted
 ## Classifica o terreno no servidor para orientar encontros e ecologia.
-## As coordenadas recebidas já foram migradas para o mapa circular; o desenho
-## local do mundo continua descrito no plano legado, deslocado 400 px no eixo Y.
+## As coordenadas recebidas usam o mapa-múndi com cinco continentes e canais do Mar Eterno.
+## O plano legado é consultado apenas para preservar os habitats já existentes.
 const Geometria = preload("res://scripts/sistema_geometria_mundo.gd")
 const LAGO_AURELIA := Vector2(1530.0, 420.0)
 const CENTRO_AURELIA := Vector2(1260.0, 610.0)

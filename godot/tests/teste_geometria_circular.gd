@@ -14,15 +14,37 @@ func _initialize() -> void:
 	if Geometria.migrar_posicao_legada(Vector2(100.0, 1601.0)) != Vector2(-1.0, -1.0):
 		_falhar("Uma posição antiga fora do mapa foi migrada.")
 		return
-	if not Geometria.dentro_do_continente(Geometria.CENTRO_MUNDO):
-		_falhar("O centro do continente circular deveria ser explorável.")
+
+	for ponto in [
+		Vector2(1260, 1010), Vector2(1190, 1520), Vector2(400, 900),
+		Vector2(650, 1740), Vector2(1780, 580), Vector2(1870, 1440),
+		Vector2(1400, 2040)
+	]:
+		if not Geometria.dentro_do_continente(ponto):
+			_falhar("Uma região habitada da referência foi classificada como mar: " + str(ponto))
+			return
+
+	for ponto_mar in [
+		Vector2(1200, 100), Vector2(955, 1300), Vector2(1200, 760),
+		Vector2(1725, 1350), Vector2(1200, 1865)
+	]:
+		if Geometria.dentro_do_continente(ponto_mar):
+			_falhar("Um canal marítimo entre continentes foi fechado: " + str(ponto_mar))
+			return
+
+	if not Geometria.dentro_do_continente(Vector2(967, 1300)):
+		_falhar("A ponte ocidental não conectou as margens.")
 		return
-	if not Geometria.dentro_do_continente(Geometria.CENTRO_MUNDO + Vector2(Geometria.RAIO_TERRA, 0.0)):
-		_falhar("A borda válida do continente foi rejeitada.")
+	if not Geometria.dentro_do_continente(Vector2(1400, 755)):
+		_falhar("A ponte das Montanhas Gélidas não conectou as margens.")
 		return
-	if Geometria.dentro_do_continente(Geometria.CENTRO_MUNDO + Vector2(Geometria.RAIO_TERRA + 1.0, 0.0)):
-		_falhar("Uma posição além da costa circular foi aceita como continente.")
+	if not Geometria.dentro_do_continente(Vector2(1732, 1350)):
+		_falhar("A ponte da Região das Sombras não conectou as margens.")
 		return
+	if not Geometria.dentro_do_continente(Vector2(1340, 1872)):
+		_falhar("A ponte austral não conectou as margens.")
+		return
+
 	if not Geometria.dentro_do_limite_circular(Geometria.CENTRO_MUNDO + Vector2(Geometria.RAIO_LIMITE_MUNDO, 0.0)):
 		_falhar("A borda de segurança circular foi rejeitada.")
 		return
@@ -40,9 +62,10 @@ func _initialize() -> void:
 	if Geometria.dentro_do_continente(Vector2(NAN, 10.0)) or Geometria.dentro_do_limite_circular(Vector2(INF, 10.0)):
 		_falhar("A geometria aceitou coordenadas não finitas.")
 		return
-	print("TESTE DE GEOMETRIA CIRCULAR: aprovado.")
+	print("TESTE DE GEOGRAFIA DE CONTINENTES: aprovado.")
 	quit(0)
 
+
 func _falhar(mensagem: String) -> void:
-	push_error("TESTE DE GEOMETRIA CIRCULAR: " + mensagem)
+	push_error("TESTE DE GEOGRAFIA DE CONTINENTES: " + mensagem)
 	quit(1)

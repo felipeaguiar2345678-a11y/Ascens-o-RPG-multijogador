@@ -15,6 +15,7 @@ Este plano transforma os critérios visuais obrigatórios em etapas de implement
 
 ### Etapa 1 — Direção de arte e mundo jogável
 - [ ] Definir uma paleta e linguagem visual coerentes para Clareira Inicial, Floresta Arcana e Aurelia.
+- [x] Definir a geografia principal em cinco continentes separados pelo Mar Eterno, com quatro travessias estreitas.
 - [ ] Construir terreno contínuo com textura, variação de solo, trilhas e transições naturais.
 - [x] Criar mapa autoral Tiled da Clareira Inicial com camadas de árvores e sub-bosque; validação visual final ainda pendente.
 - [ ] Integrar vegetação em camadas, árvores com copa, raízes, pedras, flores e elementos de primeiro plano.

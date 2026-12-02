@@ -1,6 +1,7 @@
 extends SceneTree
 
 const MAPA_PATH := "res://maps/clareira_inicial.tmj"
+const Geometria = preload("res://scripts/sistema_geometria_mundo.gd")
 const CLAREIRA_CENTRO := Vector2(1190.0, 1520.0)
 const RAIO_LIVRE_MINIMO := 300.0
 
@@ -36,6 +37,9 @@ func _initialize() -> void:
 			var largura := float(objeto.get("width", 0.0))
 			var altura := float(objeto.get("height", 0.0))
 			var centro_objeto := Vector2(float(objeto.get("x", 0.0)) + largura * 0.5, float(objeto.get("y", 0.0)) - altura * 0.5)
+			if not Geometria.dentro_do_continente(centro_objeto):
+				_falhar("Um objeto ambiental foi colocado no Mar Eterno: " + str(objeto.get("name", "")))
+				return
 			if centro_objeto.distance_to(CLAREIRA_CENTRO) < RAIO_LIVRE_MINIMO:
 				_falhar("Um objeto ambiental invadiu o corredor central da Clareira Inicial: " + str(objeto.get("name", "")))
 				return

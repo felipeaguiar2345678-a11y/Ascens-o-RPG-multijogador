@@ -165,6 +165,7 @@ func _process(delta: float) -> void:
 		queue_redraw()
 
 func _ready() -> void:
+	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	# Vegetação posicionada em mapa Tiled desenhado à mão; não usa dispersão aleatória.
 	mapa_bioma_tiled = MAPA_TILED_SCRIPT.new() as Node2D
 	mapa_bioma_tiled.name = "VegetacaoMapaTiled"
@@ -1248,17 +1249,63 @@ func _adicionar_joystick() -> void:
 	joystick.offset_bottom = -24.0
 	joystick.direcao_alterada.connect(jogador.definir_direcao_virtual)
 
+func _desenhar_continentes() -> void:
+	for continente in Geometria.obter_continentes():
+		var pontos: PackedVector2Array = continente["pontos"]
+		var cor: Color = continente["cor"]
+		draw_colored_polygon(pontos, cor)
+		# A textura é triangulada sobre o contorno exato: nenhum ladrilho vaza para o mar.
+		var triangulos := Geometry2D.triangulate_polygon(pontos)
+		for indice in range(0, triangulos.size(), 3):
+			var triangulo := PackedVector2Array([
+				pontos[triangulos[indice]],
+				pontos[triangulos[indice + 1]],
+				pontos[triangulos[indice + 2]]
+			])
+			var uvs := PackedVector2Array()
+			for ponto in triangulo:
+				uvs.append(ponto / 256.0)
+			draw_polygon(
+				triangulo,
+				PackedColorArray([Color(1.0, 1.0, 1.0, 0.38), Color(1.0, 1.0, 1.0, 0.38), Color(1.0, 1.0, 1.0, 0.38)]),
+				uvs,
+				TEXTURA_SOLO_ARCANO
+			)
+		var contorno := pontos.duplicate()
+		contorno.append(pontos[0])
+		draw_polyline(contorno, Color("#102c37", 0.82), 30.0, true)
+		draw_polyline(contorno, Color("#64aeb1", 0.48), 22.0, true)
+		draw_polyline(contorno, Color("#cbb582"), 11.0, true)
+		draw_polyline(contorno, Color("#e5d3a3", 0.42), 3.0, true)
+
+
+func _desenhar_pontes() -> void:
+	for ponte in Geometria.obter_pontes():
+		var inicio: Vector2 = ponte["inicio"]
+		var fim: Vector2 = ponte["fim"]
+		var largura := float(ponte["largura"])
+		var eixo := (fim - inicio).normalized()
+		var normal := Vector2(-eixo.y, eixo.x)
+		draw_line(inicio, fim, Color("#30271f"), largura + 10.0, true)
+		draw_line(inicio, fim, Color("#79583a"), largura, true)
+		draw_line(inicio, fim, Color("#b28a58"), largura - 8.0, true)
+		# Tábuas e guarda-corpos discretos, dimensionados pela orientação da ponte.
+		draw_line(inicio + normal * (largura * 0.5 - 3.0), fim + normal * (largura * 0.5 - 3.0), Color("#493727"), 2.0, true)
+		draw_line(inicio - normal * (largura * 0.5 - 3.0), fim - normal * (largura * 0.5 - 3.0), Color("#493727"), 2.0, true)
+		var comprimento := inicio.distance_to(fim)
+		var quantidade := maxi(2, int(ceil(comprimento / 8.0)))
+		for indice in range(quantidade + 1):
+			var t := float(indice) / float(quantidade)
+			var ponto := inicio.lerp(fim, t)
+			draw_line(ponto - normal * (largura * 0.36), ponto + normal * (largura * 0.36), Color("#5a412d", 0.78), 1.6, true)
+
+
 func _draw() -> void:
-	# Oceano envolve o continente; a geografia antiga é transladada 400 px
-	# para coincidir com os dados persistidos já migrados.
-	draw_rect(Rect2(Vector2.ZERO, TAMANHO_MUNDO), Color("#173b49"), true)
-	var costa := PackedVector2Array()
-	for i in range(97):
-		var angulo := TAU * float(i) / 96.0
-		costa.append(Geometria.CENTRO_MUNDO + Vector2(cos(angulo), sin(angulo)) * Geometria.RAIO_TERRA)
-	draw_colored_polygon(costa, COR_TERRA)
-	draw_polyline(costa, Color("#c2b47e"), 13.0, true)
-	draw_polyline(costa, Color("#6f9b91"), 5.0, true)
+	# O Mar Eterno separa cinco massas terrestres dentro do anel de Jǫrmungandr.
+	draw_rect(Rect2(Vector2.ZERO, TAMANHO_MUNDO), Color("#143b4b"), true)
+	_desenhar_continentes()
+	_desenhar_pontes()
+	# Detalhes legados permanecem alinhados às coordenadas migradas do mundo.
 	draw_set_transform(Vector2(0.0, 400.0), 0.0, Vector2.ONE)
 	_desenhar_terreno()
 	# Textura contínua e discreta quebra a aparência de cor chapada do terreno.
@@ -1718,7 +1765,7 @@ func _desenhar_margem_oceano() -> void:
 func _desenhar_terreno() -> void:
 	# O solo usa textura contínua; os detalhes de vegetação ficam nas posições autorais do Tiled.
 	# Textura do chão fica abaixo da água, preservando a leitura do lago.
-	draw_texture_rect(TEXTURA_SOLO_ARCANO, Rect2(Vector2.ZERO, TAMANHO_MUNDO), true, Color(1.0, 1.0, 1.0, 0.70))
+	# A textura do chão já é aplicada dentro dos polígonos de cada continente.
 	# Lago ao norte da capital.
 	draw_circle(Vector2(1530, 420), 155, Color("#426f78"))
 	draw_circle(Vector2(1530, 420), 137, Color("#568894"))
@@ -2071,42 +2118,29 @@ func _desenhar_trilha_texturizada(pontos: PackedVector2Array, largura: float) ->
 
 
 func _desenhar_estradas() -> void:
-	var curva_estrada := Curve2D.new()
-	curva_estrada.bake_interval = 18.0
-	var pontos_estrada := PackedVector2Array([
-		Vector2(1190, 1120), Vector2(1165, 1055), Vector2(1115, 1000),
-		Vector2(1080, 925), Vector2(1035, 870), Vector2(1055, 805),
-		Vector2(1110, 755), Vector2(1155, 690), Vector2(1225, 650),
-		Vector2(1305, 605), Vector2(1360, 555), Vector2(1400, 485),
-		Vector2(1450, 390)
-	])
-	for i in range(pontos_estrada.size()):
-		var anterior: Vector2 = pontos_estrada[maxi(i - 1, 0)]
-		var seguinte: Vector2 = pontos_estrada[mini(i + 1, pontos_estrada.size() - 1)]
-		var tangente := (seguinte - anterior) * 0.18
-		curva_estrada.add_point(pontos_estrada[i], -tangente, tangente)
-	var estrada_principal := curva_estrada.get_baked_points()
-	# Trilha estreita e orgânica: as bordas não devem competir com as construções.
-	draw_polyline(estrada_principal, Color("#4d4938", 0.46), 5.0, true)
-	draw_polyline(estrada_principal, Color("#887653", 0.62), 3.5, true)
-	draw_polyline(estrada_principal, Color("#594d3b", 0.78), 2.0, true)
-	_desenhar_trilha_texturizada(estrada_principal, 2.2)
-	var estrada_leste := PackedVector2Array([
-		Vector2(1260, 610), Vector2(1480, 650), Vector2(1710, 760),
-		Vector2(1940, 900), Vector2(2220, 980)
-	])
-	draw_polyline(estrada_leste, Color("#4d4938", 0.68), 12.0, true)
-	draw_polyline(estrada_leste, Color("#887653", 0.84), 8.0, true)
-	draw_polyline(estrada_leste, Color("#594d3b"), 5.0, true)
-	_desenhar_trilha_texturizada(estrada_leste, 5.0)
-	var estrada_oeste := PackedVector2Array([
-		Vector2(1260, 610), Vector2(1010, 560), Vector2(760, 600),
-		Vector2(520, 740), Vector2(270, 850)
-	])
-	draw_polyline(estrada_oeste, Color("#4d4938", 0.68), 12.0, true)
-	draw_polyline(estrada_oeste, Color("#887653", 0.84), 8.0, true)
-	draw_polyline(estrada_oeste, Color("#594d3b"), 5.0, true)
-	_desenhar_trilha_texturizada(estrada_oeste, 5.0)
+	# Caminho principal liga a Clareira Inicial à capital sem atravessar mar aberto.
+	var rotas := [
+		PackedVector2Array([
+			Vector2(1190, 1120), Vector2(1165, 1055), Vector2(1115, 1000),
+			Vector2(1080, 925), Vector2(1035, 870), Vector2(1055, 805),
+			Vector2(1110, 755), Vector2(1155, 690), Vector2(1225, 650),
+			Vector2(1260, 610)
+		]),
+		# Ponte ocidental: Floresta Arcana e Deserto Ancestral.
+		PackedVector2Array([Vector2(1260, 610), Vector2(1140, 700), Vector2(1030, 810), Vector2(967, 900), Vector2(850, 940), Vector2(700, 1030)]),
+		# Ponte setentrional: acesso às Montanhas Gélidas.
+		PackedVector2Array([Vector2(1260, 610), Vector2(1320, 520), Vector2(1380, 430), Vector2(1400, 370), Vector2(1400, 340), Vector2(1470, 280)]),
+		# Ponte oriental: acesso à Região das Sombras.
+		PackedVector2Array([Vector2(1260, 610), Vector2(1450, 650), Vector2(1600, 790), Vector2(1710, 950), Vector2(1755, 950), Vector2(1900, 1050), Vector2(2030, 1200)]),
+		# Ponte austral: acesso à Região Central.
+		PackedVector2Array([Vector2(1190, 1120), Vector2(1260, 1260), Vector2(1320, 1400), Vector2(1340, 1450), Vector2(1400, 1530), Vector2(1480, 1620)])
+	]
+	for rota in rotas:
+		draw_polyline(rota, Color("#4d4938", 0.46), 8.0, true)
+		draw_polyline(rota, Color("#887653", 0.78), 5.0, true)
+		draw_polyline(rota, Color("#c0a574", 0.35), 1.8, true)
+		_desenhar_trilha_texturizada(rota, 2.5)
+
 
 func _desenhar_aurelia() -> void:
 	var centro := Vector2(1260.0, 610.0)

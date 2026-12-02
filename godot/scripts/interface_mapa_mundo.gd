@@ -2,7 +2,6 @@ extends Control
 ## HUD cartográfico: minimapa circular e mapa-múndi com zoom e arrasto.
 const Geometria = preload("res://scripts/sistema_geometria_mundo.gd")
 const COR_OCEANO := Color("#183c49")
-const COR_TERRA := Color("#78905b")
 const COR_COSTA := Color("#d5c18f")
 const COR_ESTRADA := Color("#d4bd8b")
 const COR_RIO := Color("#77b9b2")
@@ -190,46 +189,79 @@ func _desenhar_mapa_completo() -> void:
 	_desenhar_controles_mapa()
 
 func _desenhar_geografia(centro: Vector2, raio: float, escala: float, pan: Vector2, completo: bool) -> void:
-	var costa := PackedVector2Array()
-	for i in range(97):
-		var a := TAU * float(i) / 96.0
-		costa.append(centro + Vector2(cos(a), sin(a)) * Geometria.RAIO_TERRA * escala + pan)
-	draw_colored_polygon(costa, COR_TERRA)
-	draw_polyline(costa, COR_COSTA, maxf(1.0, escala * 18.0), true)
+	for continente in Geometria.obter_continentes():
+		var pontos_mundo: PackedVector2Array = continente["pontos"]
+		var pontos_tela := PackedVector2Array()
+		for ponto in pontos_mundo:
+			pontos_tela.append(_projetar(ponto, centro, escala, pan))
+		draw_colored_polygon(pontos_tela, continente["cor"])
+		var contorno := pontos_tela.duplicate()
+		contorno.append(pontos_tela[0])
+		draw_polyline(contorno, Color("#123b47", 0.8), maxf(1.0, escala * 28.0), true)
+		draw_polyline(contorno, Color("#75b9b6", 0.55), maxf(1.0, escala * 17.0), true)
+		draw_polyline(contorno, COR_COSTA, maxf(1.0, escala * 8.0), true)
+
+	# As pontes aparecem como travessias estreitas; a água continua visível dos dois lados.
+	for ponte in Geometria.obter_pontes():
+		var inicio: Vector2 = _projetar(ponte["inicio"], centro, escala, pan)
+		var fim: Vector2 = _projetar(ponte["fim"], centro, escala, pan)
+		var largura := maxf(1.2, escala * float(ponte["largura"]) * 0.46)
+		draw_line(inicio, fim, Color("#513a2a"), largura + maxf(1.0, escala * 5.0), true)
+		draw_line(inicio, fim, Color("#bd9561"), largura, true)
+
 	var rio := PackedVector2Array([
 		Vector2(1510, 1090), Vector2(1430, 1220), Vector2(1320, 1330),
 		Vector2(1370, 1460), Vector2(1280, 1590), Vector2(1320, 1750),
-		Vector2(1190, 1910), Vector2(1110, 2060)
+		Vector2(1190, 1910)
 	])
-	_desenhar_caminho_mapeado(rio, centro, escala, pan, raio, COR_RIO, maxf(1.4, escala * 27.0))
+	_desenhar_caminho_mapeado(rio, centro, escala, pan, raio, COR_RIO, maxf(1.1, escala * 18.0))
+
 	var estrada_principal := PackedVector2Array([
 		Vector2(1190, 1520), Vector2(1130, 1380), Vector2(1050, 1250),
-		Vector2(1110, 1120), Vector2(1260, 1010), Vector2(1390, 920), Vector2(1450, 790)
-	])
-	var estrada_leste := PackedVector2Array([
-		Vector2(1260, 1010), Vector2(1480, 1050), Vector2(1710, 1160),
-		Vector2(1940, 1300), Vector2(2220, 1380)
+		Vector2(1110, 1120), Vector2(1260, 1010)
 	])
 	var estrada_oeste := PackedVector2Array([
-		Vector2(1260, 1010), Vector2(1010, 960), Vector2(760, 1000),
-		Vector2(520, 1140), Vector2(270, 1250)
+		Vector2(1260, 1010), Vector2(1140, 1100), Vector2(1030, 1210),
+		Vector2(967, 1300), Vector2(850, 1340), Vector2(700, 1430)
 	])
-	_desenhar_caminho_mapeado(estrada_principal, centro, escala, pan, raio, COR_ESTRADA, maxf(1.0, escala * 32.0))
-	_desenhar_caminho_mapeado(estrada_leste, centro, escala, pan, raio, COR_ESTRADA, maxf(1.0, escala * 24.0))
-	_desenhar_caminho_mapeado(estrada_oeste, centro, escala, pan, raio, COR_ESTRADA, maxf(1.0, escala * 24.0))
+	var estrada_norte := PackedVector2Array([
+		Vector2(1260, 1010), Vector2(1320, 920), Vector2(1380, 830),
+		Vector2(1400, 755), Vector2(1400, 710), Vector2(1470, 680)
+	])
+	var estrada_leste := PackedVector2Array([
+		Vector2(1260, 1010), Vector2(1450, 1050), Vector2(1600, 1190),
+		Vector2(1732, 1350), Vector2(1780, 1350), Vector2(1900, 1450),
+		Vector2(2030, 1600)
+	])
+	var estrada_sul := PackedVector2Array([
+		Vector2(1190, 1520), Vector2(1260, 1660), Vector2(1320, 1800),
+		Vector2(1340, 1872), Vector2(1400, 1950), Vector2(1480, 2040)
+	])
+	_desenhar_caminho_mapeado(estrada_principal, centro, escala, pan, raio, COR_ESTRADA, maxf(1.0, escala * 22.0))
+	_desenhar_caminho_mapeado(estrada_oeste, centro, escala, pan, raio, COR_ESTRADA, maxf(1.0, escala * 18.0))
+	_desenhar_caminho_mapeado(estrada_norte, centro, escala, pan, raio, COR_ESTRADA, maxf(1.0, escala * 16.0))
+	_desenhar_caminho_mapeado(estrada_leste, centro, escala, pan, raio, COR_ESTRADA, maxf(1.0, escala * 18.0))
+	_desenhar_caminho_mapeado(estrada_sul, centro, escala, pan, raio, COR_ESTRADA, maxf(1.0, escala * 18.0))
+
 	_desenhar_ponto_mapa(Vector2(1260, 1010), centro, escala, pan, raio, Color("#e8c47c"), 7.0, "A" if completo else "")
 	_desenhar_ponto_mapa(Vector2(1190, 1520), centro, escala, pan, raio, Color("#b5d78d"), 5.5, "C" if completo else "")
 	_desenhar_ponto_mapa(Vector2(1370, 1510), centro, escala, pan, raio, Color("#80c8d7"), 4.5, "I" if completo else "")
 	if completo:
 		_desenhar_ponto_mapa(Vector2(1200, 80), centro, escala, pan, raio, Color("#d96b55"), 6.0, "J")
+		_desenhar_ponto_mapa(Vector2(1200, 270), centro, escala, pan, raio, Color("#d7c58f"), 4.5, "")
 		_desenhar_ponto_mapa(Vector2(1530, 820), centro, escala, pan, raio, Color("#6db4a9"), 4.0, "")
-		var fonte := ThemeDB.fallback_font
-		if fonte:
-			_rotulo_mapa("AURÉLIA", Vector2(1260, 1010), centro, escala, pan, raio, Color("#f8e4b7"))
-			_rotulo_mapa("CLAREIRA INICIAL", Vector2(1190, 1520), centro, escala, pan, raio, Color("#e5efc9"))
-			_rotulo_mapa("VIAJANTE", Vector2(1370, 1510), centro, escala, pan, raio, Color("#c9e8ec"))
-			_rotulo_mapa("FLORESTA ARCANA", Vector2(650, 800), centro, escala, pan, raio, Color("#e0e8c7"))
-			_rotulo_mapa("CAMPOS CENTRAIS", Vector2(1830, 1580), centro, escala, pan, raio, Color("#e0e8c7"))
+		_rotulo_mapa("MONTANHAS GÉLIDAS", Vector2(1390, 430), centro, escala, pan, raio, Color("#e3edf0"))
+		_rotulo_mapa("FLORESTA ARCANA", Vector2(550, 1120), centro, escala, pan, raio, Color("#e0e8c7"))
+		_rotulo_mapa("DESERTO ANCESTRAL", Vector2(590, 1760), centro, escala, pan, raio, Color("#f0d09b"))
+		_rotulo_mapa("IMPÉRIO", Vector2(1260, 1010), centro, escala, pan, raio, Color("#f8e4b7"))
+		_rotulo_mapa("REGIÃO DAS SOMBRAS", Vector2(1990, 1370), centro, escala, pan, raio, Color("#e1d8ec"))
+		_rotulo_mapa("REGIÃO CENTRAL", Vector2(1430, 2050), centro, escala, pan, raio, Color("#e0e8c7"))
+		_rotulo_mapa("ARENA DA CABEÇA", Vector2(1200, 270), centro, escala, pan, raio, Color("#f1dfa9"))
+		_rotulo_mapa("LAGO DE AURÉLIA", Vector2(1530, 820), centro, escala, pan, raio, Color("#d2edf0"))
+		_rotulo_mapa("AURÉLIA", Vector2(1260, 1010), centro, escala, pan, raio, Color("#f8e4b7"))
+		_rotulo_mapa("CLAREIRA INICIAL", Vector2(1190, 1520), centro, escala, pan, raio, Color("#e5efc9"))
+		_rotulo_mapa("MAR ETERNO", Vector2(1740, 760), centro, escala, pan, raio, Color("#9ed9e4"))
+
 	if is_instance_valid(jogador):
 		var pos := _projetar(jogador.global_position, centro, escala, pan)
 		if pos.distance_to(centro) <= raio:
@@ -241,6 +273,7 @@ func _desenhar_geografia(centro: Vector2, raio: float, escala: float, pan: Vecto
 			var pos_remoto := _projetar(remoto.global_position, centro, escala, pan)
 			if pos_remoto.distance_to(centro) <= raio:
 				draw_circle(pos_remoto, 4.0, Color("#75d9f0"))
+
 
 func _desenhar_ponto_mapa(mundo: Vector2, centro: Vector2, escala: float, pan: Vector2, raio: float, cor: Color, tamanho: float, letra: String) -> void:
 	var ponto := _projetar(mundo, centro, escala, pan)
