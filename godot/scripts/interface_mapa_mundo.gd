@@ -36,11 +36,28 @@ func _process(_delta: float) -> void:
 		queue_redraw()
 
 func _calcular_hora_mostrador(contexto: Dictionary) -> String:
-	var segundo := int(contexto.get("segundoNoCiclo", 0))
-	var duracao := maxi(1, int(contexto.get("duracaoCicloSegundos", 12600)))
-	var minutos_visuais := int(floor(float(posmod(segundo, duracao)) / float(duracao) * 1440.0))
-	var hora := int(minutos_visuais / 60) % 24
-	var minuto := minutos_visuais % 60
+	var segundo := posmod(int(contexto.get("segundoNoCiclo", 0)), maxi(1, int(contexto.get("duracaoCicloSegundos", 12600))))
+	var hora := 6
+	var minuto := 0
+	if segundo < 7200:
+		var minutos_periodo := int(floor(float(segundo) / 7200.0 * 720.0))
+		hora = 6 + int(minutos_periodo / 60)
+		minuto = minutos_periodo % 60
+	elif segundo < 8400:
+		var tempo := segundo - 7200
+		var minutos_periodo := int(floor(float(tempo) / 1200.0 * 120.0))
+		hora = 18 + int(minutos_periodo / 60)
+		minuto = minutos_periodo % 60
+	elif segundo < 10800:
+		var tempo := segundo - 8400
+		var minutos_periodo := int(floor(float(tempo) / 2400.0 * 480.0))
+		hora = (20 + int(minutos_periodo / 60)) % 24
+		minuto = minutos_periodo % 60
+	else:
+		var tempo := segundo - 10800
+		var minutos_periodo := int(floor(float(tempo) / 1800.0 * 120.0))
+		hora = 4 + int(minutos_periodo / 60)
+		minuto = minutos_periodo % 60
 	return "%02d:%02d" % [hora, minuto]
 
 func _draw() -> void:
