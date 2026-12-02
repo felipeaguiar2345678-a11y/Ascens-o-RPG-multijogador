@@ -2,6 +2,7 @@ extends SceneTree
 
 const SistemaCombate = preload("res://scripts/sistema_combate.gd")
 const SistemaDueloPvP = preload("res://scripts/sistema_duelo_pvp.gd")
+const PalcoCombate = preload("res://scripts/palco_combate.gd")
 
 func _initialize() -> void:
 	call_deferred("_executar")
@@ -42,19 +43,15 @@ func _executar() -> void:
 	if interface.call("_obter_camera_mundo") != camera_teste:
 		_falhar("A transição deve localizar a câmera do personagem no mundo.")
 		return
-	var palco_script := load("res://scripts/palco_combate.gd") as Script
-	if palco_script == null:
-		_falhar("O palco de combate não pôde ser carregado para validar equipamentos.")
-		return
-	var camadas_vazias: Dictionary = palco_script.obter_camadas_equipadas({"equipamentos": {}})
+	var camadas_vazias: Dictionary = PalcoCombate.obter_camadas_equipadas({"equipamentos": {}})
 	if not camadas_vazias.is_empty():
 		_falhar("Um personagem sem equipamentos não pode receber camadas de roupa genéricas.")
 		return
-	var camadas_peitoral: Dictionary = palco_script.obter_camadas_equipadas({"equipamentos": {"torso": "peitoral_placas"}})
+	var camadas_peitoral: Dictionary = PalcoCombate.obter_camadas_equipadas({"equipamentos": {"torso": "peitoral_placas"}})
 	if camadas_peitoral.size() != 1 or str(camadas_peitoral.get("torso", "")) != "peitoral_placas":
 		_falhar("Ao equipar apenas o peitoral, somente essa peça pode aparecer.")
 		return
-	var camadas_separadas: Dictionary = palco_script.obter_camadas_equipadas({"equipamentos": {"torso": "peitoral_couro", "costas": "manto_folhas", "mao_principal": "espada_ferro"}})
+	var camadas_separadas: Dictionary = PalcoCombate.obter_camadas_equipadas({"equipamentos": {"torso": "peitoral_couro", "costas": "manto_folhas", "mao_principal": "espada_ferro"}})
 	if camadas_separadas.size() != 3 or not camadas_separadas.has("torso") or not camadas_separadas.has("costas") or not camadas_separadas.has("mao_principal"):
 		_falhar("Peitoral, manto e arma devem aparecer somente quando seus próprios slots estiverem preenchidos.")
 		return
