@@ -1691,6 +1691,26 @@ func _desenhar_rios_e_arena() -> void:
 		var direcao := (rio[indice + 1] - rio[indice]).normalized()
 		var lateral := Vector2(-direcao.y, direcao.x) * sin(tempo_animacao_agua * 1.8 + float(i)) * 3.0
 		draw_line(ponto_corrente + lateral, ponto_corrente + lateral + direcao * 9.0, Color("#c0ddd0", 0.48), 2.0, true)
+	# Reflexos da lua e das luzes próximas aparecem apenas após o pôr do sol.
+	var periodo_agua := "dia"
+	if is_instance_valid(ceu_mundo):
+		periodo_agua = str(ceu_mundo.contexto.get("periodo", "dia"))
+	var brilho_noturno := 0.0
+	match periodo_agua:
+		"crepusculo": brilho_noturno = 0.22
+		"noite": brilho_noturno = 0.72
+		"madrugada": brilho_noturno = 0.52
+	if brilho_noturno > 0.0:
+		for reflexo in range(22):
+			var progresso_reflexo := fposmod(tempo_animacao_agua * 0.035 + float(reflexo) / 22.0, 1.0)
+			var indice_reflexo := mini(int(progresso_reflexo * float(rio.size() - 1)), rio.size() - 2)
+			var ponto_reflexo := rio[indice_reflexo].lerp(rio[indice_reflexo + 1], fposmod(progresso_reflexo * float(rio.size() - 1), 1.0))
+			var direcao_reflexo := (rio[indice_reflexo + 1] - rio[indice_reflexo]).normalized()
+			var normal_reflexo := Vector2(-direcao_reflexo.y, direcao_reflexo.x)
+			var largura_reflexo := 2.0 + float(reflexo % 4)
+			var cintilacao := 0.55 + 0.45 * sin(tempo_animacao_agua * 1.7 + float(reflexo) * 1.9)
+			var cor_reflexo := Color("#d9e8ff", brilho_noturno * cintilacao * 0.46)
+			draw_line(ponto_reflexo - normal_reflexo * largura_reflexo, ponto_reflexo + normal_reflexo * largura_reflexo, cor_reflexo, 1.5, true)
 	# Arena costeira da cabeça: clareira ampla, reconhecível e separada do corpo.
 	var arena := Vector2(1200, -130)
 	draw_circle(arena, 118.0, Color("#4b5747"))
@@ -1980,16 +2000,32 @@ func _desenhar_floresta_detalhada() -> void:
 			draw_circle(ponto + Vector2(5, -2), 2.5, Color("#c5b88c", 0.82))
 		else:
 			draw_colored_polygon(PackedVector2Array([ponto + Vector2(-6, 2), ponto + Vector2(-3, -5), ponto + Vector2(6, -4), ponto + Vector2(9, 3)]), Color("#77786a", 0.9))
+	var periodo_bosque := "dia"
+	if is_instance_valid(ceu_mundo):
+		periodo_bosque = str(ceu_mundo.contexto.get("periodo", "dia"))
+	var intensidade_vaga_lumes := 0.0
+	match periodo_bosque:
+		"crepusculo": intensidade_vaga_lumes = 0.35
+		"noite": intensidade_vaga_lumes = 1.0
+		"madrugada": intensidade_vaga_lumes = 0.72
 	for i in range(15):
 		var ponto := Vector2(850.0 + float((i * 79) % 560), 760.0 + float((i * 113) % 620))
 		if ponto.distance_to(Vector2(1190.0, 1120.0)) < 235.0:
 			continue
-		# Esporos luminosos derivam lentamente com o vento e variam a opacidade.
+		# Esporos durante o dia; à noite, pequenos vaga-lumes âmbar e esverdeados.
 		var fase_esporo := tempo_animacao_agua * 0.34 + float(i) * 2.1
 		var deslocamento_esporo := Vector2(sin(fase_esporo) * 5.0, cos(fase_esporo * 0.7) * 7.0)
 		var alfa_esporo := 0.48 + 0.24 * sin(fase_esporo * 1.3)
-		draw_circle(ponto + deslocamento_esporo, 2.0 + float(i % 3), Color(0.61, 0.77, 0.54, 0.32 * alfa_esporo))
-		draw_circle(ponto + deslocamento_esporo + Vector2(3, -4), 1.2, Color(0.85, 0.91, 0.66, 0.72 * alfa_esporo))
+		if intensidade_vaga_lumes > 0.0:
+			var fase_vaga_lume := tempo_animacao_agua * 1.6 + float(i) * 2.37
+			var pulso_vaga_lume := 0.35 + 0.65 * (0.5 + 0.5 * sin(fase_vaga_lume))
+			var brilho_vaga_lume := intensidade_vaga_lumes * pulso_vaga_lume
+			var pos_vaga_lume := ponto + deslocamento_esporo * 1.8 + Vector2(sin(fase_vaga_lume * 0.45) * 9.0, cos(fase_vaga_lume * 0.62) * 11.0)
+			draw_circle(pos_vaga_lume, 8.0, Color(0.72, 0.91, 0.42, 0.055 * brilho_vaga_lume))
+			draw_circle(pos_vaga_lume, 2.1, Color(0.86, 1.0, 0.53, 0.78 * brilho_vaga_lume))
+		else:
+			draw_circle(ponto + deslocamento_esporo, 2.0 + float(i % 3), Color(0.61, 0.77, 0.54, 0.32 * alfa_esporo))
+			draw_circle(ponto + deslocamento_esporo + Vector2(3, -4), 1.2, Color(0.85, 0.91, 0.66, 0.72 * alfa_esporo))
 
 
 	# Camadas de sub-bosque: samambaias, troncos caídos e fungos em pequenos grupos.
