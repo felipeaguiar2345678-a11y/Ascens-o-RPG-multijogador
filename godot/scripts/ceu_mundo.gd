@@ -9,6 +9,7 @@ var contexto: Dictionary = {
 var _tempo := 0.0
 var _cor_ceu_atual := Color("#75b8e8", 0.035)
 var _periodo_visual := "dia"
+var intensidade_noturna_visual := 0.0
 
 func _ready() -> void:
 	set_process(true)
@@ -22,17 +23,25 @@ func _process(delta: float) -> void:
 	_tempo += delta
 	var periodo_alvo := str(contexto.get("periodo", "dia"))
 	var cor_alvo := Color("#75b8e8", 0.035)
+	var noite_alvo := 0.0
 	match periodo_alvo:
-		"crepusculo": cor_alvo = Color("#f08a59", 0.12)
-		"noite": cor_alvo = Color("#101b45", 0.24)
-		"madrugada": cor_alvo = Color("#344a79", 0.18)
-	# Interpolação exponencial evita mudanças bruscas quando o relógio global troca de período.
-	var peso_transicao := 1.0 - exp(-delta / 3.5)
+		"crepusculo":
+			cor_alvo = Color("#f08a59", 0.12)
+			noite_alvo = 0.38
+		"noite":
+			cor_alvo = Color("#101b45", 0.24)
+			noite_alvo = 1.0
+		"madrugada":
+			cor_alvo = Color("#344a79", 0.18)
+			noite_alvo = 0.64
+	# Céu, estrelas e sol atravessam o mesmo fade, sem corte na virada do relógio.
+	var peso_transicao := 1.0 - exp(-delta / 7.0)
 	_cor_ceu_atual = _cor_ceu_atual.lerp(cor_alvo, peso_transicao)
-	if periodo_alvo != _periodo_visual or periodo_alvo != "dia":
+	var noite_anterior := intensidade_noturna_visual
+	intensidade_noturna_visual = lerpf(intensidade_noturna_visual, noite_alvo, peso_transicao)
+	if periodo_alvo != _periodo_visual:
 		_periodo_visual = periodo_alvo
-		queue_redraw()
-	elif absf(_cor_ceu_atual.a - cor_alvo.a) > 0.001:
+	if absf(_cor_ceu_atual.a - cor_alvo.a) > 0.001 or absf(intensidade_noturna_visual - noite_anterior) > 0.001:
 		queue_redraw()
 
 func _draw() -> void:
@@ -46,27 +55,28 @@ func _draw() -> void:
 		var alpha := cor_ceu.a * (1.0 - float(faixa) / 48.0) * 0.72
 		var cor_faixa := Color(cor_ceu.r, cor_ceu.g, cor_ceu.b, alpha)
 		draw_rect(Rect2(0, y, area.size.x, area.size.y / 48.0 + 1.0), cor_faixa, true)
-	if periodo == "dia":
-		_desenhar_sol(area)
-	else:
-		_desenhar_estrelas(area)
+	# Sol e estrelas aparecem/desaparecem gradualmente ao longo da transição.
+	if intensidade_noturna_visual < 0.995:
+		_desenhar_sol(area, 1.0 - intensidade_noturna_visual)
+	if intensidade_noturna_visual > 0.005:
+		_desenhar_estrelas(area, intensidade_noturna_visual)
 	if "aurora_arcana" in evento_id:
 		_desenhar_aurora(area)
 	if "chuva_de_estrelas" in evento_id:
 		_desenhar_chuva_de_estrelas(area)
 
-func _desenhar_sol(area: Rect2) -> void:
+func _desenhar_sol(area: Rect2, opacidade: float) -> void:
 	var sol := Vector2(area.size.x * 0.78, area.size.y * 0.16)
-	draw_circle(sol, 31.0, Color("#ffe7a1", 0.035))
-	draw_circle(sol, 20.0, Color("#ffe7a1", 0.07))
-	draw_circle(sol, 11.0, Color("#fff0b5", 0.18))
+	draw_circle(sol, 31.0, Color("#ffe7a1", 0.035 * opacidade))
+	draw_circle(sol, 20.0, Color("#ffe7a1", 0.07 * opacidade))
+	draw_circle(sol, 11.0, Color("#fff0b5", 0.18 * opacidade))
 
-func _desenhar_estrelas(area: Rect2) -> void:
+func _desenhar_estrelas(area: Rect2, opacidade: float) -> void:
 	for i in range(85):
 		var x := fposmod(float(i * 97 + 31), maxf(area.size.x, 1.0))
 		var y := fposmod(float(i * 53 + 17), maxf(area.size.y * 0.72, 1.0))
 		var brilho := 0.35 + 0.45 * absf(sin(_tempo * 1.5 + float(i)))
-		draw_circle(Vector2(x, y), 0.7 + float(i % 3) * 0.35, Color("#e7efff", brilho))
+		draw_circle(Vector2(x, y), 0.7 + float(i % 3) * 0.35, Color("#e7efff", brilho * opacidade))
 
 func _desenhar_aurora(area: Rect2) -> void:
 	for i in range(5):
