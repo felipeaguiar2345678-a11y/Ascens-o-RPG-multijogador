@@ -321,3 +321,14 @@ A reserva tem trava temporária de 90 segundos. Duas solicitações concorrentes
 O cache é global em D1 e fica separado do catálogo completo `creatures`, que o servidor Godot já sincroniza pelo snapshot global e revisão CAS. Quando a espécie for importada e registrada no catálogo Godot, as ocorrências no mundo e nos encontros reutilizam essa ficha.
 
 **Migração necessária antes de habilitar a rota:** aplicar `cloudflare/migrations/0004_generated_creature_cache.sql` no D1. O endpoint `/health` passa a exigir essa tabela para declarar a persistência pronta. Esta alteração de código não executa migration, deploy nem geração paga.
+
+
+## Reutilização do cache D1 pelo servidor Godot
+
+O host dedicado agora dispõe de uma rota de consulta em lote (`/api/server/creature-cache/list`) que recebe até 16 zonas canônicas e retorna apenas fichas prontas do cache global. A consulta exige o segredo do servidor e a lease de escrita vigente; não é acessível aos clientes e não reserva orçamento de IA. Fichas corrompidas, repetidas ou cujo ecossistema, bioma, habitat e autorização de chefe não correspondam à chave persistida são descartadas.
+
+O cliente `RepositorioMundoRemoto.listar_cache_criaturas_global` valida os habitats antes da consulta. `SistemaAdaptacaoCriaturaCache` converte o contrato do Worker para os campos do catálogo Godot: IDs de ecossistema, raridades, ataques/habilidades e tabela de drops. Cada espécie passa por `RepositorioCriaturas.validar_criatura` antes do registro. Se alguma espécie nova for importada, o host sincroniza o catálogo `creatures` no D1 por revisão CAS antes de usá-la.
+
+A porta interna `tentar_iniciar_encontro_servidor` consulta primeiro o catálogo já persistido para a posição real do jogador. Quando não há espécies locais compatíveis, consulta o cache D1 daquele habitat, importa fichas válidas e só então executa a seleção determinística por perigo, período, habitat, raridade e autorização de chefe. A chamada é feita pelo servidor e revalida a sessão do jogador depois da operação assíncrona.
+
+**Limites atuais:** a integração apenas reutiliza espécies que já estejam prontas no cache; um cache vazio não dispara geração automática nem gasto de IA. O gatilho de exploração que chama `tentar_iniciar_encontro_servidor` ainda precisa ser ligado ao fluxo de movimento/interação do mundo. A ficha do Worker também não cria automaticamente população selvagem: sem configuração ecológica explícita de população e território, a espécie fica disponível para seleção de encontro, mas não é instanciada como grupo errante no mapa. Arte individual, sprites e animações também continuam fora desta integração. Nenhuma migração D1, publicação Cloudflare, implantação de servidor ou chamada paga foi executada por esta alteração.
