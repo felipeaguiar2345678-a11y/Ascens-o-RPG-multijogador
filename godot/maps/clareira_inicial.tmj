@@ -117,18 +117,6 @@
           "y": 1450
         },
         {
-          "gid": 5,
-          "height": 157,
-          "id": 10,
-          "name": "Borda sudoeste da clareira - ancestral",
-          "rotation": 0,
-          "type": "",
-          "visible": true,
-          "width": 157,
-          "x": 850,
-          "y": 1510
-        },
-        {
           "gid": 4,
           "height": 175,
           "id": 11,
@@ -487,18 +475,6 @@
           "width": 79,
           "x": 760,
           "y": 1390
-        },
-        {
-          "gid": 7,
-          "height": 63,
-          "id": 40,
-          "name": "Samambaia - borda da clareira",
-          "rotation": 0,
-          "type": "",
-          "visible": true,
-          "width": 81,
-          "x": 910,
-          "y": 1600
         },
         {
           "gid": 9,

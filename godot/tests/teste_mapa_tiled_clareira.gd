@@ -33,14 +33,14 @@ func _initialize() -> void:
 			if gid <= 0:
 				continue
 			total_objetos += 1
+			var largura := float(objeto.get("width", 0.0))
+			var altura := float(objeto.get("height", 0.0))
+			var centro_objeto := Vector2(float(objeto.get("x", 0.0)) + largura * 0.5, float(objeto.get("y", 0.0)) - altura * 0.5)
+			if centro_objeto.distance_to(CLAREIRA_CENTRO) < RAIO_LIVRE_MINIMO:
+				_falhar("Um objeto ambiental invadiu o corredor central da Clareira Inicial: " + str(objeto.get("name", "")))
+				return
 			if str(camada.get("name", "")) == "Arvores":
 				quantidade_arvores += 1
-				var largura := float(objeto.get("width", 0.0))
-				var altura := float(objeto.get("height", 0.0))
-				var centro_objeto := Vector2(float(objeto.get("x", 0.0)) + largura * 0.5, float(objeto.get("y", 0.0)) - altura * 0.5)
-				if centro_objeto.distance_to(CLAREIRA_CENTRO) < RAIO_LIVRE_MINIMO:
-					_falhar("Uma árvore invadiu o corredor central da Clareira Inicial.")
-					return
 
 	if not nomes_camadas.has("Arvores") or not nomes_camadas.has("Subbosque") or not nomes_camadas.has("Troncos_e_rochas"):
 		_falhar("As camadas editoriais de vegetação estão incompletas.")
