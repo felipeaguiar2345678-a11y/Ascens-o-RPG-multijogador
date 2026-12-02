@@ -222,6 +222,37 @@ func listar_criaturas_do_ecossistema(ecossistema_id: String) -> Array:
 	return resultado
 
 
+## Consulta o catálogo persistido pelo par de zona e habitat.
+## Reutiliza a mesma espécie em todos os encontros; não gera nem duplica registros.
+## Habitats alternativos precisam ser declarados pela espécie e o bioma permanece exato.
+func listar_criaturas_do_habitat(ecossistema_id: String, bioma: String, habitat: String) -> Array:
+	if ecossistema_id.strip_edges().is_empty() or bioma.strip_edges().is_empty() or habitat.strip_edges().is_empty():
+		return []
+	var banco := _ler_banco()
+	if banco.is_empty() and FileAccess.file_exists(caminho_arquivo):
+		return []
+	var ids_para_evoluir: Array[String] = []
+	for id_var in banco.get("criaturas", {}).keys():
+		var criatura: Dictionary = banco["criaturas"][id_var]
+		if str(criatura.get("ecossistemaId", "")) != ecossistema_id or str(criatura.get("bioma", "")) != bioma:
+			continue
+		var habitat_base := str(criatura.get("habitat", ""))
+		var ecologia: Dictionary = criatura.get("ecologia", {}) if criatura.get("ecologia", {}) is Dictionary else {}
+		var alternativos: Array = ecologia.get("habitatsAlternativos", []) if ecologia.get("habitatsAlternativos", []) is Array else []
+		if habitat_base == habitat or alternativos.has(habitat):
+			ids_para_evoluir.append(str(id_var))
+	for id in ids_para_evoluir:
+		if not aplicar_evolucao_temporal(id):
+			return []
+	banco = _ler_banco()
+	var resultado: Array = []
+	for id in ids_para_evoluir:
+		var criatura: Dictionary = banco.get("criaturas", {}).get(id, {})
+		if not criatura.is_empty():
+			resultado.append(criatura.duplicate(true))
+	return resultado
+
+
 ## Lista todas as espécies catalogadas, inclusive as que ainda não derrotaram jogadores.
 func listar_todas_as_criaturas_catalogadas() -> Array:
 	var resultado: Array = []
