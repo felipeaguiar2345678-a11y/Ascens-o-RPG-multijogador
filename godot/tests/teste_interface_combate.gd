@@ -22,8 +22,15 @@ func _executar() -> void:
 	var principais := painel.find_child("AcoesPrincipais", true, false) as GridContainer
 	var taticas := painel.find_child("AcoesTaticas", true, false) as HBoxContainer
 	var especiais := painel.find_child("AcoesEspeciais", true, false) as GridContainer
-	if principais == null or taticas == null or especiais == null:
-		_falhar("Os grupos de ações principais, táticas e especiais precisam existir.")
+	var companheiro := painel.find_child("PainelCompanheiro", true, false) as VBoxContainer
+	if principais == null or taticas == null or especiais == null or companheiro == null:
+		_falhar("Os grupos de ações principais, táticas, especiais e companheiro precisam existir.")
+		return
+	if companheiro.visible:
+		_falhar("Os comandos do companheiro devem começar ocultos até existir uma invocação ativa.")
+		return
+	if companheiro.get_child_count() != 5:
+		_falhar("O painel do companheiro deve agrupar título, combo, barra e dois grupos de ordens.")
 		return
 
 	if not _conferir_botoes(principais, ["Atacar", "Usar magia (8 PM)", "Habilidade inicial", "Suprema — 0/100"]):
