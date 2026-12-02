@@ -1076,12 +1076,13 @@ func _criar_interface_relogio_mundo() -> void:
 
 	mostrador_relogio_mundo = preload("res://scripts/relogio_ascensao.gd").new()
 	mostrador_relogio_mundo.name = "RelogioAscensao"
-	mostrador_relogio_mundo.anchor_left = 1.0
-	mostrador_relogio_mundo.anchor_right = 1.0
+	# Canto superior esquerdo: deixa o minimapa circular livre à direita.
+	mostrador_relogio_mundo.anchor_left = 0.0
+	mostrador_relogio_mundo.anchor_right = 0.0
 	mostrador_relogio_mundo.anchor_top = 0.0
 	mostrador_relogio_mundo.anchor_bottom = 0.0
-	mostrador_relogio_mundo.offset_left = -252.0
-	mostrador_relogio_mundo.offset_right = -12.0
+	mostrador_relogio_mundo.offset_left = 12.0
+	mostrador_relogio_mundo.offset_right = 252.0
 	mostrador_relogio_mundo.offset_top = 8.0
 	mostrador_relogio_mundo.offset_bottom = 112.0
 	mostrador_relogio_mundo.custom_minimum_size = Vector2(240.0, 104.0)
