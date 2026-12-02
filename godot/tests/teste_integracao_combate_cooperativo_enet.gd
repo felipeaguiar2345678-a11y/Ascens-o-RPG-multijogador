@@ -289,11 +289,13 @@ func _executar() -> void:
 	if participantes_ultimo_ciclo.size() != 2:
 		_falhar("O encontro reconectado perdeu um dos participantes antes do teste de sobrevivência.")
 		return
+	participantes_ultimo_ciclo[0]["vida"] = int(participantes_ultimo_ciclo[0].get("vidaMaxima", 100))
+	participantes_ultimo_ciclo[0]["defesa"] = 100
 	participantes_ultimo_ciclo[1]["vida"] = 1
 	participantes_ultimo_ciclo[1]["defesa"] = 0
 	combate_ultimo_ciclo["participantes"] = participantes_ultimo_ciclo
 	var criatura_ultimo_ciclo: Dictionary = combate_ultimo_ciclo.get("criatura", {}).duplicate(true)
-	criatura_ultimo_ciclo["ataque"] = 1000
+	criatura_ultimo_ciclo["ataque"] = 150
 	combate_ultimo_ciclo["criatura"] = criatura_ultimo_ciclo
 	encontro_ultimo_ciclo["combate"] = combate_ultimo_ciclo
 	estado_ultimo_ciclo["encontro"] = encontro_ultimo_ciclo
