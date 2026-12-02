@@ -86,11 +86,11 @@ func _executar() -> void:
 	}
 	_servidor._jogadores_no_mundo = {_peer_a:Vector2(100,100),_peer_b:Vector2(120,100)}
 
-	var sala_criada: Dictionary = _servidor._salas_publicas.criar_sala(_peer_a, _uid_a, "COOPA5")
+	var sala_criada: Dictionary = _servidor._salas_publicas.criar_sala(_peer_a, _uid_a, "CUPA57")
 	if not bool(sala_criada.get("sucesso", false)):
 		_falhar("Não foi possível criar a sala do combate: " + str(sala_criada.get("erro","")))
 		return
-	var entrada_b: Dictionary = _servidor._salas_publicas.entrar_sala(_peer_b, _uid_b, "COOPA5")
+	var entrada_b: Dictionary = _servidor._salas_publicas.entrar_sala(_peer_b, _uid_b, "CUPA57")
 	if not bool(entrada_b.get("sucesso", false)):
 		_falhar("O segundo cliente não entrou na sala cooperativa.")
 		return
@@ -120,7 +120,7 @@ func _executar() -> void:
 	_cliente_b.erro_combate.connect(func(mensagem: String) -> void:
 		erros_b.append(mensagem)
 	)
-	_servidor._publicar_estado_aventura_codigo("COOPA5")
+	_servidor._publicar_estado_aventura_codigo("CUPA57")
 	if not await _aguardar(func() -> bool: return not snapshots_a.is_empty() and not snapshots_b.is_empty(), 5000):
 		_falhar("Os dois clientes não receberam o snapshot inicial da batalha por RPC.")
 		return
@@ -179,7 +179,7 @@ func _executar() -> void:
 	if not await _aguardar(func() -> bool: return erros_b.size() > contagem_erros, 5000):
 		_falhar("O cliente que agiu fora de turno não recebeu a rejeição do servidor.")
 		return
-	var estado_servidor_antes_desconexao: Dictionary = _servidor._salas_publicas.obter_sala("COOPA5").get("estadoAventura", {}).get("encontro", {}).get("combate", {})
+	var estado_servidor_antes_desconexao: Dictionary = _servidor._salas_publicas.obter_sala("CUPA57").get("estadoAventura", {}).get("encontro", {}).get("combate", {})
 	if int(estado_servidor_antes_desconexao.get("criatura", {}).get("vida", -1)) != vida_apos_b or int(estado_servidor_antes_desconexao.get("indiceTurno", -1)) != 0:
 		_falhar("A tentativa fora de turno alterou HP ou turno no estado autoritativo.")
 		return
@@ -189,7 +189,7 @@ func _executar() -> void:
 	_cliente_b_api.multiplayer_peer = null
 	contagem_a = snapshots_a.size()
 	if not await _aguardar(func() -> bool:
-		var combate_servidor: Dictionary = _servidor._salas_publicas.obter_sala("COOPA5").get("estadoAventura", {}).get("encontro", {}).get("combate", {})
+		var combate_servidor: Dictionary = _servidor._salas_publicas.obter_sala("CUPA57").get("estadoAventura", {}).get("encontro", {}).get("combate", {})
 		return not _servidor._uid_por_peer.has(_peer_b) and snapshots_a.size() > contagem_a and not bool(combate_servidor.get("participantes", [])[1].get("conectado", true))
 	, 5000):
 		_falhar("A desconexão ENet não foi refletida na equipe ou no snapshot do aliado.")
@@ -226,7 +226,7 @@ func _executar() -> void:
 	_servidor._geracao_sessao_por_peer[peer_b3] = 303
 	_servidor._perfil_por_peer[peer_b3] = {"uid":_uid_b,"nome":"Aventureiro B","personagemCriado":true,"nivel":10,"vida":100,"vidaMaxima":100,"mana":50,"manaMaxima":50}
 	_servidor._jogadores_no_mundo[peer_b3] = Vector2(120,100)
-	var entrada_reconectada: Dictionary = _servidor._salas_publicas.entrar_sala(peer_b3, _uid_b, "COOPA5")
+	var entrada_reconectada: Dictionary = _servidor._salas_publicas.entrar_sala(peer_b3, _uid_b, "CUPA57")
 	if not bool(entrada_reconectada.get("sucesso", false)):
 		_falhar("O mesmo UID não conseguiu retornar à batalha ativa: " + str(entrada_reconectada.get("erro","")))
 		return
@@ -234,7 +234,7 @@ func _executar() -> void:
 	_cliente_b.aventura_sala_atualizada.connect(func(dados: Dictionary) -> void:
 		snapshots_b3.append(dados.duplicate(true))
 	)
-	_servidor._publicar_estado_aventura_codigo("COOPA5")
+	_servidor._publicar_estado_aventura_codigo("CUPA57")
 	if not await _aguardar(func() -> bool: return not snapshots_a.is_empty() and not snapshots_b3.is_empty(), 5000):
 		_falhar("Os clientes não receberam o snapshot após a reconexão.")
 		return
