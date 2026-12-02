@@ -173,7 +173,7 @@ func _desenhar_botao_mapa() -> void:
 		draw_string(fonte, Vector2(_viewport_tamanho.x - 119.0, 156.0), "⌖  MAPA-MÚNDI", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#f1dfb6"))
 
 func _desenhar_mapa_completo() -> void:
-	draw_rect(Rect2(Vector2.ZERO, _viewport_tamanho), Color("#091512", 0.94), true)
+	draw_rect(Rect2(Vector2.ZERO, _viewport_tamanho), Color("#091512", 1.0), true)
 	var centro := _viewport_tamanho * 0.5 + Vector2(0.0, 10.0)
 	var raio := minf(_viewport_tamanho.x, _viewport_tamanho.y) * 0.405
 	draw_circle(centro + Vector2(0, 5), raio + 8.0, Color("#050a09", 0.75))
