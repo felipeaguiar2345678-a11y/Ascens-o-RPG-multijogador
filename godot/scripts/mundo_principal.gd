@@ -1694,6 +1694,24 @@ func _desenhar_terreno() -> void:
 		var influencia := clampf(float(marca.get("influenciaVisual", 0.0)), 0.0, 1.0)
 		var cor := Color("#78905a", 0.55).lerp(Color("#665b43", 0.55), influencia)
 		draw_circle(ponto, float(10 + i % 9), cor)
+	# Touceiras na transição entre clareira e mata: quebram a borda uniforme do bioma.
+	# Posições determinísticas para manter o mesmo desenho em todos os clientes.
+	for i in range(84):
+		var x_touceira := 690.0 + float((i * 71 + 23) % 660)
+		var y_touceira := 610.0 + float((i * 127 + 41) % 790)
+		var touceira := Vector2(x_touceira, y_touceira)
+		if touceira.distance_to(Vector2(1260.0, 610.0)) < 300.0:
+			continue
+		if _ponto_atingido_pelo_sopro(touceira):
+			continue
+		var fase_grama := tempo_animacao_agua * 0.9 + float(i) * 1.71
+		var balanço := sin(fase_grama) * 2.4
+		var altura := 5.0 + float(i % 4) * 1.5
+		var verde := Color("#718b50") if i % 2 == 0 else Color("#8da45e")
+		draw_line(touceira, touceira + Vector2(-3.0 + balanço, -altura), Color("#526c42", 0.86), 1.8, true)
+		draw_line(touceira + Vector2(1.0, 0.0), touceira + Vector2(2.0 + balanço, -altura * 1.25), verde, 2.0, true)
+		if i % 5 == 0:
+			draw_circle(touceira + Vector2(balanço, -altura * 1.2), 2.0, Color("#d6c98b", 0.82))
 	# Textura do chão fica abaixo da água, preservando a leitura do lago.
 	draw_texture_rect(TEXTURA_SOLO_ARCANO, Rect2(Vector2.ZERO, TAMANHO_MUNDO), true, Color(1.0, 1.0, 1.0, 0.48))
 	# Lago ao norte da capital.
