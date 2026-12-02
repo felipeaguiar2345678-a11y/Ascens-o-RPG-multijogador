@@ -47,6 +47,8 @@ func _initialize() -> void:
 		_falhar("Predador com permissão explícita não reconheceu presa aquática."); return
 	if Ecologia.habitats_compativeis_para_caca({}, "planicie", "rio"):
 		_falhar("Habitat diferente não pode gerar caça sem declaração explícita."); return
+	if Ecologia.habitats_compativeis_para_caca({}, "", "rio"):
+		_falhar("Habitat desconhecido não pode autorizar caça entre regiões."); return
 	var habitats_invalidos := {"habitatsAlternativos":["rio", "rio"]}
 	if Ecologia.validar_ecologia(habitats_invalidos):
 		_falhar("A ecologia aceitou habitats alternativos duplicados."); return
