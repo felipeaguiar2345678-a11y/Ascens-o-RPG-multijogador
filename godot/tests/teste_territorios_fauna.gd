@@ -40,6 +40,13 @@ func _initialize() -> void:
 		if not Geometria.dentro_do_limite_circular(centro, float(territorio.get("raio", 0.0))):
 			_falhar("O território ficou fora do limite circular seguro.")
 			return
+		var raio_amostra := 6.0 if str(zona.get("habitat", "")) == "rio" else maxf(12.0, float(territorio.get("raio", 0.0)) - 2.0)
+		for indice_amostra in range(8):
+			var ponto_amostra := centro + Vector2.RIGHT.rotated(TAU * float(indice_amostra) / 8.0) * raio_amostra
+			var contexto_amostra := Ambientes.obter_contexto(ponto_amostra)
+			if str(contexto_amostra.get("ecossistemaId", "")) != str(zona.get("ecossistemaId", "")) or str(contexto_amostra.get("bioma", "")) != str(zona.get("bioma", "")) or str(contexto_amostra.get("habitat", "")) != str(zona.get("habitat", "")):
+				_falhar("A área de dispersão atravessa outro habitat: " + str(zona.get("habitat", "")))
+				return
 		territorios.append(territorio)
 
 	var primeiro := Ambientes.encontrar_territorio_fauna("floresta_arcana", "bosque", "floresta", "especie_floresta_a")
