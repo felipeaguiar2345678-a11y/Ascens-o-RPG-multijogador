@@ -74,7 +74,7 @@ jobs:
                       ceu.call("atualizar_contexto", contexto_noite)
                   if iluminacao != null:
                       iluminacao.call("atualizar_contexto", contexto_noite)
-              await create_timer(5.0).timeout
+              await create_timer(22.0).timeout
 
               var imagem := root.get_texture().get_image()
               if imagem.is_empty():
