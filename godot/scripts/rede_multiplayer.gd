@@ -4986,7 +4986,7 @@ func _processar_interacao_criatura(peer_id: int, criatura_id: String) -> void:
 						return
 					peers_grupo_confirmados = _listar_peers_proximos_criatura(peer_id, posicao_individuo, 260.0, true, id)
 				if peers_grupo_confirmados.size() >= 2:
-					var coop_grupo: Dictionary = await iniciar_encontro_cooperativo_grupo_servidor(peer_id, criaturas_grupo)
+					var coop_grupo: Dictionary = await iniciar_encontro_cooperativo_grupo_servidor(peer_id, criaturas_grupo, id)
 					_limpar_intencoes_encontro(peers_grupo_confirmados)
 					# O peer pode ter sido desconectado e reutilizado enquanto a sala era confirmada no D1.
 					if not _sessao_peer_ativa(peer_id, uid_interacao, geracao_interacao):
@@ -4994,7 +4994,9 @@ func _processar_interacao_criatura(peer_id: int, criatura_id: String) -> void:
 					if not bool(coop_grupo.get("sucesso", false)):
 						_notificar_erro_interacao_criatura(peer_id, str(coop_grupo.get("erro", "Não foi possível iniciar o combate cooperativo do grupo.")))
 						return
-					_ultimo_encontro_ms[peer_id] = agora_grupo
+					var horario_confirmado_grupo := Time.get_ticks_msec()
+					for peer_confirmado_grupo in peers_grupo_confirmados:
+						_ultimo_encontro_ms[int(peer_confirmado_grupo)] = horario_confirmado_grupo
 					return
 				_intencao_encontro_por_peer.erase(peer_id)
 			if not iniciar_combate_grupo_servidor(peer_id, criaturas_grupo):
@@ -5053,7 +5055,9 @@ func _processar_interacao_criatura(peer_id: int, criatura_id: String) -> void:
 				if not bool(cooperativo.get("sucesso", false)):
 					_notificar_erro_interacao_criatura(peer_id, str(cooperativo.get("erro", "Não foi possível iniciar o combate cooperativo.")))
 					return
-				_ultimo_encontro_ms[peer_id] = agora_ms
+				var horario_confirmado := Time.get_ticks_msec()
+				for peer_confirmado in peers_confirmados:
+					_ultimo_encontro_ms[int(peer_confirmado)] = horario_confirmado
 				return
 			_intencao_encontro_por_peer.erase(peer_id)
 	var criatura_catalogada := _repositorio_criaturas.obter_criatura(id)
@@ -5109,7 +5113,7 @@ func _montar_encontro_individuos_grupo(grupo: Dictionary, centro: Vector2, conte
 	return resultado
 
 ## Recebe apenas snapshots montados a partir do repositório autoritativo de grupos.
-func iniciar_encontro_cooperativo_grupo_servidor(peer_id: int, criaturas: Array) -> Dictionary:
+func iniciar_encontro_cooperativo_grupo_servidor(peer_id: int, criaturas: Array, criatura_interagida_id: String = "") -> Dictionary:
 	if not multiplayer.is_server() or not _uid_por_peer.has(peer_id) or not _perfil_por_peer.has(peer_id):
 		return {"sucesso":false,"erro":"É necessária uma sessão autenticada."}
 	var uid_iniciador := str(_uid_por_peer.get(peer_id, ""))
@@ -5126,7 +5130,9 @@ func iniciar_encontro_cooperativo_grupo_servidor(peer_id: int, criaturas: Array)
 	var primeira: Dictionary = criaturas[0]
 	var posicao_dados: Dictionary = primeira.get("posicaoMundo", {})
 	var posicao_criatura := Vector2(float(posicao_dados.get("x", -10000.0)), float(posicao_dados.get("y", -10000.0)))
-	var id_encontro := str(primeira.get("individuoId", primeira.get("id", ""))).strip_edges()
+	var id_encontro := criatura_interagida_id.strip_edges()
+	if id_encontro.is_empty():
+		id_encontro = str(primeira.get("individuoId", primeira.get("id", ""))).strip_edges()
 	var peers_proximos := _listar_peers_proximos_criatura(peer_id, posicao_criatura, 260.0, true, id_encontro)
 	if peers_proximos.size() < 2:
 		return {"sucesso":false,"erro":"Pelo menos dois integrantes da Ally precisam estar próximos."}
