@@ -1701,6 +1701,41 @@ func _desenhar_rios_e_arena() -> void:
 		"noite": brilho_noturno = 0.72
 		"madrugada": brilho_noturno = 0.52
 	if brilho_noturno > 0.0:
+		var fase_lunar := "lua_cheia"
+		var evento_lunar_id := "nenhum"
+		if is_instance_valid(ceu_mundo):
+			fase_lunar = str(ceu_mundo.contexto.get("faseLunar", "lua_cheia"))
+			var evento_lunar: Dictionary = ceu_mundo.contexto.get("eventoCeleste", {})
+			evento_lunar_id = str(evento_lunar.get("id", "nenhum")).to_lower()
+		# A fase controla a força do reflexo; o evento colore a luz refletida.
+		var intensidade_fase := 1.0
+		match fase_lunar:
+			"lua_nova": intensidade_fase = 0.08
+			"lua_crescente", "lua_minguante": intensidade_fase = 0.38
+			"quarto_crescente", "quarto_minguante": intensidade_fase = 0.52
+			"lua_gibosa_crescente", "lua_gibosa_minguante": intensidade_fase = 0.78
+			"lua_cheia": intensidade_fase = 1.0
+		var cor_lunar := Color("#d9e8ff")
+		if "lua_de_sangue" in evento_lunar_id or "sangue" in evento_lunar_id:
+			cor_lunar = Color("#e65b62")
+		elif "lua_azul" in evento_lunar_id or "azul" in evento_lunar_id:
+			cor_lunar = Color("#78bfff")
+		elif "eclipse" in evento_lunar_id:
+			cor_lunar = Color("#7771a8")
+		elif "superlua" in evento_lunar_id or "super_lua" in evento_lunar_id:
+			cor_lunar = Color("#fff0c2")
+		if "eclipse" in evento_lunar_id and ("sangue" in evento_lunar_id):
+			cor_lunar = cor_lunar.lerp(Color("#a83c59"), 0.52)
+		elif "eclipse" in evento_lunar_id and ("azul" in evento_lunar_id):
+			cor_lunar = cor_lunar.lerp(Color("#485eaf"), 0.48)
+		if "aurora_arcana" in evento_lunar_id:
+			cor_lunar = cor_lunar.lerp(Color("#65e0bd"), 0.34)
+		var intensidade_evento := 1.0
+		if "eclipse" in evento_lunar_id:
+			intensidade_evento = 0.58
+		elif "superlua" in evento_lunar_id or "super_lua" in evento_lunar_id:
+			intensidade_evento = 1.24
+		var forca_reflexo := brilho_noturno * intensidade_fase * intensidade_evento
 		for reflexo in range(22):
 			var progresso_reflexo := fposmod(tempo_animacao_agua * 0.035 + float(reflexo) / 22.0, 1.0)
 			var indice_reflexo := mini(int(progresso_reflexo * float(rio.size() - 1)), rio.size() - 2)
@@ -1709,7 +1744,7 @@ func _desenhar_rios_e_arena() -> void:
 			var normal_reflexo := Vector2(-direcao_reflexo.y, direcao_reflexo.x)
 			var largura_reflexo := 2.0 + float(reflexo % 4)
 			var cintilacao := 0.55 + 0.45 * sin(tempo_animacao_agua * 1.7 + float(reflexo) * 1.9)
-			var cor_reflexo := Color("#d9e8ff", brilho_noturno * cintilacao * 0.46)
+			var cor_reflexo := Color(cor_lunar.r, cor_lunar.g, cor_lunar.b, clampf(forca_reflexo * cintilacao * 0.46, 0.0, 0.82))
 			draw_line(ponto_reflexo - normal_reflexo * largura_reflexo, ponto_reflexo + normal_reflexo * largura_reflexo, cor_reflexo, 1.5, true)
 	# Arena costeira da cabeça: clareira ampla, reconhecível e separada do corpo.
 	var arena := Vector2(1200, -130)
