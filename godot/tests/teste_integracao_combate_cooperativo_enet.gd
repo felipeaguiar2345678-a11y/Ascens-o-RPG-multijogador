@@ -234,13 +234,18 @@ func _executar() -> void:
 	_cliente_b.aventura_sala_atualizada.connect(func(dados: Dictionary) -> void:
 		snapshots_b3.append(dados.duplicate(true))
 	)
+	contagem_a = snapshots_a.size()
 	_servidor._publicar_estado_aventura_codigo("CUPA57")
-	if not await _aguardar(func() -> bool: return not snapshots_a.is_empty() and not snapshots_b3.is_empty(), 5000):
-		_falhar("Os clientes não receberam o snapshot após a reconexão.")
+	if not await _aguardar(func() -> bool: return snapshots_a.size() > contagem_a and not snapshots_b3.is_empty(), 5000):
+		_falhar("Os dois clientes não receberam o snapshot atualizado após a reconexão.")
 		return
 	var combate_reconectado := _combate(snapshots_b3.back())
+	var combate_reconectado_a := _combate(snapshots_a.back())
 	if not bool(combate_reconectado.get("participantes", [])[1].get("conectado", false)) or int(combate_reconectado.get("indiceTurno", -1)) != 0:
 		_falhar("A reconexão não restaurou a participação sem roubar o turno atual.")
+		return
+	if not bool(combate_reconectado_a.get("participantes", [])[1].get("conectado", false)) or int(combate_reconectado_a.get("criatura", {}).get("vida", -1)) != int(combate_reconectado.get("criatura", {}).get("vida", -2)):
+		_falhar("O primeiro cliente não recebeu o mesmo estado de reconexão e HP do segundo.")
 		return
 	if bool(combate_reconectado.get("turnoDoCliente", false)):
 		_falhar("O jogador reconectado recebeu um turno que ainda pertence ao companheiro.")
