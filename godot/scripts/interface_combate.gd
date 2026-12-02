@@ -239,26 +239,33 @@ func _construir_interface() -> void:
 	menu_pocoes.id_pressed.connect(_ao_selecionar_pocao)
 	add_child(menu_pocoes)
 
+	var painel_companheiro := VBoxContainer.new()
+	painel_companheiro.name = "PainelCompanheiro"
+	painel_companheiro.add_theme_constant_override("separation", 4)
+	painel_companheiro.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	painel_companheiro.visible = false
+	coluna.add_child(painel_companheiro)
+
 	var titulo_pet := Label.new()
 	titulo_pet.text = "COMANDOS DO COMPANHEIRO"
 	titulo_pet.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	titulo_pet.add_theme_color_override("font_color", Color("#9bd5bd"))
-	coluna.add_child(titulo_pet)
+	painel_companheiro.add_child(titulo_pet)
 	texto_combo = Label.new()
 	texto_combo.text = "Vínculo do combo: 0/3"
 	texto_combo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	texto_combo.add_theme_color_override("font_color", Color("#f0d39b"))
-	coluna.add_child(texto_combo)
+	painel_companheiro.add_child(texto_combo)
 	barra_combo = _criar_barra(Color("#c59aef"))
 	barra_combo.max_value = 3
-	coluna.add_child(barra_combo)
+	painel_companheiro.add_child(barra_combo)
 	var modos_pet := HBoxContainer.new()
-	coluna.add_child(modos_pet)
+	painel_companheiro.add_child(modos_pet)
 	botao_modo_agressivo = _criar_botao_pet(modos_pet, "Agressivo", "agressivo", "")
 	botao_modo_equilibrado = _criar_botao_pet(modos_pet, "Equilibrado", "equilibrado", "")
 	botao_modo_defensivo = _criar_botao_pet(modos_pet, "Defensivo", "defensivo", "")
 	var ordens_pet := HBoxContainer.new()
-	coluna.add_child(ordens_pet)
+	painel_companheiro.add_child(ordens_pet)
 	botao_ordem_atacar = _criar_botao_pet(ordens_pet, "Atacar alvo", "equilibrado", "atacar")
 	botao_ordem_proteger = _criar_botao_pet(ordens_pet, "Proteger", "defensivo", "proteger")
 	botao_ordem_habilidade = _criar_botao_pet(ordens_pet, "Usar habilidade", "agressivo", "habilidade")
@@ -459,7 +466,10 @@ func _ao_atualizar_combate(estado: Dictionary) -> void:
 	if alvo_selecionado_id.is_empty() or not _alvo_ainda_vivo(inimigos, alvo_selecionado_id):
 		alvo_selecionado_id = str(estado.get("alvoSelecionadoId", ""))
 	palco.configurar_grupo(jogador, inimigos, alvo_selecionado_id, estado.get("invocacao", {}))
-	var companheiro_disponivel: bool = not estado.get("invocacao", {}).is_empty()
+	var companheiro_disponivel: bool = bool(estado.get("invocacao", {}).get("ativa", false))
+	var painel_companheiro := painel.get_node_or_null("VBoxContainer/PainelCompanheiro") as VBoxContainer
+	if is_instance_valid(painel_companheiro):
+		painel_companheiro.visible = companheiro_disponivel
 	for botao_pet in [botao_modo_agressivo, botao_modo_equilibrado, botao_modo_defensivo, botao_ordem_atacar, botao_ordem_proteger, botao_ordem_habilidade]:
 		if is_instance_valid(botao_pet):
 			botao_pet.disabled = not combate_ativo or aguardando_resposta or not minha_vez or not companheiro_disponivel
