@@ -9,7 +9,7 @@ static func avancar(grupo: Dictionary, delta_segundos: float, semente: int, perm
 	var centro_dados: Dictionary = territorio.get("centro", {})
 	var centro := Vector2(float(centro_dados.get("x", -1.0)), float(centro_dados.get("y", -1.0)))
 	var raio := float(territorio.get("raio", 0.0))
-	var raio_movimento := clampf(float(grupo.get("raioMovimento", raio)), 8.0, raio)
+	var raio_movimento := clampf(float(grupo.get("raioMovimento", raio)), 4.0, raio)
 	if centro.x < 0.0 or centro.y < 0.0 or raio <= 0.0 or raio > 1000.0:
 		return {"ok":false,"erro":"Território do grupo inválido."}
 	var individuos: Array = grupo.get("individuos", [])
@@ -99,7 +99,7 @@ static func avancar(grupo: Dictionary, delta_segundos: float, semente: int, perm
 			alvo = centro_grupo + Vector2.RIGHT.rotated(rng.randf_range(0.0, TAU)) * rng.randf_range(0.0, 24.0)
 		elif rng.randf() < 0.12:
 			alvo = posicao + Vector2.RIGHT.rotated(rng.randf_range(0.0, TAU)) * rng.randf_range(8.0, 28.0)
-		var limite := maxf(8.0, raio_movimento - 5.0)
+		var limite := maxf(3.0, raio_movimento - 3.0)
 		var do_centro := alvo - centro
 		if do_centro.length() > limite:
 			alvo = centro + do_centro.normalized() * limite
