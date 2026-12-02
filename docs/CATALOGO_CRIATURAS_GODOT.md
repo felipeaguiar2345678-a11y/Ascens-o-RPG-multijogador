@@ -346,3 +346,10 @@ A atualização de espécies já catalogadas complementa somente `ecologia`, pre
 
 
 Territórios ecológicos que já existiam em fichas antigas também passam por verificação de área: o centro precisa estar no habitat declarado e a faixa efetiva de patrulha é amostrada em 16 direções. Um centro correto não basta quando a área de movimento cruza outro bioma ou sai do limite circular; nesses casos o grupo não é criado. O teste `teste_territorios_fauna.gd` cobre tanto um território manual válido quanto outro que atravessa a fronteira do bosque.
+
+
+## Pré-carga da fauna antes de abrir o servidor multiplayer
+
+No bootstrap do host dedicado, depois de recuperar os snapshots globais e antes de abrir a porta ENet, o servidor consulta em sequência os nove habitats naturais reconhecidos do mapa: altitude, floresta, planície, lago, rio, água pantanosa, lama, areia e mar aberto. Cada consulta reutiliza apenas fichas prontas do cache D1. Aurelía é excluída da população selvagem automática e chefes não recebem grupos comuns.
+
+As importações de todos os habitats são preparadas no repositório local e o catálogo e a fauna são confirmados globalmente antes de os jogadores poderem entrar. A fauna já persistida é recuperada antes da pré-carga; territórios ocupados são considerados para evitar sobreposição. Assim, o primeiro jogador não precisa iniciar um combate para que as espécies já conhecidas do cache sejam preparadas para o mundo. Cache vazio ou endpoint indisponível não inicia geração paga: o host mantém a fauna que já estava persistida e segue sem criar espécies novas.
