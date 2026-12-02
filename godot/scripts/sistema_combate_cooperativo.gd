@@ -19,6 +19,19 @@ const ACAO_SUPREMA_AVANCADA := "suprema_avancada"
 const ACAO_SUPREMA_COMBINADA := "suprema_combinada"
 const ACOES_SUPREMAS_CLASSE := [ACAO_SUPREMA_CLASSE, ACAO_SUPREMA_AVANCADA, ACAO_SUPREMA_COMBINADA]
 
+
+## Evita que um aliado fora do habitat da criatura ou sem vida entre no encontro.
+## Os três identificadores ambientais são calculados pelo servidor.
+static func pode_participar_encontro_por_contexto(contexto_membro: Dictionary, contexto_criatura: Dictionary, vida_atual: int) -> bool:
+	if vida_atual <= 0 or contexto_membro.is_empty() or contexto_criatura.is_empty():
+		return false
+	for chave in ["ecossistemaId", "bioma", "habitat"]:
+		var valor_membro := str(contexto_membro.get(chave, "")).strip_edges()
+		var valor_criatura := str(contexto_criatura.get(chave, "")).strip_edges()
+		if valor_membro.is_empty() or valor_criatura.is_empty() or valor_membro != valor_criatura:
+			return false
+	return true
+
 static func _registrar_contribuicao(membro: Dictionary, criatura: Dictionary, dano: int) -> void:
 	if dano <= 0:
 		return
