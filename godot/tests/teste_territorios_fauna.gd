@@ -125,6 +125,27 @@ func _initialize() -> void:
 		_falhar("O grupo criado não ficou persistido no repositório.")
 		return
 
+	var territorio_declarado_valido := criatura.duplicate(true)
+	territorio_declarado_valido["id"] = "especie_territorio_declarado_valido"
+	territorio_declarado_valido["ecologia"] = {
+		"populacao":{"quantidadeInicial":4,"minima":2,"maxima":8,"nascimentosPorDia":0.08,"mortesPorDia":0.02},
+		"territorio":{"centro":{"x":500.0,"y":1300.0},"raio":80.0}
+	}
+	var territorio_valido_preparado := TerritoriosFauna.preparar_especie_para_fauna(territorio_declarado_valido)
+	if territorio_valido_preparado.is_empty() or not Ecologia.validar_ecologia(territorio_valido_preparado.get("ecologia", {}), "especie_territorio_declarado_valido"):
+		_falhar("Um território manual inteiramente dentro do habitat foi rejeitado.")
+		return
+
+	var territorio_declarado_invalido := criatura.duplicate(true)
+	territorio_declarado_invalido["id"] = "especie_territorio_declarado_invalido"
+	territorio_declarado_invalido["ecologia"] = {
+		"populacao":{"quantidadeInicial":4,"minima":2,"maxima":8,"nascimentosPorDia":0.08,"mortesPorDia":0.02},
+		"territorio":{"centro":{"x":260.0,"y":1300.0},"raio":80.0}
+	}
+	if not TerritoriosFauna.preparar_especie_para_fauna(territorio_declarado_invalido).is_empty():
+		_falhar("Um território manual que atravessa a fronteira do habitat foi aceito.")
+		return
+
 	var rio := criatura.duplicate(true)
 	rio["id"] = "criatura_rio_teste"
 	rio["ecossistemaId"] = "central"
