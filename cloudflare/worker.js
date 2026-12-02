@@ -1254,15 +1254,26 @@ export default {
 
       const geracao = await generateCreature(env, parametrosGeracao);
       if (!geracao.ok) {
-        await liberarReserva();
-        return geracao;
+        // A chamada ao provedor já começou. A resposta pode ter se perdido após
+        // processamento; mantenha a trava até o TTL expirar para evitar cobrança
+        // duplicada por uma repetição imediata da mesma solicitação.
+        return jsonResponse({
+          error: "CREATURE_GENERATION_FAILED",
+          message: "A geração não foi confirmada. A reserva ficará protegida até expirar para evitar uma nova cobrança imediata.",
+          retryAfterSeconds: 90
+        }, 502);
       }
       let criaturaGerada;
       try {
         criaturaGerada = await geracao.json();
       } catch {
-        await liberarReserva();
-        return jsonResponse({ error: "CREATURE_CACHE_WRITE_FAILED", message: "A resposta gerada não pôde ser persistida; tente novamente mais tarde." }, 503);
+        // Também preserva a trava quando o provedor respondeu, mas o corpo não
+        // pôde ser interpretado ou persistido com segurança.
+        return jsonResponse({
+          error: "CREATURE_CACHE_WRITE_FAILED",
+          message: "A resposta gerada não pôde ser confirmada. A reserva ficará protegida até expirar.",
+          retryAfterSeconds: 90
+        }, 503);
       }
       if (!await concluirCacheCriatura(env.WORLD_STATE, cacheKey, lockToken, criaturaGerada)) {
         return jsonResponse({
