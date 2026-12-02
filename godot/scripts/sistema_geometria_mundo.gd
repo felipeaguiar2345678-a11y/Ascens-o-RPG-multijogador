@@ -40,7 +40,7 @@ static func obter_continentes() -> Array:
 					Vector2(900, 880), Vector2(945, 1030), Vector2(945, 1180),
 					Vector2(945, 1350), Vector2(930, 1510), Vector2(900, 1660),
 					Vector2(820, 1780), Vector2(700, 1870), Vector2(560, 1940),
-					Vector2(430, 1900), Vector2(360, 1780), Vector2(270, 1600),
+					Vector2(435, 1900), Vector2(360, 1780), Vector2(270, 1600),
 					Vector2(205, 1400), Vector2(175, 1250)
 				])
 			},
@@ -64,7 +64,7 @@ static func obter_continentes() -> Array:
 				"cor": Color("#4c4b58"),
 				"pontos": PackedVector2Array([
 					Vector2(1780, 970), Vector2(1880, 860), Vector2(2010, 830),
-					Vector2(2160, 900), Vector2(2220, 1030), Vector2(2240, 1190),
+					Vector2(2160, 900), Vector2(2220, 1030), Vector2(2238, 1190),
 					Vector2(2200, 1370), Vector2(2160, 1530), Vector2(2110, 1690),
 					Vector2(2010, 1800), Vector2(1900, 1880), Vector2(1810, 1810),
 					Vector2(1760, 1680), Vector2(1770, 1500), Vector2(1745, 1350),
@@ -90,10 +90,10 @@ static func obter_continentes() -> Array:
 static func obter_pontes() -> Array:
 	if _pontes_cache.is_empty():
 		_pontes_cache = [
-			_criar_ponte("ponte_ocidental", Vector2(945, 1300), Vector2(990, 1300), 48.0, "horizontal"),
-			_criar_ponte("ponte_gelida", Vector2(1400, 740), Vector2(1400, 770), 44.0, "vertical"),
-			_criar_ponte("ponte_sombras", Vector2(1710, 1350), Vector2(1755, 1350), 48.0, "horizontal"),
-			_criar_ponte("ponte_austral", Vector2(1340, 1850), Vector2(1340, 1895), 46.0, "vertical")
+			_criar_ponte("ponte_ocidental", Vector2(920, 1300), Vector2(1015, 1300), 48.0, "horizontal"),
+			_criar_ponte("ponte_gelida", Vector2(1400, 705), Vector2(1400, 810), 44.0, "vertical"),
+			_criar_ponte("ponte_sombras", Vector2(1695, 1350), Vector2(1785, 1350), 48.0, "horizontal"),
+			_criar_ponte("ponte_austral", Vector2(1340, 1815), Vector2(1340, 1920), 46.0, "vertical")
 		]
 	return _pontes_cache
 

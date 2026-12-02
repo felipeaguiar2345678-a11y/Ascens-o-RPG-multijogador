@@ -25,8 +25,8 @@ func _initialize() -> void:
 			return
 
 	for ponto_mar in [
-		Vector2(1200, 100), Vector2(955, 1300), Vector2(1200, 760),
-		Vector2(1725, 1350), Vector2(1200, 1865)
+		Vector2(1200, 100), Vector2(955, 1385), Vector2(1200, 760),
+		Vector2(1725, 1440), Vector2(1200, 1865)
 	]:
 		if Geometria.dentro_do_continente(ponto_mar):
 			_falhar("Um canal marítimo entre continentes foi fechado: " + str(ponto_mar))
