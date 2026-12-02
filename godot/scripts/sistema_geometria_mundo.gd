@@ -13,6 +13,7 @@ const RAIO_LIMITE_MUNDO := 1190.0
 
 static var _continentes_cache: Array = []
 static var _pontes_cache: Array = []
+static var _regioes_bioma_cache: Array = []
 
 static func obter_continentes() -> Array:
 	if _continentes_cache.is_empty():
@@ -84,6 +85,11 @@ static func obter_continentes() -> Array:
 				])
 			}
 		]
+		for indice in range(_continentes_cache.size()):
+			var continente: Dictionary = _continentes_cache[indice]
+			var pontos_base: PackedVector2Array = continente.get("pontos", PackedVector2Array())
+			continente["pontos"] = _suavizar_contorno(pontos_base)
+			_continentes_cache[indice] = continente
 	return _continentes_cache
 
 
@@ -96,6 +102,46 @@ static func obter_pontes() -> Array:
 			_criar_ponte("ponte_austral", Vector2(1340, 1815), Vector2(1340, 1920), 46.0, "vertical")
 		]
 	return _pontes_cache
+
+
+static func obter_regioes_bioma() -> Array:
+	## Sub-regiões visuais não criam novas massas de terra nem alteram colisões.
+	if _regioes_bioma_cache.is_empty():
+		var deserto_base := PackedVector2Array([
+			Vector2(205, 1400), Vector2(270, 1600), Vector2(360, 1780),
+			Vector2(435, 1900), Vector2(560, 1940), Vector2(700, 1870),
+			Vector2(820, 1780), Vector2(900, 1660), Vector2(930, 1510),
+			Vector2(945, 1450)
+		])
+		_regioes_bioma_cache = [
+			{"id": "deserto_ancestral", "nome": "DESERTO ANCESTRAL", "pontos": _suavizar_contorno(deserto_base)}
+		]
+	return _regioes_bioma_cache
+
+
+## Catmull-Rom suaviza a costa; a mesma malha alimenta desenho e validação a pé.
+static func _suavizar_contorno(pontos_base: PackedVector2Array, subdivisoes: int = 5) -> PackedVector2Array:
+	if pontos_base.size() < 4 or subdivisoes < 2:
+		return pontos_base.duplicate()
+	var resultado := PackedVector2Array()
+	var quantidade := pontos_base.size()
+	for indice in range(quantidade):
+		var p0 := pontos_base[(indice - 1 + quantidade) % quantidade]
+		var p1 := pontos_base[indice]
+		var p2 := pontos_base[(indice + 1) % quantidade]
+		var p3 := pontos_base[(indice + 2) % quantidade]
+		for passo in range(subdivisoes):
+			var t := float(passo) / float(subdivisoes)
+			var t2 := t * t
+			var t3 := t2 * t
+			var curva := 0.5 * (
+				(2.0 * p1)
+				+ (-p0 + p2) * t
+				+ (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2
+				+ (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t3
+			)
+			resultado.append(curva)
+	return resultado
 
 
 static func _criar_ponte(identificador: String, inicio: Vector2, fim: Vector2, largura: float, orientacao: String) -> Dictionary:

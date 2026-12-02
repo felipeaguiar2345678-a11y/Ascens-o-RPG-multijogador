@@ -5,6 +5,13 @@ const COR_OCEANO := Color("#183c49")
 const COR_COSTA := Color("#d5c18f")
 const COR_ESTRADA := Color("#d4bd8b")
 const COR_RIO := Color("#77b9b2")
+const TEXTURA_OCEANO_MAR_ETRNO: Texture2D = preload("res://assets/biomas/oceano_mareterno.svg")
+const TEXTURA_MONTANHAS_GELIDAS: Texture2D = preload("res://assets/biomas/terreno_montanhas_gelidas.svg")
+const TEXTURA_FLORESTA_ARCANA: Texture2D = preload("res://assets/biomas/terreno_floresta_arcana.svg")
+const TEXTURA_AURELIA: Texture2D = preload("res://assets/biomas/terreno_aurelia.svg")
+const TEXTURA_SOMBRAS: Texture2D = preload("res://assets/biomas/terreno_sombras.svg")
+const TEXTURA_REGIAO_CENTRAL: Texture2D = preload("res://assets/biomas/terreno_regiao_central.svg")
+const TEXTURA_DESERTO_ANCESTRAL: Texture2D = preload("res://assets/biomas/terreno_deserto_ancestral.svg")
 
 var jogador: Node2D
 var jogadores_remotos: Dictionary
@@ -18,6 +25,9 @@ var _viewport_tamanho := Vector2(1280.0, 720.0)
 var _contexto_celeste: Dictionary = {}
 var _hora_mostrador := "06:00"
 var _contexto_visual_teste := false
+
+func _ready() -> void:
+	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 
 func configurar(alvo: Node2D, remotos: Dictionary) -> void:
 	jogador = alvo
@@ -83,6 +93,7 @@ func _desenhar_minimapa() -> void:
 	draw_arc(centro, raio_anel, 0.0, TAU, 96, Color("#9a8050", 0.95), 3.0, true)
 	draw_circle(centro, raio + 3.0, Color("#c2a56d"))
 	draw_circle(centro, raio, COR_OCEANO)
+	_desenhar_oceano_texturizado(centro, raio)
 	_desenhar_geografia(centro, raio, raio / Geometria.RAIO_TERRA, Vector2.ZERO, false)
 	draw_arc(centro, raio - 1.0, 0.0, TAU, 80, Color("#e1cf9e", 0.95), 2.0, true)
 	if is_instance_valid(jogador):
@@ -179,6 +190,7 @@ func _desenhar_mapa_completo() -> void:
 	draw_circle(centro + Vector2(0, 5), raio + 8.0, Color("#050a09", 0.75))
 	draw_circle(centro, raio + 5.0, Color("#c4a66a"))
 	draw_circle(centro, raio, COR_OCEANO)
+	_desenhar_oceano_texturizado(centro, raio)
 	var escala := (raio / Geometria.RAIO_TERRA) * zoom_mapa
 	_desenhar_geografia(centro, raio, escala, deslocamento_mapa, true)
 	draw_arc(centro, raio, 0.0, TAU, 128, Color("#e4d2a4"), 2.5, true)
@@ -188,18 +200,77 @@ func _desenhar_mapa_completo() -> void:
 		draw_string(fonte, Vector2(centro.x - 88, _viewport_tamanho.y - 22), "Arraste para explorar • Use + e − para zoom", HORIZONTAL_ALIGNMENT_CENTER, 176, 11, Color("#d3c7a7"))
 	_desenhar_controles_mapa()
 
+func _obter_textura_terreno_continente(id: String) -> Texture2D:
+	match id:
+		"montanhas_gelidas":
+			return TEXTURA_MONTANHAS_GELIDAS
+		"ocidente":
+			return TEXTURA_FLORESTA_ARCANA
+		"imperio":
+			return TEXTURA_AURELIA
+		"sombras":
+			return TEXTURA_SOMBRAS
+		"regiao_central":
+			return TEXTURA_REGIAO_CENTRAL
+		_:
+			return TEXTURA_AURELIA
+
+
+func _desenhar_poligono_geografico(pontos_mundo: PackedVector2Array, centro: Vector2, escala: float, pan: Vector2, textura: Texture2D, cor_base: Color, opacidade: float = 0.92) -> void:
+	if pontos_mundo.size() < 3:
+		return
+	var pontos_tela := PackedVector2Array()
+	for ponto in pontos_mundo:
+		pontos_tela.append(_projetar(ponto, centro, escala, pan))
+	draw_colored_polygon(pontos_tela, cor_base)
+	var triangulos := Geometry2D.triangulate_polygon(pontos_mundo)
+	var cor_textura := Color(1.0, 1.0, 1.0, opacidade)
+	for indice in range(0, triangulos.size(), 3):
+		var triangulo_tela := PackedVector2Array()
+		var uvs := PackedVector2Array()
+		for indice_ponto in range(3):
+			var ponto_mundo: Vector2 = pontos_mundo[triangulos[indice + indice_ponto]]
+			triangulo_tela.append(_projetar(ponto_mundo, centro, escala, pan))
+			uvs.append(ponto_mundo / 512.0)
+		draw_polygon(triangulo_tela, PackedColorArray([cor_textura, cor_textura, cor_textura]), uvs, textura)
+
+
+func _desenhar_oceano_texturizado(centro: Vector2, raio: float) -> void:
+	var segmentos := 72
+	var cor := Color(1.0, 1.0, 1.0, 0.76)
+	for indice in range(segmentos):
+		var a0 := -PI * 0.5 + TAU * float(indice) / float(segmentos)
+		var a1 := -PI * 0.5 + TAU * float(indice + 1) / float(segmentos)
+		var p0 := centro + Vector2(cos(a0), sin(a0)) * raio
+		var p1 := centro + Vector2(cos(a1), sin(a1)) * raio
+		var triangulo := PackedVector2Array([centro, p0, p1])
+		var uvs := PackedVector2Array([centro / 128.0, p0 / 128.0, p1 / 128.0])
+		draw_polygon(triangulo, PackedColorArray([cor, cor, cor]), uvs, TEXTURA_OCEANO_MAR_ETRNO)
+
+
 func _desenhar_geografia(centro: Vector2, raio: float, escala: float, pan: Vector2, completo: bool) -> void:
-	for continente in Geometria.obter_continentes():
+	var continentes: Array = Geometria.obter_continentes()
+	for continente in continentes:
 		var pontos_mundo: PackedVector2Array = continente["pontos"]
-		var pontos_tela := PackedVector2Array()
+		var textura := _obter_textura_terreno_continente(str(continente.get("id", "")))
+		_desenhar_poligono_geografico(pontos_mundo, centro, escala, pan, textura, continente["cor"], 0.94)
+
+	for regiao in Geometria.obter_regioes_bioma():
+		var pontos_regiao: PackedVector2Array = regiao.get("pontos", PackedVector2Array())
+		_desenhar_poligono_geografico(pontos_regiao, centro, escala, pan, TEXTURA_DESERTO_ANCESTRAL, Color("#b18a55"), 0.96)
+
+	# Contorno cartográfico em camadas: rocha, areia, água rasa e espuma.
+	for continente in continentes:
+		var pontos_mundo: PackedVector2Array = continente["pontos"]
+		var contorno := PackedVector2Array()
 		for ponto in pontos_mundo:
-			pontos_tela.append(_projetar(ponto, centro, escala, pan))
-		draw_colored_polygon(pontos_tela, continente["cor"])
-		var contorno := pontos_tela.duplicate()
-		contorno.append(pontos_tela[0])
-		draw_polyline(contorno, Color("#123b47", 0.8), maxf(1.0, escala * 28.0), true)
-		draw_polyline(contorno, Color("#75b9b6", 0.55), maxf(1.0, escala * 17.0), true)
-		draw_polyline(contorno, COR_COSTA, maxf(1.0, escala * 8.0), true)
+			contorno.append(_projetar(ponto, centro, escala, pan))
+		contorno.append(contorno[0])
+		draw_polyline(contorno, Color("#103543", 0.96), maxf(1.0, escala * 34.0), true)
+		draw_polyline(contorno, Color("#b99a6b", 0.98), maxf(1.0, escala * 23.0), true)
+		draw_polyline(contorno, Color("#6fa9a3", 0.83), maxf(1.0, escala * 12.0), true)
+		draw_polyline(contorno, Color("#e6d8b1", 0.68), maxf(0.8, escala * 3.5), true)
+
 
 	# As pontes aparecem como travessias estreitas; a água continua visível dos dois lados.
 	for ponte in Geometria.obter_pontes():
@@ -253,10 +324,10 @@ func _desenhar_geografia(centro: Vector2, raio: float, escala: float, pan: Vecto
 		_rotulo_mapa("MONTANHAS GÉLIDAS", Vector2(1390, 430), centro, escala, pan, raio, Color("#e3edf0"))
 		_rotulo_mapa("FLORESTA ARCANA", Vector2(550, 1120), centro, escala, pan, raio, Color("#e0e8c7"))
 		_rotulo_mapa("DESERTO ANCESTRAL", Vector2(590, 1760), centro, escala, pan, raio, Color("#f0d09b"))
-		_rotulo_mapa("IMPÉRIO", Vector2(1460, 1340), centro, escala, pan, raio, Color("#f8e4b7"))
-		_rotulo_mapa("REGIÃO DAS SOMBRAS", Vector2(1990, 1370), centro, escala, pan, raio, Color("#e1d8ec"))
-		_rotulo_mapa("REGIÃO CENTRAL", Vector2(1430, 2050), centro, escala, pan, raio, Color("#e0e8c7"))
-		_rotulo_mapa("ARENA DA CABEÇA", Vector2(1200, 270), centro, escala, pan, raio, Color("#f1dfa9"))
+		_rotulo_mapa("IMPÉRIO", Vector2(1470, 1320), centro, escala, pan, raio, Color("#f8e4b7"))
+		_rotulo_mapa("SOMBRAS", Vector2(2030, 1370), centro, escala, pan, raio, Color("#e1d8ec"))
+		_rotulo_mapa("TERRAS DO SUL", Vector2(1320, 2010), centro, escala, pan, raio, Color("#e0e8c7"))
+		_rotulo_mapa("ARENA", Vector2(1200, 270), centro, escala, pan, raio, Color("#f1dfa9"))
 		_rotulo_mapa("LAGO DE AURÉLIA", Vector2(1530, 820), centro, escala, pan, raio, Color("#d2edf0"))
 		_rotulo_mapa("AURÉLIA", Vector2(1260, 1010), centro, escala, pan, raio, Color("#f8e4b7"))
 		_rotulo_mapa("CLAREIRA INICIAL", Vector2(1190, 1520), centro, escala, pan, raio, Color("#e5efc9"))
@@ -288,8 +359,15 @@ func _desenhar_ponto_mapa(mundo: Vector2, centro: Vector2, escala: float, pan: V
 
 func _rotulo_mapa(rotulo: String, mundo: Vector2, centro: Vector2, escala: float, pan: Vector2, raio: float, cor: Color) -> void:
 	var pos := _projetar(mundo, centro, escala, pan) + Vector2(0, -12)
-	if pos.distance_to(centro) <= raio - 8.0:
-		draw_string(ThemeDB.fallback_font, pos, rotulo, HORIZONTAL_ALIGNMENT_CENTER, 150, 10, cor)
+	if pos.distance_to(centro) > raio - 12.0:
+		return
+	var fonte := ThemeDB.fallback_font
+	if fonte == null:
+		return
+	var tamanho := 10 if rotulo.length() <= 12 else 9
+	var largura := 174.0 if tamanho == 9 else 142.0
+	draw_string(fonte, pos + Vector2(1.2, 1.5), rotulo, HORIZONTAL_ALIGNMENT_CENTER, largura, tamanho, Color("#101d20", 0.92))
+	draw_string(fonte, pos, rotulo, HORIZONTAL_ALIGNMENT_CENTER, largura, tamanho, cor)
 
 func _direcao_jogador() -> Vector2:
 	if not is_instance_valid(jogador):

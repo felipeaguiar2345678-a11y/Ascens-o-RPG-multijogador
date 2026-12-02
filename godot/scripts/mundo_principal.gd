@@ -29,6 +29,13 @@ const FOGUEIRA_CLAREIRA: Texture2D = preload("res://assets/biomas/fogueira_clare
 const TRILHA_TERRA: Texture2D = preload("res://assets/biomas/trilha_terra.svg")
 const CLAREIRA_SOLO: Texture2D = preload("res://assets/biomas/clareira_solo.svg")
 const TEXTURA_SOLO_ARCANO: Texture2D = preload("res://assets/biomas/textura_solo_arcano.svg")
+const TEXTURA_OCEANO_MAR_ETRNO: Texture2D = preload("res://assets/biomas/oceano_mareterno.svg")
+const TEXTURA_MONTANHAS_GELIDAS: Texture2D = preload("res://assets/biomas/terreno_montanhas_gelidas.svg")
+const TEXTURA_FLORESTA_ARCANA: Texture2D = preload("res://assets/biomas/terreno_floresta_arcana.svg")
+const TEXTURA_AURELIA: Texture2D = preload("res://assets/biomas/terreno_aurelia.svg")
+const TEXTURA_SOMBRAS: Texture2D = preload("res://assets/biomas/terreno_sombras.svg")
+const TEXTURA_REGIAO_CENTRAL: Texture2D = preload("res://assets/biomas/terreno_regiao_central.svg")
+const TEXTURA_DESERTO_ANCESTRAL: Texture2D = preload("res://assets/biomas/terreno_deserto_ancestral.svg")
 const CASA_AURELIA_01: Texture2D = preload("res://assets/biomas/casa_aurelia_01.svg")
 const CASA_AURELIA_02: Texture2D = preload("res://assets/biomas/casa_aurelia_02.svg")
 const TORRE_AURELIA: Texture2D = preload("res://assets/biomas/torre_aurelia.svg")
@@ -1249,34 +1256,62 @@ func _adicionar_joystick() -> void:
 	joystick.offset_bottom = -24.0
 	joystick.direcao_alterada.connect(jogador.definir_direcao_virtual)
 
+func _obter_textura_terreno_continente(id: String) -> Texture2D:
+	match id:
+		"montanhas_gelidas":
+			return TEXTURA_MONTANHAS_GELIDAS
+		"ocidente":
+			return TEXTURA_FLORESTA_ARCANA
+		"imperio":
+			return TEXTURA_AURELIA
+		"sombras":
+			return TEXTURA_SOMBRAS
+		"regiao_central":
+			return TEXTURA_REGIAO_CENTRAL
+		_:
+			return TEXTURA_SOLO_ARCANO
+
+
+func _desenhar_poligono_com_textura(pontos: PackedVector2Array, textura: Texture2D, cor_base: Color, opacidade: float = 0.78) -> void:
+	if pontos.size() < 3 or textura == null:
+		return
+	draw_colored_polygon(pontos, cor_base)
+	var triangulos := Geometry2D.triangulate_polygon(pontos)
+	var cor_textura := Color(1.0, 1.0, 1.0, opacidade)
+	for indice in range(0, triangulos.size(), 3):
+		var triangulo := PackedVector2Array([
+			pontos[triangulos[indice]],
+			pontos[triangulos[indice + 1]],
+			pontos[triangulos[indice + 2]]
+		])
+		var uvs := PackedVector2Array()
+		for ponto in triangulo:
+			uvs.append(ponto / 512.0)
+		draw_polygon(triangulo, PackedColorArray([cor_textura, cor_textura, cor_textura]), uvs, textura)
+
+
 func _desenhar_continentes() -> void:
-	for continente in Geometria.obter_continentes():
+	var continentes: Array = Geometria.obter_continentes()
+	for continente in continentes:
 		var pontos: PackedVector2Array = continente["pontos"]
 		var cor: Color = continente["cor"]
-		draw_colored_polygon(pontos, cor)
-		# A textura é triangulada sobre o contorno exato: nenhum ladrilho vaza para o mar.
-		var triangulos := Geometry2D.triangulate_polygon(pontos)
-		for indice in range(0, triangulos.size(), 3):
-			var triangulo := PackedVector2Array([
-				pontos[triangulos[indice]],
-				pontos[triangulos[indice + 1]],
-				pontos[triangulos[indice + 2]]
-			])
-			var uvs := PackedVector2Array()
-			for ponto in triangulo:
-				uvs.append(ponto / 256.0)
-			draw_polygon(
-				triangulo,
-				PackedColorArray([Color(1.0, 1.0, 1.0, 0.38), Color(1.0, 1.0, 1.0, 0.38), Color(1.0, 1.0, 1.0, 0.38)]),
-				uvs,
-				TEXTURA_SOLO_ARCANO
-			)
+		var id := str(continente.get("id", ""))
+		_desenhar_poligono_com_textura(pontos, _obter_textura_terreno_continente(id), cor, 0.86)
+
+	# O Deserto Ancestral ocupa o sul das Terras Ocidentais; não é outro continente.
+	for regiao in Geometria.obter_regioes_bioma():
+		var pontos_regiao: PackedVector2Array = regiao.get("pontos", PackedVector2Array())
+		_desenhar_poligono_com_textura(pontos_regiao, TEXTURA_DESERTO_ANCESTRAL, Color("#b18a55"), 0.91)
+
+	# Camadas de areia, água rasa e espuma acompanham a costa validada pelo servidor.
+	for continente in continentes:
+		var pontos: PackedVector2Array = continente["pontos"]
 		var contorno := pontos.duplicate()
 		contorno.append(pontos[0])
-		draw_polyline(contorno, Color("#102c37", 0.82), 30.0, true)
-		draw_polyline(contorno, Color("#64aeb1", 0.48), 22.0, true)
-		draw_polyline(contorno, Color("#cbb582"), 11.0, true)
-		draw_polyline(contorno, Color("#e5d3a3", 0.42), 3.0, true)
+		draw_polyline(contorno, Color("#103543", 0.96), 34.0, true)
+		draw_polyline(contorno, Color("#b99a6b", 0.98), 23.0, true)
+		draw_polyline(contorno, Color("#6fa9a3", 0.83), 12.0, true)
+		draw_polyline(contorno, Color("#e6d8b1", 0.68), 3.5, true)
 
 
 func _desenhar_pontes() -> void:
@@ -1303,6 +1338,7 @@ func _desenhar_pontes() -> void:
 func _draw() -> void:
 	# O Mar Eterno separa cinco massas terrestres dentro do anel de Jǫrmungandr.
 	draw_rect(Rect2(Vector2.ZERO, TAMANHO_MUNDO), Color("#143b4b"), true)
+	draw_texture_rect(TEXTURA_OCEANO_MAR_ETRNO, Rect2(Vector2.ZERO, TAMANHO_MUNDO), true, Color.WHITE)
 	_desenhar_continentes()
 	_desenhar_pontes()
 	# Detalhes legados permanecem alinhados às coordenadas migradas do mundo.
