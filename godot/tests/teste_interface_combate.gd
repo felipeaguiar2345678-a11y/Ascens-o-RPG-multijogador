@@ -71,6 +71,24 @@ func _executar() -> void:
 		"equipamentos": {"torso": "peitoral_placas", "mao_principal": "espada_ferro"}
 	}
 	var criatura_teste := {"id": "criatura_visual_teste", "nome": "Criatura de Teste", "vidaMaxima": 120, "ataque": 1, "defesa": 0, "agilidade": 0}
+	var criatura_bioma := {
+		"id": "criatura_floresta_teste", "nome": "Guardião Musgoso", "vidaMaxima": 120,
+		"ataque": 12, "defesa": 4, "agilidade": 6,
+		"ecossistemaId": "floresta_arcana", "bioma": "Floresta Arcana",
+		"habitat": "Bosque antigo", "elemento": "natureza", "tipoCorpo": "quadrupede"
+	}
+	var estado_bioma: Dictionary = SistemaCombate.criar_estado(perfil_visual, criatura_bioma, {"periodo": "noite"})
+	var inimigo_bioma: Dictionary = estado_bioma.get("inimigo", {})
+	if str(inimigo_bioma.get("ecossistemaId", "")) != "floresta_arcana" or str(inimigo_bioma.get("habitat", "")) != "Bosque antigo" or str(estado_bioma.get("periodo", "")) != "noite":
+		_falhar("O combate deve preservar ecossistema, habitat e período celeste da criatura.")
+		return
+	for ecossistema in ["montanhas_gelidas", "floresta_arcana", "imperio", "central", "sombras", "deserto_ancestral", "mar_eternal"]:
+		if PalcoCombate.obter_ecossistema_arena({"ecossistemaId": ecossistema}) != ecossistema:
+			_falhar("A arena não reconheceu o cenário do ecossistema %s." % ecossistema)
+			return
+	if PalcoCombate.obter_ecossistema_arena({"bioma": "Cordilheira Gelada", "habitat": "Picos nevados"}) != "montanhas_gelidas":
+		_falhar("A arena deve reconhecer biomas por nome quando não houver ID explícito.")
+		return
 	var estado_criatura: Dictionary = SistemaCombate.criar_estado(perfil_visual, criatura_teste, {"periodo": "dia"})
 	var jogador_criatura: Dictionary = estado_criatura.get("jogador", {})
 	if jogador_criatura.get("equipamentos", {}) != perfil_visual["equipamentos"] or str(jogador_criatura.get("racaId", "")) != "elfo" or str(jogador_criatura.get("sexo", "")) != "feminino":
