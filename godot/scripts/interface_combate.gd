@@ -468,7 +468,9 @@ func _solicitar_acao(acao: String) -> void:
 func _atualizar_visibilidade_painel_companheiro(estado: Dictionary) -> bool:
 	var invocacao: Dictionary = estado.get("invocacao", {}) if estado.get("invocacao", {}) is Dictionary else {}
 	var companheiro_disponivel := bool(invocacao.get("ativa", false))
-	var painel_companheiro := painel.get_node_or_null("VBoxContainer/PainelCompanheiro") as VBoxContainer
+	var painel_companheiro: VBoxContainer = null
+	if is_instance_valid(painel):
+		painel_companheiro = painel.find_child("PainelCompanheiro", true, false) as VBoxContainer
 	if is_instance_valid(painel_companheiro):
 		painel_companheiro.visible = companheiro_disponivel
 	for botao_pet in [botao_modo_agressivo, botao_modo_equilibrado, botao_modo_defensivo, botao_ordem_atacar, botao_ordem_proteger, botao_ordem_habilidade]:
