@@ -1777,7 +1777,7 @@ func _desenhar_floresta_detalhada() -> void:
 		var escala := 0.78 + float((i * 7) % 6) * 0.13
 		var textura_arvore: Texture2D = ARVORE_ARCANA_01 if i % 2 == 0 else ARVORE_ARCANA_02
 		var tamanho_arvore := Vector2(88.0, 94.0) * escala
-		draw_ellipse(ponto + Vector2(0.0, 18.0) * escala, Vector2(35.0, 15.0) * escala, Color("#17271f", 0.38))
+		draw_ellipse(ponto + Vector2(0.0, 18.0) * escala, 35.0 * escala, 15.0 * escala, Color("#17271f", 0.38))
 		var destino_arvore := Rect2(ponto - Vector2(tamanho_arvore.x * 0.5, tamanho_arvore.y * 0.68), tamanho_arvore)
 		draw_texture_rect(textura_arvore, destino_arvore, false)
 		# Moitas próximas ao tronco integram a árvore ao chão em vez de deixá-la flutuando.
