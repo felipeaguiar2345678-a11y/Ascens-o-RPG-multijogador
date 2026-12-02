@@ -36,6 +36,11 @@ const LAMPIAO_AURELIA: Texture2D = preload("res://assets/biomas/lampiao_aurelia.
 const BARRACA_MERCADO_AURELIA: Texture2D = preload("res://assets/biomas/barraca_mercado_aurelia.svg")
 const MURALHA_AURELIA: Texture2D = preload("res://assets/biomas/muralha_aurelia.svg")
 const PORTAO_AURELIA: Texture2D = preload("res://assets/biomas/portao_aurelia.svg")
+const SAMAMBAIA_ARCANA: Texture2D = preload("res://assets/biomas/samambaia_arcana.svg")
+const PEDRA_ARCANA: Texture2D = preload("res://assets/biomas/pedra_arcana.svg")
+const FLORES_LUNARES: Texture2D = preload("res://assets/biomas/flores_lunares.svg")
+const TRONCO_CAIDO_ARCANO: Texture2D = preload("res://assets/biomas/tronco_caido_arcano.svg")
+const FUNGOS_ARCANOS: Texture2D = preload("res://assets/biomas/fungos_arcanos.svg")
 
 @export var companheiro_desbloqueado: bool = false
 
@@ -1872,19 +1877,16 @@ func _desenhar_biomas() -> void:
 		var ponto := Vector2(255.0 + float((i * 113 + 37) % 560), 95.0 + float((i * 173 + 19) % 1160))
 		if ponto.distance_to(Vector2(1260, 610)) < 330.0 or _ponto_atingido_pelo_sopro(ponto):
 			continue
+		var escala_detalhe := 0.52 + float(i % 3) * 0.12
 		match i % 4:
 			0:
-				draw_circle(ponto, 3.0 + float(i % 3), Color("#596b43", 0.82))
-				draw_circle(ponto + Vector2(-2.0, -2.0), 1.8, Color("#b3c47a", 0.82))
+				draw_texture_rect(PEDRA_ARCANA, Rect2(ponto + Vector2(-23.0, -17.0) * escala_detalhe, Vector2(46.0, 36.0) * escala_detalhe), false)
 			1:
-				draw_colored_polygon(PackedVector2Array([ponto + Vector2(-5, 3), ponto + Vector2(-2, -7), ponto + Vector2(2, 3)]), Color("#8d9b5a", 0.88))
-				draw_colored_polygon(PackedVector2Array([ponto + Vector2(0, 3), ponto + Vector2(5, -8), ponto + Vector2(7, 3)]), Color("#627f4a", 0.88))
+				draw_texture_rect(SAMAMBAIA_ARCANA, Rect2(ponto + Vector2(-28.0, -39.0) * escala_detalhe, Vector2(56.0, 48.0) * escala_detalhe), false)
 			2:
-				draw_circle(ponto, 3.0, Color("#d6c98b", 0.78))
-				draw_circle(ponto + Vector2(3, -2), 2.0, Color("#e7dca8", 0.78))
+				draw_texture_rect(FLORES_LUNARES, Rect2(ponto + Vector2(-27.0, -33.0) * escala_detalhe, Vector2(54.0, 44.0) * escala_detalhe), false)
 			_:
-				draw_colored_polygon(PackedVector2Array([ponto + Vector2(-6, 2), ponto + Vector2(-3, -4), ponto + Vector2(6, -3), ponto + Vector2(8, 3)]), Color("#77786a", 0.82))
-				draw_line(ponto + Vector2(-2, -2), ponto + Vector2(4, -1), Color("#b5ad91", 0.82), 1.5, true)
+				draw_texture_rect(FUNGOS_ARCANOS, Rect2(ponto + Vector2(-28.0, -37.0) * escala_detalhe, Vector2(56.0, 44.0) * escala_detalhe), false)
 
 
 func _desenhar_floresta_detalhada() -> void:
@@ -1976,20 +1978,16 @@ func _desenhar_floresta_detalhada() -> void:
 		var ponto := Vector2(720.0 + float((i * 97 + 13) % 820), 700.0 + float((i * 163 + 41) % 760))
 		if ponto.distance_to(Vector2(1190.0, 1120.0)) < 150.0 or ponto.distance_to(Vector2(1260.0, 610.0)) < 345.0:
 			continue
-		if i % 4 == 0:
-			draw_circle(ponto, 7.0, Color("#203f2c", 0.92))
-			draw_circle(ponto + Vector2(-5, -3), 4.5, Color("#5f8548", 0.96))
-			draw_circle(ponto + Vector2(5, -4), 4.0, Color("#789653", 0.92))
-			draw_circle(ponto + Vector2(1, -7), 3.0, Color("#a6bd68", 0.84))
-		elif i % 4 == 1:
-			draw_colored_polygon(PackedVector2Array([ponto + Vector2(-9, 4), ponto + Vector2(-4, -10), ponto + Vector2(1, 4)]), Color("#8d9b5a", 0.94))
-			draw_colored_polygon(PackedVector2Array([ponto + Vector2(-1, 4), ponto + Vector2(6, -12), ponto + Vector2(10, 4)]), Color("#627f4a", 0.94))
-			draw_line(ponto + Vector2(-4, 3), ponto + Vector2(-3, -7), Color("#c1cb7b", 0.8), 1.2, true)
-		elif i % 4 == 2:
-			draw_circle(ponto, 4.0, Color("#7d8a70", 0.88))
-			draw_circle(ponto + Vector2(5, -2), 2.5, Color("#c5b88c", 0.82))
-		else:
-			draw_colored_polygon(PackedVector2Array([ponto + Vector2(-6, 2), ponto + Vector2(-3, -5), ponto + Vector2(6, -4), ponto + Vector2(9, 3)]), Color("#77786a", 0.9))
+		var escala_detalhe := 0.58 + float(i % 5) * 0.085
+		match i % 4:
+			0:
+				draw_texture_rect(VEGETACAO_ARCANA, Rect2(ponto + Vector2(-25.0, -20.0) * escala_detalhe, Vector2(50.0, 42.0) * escala_detalhe), false, cor_subbosque)
+			1:
+				draw_texture_rect(SAMAMBAIA_ARCANA, Rect2(ponto + Vector2(-30.0, -42.0) * escala_detalhe, Vector2(60.0, 52.0) * escala_detalhe), false, cor_subbosque)
+			2:
+				draw_texture_rect(FLORES_LUNARES, Rect2(ponto + Vector2(-28.0, -34.0) * escala_detalhe, Vector2(56.0, 46.0) * escala_detalhe), false, cor_subbosque)
+			_:
+				draw_texture_rect(PEDRA_ARCANA, Rect2(ponto + Vector2(-28.0, -21.0) * escala_detalhe, Vector2(56.0, 42.0) * escala_detalhe), false, cor_subbosque)
 	var periodo_bosque := "dia"
 	if is_instance_valid(ceu_mundo):
 		periodo_bosque = str(ceu_mundo.contexto.get("periodo", "dia"))
@@ -2031,30 +2029,22 @@ func _desenhar_floresta_detalhada() -> void:
 		if base.distance_to(Vector2(1190.0, 1120.0)) < 245.0 or base.distance_to(Vector2(1260.0, 610.0)) < 360.0:
 			continue
 		var escala_moita := 0.72 + float(i % 5) * 0.12
-		draw_ellipse(base + Vector2(0.0, 7.0), 20.0 * escala_moita, 7.0 * escala_moita, Color("#1d3025", 0.24))
-		for folha in range(5):
-			var angulo := -PI * 0.82 + float(folha) * 0.39 + float(i % 3) * 0.12
-			var ponta := base + Vector2(cos(angulo) * 19.0, sin(angulo) * 13.0) * escala_moita
-			var lateral := Vector2(-sin(angulo) * 4.0, cos(angulo) * 3.0) * escala_moita
-			draw_colored_polygon(PackedVector2Array([base, ponta + lateral, ponta + Vector2(0.0, -5.0) * escala_moita, ponta - lateral]), Color("#456d43", 0.88) if folha % 2 == 0 else Color("#789653", 0.86))
-			draw_line(base, ponta, Color("#b0bd70", 0.62), 1.1, true)
+		draw_texture_rect(SAMAMBAIA_ARCANA, Rect2(base + Vector2(-34.0, -45.0) * escala_moita, Vector2(68.0, 58.0) * escala_moita), false, cor_subbosque)
 	for i in range(11):
 		var tronco := Vector2(835.0 + float((i * 191 + 63) % 610), 820.0 + float((i * 149 + 17) % 560))
 		if tronco.distance_to(Vector2(1190.0, 1120.0)) < 275.0 or tronco.distance_to(Vector2(1260.0, 610.0)) < 370.0:
 			continue
 		var fim_tronco := tronco + Vector2(22.0 + float(i % 4) * 5.0, -7.0 + float(i % 3) * 4.0)
-		draw_line(tronco + Vector2(0.0, 4.0), fim_tronco + Vector2(0.0, 4.0), Color("#243027", 0.32), 8.0, true)
-		draw_line(tronco, fim_tronco, Color("#594b38", 0.92), 5.0, true)
-		draw_line(tronco + Vector2(2.0, -1.0), fim_tronco + Vector2(-2.0, -1.0), Color("#a18a5b", 0.66), 1.5, true)
-		draw_circle(fim_tronco, 3.0, Color("#d0b98a", 0.8))
+		var escala_tronco := 0.72 + float(i % 4) * 0.11
+		draw_set_transform(tronco + Vector2(0.0, 400.0), (fim_tronco - tronco).angle(), Vector2.ONE * escala_tronco)
+		draw_texture_rect(TRONCO_CAIDO_ARCANO, Rect2(-56.0, -31.0, 112.0, 62.0), false, cor_subbosque)
+		draw_set_transform(Vector2(0.0, 400.0), 0.0, Vector2.ONE)
 	for i in range(17):
 		var cogumelo := Vector2(820.0 + float((i * 113 + 31) % 660), 760.0 + float((i * 181 + 53) % 650))
 		if cogumelo.distance_to(Vector2(1190.0, 1120.0)) < 255.0 or cogumelo.distance_to(Vector2(1260.0, 610.0)) < 365.0:
 			continue
-		var escala_fungo := 0.7 + float(i % 4) * 0.16
-		draw_line(cogumelo + Vector2(0.0, 7.0) * escala_fungo, cogumelo + Vector2(0.0, -1.0) * escala_fungo, Color("#e2d9b9", 0.9), 2.2 * escala_fungo, true)
-		draw_arc(cogumelo + Vector2(0.0, -2.0) * escala_fungo, 7.0 * escala_fungo, PI, TAU, 16, Color("#a66b91", 0.94) if i % 3 == 0 else Color("#c08b58", 0.92), 4.0 * escala_fungo, true)
-		draw_circle(cogumelo + Vector2(-2.0, -4.0) * escala_fungo, 1.2 * escala_fungo, Color("#f0dfbd", 0.9))
+		var escala_fungo := 0.72 + float(i % 4) * 0.14
+		draw_texture_rect(FUNGOS_ARCANOS, Rect2(cogumelo + Vector2(-31.0, -44.0) * escala_fungo, Vector2(62.0, 50.0) * escala_fungo), false, cor_subbosque)
 
 
 func _atualizar_proximidade_oficina() -> void:
