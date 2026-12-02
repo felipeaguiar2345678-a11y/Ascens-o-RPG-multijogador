@@ -53,7 +53,7 @@ static func calcular_direcao_fuga_cicatriz(marcas: Array, posicao: Vector2, agor
 			direcao = vetor.normalized() if distancia > 0.01 else Vector2.RIGHT
 	return direcao if maior_influencia >= 0.15 else Vector2.ZERO
 
-static func selecionar(catalogo: Array, ecossistema_id: String, bioma: String, perigo: int, permitir_chefe: bool, semente: int, periodo: String = "dia", posicao_encontro: Vector2 = Vector2(-1.0, -1.0), marcas_destruicao: Array = [], agora_unix: int = -1) -> Dictionary:
+static func selecionar(catalogo: Array, ecossistema_id: String, bioma: String, perigo: int, permitir_chefe: bool, semente: int, periodo: String = "dia", posicao_encontro: Vector2 = Vector2(-1.0, -1.0), marcas_destruicao: Array = [], agora_unix: int = -1, habitat_desejado: String = "") -> Dictionary:
 	if ecossistema_id.strip_edges().is_empty() or bioma.strip_edges().is_empty():
 		return {}
 	if perigo < 0 or perigo > 100 or catalogo.is_empty():
@@ -72,6 +72,8 @@ static func selecionar(catalogo: Array, ecossistema_id: String, bioma: String, p
 		if str(criatura.get("ecossistemaId", "")) != ecossistema_id:
 			continue
 		if str(criatura.get("bioma", "")) != bioma:
+			continue
+		if not habitat_desejado.is_empty() and not _habitat_compativel(criatura, habitat_desejado):
 			continue
 		var nivel_perigo := int(criatura.get("perigo", -1))
 		if nivel_perigo < 0 or nivel_perigo > perigo:
@@ -100,3 +102,11 @@ static func selecionar(catalogo: Array, ecossistema_id: String, bioma: String, p
 		if sorteio <= 0:
 			return candidata["criatura"].duplicate(true)
 	return {}
+
+## Uma espécie só aparece em habitats alternativos que declarou explicitamente.
+static func _habitat_compativel(criatura: Dictionary, habitat_desejado: String) -> bool:
+	if str(criatura.get("habitat", "")) == habitat_desejado:
+		return true
+	var ecologia: Dictionary = criatura.get("ecologia", {}) if criatura.get("ecologia", {}) is Dictionary else {}
+	var alternativos: Array = ecologia.get("habitatsAlternativos", []) if ecologia.get("habitatsAlternativos", []) is Array else []
+	return alternativos.has(habitat_desejado)
