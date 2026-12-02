@@ -287,14 +287,6 @@ func _desenhar_geografia(centro: Vector2, raio: float, escala: float, pan: Vecto
 		_desenhar_motivos_biomas(centro, escala, pan, raio)
 
 
-	# As pontes aparecem como travessias estreitas; a água continua visível dos dois lados.
-	for ponte in Geometria.obter_pontes():
-		var inicio: Vector2 = _projetar(ponte["inicio"], centro, escala, pan)
-		var fim: Vector2 = _projetar(ponte["fim"], centro, escala, pan)
-		var largura := maxf(1.2, escala * float(ponte["largura"]) * 0.46)
-		draw_line(inicio, fim, Color("#3a3029", 0.88), largura + maxf(1.0, escala * 3.0), true)
-		draw_line(inicio, fim, Color("#bd9561"), largura * 0.72, true)
-
 	var rio := PackedVector2Array([
 		Vector2(1510, 1090), Vector2(1430, 1220), Vector2(1320, 1330),
 		Vector2(1370, 1460), Vector2(1280, 1590), Vector2(1320, 1750),
