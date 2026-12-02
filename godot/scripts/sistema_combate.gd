@@ -59,7 +59,9 @@ static func criar_estado(perfil: Dictionary, criatura: Dictionary, contexto_cicl
 	var efetivos := Equipamentos.calcular_atributos_efetivos(base, perfil.get("equipamentos", {}), classe_id)
 	var vida_jogador := clampi(int(perfil.get("vida", efetivos["vidaMaxima"])), 0, int(efetivos["vidaMaxima"]))
 	var mana_jogador := clampi(int(perfil.get("mana", efetivos["manaMaxima"])), 0, int(efetivos["manaMaxima"]))
-	var arma_id := str(perfil.get("equipamentos", {}).get("mao_principal", ""))
+	var equipamentos_visuais: Dictionary = perfil.get("equipamentos", {}).duplicate(true) if perfil.get("equipamentos", {}) is Dictionary else {}
+	var anatomia_visual: Dictionary = perfil.get("anatomiaRacial", {}).duplicate(true) if perfil.get("anatomiaRacial", {}) is Dictionary else {}
+	var arma_id := str(equipamentos_visuais.get("mao_principal", ""))
 	var arma := Equipamentos.obter(arma_id)
 	var maestrias_armas: Dictionary = perfil.get("maestriaArmas", {}).duplicate(true) if perfil.get("maestriaArmas", {}) is Dictionary else {}
 	var maestria_arma := SistemaMaestriaArmas.progresso(maestrias_armas, arma_id)
@@ -88,7 +90,9 @@ static func criar_estado(perfil: Dictionary, criatura: Dictionary, contexto_cicl
 			"espirito": int(efetivos["espirito"]),
 			"habilidades": perfil.get("habilidades", []).duplicate(true),
 			"defesa": int(round((int(efetivos["defesaEquipamento"]) + int(efetivos["vitalidade"]) / 3.0) * float(perfil.get("defesaPercentual", 100)) / 100.0)),
-			"classeId": classe_id,
+			"classeId": classe_id, "racaId": str(perfil.get("racaId", "humano")),
+			"sexo": str(perfil.get("sexo", "masculino")), "aparenciaId": str(perfil.get("aparenciaId", "")),
+			"anatomiaRacial": anatomia_visual, "equipamentos": equipamentos_visuais,
 			"armaCompatibilidade": Equipamentos.multiplicador_compatibilidade_classe(arma, classe_id),
 			"armaDano": maxi(1, int(round(float(arma.get("dano", 5)) * Equipamentos.multiplicador_compatibilidade_classe(arma, classe_id)))), "armaDanoBase": int(arma.get("dano", 5)), "armaAtributo": str(arma.get("atributo", "forca")),
 			"armaId": arma_id, "maestriaArmas": maestrias_armas, "armaMaestria": maestria_arma,
