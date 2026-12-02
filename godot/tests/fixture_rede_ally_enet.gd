@@ -24,9 +24,20 @@ var diagnostico_liquidacao: Array[String] = []
 
 func _publicar_estado_aventura_codigo(codigo_sala: String) -> void:
 	var sala: Dictionary = _salas_publicas.obter_sala(codigo_sala)
-	var mensagem := "publicar:%s peers=%s" % [codigo_sala, JSON.stringify(sala.get("jogadores", []))]
+	var mensagem := "publicar:%s peers=%s server=%s" % [codigo_sala, JSON.stringify(sala.get("jogadores", [])), str(multiplayer.is_server())]
 	diagnostico_publicacoes.append(mensagem)
 	print("FIXTURE ENET: " + mensagem)
+	for membro_var in sala.get("jogadores", []):
+		var membro_id := int(membro_var)
+		var snapshot := _salas_publicas.obter_snapshot_publico(membro_id)
+		print("FIXTURE ENET SNAPSHOT: peer=%d mapeado=%s vazio=%s mundo=%s revisao=%d status=%s" % [
+			membro_id,
+			str(_salas_publicas._sala_por_jogador.has(membro_id)),
+			str(snapshot.is_empty()),
+			str(snapshot.get("mundoId", "")),
+			int(snapshot.get("revisao", -1)),
+			str(snapshot.get("estado", {}).get("encontro", {}).get("combate", {}).get("status", ""))
+		])
 	super._publicar_estado_aventura_codigo(codigo_sala)
 
 func _processar_derrota_total_encontro_cooperativo(codigo_sala: String, encontro: Dictionary) -> bool:
