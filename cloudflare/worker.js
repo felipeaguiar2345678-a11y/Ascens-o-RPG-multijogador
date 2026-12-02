@@ -334,7 +334,7 @@ function validGeneratedCreature(creature, requestData) {
   const requestedRankIndex = CREATURE_RANKS.indexOf(requestData.rank);
   const integerFields = ["nivel", "vidaMaxima", "ataque", "defesa", "manaMaxima", "agilidade", "poderMagico", "experienciaBase", "perigo"];
 
-  if (!creature.nome?.trim() || creature.nome.length > 80 || !creature.descricao?.trim() || creature.descricao.length > 1200) return false;
+  if (!creature.nome?.trim() || creature.nome.length > 64 || !creature.descricao?.trim() || creature.descricao.length > 1200) return false;
   if (rankIndex < 0 || rankIndex > requestedRankIndex) return false;
   if (integerFields.some((field) => !Number.isInteger(creature[field]) || creature[field] < 0 || creature[field] > 1000000)) return false;
   if (creature.nivel < 1 || creature.vidaMaxima < 1 || creature.ataque < 1 || creature.experienciaBase < 1) return false;
@@ -1177,7 +1177,11 @@ export default {
       return new Response(null, { status: 204, headers: corsHeaders });
     }
 
-    if (path === "/api/server/creature-cache/list") {\n      return handleServerCreatureCacheList(request, env);\n    }\n\n    if (path === "/api/server/creature-cache") {
+    if (path === "/api/server/creature-cache/list") {
+      return handleServerCreatureCacheList(request, env);
+    }
+
+    if (path === "/api/server/creature-cache") {
       return handleServerCreatureCache(request, env);
     }
 
