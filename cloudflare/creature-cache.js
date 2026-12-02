@@ -3,13 +3,14 @@ const TEMPO_TRAVA_GERACAO_MS = 90_000;
 export function validarParametrosCacheCriatura(parametros) {
   return Boolean(
     parametros &&
-    typeof parametros.ecosystemId === "string" && parametros.ecosystemId.trim() &&
-    typeof parametros.biome === "string" && parametros.biome.trim() &&
-    typeof parametros.habitat === "string" && parametros.habitat.trim() &&
-    typeof parametros.rank === "string" &&
+    typeof parametros.ecosystemId === "string" && parametros.ecosystemId.trim() && parametros.ecosystemId.length <= 100 &&
+    typeof parametros.biome === "string" && parametros.biome.trim() && parametros.biome.length <= 100 &&
+    typeof parametros.habitat === "string" && parametros.habitat.trim() && parametros.habitat.length <= 80 &&
+    ["E", "D", "C", "B", "A", "S", "SS", "SSS"].includes(parametros.rank) &&
     Number.isInteger(parametros.danger) && parametros.danger >= 1 && parametros.danger <= 100 &&
     typeof parametros.isBoss === "boolean" &&
-    Number.isFinite(parametros.bossChance) &&
+    Number.isFinite(parametros.bossChance) && parametros.bossChance >= 0 && parametros.bossChance <= parametros.danger &&
+    Math.abs(parametros.bossChance * 100 - Math.round(parametros.bossChance * 100)) <= 1e-7 &&
     typeof parametros.variationSlot === "string" &&
     /^[a-zA-Z0-9_-]{1,64}$/.test(parametros.variationSlot)
   );
