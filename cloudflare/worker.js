@@ -1150,13 +1150,6 @@ export default {
           message: "O cache global de espécies não está configurado. Nenhuma geração foi iniciada."
         }, 503);
       }
-      if (!env.OPENAI_API_KEY) {
-        return jsonResponse({
-          error: "AI_NOT_CONFIGURED",
-          message: "A chave da IA não está configurada. Nenhuma geração foi iniciada."
-        }, 503);
-      }
-
       const parametrosGeracao = {
         ecosystemId: ecosystemId.trim(),
         biome: biome.trim(),
@@ -1192,6 +1185,13 @@ export default {
           message: "Esta espécie já está sendo gerada por outra solicitação.",
           retryAfterSeconds: cache.retryAfterSeconds
         }, 202);
+      }
+      // Reutilização de espécie pronta não exige chave de IA nem consome orçamento.
+      if (!env.OPENAI_API_KEY) {
+        return jsonResponse({
+          error: "AI_NOT_CONFIGURED",
+          message: "A espécie não está no cache e a chave da IA não está configurada. Nenhuma geração foi iniciada."
+        }, 503);
       }
 
       const lockToken = crypto.randomUUID().replaceAll("-", "");
