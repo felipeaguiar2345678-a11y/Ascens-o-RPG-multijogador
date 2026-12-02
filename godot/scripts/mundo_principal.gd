@@ -1602,13 +1602,17 @@ func _desenhar_sopro_e_devastacao_serpente() -> void:
 func _desenhar_rios_e_arena() -> void:
 	# Rio sinuoso liga as terras altas ao lago e segue para a costa sul.
 	var curva_rio := Curve2D.new()
-	curva_rio.bake_interval = 24.0
-	for ponto_rio in [
+	curva_rio.bake_interval = 12.0
+	var pontos_rio := PackedVector2Array([
 		Vector2(1510, 690), Vector2(1430, 820), Vector2(1320, 930),
 		Vector2(1370, 1060), Vector2(1280, 1190), Vector2(1320, 1350),
 		Vector2(1190, 1510), Vector2(1110, 1660)
-	]:
-		curva_rio.add_point(ponto_rio)
+	])
+	for i in range(pontos_rio.size()):
+		var anterior: Vector2 = pontos_rio[maxi(i - 1, 0)]
+		var seguinte: Vector2 = pontos_rio[mini(i + 1, pontos_rio.size() - 1)]
+		var tangente := (seguinte - anterior) * 0.22
+		curva_rio.add_point(pontos_rio[i], -tangente, tangente)
 	var rio := curva_rio.get_baked_points()
 	# Margens orgânicas em camadas, antes do leito, dão profundidade à água.
 	draw_polyline(rio, Color("#344d3e", 0.42), 34.0, true)
@@ -1923,7 +1927,7 @@ func _desenhar_clareira_inicial() -> void:
 	draw_rect(Rect2(marco + Vector2(-13, -15), Vector2(26, 8)), Color("#c2a16b"))
 	var fonte := ThemeDB.fallback_font
 	if fonte != null:
-		draw_string(fonte, centro + Vector2(-390.0, -150.0), "CLAREIRA INICIAL", HORIZONTAL_ALIGNMENT_CENTER, 260.0, 17, Color("#f0e2b9"))
+		draw_string(fonte, centro + Vector2(0.0, -150.0), "CLAREIRA INICIAL", HORIZONTAL_ALIGNMENT_CENTER, 260.0, 17, Color("#f0e2b9"))
 
 
 func _desenhar_abrigo_clareira(centro: Vector2, escala: float) -> void:
@@ -1954,18 +1958,18 @@ func _desenhar_estradas() -> void:
 		Vector2(1450, 390)
 	])
 	# Bordas de terra compactada e faixa central mais clara criam leitura de estrada usada.
-	draw_polyline(estrada_principal, Color("#4d4938", 0.78), 19.0, true)
-	draw_polyline(estrada_principal, Color("#887653", 0.92), 15.0, true)
-	draw_polyline(estrada_principal, Color("#594d3b"), 13.0, true)
-	_desenhar_trilha_texturizada(estrada_principal, 12.0)
+	draw_polyline(estrada_principal, Color("#4d4938", 0.78), 13.0, true)
+	draw_polyline(estrada_principal, Color("#887653", 0.92), 10.0, true)
+	draw_polyline(estrada_principal, Color("#594d3b"), 7.0, true)
+	_desenhar_trilha_texturizada(estrada_principal, 7.0)
 	var estrada_leste := PackedVector2Array([
 		Vector2(1260, 610), Vector2(1480, 650), Vector2(1710, 760),
 		Vector2(1940, 900), Vector2(2220, 980)
 	])
-	draw_polyline(estrada_leste, Color("#4d4938", 0.72), 23.0, true)
-	draw_polyline(estrada_leste, Color("#887653", 0.88), 19.0, true)
-	draw_polyline(estrada_leste, Color("#594d3b"), 17.0, true)
-	_desenhar_trilha_texturizada(estrada_leste, 16.0)
+	draw_polyline(estrada_leste, Color("#4d4938", 0.72), 17.0, true)
+	draw_polyline(estrada_leste, Color("#887653", 0.88), 13.0, true)
+	draw_polyline(estrada_leste, Color("#594d3b"), 10.0, true)
+	_desenhar_trilha_texturizada(estrada_leste, 10.0)
 	var estrada_oeste := PackedVector2Array([
 		Vector2(1260, 610), Vector2(1010, 560), Vector2(760, 600),
 		Vector2(520, 740), Vector2(270, 850)
@@ -1973,7 +1977,7 @@ func _desenhar_estradas() -> void:
 	draw_polyline(estrada_oeste, Color("#4d4938", 0.72), 23.0, true)
 	draw_polyline(estrada_oeste, Color("#887653", 0.88), 19.0, true)
 	draw_polyline(estrada_oeste, Color("#594d3b"), 17.0, true)
-	_desenhar_trilha_texturizada(estrada_oeste, 16.0)
+	_desenhar_trilha_texturizada(estrada_oeste, 10.0)
 
 func _desenhar_aurelia() -> void:
 	var centro := Vector2(1260.0, 610.0)
