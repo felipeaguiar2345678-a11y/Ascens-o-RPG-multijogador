@@ -50,9 +50,9 @@ func _draw() -> void:
 	var evento: Dictionary = contexto.get("eventoCeleste", {})
 	var evento_id := str(evento.get("id", "nenhum"))
 	var cor_ceu := _cor_ceu_atual
-	for faixa in range(48):
-		var y := float(faixa) * area.size.y / 48.0
-		var alpha := cor_ceu.a * (1.0 - float(faixa) / 48.0) * 0.72
+	for faixa in range(144):
+		var y := float(faixa) * area.size.y / 144.0
+		var alpha := cor_ceu.a * (1.0 - float(faixa) / 144.0) * 0.72
 		var cor_faixa := Color(cor_ceu.r, cor_ceu.g, cor_ceu.b, alpha)
 		draw_rect(Rect2(0, y, area.size.x, area.size.y / 48.0 + 1.0), cor_faixa, true)
 	# Sol e estrelas aparecem/desaparecem gradualmente ao longo da transição.
