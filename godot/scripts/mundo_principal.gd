@@ -41,6 +41,23 @@ const PEDRA_ARCANA: Texture2D = preload("res://assets/biomas/pedra_arcana.svg")
 const FLORES_LUNARES: Texture2D = preload("res://assets/biomas/flores_lunares.svg")
 const TRONCO_CAIDO_ARCANO: Texture2D = preload("res://assets/biomas/tronco_caido_arcano.svg")
 const FUNGOS_ARCANOS: Texture2D = preload("res://assets/biomas/fungos_arcanos.svg")
+const ARVORE_SALGUEIRO_ARCANO: Texture2D = preload("res://assets/biomas/arvore_salgueiro_arcano.svg")
+const ARVORE_CONIFERA_ARCANA: Texture2D = preload("res://assets/biomas/arvore_conifera_arcana.svg")
+const ARVORE_ANCESTRAL_ARCANA: Texture2D = preload("res://assets/biomas/arvore_ancestral_arcana.svg")
+
+func _obter_textura_arvore_arcana(indice: int) -> Texture2D:
+	match posmod(indice, 7):
+		0, 1:
+			return ARVORE_ARCANA_01
+		2, 3:
+			return ARVORE_ARCANA_02
+		4:
+			return ARVORE_SALGUEIRO_ARCANO
+		5:
+			return ARVORE_CONIFERA_ARCANA
+		_:
+			return ARVORE_ANCESTRAL_ARCANA
+
 
 @export var companheiro_desbloqueado: bool = false
 
@@ -1858,7 +1875,7 @@ func _desenhar_biomas() -> void:
 		var influencia := float(marca_solo.get("influenciaVisual", 0.0))
 		if tipo_marca == "fissura_tectonica" and influencia > 0.52:
 			continue
-		var textura_arvore: Texture2D = ARVORE_ARCANA_01 if i % 2 == 0 else ARVORE_ARCANA_02
+		var textura_arvore: Texture2D = _obter_textura_arvore_arcana(i)
 		var tamanho := Vector2(82.0, 82.0) * escala
 		# Sombra suave e copa ilustrada dão volume sem recorrer a círculos como árvore.
 		draw_set_transform(ponto + Vector2(0.0, 400.0), 0.0, Vector2(1.0, 0.72))
@@ -1952,7 +1969,7 @@ func _desenhar_floresta_detalhada() -> void:
 			continue
 		# Variação mais ampla de porte cria primeiro plano e árvores distantes.
 		var escala := 0.68 + float((i * 11) % 9) * 0.105
-		var textura_arvore: Texture2D = ARVORE_ARCANA_01 if i % 2 == 0 else ARVORE_ARCANA_02
+		var textura_arvore: Texture2D = _obter_textura_arvore_arcana(i)
 		var tamanho_arvore := Vector2(88.0, 94.0) * escala
 		var destino_arvore := Rect2(Vector2(-tamanho_arvore.x * 0.5, -tamanho_arvore.y * 0.68), tamanho_arvore)
 		# Sombra projetada da copa sobre o chão, alongada na direção da luz.
