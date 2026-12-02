@@ -8,6 +8,16 @@ func _initialize() -> void:
 	var perfil_b := _perfil("Aventureiro B", 100, 100, 30)
 	perfil_a["habilidades"] = [{"id":"golpe_secreto"}]
 	perfil_b["habilidades"] = [{"id":"magia_secreta"}]
+	perfil_a["racaId"] = "elfo"
+	perfil_a["sexo"] = "feminino"
+	perfil_a["aparenciaId"] = "cabelo_prateado"
+	perfil_a["anatomiaRacial"] = {"orelhas": "elficas_pontudas", "asas": "nenhuma", "cauda": "nenhuma"}
+	perfil_a["equipamentos"] = {"mao_principal": "espada_madeira", "torso": "peitoral_placas"}
+	perfil_b["racaId"] = "draconiano"
+	perfil_b["sexo"] = "masculino"
+	perfil_b["aparenciaId"] = "cabelo_ruivo"
+	perfil_b["anatomiaRacial"] = {"orelhas": "draconicas", "asas": "draconicas_recolhidas", "cauda": "draconica", "chifres": "draconicos"}
+	perfil_b["equipamentos"] = {"mao_principal": "cajado_raiz", "costas": "manto_arcano", "cinto": "cinto_viajante"}
 	var duelo: Dictionary = Duelo.criar_duelo("duelo_teste", 11, 12, perfil_a, perfil_b)
 	if duelo.is_empty():
 		_falhar("O sistema não criou um duelo com dois personagens válidos.")
@@ -25,13 +35,19 @@ func _initialize() -> void:
 		if inimigo_a.has(campo_privado):
 			_falhar("O snapshot PvP revelou o campo privado do adversário: " + campo_privado)
 			return
-	var campos_publicos_esperados := ["id","nome","racaId","classeId","sexo","aparenciaId","vida","vidaMaxima","rank","defendendo","esquivando"]
+	var campos_publicos_esperados := ["id","nome","racaId","classeId","sexo","aparenciaId","equipamentos","anatomiaRacial","vida","vidaMaxima","rank","defendendo","esquivando"]
 	for campo_publico in inimigo_a.keys():
 		if not campos_publicos_esperados.has(str(campo_publico)):
 			_falhar("O snapshot PvP publicou um campo fora da lista permitida: " + str(campo_publico))
 			return
 	if not inimigo_a.has("vida") or not inimigo_a.has("vidaMaxima") or str(inimigo_a.get("nome", "")) != "Aventureiro B":
 		_falhar("O snapshot PvP removeu dados necessários para exibir o adversário.")
+		return
+	if inimigo_a.get("equipamentos", {}) != perfil_b.get("equipamentos", {}) or inimigo_a.get("anatomiaRacial", {}) != perfil_b.get("anatomiaRacial", {}):
+		_falhar("O snapshot visual PvP não preservou os equipamentos e a anatomia do adversário.")
+		return
+	if jogador_a.get("equipamentos", {}) != perfil_a.get("equipamentos", {}):
+		_falhar("O snapshot visual PvP não preservou os equipamentos do próprio jogador.")
 		return
 	var habilidade_propria_preservada := false
 	for habilidade_propria in jogador_a.get("habilidades", []):
