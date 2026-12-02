@@ -5135,6 +5135,9 @@ func _listar_peers_proximos_criatura(peer_id: int, posicao_criatura: Vector2, ra
 	var ally_id_iniciador := str(_ally_por_uid.get(uid_iniciador, ""))
 	if ally_id_iniciador.is_empty():
 		return resultado
+	var contexto_criatura := SISTEMA_AMBIENTES_MUNDO.obter_contexto(posicao_criatura)
+	if contexto_criatura.is_empty():
+		return resultado
 	for membro in sala.get("jogadores", []):
 		var membro_id := int(membro)
 		if not _uid_por_peer.has(membro_id) or not _perfil_por_peer.has(membro_id) or not _jogadores_no_mundo.has(membro_id) or _combates_por_peer.has(membro_id):
@@ -5143,8 +5146,17 @@ func _listar_peers_proximos_criatura(peer_id: int, posicao_criatura: Vector2, ra
 		if str(_ally_por_uid.get(uid_membro, "")) != ally_id_iniciador:
 			continue
 		var posicao: Vector2 = _jogadores_no_mundo[membro_id]
-		if posicao.distance_to(posicao_criatura) <= raio:
-			resultado.append(membro_id)
+		if posicao.distance_to(posicao_criatura) > raio:
+			continue
+		var perfil_membro: Dictionary = _perfil_por_peer[membro_id]
+		var contexto_membro := SISTEMA_AMBIENTES_MUNDO.obter_contexto(posicao)
+		if not SistemaCombateCooperativo.pode_participar_encontro_por_contexto(
+			contexto_membro,
+			contexto_criatura,
+			int(perfil_membro.get("vida", 1))
+		):
+			continue
+		resultado.append(membro_id)
 	return resultado
 
 func _notificar_erro_interacao_criatura(peer_id: int, mensagem: String) -> void:
