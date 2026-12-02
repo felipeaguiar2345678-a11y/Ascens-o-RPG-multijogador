@@ -1176,7 +1176,7 @@ export default {
 
       let cache;
       try {
-        cache = await consultarCacheCriatura(env.WORLD_STATE, cacheKey);
+        cache = await consultarCacheCriatura(env.WORLD_STATE, cacheKey, Date.now(), parametrosGeracao);
       } catch {
         return jsonResponse({ error: "CREATURE_CACHE_UNAVAILABLE", message: "Não foi possível consultar o cache global. Nenhuma geração foi iniciada." }, 503);
       }
@@ -1197,7 +1197,7 @@ export default {
       const lockToken = crypto.randomUUID().replaceAll("-", "");
       const reservaCache = await reservarCacheCriatura(env.WORLD_STATE, parametrosGeracao, cacheKey, lockToken);
       if (!reservaCache) {
-        const cacheAtualizado = await consultarCacheCriatura(env.WORLD_STATE, cacheKey);
+        const cacheAtualizado = await consultarCacheCriatura(env.WORLD_STATE, cacheKey, Date.now(), parametrosGeracao);
         if (cacheAtualizado.state === "ready") {
           return jsonResponse({ ...cacheAtualizado.payload, cacheStatus: "hit" }, 200);
         }
