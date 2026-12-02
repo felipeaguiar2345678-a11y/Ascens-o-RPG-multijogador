@@ -5,6 +5,7 @@ extends RefCounted
 const AMBIENTES = preload("res://scripts/sistema_ambientes_mundo.gd")
 const ECOLOGIA = preload("res://scripts/sistema_ecologia_criaturas.gd")
 const POPULACAO = preload("res://scripts/sistema_populacao_criaturas.gd")
+const GEOMETRIA = preload("res://scripts/sistema_geometria_mundo.gd")
 
 static func preparar_especie_para_fauna(criatura_original: Dictionary, territorios_ocupados: Array = []) -> Dictionary:
 	var criatura := criatura_original.duplicate(true)
@@ -98,8 +99,23 @@ static func _territorio_corresponde_ao_habitat(territorio: Dictionary, ecossiste
 	if centro.is_empty():
 		return false
 	var posicao := Vector2(float(centro.get("x", -1.0)), float(centro.get("y", -1.0)))
+	var raio := float(territorio.get("raio", 0.0))
+	if not is_finite(raio) or raio < 20.0 or raio > 1000.0:
+		return false
+	if not GEOMETRIA.dentro_do_limite_circular(posicao, raio):
+		return false
 	var contexto := AMBIENTES.obter_contexto(posicao)
-	return str(contexto.get("ecossistemaId", "")) == ecossistema and str(contexto.get("bioma", "")) == bioma and str(contexto.get("habitat", "")) == habitat
+	if str(contexto.get("ecossistemaId", "")) != ecossistema or str(contexto.get("bioma", "")) != bioma or str(contexto.get("habitat", "")) != habitat:
+		return false
+	var raio_movimento := clampf(float(territorio.get("raioMovimento", raio)), 4.0, raio)
+	var margem_movimento := raio_movimento - (3.0 if raio_movimento <= 10.0 else 5.0)
+	var raio_verificacao := maxf(3.0, margem_movimento)
+	for indice in range(16):
+		var ponto := posicao + Vector2.RIGHT.rotated(TAU * float(indice) / 16.0) * raio_verificacao
+		var contexto_ponto := AMBIENTES.obter_contexto(ponto)
+		if str(contexto_ponto.get("ecossistemaId", "")) != ecossistema or str(contexto_ponto.get("bioma", "")) != bioma or str(contexto_ponto.get("habitat", "")) != habitat:
+			return false
+	return true
 
 static func _id_grupo_estavel(especie_id: String) -> String:
 	var seguro := especie_id.replace("/", "_").replace("\\", "_").replace(":", "_")
