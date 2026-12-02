@@ -221,16 +221,35 @@ func _ao_ocorrer_erro(mensagem: String) -> void:
 	texto_estado.text = mensagem
 	_habilitar_botoes()
 
-func _ao_autenticacao_concluida(uid: String, email: String) -> void:
+func _ao_autenticacao_concluida(uid: String, _email: String) -> void:
 	texto_estado.text = "Conta validada. Entrando no mundo..."
-	# A apresentação é uma experiência de primeira entrada por conta, não uma tela
-	# obrigatória repetida a cada login.
+	# A apresentação é opcional no fluxo de entrada: primeiro verificamos se os
+	# recursos existem e se a troca de cena foi aceita pelo Godot.
 	var configuracao := ConfigFile.new()
 	configuracao.load("user://aberturas_mundo.cfg")
-	if bool(configuracao.get_value("contas", uid, false)):
-		get_tree().change_scene_to_file("res://scenes/criacao_personagem.tscn")
-	else:
-		get_tree().change_scene_to_file("res://scenes/abertura_mundo.tscn")
+	var ja_viu_abertura := bool(configuracao.get_value("contas", uid, false))
+	var caminho := "res://scenes/criacao_personagem.tscn" if ja_viu_abertura else "res://scenes/abertura_mundo.tscn"
+	var recurso := ResourceLoader.load(caminho)
+	if not (recurso is PackedScene):
+		push_error("Cena de entrada indisponível: " + caminho)
+		_abrir_criacao_personagem_com_seguranca()
+		return
+	var erro := get_tree().change_scene_to_packed(recurso)
+	if erro != OK:
+		push_error("Falha ao abrir %s (erro %d). Abrindo criação de personagem." % [caminho, erro])
+		_abrir_criacao_personagem_com_seguranca()
+
+func _abrir_criacao_personagem_com_seguranca() -> void:
+	var caminho := "res://scenes/criacao_personagem.tscn"
+	var recurso := ResourceLoader.load(caminho)
+	if recurso is PackedScene:
+		var erro := get_tree().change_scene_to_packed(recurso)
+		if erro == OK:
+			return
+		push_error("Falha também ao abrir a criação de personagem (erro %d)." % erro)
+	_habilitar_botoes()
+	if is_instance_valid(texto_estado):
+		texto_estado.text = "Não foi possível carregar a próxima tela. Feche e abra o jogo novamente."
 
 func _ao_autenticacao_falhou(mensagem: String) -> void:
 	texto_estado.text = mensagem
