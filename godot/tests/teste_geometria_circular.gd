@@ -32,18 +32,13 @@ func _initialize() -> void:
 			_falhar("Um canal marítimo entre continentes foi fechado: " + str(ponto_mar))
 			return
 
-	if not Geometria.dentro_do_continente(Vector2(967, 1300)):
-		_falhar("A ponte ocidental não conectou as margens.")
-		return
-	if not Geometria.dentro_do_continente(Vector2(1400, 755)):
-		_falhar("A ponte das Montanhas Gélidas não conectou as margens.")
-		return
-	if not Geometria.dentro_do_continente(Vector2(1732, 1350)):
-		_falhar("A ponte da Região das Sombras não conectou as margens.")
-		return
-	if not Geometria.dentro_do_continente(Vector2(1340, 1872)):
-		_falhar("A ponte austral não conectou as margens.")
-		return
+	for antigo_acesso_terrestre in [
+		Vector2(967, 1300), Vector2(1400, 755),
+		Vector2(1732, 1350), Vector2(1340, 1872)
+	]:
+		if Geometria.dentro_do_continente(antigo_acesso_terrestre):
+			_falhar("Um antigo acesso entre continentes ainda está sendo tratado como terra: " + str(antigo_acesso_terrestre))
+			return
 
 	if not Geometria.dentro_do_limite_circular(Geometria.CENTRO_MUNDO + Vector2(Geometria.RAIO_LIMITE_MUNDO, 0.0)):
 		_falhar("A borda de segurança circular foi rejeitada.")
