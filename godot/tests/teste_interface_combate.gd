@@ -1,5 +1,8 @@
 extends SceneTree
 
+const SistemaCombate = preload("res://scripts/sistema_combate.gd")
+const SistemaDueloPvP = preload("res://scripts/sistema_duelo_pvp.gd")
+
 func _initialize() -> void:
 	call_deferred("_executar")
 
@@ -54,6 +57,34 @@ func _executar() -> void:
 	var camadas_separadas: Dictionary = palco_script.obter_camadas_equipadas({"equipamentos": {"torso": "peitoral_couro", "costas": "manto_folhas", "mao_principal": "espada_ferro"}})
 	if camadas_separadas.size() != 3 or not camadas_separadas.has("torso") or not camadas_separadas.has("costas") or not camadas_separadas.has("mao_principal"):
 		_falhar("Peitoral, manto e arma devem aparecer somente quando seus próprios slots estiverem preenchidos.")
+		return
+	var perfil_visual := {
+		"personagemCriado": true,
+		"nome": "Aventureiro de Teste",
+		"racaId": "elfo",
+		"sexo": "feminino",
+		"aparenciaId": "cabelo_prateado",
+		"anatomiaRacial": {"orelhas": "elficas_pontudas"},
+		"vida": 100, "vidaMaxima": 100, "mana": 50, "manaMaxima": 50,
+		"forca": 12, "inteligencia": 10, "agilidade": 10, "vitalidade": 10, "espirito": 10,
+		"equipamentos": {"torso": "peitoral_placas", "mao_principal": "espada_ferro"}
+	}
+	var criatura_teste := {"id": "criatura_visual_teste", "nome": "Criatura de Teste", "vidaMaxima": 120, "ataque": 1, "defesa": 0, "agilidade": 0}
+	var estado_criatura: Dictionary = SistemaCombate.criar_estado(perfil_visual, criatura_teste, {"periodo": "dia"})
+	var jogador_criatura: Dictionary = estado_criatura.get("jogador", {})
+	if jogador_criatura.get("equipamentos", {}) != perfil_visual["equipamentos"] or str(jogador_criatura.get("racaId", "")) != "elfo" or str(jogador_criatura.get("sexo", "")) != "feminino":
+		_falhar("A batalha contra criaturas precisa receber raça, sexo e equipamentos do perfil persistido.")
+		return
+
+	var duelo_visual: Dictionary = SistemaDueloPvP.criar_duelo("duelo_visual_teste", 1, 2, perfil_visual, perfil_visual)
+	if duelo_visual.is_empty():
+		_falhar("Não foi possível criar duelo para validar a aparência equipada.")
+		return
+	var estado_pvp: Dictionary = SistemaDueloPvP.estado_para_peer(duelo_visual, 1)
+	var jogador_pvp: Dictionary = estado_pvp.get("jogador", {})
+	var inimigo_pvp: Dictionary = estado_pvp.get("inimigo", {})
+	if jogador_pvp.get("equipamentos", {}) != perfil_visual["equipamentos"] or inimigo_pvp.get("equipamentos", {}) != perfil_visual["equipamentos"]:
+		_falhar("O duelo PvP precisa sincronizar os equipamentos visuais dos dois lutadores.")
 		return
 
 	var zoom_original := camera_teste.zoom
