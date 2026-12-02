@@ -61,13 +61,21 @@ static func filtrar_peers_com_intencao_encontro(peers_proximos: Array, intencoes
 ## no mapa enquanto os demais lutam; espectadores da sala não entram nesta lista.
 static func uid_participa_encontro_ativo(encontro: Dictionary, uid: String) -> bool:
 	var uid_consulta := uid.strip_edges()
-	if uid_consulta.is_empty() or not bool(encontro.get("ativo", false)):
+	if uid_consulta.is_empty():
 		return false
 	var combate_bruto: Variant = encontro.get("combate", {})
 	if not (combate_bruto is Dictionary):
 		return false
 	var combate: Dictionary = combate_bruto
-	if str(combate.get("status", "")) != EM_ANDAMENTO:
+	var status := str(combate.get("status", ""))
+	var resolvendo_resultado := false
+	if status == EM_ANDAMENTO:
+		resolvendo_resultado = bool(encontro.get("ativo", false))
+	elif status == VITORIA:
+		resolvendo_resultado = not bool(encontro.get("ecologiaConcluida", false)) or not bool(encontro.get("recompensasConcluidas", false))
+	elif status == DERROTA:
+		resolvendo_resultado = not bool(encontro.get("recursosDerrotaConcluidos", false))
+	if not resolvendo_resultado:
 		return false
 	for participante in combate.get("participantes", []):
 		if str(participante.get("uid", "")) == uid_consulta:
