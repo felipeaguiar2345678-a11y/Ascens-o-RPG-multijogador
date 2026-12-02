@@ -12,6 +12,7 @@ const ACAO_MAGIA := "magia"
 const ACAO_HABILIDADE := "habilidade"
 const ACAO_DEFENDER := "defender"
 const ACAO_ESQUIVAR := "esquivar"
+const ACAO_FUGIR := "fugir"
 const ACAO_SUPREMA := "suprema"
 const ACAO_SUPREMA_CLASSE := "suprema_classe"
 const ACAO_SUPREMA_AVANCADA := "suprema_avancada"
@@ -21,6 +22,7 @@ const ACOES_SUPREMAS_CLASSE := [ACAO_SUPREMA_CLASSE, ACAO_SUPREMA_AVANCADA, ACAO
 const STATUS_EM_ANDAMENTO := "em_andamento"
 const STATUS_VITORIA := "vitoria"
 const STATUS_DERROTA := "derrota"
+const STATUS_FUGA := "fuga"
 
 
 ## A poção é uma ação de turno; o servidor fornece efeito e percentual vindos do inventário.
@@ -418,7 +420,7 @@ static func executar_rodada(estado_original: Dictionary, acao: String, semente_s
 		return {"ok":false,"erro":"Não existe combate ativo."}
 	if str(estado_original.get("turno", "")) != "jogador":
 		return {"ok":false,"erro":"Ainda não é o turno do jogador."}
-	if not [ACAO_ATAQUE, ACAO_MAGIA, ACAO_HABILIDADE, ACAO_DEFENDER, ACAO_ESQUIVAR, ACAO_SUPREMA, ACAO_SUPREMA_CLASSE, ACAO_SUPREMA_AVANCADA, ACAO_SUPREMA_COMBINADA, ACAO_CONSUMIVEL].has(acao):
+	if not [ACAO_ATAQUE, ACAO_MAGIA, ACAO_HABILIDADE, ACAO_DEFENDER, ACAO_ESQUIVAR, ACAO_FUGIR, ACAO_SUPREMA, ACAO_SUPREMA_CLASSE, ACAO_SUPREMA_AVANCADA, ACAO_SUPREMA_COMBINADA, ACAO_CONSUMIVEL].has(acao):
 		return {"ok":false,"erro":"Ação de combate inválida."}
 	var estado := estado_original.duplicate(true)
 	var acao_extra_em_uso := bool(estado.get("acaoExtraDisponivel", false))
@@ -436,6 +438,18 @@ static func executar_rodada(estado_original: Dictionary, acao: String, semente_s
 	var rng := RandomNumberGenerator.new()
 	rng.seed = absi(semente_servidor) + 1
 	var historico: Array = estado.get("historico", [])
+	if acao == ACAO_FUGIR and _tentar_fuga(jogador, [inimigo], rng, historico):
+		estado["status"] = STATUS_FUGA
+		estado["retornoGrupo"] = "aventura_compartilhada"
+		estado["fugaSucesso"] = true
+		estado["jogador"] = jogador
+		estado["inimigo"] = inimigo
+		var invocacao_fuga: Dictionary = estado.get("invocacao", {}).duplicate(true)
+		if not invocacao_fuga.is_empty():
+			invocacao_fuga["ativa"] = false
+			estado["invocacao"] = invocacao_fuga
+		estado["historico"] = historico.slice(maxi(0, historico.size() - 30))
+		return {"ok":true,"estado":estado}
 	if acao == ACAO_CONSUMIVEL:
 		var resultado_pocao := _aplicar_pocao_ao_jogador(jogador, consumivel_efeito, consumivel_valor, historico)
 		if not bool(resultado_pocao.get("ok", false)):
@@ -497,6 +511,8 @@ static func executar_rodada(estado_original: Dictionary, acao: String, semente_s
 	elif acao == ACAO_ESQUIVAR:
 		jogador["esquivando"] = true
 		historico.append("%s se preparou para esquivar." % jogador["nome"])
+	elif acao == ACAO_FUGIR:
+		pass # A tentativa falhou; as criaturas ainda terão a resposta desta rodada.
 	else:
 		var categoria_habilidade := str(habilidade_usada.get("categoria", "")) if acao == ACAO_HABILIDADE else ""
 		if categoria_habilidade == "suporte":
@@ -687,7 +703,7 @@ static func executar_rodada(estado_original: Dictionary, acao: String, semente_s
 static func _executar_rodada_grupo(estado_original: Dictionary, acao: String, semente_servidor: int, alvo_solicitado_id: String = "", habilidade_id: String = "", consumivel_efeito: String = "", consumivel_valor: int = 0) -> Dictionary:
 	if str(estado_original.get("status", "")) != STATUS_EM_ANDAMENTO or str(estado_original.get("turno", "")) != "jogador":
 		return {"ok":false,"erro":"Não existe turno de combate válido."}
-	if not [ACAO_ATAQUE, ACAO_MAGIA, ACAO_HABILIDADE, ACAO_DEFENDER, ACAO_ESQUIVAR, ACAO_SUPREMA, ACAO_SUPREMA_CLASSE, ACAO_SUPREMA_AVANCADA, ACAO_SUPREMA_COMBINADA, ACAO_CONSUMIVEL].has(acao):
+	if not [ACAO_ATAQUE, ACAO_MAGIA, ACAO_HABILIDADE, ACAO_DEFENDER, ACAO_ESQUIVAR, ACAO_FUGIR, ACAO_SUPREMA, ACAO_SUPREMA_CLASSE, ACAO_SUPREMA_AVANCADA, ACAO_SUPREMA_COMBINADA, ACAO_CONSUMIVEL].has(acao):
 		return {"ok":false,"erro":"Ação de combate inválida."}
 	var estado := estado_original.duplicate(true)
 	var acao_extra_em_uso := bool(estado.get("acaoExtraDisponivel", false))
@@ -721,6 +737,19 @@ static func _executar_rodada_grupo(estado_original: Dictionary, acao: String, se
 	if indice_alvo < 0:
 		return {"ok":false,"erro":"Não há inimigos vivos neste combate."}
 	estado["alvoSelecionadoId"] = str(inimigos[indice_alvo].get("id", ""))
+	if acao == ACAO_FUGIR and _tentar_fuga(jogador, inimigos, rng, historico):
+		estado["status"] = STATUS_FUGA
+		estado["retornoGrupo"] = "aventura_compartilhada"
+		estado["fugaSucesso"] = true
+		estado["inimigos"] = inimigos
+		estado["inimigo"] = inimigos[indice_alvo].duplicate(true)
+		estado["jogador"] = jogador
+		var invocacao_fuga: Dictionary = estado.get("invocacao", {}).duplicate(true)
+		if not invocacao_fuga.is_empty():
+			invocacao_fuga["ativa"] = false
+			estado["invocacao"] = invocacao_fuga
+		estado["historico"] = historico.slice(maxi(0, historico.size() - 30))
+		return {"ok":true,"estado":estado}
 	if acao == ACAO_CONSUMIVEL:
 		var resultado_pocao_grupo := _aplicar_pocao_ao_jogador(jogador, consumivel_efeito, consumivel_valor, historico)
 		if not bool(resultado_pocao_grupo.get("ok", false)):
@@ -772,6 +801,8 @@ static func _executar_rodada_grupo(estado_original: Dictionary, acao: String, se
 	elif acao == ACAO_ESQUIVAR:
 		jogador["esquivando"] = true
 		historico.append("%s se preparou para esquivar." % jogador["nome"])
+	elif acao == ACAO_FUGIR:
+		pass # A tentativa falhou; as criaturas ainda terão a resposta desta rodada.
 	else:
 		var categoria_habilidade := str(habilidade_usada.get("categoria", "")) if acao == ACAO_HABILIDADE else ""
 		if categoria_habilidade == "suporte":
@@ -1023,6 +1054,25 @@ static func _obter_ataque_especial_para_impacto(inimigo: Dictionary, historico: 
 	if not aviso.is_empty():
 		historico.append(aviso)
 	return {"preparando": true, "multiplicador": multiplicador, "nome": str(padrao.get("nome", "ataque especial")), "aviso": aviso, "id": str(padrao.get("id", ""))}
+
+## Teste de fuga por D20: agilidade do aventureiro contra a criatura mais rápida.
+## Uma fuga bem-sucedida encerra o encontro sem vitória, derrota ou recompensas.
+static func _tentar_fuga(jogador: Dictionary, inimigos: Array, rng: RandomNumberGenerator, historico: Array) -> bool:
+	var agilidade_inimigo := 0
+	for inimigo in inimigos:
+		if inimigo is Dictionary and int(inimigo.get("vida", 0)) > 0:
+			agilidade_inimigo = maxi(agilidade_inimigo, int(inimigo.get("agilidade", 0)))
+	var bonus_agilidade := clampi(int(floor(float(jogador.get("agilidade", 0)) / 10.0)), 0, 8)
+	var dificuldade := clampi(10 + int(floor(float(agilidade_inimigo) / 10.0)), 8, 18)
+	var dado := rng.randi_range(1, 20)
+	var total := dado + bonus_agilidade
+	var sucesso := dado == 20 or (dado != 1 and total >= dificuldade)
+	if sucesso:
+		historico.append("%s rolou %d no D20 (+%d agilidade) contra dificuldade %d e conseguiu fugir!" % [jogador.get("nome", "Aventureiro"), dado, bonus_agilidade, dificuldade])
+	else:
+		historico.append("%s rolou %d no D20 (+%d agilidade) contra dificuldade %d e não conseguiu escapar. As criaturas reagem!" % [jogador.get("nome", "Aventureiro"), dado, bonus_agilidade, dificuldade])
+	return sucesso
+
 
 static func _calcular_dano(dano_base: int, defesa: int, agilidade_alvo: int, agilidade_atacante: int, rng: RandomNumberGenerator, bonus_esquiva: float = 0.0) -> Dictionary:
 	var chance_esquiva := clampf(0.05 + float(agilidade_alvo) * 0.002 + bonus_esquiva, 0.0, 0.35)
