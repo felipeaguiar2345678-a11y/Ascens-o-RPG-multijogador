@@ -77,7 +77,6 @@ func _desenhar_minimapa() -> void:
 	draw_arc(centro, raio_anel, 0.0, TAU, 96, Color("#9a8050", 0.95), 3.0, true)
 	draw_circle(centro, raio + 3.0, Color("#c2a56d"))
 	draw_circle(centro, raio, COR_OCEANO)
-	_desenhar_anel_relogio(centro, raio_anel)
 	_desenhar_geografia(centro, raio, raio / Geometria.RAIO_TERRA, Vector2.ZERO, false)
 	draw_arc(centro, raio - 1.0, 0.0, TAU, 80, Color("#e1cf9e", 0.95), 2.0, true)
 	if is_instance_valid(jogador):
@@ -94,6 +93,8 @@ func _desenhar_minimapa() -> void:
 			var ponto := _projetar(remoto.global_position, centro, raio / Geometria.RAIO_TERRA, Vector2.ZERO)
 			if ponto.distance_to(centro) <= raio - 4.0:
 				draw_circle(ponto, 3.0, Color("#78d7ee"))
+	# O aro e a hora ficam por cima da geografia e dos marcadores do mapa.
+	_desenhar_anel_relogio(centro, raio_anel)
 	_desenhar_botao_mapa()
 
 func _desenhar_anel_relogio(centro: Vector2, raio: float) -> void:
