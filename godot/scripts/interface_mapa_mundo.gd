@@ -16,6 +16,8 @@ var arrastando := false
 var ultimo_toque := Vector2.ZERO
 var _toques: Dictionary = {}
 var _viewport_tamanho := Vector2(1280.0, 720.0)
+var _contexto_celeste: Dictionary = {}
+var _hora_mostrador := "06:00"
 
 func configurar(alvo: Node2D, remotos: Dictionary) -> void:
 	jogador = alvo
@@ -25,8 +27,35 @@ func configurar(alvo: Node2D, remotos: Dictionary) -> void:
 	queue_redraw()
 
 func _process(_delta: float) -> void:
+	if not mapa_aberto:
+		var contexto: Dictionary = RedeMultiplayer.obter_contexto_celeste_publico()
+		if not contexto.is_empty():
+			_contexto_celeste = contexto
+			_hora_mostrador = _calcular_hora_mostrador(contexto)
 	if is_instance_valid(jogador):
 		queue_redraw()
+
+func _calcular_hora_mostrador(contexto: Dictionary) -> String:
+	var segundo := int(contexto.get("segundoNoCiclo", 0))
+	var hora := 6
+	var minuto := 0
+	if segundo < 7200:
+		var total := int(floor(float(segundo) / 7200.0 * 720.0))
+		hora = 6 + int(total / 60)
+		minuto = total % 60
+	elif segundo < 8400:
+		var total := int(floor(float(segundo - 7200) / 1200.0 * 120.0))
+		hora = 18 + int(total / 60)
+		minuto = total % 60
+	elif segundo < 10800:
+		var total := int(floor(float(segundo - 8400) / 2400.0 * 480.0))
+		hora = (20 + int(total / 60)) % 24
+		minuto = total % 60
+	else:
+		var total := int(floor(float(segundo - 10800) / 1800.0 * 120.0))
+		hora = 4 + int(total / 60)
+		minuto = total % 60
+	return "%02d:%02d" % [hora, minuto]
 
 func _draw() -> void:
 	_viewport_tamanho = get_viewport_rect().size
@@ -38,9 +67,14 @@ func _draw() -> void:
 func _desenhar_minimapa() -> void:
 	var centro := Vector2(_viewport_tamanho.x - 72.0, 76.0)
 	var raio := 43.0
-	draw_circle(centro + Vector2(0, 3), raio + 5.0, Color("#080f0e", 0.58))
+	var raio_anel := 51.0
+	# A moldura do minimapa também funciona como relógio circular.
+	draw_circle(centro + Vector2(0, 3), raio_anel + 4.0, Color("#080f0e", 0.62))
+	draw_circle(centro, raio_anel, Color("#171d19"))
+	draw_arc(centro, raio_anel, 0.0, TAU, 96, Color("#9a8050", 0.95), 3.0, true)
 	draw_circle(centro, raio + 3.0, Color("#c2a56d"))
 	draw_circle(centro, raio, COR_OCEANO)
+	_desenhar_anel_relogio(centro, raio_anel)
 	_desenhar_geografia(centro, raio, raio / Geometria.RAIO_TERRA, Vector2.ZERO, false)
 	draw_arc(centro, raio - 1.0, 0.0, TAU, 80, Color("#e1cf9e", 0.95), 2.0, true)
 	if is_instance_valid(jogador):
@@ -58,6 +92,30 @@ func _desenhar_minimapa() -> void:
 			if ponto.distance_to(centro) <= raio - 4.0:
 				draw_circle(ponto, 3.0, Color("#78d7ee"))
 	_desenhar_botao_mapa()
+
+func _desenhar_anel_relogio(centro: Vector2, raio: float) -> void:
+	var segundo := int(_contexto_celeste.get("segundoNoCiclo", 0))
+	var duracao := maxi(1, int(_contexto_celeste.get("duracaoCicloSegundos", 12600)))
+	var progresso := float(posmod(segundo, duracao)) / float(duracao)
+	var periodo := str(_contexto_celeste.get("periodo", "dia"))
+	var cor := Color("#d9bd7c")
+	if periodo == "crepusculo":
+		cor = Color("#d58b68")
+	elif periodo == "noite" or periodo == "madrugada":
+		cor = Color("#86a9c8")
+	for marca in range(12):
+		var angulo := -PI * 0.5 + TAU * float(marca) / 12.0
+		var inicio := centro + Vector2(cos(angulo), sin(angulo)) * (raio - 2.0)
+		var fim := centro + Vector2(cos(angulo), sin(angulo)) * (raio + (2.0 if marca % 3 == 0 else 0.5))
+		draw_line(inicio, fim, Color("#d4c49f", 0.8), 1.0 if marca % 3 == 0 else 0.7)
+	var angulo_final := -PI * 0.5 + TAU * progresso
+	draw_arc(centro, raio - 0.2, -PI * 0.5, angulo_final, 96, cor, 3.2, true)
+	var ponteiro := centro + Vector2(cos(angulo_final), sin(angulo_final)) * raio
+	draw_circle(ponteiro, 2.6, Color("#f3e2b9"))
+	var caixa_hora := Rect2(centro.x - 20.0, centro.y + 44.0, 40.0, 13.0)
+	draw_rect(caixa_hora, Color("#17201b", 0.96), true)
+	draw_rect(caixa_hora, Color("#a88a55", 0.9), false, 1.0)
+	draw_string(ThemeDB.fallback_font, Vector2(centro.x - 14.0, centro.y + 54.0), _hora_mostrador, HORIZONTAL_ALIGNMENT_LEFT, 30.0, 8, Color("#f0dfb8"))
 
 func _desenhar_botao_mapa() -> void:
 	var caixa := Rect2(_viewport_tamanho.x - 134.0, 126.0, 120.0, 27.0)
