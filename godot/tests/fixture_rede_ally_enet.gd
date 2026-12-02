@@ -8,6 +8,7 @@ func _confirmar_ally_global() -> bool:
 func _confirmar_salas_globais() -> bool:
 	# A desconexão remove o jogador da sala e o teste valida Ally/RPCs;
 	# não há lease D1 neste fixture e não se deve encerrar o peer ENet.
+	print("FIXTURE ENET: confirmação global de salas")
 	return true
 
 func _sessao_peer_ativa(peer_id: int, uid: String, geracao: int) -> bool:
@@ -36,6 +37,3 @@ func _processar_derrota_total_encontro_cooperativo(codigo_sala: String, encontro
 	print("FIXTURE ENET: liquidação de derrota concluída=%s" % str(sucesso))
 	return sucesso
 
-func _confirmar_salas_globais() -> bool:
-	print("FIXTURE ENET: confirmação global de salas")
-	return true
