@@ -5277,7 +5277,7 @@ func _importar_cache_habitats_para_catalogo(zonas: Array, deferir_sincronizacao:
 		var quantidade_inicial := int(populacao.get("quantidadeInicial", 0))
 		if quantidade_inicial <= 0 or quantidade_inicial > LIMITE_INDIVIDUOS_GRUPO_MUNDO:
 			continue
-		var grupo_id := str(territorio.get("grupoId", id_cache + "_" + bioma))
+		var grupo_id := str(territorio.get("grupoId", id_cache + "_" + str(criatura.get("bioma", ""))))
 		if _grupos_mundo_cache.has(grupo_id):
 			continue
 		if _grupos_mundo_cache.size() >= LIMITE_GRUPOS_MUNDO or total_individuos + quantidade_inicial > LIMITE_INDIVIDUOS_MUNDO:
