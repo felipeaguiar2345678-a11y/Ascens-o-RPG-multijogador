@@ -1927,7 +1927,7 @@ func _desenhar_clareira_inicial() -> void:
 	draw_rect(Rect2(marco + Vector2(-13, -15), Vector2(26, 8)), Color("#c2a16b"))
 	var fonte := ThemeDB.fallback_font
 	if fonte != null:
-		draw_string(fonte, centro + Vector2(0.0, -150.0), "CLAREIRA INICIAL", HORIZONTAL_ALIGNMENT_CENTER, 260.0, 17, Color("#f0e2b9"))
+		draw_string(fonte, centro + Vector2(-220.0, -150.0), "CLAREIRA INICIAL", HORIZONTAL_ALIGNMENT_CENTER, 260.0, 17, Color("#f0e2b9"))
 
 
 func _desenhar_abrigo_clareira(centro: Vector2, escala: float) -> void:
