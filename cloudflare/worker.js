@@ -4,6 +4,7 @@ import {
   consultarCacheCriatura,
   liberarCacheCriatura,
   reservarCacheCriatura,
+  validarParametrosCacheCriatura,
 } from "./creature-cache.js";
 
 import { resolverHabitatGeracao } from "./creature-habitat.js";
@@ -1005,7 +1006,7 @@ export default {
       return new Response(null, { status: 204, headers: corsHeaders });
     }
 
-    if (path === "/api/server/lease") {
+    if (path === "/api/server/creature-cache") {\n      return handleServerCreatureCache(request, env);\n    }\n\n    if (path === "/api/server/lease") {
       return handleWorldLease(request, env);
     }
 
