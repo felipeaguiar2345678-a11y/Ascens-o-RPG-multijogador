@@ -845,7 +845,7 @@ func _criar_arbusto(posicao: Vector2, variante: int) -> void:
 	var modelo := MODELOS_ARBUSTOS_QUATERNIUS[indice_modelo].instantiate() as Node3D
 	modelo.name = "ModeloArbusto"
 	modelo.set_meta("variante_modelo", indice_modelo)
-	var escala_base: float = [0.76, 1.16, 1.08][indice_modelo]
+	var escala_base: float = [0.84, 1.27, 1.18][indice_modelo]
 	escala_base *= 0.94 + float(posmod(variante * 3, 4)) * 0.04
 	modelo.scale = Vector3(
 		escala_base * (0.92 + float(posmod(variante, 3)) * 0.06),
@@ -862,7 +862,7 @@ func _criar_arbusto(posicao: Vector2, variante: int) -> void:
 		var angulo := float(variante) * 2.399963 + 0.8
 		companheiro.position = Vector3(cos(angulo) * 0.72, 0.0, sin(angulo) * 0.72)
 		companheiro.rotation.y = -angulo * 0.65
-		var escala_companheiro: float = 0.40 if indice_companheiro == 0 else 0.62
+		var escala_companheiro: float = 0.44 if indice_companheiro == 0 else 0.70
 		companheiro.scale = Vector3.ONE * escala_companheiro
 		_aplicar_material_arbusto(companheiro)
 		arbusto.add_child(companheiro)
@@ -875,7 +875,7 @@ func _aplicar_material_arbusto(no: Node) -> void:
 			for superficie in range(instancia.mesh.get_surface_count()):
 				var original := instancia.get_active_material(superficie) as StandardMaterial3D
 				var material := StandardMaterial3D.new()
-				material.albedo_color = Color.WHITE
+				material.albedo_color = Color("#e6e9d8")
 				material.roughness = 0.98
 				material.specular = 0.06
 				material.cull_mode = BaseMaterial3D.CULL_DISABLED
