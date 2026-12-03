@@ -326,17 +326,17 @@ func _criar_trilhas() -> void:
 	trilha_sudeste = _suavizar_caminho(trilha_sudeste, 8)
 	# Borda mais escura e um centro de terra com variação procedural de grão.
 	var material_borda := StandardMaterial3D.new()
-	material_borda.albedo_color = Color("#594632")
+	material_borda.albedo_color = Color("#756047")
 	material_borda.roughness = 1.0
 	material_borda.specular = 0.0
 	material_borda.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var material_trilha := ShaderMaterial.new()
 	material_trilha.shader = SHADER_TRILHA
 
-	_criar_faixa("Trilha_Norte_Base", trilha_norte, 1.14, material_borda, 0.105)
-	_criar_faixa("Trilha_Norte", trilha_norte, 0.82, material_trilha, 0.17)
-	_criar_faixa("Trilha_Sudeste_Base", trilha_sudeste, 1.02, material_borda, 0.108)
-	_criar_faixa("Trilha_Sudeste", trilha_sudeste, 0.74, material_trilha, 0.175)
+	_criar_faixa("Trilha_Norte_Base", trilha_norte, 0.96, material_borda, 0.105)
+	_criar_faixa("Trilha_Norte", trilha_norte, 0.68, material_trilha, 0.17)
+	_criar_faixa("Trilha_Sudeste_Base", trilha_sudeste, 0.88, material_borda, 0.108)
+	_criar_faixa("Trilha_Sudeste", trilha_sudeste, 0.62, material_trilha, 0.175)
 
 
 func _criar_faixa(nome: String, pontos: PackedVector2Array, largura: float, material: Material, altura_extra: float) -> void:
@@ -586,7 +586,7 @@ func _aplicar_materiais_arvore(no: Node, variante: int) -> void:
 				material.metallic = 0.0
 				material.cull_mode = BaseMaterial3D.CULL_DISABLED
 				material.vertex_color_use_as_albedo = not e_casca
-				material.albedo_color = Color("#765337") if e_casca else Color.WHITE
+				material.albedo_color = Color("#765337") if e_casca else Color("#cbd6a9")
 				if original_padrao != null:
 					material.albedo_texture = original_padrao.albedo_texture
 					material.normal_enabled = original_padrao.normal_enabled
@@ -888,7 +888,7 @@ func _aplicar_material_arbusto(no: Node) -> void:
 			for superficie in range(instancia.mesh.get_surface_count()):
 				var original := instancia.get_active_material(superficie) as StandardMaterial3D
 				var material := StandardMaterial3D.new()
-				material.albedo_color = Color("#e6e9d8")
+				material.albedo_color = Color("#c0cba5")
 				material.roughness = 0.98
 				material.specular = 0.06
 				material.cull_mode = BaseMaterial3D.CULL_DISABLED
