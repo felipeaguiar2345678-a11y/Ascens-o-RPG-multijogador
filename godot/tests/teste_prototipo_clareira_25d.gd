@@ -64,16 +64,16 @@ func _executar() -> void:
 	if arvores < 38:
 		_falhar("O piloto precisa de pelo menos 36 árvores em primeiro, segundo e terceiro plano para formar mata ao redor da clareira.")
 		return
-	var distribuicao_modelos: Array[int] = [0, 0, 0, 0, 0]
+	var distribuicao_modelos: Array[int] = [0, 0, 0, 0, 0, 0, 0, 0]
 	var escala_primeira := Vector3.ZERO
 	var cor_folhas_primeira := Color.BLACK
 	var cor_folhas_segunda := Color.BLACK
-	for indice_arvore in range(28):
+	for indice_arvore in range(38):
 		var arvore_importada := piloto.get_node_or_null("Arvore_%02d" % indice_arvore) as Node3D
 		if arvore_importada == null:
 			_falhar("A árvore %02d do bosque não foi criada." % indice_arvore)
 			return
-		var indice_modelo := posmod(indice_arvore, 5)
+		var indice_modelo := posmod(indice_arvore, 8)
 		var modelo_importado := arvore_importada.get_node_or_null("ModeloQuaternius_%d" % indice_modelo)
 		if modelo_importado == null:
 			_falhar("A árvore %02d não usa a variação Quaternius esperada." % indice_arvore)
@@ -106,8 +106,8 @@ func _executar() -> void:
 			return
 		distribuicao_modelos[indice_modelo] += 1
 	for quantidade_modelo in distribuicao_modelos:
-		if quantidade_modelo < 5:
-			_falhar("As cinco variações Quaternius precisam aparecer distribuídas pela mata.")
+		if quantidade_modelo < 4:
+			_falhar("As oito espécies Quaternius precisam aparecer distribuídas pela mata.")
 			return
 	var cor_folhas_a := Vector3(cor_folhas_primeira.r, cor_folhas_primeira.g, cor_folhas_primeira.b)
 	var cor_folhas_b := Vector3(cor_folhas_segunda.r, cor_folhas_segunda.g, cor_folhas_segunda.b)
@@ -318,7 +318,7 @@ func _executar() -> void:
 		return
 	piloto.atualizar_contexto_visual({"periodo": "dia"})
 
-	print("TESTE PILOTO 2.5D: 38 árvores com cinco variações Quaternius CC0, arbustos oficiais de três silhuetas, %d samambaias importadas, capim, trevos, seixos, flores, cogumelos, rochas texturizadas, prado vetorial e riacho." % quantidade_samambaias)
+	print("TESTE PILOTO 2.5D: 38 árvores com oito espécies Quaternius CC0, arbustos oficiais de três silhuetas, %d samambaias importadas, capim, trevos, seixos, flores, cogumelos, rochas texturizadas, prado vetorial e riacho." % quantidade_samambaias)
 	piloto.queue_free()
 	quit(0)
 
