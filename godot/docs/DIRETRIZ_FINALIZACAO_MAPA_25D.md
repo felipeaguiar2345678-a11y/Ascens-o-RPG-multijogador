@@ -19,9 +19,9 @@ Não confundir:
 ## Escopo geográfico desta entrega
 
 Construir e finalizar a área regional que já existe no projeto, sem expandir agora para outros continentes:
-1. Clareira Inicial completa, incluindo seu terreno, acampamento, abrigo, fogueira, trilhas, margens, bosques e detalhes naturais.
-2. Floresta Arcana conectada à clareira, com profundidade, áreas densas, clareiras secundárias, caminhos e pontos visuais de interesse.
-3. Transição natural entre floresta, campos, estradas e arredores de Aurélia.
+1. Clareira Inicial completa, incluindo seu terreno, acampamento, abrigo, fogueira, margens, bosques e detalhes naturais.
+2. Floresta Arcana conectada à clareira, com profundidade, áreas densas, clareiras secundárias, passagens naturais e pontos visuais de interesse.
+3. Transição natural entre floresta, campos, vegetação de borda e arredores de Aurélia.
 4. Aurélia como marco visual da região, com muralhas, portões, torres, telhados, ruas, praça, construções e quarteirões visivelmente coerentes.
 5. Todos os limites, costas, rios, elevações e conexões terrestres necessários para que a região pareça contínua e geograficamente plausível.
 
