@@ -19,9 +19,10 @@ func _initialize() -> void:
 		if not camada is Dictionary or str(camada.get("type", "")) != "objectgroup":
 			continue
 		var nome_camada := str(camada.get("name", ""))
+		# O mapa também contém grupos próprios da clareira; este teste mede
+		# exclusivamente a filtragem das três camadas da Floresta Arcana.
 		if not nome_camada.begins_with("Floresta_Arcana/"):
-			_falhar("A camada antiga ainda não foi identificada como Floresta Arcana: " + nome_camada)
-			return
+			continue
 		camadas_floresta += 1
 		for objeto in camada.get("objects", []):
 			if not objeto is Dictionary:
