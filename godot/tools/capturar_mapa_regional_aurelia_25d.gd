@@ -16,7 +16,7 @@ func _capturar() -> void:
 		quit(1)
 		return
 	root.add_child(mapa)
-	for _i in range(90):
+	for _i in range(12):
 		await process_frame
 
 	if mapa.get_node_or_null("Continente_imperio/Superficie") == null:
@@ -41,7 +41,7 @@ func _capturar() -> void:
 	print("CAPTURA_MAPA_REGIONAL_AURELIA_25D=%s" % destino)
 
 	mapa.atualizar_contexto_visual({"periodo": "noite"})
-	await create_timer(7.5).timeout
+	await create_timer(1.5).timeout
 	var imagem_noite := root.get_texture().get_image()
 	if imagem_noite.is_empty():
 		push_error("A captura noturna do mapa regional ficou vazia.")
