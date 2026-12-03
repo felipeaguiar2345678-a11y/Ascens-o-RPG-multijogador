@@ -1,0 +1,81 @@
+extends SceneTree
+
+const GEOMETRIA = preload("res://scripts/sistema_geometria_mundo.gd")
+
+func _initialize() -> void:
+	call_deferred("_executar")
+
+
+func _executar() -> void:
+	var packed := load("res://scenes/mapa_regional_aurelia_25d.tscn") as PackedScene
+	if packed == null:
+		_falhar("A cena regional 2.5D de Aurélia não pôde ser carregada.")
+		return
+	var mapa := packed.instantiate() as Node3D
+	if mapa == null:
+		_falhar("O mapa regional precisa ter raiz Node3D.")
+		return
+	root.add_child(mapa)
+	await process_frame
+	await process_frame
+
+	if mapa.get_node_or_null("Mar_Eterno") == null:
+		_falhar("O Mar Eterno precisa separar visualmente as massas terrestres.")
+		return
+	for continente in GEOMETRIA.obter_continentes():
+		var id := str(continente.get("id", ""))
+		var raiz := mapa.get_node_or_null("Continente_" + id) as Node3D
+		if raiz == null:
+			_falhar("Falta a massa terrestre existente: " + id)
+			return
+		var superficie := raiz.get_node_or_null("Superficie") as MeshInstance3D
+		var falesias := raiz.get_node_or_null("Falesias") as MeshInstance3D
+		if superficie == null or superficie.mesh == null or superficie.mesh.get_surface_count() == 0:
+			_falhar("A superfície 3D do continente não foi criada: " + id)
+			return
+		if falesias == null or falesias.mesh == null or falesias.mesh.get_surface_count() == 0:
+			_falhar("As costas volumétricas do continente não foram criadas: " + id)
+			return
+
+	for nome in [
+		"Capital_Aurelia",
+		"Lago_Aurelia",
+		"Clareira_Inicial",
+		"Fenda_Violeta",
+		"Cidadela_das_Sombras",
+		"Vulcao_Regiao_Central",
+		"Deserto_Ancestral_Malha",
+		"Rotulo_império_de_aurélia"
+	]:
+		if mapa.get_node_or_null(nome) == null:
+			_falhar("Falta um marco importante da composição regional: " + nome)
+			return
+
+	var arvore_count := 0
+	for filho in mapa.get_children():
+		if filho.name.begins_with("Arvore_Floresta_") or filho.name.begins_with("Arvore_Imperio_"):
+			arvore_count += 1
+	if arvore_count < 24:
+		_falhar("O mapa precisa mostrar agrupamentos de árvores reais na Floresta Arcana e no Império.")
+		return
+
+	# O atlas regional não pode substituir a cena de jogo nem mover as coordenadas.
+	var cena_principal := load("res://scenes/mundo_principal.tscn") as PackedScene
+	if cena_principal == null:
+		_falhar("A cena principal do mundo deixou de existir.")
+		return
+	var mundo := cena_principal.instantiate()
+	if not mundo is Node2D:
+		_falhar("A simulação principal deve continuar sob a raiz 2D autoritativa.")
+		return
+	if GEOMETRIA.CENTRO_MUNDO != Vector2(1200.0, 1200.0) or GEOMETRIA.RAIO_TERRA != 1040.0:
+		_falhar("A visualização regional não pode alterar a geometria compartilhada.")
+		return
+
+	print("MAPA_REGIONAL_AURELIA_25D_OK: 5 continentes, mar visual, capital, biomas e marcos.")
+	quit(0)
+
+
+func _falhar(mensagem: String) -> void:
+	push_error(mensagem)
+	quit(1)
