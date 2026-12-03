@@ -13,6 +13,7 @@ const SistemaHabilidadeInicial = preload("res://scripts/sistema_habilidade_inici
 const SistemaInvocacoes = preload("res://scripts/sistema_invocacoes.gd")
 const SistemaMoedas = preload("res://scripts/sistema_moedas.gd")
 const SistemaOficina = preload("res://scripts/sistema_oficina.gd")
+const SistemaLojaAurelia = preload("res://scripts/sistema_loja_aurelia.gd")
 
 ## Chave opaca e estável por conta. O UID nunca aparece no nome do documento D1.
 static func chave_documento_global(uid: String) -> String:
@@ -378,6 +379,60 @@ func chocar_ovo(uid: String, item_id: String) -> Dictionary:
 		return {"ok":false,"erro":"Não foi possível salvar a eclosão do ovo."}
 	resultado["perfil"] = perfil.duplicate(true)
 	return resultado
+
+## Compra atômica na loja de Aurélia. ID, preço e item vêm do catálogo do servidor.
+## O cliente nunca envia preço, saldo, descrição nem o item que será gravado.
+func comprar_item_loja(uid: String, item_id: String, quantidade: int) -> Dictionary:
+	if not _uid_valido(uid):
+		return {"ok":false,"erro":"Conta inválida."}
+	var produto := SistemaLojaAurelia.obter_produto(item_id.strip_edges())
+	if produto.is_empty():
+		return {"ok":false,"erro":"Esse produto não existe na loja de Aurélia."}
+	if quantidade < 1 or quantidade > 20:
+		return {"ok":false,"erro":"Escolha uma quantidade entre 1 e 20."}
+	var preco_unitario := int(produto.get("precoBronze", 0))
+	var quantidade_por_unidade := int(produto.get("quantidade", 1))
+	if preco_unitario < 1 or quantidade_por_unidade < 1:
+		return {"ok":false,"erro":"O catálogo da loja contém um produto inválido."}
+	var total := preco_unitario * quantidade
+	if total <= 0 or total > 2_000_000_000:
+		return {"ok":false,"erro":"Valor total da compra inválido."}
+
+	var perfil := carregar_ou_criar(uid)
+	if perfil.is_empty() or not bool(perfil.get("personagemCriado", false)):
+		return {"ok":false,"erro":"Personagem não encontrado."}
+	var saldo := SistemaMoedas.normalizar(perfil.get("moedas", {}))
+	if SistemaMoedas.valor_total_em_bronze(saldo) < total:
+		return {"ok":false,"erro":"Moedas insuficientes para essa compra."}
+	var saldo_atualizado := _deduzir_valor_moedas(saldo, total)
+	if saldo_atualizado.is_empty():
+		return {"ok":false,"erro":"Não foi possível calcular o troco da compra."}
+
+	var inventario: Array = perfil.get("inventario", []).duplicate(true)
+	var modelo: Dictionary = {
+		"itemId":item_id,
+		"nome":str(produto.get("nome", item_id)),
+		"categoria":str(produto.get("categoria", "material")),
+		"raridade":str(produto.get("raridade", "comum")),
+		"quantidade":quantidade_por_unidade
+	}
+	for campo in ["efeito", "valor"]:
+		if produto.has(campo):
+			modelo[campo] = produto[campo]
+	_adicionar_item_transferido(inventario, modelo, quantidade_por_unidade * quantidade)
+	perfil["moedas"] = saldo_atualizado
+	perfil["inventario"] = inventario
+	if not salvar(uid, perfil):
+		return {"ok":false,"erro":"A compra não foi salva; suas moedas não foram confirmadas como gastas."}
+	return {
+		"ok":true,
+		"perfil":perfil.duplicate(true),
+		"produto":modelo.duplicate(true),
+		"quantidade":quantidade,
+		"precoTotalBronze":total,
+		"moedas":saldo_atualizado.duplicate(true)
+	}
+
 
 ## Saldo de moedas e conversão são operações exclusivas do servidor.
 func conceder_moedas(uid: String, denominacao: String, quantidade: int) -> Dictionary:
