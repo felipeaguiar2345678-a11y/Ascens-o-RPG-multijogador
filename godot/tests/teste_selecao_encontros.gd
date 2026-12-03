@@ -42,6 +42,11 @@ func _initialize() -> void:
 	if str(encontro_rio.get("id", "")) != "peixe_rio":
 		_falhar("Um encontro no leito do rio deve selecionar apenas espécies aquáticas daquele habitat.")
 		return
+	var sea_beast := {"id":"sea_beast_teste","nome":"Sea Beast","ecossistemaId":"mar_eternal","bioma":"oceano","habitat":"mar_aberto","perigo":50,"raridade":"raro"}
+	var encontro_marinho := Selecao.selecionar([sea_beast], "mar_eternal", "oceano", 60, false, 91, "noite", Vector2(1300.0, 1000.0), [], -1, "mar_aberto")
+	if str(encontro_marinho.get("id", "")) != "sea_beast_teste":
+		_falhar("Uma travessia no Mar Eterno precisa selecionar criaturas do habitat mar_aberto.")
+		return
 	var especie_pantano := {"id":"guardiao_lama","ecossistemaId":"sombras","bioma":"pantano","habitat":"lama","perigo":10,"raridade":"comum","ecologia":{"habitatsAlternativos":["agua_pantanosa"]}}
 	if not Selecao.selecionar([especie_pantano], "sombras", "pantano", 20, false, 89, "dia", Vector2(-1, -1), [], -1, "agua_pantanosa").has("id"):
 		_falhar("Uma espécie deve aparecer em outro habitat somente quando o declarou como alternativo.")
