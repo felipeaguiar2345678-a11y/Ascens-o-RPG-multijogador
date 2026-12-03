@@ -788,7 +788,7 @@ func _criar_arbusto(posicao: Vector2, variante: int) -> void:
 		_criar_arbusto_procedural(arbusto, variante)
 		return
 	modelo.name = "ModeloArbusto"
-	var escala := 0.54 + float(posmod(variante * 5, 5)) * 0.075
+	var escala := 0.94 + float(posmod(variante * 5, 5)) * 0.09
 	modelo.scale = Vector3(
 		escala * (0.88 + float(posmod(variante, 3)) * 0.09),
 		escala * (0.92 + float(posmod(variante * 2, 4)) * 0.08),
@@ -808,7 +808,10 @@ func _aplicar_material_folhagem_importada(no: Node) -> void:
 				material.albedo_color = Color.WHITE
 				material.roughness = 0.96
 				material.cull_mode = BaseMaterial3D.CULL_DISABLED
-				material.vertex_color_use_as_albedo = true
+				# O modelo Bush_Common tem cores de vértice avermelhadas; usar essa cor
+				# multiplicada pela textura deixa a planta vermelha. A textura original
+				# é a fonte de cor, mantendo apenas alpha-cutout e mapas normais.
+				material.vertex_color_use_as_albedo = false
 				if original != null:
 					material.albedo_texture = original.albedo_texture
 					material.normal_enabled = original.normal_enabled
