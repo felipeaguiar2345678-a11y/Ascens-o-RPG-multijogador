@@ -3,6 +3,9 @@ extends Node3D
 ## Não altera a simulação 2D, a geografia autoritativa nem o multiplayer.
 
 const TAMANHO_TERRENO := 80.0
+const PONTE_COORDENADAS_25D = preload("res://scripts/ponte_coordenadas_25d.gd")
+const ORIGEM_MUNDO_2D_25D := Vector2(1190.0, 1400.0)
+const PIXELS_POR_UNIDADE_25D := 20.0
 const SUBDIVISOES := 80
 const RAIO_CLAREIRA := 5.4
 const TEXTURA_PRADO: Texture2D = preload("res://assets/biomas/clareira_solo.svg")
@@ -67,6 +70,7 @@ var _ambiente_visual: Environment
 var _luz_principal_visual: DirectionalLight3D
 var _avatar_personagem_25d: Node2D
 var _viewport_avatar_personagem_25d: SubViewport
+var _personagem_visual_25d: Node3D
 var _alvo_cor_fundo := Color("#344b39")
 var _alvo_cor_ambiente := Color("#d4dfc8")
 var _alvo_energia_ambiente := 0.68
@@ -502,8 +506,9 @@ func _criar_avatar_personagem_25d() -> void:
 	# continuam vindo do mesmo perfil usado pelo personagem no mundo real.
 	var personagem := Node3D.new()
 	personagem.name = "Personagem_2_5D"
-	personagem.position = Vector3(0.0, _altura_terreno(0.0, 0.0), 0.0)
 	add_child(personagem)
+	_personagem_visual_25d = personagem
+	sincronizar_posicao_jogador_2d(ORIGEM_MUNDO_2D_25D)
 
 	var viewport_avatar := SubViewport.new()
 	viewport_avatar.name = "ViewportAvatarEquipado"
@@ -555,6 +560,42 @@ func _criar_avatar_personagem_25d() -> void:
 func _atualizar_avatar_personagem_25d(perfil: Dictionary) -> void:
 	if is_instance_valid(_avatar_personagem_25d):
 		_avatar_personagem_25d.configurar(perfil)
+
+
+func sincronizar_posicao_jogador_2d(
+	posicao_mundo: Vector2,
+	intensidade_movimento: float = 0.0,
+	direcao: Vector2 = Vector2.ZERO
+) -> void:
+	# O servidor continua enviando Vector2 ao CharacterBody2D. Esta ponte só
+	# converte a representação visual para o plano X/Z do cenário 3D.
+	if not is_instance_valid(_personagem_visual_25d):
+		return
+	var local := PONTE_COORDENADAS_25D.mundo_2d_para_local_3d(
+		posicao_mundo,
+		ORIGEM_MUNDO_2D_25D,
+		PIXELS_POR_UNIDADE_25D
+	)
+	local.y = _altura_terreno(local.x, local.z)
+	PONTE_COORDENADAS_25D.sincronizar_no_3d(
+		_personagem_visual_25d,
+		posicao_mundo,
+		ORIGEM_MUNDO_2D_25D,
+		PIXELS_POR_UNIDADE_25D,
+		local.y
+	)
+	if is_instance_valid(_avatar_personagem_25d):
+		_avatar_personagem_25d.definir_movimento(intensidade_movimento, direcao)
+
+
+func obter_posicao_mundo_2d_do_avatar() -> Vector2:
+	if not is_instance_valid(_personagem_visual_25d):
+		return ORIGEM_MUNDO_2D_25D
+	return PONTE_COORDENADAS_25D.local_3d_para_mundo_2d(
+		_personagem_visual_25d.position,
+		ORIGEM_MUNDO_2D_25D,
+		PIXELS_POR_UNIDADE_25D
+)
 
 
 func _criar_arvores() -> void:
