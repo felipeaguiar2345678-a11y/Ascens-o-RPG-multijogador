@@ -34,10 +34,10 @@ jobs:
           }
 
           # Cinco silhuetas originais CommonTree do mesmo bioma e com materiais consistentes.
-          for nome in CommonTree_1 CommonTree_2 CommonTree_3 CommonTree_4 CommonTree_5; do
+          for nome in CommonTree_1 CommonTree_2 CommonTree_3 CommonTree_4 CommonTree_5 Pine_1 GiantPine_1 TallThick_1; do
             baixar_modelo "$nome"
           done
-          for textura in Bark_NormalTree_Normal.png Bark_NormalTree.png Leaves_NormalTree_C.png; do
+          for textura in Bark_NormalTree_Normal.png Bark_NormalTree.png Leaves_NormalTree_C.png Leaf_Pine_C.png Bark_PineTree_Normal.png Bark_PineTree.png Leaves_TallThick_C.png; do
             curl --fail --location --retry 3 "$gltf_base/$textura" -o "$destino/$textura"
             test "$(stat -c%s "$destino/$textura")" -gt 50000
           done
@@ -52,8 +52,10 @@ jobs:
           for nome in Bush_Large Bush_Long_1 Bush_Long_2; do
             baixar_modelo "$nome"
           done
-          curl --fail --location --retry 3 "$gltf_base/Leaves_GiantPine_C.png" -o "$destino/Leaves_GiantPine_C.png"
-          test "$(stat -c%s "$destino/Leaves_GiantPine_C.png")" -gt 50000
+          for textura in Leaves_GiantPine_C.png; do
+            curl --fail --location --retry 3 "$gltf_base/$textura" -o "$destino/$textura"
+            test "$(stat -c%s "$destino/$textura")" -gt 50000
+          done
 
           # Pequenas manchas de trevos e seixos para variar a superfície do solo.
           for nome in Clover_1 Clover_2 Pebble_Round_1 Pebble_Round_2; do
@@ -88,7 +90,7 @@ jobs:
             test "$assinatura" = "glTF"
           done
 
-          for nome in CommonTree_1 CommonTree_2 CommonTree_3 CommonTree_4 CommonTree_5 Bush_Large Bush_Long_1 Bush_Long_2 Clover_1 Clover_2 Pebble_Round_1 Pebble_Round_2 Fern_1 Fern_2 Grass_Common_Short Grass_Common_Tall Flower_1_Group Flower_3_Group Mushroom_Common Mushroom_Oyster Mushroom_RedCap Rock_Big_1 Rock_Medium_2; do
+          for nome in CommonTree_1 CommonTree_2 CommonTree_3 CommonTree_4 CommonTree_5 Pine_1 GiantPine_1 TallThick_1 Bush_Large Bush_Long_1 Bush_Long_2 Clover_1 Clover_2 Pebble_Round_1 Pebble_Round_2 Fern_1 Fern_2 Grass_Common_Short Grass_Common_Tall Flower_1_Group Flower_3_Group Mushroom_Common Mushroom_Oyster Mushroom_RedCap Rock_Big_1 Rock_Medium_2; do
             test "$(stat -c%s "$destino/$nome.gltf")" -gt 1000
             test -s "$destino/$nome.bin"
             grep -q "$nome.bin" "$destino/$nome.gltf"
@@ -102,6 +104,10 @@ jobs:
           grep -q 'Bark_NormalTree.png' "$destino/CommonTree_1.gltf"
           grep -q 'Bark_NormalTree_Normal.png' "$destino/CommonTree_1.gltf"
           grep -q 'Leaves_NormalTree_C.png' "$destino/CommonTree_1.gltf"
+          grep -q 'Leaf_Pine_C.png' "$destino/Pine_1.gltf"
+          grep -q 'Leaves_GiantPine_C.png' "$destino/GiantPine_1.gltf"
+          grep -q 'Leaves_TallThick_C.png' "$destino/TallThick_1.gltf"
+          grep -q 'Bark_PineTree_Normal.png' "$destino/GiantPine_1.gltf"
           grep -q 'Leaves.png' "$destino/Fern_1.gltf"
           grep -q 'Flowers.png' "$destino/Flower_1_Group.gltf"
           grep -q 'Grass.png' "$destino/Grass_Common_Tall.gltf"
@@ -115,7 +121,7 @@ jobs:
           # Quaternius — Stylized Nature MegaKit
 
           Recursos integrados ao Ascensão do Soberano:
-          - CommonTree 1 a 5 (GLTF original, binário e texturas de casca/folhas)
+          - CommonTree 1 a 5, Pine 1, Giant Pine 1 e Tall Thick 1 (oito silhuetas de árvore com binários e texturas originais)
           - Bush Large, Bush Long 1 e 2 (variações de sub-bosque com texturas verdes)
           - CommonTree 1, 2 e 4 (GLB compacto de fallback)
           - Clover 1 e 2
