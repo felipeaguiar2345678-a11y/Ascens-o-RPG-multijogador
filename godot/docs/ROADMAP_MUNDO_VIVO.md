@@ -208,13 +208,16 @@ Ferramentas não substituem direção de arte. Cada recurso produzido deve ter u
 
 ## Estado confirmado da mini versão — 3 de dezembro de 2026
 
-- O workflow `47184439072` concluiu com sucesso. O teste `teste_integracao_mundo_jogavel.gd` executou as telas de login e criação, colocou o mundo principal na árvore e confirmou jogador, avatar, câmera ativa, mapa Tiled com 52 objetos e 341 células, e inventário integrado.
-- A mesma execução concluiu a suíte automatizada, incluindo testes de sessão/ENet, combate cooperativo, persistência, lease, Worker sem publicação, API global e imagens do servidor dedicado x86_64/ARM64.
-- A captura real `47184582961` foi publicada e revisada. A Clareira mostra fogueira e abrigos; Aurélia mostra muralhas e construções, mas a cidade ainda precisa de leitura urbana mais natural e circulação/interações verificadas em gameplay.
-- O piloto `prototipo_clareira_25d.tscn` continua isolado. A ponte 2D→3D e o avatar oficial renderizado em `SubViewport` já existem e têm teste próprio, mas ainda não estão conectados ao personagem da cena de produção.
-- A captura da Clareira mostrou o atalho Mochila no meio da lateral direita. O botão foi reduzido e reposicionado abaixo dos controles do mapa; `teste_integracao_mundo_jogavel.gd` agora verifica dimensões e âncora compactas. A validação dessa alteração está pendente.
-- O workflow de captura foi reduzido para Clareira Inicial, trecho da Floresta Arcana, Aurélia e piloto 2.5D. As capturas de Deserto, Montanhas, Sombras e mapa-múndi inteiro foram removidas do ciclo automático desta fase.
-- A aprovação automatizada não substitui o teste com uma conta real no Android. A tela preta relatada após login/criação só poderá ser considerada resolvida depois de uma sessão real no dispositivo.
+- O workflow `47189305632` concluiu com sucesso no commit `e7f3563fe1711a32cf413dbf338055840ed26de6`: importação, compilação dos scripts, todos os testes automatizados, lease, Worker Cloudflare em dry-run (sem publicar), API global, imagem Docker x86_64 e imagem Docker ARM64.
+- O teste `teste_integracao_mundo_jogavel.gd` entra na árvore de cenas e confirma jogador, avatar, câmera ativa, mapa Tiled com 52 objetos e 341 células, inventário integrado, mochila compacta, mercador de Aurélia, lista do catálogo e abertura/fechamento do painel por proximidade.
+- O teste `teste_fluxo_entrada_miniversao.gd` percorre as trocas reais Login → Criação de Personagem → Mundo Principal, sem depender de credenciais externas. A tela preta ficou coberta por teste automatizado; a confirmação com uma conta real no Android continua pendente.
+- A loja de Aurélia está funcional na primeira versão: catálogo fixo do servidor, preços em bronzes, poções, espada de madeira, capuz de folhas e peitoral de casca. O servidor verifica sessão, proximidade do mercador, estado de combate, ID do produto, quantidade e saldo; grava débito e item no inventário, confirma a persistência global e impede compras concorrentes na mesma sessão.
+- `teste_moedas.gd` verifica preços, compra de duas poções, saldo debitado, presença no inventário, compra/equipamento da espada, produto desconhecido, quantidade zero e saldo insuficiente. O teste de mundo também verifica que o mercador e o painel aparecem somente quando o personagem se aproxima.
+- A captura real do workflow `47189305465` foi publicada. A revisão visual colocou o painel do mercado no canto superior esquerdo, removeu o subtítulo redundante, reduziu botões e fontes e preservou a praça, o castelo e o mercador no centro. A mochila permanece compacta abaixo dos controles do mapa.
+- O mapa jogável continua sendo a cena principal 2D, com Clareira Inicial, trecho da Floresta Arcana e área central de Aurélia. O comércio funciona; a cidade ainda precisa de mais NPCs e interações, e sua arte deve ser refinada sem bloquear circulação ou esconder construções.
+- O piloto `prototipo_clareira_25d.tscn` continua isolado. A ponte 2D→3D sincroniza jogador local, jogador remoto e criatura nos testes e reutiliza o avatar oficial por `SubViewport`, mas ainda não está conectada ao personagem da cena de produção. A próxima integração deve manter a autoridade 2D, colisões, rede e persistência, sem sobrepor uma segunda simulação.
+- A captura automática permanece limitada à Clareira Inicial, trecho de Floresta Arcana, Aurélia e piloto 2.5D. Deserto, Montanhas, Sombras, mapa-múndi e expansão de continentes continuam fora do escopo ativo.
+- A validação automatizada não substitui o teste de sessão com uma conta real no Android. A tela preta relatada após login/criação só poderá ser considerada definitivamente resolvida depois de testar no dispositivo real.
 
 ## Validação registrada até agora
 
