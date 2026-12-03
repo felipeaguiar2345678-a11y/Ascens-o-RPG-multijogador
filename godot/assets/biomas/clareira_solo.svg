@@ -2,10 +2,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="768" viewBox="0 0 1024 768">
 <defs>
   <!-- Transição ampla e transparente: o prado se mistura ao bioma, sem moldura. -->
-  <radialGradient id="meadow" cx="48%" cy="45%" r="67%">
-    <stop offset="0" stop-color="#9aaa69" stop-opacity=".82"/>
-    <stop offset=".36" stop-color="#8c9f61" stop-opacity=".78"/>
-    <stop offset=".72" stop-color="#7e9258" stop-opacity=".62"/>
+  <radialGradient id="meadow" cx="43%" cy="42%" r="91%">
+    <stop offset="0" stop-color="#9aaa69" stop-opacity=".68"/>
+    <stop offset=".48" stop-color="#8c9f61" stop-opacity=".58"/>
+    <stop offset=".82" stop-color="#7e9258" stop-opacity=".34"/>
     <stop offset="1" stop-color="#718650" stop-opacity="0"/>
   </radialGradient>
   <radialGradient id="sunlit" cx="38%" cy="34%" r="70%">
