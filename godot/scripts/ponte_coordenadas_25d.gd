@@ -15,7 +15,7 @@ static func mundo_2d_para_local_3d(
 	var escala := maxf(pixels_por_unidade, 0.001)
 	return Vector3(
 		(posicao_mundo.x - origem_mundo.x) / escala,
-		height,
+		altura,
 		(posicao_mundo.y - origem_mundo.y) / escala
 	)
 
