@@ -64,5 +64,25 @@ func _capturar() -> void:
 		quit(1)
 		return
 	print("CAPTURA_PILOTO_25D=%s" % destino)
+
+	# Segunda captura da mesma cena, agora com o contexto noturno autoritativo.
+	piloto.atualizar_contexto_visual({
+		"periodo": "noite",
+		"faseLunar": "lua_cheia",
+		"eventoCeleste": {"id": "nenhum", "nome": "Céu comum"}
+	})
+	await create_timer(8.0).timeout
+	var imagem_noite := root.get_texture().get_image()
+	if imagem_noite.is_empty():
+		push_error("A captura noturna do piloto 2.5D ficou vazia.")
+		quit(1)
+		return
+	var destino_noite := workspace.path_join("artifacts/ascensao-piloto-clareira-25d-noite.png")
+	var erro_noite := imagem_noite.save_png(destino_noite)
+	if erro_noite != OK:
+		push_error("Falha ao salvar captura noturna do piloto 2.5D: %s" % erro_noite)
+		quit(1)
+		return
+	print("CAPTURA_PILOTO_25D_NOITE=%s" % destino_noite)
 	print("CAPTURA_PILOTO_PIXELS_DIFERENTES=%d/%d" % [pixels_diferentes, pixels_amostrados])
 	quit(0)
