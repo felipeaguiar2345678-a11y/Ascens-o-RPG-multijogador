@@ -11,7 +11,6 @@ const RAIO_CLAREIRA := 5.4
 const TEXTURA_PRADO: Texture2D = preload("res://assets/biomas/clareira_solo.svg")
 const SHADER_SOLO: Shader = preload("res://shaders/piso_floresta_25d.gdshader")
 const SHADER_AGUA: Shader = preload("res://shaders/agua_riacho_25d.gdshader")
-const SHADER_TRILHA: Shader = preload("res://shaders/trilha_terra_25d.gdshader")
 const MODELOS_ARVORES_QUATERNIUS: Array[PackedScene] = [
 	preload("res://assets/nature/quaternius/megakit/CommonTree_1.gltf"),
 	preload("res://assets/nature/quaternius/megakit/CommonTree_2.gltf"),
@@ -98,7 +97,6 @@ func _ready() -> void:
 	_criar_terreno()
 	_criar_prado_visual()
 	_criar_curso_dagua()
-	_criar_trilhas()
 	_criar_avatar_personagem_25d()
 	_criar_arvores()
 	_criar_arbustos()
@@ -393,36 +391,6 @@ func _material_agua() -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = SHADER_AGUA
 	return material
-
-
-func _criar_trilhas() -> void:
-	# Caminhos com pequenas mudanças de direção, evitando o efeito de duas faixas retas.
-	var trilha_norte := PackedVector2Array([
-		Vector2(1.3, 4.5), Vector2(0.8, 6.8), Vector2(0.1, 8.7),
-		Vector2(-0.6, 10.6), Vector2(-0.55, 12.8), Vector2(-1.25, 14.3),
-		Vector2(-2.4, 16.0)
-	])
-	var trilha_sudeste := PackedVector2Array([
-		Vector2(4.0, 2.8), Vector2(5.4, 4.1), Vector2(6.8, 4.7),
-		Vector2(8.2, 6.5), Vector2(9.5, 7.4), Vector2(11.0, 9.4),
-		Vector2(12.8, 10.3), Vector2(15.0, 12.4)
-	])
-	# Interpola as curvas em vários pontos para eliminar quinas entre trechos.
-	trilha_norte = _suavizar_caminho(trilha_norte, 8)
-	trilha_sudeste = _suavizar_caminho(trilha_sudeste, 8)
-	# Borda mais escura e um centro de terra com variação procedural de grão.
-	var material_borda := StandardMaterial3D.new()
-	material_borda.albedo_color = Color("#756047")
-	material_borda.roughness = 1.0
-	material_borda.specular = 0.0
-	material_borda.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var material_trilha := ShaderMaterial.new()
-	material_trilha.shader = SHADER_TRILHA
-
-	_criar_faixa("Trilha_Norte_Base", trilha_norte, 0.96, material_borda, 0.105)
-	_criar_faixa("Trilha_Norte", trilha_norte, 0.68, material_trilha, 0.17)
-	_criar_faixa("Trilha_Sudeste_Base", trilha_sudeste, 0.88, material_borda, 0.108)
-	_criar_faixa("Trilha_Sudeste", trilha_sudeste, 0.62, material_trilha, 0.175)
 
 
 func _criar_faixa(nome: String, pontos: PackedVector2Array, largura: float, material: Material, altura_extra: float) -> void:
