@@ -24,6 +24,64 @@ Este arquivo é o quadro de execução do plano preservado integralmente em `PLA
 | 6 | Mar Eterno | Planejada; sem pontes entre continentes |
 | 7 | Integração, desempenho, multiplayer e Android | Planejada para depois das regiões |
 
+## Cenário-piloto 2.5D — Clareira Inicial
+
+A especificação integral fornecida pelo jogador está preservada em `ESPECIFICACAO_CENARIOS_25D.md`. A primeira entrega 2.5D será uma pequena área-piloto da Clareira Inicial; não converter o mundo inteiro antes de validar o padrão.
+
+### Arquitetura técnica atual
+
+- O projeto principal usa Godot 4.7.2, renderer GL Compatibility e cena de mundo com raiz `Node2D`.
+- A geografia autoritativa permanece em coordenadas 2D 2400 × 2400, compartilhada pelo servidor. O protótipo 3D deve ser uma cena isolada de apresentação/avaliação; não alterar ainda a cena principal, as posições do jogador, colisões autoritativas, protocolos ou persistência.
+- A primeira integração deve permitir avaliar terreno em malha, câmera predominantemente superior, modelos 3D, profundidade, oclusão, iluminação e sombras no renderer Compatibility e em Android.
+- Caso o piloto seja aprovado, a visualização 2.5D será integrada gradualmente, com sincronização explícita entre as coordenadas 2D da simulação e as transformações 3D visuais. A autoridade de movimento e combate continuará no servidor.
+
+### Elementos a produzir e validar no piloto
+
+| Elemento | Técnica | Critério |
+|---|---|---|
+| Terreno | Meshes e texturas | Relevo suave, bordas naturais, sem aspecto de placa plana |
+| Grama | Textura de solo + vegetação 3D | Escala correta e leitura contínua em movimento |
+| Árvores | Modelos 3D variados | Copas com volume, silhuetas distintas e oclusão correta |
+| Arbustos | Modelos modulares | Densidade por habitat, espaçamento e passagem livre |
+| Rios | Malhas 3D e materiais | Margens naturais e colisões coerentes |
+| Cachoeiras | Partículas e animações | Movimento legível sem custo excessivo |
+| Construções | Modelos 3D | Escala e integração com terreno |
+| Pedras e ruínas | Assets modulares | Distribuição intencional, sem repetição visível |
+| Iluminação | Luzes e sombras dinâmicas | Uma luz direcional principal com sombras controladas |
+| Ambientação | Partículas, neblina e efeitos | Identidade visual sem poluir a tela |
+
+### Pipeline híbrido
+
+1. Terreno/geografia: definir a forma natural, pequenas elevações, rios, lagos e áreas abertas; qualquer ferramenta de geração fornece base, nunca o layout final sem revisão.
+2. Geração de vegetação: regras determinísticas de espaçamento, densidade, inclinação e bioma; o mesmo seed e os mesmos dados devem produzir o mesmo resultado para todos os jogadores.
+3. Composição manual: clareiras especiais, ruínas, cavernas, vilarejos, trilhas e pontos de exploração desenhados à mão.
+4. Camada 2.5D: modelos 3D, câmera ortográfica inclinada, sombras, iluminação e oclusão.
+5. Vida do ambiente: habitats, animais, vento, água animada e ciclos de dia/noite conectados ao relógio global.
+6. Otimização: LOD, instanciamento, limites de partículas, gestão de sombras, carregamento por região e medição em Android e multiplayer.
+
+### Ferramentas
+
+- Godot Engine: motor principal, cenas 3D, meshes, materiais, física, luzes, sombras, partículas e integração de gameplay.
+- Blender: produção de modelos e assets 3D; o exportador GLB existente deve continuar como pipeline.
+- World Machine e Gaea: opções para estudos e geração de mapas de elevação/erosão, não dependências obrigatórias do jogo. Antes de qualquer compra ou contratação, comparar custo/licença e aprovar explicitamente.
+- O piloto deve funcionar com assets criados no repositório e ferramentas sem custo adicional sempre que possível.
+
+### Critérios de aprovação específicos
+
+- [ ] A pequena área parece um cenário 2.5D, não uma imagem plana com objetos sobrepostos.
+- [ ] A câmera mantém leitura de cima, profundidade e orientação estáveis.
+- [ ] Árvores, rochas, construções e personagens demonstram volume e escala coerentes.
+- [ ] O personagem pode caminhar e passar à frente/atrás dos objetos com oclusão correta.
+- [ ] Caminhos, água e áreas abertas permanecem legíveis durante movimento contínuo da câmera.
+- [ ] Dia, entardecer e noite preservam a identidade artística.
+- [ ] Sombras e luzes não causam quedas excessivas de desempenho no renderer Compatibility.
+- [ ] A cena roda em Android-alvo e multiplayer sem modificar a autoridade do servidor.
+- [ ] Captura em movimento e percurso real aprovados; uma única captura estática não basta.
+
+### Decisão de renderer
+
+Manter GL Compatibility durante o primeiro piloto. A documentação do Godot 4.7 o descreve como otimizado para GPUs móveis antigas/baixa potência; também informa que luzes com sombras no Compatibility usam passes adicionais, portanto o piloto deve limitar luzes que projetam sombras e medir o custo. Uma troca para Mobile só poderá ser proposta depois de testes em aparelhos-alvo, não por suposição.
+
 ## Etapa 1 — Clareira Inicial
 
 ### Já existe no projeto
