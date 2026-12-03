@@ -60,7 +60,7 @@ func sincronizar_ator(id: String, delta: float = 1.0 / 60.0) -> bool:
 		var resultado: Variant = altura_callable.call(local.x, local.z)
 		if resultado is float or resultado is int:
 			altura = float(resultado)
-	visual.global_position = Vector3(local.x, altura, local.z)
+	visual.global_position = to_global(Vector3(local.x, altura, local.z))
 
 	var posicao_anterior: Vector2 = registro.get("ultima_posicao", posicao_mundo)
 	var deslocamento := posicao_mundo - posicao_anterior
@@ -105,7 +105,7 @@ func obter_posicao_mundo_2d(id: String) -> Vector2:
 	if not is_instance_valid(visual):
 		return Vector2.ZERO
 	return COORDENADAS_25D.local_3d_para_mundo_2d(
-		visual.global_position,
+		to_local(visual.global_position),
 		origem_mundo_2d,
 		pixels_por_unidade
 	)
