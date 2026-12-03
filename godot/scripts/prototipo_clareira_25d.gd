@@ -7,12 +7,16 @@ const SUBDIVISOES := 80
 const RAIO_CLAREIRA := 5.4
 const TEXTURA_PRADO: Texture2D = preload("res://assets/biomas/clareira_solo.svg")
 const SHADER_SOLO: Shader = preload("res://shaders/piso_floresta_25d.gdshader")
+const MODELOS_ARVORES_QUATERNIUS: Array[PackedScene] = [
+	preload("res://assets/nature/quaternius/megakit/CommonTree_1.glb"),
+	preload("res://assets/nature/quaternius/megakit/CommonTree_2.glb"),
+	preload("res://assets/nature/quaternius/megakit/CommonTree_4.glb")
+]
 
 var _ruido := FastNoiseLite.new()
 var _ruido_solo := FastNoiseLite.new()
 var _material_folhas: Array[StandardMaterial3D] = []
 var _material_pedras: Array[StandardMaterial3D] = []
-var _modelo_arvore: PackedScene
 
 
 func _ready() -> void:
@@ -472,52 +476,65 @@ func _criar_arvores() -> void:
 
 
 func _criar_arvore(posicao: Vector2, variante: int) -> void:
-	if _modelo_arvore != null:
-		var arvore_real := _modelo_arvore.instantiate() as Node3D
-		if arvore_real != null:
-			arvore_real.name = "Arvore_3D_%02d" % variante
-			arvore_real.position = Vector3(posicao.x, _altura_terreno(posicao.x, posicao.y), posicao.y)
-			# Variação não uniforme altera a silhueta sem deformar a base do tronco.
-			var escala_largura := 0.58 + float(posmod(variante * 3, 6)) * 0.075
-			var escala_altura := 0.72 + float(posmod(variante * 7, 5)) * 0.105
-			var escala_profundidade := 0.66 + float(posmod(variante * 11, 5)) * 0.075
-			arvore_real.scale = Vector3(escala_largura, escala_altura, escala_profundidade)
-			arvore_real.rotation.y = float(variante) * 2.399963
-			_aplicar_materiais_arvore(arvore_real, variante)
-			add_child(arvore_real)
-			return
+	# Os modelos CC0 reais ocupam apenas o segundo plano da floresta.
+	# As árvores procedurais próximas permanecem para comparação visual direta.
+	if variante >= 17 and MODELOS_ARVORES_QUATERNIUS.size() == 3:
+		var indice_modelo := posmod(variante - 17, MODELOS_ARVORES_QUATERNIUS.size())
+		var modelo := MODELOS_ARVORES_QUATERNIUS[indice_modelo]
+		if modelo != null:
+			var arvore := Node3D.new()
+			arvore.name = "Arvore_%02d" % variante
+			arvore.position = Vector3(posicao.x, _altura_terreno(posicao.x, posicao.y), posicao.y)
+			arvore.rotation.y = float(variante) * 2.399963
+			var instancia := modelo.instantiate() as Node3D
+			if instancia != null:
+				instancia.name = "ModeloQuaternius"
+				var escala := 0.62 + float(posmod(variante * 5, 4)) * 0.035
+				instancia.scale = Vector3(
+					escala * (0.94 + float(posmod(variante, 3)) * 0.05),
+					escala * (0.96 + float(posmod(variante * 2, 4)) * 0.035),
+					escala * (0.9 + float(posmod(variante * 7, 4)) * 0.06)
+				)
+				_aplicar_materiais_arvore(instancia, variante)
+				arvore.add_child(instancia)
+				add_child(arvore)
+				return
 
-	# O fallback é independente do carregamento do GLB: o piloto continua
-	# funcional mesmo quando o importador não disponibilizar o modelo.
+	# As árvores centrais mantêm três silhuetas procedurais como referência visual.
 	_criar_arvore_procedural(posicao, variante)
 
 
 func _aplicar_materiais_arvore(no: Node, variante: int) -> void:
-	# O próprio nó recebido também pode ser uma MeshInstance3D (GLB com raiz de malha).
+	# Mantém as texturas e mapas normais originais do GLB, alterando somente
+	# o acabamento para combinar com a luz quente e o renderizador do projeto.
 	if no is MeshInstance3D:
 		var instancia := no as MeshInstance3D
 		if instancia.mesh != null:
 			for superficie in range(instancia.mesh.get_surface_count()):
 				var original := instancia.get_active_material(superficie)
+				var original_padrao := original as StandardMaterial3D
 				var nome_material := ""
 				if original != null:
 					nome_material = original.resource_name.to_lower()
-				# A malha Quaternius possui Bark_Birch na superfície 0
-				# e Leaves_Birch na superfície 1.
 				var e_casca := nome_material.contains("bark") or nome_material.contains("trunk") or superficie == 0
 				var material := StandardMaterial3D.new()
 				material.roughness = 0.96
+				material.metallic = 0.0
 				material.cull_mode = BaseMaterial3D.CULL_DISABLED
-				# Mantém as variações de luminosidade gravadas nos vértices.
 				material.vertex_color_use_as_albedo = true
-				if e_casca:
-					material.albedo_color = Color("#a4774d")
-				else:
-					var paleta_folhas: Array[Color] = [
-						Color("#4d7337"), Color("#567b3b"), Color("#638544"),
-						Color("#496d35"), Color("#6a8848")
-					]
-					material.albedo_color = paleta_folhas[posmod(variante, paleta_folhas.size())]
+				material.albedo_color = Color.WHITE
+				if original_padrao != null:
+					material.albedo_texture = original_padrao.albedo_texture
+					material.normal_enabled = original_padrao.normal_enabled
+					material.normal_texture = original_padrao.normal_texture
+					material.normal_scale = original_padrao.normal_scale
+					material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+					if original_padrao.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR:
+						material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+						material.alpha_scissor_threshold = original_padrao.alpha_scissor_threshold
+				if not e_casca:
+					material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+					material.alpha_scissor_threshold = 0.2
 				instancia.set_surface_override_material(superficie, material)
 	for filho in no.get_children():
 		_aplicar_materiais_arvore(filho, variante)
