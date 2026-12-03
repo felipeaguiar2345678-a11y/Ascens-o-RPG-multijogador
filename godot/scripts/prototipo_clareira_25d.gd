@@ -72,9 +72,9 @@ func _criar_ambiente() -> void:
 	camera.position = Vector3(0.0, 23.0, 24.0)
 	camera.near = 0.1
 	camera.far = 100.0
-	camera.look_at(Vector3(0.0, 0.0, 0.0), Vector3.UP)
 	add_child(camera)
-	# Ativa a câmera depois de entrar no SceneTree; evita PNG com apenas a cor do ambiente.
+	# Node3D.look_at exige que a câmera já esteja dentro do SceneTree.
+	camera.look_at(Vector3(0.0, 0.0, 0.0), Vector3.UP)
 	camera.make_current()
 
 
