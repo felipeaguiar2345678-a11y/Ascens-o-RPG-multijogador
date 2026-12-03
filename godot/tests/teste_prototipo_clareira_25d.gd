@@ -40,7 +40,7 @@ func _executar() -> void:
 			var altura := float(piloto.call("_altura_terreno", float(x_relevo), float(z_relevo)))
 			altura_minima = minf(altura_minima, altura)
 			altura_maxima = maxf(altura_maxima, altura)
-	if absf(altura_centro + 0.14) > 0.02 or altura_maxima - altura_minima < 0.65:
+	if absf(altura_centro + 0.14) > 0.02 or altura_maxima - altura_minima < 0.8:
 		_falhar("A clareira precisa manter o núcleo plano e apresentar relevo perceptível na mata ao redor.")
 		return
 	var codigo_solo := material_solo.shader.code
