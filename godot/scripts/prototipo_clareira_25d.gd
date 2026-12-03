@@ -7,6 +7,7 @@ const SUBDIVISOES := 80
 const RAIO_CLAREIRA := 5.4
 const TEXTURA_PRADO: Texture2D = preload("res://assets/biomas/clareira_solo.svg")
 const SHADER_SOLO: Shader = preload("res://shaders/piso_floresta_25d.gdshader")
+const SHADER_AGUA: Shader = preload("res://shaders/agua_riacho_25d.gdshader")
 const MODELOS_ARVORES_QUATERNIUS: Array[PackedScene] = [
 	preload("res://assets/nature/quaternius/megakit/CommonTree_1.gltf"),
 	preload("res://assets/nature/quaternius/megakit/CommonTree_2.gltf"),
@@ -294,12 +295,9 @@ func _suavizar_caminho(pontos: PackedVector2Array, subdivisoes: int = 6) -> Pack
 	return resultado
 
 
-func _material_agua() -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color("#315e60")
-	material.roughness = 0.34
-	material.metallic = 0.0
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+func _material_agua() -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = SHADER_AGUA
 	return material
 
 
