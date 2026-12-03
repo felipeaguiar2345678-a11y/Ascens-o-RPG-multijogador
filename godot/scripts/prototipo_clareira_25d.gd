@@ -568,7 +568,9 @@ func sincronizar_posicao_jogador_2d(
 		return
 	_origem_jogador_2d_25d.global_position = posicao_mundo
 	_ponte_atores_25d.sincronizar_ator("jogador_local", 1.0 / 60.0)
-	# A câmera também é atualizada continuamente em _process, acompanhando atores móveis.
+	# Atualiza imediatamente para que chamadas de movimento e testes observem
+	# a câmera já alinhada; _process mantém o acompanhamento contínuo.
+	_atualizar_camera_25d()
 
 
 func obter_posicao_mundo_2d_do_avatar() -> Vector2:
