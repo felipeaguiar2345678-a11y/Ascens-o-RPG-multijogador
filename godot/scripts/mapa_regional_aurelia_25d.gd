@@ -201,7 +201,7 @@ func _criar_malha_superficie(
 		var a: Vector2 = pontos[indices[indice]]
 		var b: Vector2 = pontos[indices[indice + 1]]
 		var c: Vector2 = pontos[indices[indice + 2]]
-		_subdividir_triangulo(superficie, id, a, b, c, 2, altura_extra)
+		_subdividir_triangulo(superficie, id, a, b, c, 3, altura_extra)
 	superficie.generate_normals()
 	superficie.set_material(material)
 	var instancia := MeshInstance3D.new()
@@ -292,22 +292,26 @@ func _mapear_posicao(id: String, ponto: Vector2, altura_extra: float = 0.0) -> V
 
 
 func _altura_terreno(id: String, ponto: Vector2) -> float:
-	var macro := _ruido.get_noise_2d(ponto.x * 0.0045, ponto.y * 0.0045)
-	var detalhe := _ruido.get_noise_2d(ponto.x * 0.013 + 29.0, ponto.y * 0.013 - 17.0)
-	var altura := 0.16 + macro * 0.13 + detalhe * 0.035
+	# Três escalas de relevo: massas largas, colinas e pequenas irregularidades.
+	var macro := _ruido.get_noise_2d(ponto.x * 0.0027, ponto.y * 0.0027)
+	var colinas := _ruido.get_noise_2d(ponto.x * 0.0068 + 37.0, ponto.y * 0.0068 - 19.0)
+	var detalhe := _ruido.get_noise_2d(ponto.x * 0.019 + 29.0, ponto.y * 0.019 - 17.0)
+	var altura := 0.38 + macro * 0.25 + colinas * 0.12 + detalhe * 0.035
 	match id:
 		"montanhas_gelidas":
-			altura += 0.58 + absf(_ruido.get_noise_2d(ponto.x * 0.009, ponto.y * 0.007)) * 0.46
+			var crista := absf(_ruido.get_noise_2d(ponto.x * 0.008, ponto.y * 0.007))
+			altura += 0.92 + crista * 0.9 + maxf(colinas, 0.0) * 0.38
 		"ocidente":
-			altura += 0.12 + macro * 0.12
+			altura += 0.32 + macro * 0.22 + absf(colinas) * 0.18
 		"imperio":
-			altura += 0.16 + macro * 0.10
+			altura += 0.25 + macro * 0.08 + colinas * 0.06
 		"sombras":
-			altura += 0.34 + absf(macro) * 0.28
+			altura += 0.48 + absf(macro) * 0.4 + absf(colinas) * 0.24
 		"regiao_central":
-			altura += 0.28 + macro * 0.16
+			altura += 0.4 + macro * 0.25 + colinas * 0.18
 		"deserto":
-			altura += 0.20 + macro * 0.07
+			var ondulacao := absf(sin(ponto.x * 0.009 + macro * 2.0 + colinas))
+			altura += 0.24 + macro * 0.12 + ondulacao * 0.13
 	return altura
 
 
@@ -338,6 +342,7 @@ func _criar_regioes_visuais() -> void:
 	_criar_arvores_ocidente()
 	_criar_montanhas_gelidas()
 	_criar_cidade_aurelia()
+	_criar_estradas_regionais()
 	_criar_lago_aurelia()
 	_criar_clareira_inicial()
 	_criar_deserto_ancestral()
@@ -355,7 +360,9 @@ func _criar_arvores_ocidente() -> void:
 		Vector2(465, 1200), Vector2(575, 1230), Vector2(690, 1190), Vector2(790, 1160),
 		Vector2(865, 1085), Vector2(780, 1255), Vector2(640, 1280), Vector2(500, 1285),
 		Vector2(390, 1250), Vector2(285, 1000), Vector2(345, 970), Vector2(870, 970),
-		Vector2(915, 1040), Vector2(850, 1190), Vector2(735, 1325), Vector2(590, 1360)
+		Vector2(915, 1040), Vector2(850, 1190), Vector2(735, 1325), Vector2(590, 1360),
+		Vector2(245, 1085), Vector2(300, 1170), Vector2(395, 1220), Vector2(470, 1275),
+		Vector2(570, 1320), Vector2(680, 1360), Vector2(810, 1295), Vector2(870, 1135)
 	]
 	for indice in range(posicoes.size()):
 		var modelo := MODELOS_ARVORES[posmod(indice, MODELOS_ARVORES.size())]
@@ -605,6 +612,90 @@ func _criar_predio_local(
 	pai.add_child(telhado)
 
 
+
+func _criar_estradas_regionais() -> void:
+	_criar_faixa_estrada(
+		"Estrada_Imperial",
+		PackedVector2Array([
+			Vector2(1190, 1515), Vector2(1180, 1390),
+			Vector2(1205, 1270), Vector2(1240, 1140),
+			Vector2(1260, 1015)
+		]),
+		"imperio",
+		17.0,
+		Color("#a98b5d")
+	)
+	_criar_faixa_estrada(
+		"Trilha_Lago_Aurelia",
+		PackedVector2Array([
+			Vector2(1260, 1015), Vector2(1350, 970),
+			Vector2(1445, 945), Vector2(1530, 922)
+		]),
+		"imperio",
+		9.0,
+		Color("#b99d6d")
+	)
+	_criar_faixa_estrada(
+		"Trilha_Portao_Ocidental",
+		PackedVector2Array([
+			Vector2(1260, 1015), Vector2(1150, 1050),
+			Vector2(1060, 1120), Vector2(980, 1210)
+		]),
+		"imperio",
+		10.0,
+		Color("#9c8259")
+	)
+
+
+func _criar_faixa_estrada(
+	nome: String,
+	pontos: PackedVector2Array,
+	regiao: String,
+	largura: float,
+	cor: Color
+) -> void:
+	if pontos.size() < 2:
+		return
+	var faixa := SurfaceTool.new()
+	faixa.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for indice in range(pontos.size() - 1):
+		var inicio := pontos[indice]
+		var fim := pontos[indice + 1]
+		var direcao := (fim - inicio).normalized()
+		var perpendicular := Vector2(-direcao.y, direcao.x) * largura * 0.5
+		var a := inicio + perpendicular
+		var b := inicio - perpendicular
+		var c := fim + perpendicular
+		var d := fim - perpendicular
+		var pa := _mapear_posicao(regiao, a, 0.055)
+		var pb := _mapear_posicao(regiao, b, 0.055)
+		var pc := _mapear_posicao(regiao, c, 0.055)
+		var pd := _mapear_posicao(regiao, d, 0.055)
+		faixa.set_color(cor)
+		faixa.add_vertex(pa)
+		faixa.set_color(cor)
+		faixa.add_vertex(pc)
+		faixa.set_color(cor)
+		faixa.add_vertex(pb)
+		faixa.set_color(cor)
+		faixa.add_vertex(pb)
+		faixa.set_color(cor)
+		faixa.add_vertex(pc)
+		faixa.set_color(cor)
+		faixa.add_vertex(pd)
+	faixa.generate_normals()
+	var material := StandardMaterial3D.new()
+	material.vertex_color_use_as_albedo = true
+	material.roughness = 1.0
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	faixa.set_material(material)
+	var estrada := MeshInstance3D.new()
+	estrada.name = nome
+	estrada.mesh = faixa.commit()
+	estrada.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(estrada)
+
+
 func _criar_lago_aurelia() -> void:
 	var lago := MeshInstance3D.new()
 	lago.name = "Lago_Aurelia"
@@ -836,7 +927,7 @@ func _criar_rotulos_regionais() -> void:
 	_criar_rotulo("MONTANHAS GÉLIDAS", Vector2(1300, 710), 0.85, Color("#e8f0ec"))
 	_criar_rotulo("FLORESTA ARCANA", Vector2(560, 1350), 0.9, Color("#e4edc9"))
 	_criar_rotulo("DESERTO ANCESTRAL", Vector2(570, 1850), 0.82, Color("#f0d39f"))
-	_criar_rotulo("IMPÉRIO DE AURÉLIA", Vector2(1450, 1225), 1.0, Color("#f5dfae"))
+	_criar_rotulo("IMPÉRIO DE AURÉLIA", Vector2(1510, 1420), 1.0, Color("#f5dfae"))
 	_criar_rotulo("REGIÃO DAS SOMBRAS", Vector2(1900, 1730), 0.86, Color("#e4d3f2"))
 	_criar_rotulo("REGIÃO CENTRAL", Vector2(1180, 2100), 0.88, Color("#e3ebc9"))
 	_criar_rotulo("CLAREIRA INICIAL", Vector2(1080, 1620), 0.58, Color("#f2edc5"))
@@ -887,8 +978,8 @@ func _criar_camera() -> void:
 	var camera := Camera3D.new()
 	camera.name = "Camera3D"
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = 68.0
-	camera.position = Vector3(0.0, 78.0, 58.0)
+	camera.size = 60.0
+	camera.position = Vector3(0.0, 82.0, 61.0)
 	camera.near = 0.1
 	camera.far = 220.0
 	add_child(camera)
