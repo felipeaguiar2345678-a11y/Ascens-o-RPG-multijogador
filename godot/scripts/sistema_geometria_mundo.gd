@@ -42,8 +42,8 @@ static func obter_continentes() -> Array:
 				"cor": Color("#4d7048"),
 				# Costa ocidental irregular e reentrâncias que formam pequenos golfos florestais.
 				"pontos": PackedVector2Array([
-					Vector2(205, 1080), Vector2(195, 1010), Vector2(195, 930),
-					Vector2(205, 855), Vector2(290, 800), Vector2(370, 755),
+					Vector2(205, 1080), Vector2(195, 1010), Vector2(210, 930),
+					Vector2(240, 855), Vector2(290, 800), Vector2(370, 755),
 					Vector2(450, 720), Vector2(560, 700), Vector2(650, 710),
 					Vector2(740, 735), Vector2(810, 770), Vector2(860, 825),
 					Vector2(900, 880), Vector2(925, 950), Vector2(945, 1030),
