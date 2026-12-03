@@ -3,6 +3,7 @@ extends SceneTree
 ## carregar o mapa Tiled, criar o jogador/avatar e ativar a câmera sem sessão online.
 
 const CENA_MUNDO := "res://scenes/mundo_principal.tscn"
+const SistemaLojaAurelia = preload("res://scripts/sistema_loja_aurelia.gd")
 
 func _initialize() -> void:
 	call_deferred("_executar")
@@ -128,7 +129,51 @@ func _executar() -> void:
 		mundo.free()
 		return
 
-	print("MUNDO JOGAVEL OK: cena visível, jogador, avatar, câmera ativa, Tiled com %d objetos e %d células, inventário compacto integrado." % [
+	var mercador := mundo.get_node_or_null("MercadorAurelia") as Node2D
+	if mercador == null or mercador.get_node_or_null("AvatarMercador") == null:
+		_falhar("O mercador de Aurélia não foi adicionado com seu avatar.")
+		mundo.free()
+		return
+	if mercador.global_position.distance_to(SistemaLojaAurelia.POSICAO_MERCADOR) > 0.1:
+		_falhar("O mercador visual não está alinhado à posição autoritativa da loja.")
+		mundo.free()
+		return
+	var painel_loja := mundo.get_node_or_null("InterfaceLojaAurelia/PainelMercador") as PanelContainer
+	if painel_loja == null or painel_loja.visible:
+		_falhar("O painel de comércio deve existir e permanecer oculto longe do mercador.")
+		mundo.free()
+		return
+	var linhas_loja := painel_loja.get_child(0) as VBoxContainer
+	if linhas_loja == null:
+		_falhar("O painel de Aurélia não criou a lista de produtos.")
+		mundo.free()
+		return
+	var quantidade_botoes_compra := 0
+	for linha in linhas_loja.get_children():
+		if linha is HBoxContainer:
+			for controle in linha.get_children():
+				if controle is Button:
+					quantidade_botoes_compra += 1
+	if quantidade_botoes_compra != SistemaLojaAurelia.listar_produtos().size():
+		_falhar("A loja não exibiu todos os produtos do catálogo fixo.")
+		mundo.free()
+		return
+
+	var posicao_original := jogador.global_position
+	jogador.global_position = mercador.global_position
+	await process_frame
+	if not painel_loja.visible:
+		_falhar("O painel da loja não abriu quando o jogador se aproximou do mercador.")
+		mundo.free()
+		return
+	jogador.global_position = posicao_original
+	await process_frame
+	if painel_loja.visible:
+		_falhar("O painel da loja permaneceu aberto depois que o jogador se afastou.")
+		mundo.free()
+		return
+
+	print("MUNDO JOGAVEL OK: cena visível, jogador, avatar, câmera ativa, Tiled com %d objetos e %d células, mochila compacta e mercador por proximidade." % [
 		int(mapa.get("quantidade_objetos")),
 		int(mapa.get("quantidade_celulas_terreno"))
 	])
