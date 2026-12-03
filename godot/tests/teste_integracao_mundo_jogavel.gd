@@ -153,17 +153,12 @@ func _executar() -> void:
 		_falhar("O painel de Aurélia não criou a lista de produtos.")
 		mundo.free()
 		return
-	var quantidade_botoes_compra := 0
-	for linha in linhas_loja.get_children():
-		if linha is HBoxContainer:
-			for controle in linha.get_children():
-				if controle is Button:
-					quantidade_botoes_compra += 1
-	if quantidade_botoes_compra != SistemaLojaAurelia.listar_produtos().size():
-		_falhar("A loja não exibiu todos os produtos do catálogo fixo.")
+	var alternar_modo := linhas_loja.get_node_or_null("AlternarModoLoja") as Button
+	var lista_itens_loja := linhas_loja.get_node_or_null("RolagemItensLoja/ListaItensLoja") as VBoxContainer
+	if alternar_modo == null or lista_itens_loja == null:
+		_falhar("O mercado não criou o seletor de compra/venda e sua lista de itens.")
 		mundo.free()
 		return
-
 	var posicao_original := jogador.global_position
 	jogador.global_position = mercador.global_position
 	await process_frame
@@ -171,6 +166,51 @@ func _executar() -> void:
 		_falhar("O painel da loja não abriu quando o jogador se aproximou do mercador.")
 		mundo.free()
 		return
+
+	var quantidade_botoes_compra := 0
+	for linha in lista_itens_loja.get_children():
+		if linha is HBoxContainer:
+			for controle in linha.get_children():
+				if controle is Button:
+					quantidade_botoes_compra += 1
+	if quantidade_botoes_compra != SistemaLojaAurelia.listar_produtos().size():
+		_falhar("A loja não exibiu todos os produtos do catálogo de compra.")
+		mundo.free()
+		return
+
+	var perfil_original_loja: Dictionary = RedeMultiplayer.perfil_personagem_atual.duplicate(true)
+	RedeMultiplayer.perfil_personagem_atual = {
+		"inventario":[
+			{"itemId":"madeira_arcana","nome":"Madeira Arcana","categoria":"material","raridade":"incomum","quantidade":4},
+			{"itemId":"erva_lunar","nome":"Erva Lunar","categoria":"material","raridade":"incomum","quantidade":2}
+		]
+	}
+	mundo.call("_alternar_modo_loja_aurelia")
+	if not modo_venda_aberto(alternar_modo):
+		_falhar("O mercador não alternou para o modo de venda.")
+		mundo.free()
+		return
+	var quantidade_botoes_venda := 0
+	var encontrou_madeira := false
+	for linha in lista_itens_loja.get_children():
+		if linha is HBoxContainer:
+			for controle in linha.get_children():
+				if controle is Button:
+					quantidade_botoes_venda += 1
+			for controle in linha.get_children():
+				if controle is Label and str(controle.text).contains("Madeira Arcana ×4 • 2 b/un"):
+					encontrou_madeira = true
+	if quantidade_botoes_venda != 2 or not encontrou_madeira:
+		_falhar("O modo de venda não listou os materiais existentes com quantidade e preço corretos.")
+		mundo.free()
+		return
+	RedeMultiplayer.perfil_personagem_atual = perfil_original_loja
+	mundo.call("_alternar_modo_loja_aurelia")
+	if quantidade_botoes_venda == 0 or alternar_modo.text != "Vender materiais":
+		_falhar("O mercador não retornou corretamente ao modo de compra.")
+		mundo.free()
+		return
+
 	jogador.global_position = posicao_original
 	await process_frame
 	if painel_loja.visible:
@@ -228,6 +268,10 @@ func _executar() -> void:
 	])
 	mundo.free()
 	quit(0)
+
+
+func modo_venda_aberto(botao: Button) -> bool:
+	return botao.text == "Comprar itens"
 
 
 func _falhar(mensagem: String) -> void:
