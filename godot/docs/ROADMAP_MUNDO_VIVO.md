@@ -35,6 +35,15 @@ A especificação integral fornecida pelo jogador está preservada em `ESPECIFIC
 - A primeira integração deve permitir avaliar terreno em malha, câmera predominantemente superior, modelos 3D, profundidade, oclusão, iluminação e sombras no renderer Compatibility e em Android.
 - Caso o piloto seja aprovado, a visualização 2.5D será integrada gradualmente, com sincronização explícita entre as coordenadas 2D da simulação e as transformações 3D visuais. A autoridade de movimento e combate continuará no servidor.
 
+### Implementação inicial do piloto (em validação)
+
+- Criada cena isolada `scenes/prototipo_clareira_25d.tscn` com raiz `Node3D`; a cena principal de produção continua `Node2D`.
+- Criada malha de terreno subdividida, relevo suave por ruído determinístico e material com a textura de folhagem fornecida pelo jogador.
+- Adicionados agrupamentos de árvores volumétricas, sub-bosque, pedras, duas trilhas e um pequeno curso d'água.
+- Adicionadas câmera ortográfica inclinada e uma única luz direcional com sombras; nenhuma troca do renderer GL Compatibility.
+- Criados teste automatizado de carregamento/estrutura e captura visual isolada do piloto.
+- Este piloto usa formas 3D geradas por script para validar composição, câmera, volume, caminhos e custo inicial. Ainda não substitui assets finais de Blender, nem inclui personagem 3D, animação de água ou sincronização multiplayer; esses pontos seguem como trabalho posterior.
+
 ### Elementos a produzir e validar no piloto
 
 | Elemento | Técnica | Critério |
@@ -63,6 +72,8 @@ A especificação integral fornecida pelo jogador está preservada em `ESPECIFIC
 
 - Godot Engine: motor principal, cenas 3D, meshes, materiais, física, luzes, sombras, partículas e integração de gameplay.
 - Blender: produção de modelos e assets 3D; o exportador GLB existente deve continuar como pipeline.
+- World Machine: licença Indie anunciada por US$ 119 (pagamento único) e Professional por US$ 299; não é necessária para o piloto inicial. 
+- Gaea: edição Community gratuita para avaliação não comercial, com exportação limitada a 1024 × 1024; a edição Indie aparece por US$ 99 e Professional por US$ 199 na página oficial. Não comprar sem aprovação. Gaea 3 RC, na página oficial consultada, é indicado apenas para avaliação não comercial.
 - World Machine e Gaea: opções para estudos e geração de mapas de elevação/erosão, não dependências obrigatórias do jogo. Antes de qualquer compra ou contratação, comparar custo/licença e aprovar explicitamente.
 - O piloto deve funcionar com assets criados no repositório e ferramentas sem custo adicional sempre que possível.
 

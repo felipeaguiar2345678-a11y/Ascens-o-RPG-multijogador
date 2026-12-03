@@ -1,0 +1,336 @@
+extends Node3D
+## Piloto visual isolado de uma pequena área da Clareira Inicial em 2.5D.
+## Não altera a simulação 2D, a geografia autoritativa nem o multiplayer.
+
+const TEXTURA_PISO: Texture2D = preload("res://assets/biomas/piso_floresta_arcana_256.webp")
+const TAMANHO_TERRENO := 32.0
+const SUBDIVISOES := 64
+const RAIO_CLAREIRA := 5.4
+
+var _ruido := FastNoiseLite.new()
+var _material_folhas: Array[StandardMaterial3D] = []
+var _material_pedras: Array[StandardMaterial3D] = []
+
+
+func _ready() -> void:
+	_ruido.seed = 25072026
+	_ruido.frequency = 0.055
+	_ruido.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	_preparar_materiais()
+	_criar_ambiente()
+	_criar_terreno()
+	_criar_curso_dagua()
+	_criar_trilhas()
+	_criar_arvores()
+	_criar_arbustos()
+	_criar_pedras()
+
+
+func _preparar_materiais() -> void:
+	for cor in [
+		Color("#244c2a"), Color("#315d30"), Color("#416d35"),
+		Color("#547b3d"), Color("#6f8a49")
+	]:
+		var material := StandardMaterial3D.new()
+		material.albedo_color = cor
+		material.roughness = 0.96
+		_material_folhas.append(material)
+	for cor in [Color("#656b5a"), Color("#777664"), Color("#8c8068")]:
+		var material := StandardMaterial3D.new()
+		material.albedo_color = cor
+		material.roughness = 0.98
+		_material_pedras.append(material)
+
+
+func _criar_ambiente() -> void:
+	var ambiente := Environment.new()
+	ambiente.background_mode = Environment.BG_COLOR
+	ambiente.background_color = Color("#a5c0b9")
+	ambiente.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	ambiente.ambient_light_color = Color("#d4dfc8")
+	ambiente.ambient_light_energy = 0.68
+	var mundo_ambiente := WorldEnvironment.new()
+	mundo_ambiente.name = "Ambiente"
+	mundo_ambiente.environment = ambiente
+	add_child(mundo_ambiente)
+
+	var sol := DirectionalLight3D.new()
+	sol.name = "LuzPrincipal"
+	sol.rotation_degrees = Vector3(-54.0, -32.0, 0.0)
+	sol.light_color = Color("#fff0d5")
+	sol.light_energy = 1.18
+	# Uma única luz direcional com sombras: limite adequado para o primeiro teste
+	# no renderer Compatibility, que usa passes adicionais para luzes com sombras.
+	sol.shadow_enabled = true
+	add_child(sol)
+
+	var camera := Camera3D.new()
+	camera.name = "Camera3D"
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.size = 28.0
+	camera.position = Vector3(0.0, 23.0, 24.0)
+	camera.near = 0.1
+	camera.far = 100.0
+	camera.look_at(Vector3(0.0, 0.0, 0.0), Vector3.UP)
+	camera.current = true
+	add_child(camera)
+
+
+func _altura_terreno(x: float, z: float) -> float:
+	var distancia := Vector2(x, z).length()
+	# O centro fica quase plano para preservar o acampamento e sua circulação.
+	var mistura := clampf((distancia - RAIO_CLAREIRA) / 7.4, 0.0, 1.0)
+	var ondulacao := _ruido.get_noise_2d(x, z) * 0.78
+	ondulacao += sin(x * 0.24 + z * 0.11) * 0.12
+	ondulacao += cos(z * 0.19 - x * 0.16) * 0.09
+	return -0.14 + ondulacao * mistura
+
+
+func _material_solo() -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_texture = TEXTURA_PISO
+	material.albedo_color = Color("#e9efdc")
+	material.roughness = 0.98
+	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	return material
+
+
+func _criar_terreno() -> void:
+	var superficie := SurfaceTool.new()
+	superficie.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var passo := TAMANHO_TERRENO / float(SUBDIVISOES)
+	var inicio := -TAMANHO_TERRENO * 0.5
+	for z in range(SUBDIVISOES):
+		for x in range(SUBDIVISOES):
+			var x0 := inicio + float(x) * passo
+			var x1 := x0 + passo
+			var z0 := inicio + float(z) * passo
+			var z1 := z0 + passo
+			var p00 := Vector3(x0, _altura_terreno(x0, z0), z0)
+			var p10 := Vector3(x1, _altura_terreno(x1, z0), z0)
+			var p01 := Vector3(x0, _altura_terreno(x0, z1), z1)
+			var p11 := Vector3(x1, _altura_terreno(x1, z1), z1)
+			var uv00 := Vector2(float(x) / float(SUBDIVISOES) * 5.0, float(z) / float(SUBDIVISOES) * 5.0)
+			var uv10 := Vector2(float(x + 1) / float(SUBDIVISOES) * 5.0, float(z) / float(SUBDIVISOES) * 5.0)
+			var uv01 := Vector2(float(x) / float(SUBDIVISOES) * 5.0, float(z + 1) / float(SUBDIVISOES) * 5.0)
+			var uv11 := Vector2(float(x + 1) / float(SUBDIVISOES) * 5.0, float(z + 1) / float(SUBDIVISOES) * 5.0)
+			_adicionar_vertice(superficie, p00, uv00)
+			_adicionar_vertice(superficie, p01, uv01)
+			_adicionar_vertice(superficie, p10, uv10)
+			_adicionar_vertice(superficie, p10, uv10)
+			_adicionar_vertice(superficie, p01, uv01)
+			_adicionar_vertice(superficie, p11, uv11)
+	superficie.generate_normals()
+	superficie.set_material(_material_solo())
+	var malha := superficie.commit()
+
+	var terreno := MeshInstance3D.new()
+	terreno.name = "Terreno"
+	terreno.mesh = malha
+	terreno.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(terreno)
+
+	var corpo := StaticBody3D.new()
+	corpo.name = "ColisaoTerreno"
+	var colisao := CollisionShape3D.new()
+	colisao.shape = malha.create_trimesh_shape()
+	corpo.add_child(colisao)
+	add_child(corpo)
+
+
+func _adicionar_vertice(superficie: SurfaceTool, ponto: Vector3, uv: Vector2) -> void:
+	superficie.set_uv(uv)
+	superficie.add_vertex(ponto)
+
+
+func _criar_curso_dagua() -> void:
+	var pontos := PackedVector2Array([
+		Vector2(-14.5, -13.5), Vector2(-12.8, -9.0),
+		Vector2(-13.3, -4.2), Vector2(-11.9, 0.5),
+		Vector2(-12.6, 5.0), Vector2(-14.0, 10.0),
+		Vector2(-14.5, 14.5)
+	])
+	_criar_faixa("Rio", pontos, 0.92, _material_agua(), 0.055)
+
+
+func _material_agua() -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.12, 0.39, 0.43, 0.88)
+	material.roughness = 0.24
+	material.metallic = 0.12
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return material
+
+
+func _criar_trilhas() -> void:
+	var trilha_norte := PackedVector2Array([
+		Vector2(1.2, 5.0), Vector2(0.7, 7.0), Vector2(-0.2, 9.5),
+		Vector2(-0.8, 12.0), Vector2(-1.3, 15.5)
+	])
+	var trilha_sudeste := PackedVector2Array([
+		Vector2(4.2, 3.0), Vector2(6.0, 4.8), Vector2(8.8, 6.9),
+		Vector2(11.4, 9.5), Vector2(14.8, 12.0)
+	])
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color("#9a805c")
+	material.roughness = 1.0
+	_criar_faixa("Trilha_Norte", trilha_norte, 0.92, material, 0.045)
+	_criar_faixa("Trilha_Sudeste", trilha_sudeste, 0.78, material, 0.05)
+
+
+func _criar_faixa(nome: String, pontos: PackedVector2Array, largura: float, material: Material, altura_extra: float) -> void:
+	var superficie := SurfaceTool.new()
+	superficie.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for indice in range(pontos.size() - 1):
+		var a := pontos[indice]
+		var b := pontos[indice + 1]
+		var direcao := (b - a).normalized()
+		var lado := Vector2(-direcao.y, direcao.x) * largura * 0.5
+		var esquerda_a := a + lado
+		var direita_a := a - lado
+		var esquerda_b := b + lado
+		var direita_b := b - lado
+		var va := Vector3(esquerda_a.x, _altura_terreno(esquerda_a.x, esquerda_a.y) + altura_extra, esquerda_a.y)
+		var vb := Vector3(direita_a.x, _altura_terreno(direita_a.x, direita_a.y) + altura_extra, direita_a.y)
+		var vc := Vector3(esquerda_b.x, _altura_terreno(esquerda_b.x, esquerda_b.y) + altura_extra, esquerda_b.y)
+		var vd := Vector3(direita_b.x, _altura_terreno(direita_b.x, direita_b.y) + altura_extra, direita_b.y)
+		_adicionar_vertice(superficie, va, Vector2(0.0, float(indice)))
+		_adicionar_vertice(superficie, vb, Vector2(1.0, float(indice)))
+		_adicionar_vertice(superficie, vc, Vector2(0.0, float(indice + 1)))
+		_adicionar_vertice(superficie, vc, Vector2(0.0, float(indice + 1)))
+		_adicionar_vertice(superficie, vb, Vector2(1.0, float(indice)))
+		_adicionar_vertice(superficie, vd, Vector2(1.0, float(indice + 1)))
+	superficie.generate_normals()
+	superficie.set_material(material)
+	var faixa := MeshInstance3D.new()
+	faixa.name = nome
+	faixa.mesh = superficie.commit()
+	faixa.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(faixa)
+
+
+func _criar_arvores() -> void:
+	var posicoes := [
+		Vector2(-13.2, -11.8), Vector2(-8.4, -14.0), Vector2(-2.8, -14.8),
+		Vector2(4.5, -14.4), Vector2(10.8, -12.7), Vector2(14.2, -6.5),
+		Vector2(14.4, 1.0), Vector2(13.7, 8.2), Vector2(9.5, 13.5),
+		Vector2(3.2, 14.5), Vector2(-4.8, 14.1), Vector2(-11.2, 11.4),
+		Vector2(-14.3, 5.2), Vector2(-14.0, -2.4)
+	]
+	for indice in range(posicoes.size()):
+		_criar_arvore(posicoes[indice], indice)
+
+
+func _criar_arvore(posicao: Vector2, variante: int) -> void:
+	var altura := 2.55 + float(posmod(variante * 7, 5)) * 0.23
+	var escala := 0.88 + float(posmod(variante * 3, 5)) * 0.075
+	var arvore := Node3D.new()
+	arvore.name = "Arvore_%02d" % variante
+	arvore.position = Vector3(posicao.x, _altura_terreno(posicao.x, posicao.y), posicao.y)
+	add_child(arvore)
+
+	var tronco_malha := CylinderMesh.new()
+	tronco_malha.top_radius = 0.13 * escala
+	tronco_malha.bottom_radius = 0.27 * escala
+	tronco_malha.height = altura
+	var tronco_material := StandardMaterial3D.new()
+	tronco_material.albedo_color = Color("#60462f")
+	tronco_material.roughness = 1.0
+	var tronco := MeshInstance3D.new()
+	tronco.name = "Tronco"
+	tronco.mesh = tronco_malha
+	tronco.material_override = tronco_material
+	tronco.position.y = altura * 0.5
+	arvore.add_child(tronco)
+
+	# Galhos curtos quebram a silhueta cilíndrica do tronco.
+	for galho in range(3):
+		var ramo_malha := CylinderMesh.new()
+		ramo_malha.top_radius = 0.045 * escala
+		ramo_malha.bottom_radius = 0.085 * escala
+		ramo_malha.height = 0.95 * escala
+		var ramo := MeshInstance3D.new()
+		ramo.mesh = ramo_malha
+		ramo.material_override = tronco_material
+		var angulo := float(galho) * TAU / 3.0 + float(variante) * 0.53
+		ramo.position = Vector3(cos(angulo) * 0.34, altura * 0.65, sin(angulo) * 0.34)
+		ramo.rotation.z = cos(angulo) * 0.82
+		ramo.rotation.x = sin(angulo) * 0.82
+		arvore.add_child(ramo)
+
+	var copa_esfera := SphereMesh.new()
+	copa_esfera.radius = 0.92
+	copa_esfera.height = 1.8
+	copa_esfera.radial_segments = 12
+	copa_esfera.rings = 8
+	for folha in range(7):
+		var angulo := float(folha) * TAU / 7.0 + float(variante) * 0.27
+		var raio := 0.48 if folha % 2 == 0 else 0.36
+		var copa := MeshInstance3D.new()
+		copa.name = "MassaCopa_%02d" % folha
+		copa.mesh = copa_esfera
+		copa.material_override = _material_folhas[posmod(variante + folha, _material_folhas.size())]
+		copa.position = Vector3(cos(angulo) * raio, altura * 0.82 + sin(float(folha) * 1.7) * 0.22, sin(angulo) * raio)
+		copa.scale = Vector3(
+			(0.78 + float((folha + variante) % 3) * 0.12) * escala,
+			(0.74 + float(folha % 2) * 0.12) * escala,
+			(0.82 + float((folha + 1) % 3) * 0.10) * escala
+		)
+		arvore.add_child(copa)
+
+
+func _criar_arbustos() -> void:
+	var posicoes := [
+		Vector2(-9.8, -9.2), Vector2(-6.4, -11.4), Vector2(-1.0, -11.7),
+		Vector2(5.7, -10.9), Vector2(10.1, -8.6), Vector2(11.5, -2.5),
+		Vector2(11.2, 5.4), Vector2(8.4, 10.6), Vector2(3.4, 11.4),
+		Vector2(-3.6, 10.8), Vector2(-8.1, 8.3), Vector2(-11.0, 3.1),
+		Vector2(-10.7, -3.3), Vector2(6.9, 7.4), Vector2(-5.3, 5.8),
+		Vector2(9.4, 1.7)
+	]
+	for indice in range(posicoes.size()):
+		_criar_arbusto(posicoes[indice], indice)
+
+
+func _criar_arbusto(posicao: Vector2, variante: int) -> void:
+	var arbusto := Node3D.new()
+	arbusto.name = "Arbusto_%02d" % variante
+	arbusto.position = Vector3(posicao.x, _altura_terreno(posicao.x, posicao.y), posicao.y)
+	add_child(arbusto)
+	var esfera := SphereMesh.new()
+	esfera.radius = 0.46
+	esfera.height = 0.72
+	esfera.radial_segments = 10
+	esfera.rings = 6
+	for parte in range(4):
+		var angulo := float(parte) * TAU / 4.0
+		var folha := MeshInstance3D.new()
+		folha.mesh = esfera
+		folha.material_override = _material_folhas[posmod(variante + parte + 1, _material_folhas.size())]
+		folha.position = Vector3(cos(angulo) * 0.25, 0.27 + float(parte % 2) * 0.08, sin(angulo) * 0.25)
+		folha.scale = Vector3(1.0, 0.84, 0.92)
+		arbusto.add_child(folha)
+
+
+func _criar_pedras() -> void:
+	var posicoes := [
+		Vector2(-11.7, -7.5), Vector2(-13.0, 0.0), Vector2(-11.8, 7.2),
+		Vector2(-7.9, 12.4), Vector2(7.7, -12.0), Vector2(12.0, -9.0),
+		Vector2(13.0, 4.0), Vector2(10.2, 11.2), Vector2(-2.8, 12.0)
+	]
+	for indice in range(posicoes.size()):
+		var posicao := posicoes[indice]
+		var pedra := MeshInstance3D.new()
+		pedra.name = "Pedra_%02d" % indice
+		var malha := SphereMesh.new()
+		malha.radius = 0.62
+		malha.height = 1.0
+		malha.radial_segments = 8
+		malha.rings = 5
+		pedra.mesh = malha
+		pedra.material_override = _material_pedras[posmod(indice, _material_pedras.size())]
+		pedra.position = Vector3(posicao.x, _altura_terreno(posicao.x, posicao.y) + 0.22, posicao.y)
+		pedra.scale = Vector3(0.8 + float(indice % 3) * 0.12, 0.58, 0.72 + float(indice % 2) * 0.18)
+		pedra.rotation_degrees = Vector3(float(indice * 11), float(indice * 19), float(indice * 7))
+		add_child(pedra)
