@@ -44,6 +44,7 @@ signal resultado_coleta_recurso(sucesso: bool, mensagem: String)
 signal resultado_fabricacao(sucesso: bool, mensagem: String)
 signal resultado_consumivel(sucesso: bool, mensagem: String)
 signal resultado_compra_loja(sucesso: bool, mensagem: String)
+signal resultado_venda_loja(sucesso: bool, mensagem: String)
 signal mimicos_recebidos(mimicos: Array)
 signal resultado_convite_ally(sucesso: bool, mensagem: String)
 signal proposta_troca_recebida(proposta: Dictionary)
@@ -158,7 +159,7 @@ var _uid_por_peer: Dictionary = {}
 var _geracao_sessao_por_peer: Dictionary = {}
 var _proxima_geracao_sessao: int = 0
 var _propostas_troca: Dictionary = {}
-var _compras_loja_em_andamento: Dictionary = {}
+var _transacoes_loja_em_andamento: Dictionary = {}
 var _ultima_proposta_troca_ms: Dictionary = {}
 var _convites_pvp: Dictionary = {}
 var _ultimo_convite_pvp_ms: Dictionary = {}
@@ -4506,12 +4507,12 @@ func _solicitar_compra_loja(item_id: String, quantidade: int) -> void:
 
 
 func _processar_compra_loja(peer_id: int, item_id: String, quantidade: int) -> void:
-	if _compras_loja_em_andamento.has(peer_id):
+	if _transacoes_loja_em_andamento.has(peer_id):
 		_enviar_resultado_compra_loja(peer_id, false, "Aguarde a confirmação da compra anterior.")
 		return
-	_compras_loja_em_andamento[peer_id] = true
+	_transacoes_loja_em_andamento[peer_id] = true
 	await _executar_compra_loja(peer_id, item_id.strip_edges(), quantidade)
-	_compras_loja_em_andamento.erase(peer_id)
+	_transacoes_loja_em_andamento.erase(peer_id)
 
 
 func _executar_compra_loja(peer_id: int, item_id: String, quantidade: int) -> void:
@@ -4567,6 +4568,89 @@ func _enviar_resultado_compra_loja(peer_id: int, sucesso: bool, mensagem: String
 @rpc("authority", "call_remote", "reliable")
 func _receber_resultado_compra_loja(sucesso: bool, mensagem: String) -> void:
 	resultado_compra_loja.emit(sucesso, mensagem)
+
+
+## Venda de materiais: o cliente envia somente ID e quantidade.
+func solicitar_venda_loja(item_id: String, quantidade: int = 1) -> void:
+	var id := item_id.strip_edges()
+	if id.is_empty() or id.length() > 128 or quantidade < 1 or quantidade > 999:
+		resultado_venda_loja.emit(false, "Pedido de venda inválido.")
+		return
+	if estado == EstadoConexao.SERVIDOR and multiplayer.is_server():
+		await _processar_venda_loja(multiplayer.get_unique_id(), id, quantidade)
+	elif estado == EstadoConexao.CONECTADO:
+		_solicitar_venda_loja.rpc_id(1, id, quantidade)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _solicitar_venda_loja(item_id: String, quantidade: int) -> void:
+	if _encerrando_persistencia_global or not multiplayer.is_server():
+		return
+	await _processar_venda_loja(multiplayer.get_remote_sender_id(), item_id, quantidade)
+
+
+func _processar_venda_loja(peer_id: int, item_id: String, quantidade: int) -> void:
+	if _transacoes_loja_em_andamento.has(peer_id):
+		_enviar_resultado_venda_loja(peer_id, false, "Aguarde a confirmação da transação anterior.")
+		return
+	_transacoes_loja_em_andamento[peer_id] = true
+	await _executar_venda_loja(peer_id, item_id.strip_edges(), quantidade)
+	_transacoes_loja_em_andamento.erase(peer_id)
+
+
+func _executar_venda_loja(peer_id: int, item_id: String, quantidade: int) -> void:
+	if not multiplayer.is_server() or not _uid_por_peer.has(peer_id) or not _geracao_sessao_por_peer.has(peer_id) or not _perfil_por_peer.has(peer_id) or not _jogadores_no_mundo.has(peer_id):
+		return
+	var uid := str(_uid_por_peer[peer_id])
+	var geracao := int(_geracao_sessao_por_peer[peer_id])
+	if not _sessao_autenticacao_ativa(peer_id, uid, geracao):
+		return
+	if _peer_em_combate_ativo(peer_id):
+		_enviar_resultado_venda_loja(peer_id, false, "Não é possível vender durante um combate.")
+		return
+	var posicao_jogador: Variant = _jogadores_no_mundo.get(peer_id, null)
+	if not (posicao_jogador is Vector2) or not SistemaLojaAurelia.esta_perto_da_loja(posicao_jogador):
+		_enviar_resultado_venda_loja(peer_id, false, "Aproxime-se da barraca do mercador em Aurélia.")
+		return
+	var resultado: Dictionary = _repositorio_perfis.vender_item_loja(uid, item_id, quantidade)
+	if not bool(resultado.get("ok", false)):
+		_enviar_resultado_venda_loja(peer_id, false, str(resultado.get("erro", "Não foi possível concluir a venda.")))
+		return
+	if not await _confirmar_perfil_global(uid):
+		_enviar_resultado_venda_loja(peer_id, false, "A venda não foi confirmada na persistência global.")
+		return
+	if not _sessao_autenticacao_ativa(peer_id, uid, geracao):
+		return
+	var perfil := _repositorio_perfis.carregar_ou_criar(uid)
+	if perfil.is_empty():
+		encerrar_servidor_por_falha_persistencia_global("Perfil indisponível após venda na loja de Aurélia: " + uid)
+		return
+	_perfil_por_peer[peer_id] = perfil.duplicate(true)
+	var item: Dictionary = resultado.get("item", {})
+	var mensagem := "Vendeu %d × %s por %d bronzes." % [
+		quantidade,
+		str(item.get("nome", item_id)),
+		int(resultado.get("valorRecebidoBronze", 0))
+	]
+	if peer_id == multiplayer.get_unique_id():
+		perfil_personagem_atual = perfil.duplicate(true)
+		perfil_personagem_recebido.emit(perfil_personagem_atual)
+		resultado_venda_loja.emit(true, mensagem)
+	else:
+		rpc_id(peer_id, "_receber_perfil_personagem", perfil)
+		rpc_id(peer_id, "_receber_resultado_venda_loja", true, mensagem)
+
+
+func _enviar_resultado_venda_loja(peer_id: int, sucesso: bool, mensagem: String) -> void:
+	if peer_id == multiplayer.get_unique_id():
+		resultado_venda_loja.emit(sucesso, mensagem)
+	else:
+		rpc_id(peer_id, "_receber_resultado_venda_loja", sucesso, mensagem)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _receber_resultado_venda_loja(sucesso: bool, mensagem: String) -> void:
+	resultado_venda_loja.emit(sucesso, mensagem)
 
 
 ## Fabricação autoritativa: o cliente envia apenas o ID da receita.
