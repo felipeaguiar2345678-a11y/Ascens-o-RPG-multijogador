@@ -37,9 +37,9 @@ As posições acima são referências para composição e integração; não mov
 ## Direção visual da primeira área
 
 - Câmera superior inclinada, com sensação 2.5D, profundidade, volume e escala coerente entre personagem, árvores, construções e criaturas.
-- Clareira central legível, com área livre para movimentação e interações; vegetação mais densa na borda, sem bloquear trilhas.
+- Clareira central legível, com área livre para movimentação e interações; vegetação mais densa na borda, sem bloquear a exploração livre.
 - Floresta organizada em bosques naturais, com espécies, copas, arbustos, samambaias, raízes, flores, pedras e troncos.
-- Estradas e trilhas contínuas entre clareira e Aurélia; rio com margens visíveis e travessias coerentes.
+- Conexões naturais entre clareira, floresta e Aurélia, sem estradas ou trilhas desenhadas; rios com margens visíveis e travessias coerentes.
 - Aurélia deve ser reconhecível: muralhas, portão, torres, telhados, ruas e ao menos um trecho de cidade que o jogador possa visitar.
 - NPCs, comércio, recursos e locais interativos precisam estar ligados a sistemas reais, não apenas desenhados no cenário.
 - Dia/noite, iluminação e sombras devem seguir o relógio compartilhado.
