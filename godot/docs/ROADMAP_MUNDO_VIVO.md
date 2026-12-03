@@ -16,19 +16,24 @@ Este arquivo é o quadro de execução do plano preservado integralmente em `PLA
 
 | Etapa | Escopo | Estado |
 |---|---|---|
-| 1 | Mapa regional de Aurélia e os cinco territórios da referência | Escopo definido; geografia 2D existente, construção visual 2.5D pendente |
-| 2 | Áreas jogáveis próximas de Aurélia e Clareira Inicial | Piloto da Clareira existe isolado; integração e ampliação pendentes |
-| 3 | Floresta Arcana, Deserto Ancestral e Montanhas Gélidas | Incluídos no mapa inicial; construção visual 2.5D pendente |
-| 4 | Região das Sombras e Região Central | Incluídas no mapa inicial; construção visual 2.5D pendente |
-| 5 | Integração de atores, ecologia, câmera e desempenho Android | Planejada em etapas, preservando autoridade 2D e multiplayer |
-| 6 | Navegação marítima, barcos e encontros aquáticos | Posterior; mar visualmente presente, sem pontes terrestres |
-| 7 | Expansão para outras áreas além da referência | Somente depois de aprovar o mapa regional inicial |
+| 1 | Entrada: login, criação/recuperação do personagem e transição sem tela vazia | Em correção e validação; teste de runtime sendo ampliado |
+| 2 | Mundo principal inicializável: personagem, avatar, câmera, mapa Tiled, HUD e inventário | Base existente; teste de entrada real da cena adicionado |
+| 3 | Clareira Inicial e trecho explorável da Floresta Arcana em 2.5D | Base Tiled 2D existente; integração visual 2.5D e revisão de gameplay pendentes |
+| 4 | Estrada e parte central acessível de Aurélia | Arte e marcos existem parcialmente; área visitável integrada ainda pendente |
+| 5 | Criaturas, habitats, combate, recompensas, recursos, fabricação e progressão nessa área | Sistemas existem em partes; ciclo ponta a ponta e acabamento ainda precisam de validação |
+| 6 | Dois jogadores reais, sincronização, persistência e reconexão na mini área | Base multiplayer e persistência existentes; teste de sessão completa pendente |
+| 7 | HUD, controles móveis, desempenho e estabilidade Android | Revisão e teste real no dispositivo pendentes |
+| 8 | Outros biomas, continentes, navegação marítima e mapa-múndi expandido | Fora do escopo ativo; só depois do aceite da mini versão |
 
-## Escopo da primeira composição — Aurélia no centro
+## Escopo ativo — mini área jogável de Aurélia
 
-A decisão atual do projeto é construir primeiro a composição do mapa regional de Aurélia descrita em `MAPA_REGIONAL_AURELIA_25D.md`. Ela inclui Aurélia, Clareira Inicial, Floresta Arcana, Deserto Ancestral, Montanhas Gélidas, Região das Sombras e Região Central. Não adicionar novos continentes nesta fase.
+A decisão atual é entregar primeiro um pequeno pedaço completo, descrito em `MAPA_REGIONAL_AURELIA_25D.md`: Clareira Inicial, trecho explorável da Floresta Arcana, estrada até Aurélia e uma parte central visitável da cidade. O jogador deve poder entrar, explorar, encontrar criaturas, combater, coletar, fabricar, progredir, interagir com NPCs e outros jogadores, sair e retornar sem perder seu progresso.
 
-A geografia autoritativa permanece em `scripts/sistema_geometria_mundo.gd`; não alterar coordenadas persistidas, validações terrestres ou limites do Mar Eterno para ajustar a arte. O mapa ilustrado e as áreas jogáveis são entregas visuais relacionadas, mas distintas.
+Não construir agora o mapa regional inteiro nem desenvolver em paralelo Montanhas Gélidas, Deserto, Sombras, Região Central ou novos continentes. A arte e a geografia dessas regiões permanecem como referência futura.
+
+A geografia autoritativa continua em `scripts/sistema_geometria_mundo.gd`. Preservar coordenadas, spawn, colisões, validação terrestre, autoridade do servidor e persistência. A representação 2.5D deve acompanhar a mesma simulação e as mesmas posições; não criar um segundo mundo divergente.
+
+O panorama `scenes/mapa_regional_aurelia_25d.tscn` fica como estudo isolado de apresentação e captura, sem expansão adicional até a mini versão estar integrada e aprovada. A cena principal jogável continua `scenes/mundo_principal.tscn`.
 
 ## Cenário-piloto 2.5D — Clareira Inicial
 
@@ -150,6 +155,18 @@ A captura real do Godot mostrou que a clareira continua com leitura artificial: 
 6. Verificar sobreposição por profundidade, colisões, corredores e pontos de interação; não deslocar as coordenadas autoritativas sem migração planejada.
 7. Capturar a cena real de dia, crepúsculo e noite; inspecionar a região em movimento e em diferentes posições de câmera.
 8. Rodar os testes da clareira, Tiled, arte, movimento, ecologia e multiplayer. Só aprovar após revisão visual e técnica.
+
+## Aceite da mini versão jogável
+
+- Entrada de ponta a ponta: autenticação Firebase, validação ENet, criação ou recuperação de personagem e entrada na Clareira sem tela preta.
+- Inicialização real do mundo: jogador e avatar visíveis, câmera atual ativa, mapa Tiled carregado, terreno preenchido e inventário integrado.
+- Exploração contínua entre Clareira, Floresta Arcana e trecho acessível de Aurélia, com colisões e caminhos coerentes.
+- Criaturas do primeiro habitat com arte, comportamento, encontro e animações; derrota com recompensas persistidas.
+- Combate completo do encontro ao resultado, com transição visual, quatro habilidades, Suprema, poções e alvos selecionáveis.
+- Coleta, inventário, equipamentos, fabricação, NPCs e missões opcionais funcionando dentro da área.
+- Dois clientes reais compartilhando presença, posição, encontros, combate e recompensas; reconexão sem perda de progresso.
+- Revisão de controles, HUD, desempenho e estabilidade em Android.
+- Capturas e testes de gameplay servem como evidência; carregar cenas ou compilar scripts não basta.
 
 ## Critérios obrigatórios para aprovar qualquer região
 
