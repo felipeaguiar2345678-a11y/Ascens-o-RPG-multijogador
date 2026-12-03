@@ -473,7 +473,7 @@ func _criar_arvores_ocidente() -> void:
 		raiz.add_child(instancia)
 		add_child(raiz)
 
-	# Uma moldura de mata menos densa em torno da clareira e das estradas imperiais.
+	# Uma moldura de mata menos densa em torno da clareira e dos limites naturais do terreno.
 	var posicoes_imperiais: Array[Vector2] = [
 		Vector2(1040, 1290), Vector2(1100, 1350), Vector2(1300, 1320),
 		Vector2(1400, 1390), Vector2(1480, 1510), Vector2(1370, 1630),
@@ -946,7 +946,7 @@ func _criar_rios_regionais() -> void:
 		Color("#2b899b"),
 		0.07
 	)
-	_criar_faixa_estrada(
+	_criar_faixa_agua(
 		"Rio_Imperial",
 		PackedVector2Array([
 			Vector2(1460, 790), Vector2(1510, 850),
@@ -961,7 +961,7 @@ func _criar_rios_regionais() -> void:
 	)
 
 
-func _criar_faixa_estrada(
+func _criar_faixa_agua(
 	nome: String,
 	pontos: PackedVector2Array,
 	regiao: String,
