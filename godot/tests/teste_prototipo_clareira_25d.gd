@@ -108,22 +108,22 @@ func _executar() -> void:
 	if modelo_arbusto == null:
 		_falhar("O sub-bosque precisa usar o modelo Quaternius CC0, não massas geométricas provisórias.")
 		return
-	var malha_arbusto := _encontrar_malha(modelo_arbusto)
-	if malha_arbusto == null or malha_arbusto.mesh == null or malha_arbusto.mesh.get_surface_count() == 0:
-		_falhar("O modelo de arbusto precisa expor uma malha 3D real.")
-		return
-	var material_arbusto := malha_arbusto.get_active_material(0) as StandardMaterial3D
-	if material_arbusto == null or material_arbusto.albedo_texture == null:
-		_falhar("A textura original da folhagem dos arbustos precisa ser preservada.")
-		return
-	if material_arbusto.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR:
-		_falhar("Os recortes alfa das folhas dos arbustos precisam ser preservados.")
-		return
-	if material_arbusto.vertex_color_use_as_albedo:
-		_falhar("A folhagem Bush_Common não pode multiplicar as cores de vértice avermelhadas pela textura.")
+	var massas_folhagem := 0
+	var ramos_arbusto := 0
+	for parte in modelo_arbusto.get_children():
+		if parte.name.begins_with("MassaFolhagem_"):
+			massas_folhagem += 1
+			var material_folha := (parte as MeshInstance3D).material_override as StandardMaterial3D
+			if material_folha == null or material_folha.albedo_color.g <= material_folha.albedo_color.r * 1.25:
+				_falhar("As massas folhosas do sub-bosque precisam usar tons verdes naturais.")
+				return
+		elif parte.name.begins_with("Ramo_"):
+			ramos_arbusto += 1
+	if massas_folhagem < 3 or ramos_arbusto < 2:
+		_falhar("Cada arbusto precisa combinar ao menos três volumes de folhagem e dois ramos 3D.")
 		return
 	if modelo_arbusto.scale.x < 0.9:
-		_falhar("Os arbustos precisam ser grandes o suficiente para preencher o sub-bosque.") 
+		_falhar("Os arbustos precisam ser grandes o suficiente para preencher o sub-bosque.")
 		return
 	var quantidade_samambaias := 0
 	for filho in piloto.get_children():
@@ -149,7 +149,7 @@ func _executar() -> void:
 		_falhar("As duas rotas de exploração não foram criadas.")
 		return
 
-	print("TESTE PILOTO 2.5D: 28 árvores Quaternius CC0, 12 arbustos 3D texturizados, %d samambaias, prado vetorial, shader do solo e riacho." % [quantidade_samambaias])
+	print("TESTE PILOTO 2.5D: 28 árvores Quaternius CC0, 12 arbustos 3D em volumes folhosos, %d samambaias, prado vetorial, shader do solo e riacho." % [quantidade_samambaias])
 	piloto.queue_free()
 	quit(0)
 
