@@ -376,6 +376,12 @@ func _executar() -> void:
 	if not codigo_piloto.contains('"Margem_Rio", pontos, 3.15') or not codigo_piloto.contains('"Rio", pontos, 1.92'):
 		_falhar("O riacho precisa ter leito e margens suficientemente largos para não parecer uma trilha.")
 		return
+	if not codigo_piloto.contains('_suavizar_curva_agua(pontos, 12)') or not codigo_piloto.contains('var variacao_largura :='):
+		_falhar("O riacho precisa ter curvas densamente suavizadas e largura orgânica variável.")
+		return
+	if not codigo_piloto.contains('x * 0.34 + 83.0') or not codigo_piloto.contains('x * 0.62 - 14.0'):
+		_falhar("A transição entre clareira e mata precisa ter irregularidade em múltiplas escalas.")
+		return
 	var rio := piloto.get_node("Rio") as MeshInstance3D
 	var material_rio: ShaderMaterial = null
 	if rio != null and rio.mesh != null:
