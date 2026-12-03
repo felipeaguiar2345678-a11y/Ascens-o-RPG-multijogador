@@ -109,7 +109,9 @@ func _executar() -> void:
 		if quantidade_modelo < 5:
 			_falhar("As cinco variações Quaternius precisam aparecer distribuídas pela mata.")
 			return
-	if cor_folhas_primeira.distance_to(cor_folhas_segunda) < 0.04:
+	var cor_folhas_a := Vector3(cor_folhas_primeira.r, cor_folhas_primeira.g, cor_folhas_primeira.b)
+	var cor_folhas_b := Vector3(cor_folhas_segunda.r, cor_folhas_segunda.g, cor_folhas_segunda.b)
+	if cor_folhas_a.distance_to(cor_folhas_b) < 0.04:
 		_falhar("As copas das árvores precisam ter variações tonais discretas.")
 		return
 	if arbustos < 18:
