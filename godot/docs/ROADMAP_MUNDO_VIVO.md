@@ -35,6 +35,9 @@ Este arquivo é o quadro de execução do plano preservado integralmente em `PLA
 - Textura vetorial de solo da clareira ampliada para 1024 × 768.
 - Filtro no importador Tiled para restringir a decoração da clareira ao perímetro permitido no Império de Aurélia.
 - Testes ampliados para verificar camadas, objetos, limites geográficos e espaço central.
+- Textura vetorial do prado retrabalhada para remover anéis concêntricos e bordas escuras; a transição agora usa alpha suave para misturar com o terreno.
+- Três abrigos com silhuetas próprias (cabana, abrigo de lona e construção redonda em pedra/palha); as coordenadas e interações originais foram preservadas.
+- Captura e suíte automatizada do commit anterior à nova textura foram aprovadas; a nova textura e os três abrigos aguardam a próxima captura e execução da suíte.
 
 ### Ainda não aprovada
 
