@@ -30,9 +30,9 @@ void fragment() {
 	variacao += (granulo - 0.5) * 0.12;
 	variacao += (cascalho - 0.5) * 0.045;
 
-	vec3 terra = vec3(0.225, 0.165, 0.105) * (1.0 + variacao);
+	vec3 terra = vec3(0.285, 0.215, 0.145) * (1.0 + variacao);
 	float poeira = smoothstep(0.78, 0.96, cascalho) * 0.07;
-	terra = mix(terra, vec3(0.31, 0.245, 0.17), poeira);
+	terra = mix(terra, vec3(0.36, 0.285, 0.19), poeira);
 
 	ALBEDO = terra;
 	ROUGHNESS = 1.0;
