@@ -361,49 +361,65 @@ func _criar_arvores() -> void:
 
 
 func _criar_arvore(posicao: Vector2, variante: int) -> void:
-	var altura := 2.55 + float(posmod(variante * 7, 5)) * 0.23
-	var escala := 0.88 + float(posmod(variante * 3, 5)) * 0.075
-	var arvore := Node3D.new()
-	arvore.name = "Arvore_%02d" % variante
-	arvore.position = Vector3(posicao.x, _altura_terreno(posicao.x, posicao.y), posicao.y)
-	add_child(arvore)
+	# Modelo 3D real do Stylized Nature MegaKit (Quaternius, CC0).
+	# Escala e rotação variam por exemplar para evitar aparência de carimbo.
+	var cena_arvore := load("res://assets/nature/quaternius/Birch_4GLB.glb") as PackedScene
+	if cena_arvore != null:
+		var arvore_real := cena_arvore.instantiate() as Node3D
+		if arvore_real != null:
+			arvore_real.name = "Arvore_3D_%02d" % variante
+			arvore_real.position = Vector3(posicao.x, _altura_terreno(posicao.x, posicao.y), posicao.y)
+			var escala_real := 0.64 + float(posmod(variante * 7, 5)) * 0.075
+			arvore_real.scale = Vector3.ONE * escala_real
+			arvore_real.rotation.y = float(variante) * 2.399963
+			add_child(arvore_real)
+			return
 
-	var tronco_malha := CylinderMesh.new()
-	tronco_malha.top_radius = 0.13 * escala
-	tronco_malha.bottom_radius = 0.27 * escala
-	tronco_malha.height = altura
-	var tronco_material := StandardMaterial3D.new()
-	tronco_material.albedo_color = Color("#60462f")
-	tronco_material.roughness = 1.0
-	var tronco := MeshInstance3D.new()
-	tronco.name = "Tronco"
-	tronco.mesh = tronco_malha
-	tronco.material_override = tronco_material
-	tronco.position.y = altura * 0.5
-	arvore.add_child(tronco)
-
-	# Galhos curtos quebram a silhueta cilíndrica do tronco.
-	for galho in range(3):
-		var ramo_malha := CylinderMesh.new()
-		ramo_malha.top_radius = 0.045 * escala
-		ramo_malha.bottom_radius = 0.085 * escala
-		ramo_malha.height = 0.95 * escala
-		var ramo := MeshInstance3D.new()
-		ramo.mesh = ramo_malha
-		ramo.material_override = tronco_material
-		var angulo := float(galho) * TAU / 3.0 + float(variante) * 0.53
-		ramo.position = Vector3(cos(angulo) * 0.34, altura * 0.65, sin(angulo) * 0.34)
-		ramo.rotation.z = cos(angulo) * 0.82
-		ramo.rotation.x = sin(angulo) * 0.82
-		arvore.add_child(ramo)
-
-	match posmod(variante, 3):
-		0:
-			_criar_copa_larga(arvore, altura, escala, variante)
-		1:
-			_criar_copa_conifera(arvore, altura, escala, variante)
-		_:
-			_criar_copa_salgueiro(arvore, altura, escala, variante)
+	# Fallback para manter o piloto executável se o asset não puder ser importado.
+		var altura := 2.55 + float(posmod(variante * 7, 5)) * 0.23
+		var escala := 0.88 + float(posmod(variante * 3, 5)) * 0.075
+		var arvore := Node3D.new()
+		arvore.name = "Arvore_%02d" % variante
+		arvore.position = Vector3(posicao.x, _altura_terreno(posicao.x, posicao.y), posicao.y)
+		add_child(arvore)
+	
+		var tronco_malha := CylinderMesh.new()
+		tronco_malha.top_radius = 0.13 * escala
+		tronco_malha.bottom_radius = 0.27 * escala
+		tronco_malha.height = altura
+		var tronco_material := StandardMaterial3D.new()
+		tronco_material.albedo_color = Color("#60462f")
+		tronco_material.roughness = 1.0
+		var tronco := MeshInstance3D.new()
+		tronco.name = "Tronco"
+		tronco.mesh = tronco_malha
+		tronco.material_override = tronco_material
+		tronco.position.y = altura * 0.5
+		arvore.add_child(tronco)
+	
+		# Galhos curtos quebram a silhueta cilíndrica do tronco.
+		for galho in range(3):
+			var ramo_malha := CylinderMesh.new()
+			ramo_malha.top_radius = 0.045 * escala
+			ramo_malha.bottom_radius = 0.085 * escala
+			ramo_malha.height = 0.95 * escala
+			var ramo := MeshInstance3D.new()
+			ramo.mesh = ramo_malha
+			ramo.material_override = tronco_material
+			var angulo := float(galho) * TAU / 3.0 + float(variante) * 0.53
+			ramo.position = Vector3(cos(angulo) * 0.34, altura * 0.65, sin(angulo) * 0.34)
+			ramo.rotation.z = cos(angulo) * 0.82
+			ramo.rotation.x = sin(angulo) * 0.82
+			arvore.add_child(ramo)
+	
+		match posmod(variante, 3):
+			0:
+				_criar_copa_larga(arvore, altura, escala, variante)
+			1:
+				_criar_copa_conifera(arvore, altura, escala, variante)
+			_:
+				_criar_copa_salgueiro(arvore, altura, escala, variante)
+	
 
 
 func _criar_copa_larga(arvore: Node3D, altura: float, escala: float, variante: int) -> void:
