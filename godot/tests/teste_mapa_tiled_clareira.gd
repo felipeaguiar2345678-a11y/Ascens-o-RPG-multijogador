@@ -2,6 +2,7 @@ extends SceneTree
 
 const MAPA_PATH := "res://maps/clareira_inicial.tmj"
 const Geometria = preload("res://scripts/sistema_geometria_mundo.gd")
+const MapaTiled = preload("res://scripts/mapa_tiled_runtime.gd")
 const CLAREIRA_CENTRO := Vector2(1190.0, 1520.0)
 const RAIO_LIVRE_MINIMO := 300.0
 
@@ -21,6 +22,7 @@ func _initialize() -> void:
 	var nomes_camadas: Array[String] = []
 	var quantidade_arvores := 0
 	var total_objetos := 0
+	var objetos_runtime_esperados := 0
 	var quantidade_celulas_mapa := 0
 	var tem_camada_terreno := false
 	for camada in dados.get("layers", []):
@@ -39,6 +41,7 @@ func _initialize() -> void:
 			continue
 		if str(camada.get("type", "")) != "objectgroup":
 			continue
+		var nome_camada := str(camada.get("name", ""))
 		for objeto in camada.get("objects", []):
 			if not objeto is Dictionary:
 				continue
@@ -55,13 +58,16 @@ func _initialize() -> void:
 			if centro_objeto.distance_to(CLAREIRA_CENTRO) < RAIO_LIVRE_MINIMO:
 				_falhar("Um objeto ambiental invadiu o corredor central da Clareira Inicial: " + str(objeto.get("name", "")))
 				return
-			if str(camada.get("name", "")) == "Arvores":
+			if nome_camada == "Floresta_Arcana/Arvores":
 				quantidade_arvores += 1
 				if largura > 120.0 or altura > 130.0:
 					_falhar("Uma árvore ainda está grande demais em relação ao personagem.")
 					return
+			var ponto_base := Vector2(float(objeto.get("x", 0.0)) + largura * 0.5, float(objeto.get("y", 0.0)))
+			if not nome_camada.begins_with("Floresta_Arcana/") or MapaTiled.posicao_pertence_a_floresta_arcana(ponto_base):
+				objetos_runtime_esperados += 1
 
-	if not nomes_camadas.has("Arvores") or not nomes_camadas.has("Subbosque") or not nomes_camadas.has("Troncos_e_rochas"):
+	if not nomes_camadas.has("Floresta_Arcana/Arvores") or not nomes_camadas.has("Floresta_Arcana/Subbosque") or not nomes_camadas.has("Floresta_Arcana/Troncos_e_rochas"):
 		_falhar("As camadas editoriais de vegetação estão incompletas.")
 		return
 	if not tem_camada_terreno or quantidade_celulas_mapa < 180:
@@ -86,8 +92,8 @@ func _initialize() -> void:
 	if not bool(instancia.get("esta_carregado")):
 		_falhar("O importador não confirmou que o mapa foi carregado.")
 		return
-	if int(instancia.get("quantidade_objetos")) != total_objetos:
-		_falhar("O runtime importou uma quantidade diferente de objetos do mapa.")
+	if int(instancia.get("quantidade_objetos")) != objetos_runtime_esperados:
+		_falhar("O runtime importou uma quantidade diferente de objetos após filtrar os biomas.")
 		return
 	if int(instancia.get("quantidade_celulas_terreno")) != quantidade_celulas_mapa:
 		_falhar("O runtime não importou todas as células da camada de terreno.")
@@ -97,7 +103,7 @@ func _initialize() -> void:
 		_falhar("A camada Tiled não foi convertida em TileMapLayer nativa.")
 		return
 
-	print("TESTE TILED: %d árvores, %d objetos e %d células de terreno importados; clareira central conferida." % [quantidade_arvores, total_objetos, quantidade_celulas_mapa])
+	print("TESTE TILED: %d árvores autorais, %d objetos ativos de %d registrados e %d células de terreno; biomas e clareira central conferidos." % [quantidade_arvores, objetos_runtime_esperados, total_objetos, quantidade_celulas_mapa])
 	quit(0)
 
 
