@@ -479,29 +479,29 @@ func _criar_manequim_referencia() -> void:
 
 
 func _criar_arvores() -> void:
-	# Bosques periféricos em grupos assimétricos; o centro e os corredores
-	# de circulação permanecem livres, sem formar um anel geométrico.
+	# Maciços de mata com densidades diferentes, clareiras secundárias e
+	# corredores naturais. As posições evitam o acampamento, o riacho e as trilhas.
 	var posicoes: Array[Vector2] = [
-		# Bosque ocidental mais fechado, sem invadir o curso d'água.
-		Vector2(-16.0, -15.0), Vector2(-14.2, -11.3), Vector2(-15.8, -6.8),
-		Vector2(-14.0, -2.0),
-		# Três árvores altas marcando a borda norte da clareira.
-		Vector2(-3.8, -17.0), Vector2(2.0, -15.3), Vector2(7.4, -16.2),
-		# Maciço oriental em dois pequenos grupos.
-		Vector2(14.5, -13.0), Vector2(16.0, -8.0), Vector2(14.2, -3.0),
-		Vector2(15.8, 7.8), Vector2(11.3, 14.8),
-		# Fechamento sul mais espaçado e irregular.
-		Vector2(5.2, 15.3), Vector2(-4.2, 16.1), Vector2(-13.8, 13.0),
-		Vector2(-16.2, 6.0), Vector2(-15.0, 0.2),
-		# Segundo plano de mata para tirar o aspecto de anel isolado.
-		Vector2(-23.0, -16.8), Vector2(-22.4, -7.4), Vector2(-23.2, 4.8),
-		Vector2(-21.8, 16.8), Vector2(22.8, -17.2), Vector2(23.5, -6.2),
-		Vector2(22.4, 6.5), Vector2(20.8, 18.6), Vector2(-7.0, -23.0),
-		Vector2(5.8, -22.0), Vector2(11.6, 22.0),
-		# Último plano de árvores, mais espaçado e recortado pelo enquadramento.
-		Vector2(-27.4, -13.8), Vector2(-29.0, 1.2), Vector2(-25.4, 20.5),
-		Vector2(27.8, -13.2), Vector2(29.1, 1.8), Vector2(25.0, 21.5),
-		Vector2(-13.2, 25.2), Vector2(14.4, 26.2)
+		# Bosque ocidental: duas pequenas manchas conectadas por árvores jovens.
+		Vector2(-24.0, -18.0), Vector2(-20.8, -18.8), Vector2(-17.2, -16.4),
+		Vector2(-25.2, -13.0), Vector2(-21.0, -11.8), Vector2(-17.8, -9.8),
+		Vector2(-24.0, -5.0), Vector2(-20.0, -3.8), Vector2(-17.0, -1.8),
+		Vector2(-23.5, 3.8),
+		# Mata do norte com uma abertura central para a trilha de entrada.
+		Vector2(-13.0, -24.0), Vector2(-8.8, -20.8), Vector2(-4.0, -24.5),
+		Vector2(4.4, -23.0), Vector2(9.2, -24.0), Vector2(13.2, -20.0),
+		Vector2(17.0, -17.2),
+		# Bosque oriental em grupos interrompidos por uma passagem de exploração.
+		Vector2(20.0, -14.0), Vector2(24.0, -15.6), Vector2(18.2, -10.0),
+		Vector2(22.4, -8.0), Vector2(26.0, -2.0), Vector2(21.0, 2.8),
+		Vector2(25.0, 7.2), Vector2(19.0, 10.8),
+		# Mata sul menos densa junto às trilhas de saída.
+		Vector2(13.0, 18.0), Vector2(8.6, 21.8), Vector2(4.2, 18.8),
+		Vector2(-0.8, 24.2), Vector2(-5.4, 21.5), Vector2(-10.6, 24.0),
+		Vector2(-15.6, 19.6), Vector2(-20.2, 15.5), Vector2(-17.4, 10.5),
+		Vector2(-12.8, 15.0),
+		# Silhuetas distantes fecham a continuidade da mata sem alinhar a borda.
+		Vector2(-29.0, 8.8), Vector2(28.2, 14.6), Vector2(-3.0, -28.0)
 	]
 	for indice in range(posicoes.size()):
 		_criar_arvore(posicoes[indice], indice)
@@ -521,7 +521,7 @@ func _criar_arvore(posicao: Vector2, variante: int) -> void:
 			var instancia := modelo.instantiate() as Node3D
 			if instancia != null:
 				instancia.name = "ModeloQuaternius_%d" % indice_modelo
-				var escala := 0.82 + float(posmod(variante * 5, 5)) * 0.05
+				var escala := 0.96 + float(posmod(variante * 5, 5)) * 0.075
 				instancia.scale = Vector3(
 					escala * (0.94 + float(posmod(variante, 3)) * 0.045),
 					escala * (0.96 + float(posmod(variante * 2, 4)) * 0.04),
