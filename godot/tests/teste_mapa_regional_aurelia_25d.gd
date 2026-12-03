@@ -55,9 +55,15 @@ func _executar() -> void:
 	for filho in mapa.get_children():
 		if filho.name.begins_with("Arvore_Floresta_") or filho.name.begins_with("Arvore_Imperio_"):
 			arvore_count += 1
-	if arvore_count < 24:
-		_falhar("O mapa precisa mostrar agrupamentos de árvores reais na Floresta Arcana e no Império.")
+	if arvore_count < 45:
+		_falhar("O mapa precisa mostrar bosques distribuídos em grupos na Floresta Arcana e no Império.")
 		return
+
+	for nome_estrada in ["Estrada_Imperial", "Trilha_Lago_Aurelia", "Trilha_Portao_Ocidental"]:
+		var estrada := mapa.get_node_or_null(nome_estrada) as MeshInstance3D
+		if estrada == null or estrada.mesh == null or estrada.mesh.get_surface_count() == 0:
+			_falhar("A ligação visual das estradas regionais está ausente: " + nome_estrada)
+			return
 
 	# O atlas regional não pode substituir a cena de jogo nem mover as coordenadas.
 	var cena_principal := load("res://scenes/mundo_principal.tscn") as PackedScene
