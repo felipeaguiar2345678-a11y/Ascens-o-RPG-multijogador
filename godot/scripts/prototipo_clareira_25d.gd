@@ -1352,7 +1352,7 @@ func _criar_pedras() -> void:
 		var modelo_indice := posmod(indice, MODELOS_PEDRAS.size())
 		var modelo := MODELOS_PEDRAS[modelo_indice].instantiate() as Node3D
 		modelo.name = "ModeloPedra"
-		var escala := 0.27 if modelo_indice == 0 else 0.43
+		var escala: float = 0.27 if modelo_indice == 0 else 0.43
 		modelo.scale = Vector3.ONE * (escala + float(indice % 3) * 0.025)
 		pedra.add_child(modelo)
 		add_child(pedra)
