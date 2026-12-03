@@ -8,9 +8,11 @@ const RAIO_CLAREIRA := 5.4
 const TEXTURA_PRADO: Texture2D = preload("res://assets/biomas/clareira_solo.svg")
 const SHADER_SOLO: Shader = preload("res://shaders/piso_floresta_25d.gdshader")
 const MODELOS_ARVORES_QUATERNIUS: Array[PackedScene] = [
-	preload("res://assets/nature/quaternius/megakit/CommonTree_1.glb"),
-	preload("res://assets/nature/quaternius/megakit/CommonTree_2.glb"),
-	preload("res://assets/nature/quaternius/megakit/CommonTree_4.glb")
+	preload("res://assets/nature/quaternius/megakit/CommonTree_1.gltf"),
+	preload("res://assets/nature/quaternius/megakit/CommonTree_2.gltf"),
+	preload("res://assets/nature/quaternius/megakit/CommonTree_3.gltf"),
+	preload("res://assets/nature/quaternius/megakit/CommonTree_4.gltf"),
+	preload("res://assets/nature/quaternius/megakit/CommonTree_5.gltf")
 ]
 const MODELOS_SAMAMBAIAS: Array[PackedScene] = [
 	preload("res://assets/nature/quaternius/megakit/Fern_1.gltf"),
@@ -510,7 +512,7 @@ func _criar_arvores() -> void:
 func _criar_arvore(posicao: Vector2, variante: int) -> void:
 	# Os modelos CC0 reais ocupam apenas o segundo plano da floresta.
 	# As árvores procedurais próximas permanecem para comparação visual direta.
-	if MODELOS_ARVORES_QUATERNIUS.size() == 3:
+	if MODELOS_ARVORES_QUATERNIUS.size() == 5:
 		var indice_modelo := posmod(variante, MODELOS_ARVORES_QUATERNIUS.size())
 		var modelo := MODELOS_ARVORES_QUATERNIUS[indice_modelo]
 		if modelo != null:
