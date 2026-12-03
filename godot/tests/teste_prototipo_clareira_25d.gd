@@ -24,6 +24,10 @@ func _executar() -> void:
 	if extensao_terreno.x < 78.0 or extensao_terreno.z < 78.0:
 		_falhar("O terreno precisa ultrapassar o enquadramento para esconder bordas retangulares.")
 		return
+	var material_solo := terreno.mesh.surface_get_material(0) as StandardMaterial3D
+	if material_solo == null or not material_solo.vertex_color_use_as_albedo or material_solo.albedo_texture != null:
+		_falhar("O solo precisa usar variação procedural suave por cor de vértice, sem textura repetitiva.")
+		return
 	if piloto.get_node_or_null("Camera3D") == null:
 		_falhar("A câmera superior inclinada não foi criada.")
 		return
