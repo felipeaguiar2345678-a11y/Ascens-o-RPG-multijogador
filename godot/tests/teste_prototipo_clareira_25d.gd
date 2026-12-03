@@ -38,7 +38,7 @@ func _executar() -> void:
 	if not codigo_piloto.contains("_criar_manchas_transicao_interior()") or not codigo_piloto.contains("_criar_arbusto(arbusto_pos, indice + 300)") or not codigo_piloto.contains("var densidade := ruido_manchas.get_noise_2d"):
 		_falhar("Os maciços internos precisam combinar árvores e sub-bosque em posições orgânicas.")
 		return
-	if not codigo_piloto.contains("var dobra_x") or not codigo_piloto.contains("var dobra_z") or not codigo_piloto.contains("var irregularidade") or not codigo_piloto.contains("var recorte_organico") or not codigo_piloto.contains("angulo_borda * 5.0"):
+	if not codigo_piloto.contains("var dobra_x") or not codigo_piloto.contains("var dobra_z") or not codigo_piloto.contains("var irregularidade") or not codigo_piloto.contains("var recorte_organico") or not codigo_piloto.contains("angulo_borda * 5.0") or not codigo_piloto.contains(") * 1.65") or not codigo_piloto.contains(") * 0.78"):
 		_falhar("A borda da clareira precisa manter deformação orgânica em dois eixos e variação assimétrica por setor.")
 		return
 	var altura_minima := INF
