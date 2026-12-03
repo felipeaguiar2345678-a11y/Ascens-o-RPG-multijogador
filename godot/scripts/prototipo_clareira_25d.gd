@@ -381,32 +381,33 @@ func _criar_arvore(posicao: Vector2, variante: int) -> void:
 
 
 func _aplicar_materiais_arvore(no: Node, variante: int) -> void:
+	# O próprio nó recebido também pode ser uma MeshInstance3D (GLB com raiz de malha).
+	if no is MeshInstance3D:
+		var instancia := no as MeshInstance3D
+		if instancia.mesh != null:
+			for superficie in range(instancia.mesh.get_surface_count()):
+				var original := instancia.get_active_material(superficie)
+				var nome_material := ""
+				if original != null:
+					nome_material = original.resource_name.to_lower()
+				# A malha Quaternius possui Bark_Birch na superfície 0
+				# e Leaves_Birch na superfície 1.
+				var e_casca := nome_material.contains("bark") or nome_material.contains("trunk") or superficie == 0
+				var material := StandardMaterial3D.new()
+				material.roughness = 0.96
+				material.cull_mode = BaseMaterial3D.CULL_DISABLED
+				# Mantém as variações de luminosidade gravadas nos vértices.
+				material.vertex_color_use_as_albedo = true
+				if e_casca:
+					material.albedo_color = Color("#a4774d")
+				else:
+					var paleta_folhas: Array[Color] = [
+						Color("#79a94d"), Color("#6f9f46"), Color("#86b65a"),
+						Color("#659443"), Color("#80ad53")
+					]
+					material.albedo_color = paleta_folhas[posmod(variante, paleta_folhas.size())]
+				instancia.set_surface_override_material(superficie, material)
 	for filho in no.get_children():
-		if filho is MeshInstance3D:
-			var instancia := filho as MeshInstance3D
-			if instancia.mesh != null:
-				for superficie in range(instancia.mesh.get_surface_count()):
-					var original := instancia.get_active_material(superficie)
-					var nome_material := ""
-					if original != null:
-						nome_material = original.resource_name.to_lower()
-					# A malha Quaternius possui Bark_Birch na superfície 0
-					# e Leaves_Birch na superfície 1.
-					var e_casca := nome_material.contains("bark") or nome_material.contains("trunk") or superficie == 0
-					var material := StandardMaterial3D.new()
-					material.roughness = 0.96
-					material.cull_mode = BaseMaterial3D.CULL_DISABLED
-					# Mantém as variações de luminosidade gravadas nos vértices.
-					material.vertex_color_use_as_albedo = true
-					if e_casca:
-						material.albedo_color = Color("#a4774d")
-					else:
-						var paleta_folhas: Array[Color] = [
-							Color("#79a94d"), Color("#6f9f46"), Color("#86b65a"),
-							Color("#659443"), Color("#80ad53")
-						]
-						material.albedo_color = paleta_folhas[posmod(variante, paleta_folhas.size())]
-					instancia.set_surface_override_material(superficie, material)
 		_aplicar_materiais_arvore(filho, variante)
 
 
