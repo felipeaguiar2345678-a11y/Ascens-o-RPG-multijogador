@@ -4,6 +4,7 @@ extends Node3D
 
 const TAMANHO_TERRENO := 80.0
 const PONTE_COORDENADAS_25D = preload("res://scripts/ponte_coordenadas_25d.gd")
+const PONTE_ATORES_25D = preload("res://scripts/ponte_atores_25d.gd")
 const ORIGEM_MUNDO_2D_25D := Vector2(1190.0, 1400.0)
 const PIXELS_POR_UNIDADE_25D := 20.0
 const SUBDIVISOES := 80
@@ -71,6 +72,8 @@ var _luz_principal_visual: DirectionalLight3D
 var _avatar_personagem_25d: Node2D
 var _viewport_avatar_personagem_25d: SubViewport
 var _personagem_visual_25d: Node3D
+var _ponte_atores_25d: Node3D
+var _origem_jogador_2d_25d: Node2D
 var _alvo_cor_fundo := Color("#344b39")
 var _alvo_cor_ambiente := Color("#d4dfc8")
 var _alvo_energia_ambiente := 0.68
@@ -504,6 +507,19 @@ func _criar_avatar_personagem_25d() -> void:
 	# Reaproveita o avatar 2D oficial em uma textura transparente renderizada
 	# pelo SubViewport. Assim raça, anatomia, roupa, armadura e arma equipada
 	# continuam vindo do mesmo perfil usado pelo personagem no mundo real.
+	var ponte := PONTE_ATORES_25D.new() as Node3D
+	ponte.name = "PonteAtores25D"
+	ponte.origem_mundo_2d = ORIGEM_MUNDO_2D_25D
+	ponte.pixels_por_unidade = PIXELS_POR_UNIDADE_25D
+	add_child(ponte)
+	_ponte_atores_25d = ponte
+
+	var origem_jogador := Node2D.new()
+	origem_jogador.name = "OrigemJogador2D_Autoritativa"
+	origem_jogador.position = ORIGEM_MUNDO_2D_25D
+	add_child(origem_jogador)
+	_origem_jogador_2d_25d = origem_jogador
+
 	var personagem := Node3D.new()
 	personagem.name = "Personagem_2_5D"
 	add_child(personagem)
@@ -555,6 +571,13 @@ func _criar_avatar_personagem_25d() -> void:
 		RedeMultiplayer.perfil_personagem_recebido.connect(_atualizar_avatar_personagem_25d)
 	_avatar_personagem_25d = avatar
 	_viewport_avatar_personagem_25d = viewport_avatar
+	_ponte_atores_25d.registrar_ator(
+		"jogador_local",
+		_origem_jogador_2d_25d,
+		_personagem_visual_25d,
+		_avatar_personagem_25d,
+		Callable(self, "_altura_terreno")
+	)
 
 
 func _atualizar_avatar_personagem_25d(perfil: Dictionary) -> void:
@@ -567,35 +590,20 @@ func sincronizar_posicao_jogador_2d(
 	intensidade_movimento: float = 0.0,
 	direcao: Vector2 = Vector2.ZERO
 ) -> void:
-	# O servidor continua enviando Vector2 ao CharacterBody2D. Esta ponte só
-	# converte a representação visual para o plano X/Z do cenário 3D.
-	if not is_instance_valid(_personagem_visual_25d):
+	# A origem 2D recebe a posição da simulação; a ponte gerencia a projeção
+	# para 3D e amostra a altura do terreno sem assumir a autoridade do ator.
+	if not is_instance_valid(_origem_jogador_2d_25d) or not is_instance_valid(_ponte_atores_25d):
 		return
-	var local := PONTE_COORDENADAS_25D.mundo_2d_para_local_3d(
-		posicao_mundo,
-		ORIGEM_MUNDO_2D_25D,
-		PIXELS_POR_UNIDADE_25D
-	)
-	local.y = _altura_terreno(local.x, local.z)
-	PONTE_COORDENADAS_25D.sincronizar_no_3d(
-		_personagem_visual_25d,
-		posicao_mundo,
-		ORIGEM_MUNDO_2D_25D,
-		PIXELS_POR_UNIDADE_25D,
-		local.y
-	)
+	_origem_jogador_2d_25d.global_position = posicao_mundo
+	_ponte_atores_25d.sincronizar_ator("jogador_local", 1.0 / 60.0)
 	if is_instance_valid(_avatar_personagem_25d):
 		_avatar_personagem_25d.definir_movimento(intensidade_movimento, direcao)
 
 
 func obter_posicao_mundo_2d_do_avatar() -> Vector2:
-	if not is_instance_valid(_personagem_visual_25d):
+	if not is_instance_valid(_ponte_atores_25d):
 		return ORIGEM_MUNDO_2D_25D
-	return PONTE_COORDENADAS_25D.local_3d_para_mundo_2d(
-		_personagem_visual_25d.position,
-		ORIGEM_MUNDO_2D_25D,
-		PIXELS_POR_UNIDADE_25D
-)
+	return _ponte_atores_25d.obter_posicao_mundo_2d("jogador_local")
 
 
 func _criar_arvores() -> void:
