@@ -20,6 +20,10 @@ func _executar() -> void:
 	if terreno == null or terreno.mesh == null or terreno.mesh.get_surface_count() == 0:
 		_falhar("A malha do terreno 2.5D não foi gerada.")
 		return
+	var extensao_terreno := terreno.mesh.get_aabb().size
+	if extensao_terreno.x < 78.0 or extensao_terreno.z < 78.0:
+		_falhar("O terreno precisa ultrapassar o enquadramento para esconder bordas retangulares.")
+		return
 	if piloto.get_node_or_null("Camera3D") == null:
 		_falhar("A câmera superior inclinada não foi criada.")
 		return
@@ -41,8 +45,8 @@ func _executar() -> void:
 			arvores += 1
 		elif filho.name.begins_with("Arbusto_"):
 			arbustos += 1
-	if arvores < 10:
-		_falhar("O piloto precisa de ao menos dez árvores 3D no anel de vegetação.")
+	if arvores < 16:
+		_falhar("O piloto precisa de dezesseis árvores 3D em maciços irregulares nas bordas da clareira.")
 		return
 	var arvore_real := piloto.get_node_or_null("Arvore_00") as Node3D
 	if arvore_real == null:
@@ -69,6 +73,13 @@ func _executar() -> void:
 		if not massa is MeshInstance3D or not massa.mesh is ArrayMesh:
 			_falhar("O sub-bosque não pode voltar às esferas geométricas provisórias.")
 			return
+	var quantidade_samambaias := 0
+	for filho in piloto.get_children():
+		if filho.name.begins_with("Samambaia_"):
+			quantidade_samambaias += 1
+	if quantidade_samambaias < 18:
+		_falhar("O sub-bosque precisa manter pelo menos dezoito pontos de samambaias 3D.")
+		return
 	var samambaia := piloto.get_node_or_null("Samambaia_00") as MeshInstance3D
 	if samambaia == null or samambaia.mesh == null or not samambaia.mesh is ArrayMesh:
 		_falhar("A samambaia precisa ser uma malha 3D própria, não um disco ou sprite provisório.")
@@ -83,7 +94,7 @@ func _executar() -> void:
 		_falhar("As duas rotas de exploração não foram criadas.")
 		return
 
-	print("TESTE PILOTO 2.5D: terreno, câmera ampla, luz, %d árvores procedurais, %d arbustos, samambaias, água suavizada e trilhas carregados." % [arvores, arbustos])
+	print("TESTE PILOTO 2.5D: terreno amplo sem bordas, câmera, luz, %d árvores em maciços, %d arbustos, %d samambaias, água suavizada e trilhas." % [arvores, arbustos, quantidade_samambaias])
 	piloto.queue_free()
 	quit(0)
 
