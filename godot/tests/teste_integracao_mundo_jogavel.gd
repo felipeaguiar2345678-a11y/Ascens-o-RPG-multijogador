@@ -206,8 +206,14 @@ func _executar() -> void:
 		return
 	RedeMultiplayer.perfil_personagem_atual = perfil_original_loja
 	mundo.call("_alternar_modo_loja_aurelia")
-	if quantidade_botoes_venda == 0 or alternar_modo.text != "Vender materiais":
-		_falhar("O mercador não retornou corretamente ao modo de compra.")
+	var quantidade_botoes_restaurados := 0
+	for linha_compra in lista_itens_loja.get_children():
+		if linha_compra is HBoxContainer:
+			for controle_compra in linha_compra.get_children():
+				if controle_compra is Button:
+					quantidade_botoes_restaurados += 1
+	if alternar_modo.text != "Vender materiais" or quantidade_botoes_restaurados != SistemaLojaAurelia.listar_produtos().size():
+		_falhar("O mercador não restaurou corretamente o catálogo de compra.")
 		mundo.free()
 		return
 
