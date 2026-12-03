@@ -250,10 +250,16 @@ func _altura_terreno(x: float, z: float) -> float:
 	var dobra_z := _ruido.get_noise_2d(x * 0.092 - 29.0, z * 0.092 + 37.0) * 2.2
 	var irregularidade := sin(x * 0.13 - z * 0.21) * 0.72
 	irregularidade += cos(z * 0.16 + x * 0.075) * 0.48
-	var distancia := Vector2((x + dobra_x) * 0.92, (z + dobra_z) * 1.08).length()
-	distancia += distorcao + irregularidade
-	# A faixa de transição é larga, mas seu contorno não é um anel perfeito.
-	var transicao := clampf((distancia - RAIO_CLAREIRA) / 17.5, 0.0, 1.0)
+	# A borda também varia por setor: três ondas de baixa frequência,
+	# combinadas ao ruído, criam reentrâncias assimétricas sem desenhar trilhas.
+	var angulo_borda := atan2(z, x)
+	var recorte_organico := sin(angulo_borda * 3.0 + 0.65) * 2.15
+	recorte_organico += sin(angulo_borda * 5.0 - 1.1) * 1.25
+	recorte_organico += _ruido_solo.get_noise_2d(x * 0.14 + 61.0, z * 0.14 - 37.0) * 1.65
+	var distancia := Vector2((x + dobra_x) * 0.90, (z + dobra_z) * 1.10).length()
+	distancia += distorcao + irregularidade - recorte_organico
+	# A transição mais curta deixa as entradas e saliências naturais legíveis.
+	var transicao := clampf((distancia - RAIO_CLAREIRA) / 13.5, 0.0, 1.0)
 	var mistura := transicao * transicao * (3.0 - 2.0 * transicao)
 	# O bosque ganha ondulações largas de terreno e pequenas lombas,
 	# enquanto o núcleo de circulação da clareira permanece quase plano.
@@ -381,20 +387,24 @@ func _criar_prado_visual() -> void:
 
 
 func _criar_curso_dagua() -> void:
+	# Riacho mais largo e sinuoso, com curvas desiguais e margens naturais.
+	# A água cruza a borda da clareira, mas não aponta para o acampamento como
+	# uma estrada: o curso muda de direção e permanece fora do núcleo aberto.
 	var pontos := PackedVector2Array([
-		Vector2(-11.7, -14.5), Vector2(-10.4, -9.0),
-		Vector2(-10.8, -4.2), Vector2(-9.6, 0.5),
-		Vector2(-10.1, 5.0), Vector2(-11.4, 10.0),
-		Vector2(-12.5, 14.5)
+		Vector2(-15.2, -15.0), Vector2(-12.4, -11.2),
+		Vector2(-13.8, -7.4), Vector2(-10.2, -3.8),
+		Vector2(-11.8, 0.8), Vector2(-8.9, 4.8),
+		Vector2(-12.1, 8.5), Vector2(-10.0, 12.0),
+		Vector2(-14.0, 15.5)
 	])
-	pontos = _suavizar_curva_agua(pontos, 6)
+	pontos = _suavizar_curva_agua(pontos, 7)
 	var material_margem := StandardMaterial3D.new()
 	material_margem.albedo_color = Color("#554735")
 	material_margem.roughness = 1.0
 	material_margem.cull_mode = BaseMaterial3D.CULL_DISABLED
 	material_margem.specular = 0.0
-	_criar_faixa("Margem_Rio", pontos, 1.92, material_margem, 0.025)
-	_criar_faixa("Rio", pontos, 1.16, _material_agua(), 0.075)
+	_criar_faixa("Margem_Rio", pontos, 3.15, material_margem, 0.025)
+	_criar_faixa("Rio", pontos, 1.92, _material_agua(), 0.075)
 
 
 func _suavizar_curva_agua(pontos: PackedVector2Array, subdivisoes: int = 6) -> PackedVector2Array:
