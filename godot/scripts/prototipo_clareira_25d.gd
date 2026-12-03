@@ -232,8 +232,8 @@ func _criar_curso_dagua() -> void:
 	var material_margem := StandardMaterial3D.new()
 	material_margem.albedo_color = Color("#554735")
 	material_margem.roughness = 1.0
-	_criar_faixa("Margem_Rio", pontos, 1.62, material_margem, 0.025)
-	_criar_faixa("Rio", pontos, 0.94, _material_agua(), 0.075)
+	_criar_faixa("Margem_Rio", pontos, 1.92, material_margem, 0.025)
+	_criar_faixa("Rio", pontos, 1.16, _material_agua(), 0.075)
 
 
 func _suavizar_caminho(pontos: PackedVector2Array, subdivisoes: int = 6) -> PackedVector2Array:
@@ -460,7 +460,12 @@ func _criar_arvores() -> void:
 		Vector2(15.8, 7.8), Vector2(11.3, 14.8),
 		# Fechamento sul mais espaçado e irregular.
 		Vector2(5.2, 15.3), Vector2(-4.2, 16.1), Vector2(-13.8, 13.0),
-		Vector2(-16.2, 6.0), Vector2(-15.0, 0.2)
+		Vector2(-16.2, 6.0), Vector2(-15.0, 0.2),
+		# Segundo plano de mata para tirar o aspecto de anel isolado.
+		Vector2(-23.0, -16.8), Vector2(-22.4, -7.4), Vector2(-23.2, 4.8),
+		Vector2(-21.8, 16.8), Vector2(22.8, -17.2), Vector2(23.5, -6.2),
+		Vector2(22.4, 6.5), Vector2(20.8, 18.6), Vector2(-7.0, -23.0),
+		Vector2(5.8, -22.0), Vector2(11.6, 22.0)
 	]
 	for indice in range(posicoes.size()):
 		_criar_arvore(posicoes[indice], indice)
@@ -545,20 +550,21 @@ func _criar_arvore_procedural(posicao: Vector2, variante: int) -> void:
 	tronco.material_override = tronco_material
 	tronco.position.y = altura * 0.5
 	arvore.add_child(tronco)
+	_criar_raizes(arvore, escala, variante)
 
-	# Galhos curtos quebram a silhueta cilíndrica do tronco.
-	for galho in range(3):
+	# Galhos mais grossos e com aberturas irregulares aparecem sob a copa.
+	for galho in range(5):
 		var ramo_malha := CylinderMesh.new()
-		ramo_malha.top_radius = 0.045 * escala
-		ramo_malha.bottom_radius = 0.085 * escala
-		ramo_malha.height = 1.2 * escala
+		ramo_malha.top_radius = 0.052 * escala
+		ramo_malha.bottom_radius = 0.105 * escala
+		ramo_malha.height = 1.48 * escala
 		var ramo := MeshInstance3D.new()
 		ramo.mesh = ramo_malha
 		ramo.material_override = tronco_material
-		var angulo := float(galho) * TAU / 3.0 + float(variante) * 0.53
-		ramo.position = Vector3(cos(angulo) * 0.34, altura * 0.65, sin(angulo) * 0.34)
-		ramo.rotation.z = cos(angulo) * 0.82
-		ramo.rotation.x = sin(angulo) * 0.82
+		var angulo := float(galho) * TAU / 5.0 + float(variante) * 0.53
+		ramo.position = Vector3(cos(angulo) * 0.38, altura * (0.55 + float(galho % 2) * 0.075), sin(angulo) * 0.38)
+		ramo.rotation.z = cos(angulo) * 0.94
+		ramo.rotation.x = sin(angulo) * 0.94
 		arvore.add_child(ramo)
 
 	match posmod(variante, 3):
@@ -569,6 +575,27 @@ func _criar_arvore_procedural(posicao: Vector2, variante: int) -> void:
 		_:
 			_criar_copa_salgueiro(arvore, altura, escala, variante)
 
+
+
+func _criar_raizes(arvore: Node3D, escala: float, variante: int) -> void:
+	var material_raiz := StandardMaterial3D.new()
+	material_raiz.albedo_color = Color("#55402d")
+	material_raiz.roughness = 1.0
+	for indice in range(5):
+		var angulo := float(indice) * TAU / 5.0 + float(variante) * 0.47
+		var raiz_malha := CylinderMesh.new()
+		raiz_malha.top_radius = 0.035 * escala
+		raiz_malha.bottom_radius = 0.16 * escala
+		raiz_malha.height = 0.72 * escala
+		raiz_malha.radial_segments = 6
+		var raiz := MeshInstance3D.new()
+		raiz.name = "Raiz_%02d" % indice
+		raiz.mesh = raiz_malha
+		raiz.material_override = material_raiz
+		raiz.position = Vector3(cos(angulo) * 0.24 * escala, 0.17 * escala, sin(angulo) * 0.24 * escala)
+		raiz.rotation.z = -cos(angulo) * 0.72
+		raiz.rotation.x = sin(angulo) * 0.72
+		arvore.add_child(raiz)
 
 
 func _criar_copa_larga(arvore: Node3D, altura: float, escala: float, variante: int) -> void:
@@ -683,8 +710,8 @@ func _montar_malha_copa(raio: float, altura_copa: float, variante: int) -> Array
 	# Superfície radial irregular, com três escalas de ondulação para evitar aparência de esfera lisa.
 	var superficie := SurfaceTool.new()
 	superficie.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var segmentos := 24
-	var aneis := 12
+	var segmentos := 32
+	var aneis := 16
 	for anel in range(aneis):
 		var t0 := float(anel) / float(aneis)
 		var t1 := float(anel + 1) / float(aneis)
@@ -708,12 +735,14 @@ func _montar_malha_copa(raio: float, altura_copa: float, variante: int) -> Array
 
 func _ponto_copa(raio: float, altura_copa: float, variante: int, t: float, angulo: float) -> Vector3:
 	var perfil := 0.025 + 0.975 * pow(maxf(sin(PI * t), 0.0), 0.52)
-	var lobos := 1.0 + 0.105 * sin(angulo * 3.0 + float(variante) * 0.71)
-	lobos += 0.045 * sin(angulo * 5.0 - float(variante) * 0.53)
-	lobos += 0.028 * sin(angulo * 7.0 + t * 5.0)
-	var irregularidade := _ruido.get_noise_3d(cos(angulo) * 3.7 + float(variante), t * 4.0, sin(angulo) * 3.7)
-	lobos *= 1.0 + irregularidade * 0.075
-	var variacao_altura := 0.035 * sin(angulo * 3.0 + float(variante)) * sin(PI * t)
+	var lobos := 1.0 + 0.135 * sin(angulo * 3.0 + float(variante) * 0.71)
+	lobos += 0.065 * sin(angulo * 5.0 - float(variante) * 0.53)
+	lobos += 0.04 * sin(angulo * 7.0 + t * 5.0)
+	var irregularidade := _ruido.get_noise_3d(cos(angulo) * 5.2 + float(variante), t * 5.0, sin(angulo) * 5.2)
+	irregularidade += _ruido.get_noise_3d(cos(angulo) * 11.0, t * 10.0 + float(variante), sin(angulo) * 11.0) * 0.32
+	lobos *= 1.0 + irregularidade * 0.12
+	var variacao_altura := 0.065 * sin(angulo * 3.0 + float(variante)) * sin(PI * t)
+	variacao_altura += _ruido.get_noise_3d(cos(angulo) * 4.0, t * 3.0, sin(angulo) * 4.0) * 0.035
 	var raio_local := raio * perfil * lobos
 	return Vector3(cos(angulo) * raio_local, t * altura_copa + variacao_altura * altura_copa, sin(angulo) * raio_local)
 
