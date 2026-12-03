@@ -24,8 +24,8 @@ func _executar() -> void:
 		_falhar("A câmera superior inclinada não foi criada.")
 		return
 	var camera := piloto.get_node("Camera3D") as Camera3D
-	if camera.size < 32.0 or camera.size > 35.0:
-		_falhar("O enquadramento deve mostrar a clareira e a copa das árvores sem cortes.")
+	if camera.size < 36.0 or camera.size > 40.0:
+		_falhar("O enquadramento amplo deve mostrar a clareira e as copas sem cortes.")
 		return
 	if piloto.get_node_or_null("Personagem_Referencia") == null:
 		_falhar("O manequim 3D de escala não foi integrado ao terreno.")
@@ -44,31 +44,19 @@ func _executar() -> void:
 	if arvores < 10:
 		_falhar("O piloto precisa de ao menos dez árvores 3D no anel de vegetação.")
 		return
-	var arvore_real := piloto.get_node_or_null("Arvore_3D_00")
+	var arvore_real := piloto.get_node_or_null("Arvore_00") as Node3D
 	if arvore_real == null:
-		_falhar("O modelo 3D CC0 de árvore não foi instanciado no piloto.")
+		_falhar("A primeira árvore procedural 3D não foi instanciada.")
 		return
-	var malha_arvore := _encontrar_malha(arvore_real)
-	if malha_arvore == null or malha_arvore.mesh == null or malha_arvore.mesh.get_surface_count() < 2:
-		_falhar("O modelo 3D da árvore precisa expor as superfícies separadas de casca e folhas.")
+	if arvore_real.get_node_or_null("Tronco") == null or arvore_real.get_node_or_null("CopaOrganica") == null:
+		_falhar("A árvore de copa larga precisa ter tronco e copa volumétrica integrados.")
 		return
-	var arvore_segunda := piloto.get_node_or_null("Arvore_3D_01") as Node3D
+	var arvore_segunda := piloto.get_node_or_null("Arvore_01") as Node3D
 	if arvore_segunda == null:
 		_falhar("O segundo exemplar 3D de árvore não foi instanciado.")
 		return
 	if arvore_real.scale.distance_to(arvore_segunda.scale) < 0.08:
 		_falhar("As árvores não podem repetir exatamente a mesma silhueta e proporção.")
-		return
-	var material_casca := malha_arvore.get_surface_override_material(0) as StandardMaterial3D
-	var material_folhas := malha_arvore.get_surface_override_material(1) as StandardMaterial3D
-	if material_casca == null or material_folhas == null:
-		_falhar("As superfícies da árvore precisam receber materiais próprios.")
-		return
-	if not material_casca.vertex_color_use_as_albedo or not material_folhas.vertex_color_use_as_albedo:
-		_falhar("Os materiais da árvore precisam preservar o sombreado por cores de vértice.")
-		return
-	if material_folhas.albedo_color.g <= material_folhas.albedo_color.r or material_casca.albedo_color.r <= material_casca.albedo_color.g:
-		_falhar("A árvore precisa ter folhagem verde e casca marrom, não superfícies brancas.")
 		return
 	if arbustos < 12:
 		_falhar("O piloto precisa de sub-bosque modular suficiente para testar densidade.")
@@ -81,6 +69,13 @@ func _executar() -> void:
 		if not massa is MeshInstance3D or not massa.mesh is ArrayMesh:
 			_falhar("O sub-bosque não pode voltar às esferas geométricas provisórias.")
 			return
+	var samambaia := piloto.get_node_or_null("Samambaia_00") as MeshInstance3D
+	if samambaia == null or samambaia.mesh == null or not samambaia.mesh is ArrayMesh:
+		_falhar("A samambaia precisa ser uma malha 3D própria, não um disco ou sprite provisório.")
+		return
+	if piloto.get_node_or_null("Margem_Rio") == null:
+		_falhar("As margens do riacho não foram criadas.")
+		return
 	if piloto.get_node_or_null("Rio") == null:
 		_falhar("O pequeno curso d'água não foi criado.")
 		return
@@ -88,7 +83,7 @@ func _executar() -> void:
 		_falhar("As duas rotas de exploração não foram criadas.")
 		return
 
-	print("TESTE PILOTO 2.5D: terreno em malha, câmera, luz, %d árvores, %d arbustos, água e trilhas carregados." % [arvores, arbustos])
+	print("TESTE PILOTO 2.5D: terreno, câmera ampla, luz, %d árvores procedurais, %d arbustos, samambaias, água suavizada e trilhas carregados." % [arvores, arbustos])
 	piloto.queue_free()
 	quit(0)
 
