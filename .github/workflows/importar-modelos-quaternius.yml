@@ -25,17 +25,26 @@ jobs:
           destino="godot/assets/nature/quaternius/megakit"
           mkdir -p "$destino"
           base="https://raw.githubusercontent.com/anshaneja5/skyline-run/main/public/assets/models"
+          gltf_base="https://raw.githubusercontent.com/tilakpatell/tilakverse-assets/main/quaternius/stylized-nature-megakit/glTF"
 
           curl --fail --location --retry 3 "$base/tree1.glb" -o "$destino/CommonTree_1.glb"
           curl --fail --location --retry 3 "$base/tree2.glb" -o "$destino/CommonTree_2.glb"
           curl --fail --location --retry 3 "$base/tree3.glb" -o "$destino/CommonTree_4.glb"
-          curl --fail --location --retry 3 "$base/bush.glb" -o "$destino/Bush_Common.glb"
+          # Bush_Common original do pacote: GLTF com buffer e textura relativos.
+          curl --fail --location --retry 3 "$gltf_base/Bush_Common.gltf" -o "$destino/Bush_Common.gltf"
+          curl --fail --location --retry 3 "$gltf_base/Bush_Common.bin" -o "$destino/Bush_Common.bin"
+          curl --fail --location --retry 3 "$gltf_base/Leaves_TwistedTree_C.png" -o "$destino/Leaves_TwistedTree_C.png"
 
           for modelo in "$destino"/*.glb; do
             test "$(stat -c%s "$modelo")" -gt 100000
             assinatura="$(head -c 4 "$modelo")"
             test "$assinatura" = "glTF"
           done
+          test "$(stat -c%s "$destino/Bush_Common.gltf")" -gt 1000
+          test "$(stat -c%s "$destino/Bush_Common.bin")" -gt 50000
+          test "$(stat -c%s "$destino/Leaves_TwistedTree_C.png")" -gt 50000
+          grep -q 'Bush_Common.bin' "$destino/Bush_Common.gltf"
+          grep -q 'Leaves_TwistedTree_C.png' "$destino/Bush_Common.gltf"
 
           cat > "$destino/CREDITOS_CC0.md" <<'EOF'
           # Árvores Quaternius — Stylized Nature MegaKit
@@ -44,18 +53,20 @@ jobs:
           - CommonTree 1 (CommonTree_1.glb)
           - CommonTree 2 (CommonTree_2.glb)
           - CommonTree 4 (CommonTree_4.glb)
-          - Bush Common (Bush_Common.glb)
+          - Bush Common (Bush_Common.gltf + Bush_Common.bin + Leaves_TwistedTree_C.png)
 
           Autor: Quaternius
           Pacote de origem: https://quaternius.itch.io/stylized-nature-megakit
           Licença: CC0 1.0 Universal — domínio público / sem exigência de atribuição.
-          Cópia otimizada dos modelos GLB publicada em:
+          As árvores GLB são cópias otimizadas publicadas em:
           https://github.com/anshaneja5/skyline-run/tree/main/public/assets/models
+          O arbusto GLTF e os seus ficheiros de textura/binário vêm de:
+          https://github.com/tilakpatell/tilakverse-assets/tree/main/quaternius/stylized-nature-megakit/glTF
 
           Os modelos são usados como recursos de cenário do projeto Ascensão do Soberano.
           EOF
 
-          (cd "$destino" && sha256sum *.glb > SHA256SUMS.txt)
+          (cd "$destino" && sha256sum *.glb Bush_Common.gltf Bush_Common.bin Leaves_TwistedTree_C.png > SHA256SUMS.txt)
 
       - name: Registrar modelos no repositório
         shell: bash
