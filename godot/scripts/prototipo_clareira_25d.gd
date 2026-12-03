@@ -12,6 +12,27 @@ const MODELOS_ARVORES_QUATERNIUS: Array[PackedScene] = [
 	preload("res://assets/nature/quaternius/megakit/CommonTree_2.glb"),
 	preload("res://assets/nature/quaternius/megakit/CommonTree_4.glb")
 ]
+const MODELOS_SAMAMBAIAS: Array[PackedScene] = [
+	preload("res://assets/nature/quaternius/megakit/Fern_1.gltf"),
+	preload("res://assets/nature/quaternius/megakit/Fern_2.gltf")
+]
+const MODELOS_GRAMINEAS: Array[PackedScene] = [
+	preload("res://assets/nature/quaternius/megakit/Grass_Common_Short.gltf"),
+	preload("res://assets/nature/quaternius/megakit/Grass_Common_Tall.gltf")
+]
+const MODELOS_FLORES: Array[PackedScene] = [
+	preload("res://assets/nature/quaternius/megakit/Flower_1_Group.gltf"),
+	preload("res://assets/nature/quaternius/megakit/Flower_3_Group.gltf")
+]
+const MODELOS_COGUMELOS: Array[PackedScene] = [
+	preload("res://assets/nature/quaternius/megakit/Mushroom_Common.gltf"),
+	preload("res://assets/nature/quaternius/megakit/Mushroom_Oyster.gltf"),
+	preload("res://assets/nature/quaternius/megakit/Mushroom_RedCap.gltf")
+]
+const MODELOS_PEDRAS: Array[PackedScene] = [
+	preload("res://assets/nature/quaternius/megakit/Rock_Big_1.gltf"),
+	preload("res://assets/nature/quaternius/megakit/Rock_Medium_2.gltf")
+]
 
 var _ruido := FastNoiseLite.new()
 var _ruido_solo := FastNoiseLite.new()
@@ -40,6 +61,9 @@ func _ready() -> void:
 	_criar_arvores()
 	_criar_arbustos()
 	_criar_vegetacao_rasteira()
+	_criar_grama()
+	_criar_flores()
+	_criar_cogumelos()
 	_criar_pedras()
 
 
@@ -896,8 +920,8 @@ func _criar_arbusto(posicao: Vector2, variante: int) -> void:
 
 
 func _criar_vegetacao_rasteira() -> void:
-	# Samambaias em pequenos grupos quebram o vazio do chão sem preencher os
-	# corredores da clareira. As posições são fixas para todos os clientes.
+	# Samambaias importadas do MegaKit. Alternamos duas silhuetas reais e
+	# escalas distintas em grupos, sem criar um padrão de estrela repetido.
 	var posicoes: Array[Vector2] = [
 		Vector2(-10.2, -10.0), Vector2(-7.8, -13.8), Vector2(-4.2, -11.0),
 		Vector2(-1.4, -13.5), Vector2(3.2, -13.6), Vector2(6.4, -10.6),
@@ -909,90 +933,126 @@ func _criar_vegetacao_rasteira() -> void:
 		Vector2(-7.4, 4.2), Vector2(2.0, 8.4), Vector2(-2.8, -8.0),
 		Vector2(15.2, 8.4), Vector2(-16.0, 9.6)
 	]
-	var paleta: Array[Color] = [
-		Color("#29482e"), Color("#345535"), Color("#3d603a"), Color("#456840")
-	]
 	for indice in range(posicoes.size()):
-		var samambaia := MeshInstance3D.new()
+		var samambaia := Node3D.new()
 		samambaia.name = "Samambaia_%02d" % indice
-		samambaia.mesh = _montar_malha_samambaia(indice)
-		var material := StandardMaterial3D.new()
-		material.albedo_color = paleta[posmod(indice * 3, paleta.size())]
-		material.roughness = 0.98
-		material.cull_mode = BaseMaterial3D.CULL_DISABLED
-		samambaia.material_override = material
 		samambaia.position = Vector3(
 			posicoes[indice].x,
-			_altura_terreno(posicoes[indice].x, posicoes[indice].y) + 0.025,
+			_altura_terreno(posicoes[indice].x, posicoes[indice].y) + 0.015,
 			posicoes[indice].y
 		)
 		samambaia.rotation.y = float(indice) * 1.618
-		samambaia.scale = Vector3(
-			1.22 + float(posmod(indice * 3, 4)) * 0.1,
-			1.18 + float(posmod(indice * 5, 3)) * 0.12,
-			1.22 + float(posmod(indice * 7, 4)) * 0.1
-		)
-		samambaia.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var modelo_indice := posmod(indice, MODELOS_SAMAMBAIAS.size())
+		var modelo := MODELOS_SAMAMBAIAS[modelo_indice].instantiate() as Node3D
+		modelo.name = "ModeloVegetacao"
+		var escala := 0.23 if modelo_indice == 0 else 0.34
+		escala += float(posmod(indice * 3, 4)) * 0.018
+		modelo.scale = Vector3.ONE * escala
+		samambaia.add_child(modelo)
 		add_child(samambaia)
 
 
-func _montar_malha_samambaia(variante: int) -> ArrayMesh:
-	var superficie := SurfaceTool.new()
-	superficie.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var quantidade := 7 + posmod(variante, 3)
-	for indice in range(quantidade):
-		var angulo := float(indice) * TAU / float(quantidade) + float(variante) * 0.29
-		var direcao := Vector3(cos(angulo), 0.0, sin(angulo))
-		var lateral := Vector3(-direcao.z, 0.0, direcao.x)
-		var comprimento := 0.62 + float(posmod(variante * 3 + indice * 5, 5)) * 0.13
-		var altura := 0.52 + float(posmod(variante + indice * 2, 4)) * 0.15
-		var largura := 0.09 + float(posmod(indice + variante, 3)) * 0.025
-		var base := Vector3(0.0, 0.035, 0.0)
-		var meio := direcao * comprimento * 0.52 + Vector3.UP * altura * 0.62
-		var ponta := direcao * comprimento + Vector3.UP * altura
-		var esquerda := meio - lateral * largura
-		var direita := meio + lateral * largura
-		_adicionar_vertice(superficie, base, Vector2(0.0, 0.0))
-		_adicionar_vertice(superficie, esquerda, Vector2(0.5, 0.5))
-		_adicionar_vertice(superficie, ponta, Vector2(1.0, 1.0))
-		_adicionar_vertice(superficie, base, Vector2(0.0, 0.0))
-		_adicionar_vertice(superficie, ponta, Vector2(1.0, 1.0))
-		_adicionar_vertice(superficie, direita, Vector2(0.5, 0.5))
-		# Folíolos laterais dão à fronde leitura de samambaia, não de estrela.
-		for par in range(3):
-			var t := 0.28 + float(par) * 0.19
-			var centro_folha := base.lerp(ponta, t)
-			var raiz_folha := centro_folha - direcao * comprimento * 0.055
-			var ponta_frente := centro_folha + direcao * comprimento * 0.12 + Vector3.UP * 0.025
-			for lado_indice in range(2):
-				var lado: float = -1.0 if lado_indice == 0 else 1.0
-				var ponta_lateral: Vector3 = centro_folha + lateral * lado * largura * 2.8 + direcao * comprimento * 0.045
-				_adicionar_vertice(superficie, raiz_folha, Vector2(0.25, t))
-				_adicionar_vertice(superficie, ponta_lateral, Vector2(0.0 if lado < 0.0 else 1.0, t))
-				_adicionar_vertice(superficie, ponta_frente, Vector2(0.5, t + 0.1))
-	superficie.index()
-	superficie.generate_normals()
-	return superficie.commit()
+func _criar_grama() -> void:
+	# Pequenas moitas de capim acompanham água, pedras e bordas das trilhas.
+	# Mantemos intervalos largos para o centro do acampamento continuar limpo.
+	var posicoes: Array[Vector2] = [
+		Vector2(-15.0, -8.8), Vector2(-12.8, -13.8), Vector2(-7.0, -15.4),
+		Vector2(-2.8, -15.0), Vector2(5.0, -15.0), Vector2(10.2, -11.8),
+		Vector2(14.6, -6.2), Vector2(15.0, 2.8), Vector2(13.5, 9.0),
+		Vector2(7.8, 14.8), Vector2(2.0, 15.8), Vector2(-6.0, 14.6),
+		Vector2(-14.8, 8.6), Vector2(-15.6, -1.0)
+	]
+	for indice in range(posicoes.size()):
+		var tufo := Node3D.new()
+		tufo.name = "Grama_%02d" % indice
+		tufo.position = Vector3(
+			posicoes[indice].x,
+			_altura_terreno(posicoes[indice].x, posicoes[indice].y) + 0.015,
+			posicoes[indice].y
+		)
+		tufo.rotation.y = float(indice) * 2.17
+		var modelo_indice := posmod(indice, MODELOS_GRAMINEAS.size())
+		var modelo := MODELOS_GRAMINEAS[modelo_indice].instantiate() as Node3D
+		modelo.name = "ModeloVegetacao"
+		var escala := 0.72 if modelo_indice == 0 else 0.58
+		modelo.scale = Vector3.ONE * (escala + float(indice % 3) * 0.055)
+		tufo.add_child(modelo)
+		add_child(tufo)
+
+
+func _criar_flores() -> void:
+	# Flores em poucas ilhas de cor, concentradas fora do espaço de construção.
+	var posicoes: Array[Vector2] = [
+		Vector2(-14.4, -6.0), Vector2(-9.0, -15.2), Vector2(2.8, -15.4),
+		Vector2(13.8, -7.4), Vector2(14.2, 6.8), Vector2(6.4, 14.8),
+		Vector2(-5.8, 14.0), Vector2(-14.5, 5.2)
+	]
+	for indice in range(posicoes.size()):
+		var canteiro := Node3D.new()
+		canteiro.name = "Flores_%02d" % indice
+		canteiro.position = Vector3(
+			posicoes[indice].x,
+			_altura_terreno(posicoes[indice].x, posicoes[indice].y) + 0.02,
+			posicoes[indice].y
+		)
+		canteiro.rotation.y = float(indice) * 1.37
+		var modelo_indice := posmod(indice, MODELOS_FLORES.size())
+		var modelo := MODELOS_FLORES[modelo_indice].instantiate() as Node3D
+		modelo.name = "ModeloFlores"
+		modelo.scale = Vector3.ONE * (0.58 + float(indice % 3) * 0.045)
+		canteiro.add_child(modelo)
+		add_child(canteiro)
+
+
+func _criar_cogumelos() -> void:
+	# Pequenos grupos de cogumelos aparecem junto às pedras e à margem úmida.
+	var posicoes: Array[Vector2] = [
+		Vector2(-14.2, -9.5), Vector2(-13.4, 9.8), Vector2(-7.8, 14.6),
+		Vector2(10.8, -11.2), Vector2(14.8, 3.4), Vector2(7.8, 13.6)
+	]
+	var deslocamentos: Array[Vector3] = [
+		Vector3(-0.28, 0.0, 0.08), Vector3(0.22, 0.0, -0.12),
+		Vector3(0.03, 0.0, 0.31)
+	]
+	for indice in range(posicoes.size()):
+		var grupo := Node3D.new()
+		grupo.name = "Cogumelos_%02d" % indice
+		grupo.position = Vector3(
+			posicoes[indice].x,
+			_altura_terreno(posicoes[indice].x, posicoes[indice].y) + 0.02,
+			posicoes[indice].y
+		)
+		grupo.rotation.y = float(indice) * 1.91
+		for cogumelo_indice in range(MODELOS_COGUMELOS.size()):
+			var modelo := MODELOS_COGUMELOS[cogumelo_indice].instantiate() as Node3D
+			modelo.name = "Cogumelo_%02d" % cogumelo_indice
+			modelo.position = deslocamentos[cogumelo_indice]
+			var escala := [1.0, 0.34, 0.48][cogumelo_indice]
+			modelo.scale = Vector3.ONE * escala * (0.92 + float((indice + cogumelo_indice) % 3) * 0.08)
+			grupo.add_child(modelo)
+		add_child(grupo)
 
 
 func _criar_pedras() -> void:
+	# Rochas facetadas do MegaKit substituem os antigos elipsoides genéricos.
 	var posicoes: Array[Vector2] = [
 		Vector2(-11.7, -7.5), Vector2(-13.0, 0.0), Vector2(-11.8, 7.2),
 		Vector2(-7.9, 12.4), Vector2(7.7, -12.0), Vector2(12.0, -9.0),
 		Vector2(13.0, 4.0), Vector2(10.2, 11.2), Vector2(-2.8, 12.0)
 	]
 	for indice in range(posicoes.size()):
-		var posicao: Vector2 = posicoes[indice]
-		var pedra := MeshInstance3D.new()
+		var pedra := Node3D.new()
 		pedra.name = "Pedra_%02d" % indice
-		var malha := SphereMesh.new()
-		malha.radius = 0.62
-		malha.height = 1.0
-		malha.radial_segments = 7
-		malha.rings = 4
-		pedra.mesh = malha
-		pedra.material_override = _material_pedras[posmod(indice, _material_pedras.size())]
-		pedra.position = Vector3(posicao.x, _altura_terreno(posicao.x, posicao.y) + 0.22, posicao.y)
-		pedra.scale = Vector3(0.86 + float(indice % 3) * 0.13, 0.48, 0.82 + float(indice % 2) * 0.2)
-		pedra.rotation_degrees = Vector3(float(indice * 11), float(indice * 19), float(indice * 7))
+		pedra.position = Vector3(
+			posicoes[indice].x,
+			_altura_terreno(posicoes[indice].x, posicoes[indice].y) + 0.025,
+			posicoes[indice].y
+		)
+		pedra.rotation.y = float(indice) * 1.73
+		var modelo_indice := posmod(indice, MODELOS_PEDRAS.size())
+		var modelo := MODELOS_PEDRAS[modelo_indice].instantiate() as Node3D
+		modelo.name = "ModeloPedra"
+		var escala := 0.27 if modelo_indice == 0 else 0.43
+		modelo.scale = Vector3.ONE * (escala + float(indice % 3) * 0.025)
+		pedra.add_child(modelo)
 		add_child(pedra)
