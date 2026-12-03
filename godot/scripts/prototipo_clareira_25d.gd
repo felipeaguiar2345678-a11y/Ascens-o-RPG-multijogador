@@ -17,7 +17,8 @@ func _ready() -> void:
 	_ruido.seed = 25072026
 	_ruido.frequency = 0.055
 	_ruido.noise_type = FastNoiseLite.TYPE_SIMPLEX
-	_modelo_arvore = load("res://assets/nature/quaternius/Birch_4GLB.glb") as PackedScene
+	# O Birch importado apresentou folhagem recortada e clara demais sob a luz do piloto.
+	# Nesta composição usamos árvores procedurais volumétricas, com três silhuetas distintas.
 	_preparar_materiais()
 	_criar_ambiente()
 	_criar_terreno()
@@ -26,6 +27,7 @@ func _ready() -> void:
 	_criar_manequim_referencia()
 	_criar_arvores()
 	_criar_arbustos()
+	_criar_vegetacao_rasteira()
 	_criar_pedras()
 
 
@@ -51,7 +53,7 @@ func _criar_ambiente() -> void:
 	ambiente.background_color = Color("#a5c0b9")
 	ambiente.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	ambiente.ambient_light_color = Color("#d4dfc8")
-	ambiente.ambient_light_energy = 0.68
+	ambiente.ambient_light_energy = 0.78
 	var mundo_ambiente := WorldEnvironment.new()
 	mundo_ambiente.name = "Ambiente"
 	mundo_ambiente.environment = ambiente
@@ -61,16 +63,17 @@ func _criar_ambiente() -> void:
 	sol.name = "LuzPrincipal"
 	sol.rotation_degrees = Vector3(-54.0, -32.0, 0.0)
 	sol.light_color = Color("#fff0d5")
-	sol.light_energy = 1.18
+	sol.light_energy = 1.02
 	# Uma única luz direcional com sombras: limite adequado para o primeiro teste
 	# no renderer Compatibility, que usa passes adicionais para luzes com sombras.
 	sol.shadow_enabled = true
+	sol.shadow_blur = 1.2
 	add_child(sol)
 
 	var camera := Camera3D.new()
 	camera.name = "Camera3D"
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = 33.0
+	camera.size = 38.0
 	camera.position = Vector3(0.0, 23.0, 24.0)
 	camera.near = 0.1
 	camera.far = 100.0
@@ -94,7 +97,7 @@ func _material_solo() -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_texture = TEXTURA_PISO
 	# O tom menos saturado reduz o ruído visual da textura sem apagar seus detalhes.
-	material.albedo_color = Color("#bac4aa")
+	material.albedo_color = Color("#aab698")
 	material.roughness = 0.98
 	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	# O terreno é uma malha de dupla face para resistir a diferenças no winding do export/render.
@@ -117,10 +120,10 @@ func _criar_terreno() -> void:
 			var p10 := Vector3(x1, _altura_terreno(x1, z0), z0)
 			var p01 := Vector3(x0, _altura_terreno(x0, z1), z1)
 			var p11 := Vector3(x1, _altura_terreno(x1, z1), z1)
-			var uv00 := Vector2(float(x) / float(SUBDIVISOES) * 3.0, float(z) / float(SUBDIVISOES) * 3.0)
-			var uv10 := Vector2(float(x + 1) / float(SUBDIVISOES) * 3.0, float(z) / float(SUBDIVISOES) * 3.0)
-			var uv01 := Vector2(float(x) / float(SUBDIVISOES) * 3.0, float(z + 1) / float(SUBDIVISOES) * 3.0)
-			var uv11 := Vector2(float(x + 1) / float(SUBDIVISOES) * 3.0, float(z + 1) / float(SUBDIVISOES) * 3.0)
+			var uv00 := Vector2(float(x) / float(SUBDIVISOES) * 1.65, float(z) / float(SUBDIVISOES) * 1.65)
+			var uv10 := Vector2(float(x + 1) / float(SUBDIVISOES) * 1.65, float(z) / float(SUBDIVISOES) * 1.65)
+			var uv01 := Vector2(float(x) / float(SUBDIVISOES) * 1.65, float(z + 1) / float(SUBDIVISOES) * 1.65)
+			var uv11 := Vector2(float(x + 1) / float(SUBDIVISOES) * 1.65, float(z + 1) / float(SUBDIVISOES) * 1.65)
 			_adicionar_vertice(superficie, p00, uv00)
 			_adicionar_vertice(superficie, p01, uv01)
 			_adicionar_vertice(superficie, p10, uv10)
@@ -157,6 +160,7 @@ func _criar_curso_dagua() -> void:
 		Vector2(-10.1, 5.0), Vector2(-11.4, 10.0),
 		Vector2(-12.5, 14.5)
 	])
+	pontos = _suavizar_caminho(pontos, 6)
 	var material_margem := StandardMaterial3D.new()
 	material_margem.albedo_color = Color("#65533b")
 	material_margem.roughness = 1.0
@@ -164,11 +168,35 @@ func _criar_curso_dagua() -> void:
 	_criar_faixa("Rio", pontos, 1.12, _material_agua(), 0.075)
 
 
+func _suavizar_caminho(pontos: PackedVector2Array, subdivisoes: int = 6) -> PackedVector2Array:
+	if pontos.size() < 3:
+		return pontos
+	var resultado := PackedVector2Array()
+	for indice in range(pontos.size() - 1):
+		var p0: Vector2 = pontos[maxi(indice - 1, 0)]
+		var p1: Vector2 = pontos[indice]
+		var p2: Vector2 = pontos[indice + 1]
+		var p3: Vector2 = pontos[mini(indice + 2, pontos.size() - 1)]
+		for etapa in range(subdivisoes):
+			var t := float(etapa) / float(subdivisoes)
+			var t2 := t * t
+			var t3 := t2 * t
+			var ponto := (
+				(2.0 * p1)
+				+ (-p0 + p2) * t
+				+ (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2
+				+ (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t3
+			) * 0.5
+			resultado.append(ponto)
+	resultado.append(pontos[pontos.size() - 1])
+	return resultado
+
+
 func _material_agua() -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
-	material.albedo_color = Color("#3c7772")
-	material.roughness = 0.38
-	material.metallic = 0.03
+	material.albedo_color = Color("#477e78")
+	material.roughness = 0.3
+	material.metallic = 0.0
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return material
 
@@ -423,6 +451,12 @@ func _criar_arvore_procedural(posicao: Vector2, variante: int) -> void:
 	var arvore := Node3D.new()
 	arvore.name = "Arvore_%02d" % variante
 	arvore.position = Vector3(posicao.x, _altura_terreno(posicao.x, posicao.y), posicao.y)
+	# Variação separada de largura, altura e profundidade evita uma floresta clonada.
+	arvore.scale = Vector3(
+		0.92 + float(posmod(variante * 3, 4)) * 0.06,
+		0.94 + float(posmod(variante * 7, 5)) * 0.055,
+		0.86 + float(posmod(variante * 11, 4)) * 0.07
+	)
 	add_child(arvore)
 
 	var tronco_malha := CylinderMesh.new()
@@ -585,24 +619,85 @@ func _criar_arbusto(posicao: Vector2, variante: int) -> void:
 
 	# Três massas de folhagem irregulares e parcialmente sobrepostas substituem
 	# as esferas isoladas; cada arbusto recebe uma silhueta determinística própria.
-	var quantidades := 3 + posmod(variante, 2)
+	var quantidades := 4 + posmod(variante, 2)
 	for parte in range(quantidades):
 		var angulo := float(parte) * TAU / float(quantidades) + float(variante) * 0.37
 		var folha := MeshInstance3D.new()
 		folha.name = "MassaFolhagem_%02d" % parte
 		folha.mesh = _montar_malha_copa(
-			0.58 + float(posmod(variante + parte * 3, 4)) * 0.09,
-			0.78 + float(posmod(variante * 2 + parte, 3)) * 0.15,
+			0.42 + float(posmod(variante + parte * 3, 4)) * 0.075,
+			0.88 + float(posmod(variante * 2 + parte, 3)) * 0.16,
 			variante * 7 + parte * 13
 		)
 		folha.material_override = _material_folhas[posmod(variante + parte + 1, _material_folhas.size())]
 		folha.position = Vector3(
-			cos(angulo) * 0.34,
-			0.18 + float(parte % 2) * 0.12,
-			sin(angulo) * 0.34
+			cos(angulo) * 0.27,
+			0.26 + float(parte % 2) * 0.16,
+			sin(angulo) * 0.27
 		)
-		folha.scale = Vector3(1.0, 0.62, 0.9)
+		folha.scale = Vector3(1.0, 0.9, 0.94)
 		arbusto.add_child(folha)
+
+
+
+
+func _criar_vegetacao_rasteira() -> void:
+	# Samambaias em pequenos grupos quebram o vazio do chão sem preencher os
+	# corredores da clareira. As posições são fixas para todos os clientes.
+	var posicoes: Array[Vector2] = [
+		Vector2(-8.8, -9.6), Vector2(-6.0, -13.1), Vector2(-2.8, -10.8),
+		Vector2(4.0, -12.4), Vector2(8.6, -8.2), Vector2(13.0, -3.6),
+		Vector2(10.6, 4.5), Vector2(7.2, 11.0), Vector2(1.2, 12.8),
+		Vector2(-5.8, 10.6), Vector2(-12.0, 5.4), Vector2(-12.4, -3.2),
+		Vector2(-5.2, -5.9), Vector2(5.8, -5.8), Vector2(7.0, 5.8),
+		Vector2(-6.5, 5.4), Vector2(2.6, 8.0), Vector2(-2.0, -14.1)
+	]
+	var paleta: Array[Color] = [
+		Color("#3d6339"), Color("#4b7040"), Color("#567a43"), Color("#66844b")
+	]
+	for indice in range(posicoes.size()):
+		var samambaia := MeshInstance3D.new()
+		samambaia.name = "Samambaia_%02d" % indice
+		samambaia.mesh = _montar_malha_samambaia(indice)
+		var material := StandardMaterial3D.new()
+		material.albedo_color = paleta[posmod(indice * 3, paleta.size())]
+		material.roughness = 0.98
+		material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		samambaia.material_override = material
+		samambaia.position = Vector3(
+			posicoes[indice].x,
+			_altura_terreno(posicoes[indice].x, posicoes[indice].y) + 0.025,
+			posicoes[indice].y
+		)
+		samambaia.rotation.y = float(indice) * 1.618
+		samambaia.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(samambaia)
+
+
+func _montar_malha_samambaia(variante: int) -> ArrayMesh:
+	var superficie := SurfaceTool.new()
+	superficie.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var quantidade := 7 + posmod(variante, 3)
+	for indice in range(quantidade):
+		var angulo := float(indice) * TAU / float(quantidade) + float(variante) * 0.29
+		var direcao := Vector3(cos(angulo), 0.0, sin(angulo))
+		var lateral := Vector3(-direcao.z, 0.0, direcao.x)
+		var comprimento := 0.48 + float(posmod(variante * 3 + indice * 5, 5)) * 0.11
+		var altura := 0.38 + float(posmod(variante + indice * 2, 4)) * 0.12
+		var largura := 0.055 + float(posmod(indice + variante, 3)) * 0.018
+		var base := Vector3(0.0, 0.035, 0.0)
+		var meio := direcao * comprimento * 0.52 + Vector3.UP * altura * 0.62
+		var ponta := direcao * comprimento + Vector3.UP * altura
+		var esquerda := meio - lateral * largura
+		var direita := meio + lateral * largura
+		_adicionar_vertice(superficie, base, Vector2(0.0, 0.0))
+		_adicionar_vertice(superficie, esquerda, Vector2(0.5, 0.5))
+		_adicionar_vertice(superficie, ponta, Vector2(1.0, 1.0))
+		_adicionar_vertice(superficie, base, Vector2(0.0, 0.0))
+		_adicionar_vertice(superficie, ponta, Vector2(1.0, 1.0))
+		_adicionar_vertice(superficie, direita, Vector2(0.5, 0.5))
+	superficie.generate_normals()
+	return superficie.commit()
 
 
 func _criar_pedras() -> void:
@@ -618,11 +713,11 @@ func _criar_pedras() -> void:
 		var malha := SphereMesh.new()
 		malha.radius = 0.62
 		malha.height = 1.0
-		malha.radial_segments = 8
-		malha.rings = 5
+		malha.radial_segments = 7
+		malha.rings = 4
 		pedra.mesh = malha
 		pedra.material_override = _material_pedras[posmod(indice, _material_pedras.size())]
 		pedra.position = Vector3(posicao.x, _altura_terreno(posicao.x, posicao.y) + 0.22, posicao.y)
-		pedra.scale = Vector3(0.8 + float(indice % 3) * 0.12, 0.58, 0.72 + float(indice % 2) * 0.18)
+		pedra.scale = Vector3(0.86 + float(indice % 3) * 0.13, 0.48, 0.82 + float(indice % 2) * 0.2)
 		pedra.rotation_degrees = Vector3(float(indice * 11), float(indice * 19), float(indice * 7))
 		add_child(pedra)
