@@ -83,3 +83,9 @@ O piloto 2.5D atual é uma amostra isolada e não está integrado à cena jogáv
 - O teste do piloto verifica a presença do marco e sua distância do centro, para preservar a descoberta por exploração.
 - Este marco ainda pertence ao piloto 2.5D isolado; não significa que a região completa esteja integrada à cena principal.
 - A retirada de estradas e trilhas rurais do mundo 2D foi enviada separadamente e aguarda validação automatizada no commit mais recente.
+
+## Expansão do entorno da Clareira
+
+- O piloto 2.5D passou de 80 para 120 unidades de extensão, com subdivisão proporcional do terreno para preservar o relevo.
+- Uma nova camada de árvores é distribuída deterministicamente em manchas orgânicas além do núcleo da clareira. A densidade varia com ruído; os intervalos não formam estradas, trilhas ou linhas artificiais.
+- O teste regional verifica a extensão do terreno e a continuidade da mata distante. A mudança amplia o cenário visual do piloto, mas ainda não representa integração à cena principal nem substitui a composição completa da Floresta Arcana e de Aurélia.
