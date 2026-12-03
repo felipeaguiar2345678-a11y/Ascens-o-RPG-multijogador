@@ -1159,7 +1159,16 @@ func _criar_grama() -> void:
 		Vector2(-2.8, -15.0), Vector2(5.0, -15.0), Vector2(10.2, -11.8),
 		Vector2(14.6, -6.2), Vector2(15.0, 2.8), Vector2(13.5, 9.0),
 		Vector2(7.8, 14.8), Vector2(2.0, 15.8), Vector2(-6.0, 14.6),
-		Vector2(-14.8, 8.6), Vector2(-15.6, -1.0)
+		Vector2(-14.8, 8.6), Vector2(-15.6, -1.0),
+		# Touceiras intermediárias quebram a uniformidade do prado sem fechar
+		# o miolo livre do acampamento nem desenhar um caminho para o jogador.
+		Vector2(-8.8, -2.2), Vector2(-7.2, 3.8), Vector2(-5.8, 8.6),
+		Vector2(-3.2, 11.2), Vector2(2.8, 10.4), Vector2(6.2, 8.2),
+		Vector2(9.2, 4.6), Vector2(8.0, -2.8), Vector2(5.8, -7.8),
+		Vector2(1.8, -10.2), Vector2(-4.8, -8.4), Vector2(11.8, -9.8),
+		Vector2(12.4, 12.2), Vector2(-11.6, 12.8), Vector2(-17.8, -7.2),
+		Vector2(18.2, -1.8), Vector2(18.8, 7.6), Vector2(-2.0, 18.2),
+		Vector2(8.8, 19.0), Vector2(-18.4, 14.0)
 	]
 	for indice in range(posicoes.size()):
 		var tufo := Node3D.new()
