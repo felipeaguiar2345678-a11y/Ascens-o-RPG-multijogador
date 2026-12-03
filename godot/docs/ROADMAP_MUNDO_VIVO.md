@@ -48,6 +48,9 @@ A especificação integral fornecida pelo jogador está preservada em `ESPECIFIC
 - A primeira captura 2.5D ficou preta porque o script de cena não carregou após o erro de parse, e a primeira captura seguinte mostrou apenas o fundo. A câmera foi movida para ativação após entrar no SceneTree; o material do solo foi configurado para dupla face; um manequim 3D temporário foi adicionado como referência de escala e oclusão.
 - O teste automatizado verifica agora a presença do manequim. O capturador exige script, câmera, terreno e diversidade de pixels em relação à cor do fundo; PNG sem geometria não será publicado.
 - A orientação dos triângulos das faixas de água e trilha foi corrigida para faces/normais voltadas para cima. Os ajustes mais recentes aguardam nova execução da suíte e captura real; a área ainda não está aprovada visualmente.
+- A captura real do commit `4778d94f828100e85492f101fef603e6fb0f8229` mostrou que o GLB de árvore Quaternius era renderizado com casca e folhagem brancas. A inspeção do GLB confirmou duas superfícies distintas (`Bark_Birch` e `Leaves_Birch`) com variação de luminosidade em cores de vértice, mas sem texturas de imagem incorporadas.
+- O piloto agora aplica materiais próprios por superfície, preserva as cores de vértice e varia de forma controlada a paleta verde das copas. O fallback procedural foi separado do carregamento do GLB e o modelo é carregado uma única vez.
+- O teste `teste_prototipo_clareira_25d.gd` agora verifica o modelo CC0 real, as duas superfícies, o uso das cores de vértice, folhagem verde e casca marrom. Essas alterações aguardam uma nova execução automatizada e captura; a etapa permanece em desenvolvimento e não aprovada visualmente.
 
 ### Elementos a produzir e validar no piloto
 
