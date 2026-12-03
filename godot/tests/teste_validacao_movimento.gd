@@ -63,18 +63,18 @@ func _initialize() -> void:
 		_falhar("A posição do guarda não corresponde ao próprio alcance de interação.")
 		return
 	if Colisoes.trajeto_valido(
-		Vector2(1300.0, 1210.0),
+		Vector2(1450.0, 1120.0),
 		GuardaAurelia.POSICAO_GUARDA,
 		false, {}, [], true
 	):
-		_falhar("O movimento atravessou o guarda estacionado no portão de Aurélia.")
+		_falhar("O movimento atravessou o guarda estacionado no portão leste de Aurélia.")
 		return
 	if not Colisoes.trajeto_valido(
-		Vector2(1340.0, 1175.0),
-		Vector2(1340.0, 1175.0),
+		Vector2(1510.0, 1060.0),
+		Vector2(1510.0, 1060.0),
 		false, {}, [], true
 	):
-		_falhar("A colisão do guarda bloqueou o espaço livre ao lado do portão.")
+		_falhar("A colisão do guarda bloqueou o espaço livre ao lado do portão leste.")
 		return
 	print("TESTE DE VALIDAÇÃO DE MOVIMENTO: limites, velocidade, tempo, canais e guarda de Aurélia aprovados.")
 	quit(0)
