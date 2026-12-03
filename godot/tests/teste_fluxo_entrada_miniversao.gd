@@ -12,10 +12,15 @@ func _executar() -> void:
 		_falhar("A cena de login não pôde ser carregada.")
 		return
 
-	var erro_login := change_scene_to_packed(login_packed)
-	if erro_login != OK:
-		_falhar("A transição inicial para o login falhou: %d" % erro_login)
+	# O teste executa como SceneTree sem uma cena de projeto configurada.
+	# Define o login como cena atual inicial para que as trocas de produção
+	# (change_scene_to_packed) tenham a mesma precondição do jogo iniciado.
+	var login_inicial := login_packed.instantiate() as Control
+	if login_inicial == null:
+		_falhar("A instância inicial da tela de login não pôde ser criada.")
 		return
+	root.add_child(login_inicial)
+	current_scene = login_inicial
 	await process_frame
 
 	var login := current_scene as Control
