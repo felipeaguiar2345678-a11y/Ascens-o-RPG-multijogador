@@ -96,3 +96,13 @@ O perfil do personagem mantém o estado individual das missões em andamento, re
 O repositório também oferece `salvar_missoes(uid, missoes)`: a operação recarrega a revisão mais recente do personagem, valida os estados permitidos e grava apenas o progresso de missões, evitando que uma cópia antiga do perfil apague alterações recentes. A operação é interna ao servidor e não deve ser exposta diretamente como RPC. A validação também restringe os campos persistidos, as dificuldades, o tamanho do progresso e os identificadores dos objetivos; valores negativos, campos de recompensa injetados e estruturas fora do formato esperado são rejeitados.
 
 O pagamento de uma missão exige que ela exista no perfil com estado `objetivos_concluidos`; a dificuldade é lida do próprio registro persistido, nunca confiada ao parâmetro legado de chamada. O recibo de recompensa, o saldo de Bronzhar e a mudança do estado para `recompensada` são gravados juntos no perfil. Uma tentativa repetida é bloqueada pelo histórico idempotente. Isso protege a camada de persistência, mas ainda não substitui a integração das ofertas de NPC e dos eventos reais do mundo com o servidor.
+
+
+## Mundo explorável e direção artística
+
+A visão completa do mundo, ferramentas, critérios de aprovação e sequência de regiões está registrada em:
+
+- `docs/PLANO_MUNDO_EXPLORAVEL_E_BONITO.md`: transcrição integral do plano apresentado para orientar a qualidade artística, exploração e tecnologias do mundo.
+- `docs/ROADMAP_MUNDO_VIVO.md`: quadro de execução, estado verdadeiro de cada etapa, próximos passos e critérios obrigatórios para aprovar cada região.
+
+A primeira região em produção é a **Clareira Inicial**. Ela ainda não está aprovada visualmente. O desenvolvimento deve avançar uma melhoria por vez, preservando os sistemas multiplayer e exigindo captura real do Godot, testes e revisão visual antes de declarar uma região concluída.
