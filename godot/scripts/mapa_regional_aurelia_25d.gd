@@ -182,7 +182,7 @@ func _material_terreno(textura: Texture2D) -> StandardMaterial3D:
 	material.metallic = 0.0
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	material.texture_repeat = BaseMaterial3D.TEXTURE_REPEAT_ENABLED
+	material.texture_repeat = true
 	return material
 
 
