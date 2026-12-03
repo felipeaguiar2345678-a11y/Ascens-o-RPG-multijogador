@@ -8,7 +8,6 @@ const CAMINHOS_ARTE := [
 	"res://assets/biomas/abrigo_clareira_02.svg",
 	"res://assets/biomas/abrigo_clareira_03.svg",
 	"res://assets/biomas/fogueira_clareira.svg",
-	"res://assets/biomas/trilha_terra.svg",
 	"res://assets/biomas/clareira_solo.svg",
 	"res://assets/biomas/casa_aurelia_01.svg",
 	"res://assets/biomas/casa_aurelia_02.svg",
@@ -61,7 +60,7 @@ func _initialize() -> void:
 		if not codigo_mundo.contains(identificador):
 			_falhar("O renderizador não utiliza a camada visual " + identificador)
 			return
-	print("TESTE DE ARTE DA FLORESTA ARCANA: vinte e cinco texturas vetoriais válidas e referenciadas pelo mundo.")
+	print("TESTE DE ARTE DA FLORESTA ARCANA: vinte e quatro texturas vetoriais válidas e referenciadas pelo mundo.")
 	quit(0)
 
 func _falhar(mensagem: String) -> void:
