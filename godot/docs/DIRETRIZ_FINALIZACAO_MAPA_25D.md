@@ -32,9 +32,10 @@ Não abrir agora Montanhas Gélidas, Deserto Ancestral, Região das Sombras, Reg
 - Câmera predominantemente superior, inclinada, com leitura 2.5D e profundidade real.
 - Modelos 3D de árvores, rochas, construções e objetos, com escala e proporções consistentes.
 - Terreno em malha com relevo orgânico, variação de solo e transições naturais entre materiais.
-- Vegetação em grupos e camadas intencionais; não usar distribuição aleatória como substituto de composição.
+- Vegetação em grupos e camadas intencionais; não usar distribuição aleatória como substituto de composição. Usar densidade e espécies para esconder parcialmente pontos de interesse e recompensar exploração.
 - Árvores com silhuetas, alturas, copas, troncos e espécies variadas; arbustos, raízes, samambaias, capim, flores, fungos, pedras e troncos caídos integrados ao habitat.
-- Estradas e trilhas com largura variável, curvas suaves, desgaste e conexão coerente entre locais.
+- Não criar estradas, trilhas desenhadas, placas direcionais ou corredores óbvios ligando pontos de interesse. A exploração deve depender da observação e descoberta do jogador.
+- Conectar os setores por continuidade natural do terreno, relevo, vegetação, água e limites de habitat. Passagens podem existir organicamente entre árvores e formações naturais, sem virar caminhos marcados.
 - Rios com leito, margens, pedras, espuma e água animada; cachoeiras e quedas quando a geografia justificar.
 - Edificações com volume, telhados, paredes, portas, janelas, fundações e detalhes arquitetônicos, não apenas desenhos planos.
 - Iluminação, sombras, oclusão, neblina, partículas e atmosfera coerentes com o ciclo de dia/noite.
@@ -65,7 +66,7 @@ Não abrir agora Montanhas Gélidas, Deserto Ancestral, Região das Sombras, Reg
 - [ ] Clareira Inicial completa, sem aparência de protótipo.
 - [ ] Floresta Arcana extensa e conectada, com composição e profundidade consistentes.
 - [ ] Transições naturais de terreno e vegetação entre todos os setores.
-- [ ] Estradas e caminhos conectam os pontos de interesse sem atravessar construções ou corredores de circulação.
+- [ ] Os setores se conectam sem estradas ou trilhas artificiais; pontos de interesse são descobertos por exploração, marcos naturais e pistas ambientais.
 - [ ] Aurélia tem identidade visual urbana clara, com muralhas, portões, torres, telhados, ruas e praça.
 - [ ] Modelos 3D, escala, materiais e texturas têm acabamento consistente.
 - [ ] Oclusão correta: árvores e construções escondem/mostram o personagem conforme a profundidade.
