@@ -166,9 +166,9 @@ A captura real do Godot mostrou que a clareira continua com leitura artificial: 
 
 - O piloto permanece isolado em `scenes/prototipo_clareira_25d.tscn`; nenhuma alteração foi integrada à cena principal, às coordenadas autoritativas ou ao multiplayer.
 - O terreno agora é uma malha 80×80 com relevo, shader procedural de três escalas e a textura vetorial original `clareira_solo.svg` aplicada com transparência sobre o relevo. O riacho usa curvas suavizadas.
-- O conjunto procedural inclui copa larga contínua, pinheiro de malha afunilada, salgueiro com frondes pendentes, raízes expostas, sub-bosque e samambaias. A revisão seguinte amplia a mata para dois planos e aumenta a quantidade mínima de árvores para 28.
-- A captura do commit `3465ca473f17be9df5142effd198617e4ddfc694` foi gerada com sucesso no workflow `47084159725`. A imagem mostra avanço no solo e na integração do prado, mas as copas ainda têm leitura low-poly e a Clareira não está aprovada visualmente.
-- A revisão atual de densidade/raízes está no commit `f92890a5b43b985354fbc879ec1d1b8b036bd7ea`; importação, testes completos e nova captura devem ser confirmados para esse commit antes de avançar.
+- O conjunto procedural inclui copa larga contínua, pinheiro de malha afunilada, salgueiro com frondes pendentes, raízes expostas, sub-bosque e samambaias. A revisão atual forma dois planos de mata com 28 árvores, raízes visíveis, copas mais irregulares e riacho um pouco mais largo.
+- A captura do commit `3465ca473f17be9df5142effd198617e4ddfc694` foi gerada com sucesso no workflow `47084159725`. A imagem mostra avanço no solo e na integração do prado, mas as copas ainda têm leitura low-poly; faltam detalhes de folhagem, vegetação rasteira e acabamento de cenário. A Clareira não está aprovada visualmente.
+- A revisão mais recente está no commit `f92890a5b43b985354fbc879ec1d1b8b036bd7ea`; importação e checagens de câmera/transição passaram na captura em andamento. A validação automatizada completa e a captura isolada desse commit ainda precisam terminar.
 - A validação completa do commit `1097372c305d8fdac9797b6e4b05c05c4e841d5a` terminou com sucesso, incluindo 114 testes, lease, Worker sem publicação, persistência e imagens Docker x86_64/ARM64. Essa aprovação não se estende automaticamente aos commits posteriores.
 
 ## Ferramentas e responsabilidades
