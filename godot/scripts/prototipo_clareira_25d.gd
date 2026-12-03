@@ -8,6 +8,7 @@ const RAIO_CLAREIRA := 5.4
 const TEXTURA_PRADO: Texture2D = preload("res://assets/biomas/clareira_solo.svg")
 const SHADER_SOLO: Shader = preload("res://shaders/piso_floresta_25d.gdshader")
 const SHADER_AGUA: Shader = preload("res://shaders/agua_riacho_25d.gdshader")
+const SHADER_TRILHA: Shader = preload("res://shaders/trilha_terra_25d.gdshader")
 const MODELOS_ARVORES_QUATERNIUS: Array[PackedScene] = [
 	preload("res://assets/nature/quaternius/megakit/CommonTree_1.gltf"),
 	preload("res://assets/nature/quaternius/megakit/CommonTree_2.gltf"),
@@ -309,31 +310,30 @@ func _material_agua() -> ShaderMaterial:
 
 
 func _criar_trilhas() -> void:
+	# Caminhos com pequenas mudanças de direção, evitando o efeito de duas faixas retas.
 	var trilha_norte := PackedVector2Array([
-		Vector2(1.2, 5.0), Vector2(0.7, 7.0), Vector2(-0.2, 9.5),
-		Vector2(-0.8, 12.0), Vector2(-1.3, 15.5)
+		Vector2(1.3, 4.5), Vector2(0.8, 6.8), Vector2(0.1, 8.7),
+		Vector2(-0.6, 10.6), Vector2(-0.55, 12.8), Vector2(-1.25, 14.3),
+		Vector2(-2.4, 16.0)
 	])
 	var trilha_sudeste := PackedVector2Array([
-		Vector2(4.2, 3.0), Vector2(6.0, 4.8), Vector2(8.8, 6.9),
-		Vector2(11.4, 9.5), Vector2(14.8, 12.0)
+		Vector2(4.0, 2.8), Vector2(5.4, 4.1), Vector2(6.8, 4.7),
+		Vector2(8.2, 6.5), Vector2(9.5, 7.4), Vector2(11.0, 9.4),
+		Vector2(12.8, 10.3), Vector2(15.0, 12.4)
 	])
-	# Faixa de solo pisado com borda escurecida e centro de terra mais clara.
-	# As duas camadas ficam ligeiramente acima do terreno para evitar z-fighting.
+	# Borda mais escura e um centro de terra com variação procedural de grão.
 	var material_borda := StandardMaterial3D.new()
-	material_borda.albedo_color = Color("#574632")
+	material_borda.albedo_color = Color("#594632")
 	material_borda.roughness = 1.0
 	material_borda.specular = 0.0
 	material_borda.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var material_trilha := StandardMaterial3D.new()
-	material_trilha.albedo_color = Color("#8b704b")
-	material_trilha.roughness = 1.0
-	material_trilha.specular = 0.0
-	material_trilha.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var material_trilha := ShaderMaterial.new()
+	material_trilha.shader = SHADER_TRILHA
 
-	_criar_faixa("Trilha_Norte_Base", trilha_norte, 1.42, material_borda, 0.105)
-	_criar_faixa("Trilha_Norte", trilha_norte, 1.08, material_trilha, 0.17)
-	_criar_faixa("Trilha_Sudeste_Base", trilha_sudeste, 1.26, material_borda, 0.108)
-	_criar_faixa("Trilha_Sudeste", trilha_sudeste, 0.94, material_trilha, 0.175)
+	_criar_faixa("Trilha_Norte_Base", trilha_norte, 1.14, material_borda, 0.105)
+	_criar_faixa("Trilha_Norte", trilha_norte, 0.82, material_trilha, 0.17)
+	_criar_faixa("Trilha_Sudeste_Base", trilha_sudeste, 1.02, material_borda, 0.108)
+	_criar_faixa("Trilha_Sudeste", trilha_sudeste, 0.74, material_trilha, 0.175)
 
 
 func _criar_faixa(nome: String, pontos: PackedVector2Array, largura: float, material: Material, altura_extra: float) -> void:
@@ -366,7 +366,11 @@ func _criar_faixa(nome: String, pontos: PackedVector2Array, largura: float, mate
 		if miter.length_squared() < 0.001:
 			miter = normal_seguinte
 		var divisor := maxf(absf(miter.dot(normal_seguinte)), 0.28)
-		var comprimento_miter := minf((largura * 0.5) / divisor, largura * 1.65)
+		var largura_local := largura
+		if nome.begins_with("Trilha"):
+			var variacao_largura := _ruido.get_noise_2d(pontos[indice].x * 0.82 + 17.0, pontos[indice].y * 0.82 - 23.0)
+			largura_local *= 0.84 + (variacao_largura + 1.0) * 0.08
+		var comprimento_miter := minf((largura_local * 0.5) / divisor, largura_local * 1.65)
 		metades.append(miter * comprimento_miter)
 
 		if indice > 0:
