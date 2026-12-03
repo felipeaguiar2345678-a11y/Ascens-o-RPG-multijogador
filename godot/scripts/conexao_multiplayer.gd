@@ -14,6 +14,7 @@ var botao_entrar: Button
 var botao_criar: Button
 var texto_estado: Label
 var requisicao_auth: HTTPRequest
+var _transicao_para_criacao_em_andamento := false
 
 func _ready() -> void:
 	_criar_interface()
@@ -218,27 +219,34 @@ func _ao_mudar_estado(novo_estado: RedeMultiplayer.EstadoConexao) -> void:
 			_habilitar_botoes()
 
 func _ao_ocorrer_erro(mensagem: String) -> void:
+	_transicao_para_criacao_em_andamento = false
 	texto_estado.text = mensagem
 	_habilitar_botoes()
 
-func _ao_autenticacao_concluida(uid: String, _email: String) -> void:
-	texto_estado.text = "Conta validada. Entrando no mundo..."
-	# Diagnóstico de entrada: pula temporariamente a apresentação para
-	# confirmar que a criação do personagem renderiza corretamente no Android.
-	# A cena cinematográfica permanece no projeto e será reativada após o teste.
+func _ao_autenticacao_concluida(_uid: String, _email: String) -> void:
+	if _transicao_para_criacao_em_andamento:
+		return
+	texto_estado.text = "Conta validada. Abrindo a criação de personagem..."
 	_abrir_criacao_personagem_com_seguranca()
 
 func _abrir_criacao_personagem_com_seguranca() -> void:
+	if _transicao_para_criacao_em_andamento:
+		return
+	_transicao_para_criacao_em_andamento = true
 	var caminho := "res://scenes/criacao_personagem.tscn"
-	var recurso := ResourceLoader.load(caminho)
-	if recurso is PackedScene:
-		var erro := get_tree().change_scene_to_packed(recurso)
-		if erro == OK:
-			return
-		push_error("Falha também ao abrir a criação de personagem (erro %d)." % erro)
-	_habilitar_botoes()
-	if is_instance_valid(texto_estado):
-		texto_estado.text = "Não foi possível carregar a próxima tela. Feche e abra o jogo novamente."
+	var recurso := ResourceLoader.load(caminho) as PackedScene
+	if recurso == null:
+		_transicao_para_criacao_em_andamento = false
+		_habilitar_botoes()
+		texto_estado.text = "Não foi possível carregar a criação de personagem. Tente novamente."
+		push_error("A cena de criação de personagem não pôde ser carregada: " + caminho)
+		return
+	var erro := get_tree().change_scene_to_packed(recurso)
+	if erro != OK:
+		_transicao_para_criacao_em_andamento = false
+		_habilitar_botoes()
+		texto_estado.text = "Falha ao abrir a criação de personagem (erro %d)." % erro
+		push_error(texto_estado.text)
 
 func _ao_autenticacao_falhou(mensagem: String) -> void:
 	texto_estado.text = mensagem
