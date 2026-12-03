@@ -136,14 +136,55 @@ func _executar() -> void:
 		if filho.name.begins_with("Samambaia_"):
 			quantidade_samambaias += 1
 	if quantidade_samambaias < 24:
-		_falhar("O sub-bosque precisa manter pelo menos vinte e quatro pontos de samambaias 3D.")
+		_falhar("O sub-bosque precisa manter pelo menos vinte e quatro samambaias 3D importadas.")
 		return
-	var samambaia := piloto.get_node_or_null("Samambaia_00") as MeshInstance3D
-	if samambaia == null or samambaia.mesh == null or not samambaia.mesh is ArrayMesh:
-		_falhar("A samambaia precisa ser uma malha 3D própria, não um disco ou sprite provisório.")
+	var samambaia := piloto.get_node_or_null("Samambaia_00") as Node3D
+	var modelo_samambaia := samambaia.get_node_or_null("ModeloVegetacao") if samambaia != null else null
+	var malha_samambaia := _encontrar_malha(modelo_samambaia) if modelo_samambaia != null else null
+	if malha_samambaia == null or malha_samambaia.mesh == null:
+		_falhar("A samambaia precisa usar um modelo 3D real do MegaKit.")
 		return
-	if samambaia.scale.x < 1.15 or samambaia.scale.z < 1.15:
-		_falhar("As frondes do sub-bosque precisam ser legíveis na escala da câmera.")
+	var material_samambaia := malha_samambaia.get_active_material(0) as StandardMaterial3D
+	if material_samambaia == null or material_samambaia.albedo_texture == null:
+		_falhar("A textura original das samambaias precisa ser preservada.")
+		return
+	if material_samambaia.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR:
+		_falhar("As folhas das samambaias precisam preservar o recorte alfa.")
+		return
+	var quantidade_grama := 0
+	var quantidade_flores := 0
+	var quantidade_cogumelos := 0
+	var quantidade_pedras := 0
+	for filho in piloto.get_children():
+		if filho.name.begins_with("Grama_"):
+			quantidade_grama += 1
+		elif filho.name.begins_with("Flores_"):
+			quantidade_flores += 1
+		elif filho.name.begins_with("Cogumelos_"):
+			quantidade_cogumelos += 1
+		elif filho.name.begins_with("Pedra_"):
+			quantidade_pedras += 1
+	if quantidade_grama < 12 or quantidade_flores < 8 or quantidade_cogumelos < 6 or quantidade_pedras < 9:
+		_falhar("Capim, flores, cogumelos e rochas precisam aparecer em grupos suficientes para dar identidade ao bioma.")
+		return
+	var modelo_flor := piloto.get_node("Flores_00/ModeloFlores") as Node3D
+	var malha_flor := _encontrar_malha(modelo_flor)
+	if malha_flor == null or malha_flor.mesh == null or malha_flor.mesh.get_surface_count() < 2:
+		_falhar("Os canteiros precisam usar os modelos de flores com pétalas e folhas separadas.")
+		return
+	for superficie_flor in range(malha_flor.mesh.get_surface_count()):
+		var material_flor := malha_flor.get_active_material(superficie_flor) as StandardMaterial3D
+		if material_flor == null or material_flor.albedo_texture == null:
+			_falhar("As texturas das pétalas e folhas precisam ser preservadas.")
+			return
+	var modelo_pedra := piloto.get_node("Pedra_00/ModeloPedra") as Node3D
+	var malha_pedra := _encontrar_malha(modelo_pedra)
+	if malha_pedra == null or malha_pedra.mesh == null:
+		_falhar("As pedras precisam usar as malhas facetadas do MegaKit.")
+		return
+	var material_pedra := malha_pedra.get_active_material(0) as StandardMaterial3D
+	if material_pedra == null or material_pedra.albedo_texture == null:
+		_falhar("A textura original das rochas precisa ser preservada.")
 		return
 	if piloto.get_node_or_null("Margem_Rio") == null:
 		_falhar("As margens do riacho não foram criadas.")
@@ -155,7 +196,7 @@ func _executar() -> void:
 		_falhar("As duas rotas de exploração não foram criadas.")
 		return
 
-	print("TESTE PILOTO 2.5D: 36 árvores Quaternius CC0, 20 arbustos 3D em copas lobuladas, %d samambaias, prado vetorial, shader do solo e riacho." % quantidade_samambaias)
+	print("TESTE PILOTO 2.5D: 36 árvores Quaternius CC0, arbustos 3D, %d samambaias importadas, capim, flores, cogumelos, rochas texturizadas, prado vetorial e riacho." % quantidade_samambaias)
 	piloto.queue_free()
 	quit(0)
 
