@@ -4,7 +4,6 @@ const Repositorio = preload("res://scripts/repositorio_personagem_servidor.gd")
 const SistemaMoedas = preload("res://scripts/sistema_moedas.gd")
 const SistemaLojaAurelia = preload("res://scripts/sistema_loja_aurelia.gd")
 const SistemaEquipamentos = preload("res://scripts/sistema_equipamentos.gd")
-const SistemaColetaRecursos = preload("res://scripts/sistema_coleta_recursos.gd")
 
 func _initialize() -> void:
 	call_deferred("_executar")
@@ -108,7 +107,6 @@ func _executar() -> void:
 		return
 
 	# Simula a coleta real de madeira arcana e confere a venda pelo preço fixo.
-	var no_madeira := SistemaColetaRecursos.obter_no("madeira_arcana_01")
 	var coleta := repositorio.registrar_coleta_recurso(
 		uid,
 		"madeira_teste_auralia",
