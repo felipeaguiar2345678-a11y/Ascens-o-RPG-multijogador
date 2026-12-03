@@ -267,22 +267,36 @@ func _criar_malha_costeira(pontos: PackedVector2Array, id: String) -> MeshInstan
 	for indice in range(pontos.size()):
 		var inicio := pontos[indice]
 		var fim := pontos[(indice + 1) % pontos.size()]
-		for segmento in range(3):
-			var t0 := float(segmento) / 3.0
-			var t1 := float(segmento + 1) / 3.0
+		for segmento in range(5):
+			var t0 := float(segmento) / 5.0
+			var t1 := float(segmento + 1) / 5.0
 			var a := inicio.lerp(fim, t0)
 			var b := inicio.lerp(fim, t1)
 			var topo_a := _mapear_posicao(id, a, 0.0)
 			var topo_b := _mapear_posicao(id, b, 0.0)
-			var base_a := Vector3(topo_a.x, NIVEL_MAR, topo_a.z)
-			var base_b := Vector3(topo_b.x, NIVEL_MAR, topo_b.z)
+			var fora_a := (a - GEOMETRIA.CENTRO_MUNDO).normalized() * 0.12
+			var fora_b := (b - GEOMETRIA.CENTRO_MUNDO).normalized() * 0.12
+			var ondulacao_a := _ruido.get_noise_2d(a.x * 0.035, a.y * 0.035) * 0.035
+			var ondulacao_b := _ruido.get_noise_2d(b.x * 0.035, b.y * 0.035) * 0.035
+			var base_a := Vector3(topo_a.x + fora_a.x, NIVEL_MAR + ondulacao_a, topo_a.z + fora_a.y)
+			var base_b := Vector3(topo_b.x + fora_b.x, NIVEL_MAR + ondulacao_b, topo_b.z + fora_b.y)
 			var cor := _cor_falesia(id, (a + b) * 0.5)
-			_adicionar_vertice_colorido(superficie, topo_a, Vector2(t0, 0.0), cor.lightened(0.12))
-			_adicionar_vertice_colorido(superficie, base_a, Vector2(t0, 1.0), cor.darkened(0.26))
-			_adicionar_vertice_colorido(superficie, topo_b, Vector2(t1, 0.0), cor.lightened(0.12))
-			_adicionar_vertice_colorido(superficie, topo_b, Vector2(t1, 0.0), cor.lightened(0.12))
-			_adicionar_vertice_colorido(superficie, base_a, Vector2(t0, 1.0), cor.darkened(0.26))
-			_adicionar_vertice_colorido(superficie, base_b, Vector2(t1, 1.0), cor.darkened(0.26))
+			for camada in range(3):
+				var faixa_t0 := float(camada) / 3.0
+				var faixa_t1 := float(camada + 1) / 3.0
+				var topo_faixa_a := topo_a.lerp(base_a, faixa_t0)
+				var topo_faixa_b := topo_b.lerp(base_b, faixa_t0)
+				var base_faixa_a := topo_a.lerp(base_a, faixa_t1)
+				var base_faixa_b := topo_b.lerp(base_b, faixa_t1)
+				var cor_faixa := cor.lightened(0.24 - float(camada) * 0.17)
+				if camada == 2:
+					cor_faixa = cor.darkened(0.22)
+				_adicionar_vertice_colorido(superficie, topo_faixa_a, Vector2(t0, faixa_t0), cor_faixa)
+				_adicionar_vertice_colorido(superficie, base_faixa_a, Vector2(t0, faixa_t1), cor_faixa.darkened(0.06))
+				_adicionar_vertice_colorido(superficie, topo_faixa_b, Vector2(t1, faixa_t0), cor_faixa)
+				_adicionar_vertice_colorido(superficie, topo_faixa_b, Vector2(t1, faixa_t0), cor_faixa)
+				_adicionar_vertice_colorido(superficie, base_faixa_a, Vector2(t0, faixa_t1), cor_faixa.darkened(0.06))
+				_adicionar_vertice_colorido(superficie, base_faixa_b, Vector2(t1, faixa_t1), cor_faixa.darkened(0.12))
 	superficie.generate_normals()
 	var material := StandardMaterial3D.new()
 	material.vertex_color_use_as_albedo = true
@@ -303,9 +317,10 @@ func _adicionar_vertice_colorido(superficie: SurfaceTool, ponto: Vector3, uv: Ve
 
 
 func _mapear_posicao(id: String, ponto: Vector2, altura_extra: float = 0.0) -> Vector3:
+	var regiao_altura := "ocidente" if id == "deserto" else id
 	return Vector3(
 		(ponto.x - GEOMETRIA.CENTRO_MUNDO.x) * ESCALA_X,
-		_altura_terreno(id, ponto) + altura_extra,
+		_altura_terreno(regiao_altura, ponto) + altura_extra,
 		(ponto.y - GEOMETRIA.CENTRO_MUNDO.y) * ESCALA_Z
 	)
 
@@ -598,8 +613,19 @@ func _criar_cidade_aurelia() -> void:
 		muro.material_override = _material_solido(Color("#9f876a"))
 		cidade.add_child(muro)
 
-	# Palácio central com corpo elevado e quatro torres de canto.
-	_criar_predio_local(cidade, Vector3(0.0, 0.82, 0.0), 2.9, 2.55, 2.55, 1.8, Color("#e0d0aa"), Color("#b88738"), true)
+	# Palácio central com corpo elevado, telhado dourado e uma cúpula de referência.
+	_criar_predio_local(cidade, Vector3(0.0, 0.82, 0.0), 2.9, 2.55, 2.55, 1.8, Color("#e0d0aa"), Color("#a9772d"), true)
+	var domo := MeshInstance3D.new()
+	var malha_domo := SphereMesh.new()
+	malha_domo.radius = 0.78
+	malha_domo.height = 1.05
+	malha_domo.radial_segments = 16
+	malha_domo.rings = 8
+	domo.mesh = malha_domo
+	domo.position = Vector3(0.0, 4.85, 0.0)
+	domo.scale = Vector3(1.0, 0.72, 1.0)
+	domo.material_override = _material_solido(Color("#c89a45"), 0.32, Color("#d69a37"), 0.36)
+	cidade.add_child(domo)
 	for canto in [
 		Vector3(-1.05, 0.95, -0.92), Vector3(1.05, 0.95, -0.92),
 		Vector3(-1.05, 0.95, 0.92), Vector3(1.05, 0.95, 0.92)
@@ -679,6 +705,31 @@ func _criar_predio_local(
 
 func _criar_estradas_regionais() -> void:
 	_criar_faixa_estrada(
+		"Rio_Floresta_Arcana",
+		PackedVector2Array([
+			Vector2(755, 810), Vector2(830, 885),
+			Vector2(850, 970), Vector2(805, 1050),
+			Vector2(770, 1135), Vector2(835, 1210)
+		]),
+		"ocidente",
+		15.0,
+		Color("#2b899b"),
+		0.07
+	)
+	_criar_faixa_estrada(
+		"Rio_Imperial",
+		PackedVector2Array([
+			Vector2(1460, 790), Vector2(1510, 850),
+			Vector2(1550, 920), Vector2(1590, 1010),
+			Vector2(1610, 1110), Vector2(1595, 1230),
+			Vector2(1555, 1350), Vector2(1530, 1450)
+		]),
+		"imperio",
+		14.0,
+		Color("#267c91"),
+		0.07
+	)
+	_criar_faixa_estrada(
 		"Estrada_Imperial",
 		PackedVector2Array([
 			Vector2(1190, 1515), Vector2(1180, 1390),
@@ -716,7 +767,8 @@ func _criar_faixa_estrada(
 	pontos: PackedVector2Array,
 	regiao: String,
 	largura: float,
-	cor: Color
+	cor: Color,
+	altura_extra: float = 0.055
 ) -> void:
 	if pontos.size() < 2:
 		return
@@ -731,10 +783,10 @@ func _criar_faixa_estrada(
 		var b := inicio - perpendicular
 		var c := fim + perpendicular
 		var d := fim - perpendicular
-		var pa := _mapear_posicao(regiao, a, 0.055)
-		var pb := _mapear_posicao(regiao, b, 0.055)
-		var pc := _mapear_posicao(regiao, c, 0.055)
-		var pd := _mapear_posicao(regiao, d, 0.055)
+		var pa := _mapear_posicao(regiao, a, altura_extra)
+		var pb := _mapear_posicao(regiao, b, altura_extra)
+		var pc := _mapear_posicao(regiao, c, altura_extra)
+		var pd := _mapear_posicao(regiao, d, altura_extra)
 		faixa.set_color(cor)
 		faixa.add_vertex(pa)
 		faixa.set_color(cor)
@@ -750,7 +802,8 @@ func _criar_faixa_estrada(
 	faixa.generate_normals()
 	var material := StandardMaterial3D.new()
 	material.vertex_color_use_as_albedo = true
-	material.roughness = 1.0
+	material.roughness = 0.26 if nome.begins_with("Rio_") else 1.0
+	material.metallic = 0.08 if nome.begins_with("Rio_") else 0.0
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	faixa.set_material(material)
 	var estrada := MeshInstance3D.new()
@@ -1057,17 +1110,17 @@ func _criar_regiao_central() -> void:
 	vulcao.add_child(luz_lava)
 
 	_criar_filete_lava(vulcao, PackedVector3Array([
-		Vector3(0.0, 4.35, 0.45), Vector3(0.48, 3.55, 0.72),
-		Vector3(0.92, 2.65, 1.05), Vector3(1.68, 0.52, 1.92)
-	]), 0.105)
+		Vector3(0.62, 4.25, 0.62), Vector3(1.16, 3.35, 1.16),
+		Vector3(1.70, 2.20, 1.70), Vector3(2.25, 0.38, 2.25)
+	]), 0.14)
 	_criar_filete_lava(vulcao, PackedVector3Array([
-		Vector3(-0.38, 4.28, -0.1), Vector3(-0.8, 3.38, -0.38),
-		Vector3(-1.05, 2.2, -0.78), Vector3(-1.92, 0.42, -1.56)
-	]), 0.085)
+		Vector3(-0.72, 4.25, -0.62), Vector3(-1.18, 3.35, -1.05),
+		Vector3(-1.62, 2.20, -1.48), Vector3(-2.30, 0.38, -2.20)
+	]), 0.12)
 	_criar_filete_lava(vulcao, PackedVector3Array([
-		Vector3(0.2, 4.32, -0.32), Vector3(0.55, 3.25, -0.6),
-		Vector3(0.95, 2.1, -1.0), Vector3(1.42, 0.4, -1.8)
-	]), 0.07)
+		Vector3(-0.95, 4.25, 0.32), Vector3(-1.50, 3.35, 0.55),
+		Vector3(-2.10, 2.20, 0.85), Vector3(-3.10, 0.38, 1.0)
+	]), 0.10)
 
 
 
