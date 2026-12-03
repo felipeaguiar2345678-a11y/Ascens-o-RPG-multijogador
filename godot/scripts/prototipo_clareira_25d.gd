@@ -396,13 +396,15 @@ func _criar_curso_dagua() -> void:
 	# A água cruza a borda da clareira, mas não aponta para o acampamento como
 	# uma estrada: o curso muda de direção e permanece fora do núcleo aberto.
 	var pontos := PackedVector2Array([
-		Vector2(-15.2, -15.0), Vector2(-12.4, -11.2),
-		Vector2(-13.8, -7.4), Vector2(-10.2, -3.8),
-		Vector2(-11.8, 0.8), Vector2(-8.9, 4.8),
-		Vector2(-12.1, 8.5), Vector2(-10.0, 12.0),
-		Vector2(-14.0, 15.5)
+		Vector2(-16.0, -15.5), Vector2(-13.0, -12.4),
+		Vector2(-10.8, -8.7), Vector2(-10.2, -4.8),
+		Vector2(-8.4, -1.0), Vector2(-7.5, 3.0),
+		Vector2(-8.6, 6.8), Vector2(-11.0, 10.4),
+		Vector2(-13.8, 15.5)
 	])
-	pontos = _suavizar_curva_agua(pontos, 12)
+	# Mais amostras deixam as curvas largas e contínuas, sem cotovelos que
+	# lembrem canal artificial ou caminho pavimentado.
+	pontos = _suavizar_curva_agua(pontos, 18)
 	var material_margem := StandardMaterial3D.new()
 	material_margem.albedo_color = Color("#554735")
 	material_margem.roughness = 1.0
