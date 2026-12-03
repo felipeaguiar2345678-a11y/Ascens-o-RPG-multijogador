@@ -7,6 +7,13 @@ func _initialize() -> void:
 
 
 func _executar() -> void:
+	# A região jogável não pode desenhar estradas ou trilhas rurais. As ruas
+	# internas de Aurélia continuam pertencendo à composição urbana da cidade.
+	var codigo_mundo := FileAccess.get_file_as_string("res://scripts/mundo_principal.gd")
+	if codigo_mundo.contains("_desenhar_estradas()") or codigo_mundo.contains("_desenhar_trilha_texturizada(") or codigo_mundo.contains("TRILHA_TERRA"):
+		_falhar("O mundo jogável ainda contém desenho de estrada ou trilha rural.")
+		return
+
 	var packed := load("res://scenes/mapa_regional_aurelia_25d.tscn") as PackedScene
 	if packed == null:
 		_falhar("A cena regional 2.5D de Aurélia não pôde ser carregada.")
