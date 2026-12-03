@@ -2184,13 +2184,13 @@ func _desenhar_trilha_texturizada(pontos: PackedVector2Array, largura: float) ->
 
 func _desenhar_estradas() -> void:
 	# Trilhas terrestres: rotas separadas por continente, sem atravessar o oceano.
+	# As entradas da Clareira chegam pelas bordas; fogueira, abrigos e circulação ficam livres.
 	var rotas := [
-		# Império de Aurélia — Clareira Inicial até a capital.
+		# Império de Aurélia — estrada da capital encontra a margem oeste da Clareira.
 		PackedVector2Array([
-			Vector2(1190, 1120), Vector2(1165, 1055), Vector2(1115, 1000),
-			Vector2(1080, 925), Vector2(1035, 870), Vector2(1055, 805),
-			Vector2(1110, 755), Vector2(1155, 690), Vector2(1225, 650),
-			Vector2(1260, 610)
+			Vector2(1260, 610), Vector2(1225, 650), Vector2(1155, 690),
+			Vector2(1110, 755), Vector2(1055, 805), Vector2(1035, 870),
+			Vector2(1055, 930), Vector2(1030, 1010), Vector2(980, 1100)
 		]),
 		# Terras Ocidentais — trecho local da floresta ao deserto.
 		PackedVector2Array([Vector2(900, 940), Vector2(850, 940), Vector2(700, 1030)]),
@@ -2200,8 +2200,8 @@ func _desenhar_estradas() -> void:
 		PackedVector2Array([Vector2(1260, 610), Vector2(1450, 650), Vector2(1600, 790), Vector2(1685, 950)]),
 		# Região das Sombras — caminho começa do outro lado do canal.
 		PackedVector2Array([Vector2(1780, 950), Vector2(1900, 1050), Vector2(2030, 1200)]),
-		# Império — trilha austral termina antes do canal.
-		PackedVector2Array([Vector2(1190, 1120), Vector2(1260, 1260), Vector2(1320, 1400)]),
+		# Império — caminho austral começa na borda sudeste da Clareira, sem cruzar o acampamento.
+		PackedVector2Array([Vector2(1280, 1235), Vector2(1300, 1290), Vector2(1320, 1400)]),
 		# Região Central — caminho local, sem ligação terrestre com o Império.
 		PackedVector2Array([Vector2(1400, 1550), Vector2(1480, 1620)])
 	]
