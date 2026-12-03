@@ -12,7 +12,7 @@ const MODELOS_ARVORES_QUATERNIUS: Array[PackedScene] = [
 	preload("res://assets/nature/quaternius/megakit/CommonTree_2.glb"),
 	preload("res://assets/nature/quaternius/megakit/CommonTree_4.glb")
 ]
-const MODELO_ARBUSTO_QUATERNIUS: PackedScene = preload("res://assets/nature/quaternius/megakit/Bush_Common.glb")
+const MODELO_ARBUSTO_QUATERNIUS: PackedScene = preload("res://assets/nature/quaternius/megakit/Bush_Common.gltf")
 
 var _ruido := FastNoiseLite.new()
 var _ruido_solo := FastNoiseLite.new()
