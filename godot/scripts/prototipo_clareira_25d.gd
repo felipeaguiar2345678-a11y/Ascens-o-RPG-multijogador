@@ -538,7 +538,7 @@ func _criar_avatar_personagem_25d() -> void:
 	sprite.name = "AvatarPixelado_3D"
 	sprite.texture = viewport_avatar.get_texture()
 	sprite.pixel_size = 0.045
-	sprite.billboard = SpriteBase3D.BILLBOARD_ENABLED
+	sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	sprite.shaded = true
 	sprite.position = Vector3(0.0, 1.62, 0.0)
 	sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
