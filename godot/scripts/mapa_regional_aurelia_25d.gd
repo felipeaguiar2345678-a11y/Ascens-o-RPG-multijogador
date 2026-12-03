@@ -312,22 +312,10 @@ func _altura_terreno(id: String, ponto: Vector2) -> float:
 
 
 func _cor_terreno(id: String, ponto: Vector2) -> Color:
-	var base := Color("#61784d")
-	match id:
-		"montanhas_gelidas":
-			base = Color("#b9cbc8")
-		"ocidente":
-			base = Color("#416c42")
-		"imperio":
-			base = Color("#77905a")
-		"sombras":
-			base = Color("#484253")
-		"regiao_central":
-			base = Color("#718452")
-		"deserto":
-			base = Color("#c39a5e")
-	var variacao := _ruido.get_noise_2d(ponto.x * 0.017, ponto.y * 0.017) * 0.12
-	return base.lightened(variacao)
+	# A textura SVG já carrega a paleta própria de cada bioma.
+	# A cor dos vértices só acrescenta variação suave, sem escurecer a textura.
+	var brilho := 1.0 + _ruido.get_noise_2d(ponto.x * 0.017, ponto.y * 0.017) * 0.075
+	return Color(brilho, brilho, brilho, 1.0)
 
 
 func _cor_falesia(id: String, ponto: Vector2) -> Color:
@@ -366,7 +354,8 @@ func _criar_arvores_ocidente() -> void:
 		Vector2(635, 1115), Vector2(540, 1080), Vector2(445, 1050), Vector2(355, 1130),
 		Vector2(465, 1200), Vector2(575, 1230), Vector2(690, 1190), Vector2(790, 1160),
 		Vector2(865, 1085), Vector2(780, 1255), Vector2(640, 1280), Vector2(500, 1285),
-		Vector2(390, 1250)
+		Vector2(390, 1250), Vector2(285, 1000), Vector2(345, 970), Vector2(870, 970),
+		Vector2(915, 1040), Vector2(850, 1190), Vector2(735, 1325), Vector2(590, 1360)
 	]
 	for indice in range(posicoes.size()):
 		var modelo := MODELOS_ARVORES[posmod(indice, MODELOS_ARVORES.size())]
@@ -377,7 +366,7 @@ func _criar_arvores_ocidente() -> void:
 		var instancia := modelo.instantiate() as Node3D
 		if instancia == null:
 			continue
-		var escala := 0.42 + float(posmod(indice * 7, 5)) * 0.035
+		var escala := 0.48 + float(posmod(indice * 7, 5)) * 0.04
 		instancia.scale = Vector3(escala * 0.94, escala * 1.08, escala)
 		_aplicar_materiais_arvore_mapa(instancia, indice)
 		raiz.add_child(instancia)
@@ -397,7 +386,7 @@ func _criar_arvores_ocidente() -> void:
 		var instancia := MODELOS_ARVORES[posmod(indice + 2, MODELOS_ARVORES.size())].instantiate() as Node3D
 		if instancia == null:
 			continue
-		var escala := 0.36 + float(posmod(indice * 3, 4)) * 0.035
+		var escala := 0.40 + float(posmod(indice * 3, 4)) * 0.035
 		instancia.scale = Vector3(escala, escala * 1.05, escala * 0.96)
 		_aplicar_materiais_arvore_mapa(instancia, indice + 23)
 		raiz.add_child(instancia)
@@ -508,31 +497,67 @@ func _criar_cidade_aurelia() -> void:
 		var raio := 4.85
 		var torre := MeshInstance3D.new()
 		var malha := CylinderMesh.new()
-		malha.top_radius = 0.15
+		malha.top_radius = 0.23
 		malha.bottom_radius = 0.27
-		malha.height = 1.28
-		malha.radial_segments = 8
+		malha.height = 1.12
+		malha.radial_segments = 10
 		torre.mesh = malha
-		torre.position = Vector3(cos(angulo) * raio, 0.64, sin(angulo) * raio)
-		torre.material_override = _material_solido(Color("#c9b38a"))
+		torre.position = Vector3(cos(angulo) * raio, 0.56, sin(angulo) * raio)
+		torre.material_override = _material_solido(Color("#a88e6c"))
 		cidade.add_child(torre)
+
+		var telhado_torre := MeshInstance3D.new()
+		var telhado_cone := CylinderMesh.new()
+		telhado_cone.top_radius = 0.025
+		telhado_cone.bottom_radius = 0.34
+		telhado_cone.height = 0.48
+		telhado_cone.radial_segments = 8
+		telhado_torre.mesh = telhado_cone
+		telhado_torre.position = Vector3(cos(angulo) * raio, 1.34, sin(angulo) * raio)
+		telhado_torre.material_override = _material_solido(Color("#8f4f3d"))
+		cidade.add_child(telhado_torre)
 
 		var muro := MeshInstance3D.new()
 		var trecho_muro := BoxMesh.new()
-		trecho_muro.size = Vector3(1.72, 0.56, 0.28)
+		trecho_muro.size = Vector3(1.72, 0.66, 0.34)
 		muro.mesh = trecho_muro
-		muro.position = Vector3(cos(angulo + PI / 18.0) * raio, 0.48, sin(angulo + PI / 18.0) * raio)
+		muro.position = Vector3(cos(angulo + PI / 18.0) * raio, 0.39, sin(angulo + PI / 18.0) * raio)
 		muro.rotation.y = angulo + PI / 2.0
-		muro.material_override = _material_solido(Color("#ae9976"))
+		muro.material_override = _material_solido(Color("#9f876a"))
 		cidade.add_child(muro)
 
-	# Palácio central ampliado, com base de pedra clara e telhados dourados.
-	_criar_predio_local(cidade, Vector3(0.0, 0.76, 0.0), 2.65, 2.3, 2.35, 1.75, Color("#e0d0aa"), Color("#c18b38"), true)
-	for indice in range(20):
-		var angulo := TAU * float(indice) / 20.0
-		var raio := 2.25 + float(posmod(indice, 3)) * 0.66
+	# Palácio central com corpo elevado e quatro torres de canto.
+	_criar_predio_local(cidade, Vector3(0.0, 0.82, 0.0), 2.9, 2.55, 2.55, 1.8, Color("#e0d0aa"), Color("#b88738"), true)
+	for canto in [
+		Vector3(-1.05, 0.95, -0.92), Vector3(1.05, 0.95, -0.92),
+		Vector3(-1.05, 0.95, 0.92), Vector3(1.05, 0.95, 0.92)
+	]:
+		var torre_palacio := MeshInstance3D.new()
+		var corpo_torre := CylinderMesh.new()
+		corpo_torre.top_radius = 0.24
+		corpo_torre.bottom_radius = 0.34
+		corpo_torre.height = 2.1
+		corpo_torre.radial_segments = 8
+		torre_palacio.mesh = corpo_torre
+		torre_palacio.position = canto + Vector3(0.0, 0.95, 0.0)
+		torre_palacio.material_override = _material_solido(Color("#d5c39f"))
+		cidade.add_child(torre_palacio)
+		var cume := MeshInstance3D.new()
+		var cume_mesh := CylinderMesh.new()
+		cume_mesh.top_radius = 0.025
+		cume_mesh.bottom_radius = 0.38
+		cume_mesh.height = 0.62
+		cume_mesh.radial_segments = 4
+		cume.mesh = cume_mesh
+		cume.position = canto + Vector3(0.0, 2.31, 0.0)
+		cume.material_override = _material_solido(Color("#b88738"))
+		cidade.add_child(cume)
+
+	for indice in range(24):
+		var angulo := TAU * float(indice) / 24.0
+		var raio := 2.55 + float(posmod(indice, 3)) * 0.72
 		var posicao := Vector3(cos(angulo) * raio, 0.0, sin(angulo) * raio)
-		var largura := 0.72 + float(posmod(indice * 5, 3)) * 0.16
+		var largura := 0.78 + float(posmod(indice * 5, 3)) * 0.17
 		_criar_predio_local(
 			cidade,
 			posicao,
@@ -652,6 +677,26 @@ func _criar_deserto_ancestral() -> void:
 		pedra.material_override = _material_solido(Color("#a87d4b"))
 		add_child(pedra)
 
+	# Dunas baixas e largas quebram a planície e dão escala à região árida.
+	var dunas: Array[Vector2] = [
+		Vector2(380, 1580), Vector2(520, 1645), Vector2(675, 1565),
+		Vector2(760, 1745), Vector2(560, 1780), Vector2(345, 1740),
+		Vector2(835, 1655), Vector2(690, 1840)
+	]
+	for indice in range(dunas.size()):
+		var duna := MeshInstance3D.new()
+		duna.name = "Duna_Ancestral_%02d" % indice
+		var malha_duna := SphereMesh.new()
+		malha_duna.radius = 1.0
+		malha_duna.height = 0.62
+		malha_duna.radial_segments = 16
+		malha_duna.rings = 8
+		duna.mesh = malha_duna
+		duna.position = _mapear_posicao("deserto", dunas[indice], 0.20)
+		duna.scale = Vector3(1.5, 0.55, 0.82)
+		duna.material_override = _material_solido(Color("#d2ad73"), 1.0)
+		add_child(duna)
+
 	# Vestígios de colunas de uma ruína antiga, parcialmente enterrada.
 	for indice in range(5):
 		var coluna := MeshInstance3D.new()
@@ -705,16 +750,23 @@ func _criar_predio_sombrio(ponto: Vector2) -> void:
 	fortaleza.name = "Cidadela_das_Sombras"
 	fortaleza.position = _mapear_posicao("sombras", ponto, 0.04)
 	add_child(fortaleza)
+	var torreao := MeshInstance3D.new()
+	var base_fortaleza := BoxMesh.new()
+	base_fortaleza.size = Vector3(2.6, 1.7, 1.6)
+	torreao.mesh = base_fortaleza
+	torreao.position = Vector3(0.0, 0.85, 0.0)
+	torreao.material_override = _material_solido(Color("#35303f"))
+	fortaleza.add_child(torreao)
 	for indice in range(7):
 		var torre := MeshInstance3D.new()
 		var malha := CylinderMesh.new()
 		malha.top_radius = 0.035
-		malha.bottom_radius = 0.28 + float(indice % 2) * 0.12
-		malha.height = 1.5 + float(indice % 3) * 0.6
-		malha.radial_segments = 5
+		malha.bottom_radius = 0.32 + float(indice % 2) * 0.14
+		malha.height = 2.0 + float(indice % 3) * 0.72
+		malha.radial_segments = 6
 		torre.mesh = malha
-		torre.position = Vector3(float(indice - 3) * 0.42, malha.height * 0.5, sin(float(indice)) * 0.38)
-		torre.material_override = _material_solido(Color("#34303f"))
+		torre.position = Vector3(float(indice - 3) * 0.46, malha.height * 0.5 + 0.45, sin(float(indice)) * 0.48)
+		torre.material_override = _material_solido(Color("#30283b"))
 		fortaleza.add_child(torre)
 
 
@@ -727,27 +779,56 @@ func _criar_regiao_central() -> void:
 
 	var cone := MeshInstance3D.new()
 	var montanha := CylinderMesh.new()
-	montanha.top_radius = 0.48
-	montanha.bottom_radius = 3.2
-	montanha.height = 3.8
-	montanha.radial_segments = 12
-	montanha.rings = 4
+	montanha.top_radius = 0.62
+	montanha.bottom_radius = 3.45
+	montanha.height = 4.6
+	montanha.radial_segments = 14
+	montanha.rings = 5
 	cone.mesh = montanha
-	cone.position.y = 1.9
-	cone.material_override = _material_solido(Color("#4b4140"))
+	cone.position.y = 2.3
+	cone.material_override = _material_solido(Color("#3f3738"))
 	vulcao.add_child(cone)
 
+	var borda_cratera := MeshInstance3D.new()
+	var aro_cratera := CylinderMesh.new()
+	aro_cratera.top_radius = 1.08
+	aro_cratera.bottom_radius = 1.22
+	aro_cratera.height = 0.26
+	aro_cratera.radial_segments = 20
+	borda_cratera.mesh = aro_cratera
+	borda_cratera.position.y = 4.36
+	borda_cratera.material_override = _material_solido(Color("#59413c"))
+	vulcao.add_child(borda_cratera)
+
 	var lava := MeshInstance3D.new()
+	var lago_lava := CylinderMesh.new()
+	lago_lava.top_radius = 0.78
+	lago_lava.bottom_radius = 0.78
+	lago_lava.height = 0.055
+	lago_lava.radial_segments = 28
+	lava.mesh = lago_lava
+	lava.position.y = 4.51
+	lava.material_override = _material_solido(Color("#ff5b20"), 0.05, Color("#ff3b16"), 2.4)
+	vulcao.add_child(lava)
+
+	var aro_lava := MeshInstance3D.new()
 	var cratera := TorusMesh.new()
-	cratera.inner_radius = 0.35
-	cratera.outer_radius = 0.68
+	cratera.inner_radius = 0.72
+	cratera.outer_radius = 0.91
 	cratera.rings = 32
 	cratera.ring_segments = 12
-	lava.mesh = cratera
-	lava.position.y = 3.0
-	lava.rotation_degrees.x = 90.0
-	lava.material_override = _material_solido(Color("#e65c22"), 0.0, Color("#ff5722"), 1.8)
-	vulcao.add_child(lava)
+	aro_lava.mesh = cratera
+	aro_lava.position.y = 4.53
+	aro_lava.rotation_degrees.x = 90.0
+	aro_lava.material_override = _material_solido(Color("#ff9a3a"), 0.05, Color("#ff6a16"), 1.6)
+	vulcao.add_child(aro_lava)
+
+	var luz_lava := OmniLight3D.new()
+	luz_lava.position.y = 4.8
+	luz_lava.light_color = Color("#ff5b25")
+	luz_lava.light_energy = 1.35
+	luz_lava.omni_range = 6.0
+	vulcao.add_child(luz_lava)
 
 
 func _criar_rotulos_regionais() -> void:
