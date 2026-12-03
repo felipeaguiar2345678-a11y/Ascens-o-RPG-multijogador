@@ -236,13 +236,17 @@ func atualizar_contexto_visual(novo_contexto: Dictionary) -> void:
 func _altura_terreno(x: float, z: float) -> float:
 	# A borda da clareira é irregular e levemente alongada, como um espaço
 	# aberto pela própria floresta, não um círculo perfeito desenhado no chão.
-	var distorcao := _ruido.get_noise_2d(x * 0.115 + 17.0, z * 0.115 - 9.0) * 1.9
-	distorcao += sin(x * 0.17 + z * 0.09) * 0.42
-	distorcao += _ruido_solo.get_noise_2d(x * 0.19 - 23.0, z * 0.19 + 11.0) * 0.72
+	# A borda recebe deformação em escalas distintas: massas largas de relevo,
+	# ondulações intermediárias e pequenas quebras orgânicas do contorno.
+	# A área imediata do acampamento continua estável para circulação.
+	var distorcao := _ruido.get_noise_2d(x * 0.075 + 17.0, z * 0.075 - 9.0) * 3.1
+	distorcao += _ruido.get_noise_2d(x * 0.19 - 41.0, z * 0.19 + 27.0) * 1.25
+	distorcao += sin(x * 0.17 + z * 0.09) * 0.68
+	distorcao += _ruido_solo.get_noise_2d(x * 0.19 - 23.0, z * 0.19 + 11.0) * 1.05
 	var distancia := Vector2(x * 0.92, z * 1.08).length() + distorcao
-	# A transição do acampamento para o terreno ondulado é larga e irregular:
-	# evita a leitura de um anel/platô circular ao redor do ponto de descanso.
-	var transicao := clampf((distancia - RAIO_CLAREIRA) / 12.8, 0.0, 1.0)
+	# A faixa de transição é ampla e assimétrica para não desenhar um anel
+	# regular entre o acampamento e o relevo natural da floresta.
+	var transicao := clampf((distancia - RAIO_CLAREIRA) / 17.5, 0.0, 1.0)
 	var mistura := transicao * transicao * (3.0 - 2.0 * transicao)
 	var ondulacao := _ruido.get_noise_2d(x, z) * 0.78
 	ondulacao += sin(x * 0.24 + z * 0.11) * 0.12
