@@ -118,6 +118,9 @@ func _executar() -> void:
 	if malha_arbusto == null or malha_arbusto.mesh == null:
 		_falhar("Os arbustos precisam usar malhas 3D reais do MegaKit.")
 		return
+	if modelo_arbusto.scale.x < 0.7 or modelo_arbusto.scale.x > 1.5:
+		_falhar("Os arbustos importados precisam manter escala legível e variar sem exagero.")
+		return
 	var material_arbusto := malha_arbusto.get_active_material(0) as StandardMaterial3D
 	if material_arbusto == null or material_arbusto.albedo_texture == null:
 		_falhar("A textura original verde dos arbustos precisa ser preservada.")
