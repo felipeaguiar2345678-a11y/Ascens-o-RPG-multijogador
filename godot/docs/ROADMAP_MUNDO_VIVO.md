@@ -51,6 +51,9 @@ A especificação integral fornecida pelo jogador está preservada em `ESPECIFIC
 - A captura real do commit `4778d94f828100e85492f101fef603e6fb0f8229` mostrou que o GLB de árvore Quaternius era renderizado com casca e folhagem brancas. A inspeção do GLB confirmou duas superfícies distintas (`Bark_Birch` e `Leaves_Birch`) com variação de luminosidade em cores de vértice, mas sem texturas de imagem incorporadas.
 - O piloto agora aplica materiais próprios por superfície, preserva as cores de vértice e varia de forma controlada a paleta verde das copas. O fallback procedural foi separado do carregamento do GLB e o modelo é carregado uma única vez.
 - O teste `teste_prototipo_clareira_25d.gd` agora verifica o modelo CC0 real, as duas superfícies, o uso das cores de vértice, folhagem verde e casca marrom. Essas alterações aguardam uma nova execução automatizada e captura; a etapa permanece em desenvolvimento e não aprovada visualmente.
+- Na revisão da nova captura, as copas ainda estavam claras demais e os arbustos pareciam esferas isoladas. A paleta das folhas foi escurecida para tons de verde mais naturais, o material da água passou a usar um tom opaco menos saturado e o sub-bosque foi reconstruído com massas orgânicas de folhagem.
+- A composição das árvores foi reorganizada em agrupamentos periféricos assimétricos, em vez de um anel regular. O centro e as áreas de passagem permanecem desobstruídos.
+- O teste do piloto passou a exigir folhagem agrupada em malhas orgânicas no sub-bosque, impedindo a regressão para esferas geométricas provisórias. A nova passada aguarda execução do Godot e captura real; a etapa segue não aprovada visualmente.
 
 ### Elementos a produzir e validar no piloto
 
