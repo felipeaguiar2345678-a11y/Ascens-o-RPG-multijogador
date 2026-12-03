@@ -25,14 +25,22 @@ void fragment() {
 	float macro = noise2d(p * 2.8 + vec2(13.0, 7.0));
 	float manchas = noise2d(p * 11.0 + vec2(37.0, 19.0));
 	float detalhe = noise2d(p * 34.0 + vec2(71.0, 43.0));
+	float micro = noise2d(p * 92.0 + vec2(19.0, 83.0));
+	float fibras = noise2d(p * vec2(148.0, 104.0) + vec2(53.0, 29.0));
 
-	float variacao = (macro - 0.5) * 0.16;
-	variacao += (manchas - 0.5) * 0.075;
-	variacao += (detalhe - 0.5) * 0.026;
+	float variacao = (macro - 0.5) * 0.22;
+	variacao += (manchas - 0.5) * 0.12;
+	variacao += (detalhe - 0.5) * 0.055;
+	variacao += (micro - 0.5) * 0.035;
+	variacao += (fibras - 0.5) * 0.018;
 
 	vec3 solo = COLOR.rgb * (1.0 + variacao);
-	float musgo = smoothstep(0.66, 0.88, manchas) * 0.08;
-	solo = mix(solo, solo * vec3(0.82, 0.94, 0.78), musgo);
+	float musgo = smoothstep(0.60, 0.86, manchas) * 0.12;
+	solo = mix(solo, solo * vec3(0.76, 0.91, 0.69), musgo);
+	float tufos = smoothstep(0.70, 0.90, micro) * (0.035 + manchas * 0.035);
+	solo = mix(solo, solo * vec3(0.70, 0.82, 0.62), tufos);
+	float relva_clara = smoothstep(0.74, 0.94, fibras) * 0.035;
+	solo = mix(solo, solo * vec3(1.08, 1.10, 0.92), relva_clara);
 
 	ALBEDO = solo;
 	ROUGHNESS = 1.0;
