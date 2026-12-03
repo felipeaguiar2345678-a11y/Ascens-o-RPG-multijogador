@@ -1,167 +1,147 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="768" viewBox="0 0 1024 768">
 <defs>
-  <radialGradient id="meadow" cx="48%" cy="43%" r="62%">
-    <stop offset="0" stop-color="#a9b879" stop-opacity=".98"/>
-    <stop offset=".34" stop-color="#91a567" stop-opacity=".98"/>
-    <stop offset=".72" stop-color="#789052" stop-opacity=".94"/>
-    <stop offset="1" stop-color="#647d49" stop-opacity="0"/>
+  <!-- Transição ampla e transparente: o prado se mistura ao bioma, sem moldura. -->
+  <radialGradient id="meadow" cx="48%" cy="45%" r="67%">
+    <stop offset="0" stop-color="#9aaa69" stop-opacity=".82"/>
+    <stop offset=".36" stop-color="#8c9f61" stop-opacity=".78"/>
+    <stop offset=".72" stop-color="#7e9258" stop-opacity=".62"/>
+    <stop offset="1" stop-color="#718650" stop-opacity="0"/>
   </radialGradient>
-  <radialGradient id="sunlit" cx="36%" cy="32%" r="72%">
-    <stop offset="0" stop-color="#d1c58a" stop-opacity=".44"/>
-    <stop offset=".58" stop-color="#b3b879" stop-opacity=".2"/>
-    <stop offset="1" stop-color="#a4ae70" stop-opacity="0"/>
+  <radialGradient id="sunlit" cx="38%" cy="34%" r="70%">
+    <stop offset="0" stop-color="#c5c187" stop-opacity=".20"/>
+    <stop offset=".55" stop-color="#b4b77a" stop-opacity=".10"/>
+    <stop offset="1" stop-color="#a9b475" stop-opacity="0"/>
   </radialGradient>
-  <radialGradient id="soil" cx="50%" cy="50%" r="65%">
-    <stop offset="0" stop-color="#9d8056" stop-opacity=".58"/>
-    <stop offset=".62" stop-color="#9a825e" stop-opacity=".3"/>
-    <stop offset="1" stop-color="#9a825e" stop-opacity="0"/>
+  <radialGradient id="soil" cx="50%" cy="50%" r="68%">
+    <stop offset="0" stop-color="#a48b62" stop-opacity=".25"/>
+    <stop offset=".70" stop-color="#987d56" stop-opacity=".12"/>
+    <stop offset="1" stop-color="#987d56" stop-opacity="0"/>
   </radialGradient>
-  <linearGradient id="edge" x1="0" y1="0" x2="0" y2="1">
-    <stop stop-color="#3d5639"/>
-    <stop offset=".48" stop-color="#627747"/>
-    <stop offset="1" stop-color="#415b3b"/>
-  </linearGradient>
-  <pattern id="grain" width="42" height="38" patternUnits="userSpaceOnUse">
-    <circle cx="7" cy="9" r="1.6" fill="#d4d49a" opacity=".24"/>
-    <circle cx="29" cy="24" r="1.2" fill="#3d5c3b" opacity=".22"/>
-    <path d="M15 31q4-7 8-8M34 5q-3 4-2 7" fill="none" stroke="#d3d59a" stroke-width="1.4" stroke-linecap="round" opacity=".2"/>
+  <pattern id="grain" width="54" height="46" patternUnits="userSpaceOnUse">
+    <circle cx="8" cy="13" r="1.4" fill="#d5d49a" opacity=".22"/>
+    <circle cx="38" cy="32" r="1.2" fill="#3d5c3b" opacity=".17"/>
+    <path d="M17 38q4-6 8-7M47 8q-3 4-2 7" fill="none" stroke="#d3d59a" stroke-width="1.3" stroke-linecap="round" opacity=".16"/>
   </pattern>
 </defs>
 
-<!-- Silhueta irregular, com uma borda mais escura que se mistura ao prado. -->
-<path d="M83 342
- C53 278 82 205 139 164
- C170 104 254 78 319 96
- C381 47 475 56 527 91
- C602 57 691 82 728 126
- C806 112 884 160 892 222
- C956 259 958 338 921 385
- C947 453 900 527 838 544
- C815 614 732 658 664 642
- C603 700 506 695 449 661
- C370 701 270 677 239 625
- C164 631 101 577 105 514
- C48 470 44 394 83 342Z"
- fill="#344a34" opacity=".24"/>
-
-<path d="M91 337
- C65 279 92 214 145 178
- C183 122 253 98 315 111
- C382 68 466 74 522 105
- C591 73 675 93 713 137
- C789 127 864 169 874 230
- C931 265 938 331 905 382
- C926 446 882 509 824 527
- C799 590 723 633 660 616
- C599 672 510 670 452 638
- C377 681 288 652 257 607
- C188 612 130 565 132 508
- C75 465 62 397 91 337Z"
- fill="url(#edge)"/>
-
-<path d="M111 338
- C87 283 111 226 160 190
- C201 141 260 120 319 132
- C386 91 460 96 519 126
- C582 97 659 112 699 154
- C770 146 837 184 850 239
- C901 272 908 331 879 380
- C894 438 855 490 807 508
- C777 564 712 602 652 589
- C596 642 515 639 459 611
- C385 648 306 625 278 584
- C214 587 157 548 158 500
- C105 458 87 395 111 338Z"
+<!-- Uma única mancha de relva irregular, sem contorno escuro nem anéis concêntricos. -->
+<path d="M79 350
+ C61 291 95 231 145 190
+ C177 130 251 102 318 116
+ C378 69 465 79 523 109
+ C587 76 674 98 714 142
+ C786 129 864 173 877 234
+ C929 270 933 335 903 385
+ C928 446 885 508 828 529
+ C800 588 724 627 662 612
+ C602 666 514 664 455 634
+ C380 674 291 651 259 606
+ C190 613 131 566 134 508
+ C78 467 56 402 79 350Z"
  fill="url(#meadow)"/>
 
-<path d="M150 323
- C180 255 248 205 319 210
- C379 171 448 173 508 202
- C565 179 634 187 673 224
- C744 214 802 254 811 308
- C856 348 842 405 807 433
- C814 485 762 523 710 519
- C667 567 594 575 536 548
- C478 581 400 558 371 523
- C302 542 230 507 226 455
- C171 431 137 379 150 323Z"
- fill="url(#sunlit)" opacity=".88"/>
+<!-- Luz filtrada em manchas largas e desiguais, evitando aparência de círculo desenhado. -->
+<path d="M165 283
+ C202 226 275 202 335 216
+ C389 190 461 205 491 244
+ C522 281 480 316 423 320
+ C365 343 278 330 218 314
+ C179 305 151 301 165 283Z"
+ fill="url(#sunlit)"/>
+<path d="M578 205
+ C633 179 704 200 729 238
+ C749 271 720 300 673 304
+ C622 311 560 285 552 248
+ C548 228 559 215 578 205Z"
+ fill="url(#sunlit)" opacity=".72"/>
+<path d="M300 484
+ C346 454 413 459 444 485
+ C468 507 447 535 405 546
+ C359 561 304 541 290 515
+ C283 502 288 491 300 484Z"
+ fill="url(#soil)"/>
+<path d="M646 442
+ C690 417 752 432 768 462
+ C780 486 754 509 716 514
+ C674 520 628 498 625 472
+ C623 460 632 449 646 442Z"
+ fill="url(#soil)" opacity=".78"/>
+<path d="M465 130
+ C493 119 535 123 548 142
+ C558 159 540 174 514 178
+ C483 181 453 165 451 148
+ C450 140 456 134 465 130Z"
+ fill="url(#sunlit)" opacity=".72"/>
 
-<!-- Manchas de relva com formas largas e suaves; o centro fica livre para os abrigos e a fogueira. -->
-<path d="M181 279c48-44 112-49 155-21 28 19 27 47-4 61-49 21-119 17-151-8-16-12-16-22 0-32Z" fill="#b1bd7a" opacity=".18"/>
-<path d="M623 220c44-27 107-21 132 9 19 24 3 50-35 57-51 10-103-8-112-34-5-13 0-23 15-32Z" fill="#d0c78e" opacity=".16"/>
-<path d="M251 486c42-21 99-17 121 7 19 21 2 42-32 48-48 8-98-9-104-32-3-9 2-17 15-23Z" fill="#667d49" opacity=".19"/>
-<path d="M691 454c36-26 90-24 111 1 18 21 3 42-31 49-41 8-82-6-90-27-4-9 0-17 10-23Z" fill="#536f43" opacity=".18"/>
-<path d="M433 151c30-14 70-10 84 8 12 15 0 29-23 33-32 5-65-7-69-22-2-7 1-14 8-19Z" fill="#d1cb8d" opacity=".16"/>
-<path d="M473 580c38-16 82-10 96 11 11 17-4 31-30 33-34 2-69-12-73-28-2-7 1-12 7-16Z" fill="#536e43" opacity=".16"/>
+<!-- Rastros de uso antigo no solo, quase imperceptíveis e sem formar outra estrada. -->
+<g fill="none" stroke="#b5a276" stroke-linecap="round" opacity=".16">
+ <path d="M215 389c38-12 70-10 102 2 24 9 49 11 78 4" stroke-width="11"/>
+ <path d="M577 555c29-10 56-9 83 1 21 8 41 8 60 3" stroke-width="9"/>
+ <path d="M383 599c23-7 44-6 64 0" stroke-width="7"/>
+</g>
 
-<!-- Faixas de terra batida muito suaves, marcando uso antigo sem desenhar outra estrada. -->
-<path d="M340 553c57 12 99 8 142-3 45-11 77-9 110 8-41-2-70 8-111 15-53 9-98 6-141-20Z" fill="url(#soil)"/>
-<path d="M260 381c29 8 51 7 76-2 27-10 47-10 67-2-23 2-43 13-67 17-29 4-52-1-76-13Z" fill="url(#soil)" opacity=".7"/>
-<path d="M633 350c30-10 57-10 80 2 19 9 39 11 60 8-28 12-60 13-84 1-20-10-36-13-56-11Z" fill="url(#soil)" opacity=".65"/>
-
-<!-- Pequenos tufos de capim em manchas periféricas, não em uma grade. -->
+<!-- Touceiras discretas nas bordas: mantêm o centro aberto para construções e circulação. -->
 <g fill="none" stroke-linecap="round">
- <g stroke="#48653d" stroke-width="4" opacity=".72">
-  <path d="M171 250q-13-20-10-35m10 35q2-24 17-35m-17 35q-1-15 4-26"/>
-  <path d="M252 165q-11-18-7-30m7 30q7-17 21-22m-21 22q-2-13 2-22"/>
-  <path d="M392 117q-10-20-5-33m5 33q7-20 20-25m-20 25q-1-14 4-24"/>
-  <path d="M691 169q-9-18-5-31m5 31q9-18 23-21m-23 21q-2-13 3-24"/>
-  <path d="M836 276q-12-17-8-30m8 30q8-18 20-21m-20 21q-1-13 5-23"/>
-  <path d="M844 455q-10-18-5-32m5 32q7-18 20-22m-20 22q-2-14 3-25"/>
-  <path d="M730 581q-10-19-5-32m5 32q8-18 21-22m-21 22q-1-12 4-23"/>
-  <path d="M545 625q-12-20-8-33m8 33q8-18 22-22m-22 22q-2-14 3-25"/>
-  <path d="M289 574q-10-18-5-31m5 31q7-16 20-20m-20 20q-1-13 4-23"/>
-  <path d="M129 455q-10-18-5-31m5 31q8-16 21-20m-21 20q-1-13 4-23"/>
+ <g stroke="#526c42" stroke-width="4" opacity=".56">
+  <path d="M145 258q-12-18-8-31m8 31q7-18 20-23m-20 23q-2-13 3-23"/>
+  <path d="M254 165q-10-16-6-28m6 28q7-16 19-20m-19 20q-1-12 3-21"/>
+  <path d="M399 119q-9-17-4-29m4 29q7-17 18-22m-18 22q-1-12 4-21"/>
+  <path d="M700 167q-8-16-4-29m4 29q9-16 21-19m-21 19q-2-12 3-21"/>
+  <path d="M845 277q-11-15-7-28m7 28q8-16 19-19m-19 19q-1-12 5-21"/>
+  <path d="M851 455q-9-17-4-29m4 29q7-16 19-20m-19 20q-2-12 3-22"/>
+  <path d="M729 581q-9-17-4-29m4 29q8-16 20-20m-20 20q-1-12 4-21"/>
+  <path d="M545 625q-11-18-7-31m7 31q8-17 21-21m-21 21q-2-13 3-23"/>
+  <path d="M289 574q-9-17-4-29m4 29q7-15 19-19m-19 19q-1-12 4-21"/>
+  <path d="M129 455q-9-17-4-29m4 29q8-15 20-19m-20 19q-1-12 4-21"/>
  </g>
- <g stroke="#9daa64" stroke-width="2" opacity=".82">
-  <path d="M171 250q-13-20-10-35m10 35q2-24 17-35m-17 35q-1-15 4-26"/>
-  <path d="M252 165q-11-18-7-30m7 30q7-17 21-22m-21 22q-2-13 2-22"/>
-  <path d="M392 117q-10-20-5-33m5 33q7-20 20-25m-20 25q-1-14 4-24"/>
-  <path d="M691 169q-9-18-5-31m5 31q9-18 23-21m-23 21q-2-13 3-24"/>
-  <path d="M836 276q-12-17-8-30m8 30q8-18 20-21m-20 21q-1-13 5-23"/>
-  <path d="M844 455q-10-18-5-32m5 32q7-18 20-22m-20 22q-2-14 3-25"/>
-  <path d="M730 581q-10-19-5-32m5 32q8-18 21-22m-21 22q-1-12 4-23"/>
-  <path d="M545 625q-12-20-8-33m8 33q8-18 22-22m-22 22q-2-14 3-25"/>
-  <path d="M289 574q-10-18-5-31m5 31q7-16 20-20m-20 20q-1-13 4-23"/>
-  <path d="M129 455q-10-18-5-31m5 31q8-16 21-20m-21 20q-1-13 4-23"/>
+ <g stroke="#98a96a" stroke-width="2" opacity=".70">
+  <path d="M145 258q-12-18-8-31m8 31q7-18 20-23m-20 23q-2-13 3-23"/>
+  <path d="M254 165q-10-16-6-28m6 28q7-16 19-20m-19 20q-1-12 3-21"/>
+  <path d="M399 119q-9-17-4-29m4 29q7-17 18-22m-18 22q-1-12 4-21"/>
+  <path d="M700 167q-8-16-4-29m4 29q9-16 21-19m-21 19q-2-12 3-21"/>
+  <path d="M845 277q-11-15-7-28m7 28q8-16 19-19m-19 19q-1-12 5-21"/>
+  <path d="M851 455q-9-17-4-29m4 29q7-16 19-20m-19 20q-2-12 3-22"/>
+  <path d="M729 581q-9-17-4-29m4 29q8-16 20-20m-20 20q-1-12 4-21"/>
+  <path d="M545 625q-11-18-7-31m7 31q8-17 21-21m-21 21q-2-13 3-23"/>
+  <path d="M289 574q-9-17-4-29m4 29q7-15 19-19m-19 19q-1-12 4-21"/>
+  <path d="M129 455q-9-17-4-29m4 29q8-15 20-19m-20 19q-1-12 4-21"/>
  </g>
 </g>
 
-<!-- Pedras pequenas e flores espalhadas nas bordas do prado. -->
-<g fill="#77785e" opacity=".55">
- <ellipse cx="208" cy="316" rx="8" ry="4" transform="rotate(-18 208 316)"/>
- <ellipse cx="296" cy="225" rx="6" ry="3" transform="rotate(21 296 225)"/>
- <ellipse cx="754" cy="281" rx="9" ry="4" transform="rotate(-24 754 281)"/>
- <ellipse cx="807" cy="489" rx="7" ry="3.5" transform="rotate(18 807 489)"/>
- <ellipse cx="625" cy="591" rx="8" ry="4" transform="rotate(-15 625 591)"/>
- <ellipse cx="207" cy="507" rx="6" ry="3" transform="rotate(28 207 507)"/>
+<!-- Pequenos vestígios minerais e flores, distribuídos fora do eixo de circulação. -->
+<g fill="#77785e" opacity=".42">
+ <ellipse cx="208" cy="316" rx="7" ry="3.5" transform="rotate(-18 208 316)"/>
+ <ellipse cx="296" cy="225" rx="5" ry="2.6" transform="rotate(21 296 225)"/>
+ <ellipse cx="754" cy="281" rx="8" ry="3.5" transform="rotate(-24 754 281)"/>
+ <ellipse cx="807" cy="489" rx="6" ry="3" transform="rotate(18 807 489)"/>
+ <ellipse cx="625" cy="591" rx="7" ry="3.5" transform="rotate(-15 625 591)"/>
+ <ellipse cx="207" cy="507" rx="5" ry="2.5" transform="rotate(28 207 507)"/>
 </g>
-<g fill="#d4ba76" opacity=".84">
- <circle cx="188" cy="382" r="3.2"/><circle cx="195" cy="378" r="2.1"/><circle cx="191" cy="372" r="1.8"/>
- <circle cx="782" cy="375" r="3"/><circle cx="788" cy="370" r="2"/><circle cx="776" cy="369" r="1.8"/>
- <circle cx="692" cy="544" r="2.8"/><circle cx="699" cy="539" r="1.9"/>
- <circle cx="312" cy="548" r="3"/><circle cx="319" cy="543" r="2"/>
+<g fill="#d4ba76" opacity=".62">
+ <circle cx="188" cy="382" r="2.8"/><circle cx="195" cy="378" r="1.8"/><circle cx="191" cy="372" r="1.5"/>
+ <circle cx="782" cy="375" r="2.6"/><circle cx="788" cy="370" r="1.7"/><circle cx="776" cy="369" r="1.5"/>
+ <circle cx="692" cy="544" r="2.4"/><circle cx="699" cy="539" r="1.7"/>
+ <circle cx="312" cy="548" r="2.6"/><circle cx="319" cy="543" r="1.7"/>
 </g>
-<g fill="#c7a6c8" opacity=".8">
- <circle cx="245" cy="291" r="2.6"/><circle cx="251" cy="286" r="1.8"/>
- <circle cx="735" cy="510" r="2.5"/><circle cx="742" cy="505" r="1.8"/>
- <circle cx="583" cy="160" r="2.4"/><circle cx="590" cy="156" r="1.7"/>
+<g fill="#c7a6c8" opacity=".55">
+ <circle cx="245" cy="291" r="2.2"/><circle cx="251" cy="286" r="1.5"/>
+ <circle cx="735" cy="510" r="2.1"/><circle cx="742" cy="505" r="1.5"/>
+ <circle cx="583" cy="160" r="2.0"/><circle cx="590" cy="156" r="1.4"/>
 </g>
 
-<path d="M91 337
- C65 279 92 214 145 178
- C183 122 253 98 315 111
- C382 68 466 74 522 105
- C591 73 675 93 713 137
- C789 127 864 169 874 230
- C931 265 938 331 905 382
- C926 446 882 509 824 527
- C799 590 723 633 660 616
- C599 672 510 670 452 638
- C377 681 288 652 257 607
- C188 612 130 565 132 508
- C75 465 62 397 91 337Z"
- fill="url(#grain)" opacity=".52"/>
+<path d="M79 350
+ C61 291 95 231 145 190
+ C177 130 251 102 318 116
+ C378 69 465 79 523 109
+ C587 76 674 98 714 142
+ C786 129 864 173 877 234
+ C929 270 933 335 903 385
+ C928 446 885 508 828 529
+ C800 588 724 627 662 612
+ C602 666 514 664 455 634
+ C380 674 291 651 259 606
+ C190 613 131 566 134 508
+ C78 467 56 402 79 350Z"
+ fill="url(#grain)" opacity=".36"/>
 </svg>
