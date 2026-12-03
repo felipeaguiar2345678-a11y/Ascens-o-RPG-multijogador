@@ -93,6 +93,31 @@ func _executar() -> void:
 	if arvore_real.scale.distance_to(arvore_segunda.scale) < 0.08:
 		_falhar("As árvores não podem repetir exatamente a mesma silhueta e proporção.")
 		return
+	var modelos_quaternius := 0
+	for indice_modelo in range(17, 28):
+		var arvore_fundo := piloto.get_node_or_null("Arvore_%02d" % indice_modelo) as Node3D
+		if arvore_fundo == null:
+			_falhar("A árvore de segundo plano %02d não foi criada." % indice_modelo)
+			return
+		var modelo_importado := arvore_fundo.get_node_or_null("ModeloQuaternius")
+		if modelo_importado == null:
+			_falhar("O modelo Quaternius CC0 não foi instanciado no segundo plano.")
+			return
+		var malha_importada := _encontrar_malha(modelo_importado)
+		if malha_importada == null or malha_importada.mesh == null or malha_importada.mesh.get_surface_count() < 2:
+			_falhar("As árvores importadas precisam preservar casca e folhagem como superfícies distintas.")
+			return
+		var material_folhas_importado := malha_importada.get_active_material(1) as StandardMaterial3D
+		if material_folhas_importado == null or material_folhas_importado.albedo_texture == null:
+			_falhar("A textura original das folhas Quaternius não foi preservada.")
+			return
+		if material_folhas_importado.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR:
+			_falhar("A transparência recortada das folhas precisa ser preservada no material importado.")
+			return
+		modelos_quaternius += 1
+	if modelos_quaternius != 11:
+		_falhar("O segundo plano deve usar onze modelos Quaternius distribuídos entre as três variações.")
+		return
 	if arvore_segunda.get_node_or_null("CopaConifera") == null:
 		_falhar("O pinheiro precisa de uma copa 3D contínua, não de camadas de cones soltas.")
 		return
@@ -143,7 +168,7 @@ func _executar() -> void:
 		_falhar("As duas rotas de exploração não foram criadas.")
 		return
 
-	print("TESTE PILOTO 2.5D: mata em dois planos (%d árvores), raízes expostas, copas orgânicas, pinheiro contínuo, salgueiro pendente, %d arbustos, %d samambaias, prado e riacho." % [arvores, arbustos, quantidade_samambaias])
+	print("TESTE PILOTO 2.5D: %d árvores, 11 modelos Quaternius CC0 texturizados no fundo, raízes e copas orgânicas, %d arbustos, %d samambaias, prado e riacho." % [arvores, arbustos, quantidade_samambaias])
 	piloto.queue_free()
 	quit(0)
 
