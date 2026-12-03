@@ -2,6 +2,7 @@
 
 Recursos integrados ao Ascensão do Soberano:
 - CommonTree 1 a 5 (GLTF original, binário e texturas de casca/folhas)
+- Bush Large, Bush Long 1 e 2 (variações de sub-bosque com texturas verdes)
 - CommonTree 1, 2 e 4 (GLB compacto de fallback)
 - Fern 1 e 2
 - Grass Common Short e Tall
