@@ -5644,7 +5644,7 @@
     {
       "draworder": "topdown",
       "id": 1,
-      "name": "Arvores",
+      "name": "Floresta_Arcana/Arvores",
       "objects": [
         {
           "gid": 3,
@@ -6448,7 +6448,7 @@
     {
       "draworder": "topdown",
       "id": 2,
-      "name": "Subbosque",
+      "name": "Floresta_Arcana/Subbosque",
       "objects": [
         {
           "gid": 7,
@@ -6736,7 +6736,7 @@
     {
       "draworder": "topdown",
       "id": 3,
-      "name": "Troncos_e_rochas",
+      "name": "Floresta_Arcana/Troncos_e_rochas",
       "objects": [
         {
           "gid": 10,
