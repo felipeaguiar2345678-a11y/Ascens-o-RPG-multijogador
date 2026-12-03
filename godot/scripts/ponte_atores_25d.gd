@@ -27,7 +27,9 @@ func registrar_ator(
 		"animacao": animacao_2d,
 		"altura": amostrar_altura,
 		"ultima_posicao": origem_2d.global_position,
-		"primeira_atualizacao": true
+		"intensidade_animacao": 0.0,
+		"direcao_animacao": Vector2.ZERO,
+		"tempo_sem_movimento": 1.0
 	}
 	return sincronizar_ator(chave, 1.0 / 60.0)
 
@@ -62,21 +64,31 @@ func sincronizar_ator(id: String, delta: float = 1.0 / 60.0) -> bool:
 
 	var posicao_anterior: Vector2 = registro.get("ultima_posicao", posicao_mundo)
 	var deslocamento := posicao_mundo - posicao_anterior
-	var animacao := registro.get("animacao") as Node2D
-	if is_instance_valid(animacao) and animacao.has_method("definir_movimento"):
-		var intensidade := clampf(
+	var intensidade_animacao := float(registro.get("intensidade_animacao", 0.0))
+	var direcao_animacao: Vector2 = registro.get("direcao_animacao", Vector2.ZERO)
+	var tempo_sem_movimento := float(registro.get("tempo_sem_movimento", 1.0))
+	if deslocamento.length_squared() > 0.0001:
+		intensidade_animacao = clampf(
 			deslocamento.length() / maxf(delta, 0.001) / VELOCIDADE_REFERENCIA,
-			0.0,
+			0.25,
 			1.0
 		)
-		animacao.call(
-			"definir_movimento",
-			intensidade,
-			deslocamento.normalized() if deslocamento.length_squared() > 0.0001 else Vector2.ZERO
-		)
+		direcao_animacao = deslocamento.normalized()
+		tempo_sem_movimento = 0.0
+	else:
+		tempo_sem_movimento += delta
+		if tempo_sem_movimento > 0.18:
+			intensidade_animacao = 0.0
+			direcao_animacao = Vector2.ZERO
+
+	var animacao := registro.get("animacao") as Node2D
+	if is_instance_valid(animacao) and animacao.has_method("definir_movimento"):
+		animacao.call("definir_movimento", intensidade_animacao, direcao_animacao)
 
 	registro["ultima_posicao"] = posicao_mundo
-	registro["primeira_atualizacao"] = false
+	registro["intensidade_animacao"] = intensidade_animacao
+	registro["direcao_animacao"] = direcao_animacao
+	registro["tempo_sem_movimento"] = tempo_sem_movimento
 	_atores[id] = registro
 	return true
 
