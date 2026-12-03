@@ -66,6 +66,8 @@ func _executar() -> void:
 		return
 	var distribuicao_modelos: Array[int] = [0, 0, 0, 0, 0]
 	var escala_primeira := Vector3.ZERO
+	var cor_folhas_primeira := Color.BLACK
+	var cor_folhas_segunda := Color.BLACK
 	for indice_arvore in range(28):
 		var arvore_importada := piloto.get_node_or_null("Arvore_%02d" % indice_arvore) as Node3D
 		if arvore_importada == null:
@@ -88,6 +90,10 @@ func _executar() -> void:
 			_falhar("A transparência recortada das folhas precisa ser preservada no material importado.")
 			return
 		if indice_arvore == 0:
+			cor_folhas_primeira = material_folhas_importado.albedo_color
+		elif indice_arvore == 1:
+			cor_folhas_segunda = material_folhas_importado.albedo_color
+		if indice_arvore == 0:
 			var material_casca := malha_importada.get_active_material(0) as StandardMaterial3D
 			if material_casca == null or material_casca.vertex_color_use_as_albedo:
 				_falhar("Os troncos precisam usar uma madeira castanha consistente, sem cores rosadas de vértice.")
@@ -103,6 +109,9 @@ func _executar() -> void:
 		if quantidade_modelo < 5:
 			_falhar("As cinco variações Quaternius precisam aparecer distribuídas pela mata.")
 			return
+	if cor_folhas_primeira.distance_to(cor_folhas_segunda) < 0.04:
+		_falhar("As copas das árvores precisam ter variações tonais discretas.")
+		return
 	if arbustos < 18:
 		_falhar("A mata precisa de pelo menos dezoito arbustos em grupos irregulares.")
 		return
