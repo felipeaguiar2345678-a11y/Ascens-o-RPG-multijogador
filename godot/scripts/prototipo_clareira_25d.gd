@@ -93,7 +93,8 @@ func _altura_terreno(x: float, z: float) -> float:
 func _material_solo() -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_texture = TEXTURA_PISO
-	material.albedo_color = Color("#e9efdc")
+	# O tom menos saturado reduz o ruído visual da textura sem apagar seus detalhes.
+	material.albedo_color = Color("#bac4aa")
 	material.roughness = 0.98
 	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	# O terreno é uma malha de dupla face para resistir a diferenças no winding do export/render.
@@ -116,10 +117,10 @@ func _criar_terreno() -> void:
 			var p10 := Vector3(x1, _altura_terreno(x1, z0), z0)
 			var p01 := Vector3(x0, _altura_terreno(x0, z1), z1)
 			var p11 := Vector3(x1, _altura_terreno(x1, z1), z1)
-			var uv00 := Vector2(float(x) / float(SUBDIVISOES) * 5.0, float(z) / float(SUBDIVISOES) * 5.0)
-			var uv10 := Vector2(float(x + 1) / float(SUBDIVISOES) * 5.0, float(z) / float(SUBDIVISOES) * 5.0)
-			var uv01 := Vector2(float(x) / float(SUBDIVISOES) * 5.0, float(z + 1) / float(SUBDIVISOES) * 5.0)
-			var uv11 := Vector2(float(x + 1) / float(SUBDIVISOES) * 5.0, float(z + 1) / float(SUBDIVISOES) * 5.0)
+			var uv00 := Vector2(float(x) / float(SUBDIVISOES) * 3.0, float(z) / float(SUBDIVISOES) * 3.0)
+			var uv10 := Vector2(float(x + 1) / float(SUBDIVISOES) * 3.0, float(z) / float(SUBDIVISOES) * 3.0)
+			var uv01 := Vector2(float(x) / float(SUBDIVISOES) * 3.0, float(z + 1) / float(SUBDIVISOES) * 3.0)
+			var uv11 := Vector2(float(x + 1) / float(SUBDIVISOES) * 3.0, float(z + 1) / float(SUBDIVISOES) * 3.0)
 			_adicionar_vertice(superficie, p00, uv00)
 			_adicionar_vertice(superficie, p01, uv01)
 			_adicionar_vertice(superficie, p10, uv10)
@@ -151,16 +152,16 @@ func _adicionar_vertice(superficie: SurfaceTool, ponto: Vector3, uv: Vector2) ->
 
 func _criar_curso_dagua() -> void:
 	var pontos := PackedVector2Array([
-		Vector2(-14.5, -13.5), Vector2(-12.8, -9.0),
-		Vector2(-13.3, -4.2), Vector2(-11.9, 0.5),
-		Vector2(-12.6, 5.0), Vector2(-14.0, 10.0),
-		Vector2(-14.5, 14.5)
+		Vector2(-11.7, -14.5), Vector2(-10.4, -9.0),
+		Vector2(-10.8, -4.2), Vector2(-9.6, 0.5),
+		Vector2(-10.1, 5.0), Vector2(-11.4, 10.0),
+		Vector2(-12.5, 14.5)
 	])
 	var material_margem := StandardMaterial3D.new()
 	material_margem.albedo_color = Color("#65533b")
 	material_margem.roughness = 1.0
-	_criar_faixa("Margem_Rio", pontos, 1.48, material_margem, 0.025)
-	_criar_faixa("Rio", pontos, 0.88, _material_agua(), 0.075)
+	_criar_faixa("Margem_Rio", pontos, 1.92, material_margem, 0.025)
+	_criar_faixa("Rio", pontos, 1.12, _material_agua(), 0.075)
 
 
 func _material_agua() -> StandardMaterial3D:
@@ -567,12 +568,10 @@ func _ponto_copa(raio: float, altura_copa: float, variante: int, t: float, angul
 
 func _criar_arbustos() -> void:
 	var posicoes: Array[Vector2] = [
-		Vector2(-9.8, -9.2), Vector2(-6.4, -11.4), Vector2(-1.0, -11.7),
-		Vector2(5.7, -10.9), Vector2(10.1, -8.6), Vector2(11.5, -2.5),
-		Vector2(11.2, 5.4), Vector2(8.4, 10.6), Vector2(3.4, 11.4),
-		Vector2(-3.6, 10.8), Vector2(-8.1, 8.3), Vector2(-11.0, 3.1),
-		Vector2(-10.7, -3.3), Vector2(6.9, 7.4), Vector2(-5.3, 5.8),
-		Vector2(9.4, 1.7)
+		Vector2(-10.7, -11.1), Vector2(-7.6, -12.2), Vector2(-4.7, -9.5),
+		Vector2(5.7, -11.1), Vector2(9.8, -9.2), Vector2(11.8, -5.3),
+		Vector2(11.3, 2.2), Vector2(8.8, 9.2), Vector2(3.8, 12.0),
+		Vector2(-4.0, 11.2), Vector2(-10.0, 7.8), Vector2(-11.1, -1.7)
 	]
 	for indice in range(posicoes.size()):
 		_criar_arbusto(posicoes[indice], indice)
@@ -592,15 +591,15 @@ func _criar_arbusto(posicao: Vector2, variante: int) -> void:
 		var folha := MeshInstance3D.new()
 		folha.name = "MassaFolhagem_%02d" % parte
 		folha.mesh = _montar_malha_copa(
-			0.48 + float(posmod(variante + parte * 3, 4)) * 0.075,
-			0.66 + float(posmod(variante * 2 + parte, 3)) * 0.12,
+			0.58 + float(posmod(variante + parte * 3, 4)) * 0.09,
+			0.78 + float(posmod(variante * 2 + parte, 3)) * 0.15,
 			variante * 7 + parte * 13
 		)
 		folha.material_override = _material_folhas[posmod(variante + parte + 1, _material_folhas.size())]
 		folha.position = Vector3(
-			cos(angulo) * 0.27,
-			0.16 + float(parte % 2) * 0.10,
-			sin(angulo) * 0.27
+			cos(angulo) * 0.34,
+			0.18 + float(parte % 2) * 0.12,
+			sin(angulo) * 0.34
 		)
 		folha.scale = Vector3(1.0, 0.62, 0.9)
 		arbusto.add_child(folha)
