@@ -5,6 +5,7 @@ extends Node3D
 const TAMANHO_TERRENO := 80.0
 const SUBDIVISOES := 80
 const RAIO_CLAREIRA := 5.4
+const TEXTURA_PRADO: Texture2D = preload("res://assets/biomas/clareira_solo.svg")
 
 var _ruido := FastNoiseLite.new()
 var _ruido_solo := FastNoiseLite.new()
@@ -27,6 +28,7 @@ func _ready() -> void:
 	_preparar_materiais()
 	_criar_ambiente()
 	_criar_terreno()
+	_criar_prado_visual()
 	_criar_curso_dagua()
 	_criar_trilhas()
 	_criar_manequim_referencia()
@@ -177,6 +179,51 @@ func _cor_solo(x: float, z: float) -> Color:
 func _adicionar_vertice(superficie: SurfaceTool, ponto: Vector3, uv: Vector2) -> void:
 	superficie.set_uv(uv)
 	superficie.add_vertex(ponto)
+
+
+func _criar_prado_visual() -> void:
+	# Reutiliza a mesma arte vetorial da Clareira Inicial 2D. A malha acompanha
+	# o relevo para que a mancha orgânica do prado não pareça um cartão flutuante.
+	var superficie := SurfaceTool.new()
+	superficie.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var segmentos := 32
+	var largura := 31.0
+	var profundidade := 23.25
+	for z in range(segmentos):
+		for x in range(segmentos):
+			var u0 := float(x) / float(segmentos)
+			var u1 := float(x + 1) / float(segmentos)
+			var v0 := float(z) / float(segmentos)
+			var v1 := float(z + 1) / float(segmentos)
+			var x0 := (u0 - 0.5) * largura
+			var x1 := (u1 - 0.5) * largura
+			var z0 := (v0 - 0.5) * profundidade
+			var z1 := (v1 - 0.5) * profundidade
+			var p00 := Vector3(x0, _altura_terreno(x0, z0) + 0.045, z0)
+			var p10 := Vector3(x1, _altura_terreno(x1, z0) + 0.045, z0)
+			var p01 := Vector3(x0, _altura_terreno(x0, z1) + 0.045, z1)
+			var p11 := Vector3(x1, _altura_terreno(x1, z1) + 0.045, z1)
+			_adicionar_vertice(superficie, p00, Vector2(u0, v0))
+			_adicionar_vertice(superficie, p01, Vector2(u0, v1))
+			_adicionar_vertice(superficie, p10, Vector2(u1, v0))
+			_adicionar_vertice(superficie, p10, Vector2(u1, v0))
+			_adicionar_vertice(superficie, p01, Vector2(u0, v1))
+			_adicionar_vertice(superficie, p11, Vector2(u1, v1))
+	var material := StandardMaterial3D.new()
+	material.albedo_texture = TEXTURA_PRADO
+	material.albedo_color = Color(1.0, 1.0, 1.0, 0.78)
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.roughness = 1.0
+	material.specular = 0.0
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	superficie.generate_normals()
+	superficie.set_material(material)
+	var prado := MeshInstance3D.new()
+	prado.name = "Prado_Visual"
+	prado.mesh = superficie.commit()
+	prado.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(prado)
 
 
 func _criar_curso_dagua() -> void:
@@ -538,15 +585,7 @@ func _criar_copa_larga(arvore: Node3D, altura: float, escala: float, variante: i
 	copa.position.y = altura * 0.76
 	arvore.add_child(copa)
 
-	# Pequenos volumes irregulares fundem a silhueta sem formar círculos repetidos.
-	for volume in range(4):
-		var angulo := float(volume) * TAU / 3.0 + float(variante) * 0.41
-		var lobo := MeshInstance3D.new()
-		lobo.name = "LoboFolhagem_%02d" % volume
-		lobo.mesh = _montar_malha_copa(0.66 * escala, 1.05 * escala, variante + volume + 11)
-		lobo.material_override = _material_folhas[posmod(variante, _material_folhas.size())]
-		lobo.position = Vector3(cos(angulo) * 0.62 * escala, altura * 0.78 + 0.36 * escala, sin(angulo) * 0.62 * escala)
-		arvore.add_child(lobo)
+	# Uma única superfície contínua evita o efeito de várias bolas encaixadas.
 
 
 func _criar_copa_conifera(arvore: Node3D, altura: float, escala: float, variante: int) -> void:
@@ -624,10 +663,12 @@ func _montar_malha_copa(raio: float, altura_copa: float, variante: int) -> Array
 
 func _ponto_copa(raio: float, altura_copa: float, variante: int, t: float, angulo: float) -> Vector3:
 	var perfil := 0.025 + 0.975 * pow(maxf(sin(PI * t), 0.0), 0.52)
-	var lobos := 1.0 + 0.105 * sin(angulo * 3.0 + float(variante) * 0.71)
-	lobos += 0.055 * sin(angulo * 5.0 - float(variante) * 0.53)
-	lobos += 0.035 * sin(angulo * 7.0 + t * 5.0)
-	var variacao_altura := 0.045 * sin(angulo * 3.0 + float(variante)) * sin(PI * t)
+	var lobos := 1.0 + 0.045 * sin(angulo * 3.0 + float(variante) * 0.71)
+	lobos += 0.025 * sin(angulo * 5.0 - float(variante) * 0.53)
+	lobos += 0.018 * sin(angulo * 7.0 + t * 5.0)
+	var irregularidade := _ruido.get_noise_3d(cos(angulo) * 3.7 + float(variante), t * 4.0, sin(angulo) * 3.7)
+	lobos *= 1.0 + irregularidade * 0.055
+	var variacao_altura := 0.035 * sin(angulo * 3.0 + float(variante)) * sin(PI * t)
 	var raio_local := raio * perfil * lobos
 	return Vector3(cos(angulo) * raio_local, t * altura_copa + variacao_altura * altura_copa, sin(angulo) * raio_local)
 
@@ -702,6 +743,11 @@ func _criar_vegetacao_rasteira() -> void:
 			posicoes[indice].y
 		)
 		samambaia.rotation.y = float(indice) * 1.618
+		samambaia.scale = Vector3(
+			1.22 + float(posmod(indice * 3, 4)) * 0.1,
+			1.18 + float(posmod(indice * 5, 3)) * 0.12,
+			1.22 + float(posmod(indice * 7, 4)) * 0.1
+		)
 		samambaia.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(samambaia)
 
