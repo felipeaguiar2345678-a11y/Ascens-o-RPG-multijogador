@@ -228,18 +228,17 @@ func _subdividir_triangulo(
 		_subdividir_triangulo(superficie, id, ca, bc, c, profundidade - 1, altura_extra)
 		_subdividir_triangulo(superficie, id, ab, bc, ca, profundidade - 1, altura_extra)
 		return
+	# Cada triângulo deve existir uma única vez. A duplicação invertida causava
+	# z-fighting e as listras diagonais vistas na primeira captura regional.
 	_adicionar_vertice_topo(superficie, id, a, altura_extra)
 	_adicionar_vertice_topo(superficie, id, c, altura_extra)
 	_adicionar_vertice_topo(superficie, id, b, altura_extra)
-	_adicionar_vertice_topo(superficie, id, b, altura_extra)
-	_adicionar_vertice_topo(superficie, id, c, altura_extra)
-	_adicionar_vertice_topo(superficie, id, a, altura_extra)
 
 
 func _adicionar_vertice_topo(superficie: SurfaceTool, id: String, ponto: Vector2, altura_extra: float) -> void:
 	var posicao := _mapear_posicao(id, ponto, altura_extra)
 	superficie.set_color(_cor_terreno(id, ponto))
-	superficie.set_uv(Vector2(ponto.x / 210.0, ponto.y / 210.0))
+	superficie.set_uv(Vector2(ponto.x / 520.0, ponto.y / 520.0))
 	superficie.add_vertex(posicao)
 
 
@@ -378,8 +377,9 @@ func _criar_arvores_ocidente() -> void:
 		var instancia := modelo.instantiate() as Node3D
 		if instancia == null:
 			continue
-		var escala := 0.24 + float(posmod(indice * 7, 5)) * 0.025
+		var escala := 0.42 + float(posmod(indice * 7, 5)) * 0.035
 		instancia.scale = Vector3(escala * 0.94, escala * 1.08, escala)
+		_aplicar_materiais_arvore_mapa(instancia, indice)
 		raiz.add_child(instancia)
 		add_child(raiz)
 
@@ -397,23 +397,59 @@ func _criar_arvores_ocidente() -> void:
 		var instancia := MODELOS_ARVORES[posmod(indice + 2, MODELOS_ARVORES.size())].instantiate() as Node3D
 		if instancia == null:
 			continue
-		var escala := 0.22 + float(posmod(indice * 3, 4)) * 0.025
+		var escala := 0.36 + float(posmod(indice * 3, 4)) * 0.035
 		instancia.scale = Vector3(escala, escala * 1.05, escala * 0.96)
+		_aplicar_materiais_arvore_mapa(instancia, indice + 23)
 		raiz.add_child(instancia)
 		add_child(raiz)
 
 
+func _aplicar_materiais_arvore_mapa(no: Node, variante: int) -> void:
+	var paleta_folhas: Array[Color] = [
+		Color("#4f743f"), Color("#63864a"), Color("#557c45"),
+		Color("#759351"), Color("#456c3c")
+	]
+	var cor_folha := paleta_folhas[posmod(variante, paleta_folhas.size())]
+	if no is MeshInstance3D:
+		var malha := no as MeshInstance3D
+		if malha.mesh != null:
+			for superficie in range(malha.mesh.get_surface_count()):
+				var original := malha.get_active_material(superficie) as StandardMaterial3D
+				var nome_material := original.resource_name.to_lower() if original != null else ""
+				var e_casca := nome_material.contains("bark") or nome_material.contains("trunk") or superficie == 0
+				var material := StandardMaterial3D.new()
+				material.roughness = 0.98
+				material.metallic = 0.0
+				material.cull_mode = BaseMaterial3D.CULL_DISABLED
+				material.albedo_color = Color("#765438") if e_casca else cor_folha
+				if original != null:
+					material.albedo_texture = original.albedo_texture
+					material.normal_enabled = original.normal_enabled
+					material.normal_texture = original.normal_texture
+					material.normal_scale = original.normal_scale
+					material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+					if original.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR:
+						material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+						material.alpha_scissor_threshold = original.alpha_scissor_threshold
+				if not e_casca:
+					material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+					material.alpha_scissor_threshold = 0.22
+				malha.set_surface_override_material(superficie, material)
+	for filho in no.get_children():
+		_aplicar_materiais_arvore_mapa(filho, variante)
+
+
 func _criar_montanhas_gelidas() -> void:
 	var picos: Array[Dictionary] = [
-		{"p": Vector2(1050, 510), "r": 1.6, "h": 3.2},
-		{"p": Vector2(1135, 410), "r": 1.9, "h": 4.2},
-		{"p": Vector2(1210, 330), "r": 2.0, "h": 4.8},
-		{"p": Vector2(1300, 455), "r": 1.7, "h": 3.8},
-		{"p": Vector2(1390, 355), "r": 2.1, "h": 4.6},
-		{"p": Vector2(1480, 485), "r": 1.8, "h": 3.5},
-		{"p": Vector2(1580, 550), "r": 1.5, "h": 3.0},
-		{"p": Vector2(1440, 600), "r": 1.4, "h": 2.8},
-		{"p": Vector2(1260, 585), "r": 1.5, "h": 3.1}
+		{"p": Vector2(1050, 510), "r": 2.0, "h": 4.3},
+		{"p": Vector2(1135, 410), "r": 2.3, "h": 5.3},
+		{"p": Vector2(1210, 330), "r": 2.55, "h": 6.0},
+		{"p": Vector2(1300, 455), "r": 2.1, "h": 5.0},
+		{"p": Vector2(1390, 355), "r": 2.55, "h": 5.8},
+		{"p": Vector2(1480, 485), "r": 2.2, "h": 4.5},
+		{"p": Vector2(1580, 550), "r": 1.9, "h": 3.9},
+		{"p": Vector2(1440, 600), "r": 1.8, "h": 3.8},
+		{"p": Vector2(1260, 585), "r": 1.95, "h": 4.1}
 	]
 	for indice in range(picos.size()):
 		var pico: Dictionary = picos[indice]
@@ -467,34 +503,43 @@ func _criar_cidade_aurelia() -> void:
 	add_child(cidade)
 
 	# Anel de muralhas com torres espaçadas, deixando as entradas legíveis.
-	for indice in range(16):
-		var angulo := TAU * float(indice) / 16.0
+	for indice in range(18):
+		var angulo := TAU * float(indice) / 18.0
+		var raio := 4.85
 		var torre := MeshInstance3D.new()
 		var malha := CylinderMesh.new()
-		malha.top_radius = 0.12
-		malha.bottom_radius = 0.19
-		malha.height = 0.88
-		malha.radial_segments = 6
+		malha.top_radius = 0.15
+		malha.bottom_radius = 0.27
+		malha.height = 1.28
+		malha.radial_segments = 8
 		torre.mesh = malha
-		var raio := 3.55
-		torre.position = Vector3(cos(angulo) * raio, 0.44, sin(angulo) * raio)
+		torre.position = Vector3(cos(angulo) * raio, 0.64, sin(angulo) * raio)
 		torre.material_override = _material_solido(Color("#c9b38a"))
 		cidade.add_child(torre)
 
-	# Palácio central em pedra clara e telhado dourado.
-	_criar_predio_local(cidade, Vector3(0.0, 0.58, 0.0), 1.8, 1.6, 1.8, 1.35, Color("#d8c8a2"), Color("#c18b38"), true)
-	for indice in range(14):
-		var angulo := TAU * float(indice) / 14.0
-		var raio := 1.55 + float(posmod(indice, 3)) * 0.7
+		var muro := MeshInstance3D.new()
+		var trecho_muro := BoxMesh.new()
+		trecho_muro.size = Vector3(1.72, 0.56, 0.28)
+		muro.mesh = trecho_muro
+		muro.position = Vector3(cos(angulo + PI / 18.0) * raio, 0.48, sin(angulo + PI / 18.0) * raio)
+		muro.rotation.y = angulo + PI / 2.0
+		muro.material_override = _material_solido(Color("#ae9976"))
+		cidade.add_child(muro)
+
+	# Palácio central ampliado, com base de pedra clara e telhados dourados.
+	_criar_predio_local(cidade, Vector3(0.0, 0.76, 0.0), 2.65, 2.3, 2.35, 1.75, Color("#e0d0aa"), Color("#c18b38"), true)
+	for indice in range(20):
+		var angulo := TAU * float(indice) / 20.0
+		var raio := 2.25 + float(posmod(indice, 3)) * 0.66
 		var posicao := Vector3(cos(angulo) * raio, 0.0, sin(angulo) * raio)
-		var largura := 0.52 + float(posmod(indice * 5, 3)) * 0.14
+		var largura := 0.72 + float(posmod(indice * 5, 3)) * 0.16
 		_criar_predio_local(
 			cidade,
 			posicao,
 			largura,
-			largura * 0.85,
-			0.36 + float(posmod(indice * 7, 4)) * 0.12,
-			0.28,
+			largura * 0.86,
+			0.48 + float(posmod(indice * 7, 4)) * 0.12,
+			0.38,
 			Color("#d2bf98"),
 			Color("#8d563c"),
 			false
@@ -544,7 +589,8 @@ func _criar_lago_aurelia() -> void:
 	disco.radial_segments = 48
 	lago.mesh = disco
 	lago.position = _mapear_posicao("imperio", Vector2(1540, 920), 0.055)
-	lago.material_override = _material_solido(Color("#287d8a"), 0.22)
+	lago.scale = Vector3(1.32, 1.0, 0.72)
+	lago.material_override = _material_solido(Color("#205f6d"), 0.42)
 	add_child(lago)
 
 
@@ -632,8 +678,8 @@ func _criar_regiao_das_sombras() -> void:
 			"Espigao_Sombrio_%02d" % indice,
 			espigões[indice],
 			"sombras",
-			0.45 + float(indice % 3) * 0.12,
-			1.9 + float(indice % 4) * 0.42,
+			0.78 + float(indice % 3) * 0.16,
+			2.8 + float(indice % 4) * 0.52,
 			Color("#3f3c4c"),
 			Color("#76618e")
 		)
@@ -718,8 +764,8 @@ func _criar_rotulo(texto: String, ponto: Vector2, altura: float, cor: Color) -> 
 	var rotulo := Label3D.new()
 	rotulo.text = texto
 	rotulo.name = "Rotulo_" + texto.to_snake_case()
-	rotulo.font_size = 62
-	rotulo.pixel_size = 0.012
+	rotulo.font_size = 72
+	rotulo.pixel_size = 0.019
 	rotulo.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	rotulo.no_depth_test = true
 	rotulo.outline_size = 9
