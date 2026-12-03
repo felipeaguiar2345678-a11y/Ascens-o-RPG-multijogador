@@ -6,7 +6,7 @@ O cenário deixa de espalhar árvores e arbustos por fórmulas repetitivas. A ve
 
 1. Instale o Tiled Map Editor gratuito: https://www.mapeditor.org/
 2. Abra `godot/maps/clareira_inicial.tmj`.
-3. Edite o chão na camada `Detalhes_do_terreno` usando o atlas `Detalhes sutis dos biomas`. As camadas `Arvores`, `Subbosque` e `Troncos_e_rochas` controlam os objetos grandes e a vegetação.
+3. Edite o chão na camada `Detalhes_do_terreno` usando o atlas `Detalhes sutis dos biomas`. `Floresta_Arcana/Arvores`, `Floresta_Arcana/Subbosque` e `Floresta_Arcana/Troncos_e_rochas` organizam a mata. `Clareira_Inicial/Arvores`, `Clareira_Inicial/Subbosque`, `Clareira_Inicial/Troncos_e_rochas` e `Clareira_Inicial/Flores_e_fungos` formam o anel natural ao redor da clareira.
 4. Preserve o tileset incorporado ao mapa e os caminhos de imagem relativos para `../assets/biomas/`.
 5. Salve no formato JSON do Tiled (`.tmj`).
 
@@ -14,8 +14,10 @@ O mapa tem 75 × 75 células de 32 px, compatível com o limite atual de 2400 ×
 
 ## Regras de composição
 
-- A Clareira Inicial permanece aberta, com um raio livre de pelo menos 300 px a partir de (1190, 1520).
+- A Clareira Inicial permanece aberta, com um raio livre de pelo menos 300 px a partir de (1190, 1520); árvores, pedras e folhagens do perímetro ficam fora desse círculo.
 - As árvores são posicionadas em bosques legíveis, com intervalos e silhuetas alternadas, em vez de grade ou dispersão aleatória.
+- A decoração `Clareira_Inicial/*` é validada dentro do continente do Império de Aurélia e de uma elipse de perímetro; nenhum objeto dessa camada pode aparecer no mar ou migrar para outro bioma.
+- O solo da clareira usa uma textura vetorial de alta resolução, com bordas orgânicas, manchas sutis de relva e variações naturais de terra; o centro fica visualmente limpo para personagens e interações.
 - O caminho para Aurelia e o corredor do rio permanecem transitáveis.
 - O sub-bosque usa poucos agrupamentos intencionais; não preencher cada espaço vazio.
 - As camadas são visuais. Colisões, recursos, criaturas, NPCs e estado multiplayer continuam sob controle dos sistemas existentes do jogo.
