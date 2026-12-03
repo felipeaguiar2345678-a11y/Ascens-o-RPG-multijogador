@@ -118,8 +118,17 @@ func _executar() -> void:
 		_falhar("A interface de inventário/equipamentos não foi integrada à partida.")
 		mundo.free()
 		return
+	var botao_mochila := inventario.get("botao_abrir") as Button
+	if botao_mochila == null:
+		_falhar("O botão de acesso à mochila não foi criado.")
+		mundo.free()
+		return
+	if botao_mochila.anchor_top != 0.0 or botao_mochila.offset_top < 160.0 or botao_mochila.custom_minimum_size.x > 96.0 or botao_mochila.custom_minimum_size.y > 34.0:
+		_falhar("O atalho da mochila voltou a ocupar o centro ou a cobrir a área de exploração.")
+		mundo.free()
+		return
 
-	print("MUNDO JOGAVEL OK: cena visível, jogador, avatar, câmera ativa, Tiled com %d objetos e %d células, inventário integrado." % [
+	print("MUNDO JOGAVEL OK: cena visível, jogador, avatar, câmera ativa, Tiled com %d objetos e %d células, inventário compacto integrado." % [
 		int(mapa.get("quantidade_objetos")),
 		int(mapa.get("quantidade_celulas_terreno"))
 	])
