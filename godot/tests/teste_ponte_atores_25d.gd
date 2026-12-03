@@ -91,7 +91,7 @@ func _executar() -> void:
 	if is_instance_valid(visual_remoto):
 		_falhar("A remoção do ator deixou sua representação 3D no cenário.")
 		return
-	if ponte.registrar_ator("", origem_remota, visual_remoto):
+	if ponte.registrar_ator("", origem_remota, visual_criatura):
 		_falhar("A ponte aceitou um identificador vazio.")
 		return
 	ponte.limpar_atores()
