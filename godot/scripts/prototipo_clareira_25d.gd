@@ -165,10 +165,9 @@ func _criar_curso_dagua() -> void:
 
 func _material_agua() -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.12, 0.39, 0.43, 0.88)
-	material.roughness = 0.24
-	material.metallic = 0.12
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.albedo_color = Color("#3c7772")
+	material.roughness = 0.38
+	material.metallic = 0.03
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return material
 
@@ -351,12 +350,15 @@ func _criar_manequim_referencia() -> void:
 
 
 func _criar_arvores() -> void:
+	# Bosques periféricos em grupos assimétricos; o centro e os corredores
+	# de circulação permanecem livres, sem formar um anel geométrico.
 	var posicoes: Array[Vector2] = [
-		Vector2(-13.2, -11.8), Vector2(-8.4, -14.0), Vector2(-2.8, -14.8),
-		Vector2(4.5, -14.4), Vector2(10.8, -12.7), Vector2(14.2, -6.5),
-		Vector2(14.4, 1.0), Vector2(13.7, 8.2), Vector2(9.5, 13.5),
-		Vector2(3.2, 14.5), Vector2(-4.8, 14.1), Vector2(-11.2, 11.4),
-		Vector2(-14.3, 5.2), Vector2(-14.0, -2.4)
+		Vector2(-13.0, -12.4), Vector2(-9.8, -13.8), Vector2(-8.2, -10.4),
+		Vector2(-13.8, -7.0), Vector2(-3.8, -15.0), Vector2(2.0, -14.4),
+		Vector2(8.2, -13.6), Vector2(12.6, -10.2), Vector2(14.3, -5.8),
+		Vector2(13.4, 2.0), Vector2(10.2, 7.8), Vector2(12.8, 12.2),
+		Vector2(6.2, 14.0), Vector2(-9.8, 12.8), Vector2(-14.0, 5.8),
+		Vector2(-13.8, -1.2)
 	]
 	for indice in range(posicoes.size()):
 		_criar_arvore(posicoes[indice], indice)
@@ -402,8 +404,8 @@ func _aplicar_materiais_arvore(no: Node, variante: int) -> void:
 					material.albedo_color = Color("#a4774d")
 				else:
 					var paleta_folhas: Array[Color] = [
-						Color("#79a94d"), Color("#6f9f46"), Color("#86b65a"),
-						Color("#659443"), Color("#80ad53")
+						Color("#4d7337"), Color("#567b3b"), Color("#638544"),
+						Color("#496d35"), Color("#6a8848")
 					]
 					material.albedo_color = paleta_folhas[posmod(variante, paleta_folhas.size())]
 				instancia.set_surface_override_material(superficie, material)
@@ -578,18 +580,26 @@ func _criar_arbusto(posicao: Vector2, variante: int) -> void:
 	arbusto.name = "Arbusto_%02d" % variante
 	arbusto.position = Vector3(posicao.x, _altura_terreno(posicao.x, posicao.y), posicao.y)
 	add_child(arbusto)
-	var esfera := SphereMesh.new()
-	esfera.radius = 0.46
-	esfera.height = 0.72
-	esfera.radial_segments = 10
-	esfera.rings = 6
-	for parte in range(4):
-		var angulo := float(parte) * TAU / 4.0
+
+	# Três massas de folhagem irregulares e parcialmente sobrepostas substituem
+	# as esferas isoladas; cada arbusto recebe uma silhueta determinística própria.
+	var quantidades := 3 + posmod(variante, 2)
+	for parte in range(quantidades):
+		var angulo := float(parte) * TAU / float(quantidades) + float(variante) * 0.37
 		var folha := MeshInstance3D.new()
-		folha.mesh = esfera
+		folha.name = "MassaFolhagem_%02d" % parte
+		folha.mesh = _montar_malha_copa(
+			0.48 + float(posmod(variante + parte * 3, 4)) * 0.075,
+			0.66 + float(posmod(variante * 2 + parte, 3)) * 0.12,
+			variante * 7 + parte * 13
+		)
 		folha.material_override = _material_folhas[posmod(variante + parte + 1, _material_folhas.size())]
-		folha.position = Vector3(cos(angulo) * 0.25, 0.27 + float(parte % 2) * 0.08, sin(angulo) * 0.25)
-		folha.scale = Vector3(1.0, 0.84, 0.92)
+		folha.position = Vector3(
+			cos(angulo) * 0.27,
+			0.16 + float(parte % 2) * 0.10,
+			sin(angulo) * 0.27
+		)
+		folha.scale = Vector3(1.0, 0.62, 0.9)
 		arbusto.add_child(folha)
 
 
