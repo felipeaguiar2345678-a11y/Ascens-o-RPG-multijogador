@@ -329,9 +329,9 @@ func _criar_interface_loja_aurelia() -> void:
 	painel_loja_aurelia.anchor_top = 0.0
 	painel_loja_aurelia.anchor_bottom = 0.0
 	painel_loja_aurelia.offset_left = 14.0
-	painel_loja_aurelia.offset_right = 246.0
+	painel_loja_aurelia.offset_right = 214.0
 	painel_loja_aurelia.offset_top = 72.0
-	painel_loja_aurelia.offset_bottom = 262.0
+	painel_loja_aurelia.offset_bottom = 222.0
 	painel_loja_aurelia.visible = false
 
 	var estilo := StyleBoxFlat.new()
@@ -339,39 +339,33 @@ func _criar_interface_loja_aurelia() -> void:
 	estilo.border_color = Color("#b99a5b", 0.94)
 	estilo.set_border_width_all(1)
 	estilo.set_corner_radius_all(10)
-	estilo.content_margin_left = 5
-	estilo.content_margin_right = 5
-	estilo.content_margin_top = 4
-	estilo.content_margin_bottom = 4
+	estilo.content_margin_left = 3
+	estilo.content_margin_right = 3
+	estilo.content_margin_top = 3
+	estilo.content_margin_bottom = 3
 	painel_loja_aurelia.add_theme_stylebox_override("panel", estilo)
 	camada.add_child(painel_loja_aurelia)
 
 	var coluna := VBoxContainer.new()
-	coluna.add_theme_constant_override("separation", 2)
+	coluna.add_theme_constant_override("separation", 1)
 	painel_loja_aurelia.add_child(coluna)
 
 	var titulo := Label.new()
 	titulo.text = "MERCADO DE AURÉLIA"
 	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	titulo.add_theme_font_size_override("font_size", 11)
+	titulo.add_theme_font_size_override("font_size", 9)
 	titulo.add_theme_color_override("font_color", Color("#e6c47e"))
 	coluna.add_child(titulo)
-
-	var subtitulo := Label.new()
-	subtitulo.text = "Itens • bronzes"
-	subtitulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	subtitulo.add_theme_font_size_override("font_size", 8)
-	coluna.add_child(subtitulo)
 
 	for produto in SISTEMA_LOJA_AURELIA.listar_produtos():
 		if not (produto is Dictionary):
 			continue
 		var linha := HBoxContainer.new()
-		linha.add_theme_constant_override("separation", 3)
+		linha.add_theme_constant_override("separation", 2)
 		var nome_produto := Label.new()
 		nome_produto.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		nome_produto.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		nome_produto.add_theme_font_size_override("font_size", 8)
+		nome_produto.add_theme_font_size_override("font_size", 7)
 		nome_produto.text = "%s  •  %d bronzes" % [
 			str(produto.get("nome", "Produto")),
 			int(produto.get("precoBronze", 0))
@@ -380,8 +374,8 @@ func _criar_interface_loja_aurelia() -> void:
 
 		var comprar := Button.new()
 		comprar.text = "Comprar"
-		comprar.custom_minimum_size = Vector2(62.0, 23.0)
-		comprar.add_theme_font_size_override("font_size", 8)
+		comprar.custom_minimum_size = Vector2(54.0, 20.0)
+		comprar.add_theme_font_size_override("font_size", 7)
 		comprar.pressed.connect(_solicitar_compra_loja_aurelia.bind(str(produto.get("itemId", ""))))
 		linha.add_child(comprar)
 		botoes_compra_loja_aurelia.append(comprar)
@@ -391,7 +385,7 @@ func _criar_interface_loja_aurelia() -> void:
 	texto_estado_loja_aurelia.text = "Aproxime-se para negociar."
 	texto_estado_loja_aurelia.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	texto_estado_loja_aurelia.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	texto_estado_loja_aurelia.add_theme_font_size_override("font_size", 8)
+	texto_estado_loja_aurelia.add_theme_font_size_override("font_size", 7)
 	coluna.add_child(texto_estado_loja_aurelia)
 
 
