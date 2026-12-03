@@ -24,9 +24,13 @@ func _executar() -> void:
 	if extensao_terreno.x < 78.0 or extensao_terreno.z < 78.0:
 		_falhar("O terreno precisa ultrapassar o enquadramento para esconder bordas retangulares.")
 		return
-	var material_solo := terreno.mesh.surface_get_material(0) as StandardMaterial3D
-	if material_solo == null or not material_solo.vertex_color_use_as_albedo or material_solo.albedo_texture != null:
-		_falhar("O solo-base precisa manter variação procedural sem textura repetitiva.")
+	var material_solo := terreno.mesh.surface_get_material(0) as ShaderMaterial
+	if material_solo == null or material_solo.shader == null:
+		_falhar("O terreno precisa usar o shader procedural dedicado.")
+		return
+	var codigo_solo := material_solo.shader.code
+	if not codigo_solo.contains("noise2d") or not codigo_solo.contains("COLOR.rgb"):
+		_falhar("O shader do piso precisa combinar ruído em escalas diferentes com a cor de vértice.")
 		return
 	var prado := piloto.get_node_or_null("Prado_Visual") as MeshInstance3D
 	if prado == null or prado.mesh == null or prado.mesh.get_surface_count() == 0:
