@@ -21,6 +21,7 @@ func _initialize() -> void:
 
 	var nomes_camadas: Array[String] = []
 	var quantidade_arvores := 0
+	var quantidade_arvores_clareira := 0
 	var total_objetos := 0
 	var objetos_runtime_esperados := 0
 	var quantidade_celulas_mapa := 0
@@ -64,11 +65,23 @@ func _initialize() -> void:
 					_falhar("Uma árvore ainda está grande demais em relação ao personagem.")
 					return
 			var ponto_base := Vector2(float(objeto.get("x", 0.0)) + largura * 0.5, float(objeto.get("y", 0.0)))
+			if nome_camada.begins_with("Clareira_Inicial/"):
+				if not MapaTiled.posicao_pertence_a_clareira_inicial(ponto_base):
+					_falhar("Um objeto da clareira foi colocado fora do perímetro imperial autorizado: " + str(objeto.get("name", "")))
+					return
+				if nome_camada == "Clareira_Inicial/Arvores":
+					quantidade_arvores_clareira += 1
 			if not nome_camada.begins_with("Floresta_Arcana/") or MapaTiled.posicao_pertence_a_floresta_arcana(ponto_base):
 				objetos_runtime_esperados += 1
 
 	if not nomes_camadas.has("Floresta_Arcana/Arvores") or not nomes_camadas.has("Floresta_Arcana/Subbosque") or not nomes_camadas.has("Floresta_Arcana/Troncos_e_rochas"):
-		_falhar("As camadas editoriais de vegetação estão incompletas.")
+		_falhar("As camadas editoriais da Floresta Arcana estão incompletas.")
+		return
+	if not nomes_camadas.has("Clareira_Inicial/Arvores") or not nomes_camadas.has("Clareira_Inicial/Subbosque") or not nomes_camadas.has("Clareira_Inicial/Troncos_e_rochas") or not nomes_camadas.has("Clareira_Inicial/Flores_e_fungos"):
+		_falhar("As camadas decorativas do perímetro da Clareira Inicial estão incompletas.")
+		return
+	if quantidade_arvores_clareira < 7:
+		_falhar("A Clareira Inicial precisa de pelo menos sete árvores autorais no perímetro, sem ocupar o centro.")
 		return
 	if not tem_camada_terreno or quantidade_celulas_mapa < 180:
 		_falhar("O terreno precisa de uma camada Tiled pintável com detalhes distribuídos pelos biomas.")
@@ -103,7 +116,7 @@ func _initialize() -> void:
 		_falhar("A camada Tiled não foi convertida em TileMapLayer nativa.")
 		return
 
-	print("TESTE TILED: %d árvores autorais, %d objetos ativos de %d registrados e %d células de terreno; biomas e clareira central conferidos." % [quantidade_arvores, objetos_runtime_esperados, total_objetos, quantidade_celulas_mapa])
+	print("TESTE TILED: %d árvores da Floresta Arcana, %d árvores no perímetro da Clareira, %d objetos ativos de %d registrados e %d células de terreno." % [quantidade_arvores, quantidade_arvores_clareira, objetos_runtime_esperados, total_objetos, quantidade_celulas_mapa])
 	quit(0)
 
 
