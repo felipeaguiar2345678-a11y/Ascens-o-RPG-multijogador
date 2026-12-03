@@ -478,8 +478,8 @@ func _criar_arvores() -> void:
 func _criar_arvore(posicao: Vector2, variante: int) -> void:
 	# Os modelos CC0 reais ocupam apenas o segundo plano da floresta.
 	# As árvores procedurais próximas permanecem para comparação visual direta.
-	if variante >= 17 and MODELOS_ARVORES_QUATERNIUS.size() == 3:
-		var indice_modelo := posmod(variante - 17, MODELOS_ARVORES_QUATERNIUS.size())
+	if MODELOS_ARVORES_QUATERNIUS.size() == 3:
+		var indice_modelo := posmod(variante, MODELOS_ARVORES_QUATERNIUS.size())
 		var modelo := MODELOS_ARVORES_QUATERNIUS[indice_modelo]
 		if modelo != null:
 			var arvore := Node3D.new()
@@ -488,12 +488,12 @@ func _criar_arvore(posicao: Vector2, variante: int) -> void:
 			arvore.rotation.y = float(variante) * 2.399963
 			var instancia := modelo.instantiate() as Node3D
 			if instancia != null:
-				instancia.name = "ModeloQuaternius"
-				var escala := 0.62 + float(posmod(variante * 5, 4)) * 0.035
+				instancia.name = "ModeloQuaternius_%d" % indice_modelo
+				var escala := 0.82 + float(posmod(variante * 5, 5)) * 0.05
 				instancia.scale = Vector3(
-					escala * (0.94 + float(posmod(variante, 3)) * 0.05),
-					escala * (0.96 + float(posmod(variante * 2, 4)) * 0.035),
-					escala * (0.9 + float(posmod(variante * 7, 4)) * 0.06)
+					escala * (0.94 + float(posmod(variante, 3)) * 0.045),
+					escala * (0.96 + float(posmod(variante * 2, 4)) * 0.04),
+					escala * (0.92 + float(posmod(variante * 7, 4)) * 0.045)
 				)
 				_aplicar_materiais_arvore(instancia, variante)
 				arvore.add_child(instancia)
