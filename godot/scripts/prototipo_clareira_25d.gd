@@ -2,11 +2,11 @@ extends Node3D
 ## Piloto visual isolado de uma pequena área da Clareira Inicial em 2.5D.
 ## Não altera a simulação 2D, a geografia autoritativa nem o multiplayer.
 
-const TAMANHO_TERRENO := 80.0
+const TAMANHO_TERRENO := 120.0
 const PONTE_ATORES_25D = preload("res://scripts/ponte_atores_25d.gd")
 const ORIGEM_MUNDO_2D_25D := Vector2(1190.0, 1400.0)
 const PIXELS_POR_UNIDADE_25D := 20.0
-const SUBDIVISOES := 80
+const SUBDIVISOES := 120
 const RAIO_CLAREIRA := 5.4
 const TEXTURA_PRADO: Texture2D = preload("res://assets/biomas/clareira_solo.svg")
 const SHADER_SOLO: Shader = preload("res://shaders/piso_floresta_25d.gdshader")
@@ -100,6 +100,7 @@ func _ready() -> void:
 	_criar_curso_dagua()
 	_criar_avatar_personagem_25d()
 	_criar_arvores()
+	_criar_mata_distante()
 	_criar_arbustos()
 	_criar_vegetacao_rasteira()
 	_criar_grama()
@@ -609,6 +610,38 @@ func _criar_arvores() -> void:
 	]
 	for indice in range(posicoes.size()):
 		_criar_arvore(posicoes[indice], indice)
+
+
+func _criar_mata_distante() -> void:
+	# A região visual continua além do núcleo da Clareira. Distribuição
+	# determinística em manchas orgânicas, sem linhas, estradas ou corredores
+	# artificiais; os intervalos entre copas formam descobertas naturais.
+	var ruido_mata := FastNoiseLite.new()
+	ruido_mata.seed = 9021026
+	ruido_mata.frequency = 0.115
+	ruido_mata.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	ruido_mata.fractal_octaves = 3
+	var indice := 100
+	for z in range(-6, 7):
+		for x in range(-6, 7):
+			var centro := Vector2(float(x) * 8.7, float(z) * 8.7)
+			var variacao := ruido_mata.get_noise_2d(centro.x + 17.0, centro.y - 31.0)
+			var distancia := centro.length()
+			if distancia < 31.0 or distancia > 57.0:
+				continue
+			# Densidade variável: bolsões fechados alternam com pequenas
+			# aberturas irregulares, nunca alinhadas como trilhas.
+			if variacao < -0.16:
+				continue
+			var deslocamento := Vector2(
+				sin(float(x * 37 + z * 19)) * 2.1,
+				cos(float(x * 13 - z * 29)) * 2.0
+			)
+			var posicao := centro + deslocamento
+			if posicao.length() < 30.0:
+				continue
+			_criar_arvore(posicao, indice)
+			indice += 1
 
 
 func _criar_arvore(posicao: Vector2, variante: int) -> void:
