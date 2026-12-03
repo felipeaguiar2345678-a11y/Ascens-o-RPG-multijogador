@@ -6,7 +6,7 @@ A prioridade aprovada é entregar primeiro um **mini jogo completo, pequeno e re
 
 1. Clareira Inicial, com abrigo, fogueira, recursos e NPCs.
 2. Um trecho explorável da Floresta Arcana, com vegetação, criaturas e encontros.
-3. A estrada e a aproximação até Aurélia.
+3. A transição selvagem e orgânica até os arredores de Aurélia, sem estrada ou trilha desenhada.
 4. Uma parte central acessível da cidade, com construções, comércio e NPCs.
 
 A capital de Aurélia deve ser o marco visual da região, mas não é necessário construir agora todo o Império, todas as regiões do mapa-múndi nem os demais continentes.
@@ -39,7 +39,9 @@ As posições acima são referências para composição e integração; não mov
 - Câmera superior inclinada, com sensação 2.5D, profundidade, volume e escala coerente entre personagem, árvores, construções e criaturas.
 - Clareira central legível, com área livre para movimentação e interações; vegetação mais densa na borda, sem bloquear a exploração livre.
 - Floresta organizada em bosques naturais, com espécies, copas, arbustos, samambaias, raízes, flores, pedras e troncos.
-- Conexões naturais entre clareira, floresta e Aurélia, sem estradas ou trilhas desenhadas; rios com margens visíveis e travessias coerentes.
+- Conexão contínua e orgânica entre Clareira Inicial, Floresta Arcana e Aurélia, sem estradas, trilhas desenhadas, placas ou corredores artificiais. O jogador descobre os locais explorando o terreno.
+- Dentro de Aurélia, ruas e praças urbanas fazem parte da arquitetura da cidade; elas não se prolongam como estradas pelo campo.
+- A floresta deve conter bosques densos, variações de relevo, clareiras secundárias e pontos de interesse discretos, sem limites artificiais de espécies ou criaturas.
 - Aurélia deve ser reconhecível: muralhas, portão, torres, telhados, ruas e ao menos um trecho de cidade que o jogador possa visitar.
 - NPCs, comércio, recursos e locais interativos precisam estar ligados a sistemas reais, não apenas desenhados no cenário.
 - Dia/noite, iluminação e sombras devem seguir o relógio compartilhado.
@@ -55,15 +57,22 @@ A cena panorâmica `scenes/mapa_regional_aurelia_25d.tscn` é, por enquanto, um 
 
 1. Corrigir e testar a entrada: autenticação, criação/recuperação do personagem e transição visível até o mundo.
 2. Garantir que o mundo principal realmente inicialize: jogador, avatar, câmera, mapa Tiled, HUD e inventário.
-3. Finalizar a Clareira Inicial e o trecho de Floresta Arcana com qualidade visual consistente.
-4. Integrar Aurélia acessível, com portão, ruas, construções, NPCs e comércio inicial.
-5. Integrar criaturas, habitats, recursos, coleta, fabricação, itens e progressão nesta área.
-6. Fechar o ciclo completo do combate: encontro, transição, turno, quatro habilidades, Suprema, vitória/derrota e recompensas.
-7. Validar dois clientes reais no mesmo espaço, incluindo presença, movimento, encontros, combate e persistência após reconexão.
-8. Revisar HUD, toque/joystick, desempenho e estabilidade em Android.
+3. Completar visualmente a Clareira Inicial e a Floresta Arcana em 2.5D, incluindo relevo, vegetação, água, sombras e pontos de exploração.
+4. Integrar visualmente os arredores e a parte central de Aurélia ao mesmo cenário 2.5D contínuo.
+5. Validar a região inteira em movimento, com transições sem emendas, escala coerente, oclusão e desempenho Android.
+6. Só depois do aceite visual do mapa retomar sistemas de gameplay, combate, NPCs, multiplayer prático e demais frentes.
 
 ## Critérios de conclusão da mini versão
 
 A mini versão só será aprovada quando o jogador puder criar conta, criar ou carregar personagem, entrar na Clareira, explorar a floresta, encontrar criaturas, combater, receber recompensas, coletar/fabricar, visitar parte de Aurélia, interagir com outros jogadores e retornar depois sem perder o progresso.
 
 Uma captura estática ou um teste de compilação não substitui o teste de gameplay. A expansão do mapa-múndi só começa depois desse aceite.
+
+
+## Decisão de execução atual — 2026-12-03
+
+O foco ativo foi restringido pelo jogador ao mapa e à qualidade visual 2.5D. Não abrir frentes paralelas de combate, missões, economia, expansão de criaturas ou outras funcionalidades enquanto a região visual não estiver pronta. Não impor limite de espécies ou criaturas como solução de desempenho; consultar e preservar as especificações já existentes no código.
+
+A conexão entre Clareira Inicial, Floresta Arcana e Aurélia deve ser contínua, mas sem estradas ou trilhas rurais. A orientação é exploração livre: o terreno, a vegetação e os marcos naturais devem sugerir possibilidades sem guiar o jogador por corredores evidentes. A cidade pode manter sua malha urbana própria.
+
+O piloto 2.5D atual é uma amostra isolada e não está integrado à cena jogável. A captura real do commit `45386cc5ff5b8d36fc95af769ba902d8e2343775` mostra a qualidade-base de árvores, sub-bosque, terreno e riacho; a captura da cena principal confirma que o mundo de produção ainda usa a apresentação 2D anterior. A suíte Godot 4.7.2 passou integralmente nesse commit. Portanto, a integração 2.5D e a composição da região completa continuam pendentes; não declarar o mapa concluído por causa do piloto ou da aprovação dos testes.
