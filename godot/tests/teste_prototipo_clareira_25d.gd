@@ -21,7 +21,7 @@ func _executar() -> void:
 		_falhar("A malha do terreno 2.5D não foi gerada.")
 		return
 	var extensao_terreno := terreno.mesh.get_aabb().size
-	if extensao_terreno.x < 78.0 or extensao_terreno.z < 78.0:
+	if extensao_terreno.x < 118.0 or extensao_terreno.z < 118.0:
 		_falhar("O terreno precisa ultrapassar o enquadramento para esconder bordas retangulares.")
 		return
 	var material_solo := terreno.mesh.surface_get_material(0) as ShaderMaterial
@@ -98,7 +98,18 @@ func _executar() -> void:
 			arvores += 1
 		elif filho.name.begins_with("Arbusto_"):
 			arbustos += 1
-	if arvores < 38:
+	if arvores < 80:
+		_falhar("A região precisa continuar com mata densa além do núcleo da Clareira, sem terminar numa borda curta.")
+		return
+	var arvores_distantes := 0
+	for filho in piloto.get_children():
+		if filho.name.begins_with("Arvore_") and filho is Node3D:
+			var arvore_distante := filho as Node3D
+			if Vector2(arvore_distante.position.x, arvore_distante.position.z).length() > 30.0:
+				arvores_distantes += 1
+	if arvores_distantes < 35:
+		_falhar("A expansão da floresta precisa criar profundidade e continuidade ao redor da clareira.")
+		return
 		_falhar("O piloto precisa de pelo menos 36 árvores em primeiro, segundo e terceiro plano para formar mata ao redor da clareira.")
 		return
 	var distribuicao_modelos: Array[int] = [0, 0, 0, 0, 0, 0, 0, 0]
