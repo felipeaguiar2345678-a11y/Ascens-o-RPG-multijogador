@@ -106,6 +106,7 @@ func _ready() -> void:
 	_criar_flores()
 	_criar_cogumelos()
 	_criar_pedras()
+	_criar_marco_rochoso_oculto()
 	_criar_trevos()
 	_criar_seixos()
 
@@ -1176,6 +1177,42 @@ func _criar_seixos() -> void:
 			modelo.scale = Vector3.ONE * escala
 			grupo.add_child(modelo)
 		add_child(grupo)
+
+
+func _criar_marco_rochoso_oculto() -> void:
+	# Formação natural escondida entre as copas: não é ruína sinalizada,
+	# nem ponto luminoso que entregue sua posição à distância.
+	var raiz := Node3D.new()
+	raiz.name = "Formacao_Rochosa_Oculta"
+	raiz.position = Vector3(-20.8, _altura_terreno(-20.8, -22.6), -22.6)
+	add_child(raiz)
+
+	var distribuicao: Array[Vector3] = [
+		Vector3(-1.35, 0.0, -0.55),
+		Vector3(-0.42, 0.0, -1.18),
+		Vector3(0.82, 0.0, -0.92),
+		Vector3(1.42, 0.0, 0.34),
+		Vector3(0.18, 0.0, 1.28)
+	]
+	for indice in range(distribuicao.size()):
+		var pedra := MODELOS_PEDRAS[posmod(indice, MODELOS_PEDRAS.size())].instantiate() as Node3D
+		pedra.name = "Rocha_Antiga_%02d" % indice
+		pedra.position = distribuicao[indice]
+		pedra.rotation.y = float(indice) * 1.37
+		var escala := [1.12, 0.78, 1.34, 0.92, 0.68][indice]
+		pedra.scale = Vector3(escala, escala * [1.0, 0.78, 1.08, 0.86, 0.72][indice], escala)
+		raiz.add_child(pedra)
+
+	var vegetacao := MODELOS_SAMAMBAMBAIAS_SEGURO()
+	var cobertura := vegetacao.instantiate() as Node3D
+	cobertura.name = "Samambaia_Sobre_Rocha"
+	cobertura.position = Vector3(-0.72, 0.0, 0.62)
+	cobertura.scale = Vector3.ONE * 0.42
+	raiz.add_child(cobertura)
+
+
+func MODELOS_SAMAMBAMBAIAS_SEGURO() -> PackedScene:
+	return MODELOS_SAMAMBAIAS[1]
 
 
 func _aplicar_material_folhas_verdes(no: Node) -> void:
