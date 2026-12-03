@@ -2122,23 +2122,33 @@ func _atualizar_proximidade_oficina() -> void:
 
 func _desenhar_clareira_inicial() -> void:
 	var centro := Vector2(1190.0, 1120.0)
-	draw_circle(centro + Vector2(0, 12), 188.0, Color("#263c2c", 0.22))
+	# Sombra orgânica acompanha a borda do prado: sem a antiga mancha circular rígida.
+	var sombra_prado := PackedVector2Array()
+	for indice in range(40):
+		var angulo := TAU * float(indice) / 40.0
+		var variacao := 1.0 + 0.045 * sin(float(indice) * 1.73) + 0.025 * cos(float(indice) * 0.91)
+		sombra_prado.append(centro + Vector2(cos(angulo) * 230.0 * variacao, sin(angulo) * 174.0 * variacao) + Vector2(0.0, 12.0))
+	draw_colored_polygon(sombra_prado, Color("#263c2c", 0.24))
+	# A textura vetorial tem a mesma proporção do terreno e bordas irregulares transparentes.
 	draw_texture_rect(CLAREIRA_SOLO, Rect2(centro + Vector2(-220.0, -165.0), Vector2(440.0, 330.0)), false)
-	var trilha := PackedVector2Array([centro + Vector2(0, 145), centro + Vector2(22, 205), Vector2(1230, 1390), Vector2(1190, 1510)])
-	draw_polyline(trilha, Color("#594b36"), 29.0, true)
+	# A trilha sai do prado em uma curva suave, preservando a rota e as coordenadas antigas.
+	var trilha := PackedVector2Array([
+		centro + Vector2(0, 145),
+		centro + Vector2(9, 174),
+		centro + Vector2(22, 205),
+		Vector2(1220, 1338),
+		Vector2(1244, 1370),
+		Vector2(1248, 1402),
+		Vector2(1228, 1440),
+		Vector2(1190, 1510)
+	])
+	draw_polyline(trilha, Color("#594b36", 0.78), 29.0, true)
 	_desenhar_trilha_texturizada(trilha, 25.0)
-	for i in range(44):
-		var angulo := float(i) * 2.399963
-		var distancia := 38.0 + float((i * 31) % 105)
-		var ponto := centro + Vector2(cos(angulo), sin(angulo)) * distancia
-		if absf(ponto.x - centro.x) < 16.0 and ponto.y > centro.y + 85.0:
-			continue
-		draw_circle(ponto, 2.0 + float(i % 3), Color("#b2a16c") if i % 3 == 0 else Color("#536b43"))
+	# Abrigos, fogueira e bancada mantêm os pontos de interação já utilizados pelo jogo.
 	_desenhar_abrigo_clareira(centro + Vector2(-94, -35), 0.9)
 	_desenhar_abrigo_clareira(centro + Vector2(88, -56), 0.78)
 	_desenhar_abrigo_clareira(centro + Vector2(8, 88), 0.72)
 	draw_texture_rect(FOGUEIRA_CLAREIRA, Rect2(centro + Vector2(-38, -15), Vector2(76, 76)), false)
-	# Bancada artesanal dos Viajantes, posicionada ao lado da fogueira.
 	var bancada := Vector2(130.0, 390.0)
 	draw_rect(Rect2(centro + bancada + Vector2(-34.0, -9.0), Vector2(68.0, 18.0)), Color("#59402c"))
 	draw_rect(Rect2(centro + bancada + Vector2(-38.0, -17.0), Vector2(76.0, 10.0)), Color("#a98252"))
