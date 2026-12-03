@@ -1027,7 +1027,7 @@ func _criar_cogumelos() -> void:
 			var modelo := MODELOS_COGUMELOS[cogumelo_indice].instantiate() as Node3D
 			modelo.name = "Cogumelo_%02d" % cogumelo_indice
 			modelo.position = deslocamentos[cogumelo_indice]
-			var escala := [1.0, 0.34, 0.48][cogumelo_indice]
+			var escala: float = [1.0, 0.34, 0.48][cogumelo_indice]
 			modelo.scale = Vector3.ONE * escala * (0.92 + float((indice + cogumelo_indice) % 3) * 0.08)
 			grupo.add_child(modelo)
 		add_child(grupo)
