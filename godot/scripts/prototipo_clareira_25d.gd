@@ -269,11 +269,11 @@ func _altura_terreno(x: float, z: float) -> float:
 	# O bosque ganha ondulações largas de terreno e pequenas lombas,
 	# enquanto o núcleo de circulação da clareira permanece quase plano.
 	# Lombas mais legíveis, ainda suaves e sem degraus artificiais.
-	var ondulacao := _ruido.get_noise_2d(x * 0.32 + 8.0, z * 0.32 - 13.0) * 1.38
-	ondulacao += _ruido_solo.get_noise_2d(x * 0.17 - 29.0, z * 0.17 + 37.0) * 0.62
-	ondulacao += _ruido.get_noise_2d(x * 0.88 + 5.0, z * 0.88 - 7.0) * 0.21
-	ondulacao += sin(x * 0.24 + z * 0.11) * 0.22
-	ondulacao += cos(z * 0.19 - x * 0.16) * 0.16
+	var ondulacao := _ruido.get_noise_2d(x * 0.32 + 8.0, z * 0.32 - 13.0) * 1.65
+	ondulacao += _ruido_solo.get_noise_2d(x * 0.17 - 29.0, z * 0.17 + 37.0) * 0.78
+	ondulacao += _ruido.get_noise_2d(x * 0.88 + 5.0, z * 0.88 - 7.0) * 0.26
+	ondulacao += sin(x * 0.24 + z * 0.11) * 0.25
+	ondulacao += cos(z * 0.19 - x * 0.16) * 0.18
 	return -0.14 + ondulacao * mistura
 
 
