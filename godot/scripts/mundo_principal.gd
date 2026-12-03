@@ -16,6 +16,7 @@ const RECURSO_ERVA_COLETA: Texture2D = preload("res://assets/biomas/recurso_erva
 const RECURSO_FUNGO_COLETA: Texture2D = preload("res://assets/biomas/recurso_fungo_coleta.svg")
 const MAPA_TILED_SCRIPT = preload("res://scripts/mapa_tiled_runtime.gd")
 const SISTEMA_LOJA_AURELIA = preload("res://scripts/sistema_loja_aurelia.gd")
+const SISTEMA_GUARDA_AURELIA = preload("res://scripts/sistema_guarda_aurelia.gd")
 
 const TAMANHO_MUNDO := Vector2(2400.0, 2400.0)
 const Geometria = preload("res://scripts/sistema_geometria_mundo.gd")
@@ -140,6 +141,12 @@ var botao_missoes_viajante: Button
 var lista_missoes_viajante: VBoxContainer
 var aguardando_missoes_viajante := false
 var mercador_aurelia: Node2D
+var guarda_aurelia: Node2D
+var painel_guarda_aurelia: PanelContainer
+var texto_guarda_aurelia: Label
+var botao_guarda_aurelia: Button
+var etapa_conversa_guarda := 0
+var estava_perto_guarda_aurelia := false
 var painel_loja_aurelia: PanelContainer
 var texto_estado_loja_aurelia: Label
 var botoes_compra_loja_aurelia: Array[Button] = []
@@ -170,6 +177,7 @@ func _process(delta: float) -> void:
 	_atualizar_interface_placa_clareira()
 	_atualizar_interface_abrigos_clareira()
 	_atualizar_interface_viajante_clareira()
+	_atualizar_interface_guarda_aurelia()
 	_atualizar_interface_loja_aurelia()
 	_atualizar_interface_coleta_recursos()
 	var ataque: Dictionary = estado_serpente_publico.get("ataquePreparando", {})
@@ -258,6 +266,8 @@ func _ready() -> void:
 	_criar_interface_abrigos_clareira()
 	_criar_viajante_clareira()
 	_criar_interface_viajante_clareira()
+	_criar_guarda_aurelia()
+	_criar_interface_guarda_aurelia()
 	_criar_mercador_aurelia()
 	_criar_interface_loja_aurelia()
 	_criar_interface_coleta_recursos()
@@ -279,6 +289,116 @@ func _desenhar_recursos_coletaveis() -> void:
 				textura = RECURSO_FUNGO_COLETA
 		draw_texture_rect(textura, Rect2(posicao + Vector2(-25.0, -42.0), Vector2(50.0, 50.0)), false)
 
+
+
+func _criar_guarda_aurelia() -> void:
+	guarda_aurelia = Node2D.new()
+	guarda_aurelia.name = "GuardaAurelia"
+	guarda_aurelia.position = SISTEMA_GUARDA_AURELIA.POSICAO_GUARDA
+	guarda_aurelia.z_index = roundi(guarda_aurelia.position.y / 8.0) + 1
+
+	var avatar := preload("res://scripts/avatar_personagem.gd").new() as Node2D
+	avatar.name = "AvatarGuarda"
+	avatar.configurar({
+		"racaId":"humano",
+		"sexo":"masculino",
+		"aparenciaId":"masc_elmo_leve",
+		"anatomiaRacial":{"altura":1.0,"porte":"robusto","orelhas":"humanas"},
+		"equipamentos":{
+			"torso":"peitoral_placas",
+			"cabeca":"elmo_placas",
+			"pernas":"grevas_aco",
+			"maos":"manoplas_placas",
+			"pes":"botas_placas",
+			"mao_principal":"espada_madeira",
+			"mao_secundaria":"escudo_madeira"
+		}
+	})
+	guarda_aurelia.add_child(avatar)
+
+	var nome := Label.new()
+	nome.name = "NomeGuarda"
+	nome.text = "Guarda • Aurélia"
+	nome.position = Vector2(-42.0, -43.0)
+	nome.add_theme_font_size_override("font_size", 9)
+	nome.add_theme_color_override("font_color", Color("#f4dfb2"))
+	nome.add_theme_color_override("font_shadow_color", Color("#241d18"))
+	nome.add_theme_constant_override("shadow_offset_x", 1)
+	nome.add_theme_constant_override("shadow_offset_y", 1)
+	guarda_aurelia.add_child(nome)
+	add_child(guarda_aurelia)
+
+
+func _criar_interface_guarda_aurelia() -> void:
+	var camada := CanvasLayer.new()
+	camada.name = "InterfaceGuardaAurelia"
+	camada.layer = 21
+	add_child(camada)
+
+	painel_guarda_aurelia = PanelContainer.new()
+	painel_guarda_aurelia.name = "PainelGuarda"
+	painel_guarda_aurelia.anchor_left = 0.5
+	painel_guarda_aurelia.anchor_right = 0.5
+	painel_guarda_aurelia.anchor_top = 1.0
+	painel_guarda_aurelia.anchor_bottom = 1.0
+	painel_guarda_aurelia.offset_left = -128.0
+	painel_guarda_aurelia.offset_right = 128.0
+	painel_guarda_aurelia.offset_top = -148.0
+	painel_guarda_aurelia.offset_bottom = -76.0
+	painel_guarda_aurelia.visible = false
+
+	var estilo := StyleBoxFlat.new()
+	estilo.bg_color = Color("#18231f", 0.96)
+	estilo.border_color = Color("#b99a5b", 0.9)
+	estilo.set_border_width_all(1)
+	estilo.set_corner_radius_all(9)
+	estilo.content_margin_left = 6
+	estilo.content_margin_right = 6
+	estilo.content_margin_top = 4
+	estilo.content_margin_bottom = 4
+	painel_guarda_aurelia.add_theme_stylebox_override("panel", estilo)
+	camada.add_child(painel_guarda_aurelia)
+
+	var coluna := VBoxContainer.new()
+	coluna.add_theme_constant_override("separation", 3)
+	painel_guarda_aurelia.add_child(coluna)
+
+	texto_guarda_aurelia = Label.new()
+	texto_guarda_aurelia.text = "O guarda vigia o portão. Converse para receber orientações."
+	texto_guarda_aurelia.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	texto_guarda_aurelia.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	texto_guarda_aurelia.add_theme_font_size_override("font_size", 9)
+	coluna.add_child(texto_guarda_aurelia)
+
+	botao_guarda_aurelia = Button.new()
+	botao_guarda_aurelia.text = "Falar"
+	botao_guarda_aurelia.custom_minimum_size = Vector2(0.0, 26.0)
+	botao_guarda_aurelia.add_theme_font_size_override("font_size", 9)
+	botao_guarda_aurelia.pressed.connect(_conversar_com_guarda_aurelia)
+	coluna.add_child(botao_guarda_aurelia)
+
+
+func _atualizar_interface_guarda_aurelia() -> void:
+	if not is_instance_valid(painel_guarda_aurelia) or not is_instance_valid(jogador) or not is_instance_valid(guarda_aurelia):
+		return
+	var perto := jogador.global_position.distance_to(guarda_aurelia.global_position) <= SISTEMA_GUARDA_AURELIA.DISTANCIA_INTERACAO
+	if not perto and estava_perto_guarda_aurelia:
+		etapa_conversa_guarda = 0
+		texto_guarda_aurelia.text = "O guarda vigia o portão. Converse para receber orientações."
+		botao_guarda_aurelia.text = "Falar"
+	estava_perto_guarda_aurelia = perto
+	painel_guarda_aurelia.visible = perto
+
+
+func _conversar_com_guarda_aurelia() -> void:
+	var fala := SISTEMA_GUARDA_AURELIA.obter_fala(etapa_conversa_guarda)
+	texto_guarda_aurelia.text = str(fala.get("texto", ""))
+	if bool(fala.get("continuar", false)):
+		etapa_conversa_guarda += 1
+		botao_guarda_aurelia.text = str(fala.get("botao", "Continuar"))
+	else:
+		etapa_conversa_guarda = 0
+		botao_guarda_aurelia.text = "Falar"
 
 func _criar_mercador_aurelia() -> void:
 	mercador_aurelia = Node2D.new()
