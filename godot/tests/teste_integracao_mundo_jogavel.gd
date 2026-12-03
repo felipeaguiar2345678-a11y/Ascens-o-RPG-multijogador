@@ -4,6 +4,7 @@ extends SceneTree
 
 const CENA_MUNDO := "res://scenes/mundo_principal.tscn"
 const SistemaLojaAurelia = preload("res://scripts/sistema_loja_aurelia.gd")
+const SistemaGuardaAurelia = preload("res://scripts/sistema_guarda_aurelia.gd")
 
 func _initialize() -> void:
 	call_deferred("_executar")
@@ -177,7 +178,51 @@ func _executar() -> void:
 		mundo.free()
 		return
 
-	print("MUNDO JOGAVEL OK: cena visível, jogador, avatar, câmera ativa, Tiled com %d objetos e %d células, mochila compacta e mercador por proximidade." % [
+	var guarda := mundo.get_node_or_null("GuardaAurelia") as Node2D
+	if guarda == null or guarda.get_node_or_null("AvatarGuarda") == null:
+		_falhar("O guarda do portão sul de Aurélia não foi criado com seu avatar.")
+		mundo.free()
+		return
+	if guarda.global_position.distance_to(SistemaGuardaAurelia.POSICAO_GUARDA) > 0.1:
+		_falhar("O guarda visual não está alinhado à posição de colisão autoritativa.")
+		mundo.free()
+		return
+	var painel_guarda := mundo.get("painel_guarda_aurelia") as PanelContainer
+	var texto_guarda := mundo.get("texto_guarda_aurelia") as Label
+	var botao_guarda := mundo.get("botao_guarda_aurelia") as Button
+	if painel_guarda == null or painel_guarda.visible or texto_guarda == null or botao_guarda == null:
+		_falhar("A interface do guarda deve existir e ficar oculta quando o jogador está longe.")
+		mundo.free()
+		return
+	jogador.global_position = guarda.global_position
+	await process_frame
+	if not painel_guarda.visible:
+		_falhar("A conversa do guarda não apareceu dentro do alcance.")
+		mundo.free()
+		return
+	mundo.call("_conversar_com_guarda_aurelia")
+	if not texto_guarda.text.contains("Bem-vindo a Aurélia"):
+		_falhar("O guarda não apresentou sua primeira fala de boas-vindas.")
+		mundo.free()
+		return
+	mundo.call("_conversar_com_guarda_aurelia")
+	if not texto_guarda.text.contains("mercado"):
+		_falhar("O guarda não orientou o jogador até o comércio da cidade.")
+		mundo.free()
+		return
+	mundo.call("_conversar_com_guarda_aurelia")
+	if not texto_guarda.text.contains("opcionais"):
+		_falhar("O diálogo do guarda não informou que as missões são opcionais.")
+		mundo.free()
+		return
+	jogador.global_position = posicao_original
+	await process_frame
+	if painel_guarda.visible:
+		_falhar("A interface do guarda permaneceu aberta depois que o jogador se afastou.")
+		mundo.free()
+		return
+
+	print("MUNDO JOGAVEL OK: cena visível, jogador, avatar, câmera ativa, Tiled com %d objetos e %d células, mochila compacta, mercador e guarda de Aurélia interativos." % [
 		int(mapa.get("quantidade_objetos")),
 		int(mapa.get("quantidade_celulas_terreno"))
 	])
