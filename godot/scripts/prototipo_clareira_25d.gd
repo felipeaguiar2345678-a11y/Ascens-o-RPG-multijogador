@@ -2,12 +2,12 @@ extends Node3D
 ## Piloto visual isolado de uma pequena área da Clareira Inicial em 2.5D.
 ## Não altera a simulação 2D, a geografia autoritativa nem o multiplayer.
 
-const TEXTURA_PISO: Texture2D = preload("res://assets/biomas/piso_floresta_arcana_256.webp")
 const TAMANHO_TERRENO := 80.0
 const SUBDIVISOES := 80
 const RAIO_CLAREIRA := 5.4
 
 var _ruido := FastNoiseLite.new()
+var _ruido_solo := FastNoiseLite.new()
 var _material_folhas: Array[StandardMaterial3D] = []
 var _material_pedras: Array[StandardMaterial3D] = []
 var _modelo_arvore: PackedScene
@@ -17,6 +17,11 @@ func _ready() -> void:
 	_ruido.seed = 25072026
 	_ruido.frequency = 0.055
 	_ruido.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	_ruido_solo.seed = 3182026
+	_ruido_solo.frequency = 0.025
+	_ruido_solo.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	_ruido_solo.fractal_octaves = 3
+	_ruido_solo.fractal_gain = 0.38
 	# O Birch importado apresentou folhagem recortada e clara demais sob a luz do piloto.
 	# Nesta composição usamos árvores procedurais volumétricas, com três silhuetas distintas.
 	_preparar_materiais()
@@ -33,17 +38,20 @@ func _ready() -> void:
 
 func _preparar_materiais() -> void:
 	for cor in [
-		Color("#1f4328"), Color("#2d512e"), Color("#3a5e35"),
-		Color("#47683b"), Color("#536f42")
+		Color("#24432b"), Color("#2d5030"), Color("#375a35"),
+		Color("#42623a"), Color("#4b6a40")
 	]:
 		var material := StandardMaterial3D.new()
 		material.albedo_color = cor
-		material.roughness = 0.96
+		material.roughness = 0.98
+		material.specular = 0.12
+		material.metallic = 0.0
 		_material_folhas.append(material)
 	for cor in [Color("#53594c"), Color("#626352"), Color("#746d59")]:
 		var material := StandardMaterial3D.new()
 		material.albedo_color = cor
-		material.roughness = 0.98
+		material.roughness = 1.0
+		material.specular = 0.08
 		_material_pedras.append(material)
 
 
@@ -53,7 +61,7 @@ func _criar_ambiente() -> void:
 	ambiente.background_color = Color("#344b39")
 	ambiente.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	ambiente.ambient_light_color = Color("#d4dfc8")
-	ambiente.ambient_light_energy = 0.62
+	ambiente.ambient_light_energy = 0.80
 	var mundo_ambiente := WorldEnvironment.new()
 	mundo_ambiente.name = "Ambiente"
 	mundo_ambiente.environment = ambiente
@@ -63,7 +71,8 @@ func _criar_ambiente() -> void:
 	sol.name = "LuzPrincipal"
 	sol.rotation_degrees = Vector3(-54.0, -32.0, 0.0)
 	sol.light_color = Color("#fff0d5")
-	sol.light_energy = 0.96
+	sol.light_energy = 0.95
+	sol.light_size = 2.4
 	# Uma única luz direcional com sombras: limite adequado para o primeiro teste
 	# no renderer Compatibility, que usa passes adicionais para luzes com sombras.
 	sol.shadow_enabled = true
@@ -95,11 +104,12 @@ func _altura_terreno(x: float, z: float) -> float:
 
 func _material_solo() -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
-	material.albedo_texture = TEXTURA_PISO
-	# O tom menos saturado reduz o ruído visual da textura sem apagar seus detalhes.
-	material.albedo_color = Color("#8b9279")
-	material.roughness = 0.98
-	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	# O piso usa cor de vértice baseada em ruído de baixa frequência.
+	# Isso remove a textura repetitiva de alta frequência sem deixar o solo chapado.
+	material.albedo_color = Color.WHITE
+	material.vertex_color_use_as_albedo = true
+	material.roughness = 1.0
+	material.specular = 0.04
 	# O terreno é uma malha de dupla face para resistir a diferenças no winding do export/render.
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return material
@@ -124,12 +134,12 @@ func _criar_terreno() -> void:
 			var uv10 := Vector2(float(x + 1) / float(SUBDIVISOES) * 2.0, float(z) / float(SUBDIVISOES) * 2.0)
 			var uv01 := Vector2(float(x) / float(SUBDIVISOES) * 2.0, float(z + 1) / float(SUBDIVISOES) * 2.0)
 			var uv11 := Vector2(float(x + 1) / float(SUBDIVISOES) * 2.0, float(z + 1) / float(SUBDIVISOES) * 2.0)
-			_adicionar_vertice(superficie, p00, uv00)
-			_adicionar_vertice(superficie, p01, uv01)
-			_adicionar_vertice(superficie, p10, uv10)
-			_adicionar_vertice(superficie, p10, uv10)
-			_adicionar_vertice(superficie, p01, uv01)
-			_adicionar_vertice(superficie, p11, uv11)
+			_adicionar_vertice_com_cor(superficie, p00, uv00)
+			_adicionar_vertice_com_cor(superficie, p01, uv01)
+			_adicionar_vertice_com_cor(superficie, p10, uv10)
+			_adicionar_vertice_com_cor(superficie, p10, uv10)
+			_adicionar_vertice_com_cor(superficie, p01, uv01)
+			_adicionar_vertice_com_cor(superficie, p11, uv11)
 	superficie.generate_normals()
 	superficie.set_material(_material_solo())
 	var malha := superficie.commit()
@@ -146,6 +156,20 @@ func _criar_terreno() -> void:
 	colisao.shape = malha.create_trimesh_shape()
 	corpo.add_child(colisao)
 	add_child(corpo)
+
+
+func _adicionar_vertice_com_cor(superficie: SurfaceTool, ponto: Vector3, uv: Vector2) -> void:
+	superficie.set_color(_cor_solo(ponto.x, ponto.z))
+	_adicionar_vertice(superficie, ponto, uv)
+
+
+func _cor_solo(x: float, z: float) -> Color:
+	var macro := _ruido_solo.get_noise_2d(x * 0.62, z * 0.62)
+	var manchas := _ruido_solo.get_noise_2d(x * 2.8 + 31.0, z * 2.8 - 17.0)
+	var base := Color("#71805f")
+	var luz := Color("#82906c")
+	var cor := base.lerp(luz, clampf(0.46 + macro * 0.34 + manchas * 0.09, 0.0, 1.0))
+	return cor * (0.985 + manchas * 0.025)
 
 
 func _adicionar_vertice(superficie: SurfaceTool, ponto: Vector3, uv: Vector2) -> void:
@@ -658,7 +682,7 @@ func _criar_vegetacao_rasteira() -> void:
 		Vector2(-6.5, 5.4), Vector2(2.6, 8.0), Vector2(-2.0, -14.1)
 	]
 	var paleta: Array[Color] = [
-		Color("#3d6339"), Color("#4b7040"), Color("#567a43"), Color("#66844b")
+		Color("#29482e"), Color("#345535"), Color("#3d603a"), Color("#456840")
 	]
 	for indice in range(posicoes.size()):
 		var samambaia := MeshInstance3D.new()
