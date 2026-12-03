@@ -57,8 +57,9 @@ A especificação integral fornecida pelo jogador está preservada em `ESPECIFIC
 - A escala das árvores 3D agora varia separadamente em largura, altura e profundidade, além da rotação, reduzindo a repetição de silhuetas. O teste compara pelo menos dois exemplares para confirmar proporções diferentes.
 - A textura do terreno agora usa repetição mais ampla e uma tonalidade menos saturada para reduzir a granulação excessiva. O riacho foi trazido para dentro da área visível e alargado com margem mais legível; os arbustos foram reduzidos e reposicionados em grupos próximos às árvores.
 - A passada de escala foi capturada com sucesso e mostra proporções distintas, mas o padrão de uma única espécie ainda é provisório. A próxima captura deve validar também a nova escala de textura, o riacho e o sub-bosque compacto.
-- O enquadramento ortográfico do piloto foi ampliado de 28 para 33 unidades para reduzir o corte das copas; o teste verifica que a câmera permanece nessa faixa de composição.
-- A nova passada aguarda validação e captura; a etapa segue não aprovada visualmente.
+- A câmera ortográfica foi ampliada para 38 unidades após a captura anterior ainda mostrar copas cortadas; o teste agora exige a faixa de 36 a 40 unidades.
+- A captura anterior também revelou folhagem clara e recortada no modelo importado, arbustos achatados, riacho angular e textura de solo excessivamente granular. A revisão atual prioriza árvores procedurais de três silhuetas, arbustos com volumes mais altos, samambaias em malha própria, riacho suavizado e repetição mais ampla da textura.
+- A nova composição ainda precisa de captura e inspeção visual; o piloto permanece não aprovado até que a cena real confirme os ganhos sem regressões de desempenho.
 
 ### Elementos a produzir e validar no piloto
 
