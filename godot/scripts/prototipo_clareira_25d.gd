@@ -236,11 +236,14 @@ func atualizar_contexto_visual(novo_contexto: Dictionary) -> void:
 func _altura_terreno(x: float, z: float) -> float:
 	# A borda da clareira é irregular e levemente alongada, como um espaço
 	# aberto pela própria floresta, não um círculo perfeito desenhado no chão.
-	var distorcao := _ruido.get_noise_2d(x * 0.115 + 17.0, z * 0.115 - 9.0) * 1.45
-	distorcao += sin(x * 0.17 + z * 0.09) * 0.32
+	var distorcao := _ruido.get_noise_2d(x * 0.115 + 17.0, z * 0.115 - 9.0) * 1.9
+	distorcao += sin(x * 0.17 + z * 0.09) * 0.42
+	distorcao += _ruido_solo.get_noise_2d(x * 0.19 - 23.0, z * 0.19 + 11.0) * 0.72
 	var distancia := Vector2(x * 0.92, z * 1.08).length() + distorcao
-	# O centro fica quase plano para preservar o acampamento e sua circulação.
-	var mistura := clampf((distancia - RAIO_CLAREIRA) / 7.4, 0.0, 1.0)
+	# A transição do acampamento para o terreno ondulado é larga e irregular:
+	# evita a leitura de um anel/platô circular ao redor do ponto de descanso.
+	var transicao := clampf((distancia - RAIO_CLAREIRA) / 12.8, 0.0, 1.0)
+	var mistura := transicao * transicao * (3.0 - 2.0 * transicao)
 	var ondulacao := _ruido.get_noise_2d(x, z) * 0.78
 	ondulacao += sin(x * 0.24 + z * 0.11) * 0.12
 	ondulacao += cos(z * 0.19 - x * 0.16) * 0.09
