@@ -187,8 +187,8 @@ func _criar_prado_visual() -> void:
 	var superficie := SurfaceTool.new()
 	superficie.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var segmentos := 32
-	var largura := 31.0
-	var profundidade := 23.25
+	var largura := 35.0
+	var profundidade := 26.25
 	for z in range(segmentos):
 		for x in range(segmentos):
 			var u0 := float(x) / float(segmentos)
@@ -211,7 +211,7 @@ func _criar_prado_visual() -> void:
 			_adicionar_vertice(superficie, p11, Vector2(u1, v1))
 	var material := StandardMaterial3D.new()
 	material.albedo_texture = TEXTURA_PRADO
-	material.albedo_color = Color(1.0, 1.0, 1.0, 0.78)
+	material.albedo_color = Color(0.92, 0.98, 0.84, 0.32)
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.roughness = 1.0
 	material.specular = 0.0
@@ -580,7 +580,7 @@ func _criar_copa_larga(arvore: Node3D, altura: float, escala: float, variante: i
 	# Uma malha orgânica principal substitui a antiga coleção de sete esferas iguais.
 	var copa := MeshInstance3D.new()
 	copa.name = "CopaOrganica"
-	copa.mesh = _montar_malha_copa(1.58 * escala, 2.35 * escala, variante)
+	copa.mesh = _montar_malha_copa(1.82 * escala, 2.08 * escala, variante)
 	copa.material_override = _material_folhas[posmod(variante, _material_folhas.size())]
 	copa.position.y = altura * 0.76
 	arvore.add_child(copa)
@@ -589,49 +589,99 @@ func _criar_copa_larga(arvore: Node3D, altura: float, escala: float, variante: i
 
 
 func _criar_copa_conifera(arvore: Node3D, altura: float, escala: float, variante: int) -> void:
-	# Três saias sobrepostas criam leitura de conífera em vez de uma bola de folhas.
-	var camadas := [
-		{"raio": 1.42, "altura": 1.62, "y": 0.52},
-		{"raio": 1.08, "altura": 1.48, "y": 1.34},
-		{"raio": 0.76, "altura": 1.34, "y": 2.12}
-	]
-	for indice in range(camadas.size()):
-		var dados: Dictionary = camadas[indice]
-		var cone := CylinderMesh.new()
-		cone.bottom_radius = float(dados["raio"]) * escala
-		cone.top_radius = 0.018 * escala
-		cone.height = float(dados["altura"]) * escala
-		cone.radial_segments = 16
-		cone.rings = 7
-		var camada := MeshInstance3D.new()
-		camada.name = "CamadaConifera_%02d" % indice
-		camada.mesh = cone
-		camada.material_override = _material_folhas[posmod(variante, _material_folhas.size())]
-		camada.position.y = altura * 0.40 + float(dados["y"]) * escala
-		camada.rotation.y = float(variante + indice) * 0.31
-		arvore.add_child(camada)
+	# Uma malha contínua afunilada evita os degraus separados das antigas camadas.
+	var copa := MeshInstance3D.new()
+	copa.name = "CopaConifera"
+	copa.mesh = _montar_malha_pinheiro(1.58 * escala, 2.85 * escala, variante)
+	copa.material_override = _material_folhas[posmod(variante, _material_folhas.size())]
+	copa.position.y = altura * 0.40 + 0.28 * escala
+	copa.rotation.y = float(variante) * 0.31
+	arvore.add_child(copa)
+
+
+func _montar_malha_pinheiro(raio: float, altura_copa: float, variante: int) -> ArrayMesh:
+	var superficie := SurfaceTool.new()
+	superficie.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var segmentos := 28
+	var aneis := 12
+	for anel in range(aneis):
+		var t0 := float(anel) / float(aneis)
+		var t1 := float(anel + 1) / float(aneis)
+		for segmento in range(segmentos):
+			var a0 := float(segmento) / float(segmentos) * TAU
+			var a1 := float(segmento + 1) / float(segmentos) * TAU
+			var p00 := _ponto_pinheiro(raio, altura_copa, variante, t0, a0)
+			var p10 := _ponto_pinheiro(raio, altura_copa, variante, t1, a0)
+			var p01 := _ponto_pinheiro(raio, altura_copa, variante, t0, a1)
+			var p11 := _ponto_pinheiro(raio, altura_copa, variante, t1, a1)
+			_adicionar_vertice(superficie, p00, Vector2(float(segmento) / segmentos, t0))
+			_adicionar_vertice(superficie, p01, Vector2(float(segmento + 1) / segmentos, t0))
+			_adicionar_vertice(superficie, p10, Vector2(float(segmento) / segmentos, t1))
+			_adicionar_vertice(superficie, p10, Vector2(float(segmento) / segmentos, t1))
+			_adicionar_vertice(superficie, p01, Vector2(float(segmento + 1) / segmentos, t0))
+			_adicionar_vertice(superficie, p11, Vector2(float(segmento + 1) / segmentos, t1))
+	superficie.index()
+	superficie.generate_normals()
+	return superficie.commit()
+
+
+func _ponto_pinheiro(raio: float, altura_copa: float, variante: int, t: float, angulo: float) -> Vector3:
+	var taper := 0.035 + 0.965 * pow(1.0 - t, 0.78)
+	var abertura_base := 0.88 + 0.12 * sin(PI * minf(t * 1.65, 1.0))
+	var ruido := _ruido.get_noise_3d(cos(angulo) * 4.2 + float(variante), t * 3.4, sin(angulo) * 4.2)
+	var irregularidade := 1.0 + ruido * 0.075 + 0.025 * sin(angulo * 5.0 + float(variante))
+	var raio_local := raio * taper * abertura_base * irregularidade
+	return Vector3(cos(angulo) * raio_local, t * altura_copa, sin(angulo) * raio_local)
 
 
 func _criar_copa_salgueiro(arvore: Node3D, altura: float, escala: float, variante: int) -> void:
 	var copa := MeshInstance3D.new()
 	copa.name = "CopaPendente"
-	copa.mesh = _montar_malha_copa(1.38 * escala, 2.48 * escala, variante + 5)
+	copa.mesh = _montar_malha_copa(1.58 * escala, 2.12 * escala, variante + 5)
 	copa.material_override = _material_folhas[posmod(variante + 2, _material_folhas.size())]
-	copa.position.y = altura * 0.77
-	copa.scale = Vector3(1.0, 1.12, 1.0)
+	copa.position.y = altura * 0.78
+	copa.scale = Vector3(1.0, 1.04, 1.0)
 	arvore.add_child(copa)
 
-	# Folhagem alongada ao redor da copa sugere ramos pendentes do salgueiro.
-	for ramo in range(7):
-		var angulo := float(ramo) * TAU / 5.0 + float(variante) * 0.23
+	# Frondes estreitas cruzadas descem da copa e criam a silhueta pendente do salgueiro.
+	for ramo in range(8):
+		var angulo := float(ramo) * TAU / 8.0 + float(variante) * 0.23
 		var pendente := MeshInstance3D.new()
 		pendente.name = "RamoPendente_%02d" % ramo
-		pendente.mesh = _montar_malha_copa(0.28 * escala, 1.12 * escala, variante + ramo + 19)
+		pendente.mesh = _montar_malha_folhagem_pendente(0.19 * escala, 1.42 * escala, variante * 7 + ramo)
 		pendente.material_override = _material_folhas[posmod(variante + 2, _material_folhas.size())]
-		pendente.position = Vector3(cos(angulo) * 0.92 * escala, altura * 0.64, sin(angulo) * 0.92 * escala)
-		pendente.rotation.z = cos(angulo) * 0.18
-		pendente.rotation.x = sin(angulo) * 0.18
+		pendente.position = Vector3(cos(angulo) * 1.08 * escala, altura * 0.77, sin(angulo) * 1.08 * escala)
+		pendente.rotation.y = angulo
 		arvore.add_child(pendente)
+
+
+func _montar_malha_folhagem_pendente(largura: float, comprimento: float, variante: int) -> ArrayMesh:
+	var superficie := SurfaceTool.new()
+	superficie.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var segmentos := 7
+	for plano in range(2):
+		var angulo := float(plano) * PI * 0.5 + float(variante) * 0.17
+		var lateral := Vector3(cos(angulo), 0.0, sin(angulo))
+		for segmento in range(segmentos):
+			var t0 := float(segmento) / float(segmentos)
+			var t1 := float(segmento + 1) / float(segmentos)
+			var curva0 := Vector3(sin(t0 * 2.2 + float(variante) * 0.31) * 0.11, -t0 * comprimento, cos(t0 * 1.8 + float(variante)) * 0.035)
+			var curva1 := Vector3(sin(t1 * 2.2 + float(variante) * 0.31) * 0.11, -t1 * comprimento, cos(t1 * 1.8 + float(variante)) * 0.035)
+			var largura0 := largura * (0.08 + 0.92 * sin(PI * pow(t0, 0.72)))
+			var largura1 := largura * (0.08 + 0.92 * sin(PI * pow(t1, 0.72)))
+			var a := curva0 - lateral * largura0
+			var b := curva0 + lateral * largura0
+			var d := curva1 - lateral * largura1
+			var e := curva1 + lateral * largura1
+			_adicionar_vertice(superficie, a, Vector2(0.0, t0))
+			_adicionar_vertice(superficie, d, Vector2(0.0, t1))
+			_adicionar_vertice(superficie, b, Vector2(1.0, t0))
+			_adicionar_vertice(superficie, b, Vector2(1.0, t0))
+			_adicionar_vertice(superficie, d, Vector2(0.0, t1))
+			_adicionar_vertice(superficie, e, Vector2(1.0, t1))
+	superficie.index()
+	superficie.generate_normals()
+	return superficie.commit()
 
 
 func _montar_malha_copa(raio: float, altura_copa: float, variante: int) -> ArrayMesh:
@@ -663,11 +713,11 @@ func _montar_malha_copa(raio: float, altura_copa: float, variante: int) -> Array
 
 func _ponto_copa(raio: float, altura_copa: float, variante: int, t: float, angulo: float) -> Vector3:
 	var perfil := 0.025 + 0.975 * pow(maxf(sin(PI * t), 0.0), 0.52)
-	var lobos := 1.0 + 0.045 * sin(angulo * 3.0 + float(variante) * 0.71)
-	lobos += 0.025 * sin(angulo * 5.0 - float(variante) * 0.53)
-	lobos += 0.018 * sin(angulo * 7.0 + t * 5.0)
+	var lobos := 1.0 + 0.105 * sin(angulo * 3.0 + float(variante) * 0.71)
+	lobos += 0.045 * sin(angulo * 5.0 - float(variante) * 0.53)
+	lobos += 0.028 * sin(angulo * 7.0 + t * 5.0)
 	var irregularidade := _ruido.get_noise_3d(cos(angulo) * 3.7 + float(variante), t * 4.0, sin(angulo) * 3.7)
-	lobos *= 1.0 + irregularidade * 0.055
+	lobos *= 1.0 + irregularidade * 0.075
 	var variacao_altura := 0.035 * sin(angulo * 3.0 + float(variante)) * sin(PI * t)
 	var raio_local := raio * perfil * lobos
 	return Vector3(cos(angulo) * raio_local, t * altura_copa + variacao_altura * altura_copa, sin(angulo) * raio_local)
