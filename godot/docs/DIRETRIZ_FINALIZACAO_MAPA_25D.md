@@ -1,0 +1,82 @@
+# Diretriz ativa — finalizar o mapa 2.5D antes de qualquer outra frente
+
+Data: 3 de dezembro de 2026
+
+Esta diretriz registra a decisão mais recente do jogador e prevalece sobre a ordem anterior de priorizar a mini versão funcional.
+
+## Prioridade única
+
+**Não avançar em combate, missões, economia, novos sistemas de criaturas, multiplayer adicional, menus ou expansão dos outros continentes enquanto o mapa da primeira região não estiver visualmente completo e aprovado.**
+
+A tarefa ativa é produzir o mapa explorável da região de Aurélia com qualidade visual final em 2.5D, incluindo a Clareira Inicial que já está definida como referência central do trabalho.
+
+Não confundir:
+- Mapa-múndi: apresentação geográfica dos continentes; não é a entrega ativa.
+- Panorama regional: estudo visual de composição; não é, sozinho, um mapa jogável concluído.
+- Clareira Inicial: cenário de referência e parte obrigatória do mapa, não o limite de toda a região.
+- Mapa explorável de Aurélia: entrega visual 2.5D que precisa ser concluída antes de mudar de frente.
+
+## Escopo geográfico desta entrega
+
+Construir e finalizar a área regional que já existe no projeto, sem expandir agora para outros continentes:
+1. Clareira Inicial completa, incluindo seu terreno, acampamento, abrigo, fogueira, trilhas, margens, bosques e detalhes naturais.
+2. Floresta Arcana conectada à clareira, com profundidade, áreas densas, clareiras secundárias, caminhos e pontos visuais de interesse.
+3. Transição natural entre floresta, campos, estradas e arredores de Aurélia.
+4. Aurélia como marco visual da região, com muralhas, portões, torres, telhados, ruas, praça, construções e quarteirões visivelmente coerentes.
+5. Todos os limites, costas, rios, elevações e conexões terrestres necessários para que a região pareça contínua e geograficamente plausível.
+
+Não abrir agora Montanhas Gélidas, Deserto Ancestral, Região das Sombras, Região Central ou novas ilhas/continentes. O Mar Eterno continua sem pontes; navegação marítima é uma etapa futura.
+
+## Direção de arte obrigatória
+
+- Câmera predominantemente superior, inclinada, com leitura 2.5D e profundidade real.
+- Modelos 3D de árvores, rochas, construções e objetos, com escala e proporções consistentes.
+- Terreno em malha com relevo orgânico, variação de solo e transições naturais entre materiais.
+- Vegetação em grupos e camadas intencionais; não usar distribuição aleatória como substituto de composição.
+- Árvores com silhuetas, alturas, copas, troncos e espécies variadas; arbustos, raízes, samambaias, capim, flores, fungos, pedras e troncos caídos integrados ao habitat.
+- Estradas e trilhas com largura variável, curvas suaves, desgaste e conexão coerente entre locais.
+- Rios com leito, margens, pedras, espuma e água animada; cachoeiras e quedas quando a geografia justificar.
+- Edificações com volume, telhados, paredes, portas, janelas, fundações e detalhes arquitetônicos, não apenas desenhos planos.
+- Iluminação, sombras, oclusão, neblina, partículas e atmosfera coerentes com o ciclo de dia/noite.
+- A composição precisa continuar bonita durante o movimento da câmera e do personagem, não somente em imagens estáticas.
+- Preservar legibilidade, desempenho e o renderer Compatibility enquanto os testes em Android não justificarem outra decisão.
+
+## Método de trabalho
+
+1. Revisar a geografia e dividir a região em setores visuais contínuos.
+2. Fechar a Clareira Inicial como cenário de referência de qualidade: terreno, caminhos, água, árvores, vegetação baixa, acampamento e iluminação.
+3. Aplicar o padrão artístico aprovado à Floresta Arcana e suas transições.
+4. Construir a aproximação e os arredores de Aurélia.
+5. Completar a cidade com composição urbana coerente e assets tridimensionais.
+6. Integrar os setores sem costuras, saltos de escala, bordas artificiais ou mudanças de estilo.
+7. Capturar e inspecionar o mapa em diferentes posições, alturas de câmera e horários; fazer percurso real contínuo.
+8. Corrigir problemas visuais, de navegação, oclusão, colisão visual e desempenho antes de avançar.
+
+## Limites técnicos e compatibilidade
+
+- A geografia e as posições autoritativas existentes em 2D, o servidor, os perfis e a persistência não devem ser alterados para acomodar arte.
+- A representação 2.5D deve mapear fielmente as coordenadas existentes; não criar um segundo mundo com posições divergentes.
+- Não remover ou reescrever sistemas existentes de criaturas e ecologia. Eles ficam congelados durante esta frente, salvo ajustes mínimos estritamente necessários para a representação visual.
+- Não estabelecer teto de espécies, variedades ou conteúdo de criaturas. Limites técnicos temporários de população simultânea são configuração de desempenho/ecologia e não um limite de conteúdo; não os converter em meta de variedade.
+- Não ativar ferramentas, APIs, plugins ou serviços pagos sem autorização explícita.
+
+## Critérios para considerar o mapa pronto
+
+- [ ] Clareira Inicial completa, sem aparência de protótipo.
+- [ ] Floresta Arcana extensa e conectada, com composição e profundidade consistentes.
+- [ ] Transições naturais de terreno e vegetação entre todos os setores.
+- [ ] Estradas e caminhos conectam os pontos de interesse sem atravessar construções ou corredores de circulação.
+- [ ] Aurélia tem identidade visual urbana clara, com muralhas, portões, torres, telhados, ruas e praça.
+- [ ] Modelos 3D, escala, materiais e texturas têm acabamento consistente.
+- [ ] Oclusão correta: árvores e construções escondem/mostram o personagem conforme a profundidade.
+- [ ] Iluminação e sombras aprovadas de dia, entardecer e noite.
+- [ ] Água, vegetação e atmosfera têm animações discretas e integradas.
+- [ ] Não existem retângulos de terreno, anéis, manchas duras, objetos repetidos em padrão, copas cortadas ou elementos flutuando.
+- [ ] A região pode ser percorrida continuamente sem costuras visuais nem bloqueios inesperados.
+- [ ] Capturas reais do Godot e percurso em movimento foram revisados.
+- [ ] Desempenho medido em Android e estabilidade verificada.
+- [ ] Nenhuma regressão na geografia autoritativa, colisões ou multiplayer existente.
+
+## Regra de avanço
+
+**Só depois de todos os critérios visuais e técnicos acima serem aprovados o jogador decidirá qual será a próxima frente.** Até lá, as atualizações devem concentrar-se exclusivamente no mapa 2.5D de Aurélia e Clareira Inicial.
