@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="160" viewBox="0 0 192 160">
+<defs>
+ <linearGradient id="thatch" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#bd9c63"/><stop offset=".5" stop-color="#87623d"/><stop offset="1" stop-color="#51402e"/></linearGradient>
+ <linearGradient id="stone" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#b5a17c"/><stop offset="1" stop-color="#6f6a57"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="180%"><feGaussianBlur stdDeviation="4"/></filter>
+</defs>
+<ellipse cx="96" cy="140" rx="71" ry="12" fill="#17251d" opacity=".32" filter="url(#shadow)"/>
+<!-- Pequeno abrigo redondo de pedras e madeira. -->
+<path d="M33 100 96 62 160 101 151 132 96 153 41 132Z" fill="#544b3b"/>
+<path d="M41 103 96 72 151 103 144 127 96 145 48 127Z" fill="url(#stone)" stroke="#4f493c" stroke-width="3"/>
+<path d="m48 112 48 17 48-17m-81-18-3 29m28-42v49m31-41 4 33" fill="none" stroke="#d0bd94" stroke-width="2" opacity=".62"/>
+<!-- Telhado cônico de palha em camadas irregulares. -->
+<path d="M21 91Q30 38 96 14q67 24 75 77l-18 16-57-24-57 24Z" fill="#42352b"/>
+<path d="M18 85Q29 33 96 9q68 25 78 76l-18 16-60-26-59 26Z" fill="url(#thatch)" stroke="#47372b" stroke-width="4"/>
+<path d="M96 10Q119 24 156 92l-60-17Z" fill="#62472f" opacity=".74"/>
+<path d="M96 10 36 92l60-17Z" fill="#d0ac6e" opacity=".42"/>
+<g fill="none" stroke="#e0bd7e" stroke-width="2" opacity=".66">
+ <path d="M32 56q18 14 28 29m-19-43q23 19 34 37m-17-52q25 20 37 42m9-43q-4 24-1 44m14-37q-3 20 4 36m12-24q-1 16 12 30m0-15q3 13 14 22"/>
+</g>
+<path d="M96 10v16" stroke="#e3c78e" stroke-width="4" stroke-linecap="round"/>
+<!-- Porta de madeira curva e janela lateral. -->
+<path d="M75 108q1-25 21-28 20 4 21 28v31l-21 8-21-8Z" fill="#4e3728" stroke="#3a2b23" stroke-width="3"/>
+<path d="M82 111q2-20 14-23 14 4 14 23v26l-14 5-14-5Z" fill="#775238"/>
+<path d="M88 111q7-6 15 0" fill="none" stroke="#c09862" stroke-width="2"/>
+<path d="M126 93 140 89 149 97v13l-11 5-12-5Z" fill="#5c4431"/>
+<path d="M130 96 139 93 145 98v8l-7 3-8-4Z" fill="#f0d38e"/>
+<path d="M137 94v14" stroke="#896744" stroke-width="2"/>
+<!-- Pilha de lenha e musgo na base. -->
+<path d="M28 126 57 117m-24 19 28-8m77-3 27-10m-24 20 21-7" stroke="#63452f" stroke-width="5" stroke-linecap="round"/>
+<path d="M43 135q8-7 17-2m78 0q8-6 15-2" fill="none" stroke="#65804b" stroke-width="4" stroke-linecap="round"/>
+</svg>
