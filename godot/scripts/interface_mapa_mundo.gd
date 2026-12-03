@@ -237,7 +237,7 @@ func _desenhar_poligono_geografico(pontos_mundo: PackedVector2Array, centro: Vec
 	if malhas.is_empty():
 		return
 	var origem := centro - Geometria.CENTRO_MUNDO * escala + pan
-	var transformacao := Transform2D(0.0, origem, Vector2.ONE * escala)
+	var transformacao := Transform2D(Vector2(escala, 0.0), Vector2(0.0, escala), origem)
 	# ArrayMesh fica retido no cache do CanvasItem; draw_mesh não depende de
 	# PackedArrays locais que seriam liberados antes do processamento do desenho.
 	draw_mesh(malhas["base"], null, transformacao)
