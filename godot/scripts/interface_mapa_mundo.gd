@@ -2,6 +2,7 @@ extends Control
 ## HUD cartográfico: minimapa circular e mapa-múndi com zoom e arrasto.
 const Geometria = preload("res://scripts/sistema_geometria_mundo.gd")
 const MALHAS_GEOGRAFICAS = preload("res://scripts/sistema_malhas_geograficas.gd")
+const Cartografia = preload("res://scripts/sistema_cartografia.gd")
 const COR_OCEANO := Color("#183c49")
 const COR_COSTA := Color("#d5c18f")
 const COR_ESTRADA := Color("#d4bd8b")
@@ -593,32 +594,8 @@ func _desenhar_linha_geografica(pontos_mundo: PackedVector2Array, centro: Vector
 		pontos_tela.append(_projetar(ponto, centro, escala, pan))
 	draw_polyline(pontos_tela, cor, largura, true)
 
-static func suavizar_caminho_cartografico(pontos: PackedVector2Array, subdivisoes: int = 8) -> PackedVector2Array:
-	if pontos.size() < 3 or subdivisoes < 2:
-		return pontos.duplicate()
-	var resultado := PackedVector2Array()
-	for indice in range(pontos.size() - 1):
-		var p0 := pontos[maxi(indice - 1, 0)]
-		var p1 := pontos[indice]
-		var p2 := pontos[indice + 1]
-		var p3 := pontos[mini(indice + 2, pontos.size() - 1)]
-		for passo in range(subdivisoes):
-			var t := float(passo) / float(subdivisoes)
-			var t2 := t * t
-			var t3 := t2 * t
-			var curva := 0.5 * (
-				(2.0 * p1)
-				+ (-p0 + p2) * t
-				+ (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2
-				+ (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t3
-			)
-			resultado.append(curva)
-	resultado.append(pontos[pontos.size() - 1])
-	return resultado
-
-
 func _desenhar_caminho_mapeado(pontos: PackedVector2Array, centro: Vector2, escala: float, pan: Vector2, raio: float, cor: Color, largura: float) -> void:
-	var caminho := suavizar_caminho_cartografico(pontos, 8)
+	var caminho := Cartografia.suavizar_caminho_aberto(pontos, 8)
 	var trecho := PackedVector2Array()
 	for mundo in caminho:
 		var p := _projetar(mundo, centro, escala, pan)
@@ -636,7 +613,7 @@ func _desenhar_caminho_mapeado(pontos: PackedVector2Array, centro: Vector2, esca
 
 
 func _desenhar_rio_mapeado(pontos: PackedVector2Array, centro: Vector2, escala: float, pan: Vector2, raio: float, largura: float) -> void:
-	var caminho := suavizar_caminho_cartografico(pontos, 9)
+	var caminho := Cartografia.suavizar_caminho_aberto(pontos, 9)
 	var trecho := PackedVector2Array()
 	for mundo in caminho:
 		var p := _projetar(mundo, centro, escala, pan)
