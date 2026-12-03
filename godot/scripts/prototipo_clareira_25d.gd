@@ -272,6 +272,8 @@ func _criar_curso_dagua() -> void:
 	var material_margem := StandardMaterial3D.new()
 	material_margem.albedo_color = Color("#554735")
 	material_margem.roughness = 1.0
+	material_margem.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material_margem.specular = 0.0
 	_criar_faixa("Margem_Rio", pontos, 1.92, material_margem, 0.025)
 	_criar_faixa("Rio", pontos, 1.16, _material_agua(), 0.075)
 
@@ -321,10 +323,12 @@ func _criar_trilhas() -> void:
 	material_borda.albedo_color = Color("#574632")
 	material_borda.roughness = 1.0
 	material_borda.specular = 0.0
+	material_borda.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var material_trilha := StandardMaterial3D.new()
 	material_trilha.albedo_color = Color("#8b704b")
 	material_trilha.roughness = 1.0
 	material_trilha.specular = 0.0
+	material_trilha.cull_mode = BaseMaterial3D.CULL_DISABLED
 
 	_criar_faixa("Trilha_Norte_Base", trilha_norte, 1.42, material_borda, 0.105)
 	_criar_faixa("Trilha_Norte", trilha_norte, 1.08, material_trilha, 0.17)
