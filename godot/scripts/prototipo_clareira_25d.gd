@@ -48,6 +48,7 @@ func _preparar_materiais() -> void:
 		material.roughness = 0.98
 		material.specular = 0.12
 		material.metallic = 0.0
+		material.cull_mode = BaseMaterial3D.CULL_DISABLED
 		_material_folhas.append(material)
 	for cor in [Color("#53594c"), Color("#626352"), Color("#746d59")]:
 		var material := StandardMaterial3D.new()
@@ -615,11 +616,11 @@ func _montar_malha_pinheiro(raio: float, altura_copa: float, variante: int) -> A
 			var p01 := _ponto_pinheiro(raio, altura_copa, variante, t0, a1)
 			var p11 := _ponto_pinheiro(raio, altura_copa, variante, t1, a1)
 			_adicionar_vertice(superficie, p00, Vector2(float(segmento) / segmentos, t0))
-			_adicionar_vertice(superficie, p01, Vector2(float(segmento + 1) / segmentos, t0))
-			_adicionar_vertice(superficie, p10, Vector2(float(segmento) / segmentos, t1))
 			_adicionar_vertice(superficie, p10, Vector2(float(segmento) / segmentos, t1))
 			_adicionar_vertice(superficie, p01, Vector2(float(segmento + 1) / segmentos, t0))
+			_adicionar_vertice(superficie, p10, Vector2(float(segmento) / segmentos, t1))
 			_adicionar_vertice(superficie, p11, Vector2(float(segmento + 1) / segmentos, t1))
+			_adicionar_vertice(superficie, p01, Vector2(float(segmento + 1) / segmentos, t0))
 	superficie.index()
 	superficie.generate_normals()
 	return superficie.commit()
