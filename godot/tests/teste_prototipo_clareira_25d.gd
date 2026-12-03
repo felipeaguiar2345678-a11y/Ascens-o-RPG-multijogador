@@ -205,6 +205,34 @@ func _executar() -> void:
 	if material_pedra == null or material_pedra.albedo_texture == null:
 		_falhar("A textura original das rochas precisa ser preservada.")
 		return
+	var quantidade_trevos := 0
+	var quantidade_seixos := 0
+	for filho in piloto.get_children():
+		if filho.name.begins_with("Trevos_"):
+			quantidade_trevos += 1
+		elif filho.name.begins_with("Seixos_"):
+			quantidade_seixos += 1
+	if quantidade_trevos < 12 or quantidade_seixos < 12:
+		_falhar("O solo precisa de doze manchas de trevos e doze grupos de seixos.")
+		return
+	var trevo := piloto.get_node("Trevos_00/ModeloTrevo_00") as Node3D
+	var malha_trevo := _encontrar_malha(trevo)
+	if malha_trevo == null or malha_trevo.mesh == null:
+		_falhar("Os trevos precisam usar malhas 3D importadas.")
+		return
+	var material_trevo := malha_trevo.get_active_material(0) as StandardMaterial3D
+	if material_trevo == null or material_trevo.albedo_texture == null or material_trevo.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR:
+		_falhar("Os trevos precisam preservar textura e recorte alfa.")
+		return
+	var seixo := piloto.get_node("Seixos_00/ModeloSeixo_00") as Node3D
+	var malha_seixo := _encontrar_malha(seixo)
+	if malha_seixo == null or malha_seixo.mesh == null:
+		_falhar("Os seixos precisam usar malhas 3D importadas.")
+		return
+	var material_seixo := malha_seixo.get_active_material(0) as StandardMaterial3D
+	if material_seixo == null or material_seixo.albedo_texture == null:
+		_falhar("Os seixos precisam preservar a textura mineral original.")
+		return
 	if piloto.get_node_or_null("Margem_Rio") == null:
 		_falhar("As margens do riacho não foram criadas.")
 		return
@@ -247,7 +275,7 @@ func _executar() -> void:
 		_falhar("As margens do riacho precisam renderizar pelos dois lados.")
 		return
 
-	print("TESTE PILOTO 2.5D: 38 árvores com cinco variações Quaternius CC0, arbustos oficiais de três silhuetas, %d samambaias importadas, capim, flores, cogumelos, rochas texturizadas, prado vetorial e riacho." % quantidade_samambaias)
+	print("TESTE PILOTO 2.5D: 38 árvores com cinco variações Quaternius CC0, arbustos oficiais de três silhuetas, %d samambaias importadas, capim, trevos, seixos, flores, cogumelos, rochas texturizadas, prado vetorial e riacho." % quantidade_samambaias)
 	piloto.queue_free()
 	quit(0)
 
