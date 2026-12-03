@@ -102,7 +102,11 @@ func _criar_ambiente() -> void:
 
 
 func _altura_terreno(x: float, z: float) -> float:
-	var distancia := Vector2(x, z).length()
+	# A borda da clareira é irregular e levemente alongada, como um espaço
+	# aberto pela própria floresta, não um círculo perfeito desenhado no chão.
+	var distorcao := _ruido.get_noise_2d(x * 0.115 + 17.0, z * 0.115 - 9.0) * 1.45
+	distorcao += sin(x * 0.17 + z * 0.09) * 0.32
+	var distancia := Vector2(x * 0.92, z * 1.08).length() + distorcao
 	# O centro fica quase plano para preservar o acampamento e sua circulação.
 	var mistura := clampf((distancia - RAIO_CLAREIRA) / 7.4, 0.0, 1.0)
 	var ondulacao := _ruido.get_noise_2d(x, z) * 0.78
@@ -521,8 +525,8 @@ func _aplicar_materiais_arvore(no: Node, variante: int) -> void:
 				material.roughness = 0.96
 				material.metallic = 0.0
 				material.cull_mode = BaseMaterial3D.CULL_DISABLED
-				material.vertex_color_use_as_albedo = true
-				material.albedo_color = Color.WHITE
+				material.vertex_color_use_as_albedo = not e_casca
+				material.albedo_color = Color("#765337") if e_casca else Color.WHITE
 				if original_padrao != null:
 					material.albedo_texture = original_padrao.albedo_texture
 					material.normal_enabled = original_padrao.normal_enabled
@@ -764,12 +768,58 @@ func _ponto_copa(raio: float, altura_copa: float, variante: int, t: float, angul
 	return Vector3(cos(angulo) * raio_local, t * altura_copa + variacao_altura * altura_copa, sin(angulo) * raio_local)
 
 
+func _montar_malha_arbusto(raio: float, altura_copa: float, variante: int) -> ArrayMesh:
+	var superficie := SurfaceTool.new()
+	superficie.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var segmentos := 28
+	var aneis := 12
+	for anel in range(aneis):
+		var t0 := float(anel) / float(aneis)
+		var t1 := float(anel + 1) / float(aneis)
+		for segmento in range(segmentos):
+			var a0 := float(segmento) / float(segmentos) * TAU
+			var a1 := float(segmento + 1) / float(segmentos) * TAU
+			var p00 := _ponto_arbusto(raio, altura_copa, variante, t0, a0)
+			var p10 := _ponto_arbusto(raio, altura_copa, variante, t1, a0)
+			var p01 := _ponto_arbusto(raio, altura_copa, variante, t0, a1)
+			var p11 := _ponto_arbusto(raio, altura_copa, variante, t1, a1)
+			_adicionar_vertice(superficie, p00, Vector2(float(segmento) / segmentos, t0))
+			_adicionar_vertice(superficie, p10, Vector2(float(segmento) / segmentos, t1))
+			_adicionar_vertice(superficie, p01, Vector2(float(segmento + 1) / segmentos, t0))
+			_adicionar_vertice(superficie, p10, Vector2(float(segmento) / segmentos, t1))
+			_adicionar_vertice(superficie, p11, Vector2(float(segmento + 1) / segmentos, t1))
+			_adicionar_vertice(superficie, p01, Vector2(float(segmento + 1) / segmentos, t0))
+	superficie.index()
+	superficie.generate_normals()
+	return superficie.commit()
+
+
+func _ponto_arbusto(raio: float, altura_copa: float, variante: int, t: float, angulo: float) -> Vector3:
+	# Perfil baixo, com lobos de tamanhos diferentes e pequenos ressaltos de folhas.
+	var perfil := 0.08 + 0.92 * pow(maxf(sin(PI * t), 0.0), 0.34)
+	var lobos := 1.0 + 0.19 * sin(angulo * 3.0 + float(variante) * 0.61)
+	lobos += 0.105 * sin(angulo * 5.0 - float(variante) * 0.47)
+	lobos += 0.075 * sin(angulo * 9.0 + float(variante) * 0.83)
+	var irregularidade := _ruido.get_noise_3d(cos(angulo) * 7.0 + float(variante), t * 6.0, sin(angulo) * 7.0)
+	lobos *= 1.0 + irregularidade * 0.16
+	var raio_local := raio * perfil * lobos
+	var altura_irregular := 0.035 * sin(angulo * 4.0 + float(variante)) * sin(PI * t)
+	altura_irregular += _ruido.get_noise_3d(cos(angulo) * 5.0, t * 5.0, sin(angulo) * 5.0) * 0.025
+	return Vector3(cos(angulo) * raio_local, t * altura_copa + altura_irregular, sin(angulo) * raio_local)
+
+
 func _criar_arbustos() -> void:
+	# Touceiras em pequenos conjuntos deslocados: algumas acompanham o riacho,
+	# outras surgem sob as árvores e nas bordas das trilhas, sem formar um anel.
 	var posicoes: Array[Vector2] = [
-		Vector2(-10.7, -11.1), Vector2(-7.6, -12.2), Vector2(-4.7, -9.5),
-		Vector2(5.7, -11.1), Vector2(9.8, -9.2), Vector2(11.8, -5.3),
-		Vector2(11.3, 2.2), Vector2(8.8, 9.2), Vector2(3.8, 12.0),
-		Vector2(-4.0, 11.2), Vector2(-10.0, 7.8), Vector2(-11.1, -1.7)
+		Vector2(-14.0, -10.2), Vector2(-11.6, -12.8), Vector2(-8.1, -13.6),
+		Vector2(-5.0, -9.7), Vector2(-1.9, -12.4),
+		Vector2(4.1, -13.4), Vector2(7.4, -12.6), Vector2(10.6, -9.0),
+		Vector2(13.4, -5.6), Vector2(14.1, -1.2),
+		Vector2(12.2, 3.6), Vector2(10.4, 8.4), Vector2(7.2, 12.6),
+		Vector2(3.4, 14.0), Vector2(-1.8, 13.3),
+		Vector2(-6.8, 11.7), Vector2(-10.8, 8.4), Vector2(-13.8, 3.4),
+		Vector2(-14.2, -2.8), Vector2(-9.4, -4.5)
 	]
 	for indice in range(posicoes.size()):
 		_criar_arbusto(posicoes[indice], indice)
@@ -822,7 +872,7 @@ func _criar_arbusto(posicao: Vector2, variante: int) -> void:
 		massa.name = "MassaFolhagem_%02d" % indice_massa
 		var raio := 0.58 + float(posmod(variante * 3 + indice_massa * 5, 5)) * 0.085
 		var altura := 0.68 + float(posmod(variante + indice_massa * 3, 4)) * 0.12
-		massa.mesh = _montar_malha_copa(raio, altura, variante * 17 + indice_massa * 11)
+		massa.mesh = _montar_malha_arbusto(raio, altura, variante * 17 + indice_massa * 11)
 		massa.material_override = _material_folhas[posmod(variante * 2 + indice_massa + 1, _material_folhas.size())]
 		var angulo := float(indice_massa) * TAU / float(quantidade_massas) + float(variante) * 0.43
 		var distancia := 0.22 + float(posmod(variante + indice_massa * 2, 3)) * 0.075
@@ -845,12 +895,15 @@ func _criar_vegetacao_rasteira() -> void:
 	# Samambaias em pequenos grupos quebram o vazio do chão sem preencher os
 	# corredores da clareira. As posições são fixas para todos os clientes.
 	var posicoes: Array[Vector2] = [
-		Vector2(-8.8, -9.6), Vector2(-6.0, -13.1), Vector2(-2.8, -10.8),
-		Vector2(4.0, -12.4), Vector2(8.6, -8.2), Vector2(13.0, -3.6),
-		Vector2(10.6, 4.5), Vector2(7.2, 11.0), Vector2(1.2, 12.8),
-		Vector2(-5.8, 10.6), Vector2(-12.0, 5.4), Vector2(-12.4, -3.2),
-		Vector2(-5.2, -5.9), Vector2(5.8, -5.8), Vector2(7.0, 5.8),
-		Vector2(-6.5, 5.4), Vector2(2.6, 8.0), Vector2(-2.0, -14.1)
+		Vector2(-10.2, -10.0), Vector2(-7.8, -13.8), Vector2(-4.2, -11.0),
+		Vector2(-1.4, -13.5), Vector2(3.2, -13.6), Vector2(6.4, -10.6),
+		Vector2(9.4, -7.4), Vector2(13.2, -3.6), Vector2(11.0, 1.6),
+		Vector2(12.8, 5.8), Vector2(8.6, 10.6), Vector2(5.0, 12.6),
+		Vector2(1.0, 14.0), Vector2(-4.6, 12.0), Vector2(-8.2, 9.8),
+		Vector2(-12.4, 5.8), Vector2(-13.2, 0.8), Vector2(-11.8, -4.8),
+		Vector2(-6.0, -5.2), Vector2(4.8, -6.6), Vector2(7.2, 4.8),
+		Vector2(-7.4, 4.2), Vector2(2.0, 8.4), Vector2(-2.8, -8.0),
+		Vector2(15.2, 8.4), Vector2(-16.0, 9.6)
 	]
 	var paleta: Array[Color] = [
 		Color("#29482e"), Color("#345535"), Color("#3d603a"), Color("#456840")
