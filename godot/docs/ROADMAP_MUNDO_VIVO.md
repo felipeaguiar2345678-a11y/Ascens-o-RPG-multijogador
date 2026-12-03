@@ -43,6 +43,10 @@ A especificação integral fornecida pelo jogador está preservada em `ESPECIFIC
 - Adicionadas câmera ortográfica inclinada e uma única luz direcional com sombras; nenhuma troca do renderer GL Compatibility.
 - Criados teste automatizado de carregamento/estrutura e captura visual isolada do piloto.
 - Este piloto usa formas 3D geradas por script para validar composição, câmera, volume, caminhos e custo inicial. Ainda não substitui assets finais de Blender, nem inclui personagem 3D, animação de água ou sincronização multiplayer; esses pontos seguem como trabalho posterior.
+- O piso WebP do piloto está temporariamente em 256 × 256 px para manter baixo o custo do protótipo; a versão de produção deve usar o original em resolução maior, com escala e repetição validadas visualmente.
+- A primeira execução automatizada encontrou inferência de tipo inválida numa posição de pedra; as listas de posições agora declaram `Array[Vector2]` e a variável local declara `Vector2`.
+- A primeira captura 2.5D ficou preta porque o script de cena não carregou após o erro de parse, mas o capturador não conferia a existência da câmera/terreno. O capturador foi endurecido para abortar quando o script/câmera/terreno faltarem ou quando a imagem estiver escura; a próxima captura só será considerada válida se passar essas verificações.
+- A orientação dos triângulos das faixas de água e trilha foi corrigida para faces/normais voltadas para cima. A versão final desta revisão aguarda nova execução da suíte e captura.
 
 ### Elementos a produzir e validar no piloto
 
