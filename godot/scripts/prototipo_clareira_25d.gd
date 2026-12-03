@@ -6,6 +6,7 @@ const TAMANHO_TERRENO := 80.0
 const SUBDIVISOES := 80
 const RAIO_CLAREIRA := 5.4
 const TEXTURA_PRADO: Texture2D = preload("res://assets/biomas/clareira_solo.svg")
+const SHADER_SOLO: Shader = preload("res://shaders/piso_floresta_25d.gdshader")
 
 var _ruido := FastNoiseLite.new()
 var _ruido_solo := FastNoiseLite.new()
@@ -106,16 +107,9 @@ func _altura_terreno(x: float, z: float) -> float:
 	return -0.14 + ondulacao * mistura
 
 
-func _material_solo() -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	# O piso usa cor de vértice baseada em ruído de baixa frequência.
-	# Isso remove a textura repetitiva de alta frequência sem deixar o solo chapado.
-	material.albedo_color = Color.WHITE
-	material.vertex_color_use_as_albedo = true
-	material.roughness = 1.0
-	material.specular = 0.04
-	# O terreno é uma malha de dupla face para resistir a diferenças no winding do export/render.
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+func _material_solo() -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = SHADER_SOLO
 	return material
 
 
