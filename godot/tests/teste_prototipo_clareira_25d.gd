@@ -285,26 +285,11 @@ func _executar() -> void:
 	if not material_rio.shader.code.contains("TIME") or not material_rio.shader.code.contains("ALBEDO"):
 		_falhar("A água precisa ter fluxo e reflexos sutis animados.")
 		return
-	if piloto.get_node_or_null("Trilha_Norte") == null or piloto.get_node_or_null("Trilha_Sudeste") == null:
-		_falhar("As duas rotas de exploração não foram criadas.")
-		return
-	for nome_trilha in ["Trilha_Norte_Base", "Trilha_Sudeste_Base"]:
-		var faixa_trilha := piloto.get_node_or_null(nome_trilha) as MeshInstance3D
-		if faixa_trilha == null or faixa_trilha.mesh == null or faixa_trilha.mesh.get_surface_count() == 0:
-			_falhar("A borda %s precisa conter uma malha de terra." % nome_trilha)
-			return
-		var material_faixa := faixa_trilha.mesh.surface_get_material(0) as StandardMaterial3D
-		if material_faixa == null or material_faixa.cull_mode != BaseMaterial3D.CULL_DISABLED:
-			_falhar("A borda %s precisa renderizar pelos dois lados." % nome_trilha)
-			return
-	for nome_trilha in ["Trilha_Norte", "Trilha_Sudeste"]:
-		var faixa_trilha := piloto.get_node_or_null(nome_trilha) as MeshInstance3D
-		if faixa_trilha == null or faixa_trilha.mesh == null or faixa_trilha.mesh.get_surface_count() == 0:
-			_falhar("O centro %s precisa conter uma malha de terra." % nome_trilha)
-			return
-		var material_faixa := faixa_trilha.mesh.surface_get_material(0) as ShaderMaterial
-		if material_faixa == null or material_faixa.shader == null or not material_faixa.shader.code.contains("noise2d"):
-			_falhar("O centro %s precisa usar textura procedural de terra." % nome_trilha)
+	# A clareira deve permitir descoberta por passagens naturais, sem faixas
+	# de terra desenhadas nem nós de estrada/trilha artificiais.
+	for filho in piloto.get_children():
+		if filho.name.begins_with("Trilha_") or filho.name.begins_with("Estrada_"):
+			_falhar("A Clareira Inicial não pode conter caminhos artificiais: " + filho.name)
 			return
 	var material_margem := (piloto.get_node("Margem_Rio") as MeshInstance3D).mesh.surface_get_material(0) as StandardMaterial3D
 	if material_margem == null or material_margem.cull_mode != BaseMaterial3D.CULL_DISABLED:
