@@ -18,7 +18,7 @@ func _ready() -> void:
 	_ruido.frequency = 0.055
 	_ruido.noise_type = FastNoiseLite.TYPE_SIMPLEX
 	_ruido_solo.seed = 3182026
-	_ruido_solo.frequency = 0.025
+	_ruido_solo.frequency = 0.05
 	_ruido_solo.noise_type = FastNoiseLite.TYPE_SIMPLEX
 	_ruido_solo.fractal_octaves = 3
 	_ruido_solo.fractal_gain = 0.38
@@ -61,7 +61,7 @@ func _criar_ambiente() -> void:
 	ambiente.background_color = Color("#344b39")
 	ambiente.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	ambiente.ambient_light_color = Color("#d4dfc8")
-	ambiente.ambient_light_energy = 0.80
+	ambiente.ambient_light_energy = 0.68
 	var mundo_ambiente := WorldEnvironment.new()
 	mundo_ambiente.name = "Ambiente"
 	mundo_ambiente.environment = ambiente
@@ -71,7 +71,7 @@ func _criar_ambiente() -> void:
 	sol.name = "LuzPrincipal"
 	sol.rotation_degrees = Vector3(-54.0, -32.0, 0.0)
 	sol.light_color = Color("#fff0d5")
-	sol.light_energy = 0.95
+	sol.light_energy = 0.84
 	sol.light_specular = 0.35
 	# Mantém o custo previsível no renderer Compatibility: sombras menos opacas
 	# e ambiente preenchido, sem depender de PCSS (indisponível nesse renderer).
@@ -165,12 +165,13 @@ func _adicionar_vertice_com_cor(superficie: SurfaceTool, ponto: Vector3, uv: Vec
 
 
 func _cor_solo(x: float, z: float) -> Color:
-	var macro := _ruido_solo.get_noise_2d(x * 0.62, z * 0.62)
-	var manchas := _ruido_solo.get_noise_2d(x * 2.8 + 31.0, z * 2.8 - 17.0)
-	var base := Color("#71805f")
-	var luz := Color("#82906c")
-	var cor := base.lerp(luz, clampf(0.46 + macro * 0.34 + manchas * 0.09, 0.0, 1.0))
-	return cor * (0.985 + manchas * 0.025)
+	var macro := _ruido_solo.get_noise_2d(x * 0.72, z * 0.72)
+	var manchas := _ruido_solo.get_noise_2d(x * 3.0 + 31.0, z * 3.0 - 17.0)
+	var detalhe := _ruido_solo.get_noise_2d(x * 7.0 - 11.0, z * 7.0 + 23.0)
+	var base := Color("#45563a")
+	var luz := Color("#687b50")
+	var cor := base.lerp(luz, clampf(0.48 + macro * 0.36 + manchas * 0.18, 0.0, 1.0))
+	return cor * (0.96 + detalhe * 0.065)
 
 
 func _adicionar_vertice(superficie: SurfaceTool, ponto: Vector3, uv: Vector2) -> void:
@@ -543,8 +544,8 @@ func _criar_copa_larga(arvore: Node3D, altura: float, escala: float, variante: i
 		var lobo := MeshInstance3D.new()
 		lobo.name = "LoboFolhagem_%02d" % volume
 		lobo.mesh = _montar_malha_copa(0.66 * escala, 1.05 * escala, variante + volume + 11)
-		lobo.material_override = _material_folhas[posmod(variante + volume + 1, _material_folhas.size())]
-		lobo.position = Vector3(cos(angulo) * 0.76 * escala, altura * 0.78 + 0.42 * escala, sin(angulo) * 0.76 * escala)
+		lobo.material_override = _material_folhas[posmod(variante, _material_folhas.size())]
+		lobo.position = Vector3(cos(angulo) * 0.62 * escala, altura * 0.78 + 0.36 * escala, sin(angulo) * 0.62 * escala)
 		arvore.add_child(lobo)
 
 
@@ -566,7 +567,7 @@ func _criar_copa_conifera(arvore: Node3D, altura: float, escala: float, variante
 		var camada := MeshInstance3D.new()
 		camada.name = "CamadaConifera_%02d" % indice
 		camada.mesh = cone
-		camada.material_override = _material_folhas[posmod(variante + indice, _material_folhas.size())]
+		camada.material_override = _material_folhas[posmod(variante, _material_folhas.size())]
 		camada.position.y = altura * 0.40 + float(dados["y"]) * escala
 		camada.rotation.y = float(variante + indice) * 0.31
 		arvore.add_child(camada)
@@ -587,7 +588,7 @@ func _criar_copa_salgueiro(arvore: Node3D, altura: float, escala: float, variant
 		var pendente := MeshInstance3D.new()
 		pendente.name = "RamoPendente_%02d" % ramo
 		pendente.mesh = _montar_malha_copa(0.28 * escala, 1.12 * escala, variante + ramo + 19)
-		pendente.material_override = _material_folhas[posmod(variante + ramo + 3, _material_folhas.size())]
+		pendente.material_override = _material_folhas[posmod(variante + 2, _material_folhas.size())]
 		pendente.position = Vector3(cos(angulo) * 0.92 * escala, altura * 0.64, sin(angulo) * 0.92 * escala)
 		pendente.rotation.z = cos(angulo) * 0.18
 		pendente.rotation.x = sin(angulo) * 0.18
@@ -616,6 +617,7 @@ func _montar_malha_copa(raio: float, altura_copa: float, variante: int) -> Array
 			_adicionar_vertice(superficie, p10, Vector2(float(segmento) / segmentos, t1))
 			_adicionar_vertice(superficie, p11, Vector2(float(segmento + 1) / segmentos, t1))
 			_adicionar_vertice(superficie, p01, Vector2(float(segmento + 1) / segmentos, t0))
+	superficie.index()
 	superficie.generate_normals()
 	return superficie.commit()
 
@@ -659,7 +661,7 @@ func _criar_arbusto(posicao: Vector2, variante: int) -> void:
 			0.98 + float(posmod(variante * 2 + parte, 3)) * 0.18,
 			variante * 7 + parte * 13
 		)
-		folha.material_override = _material_folhas[posmod(variante + parte + 1, _material_folhas.size())]
+		folha.material_override = _material_folhas[posmod(variante + 1, _material_folhas.size())]
 		folha.position = Vector3(
 			cos(angulo) * 0.27,
 			0.26 + float(parte % 2) * 0.16,
@@ -726,6 +728,18 @@ func _montar_malha_samambaia(variante: int) -> ArrayMesh:
 		_adicionar_vertice(superficie, base, Vector2(0.0, 0.0))
 		_adicionar_vertice(superficie, ponta, Vector2(1.0, 1.0))
 		_adicionar_vertice(superficie, direita, Vector2(0.5, 0.5))
+		# Folíolos laterais dão à fronde leitura de samambaia, não de estrela.
+		for par in range(3):
+			var t := 0.28 + float(par) * 0.19
+			var centro_folha := base.lerp(ponta, t)
+			var raiz_folha := centro_folha - direcao * comprimento * 0.055
+			var ponta_frente := centro_folha + direcao * comprimento * 0.12 + Vector3.UP * 0.025
+			for lado in [-1.0, 1.0]:
+				var ponta_lateral := centro_folha + lateral * lado * largura * 2.8 + direcao * comprimento * 0.045
+				_adicionar_vertice(superficie, raiz_folha, Vector2(0.25, t))
+				_adicionar_vertice(superficie, ponta_lateral, Vector2(0.0 if lado < 0.0 else 1.0, t))
+				_adicionar_vertice(superficie, ponta_frente, Vector2(0.5, t + 0.1))
+	superficie.index()
 	superficie.generate_normals()
 	return superficie.commit()
 
