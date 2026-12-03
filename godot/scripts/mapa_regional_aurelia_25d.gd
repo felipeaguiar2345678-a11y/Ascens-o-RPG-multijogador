@@ -235,12 +235,13 @@ func _criar_malha_superficie(
 		var a: Vector2 = pontos[indices[indice]]
 		var b: Vector2 = pontos[indices[indice + 1]]
 		var c: Vector2 = pontos[indices[indice + 2]]
-		_subdividir_triangulo(superficie, id, a, b, c, 3, altura_extra)
+		# Mais vértices permitem que o relevo orgânico apareça sem degraus triangulares.
+		_subdividir_triangulo(superficie, id, a, b, c, 4, altura_extra)
 	superficie.generate_normals()
 	superficie.set_material(material)
 	var instancia := MeshInstance3D.new()
 	instancia.mesh = superficie.commit()
-	instancia.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	instancia.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	return instancia
 
 
@@ -386,19 +387,19 @@ func _altura_terreno(id: String, ponto: Vector2) -> float:
 	var macro := _ruido.get_noise_2d(ponto.x * 0.0027, ponto.y * 0.0027)
 	var colinas := _ruido.get_noise_2d(ponto.x * 0.0068 + 37.0, ponto.y * 0.0068 - 19.0)
 	var detalhe := _ruido.get_noise_2d(ponto.x * 0.019 + 29.0, ponto.y * 0.019 - 17.0)
-	var altura := 0.42 + macro * 0.34 + colinas * 0.17 + detalhe * 0.045
+	var altura := 0.46 + macro * 0.43 + colinas * 0.23 + detalhe * 0.075
 	match id:
 		"montanhas_gelidas":
 			var crista := absf(_ruido.get_noise_2d(ponto.x * 0.008, ponto.y * 0.007))
-			altura += 1.0 + crista * 1.08 + maxf(colinas, 0.0) * 0.46
+			altura += 1.12 + crista * 1.28 + maxf(colinas, 0.0) * 0.58
 		"ocidente":
-			altura += 0.38 + macro * 0.31 + absf(colinas) * 0.22
+			altura += 0.42 + macro * 0.38 + absf(colinas) * 0.28
 		"imperio":
-			altura += 0.28 + macro * 0.14 + colinas * 0.11
+			altura += 0.30 + macro * 0.19 + colinas * 0.15
 		"sombras":
-			altura += 0.58 + absf(macro) * 0.48 + absf(colinas) * 0.3
+			altura += 0.62 + absf(macro) * 0.58 + absf(colinas) * 0.38
 		"regiao_central":
-			altura += 0.46 + macro * 0.32 + colinas * 0.22
+			altura += 0.50 + macro * 0.39 + colinas * 0.28
 		"deserto":
 			var ondulacao := absf(sin(ponto.x * 0.009 + macro * 2.0 + colinas))
 			altura += 0.24 + macro * 0.12 + ondulacao * 0.13
