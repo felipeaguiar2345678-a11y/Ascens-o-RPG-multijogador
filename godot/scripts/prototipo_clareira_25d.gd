@@ -67,6 +67,7 @@ var _alvo_cor_ambiente := Color("#d4dfc8")
 var _alvo_energia_ambiente := 0.68
 var _alvo_cor_luz := Color("#fff0d5")
 var _alvo_energia_luz := 0.84
+var _alvo_opacidade_sombra := 0.62
 var _alvo_rotacao_luz := Vector3(-54.0, -32.0, 0.0)
 
 
@@ -167,6 +168,7 @@ func _process(delta: float) -> void:
 	_ambiente_visual.ambient_light_energy = lerpf(_ambiente_visual.ambient_light_energy, _alvo_energia_ambiente, peso)
 	_luz_principal_visual.light_color = _luz_principal_visual.light_color.lerp(_alvo_cor_luz, peso)
 	_luz_principal_visual.light_energy = lerpf(_luz_principal_visual.light_energy, _alvo_energia_luz, peso)
+	_luz_principal_visual.shadow_opacity = lerpf(_luz_principal_visual.shadow_opacity, _alvo_opacidade_sombra, peso)
 	_luz_principal_visual.rotation_degrees = _luz_principal_visual.rotation_degrees.lerp(_alvo_rotacao_luz, peso)
 
 
@@ -180,21 +182,24 @@ func atualizar_contexto_visual(novo_contexto: Dictionary) -> void:
 			_alvo_cor_ambiente = Color("#d2a184")
 			_alvo_energia_ambiente = 0.46
 			_alvo_cor_luz = Color("#f0a16e")
-			_alvo_energia_luz = 0.52
+			_alvo_energia_luz = 0.58
+			_alvo_opacidade_sombra = 0.52
 			_alvo_rotacao_luz = Vector3(-18.0, -58.0, 0.0)
 		"noite":
-			_alvo_cor_fundo = Color("#101b45")
-			_alvo_cor_ambiente = Color("#8195ad")
-			_alvo_energia_ambiente = 0.28
-			_alvo_cor_luz = Color("#91a9df")
-			_alvo_energia_luz = 0.22
+			_alvo_cor_fundo = Color("#1a2549")
+			_alvo_cor_ambiente = Color("#91a2bd")
+			_alvo_energia_ambiente = 0.38
+			_alvo_cor_luz = Color("#a7b9e6")
+			_alvo_energia_luz = 0.30
+			_alvo_opacidade_sombra = 0.40
 			_alvo_rotacao_luz = Vector3(-32.0, 142.0, 0.0)
 		"madrugada":
 			_alvo_cor_fundo = Color("#344a79")
 			_alvo_cor_ambiente = Color("#a4b7dc")
 			_alvo_energia_ambiente = 0.36
 			_alvo_cor_luz = Color("#a4b7dc")
-			_alvo_energia_luz = 0.30
+			_alvo_energia_luz = 0.36
+			_alvo_opacidade_sombra = 0.48
 			_alvo_rotacao_luz = Vector3(-28.0, 75.0, 0.0)
 		_:
 			_alvo_cor_fundo = Color("#344b39")
@@ -202,6 +207,7 @@ func atualizar_contexto_visual(novo_contexto: Dictionary) -> void:
 			_alvo_energia_ambiente = 0.68
 			_alvo_cor_luz = Color("#fff0d5")
 			_alvo_energia_luz = 0.84
+			_alvo_opacidade_sombra = 0.62
 			_alvo_rotacao_luz = Vector3(-54.0, -32.0, 0.0)
 
 
