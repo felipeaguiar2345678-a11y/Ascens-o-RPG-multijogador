@@ -33,6 +33,14 @@ const MODELOS_FLORES: Array[PackedScene] = [
 	preload("res://assets/nature/quaternius/megakit/Flower_1_Group.gltf"),
 	preload("res://assets/nature/quaternius/megakit/Flower_3_Group.gltf")
 ]
+const MODELOS_TREVOS: Array[PackedScene] = [
+	preload("res://assets/nature/quaternius/megakit/Clover_1.gltf"),
+	preload("res://assets/nature/quaternius/megakit/Clover_2.gltf")
+]
+const MODELOS_SEIXOS: Array[PackedScene] = [
+	preload("res://assets/nature/quaternius/megakit/Pebble_Round_1.gltf"),
+	preload("res://assets/nature/quaternius/megakit/Pebble_Round_2.gltf")
+]
 const MODELOS_COGUMELOS: Array[PackedScene] = [
 	preload("res://assets/nature/quaternius/megakit/Mushroom_Common.gltf"),
 	preload("res://assets/nature/quaternius/megakit/Mushroom_Oyster.gltf"),
@@ -74,6 +82,8 @@ func _ready() -> void:
 	_criar_flores()
 	_criar_cogumelos()
 	_criar_pedras()
+	_criar_trevos()
+	_criar_seixos()
 
 
 func _preparar_materiais() -> void:
@@ -1019,6 +1029,101 @@ func _criar_cogumelos() -> void:
 			modelo.scale = Vector3.ONE * escala * (0.92 + float((indice + cogumelo_indice) % 3) * 0.08)
 			grupo.add_child(modelo)
 		add_child(grupo)
+
+
+func _criar_trevos() -> void:
+	# Trevos pequenos aparecem como manchas de cobertura baixa entre as
+	# touceiras, sem ocupar o caminho nem o centro aberto da clareira.
+	var posicoes: Array[Vector2] = [
+		Vector2(-15.5, -8.0), Vector2(-12.8, -14.5), Vector2(-6.5, -15.5),
+		Vector2(2.5, -15.5), Vector2(9.6, -13.1), Vector2(15.2, -5.2),
+		Vector2(15.8, 3.8), Vector2(12.1, 11.7), Vector2(5.0, 15.6),
+		Vector2(-3.8, 15.2), Vector2(-11.8, 9.4), Vector2(-15.6, 1.6)
+	]
+	for indice in range(posicoes.size()):
+		var mancha := Node3D.new()
+		mancha.name = "Trevos_%02d" % indice
+		mancha.position = Vector3(
+			posicoes[indice].x,
+			_altura_terreno(posicoes[indice].x, posicoes[indice].y) + 0.015,
+			posicoes[indice].y
+		)
+		mancha.rotation.y = float(indice) * 1.73
+		for folha_indice in range(2):
+			var modelo_indice := posmod(indice + folha_indice, MODELOS_TREVOS.size())
+			var modelo := MODELOS_TREVOS[modelo_indice].instantiate() as Node3D
+			modelo.name = "ModeloTrevo_%02d" % folha_indice
+			modelo.position = Vector3(
+				-0.24 if folha_indice == 0 else 0.27,
+				0.0,
+				0.16 if folha_indice == 0 else -0.18
+			)
+			modelo.rotation.y = float(folha_indice) * 1.9 + float(indice) * 0.37
+			var escala := 0.64 + float(posmod(indice * 3 + folha_indice, 4)) * 0.075
+			modelo.scale = Vector3.ONE * escala
+			_aplicar_material_folhas_verdes(modelo)
+			mancha.add_child(modelo)
+		add_child(mancha)
+
+
+func _criar_seixos() -> void:
+	# Pedrinhas baixas acompanham as margens e os lados das trilhas.
+	# Os grupos ficam fora da linha principal de caminhada.
+	var posicoes: Array[Vector2] = [
+		Vector2(-13.2, -10.2), Vector2(-12.6, 3.6), Vector2(-12.4, 11.2),
+		Vector2(-8.6, 15.0), Vector2(-4.8, 11.8), Vector2(5.0, -11.4),
+		Vector2(10.8, -8.8), Vector2(14.8, -3.2), Vector2(11.8, 8.7),
+		Vector2(6.7, 13.2), Vector2(-15.5, -1.0), Vector2(14.9, 5.7)
+	]
+	var deslocamentos: Array[Vector3] = [
+		Vector3(-0.23, 0.0, 0.06),
+		Vector3(0.20, 0.0, -0.13),
+		Vector3(0.02, 0.0, 0.25)
+	]
+	for indice in range(posicoes.size()):
+		var grupo := Node3D.new()
+		grupo.name = "Seixos_%02d" % indice
+		grupo.position = Vector3(
+			posicoes[indice].x,
+			_altura_terreno(posicoes[indice].x, posicoes[indice].y) + 0.02,
+			posicoes[indice].y
+		)
+		grupo.rotation.y = float(indice) * 1.31
+		for seixo_indice in range(3):
+			var modelo_indice := posmod(indice + seixo_indice, MODELOS_SEIXOS.size())
+			var modelo := MODELOS_SEIXOS[modelo_indice].instantiate() as Node3D
+			modelo.name = "ModeloSeixo_%02d" % seixo_indice
+			modelo.position = deslocamentos[seixo_indice]
+			modelo.rotation.y = float(seixo_indice) * 1.47 + float(indice) * 0.28
+			var escala := 1.15 + float(posmod(indice * 3 + seixo_indice, 4)) * 0.22
+			modelo.scale = Vector3.ONE * escala
+			grupo.add_child(modelo)
+		add_child(grupo)
+
+
+func _aplicar_material_folhas_verdes(no: Node) -> void:
+	if no is MeshInstance3D:
+		var instancia := no as MeshInstance3D
+		if instancia.mesh != null:
+			for superficie in range(instancia.mesh.get_surface_count()):
+				var original := instancia.get_active_material(superficie) as StandardMaterial3D
+				var material := StandardMaterial3D.new()
+				material.albedo_color = Color("#c0cba5")
+				material.roughness = 0.98
+				material.specular = 0.04
+				material.cull_mode = BaseMaterial3D.CULL_DISABLED
+				material.vertex_color_use_as_albedo = false
+				material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+				material.alpha_scissor_threshold = 0.25
+				if original != null:
+					material.albedo_texture = original.albedo_texture
+					material.normal_enabled = original.normal_enabled
+					material.normal_texture = original.normal_texture
+					material.normal_scale = original.normal_scale
+					material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				instancia.set_surface_override_material(superficie, material)
+	for filho in no.get_children():
+	_aplicar_material_folhas_verdes(filho)
 
 
 func _criar_pedras() -> void:
