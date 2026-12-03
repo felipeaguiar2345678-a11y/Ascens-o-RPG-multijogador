@@ -2588,20 +2588,52 @@ func _desenhar_aurelia() -> void:
 	draw_circle(centro + Vector2(0, 15), 210.0, Color("#1c3029", 0.42))
 	draw_circle(centro, 196.0, Color("#354a3e", 0.62))
 	_desenhar_muralha_aurelia(centro)
-	for i in range(8):
-		var angulo := TAU * float(i) / 8.0
+
+	# Quatro avenidas principais ligam os portões à praça; ruas secundárias
+	# quebram a simetria radial e formam pequenos bairros habitáveis.
+	for indice in range(4):
+		var angulo := TAU * float(indice) / 4.0
 		var direcao := Vector2(cos(angulo), sin(angulo))
-		draw_line(centro + direcao * 38.0, centro + direcao * 170.0, Color("#bca77e", 0.9), 12.0, true)
-		draw_line(centro + direcao * 40.0, centro + direcao * 170.0, Color("#e1c99b", 0.45), 3.0, true)
-	for i in range(16):
-		var angulo := TAU * float(i) / 16.0
-		var pos := centro + Vector2(cos(angulo), sin(angulo)) * (119.0 + float(i % 3) * 13.0)
-		_desenhar_casa_aurelia(pos, 0.78 + float(i % 4) * 0.08, i)
+		draw_line(centro + direcao * 72.0, centro + direcao * 170.0, Color("#bca77e", 0.9), 13.0, true)
+		draw_line(centro + direcao * 74.0, centro + direcao * 170.0, Color("#e1c99b", 0.48), 3.0, true)
+	var ruas_bairros: Array[PackedVector2Array] = [
+		PackedVector2Array([centro + Vector2(-58, -112), centro + Vector2(-112, -142), centro + Vector2(-154, -112)]),
+		PackedVector2Array([centro + Vector2(58, -112), centro + Vector2(112, -142), centro + Vector2(154, -108)]),
+		PackedVector2Array([centro + Vector2(-64, 112), centro + Vector2(-118, 142), centro + Vector2(-154, 108)]),
+		PackedVector2Array([centro + Vector2(64, 112), centro + Vector2(118, 142), centro + Vector2(154, 112)])
+	]
+	for rua in ruas_bairros:
+		draw_polyline(rua, Color("#bca77e", 0.72), 7.0, true)
+		draw_polyline(rua, Color("#e1c99b", 0.34), 1.8, true)
+
+	# Casas em quadras assimétricas, com pequenas diferenças de escala.
+	# Os espaços centrais e os quatro acessos permanecem livres para circulação.
+	var quadras: Array[Vector2] = [
+		Vector2(-126, -132), Vector2(-42, -157), Vector2(54, -151), Vector2(139, -118),
+		Vector2(151, -28), Vector2(132, 91), Vector2(58, 151), Vector2(-42, 158),
+		Vector2(-132, 119), Vector2(-157, 26), Vector2(-145, -66), Vector2(-76, -82),
+		Vector2(78, -78), Vector2(83, 83), Vector2(-78, 84), Vector2(158, 45)
+	]
+	for i in range(quadras.size()):
+		var escala := 0.76 + float((i * 3) % 5) * 0.065
+		_desenhar_casa_aurelia(centro + quadras[i], escala, i)
+
 	for i in range(8):
-		# Torres ficam entre os quatro portoes, reforcando a leitura defensiva.
+		# Torres ficam entre os quatro portões, reforçando a leitura defensiva.
 		var angulo := TAU * (float(i) + 0.5) / 8.0
 		var pos := centro + Vector2(cos(angulo), sin(angulo)) * 184.0
 		draw_texture_rect(TORRE_AURELIA, Rect2(pos + Vector2(-18, -23), Vector2(36, 48)), false)
+
+	# Praça pavimentada em torno do castelo, com borda de pedra e canteiros baixos.
+	draw_circle(centro, 76.0, Color("#283b32", 0.52))
+	draw_arc(centro, 77.0, 0.0, TAU, 64, Color("#d2bd91", 0.48), 3.0, true)
+	draw_arc(centro, 68.0, 0.0, TAU, 64, Color("#8c9872", 0.34), 1.5, true)
+	for indice_canteiro in range(4):
+		var angulo_canteiro := TAU * (float(indice_canteiro) + 0.5) / 4.0
+		var pos_canteiro := centro + Vector2(cos(angulo_canteiro), sin(angulo_canteiro)) * 91.0
+		draw_ellipse(pos_canteiro, 13.0, 7.0, Color("#263e2d", 0.82))
+		draw_ellipse(pos_canteiro + Vector2(0, -1), 9.0, 4.5, Color("#69814a", 0.92))
+
 	# Praça central: comércio e iluminação em escala menor que as construções.
 	draw_texture_rect(BARRACA_MERCADO_AURELIA, Rect2(centro + Vector2(-116, -18), Vector2(62, 48)), false)
 	draw_texture_rect(BARRACA_MERCADO_AURELIA, Rect2(centro + Vector2(54, -18), Vector2(62, 48)), false)
