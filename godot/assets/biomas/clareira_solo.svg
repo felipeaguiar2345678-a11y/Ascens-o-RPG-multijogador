@@ -74,13 +74,6 @@
  C450 140 456 134 465 130Z"
  fill="url(#sunlit)" opacity=".72"/>
 
-<!-- Rastros de uso antigo no solo, quase imperceptíveis e sem formar outra estrada. -->
-<g fill="none" stroke="#b5a276" stroke-linecap="round" opacity=".16">
- <path d="M215 389c38-12 70-10 102 2 24 9 49 11 78 4" stroke-width="11"/>
- <path d="M577 555c29-10 56-9 83 1 21 8 41 8 60 3" stroke-width="9"/>
- <path d="M383 599c23-7 44-6 64 0" stroke-width="7"/>
-</g>
-
 <!-- Touceiras discretas nas bordas: mantêm o centro aberto para construções e circulação. -->
 <g fill="none" stroke-linecap="round">
  <g stroke="#526c42" stroke-width="4" opacity=".56">
