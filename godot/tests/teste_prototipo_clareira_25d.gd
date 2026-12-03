@@ -293,6 +293,7 @@ func _executar() -> void:
 		return
 	var energia_dia := luz_visual.light_energy
 	var energia_ambiente_dia := ambiente_visual.environment.ambient_light_energy
+	var opacidade_sombra_dia := luz_visual.shadow_opacity
 	piloto.atualizar_contexto_visual({
 		"periodo": "noite",
 		"faseLunar": "lua_cheia",
@@ -305,6 +306,9 @@ func _executar() -> void:
 		return
 	if luz_visual.light_energy >= energia_dia or ambiente_visual.environment.ambient_light_energy >= energia_ambiente_dia:
 		_falhar("A iluminação direcional e ambiente precisam reduzir suavemente à noite.")
+		return
+	if luz_visual.shadow_opacity >= opacidade_sombra_dia:
+		_falhar("As sombras precisam ficar mais suaves à noite para preservar a leitura da vegetação.")
 		return
 	piloto.atualizar_contexto_visual({"periodo": "dia"})
 
