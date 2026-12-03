@@ -243,9 +243,16 @@ func _altura_terreno(x: float, z: float) -> float:
 	distorcao += _ruido.get_noise_2d(x * 0.19 - 41.0, z * 0.19 + 27.0) * 1.25
 	distorcao += sin(x * 0.17 + z * 0.09) * 0.68
 	distorcao += _ruido_solo.get_noise_2d(x * 0.19 - 23.0, z * 0.19 + 11.0) * 1.05
-	var distancia := Vector2(x * 0.92, z * 1.08).length() + distorcao
-	# A faixa de transição é ampla e assimétrica para não desenhar um anel
-	# regular entre o acampamento e o relevo natural da floresta.
+	# Deforma o próprio domínio antes de medir a borda. Isso quebra a
+	# leitura de elipse concêntrica e cria pequenas reentrâncias e saliências
+	# diferentes em cada setor, sem formar corredores direcionais.
+	var dobra_x := _ruido_solo.get_noise_2d(x * 0.105 + 43.0, z * 0.105 - 17.0) * 2.6
+	var dobra_z := _ruido.get_noise_2d(x * 0.092 - 29.0, z * 0.092 + 37.0) * 2.2
+	var irregularidade := sin(x * 0.13 - z * 0.21) * 0.72
+	irregularidade += cos(z * 0.16 + x * 0.075) * 0.48
+	var distancia := Vector2((x + dobra_x) * 0.92, (z + dobra_z) * 1.08).length()
+	distancia += distorcao + irregularidade
+	# A faixa de transição é larga, mas seu contorno não é um anel perfeito.
 	var transicao := clampf((distancia - RAIO_CLAREIRA) / 17.5, 0.0, 1.0)
 	var mistura := transicao * transicao * (3.0 - 2.0 * transicao)
 	# O bosque ganha ondulações largas de terreno e pequenas lombas,
