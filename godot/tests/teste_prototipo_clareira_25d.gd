@@ -82,6 +82,21 @@ func _executar() -> void:
 	if arvore_real.scale.distance_to(arvore_segunda.scale) < 0.08:
 		_falhar("As árvores não podem repetir exatamente a mesma silhueta e proporção.")
 		return
+	if arvore_segunda.get_node_or_null("CopaConifera") == null:
+		_falhar("O pinheiro precisa de uma copa 3D contínua, não de camadas de cones soltas.")
+		return
+	for parte_pinheiro in arvore_segunda.get_children():
+		if parte_pinheiro.name.begins_with("CamadaConifera_"):
+			_falhar("O pinheiro não pode voltar a usar cones empilhados com degraus visíveis.")
+			return
+	var salgueiro := piloto.get_node_or_null("Arvore_02") as Node3D
+	if salgueiro == null:
+		_falhar("A terceira silhueta de árvore não foi instanciada.")
+		return
+	var fronde_pendente := salgueiro.get_node_or_null("RamoPendente_00") as MeshInstance3D
+	if fronde_pendente == null or fronde_pendente.mesh == null or not fronde_pendente.mesh is ArrayMesh:
+		_falhar("O salgueiro precisa de ramos pendentes em malha, não de volumes esféricos.")
+		return
 	if arbustos < 12:
 		_falhar("O piloto precisa de sub-bosque modular suficiente para testar densidade.")
 		return
@@ -117,7 +132,7 @@ func _executar() -> void:
 		_falhar("As duas rotas de exploração não foram criadas.")
 		return
 
-	print("TESTE PILOTO 2.5D: terreno sem bordas, prado vetorial integrado, copas contínuas, %d árvores, %d arbustos, %d samambaias ampliadas, água e trilhas." % [arvores, arbustos, quantidade_samambaias])
+	print("TESTE PILOTO 2.5D: terreno e prado integrados, copa larga contínua, pinheiro orgânico, salgueiro com frondes, %d árvores, %d arbustos, %d samambaias e água." % [arvores, arbustos, quantidade_samambaias])
 	piloto.queue_free()
 	quit(0)
 
