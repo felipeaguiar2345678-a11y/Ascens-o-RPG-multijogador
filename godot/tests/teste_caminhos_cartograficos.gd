@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Cartografia = preload("res://scripts/interface_mapa_mundo.gd")
+const Cartografia = preload("res://scripts/sistema_cartografia.gd")
 
 func _initialize() -> void:
 	var pontos := PackedVector2Array([
@@ -9,7 +9,7 @@ func _initialize() -> void:
 		Vector2(82.0, 48.0),
 		Vector2(115.0, 90.0)
 	])
-	var suavizado: PackedVector2Array = Cartografia.suavizar_caminho_cartografico(pontos, 8)
+	var suavizado: PackedVector2Array = Cartografia.suavizar_caminho_aberto(pontos, 8)
 	if suavizado.size() != 25:
 		_falhar("O caminho suavizado não gerou a densidade de amostras esperada.")
 		return
