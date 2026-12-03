@@ -66,6 +66,10 @@ func _executar() -> void:
 	# A posição 2D continua sendo a origem autoritativa: 100 px para leste
 	# e 100 px para norte precisam virar +5 X e -5 Z no espaço local 3D.
 	piloto.sincronizar_posicao_jogador_2d(Vector2(1290.0, 1300.0), 0.8, Vector2.RIGHT)
+	var camera_seguindo := piloto.get_node("Camera3D") as Camera3D
+	if absf(camera_seguindo.position.x - personagem_25d.position.x) > 0.001 or absf(camera_seguindo.position.z - (personagem_25d.position.z + 24.0)) > 0.001:
+		_falhar("A câmera 2.5D precisa acompanhar a posição projetada do jogador sem alterar sua posição autoritativa.")
+		return
 	var posicao_visual_3d: Vector3 = personagem_25d.position
 	if absf(posicao_visual_3d.x - 5.0) > 0.001 or absf(posicao_visual_3d.z + 5.0) > 0.001:
 		_falhar("A conversão 2D para 3D não preservou escala ou orientação dos eixos.")
