@@ -1784,26 +1784,26 @@ func _desenhar_marcos_visuais_biomas() -> void:
 	# Marcos estáticos e autorais dão identidade aos biomas sem gerar entulho aleatório.
 	# As posições abaixo estão em coordenadas absolutas do mundo compartilhado.
 	var marcos_gelidos := [
-		{"posicao": Vector2(1100.0, 455.0), "escala": 0.66, "rotacao": -0.045},
-		{"posicao": Vector2(1325.0, 585.0), "escala": 0.78, "rotacao": 0.025},
-		{"posicao": Vector2(1550.0, 685.0), "escala": 0.62, "rotacao": 0.055}
+		{"posicao": Vector2(1100.0, 455.0), "escala": 0.40, "rotacao": -0.045},
+		{"posicao": Vector2(1325.0, 585.0), "escala": 0.48, "rotacao": 0.025},
+		{"posicao": Vector2(1550.0, 685.0), "escala": 0.38, "rotacao": 0.055}
 	]
 	for marco in marcos_gelidos:
 		_desenhar_marco_bioma(MONOLITO_GELIDO, marco["posicao"], marco["escala"], marco["rotacao"], Color("#e6f5f4"))
 
 	# Vestígios de uma civilização soterrada: dois conjuntos, com escalas distintas.
 	var ruinas_ancestrais := [
-		{"posicao": Vector2(560.0, 1640.0), "escala": 0.72, "rotacao": -0.035},
-		{"posicao": Vector2(760.0, 1800.0), "escala": 0.54, "rotacao": 0.075}
+		{"posicao": Vector2(560.0, 1640.0), "escala": 0.58, "rotacao": -0.035},
+		{"posicao": Vector2(760.0, 1800.0), "escala": 0.44, "rotacao": 0.075}
 	]
 	for ruina in ruinas_ancestrais:
 		_desenhar_marco_bioma(RUINA_ANCESTRAL, ruina["posicao"], ruina["escala"], ruina["rotacao"], Color("#f4dfb7"))
 
 	# Cristais umbrais em pequenos agrupamentos, longe dos corredores principais.
 	var cristais_umbrais := [
-		{"posicao": Vector2(1870.0, 1440.0), "escala": 0.66, "rotacao": -0.06},
-		{"posicao": Vector2(2040.0, 1510.0), "escala": 0.82, "rotacao": 0.035},
-		{"posicao": Vector2(1950.0, 1710.0), "escala": 0.58, "rotacao": 0.08}
+		{"posicao": Vector2(1870.0, 1440.0), "escala": 0.44, "rotacao": -0.06},
+		{"posicao": Vector2(2040.0, 1510.0), "escala": 0.54, "rotacao": 0.035},
+		{"posicao": Vector2(1950.0, 1710.0), "escala": 0.40, "rotacao": 0.08}
 	]
 	for cristal in cristais_umbrais:
 		_desenhar_marco_bioma(CRISTAL_UMBRAL, cristal["posicao"], cristal["escala"], cristal["rotacao"], Color("#eee7ff"))
