@@ -724,9 +724,11 @@ func _criar_mata_distante() -> void:
 			# aberturas irregulares, nunca alinhadas como trilhas.
 			if variacao < -0.16:
 				continue
+			# Deslocamento amostrado em ruído contínuo, não em funções
+			# periódicas que poderiam deixar marcas de grade entre as copas.
 			var deslocamento := Vector2(
-				sin(float(x * 37 + z * 19)) * 2.1,
-				cos(float(x * 13 - z * 29)) * 2.0
+				ruido_mata.get_noise_2d(centro.x - 73.0, centro.y + 11.0) * 3.2,
+				ruido_mata.get_noise_2d(centro.x + 29.0, centro.y - 61.0) * 3.0
 			)
 			var posicao := centro + deslocamento
 			if posicao.length() < 24.5:
