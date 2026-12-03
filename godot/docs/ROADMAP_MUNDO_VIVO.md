@@ -18,8 +18,8 @@ Este arquivo é o quadro de execução do plano preservado integralmente em `PLA
 |---|---|---|
 | 1 | Entrada: login, criação/recuperação do personagem e transição sem tela vazia | Teste automatizado de runtime aprovado; teste com conta real no Android pendente |
 | 2 | Mundo principal inicializável: personagem, avatar, câmera, mapa Tiled, HUD e inventário | Teste de runtime aprovado: jogador/avatar/câmera, 52 objetos Tiled, 341 células de terreno e inventário |
-| 3 | Clareira Inicial e trecho explorável da Floresta Arcana em 2.5D | Base Tiled jogável 2D existente; piloto 2.5D permanece isolado; integração gradual pendente |
-| 4 | Estrada e parte central acessível de Aurélia | Parte visual existente; ruas e área visitável com interações reais ainda pendentes |
+| 3 | Clareira Inicial e Floresta Arcana completas em 2.5D | Base 2D existente; piloto visual 2.5D isolado e aprovado como referência técnica, mas integração e expansão regional pendentes |
+| 4 | Transição natural e parte central acessível de Aurélia | Sem estradas ou trilhas rurais; arte 2.5D e integração contínua pendentes |
 | 5 | Criaturas, habitats, combate, recompensas, recursos, fabricação e progressão nessa área | Sistemas e testes automatizados existentes; validar o ciclo completo durante gameplay |
 | 6 | Dois jogadores reais, sincronização, persistência e reconexão na mini área | ENet, sala cooperativa, retomada de combate e persistência aprovados em testes automatizados; teste prático de dois clientes na mini área pendente |
 | 7 | HUD, controles móveis, desempenho e estabilidade Android | Ajuste de layout da mochila em andamento; teste real no dispositivo pendente |
@@ -27,7 +27,7 @@ Este arquivo é o quadro de execução do plano preservado integralmente em `PLA
 
 ## Escopo ativo — mini área jogável de Aurélia
 
-A decisão atual é entregar primeiro um pequeno pedaço completo, descrito em `MAPA_REGIONAL_AURELIA_25D.md`: Clareira Inicial, trecho explorável da Floresta Arcana, estrada até Aurélia e uma parte central visitável da cidade. O jogador deve poder entrar, explorar, encontrar criaturas, combater, coletar, fabricar, progredir, interagir com NPCs e outros jogadores, sair e retornar sem perder seu progresso.
+A decisão atual é completar a região jogável descrita em `MAPA_REGIONAL_AURELIA_25D.md`: Clareira Inicial, Floresta Arcana explorável, transição selvagem sem estradas ou trilhas desenhadas e parte central visitável de Aurélia. O jogador deve poder entrar, explorar, encontrar criaturas, combater, coletar, fabricar, progredir, interagir com NPCs e outros jogadores, sair e retornar sem perder seu progresso.
 
 Não construir agora o mapa regional inteiro nem desenvolver em paralelo Montanhas Gélidas, Deserto, Sombras, Região Central ou novos continentes. A arte e a geografia dessas regiões permanecem como referência futura.
 
@@ -38,6 +38,12 @@ O panorama `scenes/mapa_regional_aurelia_25d.tscn` fica como estudo isolado de a
 ## Cenário-piloto 2.5D — Clareira Inicial
 
 A especificação fornecida pelo jogador continua preservada em `ESPECIFICACAO_CENARIOS_25D.md`. O piloto da Clareira é uma amostra de qualidade e um dos ambientes da primeira composição, não o mapa inteiro nem a fronteira do escopo. A expansão visual deve avançar para a região de Aurélia e seus biomas, em vez de permanecer indefinidamente no mesmo pequeno trecho.
+
+### Decisão atual de escopo (2026-12-03)
+
+O trabalho ativo está concentrado exclusivamente no mapa e na apresentação 2.5D da região inicial. Não abrir frentes de combate, missões, economia, progressão ou expansão de sistemas enquanto o mapa não estiver completo. Não criar limites de espécies/criaturas para contornar problemas de desempenho; consultar as definições existentes e otimizar a representação visual/streaming quando necessário.
+
+A Clareira Inicial, a Floresta Arcana e Aurélia devem formar uma área contínua, sem estradas rurais, trilhas desenhadas, placas ou corredores artificiais. A descoberta deve ocorrer pela exploração do relevo, da vegetação e de marcos naturais. Ruas internas da cidade permanecem permitidas.
 
 ### Arquitetura técnica atual
 
@@ -238,3 +244,10 @@ Ferramentas não substituem direção de arte. Cada recurso produzido deve ter u
 ## Regra de progresso
 
 Trabalhar uma melhoria por vez, com calma. Antes de editar, identificar os sistemas afetados. Depois de editar, validar importação, testes e captura real. Corrigir regressões antes de avançar. Não acelerar a conclusão, não substituir a referência artística e não marcar etapas como prontas sem evidência.
+
+
+## Estado verificado em 2026-12-03
+
+- Commit `45386cc5ff5b8d36fc95af769ba902d8e2343775`: suíte automatizada completa do Godot 4.7.2 aprovada; validações de importação, scripts críticos, persistência e servidor aprovadas.
+- Captura real publicada para esse commit: o piloto isolado mostra a base de terreno, árvores, sub-bosque, pedras e riacho em 2.5D; a cena de produção ainda aparece em 2D. Não confundir captura do piloto com integração no jogo.
+- Próxima etapa: projetar e validar uma composição 2.5D integrada que preserve a simulação 2D autoritativa, a câmera, colisões, multiplayer e coordenadas. Não adicionar um Node3D diretamente sob o mundo 2D sem uma estratégia de viewport/câmera e correspondência espacial testada.
