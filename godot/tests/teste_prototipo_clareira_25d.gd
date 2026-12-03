@@ -379,7 +379,7 @@ func _executar() -> void:
 	if not codigo_piloto.contains('"Margem_Rio", pontos, 3.15') or not codigo_piloto.contains('"Rio", pontos, 1.92'):
 		_falhar("O riacho precisa ter leito e margens suficientemente largos para não parecer uma trilha.")
 		return
-	if not codigo_piloto.contains('_suavizar_curva_agua(pontos, 12)') or not codigo_piloto.contains('var variacao_largura :='):
+	if not codigo_piloto.contains('_suavizar_curva_agua(pontos, 18)') or not codigo_piloto.contains('var variacao_largura :=') or not codigo_piloto.contains('Vector2(-7.5, 3.0)'):
 		_falhar("O riacho precisa ter curvas densamente suavizadas e largura orgânica variável.")
 		return
 	if not codigo_piloto.contains("_criar_manchas_transicao_interior()") or not codigo_piloto.contains("var densidade := ruido_manchas.get_noise_2d"):
