@@ -1684,7 +1684,7 @@ func _desenhar_clareira_inicial() -> void:
 		borda_trilha.append(trilha[indice] + Vector2(7, 0))
 	draw_colored_polygon(borda_trilha, Color("#554735", 0.92))
 	draw_polyline(trilha, Color("#b49a6a"), 20.0, true)
-	draw_polyline(trilha, Color("#d0b987", 7.0), 3.0, true)
+	draw_polyline(trilha, Color("#d0b987", 0.72), 3.0, true)
 	for pedra in range(19):
 		var t := float(pedra) / 18.0
 		var ponto := trilha[0].lerp(trilha[trilha.size() - 1], t)
