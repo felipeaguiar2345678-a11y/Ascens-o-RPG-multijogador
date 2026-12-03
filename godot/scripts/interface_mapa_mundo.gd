@@ -294,32 +294,36 @@ func _desenhar_geografia(centro: Vector2, raio: float, escala: float, pan: Vecto
 	])
 	_desenhar_caminho_mapeado(rio, centro, escala, pan, raio, COR_RIO, maxf(1.1, escala * 18.0))
 
+	# Cada trilha termina dentro do próprio continente; nenhuma estrada cruza o Mar Eterno.
 	var estrada_principal := PackedVector2Array([
 		Vector2(1190, 1520), Vector2(1130, 1380), Vector2(1050, 1250),
 		Vector2(1110, 1120), Vector2(1260, 1010)
 	])
 	var estrada_oeste := PackedVector2Array([
-		Vector2(1260, 1010), Vector2(1140, 1100), Vector2(1030, 1210),
-		Vector2(967, 1300), Vector2(850, 1340), Vector2(700, 1430)
+		Vector2(900, 1340), Vector2(790, 1380), Vector2(700, 1430)
 	])
 	var estrada_norte := PackedVector2Array([
-		Vector2(1260, 1010), Vector2(1320, 920), Vector2(1380, 830),
-		Vector2(1400, 755), Vector2(1400, 710), Vector2(1470, 680)
+		Vector2(1400, 710), Vector2(1435, 695), Vector2(1470, 680)
 	])
-	var estrada_leste := PackedVector2Array([
-		Vector2(1260, 1010), Vector2(1450, 1050), Vector2(1600, 1190),
-		Vector2(1732, 1350), Vector2(1780, 1350), Vector2(1900, 1450),
-		Vector2(2030, 1600)
+	var estrada_leste_imperio := PackedVector2Array([
+		Vector2(1260, 1010), Vector2(1450, 1050), Vector2(1600, 1190), Vector2(1685, 1350)
 	])
-	var estrada_sul := PackedVector2Array([
-		Vector2(1190, 1520), Vector2(1260, 1660), Vector2(1320, 1800),
-		Vector2(1340, 1872), Vector2(1400, 1950), Vector2(1480, 2040)
+	var estrada_leste_sombras := PackedVector2Array([
+		Vector2(1785, 1350), Vector2(1900, 1450), Vector2(2030, 1600)
+	])
+	var estrada_sul_imperio := PackedVector2Array([
+		Vector2(1190, 1520), Vector2(1260, 1660), Vector2(1320, 1800)
+	])
+	var estrada_sul_central := PackedVector2Array([
+		Vector2(1400, 1950), Vector2(1480, 2040)
 	])
 	_desenhar_caminho_mapeado(estrada_principal, centro, escala, pan, raio, COR_ESTRADA, maxf(1.0, escala * 10.0))
 	_desenhar_caminho_mapeado(estrada_oeste, centro, escala, pan, raio, COR_ESTRADA, maxf(0.9, escala * 8.0))
 	_desenhar_caminho_mapeado(estrada_norte, centro, escala, pan, raio, COR_ESTRADA, maxf(0.9, escala * 7.0))
-	_desenhar_caminho_mapeado(estrada_leste, centro, escala, pan, raio, COR_ESTRADA, maxf(1.0, escala * 18.0))
-	_desenhar_caminho_mapeado(estrada_sul, centro, escala, pan, raio, COR_ESTRADA, maxf(1.0, escala * 18.0))
+	_desenhar_caminho_mapeado(estrada_leste_imperio, centro, escala, pan, raio, COR_ESTRADA, maxf(1.0, escala * 18.0))
+	_desenhar_caminho_mapeado(estrada_leste_sombras, centro, escala, pan, raio, COR_ESTRADA, maxf(1.0, escala * 18.0))
+	_desenhar_caminho_mapeado(estrada_sul_imperio, centro, escala, pan, raio, COR_ESTRADA, maxf(1.0, escala * 18.0))
+	_desenhar_caminho_mapeado(estrada_sul_central, centro, escala, pan, raio, COR_ESTRADA, maxf(1.0, escala * 18.0))
 
 	_desenhar_ponto_mapa(Vector2(1260, 1010), centro, escala, pan, raio, Color("#e8c47c"), 6.0, "")
 	_desenhar_ponto_mapa(Vector2(1190, 1520), centro, escala, pan, raio, Color("#b5d78d"), 5.0, "")
