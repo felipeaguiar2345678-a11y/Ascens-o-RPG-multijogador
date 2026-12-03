@@ -1,0 +1,107 @@
+extends Node3D
+## Sincroniza representações visuais 3D a partir de atores 2D autoritativos.
+## Não altera velocidade, colisão, posição de rede nem estado dos atores de origem.
+
+const COORDENADAS_25D = preload("res://scripts/ponte_coordenadas_25d.gd")
+const VELOCIDADE_REFERENCIA := 165.0
+
+@export var origem_mundo_2d := Vector2(1190.0, 1400.0)
+@export_range(1.0, 100.0, 0.5) var pixels_por_unidade := 20.0
+
+var _atores: Dictionary = {}
+
+
+func registrar_ator(
+	id: String,
+	origem_2d: Node2D,
+	visual_3d: Node3D,
+	animacao_2d: Node2D = null,
+	amostrar_altura: Callable = Callable()
+) -> bool:
+	var chave := id.strip_edges()
+	if chave.is_empty() or not is_instance_valid(origem_2d) or not is_instance_valid(visual_3d):
+		return false
+	_atores[chave] = {
+		"origem": origem_2d,
+		"visual": visual_3d,
+		"animacao": animacao_2d,
+		"altura": amostrar_altura,
+		"ultima_posicao": origem_2d.global_position,
+		"primeira_atualizacao": true
+	}
+	return sincronizar_ator(chave, 1.0 / 60.0)
+
+
+func remover_ator(id: String) -> void:
+	_atores.erase(id)
+
+
+func sincronizar_ator(id: String, delta: float = 1.0 / 60.0) -> bool:
+	if not _atores.has(id):
+		return false
+	var registro: Dictionary = _atores[id]
+	var origem := registro.get("origem") as Node2D
+	var visual := registro.get("visual") as Node3D
+	if not is_instance_valid(origem) or not is_instance_valid(visual):
+		_atores.erase(id)
+		return false
+
+	var posicao_mundo := origem.global_position
+	var local := COORDENADAS_25D.mundo_2d_para_local_3d(
+		posicao_mundo,
+		origem_mundo_2d,
+		pixels_por_unidade
+	)
+	var altura_callable: Callable = registro.get("altura", Callable())
+	var altura := 0.0
+	if altura_callable.is_valid():
+		var resultado: Variant = altura_callable.call(local.x, local.z)
+		if resultado is float or resultado is int:
+			altura = float(resultado)
+	visual.global_position = Vector3(local.x, altura, local.z)
+
+	var posicao_anterior: Vector2 = registro.get("ultima_posicao", posicao_mundo)
+	var deslocamento := posicao_mundo - posicao_anterior
+	var animacao := registro.get("animacao") as Node2D
+	if is_instance_valid(animacao) and animacao.has_method("definir_movimento"):
+		var intensidade := clampf(
+			deslocamento.length() / maxf(delta, 0.001) / VELOCIDADE_REFERENCIA,
+			0.0,
+			1.0
+		)
+		animacao.call(
+			"definir_movimento",
+			intensidade,
+			deslocamento.normalized() if deslocamento.length_squared() > 0.0001 else Vector2.ZERO
+		)
+
+	registro["ultima_posicao"] = posicao_mundo
+	registro["primeira_atualizacao"] = false
+	_atores[id] = registro
+	return true
+
+
+func sincronizar_todos(delta: float = 1.0 / 60.0) -> void:
+	for id in _atores.keys():
+		sincronizar_ator(str(id), delta)
+
+
+func obter_posicao_mundo_2d(id: String) -> Vector2:
+	if not _atores.has(id):
+		return Vector2.ZERO
+	var visual := _atores[id].get("visual") as Node3D
+	if not is_instance_valid(visual):
+		return Vector2.ZERO
+	return COORDENADAS_25D.local_3d_para_mundo_2d(
+		visual.global_position,
+		origem_mundo_2d,
+		pixels_por_unidade
+	)
+
+
+func obter_quantidade_atores() -> int:
+	return _atores.size()
+
+
+func _process(delta: float) -> void:
+	sincronizar_todos(delta)
