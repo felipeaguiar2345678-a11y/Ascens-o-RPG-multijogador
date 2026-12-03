@@ -13,6 +13,7 @@ var texto_atributos: Label
 var texto_afinidades: Label
 var texto_estado: Label
 var botao_criar: Button
+var _transicao_para_mundo_em_andamento := false
 
 func _ready() -> void:
 	RedeMultiplayer.perfil_personagem_recebido.connect(_ao_receber_perfil)
@@ -166,8 +167,39 @@ func _criar_personagem() -> void:
 
 func _ao_receber_perfil(dados: Dictionary) -> void:
 	if bool(dados.get("personagemCriado", false)):
-		# A Ally não substitui o mapa: todos começam e exploram no mesmo mundo.
-		get_tree().change_scene_to_file("res://scenes/mundo_principal.tscn")
+		_entrar_no_mundo_principal()
+
+
+func _entrar_no_mundo_principal() -> void:
+	if _transicao_para_mundo_em_andamento:
+		return
+	_transicao_para_mundo_em_andamento = true
+	botao_criar.disabled = true
+	texto_estado.text = "Personagem confirmado. Preparando a Clareira Inicial..."
+
+	var caminho := "res://scenes/mundo_principal.tscn"
+	var recurso := ResourceLoader.load(caminho) as PackedScene
+	if recurso == null:
+		_falhar_abertura_do_mundo("A cena principal não pôde ser carregada.")
+		return
+	var previa := recurso.instantiate()
+	if previa == null or not previa is Node2D:
+		if previa != null:
+			previa.free()
+		_falhar_abertura_do_mundo("A cena principal não possui uma raiz de mundo válida.")
+		return
+	previa.free()
+
+	var erro := get_tree().change_scene_to_packed(recurso)
+	if erro != OK:
+		_falhar_abertura_do_mundo("Falha ao abrir o mundo (erro %d)." % erro)
+
+
+func _falhar_abertura_do_mundo(mensagem: String) -> void:
+	_transicao_para_mundo_em_andamento = false
+	texto_estado.text = "Seu personagem foi salvo, mas o mundo não abriu. %s" % mensagem
+	botao_criar.disabled = false
+	push_error("ENTRADA NO MUNDO: " + mensagem)
 
 func _ao_erro(mensagem: String) -> void:
 	if is_instance_valid(texto_estado):
