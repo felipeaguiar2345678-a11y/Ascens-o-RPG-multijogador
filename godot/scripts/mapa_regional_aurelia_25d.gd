@@ -21,6 +21,9 @@ const ARTE_TORRE_AURELIA: Texture2D = preload("res://assets/biomas/torre_aurelia
 const ARTE_PORTAO_AURELIA: Texture2D = preload("res://assets/biomas/portao_aurelia.svg")
 const ARTE_MURALHA_AURELIA: Texture2D = preload("res://assets/biomas/muralha_aurelia.svg")
 const ARTE_SALGUEIRO_SOMBRIO: Texture2D = preload("res://assets/biomas/arvore_salgueiro_arcano.svg")
+const ARTE_ARVORE_ANCESTRAL: Texture2D = preload("res://assets/biomas/arvore_ancestral_arcana.svg")
+const ARTE_ARVORE_ARCANA_01: Texture2D = preload("res://assets/biomas/arvore_arcana_01.svg")
+const ARTE_BARRACA_MERCADO: Texture2D = preload("res://assets/biomas/barraca_mercado_aurelia.svg")
 
 const MODELOS_ARVORES: Array[PackedScene] = [
 	preload("res://assets/nature/quaternius/megakit/CommonTree_1.gltf"),
@@ -431,9 +434,11 @@ func _cor_falesia(id: String, ponto: Vector2) -> Color:
 
 func _criar_regioes_visuais() -> void:
 	_criar_arvores_ocidente()
+	_criar_arvores_misticas_floresta()
 	_criar_vegetacao_baixa_floresta()
 	_criar_montanhas_gelidas()
 	_criar_cidade_aurelia()
+	_criar_vilas_imperiais()
 	_criar_estradas_regionais()
 	_criar_lago_aurelia()
 	_criar_clareira_inicial()
@@ -526,6 +531,33 @@ func _aplicar_materiais_arvore_mapa(no: Node, variante: int) -> void:
 	for filho in no.get_children():
 		_aplicar_materiais_arvore_mapa(filho, variante)
 
+
+
+func _criar_arvores_misticas_floresta() -> void:
+	_criar_sprite_aurelia(
+		self,
+		"Arvore_Ancestral_Floresta",
+		ARTE_ARVORE_ANCESTRAL,
+		_mapear_posicao("ocidente", Vector2(455, 980), 0.1) + Vector3(0.0, 2.45, 0.0),
+		0.021,
+		Color("#e4f0c9")
+	)
+	_criar_sprite_aurelia(
+		self,
+		"Salgueiro_Arcano_Floresta",
+		ARTE_SALGUEIRO_SOMBRIO,
+		_mapear_posicao("ocidente", Vector2(705, 1200), 0.1) + Vector3(0.0, 2.0, 0.0),
+		0.019,
+		Color("#d0e3b6")
+	)
+	_criar_sprite_aurelia(
+		self,
+		"Arvore_Arcana_Dourada",
+		ARTE_ARVORE_ARCANA_01,
+		_mapear_posicao("ocidente", Vector2(795, 1005), 0.1) + Vector3(0.0, 1.9, 0.0),
+		0.018,
+		Color("#dbe8c2")
+	)
 
 
 func _criar_vegetacao_baixa_floresta() -> void:
@@ -807,6 +839,75 @@ func _criar_predio_local(
 
 
 
+
+func _criar_vilas_imperiais() -> void:
+	_criar_vila_comercial(
+		"Vila_do_Lago",
+		Vector2(1530, 1260),
+		[
+			Vector3(-1.25, 0.0, -0.72),
+			Vector3(1.05, 0.0, -0.85),
+			Vector3(-0.55, 0.0, 1.05),
+			Vector3(1.35, 0.0, 0.85)
+		]
+	)
+	_criar_vila_comercial(
+		"Vila_dos_Campos",
+		Vector2(1035, 1290),
+		[
+			Vector3(-1.1, 0.0, -0.55),
+			Vector3(1.0, 0.0, -0.7),
+			Vector3(0.2, 0.0, 1.0)
+		]
+	)
+
+
+func _criar_vila_comercial(nome: String, centro: Vector2, casas: Array[Vector3]) -> void:
+	var vila := Node3D.new()
+	vila.name = nome
+	vila.position = _mapear_posicao("imperio", centro, 0.055)
+	add_child(vila)
+
+	var praca := MeshInstance3D.new()
+	var base_praca := CylinderMesh.new()
+	base_praca.top_radius = 0.72
+	base_praca.bottom_radius = 0.72
+	base_praca.height = 0.045
+	base_praca.radial_segments = 20
+	praca.mesh = base_praca
+	praca.position.y = 0.035
+	praca.material_override = _material_solido(Color("#a99470"))
+	vila.add_child(praca)
+
+	for indice in range(casas.size()):
+		var textura := ARTE_CASA_AURELIA_01 if posmod(indice, 2) == 0 else ARTE_CASA_AURELIA_02
+		_criar_sprite_aurelia(
+			vila,
+			"Casa_%02d" % indice,
+			textura,
+			casas[indice] + Vector3(0.0, 0.86, 0.0),
+			0.0088
+		)
+
+	_criar_sprite_aurelia(
+		vila,
+		"Barraca_Mercado",
+		ARTE_BARRACA_MERCADO,
+		Vector3(0.0, 0.78, 0.18),
+		0.0095
+	)
+
+	var fonte := MeshInstance3D.new()
+	var agua := CylinderMesh.new()
+	agua.top_radius = 0.27
+	agua.bottom_radius = 0.31
+	agua.height = 0.42
+	agua.radial_segments = 12
+	fonte.mesh = agua
+	fonte.position = Vector3(0.0, 0.24, 0.0)
+	fonte.material_override = _material_solido(Color("#8f8067"))
+	vila.add_child(fonte)
+
 func _criar_estradas_regionais() -> void:
 	_criar_faixa_estrada(
 		"Rio_Floresta_Arcana",
@@ -853,6 +954,26 @@ func _criar_estradas_regionais() -> void:
 		"imperio",
 		9.0,
 		Color("#927650")
+	)
+	_criar_faixa_estrada(
+		"Trilha_Vila_do_Lago",
+		PackedVector2Array([
+			Vector2(1260, 1015), Vector2(1360, 1085),
+			Vector2(1450, 1160), Vector2(1530, 1260)
+		]),
+		"imperio",
+		8.0,
+		Color("#947951")
+	)
+	_criar_faixa_estrada(
+		"Trilha_Vila_dos_Campos",
+		PackedVector2Array([
+			Vector2(1260, 1015), Vector2(1165, 1085),
+			Vector2(1090, 1180), Vector2(1035, 1290)
+		]),
+		"imperio",
+		8.0,
+		Color("#947951")
 	)
 	_criar_faixa_estrada(
 		"Trilha_Portao_Ocidental",
@@ -1257,7 +1378,7 @@ func _criar_bosque_sombrio() -> void:
 		ARTE_SALGUEIRO_SOMBRIO,
 		_mapear_posicao("sombras", Vector2(1850, 1690), 0.1) + Vector3(0.0, 2.0, 0.0),
 		0.019,
-		Color("#b7a0cf")
+		Color("#76608f")
 	)
 
 
