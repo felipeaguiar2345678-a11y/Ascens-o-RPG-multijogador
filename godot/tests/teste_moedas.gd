@@ -4,6 +4,7 @@ const Repositorio = preload("res://scripts/repositorio_personagem_servidor.gd")
 const SistemaMoedas = preload("res://scripts/sistema_moedas.gd")
 const SistemaLojaAurelia = preload("res://scripts/sistema_loja_aurelia.gd")
 const SistemaEquipamentos = preload("res://scripts/sistema_equipamentos.gd")
+const SistemaColetaRecursos = preload("res://scripts/sistema_coleta_recursos.gd")
 
 func _initialize() -> void:
 	call_deferred("_executar")
@@ -106,6 +107,55 @@ func _executar() -> void:
 		_falhar("O equipamento comprado na loja não pode ser equipado.")
 		return
 
+	# Simula a coleta real de madeira arcana e confere a venda pelo preço fixo.
+	var no_madeira := SistemaColetaRecursos.obter_no("madeira_arcana_01")
+	var coleta := repositorio.registrar_coleta_recurso(
+		uid,
+		"madeira_teste_auralia",
+		{"itemId":"madeira_arcana","nome":"Madeira Arcana","raridade":"incomum","quantidade":5},
+		900,
+		int(Time.get_unix_time_from_system())
+	)
+	if not bool(coleta.get("ok", false)):
+		_falhar("Não adicionou material de coleta para o teste de venda: " + str(coleta.get("erro", "")))
+		return
+	var perfil_com_madeira: Dictionary = repositorio.carregar_ou_criar(uid)
+	var itens_vendaveis := SistemaLojaAurelia.listar_itens_venda(perfil_com_madeira.get("inventario", []))
+	var madeira_listada := false
+	for vendavel in itens_vendaveis:
+		if str(vendavel.get("itemId", "")) == "madeira_arcana":
+			madeira_listada = int(vendavel.get("quantidade", 0)) == 5 and int(vendavel.get("precoUnitarioBronze", 0)) == 2
+	if not madeira_listada:
+		_falhar("A madeira arcana coletada não apareceu no catálogo de venda.")
+		return
+	var saldo_antes_venda := SistemaMoedas.valor_total_em_bronze(perfil_com_madeira.get("moedas", {}))
+	var venda := repositorio.vender_item_loja(uid, "madeira_arcana", 3)
+	if not bool(venda.get("ok", false)) or int(venda.get("valorRecebidoBronze", 0)) != 6:
+		_falhar("Não vendeu três madeiras pelo valor fixo de seis bronzes.")
+		return
+	var perfil_apos_venda: Dictionary = repositorio.carregar_ou_criar(uid)
+	if SistemaMoedas.valor_total_em_bronze(perfil_apos_venda.get("moedas", {})) != saldo_antes_venda + 6:
+		_falhar("A venda não creditou exatamente seis bronzes.")
+		return
+	var madeira_restante := 0
+	for item in perfil_apos_venda.get("inventario", []):
+		if str(item.get("itemId", "")) == "madeira_arcana":
+			madeira_restante = int(item.get("quantidade", 0))
+	if madeira_restante != 2:
+		_falhar("A venda removeu quantidade diferente da solicitada; restavam %d madeiras." % madeira_restante)
+		return
+	var saldo_antes_venda_invalida := SistemaMoedas.valor_total_em_bronze(perfil_apos_venda.get("moedas", {}))
+	if bool(repositorio.vender_item_loja(uid, "espada_madeira", 1).get("ok", false)):
+		_falhar("O mercador aceitou vender um equipamento fora da lista de materiais.")
+		return
+	if bool(repositorio.vender_item_loja(uid, "madeira_arcana", 99).get("ok", false)):
+		_falhar("O mercador aceitou vender mais materiais do que o inventário possui.")
+		return
+	var perfil_apos_venda_invalida: Dictionary = repositorio.carregar_ou_criar(uid)
+	if SistemaMoedas.valor_total_em_bronze(perfil_apos_venda_invalida.get("moedas", {})) != saldo_antes_venda_invalida:
+		_falhar("Uma venda inválida alterou a carteira.")
+		return
+
 	var antes_compra_invalida: Dictionary = repositorio.carregar_ou_criar(uid)
 	var saldo_antes_invalida: Dictionary = antes_compra_invalida.get("moedas", {}).duplicate(true)
 	if bool(repositorio.comprar_item_loja(uid, "produto_inventado", 1).get("ok", false)):
@@ -121,7 +171,7 @@ func _executar() -> void:
 	if depois_compra_invalida.get("moedas", {}) != saldo_antes_invalida:
 		_falhar("Compra inválida alterou o saldo do personagem.")
 		return
-	print("TESTE DE MOEDAS/LOJA: conversão, preços fixos, compra, equipamento, saldo insuficiente e persistência aprovados.")
+	print("TESTE DE MOEDAS/LOJA: conversão, compras, venda de materiais, saldo, equipamento e persistência aprovados.")
 	quit(0)
 
 func _falhar(mensagem: String) -> void:
