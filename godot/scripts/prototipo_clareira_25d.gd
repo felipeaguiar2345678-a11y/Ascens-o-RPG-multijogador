@@ -1123,7 +1123,7 @@ func _aplicar_material_folhas_verdes(no: Node) -> void:
 					material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 				instancia.set_surface_override_material(superficie, material)
 	for filho in no.get_children():
-	_aplicar_material_folhas_verdes(filho)
+		_aplicar_material_folhas_verdes(filho)
 
 
 func _criar_pedras() -> void:
