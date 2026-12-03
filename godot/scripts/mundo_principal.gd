@@ -2190,7 +2190,7 @@ func _desenhar_estradas() -> void:
 		PackedVector2Array([
 			Vector2(1260, 610), Vector2(1225, 650), Vector2(1155, 690),
 			Vector2(1110, 755), Vector2(1055, 805), Vector2(1035, 870),
-			Vector2(1055, 930), Vector2(1030, 1010), Vector2(980, 1100)
+			Vector2(1055, 930), Vector2(1015, 975), Vector2(980, 1040)
 		]),
 		# Terras Ocidentais — trecho local da floresta ao deserto.
 		PackedVector2Array([Vector2(900, 940), Vector2(850, 940), Vector2(700, 1030)]),
@@ -2201,7 +2201,7 @@ func _desenhar_estradas() -> void:
 		# Região das Sombras — caminho começa do outro lado do canal.
 		PackedVector2Array([Vector2(1780, 950), Vector2(1900, 1050), Vector2(2030, 1200)]),
 		# Império — caminho austral começa na borda sudeste da Clareira, sem cruzar o acampamento.
-		PackedVector2Array([Vector2(1280, 1235), Vector2(1300, 1290), Vector2(1320, 1400)]),
+		PackedVector2Array([Vector2(1420, 1200), Vector2(1370, 1300), Vector2(1320, 1400)]),
 		# Região Central — caminho local, sem ligação terrestre com o Império.
 		PackedVector2Array([Vector2(1400, 1550), Vector2(1480, 1620)])
 	]
