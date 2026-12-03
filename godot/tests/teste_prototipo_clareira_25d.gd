@@ -26,7 +26,15 @@ func _executar() -> void:
 		return
 	var material_solo := terreno.mesh.surface_get_material(0) as StandardMaterial3D
 	if material_solo == null or not material_solo.vertex_color_use_as_albedo or material_solo.albedo_texture != null:
-		_falhar("O solo precisa usar variação procedural suave por cor de vértice, sem textura repetitiva.")
+		_falhar("O solo-base precisa manter variação procedural sem textura repetitiva.")
+		return
+	var prado := piloto.get_node_or_null("Prado_Visual") as MeshInstance3D
+	if prado == null or prado.mesh == null or prado.mesh.get_surface_count() == 0:
+		_falhar("A textura vetorial orgânica da clareira não foi integrada ao terreno 3D.")
+		return
+	var material_prado := prado.mesh.surface_get_material(0) as StandardMaterial3D
+	if material_prado == null or material_prado.albedo_texture == null or material_prado.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA:
+		_falhar("O prado 3D precisa preservar a transparência da arte vetorial da clareira.")
 		return
 	if piloto.get_node_or_null("Camera3D") == null:
 		_falhar("A câmera superior inclinada não foi criada.")
@@ -59,6 +67,14 @@ func _executar() -> void:
 	if arvore_real.get_node_or_null("Tronco") == null or arvore_real.get_node_or_null("CopaOrganica") == null:
 		_falhar("A árvore de copa larga precisa ter tronco e copa volumétrica integrados.")
 		return
+	var copa_unica := arvore_real.get_node("CopaOrganica") as MeshInstance3D
+	if copa_unica == null or copa_unica.mesh == null:
+		_falhar("A copa principal precisa ser uma malha orgânica contínua.")
+		return
+	for parte_arvore in arvore_real.get_children():
+		if parte_arvore.name.begins_with("LoboFolhagem_"):
+			_falhar("A copa não pode voltar a parecer várias esferas encaixadas.")
+			return
 	var arvore_segunda := piloto.get_node_or_null("Arvore_01") as Node3D
 	if arvore_segunda == null:
 		_falhar("O segundo exemplar 3D de árvore não foi instanciado.")
@@ -88,6 +104,9 @@ func _executar() -> void:
 	if samambaia == null or samambaia.mesh == null or not samambaia.mesh is ArrayMesh:
 		_falhar("A samambaia precisa ser uma malha 3D própria, não um disco ou sprite provisório.")
 		return
+	if samambaia.scale.x < 1.15 or samambaia.scale.z < 1.15:
+		_falhar("As frondes do sub-bosque precisam ser legíveis na escala da câmera.")
+		return
 	if piloto.get_node_or_null("Margem_Rio") == null:
 		_falhar("As margens do riacho não foram criadas.")
 		return
@@ -98,7 +117,7 @@ func _executar() -> void:
 		_falhar("As duas rotas de exploração não foram criadas.")
 		return
 
-	print("TESTE PILOTO 2.5D: terreno amplo sem bordas, câmera, luz, %d árvores em maciços, %d arbustos, %d samambaias, água suavizada e trilhas." % [arvores, arbustos, quantidade_samambaias])
+	print("TESTE PILOTO 2.5D: terreno sem bordas, prado vetorial integrado, copas contínuas, %d árvores, %d arbustos, %d samambaias ampliadas, água e trilhas." % [arvores, arbustos, quantidade_samambaias])
 	piloto.queue_free()
 	quit(0)
 
