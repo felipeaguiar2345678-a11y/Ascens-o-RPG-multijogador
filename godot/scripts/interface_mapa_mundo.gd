@@ -242,6 +242,11 @@ func _desenhar_poligono_geografico(pontos_mundo: PackedVector2Array, centro: Vec
 			triangulo_mundo.append(ponto_mundo)
 			triangulo_tela.append(_projetar(ponto_mundo, centro, escala, pan))
 			uvs.append(ponto_mundo / 512.0)
+		# Triângulos quase colineares podem surgir em costas muito detalhadas.
+		# Eles têm área visual desprezível e são descartados antes do renderer.
+		var area_tela := absf((triangulo_tela[1] - triangulo_tela[0]).cross(triangulo_tela[2] - triangulo_tela[0]))
+		if area_tela <= 0.02:
+			continue
 		draw_colored_polygon(triangulo_tela, cor_base)
 		if textura != null:
 			draw_polygon(triangulo_tela, PackedColorArray([cor_textura, cor_textura, cor_textura]), uvs, textura)
@@ -334,7 +339,7 @@ func _desenhar_geografia(centro: Vector2, raio: float, escala: float, pan: Vecto
 		_desenhar_ponto_mapa(Vector2(1530, 820), centro, escala, pan, raio, Color("#6db4a9"), 4.0, "")
 		_rotulo_mapa("MONTANHAS GÉLIDAS", Vector2(1380, 565), centro, escala, pan, raio, Color("#e3edf0"))
 		_rotulo_mapa("FLORESTA ARCANA", Vector2(550, 1120), centro, escala, pan, raio, Color("#e0e8c7"))
-		_rotulo_mapa("DESERTO ANCESTRAL", Vector2(700, 1700), centro, escala, pan, raio, Color("#f0d09b"))
+		_rotulo_mapa("DESERTO ANCESTRAL", Vector2(740, 1640), centro, escala, pan, raio, Color("#f0d09b"))
 		_rotulo_mapa("IMPÉRIO", Vector2(1510, 1500), centro, escala, pan, raio, Color("#f8e4b7"))
 		_rotulo_mapa("REGIÃO DAS SOMBRAS", Vector2(1870, 1300), centro, escala, pan, raio, Color("#e1d8ec"))
 		_rotulo_mapa("REGIÃO CENTRAL", Vector2(1310, 2035), centro, escala, pan, raio, Color("#e0e8c7"))

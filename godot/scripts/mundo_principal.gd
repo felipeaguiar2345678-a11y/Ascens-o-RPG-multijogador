@@ -1285,6 +1285,10 @@ func _desenhar_poligono_com_textura(pontos: PackedVector2Array, textura: Texture
 			pontos[triangulos[indice + 1]],
 			pontos[triangulos[indice + 2]]
 		])
+		# Evita enviar triângulos degenerados para o renderer em costas suavizadas.
+		var area_dobrada := absf((triangulo[1] - triangulo[0]).cross(triangulo[2] - triangulo[0]))
+		if area_dobrada <= 0.05:
+			continue
 		draw_colored_polygon(triangulo, cor_base)
 		if textura == null:
 			continue
