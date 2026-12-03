@@ -3,7 +3,7 @@ extends Node3D
 ## Não altera a simulação 2D, a geografia autoritativa nem o multiplayer.
 
 const TEXTURA_PISO: Texture2D = preload("res://assets/biomas/piso_floresta_arcana_256.webp")
-const TAMANHO_TERRENO := 32.0
+const TAMANHO_TERRENO := 48.0
 const SUBDIVISOES := 64
 const RAIO_CLAREIRA := 5.4
 
@@ -154,7 +154,11 @@ func _criar_curso_dagua() -> void:
 		Vector2(-12.6, 5.0), Vector2(-14.0, 10.0),
 		Vector2(-14.5, 14.5)
 	])
-	_criar_faixa("Rio", pontos, 0.92, _material_agua(), 0.055)
+	var material_margem := StandardMaterial3D.new()
+	material_margem.albedo_color = Color("#65533b")
+	material_margem.roughness = 1.0
+	_criar_faixa("Margem_Rio", pontos, 1.48, material_margem, 0.025)
+	_criar_faixa("Rio", pontos, 0.88, _material_agua(), 0.075)
 
 
 func _material_agua() -> StandardMaterial3D:
@@ -184,28 +188,63 @@ func _criar_trilhas() -> void:
 
 
 func _criar_faixa(nome: String, pontos: PackedVector2Array, largura: float, material: Material, altura_extra: float) -> void:
+	if pontos.size() < 2:
+		return
+
+	var metades := PackedVector2Array()
+	var distancia_acumulada := PackedFloat32Array()
+	var distancia_total := 0.0
+	distancia_acumulada.append(0.0)
+
+	# Miter joins partilham exatamente a mesma borda entre segmentos:
+	# isso remove os buracos triangulares que apareciam nas curvas do rio.
+	for indice in range(pontos.size()):
+		var direcao_anterior: Vector2
+		var direcao_seguinte: Vector2
+		if indice == 0:
+			direcao_seguinte = (pontos[1] - pontos[0]).normalized()
+			direcao_anterior = direcao_seguinte
+		elif indice == pontos.size() - 1:
+			direcao_anterior = (pontos[indice] - pontos[indice - 1]).normalized()
+			direcao_seguinte = direcao_anterior
+		else:
+			direcao_anterior = (pontos[indice] - pontos[indice - 1]).normalized()
+			direcao_seguinte = (pontos[indice + 1] - pontos[indice]).normalized()
+
+		var normal_anterior := Vector2(-direcao_anterior.y, direcao_anterior.x)
+		var normal_seguinte := Vector2(-direcao_seguinte.y, direcao_seguinte.x)
+		var miter := (normal_anterior + normal_seguinte).normalized()
+		if miter.length_squared() < 0.001:
+			miter = normal_seguinte
+		var divisor := maxf(absf(miter.dot(normal_seguinte)), 0.28)
+		var comprimento_miter := minf((largura * 0.5) / divisor, largura * 1.65)
+		metades.append(miter * comprimento_miter)
+
+		if indice > 0:
+			distancia_total += pontos[indice].distance_to(pontos[indice - 1])
+			distancia_acumulada.append(distancia_total)
+
 	var superficie := SurfaceTool.new()
 	superficie.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for indice in range(pontos.size() - 1):
-		var a := pontos[indice]
-		var b := pontos[indice + 1]
-		var direcao := (b - a).normalized()
-		var lado := Vector2(-direcao.y, direcao.x) * largura * 0.5
-		var esquerda_a := a + lado
-		var direita_a := a - lado
-		var esquerda_b := b + lado
-		var direita_b := b - lado
+		var esquerda_a := pontos[indice] + metades[indice]
+		var direita_a := pontos[indice] - metades[indice]
+		var esquerda_b := pontos[indice + 1] + metades[indice + 1]
+		var direita_b := pontos[indice + 1] - metades[indice + 1]
 		var va := Vector3(esquerda_a.x, _altura_terreno(esquerda_a.x, esquerda_a.y) + altura_extra, esquerda_a.y)
 		var vb := Vector3(direita_a.x, _altura_terreno(direita_a.x, direita_a.y) + altura_extra, direita_a.y)
 		var vc := Vector3(esquerda_b.x, _altura_terreno(esquerda_b.x, esquerda_b.y) + altura_extra, esquerda_b.y)
 		var vd := Vector3(direita_b.x, _altura_terreno(direita_b.x, direita_b.y) + altura_extra, direita_b.y)
-		# Faceamento voltado para cima (normais positivas em Y) para trilha e água.
-		_adicionar_vertice(superficie, va, Vector2(0.0, float(indice)))
-		_adicionar_vertice(superficie, vc, Vector2(0.0, float(indice + 1)))
-		_adicionar_vertice(superficie, vb, Vector2(1.0, float(indice)))
-		_adicionar_vertice(superficie, vc, Vector2(0.0, float(indice + 1)))
-		_adicionar_vertice(superficie, vd, Vector2(1.0, float(indice + 1)))
-		_adicionar_vertice(superficie, vb, Vector2(1.0, float(indice)))
+		var uv_a := distancia_acumulada[indice] * 0.7
+		var uv_b := distancia_acumulada[indice + 1] * 0.7
+		# Triângulos orientados para cima, com UV contínuo ao longo do trajeto.
+		_adicionar_vertice(superficie, va, Vector2(0.0, uv_a))
+		_adicionar_vertice(superficie, vc, Vector2(0.0, uv_b))
+		_adicionar_vertice(superficie, vb, Vector2(1.0, uv_a))
+		_adicionar_vertice(superficie, vc, Vector2(0.0, uv_b))
+		_adicionar_vertice(superficie, vd, Vector2(1.0, uv_b))
+		_adicionar_vertice(superficie, vb, Vector2(1.0, uv_a))
+
 	superficie.generate_normals()
 	superficie.set_material(material)
 	var faixa := MeshInstance3D.new()
@@ -213,102 +252,6 @@ func _criar_faixa(nome: String, pontos: PackedVector2Array, largura: float, mate
 	faixa.mesh = superficie.commit()
 	faixa.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(faixa)
-
-
-func _criar_manequim_referencia() -> void:
-	# Manequim temporário de escala e oclusão; será trocado pelo avatar GLB aprovado.
-	var personagem := Node3D.new()
-	personagem.name = "Personagem_Referencia"
-	personagem.position = Vector3(0.0, _altura_terreno(0.0, 0.0), 0.0)
-	add_child(personagem)
-
-	var tecido := StandardMaterial3D.new()
-	tecido.albedo_color = Color("#9a633d")
-	tecido.roughness = 0.94
-	var couro := StandardMaterial3D.new()
-	couro.albedo_color = Color("#4b382b")
-	couro.roughness = 0.96
-	var pele := StandardMaterial3D.new()
-	pele.albedo_color = Color("#d8ae82")
-	pele.roughness = 0.9
-	var cabelo := StandardMaterial3D.new()
-	cabelo.albedo_color = Color("#302820")
-	cabelo.roughness = 1.0
-
-	var corpo_malha := CapsuleMesh.new()
-	corpo_malha.radius = 0.34
-	corpo_malha.height = 1.15
-	corpo_malha.radial_segments = 12
-	corpo_malha.rings = 6
-	var corpo := MeshInstance3D.new()
-	corpo.name = "Tunica"
-	corpo.mesh = corpo_malha
-	corpo.material_override = tecido
-	corpo.position.y = 0.98
-	personagem.add_child(corpo)
-
-	var cabeca_malha := SphereMesh.new()
-	cabeca_malha.radius = 0.23
-	cabeca_malha.height = 0.46
-	cabeca_malha.radial_segments = 12
-	cabeca_malha.rings = 8
-	var cabeca := MeshInstance3D.new()
-	cabeca.name = "Cabeca"
-	cabeca.mesh = cabeca_malha
-	cabeca.material_override = pele
-	cabeca.position.y = 1.72
-	personagem.add_child(cabeca)
-
-	var cabelo_malha := SphereMesh.new()
-	cabelo_malha.radius = 0.235
-	cabelo_malha.height = 0.24
-	cabelo_malha.radial_segments = 12
-	cabelo_malha.rings = 6
-	var topo := MeshInstance3D.new()
-	topo.name = "Cabelo"
-	topo.mesh = cabelo_malha
-	topo.material_override = cabelo
-	topo.position = Vector3(0.0, 1.85, 0.0)
-	personagem.add_child(topo)
-
-	var perna_malha := CylinderMesh.new()
-	perna_malha.top_radius = 0.105
-	perna_malha.bottom_radius = 0.13
-	perna_malha.height = 0.62
-	for lado in [-1.0, 1.0]:
-		var perna := MeshInstance3D.new()
-		perna.name = "Perna_%s" % str(int(lado))
-		perna.mesh = perna_malha
-		perna.material_override = couro
-		perna.position = Vector3(lado * 0.16, 0.34, 0.0)
-		personagem.add_child(perna)
-
-	var braco_malha := CylinderMesh.new()
-	braco_malha.top_radius = 0.075
-	braco_malha.bottom_radius = 0.095
-	braco_malha.height = 0.65
-	for lado in [-1.0, 1.0]:
-		var braco := MeshInstance3D.new()
-		braco.name = "Braco_%s" % str(int(lado))
-		braco.mesh = braco_malha
-		braco.material_override = pele
-		braco.position = Vector3(lado * 0.43, 1.05, 0.0)
-		braco.rotation.z = -lado * 0.24
-		personagem.add_child(braco)
-
-	# Uma ombreira e um pequeno cinto ajudam a ler a escala sem virar um avatar final.
-	var cinto := MeshInstance3D.new()
-	cinto.name = "Cinto"
-	var cinto_malha := CylinderMesh.new()
-	cinto_malha.top_radius = 0.35
-	cinto_malha.bottom_radius = 0.35
-	cinto_malha.height = 0.10
-	cinto.mesh = cinto_malha
-	cinto.material_override = couro
-	cinto.position.y = 0.69
-	personagem.add_child(cinto)
-
-
 
 
 func _criar_arvores() -> void:
@@ -398,12 +341,12 @@ func _criar_copa_conifera(arvore: Node3D, altura: float, escala: float, variante
 	]
 	for indice in range(camadas.size()):
 		var dados: Dictionary = camadas[indice]
-		var cone := ConeMesh.new()
+		var cone := CylinderMesh.new()
 		cone.bottom_radius = float(dados["raio"]) * escala
-		cone.top_radius = 0.035 * escala
+		cone.top_radius = 0.018 * escala
 		cone.height = float(dados["altura"]) * escala
-		cone.radial_segments = 9
-		cone.rings = 3
+		cone.radial_segments = 10
+		cone.rings = 4
 		var camada := MeshInstance3D.new()
 		camada.name = "CamadaConifera_%02d" % indice
 		camada.mesh = cone
