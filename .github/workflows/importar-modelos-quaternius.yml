@@ -1,0 +1,70 @@
+name: Importar modelos de árvores CC0
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/importar-modelos-quaternius.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  importar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar projeto
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Baixar e verificar modelos Quaternius CC0
+        shell: bash
+        run: |
+          set -euo pipefail
+          destino="godot/assets/nature/quaternius/megakit"
+          mkdir -p "$destino"
+          base="https://raw.githubusercontent.com/anshaneja5/skyline-run/main/public/assets/models"
+
+          curl --fail --location --retry 3 "$base/tree1.glb" -o "$destino/CommonTree_1.glb"
+          curl --fail --location --retry 3 "$base/tree2.glb" -o "$destino/CommonTree_2.glb"
+          curl --fail --location --retry 3 "$base/tree3.glb" -o "$destino/CommonTree_4.glb"
+
+          for modelo in "$destino"/*.glb; do
+            test "$(stat -c%s "$modelo")" -gt 100000
+            assinatura="$(head -c 4 "$modelo")"
+            test "$assinatura" = "glTF"
+          done
+
+          cat > "$destino/CREDITOS_CC0.md" <<'EOF'
+          # Árvores Quaternius — Stylized Nature MegaKit
+
+          Modelos incluídos:
+          - CommonTree 1 (CommonTree_1.glb)
+          - CommonTree 2 (CommonTree_2.glb)
+          - CommonTree 4 (CommonTree_4.glb)
+
+          Autor: Quaternius
+          Pacote de origem: https://quaternius.itch.io/stylized-nature-megakit
+          Licença: CC0 1.0 Universal — domínio público / sem exigência de atribuição.
+          Cópia otimizada dos modelos GLB publicada em:
+          https://github.com/anshaneja5/skyline-run/tree/main/public/assets/models
+
+          Os modelos são usados como recursos de cenário do projeto Ascensão do Soberano.
+          EOF
+
+          (cd "$destino" && sha256sum *.glb > SHA256SUMS.txt)
+
+      - name: Registrar modelos no repositório
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add godot/assets/nature/quaternius/megakit
+          if git diff --cached --quiet; then
+            echo "Nenhum arquivo novo para registrar."
+            exit 0
+          fi
+          git commit -m "Adiciona árvores 3D Quaternius CC0"
+          git push origin HEAD:main
