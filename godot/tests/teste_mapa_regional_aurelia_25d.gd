@@ -79,14 +79,15 @@ func _executar() -> void:
 		_falhar("O mapa precisa mostrar bosques distribuídos em grupos na Floresta Arcana e no Império.")
 		return
 
-	for nome_estrada in [
-		"Estrada_Imperial", "Trilha_Lago_Aurelia", "Trilha_Portao_Ocidental",
-		"Trilha_Vila_do_Lago", "Trilha_Vila_dos_Campos",
-		"Rio_Floresta_Arcana", "Rio_Imperial"
-	]:
-		var estrada := mapa.get_node_or_null(nome_estrada) as MeshInstance3D
-		if estrada == null or estrada.mesh == null or estrada.mesh.get_surface_count() == 0:
-			_falhar("A ligação visual regional está ausente: " + nome_estrada)
+	# Somente rios permanecem como elementos naturais de orientação.
+	for nome_rio in ["Rio_Floresta_Arcana", "Rio_Imperial"]:
+		var rio := mapa.get_node_or_null(nome_rio) as MeshInstance3D
+		if rio == null or rio.mesh == null or rio.mesh.get_surface_count() == 0:
+			_falhar("O curso d'água regional está ausente: " + nome_rio)
+			return
+	for filho in mapa.get_children():
+		if filho.name.begins_with("Estrada_") or filho.name.begins_with("Trilha_"):
+			_falhar("O mapa regional não pode conter estradas ou trilhas artificiais: " + filho.name)
 			return
 
 	for nome_marco in [
