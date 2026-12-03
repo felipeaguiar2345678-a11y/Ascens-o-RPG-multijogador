@@ -1032,7 +1032,7 @@ func _atualizar_interface_viajante_clareira() -> void:
 	if not perto and estava_perto_viajante_clareira:
 		viajante_em_conversa = false
 		etapa_conversa_viajante = 0
-		texto_viajante_clareira.text = "Uma viajante descansa perto da estrada."
+		texto_viajante_clareira.text = "Uma viajante descansa entre as árvores, perto do riacho."
 		botao_viajante_clareira.text = "Conversar"
 		aguardando_missoes_viajante = false
 		botao_missoes_viajante.disabled = false
