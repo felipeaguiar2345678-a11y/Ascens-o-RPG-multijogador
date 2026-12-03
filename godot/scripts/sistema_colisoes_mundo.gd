@@ -2,6 +2,7 @@ extends RefCounted
 ## Obstáculos estáticos calculados pelo servidor a partir da geometria do mapa.
 const LIMITES_MUNDO := Vector2(2400.0, 2400.0)
 const Geometria = preload("res://scripts/sistema_geometria_mundo.gd")
+const SistemaGuardaAurelia = preload("res://scripts/sistema_guarda_aurelia.gd")
 const RAIO_JOGADOR := 10.0
 const PASSO_AMOSTRAGEM := 5.0
 const AURELIA_CENTRO_MUNDO := Vector2(1260.0, 1010.0)
@@ -69,6 +70,10 @@ static func _ponto_bloqueado(ponto: Vector2, zona_destruida: Dictionary = {}, ma
 		var centro := Vector2(1260.0, 1010.0) + Vector2(cos(angulo), sin(angulo)) * 112.0
 		if ponto.distance_to(centro) <= 33.0:
 			return true
+
+	# O guarda do portão sul é um obstáculo estático compartilhado entre cliente e servidor.
+	if ponto.distance_to(SistemaGuardaAurelia.POSICAO_GUARDA) <= SistemaGuardaAurelia.RAIO_COLISAO:
+		return true
 	return false
 
 static func _esta_dentro_de_marca_destruicao(ponto: Vector2, marcas: Array) -> bool:
