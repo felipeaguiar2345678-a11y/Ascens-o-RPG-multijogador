@@ -634,7 +634,7 @@ func _criar_arvore(posicao: Vector2, variante: int) -> void:
 			if instancia != null:
 				instancia.name = "ModeloQuaternius_%d" % indice_modelo
 				var escalas_especie: Array[float] = [1.0, 1.0, 0.98, 1.0, 1.0, 0.86, 0.52, 0.70]
-				var escala := (0.96 + float(posmod(variante * 5, 5)) * 0.075) * escalas_especie[indice_modelo]
+				var escala: float = (0.96 + float(posmod(variante * 5, 5)) * 0.075) * escalas_especie[indice_modelo]
 				instancia.scale = Vector3(
 					escala * (0.94 + float(posmod(variante, 3)) * 0.045),
 					escala * (0.96 + float(posmod(variante * 2, 4)) * 0.04),
