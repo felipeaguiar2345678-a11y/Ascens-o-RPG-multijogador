@@ -23,6 +23,10 @@ func _executar() -> void:
 	if piloto.get_node_or_null("Camera3D") == null:
 		_falhar("A câmera superior inclinada não foi criada.")
 		return
+	var camera := piloto.get_node("Camera3D") as Camera3D
+	if camera.size < 32.0 or camera.size > 35.0:
+		_falhar("O enquadramento deve mostrar a clareira e a copa das árvores sem cortes.")
+		return
 	if piloto.get_node_or_null("Personagem_Referencia") == null:
 		_falhar("O manequim 3D de escala não foi integrado ao terreno.")
 		return
