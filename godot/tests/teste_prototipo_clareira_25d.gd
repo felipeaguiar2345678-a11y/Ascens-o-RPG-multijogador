@@ -253,6 +253,14 @@ func _executar() -> void:
 	if material_pedra == null or material_pedra.albedo_texture == null:
 		_falhar("A textura original das rochas precisa ser preservada.")
 		return
+	# Marco secundário descoberto fora do acampamento, sem placa ou trilha.
+	var marco_oculto := piloto.get_node_or_null("Formacao_Rochosa_Oculta") as Node3D
+	if marco_oculto == null or marco_oculto.get_child_count() != 6:
+		_falhar("A floresta precisa conter uma formação rochosa natural escondida entre as árvores.")
+		return
+	if marco_oculto.position.distance_to(Vector3.ZERO) < 25.0:
+		_falhar("O marco rochoso deve ficar afastado do acampamento para ser descoberto explorando.")
+		return
 	var quantidade_trevos := 0
 	var quantidade_seixos := 0
 	for filho in piloto.get_children():
