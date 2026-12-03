@@ -436,7 +436,7 @@ func _criar_regioes_visuais() -> void:
 	_criar_montanhas_gelidas()
 	_criar_cidade_aurelia()
 	_criar_vilas_imperiais()
-	_criar_estradas_regionais()
+	_criar_rios_regionais()
 	_criar_lago_aurelia()
 	_criar_clareira_inicial()
 	_criar_deserto_ancestral()
@@ -933,8 +933,8 @@ func _criar_barraca_vila(pai: Node3D, posicao: Vector3) -> void:
 	cobertura.material_override = _material_solido(Color("#a74b39"))
 	barraca.add_child(cobertura)
 
-func _criar_estradas_regionais() -> void:
-	_criar_faixa_estrada(
+func _criar_rios_regionais() -> void:
+	_criar_faixa_agua(
 		"Rio_Floresta_Arcana",
 		PackedVector2Array([
 			Vector2(755, 810), Vector2(830, 885),
@@ -958,57 +958,6 @@ func _criar_estradas_regionais() -> void:
 		14.0,
 		Color("#267c91"),
 		0.07
-	)
-	_criar_faixa_estrada(
-		"Estrada_Imperial",
-		PackedVector2Array([
-			Vector2(1190, 1515), Vector2(1180, 1390),
-			Vector2(1205, 1270), Vector2(1240, 1140),
-			Vector2(1260, 1015)
-		]),
-		"imperio",
-		17.0,
-		Color("#806547")
-	)
-	_criar_faixa_estrada(
-		"Trilha_Lago_Aurelia",
-		PackedVector2Array([
-			Vector2(1260, 1015), Vector2(1350, 970),
-			Vector2(1445, 945), Vector2(1530, 922)
-		]),
-		"imperio",
-		9.0,
-		Color("#927650")
-	)
-	_criar_faixa_estrada(
-		"Trilha_Vila_do_Lago",
-		PackedVector2Array([
-			Vector2(1260, 1015), Vector2(1360, 1085),
-			Vector2(1450, 1160), Vector2(1530, 1260)
-		]),
-		"imperio",
-		8.0,
-		Color("#947951")
-	)
-	_criar_faixa_estrada(
-		"Trilha_Vila_dos_Campos",
-		PackedVector2Array([
-			Vector2(1260, 1015), Vector2(1165, 1085),
-			Vector2(1090, 1180), Vector2(1035, 1290)
-		]),
-		"imperio",
-		8.0,
-		Color("#947951")
-	)
-	_criar_faixa_estrada(
-		"Trilha_Portao_Ocidental",
-		PackedVector2Array([
-			Vector2(1260, 1015), Vector2(1150, 1050),
-			Vector2(1060, 1120), Vector2(980, 1210)
-		]),
-		"imperio",
-		10.0,
-		Color("#765b3e")
 	)
 
 
@@ -1056,11 +1005,11 @@ func _criar_faixa_estrada(
 	material.metallic = 0.08 if nome.begins_with("Rio_") else 0.0
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	faixa.set_material(material)
-	var estrada := MeshInstance3D.new()
-	estrada.name = nome
-	estrada.mesh = faixa.commit()
-	estrada.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(estrada)
+	var faixa_agua := MeshInstance3D.new()
+	faixa_agua.name = nome
+	faixa_agua.mesh = faixa.commit()
+	faixa_agua.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(faixa_agua)
 
 
 func _criar_lago_aurelia() -> void:
