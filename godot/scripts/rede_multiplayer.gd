@@ -158,6 +158,7 @@ var _uid_por_peer: Dictionary = {}
 var _geracao_sessao_por_peer: Dictionary = {}
 var _proxima_geracao_sessao: int = 0
 var _propostas_troca: Dictionary = {}
+var _compras_loja_em_andamento: Dictionary = {}
 var _ultima_proposta_troca_ms: Dictionary = {}
 var _convites_pvp: Dictionary = {}
 var _ultimo_convite_pvp_ms: Dictionary = {}
@@ -4505,6 +4506,15 @@ func _solicitar_compra_loja(item_id: String, quantidade: int) -> void:
 
 
 func _processar_compra_loja(peer_id: int, item_id: String, quantidade: int) -> void:
+	if _compras_loja_em_andamento.has(peer_id):
+		_enviar_resultado_compra_loja(peer_id, false, "Aguarde a confirmação da compra anterior.")
+		return
+	_compras_loja_em_andamento[peer_id] = true
+	await _executar_compra_loja(peer_id, item_id.strip_edges(), quantidade)
+	_compras_loja_em_andamento.erase(peer_id)
+
+
+func _executar_compra_loja(peer_id: int, item_id: String, quantidade: int) -> void:
 	if not multiplayer.is_server() or not _uid_por_peer.has(peer_id) or not _geracao_sessao_por_peer.has(peer_id) or not _perfil_por_peer.has(peer_id) or not _jogadores_no_mundo.has(peer_id):
 		return
 	var uid := str(_uid_por_peer[peer_id])
