@@ -143,7 +143,7 @@ func _executar() -> void:
 		_falhar("O painel de comércio deve existir e permanecer oculto longe do mercador.")
 		mundo.free()
 		return
-	if painel_loja.anchor_left != 0.0 or painel_loja.anchor_top != 0.0 or painel_loja.offset_right > 260.0 or painel_loja.offset_bottom > 270.0:
+	if painel_loja.anchor_left != 0.0 or painel_loja.anchor_top != 0.0 or painel_loja.offset_right > 220.0 or painel_loja.offset_bottom > 230.0:
 		_falhar("O painel da loja não está compacto no canto e pode cobrir o centro explorável.")
 		mundo.free()
 		return
