@@ -39,6 +39,7 @@ const MODELOS_FOLHAGENS: Array[PackedScene] = [
 	preload("res://assets/nature/quaternius/megakit/Mushroom_RedCap.gltf")
 ]
 const MODELOS_PEDRAS: Array[PackedScene] = [
+	preload("res://assets/nature/quaternius/megakit/Rock_Big_1.gltf"),
 	preload("res://assets/nature/quaternius/megakit/Pebble_Round_1.gltf"),
 	preload("res://assets/nature/quaternius/megakit/Pebble_Round_2.gltf"),
 	preload("res://assets/nature/quaternius/megakit/Rock_Medium_2.gltf")
@@ -529,6 +530,28 @@ func _criar_montanhas_gelidas() -> void:
 	for indice in range(picos.size()):
 		var pico: Dictionary = picos[indice]
 		_criar_pico("Pico_Gelido_%02d" % indice, pico.p, "montanhas_gelidas", float(pico.r), float(pico.h), Color("#71828a"), Color("#edf4ee"))
+	_criar_pinheiros_gelidos()
+
+
+func _criar_pinheiros_gelidos() -> void:
+	var pontos: Array[Vector2] = [
+		Vector2(1040, 625), Vector2(1110, 660), Vector2(1190, 635),
+		Vector2(1350, 650), Vector2(1460, 640), Vector2(1570, 605)
+	]
+	for indice in range(pontos.size()):
+		var modelo := MODELOS_ARVORES[5 + posmod(indice, 2)]
+		var arvore := modelo.instantiate() as Node3D
+		if arvore == null:
+			continue
+		var raiz := Node3D.new()
+		raiz.name = "Pinheiro_Gelido_%02d" % indice
+		raiz.position = _mapear_posicao("montanhas_gelidas", pontos[indice], 0.045)
+		raiz.rotation.y = float(indice) * 0.82
+		var escala := 0.25 + float(posmod(indice, 3)) * 0.035
+		arvore.scale = Vector3(escala, escala * 1.08, escala)
+		_aplicar_materiais_arvore_mapa(arvore, indice + 61)
+		raiz.add_child(arvore)
+		add_child(raiz)
 
 
 func _criar_pico(
@@ -913,6 +936,8 @@ func _criar_deserto_ancestral() -> void:
 	]
 	for indice in range(cactos.size()):
 		_criar_cacto_ancestral(cactos[indice], indice)
+	_criar_rochas_deserto()
+	_criar_ruinas_ancestrais()
 
 	# Vestígios de colunas de uma ruína antiga, parcialmente enterrada.
 	for indice in range(5):
@@ -959,6 +984,76 @@ func _criar_cacto_ancestral(ponto: Vector2, variante: int) -> void:
 		braco.rotation_degrees.z = -lado * 24.0
 		braco.material_override = _material_solido(Color("#52724a"), 0.95)
 		cacto.add_child(braco)
+
+
+func _criar_rochas_deserto() -> void:
+	var pontos: Array[Vector2] = [
+		Vector2(355, 1660), Vector2(475, 1770), Vector2(655, 1605),
+		Vector2(760, 1695), Vector2(835, 1805), Vector2(385, 1845),
+		Vector2(685, 1860), Vector2(510, 1585)
+	]
+	for indice in range(pontos.size()):
+		var rocha := MODELOS_PEDRAS[posmod(indice, MODELOS_PEDRAS.size())].instantiate() as Node3D
+		if rocha == null:
+			continue
+		var raiz := Node3D.new()
+		raiz.name = "Rocha_Natural_Deserto_%02d" % indice
+		raiz.position = _mapear_posicao("deserto", pontos[indice], 0.055)
+		raiz.rotation.y = float(indice) * 1.31
+		var escala := 0.26 + float(posmod(indice * 3, 4)) * 0.045
+		rocha.scale = Vector3(escala * 1.12, escala, escala)
+		raiz.add_child(rocha)
+		add_child(raiz)
+
+
+func _criar_ruinas_ancestrais() -> void:
+	var ruinas := Node3D.new()
+	ruinas.name = "Ruinas_Ancestrais"
+	ruinas.position = _mapear_posicao("deserto", Vector2(565, 1785), 0.06)
+	ruinas.rotation.y = -0.18
+	add_child(ruinas)
+
+	var plataforma := MeshInstance3D.new()
+	var base := BoxMesh.new()
+	base.size = Vector3(3.6, 0.22, 2.8)
+	plataforma.mesh = base
+	plataforma.position.y = 0.11
+	plataforma.material_override = _material_solido(Color("#9b764b"))
+	ruinas.add_child(plataforma)
+
+	# Degraus largos levam ao pequeno templo soterrado.
+	for indice in range(3):
+		var degrau := MeshInstance3D.new()
+		var malha_degrau := BoxMesh.new()
+		malha_degrau.size = Vector3(2.3 - float(indice) * 0.32, 0.18, 0.46)
+		degrau.mesh = malha_degrau
+		degrau.position = Vector3(0.0, 0.2 + float(indice) * 0.17, 0.8 - float(indice) * 0.42)
+		degrau.material_override = _material_solido(Color("#b28a58"))
+		ruinas.add_child(degrau)
+
+	var santuario := MeshInstance3D.new()
+	var piramide := CylinderMesh.new()
+	piramide.top_radius = 0.22
+	piramide.bottom_radius = 1.18
+	piramide.height = 1.32
+	piramide.radial_segments = 4
+	santuario.mesh = piramide
+	santuario.position = Vector3(0.0, 0.92, -0.38)
+	santuario.rotation.y = PI * 0.25
+	santuario.material_override = _material_solido(Color("#aa8150"))
+	ruinas.add_child(santuario)
+
+	for lado in [-1.0, 1.0]:
+		var coluna := MeshInstance3D.new()
+		var haste := CylinderMesh.new()
+		haste.top_radius = 0.12
+		haste.bottom_radius = 0.18
+		haste.height = 1.3
+		haste.radial_segments = 7
+		coluna.mesh = haste
+		coluna.position = Vector3(1.15 * lado, 0.76, -0.58)
+		coluna.material_override = _material_solido(Color("#c1a071"))
+		ruinas.add_child(coluna)
 
 func _criar_regiao_das_sombras() -> void:
 	var espigões: Array[Vector2] = [
@@ -1049,7 +1144,30 @@ func _criar_cristais_sombrios() -> void:
 			cristal.material_override = _material_solido(tom, 0.18, Color("#7e32d2"), 1.5)
 			grupo.add_child(cristal)
 
+
+func _criar_bosques_regiao_central() -> void:
+	var pontos: Array[Vector2] = [
+		Vector2(900, 1980), Vector2(985, 2035), Vector2(1070, 1975),
+		Vector2(1150, 2075), Vector2(1250, 2130), Vector2(1350, 2165),
+		Vector2(1645, 2140), Vector2(1710, 2040), Vector2(1615, 1955)
+	]
+	for indice in range(pontos.size()):
+		var modelo := MODELOS_ARVORES[posmod(indice + 1, MODELOS_ARVORES.size())]
+		var arvore := modelo.instantiate() as Node3D
+		if arvore == null:
+			continue
+		var raiz := Node3D.new()
+		raiz.name = "Arvore_Central_%02d" % indice
+		raiz.position = _mapear_posicao("regiao_central", pontos[indice], 0.045)
+		raiz.rotation.y = float(indice) * 1.43
+		var escala := 0.31 + float(posmod(indice * 5, 4)) * 0.035
+		arvore.scale = Vector3(escala, escala * 1.05, escala)
+		_aplicar_materiais_arvore_mapa(arvore, indice + 39)
+		raiz.add_child(arvore)
+		add_child(raiz)
+
 func _criar_regiao_central() -> void:
+	_criar_bosques_regiao_central()
 	# O vulcão é um marco distante; não é uma área adicional nem uma rota de travessia.
 	var vulcao := Node3D.new()
 	vulcao.name = "Vulcao_Regiao_Central"
