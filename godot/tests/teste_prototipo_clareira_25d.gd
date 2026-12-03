@@ -31,6 +31,13 @@ func _executar() -> void:
 	# O centro de circulação deve permanecer estável, mas a mata ao redor
 	# precisa ter variação real de altura, não apenas textura e árvores 3D.
 	var altura_centro := float(piloto.call("_altura_terreno", 0.0, 0.0))
+	# Protege a borda contra regressão para uma elipse/círculo regular:
+	# o relevo deve deformar o domínio em dois eixos e somar irregularidade
+	# de baixa frequência, sem introduzir qualquer trilha direcional.
+	var codigo_piloto := FileAccess.get_file_as_string("res://scripts/prototipo_clareira_25d.gd")
+	if not codigo_piloto.contains("var dobra_x") or not codigo_piloto.contains("var dobra_z") or not codigo_piloto.contains("var irregularidade"):
+		_falhar("A borda da clareira precisa manter deformação orgânica em dois eixos.")
+		return
 	var altura_minima := INF
 	var altura_maxima := -INF
 	for z_relevo in range(-48, 49, 8):
