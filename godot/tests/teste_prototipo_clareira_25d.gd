@@ -47,8 +47,20 @@ func _executar() -> void:
 	if camera.size < 36.0 or camera.size > 40.0:
 		_falhar("O enquadramento amplo deve mostrar a clareira e as copas sem cortes.")
 		return
-	if piloto.get_node_or_null("Personagem_Referencia") == null:
-		_falhar("O manequim 3D de escala não foi integrado ao terreno.")
+	var personagem_25d := piloto.get_node_or_null("Personagem_2_5D") as Node3D
+	if personagem_25d == null:
+		_falhar("O avatar do personagem não foi integrado ao cenário 2.5D.")
+		return
+	var avatar_3d := personagem_25d.get_node_or_null("AvatarPixelado_3D") as Sprite3D
+	if avatar_3d == null or avatar_3d.texture == null:
+		_falhar("O avatar 3D precisa exibir a textura renderizada do personagem real.")
+		return
+	var viewport_avatar := piloto.get_node_or_null("ViewportAvatarEquipado") as SubViewport
+	if viewport_avatar == null or viewport_avatar.size != Vector2i(96, 96) or not viewport_avatar.transparent_bg:
+		_falhar("O avatar equipado precisa vir de um SubViewport transparente em resolução controlada.")
+		return
+	if avatar_3d.billboard != BaseMaterial3D.BILLBOARD_ENABLED:
+		_falhar("O avatar precisa acompanhar a câmera 3D por billboard.")
 		return
 	if piloto.get_node_or_null("LuzPrincipal") == null:
 		_falhar("A luz principal do ambiente não foi criada.")
