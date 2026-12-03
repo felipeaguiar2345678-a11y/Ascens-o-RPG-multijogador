@@ -28,6 +28,21 @@ func _executar() -> void:
 	if material_solo == null or material_solo.shader == null:
 		_falhar("O terreno precisa usar o shader procedural dedicado.")
 		return
+	# O centro de circulação deve permanecer estável, mas a mata ao redor
+	# precisa ter variação real de altura, não apenas textura e árvores 3D.
+	var altura_centro := float(piloto.call("_altura_terreno", 0.0, 0.0))
+	var altura_minima := INF
+	var altura_maxima := -INF
+	for z_relevo in range(-48, 49, 8):
+		for x_relevo in range(-48, 49, 8):
+			if Vector2(float(x_relevo), float(z_relevo)).length() < 24.0:
+				continue
+			var altura := float(piloto.call("_altura_terreno", float(x_relevo), float(z_relevo)))
+			altura_minima = minf(altura_minima, altura)
+			altura_maxima = maxf(altura_maxima, altura)
+	if absf(altura_centro + 0.14) > 0.02 or altura_maxima - altura_minima < 0.65:
+		_falhar("A clareira precisa manter o núcleo plano e apresentar relevo perceptível na mata ao redor.")
+		return
 	var codigo_solo := material_solo.shader.code
 	if not codigo_solo.contains("noise2d") or not codigo_solo.contains("COLOR.rgb"):
 		_falhar("O shader do piso precisa combinar ruído em escalas diferentes com a cor de vértice.")
@@ -357,6 +372,11 @@ func _executar() -> void:
 		return
 	if not material_rio.shader.code.contains("TIME") or not material_rio.shader.code.contains("ALBEDO"):
 		_falhar("A água precisa ter fluxo e reflexos sutis animados.")
+		return
+	# Nem mesmo a textura do prado pode sugerir trilhas ou caminhos rurais.
+	var arte_prado := FileAccess.get_file_as_string("res://assets/biomas/clareira_solo.svg")
+	if arte_prado.contains("Rastros de uso antigo") or arte_prado.contains("M215 389") or arte_prado.contains("M577 555"):
+		_falhar("A arte do prado ainda contém marcas de trilha que contradizem a exploração livre.")
 		return
 	# A clareira deve permitir descoberta por passagens naturais, sem faixas
 	# de terra desenhadas nem nós de estrada/trilha artificiais.
