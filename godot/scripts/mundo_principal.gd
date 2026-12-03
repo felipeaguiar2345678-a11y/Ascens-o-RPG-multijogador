@@ -2136,22 +2136,27 @@ func _desenhar_trilha_texturizada(pontos: PackedVector2Array, largura: float) ->
 
 
 func _desenhar_estradas() -> void:
-	# Caminho principal liga a Clareira Inicial à capital sem atravessar mar aberto.
+	# Trilhas terrestres: rotas separadas por continente, sem atravessar o oceano.
 	var rotas := [
+		# Império de Aurélia — Clareira Inicial até a capital.
 		PackedVector2Array([
 			Vector2(1190, 1120), Vector2(1165, 1055), Vector2(1115, 1000),
 			Vector2(1080, 925), Vector2(1035, 870), Vector2(1055, 805),
 			Vector2(1110, 755), Vector2(1155, 690), Vector2(1225, 650),
 			Vector2(1260, 610)
 		]),
-		# Ponte ocidental: Floresta Arcana e Deserto Ancestral.
-		PackedVector2Array([Vector2(1260, 610), Vector2(1140, 700), Vector2(1030, 810), Vector2(967, 900), Vector2(850, 940), Vector2(700, 1030)]),
-		# Ponte setentrional: acesso às Montanhas Gélidas.
-		PackedVector2Array([Vector2(1260, 610), Vector2(1320, 520), Vector2(1380, 430), Vector2(1400, 370), Vector2(1400, 340), Vector2(1470, 280)]),
-		# Ponte oriental: acesso à Região das Sombras.
-		PackedVector2Array([Vector2(1260, 610), Vector2(1450, 650), Vector2(1600, 790), Vector2(1710, 950), Vector2(1755, 950), Vector2(1900, 1050), Vector2(2030, 1200)]),
-		# Ponte austral: acesso à Região Central.
-		PackedVector2Array([Vector2(1190, 1120), Vector2(1260, 1260), Vector2(1320, 1400), Vector2(1340, 1450), Vector2(1400, 1530), Vector2(1480, 1620)])
+		# Terras Ocidentais — trecho local da floresta ao deserto.
+		PackedVector2Array([Vector2(900, 940), Vector2(850, 940), Vector2(700, 1030)]),
+		# Montanhas Gélidas — trilha local na parte sul da cordilheira.
+		PackedVector2Array([Vector2(1400, 340), Vector2(1435, 310), Vector2(1470, 280)]),
+		# Império — estrada termina na costa oriental.
+		PackedVector2Array([Vector2(1260, 610), Vector2(1450, 650), Vector2(1600, 790), Vector2(1685, 950)]),
+		# Região das Sombras — caminho começa do outro lado do canal.
+		PackedVector2Array([Vector2(1780, 950), Vector2(1900, 1050), Vector2(2030, 1200)]),
+		# Império — trilha austral termina antes do canal.
+		PackedVector2Array([Vector2(1190, 1120), Vector2(1260, 1260), Vector2(1320, 1400)]),
+		# Região Central — caminho local, sem ligação terrestre com o Império.
+		PackedVector2Array([Vector2(1400, 1550), Vector2(1480, 1620)])
 	]
 	for rota in rotas:
 		draw_polyline(rota, Color("#4d4938", 0.46), 8.0, true)
