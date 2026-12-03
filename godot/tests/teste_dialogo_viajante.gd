@@ -7,8 +7,9 @@ func _initialize() -> void:
 	if not bool(primeira.get("continuar", false)) or int(primeira.get("etapa", 0)) != 1:
 		_falhar("A conversa não inicia corretamente.")
 		return
-	if not str(primeira.get("texto", "")).contains("Aurelia"):
-		_falhar("A primeira fala perdeu a informação sobre Aurelia.")
+	var texto_primeira := str(primeira.get("texto", ""))
+	if not texto_primeira.contains("Aurélia") and not texto_primeira.contains("Aurelia"):
+		_falhar("A primeira fala perdeu a informação sobre Aurélia.")
 		return
 
 	var segunda: Dictionary = Dialogo.avancar(int(primeira.get("etapa", 0)))
