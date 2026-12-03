@@ -24,6 +24,7 @@ jobs:
           set -euo pipefail
           destino="godot/assets/nature/quaternius/megakit"
           mkdir -p "$destino"
+          rm -f "$destino/Bush_Common.glb"
           base="https://raw.githubusercontent.com/anshaneja5/skyline-run/main/public/assets/models"
           gltf_base="https://raw.githubusercontent.com/tilakpatell/tilakverse-assets/main/quaternius/stylized-nature-megakit/glTF"
 
