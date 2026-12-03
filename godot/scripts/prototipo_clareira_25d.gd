@@ -1203,16 +1203,11 @@ func _criar_marco_rochoso_oculto() -> void:
 		pedra.scale = Vector3(escala, escala * [1.0, 0.78, 1.08, 0.86, 0.72][indice], escala)
 		raiz.add_child(pedra)
 
-	var vegetacao := MODELOS_SAMAMBAMBAIAS_SEGURO()
-	var cobertura := vegetacao.instantiate() as Node3D
+	var cobertura := MODELOS_SAMAMBAIAS[1].instantiate() as Node3D
 	cobertura.name = "Samambaia_Sobre_Rocha"
 	cobertura.position = Vector3(-0.72, 0.0, 0.62)
 	cobertura.scale = Vector3.ONE * 0.42
 	raiz.add_child(cobertura)
-
-
-func MODELOS_SAMAMBAMBAIAS_SEGURO() -> PackedScene:
-	return MODELOS_SAMAMBAIAS[1]
 
 
 func _aplicar_material_folhas_verdes(no: Node) -> void:
