@@ -370,8 +370,11 @@ func _criar_arvore(posicao: Vector2, variante: int) -> void:
 		if arvore_real != null:
 			arvore_real.name = "Arvore_3D_%02d" % variante
 			arvore_real.position = Vector3(posicao.x, _altura_terreno(posicao.x, posicao.y), posicao.y)
-			var escala_real := 0.64 + float(posmod(variante * 7, 5)) * 0.075
-			arvore_real.scale = Vector3.ONE * escala_real
+			# Variação não uniforme altera a silhueta sem deformar a base do tronco.
+			var escala_largura := 0.58 + float(posmod(variante * 3, 6)) * 0.075
+			var escala_altura := 0.72 + float(posmod(variante * 7, 5)) * 0.105
+			var escala_profundidade := 0.66 + float(posmod(variante * 11, 5)) * 0.075
+			arvore_real.scale = Vector3(escala_largura, escala_altura, escala_profundidade)
 			arvore_real.rotation.y = float(variante) * 2.399963
 			_aplicar_materiais_arvore(arvore_real, variante)
 			add_child(arvore_real)
