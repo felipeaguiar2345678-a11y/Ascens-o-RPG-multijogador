@@ -1,6 +1,18 @@
-Minha avaliação das capturas reais:
+<!-- Transcrição literal do plano apresentado na conversa, preservada como referência do projeto. -->
+
+Vou ser muito direto: **Ascensão do Soberano já tem uma boa base de sistemas, mas ainda falta bastante trabalho para se tornar um mundo realmente bonito, vivo e prazeroso de explorar.**
+
+Analisei o código da versão principal, o mapa Tiled e as quatro capturas geradas pelo próprio Godot. Minha avaliação é que precisamos parar de acrescentar pequenas decorações aleatórias e começar a construir um mundo com direção artística, geografia, profundidade e exploração de verdade.
 
 ## 1. Onde estamos agora
+
+**Mapa de referência**
+
+Direção visual definida
+
+**Mapa atual do jogo**
+
+Precisa ser reconstruído visualmente
 
 Minha avaliação das capturas reais:
 
@@ -23,7 +35,7 @@ Mas quantidade de objetos não significa qualidade artística.
 
 ## 2. O que falta para chegar à qualidade desejada
 
-### A. Terreno realmente natural
+**A. Terreno realmente natural**
 
 - Variação de relevo e elevações.
 - Grama, terra, musgo e pedras integrados.
@@ -31,7 +43,7 @@ Mas quantidade de objetos não significa qualidade artística.
 - Barrancos, falésias e margens de rios.
 - Caminhos que parecem fazer parte do terreno.
 
-### B. Vegetação de qualidade
+**B. Vegetação de qualidade**
 
 - Vários modelos de árvores por espécie.
 - Copas com tamanhos e formatos diferentes.
@@ -39,7 +51,7 @@ Mas quantidade de objetos não significa qualidade artística.
 - Vegetação distribuída em grupos naturais.
 - Sombras e sobreposição corretas entre árvores e personagens.
 
-### C. Construções e pontos de interesse
+**C. Construções e pontos de interesse**
 
 - Cidades com arquitetura própria.
 - Vilas, fazendas, acampamentos e portos.
@@ -47,7 +59,7 @@ Mas quantidade de objetos não significa qualidade artística.
 - Cavernas, masmorras e entradas secretas.
 - Construções que podem ser exploradas e utilizadas.
 
-### D. Mundo marítimo
+**D. Mundo marítimo**
 
 - Ilhas menores e arquipélagos.
 - Costas com praias, recifes e falésias.
@@ -55,7 +67,7 @@ Mas quantidade de objetos não significa qualidade artística.
 - Navegação entre continentes.
 - Criaturas aquáticas, encontros e perigos marítimos.
 
-### E. Atmosfera e vida
+**E. Atmosfera e vida**
 
 - Vento movimentando as copas.
 - Cachoeiras e água animada.
@@ -66,6 +78,8 @@ Mas quantidade de objetos não significa qualidade artística.
 
 ## 3. Ferramentas que devemos aproveitar
 
+Não precisamos trocar de motor. O Godot tem recursos suficientes para alcançar uma qualidade muito superior.
+
 | Ferramenta | Utilização no projeto |
 |---|---|
 | Godot 4.7.2 | Renderização, shaders, iluminação, física e exploração |
@@ -75,19 +89,19 @@ Mas quantidade de objetos não significa qualidade artística.
 | Inkscape | Elementos vetoriais, mapas e materiais |
 | Python | Ferramentas de geração, organização e validação de mapas |
 
-Não precisamos trocar de motor. O Godot tem recursos suficientes para alcançar uma qualidade muito superior.
+Há recursos nativos que ainda precisamos aproveitar melhor:
 
-TileMapLayer e Terrain Sets: permitem montar terrenos com transições automáticas, colisões, navegação e oclusão.
+**TileMapLayer e Terrain Sets:** permitem montar terrenos com transições automáticas, colisões, navegação e oclusão.
 
-Iluminação 2D: PointLight2D, LightOccluder2D e sombras dinâmicas podem dar profundidade às florestas, cidades e cavernas.
+**Iluminação 2D:** PointLight2D, LightOccluder2D e sombras dinâmicas podem dar profundidade às florestas, cidades e cavernas.
 
-NavigationServer2D: pode auxiliar na movimentação de criaturas e personagens pelo ambiente.
+**NavigationServer2D:** pode auxiliar na movimentação de criaturas e personagens pelo ambiente.
 
 Um detalhe importante sobre o Blender: o projeto já possui um exportador de modelos GLB, mas ele exporta modelos preparados; ainda precisamos produzir uma biblioteca artística consistente.
 
 ## 4. A arquitetura visual que recomendo
 
-Minha recomendação é adotar um estilo 2.5D de fantasia pintada, com câmera de perspectiva superior inclinada.
+Minha recomendação é adotar um estilo **2.5D de fantasia pintada**, com câmera de perspectiva superior inclinada.
 
 Isso significa combinar:
 
@@ -102,34 +116,37 @@ Não quero converter tudo indiscriminadamente para 3D e perder a identidade visu
 
 ## 5. Ordem de desenvolvimento
 
-1. **Etapa 1 — Clareira Inicial**
+Esta seria minha sequência de trabalho:
 
-   Criar uma região de qualidade definitiva, com terreno, bosque, cabanas, fogueira, rio, caminhos e elementos naturais integrados.
-   Situação registrada no momento: em desenvolvimento.
+**Etapa 1 — Clareira Inicial**
 
-2. **Etapa 2 — Floresta Arcana**
+Criar uma região de qualidade definitiva, com terreno, bosque, cabanas, fogueira, rio, caminhos e elementos naturais integrados.
 
-   Desenvolver uma floresta completa, com vários ambientes internos, clareiras, ruínas, cachoeiras, fauna e vegetação densa.
+Situação registrada no momento: em desenvolvimento.
 
-3. **Etapa 3 — Império de Aurélia**
+**Etapa 2 — Floresta Arcana**
 
-   Cidade completa, vilas próximas, plantações, estradas, castelo e construções exploráveis.
+Desenvolver uma floresta completa, com vários ambientes internos, clareiras, ruínas, cachoeiras, fauna e vegetação densa.
 
-4. **Etapa 4 — Montanhas Gélidas e Deserto Ancestral**
+**Etapa 3 — Império de Aurélia**
 
-   Dois ambientes com relevos, arquitetura, recursos, criaturas e efeitos climáticos próprios.
+Cidade completa, vilas próximas, plantações, estradas, castelo e construções exploráveis.
 
-5. **Etapa 5 — Região das Sombras e Região Central**
+**Etapa 4 — Montanhas Gélidas e Deserto Ancestral**
 
-   Regiões mais perigosas, estruturas especiais, criaturas exclusivas, ruínas e eventos.
+Dois ambientes com relevos, arquitetura, recursos, criaturas e efeitos climáticos próprios.
 
-6. **Etapa 6 — Mar Eterno**
+**Etapa 5 — Região das Sombras e Região Central**
 
-   Sistema de barcos, portos, ilhas, navegação, encontros aquáticos e exploração marítima. Sem pontes ligando continentes.
+Regiões mais perigosas, estruturas especiais, criaturas exclusivas, ruínas e eventos.
 
-7. **Etapa 7 — Integração e otimização**
+**Etapa 6 — Mar Eterno**
 
-   Colisões, navegação, fauna, multiplayer, carregamento de regiões, efeitos e testes em Android.
+Sistema de barcos, portos, ilhas, navegação, encontros aquáticos e exploração marítima. Sem pontes ligando continentes.
+
+**Etapa 7 — Integração e otimização**
+
+Colisões, navegação, fauna, multiplayer, carregamento de regiões, efeitos e testes em Android.
 
 ## 6. Como vamos determinar se uma região está pronta?
 
@@ -156,7 +173,7 @@ Também precisamos corrigir a validação automatizada: a captura real do Godot 
 
 O maior erro seria continuar adicionando 10 árvores, 5 pedras e alguns arbustos e considerar que o mundo melhorou.
 
-Precisamos construir ambientes completos, não coleções de objetos.
+**Precisamos construir ambientes completos, não coleções de objetos.**
 
 Quero estabelecer três regras para o restante do desenvolvimento:
 
@@ -166,4 +183,4 @@ Quero estabelecer três regras para o restante do desenvolvimento:
 
 O objetivo é chegar a um ponto em que o jogador atravesse a Floresta Arcana e sinta que está explorando um lugar de verdade, encontre locais que despertem curiosidade, descubra criaturas em seus habitats e tenha vontade de continuar viajando.
 
-E principalmente: quero que o resultado final se aproxime da qualidade artística da imagem que você enviou, não da aparência atual das capturas.
+**E principalmente: quero que o resultado final se aproxime da qualidade artística da imagem que você enviou, não da aparência atual das capturas.**
