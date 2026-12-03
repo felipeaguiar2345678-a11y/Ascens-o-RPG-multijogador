@@ -26,6 +26,8 @@ const ARVORE_ARCANA_01: Texture2D = preload("res://assets/biomas/arvore_arcana_0
 const ARVORE_ARCANA_02: Texture2D = preload("res://assets/biomas/arvore_arcana_02.svg")
 const VEGETACAO_ARCANA: Texture2D = preload("res://assets/biomas/vegetacao_arcana.svg")
 const ABRIGO_CLAREIRA: Texture2D = preload("res://assets/biomas/abrigo_clareira.svg")
+const ABRIGO_CLAREIRA_02: Texture2D = preload("res://assets/biomas/abrigo_clareira_02.svg")
+const ABRIGO_CLAREIRA_03: Texture2D = preload("res://assets/biomas/abrigo_clareira_03.svg")
 const FOGUEIRA_CLAREIRA: Texture2D = preload("res://assets/biomas/fogueira_clareira.svg")
 const TRILHA_TERRA: Texture2D = preload("res://assets/biomas/trilha_terra.svg")
 const CLAREIRA_SOLO: Texture2D = preload("res://assets/biomas/clareira_solo.svg")
@@ -2138,9 +2140,9 @@ func _desenhar_clareira_inicial() -> void:
 	# A própria textura da trilha já contém suas bordas; evitar uma faixa escura duplicada.
 	_desenhar_trilha_texturizada(trilha, 22.0)
 	# Abrigos, fogueira e bancada mantêm os pontos de interação já utilizados pelo jogo.
-	_desenhar_abrigo_clareira(centro + Vector2(-94, -35), 0.9)
-	_desenhar_abrigo_clareira(centro + Vector2(88, -56), 0.78)
-	_desenhar_abrigo_clareira(centro + Vector2(8, 88), 0.72)
+	_desenhar_abrigo_clareira(centro + Vector2(-94, -35), 0.9, ABRIGO_CLAREIRA)
+	_desenhar_abrigo_clareira(centro + Vector2(88, -56), 0.78, ABRIGO_CLAREIRA_02)
+	_desenhar_abrigo_clareira(centro + Vector2(8, 88), 0.72, ABRIGO_CLAREIRA_03)
 	draw_texture_rect(FOGUEIRA_CLAREIRA, Rect2(centro + Vector2(-38, -15), Vector2(76, 76)), false)
 	var bancada := Vector2(130.0, 390.0)
 	draw_rect(Rect2(centro + bancada + Vector2(-34.0, -9.0), Vector2(68.0, 18.0)), Color("#59402c"))
@@ -2156,10 +2158,13 @@ func _desenhar_clareira_inicial() -> void:
 	draw_rect(Rect2(marco + Vector2(-13, -15), Vector2(26, 8)), Color("#c2a16b"))
 
 
-func _desenhar_abrigo_clareira(centro: Vector2, escala: float) -> void:
+func _desenhar_abrigo_clareira(centro: Vector2, escala: float, textura: Texture2D) -> void:
+	if textura == null or escala <= 0.0:
+		return
 	var tamanho := Vector2(96.0, 80.0) * escala
 	var destino := Rect2(centro - Vector2(tamanho.x * 0.5, tamanho.y * 0.62), tamanho)
-	draw_texture_rect(ABRIGO_CLAREIRA, destino, false)
+	# Cada abrigo tem silhueta própria, mantendo o ponto de interação no mesmo lugar.
+	draw_texture_rect(textura, destino, false)
 
 func _desenhar_trilha_texturizada(pontos: PackedVector2Array, largura: float) -> void:
 	if pontos.size() < 2:
