@@ -14,7 +14,10 @@ const MODELOS_ARVORES_QUATERNIUS: Array[PackedScene] = [
 	preload("res://assets/nature/quaternius/megakit/CommonTree_2.gltf"),
 	preload("res://assets/nature/quaternius/megakit/CommonTree_3.gltf"),
 	preload("res://assets/nature/quaternius/megakit/CommonTree_4.gltf"),
-	preload("res://assets/nature/quaternius/megakit/CommonTree_5.gltf")
+	preload("res://assets/nature/quaternius/megakit/CommonTree_5.gltf"),
+	preload("res://assets/nature/quaternius/megakit/Pine_1.gltf"),
+	preload("res://assets/nature/quaternius/megakit/GiantPine_1.gltf"),
+	preload("res://assets/nature/quaternius/megakit/TallThick_1.gltf")
 ]
 const MODELOS_ARBUSTOS_QUATERNIUS: Array[PackedScene] = [
 	preload("res://assets/nature/quaternius/megakit/Bush_Large.gltf"),
@@ -619,7 +622,7 @@ func _criar_arvores() -> void:
 func _criar_arvore(posicao: Vector2, variante: int) -> void:
 	# Os modelos CC0 reais ocupam apenas o segundo plano da floresta.
 	# As árvores procedurais próximas permanecem para comparação visual direta.
-	if MODELOS_ARVORES_QUATERNIUS.size() == 5:
+	if MODELOS_ARVORES_QUATERNIUS.size() == 8:
 		var indice_modelo := posmod(variante, MODELOS_ARVORES_QUATERNIUS.size())
 		var modelo := MODELOS_ARVORES_QUATERNIUS[indice_modelo]
 		if modelo != null:
@@ -630,7 +633,8 @@ func _criar_arvore(posicao: Vector2, variante: int) -> void:
 			var instancia := modelo.instantiate() as Node3D
 			if instancia != null:
 				instancia.name = "ModeloQuaternius_%d" % indice_modelo
-				var escala := 0.96 + float(posmod(variante * 5, 5)) * 0.075
+				var escalas_especie: Array[float] = [1.0, 1.0, 0.98, 1.0, 1.0, 0.86, 0.52, 0.70]
+				var escala := (0.96 + float(posmod(variante * 5, 5)) * 0.075) * escalas_especie[indice_modelo]
 				instancia.scale = Vector3(
 					escala * (0.94 + float(posmod(variante, 3)) * 0.045),
 					escala * (0.96 + float(posmod(variante * 2, 4)) * 0.04),
