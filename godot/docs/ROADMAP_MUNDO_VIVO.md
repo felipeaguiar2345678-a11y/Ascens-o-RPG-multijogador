@@ -16,17 +16,23 @@ Este arquivo é o quadro de execução do plano preservado integralmente em `PLA
 
 | Etapa | Escopo | Estado |
 |---|---|---|
-| 1 | Clareira Inicial | Em desenvolvimento; ainda não aprovada visualmente |
-| 2 | Floresta Arcana | Planejada |
-| 3 | Império de Aurélia | Planejada |
-| 4 | Montanhas Gélidas e Deserto Ancestral | Planejada |
-| 5 | Região das Sombras e Região Central | Planejada |
-| 6 | Mar Eterno | Planejada; sem pontes entre continentes |
-| 7 | Integração, desempenho, multiplayer e Android | Planejada para depois das regiões |
+| 1 | Mapa regional de Aurélia e os cinco territórios da referência | Escopo definido; geografia 2D existente, construção visual 2.5D pendente |
+| 2 | Áreas jogáveis próximas de Aurélia e Clareira Inicial | Piloto da Clareira existe isolado; integração e ampliação pendentes |
+| 3 | Floresta Arcana, Deserto Ancestral e Montanhas Gélidas | Incluídos no mapa inicial; construção visual 2.5D pendente |
+| 4 | Região das Sombras e Região Central | Incluídas no mapa inicial; construção visual 2.5D pendente |
+| 5 | Integração de atores, ecologia, câmera e desempenho Android | Planejada em etapas, preservando autoridade 2D e multiplayer |
+| 6 | Navegação marítima, barcos e encontros aquáticos | Posterior; mar visualmente presente, sem pontes terrestres |
+| 7 | Expansão para outras áreas além da referência | Somente depois de aprovar o mapa regional inicial |
+
+## Escopo da primeira composição — Aurélia no centro
+
+A decisão atual do projeto é construir primeiro a composição do mapa regional de Aurélia descrita em `MAPA_REGIONAL_AURELIA_25D.md`. Ela inclui Aurélia, Clareira Inicial, Floresta Arcana, Deserto Ancestral, Montanhas Gélidas, Região das Sombras e Região Central. Não adicionar novos continentes nesta fase.
+
+A geografia autoritativa permanece em `scripts/sistema_geometria_mundo.gd`; não alterar coordenadas persistidas, validações terrestres ou limites do Mar Eterno para ajustar a arte. O mapa ilustrado e as áreas jogáveis são entregas visuais relacionadas, mas distintas.
 
 ## Cenário-piloto 2.5D — Clareira Inicial
 
-A especificação integral fornecida pelo jogador está preservada em `ESPECIFICACAO_CENARIOS_25D.md`. A primeira entrega 2.5D será uma pequena área-piloto da Clareira Inicial; não converter o mundo inteiro antes de validar o padrão.
+A especificação fornecida pelo jogador continua preservada em `ESPECIFICACAO_CENARIOS_25D.md`. O piloto da Clareira é uma amostra de qualidade e um dos ambientes da primeira composição, não o mapa inteiro nem a fronteira do escopo. A expansão visual deve avançar para a região de Aurélia e seus biomas, em vez de permanecer indefinidamente no mesmo pequeno trecho.
 
 ### Arquitetura técnica atual
 
