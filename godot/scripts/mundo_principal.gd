@@ -2583,6 +2583,15 @@ func _desenhar_estradas() -> void:
 		_desenhar_trilha_texturizada(rota, 2.5)
 
 
+func _desenhar_elipse_aurelia(centro_elipse: Vector2, raio_x: float, raio_y: float, cor: Color) -> void:
+	# CanvasItem não possui draw_ellipse; desenhamos o canteiro como polígono suave.
+	var pontos := PackedVector2Array()
+	for indice_ponto in range(20):
+		var angulo := TAU * float(indice_ponto) / 20.0
+		pontos.append(centro_elipse + Vector2(cos(angulo) * raio_x, sin(angulo) * raio_y))
+	draw_colored_polygon(pontos, cor)
+
+
 func _desenhar_aurelia() -> void:
 	var centro := Vector2(1260.0, 610.0)
 	draw_circle(centro + Vector2(0, 15), 210.0, Color("#1c3029", 0.42))
@@ -2631,8 +2640,8 @@ func _desenhar_aurelia() -> void:
 	for indice_canteiro in range(4):
 		var angulo_canteiro := TAU * (float(indice_canteiro) + 0.5) / 4.0
 		var pos_canteiro := centro + Vector2(cos(angulo_canteiro), sin(angulo_canteiro)) * 91.0
-		draw_ellipse(pos_canteiro, 13.0, 7.0, Color("#263e2d", 0.82))
-		draw_ellipse(pos_canteiro + Vector2(0, -1), 9.0, 4.5, Color("#69814a", 0.92))
+		_desenhar_elipse_aurelia(pos_canteiro, 13.0, 7.0, Color("#263e2d", 0.82))
+		_desenhar_elipse_aurelia(pos_canteiro + Vector2(0, -1), 9.0, 4.5, Color("#69814a", 0.92))
 
 	# Praça central: comércio e iluminação em escala menor que as construções.
 	draw_texture_rect(BARRACA_MERCADO_AURELIA, Rect2(centro + Vector2(-116, -18), Vector2(62, 48)), false)
