@@ -255,8 +255,11 @@ func _executar() -> void:
 		return
 	# Marco secundário descoberto fora do acampamento, sem placa ou trilha.
 	var marco_oculto := piloto.get_node_or_null("Formacao_Rochosa_Oculta") as Node3D
-	if marco_oculto == null or marco_oculto.get_child_count() != 6:
+	if marco_oculto == null or marco_oculto.get_child_count() != 10:
 		_falhar("A floresta precisa conter uma formação rochosa natural escondida entre as árvores.")
+		return
+	if marco_oculto.get_node_or_null("Samambaia_Base_02") == null or marco_oculto.get_node_or_null("Arbusto_Encobrindo_Rocha") == null:
+		_falhar("A formação precisa se misturar à vegetação nativa, sem parecer um conjunto de pedras exposto.")
 		return
 	if marco_oculto.position.distance_to(Vector3.ZERO) < 25.0:
 		_falhar("O marco rochoso deve ficar afastado do acampamento para ser descoberto explorando.")
