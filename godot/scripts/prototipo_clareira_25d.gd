@@ -3,8 +3,8 @@ extends Node3D
 ## Não altera a simulação 2D, a geografia autoritativa nem o multiplayer.
 
 const TEXTURA_PISO: Texture2D = preload("res://assets/biomas/piso_floresta_arcana_256.webp")
-const TAMANHO_TERRENO := 48.0
-const SUBDIVISOES := 64
+const TAMANHO_TERRENO := 80.0
+const SUBDIVISOES := 80
 const RAIO_CLAREIRA := 5.4
 
 var _ruido := FastNoiseLite.new()
@@ -33,14 +33,14 @@ func _ready() -> void:
 
 func _preparar_materiais() -> void:
 	for cor in [
-		Color("#244c2a"), Color("#315d30"), Color("#416d35"),
-		Color("#547b3d"), Color("#6f8a49")
+		Color("#1f4328"), Color("#2d512e"), Color("#3a5e35"),
+		Color("#47683b"), Color("#536f42")
 	]:
 		var material := StandardMaterial3D.new()
 		material.albedo_color = cor
 		material.roughness = 0.96
 		_material_folhas.append(material)
-	for cor in [Color("#656b5a"), Color("#777664"), Color("#8c8068")]:
+	for cor in [Color("#53594c"), Color("#626352"), Color("#746d59")]:
 		var material := StandardMaterial3D.new()
 		material.albedo_color = cor
 		material.roughness = 0.98
@@ -50,10 +50,10 @@ func _preparar_materiais() -> void:
 func _criar_ambiente() -> void:
 	var ambiente := Environment.new()
 	ambiente.background_mode = Environment.BG_COLOR
-	ambiente.background_color = Color("#a5c0b9")
+	ambiente.background_color = Color("#344b39")
 	ambiente.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	ambiente.ambient_light_color = Color("#d4dfc8")
-	ambiente.ambient_light_energy = 0.78
+	ambiente.ambient_light_energy = 0.62
 	var mundo_ambiente := WorldEnvironment.new()
 	mundo_ambiente.name = "Ambiente"
 	mundo_ambiente.environment = ambiente
@@ -63,7 +63,7 @@ func _criar_ambiente() -> void:
 	sol.name = "LuzPrincipal"
 	sol.rotation_degrees = Vector3(-54.0, -32.0, 0.0)
 	sol.light_color = Color("#fff0d5")
-	sol.light_energy = 1.02
+	sol.light_energy = 0.96
 	# Uma única luz direcional com sombras: limite adequado para o primeiro teste
 	# no renderer Compatibility, que usa passes adicionais para luzes com sombras.
 	sol.shadow_enabled = true
@@ -97,7 +97,7 @@ func _material_solo() -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_texture = TEXTURA_PISO
 	# O tom menos saturado reduz o ruído visual da textura sem apagar seus detalhes.
-	material.albedo_color = Color("#aab698")
+	material.albedo_color = Color("#8b9279")
 	material.roughness = 0.98
 	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	# O terreno é uma malha de dupla face para resistir a diferenças no winding do export/render.
@@ -120,10 +120,10 @@ func _criar_terreno() -> void:
 			var p10 := Vector3(x1, _altura_terreno(x1, z0), z0)
 			var p01 := Vector3(x0, _altura_terreno(x0, z1), z1)
 			var p11 := Vector3(x1, _altura_terreno(x1, z1), z1)
-			var uv00 := Vector2(float(x) / float(SUBDIVISOES) * 1.65, float(z) / float(SUBDIVISOES) * 1.65)
-			var uv10 := Vector2(float(x + 1) / float(SUBDIVISOES) * 1.65, float(z) / float(SUBDIVISOES) * 1.65)
-			var uv01 := Vector2(float(x) / float(SUBDIVISOES) * 1.65, float(z + 1) / float(SUBDIVISOES) * 1.65)
-			var uv11 := Vector2(float(x + 1) / float(SUBDIVISOES) * 1.65, float(z + 1) / float(SUBDIVISOES) * 1.65)
+			var uv00 := Vector2(float(x) / float(SUBDIVISOES) * 2.0, float(z) / float(SUBDIVISOES) * 2.0)
+			var uv10 := Vector2(float(x + 1) / float(SUBDIVISOES) * 2.0, float(z) / float(SUBDIVISOES) * 2.0)
+			var uv01 := Vector2(float(x) / float(SUBDIVISOES) * 2.0, float(z + 1) / float(SUBDIVISOES) * 2.0)
+			var uv11 := Vector2(float(x + 1) / float(SUBDIVISOES) * 2.0, float(z + 1) / float(SUBDIVISOES) * 2.0)
 			_adicionar_vertice(superficie, p00, uv00)
 			_adicionar_vertice(superficie, p01, uv01)
 			_adicionar_vertice(superficie, p10, uv10)
@@ -162,10 +162,10 @@ func _criar_curso_dagua() -> void:
 	])
 	pontos = _suavizar_caminho(pontos, 6)
 	var material_margem := StandardMaterial3D.new()
-	material_margem.albedo_color = Color("#65533b")
+	material_margem.albedo_color = Color("#554735")
 	material_margem.roughness = 1.0
-	_criar_faixa("Margem_Rio", pontos, 1.92, material_margem, 0.025)
-	_criar_faixa("Rio", pontos, 1.12, _material_agua(), 0.075)
+	_criar_faixa("Margem_Rio", pontos, 1.62, material_margem, 0.025)
+	_criar_faixa("Rio", pontos, 0.94, _material_agua(), 0.075)
 
 
 func _suavizar_caminho(pontos: PackedVector2Array, subdivisoes: int = 6) -> PackedVector2Array:
@@ -194,8 +194,8 @@ func _suavizar_caminho(pontos: PackedVector2Array, subdivisoes: int = 6) -> Pack
 
 func _material_agua() -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
-	material.albedo_color = Color("#477e78")
-	material.roughness = 0.3
+	material.albedo_color = Color("#315e60")
+	material.roughness = 0.34
 	material.metallic = 0.0
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return material
@@ -382,12 +382,17 @@ func _criar_arvores() -> void:
 	# Bosques periféricos em grupos assimétricos; o centro e os corredores
 	# de circulação permanecem livres, sem formar um anel geométrico.
 	var posicoes: Array[Vector2] = [
-		Vector2(-13.0, -12.4), Vector2(-9.8, -13.8), Vector2(-8.2, -10.4),
-		Vector2(-13.8, -7.0), Vector2(-3.8, -15.0), Vector2(2.0, -14.4),
-		Vector2(8.2, -13.6), Vector2(12.6, -10.2), Vector2(14.3, -5.8),
-		Vector2(13.4, 2.0), Vector2(10.2, 7.8), Vector2(12.8, 12.2),
-		Vector2(6.2, 14.0), Vector2(-9.8, 12.8), Vector2(-14.0, 5.8),
-		Vector2(-13.8, -1.2)
+		# Bosque ocidental mais fechado, sem invadir o curso d'água.
+		Vector2(-16.0, -15.0), Vector2(-14.2, -11.3), Vector2(-15.8, -6.8),
+		Vector2(-14.0, -2.0),
+		# Três árvores altas marcando a borda norte da clareira.
+		Vector2(-3.8, -17.0), Vector2(2.0, -15.3), Vector2(7.4, -16.2),
+		# Maciço oriental em dois pequenos grupos.
+		Vector2(14.5, -13.0), Vector2(16.0, -8.0), Vector2(14.2, -3.0),
+		Vector2(15.8, 7.8), Vector2(11.3, 14.8),
+		# Fechamento sul mais espaçado e irregular.
+		Vector2(5.2, 15.3), Vector2(-4.2, 16.1), Vector2(-13.8, 13.0),
+		Vector2(-16.2, 6.0), Vector2(-15.0, 0.2)
 	]
 	for indice in range(posicoes.size()):
 		_criar_arvore(posicoes[indice], indice)
@@ -446,22 +451,22 @@ func _aplicar_materiais_arvore(no: Node, variante: int) -> void:
 
 
 func _criar_arvore_procedural(posicao: Vector2, variante: int) -> void:
-	var altura := 2.55 + float(posmod(variante * 7, 5)) * 0.23
-	var escala := 0.88 + float(posmod(variante * 3, 5)) * 0.075
+	var altura := 3.15 + float(posmod(variante * 7, 5)) * 0.25
+	var escala := 1.05 + float(posmod(variante * 3, 5)) * 0.075
 	var arvore := Node3D.new()
 	arvore.name = "Arvore_%02d" % variante
 	arvore.position = Vector3(posicao.x, _altura_terreno(posicao.x, posicao.y), posicao.y)
 	# Variação separada de largura, altura e profundidade evita uma floresta clonada.
 	arvore.scale = Vector3(
-		0.92 + float(posmod(variante * 3, 4)) * 0.06,
-		0.94 + float(posmod(variante * 7, 5)) * 0.055,
-		0.86 + float(posmod(variante * 11, 4)) * 0.07
+		1.02 + float(posmod(variante * 3, 4)) * 0.075,
+		1.04 + float(posmod(variante * 7, 5)) * 0.065,
+		0.96 + float(posmod(variante * 11, 4)) * 0.08
 	)
 	add_child(arvore)
 
 	var tronco_malha := CylinderMesh.new()
-	tronco_malha.top_radius = 0.13 * escala
-	tronco_malha.bottom_radius = 0.27 * escala
+	tronco_malha.top_radius = 0.17 * escala
+	tronco_malha.bottom_radius = 0.31 * escala
 	tronco_malha.height = altura
 	var tronco_material := StandardMaterial3D.new()
 	tronco_material.albedo_color = Color("#60462f")
@@ -478,7 +483,7 @@ func _criar_arvore_procedural(posicao: Vector2, variante: int) -> void:
 		var ramo_malha := CylinderMesh.new()
 		ramo_malha.top_radius = 0.045 * escala
 		ramo_malha.bottom_radius = 0.085 * escala
-		ramo_malha.height = 0.95 * escala
+		ramo_malha.height = 1.2 * escala
 		var ramo := MeshInstance3D.new()
 		ramo.mesh = ramo_malha
 		ramo.material_override = tronco_material
@@ -502,28 +507,28 @@ func _criar_copa_larga(arvore: Node3D, altura: float, escala: float, variante: i
 	# Uma malha orgânica principal substitui a antiga coleção de sete esferas iguais.
 	var copa := MeshInstance3D.new()
 	copa.name = "CopaOrganica"
-	copa.mesh = _montar_malha_copa(1.12 * escala, 1.68 * escala, variante)
+	copa.mesh = _montar_malha_copa(1.58 * escala, 2.35 * escala, variante)
 	copa.material_override = _material_folhas[posmod(variante, _material_folhas.size())]
 	copa.position.y = altura * 0.76
 	arvore.add_child(copa)
 
 	# Pequenos volumes irregulares fundem a silhueta sem formar círculos repetidos.
-	for volume in range(3):
+	for volume in range(4):
 		var angulo := float(volume) * TAU / 3.0 + float(variante) * 0.41
 		var lobo := MeshInstance3D.new()
 		lobo.name = "LoboFolhagem_%02d" % volume
-		lobo.mesh = _montar_malha_copa(0.48 * escala, 0.84 * escala, variante + volume + 11)
+		lobo.mesh = _montar_malha_copa(0.66 * escala, 1.05 * escala, variante + volume + 11)
 		lobo.material_override = _material_folhas[posmod(variante + volume + 1, _material_folhas.size())]
-		lobo.position = Vector3(cos(angulo) * 0.58 * escala, altura * 0.79 + 0.34 * escala, sin(angulo) * 0.58 * escala)
+		lobo.position = Vector3(cos(angulo) * 0.76 * escala, altura * 0.78 + 0.42 * escala, sin(angulo) * 0.76 * escala)
 		arvore.add_child(lobo)
 
 
 func _criar_copa_conifera(arvore: Node3D, altura: float, escala: float, variante: int) -> void:
 	# Três saias sobrepostas criam leitura de conífera em vez de uma bola de folhas.
 	var camadas := [
-		{"raio": 1.08, "altura": 1.28, "y": 0.48},
-		{"raio": 0.82, "altura": 1.18, "y": 1.22},
-		{"raio": 0.58, "altura": 1.08, "y": 1.91}
+		{"raio": 1.42, "altura": 1.62, "y": 0.52},
+		{"raio": 1.08, "altura": 1.48, "y": 1.34},
+		{"raio": 0.76, "altura": 1.34, "y": 2.12}
 	]
 	for indice in range(camadas.size()):
 		var dados: Dictionary = camadas[indice]
@@ -531,8 +536,8 @@ func _criar_copa_conifera(arvore: Node3D, altura: float, escala: float, variante
 		cone.bottom_radius = float(dados["raio"]) * escala
 		cone.top_radius = 0.018 * escala
 		cone.height = float(dados["altura"]) * escala
-		cone.radial_segments = 10
-		cone.rings = 4
+		cone.radial_segments = 16
+		cone.rings = 7
 		var camada := MeshInstance3D.new()
 		camada.name = "CamadaConifera_%02d" % indice
 		camada.mesh = cone
@@ -545,20 +550,20 @@ func _criar_copa_conifera(arvore: Node3D, altura: float, escala: float, variante
 func _criar_copa_salgueiro(arvore: Node3D, altura: float, escala: float, variante: int) -> void:
 	var copa := MeshInstance3D.new()
 	copa.name = "CopaPendente"
-	copa.mesh = _montar_malha_copa(0.94 * escala, 1.86 * escala, variante + 5)
+	copa.mesh = _montar_malha_copa(1.38 * escala, 2.48 * escala, variante + 5)
 	copa.material_override = _material_folhas[posmod(variante + 2, _material_folhas.size())]
 	copa.position.y = altura * 0.77
 	copa.scale = Vector3(1.0, 1.12, 1.0)
 	arvore.add_child(copa)
 
 	# Folhagem alongada ao redor da copa sugere ramos pendentes do salgueiro.
-	for ramo in range(5):
+	for ramo in range(7):
 		var angulo := float(ramo) * TAU / 5.0 + float(variante) * 0.23
 		var pendente := MeshInstance3D.new()
 		pendente.name = "RamoPendente_%02d" % ramo
-		pendente.mesh = _montar_malha_copa(0.20 * escala, 0.82 * escala, variante + ramo + 19)
+		pendente.mesh = _montar_malha_copa(0.28 * escala, 1.12 * escala, variante + ramo + 19)
 		pendente.material_override = _material_folhas[posmod(variante + ramo + 3, _material_folhas.size())]
-		pendente.position = Vector3(cos(angulo) * 0.72 * escala, altura * 0.68, sin(angulo) * 0.72 * escala)
+		pendente.position = Vector3(cos(angulo) * 0.92 * escala, altura * 0.64, sin(angulo) * 0.92 * escala)
 		pendente.rotation.z = cos(angulo) * 0.18
 		pendente.rotation.x = sin(angulo) * 0.18
 		arvore.add_child(pendente)
@@ -568,8 +573,8 @@ func _montar_malha_copa(raio: float, altura_copa: float, variante: int) -> Array
 	# Superfície radial irregular, com três escalas de ondulação para evitar aparência de esfera lisa.
 	var superficie := SurfaceTool.new()
 	superficie.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var segmentos := 16
-	var aneis := 8
+	var segmentos := 24
+	var aneis := 12
 	for anel in range(aneis):
 		var t0 := float(anel) / float(aneis)
 		var t1 := float(anel + 1) / float(aneis)
@@ -591,10 +596,10 @@ func _montar_malha_copa(raio: float, altura_copa: float, variante: int) -> Array
 
 
 func _ponto_copa(raio: float, altura_copa: float, variante: int, t: float, angulo: float) -> Vector3:
-	var perfil := 0.24 + 0.82 * pow(maxf(sin(PI * t), 0.0), 0.66)
-	var lobos := 1.0 + 0.085 * sin(angulo * 3.0 + float(variante) * 0.71)
-	lobos += 0.045 * sin(angulo * 5.0 - float(variante) * 0.53)
-	lobos += 0.025 * sin(angulo * 7.0 + t * 5.0)
+	var perfil := 0.025 + 0.975 * pow(maxf(sin(PI * t), 0.0), 0.52)
+	var lobos := 1.0 + 0.105 * sin(angulo * 3.0 + float(variante) * 0.71)
+	lobos += 0.055 * sin(angulo * 5.0 - float(variante) * 0.53)
+	lobos += 0.035 * sin(angulo * 7.0 + t * 5.0)
 	var variacao_altura := 0.045 * sin(angulo * 3.0 + float(variante)) * sin(PI * t)
 	var raio_local := raio * perfil * lobos
 	return Vector3(cos(angulo) * raio_local, t * altura_copa + variacao_altura * altura_copa, sin(angulo) * raio_local)
@@ -625,8 +630,8 @@ func _criar_arbusto(posicao: Vector2, variante: int) -> void:
 		var folha := MeshInstance3D.new()
 		folha.name = "MassaFolhagem_%02d" % parte
 		folha.mesh = _montar_malha_copa(
-			0.42 + float(posmod(variante + parte * 3, 4)) * 0.075,
-			0.88 + float(posmod(variante * 2 + parte, 3)) * 0.16,
+			0.50 + float(posmod(variante + parte * 3, 4)) * 0.085,
+			0.98 + float(posmod(variante * 2 + parte, 3)) * 0.18,
 			variante * 7 + parte * 13
 		)
 		folha.material_override = _material_folhas[posmod(variante + parte + 1, _material_folhas.size())]
@@ -682,9 +687,9 @@ func _montar_malha_samambaia(variante: int) -> ArrayMesh:
 		var angulo := float(indice) * TAU / float(quantidade) + float(variante) * 0.29
 		var direcao := Vector3(cos(angulo), 0.0, sin(angulo))
 		var lateral := Vector3(-direcao.z, 0.0, direcao.x)
-		var comprimento := 0.48 + float(posmod(variante * 3 + indice * 5, 5)) * 0.11
-		var altura := 0.38 + float(posmod(variante + indice * 2, 4)) * 0.12
-		var largura := 0.055 + float(posmod(indice + variante, 3)) * 0.018
+		var comprimento := 0.62 + float(posmod(variante * 3 + indice * 5, 5)) * 0.13
+		var altura := 0.52 + float(posmod(variante + indice * 2, 4)) * 0.15
+		var largura := 0.09 + float(posmod(indice + variante, 3)) * 0.025
 		var base := Vector3(0.0, 0.035, 0.0)
 		var meio := direcao * comprimento * 0.52 + Vector3.UP * altura * 0.62
 		var ponta := direcao * comprimento + Vector3.UP * altura
