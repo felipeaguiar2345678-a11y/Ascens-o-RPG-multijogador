@@ -353,7 +353,7 @@ func _criar_curso_dagua() -> void:
 		Vector2(-10.1, 5.0), Vector2(-11.4, 10.0),
 		Vector2(-12.5, 14.5)
 	])
-	pontos = _suavizar_caminho(pontos, 6)
+	pontos = _suavizar_curva_agua(pontos, 6)
 	var material_margem := StandardMaterial3D.new()
 	material_margem.albedo_color = Color("#554735")
 	material_margem.roughness = 1.0
@@ -363,7 +363,7 @@ func _criar_curso_dagua() -> void:
 	_criar_faixa("Rio", pontos, 1.16, _material_agua(), 0.075)
 
 
-func _suavizar_caminho(pontos: PackedVector2Array, subdivisoes: int = 6) -> PackedVector2Array:
+func _suavizar_curva_agua(pontos: PackedVector2Array, subdivisoes: int = 6) -> PackedVector2Array:
 	if pontos.size() < 3:
 		return pontos
 	var resultado := PackedVector2Array()
@@ -424,15 +424,6 @@ func _criar_faixa(nome: String, pontos: PackedVector2Array, largura: float, mate
 			miter = normal_seguinte
 		var divisor := maxf(absf(miter.dot(normal_seguinte)), 0.28)
 		var largura_local := largura
-		if nome.begins_with("Trilha"):
-			var variacao_largura := _ruido.get_noise_2d(pontos[indice].x * 0.28 + 17.0, pontos[indice].y * 0.28 - 23.0)
-			largura_local *= 0.88 + (variacao_largura + 1.0) * 0.12
-			# Afina gradualmente as pontas para a trilha se perder no capim,
-			# em vez de terminar como um corte reto de faixa.
-			var progresso := float(indice) / float(maxi(pontos.size() - 1, 1))
-			var proximidade_ponta := clampf(minf(progresso, 1.0 - progresso) * 7.0, 0.0, 1.0)
-			var transicao_ponta := proximidade_ponta * proximidade_ponta * (3.0 - 2.0 * proximidade_ponta)
-			largura_local *= lerpf(0.32, 1.0, transicao_ponta)
 		var comprimento_miter := minf((largura_local * 0.5) / divisor, largura_local * 1.65)
 		metades.append(miter * comprimento_miter)
 
@@ -1141,8 +1132,8 @@ func _criar_trevos() -> void:
 
 
 func _criar_seixos() -> void:
-	# Pedrinhas baixas acompanham as margens e os lados das trilhas.
-	# Os grupos ficam fora da linha principal de caminhada.
+	# Pedrinhas baixas acompanham as margens e as formações rochosas.
+	# Os grupos ficam distribuídos organicamente pelo terreno.
 	var posicoes: Array[Vector2] = [
 		Vector2(-13.2, -10.2), Vector2(-12.6, 3.6), Vector2(-12.4, 11.2),
 		Vector2(-8.6, 15.0), Vector2(-4.8, 11.8), Vector2(5.0, -11.4),
