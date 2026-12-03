@@ -151,7 +151,7 @@ static func restaurar_posicao_legada(posicao: Vector2) -> Vector2:
 	return restaurada
 
 
-## Retorna true em uma das cinco massas terrestres ou nas pontes costeiras.
+## Retorna true somente quando a posição está dentro de uma das cinco massas terrestres.
 ## Os canais de água entre elas continuam pertencendo ao Mar Eterno.
 static func dentro_do_continente(posicao: Vector2, margem: float = 0.0) -> bool:
 	if not _vetor_finito(posicao) or not is_finite(margem) or margem < 0.0:
