@@ -21,6 +21,11 @@ func registrar_ator(
 	var chave := id.strip_edges()
 	if chave.is_empty() or not is_instance_valid(origem_2d) or not is_instance_valid(visual_3d):
 		return false
+	if _atores.has(chave):
+		var anterior: Dictionary = _atores[chave]
+		var visual_anterior := anterior.get("visual") as Node3D
+		if is_instance_valid(visual_anterior) and visual_anterior != visual_3d:
+			visual_anterior.queue_free()
 	_atores[chave] = {
 		"origem": origem_2d,
 		"visual": visual_3d,
@@ -34,8 +39,19 @@ func registrar_ator(
 	return sincronizar_ator(chave, 1.0 / 60.0)
 
 
-func remover_ator(id: String) -> void:
+func remover_ator(id: String, liberar_visual: bool = true) -> void:
+	if not _atores.has(id):
+		return
+	var registro: Dictionary = _atores[id]
 	_atores.erase(id)
+	var visual := registro.get("visual") as Node3D
+	if liberar_visual and is_instance_valid(visual):
+		visual.queue_free()
+
+
+func limpar_atores() -> void:
+	for id in _atores.keys():
+		remover_ator(str(id))
 
 
 func sincronizar_ator(id: String, delta: float = 1.0 / 60.0) -> bool:
@@ -46,6 +62,8 @@ func sincronizar_ator(id: String, delta: float = 1.0 / 60.0) -> bool:
 	var visual := registro.get("visual") as Node3D
 	if not is_instance_valid(origem) or not is_instance_valid(visual):
 		_atores.erase(id)
+		if is_instance_valid(visual):
+			visual.queue_free()
 		return false
 
 	var posicao_mundo := origem.global_position
