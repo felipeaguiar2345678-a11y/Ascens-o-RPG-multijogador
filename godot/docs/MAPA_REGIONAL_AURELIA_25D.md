@@ -76,3 +76,10 @@ O foco ativo foi restringido pelo jogador ao mapa e à qualidade visual 2.5D. N�
 A conexão entre Clareira Inicial, Floresta Arcana e Aurélia deve ser contínua, mas sem estradas ou trilhas rurais. A orientação é exploração livre: o terreno, a vegetação e os marcos naturais devem sugerir possibilidades sem guiar o jogador por corredores evidentes. A cidade pode manter sua malha urbana própria.
 
 O piloto 2.5D atual é uma amostra isolada e não está integrado à cena jogável. A captura real do commit `45386cc5ff5b8d36fc95af769ba902d8e2343775` mostra a qualidade-base de árvores, sub-bosque, terreno e riacho; a captura da cena principal confirma que o mundo de produção ainda usa a apresentação 2D anterior. A suíte Godot 4.7.2 passou integralmente nesse commit. Portanto, a integração 2.5D e a composição da região completa continuam pendentes; não declarar o mapa concluído por causa do piloto ou da aprovação dos testes.
+
+## Incremento recente do piloto local
+
+- A composição isolada da Clareira Inicial recebeu uma formação rochosa secundária, parcialmente encoberta por samambaias, posicionada fora do acampamento e sem placa, brilho ou trilha de indicação.
+- O teste do piloto verifica a presença do marco e sua distância do centro, para preservar a descoberta por exploração.
+- Este marco ainda pertence ao piloto 2.5D isolado; não significa que a região completa esteja integrada à cena principal.
+- A retirada de estradas e trilhas rurais do mundo 2D foi enviada separadamente e aguarda validação automatizada no commit mais recente.
