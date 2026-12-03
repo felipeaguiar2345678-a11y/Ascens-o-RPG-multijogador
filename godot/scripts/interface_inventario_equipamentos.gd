@@ -1,5 +1,5 @@
 extends CanvasLayer
-## Interface provisória de inventário e equipamentos.
+## Interface de inventário e equipamentos.
 ## Toda alteração é solicitada ao servidor; esta tela nunca modifica o perfil localmente.
 
 const SistemaEquipamentos = preload("res://scripts/sistema_equipamentos.gd")
@@ -41,23 +41,26 @@ func _criar_interface() -> void:
 	botao_abrir = Button.new()
 	botao_abrir.text = "Mochila"
 	TEMA_VISUAL.aplicar(botao_abrir)
-	botao_abrir.custom_minimum_size = Vector2(104, 42)
+	# A mochila fica junto aos controles cartográficos, fora do centro de exploração.
+	botao_abrir.custom_minimum_size = Vector2(88, 30)
 	botao_abrir.anchor_left = 1.0
 	botao_abrir.anchor_right = 1.0
-	botao_abrir.anchor_top = 0.5
-	botao_abrir.anchor_bottom = 0.5
-	botao_abrir.offset_left = -112.0
+	botao_abrir.anchor_top = 0.0
+	botao_abrir.anchor_bottom = 0.0
+	botao_abrir.offset_left = -104.0
 	botao_abrir.offset_right = -16.0
-	botao_abrir.offset_top = -18.0
-	botao_abrir.offset_bottom = 18.0
-	botao_abrir.add_theme_font_size_override("font_size", 10)
+	botao_abrir.offset_top = 174.0
+	botao_abrir.offset_bottom = 204.0
+	botao_abrir.add_theme_font_size_override("font_size", 9)
 	var estilo_mochila := StyleBoxFlat.new()
 	estilo_mochila.bg_color = Color("#18231f", 0.96)
 	estilo_mochila.border_color = Color("#b99a5b", 0.9)
 	estilo_mochila.set_border_width_all(1)
 	estilo_mochila.set_corner_radius_all(9)
-	estilo_mochila.content_margin_left = 8
-	estilo_mochila.content_margin_right = 8
+	estilo_mochila.content_margin_left = 5
+	estilo_mochila.content_margin_right = 5
+	estilo_mochila.content_margin_top = 3
+	estilo_mochila.content_margin_bottom = 3
 	botao_abrir.add_theme_stylebox_override("normal", estilo_mochila)
 	var estilo_mochila_hover := estilo_mochila.duplicate() as StyleBoxFlat
 	estilo_mochila_hover.bg_color = Color("#304737", 0.98)
