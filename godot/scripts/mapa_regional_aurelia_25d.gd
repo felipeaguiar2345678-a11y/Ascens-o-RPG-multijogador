@@ -20,6 +20,7 @@ const ARTE_CASA_AURELIA_02: Texture2D = preload("res://assets/biomas/casa_aureli
 const ARTE_TORRE_AURELIA: Texture2D = preload("res://assets/biomas/torre_aurelia.svg")
 const ARTE_PORTAO_AURELIA: Texture2D = preload("res://assets/biomas/portao_aurelia.svg")
 const ARTE_MURALHA_AURELIA: Texture2D = preload("res://assets/biomas/muralha_aurelia.svg")
+const ARTE_SALGUEIRO_SOMBRIO: Texture2D = preload("res://assets/biomas/arvore_salgueiro_arcano.svg")
 
 const MODELOS_ARVORES: Array[PackedScene] = [
 	preload("res://assets/nature/quaternius/megakit/CommonTree_1.gltf"),
@@ -135,7 +136,7 @@ shader_type spatial;
 render_mode cull_disabled;
 uniform sampler2D textura_oceano : source_color, repeat_enable;
 void fragment() {
-	vec2 uv = UV * vec2(10.0, 8.0) + vec2(TIME * 0.0022, -TIME * 0.0015);
+	vec2 uv = UV * vec2(1.0, 1.0) + vec2(TIME * 0.0008, -TIME * 0.0006);
 	vec3 padrao = texture(textura_oceano, uv).rgb;
 	vec2 onda = UV * 31.0;
 	float crista_a = pow(max(0.0, sin(onda.x * 1.15 + onda.y * 0.42 + TIME * 0.22)), 20.0);
@@ -143,7 +144,7 @@ void fragment() {
 	float reflexo = clamp(crista_a * 0.08 + crista_b * 0.06, 0.0, 0.16);
 	vec3 profundo = vec3(0.008, 0.055, 0.09);
 	vec3 azul = vec3(0.028, 0.19, 0.24);
-	ALBEDO = mix(profundo, padrao * 0.84 + azul * 0.16, 0.76) + vec3(0.08, 0.18, 0.18) * reflexo;
+	ALBEDO = mix(profundo, padrao * 0.94 + azul * 0.06, 0.56) + vec3(0.08, 0.18, 0.18) * reflexo;
 	ROUGHNESS = 0.24;
 	METALLIC = 0.08;
 	EMISSION = padrao * 0.035 + vec3(0.0, 0.04, 0.05) * reflexo;
@@ -748,7 +749,8 @@ func _criar_cidade_aurelia() -> void:
 			posicao + Vector3(0.0, 1.25, 0.0),
 			tamanho
 		)
-	_criar_rotulo("AURÉLIA", Vector2(1360, 1160), 1.15, Color("#f6e2b8"))
+	# O nome principal já aparece no rótulo do Império; removemos o segundo texto
+	# para não atravessar visualmente o castelo.
 
 
 func _criar_sprite_aurelia(
@@ -1004,7 +1006,8 @@ func _criar_deserto_ancestral() -> void:
 		malha_duna.rings = 8
 		duna.mesh = malha_duna
 		duna.position = _mapear_posicao("deserto", dunas[indice], 0.20)
-		duna.scale = Vector3(1.5, 0.55, 0.82)
+		duna.scale = Vector3(2.15, 0.58, 0.58)
+		duna.rotation.y = float(indice) * 0.73
 		duna.material_override = _material_solido(Color("#b88d53"), 1.0)
 		add_child(duna)
 
@@ -1166,6 +1169,7 @@ func _criar_regiao_das_sombras() -> void:
 
 	_criar_predio_sombrio(Vector2(1980, 1390))
 	_criar_cristais_sombrios()
+	_criar_bosque_sombrio()
 
 
 func _criar_predio_sombrio(ponto: Vector2) -> void:
@@ -1224,11 +1228,74 @@ func _criar_cristais_sombrios() -> void:
 			grupo.add_child(cristal)
 
 
+
+func _criar_bosque_sombrio() -> void:
+	var pontos: Array[Vector2] = [
+		Vector2(1815, 1205), Vector2(1860, 1350), Vector2(1835, 1510),
+		Vector2(1905, 1640), Vector2(2035, 1710), Vector2(2140, 1575),
+		Vector2(2165, 1370), Vector2(2110, 1190), Vector2(1950, 1135),
+		Vector2(2055, 1480), Vector2(1880, 1450), Vector2(1980, 1645)
+	]
+	for indice in range(pontos.size()):
+		var modelo := MODELOS_ARVORES[posmod(indice + 3, MODELOS_ARVORES.size())]
+		var arvore := modelo.instantiate() as Node3D
+		if arvore == null:
+			continue
+		var raiz := Node3D.new()
+		raiz.name = "Arvore_Sombria_%02d" % indice
+		raiz.position = _mapear_posicao("sombras", pontos[indice], 0.055)
+		raiz.rotation.y = float(indice) * 1.17
+		var escala := 0.28 + float(posmod(indice * 5, 4)) * 0.035
+		arvore.scale = Vector3(escala, escala * 1.12, escala)
+		_aplicar_materiais_arvore_sombria(arvore, indice)
+		raiz.add_child(arvore)
+		add_child(raiz)
+
+	_criar_sprite_aurelia(
+		self,
+		"Salgueiro_Arcano_Sombrio",
+		ARTE_SALGUEIRO_SOMBRIO,
+		_mapear_posicao("sombras", Vector2(1850, 1690), 0.1) + Vector3(0.0, 2.0, 0.0),
+		0.019,
+		Color("#b7a0cf")
+	)
+
+
+func _aplicar_materiais_arvore_sombria(no: Node, variante: int) -> void:
+	if no is MeshInstance3D:
+		var malha := no as MeshInstance3D
+		if malha.mesh != null:
+			for superficie in range(malha.mesh.get_surface_count()):
+				var original := malha.get_active_material(superficie) as StandardMaterial3D
+				var e_casca := superficie == 0
+				var material := StandardMaterial3D.new()
+				material.roughness = 0.98
+				material.metallic = 0.0
+				material.cull_mode = BaseMaterial3D.CULL_DISABLED
+				material.albedo_color = Color("#302a36") if e_casca else Color("#44354f").lightened(float(posmod(variante, 3)) * 0.035)
+				if original != null:
+					material.albedo_texture = original.albedo_texture
+					material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+					if original.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR:
+						material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+						material.alpha_scissor_threshold = original.alpha_scissor_threshold
+				if not e_casca:
+					material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+					material.alpha_scissor_threshold = 0.22
+				malha.set_surface_override_material(superficie, material)
+	for filho in no.get_children():
+		_aplicar_materiais_arvore_sombria(filho, variante)
+
+
 func _criar_bosques_regiao_central() -> void:
 	var pontos: Array[Vector2] = [
 		Vector2(900, 1980), Vector2(985, 2035), Vector2(1070, 1975),
 		Vector2(1150, 2075), Vector2(1250, 2130), Vector2(1350, 2165),
-		Vector2(1645, 2140), Vector2(1710, 2040), Vector2(1615, 1955)
+		Vector2(1645, 2140), Vector2(1710, 2040), Vector2(1615, 1955),
+		Vector2(915, 2070), Vector2(1010, 2140), Vector2(1110, 2185),
+		Vector2(1190, 1985), Vector2(1285, 2010), Vector2(1375, 2190),
+		Vector2(1480, 2185), Vector2(1655, 2100), Vector2(1715, 1975),
+		Vector2(1570, 1925), Vector2(1430, 1935), Vector2(1040, 1935)
 	]
 	for indice in range(pontos.size()):
 		var modelo := MODELOS_ARVORES[posmod(indice + 1, MODELOS_ARVORES.size())]
