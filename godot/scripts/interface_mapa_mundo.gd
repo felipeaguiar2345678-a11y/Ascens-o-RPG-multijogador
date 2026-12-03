@@ -287,12 +287,13 @@ func _desenhar_geografia(centro: Vector2, raio: float, escala: float, pan: Vecto
 		_desenhar_motivos_biomas(centro, escala, pan, raio)
 
 
+	# Rio principal: meandros suaves seguem o vale central sem parecerem cortes retos.
 	var rio := PackedVector2Array([
 		Vector2(1510, 1090), Vector2(1430, 1220), Vector2(1320, 1330),
 		Vector2(1370, 1460), Vector2(1280, 1590), Vector2(1320, 1750),
 		Vector2(1190, 1910)
 	])
-	_desenhar_caminho_mapeado(rio, centro, escala, pan, raio, COR_RIO, maxf(1.1, escala * 18.0))
+	_desenhar_rio_mapeado(rio, centro, escala, pan, raio, maxf(1.1, escala * 15.0))
 
 	# Cada trilha termina dentro do próprio continente; nenhuma estrada cruza o Mar Eterno.
 	var estrada_principal := PackedVector2Array([
@@ -406,8 +407,14 @@ func _desenhar_motivos_biomas(centro: Vector2, escala: float, pan: Vector2, raio
 		Vector2(1085, 920), Vector2(1130, 980), Vector2(1110, 1040),
 		Vector2(1160, 1100), Vector2(1145, 1170), Vector2(1195, 1230)
 	])
-	_desenhar_caminho_mapeado(riacho_floresta, centro, escala, pan, raio, COR_RIO, maxf(0.8, escala * 7.0))
-	_desenhar_caminho_mapeado(riacho_imperial, centro, escala, pan, raio, COR_RIO, maxf(0.8, escala * 7.0))
+	_desenhar_rio_mapeado(riacho_floresta, centro, escala, pan, raio, maxf(0.8, escala * 6.0))
+	_desenhar_rio_mapeado(riacho_imperial, centro, escala, pan, raio, maxf(0.8, escala * 6.0))
+
+	# Um braço curto liga o Lago Aurélia ao vale principal, como nascente natural.
+	var saida_lago := PackedVector2Array([
+		Vector2(1530, 820), Vector2(1545, 900), Vector2(1530, 970), Vector2(1510, 1090)
+	])
+	_desenhar_rio_mapeado(saida_lago, centro, escala, pan, raio, maxf(0.8, escala * 5.5))
 
 	# Colinas suaves: curvas de nível discretas dão volume sem poluir o mapa.
 	var colinas_ocidente := PackedVector2Array([
@@ -586,24 +593,69 @@ func _desenhar_linha_geografica(pontos_mundo: PackedVector2Array, centro: Vector
 		pontos_tela.append(_projetar(ponto, centro, escala, pan))
 	draw_polyline(pontos_tela, cor, largura, true)
 
+static func suavizar_caminho_cartografico(pontos: PackedVector2Array, subdivisoes: int = 8) -> PackedVector2Array:
+	if pontos.size() < 3 or subdivisoes < 2:
+		return pontos.duplicate()
+	var resultado := PackedVector2Array()
+	for indice in range(pontos.size() - 1):
+		var p0 := pontos[maxi(indice - 1, 0)]
+		var p1 := pontos[indice]
+		var p2 := pontos[indice + 1]
+		var p3 := pontos[mini(indice + 2, pontos.size() - 1)]
+		for passo in range(subdivisoes):
+			var t := float(passo) / float(subdivisoes)
+			var t2 := t * t
+			var t3 := t2 * t
+			var curva := 0.5 * (
+				(2.0 * p1)
+				+ (-p0 + p2) * t
+				+ (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2
+				+ (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t3
+			)
+			resultado.append(curva)
+	resultado.append(pontos[pontos.size() - 1])
+	return resultado
+
+
 func _desenhar_caminho_mapeado(pontos: PackedVector2Array, centro: Vector2, escala: float, pan: Vector2, raio: float, cor: Color, largura: float) -> void:
-	for i in range(pontos.size() - 1):
-		var a := _projetar(pontos[i], centro, escala, pan)
-		var b := _projetar(pontos[i + 1], centro, escala, pan)
-		var trecho := PackedVector2Array()
-		for passo in range(17):
-			var p := a.lerp(b, float(passo) / 16.0)
-			if p.distance_to(centro) <= raio - 1.0:
-				trecho.append(p)
-			elif trecho.size() > 1:
-				draw_polyline(trecho, cor, largura, true)
-				trecho.clear()
-			else:
-				trecho.clear()
-		if trecho.size() > 1:
-			draw_polyline(trecho, Color("#342f27", 0.52), largura + 2.0, true)
+	var caminho := suavizar_caminho_cartografico(pontos, 8)
+	var trecho := PackedVector2Array()
+	for mundo in caminho:
+		var p := _projetar(mundo, centro, escala, pan)
+		if p.distance_to(centro) <= raio - 1.0:
+			trecho.append(p)
+		elif trecho.size() > 1:
 			draw_polyline(trecho, cor, largura, true)
-			draw_polyline(trecho, Color("#f2dfb4", 0.42), maxf(0.55, largura * 0.24), true)
+			trecho.clear()
+		else:
+			trecho.clear()
+	if trecho.size() > 1:
+		draw_polyline(trecho, Color("#342f27", 0.52), largura + 2.0, true)
+		draw_polyline(trecho, cor, largura, true)
+		draw_polyline(trecho, Color("#f2dfb4", 0.42), maxf(0.55, largura * 0.24), true)
+
+
+func _desenhar_rio_mapeado(pontos: PackedVector2Array, centro: Vector2, escala: float, pan: Vector2, raio: float, largura: float) -> void:
+	var caminho := suavizar_caminho_cartografico(pontos, 9)
+	var trecho := PackedVector2Array()
+	for mundo in caminho:
+		var p := _projetar(mundo, centro, escala, pan)
+		if p.distance_to(centro) <= raio - 1.0:
+			trecho.append(p)
+		elif trecho.size() > 1:
+			_desenhar_trecho_rio(trecho, largura)
+			trecho.clear()
+		else:
+			trecho.clear()
+	if trecho.size() > 1:
+		_desenhar_trecho_rio(trecho, largura)
+
+
+func _desenhar_trecho_rio(trecho: PackedVector2Array, largura: float) -> void:
+	# Margens azul-escuras, água mineral e reflexo fino no eixo do curso.
+	draw_polyline(trecho, Color("#234d55", 0.72), largura + 3.6, true)
+	draw_polyline(trecho, Color("#63aeb2", 0.96), largura, true)
+	draw_polyline(trecho, Color("#c6e3d8", 0.62), maxf(0.55, largura * 0.18), true)
 
 func _desenhar_controles_mapa() -> void:
 	var fonte := ThemeDB.fallback_font
