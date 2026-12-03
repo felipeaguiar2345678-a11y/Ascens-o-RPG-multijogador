@@ -61,7 +61,7 @@ func _executar() -> void:
 			arvores += 1
 		elif filho.name.begins_with("Arbusto_"):
 			arbustos += 1
-	if arvores < 36:
+	if arvores < 38:
 		_falhar("O piloto precisa de pelo menos 36 árvores em primeiro, segundo e terceiro plano para formar mata ao redor da clareira.")
 		return
 	var distribuicao_modelos: Array[int] = [0, 0, 0]
@@ -196,7 +196,7 @@ func _executar() -> void:
 		_falhar("As duas rotas de exploração não foram criadas.")
 		return
 
-	print("TESTE PILOTO 2.5D: 36 árvores Quaternius CC0, arbustos 3D, %d samambaias importadas, capim, flores, cogumelos, rochas texturizadas, prado vetorial e riacho." % quantidade_samambaias)
+	print("TESTE PILOTO 2.5D: 38 árvores Quaternius CC0, arbustos 3D, %d samambaias importadas, capim, flores, cogumelos, rochas texturizadas, prado vetorial e riacho." % quantidade_samambaias)
 	piloto.queue_free()
 	quit(0)
 
