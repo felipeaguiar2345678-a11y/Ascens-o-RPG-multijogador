@@ -94,7 +94,8 @@ jobs:
 
               if mundo.has_method("_capturar_contexto_visual"):
                   mundo.call("_capturar_contexto_visual", contexto_noite)
-              await create_timer(0.8).timeout
+              # Aguarda o fade atmosférico completo (o jogo usa transição de ~7 s).
+              await create_timer(22.0).timeout
               if not _salvar_captura("ascensao-mundo-noturno.png"):
                   quit(1)
                   return
