@@ -65,6 +65,11 @@ func _executar() -> void:
 		if sprite == null or sprite.texture == null:
 			_falhar("A arquitetura ilustrada da capital está ausente: " + nome_sprite)
 			return
+	for nome_vila in ["Vila_do_Lago", "Vila_dos_Campos"]:
+		var vila := mapa.get_node_or_null(nome_vila) as Node3D
+		if vila == null or vila.get_node_or_null("Barraca_Mercado_3D") == null:
+			_falhar("A vila precisa ter construções e mercado 3D no terreno: " + nome_vila)
+			return
 
 	var arvore_count := 0
 	for filho in mapa.get_children():
@@ -85,8 +90,8 @@ func _executar() -> void:
 			return
 
 	for nome_marco in [
-		"Arvore_Ancestral_Floresta", "Salgueiro_Arcano_Floresta",
-		"Arvore_Arcana_Dourada", "Arbusto_Floresta_00", "Folhagem_Floresta_00",
+		"Arvore_Arcana_3D_00", "Arvore_Arcana_3D_01", "Arvore_Arcana_3D_02",
+		"Arbusto_Floresta_00", "Folhagem_Floresta_00",
 		"Pinheiro_Gelido_00", "Cacto_Ancestral_00",
 		"Rocha_Natural_Deserto_00", "Ruinas_Ancestrais",
 		"Cristais_Sombrios_00", "Arvore_Sombria_00",
