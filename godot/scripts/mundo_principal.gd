@@ -149,8 +149,11 @@ var etapa_conversa_guarda := 0
 var estava_perto_guarda_aurelia := false
 var painel_loja_aurelia: PanelContainer
 var texto_estado_loja_aurelia: Label
-var botoes_compra_loja_aurelia: Array[Button] = []
-var aguardando_compra_loja_aurelia := false
+var lista_itens_loja_aurelia: VBoxContainer
+var botao_alternar_modo_loja_aurelia: Button
+var botoes_acao_loja_aurelia: Array[Button] = []
+var modo_venda_loja_aurelia := false
+var aguardando_transacao_loja_aurelia := false
 var estava_perto_loja_aurelia := false
 var painel_coleta_recursos: PanelContainer
 var texto_coleta_recursos: Label
@@ -273,6 +276,7 @@ func _ready() -> void:
 	_criar_interface_coleta_recursos()
 	RedeMultiplayer.resultado_coleta_recurso.connect(_ao_resultado_coleta_recurso)
 	RedeMultiplayer.resultado_compra_loja.connect(_ao_resultado_compra_loja)
+	RedeMultiplayer.resultado_venda_loja.connect(_ao_resultado_venda_loja)
 	queue_redraw()
 
 
@@ -443,7 +447,6 @@ func _criar_interface_loja_aurelia() -> void:
 
 	painel_loja_aurelia = PanelContainer.new()
 	painel_loja_aurelia.name = "PainelMercador"
-	# O painel aparece no canto, sem cobrir a praça, o mercador ou o centro explorável.
 	painel_loja_aurelia.anchor_left = 0.0
 	painel_loja_aurelia.anchor_right = 0.0
 	painel_loja_aurelia.anchor_top = 0.0
@@ -477,6 +480,85 @@ func _criar_interface_loja_aurelia() -> void:
 	titulo.add_theme_color_override("font_color", Color("#e6c47e"))
 	coluna.add_child(titulo)
 
+	botao_alternar_modo_loja_aurelia = Button.new()
+	botao_alternar_modo_loja_aurelia.name = "AlternarModoLoja"
+	botao_alternar_modo_loja_aurelia.text = "Vender materiais"
+	botao_alternar_modo_loja_aurelia.custom_minimum_size = Vector2(0.0, 18.0)
+	botao_alternar_modo_loja_aurelia.add_theme_font_size_override("font_size", 7)
+	botao_alternar_modo_loja_aurelia.pressed.connect(_alternar_modo_loja_aurelia)
+	coluna.add_child(botao_alternar_modo_loja_aurelia)
+
+	var rolagem := ScrollContainer.new()
+	rolagem.name = "RolagemItensLoja"
+	rolagem.custom_minimum_size = Vector2(0.0, 88.0)
+	rolagem.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	rolagem.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	coluna.add_child(rolagem)
+
+	lista_itens_loja_aurelia = VBoxContainer.new()
+	lista_itens_loja_aurelia.name = "ListaItensLoja"
+	lista_itens_loja_aurelia.add_theme_constant_override("separation", 1)
+	lista_itens_loja_aurelia.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rolagem.add_child(lista_itens_loja_aurelia)
+
+	texto_estado_loja_aurelia = Label.new()
+	texto_estado_loja_aurelia.text = "Aproxime-se para negociar."
+	texto_estado_loja_aurelia.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	texto_estado_loja_aurelia.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	texto_estado_loja_aurelia.add_theme_font_size_override("font_size", 7)
+	coluna.add_child(texto_estado_loja_aurelia)
+	_reconstruir_lista_loja_aurelia()
+
+
+func _alternar_modo_loja_aurelia() -> void:
+	if aguardando_transacao_loja_aurelia:
+		return
+	modo_venda_loja_aurelia = not modo_venda_loja_aurelia
+	botao_alternar_modo_loja_aurelia.text = "Comprar itens" if modo_venda_loja_aurelia else "Vender materiais"
+	texto_estado_loja_aurelia.text = "Venda apenas materiais coletados." if modo_venda_loja_aurelia else "Produtos e preços em bronzes."
+	_reconstruir_lista_loja_aurelia()
+
+
+func _reconstruir_lista_loja_aurelia() -> void:
+	if not is_instance_valid(lista_itens_loja_aurelia):
+		return
+	for filho in lista_itens_loja_aurelia.get_children():
+		lista_itens_loja_aurelia.remove_child(filho)
+		filho.queue_free()
+	botoes_acao_loja_aurelia.clear()
+
+	if modo_venda_loja_aurelia:
+		var perfil: Dictionary = RedeMultiplayer.perfil_personagem_atual
+		var itens_venda := SISTEMA_LOJA_AURELIA.listar_itens_venda(perfil.get("inventario", []))
+		if itens_venda.is_empty():
+			var vazio := Label.new()
+			vazio.text = "Nenhum material coletado para vender."
+			vazio.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			vazio.add_theme_font_size_override("font_size", 7)
+			lista_itens_loja_aurelia.add_child(vazio)
+			return
+		for item in itens_venda:
+			var linha := HBoxContainer.new()
+			linha.add_theme_constant_override("separation", 2)
+			var nome_item := Label.new()
+			nome_item.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			nome_item.add_theme_font_size_override("font_size", 7)
+			nome_item.text = "%s ×%d • %d b/un" % [
+				str(item.get("nome", "Material")),
+				int(item.get("quantidade", 0)),
+				int(item.get("precoUnitarioBronze", 0))
+			]
+			linha.add_child(nome_item)
+			var vender := Button.new()
+			vender.text = "Vender 1"
+			vender.custom_minimum_size = Vector2(54.0, 20.0)
+			vender.add_theme_font_size_override("font_size", 7)
+			vender.pressed.connect(_solicitar_venda_loja_aurelia.bind(str(item.get("itemId", "")), 1))
+			linha.add_child(vender)
+			botoes_acao_loja_aurelia.append(vender)
+			lista_itens_loja_aurelia.add_child(linha)
+		return
+
 	for produto in SISTEMA_LOJA_AURELIA.listar_produtos():
 		if not (produto is Dictionary):
 			continue
@@ -486,63 +568,76 @@ func _criar_interface_loja_aurelia() -> void:
 		nome_produto.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		nome_produto.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		nome_produto.add_theme_font_size_override("font_size", 7)
-		nome_produto.text = "%s  •  %d bronzes" % [
+		nome_produto.text = "%s • %d b" % [
 			str(produto.get("nome", "Produto")),
 			int(produto.get("precoBronze", 0))
 		]
 		linha.add_child(nome_produto)
-
 		var comprar := Button.new()
 		comprar.text = "Comprar"
 		comprar.custom_minimum_size = Vector2(54.0, 20.0)
 		comprar.add_theme_font_size_override("font_size", 7)
 		comprar.pressed.connect(_solicitar_compra_loja_aurelia.bind(str(produto.get("itemId", ""))))
 		linha.add_child(comprar)
-		botoes_compra_loja_aurelia.append(comprar)
-		coluna.add_child(linha)
-
-	texto_estado_loja_aurelia = Label.new()
-	texto_estado_loja_aurelia.text = "Aproxime-se para negociar."
-	texto_estado_loja_aurelia.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	texto_estado_loja_aurelia.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	texto_estado_loja_aurelia.add_theme_font_size_override("font_size", 7)
-	coluna.add_child(texto_estado_loja_aurelia)
+		botoes_acao_loja_aurelia.append(comprar)
+		lista_itens_loja_aurelia.add_child(linha)
 
 
 func _atualizar_interface_loja_aurelia() -> void:
 	if not is_instance_valid(painel_loja_aurelia) or not is_instance_valid(jogador) or not is_instance_valid(mercador_aurelia):
 		return
 	var perto := jogador.global_position.distance_to(mercador_aurelia.global_position) <= SISTEMA_LOJA_AURELIA.DISTANCIA_LOJA
-	if not perto and estava_perto_loja_aurelia:
-		aguardando_compra_loja_aurelia = false
-		if is_instance_valid(texto_estado_loja_aurelia):
-			texto_estado_loja_aurelia.text = "Aproxime-se para negociar."
+	if not perto and estava_perto_loja_aurelia and is_instance_valid(texto_estado_loja_aurelia):
+		texto_estado_loja_aurelia.text = "Aproxime-se para negociar."
 	estava_perto_loja_aurelia = perto
 	painel_loja_aurelia.visible = perto
 
 
-func _solicitar_compra_loja_aurelia(item_id: String) -> void:
-	if aguardando_compra_loja_aurelia or not is_instance_valid(jogador) or not is_instance_valid(mercador_aurelia):
-		return
-	if jogador.global_position.distance_to(mercador_aurelia.global_position) > SISTEMA_LOJA_AURELIA.DISTANCIA_LOJA:
-		return
-	if item_id.is_empty():
-		return
-	aguardando_compra_loja_aurelia = true
-	texto_estado_loja_aurelia.text = "Confirmando compra com o mercador..."
-	for botao in botoes_compra_loja_aurelia:
+func _preparar_botoes_loja_aurelia() -> void:
+	for botao in botoes_acao_loja_aurelia:
 		if is_instance_valid(botao):
-			botao.disabled = true
+			botao.disabled = aguardando_transacao_loja_aurelia
+	if is_instance_valid(botao_alternar_modo_loja_aurelia):
+		botao_alternar_modo_loja_aurelia.disabled = aguardando_transacao_loja_aurelia
+
+
+func _solicitar_compra_loja_aurelia(item_id: String) -> void:
+	if aguardando_transacao_loja_aurelia or not is_instance_valid(jogador) or not is_instance_valid(mercador_aurelia):
+		return
+	if jogador.global_position.distance_to(mercador_aurelia.global_position) > SISTEMA_LOJA_AURELIA.DISTANCIA_LOJA or item_id.is_empty():
+		return
+	aguardando_transacao_loja_aurelia = true
+	texto_estado_loja_aurelia.text = "Confirmando compra com o mercador..."
+	_preparar_botoes_loja_aurelia()
 	RedeMultiplayer.solicitar_compra_loja(item_id, 1)
 
 
+func _solicitar_venda_loja_aurelia(item_id: String, quantidade: int) -> void:
+	if aguardando_transacao_loja_aurelia or not is_instance_valid(jogador) or not is_instance_valid(mercador_aurelia):
+		return
+	if jogador.global_position.distance_to(mercador_aurelia.global_position) > SISTEMA_LOJA_AURELIA.DISTANCIA_LOJA or item_id.is_empty():
+		return
+	aguardando_transacao_loja_aurelia = true
+	texto_estado_loja_aurelia.text = "Confirmando venda com o mercador..."
+	_preparar_botoes_loja_aurelia()
+	RedeMultiplayer.solicitar_venda_loja(item_id, quantidade)
+
+
 func _ao_resultado_compra_loja(sucesso: bool, mensagem: String) -> void:
-	aguardando_compra_loja_aurelia = false
+	aguardando_transacao_loja_aurelia = false
 	if is_instance_valid(texto_estado_loja_aurelia):
 		texto_estado_loja_aurelia.text = mensagem
-	for botao in botoes_compra_loja_aurelia:
-		if is_instance_valid(botao):
-			botao.disabled = false
+	_reconstruir_lista_loja_aurelia()
+	_preparar_botoes_loja_aurelia()
+
+
+func _ao_resultado_venda_loja(sucesso: bool, mensagem: String) -> void:
+	aguardando_transacao_loja_aurelia = false
+	if is_instance_valid(texto_estado_loja_aurelia):
+		texto_estado_loja_aurelia.text = mensagem
+	_reconstruir_lista_loja_aurelia()
+	_preparar_botoes_loja_aurelia()
+
 
 func _criar_interface_coleta_recursos() -> void:
 	var camada := CanvasLayer.new()
