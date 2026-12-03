@@ -360,25 +360,115 @@ func _criar_arvore(posicao: Vector2, variante: int) -> void:
 		ramo.rotation.x = sin(angulo) * 0.82
 		arvore.add_child(ramo)
 
-	var copa_esfera := SphereMesh.new()
-	copa_esfera.radius = 0.92
-	copa_esfera.height = 1.8
-	copa_esfera.radial_segments = 12
-	copa_esfera.rings = 8
-	for folha in range(7):
-		var angulo := float(folha) * TAU / 7.0 + float(variante) * 0.27
-		var raio := 0.48 if folha % 2 == 0 else 0.36
-		var copa := MeshInstance3D.new()
-		copa.name = "MassaCopa_%02d" % folha
-		copa.mesh = copa_esfera
-		copa.material_override = _material_folhas[posmod(variante + folha, _material_folhas.size())]
-		copa.position = Vector3(cos(angulo) * raio, altura * 0.82 + sin(float(folha) * 1.7) * 0.22, sin(angulo) * raio)
-		copa.scale = Vector3(
-			(0.78 + float((folha + variante) % 3) * 0.12) * escala,
-			(0.74 + float(folha % 2) * 0.12) * escala,
-			(0.82 + float((folha + 1) % 3) * 0.10) * escala
-		)
-		arvore.add_child(copa)
+	match posmod(variante, 3):
+		0:
+			_criar_copa_larga(arvore, altura, escala, variante)
+		1:
+			_criar_copa_conifera(arvore, altura, escala, variante)
+		_:
+			_criar_copa_salgueiro(arvore, altura, escala, variante)
+
+
+func _criar_copa_larga(arvore: Node3D, altura: float, escala: float, variante: int) -> void:
+	# Uma malha orgânica principal substitui a antiga coleção de sete esferas iguais.
+	var copa := MeshInstance3D.new()
+	copa.name = "CopaOrganica"
+	copa.mesh = _montar_malha_copa(1.12 * escala, 1.68 * escala, variante)
+	copa.material_override = _material_folhas[posmod(variante, _material_folhas.size())]
+	copa.position.y = altura * 0.76
+	arvore.add_child(copa)
+
+	# Pequenos volumes irregulares fundem a silhueta sem formar círculos repetidos.
+	for volume in range(3):
+		var angulo := float(volume) * TAU / 3.0 + float(variante) * 0.41
+		var lobo := MeshInstance3D.new()
+		lobo.name = "LoboFolhagem_%02d" % volume
+		lobo.mesh = _montar_malha_copa(0.48 * escala, 0.84 * escala, variante + volume + 11)
+		lobo.material_override = _material_folhas[posmod(variante + volume + 1, _material_folhas.size())]
+		lobo.position = Vector3(cos(angulo) * 0.58 * escala, altura * 0.79 + 0.34 * escala, sin(angulo) * 0.58 * escala)
+		arvore.add_child(lobo)
+
+
+func _criar_copa_conifera(arvore: Node3D, altura: float, escala: float, variante: int) -> void:
+	# Três saias sobrepostas criam leitura de conífera em vez de uma bola de folhas.
+	var camadas := [
+		{"raio": 1.08, "altura": 1.28, "y": 0.48},
+		{"raio": 0.82, "altura": 1.18, "y": 1.22},
+		{"raio": 0.58, "altura": 1.08, "y": 1.91}
+	]
+	for indice in range(camadas.size()):
+		var dados: Dictionary = camadas[indice]
+		var cone := ConeMesh.new()
+		cone.bottom_radius = float(dados["raio"]) * escala
+		cone.top_radius = 0.035 * escala
+		cone.height = float(dados["altura"]) * escala
+		cone.radial_segments = 9
+		cone.rings = 3
+		var camada := MeshInstance3D.new()
+		camada.name = "CamadaConifera_%02d" % indice
+		camada.mesh = cone
+		camada.material_override = _material_folhas[posmod(variante + indice, _material_folhas.size())]
+		camada.position.y = altura * 0.40 + float(dados["y"]) * escala
+		camada.rotation.y = float(variante + indice) * 0.31
+		arvore.add_child(camada)
+
+
+func _criar_copa_salgueiro(arvore: Node3D, altura: float, escala: float, variante: int) -> void:
+	var copa := MeshInstance3D.new()
+	copa.name = "CopaPendente"
+	copa.mesh = _montar_malha_copa(0.94 * escala, 1.86 * escala, variante + 5)
+	copa.material_override = _material_folhas[posmod(variante + 2, _material_folhas.size())]
+	copa.position.y = altura * 0.77
+	copa.scale = Vector3(1.0, 1.12, 1.0)
+	arvore.add_child(copa)
+
+	# Folhagem alongada ao redor da copa sugere ramos pendentes do salgueiro.
+	for ramo in range(5):
+		var angulo := float(ramo) * TAU / 5.0 + float(variante) * 0.23
+		var pendente := MeshInstance3D.new()
+		pendente.name = "RamoPendente_%02d" % ramo
+		pendente.mesh = _montar_malha_copa(0.20 * escala, 0.82 * escala, variante + ramo + 19)
+		pendente.material_override = _material_folhas[posmod(variante + ramo + 3, _material_folhas.size())]
+		pendente.position = Vector3(cos(angulo) * 0.72 * escala, altura * 0.68, sin(angulo) * 0.72 * escala)
+		pendente.rotation.z = cos(angulo) * 0.18
+		pendente.rotation.x = sin(angulo) * 0.18
+		arvore.add_child(pendente)
+
+
+func _montar_malha_copa(raio: float, altura_copa: float, variante: int) -> ArrayMesh:
+	# Superfície radial irregular, com três escalas de ondulação para evitar aparência de esfera lisa.
+	var superficie := SurfaceTool.new()
+	superficie.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var segmentos := 16
+	var aneis := 8
+	for anel in range(aneis):
+		var t0 := float(anel) / float(aneis)
+		var t1 := float(anel + 1) / float(aneis)
+		for segmento in range(segmentos):
+			var a0 := float(segmento) / float(segmentos) * TAU
+			var a1 := float(segmento + 1) / float(segmentos) * TAU
+			var p00 := _ponto_copa(raio, altura_copa, variante, t0, a0)
+			var p10 := _ponto_copa(raio, altura_copa, variante, t1, a0)
+			var p01 := _ponto_copa(raio, altura_copa, variante, t0, a1)
+			var p11 := _ponto_copa(raio, altura_copa, variante, t1, a1)
+			_adicionar_vertice(superficie, p00, Vector2(float(segmento) / segmentos, t0))
+			_adicionar_vertice(superficie, p10, Vector2(float(segmento) / segmentos, t1))
+			_adicionar_vertice(superficie, p01, Vector2(float(segmento + 1) / segmentos, t0))
+			_adicionar_vertice(superficie, p10, Vector2(float(segmento) / segmentos, t1))
+			_adicionar_vertice(superficie, p11, Vector2(float(segmento + 1) / segmentos, t1))
+			_adicionar_vertice(superficie, p01, Vector2(float(segmento + 1) / segmentos, t0))
+	superficie.generate_normals()
+	return superficie.commit()
+
+
+func _ponto_copa(raio: float, altura_copa: float, variante: int, t: float, angulo: float) -> Vector3:
+	var perfil := 0.24 + 0.82 * pow(maxf(sin(PI * t), 0.0), 0.66)
+	var lobos := 1.0 + 0.085 * sin(angulo * 3.0 + float(variante) * 0.71)
+	lobos += 0.045 * sin(angulo * 5.0 - float(variante) * 0.53)
+	lobos += 0.025 * sin(angulo * 7.0 + t * 5.0)
+	var variacao_altura := 0.045 * sin(angulo * 3.0 + float(variante)) * sin(PI * t)
+	var raio_local := raio * perfil * lobos
+	return Vector3(cos(angulo) * raio_local, t * altura_copa + variacao_altura * altura_copa, sin(angulo) * raio_local)
 
 
 func _criar_arbustos() -> void:
