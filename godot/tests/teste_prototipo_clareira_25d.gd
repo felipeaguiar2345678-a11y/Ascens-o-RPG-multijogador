@@ -35,7 +35,7 @@ func _executar() -> void:
 	# o relevo deve deformar o domínio em dois eixos e somar irregularidade
 	# de baixa frequência, sem introduzir qualquer trilha direcional.
 	var codigo_piloto := FileAccess.get_file_as_string("res://scripts/prototipo_clareira_25d.gd")
-	if not codigo_piloto.contains("_criar_manchas_transicao_interior()") or not codigo_piloto.contains("_criar_arbusto(arbusto_pos, indice + 300)") or not codigo_piloto.contains("var densidade := ruido_manchas.get_noise_2d"):
+	if not codigo_piloto.contains("_criar_manchas_transicao_interior()") or not codigo_piloto.contains("_criar_arbusto(arbusto_pos, indice + 300)") or not codigo_piloto.contains("var densidade := ruido_manchas.get_noise_2d") or not codigo_piloto.contains("ruido_mata.get_noise_2d(centro.x - 73.0, centro.y + 11.0)") or not codigo_piloto.contains("ruido_mata.get_noise_2d(centro.x + 29.0, centro.y - 61.0)"):
 		_falhar("Os maciços internos precisam combinar árvores e sub-bosque em posições orgânicas.")
 		return
 	if not codigo_piloto.contains("var dobra_x") or not codigo_piloto.contains("var dobra_z") or not codigo_piloto.contains("var irregularidade") or not codigo_piloto.contains("var recorte_organico") or not codigo_piloto.contains("angulo_borda * 5.0") or not codigo_piloto.contains(") * 1.65") or not codigo_piloto.contains(") * 0.78"):
