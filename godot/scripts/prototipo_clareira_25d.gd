@@ -579,6 +579,12 @@ func _criar_arvore(posicao: Vector2, variante: int) -> void:
 
 
 func _aplicar_materiais_arvore(no: Node, variante: int) -> void:
+	# Cinco tons discretos evitam que todas as copas tenham exatamente o mesmo verde.
+	var paleta_folhas: Array[Color] = [
+		Color("#cbd6a9"), Color("#c2d0a0"), Color("#d0d8b1"),
+		Color("#b9c994"), Color("#c7d1a3")
+	]
+	var cor_folha := paleta_folhas[posmod(variante, paleta_folhas.size())]
 	# Mantém as texturas e mapas normais originais do GLB, alterando somente
 	# o acabamento para combinar com a luz quente e o renderizador do projeto.
 	if no is MeshInstance3D:
@@ -596,7 +602,7 @@ func _aplicar_materiais_arvore(no: Node, variante: int) -> void:
 				material.metallic = 0.0
 				material.cull_mode = BaseMaterial3D.CULL_DISABLED
 				material.vertex_color_use_as_albedo = not e_casca
-				material.albedo_color = Color("#765337") if e_casca else Color("#cbd6a9")
+				material.albedo_color = Color("#765337") if e_casca else cor_folha
 				if original_padrao != null:
 					material.albedo_texture = original_padrao.albedo_texture
 					material.normal_enabled = original_padrao.normal_enabled
