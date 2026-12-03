@@ -111,7 +111,6 @@ func _preparar_materiais() -> void:
 		var material := StandardMaterial3D.new()
 		material.albedo_color = cor
 		material.roughness = 0.98
-		material.specular = 0.12
 		material.metallic = 0.0
 		material.cull_mode = BaseMaterial3D.CULL_DISABLED
 		_material_folhas.append(material)
@@ -119,7 +118,6 @@ func _preparar_materiais() -> void:
 		var material := StandardMaterial3D.new()
 		material.albedo_color = cor
 		material.roughness = 1.0
-		material.specular = 0.08
 		_material_pedras.append(material)
 
 
