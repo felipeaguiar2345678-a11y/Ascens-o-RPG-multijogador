@@ -24,6 +24,25 @@ const MODELOS_ARVORES: Array[PackedScene] = [
 	preload("res://assets/nature/quaternius/megakit/GiantPine_1.gltf"),
 	preload("res://assets/nature/quaternius/megakit/TallThick_1.gltf")
 ]
+const MODELOS_ARBUSTOS: Array[PackedScene] = [
+	preload("res://assets/nature/quaternius/megakit/Bush_Large.gltf"),
+	preload("res://assets/nature/quaternius/megakit/Bush_Long_1.gltf"),
+	preload("res://assets/nature/quaternius/megakit/Bush_Long_2.gltf")
+]
+const MODELOS_FOLHAGENS: Array[PackedScene] = [
+	preload("res://assets/nature/quaternius/megakit/Fern_1.gltf"),
+	preload("res://assets/nature/quaternius/megakit/Fern_2.gltf"),
+	preload("res://assets/nature/quaternius/megakit/Clover_1.gltf"),
+	preload("res://assets/nature/quaternius/megakit/Clover_2.gltf"),
+	preload("res://assets/nature/quaternius/megakit/Flower_1_Group.gltf"),
+	preload("res://assets/nature/quaternius/megakit/Flower_3_Group.gltf"),
+	preload("res://assets/nature/quaternius/megakit/Mushroom_RedCap.gltf")
+]
+const MODELOS_PEDRAS: Array[PackedScene] = [
+	preload("res://assets/nature/quaternius/megakit/Pebble_Round_1.gltf"),
+	preload("res://assets/nature/quaternius/megakit/Pebble_Round_2.gltf"),
+	preload("res://assets/nature/quaternius/megakit/Rock_Medium_2.gltf")
+]
 
 var _ruido := FastNoiseLite.new()
 var _ambiente: Environment
@@ -149,9 +168,9 @@ func _criar_continentes() -> void:
 		var pontos_deserto: PackedVector2Array = regiao.get("pontos", PackedVector2Array())
 		var deserto := _criar_malha_superficie(
 			pontos_deserto,
-			"deserto",
+			"ocidente",
 			_material_terreno(TEXTURA_DESERTO),
-			0.024
+			0.065
 		)
 		deserto.name = "Deserto_Ancestral_Malha"
 		add_child(deserto)
@@ -340,6 +359,7 @@ func _cor_falesia(id: String, ponto: Vector2) -> Color:
 
 func _criar_regioes_visuais() -> void:
 	_criar_arvores_ocidente()
+	_criar_vegetacao_baixa_floresta()
 	_criar_montanhas_gelidas()
 	_criar_cidade_aurelia()
 	_criar_estradas_regionais()
@@ -434,6 +454,50 @@ func _aplicar_materiais_arvore_mapa(no: Node, variante: int) -> void:
 	for filho in no.get_children():
 		_aplicar_materiais_arvore_mapa(filho, variante)
 
+
+
+func _criar_vegetacao_baixa_floresta() -> void:
+	var arbustos: Array[Vector2] = [
+		Vector2(330, 930), Vector2(395, 965), Vector2(475, 925),
+		Vector2(560, 945), Vector2(680, 965), Vector2(775, 1005),
+		Vector2(820, 1100), Vector2(765, 1190), Vector2(675, 1250),
+		Vector2(560, 1285), Vector2(440, 1235), Vector2(350, 1150),
+		Vector2(405, 1330), Vector2(720, 1340)
+	]
+	for indice in range(arbustos.size()):
+		var modelo := MODELOS_ARBUSTOS[posmod(indice, MODELOS_ARBUSTOS.size())]
+		var planta := modelo.instantiate() as Node3D
+		if planta == null:
+			continue
+		var raiz := Node3D.new()
+		raiz.name = "Arbusto_Floresta_%02d" % indice
+		raiz.position = _mapear_posicao("ocidente", arbustos[indice], 0.045)
+		raiz.rotation.y = float(indice) * 1.37
+		var escala := 0.18 + float(posmod(indice * 3, 4)) * 0.025
+		planta.scale = Vector3(escala, escala, escala)
+		raiz.add_child(planta)
+		add_child(raiz)
+
+	var folhagens: Array[Vector2] = [
+		Vector2(285, 1005), Vector2(360, 1055), Vector2(450, 1000),
+		Vector2(535, 1085), Vector2(625, 1030), Vector2(745, 1080),
+		Vector2(850, 1045), Vector2(805, 1220), Vector2(690, 1320),
+		Vector2(575, 1375), Vector2(465, 1305), Vector2(355, 1240),
+		Vector2(895, 1160), Vector2(745, 1265), Vector2(520, 1180)
+	]
+	for indice in range(folhagens.size()):
+		var modelo := MODELOS_FOLHAGENS[posmod(indice * 5, MODELOS_FOLHAGENS.size())]
+		var planta := modelo.instantiate() as Node3D
+		if planta == null:
+			continue
+		var raiz := Node3D.new()
+		raiz.name = "Folhagem_Floresta_%02d" % indice
+		raiz.position = _mapear_posicao("ocidente", folhagens[indice], 0.05)
+		raiz.rotation.y = float(indice) * 0.91
+		var escala := 0.22 + float(posmod(indice * 7, 5)) * 0.035
+		planta.scale = Vector3(escala, escala, escala)
+		raiz.add_child(planta)
+		add_child(raiz)
 
 func _criar_montanhas_gelidas() -> void:
 	var picos: Array[Dictionary] = [
@@ -623,7 +687,7 @@ func _criar_estradas_regionais() -> void:
 		]),
 		"imperio",
 		17.0,
-		Color("#a98b5d")
+		Color("#806547")
 	)
 	_criar_faixa_estrada(
 		"Trilha_Lago_Aurelia",
@@ -633,7 +697,7 @@ func _criar_estradas_regionais() -> void:
 		]),
 		"imperio",
 		9.0,
-		Color("#b99d6d")
+		Color("#927650")
 	)
 	_criar_faixa_estrada(
 		"Trilha_Portao_Ocidental",
@@ -643,7 +707,7 @@ func _criar_estradas_regionais() -> void:
 		]),
 		"imperio",
 		10.0,
-		Color("#9c8259")
+		Color("#765b3e")
 	)
 
 
@@ -789,6 +853,14 @@ func _criar_deserto_ancestral() -> void:
 		duna.material_override = _material_solido(Color("#b88d53"), 1.0)
 		add_child(duna)
 
+	# Cactos baixos e isolados: a vegetação do deserto permanece esparsa.
+	var cactos: Array[Vector2] = [
+		Vector2(330, 1580), Vector2(455, 1690),
+		Vector2(610, 1600), Vector2(755, 1740), Vector2(570, 1830)
+	]
+	for indice in range(cactos.size()):
+		_criar_cacto_ancestral(cactos[indice], indice)
+
 	# Vestígios de colunas de uma ruína antiga, parcialmente enterrada.
 	for indice in range(5):
 		var coluna := MeshInstance3D.new()
@@ -803,6 +875,37 @@ func _criar_deserto_ancestral() -> void:
 		coluna.material_override = _material_solido(Color("#92734f"))
 		add_child(coluna)
 
+
+
+func _criar_cacto_ancestral(ponto: Vector2, variante: int) -> void:
+	var cacto := Node3D.new()
+	cacto.name = "Cacto_Ancestral_%02d" % variante
+	cacto.position = _mapear_posicao("ocidente", ponto, 0.07)
+	add_child(cacto)
+
+	var tronco := MeshInstance3D.new()
+	var cilindro := CylinderMesh.new()
+	cilindro.top_radius = 0.17
+	cilindro.bottom_radius = 0.23
+	cilindro.height = 1.12 + float(variante % 3) * 0.18
+	cilindro.radial_segments = 8
+	tronco.mesh = cilindro
+	tronco.position.y = cilindro.height * 0.5
+	tronco.material_override = _material_solido(Color("#52724a"), 0.95)
+	cacto.add_child(tronco)
+
+	for lado in [-1.0, 1.0]:
+		var braco := MeshInstance3D.new()
+		var malha_braco := CylinderMesh.new()
+		malha_braco.top_radius = 0.075
+		malha_braco.bottom_radius = 0.095
+		malha_braco.height = 0.48
+		malha_braco.radial_segments = 7
+		braco.mesh = malha_braco
+		braco.position = Vector3(0.23 * lado, cilindro.height * 0.53, 0.0)
+		braco.rotation_degrees.z = -lado * 24.0
+		braco.material_override = _material_solido(Color("#52724a"), 0.95)
+		cacto.add_child(braco)
 
 func _criar_regiao_das_sombras() -> void:
 	var espigões: Array[Vector2] = [
@@ -835,6 +938,7 @@ func _criar_regiao_das_sombras() -> void:
 	add_child(portal)
 
 	_criar_predio_sombrio(Vector2(1980, 1390))
+	_criar_cristais_sombrios()
 
 
 func _criar_predio_sombrio(ponto: Vector2) -> void:
@@ -861,6 +965,36 @@ func _criar_predio_sombrio(ponto: Vector2) -> void:
 		torre.material_override = _material_solido(Color("#30283b"))
 		fortaleza.add_child(torre)
 
+
+
+func _criar_cristais_sombrios() -> void:
+	var nucleos: Array[Vector2] = [
+		Vector2(1830, 1115), Vector2(2110, 1165),
+		Vector2(1870, 1530), Vector2(2100, 1600),
+		Vector2(1960, 1740), Vector2(2150, 1410)
+	]
+	for indice in range(nucleos.size()):
+		var grupo := Node3D.new()
+		grupo.name = "Cristais_Sombrios_%02d" % indice
+		grupo.position = _mapear_posicao("sombras", nucleos[indice], 0.08)
+		add_child(grupo)
+		for fragmento in range(3):
+			var cristal := MeshInstance3D.new()
+			var prisma := CylinderMesh.new()
+			prisma.top_radius = 0.015
+			prisma.bottom_radius = 0.16 + float(fragmento) * 0.045
+			prisma.height = 0.82 + float((indice + fragmento) % 3) * 0.32
+			prisma.radial_segments = 5
+			cristal.mesh = prisma
+			cristal.position = Vector3(
+				float(fragmento - 1) * 0.22,
+				prisma.height * 0.5,
+				float(posmod(fragmento + indice, 2)) * 0.17
+			)
+			cristal.rotation.z = float(fragmento - 1) * 0.12
+			var tom := Color("#8d53c9") if fragmento == 0 else Color("#65359b")
+			cristal.material_override = _material_solido(tom, 0.18, Color("#7e32d2"), 1.5)
+			grupo.add_child(cristal)
 
 func _criar_regiao_central() -> void:
 	# O vulcão é um marco distante; não é uma área adicional nem uma rota de travessia.
@@ -922,6 +1056,38 @@ func _criar_regiao_central() -> void:
 	luz_lava.omni_range = 6.0
 	vulcao.add_child(luz_lava)
 
+	_criar_filete_lava(vulcao, PackedVector3Array([
+		Vector3(0.0, 4.35, 0.45), Vector3(0.48, 3.55, 0.72),
+		Vector3(0.92, 2.65, 1.05), Vector3(1.68, 0.52, 1.92)
+	]), 0.105)
+	_criar_filete_lava(vulcao, PackedVector3Array([
+		Vector3(-0.38, 4.28, -0.1), Vector3(-0.8, 3.38, -0.38),
+		Vector3(-1.05, 2.2, -0.78), Vector3(-1.92, 0.42, -1.56)
+	]), 0.085)
+	_criar_filete_lava(vulcao, PackedVector3Array([
+		Vector3(0.2, 4.32, -0.32), Vector3(0.55, 3.25, -0.6),
+		Vector3(0.95, 2.1, -1.0), Vector3(1.42, 0.4, -1.8)
+	]), 0.07)
+
+
+
+func _criar_filete_lava(pai: Node3D, pontos: PackedVector3Array, raio: float) -> void:
+	var material := _material_solido(Color("#f35a20"), 0.08, Color("#ff3b12"), 2.1)
+	for indice in range(pontos.size() - 1):
+		var inicio := pontos[indice]
+		var fim := pontos[indice + 1]
+		var direcao := fim - inicio
+		var trecho := MeshInstance3D.new()
+		var tubo := CylinderMesh.new()
+		tubo.top_radius = raio * 0.66
+		tubo.bottom_radius = raio
+		tubo.height = direcao.length()
+		tubo.radial_segments = 8
+		trecho.mesh = tubo
+		trecho.position = (inicio + fim) * 0.5
+		trecho.quaternion = Quaternion(Vector3.UP, direcao.normalized())
+		trecho.material_override = material
+		pai.add_child(trecho)
 
 func _criar_rotulos_regionais() -> void:
 	_criar_rotulo("MONTANHAS GÉLIDAS", Vector2(1300, 710), 0.85, Color("#e8f0ec"))
