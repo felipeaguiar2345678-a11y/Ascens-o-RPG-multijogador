@@ -38,15 +38,18 @@ func _capturar() -> void:
 		push_error("A captura do piloto 2.5D ficou vazia.")
 		quit(1)
 		return
-	var pixels_visiveis := 0
+	var pixels_diferentes := 0
 	var pixels_amostrados := 0
+	var cor_fundo := imagem.get_pixel(0, 0)
 	for y in range(0, imagem.get_height(), 12):
 		for x in range(0, imagem.get_width(), 12):
 			pixels_amostrados += 1
-			if imagem.get_pixel(x, y).get_luminance() > 0.10:
-				pixels_visiveis += 1
-	if pixels_amostrados == 0 or float(pixels_visiveis) / float(pixels_amostrados) < 0.12:
-		push_error("A captura do piloto ficou escura ou vazia; PNG não será publicado.")
+			var pixel := imagem.get_pixel(x, y)
+			var diferenca := maxf(absf(pixel.r - cor_fundo.r), maxf(absf(pixel.g - cor_fundo.g), absf(pixel.b - cor_fundo.b)))
+			if diferenca > 0.08:
+				pixels_diferentes += 1
+	if pixels_amostrados == 0 or float(pixels_diferentes) / float(pixels_amostrados) < 0.025:
+		push_error("A captura não contém geometria visível suficiente; PNG não será publicado.")
 		quit(1)
 		return
 
@@ -61,5 +64,5 @@ func _capturar() -> void:
 		quit(1)
 		return
 	print("CAPTURA_PILOTO_25D=%s" % destino)
-	print("CAPTURA_PILOTO_PIXELS_VISIVEIS=%d/%d" % [pixels_visiveis, pixels_amostrados])
+	print("CAPTURA_PILOTO_PIXELS_DIFERENTES=%d/%d" % [pixels_diferentes, pixels_amostrados])
 	quit(0)
