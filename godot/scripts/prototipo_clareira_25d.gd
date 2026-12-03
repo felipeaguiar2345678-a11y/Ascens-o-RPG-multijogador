@@ -254,6 +254,100 @@ func _criar_faixa(nome: String, pontos: PackedVector2Array, largura: float, mate
 	add_child(faixa)
 
 
+func _criar_manequim_referencia() -> void:
+	# Manequim temporário para comparar escala, profundidade e oclusão.
+	# Será substituído pelo personagem 3D final, respeitando os equipamentos.
+	var personagem := Node3D.new()
+	personagem.name = "Personagem_Referencia"
+	personagem.position = Vector3(0.0, _altura_terreno(0.0, 0.0), 0.0)
+	add_child(personagem)
+
+	var tecido := StandardMaterial3D.new()
+	tecido.albedo_color = Color("#9a633d")
+	tecido.roughness = 0.94
+	var couro := StandardMaterial3D.new()
+	couro.albedo_color = Color("#4b382b")
+	couro.roughness = 0.96
+	var pele := StandardMaterial3D.new()
+	pele.albedo_color = Color("#d8ae82")
+	pele.roughness = 0.9
+	var cabelo := StandardMaterial3D.new()
+	cabelo.albedo_color = Color("#302820")
+	cabelo.roughness = 1.0
+
+	var corpo_malha := CapsuleMesh.new()
+	corpo_malha.radius = 0.34
+	corpo_malha.height = 1.15
+	corpo_malha.radial_segments = 12
+	corpo_malha.rings = 6
+	var corpo := MeshInstance3D.new()
+	corpo.name = "Tunica"
+	corpo.mesh = corpo_malha
+	corpo.material_override = tecido
+	corpo.position.y = 0.98
+	personagem.add_child(corpo)
+
+	var cabeca_malha := SphereMesh.new()
+	cabeca_malha.radius = 0.23
+	cabeca_malha.height = 0.46
+	cabeca_malha.radial_segments = 12
+	cabeca_malha.rings = 8
+	var cabeca := MeshInstance3D.new()
+	cabeca.name = "Cabeca"
+	cabeca.mesh = cabeca_malha
+	cabeca.material_override = pele
+	cabeca.position.y = 1.72
+	personagem.add_child(cabeca)
+
+	var cabelo_malha := SphereMesh.new()
+	cabelo_malha.radius = 0.235
+	cabelo_malha.height = 0.24
+	cabelo_malha.radial_segments = 12
+	cabelo_malha.rings = 6
+	var topo := MeshInstance3D.new()
+	topo.name = "Cabelo"
+	topo.mesh = cabelo_malha
+	topo.material_override = cabelo
+	topo.position = Vector3(0.0, 1.85, 0.0)
+	personagem.add_child(topo)
+
+	var perna_malha := CylinderMesh.new()
+	perna_malha.top_radius = 0.105
+	perna_malha.bottom_radius = 0.13
+	perna_malha.height = 0.62
+	for lado in [-1.0, 1.0]:
+		var perna := MeshInstance3D.new()
+		perna.name = "Perna_%s" % str(int(lado))
+		perna.mesh = perna_malha
+		perna.material_override = couro
+		perna.position = Vector3(lado * 0.16, 0.34, 0.0)
+		personagem.add_child(perna)
+
+	var braco_malha := CylinderMesh.new()
+	braco_malha.top_radius = 0.075
+	braco_malha.bottom_radius = 0.095
+	braco_malha.height = 0.65
+	for lado in [-1.0, 1.0]:
+		var braco := MeshInstance3D.new()
+		braco.name = "Braco_%s" % str(int(lado))
+		braco.mesh = braco_malha
+		braco.material_override = pele
+		braco.position = Vector3(lado * 0.43, 1.05, 0.0)
+		braco.rotation.z = -lado * 0.24
+		personagem.add_child(braco)
+
+	var cinto := MeshInstance3D.new()
+	cinto.name = "Cinto"
+	var cinto_malha := CylinderMesh.new()
+	cinto_malha.top_radius = 0.35
+	cinto_malha.bottom_radius = 0.35
+	cinto_malha.height = 0.10
+	cinto.mesh = cinto_malha
+	cinto.material_override = couro
+	cinto.position.y = 0.69
+	personagem.add_child(cinto)
+
+
 func _criar_arvores() -> void:
 	var posicoes: Array[Vector2] = [
 		Vector2(-13.2, -11.8), Vector2(-8.4, -14.0), Vector2(-2.8, -14.8),
