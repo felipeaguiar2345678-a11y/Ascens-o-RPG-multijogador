@@ -1546,74 +1546,186 @@ func _desenhar_biomas() -> void:
 
 
 func _desenhar_floresta_detalhada() -> void:
-	for i in range(78):
-		var x := 760.0 + float((i * 137 + 29) % 700)
-		var y := 690.0 + float((i * 211 + 71) % 760)
+	# Mata em manchas orgânicas: árvores com copas em camadas e espaços naturais.
+	# A distribuição é determinística para que todos os jogadores vejam o mesmo cenário.
+	for i in range(92):
+		var x := 710.0 + float((i * 137 + 29) % 770)
+		var y := 680.0 + float((i * 211 + 71) % 800)
 		var ponto := Vector2(x, y)
-		if ponto.distance_to(Vector2(1190.0, 1120.0)) < 205.0 or ponto.distance_to(Vector2(1260.0, 610.0)) < 350.0:
+		var distancia_clareira := ponto.distance_to(Vector2(1190.0, 1120.0))
+		if distancia_clareira < 218.0:
+			continue
+		if ponto.distance_to(Vector2(1260.0, 610.0)) < 355.0:
 			continue
 		if _ponto_atingido_pelo_sopro(ponto):
 			continue
-		var escala := 0.72 + float((i * 7) % 6) * 0.105
-		draw_circle(ponto + Vector2(5.0, 11.0), 17.0 * escala, Color("#172b25", 0.36))
-		draw_rect(Rect2(ponto + Vector2(-3.5, -1.0), Vector2(7.0, 25.0) * escala), Color("#382b24"))
-		draw_rect(Rect2(ponto + Vector2(-1.0, 5.0), Vector2(2.0, 15.0) * escala), Color("#806044"))
-		draw_line(ponto + Vector2(0, 16) * escala, ponto + Vector2(-10, 21) * escala, Color("#382b24"), 3.0 * escala, true)
-		draw_line(ponto + Vector2(0, 16) * escala, ponto + Vector2(11, 20) * escala, Color("#382b24"), 3.0 * escala, true)
-		draw_circle(ponto + Vector2(0, -5) * escala, 22.0 * escala, Color("#14271f", 0.8))
-		draw_circle(ponto + Vector2(-8, -12) * escala, 14.0 * escala, Color("#203d30"))
-		draw_circle(ponto + Vector2(8, -10) * escala, 16.0 * escala, Color("#315b3d"))
-		draw_circle(ponto + Vector2(-2, -19) * escala, 12.0 * escala, Color("#64834a"))
-		draw_rect(Rect2(ponto + Vector2(-11, -18) * escala, Vector2(7, 4) * escala), Color("#89a85a", 0.8))
-		draw_rect(Rect2(ponto + Vector2(4, -5) * escala, Vector2(6, 4) * escala), Color("#1d392b", 0.9))
-		if i % 7 == 0:
-			draw_circle(ponto + Vector2(-7, -18) * escala, 2.0 * escala, Color("#d8a95c"))
-	for i in range(96):
-		var ponto := Vector2(735.0 + float((i * 97 + 13) % 790), 720.0 + float((i * 163 + 41) % 720))
-		if ponto.distance_to(Vector2(1190.0, 1120.0)) < 150.0 or ponto.distance_to(Vector2(1260.0, 610.0)) < 345.0:
+		var escala := 0.78 + float((i * 7) % 7) * 0.105
+		var marca := _obter_marca_terreno_no_ponto(ponto)
+		var influencia := clampf(float(marca.get("influenciaVisual", 0.0)), 0.0, 1.0)
+		if str(marca.get("tipo", "")) == "fissura_tectonica" and influencia > 0.52:
 			continue
-		if i % 3 == 0:
-			draw_circle(ponto, 5.0, Color("#25452f", 0.9))
-			draw_circle(ponto + Vector2(-4, -2), 3.5, Color("#5f8548", 0.95))
-			draw_circle(ponto + Vector2(4, -3), 3.0, Color("#789653", 0.9))
-		elif i % 3 == 1:
-			draw_colored_polygon(PackedVector2Array([ponto + Vector2(-7, 3), ponto + Vector2(-2, -8), ponto + Vector2(1, 3)]), Color("#8d9b5a", 0.9))
-			draw_colored_polygon(PackedVector2Array([ponto + Vector2(0, 3), ponto + Vector2(5, -10), ponto + Vector2(8, 3)]), Color("#627f4a", 0.9))
+		_desenhar_arvore_clareira(ponto, escala, i, influencia)
+	# Vegetação baixa forma grupos, em vez de uma camada uniforme de pontos.
+	for grupo in range(26):
+		var centro := Vector2(735.0 + float((grupo * 173 + 41) % 730), 735.0 + float((grupo * 127 + 19) % 700))
+		if centro.distance_to(Vector2(1190.0, 1120.0)) < 205.0 or centro.distance_to(Vector2(1260.0, 610.0)) < 340.0:
+			continue
+		for folha in range(5):
+			var angulo := float(folha) * TAU / 5.0 + float(grupo) * 0.37
+			var deslocamento := Vector2(cos(angulo), sin(angulo)) * (8.0 + float((grupo + folha) % 4) * 3.0)
+			var tom := Color("#355b3c") if (grupo + folha) % 3 == 0 else Color("#527744")
+			draw_colored_polygon(_poligono_folhagem(centro + deslocamento, 8.0, 5.0, grupo * 11 + folha), tom)
+	# Pequenos pontos de luz entre as copas, discretos e espaçados.
+	for flor in range(34):
+		var ponto := Vector2(760.0 + float((flor * 97 + 13) % 720), 740.0 + float((flor * 163 + 41) % 690))
+		if ponto.distance_to(Vector2(1190.0, 1120.0)) < 235.0 or ponto.distance_to(Vector2(1260.0, 610.0)) < 345.0:
+			continue
+		if flor % 3 == 0:
+			draw_circle(ponto, 2.0, Color("#f0d58a", 0.66))
+			draw_circle(ponto + Vector2(3, -3), 1.2, Color("#fff0bc", 0.8))
+		elif flor % 3 == 1:
+			draw_circle(ponto, 2.1, Color("#d7a7d7", 0.62))
+			draw_circle(ponto + Vector2(-2, -2), 1.1, Color("#f2d6ec", 0.8))
 		else:
-			draw_colored_polygon(PackedVector2Array([ponto + Vector2(-7, 2), ponto + Vector2(-3, -5), ponto + Vector2(6, -4), ponto + Vector2(9, 3)]), Color("#77786a", 0.9))
-			draw_line(ponto + Vector2(-2, -2), ponto + Vector2(4, -1), Color("#b5ad91"), 1.5, true)
-	for i in range(15):
-		var ponto := Vector2(850.0 + float((i * 79) % 560), 760.0 + float((i * 113) % 620))
-		if ponto.distance_to(Vector2(1190.0, 1120.0)) < 235.0:
-			continue
-		draw_circle(ponto, 2.0 + float(i % 3), Color("#9bc58a", 0.32))
-		draw_circle(ponto + Vector2(3, -4), 1.2, Color("#d9e8a8", 0.72))
+			draw_circle(ponto, 1.8, Color("#d8e4a0", 0.62))
+
+
+func _poligono_folhagem(centro: Vector2, raio_x: float, raio_y: float, semente: int) -> PackedVector2Array:
+	var pontos := PackedVector2Array()
+	for indice in range(12):
+		var angulo := TAU * float(indice) / 12.0
+		var variacao := 0.82 + 0.12 * sin(float(semente + indice * 7) * 1.71) + 0.06 * cos(float(semente * 3 + indice) * 0.83)
+		pontos.append(centro + Vector2(cos(angulo) * raio_x * variacao, sin(angulo) * raio_y * variacao))
+	return pontos
+
+
+func _desenhar_arvore_clareira(centro: Vector2, escala: float, semente: int, influencia: float = 0.0) -> void:
+	var tronco := Color("#493326")
+	var sombra := Color("#182b24", 0.30)
+	var base := Color("#203d2c")
+	var meio := Color("#315b3b")
+	var luz := Color("#64864b")
+	var brilho := Color("#91a95d", 0.78)
+	var tipo := ""
+	# A paleta responde às cicatrizes persistentes do guardião mundial.
+	if influencia > 0.0:
+		tipo = str(_obter_marca_terreno_no_ponto(centro).get("tipo", ""))
+		if tipo == "solo_congelado":
+			base = Color("#426b79")
+			meio = Color("#709aa5")
+			luz = Color("#b3d4d6")
+			brilho = Color("#e1f1e8", 0.8)
+		elif tipo == "cicatriz_alagada":
+			base = Color("#244b43")
+			meio = Color("#397064")
+			luz = Color("#659a7d")
+			brilho = Color("#a4c5a0", 0.7)
+		elif tipo == "solo_eletrificado":
+			base = Color("#34334e")
+			meio = Color("#514a70")
+			luz = Color("#827ba0")
+			brilho = Color("#c0b2d8", 0.72)
+		elif tipo == "cratera_queimada":
+			base = Color("#292725")
+			meio = Color("#40352f")
+			luz = Color("#685044")
+			brilho = Color("#a16b4b", 0.65)
+	var largura := 20.0 * escala
+	var altura := 12.0 * escala
+	draw_colored_polygon(_poligono_folhagem(centro + Vector2(5.0, 13.0) * escala, largura * 1.22, altura * 0.78, semente + 19), sombra)
+	draw_colored_polygon(PackedVector2Array([
+		centro + Vector2(-4, 13) * escala,
+		centro + Vector2(-5, -3) * escala,
+		centro + Vector2(-2, -15) * escala,
+		centro + Vector2(3, -15) * escala,
+		centro + Vector2(5, 13) * escala
+	]), tronco)
+	draw_line(centro + Vector2(0, 3) * escala, centro + Vector2(-11, -8) * escala, Color("#5c412e"), 3.0 * escala, true)
+	draw_line(centro + Vector2(1, 1) * escala, centro + Vector2(12, -9) * escala, Color("#5c412e"), 2.5 * escala, true)
+	draw_colored_polygon(_poligono_folhagem(centro + Vector2(0, -12) * escala, largura * 1.15, altura * 1.28, semente), base)
+	draw_colored_polygon(_poligono_folhagem(centro + Vector2(-5, -18) * escala, largura * 0.86, altura * 0.95, semente + 5), meio)
+	draw_colored_polygon(_poligono_folhagem(centro + Vector2(5, -22) * escala, largura * 0.68, altura * 0.78, semente + 13), luz)
+	# Folhas iluminadas em pequenas massas, não em círculos repetidos.
+	for detalhe in range(4):
+		var angulo := float(detalhe) * TAU / 4.0 + float(semente % 9) * 0.13
+		var ponto := centro + Vector2(cos(angulo) * largura * 0.42, sin(angulo) * altura * 0.46 - 18.0 * escala)
+		var folha := _poligono_folhagem(ponto, 5.0 * escala, 3.2 * escala, semente + detalhe * 3)
+		draw_colored_polygon(folha, brilho)
 
 
 func _desenhar_clareira_inicial() -> void:
 	var centro := Vector2(1190.0, 1120.0)
-	draw_circle(centro + Vector2(0, 12), 188.0, Color("#263c2c", 0.22))
-	draw_circle(centro, 174.0, Color("#6e8050", 0.78))
-	draw_circle(centro + Vector2(-8, -5), 145.0, Color("#82915b", 0.55))
-	draw_arc(centro, 176.0, 0.0, TAU, 96, Color("#c1ae78", 0.72), 5.0, true)
-	var trilha := PackedVector2Array([centro + Vector2(0, 145), centro + Vector2(22, 205), Vector2(1230, 1390), Vector2(1190, 1510)])
-	draw_polyline(trilha, Color("#594b36"), 29.0, true)
-	draw_polyline(trilha, Color("#b69a6a"), 20.0, true)
-	for i in range(44):
-		var angulo := float(i) * 2.399963
-		var distancia := 38.0 + float((i * 31) % 105)
-		var ponto := centro + Vector2(cos(angulo), sin(angulo)) * distancia
-		if absf(ponto.x - centro.x) < 16.0 and ponto.y > centro.y + 85.0:
+	# A clareira tem borda irregular de capim e um miolo de relva macia.
+	var contorno := PackedVector2Array()
+	for indice in range(32):
+		var angulo := TAU * float(indice) / 32.0
+		var variacao := 1.0 + 0.075 * sin(float(indice) * 2.17) + 0.035 * cos(float(indice) * 0.91)
+		contorno.append(centro + Vector2(cos(angulo) * 178.0 * variacao, sin(angulo) * 145.0 * variacao))
+	draw_colored_polygon(_poligono_folhagem(centro + Vector2(0, 13), 184.0, 149.0, 77), Color("#263c2c", 0.28))
+	draw_colored_polygon(contorno, Color("#657d49"))
+	draw_colored_polygon(_poligono_folhagem(centro + Vector2(-8, -5), 157.0, 123.0, 81), Color("#81965a"))
+	draw_colored_polygon(_poligono_folhagem(centro + Vector2(-18, -16), 115.0, 86.0, 92), Color("#91a365", 0.68))
+	# Pequenos relevos de relva quebram a superfície lisa.
+	for mancha in range(24):
+		var angulo := float(mancha) * 2.399963
+		var distancia := 35.0 + float((mancha * 29) % 105)
+		var ponto := centro + Vector2(cos(angulo) * distancia, sin(angulo) * distancia * 0.78)
+		var tom := Color("#a0ad69", 0.34) if mancha % 3 == 0 else Color("#526f43", 0.28)
+		draw_colored_polygon(_poligono_folhagem(ponto, 12.0 + float(mancha % 4) * 2.0, 6.0 + float(mancha % 3), mancha + 30), tom)
+	# Caminho de terra com borda de pedra e centro mais claro.
+	var trilha := PackedVector2Array([
+		centro + Vector2(2, 132), centro + Vector2(15, 174), Vector2(1217, 1320),
+		Vector2(1248, 1380), Vector2(1232, 1438), Vector2(1190, 1510)
+	])
+	var borda_trilha := PackedVector2Array()
+	for ponto in trilha:
+		borda_trilha.append(ponto + Vector2(-7, 0))
+	for indice in range(trilha.size() - 1, -1, -1):
+		borda_trilha.append(trilha[indice] + Vector2(7, 0))
+	draw_colored_polygon(borda_trilha, Color("#554735", 0.92))
+	draw_polyline(trilha, Color("#b49a6a"), 20.0, true)
+	draw_polyline(trilha, Color("#d0b987", 7.0), 3.0, true)
+	for pedra in range(19):
+		var t := float(pedra) / 18.0
+		var ponto := trilha[0].lerp(trilha[trilha.size() - 1], t)
+		var deslocamento := Vector2(sin(float(pedra) * 1.7) * 9.0, cos(float(pedra) * 2.1) * 3.0)
+		draw_colored_polygon(_poligono_folhagem(ponto + deslocamento, 3.2, 2.2, pedra + 5), Color("#8b8068", 0.72))
+	# Touceiras e flores seguem a margem da clareira, deixando o centro respirável.
+	for tufo in range(52):
+		var angulo := float(tufo) * 2.399963
+		var raio := 112.0 + float((tufo * 17) % 62)
+		var ponto := centro + Vector2(cos(angulo) * raio, sin(angulo) * raio * 0.79)
+		if ponto.distance_to(centro) < 112.0:
 			continue
-		draw_circle(ponto, 2.0 + float(i % 3), Color("#b2a16c") if i % 3 == 0 else Color("#536b43"))
+		var altura := 5.0 + float(tufo % 4) * 1.8
+		var cor_capim := Color("#49683e") if tufo % 2 == 0 else Color("#a0a66a")
+		for haste in range(3):
+			var base_haste := ponto + Vector2(float(haste - 1) * 3.0, 0)
+			draw_line(base_haste, base_haste + Vector2(float(haste - 1) * 2.0, -altura), cor_capim, 1.7, true)
+		if tufo % 7 == 0:
+			draw_circle(ponto + Vector2(0, -altura), 2.2, Color("#e8d18a"))
+		elif tufo % 11 == 0:
+			draw_circle(ponto + Vector2(1, -altura), 2.0, Color("#d9b0d1"))
+	# Abrigos, fogueira e placa existentes permanecem nos mesmos pontos de interação.
 	_desenhar_abrigo_clareira(centro + Vector2(-94, -35), 0.9)
 	_desenhar_abrigo_clareira(centro + Vector2(88, -56), 0.78)
 	_desenhar_abrigo_clareira(centro + Vector2(8, 88), 0.72)
-	draw_circle(centro + Vector2(0, 23), 17.0, Color("#4a3a2d"))
-	draw_arc(centro + Vector2(0, 23), 14.0, 0.0, TAU, 24, Color("#9c8a68"), 3.0, true)
-	for i in range(5):
-		var lenha := centro + Vector2(-9 + i * 4, 20 + (i % 2) * 5)
-		draw_line(lenha, lenha + Vector2(10, 3), Color("#49352a"), 3.0, true)
+	var fogueira := centro + Vector2(0, 23)
+	draw_colored_polygon(_poligono_folhagem(fogueira + Vector2(0, 7), 22.0, 10.0, 120), Color("#4b4939", 0.62))
+	draw_circle(fogueira, 12.0, Color("#49372b"))
+	draw_arc(fogueira, 13.0, 0.0, TAU, 28, Color("#b39a6c"), 2.0, true)
+	for lenha in range(4):
+		var inicio := fogueira + Vector2(-10 + lenha * 4, 5 + (lenha % 2) * 3)
+		draw_line(inicio, inicio + Vector2(12, 3), Color("#39281f"), 3.0, true)
+	draw_colored_polygon(PackedVector2Array([
+		fogueira + Vector2(-5, 1), fogueira + Vector2(-2, -10),
+		fogueira + Vector2(2, -15), fogueira + Vector2(6, -2),
+		fogueira + Vector2(2, 5)
+	]), Color("#e68a3e", 0.9))
+	draw_colored_polygon(PackedVector2Array([
+		fogueira + Vector2(-2, 0), fogueira + Vector2(0, -8),
+		fogueira + Vector2(3, -3), fogueira + Vector2(2, 3)
+	]), Color("#ffe19a", 0.92))
 	var marco := centro + Vector2(132, 38)
 	draw_rect(Rect2(marco + Vector2(-3, -18), Vector2(6, 38)), Color("#4a3828"))
 	draw_rect(Rect2(marco + Vector2(-17, -18), Vector2(34, 14)), Color("#876644"))
