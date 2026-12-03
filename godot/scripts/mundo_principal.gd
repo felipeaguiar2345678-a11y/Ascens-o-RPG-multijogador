@@ -1736,12 +1736,53 @@ func _desenhar_clareira_inicial() -> void:
 
 
 func _desenhar_abrigo_clareira(centro: Vector2, escala: float) -> void:
-	draw_rect(Rect2(centro + Vector2(-20, -5) * escala, Vector2(40, 28) * escala), Color("#4a392c"))
-	draw_rect(Rect2(centro + Vector2(-17, -3) * escala, Vector2(34, 22) * escala), Color("#8b6947"))
-	draw_colored_polygon(PackedVector2Array([centro + Vector2(-25, -5) * escala, centro + Vector2(0, -27) * escala, centro + Vector2(25, -5) * escala, centro + Vector2(18, 1) * escala, centro + Vector2(-18, 1) * escala]), Color("#51382c"))
-	draw_colored_polygon(PackedVector2Array([centro + Vector2(-19, -7) * escala, centro + Vector2(0, -23) * escala, centro + Vector2(19, -7) * escala]), Color("#a06a43"))
-	draw_rect(Rect2(centro + Vector2(-5, 8) * escala, Vector2(10, 15) * escala), Color("#302820"))
-	draw_rect(Rect2(centro + Vector2(9, 2) * escala, Vector2(5, 5) * escala), Color("#e4c47a"))
+	# Pequena cabana de madeira e pedra, com volume, beirais e telhas desenhadas à mão.
+	var sombra := _poligono_folhagem(centro + Vector2(4, 13) * escala, 28.0 * escala, 10.0 * escala, 201)
+	draw_colored_polygon(sombra, Color("#1d2a22", 0.38))
+	draw_colored_polygon(PackedVector2Array([
+		centro + Vector2(-22, 5) * escala, centro + Vector2(-17, 20) * escala,
+		centro + Vector2(17, 20) * escala, centro + Vector2(23, 5) * escala,
+		centro + Vector2(18, 0) * escala, centro + Vector2(-18, 0) * escala
+	]), Color("#776a53"))
+	draw_rect(Rect2(centro + Vector2(-18, -7) * escala, Vector2(36, 25) * escala), Color("#b79b70"))
+	draw_rect(Rect2(centro + Vector2(-15, -5) * escala, Vector2(30, 21) * escala), Color("#d0b58a"))
+	draw_rect(Rect2(centro + Vector2(-18, 8) * escala, Vector2(36, 3) * escala), Color("#8a6948"))
+	# Vigas laterais e tábuas dão leitura de construção, sem virar um bloco liso.
+	draw_line(centro + Vector2(-16, -5) * escala, centro + Vector2(-16, 15) * escala, Color("#684a34"), 2.0 * escala, true)
+	draw_line(centro + Vector2(16, -5) * escala, centro + Vector2(16, 15) * escala, Color("#684a34"), 2.0 * escala, true)
+	draw_line(centro + Vector2(-12, 3) * escala, centro + Vector2(-12, 14) * escala, Color("#b28c5f", 0.7), 1.0 * escala, true)
+	draw_line(centro + Vector2(11, 3) * escala, centro + Vector2(11, 14) * escala, Color("#b28c5f", 0.7), 1.0 * escala, true)
+	# Telhado de duas águas, com sombra de beiral e fiadas sutis de telhas.
+	draw_colored_polygon(PackedVector2Array([
+		centro + Vector2(-26, -7) * escala, centro + Vector2(0, -30) * escala,
+		centro + Vector2(27, -7) * escala, centro + Vector2(21, -2) * escala,
+		centro + Vector2(-21, -2) * escala
+	]), Color("#3d3028"))
+	draw_colored_polygon(PackedVector2Array([
+		centro + Vector2(-22, -8) * escala, centro + Vector2(0, -27) * escala,
+		centro + Vector2(23, -8) * escala, centro + Vector2(17, -5) * escala,
+		centro + Vector2(-17, -5) * escala
+	]), Color("#87543b"))
+	draw_colored_polygon(PackedVector2Array([
+		centro + Vector2(-20, -8) * escala, centro + Vector2(0, -26) * escala,
+		centro + Vector2(-2, -8) * escala
+	]), Color("#a86d49", 0.82))
+	for telha in range(4):
+		var y := -19.0 + float(telha) * 4.0
+		draw_line(centro + Vector2(-13 + telha * 2, y) * escala, centro + Vector2(0, y - 8 + telha * 2) * escala, Color("#5e3d30", 0.72), 1.2 * escala, true)
+		draw_line(centro + Vector2(2, y - 8 + telha * 2) * escala, centro + Vector2(14 - telha, y + 1) * escala, Color("#bd8054", 0.55), 1.0 * escala, true)
+	# Porta, soleira e janela aquecida.
+	draw_rect(Rect2(centro + Vector2(-5, 4) * escala, Vector2(10, 14) * escala), Color("#50382a"))
+	draw_rect(Rect2(centro + Vector2(-3, 6) * escala, Vector2(6, 12) * escala), Color("#765038"))
+	draw_circle(centro + Vector2(2, 12) * escala, 1.0 * escala, Color("#d9b36e"))
+	draw_rect(Rect2(centro + Vector2(9, -1) * escala, Vector2(6, 7) * escala), Color("#65452f"))
+	draw_rect(Rect2(centro + Vector2(10, 0) * escala, Vector2(4, 5) * escala), Color("#f2d38c"))
+	draw_line(centro + Vector2(12, 0) * escala, centro + Vector2(12, 5) * escala, Color("#8a6541"), 1.0 * escala, true)
+	# Chaminé discreta com pedra no topo.
+	draw_rect(Rect2(centro + Vector2(10, -28) * escala, Vector2(6, 13) * escala), Color("#6b5544"))
+	draw_rect(Rect2(centro + Vector2(9, -29) * escala, Vector2(8, 3) * escala), Color("#a18b6c"))
+	draw_line(centro + Vector2(13, -31) * escala, centro + Vector2(14, -36) * escala, Color("#b8b4a5", 0.28), 2.0 * escala, true)
+
 
 func _desenhar_estradas() -> void:
 	var estrada_principal := PackedVector2Array([
