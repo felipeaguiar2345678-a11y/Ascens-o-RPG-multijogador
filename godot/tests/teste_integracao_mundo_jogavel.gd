@@ -178,13 +178,18 @@ func _executar() -> void:
 		mundo.free()
 		return
 
-	var perfil_original_loja: Dictionary = RedeMultiplayer.perfil_personagem_atual.duplicate(true)
-	RedeMultiplayer.perfil_personagem_atual = {
+	var rede_multiplayer := root.get_node_or_null("RedeMultiplayer")
+	if rede_multiplayer == null:
+		_falhar("O singleton de multiplayer não está disponível para o teste da loja.")
+		mundo.free()
+		return
+	var perfil_original_loja: Dictionary = rede_multiplayer.get("perfil_personagem_atual").duplicate(true)
+	rede_multiplayer.set("perfil_personagem_atual", {
 		"inventario":[
 			{"itemId":"madeira_arcana","nome":"Madeira Arcana","categoria":"material","raridade":"incomum","quantidade":4},
 			{"itemId":"erva_lunar","nome":"Erva Lunar","categoria":"material","raridade":"incomum","quantidade":2}
 		]
-	}
+	})
 	mundo.call("_alternar_modo_loja_aurelia")
 	if not modo_venda_aberto(alternar_modo):
 		_falhar("O mercador não alternou para o modo de venda.")
@@ -204,7 +209,7 @@ func _executar() -> void:
 		_falhar("O modo de venda não listou os materiais existentes com quantidade e preço corretos.")
 		mundo.free()
 		return
-	RedeMultiplayer.perfil_personagem_atual = perfil_original_loja
+	rede_multiplayer.set("perfil_personagem_atual", perfil_original_loja)
 	mundo.call("_alternar_modo_loja_aurelia")
 	var quantidade_botoes_restaurados := 0
 	for linha_compra in lista_itens_loja.get_children():
