@@ -626,7 +626,14 @@ func _criar_arvores() -> void:
 		Vector2(-15.6, 19.6), Vector2(-20.2, 15.5), Vector2(-17.4, 10.5),
 		Vector2(-12.8, 15.0),
 		# Silhuetas distantes fecham a continuidade da mata sem alinhar a borda.
-		Vector2(-29.0, 8.8), Vector2(28.2, 14.6), Vector2(-3.0, -28.0)
+		Vector2(-29.0, 8.8), Vector2(28.2, 14.6), Vector2(-3.0, -28.0),
+		# Novos grupos de transição: copas em profundidades diferentes fecham
+		# os vazios da borda sem invadir o espaço aberto do acampamento.
+		Vector2(-28.0, -20.0), Vector2(-26.0, -7.8), Vector2(-25.8, 4.0),
+		Vector2(-22.8, 11.0), Vector2(-18.8, 17.8), Vector2(-11.8, 27.0),
+		Vector2(-6.0, 27.8), Vector2(5.6, 27.0), Vector2(11.8, 25.2),
+		Vector2(17.8, 20.8), Vector2(25.8, 18.2), Vector2(28.0, 5.0),
+		Vector2(27.8, -8.2), Vector2(15.6, -24.0), Vector2(-18.2, -23.0)
 	]
 	for indice in range(posicoes.size()):
 		_criar_arvore(posicoes[indice], indice)
@@ -939,7 +946,12 @@ func _criar_arbustos() -> void:
 		Vector2(12.2, 3.6), Vector2(10.4, 8.4), Vector2(7.2, 12.6),
 		Vector2(3.4, 14.0), Vector2(-1.8, 13.3),
 		Vector2(-6.8, 11.7), Vector2(-10.8, 8.4), Vector2(-13.8, 3.4),
-		Vector2(-14.2, -2.8), Vector2(-9.4, -4.5)
+		Vector2(-14.2, -2.8), Vector2(-9.4, -4.5),
+		# Grupos menores em meia-lua, deixando intervalos de passagem entre eles.
+		Vector2(-18.2, -15.0), Vector2(-16.4, -7.0), Vector2(-17.6, 6.8),
+		Vector2(-12.0, 17.2), Vector2(-4.0, 18.4), Vector2(5.0, 18.0),
+		Vector2(15.8, 13.2), Vector2(17.2, 5.0), Vector2(16.8, -5.8),
+		Vector2(11.2, -16.4), Vector2(2.0, -18.0), Vector2(-8.4, -17.4)
 	]
 	for indice in range(posicoes.size()):
 		_criar_arbusto(posicoes[indice], indice)
@@ -1019,7 +1031,11 @@ func _criar_vegetacao_rasteira() -> void:
 		Vector2(-12.4, 5.8), Vector2(-13.2, 0.8), Vector2(-11.8, -4.8),
 		Vector2(-6.0, -5.2), Vector2(4.8, -6.6), Vector2(7.2, 4.8),
 		Vector2(-7.4, 4.2), Vector2(2.0, 8.4), Vector2(-2.8, -8.0),
-		Vector2(15.2, 8.4), Vector2(-16.0, 9.6)
+		Vector2(15.2, 8.4), Vector2(-16.0, 9.6),
+		Vector2(-19.0, -10.8), Vector2(-17.8, 1.2), Vector2(-13.6, 15.2),
+		Vector2(-5.8, 18.0), Vector2(3.6, 18.4), Vector2(12.8, 14.8),
+		Vector2(17.0, 8.0), Vector2(17.6, -3.0), Vector2(14.8, -13.4),
+		Vector2(5.8, -17.2), Vector2(-4.0, -17.8), Vector2(-12.0, -16.4)
 	]
 	for indice in range(posicoes.size()):
 		var samambaia := Node3D.new()
