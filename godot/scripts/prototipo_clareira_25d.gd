@@ -101,6 +101,7 @@ func _ready() -> void:
 	_criar_avatar_personagem_25d()
 	_criar_arvores()
 	_criar_mata_distante()
+	_criar_subbosque_distante()
 	_criar_arbustos()
 	_criar_vegetacao_rasteira()
 	_criar_grama()
@@ -642,6 +643,48 @@ func _criar_mata_distante() -> void:
 				continue
 			_criar_arvore(posicao, indice)
 			indice += 1
+
+
+func _criar_subbosque_distante() -> void:
+	# O sub-bosque acompanha a expansão da mata: arbustos em manchas
+	# irregulares e samambaias dispersas sob as copas, sem preencher tudo.
+	var ruido_subbosque := FastNoiseLite.new()
+	ruido_subbosque.seed = 7319026
+	ruido_subbosque.frequency = 0.16
+	ruido_subbosque.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	ruido_subbosque.fractal_octaves = 2
+	var indice_arbusto := 100
+	var indice_samambaia := 0
+	for z in range(-6, 7):
+		for x in range(-6, 7):
+			var centro := Vector2(float(x) * 8.7, float(z) * 8.7)
+			if centro.length() < 31.0 or centro.length() > 53.0:
+				continue
+			var densidade := ruido_subbosque.get_noise_2d(centro.x - 13.0, centro.y + 29.0)
+			var variacao := Vector2(
+				sin(float(x * 17 + z * 31)) * 1.8,
+				cos(float(x * 23 - z * 11)) * 1.7
+			)
+			var posicao := centro + variacao
+			if densidade > 0.08 and posicao.length() > 30.0:
+				_criar_arbusto(posicao, indice_arbusto)
+				indice_arbusto += 1
+			if densidade > -0.28 and posmod(x * 7 + z * 11, 3) != 0:
+				var samambaia := Node3D.new()
+				samambaia.name = "Samambaia_Mata_%03d" % indice_samambaia
+				samambaia.position = Vector3(
+					posicao.x,
+					_altura_terreno(posicao.x, posicao.y) + 0.015,
+					posicao.y
+				)
+				samambaia.rotation.y = float(indice_samambaia) * 1.618
+				var modelo_indice := posmod(indice_samambaia, MODELOS_SAMAMBAIAS.size())
+				var modelo := MODELOS_SAMAMBAIAS[modelo_indice].instantiate() as Node3D
+				modelo.name = "ModeloVegetacao"
+				modelo.scale = Vector3.ONE * (0.24 if modelo_indice == 0 else 0.32)
+				samambaia.add_child(modelo)
+				add_child(samambaia)
+				indice_samambaia += 1
 
 
 func _criar_arvore(posicao: Vector2, variante: int) -> void:
