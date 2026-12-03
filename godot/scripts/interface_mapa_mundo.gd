@@ -1,6 +1,7 @@
 extends Control
 ## HUD cartográfico: minimapa circular e mapa-múndi com zoom e arrasto.
 const Geometria = preload("res://scripts/sistema_geometria_mundo.gd")
+const MALHAS_GEOGRAFICAS = preload("res://scripts/sistema_malhas_geograficas.gd")
 const COR_OCEANO := Color("#183c49")
 const COR_COSTA := Color("#d5c18f")
 const COR_ESTRADA := Color("#d4bd8b")
@@ -14,6 +15,7 @@ const TEXTURA_REGIAO_CENTRAL: Texture2D = preload("res://assets/biomas/terreno_r
 const TEXTURA_DESERTO_ANCESTRAL: Texture2D = preload("res://assets/biomas/terreno_deserto_ancestral.svg")
 
 var jogador: Node2D
+var _malhas_geograficas: Dictionary = {}
 var jogadores_remotos: Dictionary
 var mapa_aberto := false
 var zoom_mapa := 1.0
@@ -226,30 +228,21 @@ func _obter_textura_terreno_continente(id: String) -> Texture2D:
 			return TEXTURA_AURELIA
 
 
-func _desenhar_poligono_geografico(pontos_mundo: PackedVector2Array, centro: Vector2, escala: float, pan: Vector2, textura: Texture2D, cor_base: Color, opacidade: float = 0.92) -> void:
+func _desenhar_poligono_geografico(pontos_mundo: PackedVector2Array, centro: Vector2, escala: float, pan: Vector2, textura: Texture2D, cor_base: Color, opacidade: float, id_malha: String) -> void:
 	if pontos_mundo.size() < 3:
 		return
-	var triangulos := Geometry2D.triangulate_polygon(pontos_mundo)
-	if triangulos.is_empty():
+	if not _malhas_geograficas.has(id_malha):
+		_malhas_geograficas[id_malha] = MALHAS_GEOGRAFICAS.criar(pontos_mundo, cor_base, opacidade)
+	var malhas: Dictionary = _malhas_geograficas[id_malha]
+	if malhas.is_empty():
 		return
-	var cor_textura := Color(1.0, 1.0, 1.0, opacidade)
-	for indice in range(0, triangulos.size(), 3):
-		var triangulo_tela := PackedVector2Array()
-		var triangulo_mundo := PackedVector2Array()
-		var uvs := PackedVector2Array()
-		for indice_ponto in range(3):
-			var ponto_mundo: Vector2 = pontos_mundo[triangulos[indice + indice_ponto]]
-			triangulo_mundo.append(ponto_mundo)
-			triangulo_tela.append(_projetar(ponto_mundo, centro, escala, pan))
-			uvs.append(ponto_mundo / 512.0)
-		# Triângulos quase colineares podem surgir em costas muito detalhadas.
-		# Eles têm área visual desprezível e são descartados antes do renderer.
-		var area_tela := absf((triangulo_tela[1] - triangulo_tela[0]).cross(triangulo_tela[2] - triangulo_tela[0]))
-		if area_tela <= 0.02:
-			continue
-		draw_colored_polygon(triangulo_tela, cor_base)
-		if textura != null:
-			draw_polygon(triangulo_tela, PackedColorArray([cor_textura, cor_textura, cor_textura]), uvs, textura)
+	var origem := centro - Geometria.CENTRO_MUNDO * escala + pan
+	var transformacao := Transform2D(0.0, origem, Vector2.ONE * escala)
+	# ArrayMesh fica retido no cache do CanvasItem; draw_mesh não depende de
+	# PackedArrays locais que seriam liberados antes do processamento do desenho.
+	draw_mesh(malhas["base"], null, transformacao)
+	if textura != null:
+		draw_mesh(malhas["textura"], textura, transformacao)
 
 
 func _desenhar_oceano_texturizado(centro: Vector2, raio: float) -> void:
@@ -269,12 +262,14 @@ func _desenhar_geografia(centro: Vector2, raio: float, escala: float, pan: Vecto
 	var continentes: Array = Geometria.obter_continentes()
 	for continente in continentes:
 		var pontos_mundo: PackedVector2Array = continente["pontos"]
-		var textura := _obter_textura_terreno_continente(str(continente.get("id", "")))
-		_desenhar_poligono_geografico(pontos_mundo, centro, escala, pan, textura, continente["cor"], 0.94)
+		var id_continente := str(continente.get("id", "continente"))
+		var textura := _obter_textura_terreno_continente(id_continente)
+		_desenhar_poligono_geografico(pontos_mundo, centro, escala, pan, textura, continente["cor"], 0.94, "continente_" + id_continente)
 
 	for regiao in Geometria.obter_regioes_bioma():
 		var pontos_regiao: PackedVector2Array = regiao.get("pontos", PackedVector2Array())
-		_desenhar_poligono_geografico(pontos_regiao, centro, escala, pan, TEXTURA_DESERTO_ANCESTRAL, Color("#b18a55"), 0.96)
+		var id_regiao := str(regiao.get("id", "bioma"))
+		_desenhar_poligono_geografico(pontos_regiao, centro, escala, pan, TEXTURA_DESERTO_ANCESTRAL, Color("#b18a55"), 0.96, "bioma_" + id_regiao)
 
 	# Contorno cartográfico em camadas: rocha, areia, água rasa e espuma.
 	for continente in continentes:
@@ -339,7 +334,7 @@ func _desenhar_geografia(centro: Vector2, raio: float, escala: float, pan: Vecto
 		_desenhar_ponto_mapa(Vector2(1530, 820), centro, escala, pan, raio, Color("#6db4a9"), 4.0, "")
 		_rotulo_mapa("MONTANHAS GÉLIDAS", Vector2(1380, 565), centro, escala, pan, raio, Color("#e3edf0"))
 		_rotulo_mapa("FLORESTA ARCANA", Vector2(550, 1120), centro, escala, pan, raio, Color("#e0e8c7"))
-		_rotulo_mapa("DESERTO ANCESTRAL", Vector2(740, 1640), centro, escala, pan, raio, Color("#f0d09b"))
+		_rotulo_mapa("DESERTO ANCESTRAL", Vector2(560, 1560), centro, escala, pan, raio, Color("#f0d09b"))
 		_rotulo_mapa("IMPÉRIO", Vector2(1510, 1500), centro, escala, pan, raio, Color("#f8e4b7"))
 		_rotulo_mapa("REGIÃO DAS SOMBRAS", Vector2(1870, 1300), centro, escala, pan, raio, Color("#e1d8ec"))
 		_rotulo_mapa("REGIÃO CENTRAL", Vector2(1310, 2035), centro, escala, pan, raio, Color("#e0e8c7"))

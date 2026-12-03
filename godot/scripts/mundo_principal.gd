@@ -18,6 +18,7 @@ const MAPA_TILED_SCRIPT = preload("res://scripts/mapa_tiled_runtime.gd")
 
 const TAMANHO_MUNDO := Vector2(2400.0, 2400.0)
 const Geometria = preload("res://scripts/sistema_geometria_mundo.gd")
+const MALHAS_GEOGRAFICAS = preload("res://scripts/sistema_malhas_geograficas.gd")
 const SISTEMA_SERPENTE_MUNDO = preload("res://scripts/sistema_serpente_mundo.gd")
 const COR_TERRA := Color("#526b45")
 const COR_CAMINHO := Color("#a9956d")
@@ -87,6 +88,7 @@ var painel_indicador_lunar: PanelContainer
 var texto_indicador_lunar: Label
 var animacao_evento_celeste: Tween
 var jogadores_remotos: Dictionary = {}
+var _malhas_geograficas: Dictionary = {}
 var interface_interacao_jogador: CanvasLayer
 var criaturas_persistentes: Dictionary = {}
 var mimicos_mapa: Dictionary = {}
@@ -1272,30 +1274,19 @@ func _obter_textura_terreno_continente(id: String) -> Texture2D:
 			return TEXTURA_SOLO_ARCANO
 
 
-func _desenhar_poligono_com_textura(pontos: PackedVector2Array, textura: Texture2D, cor_base: Color, opacidade: float = 0.78) -> void:
+func _desenhar_poligono_com_textura(pontos: PackedVector2Array, textura: Texture2D, cor_base: Color, opacidade: float, id_malha: String) -> void:
 	if pontos.size() < 3:
 		return
-	var triangulos := Geometry2D.triangulate_polygon(pontos)
-	if triangulos.is_empty():
+	if not _malhas_geograficas.has(id_malha):
+		_malhas_geograficas[id_malha] = MALHAS_GEOGRAFICAS.criar(pontos, cor_base, opacidade)
+	var malhas: Dictionary = _malhas_geograficas[id_malha]
+	if malhas.is_empty():
 		return
-	var cor_textura := Color(1.0, 1.0, 1.0, opacidade)
-	for indice in range(0, triangulos.size(), 3):
-		var triangulo := PackedVector2Array([
-			pontos[triangulos[indice]],
-			pontos[triangulos[indice + 1]],
-			pontos[triangulos[indice + 2]]
-		])
-		# Evita enviar triângulos degenerados para o renderer em costas suavizadas.
-		var area_dobrada := absf((triangulo[1] - triangulo[0]).cross(triangulo[2] - triangulo[0]))
-		if area_dobrada <= 0.05:
-			continue
-		draw_colored_polygon(triangulo, cor_base)
-		if textura == null:
-			continue
-		var uvs := PackedVector2Array()
-		for ponto in triangulo:
-			uvs.append(ponto / 512.0)
-		draw_polygon(triangulo, PackedColorArray([cor_textura, cor_textura, cor_textura]), uvs, textura)
+	# O recurso ArrayMesh é retido no nó e mantém os buffers de vértices
+	# disponíveis até o renderer processar o comando de desenho.
+	draw_mesh(malhas["base"], null)
+	if textura != null:
+		draw_mesh(malhas["textura"], textura)
 
 
 func _desenhar_continentes() -> void:
@@ -1304,12 +1295,13 @@ func _desenhar_continentes() -> void:
 		var pontos: PackedVector2Array = continente["pontos"]
 		var cor: Color = continente["cor"]
 		var id := str(continente.get("id", ""))
-		_desenhar_poligono_com_textura(pontos, _obter_textura_terreno_continente(id), cor, 0.86)
+		_desenhar_poligono_com_textura(pontos, _obter_textura_terreno_continente(id), cor, 0.86, "continente_" + id)
 
 	# O Deserto Ancestral ocupa o sul das Terras Ocidentais; não é outro continente.
 	for regiao in Geometria.obter_regioes_bioma():
 		var pontos_regiao: PackedVector2Array = regiao.get("pontos", PackedVector2Array())
-		_desenhar_poligono_com_textura(pontos_regiao, TEXTURA_DESERTO_ANCESTRAL, Color("#b18a55"), 0.91)
+		var id_regiao := str(regiao.get("id", "bioma"))
+		_desenhar_poligono_com_textura(pontos_regiao, TEXTURA_DESERTO_ANCESTRAL, Color("#b18a55"), 0.91, "bioma_" + id_regiao)
 
 	# Camadas de areia, água rasa e espuma acompanham a costa validada pelo servidor.
 	for continente in continentes:
