@@ -564,14 +564,14 @@ func obter_posicao_mundo_2d_do_avatar() -> Vector2:
 
 func _criar_arvores() -> void:
 	# Maciços de mata com densidades diferentes, clareiras secundárias e
-	# corredores naturais. As posições evitam o acampamento, o riacho e as trilhas.
+	# corredores naturais. As posições evitam o acampamento e o riacho, preservando aberturas naturais.
 	var posicoes: Array[Vector2] = [
 		# Bosque ocidental: duas pequenas manchas conectadas por árvores jovens.
 		Vector2(-24.0, -18.0), Vector2(-20.8, -18.8), Vector2(-17.2, -16.4),
 		Vector2(-25.2, -13.0), Vector2(-21.0, -11.8), Vector2(-17.8, -9.8),
 		Vector2(-24.0, -5.0), Vector2(-20.0, -3.8), Vector2(-17.0, -1.8),
 		Vector2(-23.5, 3.8),
-		# Mata do norte com uma abertura central para a trilha de entrada.
+		# Mata do norte com uma abertura irregular que pode ser descoberta explorando.
 		Vector2(-13.0, -24.0), Vector2(-8.8, -20.8), Vector2(-4.0, -24.5),
 		Vector2(4.4, -23.0), Vector2(9.2, -24.0), Vector2(13.2, -20.0),
 		Vector2(17.0, -17.2),
@@ -579,7 +579,7 @@ func _criar_arvores() -> void:
 		Vector2(20.0, -14.0), Vector2(24.0, -15.6), Vector2(18.2, -10.0),
 		Vector2(22.4, -8.0), Vector2(26.0, -2.0), Vector2(21.0, 2.8),
 		Vector2(25.0, 7.2), Vector2(19.0, 10.8),
-		# Mata sul menos densa junto às trilhas de saída.
+		# Mata sul menos densa, com intervalos naturais entre os grupos.
 		Vector2(13.0, 18.0), Vector2(8.6, 21.8), Vector2(4.2, 18.8),
 		Vector2(-0.8, 24.2), Vector2(-5.4, 21.5), Vector2(-10.6, 24.0),
 		Vector2(-15.6, 19.6), Vector2(-20.2, 15.5), Vector2(-17.4, 10.5),
@@ -896,7 +896,7 @@ func _ponto_copa(raio: float, altura_copa: float, variante: int, t: float, angul
 
 func _criar_arbustos() -> void:
 	# Touceiras em pequenos conjuntos deslocados: algumas acompanham o riacho,
-	# outras surgem sob as árvores e nas bordas das trilhas, sem formar um anel.
+	# outras surgem sob as árvores e perto da água, sem formar um anel.
 	var posicoes: Array[Vector2] = [
 		Vector2(-14.0, -10.2), Vector2(-11.6, -12.8), Vector2(-8.1, -13.6),
 		Vector2(-5.0, -9.7), Vector2(-1.9, -12.4),
@@ -1016,7 +1016,7 @@ func _criar_vegetacao_rasteira() -> void:
 
 
 func _criar_grama() -> void:
-	# Pequenas moitas de capim acompanham água, pedras e bordas das trilhas.
+	# Pequenas moitas de capim acompanham água, pedras e transições de terreno.
 	# Mantemos intervalos largos para o centro do acampamento continuar limpo.
 	var posicoes: Array[Vector2] = [
 		Vector2(-15.0, -8.8), Vector2(-12.8, -13.8), Vector2(-7.0, -15.4),
