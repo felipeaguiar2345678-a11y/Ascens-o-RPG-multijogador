@@ -357,7 +357,7 @@ func _criar_prado_visual() -> void:
 			_adicionar_vertice(superficie, p11, Vector2(u1, v1))
 	var material := StandardMaterial3D.new()
 	material.albedo_texture = TEXTURA_PRADO
-	material.albedo_color = Color(0.92, 0.98, 0.84, 0.32)
+	material.albedo_color = Color(0.92, 0.98, 0.84, 0.22)
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.roughness = 1.0
 	material.specular = 0.0
