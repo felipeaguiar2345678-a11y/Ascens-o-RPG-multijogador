@@ -59,7 +59,9 @@ A especificação integral fornecida pelo jogador está preservada em `ESPECIFIC
 - A passada de escala foi capturada com sucesso e mostra proporções distintas, mas o padrão de uma única espécie ainda é provisório. A próxima captura deve validar também a nova escala de textura, o riacho e o sub-bosque compacto.
 - A câmera ortográfica foi ampliada para 38 unidades após a captura anterior ainda mostrar copas cortadas; o teste agora exige a faixa de 36 a 40 unidades.
 - A captura anterior também revelou folhagem clara e recortada no modelo importado, arbustos achatados, riacho angular e textura de solo excessivamente granular. A revisão atual prioriza árvores procedurais de três silhuetas, arbustos com volumes mais altos, samambaias em malha própria, riacho suavizado e repetição mais ampla da textura.
-- A nova composição ainda precisa de captura e inspeção visual; o piloto permanece não aprovado até que a cena real confirme os ganhos sem regressões de desempenho.
+- A captura do commit `145814e5` confirmou copas inteiras e curso d'água contínuo, mas revelou árvores pequenas e excessivamente estilizadas, solo ainda muito saturado e sub-bosque rarefeito. O piloto segue não aprovado visualmente.
+- A segunda revisão ampliou o terreno para 80×80 unidades (para remover a borda retangular do enquadramento), agrupou as árvores em maciços assimétricos, aumentou altura e volume das copas, refinou a malha de folhagem, escureceu água/pedras/folhas e engrossou as frondes das samambaias.
+- Os testes agora verificam extensão mínima do terreno, pelo menos 16 árvores procedurais e 18 grupos de samambaias, além de manter a validação de água, trilhas e colisões. A captura desta revisão ainda precisa ser inspecionada.
 
 ### Elementos a produzir e validar no piloto
 
