@@ -29,6 +29,7 @@ jobs:
           curl --fail --location --retry 3 "$base/tree1.glb" -o "$destino/CommonTree_1.glb"
           curl --fail --location --retry 3 "$base/tree2.glb" -o "$destino/CommonTree_2.glb"
           curl --fail --location --retry 3 "$base/tree3.glb" -o "$destino/CommonTree_4.glb"
+          curl --fail --location --retry 3 "$base/bush.glb" -o "$destino/Bush_Common.glb"
 
           for modelo in "$destino"/*.glb; do
             test "$(stat -c%s "$modelo")" -gt 100000
@@ -43,6 +44,7 @@ jobs:
           - CommonTree 1 (CommonTree_1.glb)
           - CommonTree 2 (CommonTree_2.glb)
           - CommonTree 4 (CommonTree_4.glb)
+          - Bush Common (Bush_Common.glb)
 
           Autor: Quaternius
           Pacote de origem: https://quaternius.itch.io/stylized-nature-megakit
