@@ -193,7 +193,9 @@ func _executar() -> void:
 		_falhar("O pequeno curso d'água não foi criado.")
 		return
 	var rio := piloto.get_node("Rio") as MeshInstance3D
-	var material_rio := rio.mesh.surface_get_material(0) as ShaderMaterial if rio != null and rio.mesh != null else null
+	var material_rio: ShaderMaterial = null
+	if rio != null and rio.mesh != null:
+		material_rio = rio.mesh.surface_get_material(0) as ShaderMaterial
 	if material_rio == null or material_rio.shader == null:
 		_falhar("O riacho precisa usar o shader animado de água.")
 		return
