@@ -20,7 +20,7 @@ func _initialize() -> void:
 		if not is_finite(ponto.x) or not is_finite(ponto.y):
 			_falhar("A suavização produziu coordenadas não finitas.")
 			return
-	if Cartografia.suavizar_caminho_cartografico(PackedVector2Array([Vector2.ZERO, Vector2.ONE]), 8).size() != 2:
+	if Cartografia.suavizar_caminho_aberto(PackedVector2Array([Vector2.ZERO, Vector2.ONE]), 8).size() != 2:
 		_falhar("Caminhos curtos devem permanecer válidos.")
 		return
 	print("TESTE DE CARTOGRAFIA: cursos suaves, extremos preservados e amostras válidas.")
