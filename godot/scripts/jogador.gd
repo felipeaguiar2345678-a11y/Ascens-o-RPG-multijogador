@@ -58,7 +58,7 @@ func _physics_process(_delta: float) -> void:
 	velocity = direcao.normalized() * velocidade
 	# Antecipação local espelha a validação do servidor e evita correções bruscas.
 	var destino_previsto := global_position + velocity * _delta
-	if velocity.length_squared() > 0.0 and not SistemaColisoes.trajeto_valido(global_position, destino_previsto):
+	if velocity.length_squared() > 0.0 and not SistemaColisoes.trajeto_valido(global_position, destino_previsto, false, {}, [], true):
 		velocity = Vector2.ZERO
 	move_and_slide()
 	if is_instance_valid(_avatar_personagem):
