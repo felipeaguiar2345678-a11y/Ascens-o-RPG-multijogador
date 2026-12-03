@@ -1,0 +1,75 @@
+extends SceneTree
+## Exercita as mesmas trocas de cena do fluxo real, sem precisar de credenciais Firebase
+## nem conectar a um servidor remoto.
+
+func _initialize() -> void:
+	call_deferred("_executar")
+
+
+func _executar() -> void:
+	var login_packed := load("res://scenes/conexao_multiplayer.tscn") as PackedScene
+	if login_packed == null:
+		_falhar("A cena de login não pôde ser carregada.")
+		return
+
+	var erro_login := change_scene_to_packed(login_packed)
+	if erro_login != OK:
+		_falhar("A transição inicial para o login falhou: %d" % erro_login)
+		return
+	await process_frame
+
+	var login := current_scene as Control
+	if login == null or login.name != "ConexaoMultiplayer":
+		_falhar("A tela de login não se tornou a cena atual.")
+		return
+	if not (login.get("campo_email") is LineEdit) or not (login.get("campo_senha") is LineEdit):
+		_falhar("A tela de login não criou seus campos.")
+		return
+
+	# Simula somente o sinal de autenticação concluída. Não altera tokens nem
+	# autentica a conta de teste; chama a mesma transição usada pelo Firebase.
+	login.call("_ao_autenticacao_concluida", "uid-fluxo-teste", "teste@ascensao.invalid")
+	await process_frame
+	await process_frame
+
+	var criacao := current_scene as Control
+	if criacao == null or criacao.name != "CriacaoPersonagem":
+		_falhar("O login não conseguiu trocar para a criação de personagem.")
+		return
+	if not (criacao.get("campo_nome") is LineEdit) or not (criacao.get("botao_criar") is Button):
+		_falhar("A criação de personagem não inicializou os controles principais.")
+		return
+
+	# Exercita a mesma função chamada após a confirmação autoritativa da criação.
+	criacao.call("_entrar_no_mundo_principal")
+	await process_frame
+	await process_frame
+	await process_frame
+
+	var mundo := current_scene as Node2D
+	if mundo == null or mundo.name != "MundoPrincipal":
+		_falhar("A criação de personagem não conseguiu entrar no mundo principal.")
+		return
+
+	var jogador := mundo.get_node_or_null("Jogador") as CharacterBody2D
+	if jogador == null:
+		_falhar("A cena do mundo abriu, mas não criou o jogador.")
+		return
+	if jogador.get_node_or_null("AvatarPersonagem") == null:
+		_falhar("O mundo abriu, mas o avatar não foi criado.")
+		return
+	var camera := jogador.get_node_or_null("Camera2D") as Camera2D
+	if camera == null or not camera.is_current():
+		_falhar("A câmera principal não ficou ativa após a transição.")
+
+	var mapa := mundo.get_node_or_null("VegetacaoMapaTiled")
+	if mapa == null or not bool(mapa.get("esta_carregado")):
+		_falhar("O mundo abriu sem carregar o mapa da Clareira Inicial.")
+
+	print("FLUXO DE ENTRADA OK: login -> criação de personagem -> mundo principal, jogador, avatar, câmera e mapa Tiled.")
+	quit(0)
+
+
+func _falhar(mensagem: String) -> void:
+	push_error("TESTE FLUXO DE ENTRADA: " + mensagem)
+	quit(1)
