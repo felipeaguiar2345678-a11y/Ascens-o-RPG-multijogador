@@ -20,10 +20,6 @@ const ARTE_CASA_AURELIA_02: Texture2D = preload("res://assets/biomas/casa_aureli
 const ARTE_TORRE_AURELIA: Texture2D = preload("res://assets/biomas/torre_aurelia.svg")
 const ARTE_PORTAO_AURELIA: Texture2D = preload("res://assets/biomas/portao_aurelia.svg")
 const ARTE_MURALHA_AURELIA: Texture2D = preload("res://assets/biomas/muralha_aurelia.svg")
-const ARTE_SALGUEIRO_SOMBRIO: Texture2D = preload("res://assets/biomas/arvore_salgueiro_arcano.svg")
-const ARTE_ARVORE_ANCESTRAL: Texture2D = preload("res://assets/biomas/arvore_ancestral_arcana.svg")
-const ARTE_ARVORE_ARCANA_01: Texture2D = preload("res://assets/biomas/arvore_arcana_01.svg")
-const ARTE_BARRACA_MERCADO: Texture2D = preload("res://assets/biomas/barraca_mercado_aurelia.svg")
 
 const MODELOS_ARVORES: Array[PackedScene] = [
 	preload("res://assets/nature/quaternius/megakit/CommonTree_1.gltf"),
@@ -534,30 +530,23 @@ func _aplicar_materiais_arvore_mapa(no: Node, variante: int) -> void:
 
 
 func _criar_arvores_misticas_floresta() -> void:
-	_criar_sprite_aurelia(
-		self,
-		"Arvore_Ancestral_Floresta",
-		ARTE_ARVORE_ANCESTRAL,
-		_mapear_posicao("ocidente", Vector2(455, 980), 0.1) + Vector3(0.0, 2.45, 0.0),
-		0.021,
-		Color("#e4f0c9")
-	)
-	_criar_sprite_aurelia(
-		self,
-		"Salgueiro_Arcano_Floresta",
-		ARTE_SALGUEIRO_SOMBRIO,
-		_mapear_posicao("ocidente", Vector2(705, 1200), 0.1) + Vector3(0.0, 2.0, 0.0),
-		0.019,
-		Color("#d0e3b6")
-	)
-	_criar_sprite_aurelia(
-		self,
-		"Arvore_Arcana_Dourada",
-		ARTE_ARVORE_ARCANA_01,
-		_mapear_posicao("ocidente", Vector2(795, 1005), 0.1) + Vector3(0.0, 1.9, 0.0),
-		0.018,
-		Color("#dbe8c2")
-	)
+	var pontos: Array[Vector2] = [
+		Vector2(455, 980), Vector2(705, 1200), Vector2(795, 1005)
+	]
+	for indice in range(pontos.size()):
+		var modelo := MODELOS_ARVORES[7 - indice]
+		var arvore := modelo.instantiate() as Node3D
+		if arvore == null:
+			continue
+		var raiz := Node3D.new()
+		raiz.name = "Arvore_Arcana_3D_%02d" % indice
+		raiz.position = _mapear_posicao("ocidente", pontos[indice], 0.045)
+		raiz.rotation.y = float(indice) * 1.71
+		var escala := 0.58 + float(indice) * 0.045
+		arvore.scale = Vector3(escala, escala * 1.14, escala)
+		_aplicar_materiais_arvore_mapa(arvore, indice + 80)
+		raiz.add_child(arvore)
+		add_child(raiz)
 
 
 func _criar_vegetacao_baixa_floresta() -> void:
@@ -870,32 +859,31 @@ func _criar_vila_comercial(nome: String, centro: Vector2, casas: Array[Vector3])
 
 	var praca := MeshInstance3D.new()
 	var base_praca := CylinderMesh.new()
-	base_praca.top_radius = 0.72
-	base_praca.bottom_radius = 0.72
-	base_praca.height = 0.045
-	base_praca.radial_segments = 20
+	base_praca.top_radius = 0.86
+	base_praca.bottom_radius = 0.86
+	base_praca.height = 0.06
+	base_praca.radial_segments = 24
 	praca.mesh = base_praca
 	praca.position.y = 0.035
 	praca.material_override = _material_solido(Color("#a99470"))
 	vila.add_child(praca)
 
 	for indice in range(casas.size()):
-		var textura := ARTE_CASA_AURELIA_01 if posmod(indice, 2) == 0 else ARTE_CASA_AURELIA_02
-		_criar_sprite_aurelia(
+		var largura := 0.62 + float(posmod(indice, 3)) * 0.08
+		var altura := 0.46 + float(posmod(indice * 3, 3)) * 0.08
+		_criar_predio_local(
 			vila,
-			"Casa_%02d" % indice,
-			textura,
-			casas[indice] + Vector3(0.0, 0.86, 0.0),
-			0.0088
+			casas[indice],
+			largura,
+			largura * 0.88,
+			altura,
+			0.34 + float(posmod(indice, 2)) * 0.06,
+			Color("#d9c8a4"),
+			Color("#8c503b") if posmod(indice, 2) == 0 else Color("#a66b48"),
+			false
 		)
 
-	_criar_sprite_aurelia(
-		vila,
-		"Barraca_Mercado",
-		ARTE_BARRACA_MERCADO,
-		Vector3(0.0, 0.78, 0.18),
-		0.0095
-	)
+	_criar_barraca_vila(vila, Vector3(0.0, 0.0, 0.1))
 
 	var fonte := MeshInstance3D.new()
 	var agua := CylinderMesh.new()
@@ -907,6 +895,42 @@ func _criar_vila_comercial(nome: String, centro: Vector2, casas: Array[Vector3])
 	fonte.position = Vector3(0.0, 0.24, 0.0)
 	fonte.material_override = _material_solido(Color("#8f8067"))
 	vila.add_child(fonte)
+
+
+func _criar_barraca_vila(pai: Node3D, posicao: Vector3) -> void:
+	var barraca := Node3D.new()
+	barraca.name = "Barraca_Mercado_3D"
+	barraca.position = posicao + Vector3(0.0, 0.0, 0.95)
+	pai.add_child(barraca)
+
+	var bancada := MeshInstance3D.new()
+	var tampo := BoxMesh.new()
+	tampo.size = Vector3(0.9, 0.16, 0.48)
+	bancada.mesh = tampo
+	bancada.position.y = 0.62
+	bancada.material_override = _material_solido(Color("#795c3f"))
+	barraca.add_child(bancada)
+
+	for lado_x in [-0.38, 0.38]:
+		for lado_z in [-0.16, 0.16]:
+			var suporte := MeshInstance3D.new()
+			var haste := CylinderMesh.new()
+			haste.top_radius = 0.035
+			haste.bottom_radius = 0.045
+			haste.height = 1.05
+			haste.radial_segments = 6
+			suporte.mesh = haste
+			suporte.position = Vector3(lado_x, 0.52, lado_z)
+			suporte.material_override = _material_solido(Color("#80563b"))
+			barraca.add_child(suporte)
+
+	var cobertura := MeshInstance3D.new()
+	var toldo := BoxMesh.new()
+	toldo.size = Vector3(1.12, 0.14, 0.8)
+	cobertura.mesh = toldo
+	cobertura.position.y = 1.12
+	cobertura.material_override = _material_solido(Color("#a74b39"))
+	barraca.add_child(cobertura)
 
 func _criar_estradas_regionais() -> void:
 	_criar_faixa_estrada(
@@ -1371,16 +1395,6 @@ func _criar_bosque_sombrio() -> void:
 		_aplicar_materiais_arvore_sombria(arvore, indice)
 		raiz.add_child(arvore)
 		add_child(raiz)
-
-	_criar_sprite_aurelia(
-		self,
-		"Salgueiro_Arcano_Sombrio",
-		ARTE_SALGUEIRO_SOMBRIO,
-		_mapear_posicao("sombras", Vector2(1850, 1690), 0.1) + Vector3(0.0, 2.0, 0.0),
-		0.019,
-		Color("#76608f")
-	)
-
 
 func _aplicar_materiais_arvore_sombria(no: Node, variante: int) -> void:
 	if no is MeshInstance3D:
