@@ -312,11 +312,21 @@ func _criar_trilhas() -> void:
 		Vector2(4.2, 3.0), Vector2(6.0, 4.8), Vector2(8.8, 6.9),
 		Vector2(11.4, 9.5), Vector2(14.8, 12.0)
 	])
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color("#9a805c")
-	material.roughness = 1.0
-	_criar_faixa("Trilha_Norte", trilha_norte, 0.92, material, 0.045)
-	_criar_faixa("Trilha_Sudeste", trilha_sudeste, 0.78, material, 0.05)
+	# Faixa de solo pisado com borda escurecida e centro de terra mais clara.
+	# As duas camadas ficam ligeiramente acima do terreno para evitar z-fighting.
+	var material_borda := StandardMaterial3D.new()
+	material_borda.albedo_color = Color("#66533b")
+	material_borda.roughness = 1.0
+	material_borda.specular = 0.0
+	var material_trilha := StandardMaterial3D.new()
+	material_trilha.albedo_color = Color("#927b56")
+	material_trilha.roughness = 1.0
+	material_trilha.specular = 0.0
+
+	_criar_faixa("Trilha_Norte_Base", trilha_norte, 1.18, material_borda, 0.075)
+	_criar_faixa("Trilha_Norte", trilha_norte, 0.88, material_trilha, 0.105)
+	_criar_faixa("Trilha_Sudeste_Base", trilha_sudeste, 1.04, material_borda, 0.078)
+	_criar_faixa("Trilha_Sudeste", trilha_sudeste, 0.76, material_trilha, 0.108)
 
 
 func _criar_faixa(nome: String, pontos: PackedVector2Array, largura: float, material: Material, altura_extra: float) -> void:
