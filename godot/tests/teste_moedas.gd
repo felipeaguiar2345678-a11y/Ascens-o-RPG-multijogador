@@ -2,6 +2,8 @@ extends SceneTree
 
 const Repositorio = preload("res://scripts/repositorio_personagem_servidor.gd")
 const SistemaMoedas = preload("res://scripts/sistema_moedas.gd")
+const SistemaLojaAurelia = preload("res://scripts/sistema_loja_aurelia.gd")
+const SistemaEquipamentos = preload("res://scripts/sistema_equipamentos.gd")
 
 func _initialize() -> void:
 	call_deferred("_executar")
@@ -54,7 +56,72 @@ func _executar() -> void:
 	if int(saldo_salvo.get("bronze", -1)) != 50 or int(saldo_salvo.get("ferro", -1)) != 2:
 		_falhar("O saldo convertido não foi persistido.")
 		return
-	print("TESTE DE MOEDAS: saldos, conversão manual, troco, limites e persistência aprovados.")
+
+	# A loja fixa usa os preços do servidor e registra moedas + inventário juntos.
+	if not SistemaLojaAurelia.esta_perto_da_loja(SistemaLojaAurelia.POSICAO_MERCADOR):
+		_falhar("O mercador não reconhece a própria posição.")
+		return
+	if SistemaLojaAurelia.esta_perto_da_loja(SistemaLojaAurelia.POSICAO_MERCADOR + Vector2(150.0, 0.0)):
+		_falhar("O mercador permite negociar fora do alcance.")
+		return
+	if SistemaLojaAurelia.esta_perto_da_loja(Vector2(INF, 0.0)):
+		_falhar("O mercador aceitou coordenada inválida.")
+		return
+	for produto in SistemaLojaAurelia.listar_produtos():
+		var item_id := str(produto.get("itemId", ""))
+		var categoria := str(produto.get("categoria", ""))
+		if item_id.is_empty() or int(produto.get("precoBronze", 0)) <= 0:
+			_falhar("O catálogo possui item ou preço inválido.")
+			return
+		if categoria in ["arma", "equipamento", "escudo", "acessorio"] and SistemaEquipamentos.obter(item_id).is_empty():
+			_falhar("O mercador oferece equipamento sem definição: " + item_id)
+			return
+		if categoria == "consumivel" and str(produto.get("efeito", "")) not in ["cura", "mana"]:
+			_falhar("O mercador oferece consumível sem efeito válido: " + item_id)
+			return
+
+	var compra_pocoes := repositorio.comprar_item_loja(uid, "pocao_cura", 2)
+	if not bool(compra_pocoes.get("ok", false)) or int(compra_pocoes.get("precoTotalBronze", 0)) != 70:
+		_falhar("Não concluiu duas poções pelo preço fixo do catálogo.")
+		return
+	var perfil_apos_pocoes: Dictionary = repositorio.carregar_ou_criar(uid)
+	var moedas_apos_pocoes: Dictionary = perfil_apos_pocoes.get("moedas", {})
+	if SistemaMoedas.valor_total_em_bronze(moedas_apos_pocoes) != 180:
+		_falhar("A compra das poções não debitou exatamente 70 bronzes.")
+		return
+	var pocao_encontrada := false
+	for item in perfil_apos_pocoes.get("inventario", []):
+		if str(item.get("itemId", "")) == "pocao_cura" and int(item.get("quantidade", 0)) == 2:
+			pocao_encontrada = true
+	if not pocao_encontrada:
+		_falhar("A quantidade comprada não foi registrada no inventário.")
+		return
+
+	var compra_espada := repositorio.comprar_item_loja(uid, "espada_madeira", 1)
+	if not bool(compra_espada.get("ok", false)):
+		_falhar("Não comprou a espada inicial da loja.")
+		return
+	var equipamento := repositorio.equipar_item(uid, "espada_madeira")
+	if not bool(equipamento.get("ok", false)):
+		_falhar("O equipamento comprado na loja não pode ser equipado.")
+		return
+
+	var antes_compra_invalida: Dictionary = repositorio.carregar_ou_criar(uid)
+	var saldo_antes_invalida: Dictionary = antes_compra_invalida.get("moedas", {}).duplicate(true)
+	if bool(repositorio.comprar_item_loja(uid, "produto_inventado", 1).get("ok", false)):
+		_falhar("A loja aceitou produto fora do catálogo fixo.")
+		return
+	if bool(repositorio.comprar_item_loja(uid, "pocao_mana", 0).get("ok", false)):
+		_falhar("A loja aceitou quantidade zero.")
+		return
+	if bool(repositorio.comprar_item_loja(uid, "pocao_mana", 3).get("ok", false)):
+		_falhar("A loja permitiu compra sem saldo suficiente.")
+		return
+	var depois_compra_invalida: Dictionary = repositorio.carregar_ou_criar(uid)
+	if depois_compra_invalida.get("moedas", {}) != saldo_antes_invalida:
+		_falhar("Compra inválida alterou o saldo do personagem.")
+		return
+	print("TESTE DE MOEDAS/LOJA: conversão, preços fixos, compra, equipamento, saldo insuficiente e persistência aprovados.")
 	quit(0)
 
 func _falhar(mensagem: String) -> void:
