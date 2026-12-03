@@ -1209,6 +1209,28 @@ func _criar_marco_rochoso_oculto() -> void:
 	cobertura.scale = Vector3.ONE * 0.42
 	raiz.add_child(cobertura)
 
+	# Pequenos bolsões de vegetação quebram a silhueta das pedras e escondem
+	# parcialmente a formação quando vista de longe, sem bloquear a passagem.
+	var posicoes_samambaias: Array[Vector3] = [
+		Vector3(1.12, 0.0, -0.72),
+		Vector3(-1.48, 0.0, 0.88),
+		Vector3(0.62, 0.0, 1.42)
+	]
+	for indice in range(posicoes_samambaias.size()):
+		var samambaia := MODELOS_SAMAMBAIAS[posmod(indice, MODELOS_SAMAMBAIAS.size())].instantiate() as Node3D
+		samambaia.name = "Samambaia_Base_%02d" % indice
+		samambaia.position = posicoes_samambaias[indice]
+		samambaia.rotation.y = float(indice) * 1.91
+		samambaia.scale = Vector3.ONE * [0.34, 0.40, 0.31][indice]
+		raiz.add_child(samambaia)
+
+	var arbusto := MODELOS_ARBUSTOS_QUATERNIUS[1].instantiate() as Node3D
+	arbusto.name = "Arbusto_Encobrindo_Rocha"
+	arbusto.position = Vector3(1.72, 0.0, -0.42)
+	arbusto.rotation.y = 0.73
+	arbusto.scale = Vector3.ONE * 0.48
+	raiz.add_child(arbusto)
+
 
 func _aplicar_material_folhas_verdes(no: Node) -> void:
 	if no is MeshInstance3D:
