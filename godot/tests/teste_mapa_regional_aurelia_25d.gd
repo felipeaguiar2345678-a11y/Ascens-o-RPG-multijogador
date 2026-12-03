@@ -23,6 +23,11 @@ func _executar() -> void:
 		_falhar("O Mar Eterno precisa separar visualmente as massas terrestres.")
 		return
 	for continente in GEOMETRIA.obter_continentes():
+		var raiz_agua := mapa.get_node_or_null("Continente_" + str(continente.get("id", ""))) as Node3D
+		if raiz_agua == null or raiz_agua.get_node_or_null("Espuma_Costeira") == null:
+			_falhar("A transição entre terra e mar precisa ter leitura costeira.")
+			return
+	for continente in GEOMETRIA.obter_continentes():
 		var id := str(continente.get("id", ""))
 		var raiz := mapa.get_node_or_null("Continente_" + id) as Node3D
 		if raiz == null:
@@ -49,6 +54,16 @@ func _executar() -> void:
 	]:
 		if mapa.get_node_or_null(nome) == null:
 			_falhar("Falta um marco importante da composição regional: " + nome)
+			return
+
+	var capital := mapa.get_node_or_null("Capital_Aurelia") as Node3D
+	if capital == null:
+		_falhar("A capital ilustrada de Aurélia não foi criada.")
+		return
+	for nome_sprite in ["Castelo_Ilustrado", "Portao_Ilustrado", "Torre_Ocidental_Ilustrada", "Casa_Ilustrada_00"]:
+		var sprite := capital.get_node_or_null(nome_sprite) as Sprite3D
+		if sprite == null or sprite.texture == null:
+			_falhar("A arquitetura ilustrada da capital está ausente: " + nome_sprite)
 			return
 
 	var arvore_count := 0
