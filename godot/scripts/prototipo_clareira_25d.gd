@@ -630,7 +630,7 @@ func _criar_mata_distante() -> void:
 			var centro := Vector2(float(x) * 8.7, float(z) * 8.7)
 			var variacao := ruido_mata.get_noise_2d(centro.x + 17.0, centro.y - 31.0)
 			var distancia := centro.length()
-			if distancia < 31.0 or distancia > 57.0:
+			if distancia < 25.0 or distancia > 57.0:
 				continue
 			# Densidade variável: bolsões fechados alternam com pequenas
 			# aberturas irregulares, nunca alinhadas como trilhas.
@@ -641,7 +641,7 @@ func _criar_mata_distante() -> void:
 				cos(float(x * 13 - z * 29)) * 2.0
 			)
 			var posicao := centro + deslocamento
-			if posicao.length() < 30.0:
+			if posicao.length() < 24.5:
 				continue
 			_criar_arvore(posicao, indice)
 			indice += 1
@@ -660,7 +660,7 @@ func _criar_subbosque_distante() -> void:
 	for z in range(-6, 7):
 		for x in range(-6, 7):
 			var centro := Vector2(float(x) * 8.7, float(z) * 8.7)
-			if centro.length() < 31.0 or centro.length() > 53.0:
+			if centro.length() < 25.0 or centro.length() > 53.0:
 				continue
 			var densidade := ruido_subbosque.get_noise_2d(centro.x - 13.0, centro.y + 29.0)
 			var variacao := Vector2(
@@ -668,7 +668,7 @@ func _criar_subbosque_distante() -> void:
 				cos(float(x * 23 - z * 11)) * 1.7
 			)
 			var posicao := centro + variacao
-			if densidade > 0.08 and posicao.length() > 30.0:
+			if densidade > 0.08 and posicao.length() > 24.5:
 				_criar_arbusto(posicao, indice_arbusto)
 				indice_arbusto += 1
 			if densidade > -0.28 and posmod(x * 7 + z * 11, 3) != 0:
