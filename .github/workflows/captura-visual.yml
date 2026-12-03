@@ -56,8 +56,18 @@ jobs:
               for _i in range(8):
                   await process_frame
 
-              # A captura automatizada não conecta ao servidor. Injeta um contexto
-              # noturno apenas nesta instância de teste para validar a iluminação.
+              # A captura automatizada não conecta ao servidor. Os contextos são
+              # injetados somente nesta instância para revisar luz diurna e noturna.
+              var contexto_dia := {
+                  "dia": 1,
+                  "hora": 12,
+                  "minuto": 0,
+                  "segundoNoCiclo": 6000,
+                  "duracaoCicloSegundos": 12600,
+                  "periodo": "dia",
+                  "faseLunar": "lua_cheia",
+                  "eventoCeleste": {"id": "nenhum", "nome": "Céu comum"}
+              }
               var contexto_noite := {
                   "dia": 1,
                   "hora": 0,
@@ -69,50 +79,52 @@ jobs:
                   "eventoCeleste": {"id": "nenhum", "nome": "Céu comum"}
               }
               if mundo.has_method("_capturar_contexto_visual"):
-                  mundo.call("_capturar_contexto_visual", contexto_noite)
+                  mundo.call("_capturar_contexto_visual", contexto_dia)
               else:
                   var ceu = mundo.get("ceu_mundo")
                   var iluminacao = mundo.get("iluminacao_ambiente_mundo")
                   if ceu != null:
-                      ceu.call("atualizar_contexto", contexto_noite)
+                      ceu.call("atualizar_contexto", contexto_dia)
                   if iluminacao != null:
-                      iluminacao.call("atualizar_contexto", contexto_noite)
+                      iluminacao.call("atualizar_contexto", contexto_dia)
               await create_timer(22.0).timeout
-
-              var imagem := root.get_texture().get_image()
-              if imagem.is_empty():
-                  push_error("A captura do mundo ficou vazia.")
+              if not _salvar_captura("ascensao-mundo-real.png"):
                   quit(1)
                   return
 
-              var caminho := OS.get_environment("GITHUB_WORKSPACE").path_join("artifacts/ascensao-mundo-real.png")
-              var erro := imagem.save_png(caminho)
-              if erro != OK:
-                  push_error("Falha ao salvar a captura: %s" % erro)
+              if mundo.has_method("_capturar_contexto_visual"):
+                  mundo.call("_capturar_contexto_visual", contexto_noite)
+              await create_timer(0.8).timeout
+              if not _salvar_captura("ascensao-mundo-noturno.png"):
                   quit(1)
                   return
 
-              # Segunda vista: enquadramento real da borda da Floresta Arcana.
+              # A partir daqui, todas as áreas são revistas à luz do dia para
+              # comparar terreno, marcos e leitura de navegação sem o filtro noturno.
+              if mundo.has_method("_capturar_contexto_visual"):
+                  mundo.call("_capturar_contexto_visual", contexto_dia)
               var jogador_captura := mundo.get("jogador") as Node2D
               if jogador_captura == null:
-                  push_error("Não foi possível localizar o avatar para a captura da floresta.")
+                  push_error("Não foi possível localizar o avatar para as capturas por bioma.")
                   quit(1)
                   return
-              jogador_captura.global_position = Vector2(650.0, 1320.0)
-              for _i in range(60):
-                  await process_frame
-              await create_timer(0.5).timeout
-              var imagem_floresta := root.get_texture().get_image()
-              if imagem_floresta.is_empty():
-                  push_error("A captura da Floresta Arcana ficou vazia.")
-                  quit(1)
-                  return
-              var caminho_floresta := OS.get_environment("GITHUB_WORKSPACE").path_join("artifacts/ascensao-floresta-arcana.png")
-              var erro_floresta := imagem_floresta.save_png(caminho_floresta)
-              if erro_floresta != OK:
-                  push_error("Falha ao salvar a captura da floresta: %s" % erro_floresta)
-                  quit(1)
-                  return
+
+              var vistas_biomas := [
+                  {"nome": "ascensao-floresta-arcana.png", "posicao": Vector2(650.0, 1320.0)},
+                  {"nome": "ascensao-montanhas-gelidas.png", "posicao": Vector2(1325.0, 585.0)},
+                  {"nome": "ascensao-deserto-ancestral.png", "posicao": Vector2(560.0, 1640.0)},
+                  {"nome": "ascensao-regiao-das-sombras.png", "posicao": Vector2(1870.0, 1440.0)},
+                  {"nome": "ascensao-aurelia.png", "posicao": Vector2(1260.0, 1010.0)},
+                  {"nome": "ascensao-clareira-inicial.png", "posicao": Vector2(1190.0, 1520.0)}
+              ]
+              for vista in vistas_biomas:
+                  jogador_captura.global_position = vista["posicao"]
+                  for _i in range(60):
+                      await process_frame
+                  await create_timer(0.35).timeout
+                  if not _salvar_captura(str(vista["nome"])):
+                      quit(1)
+                      return
 
               # Terceira vista: abrir o mapa-múndi para revisar a geografia inteira.
               var mapa_mundi = mundo.get_node_or_null("InterfaceMapaMundo/MapaCircular")
@@ -141,7 +153,20 @@ jobs:
               print("CAPTURA_REAL_GODOT=artifacts/ascensao-mundo-real.png")
               print("CAPTURA_FLORESTA_GODOT=artifacts/ascensao-floresta-arcana.png")
               print("CAPTURA_MAPA_MUNDI_GODOT=artifacts/ascensao-mapa-mundi.png")
+              print("CAPTURAS_BIOMAS_GODOT=%d" % vistas_biomas.size())
               quit()
+
+          func _salvar_captura(nome: String) -> bool:
+              var imagem := root.get_texture().get_image()
+              if imagem.is_empty():
+                  push_error("A captura ficou vazia: " + nome)
+                  return false
+              var caminho := OS.get_environment("GITHUB_WORKSPACE").path_join("artifacts/" + nome)
+              var erro := imagem.save_png(caminho)
+              if erro != OK:
+                  push_error("Falha ao salvar %s: %s" % [nome, erro])
+                  return false
+              return true
           GDSCRIPT
           GODOT=/tmp/godot/Godot_v4.7.2-stable_linux.x86_64
           xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 "$GODOT" --path godot --script /tmp/capturar_mundo.gd
