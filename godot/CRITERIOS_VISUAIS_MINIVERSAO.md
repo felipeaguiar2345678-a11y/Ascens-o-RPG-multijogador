@@ -12,12 +12,13 @@ Este documento é um bloqueio de aceite da mini versão. Não autoriza distribui
 
 ## Entregas visuais obrigatórias
 
-### 1. Mundo — Clareira Inicial e Floresta Arcana
-- [ ] Cenário top-down contínuo com terreno pintado/detalhado, variação de solo e transições naturais entre biomas.
-- [ ] Vegetação em camadas: árvores com copas, arbustos, grama, flores, raízes e elementos de primeiro plano.
-- [ ] Rios e margens legíveis, pedras, elevações, trilhas, clareiras e limites naturais.
-- [ ] Construções/vilas com silhueta, telhados, portas, janelas e detalhes; sem caixas provisórias.
-- [ ] Aurelia reconhecível ao sul/ao fundo, com composição de distância e atmosfera.
+### 1. Mundo — mini área jogável de Aurélia
+- [ ] Clareira Inicial completa, com abrigo, fogueira, recursos, NPCs e circulação livre.
+- [ ] Trecho explorável da Floresta Arcana, conectado à Clareira por trilhas legíveis e com vegetação em camadas: árvores, arbustos, grama, flores, raízes e primeiro plano.
+- [ ] Estrada contínua até Aurélia e uma parte central da cidade realmente visitável, com ruas, casas, muralhas, portão, comércio e NPCs.
+- [ ] Rios e margens legíveis, pedras, elevações, clareiras e limites naturais coerentes com a área jogável.
+- [ ] Construções com silhueta, telhados, portas, janelas e detalhes; sem caixas provisórias ou prédios apenas decorativos quando deveriam ser acessíveis.
+- [ ] Linguagem 2.5D coerente: câmera superior inclinada, modelos com profundidade, sombras e escala consistente entre terreno, personagem, criaturas e edifícios.
 - [ ] Iluminação, sombras e paleta coerentes durante dia/noite; eventos celestes sem halo artificial ao redor da lua.
 - [ ] Colisões alinhadas à arte, sem bloquear áreas visualmente livres nem permitir atravessar obstáculos sólidos.
 
