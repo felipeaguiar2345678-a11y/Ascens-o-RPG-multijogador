@@ -1,4 +1,4 @@
-name: Importar modelos de árvores CC0
+name: Importar modelos de natureza Quaternius CC0
 
 on:
   push:
@@ -24,50 +24,84 @@ jobs:
           set -euo pipefail
           destino="godot/assets/nature/quaternius/megakit"
           mkdir -p "$destino"
-          rm -f "$destino/Bush_Common.glb"
-          base="https://raw.githubusercontent.com/anshaneja5/skyline-run/main/public/assets/models"
           gltf_base="https://raw.githubusercontent.com/tilakpatell/tilakverse-assets/main/quaternius/stylized-nature-megakit/glTF"
+          tree_base="https://raw.githubusercontent.com/anshaneja5/skyline-run/main/public/assets/models"
 
-          curl --fail --location --retry 3 "$base/tree1.glb" -o "$destino/CommonTree_1.glb"
-          curl --fail --location --retry 3 "$base/tree2.glb" -o "$destino/CommonTree_2.glb"
-          curl --fail --location --retry 3 "$base/tree3.glb" -o "$destino/CommonTree_4.glb"
-          # Bush_Common original do pacote: GLTF com buffer e textura relativos.
-          curl --fail --location --retry 3 "$gltf_base/Bush_Common.gltf" -o "$destino/Bush_Common.gltf"
-          curl --fail --location --retry 3 "$gltf_base/Bush_Common.bin" -o "$destino/Bush_Common.bin"
-          curl --fail --location --retry 3 "$gltf_base/Leaves_TwistedTree_C.png" -o "$destino/Leaves_TwistedTree_C.png"
+          # Árvores maiores usadas no plano de fundo.
+          curl --fail --location --retry 3 "$tree_base/tree1.glb" -o "$destino/CommonTree_1.glb"
+          curl --fail --location --retry 3 "$tree_base/tree2.glb" -o "$destino/CommonTree_2.glb"
+          curl --fail --location --retry 3 "$tree_base/tree3.glb" -o "$destino/CommonTree_4.glb"
+
+          baixar_modelo() {
+            local nome="$1"
+            curl --fail --location --retry 3 "$gltf_base/$nome.gltf" -o "$destino/$nome.gltf"
+            curl --fail --location --retry 3 "$gltf_base/$nome.bin" -o "$destino/$nome.bin"
+          }
+
+          # Vegetação rasteira com silhuetas verdadeiras do pacote.
+          for nome in Fern_1 Fern_2 Grass_Common_Short Grass_Common_Tall; do
+            baixar_modelo "$nome"
+          done
+
+          # Flores em pequenas touceiras e cogumelos de sub-bosque.
+          for nome in Flower_1_Group Flower_3_Group Mushroom_Common Mushroom_Oyster Mushroom_RedCap; do
+            baixar_modelo "$nome"
+          done
+
+          # Rochas facetadas para substituir as esferas provisórias.
+          for nome in Rock_Big_1 Rock_Medium_2; do
+            baixar_modelo "$nome"
+          done
+
+          # Texturas compartilhadas entre os modelos glTF.
+          for textura in Leaves.png Flowers.png Grass.png Mushrooms.png Rocks_Diffuse.png; do
+            curl --fail --location --retry 3 "$gltf_base/$textura" -o "$destino/$textura"
+            test "$(stat -c%s "$destino/$textura")" -gt 5000
+          done
 
           for modelo in "$destino"/*.glb; do
             test "$(stat -c%s "$modelo")" -gt 100000
             assinatura="$(head -c 4 "$modelo")"
             test "$assinatura" = "glTF"
           done
-          test "$(stat -c%s "$destino/Bush_Common.gltf")" -gt 1000
-          test "$(stat -c%s "$destino/Bush_Common.bin")" -gt 50000
-          test "$(stat -c%s "$destino/Leaves_TwistedTree_C.png")" -gt 50000
-          grep -q 'Bush_Common.bin' "$destino/Bush_Common.gltf"
-          grep -q 'Leaves_TwistedTree_C.png' "$destino/Bush_Common.gltf"
+
+          for nome in Fern_1 Fern_2 Grass_Common_Short Grass_Common_Tall Flower_1_Group Flower_3_Group Mushroom_Common Mushroom_Oyster Mushroom_RedCap Rock_Big_1 Rock_Medium_2; do
+            test "$(stat -c%s "$destino/$nome.gltf")" -gt 1000
+            test -s "$destino/$nome.bin"
+            grep -q "$nome.bin" "$destino/$nome.gltf"
+          done
+
+          grep -q 'Leaves.png' "$destino/Fern_1.gltf"
+          grep -q 'Flowers.png' "$destino/Flower_1_Group.gltf"
+          grep -q 'Grass.png' "$destino/Grass_Common_Tall.gltf"
+          grep -q 'Mushrooms.png' "$destino/Mushroom_RedCap.gltf"
+          grep -q 'Rocks_Diffuse.png' "$destino/Rock_Big_1.gltf"
+
+          # Remove o arbusto com coloração incorreta; o sub-bosque usa as novas
+          # malhas importadas e o sistema de copas próprio já validado.
+          rm -f "$destino/Bush_Common.glb" "$destino/Bush_Common.gltf" "$destino/Bush_Common.bin" "$destino/Leaves_TwistedTree_C.png"
 
           cat > "$destino/CREDITOS_CC0.md" <<'EOF'
-          # Árvores Quaternius — Stylized Nature MegaKit
+          # Quaternius — Stylized Nature MegaKit
 
-          Modelos incluídos:
-          - CommonTree 1 (CommonTree_1.glb)
-          - CommonTree 2 (CommonTree_2.glb)
-          - CommonTree 4 (CommonTree_4.glb)
-          - Bush Common (Bush_Common.gltf + Bush_Common.bin + Leaves_TwistedTree_C.png)
+          Recursos integrados ao Ascensão do Soberano:
+          - CommonTree 1, 2 e 4 (GLB)
+          - Fern 1 e 2
+          - Grass Common Short e Tall
+          - Flower 1 Group e Flower 3 Group
+          - Mushroom Common, Oyster e RedCap
+          - Rock Big 1 e Rock Medium 2
 
-          Autor: Quaternius
-          Pacote de origem: https://quaternius.itch.io/stylized-nature-megakit
-          Licença: CC0 1.0 Universal — domínio público / sem exigência de atribuição.
-          As árvores GLB são cópias otimizadas publicadas em:
-          https://github.com/anshaneja5/skyline-run/tree/main/public/assets/models
-          O arbusto GLTF e os seus ficheiros de textura/binário vêm de:
+          Autor original: Quaternius
+          Pacote: https://quaternius.itch.io/stylized-nature-megakit
+          Licença: CC0 1.0 Universal — uso pessoal e comercial, sem exigência de atribuição.
+          Modelos glTF, binários e texturas espelhados em:
           https://github.com/tilakpatell/tilakverse-assets/tree/main/quaternius/stylized-nature-megakit/glTF
-
-          Os modelos são usados como recursos de cenário do projeto Ascensão do Soberano.
+          Árvores GLB otimizadas publicadas em:
+          https://github.com/anshaneja5/skyline-run/tree/main/public/assets/models
           EOF
 
-          (cd "$destino" && sha256sum *.glb Bush_Common.gltf Bush_Common.bin Leaves_TwistedTree_C.png > SHA256SUMS.txt)
+          (cd "$destino" && sha256sum *.glb *.gltf *.bin *.png > SHA256SUMS.txt)
 
       - name: Registrar modelos no repositório
         shell: bash
@@ -77,8 +111,8 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add godot/assets/nature/quaternius/megakit
           if git diff --cached --quiet; then
-            echo "Nenhum arquivo novo para registrar."
+            echo "Nenhum recurso novo para registrar."
             exit 0
           fi
-          git commit -m "Adiciona árvores 3D Quaternius CC0"
+          git commit -m "Adiciona vegetação, flores e rochas Quaternius CC0"
           git push origin HEAD:main
