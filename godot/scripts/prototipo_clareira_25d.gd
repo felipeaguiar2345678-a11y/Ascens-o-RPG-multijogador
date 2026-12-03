@@ -71,7 +71,7 @@ var _luz_principal_visual: DirectionalLight3D
 var _avatar_personagem_25d: Node2D
 var _viewport_avatar_personagem_25d: SubViewport
 var _personagem_visual_25d: Node3D
-var _ponte_atores_25d: Node3D
+var _ponte_atores_25d
 var _origem_jogador_2d_25d: Node2D
 var _alvo_cor_fundo := Color("#344b39")
 var _alvo_cor_ambiente := Color("#d4dfc8")
