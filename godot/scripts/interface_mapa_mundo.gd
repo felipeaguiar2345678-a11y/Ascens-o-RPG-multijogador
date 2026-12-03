@@ -334,7 +334,7 @@ func _desenhar_geografia(centro: Vector2, raio: float, escala: float, pan: Vecto
 		_desenhar_ponto_mapa(Vector2(1530, 820), centro, escala, pan, raio, Color("#6db4a9"), 4.0, "")
 		_rotulo_mapa("MONTANHAS GÉLIDAS", Vector2(1380, 565), centro, escala, pan, raio, Color("#e3edf0"))
 		_rotulo_mapa("FLORESTA ARCANA", Vector2(550, 1120), centro, escala, pan, raio, Color("#e0e8c7"))
-		_rotulo_mapa("DESERTO ANCESTRAL", Vector2(700, 1700), centro, escala, pan, raio, Color("#f0d09b"))
+		_rotulo_mapa("DESERTO ANCESTRAL", Vector2(500, 1780), centro, escala, pan, raio, Color("#f0d09b"))
 		_rotulo_mapa("IMPÉRIO", Vector2(1510, 1500), centro, escala, pan, raio, Color("#f8e4b7"))
 		_rotulo_mapa("REGIÃO DAS SOMBRAS", Vector2(1870, 1300), centro, escala, pan, raio, Color("#e1d8ec"))
 		_rotulo_mapa("REGIÃO CENTRAL", Vector2(1310, 2035), centro, escala, pan, raio, Color("#e0e8c7"))
@@ -372,13 +372,52 @@ func _desenhar_marcas_cartograficas(centro: Vector2, raio: float) -> void:
 
 
 func _desenhar_motivos_biomas(centro: Vector2, escala: float, pan: Vector2, raio: float) -> void:
-	# Montanhas nevadas — cadeia central com sombras azuladas e cristas claras.
-	for mundo in [Vector2(1070, 560), Vector2(1190, 435), Vector2(1320, 515), Vector2(1450, 405), Vector2(1570, 520), Vector2(1690, 565)]:
+	# Cordilheira principal: uma espinha de rocha contínua une picos e contrafortes.
+	var espinha_montanhas := PackedVector2Array([
+		Vector2(990, 600), Vector2(1090, 540), Vector2(1195, 500),
+		Vector2(1305, 535), Vector2(1415, 470), Vector2(1515, 505),
+		Vector2(1610, 550), Vector2(1715, 600)
+	])
+	_desenhar_linha_geografica(espinha_montanhas, centro, escala, pan, Color("#536d75", 0.78), maxf(2.2, escala * 42.0))
+	_desenhar_linha_geografica(espinha_montanhas, centro, escala, pan, Color("#a8bdba", 0.52), maxf(1.0, escala * 15.0))
+	for mundo in [
+		Vector2(1010, 575), Vector2(1100, 520), Vector2(1205, 430),
+		Vector2(1305, 500), Vector2(1410, 410), Vector2(1510, 460),
+		Vector2(1610, 520), Vector2(1700, 565)
+	]:
 		_desenhar_montanha_cartografica(mundo, centro, escala, pan, raio)
 
-	# Copas individuais em pequenas clareiras da Floresta Arcana e do Império.
-	for mundo in [Vector2(320, 1000), Vector2(455, 890), Vector2(610, 940), Vector2(770, 1015), Vector2(375, 1210), Vector2(555, 1300), Vector2(760, 1240), Vector2(270, 1110), Vector2(520, 1110), Vector2(840, 1320), Vector2(1080, 1120), Vector2(1550, 1190), Vector2(1540, 1570)]:
+	# Floresta Arcana: três bosques irregulares, em vez de árvores igualmente espaçadas.
+	for mundo in [
+		Vector2(315, 930), Vector2(365, 885), Vector2(420, 955), Vector2(350, 1015), Vector2(445, 1045),
+		Vector2(525, 900), Vector2(585, 950), Vector2(645, 910), Vector2(620, 1005), Vector2(700, 1050),
+		Vector2(735, 1150), Vector2(795, 1205), Vector2(745, 1280), Vector2(660, 1245), Vector2(575, 1310),
+		Vector2(1080, 1120), Vector2(1550, 1190), Vector2(1540, 1570)
+	]:
 		_desenhar_arvore_cartografica(mundo, centro, escala, pan, raio, false)
+
+	# Cursos de água interiores alimentam a floresta e os vales do Império.
+	var riacho_floresta := PackedVector2Array([
+		Vector2(300, 850), Vector2(350, 925), Vector2(330, 1000),
+		Vector2(385, 1080), Vector2(375, 1160), Vector2(425, 1235),
+		Vector2(465, 1320)
+	])
+	var riacho_imperial := PackedVector2Array([
+		Vector2(1085, 920), Vector2(1130, 980), Vector2(1110, 1040),
+		Vector2(1160, 1100), Vector2(1145, 1170), Vector2(1195, 1230)
+	])
+	_desenhar_caminho_mapeado(riacho_floresta, centro, escala, pan, raio, COR_RIO, maxf(0.8, escala * 7.0))
+	_desenhar_caminho_mapeado(riacho_imperial, centro, escala, pan, raio, COR_RIO, maxf(0.8, escala * 7.0))
+
+	# Colinas suaves: curvas de nível discretas dão volume sem poluir o mapa.
+	var colinas_ocidente := PackedVector2Array([
+		Vector2(250, 1360), Vector2(355, 1325), Vector2(465, 1345), Vector2(575, 1318), Vector2(675, 1350)
+	])
+	var colinas_centrais := PackedVector2Array([
+		Vector2(980, 1990), Vector2(1100, 1950), Vector2(1230, 1965), Vector2(1360, 1940), Vector2(1510, 1975)
+	])
+	_desenhar_linha_geografica(colinas_ocidente, centro, escala, pan, Color("#b5c28a", 0.42), maxf(0.7, escala * 3.2))
+	_desenhar_linha_geografica(colinas_centrais, centro, escala, pan, Color("#c6c48a", 0.38), maxf(0.7, escala * 3.0))
 
 	# Dunas seguem a faixa sul-oeste do continente, sem atravessar a costa.
 	var duna_1 := PackedVector2Array([Vector2(300, 1620), Vector2(420, 1592), Vector2(550, 1610), Vector2(690, 1582), Vector2(820, 1604)])
@@ -538,6 +577,14 @@ func _direcao_jogador() -> Vector2:
 
 func _projetar(mundo: Vector2, centro: Vector2, escala: float, pan: Vector2) -> Vector2:
 	return centro + (mundo - Geometria.CENTRO_MUNDO) * escala + pan
+
+func _desenhar_linha_geografica(pontos_mundo: PackedVector2Array, centro: Vector2, escala: float, pan: Vector2, cor: Color, largura: float) -> void:
+	if pontos_mundo.size() < 2:
+		return
+	var pontos_tela := PackedVector2Array()
+	for ponto in pontos_mundo:
+		pontos_tela.append(_projetar(ponto, centro, escala, pan))
+	draw_polyline(pontos_tela, cor, largura, true)
 
 func _desenhar_caminho_mapeado(pontos: PackedVector2Array, centro: Vector2, escala: float, pan: Vector2, raio: float, cor: Color, largura: float) -> void:
 	for i in range(pontos.size() - 1):

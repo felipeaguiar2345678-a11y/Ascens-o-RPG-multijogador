@@ -21,76 +21,108 @@ static func obter_continentes() -> Array:
 				"id": "montanhas_gelidas",
 				"nome": "MONTANHAS GÉLIDAS",
 				"cor": Color("#84979b"),
+				# Costa setentrional talhada por fiordes, cabos rochosos e enseadas glaciais.
 				"pontos": PackedVector2Array([
-					Vector2(950, 570), Vector2(910, 460), Vector2(960, 340),
-					Vector2(1060, 240), Vector2(1200, 175), Vector2(1380, 180),
-					Vector2(1540, 250), Vector2(1670, 355), Vector2(1780, 485),
-					Vector2(1810, 590), Vector2(1740, 650), Vector2(1580, 700),
-					Vector2(1400, 740), Vector2(1200, 750), Vector2(1080, 720),
-					Vector2(980, 660)
+					Vector2(950, 570), Vector2(912, 535), Vector2(900, 485),
+					Vector2(915, 442), Vector2(900, 398), Vector2(936, 360),
+					Vector2(1005, 318), Vector2(1050, 245), Vector2(1120, 208),
+					Vector2(1200, 175), Vector2(1325, 166), Vector2(1380, 180),
+					Vector2(1450, 210), Vector2(1508, 245), Vector2(1560, 285),
+					Vector2(1630, 300), Vector2(1670, 355), Vector2(1740, 415),
+					Vector2(1780, 485), Vector2(1810, 590), Vector2(1775, 625),
+					Vector2(1740, 650), Vector2(1640, 680), Vector2(1580, 700),
+					Vector2(1500, 724), Vector2(1400, 740), Vector2(1300, 747),
+					Vector2(1200, 750), Vector2(1100, 735), Vector2(1080, 720),
+					Vector2(1015, 685), Vector2(980, 660)
 				])
 			},
 			{
 				"id": "ocidente",
 				"nome": "TERRAS OCIDENTAIS",
 				"cor": Color("#4d7048"),
+				# Costa ocidental irregular e reentrâncias que formam pequenos golfos florestais.
 				"pontos": PackedVector2Array([
-					Vector2(205, 1080), Vector2(205, 930), Vector2(290, 800),
-					Vector2(450, 720), Vector2(650, 710), Vector2(810, 770),
-					Vector2(900, 880), Vector2(945, 1030), Vector2(945, 1180),
-					Vector2(945, 1350), Vector2(930, 1510), Vector2(900, 1660),
-					Vector2(820, 1780), Vector2(700, 1870), Vector2(560, 1940),
-					Vector2(435, 1900), Vector2(360, 1780), Vector2(270, 1600),
-					Vector2(205, 1400), Vector2(175, 1250)
+					Vector2(205, 1080), Vector2(195, 1010), Vector2(195, 930),
+					Vector2(205, 855), Vector2(290, 800), Vector2(370, 755),
+					Vector2(450, 720), Vector2(560, 700), Vector2(650, 710),
+					Vector2(740, 735), Vector2(810, 770), Vector2(860, 825),
+					Vector2(900, 880), Vector2(925, 950), Vector2(945, 1030),
+					Vector2(932, 1090), Vector2(910, 1135), Vector2(930, 1180),
+					Vector2(942, 1230), Vector2(920, 1280), Vector2(945, 1350),
+					Vector2(932, 1420), Vector2(930, 1510), Vector2(900, 1660),
+					Vector2(820, 1780), Vector2(760, 1835), Vector2(700, 1870),
+					Vector2(650, 1910), Vector2(560, 1940), Vector2(495, 1925),
+					Vector2(435, 1900), Vector2(400, 1840), Vector2(360, 1780),
+					Vector2(330, 1700), Vector2(270, 1600), Vector2(240, 1500),
+					Vector2(205, 1400), Vector2(180, 1320), Vector2(175, 1250)
 				])
 			},
 			{
 				"id": "imperio",
 				"nome": "IMPÉRIO DE AURÉLIA",
 				"cor": Color("#6b804f"),
+				# A costa imperial alterna promontórios baixos e enseadas protegidas.
 				"pontos": PackedVector2Array([
-					Vector2(990, 930), Vector2(1060, 830), Vector2(1200, 770),
-					Vector2(1400, 770), Vector2(1550, 800), Vector2(1660, 900),
-					Vector2(1705, 1040), Vector2(1685, 1200), Vector2(1710, 1370),
-					Vector2(1680, 1530), Vector2(1640, 1700), Vector2(1540, 1820),
-					Vector2(1370, 1850), Vector2(1190, 1850), Vector2(1040, 1790),
-					Vector2(980, 1640), Vector2(970, 1460), Vector2(985, 1280),
-					Vector2(970, 1100)
+					Vector2(990, 930), Vector2(1025, 875), Vector2(1060, 830),
+					Vector2(1115, 798), Vector2(1200, 778), Vector2(1300, 772),
+					Vector2(1400, 770), Vector2(1470, 782), Vector2(1550, 800),
+					Vector2(1605, 835), Vector2(1660, 900), Vector2(1685, 950),
+					Vector2(1705, 1040), Vector2(1690, 1105), Vector2(1668, 1155),
+					Vector2(1685, 1200), Vector2(1702, 1260), Vector2(1710, 1310),
+					Vector2(1705, 1370), Vector2(1688, 1425), Vector2(1662, 1460),
+					Vector2(1695, 1515), Vector2(1680, 1530), Vector2(1660, 1610),
+					Vector2(1640, 1700), Vector2(1600, 1760), Vector2(1540, 1820),
+					Vector2(1450, 1845), Vector2(1370, 1850), Vector2(1290, 1856),
+					Vector2(1190, 1850), Vector2(1110, 1828), Vector2(1040, 1790),
+					Vector2(1005, 1720), Vector2(980, 1640), Vector2(972, 1550),
+					Vector2(970, 1460), Vector2(978, 1385), Vector2(985, 1280),
+					Vector2(974, 1200), Vector2(970, 1100), Vector2(980, 1020)
 				])
 			},
 			{
 				"id": "sombras",
 				"nome": "REGIÃO DAS SOMBRAS",
 				"cor": Color("#4c4b58"),
+				# O litoral sombrio tem escarpas, reentrâncias pantanosas e dois cabos.
 				"pontos": PackedVector2Array([
-					Vector2(1780, 970), Vector2(1880, 860), Vector2(2010, 830),
-					Vector2(2160, 900), Vector2(2220, 1030), Vector2(2238, 1190),
-					Vector2(2200, 1370), Vector2(2160, 1530), Vector2(2110, 1690),
-					Vector2(2010, 1800), Vector2(1900, 1880), Vector2(1810, 1810),
-					Vector2(1760, 1680), Vector2(1770, 1500), Vector2(1745, 1350),
-					Vector2(1760, 1170)
+					Vector2(1780, 970), Vector2(1810, 915), Vector2(1880, 860),
+					Vector2(1960, 828), Vector2(2010, 830), Vector2(2085, 860),
+					Vector2(2160, 900), Vector2(2205, 955), Vector2(2220, 1030),
+					Vector2(2230, 1120), Vector2(2238, 1190), Vector2(2218, 1260),
+					Vector2(2200, 1370), Vector2(2180, 1440), Vector2(2160, 1530),
+					Vector2(2130, 1610), Vector2(2110, 1690), Vector2(2050, 1760),
+					Vector2(2010, 1800), Vector2(1960, 1840), Vector2(1900, 1880),
+					Vector2(1850, 1855), Vector2(1810, 1810), Vector2(1780, 1750),
+					Vector2(1760, 1680), Vector2(1740, 1620), Vector2(1715, 1580),
+					Vector2(1745, 1530), Vector2(1745, 1450), Vector2(1745, 1350),
+					Vector2(1755, 1270), Vector2(1760, 1170), Vector2(1752, 1090),
+					Vector2(1760, 1020)
 				])
 			},
 			{
 				"id": "regiao_central",
 				"nome": "REGIÃO CENTRAL",
 				"cor": Color("#707b50"),
+				# A massa austral tem cabos largos e enseadas suaves no litoral norte.
 				"pontos": PackedVector2Array([
-					Vector2(850, 1950), Vector2(990, 1900), Vector2(1170, 1880),
-					Vector2(1370, 1885), Vector2(1540, 1930), Vector2(1660, 2020),
-					Vector2(1680, 2070), Vector2(1600, 2150), Vector2(1450, 2200),
-					Vector2(1300, 2180), Vector2(1150, 2140), Vector2(980, 2090),
-					Vector2(880, 2030)
+					Vector2(850, 1950), Vector2(920, 1915), Vector2(990, 1900),
+					Vector2(1070, 1883), Vector2(1170, 1880), Vector2(1260, 1884),
+					Vector2(1370, 1885), Vector2(1450, 1898), Vector2(1540, 1930),
+					Vector2(1600, 1970), Vector2(1660, 2020), Vector2(1690, 2065),
+					Vector2(1680, 2100), Vector2(1645, 2130), Vector2(1600, 2150),
+					Vector2(1530, 2180), Vector2(1450, 2200), Vector2(1370, 2195),
+					Vector2(1300, 2180), Vector2(1220, 2160), Vector2(1150, 2140),
+					Vector2(1075, 2110), Vector2(980, 2090), Vector2(920, 2065),
+					Vector2(880, 2030), Vector2(860, 1995)
 				])
 			}
 		]
 		for indice in range(_continentes_cache.size()):
 			var continente: Dictionary = _continentes_cache[indice]
 			var pontos_base: PackedVector2Array = continente.get("pontos", PackedVector2Array())
-			continente["pontos"] = _suavizar_contorno(pontos_base)
+			continente["pontos"] = _suavizar_contorno(pontos_base, 5)
 			_continentes_cache[indice] = continente
 	return _continentes_cache
-
 
 static func obter_regioes_bioma() -> Array:
 	## Sub-regiões visuais não criam novas massas de terra nem alteram colisões.

@@ -15,7 +15,7 @@ func _initialize() -> void:
 			return
 		ids.append(id)
 		var pontos: PackedVector2Array = continente.get("pontos", PackedVector2Array())
-		if pontos.size() < 10:
+		if pontos.size() < 100:
 			_falhar("Uma costa ficou simplificada demais: " + id)
 			return
 		for ponto in pontos:
@@ -36,7 +36,16 @@ func _initialize() -> void:
 			_falhar("O canal %s foi fechado por uma passagem terrestre." % canal["id"])
 			return
 
-	print("TESTE DE TOPOLOGIA: cinco continentes separados por canais navegáveis; nenhuma ponte terrestre.")
+	for marco_terrestre in [
+		Vector2(1260, 1010), Vector2(1190, 1520), Vector2(400, 900),
+		Vector2(650, 1740), Vector2(1780, 580), Vector2(1870, 1440),
+		Vector2(1400, 2040)
+	]:
+		if not Geometria.dentro_do_continente(marco_terrestre):
+			_falhar("Uma área terrestre importante foi perdida no refinamento costeiro: " + str(marco_terrestre))
+			return
+
+	print("TESTE DE TOPOLOGIA: costas detalhadas, cinco continentes, referências terrestres e canais oceânicos aprovados.")
 	quit(0)
 
 
