@@ -734,8 +734,9 @@ func _montar_malha_samambaia(variante: int) -> ArrayMesh:
 			var centro_folha := base.lerp(ponta, t)
 			var raiz_folha := centro_folha - direcao * comprimento * 0.055
 			var ponta_frente := centro_folha + direcao * comprimento * 0.12 + Vector3.UP * 0.025
-			for lado in [-1.0, 1.0]:
-				var ponta_lateral := centro_folha + lateral * lado * largura * 2.8 + direcao * comprimento * 0.045
+			for lado_indice in range(2):
+				var lado: float = -1.0 if lado_indice == 0 else 1.0
+				var ponta_lateral: Vector3 = centro_folha + lateral * lado * largura * 2.8 + direcao * comprimento * 0.045
 				_adicionar_vertice(superficie, raiz_folha, Vector2(0.25, t))
 				_adicionar_vertice(superficie, ponta_lateral, Vector2(0.0 if lado < 0.0 else 1.0, t))
 				_adicionar_vertice(superficie, ponta_frente, Vector2(0.5, t + 0.1))
