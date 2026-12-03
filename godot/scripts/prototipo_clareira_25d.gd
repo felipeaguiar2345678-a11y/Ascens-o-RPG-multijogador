@@ -55,6 +55,19 @@ var _ruido := FastNoiseLite.new()
 var _ruido_solo := FastNoiseLite.new()
 var _material_folhas: Array[StandardMaterial3D] = []
 var _material_pedras: Array[StandardMaterial3D] = []
+var contexto_ciclo_visual: Dictionary = {
+	"periodo": "dia",
+	"faseLunar": "lua_cheia",
+	"eventoCeleste": {"id": "nenhum", "nome": "Céu comum"}
+}
+var _ambiente_visual: Environment
+var _luz_principal_visual: DirectionalLight3D
+var _alvo_cor_fundo := Color("#344b39")
+var _alvo_cor_ambiente := Color("#d4dfc8")
+var _alvo_energia_ambiente := 0.68
+var _alvo_cor_luz := Color("#fff0d5")
+var _alvo_energia_luz := 0.84
+var _alvo_rotacao_luz := Vector3(-54.0, -32.0, 0.0)
 
 
 func _ready() -> void:
@@ -66,8 +79,8 @@ func _ready() -> void:
 	_ruido_solo.noise_type = FastNoiseLite.TYPE_SIMPLEX
 	_ruido_solo.fractal_octaves = 3
 	_ruido_solo.fractal_gain = 0.38
-	# O Birch importado apresentou folhagem recortada e clara demais sob a luz do piloto.
-	# Nesta composição usamos árvores procedurais volumétricas, com três silhuetas distintas.
+	set_process(true)
+	# Modelos Quaternius de cinco silhuetas reais, com materiais suavemente variados.
 	_preparar_materiais()
 	_criar_ambiente()
 	_criar_terreno()
@@ -108,28 +121,29 @@ func _preparar_materiais() -> void:
 
 func _criar_ambiente() -> void:
 	var ambiente := Environment.new()
-	ambiente.background_mode = Environment.BG_COLOR
-	ambiente.background_color = Color("#344b39")
-	ambiente.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	ambiente.ambient_light_color = Color("#d4dfc8")
-	ambiente.ambient_light_energy = 0.68
+	_ambiente_visual = Environment.new()
+	_ambiente_visual.background_mode = Environment.BG_COLOR
+	_ambiente_visual.background_color = _alvo_cor_fundo
+	_ambiente_visual.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	_ambiente_visual.ambient_light_color = _alvo_cor_ambiente
+	_ambiente_visual.ambient_light_energy = _alvo_energia_ambiente
 	var mundo_ambiente := WorldEnvironment.new()
 	mundo_ambiente.name = "Ambiente"
-	mundo_ambiente.environment = ambiente
+	mundo_ambiente.environment = _ambiente_visual
 	add_child(mundo_ambiente)
 
-	var sol := DirectionalLight3D.new()
-	sol.name = "LuzPrincipal"
-	sol.rotation_degrees = Vector3(-54.0, -32.0, 0.0)
-	sol.light_color = Color("#fff0d5")
-	sol.light_energy = 0.84
-	sol.light_specular = 0.35
+	_luz_principal_visual = DirectionalLight3D.new()
+	_luz_principal_visual.name = "LuzPrincipal"
+	_luz_principal_visual.rotation_degrees = _alvo_rotacao_luz
+	_luz_principal_visual.light_color = _alvo_cor_luz
+	_luz_principal_visual.light_energy = _alvo_energia_luz
+	_luz_principal_visual.light_specular = 0.35
 	# Mantém o custo previsível no renderer Compatibility: sombras menos opacas
 	# e ambiente preenchido, sem depender de PCSS (indisponível nesse renderer).
-	sol.shadow_enabled = true
-	sol.shadow_opacity = 0.62
-	sol.shadow_blur = 1.2
-	add_child(sol)
+	_luz_principal_visual.shadow_enabled = true
+	_luz_principal_visual.shadow_opacity = 0.62
+	_luz_principal_visual.shadow_blur = 1.2
+	add_child(_luz_principal_visual)
 
 	var camera := Camera3D.new()
 	camera.name = "Camera3D"
@@ -142,6 +156,54 @@ func _criar_ambiente() -> void:
 	# Node3D.look_at exige que a câmera já esteja dentro do SceneTree.
 	camera.look_at(Vector3(0.0, 0.0, 0.0), Vector3.UP)
 	camera.make_current()
+
+
+func _process(delta: float) -> void:
+	if _ambiente_visual == null or _luz_principal_visual == null:
+		return
+	# A mesma duração de transição atmosférica do céu 2D evita mudanças bruscas.
+	var peso := 1.0 - exp(-delta / 7.0)
+	_ambiente_visual.background_color = _ambiente_visual.background_color.lerp(_alvo_cor_fundo, peso)
+	_ambiente_visual.ambient_light_color = _ambiente_visual.ambient_light_color.lerp(_alvo_cor_ambiente, peso)
+	_ambiente_visual.ambient_light_energy = lerpf(_ambiente_visual.ambient_light_energy, _alvo_energia_ambiente, peso)
+	_luz_principal_visual.light_color = _luz_principal_visual.light_color.lerp(_alvo_cor_luz, peso)
+	_luz_principal_visual.light_energy = lerpf(_luz_principal_visual.light_energy, _alvo_energia_luz, peso)
+	_luz_principal_visual.rotation_degrees = _luz_principal_visual.rotation_degrees.lerp(_alvo_rotacao_luz, peso)
+
+
+func atualizar_contexto_visual(novo_contexto: Dictionary) -> void:
+	# Recebe o mesmo dicionário do relógio autoritativo, sem criar um relógio local.
+	contexto_ciclo_visual = novo_contexto.duplicate(true)
+	var periodo := str(contexto_ciclo_visual.get("periodo", "dia"))
+	match periodo:
+		"crepusculo":
+			_alvo_cor_fundo = Color("#6f321d")
+			_alvo_cor_ambiente = Color("#d2a184")
+			_alvo_energia_ambiente = 0.46
+			_alvo_cor_luz = Color("#f0a16e")
+			_alvo_energia_luz = 0.52
+			_alvo_rotacao_luz = Vector3(-18.0, -58.0, 0.0)
+		"noite":
+			_alvo_cor_fundo = Color("#101b45")
+			_alvo_cor_ambiente = Color("#8195ad")
+			_alvo_energia_ambiente = 0.28
+			_alvo_cor_luz = Color("#91a9df")
+			_alvo_energia_luz = 0.22
+			_alvo_rotacao_luz = Vector3(-32.0, 142.0, 0.0)
+		"madrugada":
+			_alvo_cor_fundo = Color("#344a79")
+			_alvo_cor_ambiente = Color("#a4b7dc")
+			_alvo_energia_ambiente = 0.36
+			_alvo_cor_luz = Color("#a4b7dc")
+			_alvo_energia_luz = 0.30
+			_alvo_rotacao_luz = Vector3(-28.0, 75.0, 0.0)
+		_:
+			_alvo_cor_fundo = Color("#344b39")
+			_alvo_cor_ambiente = Color("#d4dfc8")
+			_alvo_energia_ambiente = 0.68
+			_alvo_cor_luz = Color("#fff0d5")
+			_alvo_energia_luz = 0.84
+			_alvo_rotacao_luz = Vector3(-54.0, -32.0, 0.0)
 
 
 func _altura_terreno(x: float, z: float) -> float:
