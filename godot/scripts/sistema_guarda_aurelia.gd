@@ -2,7 +2,7 @@ extends RefCounted
 ## Diálogo opcional do guarda no portão sul de Aurélia.
 ## Não cria missão obrigatória nem altera progresso; apenas orienta o jogador.
 
-const POSICAO_GUARDA := Vector2(1300.0, 1175.0)
+const POSICAO_GUARDA := Vector2(1450.0, 1060.0)
 const DISTANCIA_INTERACAO := 92.0
 const RAIO_COLISAO := 12.0
 
