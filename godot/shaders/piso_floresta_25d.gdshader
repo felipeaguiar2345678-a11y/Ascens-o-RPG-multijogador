@@ -35,6 +35,14 @@ void fragment() {
 	variacao += (fibras - 0.5) * 0.018;
 
 	vec3 solo = COLOR.rgb * (1.0 + variacao);
+	// Pequenas clareiras de solo mineral e terra escura surgem em manchas
+	// quebradas, nunca em faixas contínuas que possam parecer trilhas.
+	float manchas_solo = smoothstep(0.70, 0.91, macro * 0.58 + manchas * 0.42);
+	float terra_umida = smoothstep(0.72, 0.94, detalhe * 0.62 + micro * 0.38);
+	vec3 terra = vec3(0.72, 0.66, 0.49);
+	vec3 humus = vec3(0.70, 0.75, 0.58);
+	solo = mix(solo, solo * terra, manchas_solo * 0.105);
+	solo = mix(solo, solo * humus, terra_umida * 0.075);
 	float musgo = smoothstep(0.60, 0.86, manchas) * 0.12;
 	solo = mix(solo, solo * vec3(0.76, 0.91, 0.69), musgo);
 	float tufos = smoothstep(0.70, 0.90, micro) * (0.035 + manchas * 0.035);
