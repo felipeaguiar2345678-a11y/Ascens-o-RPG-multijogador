@@ -59,10 +59,10 @@ func _executar() -> void:
 		_falhar("O mapa precisa mostrar bosques distribuídos em grupos na Floresta Arcana e no Império.")
 		return
 
-	for nome_estrada in ["Estrada_Imperial", "Trilha_Lago_Aurelia", "Trilha_Portao_Ocidental"]:
+	for nome_estrada in ["Estrada_Imperial", "Trilha_Lago_Aurelia", "Trilha_Portao_Ocidental", "Rio_Floresta_Arcana", "Rio_Imperial"]:
 		var estrada := mapa.get_node_or_null(nome_estrada) as MeshInstance3D
 		if estrada == null or estrada.mesh == null or estrada.mesh.get_surface_count() == 0:
-			_falhar("A ligação visual das estradas regionais está ausente: " + nome_estrada)
+			_falhar("A ligação visual regional está ausente: " + nome_estrada)
 			return
 
 	for nome_marco in ["Arbusto_Floresta_00", "Folhagem_Floresta_00", "Cacto_Ancestral_00", "Cristais_Sombrios_00"]:
