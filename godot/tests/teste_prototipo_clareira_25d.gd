@@ -61,8 +61,8 @@ func _executar() -> void:
 			arvores += 1
 		elif filho.name.begins_with("Arbusto_"):
 			arbustos += 1
-	if arvores < 16:
-		_falhar("O piloto precisa de dezesseis árvores 3D em maciços irregulares nas bordas da clareira.")
+	if arvores < 28:
+		_falhar("O piloto precisa de pelo menos 28 árvores em primeiro e segundo plano para formar mata ao redor da clareira.")
 		return
 	var arvore_real := piloto.get_node_or_null("Arvore_00") as Node3D
 	if arvore_real == null:
@@ -70,6 +70,13 @@ func _executar() -> void:
 		return
 	if arvore_real.get_node_or_null("Tronco") == null or arvore_real.get_node_or_null("CopaOrganica") == null:
 		_falhar("A árvore de copa larga precisa ter tronco e copa volumétrica integrados.")
+		return
+	var raizes := 0
+	for parte_raiz in arvore_real.get_children():
+		if parte_raiz.name.begins_with("Raiz_"):
+			raizes += 1
+	if raizes < 5:
+		_falhar("As árvores precisam de raízes expostas para integrar os troncos ao terreno.")
 		return
 	var copa_unica := arvore_real.get_node("CopaOrganica") as MeshInstance3D
 	if copa_unica == null or copa_unica.mesh == null:
@@ -136,7 +143,7 @@ func _executar() -> void:
 		_falhar("As duas rotas de exploração não foram criadas.")
 		return
 
-	print("TESTE PILOTO 2.5D: terreno e prado integrados, copa larga contínua, pinheiro orgânico, salgueiro com frondes, %d árvores, %d arbustos, %d samambaias e água." % [arvores, arbustos, quantidade_samambaias])
+	print("TESTE PILOTO 2.5D: mata em dois planos (%d árvores), raízes expostas, copas orgânicas, pinheiro contínuo, salgueiro pendente, %d arbustos, %d samambaias, prado e riacho." % [arvores, arbustos, quantidade_samambaias])
 	piloto.queue_free()
 	quit(0)
 
