@@ -40,6 +40,25 @@ func _executar() -> void:
 	if arvores < 10:
 		_falhar("O piloto precisa de ao menos dez árvores 3D no anel de vegetação.")
 		return
+	var arvore_real := piloto.get_node_or_null("Arvore_3D_00")
+	if arvore_real == null:
+		_falhar("O modelo 3D CC0 de árvore não foi instanciado no piloto.")
+		return
+	var malha_arvore := _encontrar_malha(arvore_real)
+	if malha_arvore == null or malha_arvore.mesh == null or malha_arvore.mesh.get_surface_count() < 2:
+		_falhar("O modelo 3D da árvore precisa expor as superfícies separadas de casca e folhas.")
+		return
+	var material_casca := malha_arvore.get_surface_override_material(0) as StandardMaterial3D
+	var material_folhas := malha_arvore.get_surface_override_material(1) as StandardMaterial3D
+	if material_casca == null or material_folhas == null:
+		_falhar("As superfícies da árvore precisam receber materiais próprios.")
+		return
+	if not material_casca.vertex_color_use_as_albedo or not material_folhas.vertex_color_use_as_albedo:
+		_falhar("Os materiais da árvore precisam preservar o sombreado por cores de vértice.")
+		return
+	if material_folhas.albedo_color.g <= material_folhas.albedo_color.r or material_casca.albedo_color.r <= material_casca.albedo_color.g:
+		_falhar("A árvore precisa ter folhagem verde e casca marrom, não superfícies brancas.")
+		return
 	if arbustos < 12:
 		_falhar("O piloto precisa de sub-bosque modular suficiente para testar densidade.")
 		return
@@ -53,6 +72,16 @@ func _executar() -> void:
 	print("TESTE PILOTO 2.5D: terreno em malha, câmera, luz, %d árvores, %d arbustos, água e trilhas carregados." % [arvores, arbustos])
 	piloto.queue_free()
 	quit(0)
+
+
+func _encontrar_malha(no: Node) -> MeshInstance3D:
+	if no is MeshInstance3D:
+		return no as MeshInstance3D
+	for filho in no.get_children():
+		var encontrada := _encontrar_malha(filho)
+		if encontrada != null:
+			return encontrada
+	return null
 
 
 func _falhar(mensagem: String) -> void:
