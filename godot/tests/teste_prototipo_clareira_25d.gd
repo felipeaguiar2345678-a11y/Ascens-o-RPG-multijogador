@@ -155,7 +155,7 @@ func _executar() -> void:
 		_falhar("As duas rotas de exploração não foram criadas.")
 		return
 
-	print("TESTE PILOTO 2.5D: 28 árvores Quaternius CC0, 20 arbustos 3D em copas lobuladas, 26 samambaias, prado vetorial, shader do solo e riacho." % [quantidade_samambaias])
+	print("TESTE PILOTO 2.5D: 28 árvores Quaternius CC0, 20 arbustos 3D em copas lobuladas, %d samambaias, prado vetorial, shader do solo e riacho." % quantidade_samambaias)
 	piloto.queue_free()
 	quit(0)
 
