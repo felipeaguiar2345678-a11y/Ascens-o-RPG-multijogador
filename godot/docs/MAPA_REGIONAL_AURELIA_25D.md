@@ -1,75 +1,69 @@
-# Primeira região visual 2.5D — Aurélia no centro
+# Primeira área jogável 2.5D — Clareira Inicial e centro de Aurélia
 
-## Decisão de escopo
+## Escopo ativo
 
-A primeira entrega visual ampla do mundo será **o mapa regional representado na referência enviada em 3 de dezembro de 2026**, com Aurélia como âncora central. Não vamos tentar produzir todos os continentes futuros nem ampliar a fronteira do mundo nesta fase.
+A prioridade aprovada é entregar primeiro um **mini jogo completo, pequeno e realmente jogável**, concentrado somente em:
 
-A imagem é uma referência de composição, paleta, silhuetas e identidade dos biomas. Ela não deve ser usada como uma textura plana para substituir o cenário jogável. O objetivo é reconstruir a região com terreno, estruturas, vegetação, relevo e objetos volumétricos em 2.5D.
+1. Clareira Inicial, com abrigo, fogueira, recursos e NPCs.
+2. Um trecho explorável da Floresta Arcana, com vegetação, criaturas e encontros.
+3. A estrada e a aproximação até Aurélia.
+4. Uma parte central acessível da cidade, com construções, comércio e NPCs.
 
-## Geografia incluída nesta primeira versão
+A capital de Aurélia deve ser o marco visual da região, mas não é necessário construir agora todo o Império, todas as regiões do mapa-múndi nem os demais continentes.
 
-A primeira versão corresponde às cinco massas terrestres que já existem em `scripts/sistema_geometria_mundo.gd`. A geografia autoritativa e as coordenadas persistidas permanecem inalteradas.
+## O que fica fora desta entrega
 
-| Área | Posição visual | Identidade que a cena deve transmitir |
-|---|---|---|
-| Montanhas Gélidas | Norte | Cordilheira alta, picos nevados, geleiras, lagos glaciais e penhascos frios |
-| Terras Ocidentais — Floresta Arcana | Oeste/noroeste | Mata antiga em grupos orgânicos, árvores de silhuetas diferentes, rios, ruínas e pontos de luz mágicos |
-| Terras Ocidentais — Deserto Ancestral | Oeste/sudoeste | Dunas, cânions, rocha exposta, ruínas soterradas e vegetação árida esparsa |
-| Império de Aurélia | Centro | Capital como marco principal, muralhas, castelo, bairros, estradas, campos e Lago de Aurélia |
-| Clareira Inicial | Sul do Império | Espaço inicial legível, prado integrado à mata, acampamento, rio e saídas exploráveis |
-| Região das Sombras | Leste | Terreno escuro e acidentado, cristais arroxeados, ravinas e cidadela distante |
-| Região Central | Sul | Campo amplo, ruínas, relevo rochoso e vulcão como marco distante |
+- Montanhas Gélidas completas.
+- Deserto Ancestral completo.
+- Região das Sombras completa.
+- Região Central e vulcão completos.
+- Novos continentes ou expansão do mapa-múndi.
+- Navegação pelo Mar Eterno, barcos, ataques marítimos e criaturas aquáticas.
 
-A Floresta Arcana e o Deserto Ancestral são sub-regiões das Terras Ocidentais; não devem ser transformadas em continentes adicionais sem decisão geográfica posterior.
+Essas regiões permanecem no planejamento mundial e serão expandidas depois que a mini versão estiver completa e aprovada.
 
-## Referências de posicionamento já existentes
+## Referências de coordenadas já existentes
 
-Os seguintes pontos são rótulos ou marcos já usados pelo mapa do projeto. Servem como referência de composição, não como autorização para mover spawn, colisões ou dados persistidos:
+As referências do mundo autoritativo devem ser preservadas:
 
+- Centro do mundo: `(1200, 1200)`.
 - Capital de Aurélia: `(1260, 1010)`.
 - Clareira Inicial: `(1190, 1520)`.
-- Montanhas Gélidas: rótulo regional próximo de `(1380, 565)`.
-- Floresta Arcana: rótulo regional próximo de `(550, 1120)`.
-- Deserto Ancestral: rótulo regional próximo de `(680, 1570)`.
-- Região das Sombras: rótulo regional próximo de `(1870, 1300)`.
-- Região Central: rótulo regional próximo de `(1310, 2035)`.
-- Lago de Aurélia: marco próximo de `(1540, 920)`.
+- Spawn atualmente usado por `mundo_principal.gd`: `(1190, 1400)`.
+- O mapa Tiled jogável continua em `maps/clareira_inicial.tmj`.
 
-A fonte de verdade continua sendo `scripts/sistema_geometria_mundo.gd`; os rótulos e elementos do mapa de apresentação não substituem essa geometria.
+As posições acima são referências para composição e integração; não mover o spawn, colisões, perfis persistidos nem limites de gameplay apenas para acomodar arte.
 
-## Direção artística 2.5D
+## Direção visual da primeira área
 
-- Câmera predominantemente de cima, com inclinação suficiente para revelar altura e profundidade.
-- Terreno em malha com relevo suave nas planícies e elevações mais marcadas em montanhas, penhascos e vulcão.
-- Costas irregulares e falésias volumétricas; o litoral não deve parecer uma borda circular ou uma placa retangular.
-- Árvores 3D em bosques compostos manualmente, com variação de espécie, altura, largura e espaçamento. Não preencher cada espaço vazio.
-- Cidades e construções com silhueta própria; Aurélia precisa ser reconhecível antes de aproximar a câmera.
-- Rios, lagos, trilhas e estradas devem acompanhar o relevo e conectar pontos de interesse sem atravessar água.
-- Texturas pintadas de fantasia e materiais 3D devem pertencer à mesma paleta; evitar aspecto low-poly genérico, cores neon excessivas ou elementos provisórios.
-- Iluminação e atmosfera devem responder ao mesmo ciclo global de dia, crepúsculo e noite do mundo.
+- Câmera superior inclinada, com sensação 2.5D, profundidade, volume e escala coerente entre personagem, árvores, construções e criaturas.
+- Clareira central legível, com área livre para movimentação e interações; vegetação mais densa na borda, sem bloquear trilhas.
+- Floresta organizada em bosques naturais, com espécies, copas, arbustos, samambaias, raízes, flores, pedras e troncos.
+- Estradas e trilhas contínuas entre clareira e Aurélia; rio com margens visíveis e travessias coerentes.
+- Aurélia deve ser reconhecível: muralhas, portão, torres, telhados, ruas e ao menos um trecho de cidade que o jogador possa visitar.
+- NPCs, comércio, recursos e locais interativos precisam estar ligados a sistemas reais, não apenas desenhados no cenário.
+- Dia/noite, iluminação e sombras devem seguir o relógio compartilhado.
+- Nenhum retângulo, polígono genérico, mockup ou imagem promocional pode ser contado como cenário final.
 
-## Ordem de construção
+## Integração técnica
 
-1. **Base geográfica da região:** representar as cinco massas terrestres existentes, as costas, os canais e os principais níveis de relevo em 2.5D, sem alterar as coordenadas de gameplay.
-2. **Marcos de leitura distante:** capital de Aurélia, cordilheira gelada, floresta, deserto, cidadela sombria e vulcão. Primeiro garantir a composição completa; depois detalhar cada local.
-3. **Áreas jogáveis:** construir os ambientes próximos da câmera por regiões, começando pelo entorno de Aurélia e pela Clareira Inicial. A Clareira é uma parte do mapa, não o limite do projeto.
-4. **Vegetação e exploração:** distribuir modelos, ruínas, recursos e criaturas por habitat, com composição intencional e dados determinísticos compartilhados.
-5. **Integração gradual:** conectar representação 3D, jogador, aliados e criaturas às coordenadas 2D já autoritativas. A física, o combate, a persistência e o multiplayer continuam sob autoridade dos sistemas atuais até que cada etapa seja validada.
-6. **Revisão:** capturar a região inteira e as áreas próximas em dia, crepúsculo e noite; validar deslocamento contínuo, colisões, oclusão, legibilidade e desempenho Android.
+A simulação autoritativa permanece em coordenadas 2D 2400 × 2400 e no servidor. A camada 2.5D deve usar as mesmas posições para representar jogador, aliados, criaturas, recursos e construções. Física, colisões, validação de movimento, combate, persistência e multiplayer não podem divergir da representação visual.
 
-## Limites desta fase
+A cena panorâmica `scenes/mapa_regional_aurelia_25d.tscn` é, por enquanto, um estudo isolado de apresentação e composição regional. Ela **não é a área jogável**, não substitui `mundo_principal.tscn` e sua expansão para cinco territórios fica pausada até que a mini versão esteja integrada.
 
-- Não adicionar novas massas terrestres para além da composição de referência.
-- Não redesenhar as coordenadas dos cinco continentes já existentes.
-- Não criar pontes sobre o Mar Eterno. Nesta fase, o mar aparece como separação visual e barreira terrestre; barcos, portos funcionais, ataques marítimos e criaturas aquáticas ficam para uma etapa posterior.
-- Não trocar a cena principal de produção nem converter o projeto inteiro para 3D de uma só vez.
-- Não declarar o mapa concluído por causa de uma captura estática ou de um único trecho polido.
+## Ordem de execução
 
-## Estado real no início desta fase
+1. Corrigir e testar a entrada: autenticação, criação/recuperação do personagem e transição visível até o mundo.
+2. Garantir que o mundo principal realmente inicialize: jogador, avatar, câmera, mapa Tiled, HUD e inventário.
+3. Finalizar a Clareira Inicial e o trecho de Floresta Arcana com qualidade visual consistente.
+4. Integrar Aurélia acessível, com portão, ruas, construções, NPCs e comércio inicial.
+5. Integrar criaturas, habitats, recursos, coleta, fabricação, itens e progressão nesta área.
+6. Fechar o ciclo completo do combate: encontro, transição, turno, quatro habilidades, Suprema, vitória/derrota e recompensas.
+7. Validar dois clientes reais no mesmo espaço, incluindo presença, movimento, encontros, combate e persistência após reconexão.
+8. Revisar HUD, toque/joystick, desempenho e estabilidade em Android.
 
-- A geografia das cinco massas terrestres existe no sistema 2D e alimenta mapa, habitats e validações.
-- Há texturas e marcos 2D para os biomas e uma cena-piloto 2.5D isolada da Clareira Inicial.
-- O piloto da Clareira ainda não é o mapa regional completo e não substitui a cena principal.
-- A integração visual 2.5D ampla, a construção tridimensional de Aurélia e dos demais marcos, e a revisão visual do mapa inteiro continuam pendentes.
+## Critérios de conclusão da mini versão
 
-A expansão para outras regiões do mundo só começa depois que esta primeira composição — Aurélia e os biomas mostrados na referência — tiver uma base visual coerente e validada.
+A mini versão só será aprovada quando o jogador puder criar conta, criar ou carregar personagem, entrar na Clareira, explorar a floresta, encontrar criaturas, combater, receber recompensas, coletar/fabricar, visitar parte de Aurélia, interagir com outros jogadores e retornar depois sem perder o progresso.
+
+Uma captura estática ou um teste de compilação não substitui o teste de gameplay. A expansão do mapa-múndi só começa depois desse aceite.
