@@ -87,8 +87,20 @@ func _executar() -> void:
 	if ponte.obter_quantidade_atores() != 2 or ponte.sincronizar_ator("jogador_remoto:45"):
 		_falhar("A remoção de um ator não limpou o registro.")
 		return
+	await process_frame
+	if is_instance_valid(visual_remoto):
+		_falhar("A remoção do ator deixou sua representação 3D no cenário.")
+		return
 	if ponte.registrar_ator("", origem_remota, visual_remoto):
 		_falhar("A ponte aceitou um identificador vazio.")
+		return
+	ponte.limpar_atores()
+	if ponte.obter_quantidade_atores() != 0:
+		_falhar("A limpeza global não removeu todos os atores.")
+		return
+	await process_frame
+	if is_instance_valid(visual_local) or is_instance_valid(visual_criatura):
+		_falhar("A limpeza global deixou representações 3D órfãs.")
 		return
 
 	print("TESTE PONTE 2.5D: jogador local, jogador remoto e criatura sincronizados; conversão inversa, relevo, movimento e remoção aprovados.")
