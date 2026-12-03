@@ -13,6 +13,13 @@ const TEXTURA_AURELIA: Texture2D = preload("res://assets/biomas/terreno_aurelia.
 const TEXTURA_SOMBRAS: Texture2D = preload("res://assets/biomas/terreno_sombras.svg")
 const TEXTURA_CENTRAL: Texture2D = preload("res://assets/biomas/terreno_regiao_central.svg")
 const TEXTURA_DESERTO: Texture2D = preload("res://assets/biomas/terreno_deserto_ancestral.svg")
+const TEXTURA_OCEANO: Texture2D = preload("res://assets/biomas/oceano_mareterno.svg")
+const ARTE_CASTELO_AURELIA: Texture2D = preload("res://assets/biomas/castelo_aurelia.svg")
+const ARTE_CASA_AURELIA_01: Texture2D = preload("res://assets/biomas/casa_aurelia_01.svg")
+const ARTE_CASA_AURELIA_02: Texture2D = preload("res://assets/biomas/casa_aurelia_02.svg")
+const ARTE_TORRE_AURELIA: Texture2D = preload("res://assets/biomas/torre_aurelia.svg")
+const ARTE_PORTAO_AURELIA: Texture2D = preload("res://assets/biomas/portao_aurelia.svg")
+const ARTE_MURALHA_AURELIA: Texture2D = preload("res://assets/biomas/muralha_aurelia.svg")
 
 const MODELOS_ARVORES: Array[PackedScene] = [
 	preload("res://assets/nature/quaternius/megakit/CommonTree_1.gltf"),
@@ -126,21 +133,25 @@ func _criar_oceano() -> void:
 	shader.code = """
 shader_type spatial;
 render_mode cull_disabled;
+uniform sampler2D textura_oceano : source_color, repeat_enable;
 void fragment() {
-	vec2 p = UV * 24.0;
-	float onda_a = sin(p.x * 1.7 + TIME * 0.22) * 0.035;
-	float onda_b = cos(p.y * 1.35 - TIME * 0.18) * 0.028;
-	float brilho = 0.5 + onda_a + onda_b;
-	vec3 profundo = vec3(0.015, 0.105, 0.16);
-	vec3 raso = vec3(0.035, 0.29, 0.34);
-	ALBEDO = mix(profundo, raso, clamp(brilho, 0.0, 1.0));
-	ROUGHNESS = 0.28;
-	METALLIC = 0.12;
-	EMISSION = vec3(0.0, 0.035, 0.045) * brilho;
+	vec2 uv = UV * vec2(10.0, 8.0) + vec2(TIME * 0.0022, -TIME * 0.0015);
+	vec3 padrao = texture(textura_oceano, uv).rgb;
+	vec2 onda = UV * 31.0;
+	float crista_a = pow(max(0.0, sin(onda.x * 1.15 + onda.y * 0.42 + TIME * 0.22)), 20.0);
+	float crista_b = pow(max(0.0, sin(onda.y * 1.35 - onda.x * 0.31 - TIME * 0.18)), 24.0);
+	float reflexo = clamp(crista_a * 0.08 + crista_b * 0.06, 0.0, 0.16);
+	vec3 profundo = vec3(0.008, 0.055, 0.09);
+	vec3 azul = vec3(0.028, 0.19, 0.24);
+	ALBEDO = mix(profundo, padrao * 0.84 + azul * 0.16, 0.76) + vec3(0.08, 0.18, 0.18) * reflexo;
+	ROUGHNESS = 0.24;
+	METALLIC = 0.08;
+	EMISSION = padrao * 0.035 + vec3(0.0, 0.04, 0.05) * reflexo;
 }
 """
 	var material := ShaderMaterial.new()
 	material.shader = shader
+	material.set_shader_parameter("textura_oceano", TEXTURA_OCEANO)
 	mar.material_override = material
 	mar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mar)
@@ -163,6 +174,9 @@ func _criar_continentes() -> void:
 		var falesias := _criar_malha_costeira(pontos, id)
 		falesias.name = "Falesias"
 		raiz.add_child(falesias)
+		var espuma := _criar_espuma_costeira(pontos, id)
+		espuma.name = "Espuma_Costeira"
+		raiz.add_child(espuma)
 
 	# O deserto é uma sub-região das Terras Ocidentais, não um sexto continente.
 	for regiao in GEOMETRIA.obter_regioes_bioma():
@@ -317,6 +331,47 @@ func _adicionar_vertice_colorido(superficie: SurfaceTool, ponto: Vector3, uv: Ve
 	superficie.add_vertex(ponto)
 
 
+func _criar_espuma_costeira(pontos: PackedVector2Array, id: String) -> MeshInstance3D:
+	var faixa := SurfaceTool.new()
+	faixa.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var centro := Vector2.ZERO
+	for ponto in pontos:
+		centro += ponto
+	centro /= float(maxi(pontos.size(), 1))
+	for indice in range(pontos.size()):
+		var inicio := pontos[indice]
+		var fim := pontos[(indice + 1) % pontos.size()]
+		var direcao := (fim - inicio).normalized()
+		var normal_externa := ((inicio + fim) * 0.5 - centro).normalized()
+		var recuo_inicio := inicio + normal_externa * 3.5
+		var recuo_fim := fim + normal_externa * 3.5
+		var fora_inicio := recuo_inicio + normal_externa * 5.5
+		var fora_fim := recuo_fim + normal_externa * 5.5
+		var p0 := Vector3((recuo_inicio.x - GEOMETRIA.CENTRO_MUNDO.x) * ESCALA_X, NIVEL_MAR + 0.035, (recuo_inicio.y - GEOMETRIA.CENTRO_MUNDO.y) * ESCALA_Z)
+		var p1 := Vector3((recuo_fim.x - GEOMETRIA.CENTRO_MUNDO.x) * ESCALA_X, NIVEL_MAR + 0.035, (recuo_fim.y - GEOMETRIA.CENTRO_MUNDO.y) * ESCALA_Z)
+		var p2 := Vector3((fora_inicio.x - GEOMETRIA.CENTRO_MUNDO.x) * ESCALA_X, NIVEL_MAR + 0.018, (fora_inicio.y - GEOMETRIA.CENTRO_MUNDO.y) * ESCALA_Z)
+		var p3 := Vector3((fora_fim.x - GEOMETRIA.CENTRO_MUNDO.x) * ESCALA_X, NIVEL_MAR + 0.018, (fora_fim.y - GEOMETRIA.CENTRO_MUNDO.y) * ESCALA_Z)
+		var cor := Color("#49a6b2") if posmod(indice, 3) == 0 else Color("#287a8e")
+		_adicionar_vertice_colorido(faixa, p0, Vector2.ZERO, cor.lightened(0.22))
+		_adicionar_vertice_colorido(faixa, p1, Vector2.RIGHT, cor.lightened(0.22))
+		_adicionar_vertice_colorido(faixa, p2, Vector2.DOWN, cor)
+		_adicionar_vertice_colorido(faixa, p1, Vector2.RIGHT, cor.lightened(0.22))
+		_adicionar_vertice_colorido(faixa, p3, Vector2.ONE, cor)
+		_adicionar_vertice_colorido(faixa, p2, Vector2.DOWN, cor)
+	faixa.generate_normals()
+	var material := StandardMaterial3D.new()
+	material.vertex_color_use_as_albedo = true
+	material.albedo_color = Color.WHITE
+	material.roughness = 0.32
+	material.metallic = 0.04
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	faixa.set_material(material)
+	var instancia := MeshInstance3D.new()
+	instancia.mesh = faixa.commit()
+	instancia.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return instancia
+
+
 func _mapear_posicao(id: String, ponto: Vector2, altura_extra: float = 0.0) -> Vector3:
 	var regiao_altura := "ocidente" if id == "deserto" else id
 	return Vector3(
@@ -331,19 +386,19 @@ func _altura_terreno(id: String, ponto: Vector2) -> float:
 	var macro := _ruido.get_noise_2d(ponto.x * 0.0027, ponto.y * 0.0027)
 	var colinas := _ruido.get_noise_2d(ponto.x * 0.0068 + 37.0, ponto.y * 0.0068 - 19.0)
 	var detalhe := _ruido.get_noise_2d(ponto.x * 0.019 + 29.0, ponto.y * 0.019 - 17.0)
-	var altura := 0.38 + macro * 0.25 + colinas * 0.12 + detalhe * 0.035
+	var altura := 0.42 + macro * 0.34 + colinas * 0.17 + detalhe * 0.045
 	match id:
 		"montanhas_gelidas":
 			var crista := absf(_ruido.get_noise_2d(ponto.x * 0.008, ponto.y * 0.007))
-			altura += 0.92 + crista * 0.9 + maxf(colinas, 0.0) * 0.38
+			altura += 1.0 + crista * 1.08 + maxf(colinas, 0.0) * 0.46
 		"ocidente":
-			altura += 0.32 + macro * 0.22 + absf(colinas) * 0.18
+			altura += 0.38 + macro * 0.31 + absf(colinas) * 0.22
 		"imperio":
-			altura += 0.25 + macro * 0.08 + colinas * 0.06
+			altura += 0.28 + macro * 0.14 + colinas * 0.11
 		"sombras":
-			altura += 0.48 + absf(macro) * 0.4 + absf(colinas) * 0.24
+			altura += 0.58 + absf(macro) * 0.48 + absf(colinas) * 0.3
 		"regiao_central":
-			altura += 0.4 + macro * 0.25 + colinas * 0.18
+			altura += 0.46 + macro * 0.32 + colinas * 0.22
 		"deserto":
 			var ondulacao := absf(sin(ponto.x * 0.009 + macro * 2.0 + colinas))
 			altura += 0.24 + macro * 0.12 + ondulacao * 0.13
@@ -598,7 +653,7 @@ func _criar_cidade_aurelia() -> void:
 	var cidade := Node3D.new()
 	cidade.name = "Capital_Aurelia"
 	cidade.position = _mapear_posicao("imperio", Vector2(1260, 1010), 0.045)
-	cidade.scale = Vector3(1.25, 1.25, 1.25)
+	cidade.scale = Vector3(1.34, 1.34, 1.34)
 	add_child(cidade)
 
 	# Anel de muralhas com torres espaçadas, deixando as entradas legíveis.
@@ -627,17 +682,23 @@ func _criar_cidade_aurelia() -> void:
 		telhado_torre.material_override = _material_solido(Color("#8f4f3d"))
 		cidade.add_child(telhado_torre)
 
-		var muro := MeshInstance3D.new()
-		var trecho_muro := BoxMesh.new()
-		trecho_muro.size = Vector3(1.72, 0.66, 0.34)
-		muro.mesh = trecho_muro
-		muro.position = Vector3(cos(angulo + PI / 18.0) * raio, 0.39, sin(angulo + PI / 18.0) * raio)
-		muro.rotation.y = angulo + PI / 2.0
-		muro.material_override = _material_solido(Color("#9f876a"))
-		cidade.add_child(muro)
+		# Mantém um vão frontal para o portão principal da capital.
+		if indice != 4 and indice != 5:
+			var muro := MeshInstance3D.new()
+			var trecho_muro := BoxMesh.new()
+			trecho_muro.size = Vector3(1.72, 0.66, 0.34)
+			muro.mesh = trecho_muro
+			muro.position = Vector3(cos(angulo + PI / 18.0) * raio, 0.39, sin(angulo + PI / 18.0) * raio)
+			muro.rotation.y = angulo + PI / 2.0
+			muro.material_override = _material_solido(Color("#9f876a"))
+			cidade.add_child(muro)
 
 	# Palácio central com corpo elevado, telhado dourado e uma cúpula de referência.
 	_criar_predio_local(cidade, Vector3(0.0, 0.82, 0.0), 2.9, 2.55, 2.55, 1.8, Color("#e0d0aa"), Color("#a9772d"), true)
+	_criar_sprite_aurelia(cidade, "Castelo_Ilustrado", ARTE_CASTELO_AURELIA, Vector3(0.0, 3.3, -0.25), 0.043)
+	_criar_sprite_aurelia(cidade, "Portao_Ilustrado", ARTE_PORTAO_AURELIA, Vector3(0.0, 1.9, 4.35), 0.021)
+	_criar_sprite_aurelia(cidade, "Torre_Ocidental_Ilustrada", ARTE_TORRE_AURELIA, Vector3(-4.0, 1.9, 0.25), 0.019)
+	_criar_sprite_aurelia(cidade, "Torre_Oriental_Ilustrada", ARTE_TORRE_AURELIA, Vector3(4.0, 1.9, 0.25), 0.019)
 	var domo := MeshInstance3D.new()
 	var malha_domo := SphereMesh.new()
 	malha_domo.radius = 0.78
@@ -674,23 +735,41 @@ func _criar_cidade_aurelia() -> void:
 		cume.material_override = _material_solido(Color("#b88738"))
 		cidade.add_child(cume)
 
-	for indice in range(24):
-		var angulo := TAU * float(indice) / 24.0
-		var raio := 2.55 + float(posmod(indice, 3)) * 0.72
+	for indice in range(10):
+		var angulo := TAU * float(indice) / 10.0
+		var raio := 3.55
 		var posicao := Vector3(cos(angulo) * raio, 0.0, sin(angulo) * raio)
-		var largura := 0.78 + float(posmod(indice * 5, 3)) * 0.17
-		_criar_predio_local(
+		var arte_casa := ARTE_CASA_AURELIA_01 if posmod(indice, 2) == 0 else ARTE_CASA_AURELIA_02
+		var tamanho := 0.0125 + float(posmod(indice * 3, 3)) * 0.001
+		_criar_sprite_aurelia(
 			cidade,
-			posicao,
-			largura,
-			largura * 0.86,
-			0.48 + float(posmod(indice * 7, 4)) * 0.12,
-			0.38,
-			Color("#d2bf98"),
-			Color("#8d563c"),
-			false
+			"Casa_Ilustrada_%02d" % indice,
+			arte_casa,
+			posicao + Vector3(0.0, 1.25, 0.0),
+			tamanho
 		)
 	_criar_rotulo("AURÉLIA", Vector2(1360, 1160), 1.15, Color("#f6e2b8"))
+
+
+func _criar_sprite_aurelia(
+	pai: Node3D,
+	nome: String,
+	textura: Texture2D,
+	posicao: Vector3,
+	pixel_size: float,
+	tom: Color = Color.WHITE
+) -> Sprite3D:
+	var sprite := Sprite3D.new()
+	sprite.name = nome
+	sprite.texture = textura
+	sprite.pixel_size = pixel_size
+	sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	sprite.shaded = true
+	sprite.modulate = tom
+	sprite.position = posicao
+	sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	pai.add_child(sprite)
+	return sprite
 
 
 func _criar_predio_local(
