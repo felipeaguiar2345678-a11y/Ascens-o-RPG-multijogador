@@ -55,7 +55,9 @@ A especificação integral fornecida pelo jogador está preservada em `ESPECIFIC
 - A composição das árvores foi reorganizada em agrupamentos periféricos assimétricos, em vez de um anel regular. O centro e as áreas de passagem permanecem desobstruídos.
 - O teste do piloto passou a exigir folhagem agrupada em malhas orgânicas no sub-bosque, impedindo a regressão para esferas geométricas provisórias. 
 - A escala das árvores 3D agora varia separadamente em largura, altura e profundidade, além da rotação, reduzindo a repetição de silhuetas. O teste compara pelo menos dois exemplares para confirmar proporções diferentes.
-- A nova passada aguarda execução do Godot e captura real; a etapa segue não aprovada visualmente.
+- A textura do terreno agora usa repetição mais ampla e uma tonalidade menos saturada para reduzir a granulação excessiva. O riacho foi trazido para dentro da área visível e alargado com margem mais legível; os arbustos foram reduzidos e reposicionados em grupos próximos às árvores.
+- A passada de escala foi capturada com sucesso e mostra proporções distintas, mas o padrão de uma única espécie ainda é provisório. A próxima captura deve validar também a nova escala de textura, o riacho e o sub-bosque compacto.
+- A nova passada aguarda validação e captura; a etapa segue não aprovada visualmente.
 
 ### Elementos a produzir e validar no piloto
 
