@@ -9,6 +9,48 @@ func _initialize() -> void:
 
 
 func _executar() -> void:
+	# A tela de autenticação precisa montar seus campos e botões ao entrar na árvore.
+	var login_packed := load("res://scenes/conexao_multiplayer.tscn") as PackedScene
+	if login_packed == null:
+		_falhar("A tela inicial de autenticação não pôde ser carregada.")
+		return
+	var login := login_packed.instantiate() as Control
+	root.add_child(login)
+	await process_frame
+	if not login.is_visible_in_tree():
+		_falhar("A tela de autenticação não ficou visível.")
+		login.free()
+		return
+	if not (login.get("campo_email") is LineEdit) or not (login.get("campo_senha") is LineEdit):
+		_falhar("Os campos de login não foram criados.")
+		login.free()
+		return
+	if not (login.get("botao_entrar") is Button) or not (login.get("botao_criar") is Button):
+		_falhar("Os botões de entrar e criar conta não foram criados.")
+		login.free()
+		return
+	login.free()
+	await process_frame
+
+	# A tela de personagem também é iniciada de verdade, não somente instanciada.
+	var criacao_packed := load("res://scenes/criacao_personagem.tscn") as PackedScene
+	if criacao_packed == null:
+		_falhar("A tela de criação de personagem não pôde ser carregada.")
+		return
+	var criacao := criacao_packed.instantiate() as Control
+	root.add_child(criacao)
+	await process_frame
+	if not criacao.is_visible_in_tree():
+		_falhar("A tela de criação de personagem não ficou visível.")
+		criacao.free()
+		return
+	if not (criacao.get("campo_nome") is LineEdit) or not (criacao.get("botao_criar") is Button):
+		_falhar("Os controles principais da criação de personagem não foram criados.")
+		criacao.free()
+		return
+	criacao.free()
+	await process_frame
+
 	var packed := load(CENA_MUNDO) as PackedScene
 	if packed == null:
 		_falhar("A cena do mundo principal não pôde ser carregada.")
