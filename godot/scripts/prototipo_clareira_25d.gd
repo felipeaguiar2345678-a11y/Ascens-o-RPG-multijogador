@@ -1275,7 +1275,7 @@ func _criar_marco_rochoso_oculto() -> void:
 		pedra.name = "Rocha_Antiga_%02d" % indice
 		pedra.position = distribuicao[indice]
 		pedra.rotation.y = float(indice) * 1.37
-		var escala := [1.12, 0.78, 1.34, 0.92, 0.68][indice]
+		var escala: float = float([1.12, 0.78, 1.34, 0.92, 0.68][indice])
 		pedra.scale = Vector3(escala, escala * [1.0, 0.78, 1.08, 0.86, 0.72][indice], escala)
 		raiz.add_child(pedra)
 
