@@ -23,9 +23,9 @@ func _initialize() -> void:
 			pontos_deserto = regiao.get("pontos", PackedVector2Array())
 
 	var marcadores := [
-		{"regiao": "montanhas_gelidas", "pontos": [Vector2(1100, 455), Vector2(1325, 585), Vector2(1550, 685)]},
-		{"regiao": "deserto_ancestral", "pontos": [Vector2(560, 1640), Vector2(760, 1800)]},
-		{"regiao": "sombras", "pontos": [Vector2(1870, 1440), Vector2(2040, 1510), Vector2(1950, 1710)]}
+		{"regiao": "montanhas_gelidas", "pontos": [Vector2(1100, 455), Vector2(1425, 500), Vector2(1550, 685)]},
+		{"regiao": "deserto_ancestral", "pontos": [Vector2(510, 1570), Vector2(760, 1800)]},
+		{"regiao": "sombras", "pontos": [Vector2(1790, 1340), Vector2(2040, 1510), Vector2(1950, 1710)]}
 	]
 	for grupo in marcadores:
 		var id := str(grupo["regiao"])
