@@ -40,6 +40,9 @@ func _initialize() -> void:
 		if dimensoes.x < 32.0 or dimensoes.y < 32.0:
 			_falhar("A textura ambiental possui dimensões inválidas: " + caminho)
 			return
+		if caminho.ends_with("clareira_solo.svg") and (dimensoes.x < 1024.0 or dimensoes.y < 768.0):
+			_falhar("O solo da Clareira Inicial precisa manter a textura vetorial em resolução 1024x768.")
+			return
 
 	# Além de existir, a nova biblioteca precisa estar ligada à cena real do mundo.
 	var arquivo_mundo := FileAccess.open("res://scripts/mundo_principal.gd", FileAccess.READ)
