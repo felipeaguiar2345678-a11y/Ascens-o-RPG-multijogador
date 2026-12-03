@@ -473,7 +473,11 @@ func _criar_arvores() -> void:
 		Vector2(-23.0, -16.8), Vector2(-22.4, -7.4), Vector2(-23.2, 4.8),
 		Vector2(-21.8, 16.8), Vector2(22.8, -17.2), Vector2(23.5, -6.2),
 		Vector2(22.4, 6.5), Vector2(20.8, 18.6), Vector2(-7.0, -23.0),
-		Vector2(5.8, -22.0), Vector2(11.6, 22.0)
+		Vector2(5.8, -22.0), Vector2(11.6, 22.0),
+		# Último plano de árvores, mais espaçado e recortado pelo enquadramento.
+		Vector2(-27.4, -13.8), Vector2(-29.0, 1.2), Vector2(-25.4, 20.5),
+		Vector2(27.8, -13.2), Vector2(29.1, 1.8), Vector2(25.0, 21.5),
+		Vector2(-13.2, 25.2), Vector2(14.4, 26.2)
 	]
 	for indice in range(posicoes.size()):
 		_criar_arvore(posicoes[indice], indice)
