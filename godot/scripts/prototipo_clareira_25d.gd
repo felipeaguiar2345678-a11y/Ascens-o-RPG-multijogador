@@ -248,9 +248,13 @@ func _altura_terreno(x: float, z: float) -> float:
 	# regular entre o acampamento e o relevo natural da floresta.
 	var transicao := clampf((distancia - RAIO_CLAREIRA) / 17.5, 0.0, 1.0)
 	var mistura := transicao * transicao * (3.0 - 2.0 * transicao)
-	var ondulacao := _ruido.get_noise_2d(x, z) * 0.78
-	ondulacao += sin(x * 0.24 + z * 0.11) * 0.12
-	ondulacao += cos(z * 0.19 - x * 0.16) * 0.09
+	# O bosque ganha ondulações largas de terreno e pequenas lombas,
+	# enquanto o núcleo de circulação da clareira permanece quase plano.
+	var ondulacao := _ruido.get_noise_2d(x * 0.32 + 8.0, z * 0.32 - 13.0) * 1.12
+	ondulacao += _ruido_solo.get_noise_2d(x * 0.17 - 29.0, z * 0.17 + 37.0) * 0.48
+	ondulacao += _ruido.get_noise_2d(x * 0.88 + 5.0, z * 0.88 - 7.0) * 0.16
+	ondulacao += sin(x * 0.24 + z * 0.11) * 0.18
+	ondulacao += cos(z * 0.19 - x * 0.16) * 0.13
 	return -0.14 + ondulacao * mistura
 
 
