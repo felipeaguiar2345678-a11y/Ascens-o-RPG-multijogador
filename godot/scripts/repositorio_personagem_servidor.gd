@@ -446,6 +446,53 @@ func comprar_item_loja(uid: String, item_id: String, quantidade: int) -> Diction
 	}
 
 
+## Venda de materiais autorizados do inventário para o mercador de Aurélia.
+## O servidor define o preço, valida a pilha e grava item removido + crédito no mesmo perfil.
+func vender_item_loja(uid: String, item_id: String, quantidade: int) -> Dictionary:
+	if not _uid_valido(uid):
+		return {"ok":false,"erro":"Conta inválida."}
+	item_id = item_id.strip_edges()
+	var preco_unitario := SistemaLojaAurelia.preco_venda_unitario(item_id)
+	if preco_unitario <= 0:
+		return {"ok":false,"erro":"O mercador não compra esse tipo de item."}
+	if quantidade < 1 or quantidade > 999:
+		return {"ok":false,"erro":"Escolha uma quantidade entre 1 e 999."}
+
+	var perfil := carregar_ou_criar(uid)
+	if perfil.is_empty() or not bool(perfil.get("personagemCriado", false)):
+		return {"ok":false,"erro":"Personagem não encontrado."}
+	var transferencia := _preparar_transferencia_item(perfil, item_id, quantidade)
+	if not bool(transferencia.get("ok", false)):
+		return {"ok":false,"erro":str(transferencia.get("erro", "Material indisponível."))}
+	var modelo: Dictionary = transferencia.get("item", {})
+	if str(modelo.get("categoria", "")) != "material":
+		return {"ok":false,"erro":"O mercador aceita apenas materiais coletados."}
+
+	var total := preco_unitario * quantidade
+	if total <= 0 or total > 2_000_000_000:
+		return {"ok":false,"erro":"Valor total da venda inválido."}
+	var saldo := SistemaMoedas.normalizar(perfil.get("moedas", {}))
+	var novo_saldo := _adicionar_valor_moedas(saldo, total)
+	if novo_saldo.is_empty():
+		return {"ok":false,"erro":"Sua carteira atingiria o limite de saldo."}
+
+	var inventario: Array = perfil.get("inventario", []).duplicate(true)
+	_remover_quantidade_item(inventario, modelo, quantidade)
+	perfil["inventario"] = inventario
+	perfil["moedas"] = novo_saldo
+	if not salvar(uid, perfil):
+		return {"ok":false,"erro":"A venda não foi salva; nenhum crédito foi confirmado."}
+	return {
+		"ok":true,
+		"perfil":perfil.duplicate(true),
+		"item":modelo.duplicate(true),
+		"quantidade":quantidade,
+		"precoUnitarioBronze":preco_unitario,
+		"valorRecebidoBronze":total,
+		"moedas":novo_saldo.duplicate(true)
+	}
+
+
 ## Saldo de moedas e conversão são operações exclusivas do servidor.
 func conceder_moedas(uid: String, denominacao: String, quantidade: int) -> Dictionary:
 	if not _uid_valido(uid) or not SistemaMoedas.DENOMINACOES.has(denominacao):
