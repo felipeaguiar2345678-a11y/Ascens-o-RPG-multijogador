@@ -3,6 +3,7 @@ extends Node2D
 ## O arquivo .tmj permanece editável no Tiled; a cena de jogo só lê seus objetos.
 
 const MAPA_PADRAO: String = "res://maps/clareira_inicial.tmj"
+const GEOMETRIA_MUNDO = preload("res://scripts/sistema_geometria_mundo.gd")
 
 var quantidade_objetos: int = 0
 var quantidade_celulas_terreno: int = 0
@@ -44,6 +45,8 @@ func carregar_mapa(caminho_mapa: String = MAPA_PADRAO) -> bool:
 			continue
 		var opacidade := clampf(float(camada.get("opacity", 1.0)), 0.0, 1.0)
 		var deslocamento := Vector2(float(camada.get("offsetx", 0.0)), float(camada.get("offsety", 0.0)))
+		var nome_camada := str(camada.get("name", ""))
+		var limitar_a_floresta_arcana := nome_camada.begins_with("Floresta_Arcana/")
 		var objetos: Array = camada.get("objects", [])
 		for objeto in objetos:
 			if not objeto is Dictionary:
@@ -67,6 +70,10 @@ func carregar_mapa(caminho_mapa: String = MAPA_PADRAO) -> bool:
 				return _falhar("Objeto Tiled com largura ou altura inválida.")
 
 			var origem := Vector2(float(objeto.get("x", 0.0)), float(objeto.get("y", 0.0))) + deslocamento
+			if limitar_a_floresta_arcana:
+				var base_objeto := Vector2(origem.x + largura * 0.5, origem.y)
+				if not posicao_pertence_a_floresta_arcana(base_objeto):
+					continue
 			var sprite := Sprite2D.new()
 			sprite.texture = textura
 			sprite.centered = true
@@ -85,6 +92,26 @@ func carregar_mapa(caminho_mapa: String = MAPA_PADRAO) -> bool:
 	erro_carregamento = ""
 	if not esta_carregado:
 		return _falhar("O mapa Tiled não contém objetos nem células de terreno carregáveis.")
+	return true
+
+
+static func posicao_pertence_a_floresta_arcana(posicao: Vector2) -> bool:
+	if not GEOMETRIA_MUNDO.dentro_do_continente(posicao):
+		return false
+	var dentro_do_ocidente := false
+	for continente in GEOMETRIA_MUNDO.obter_continentes():
+		if str(continente.get("id", "")) == "ocidente":
+			var pontos: PackedVector2Array = continente.get("pontos", PackedVector2Array())
+			dentro_do_ocidente = Geometry2D.is_point_in_polygon(posicao, pontos)
+			break
+	if not dentro_do_ocidente:
+		return false
+	for regiao in GEOMETRIA_MUNDO.obter_regioes_bioma():
+		if str(regiao.get("id", "")) != "deserto_ancestral":
+			continue
+		var pontos_deserto: PackedVector2Array = regiao.get("pontos", PackedVector2Array())
+		if Geometry2D.is_point_in_polygon(posicao, pontos_deserto):
+			return false
 	return true
 
 
