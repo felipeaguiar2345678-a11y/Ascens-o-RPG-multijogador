@@ -72,10 +72,11 @@ func _criar_ambiente() -> void:
 	sol.rotation_degrees = Vector3(-54.0, -32.0, 0.0)
 	sol.light_color = Color("#fff0d5")
 	sol.light_energy = 0.95
-	sol.light_size = 2.4
-	# Uma única luz direcional com sombras: limite adequado para o primeiro teste
-	# no renderer Compatibility, que usa passes adicionais para luzes com sombras.
+	sol.light_specular = 0.35
+	# Mantém o custo previsível no renderer Compatibility: sombras menos opacas
+	# e ambiente preenchido, sem depender de PCSS (indisponível nesse renderer).
 	sol.shadow_enabled = true
+	sol.shadow_opacity = 0.62
 	sol.shadow_blur = 1.2
 	add_child(sol)
 
