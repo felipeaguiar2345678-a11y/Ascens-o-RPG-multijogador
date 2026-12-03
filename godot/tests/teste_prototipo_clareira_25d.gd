@@ -299,6 +299,12 @@ func _executar() -> void:
 		"faseLunar": "lua_cheia",
 		"eventoCeleste": {"id": "nenhum", "nome": "Céu comum"}
 	})
+	if float(piloto.get("_alvo_energia_ambiente")) < 0.50 or float(piloto.get("_alvo_energia_luz")) < 0.40:
+		_falhar("A luz lunar precisa manter visibilidade para explorar o cenário.")
+		return
+	if float(piloto.get("_alvo_opacidade_sombra")) > 0.25:
+		_falhar("As sombras noturnas precisam ser mais suaves que as diurnas.")
+		return
 	for _i in range(30):
 		await process_frame
 	if piloto.contexto_ciclo_visual.get("periodo", "") != "noite":
