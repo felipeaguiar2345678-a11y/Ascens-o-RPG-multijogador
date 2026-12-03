@@ -112,6 +112,19 @@ func _executar() -> void:
 		return
 		_falhar("O piloto precisa de pelo menos 36 árvores em primeiro, segundo e terceiro plano para formar mata ao redor da clareira.")
 		return
+	var arbustos_distantes := 0
+	var samambaias_distantes := 0
+	for filho_mata in piloto.get_children():
+		if filho_mata is Node3D:
+			var posicao_mata := Vector2((filho_mata as Node3D).position.x, (filho_mata as Node3D).position.z)
+			if posicao_mata.length() > 30.0:
+				if filho_mata.name.begins_with("Arbusto_"):
+					arbustos_distantes += 1
+				elif filho_mata.name.begins_with("Samambaia_Mata_"):
+					samambaias_distantes += 1
+	if arbustos_distantes < 10 or samambaias_distantes < 20:
+		_falhar("A mata profunda precisa de sub-bosque próprio, com arbustos e samambaias entre as árvores.")
+		return
 	var distribuicao_modelos: Array[int] = [0, 0, 0, 0, 0, 0, 0, 0]
 	var escala_primeira := Vector3.ZERO
 	var cor_folhas_primeira := Color.BLACK
