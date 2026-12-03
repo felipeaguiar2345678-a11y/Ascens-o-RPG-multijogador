@@ -3,7 +3,6 @@ extends Node3D
 ## Não altera a simulação 2D, a geografia autoritativa nem o multiplayer.
 
 const TAMANHO_TERRENO := 80.0
-const PONTE_COORDENADAS_25D = preload("res://scripts/ponte_coordenadas_25d.gd")
 const PONTE_ATORES_25D = preload("res://scripts/ponte_atores_25d.gd")
 const ORIGEM_MUNDO_2D_25D := Vector2(1190.0, 1400.0)
 const PIXELS_POR_UNIDADE_25D := 20.0
@@ -587,8 +586,8 @@ func _atualizar_avatar_personagem_25d(perfil: Dictionary) -> void:
 
 func sincronizar_posicao_jogador_2d(
 	posicao_mundo: Vector2,
-	intensidade_movimento: float = 0.0,
-	direcao: Vector2 = Vector2.ZERO
+	_intensidade_movimento: float = 0.0,
+	_direcao: Vector2 = Vector2.ZERO
 ) -> void:
 	# A origem 2D recebe a posição da simulação; a ponte gerencia a projeção
 	# para 3D e amostra a altura do terreno sem assumir a autoridade do ator.
@@ -596,8 +595,6 @@ func sincronizar_posicao_jogador_2d(
 		return
 	_origem_jogador_2d_25d.global_position = posicao_mundo
 	_ponte_atores_25d.sincronizar_ator("jogador_local", 1.0 / 60.0)
-	if is_instance_valid(_avatar_personagem_25d):
-		_avatar_personagem_25d.definir_movimento(intensidade_movimento, direcao)
 
 
 func obter_posicao_mundo_2d_do_avatar() -> Vector2:
