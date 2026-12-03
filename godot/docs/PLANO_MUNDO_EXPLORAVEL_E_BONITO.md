@@ -37,6 +37,8 @@ Mas quantidade de objetos não significa qualidade artística.
 
 **A. Terreno realmente natural**
 
+Prioridade máxima
+
 - Variação de relevo e elevações.
 - Grama, terra, musgo e pedras integrados.
 - Transições naturais entre biomas.
@@ -122,7 +124,7 @@ Esta seria minha sequência de trabalho:
 
 Criar uma região de qualidade definitiva, com terreno, bosque, cabanas, fogueira, rio, caminhos e elementos naturais integrados.
 
-Situação registrada no momento: em desenvolvimento.
+Em desenvolvimento
 
 **Etapa 2 — Floresta Arcana**
 
