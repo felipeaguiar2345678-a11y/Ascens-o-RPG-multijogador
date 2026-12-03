@@ -100,6 +100,7 @@ func _ready() -> void:
 	_criar_curso_dagua()
 	_criar_avatar_personagem_25d()
 	_criar_arvores()
+	_criar_manchas_transicao_interior()
 	_criar_mata_distante()
 	_criar_subbosque_distante()
 	_criar_cobertura_mata_distante()
@@ -652,6 +653,44 @@ func _criar_arvores() -> void:
 	]
 	for indice in range(posicoes.size()):
 		_criar_arvore(posicoes[indice], indice)
+
+
+func _criar_manchas_transicao_interior() -> void:
+	# Pequenos maciços avançam para dentro do prado em pontos descontínuos.
+	# Isso dissolve a sensação de um anel de árvores, mantendo o acampamento
+	# aberto e sem desenhar corredores ou trilhas de navegação.
+	var ruido_manchas := FastNoiseLite.new()
+	ruido_manchas.seed = 6122026
+	ruido_manchas.frequency = 0.19
+	ruido_manchas.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	var indice := 300
+	for z in range(-4, 5):
+		for x in range(-4, 5):
+			var centro := Vector2(float(x) * 5.8, float(z) * 5.8)
+			var distancia := centro.length()
+			if distancia < 13.0 or distancia > 25.5:
+				continue
+			var densidade := ruido_manchas.get_noise_2d(centro.x + 23.0, centro.y - 47.0)
+			if densidade < 0.02:
+				continue
+			var deslocamento := Vector2(
+				ruido_manchas.get_noise_2d(centro.x + 71.0, centro.y - 9.0) * 2.0,
+				ruido_manchas.get_noise_2d(centro.x - 37.0, centro.y + 53.0) * 2.0
+			)
+			var primeiro := centro + deslocamento
+			if primeiro.length() < 12.0:
+				continue
+			_criar_arvore(primeiro, indice)
+			indice += 1
+			# Uma segunda copa próxima forma uma mancha, mas com orientação
+			# e distância variáveis para evitar fileiras e padrões em grade.
+			if densidade > 0.22:
+				var angulo := ruido_manchas.get_noise_2d(centro.x + 101.0, centro.y + 17.0) * TAU
+				var distancia_copa := 2.8 + absf(densidade) * 2.2
+				var segunda := primeiro + Vector2(cos(angulo), sin(angulo)) * distancia_copa
+				if segunda.length() > 11.5:
+					_criar_arvore(segunda, indice)
+					indice += 1
 
 
 func _criar_mata_distante() -> void:
