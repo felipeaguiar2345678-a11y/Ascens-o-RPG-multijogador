@@ -26,7 +26,7 @@ static func obter_continentes() -> Array:
 					Vector2(950, 570), Vector2(912, 535), Vector2(900, 485),
 					Vector2(915, 442), Vector2(900, 398), Vector2(936, 360),
 					Vector2(1005, 318), Vector2(1050, 245), Vector2(1120, 208),
-					Vector2(1200, 175), Vector2(1325, 166), Vector2(1380, 180),
+					Vector2(1200, 175), Vector2(1325, 180), Vector2(1380, 180),
 					Vector2(1450, 210), Vector2(1508, 245), Vector2(1560, 285),
 					Vector2(1630, 300), Vector2(1670, 355), Vector2(1740, 415),
 					Vector2(1780, 485), Vector2(1810, 590), Vector2(1775, 625),
