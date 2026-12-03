@@ -74,17 +74,23 @@ func _executar() -> void:
 		_falhar("O mapa precisa mostrar bosques distribuídos em grupos na Floresta Arcana e no Império.")
 		return
 
-	for nome_estrada in ["Estrada_Imperial", "Trilha_Lago_Aurelia", "Trilha_Portao_Ocidental", "Rio_Floresta_Arcana", "Rio_Imperial"]:
+	for nome_estrada in [
+		"Estrada_Imperial", "Trilha_Lago_Aurelia", "Trilha_Portao_Ocidental",
+		"Trilha_Vila_do_Lago", "Trilha_Vila_dos_Campos",
+		"Rio_Floresta_Arcana", "Rio_Imperial"
+	]:
 		var estrada := mapa.get_node_or_null(nome_estrada) as MeshInstance3D
 		if estrada == null or estrada.mesh == null or estrada.mesh.get_surface_count() == 0:
 			_falhar("A ligação visual regional está ausente: " + nome_estrada)
 			return
 
 	for nome_marco in [
-		"Arbusto_Floresta_00", "Folhagem_Floresta_00",
+		"Arvore_Ancestral_Floresta", "Salgueiro_Arcano_Floresta",
+		"Arvore_Arcana_Dourada", "Arbusto_Floresta_00", "Folhagem_Floresta_00",
 		"Pinheiro_Gelido_00", "Cacto_Ancestral_00",
 		"Rocha_Natural_Deserto_00", "Ruinas_Ancestrais",
-		"Cristais_Sombrios_00", "Arvore_Central_00"
+		"Cristais_Sombrios_00", "Arvore_Sombria_00",
+		"Arvore_Central_00", "Vila_do_Lago", "Vila_dos_Campos"
 	]:
 		if mapa.get_node_or_null(nome_marco) == null:
 			_falhar("O bioma não recebeu seus elementos de habitat: " + nome_marco)
