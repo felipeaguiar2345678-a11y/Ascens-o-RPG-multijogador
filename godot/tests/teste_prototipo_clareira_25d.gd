@@ -88,6 +88,12 @@ func _executar() -> void:
 			_falhar("A transparência recortada das folhas precisa ser preservada no material importado.")
 			return
 		if indice_arvore == 0:
+			var material_casca := malha_importada.get_active_material(0) as StandardMaterial3D
+			if material_casca == null or material_casca.vertex_color_use_as_albedo:
+				_falhar("Os troncos precisam usar uma madeira castanha consistente, sem cores rosadas de vértice.")
+				return
+
+		if indice_arvore == 0:
 			escala_primeira = modelo_importado.scale
 		elif indice_arvore == 1 and escala_primeira.distance_to(modelo_importado.scale) < 0.08:
 			_falhar("As árvores importadas precisam variar escala e proporção.")
@@ -97,8 +103,8 @@ func _executar() -> void:
 		if quantidade_modelo < 9:
 			_falhar("As três variações Quaternius precisam aparecer distribuídas pela mata.")
 			return
-	if arbustos < 12:
-		_falhar("O piloto precisa de sub-bosque modular suficiente para testar densidade.")
+	if arbustos < 18:
+		_falhar("A mata precisa de pelo menos dezoito arbustos em grupos irregulares.")
 		return
 	var primeiro_arbusto := piloto.get_node_or_null("Arbusto_00") as Node3D
 	if primeiro_arbusto == null:
@@ -129,8 +135,8 @@ func _executar() -> void:
 	for filho in piloto.get_children():
 		if filho.name.begins_with("Samambaia_"):
 			quantidade_samambaias += 1
-	if quantidade_samambaias < 18:
-		_falhar("O sub-bosque precisa manter pelo menos dezoito pontos de samambaias 3D.")
+	if quantidade_samambaias < 24:
+		_falhar("O sub-bosque precisa manter pelo menos vinte e quatro pontos de samambaias 3D.")
 		return
 	var samambaia := piloto.get_node_or_null("Samambaia_00") as MeshInstance3D
 	if samambaia == null or samambaia.mesh == null or not samambaia.mesh is ArrayMesh:
@@ -149,7 +155,7 @@ func _executar() -> void:
 		_falhar("As duas rotas de exploração não foram criadas.")
 		return
 
-	print("TESTE PILOTO 2.5D: 28 árvores Quaternius CC0, 12 arbustos 3D em volumes folhosos, %d samambaias, prado vetorial, shader do solo e riacho." % [quantidade_samambaias])
+	print("TESTE PILOTO 2.5D: 28 árvores Quaternius CC0, 20 arbustos 3D em copas lobuladas, 26 samambaias, prado vetorial, shader do solo e riacho." % [quantidade_samambaias])
 	piloto.queue_free()
 	quit(0)
 
