@@ -67,6 +67,7 @@ var contexto_ciclo_visual: Dictionary = {
 }
 var _ambiente_visual: Environment
 var _luz_principal_visual: DirectionalLight3D
+var _camera_25d: Camera3D
 var _avatar_personagem_25d: Node2D
 var _viewport_avatar_personagem_25d: SubViewport
 var _personagem_visual_25d: Node3D
@@ -152,7 +153,8 @@ func _criar_ambiente() -> void:
 	_luz_principal_visual.shadow_blur = 1.2
 	add_child(_luz_principal_visual)
 
-	var camera := Camera3D.new()
+	_camera_25d = Camera3D.new()
+	var camera := _camera_25d
 	camera.name = "Camera3D"
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.size = 38.0
@@ -554,6 +556,12 @@ func sincronizar_posicao_jogador_2d(
 		return
 	_origem_jogador_2d_25d.global_position = posicao_mundo
 	_ponte_atores_25d.sincronizar_ator("jogador_local", 1.0 / 60.0)
+	# A câmera acompanha a projeção do ator, mantendo o mesmo ângulo e distância.
+	# A simulação continua 2D; apenas o enquadramento visual recebe a posição.
+	if is_instance_valid(_camera_25d) and is_instance_valid(_personagem_visual_25d):
+		var alvo := _personagem_visual_25d.position
+		_camera_25d.position = alvo + Vector3(0.0, 23.0, 24.0)
+		_camera_25d.look_at(alvo, Vector3.UP)
 
 
 func obter_posicao_mundo_2d_do_avatar() -> Vector2:
