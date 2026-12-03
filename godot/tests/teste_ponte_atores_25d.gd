@@ -9,7 +9,7 @@ func _initialize() -> void:
 
 
 func _executar() -> void:
-	var ponte := PONTE.new() as Node3D
+	var ponte = PONTE.new()
 	ponte.origem_mundo_2d = Vector2(1190.0, 1400.0)
 	ponte.pixels_por_unidade = 20.0
 	root.add_child(ponte)
