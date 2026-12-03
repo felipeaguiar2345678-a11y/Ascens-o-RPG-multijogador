@@ -71,7 +71,7 @@ func _capturar() -> void:
 		"faseLunar": "lua_cheia",
 		"eventoCeleste": {"id": "nenhum", "nome": "Céu comum"}
 	})
-	await create_timer(8.0).timeout
+	await create_timer(18.0).timeout
 	var imagem_noite := root.get_texture().get_image()
 	if imagem_noite.is_empty():
 		push_error("A captura noturna do piloto 2.5D ficou vazia.")
