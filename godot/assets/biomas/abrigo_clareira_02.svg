@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="160" viewBox="0 0 192 160">
+<defs>
+ <linearGradient id="canvas" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#c7b27c"/><stop offset=".54" stop-color="#9b885d"/><stop offset="1" stop-color="#655b43"/></linearGradient>
+ <linearGradient id="timber" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#9c7045"/><stop offset="1" stop-color="#4c3528"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="180%"><feGaussianBlur stdDeviation="4"/></filter>
+</defs>
+<ellipse cx="98" cy="138" rx="70" ry="12" fill="#17251d" opacity=".32" filter="url(#shadow)"/>
+<!-- Abrigo de lona de viagem: estrutura de madeira e cobertura em duas águas. -->
+<path d="M31 112 96 38 163 112 153 132 96 150 41 131Z" fill="#5f5140"/>
+<path d="M44 108 96 49 149 108 140 124 96 140 53 123Z" fill="#8d7852"/>
+<path d="M26 111 96 25 168 111 153 121 96 51 41 122Z" fill="url(#timber)" stroke="#403128" stroke-width="4" stroke-linejoin="round"/>
+<path d="M96 27 96 142" stroke="#4a3427" stroke-width="6"/>
+<path d="m31 109 65-62 69 64-16 7-53-48-51 48Z" fill="url(#canvas)" stroke="#5b4934" stroke-width="3"/>
+<path d="M96 48 96 135 45 119Z" fill="#b9a16f" opacity=".78"/>
+<path d="m96 48 64 71-64 16Z" fill="#786c4d" opacity=".76"/>
+<path d="m44 119 52 20 54-19" fill="none" stroke="#4f3a2a" stroke-width="4"/>
+<!-- Costuras, cordas e estacas -->
+<path d="m53 105 43-47m-31 54 31-34m18-20 42 47m-29-31 39 43" fill="none" stroke="#e1c99a" stroke-width="2" opacity=".65"/>
+<path d="M43 118 25 143m17-22-7 26m112-29 18 25m-15-24 5 27" stroke="#684a2e" stroke-width="4" stroke-linecap="round"/>
+<path d="M33 143 25 146m142-4 7 4" stroke="#d0b98a" stroke-width="2" stroke-linecap="round"/>
+<!-- Entrada aberta e rolo de dormir -->
+<path d="m78 108 18-10 18 10v30l-18 7-18-7Z" fill="#4a3428"/>
+<path d="m85 113 11-7 11 7v25l-11 4-11-4Z" fill="#28251f"/>
+<path d="M84 132q12-7 24 0" fill="none" stroke="#bdad80" stroke-width="3"/>
+<path d="M63 132q9-5 16 0" fill="none" stroke="#d8c18b" stroke-width="5" stroke-linecap="round"/>
+<!-- Baú pequeno ao lado -->
+<path d="m130 124 19-8 15 7-18 9Z" fill="#9b7048" stroke="#51392a" stroke-width="2"/>
+<path d="m130 124 16 8v12l-16-8Z" fill="#68472f"/>
+<path d="m146 132 18-9v12l-18 9Z" fill="#4d3528"/>
+<path d="M146 132v10" stroke="#d4b478" stroke-width="2"/>
+<circle cx="148" cy="136" r="2" fill="#e4c986"/>
+</svg>
