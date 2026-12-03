@@ -212,7 +212,7 @@ func _criar_faixa(nome: String, pontos: PackedVector2Array, largura: float, mate
 
 
 func _criar_arvores() -> void:
-	var posicoes := [
+	var posicoes: Array[Vector2] = [
 		Vector2(-13.2, -11.8), Vector2(-8.4, -14.0), Vector2(-2.8, -14.8),
 		Vector2(4.5, -14.4), Vector2(10.8, -12.7), Vector2(14.2, -6.5),
 		Vector2(14.4, 1.0), Vector2(13.7, 8.2), Vector2(9.5, 13.5),
@@ -282,7 +282,7 @@ func _criar_arvore(posicao: Vector2, variante: int) -> void:
 
 
 func _criar_arbustos() -> void:
-	var posicoes := [
+	var posicoes: Array[Vector2] = [
 		Vector2(-9.8, -9.2), Vector2(-6.4, -11.4), Vector2(-1.0, -11.7),
 		Vector2(5.7, -10.9), Vector2(10.1, -8.6), Vector2(11.5, -2.5),
 		Vector2(11.2, 5.4), Vector2(8.4, 10.6), Vector2(3.4, 11.4),
@@ -315,13 +315,13 @@ func _criar_arbusto(posicao: Vector2, variante: int) -> void:
 
 
 func _criar_pedras() -> void:
-	var posicoes := [
+	var posicoes: Array[Vector2] = [
 		Vector2(-11.7, -7.5), Vector2(-13.0, 0.0), Vector2(-11.8, 7.2),
 		Vector2(-7.9, 12.4), Vector2(7.7, -12.0), Vector2(12.0, -9.0),
 		Vector2(13.0, 4.0), Vector2(10.2, 11.2), Vector2(-2.8, 12.0)
 	]
 	for indice in range(posicoes.size()):
-		var posicao := posicoes[indice]
+		var posicao: Vector2 = posicoes[indice]
 		var pedra := MeshInstance3D.new()
 		pedra.name = "Pedra_%02d" % indice
 		var malha := SphereMesh.new()
