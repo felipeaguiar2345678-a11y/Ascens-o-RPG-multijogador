@@ -70,6 +70,14 @@ func _executar() -> void:
 	if absf(camera_seguindo.position.x - personagem_25d.position.x) > 0.001 or absf(camera_seguindo.position.z - (personagem_25d.position.z + 24.0)) > 0.001:
 		_falhar("A câmera 2.5D precisa acompanhar a posição projetada do jogador sem alterar sua posição autoritativa.")
 		return
+	# Após novo movimento e um frame, a câmera deve continuar presa ao ator projetado.
+	piloto.sincronizar_posicao_jogador_2d(Vector2(1390.0, 1350.0), 0.8, Vector2.RIGHT)
+	await process_frame
+	if absf(camera_seguindo.position.x - personagem_25d.position.x) > 0.001 or absf(camera_seguindo.position.z - (personagem_25d.position.z + 24.0)) > 0.001:
+		_falhar("A câmera 2.5D perdeu o acompanhamento contínuo após o movimento do jogador.")
+		return
+	piloto.sincronizar_posicao_jogador_2d(Vector2(1290.0, 1300.0), 0.8, Vector2.RIGHT)
+	await process_frame
 	var posicao_visual_3d: Vector3 = personagem_25d.position
 	if absf(posicao_visual_3d.x - 5.0) > 0.001 or absf(posicao_visual_3d.z + 5.0) > 0.001:
 		_falhar("A conversão 2D para 3D não preservou escala ou orientação dos eixos.")
