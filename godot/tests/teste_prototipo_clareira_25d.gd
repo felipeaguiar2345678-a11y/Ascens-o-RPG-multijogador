@@ -286,6 +286,28 @@ func _executar() -> void:
 		_falhar("As margens do riacho precisam renderizar pelos dois lados.")
 		return
 
+	var ambiente_visual := piloto.get_node("Ambiente") as WorldEnvironment
+	var luz_visual := piloto.get_node("LuzPrincipal") as DirectionalLight3D
+	if ambiente_visual == null or ambiente_visual.environment == null or luz_visual == null:
+		_falhar("O piloto precisa expor ambiente e luz 3D para o ciclo dia/noite.")
+		return
+	var energia_dia := luz_visual.light_energy
+	var energia_ambiente_dia := ambiente_visual.environment.ambient_light_energy
+	piloto.atualizar_contexto_visual({
+		"periodo": "noite",
+		"faseLunar": "lua_cheia",
+		"eventoCeleste": {"id": "nenhum", "nome": "Céu comum"}
+	})
+	for _i in range(30):
+		await process_frame
+	if piloto.contexto_ciclo_visual.get("periodo", "") != "noite":
+		_falhar("A iluminação 2.5D não recebeu o período noturno do mundo.")
+		return
+	if luz_visual.light_energy >= energia_dia or ambiente_visual.environment.ambient_light_energy >= energia_ambiente_dia:
+		_falhar("A iluminação direcional e ambiente precisam reduzir suavemente à noite.")
+		return
+	piloto.atualizar_contexto_visual({"periodo": "dia"})
+
 	print("TESTE PILOTO 2.5D: 38 árvores com cinco variações Quaternius CC0, arbustos oficiais de três silhuetas, %d samambaias importadas, capim, trevos, seixos, flores, cogumelos, rochas texturizadas, prado vetorial e riacho." % quantidade_samambaias)
 	piloto.queue_free()
 	quit(0)
