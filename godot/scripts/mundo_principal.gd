@@ -15,6 +15,7 @@ const RECURSO_ARVORE_COLETA: Texture2D = preload("res://assets/biomas/recurso_ar
 const RECURSO_ERVA_COLETA: Texture2D = preload("res://assets/biomas/recurso_erva_coleta.svg")
 const RECURSO_FUNGO_COLETA: Texture2D = preload("res://assets/biomas/recurso_fungo_coleta.svg")
 const MAPA_TILED_SCRIPT = preload("res://scripts/mapa_tiled_runtime.gd")
+const SISTEMA_LOJA_AURELIA = preload("res://scripts/sistema_loja_aurelia.gd")
 
 const TAMANHO_MUNDO := Vector2(2400.0, 2400.0)
 const Geometria = preload("res://scripts/sistema_geometria_mundo.gd")
@@ -138,6 +139,12 @@ var estava_perto_viajante_clareira := false
 var botao_missoes_viajante: Button
 var lista_missoes_viajante: VBoxContainer
 var aguardando_missoes_viajante := false
+var mercador_aurelia: Node2D
+var painel_loja_aurelia: PanelContainer
+var texto_estado_loja_aurelia: Label
+var botoes_compra_loja_aurelia: Array[Button] = []
+var aguardando_compra_loja_aurelia := false
+var estava_perto_loja_aurelia := false
 var painel_coleta_recursos: PanelContainer
 var texto_coleta_recursos: Label
 var botao_coletar_recurso: Button
@@ -163,6 +170,7 @@ func _process(delta: float) -> void:
 	_atualizar_interface_placa_clareira()
 	_atualizar_interface_abrigos_clareira()
 	_atualizar_interface_viajante_clareira()
+	_atualizar_interface_loja_aurelia()
 	_atualizar_interface_coleta_recursos()
 	var ataque: Dictionary = estado_serpente_publico.get("ataquePreparando", {})
 	var sopro_preparando := str(ataque.get("id", "")) == "sopro_primordial"
@@ -250,8 +258,11 @@ func _ready() -> void:
 	_criar_interface_abrigos_clareira()
 	_criar_viajante_clareira()
 	_criar_interface_viajante_clareira()
+	_criar_mercador_aurelia()
+	_criar_interface_loja_aurelia()
 	_criar_interface_coleta_recursos()
 	RedeMultiplayer.resultado_coleta_recurso.connect(_ao_resultado_coleta_recurso)
+	RedeMultiplayer.resultado_compra_loja.connect(_ao_resultado_compra_loja)
 	queue_redraw()
 
 
@@ -267,6 +278,156 @@ func _desenhar_recursos_coletaveis() -> void:
 			_:
 				textura = RECURSO_FUNGO_COLETA
 		draw_texture_rect(textura, Rect2(posicao + Vector2(-25.0, -42.0), Vector2(50.0, 50.0)), false)
+
+
+func _criar_mercador_aurelia() -> void:
+	mercador_aurelia = Node2D.new()
+	mercador_aurelia.name = "MercadorAurelia"
+	mercador_aurelia.position = SISTEMA_LOJA_AURELIA.POSICAO_MERCADOR
+	mercador_aurelia.z_index = roundi(mercador_aurelia.position.y / 8.0) + 1
+
+	var avatar := preload("res://scripts/avatar_personagem.gd").new() as Node2D
+	avatar.name = "AvatarMercador"
+	avatar.configurar({
+		"racaId":"humano",
+		"sexo":"masculino",
+		"aparenciaId":"masc_cabelo_curto",
+		"anatomiaRacial":{"altura":1.0,"porte":"medio","orelhas":"humanas"},
+		"equipamentos":{
+			"torso":"peitoral_couro",
+			"pernas":"calcas_couro",
+			"pes":"botas_caminhante",
+			"costas":"manto_arcano"
+		}
+	})
+	mercador_aurelia.add_child(avatar)
+
+	var nome := Label.new()
+	nome.name = "NomeMercador"
+	nome.text = "Mercador • Aurélia"
+	nome.position = Vector2(-43.0, -43.0)
+	nome.add_theme_font_size_override("font_size", 9)
+	nome.add_theme_color_override("font_color", Color("#f4dfb2"))
+	nome.add_theme_color_override("font_shadow_color", Color("#241d18"))
+	nome.add_theme_constant_override("shadow_offset_x", 1)
+	nome.add_theme_constant_override("shadow_offset_y", 1)
+	mercador_aurelia.add_child(nome)
+	add_child(mercador_aurelia)
+
+
+func _criar_interface_loja_aurelia() -> void:
+	var camada := CanvasLayer.new()
+	camada.name = "InterfaceLojaAurelia"
+	camada.layer = 22
+	add_child(camada)
+
+	painel_loja_aurelia = PanelContainer.new()
+	painel_loja_aurelia.name = "PainelMercador"
+	painel_loja_aurelia.anchor_left = 0.5
+	painel_loja_aurelia.anchor_right = 0.5
+	painel_loja_aurelia.anchor_top = 1.0
+	painel_loja_aurelia.anchor_bottom = 1.0
+	painel_loja_aurelia.offset_left = -154.0
+	painel_loja_aurelia.offset_right = 154.0
+	painel_loja_aurelia.offset_top = -292.0
+	painel_loja_aurelia.offset_bottom = -64.0
+	painel_loja_aurelia.visible = false
+
+	var estilo := StyleBoxFlat.new()
+	estilo.bg_color = Color("#18231f", 0.97)
+	estilo.border_color = Color("#b99a5b", 0.94)
+	estilo.set_border_width_all(1)
+	estilo.set_corner_radius_all(10)
+	estilo.content_margin_left = 8
+	estilo.content_margin_right = 8
+	estilo.content_margin_top = 6
+	estilo.content_margin_bottom = 6
+	painel_loja_aurelia.add_theme_stylebox_override("panel", estilo)
+	camada.add_child(painel_loja_aurelia)
+
+	var coluna := VBoxContainer.new()
+	coluna.add_theme_constant_override("separation", 4)
+	painel_loja_aurelia.add_child(coluna)
+
+	var titulo := Label.new()
+	titulo.text = "MERCADO DE AURÉLIA"
+	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	titulo.add_theme_font_size_override("font_size", 13)
+	titulo.add_theme_color_override("font_color", Color("#e6c47e"))
+	coluna.add_child(titulo)
+
+	var subtitulo := Label.new()
+	subtitulo.text = "Produtos iniciais • preços em bronzes"
+	subtitulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subtitulo.add_theme_font_size_override("font_size", 9)
+	coluna.add_child(subtitulo)
+
+	for produto in SISTEMA_LOJA_AURELIA.listar_produtos():
+		if not (produto is Dictionary):
+			continue
+		var linha := HBoxContainer.new()
+		linha.add_theme_constant_override("separation", 5)
+		var nome_produto := Label.new()
+		nome_produto.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		nome_produto.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		nome_produto.add_theme_font_size_override("font_size", 10)
+		nome_produto.text = "%s  •  %d bronzes" % [
+			str(produto.get("nome", "Produto")),
+			int(produto.get("precoBronze", 0))
+		]
+		linha.add_child(nome_produto)
+
+		var comprar := Button.new()
+		comprar.text = "Comprar"
+		comprar.custom_minimum_size = Vector2(70.0, 28.0)
+		comprar.add_theme_font_size_override("font_size", 9)
+		comprar.pressed.connect(_solicitar_compra_loja_aurelia.bind(str(produto.get("itemId", ""))))
+		linha.add_child(comprar)
+		botoes_compra_loja_aurelia.append(comprar)
+		coluna.add_child(linha)
+
+	texto_estado_loja_aurelia = Label.new()
+	texto_estado_loja_aurelia.text = "Aproxime-se para negociar."
+	texto_estado_loja_aurelia.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	texto_estado_loja_aurelia.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	texto_estado_loja_aurelia.add_theme_font_size_override("font_size", 9)
+	coluna.add_child(texto_estado_loja_aurelia)
+
+
+func _atualizar_interface_loja_aurelia() -> void:
+	if not is_instance_valid(painel_loja_aurelia) or not is_instance_valid(jogador) or not is_instance_valid(mercador_aurelia):
+		return
+	var perto := jogador.global_position.distance_to(mercador_aurelia.global_position) <= SISTEMA_LOJA_AURELIA.DISTANCIA_LOJA
+	if not perto and estava_perto_loja_aurelia:
+		aguardando_compra_loja_aurelia = false
+		if is_instance_valid(texto_estado_loja_aurelia):
+			texto_estado_loja_aurelia.text = "Aproxime-se para negociar."
+	estava_perto_loja_aurelia = perto
+	painel_loja_aurelia.visible = perto
+
+
+func _solicitar_compra_loja_aurelia(item_id: String) -> void:
+	if aguardando_compra_loja_aurelia or not is_instance_valid(jogador) or not is_instance_valid(mercador_aurelia):
+		return
+	if jogador.global_position.distance_to(mercador_aurelia.global_position) > SISTEMA_LOJA_AURELIA.DISTANCIA_LOJA:
+		return
+	if item_id.is_empty():
+		return
+	aguardando_compra_loja_aurelia = true
+	texto_estado_loja_aurelia.text = "Confirmando compra com o mercador..."
+	for botao in botoes_compra_loja_aurelia:
+		if is_instance_valid(botao):
+			botao.disabled = true
+	RedeMultiplayer.solicitar_compra_loja(item_id, 1)
+
+
+func _ao_resultado_compra_loja(sucesso: bool, mensagem: String) -> void:
+	aguardando_compra_loja_aurelia = false
+	if is_instance_valid(texto_estado_loja_aurelia):
+		texto_estado_loja_aurelia.text = mensagem
+	for botao in botoes_compra_loja_aurelia:
+		if is_instance_valid(botao):
+			botao.disabled = false
 
 func _criar_interface_coleta_recursos() -> void:
 	var camada := CanvasLayer.new()
