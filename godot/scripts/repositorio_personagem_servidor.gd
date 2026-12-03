@@ -385,11 +385,23 @@ func chocar_ovo(uid: String, item_id: String) -> Dictionary:
 func comprar_item_loja(uid: String, item_id: String, quantidade: int) -> Dictionary:
 	if not _uid_valido(uid):
 		return {"ok":false,"erro":"Conta inválida."}
-	var produto := SistemaLojaAurelia.obter_produto(item_id.strip_edges())
+	item_id = item_id.strip_edges()
+	var produto := SistemaLojaAurelia.obter_produto(item_id)
 	if produto.is_empty():
 		return {"ok":false,"erro":"Esse produto não existe na loja de Aurélia."}
 	if quantidade < 1 or quantidade > 20:
 		return {"ok":false,"erro":"Escolha uma quantidade entre 1 e 20."}
+	var categoria := str(produto.get("categoria", ""))
+	if categoria in ["arma", "equipamento", "escudo", "acessorio"]:
+		if SistemaEquipamentos.obter(item_id).is_empty():
+			return {"ok":false,"erro":"O produto não possui definição de equipamento válida."}
+	elif categoria == "consumivel":
+		var efeito := str(produto.get("efeito", ""))
+		var valor_efeito := int(produto.get("valor", 0))
+		if efeito not in ["cura", "mana"] or valor_efeito < 1 or valor_efeito > 100:
+			return {"ok":false,"erro":"O consumível não possui efeito válido."}
+	else:
+		return {"ok":false,"erro":"Categoria de produto não permitida na loja."}
 	var preco_unitario := int(produto.get("precoBronze", 0))
 	var quantidade_por_unidade := int(produto.get("quantidade", 1))
 	if preco_unitario < 1 or quantidade_por_unidade < 1:
