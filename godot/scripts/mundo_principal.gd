@@ -2122,13 +2122,6 @@ func _atualizar_proximidade_oficina() -> void:
 
 func _desenhar_clareira_inicial() -> void:
 	var centro := Vector2(1190.0, 1120.0)
-	# Sombra orgânica acompanha a borda do prado: sem a antiga mancha circular rígida.
-	var sombra_prado := PackedVector2Array()
-	for indice in range(40):
-		var angulo := TAU * float(indice) / 40.0
-		var variacao := 1.0 + 0.045 * sin(float(indice) * 1.73) + 0.025 * cos(float(indice) * 0.91)
-		sombra_prado.append(centro + Vector2(cos(angulo) * 230.0 * variacao, sin(angulo) * 174.0 * variacao) + Vector2(0.0, 12.0))
-	draw_colored_polygon(sombra_prado, Color("#263c2c", 0.24))
 	# A textura vetorial tem a mesma proporção do terreno e bordas irregulares transparentes.
 	draw_texture_rect(CLAREIRA_SOLO, Rect2(centro + Vector2(-220.0, -165.0), Vector2(440.0, 330.0)), false)
 	# A trilha sai do prado em uma curva suave, preservando a rota e as coordenadas antigas.
@@ -2142,8 +2135,8 @@ func _desenhar_clareira_inicial() -> void:
 		Vector2(1228, 1440),
 		Vector2(1190, 1510)
 	])
-	draw_polyline(trilha, Color("#594b36", 0.78), 29.0, true)
-	_desenhar_trilha_texturizada(trilha, 25.0)
+	# A própria textura da trilha já contém suas bordas; evitar uma faixa escura duplicada.
+	_desenhar_trilha_texturizada(trilha, 22.0)
 	# Abrigos, fogueira e bancada mantêm os pontos de interação já utilizados pelo jogo.
 	_desenhar_abrigo_clareira(centro + Vector2(-94, -35), 0.9)
 	_desenhar_abrigo_clareira(centro + Vector2(88, -56), 0.78)
@@ -2161,9 +2154,6 @@ func _desenhar_clareira_inicial() -> void:
 	draw_rect(Rect2(marco + Vector2(-3, -18), Vector2(6, 38)), Color("#4a3828"))
 	draw_rect(Rect2(marco + Vector2(-17, -18), Vector2(34, 14)), Color("#876644"))
 	draw_rect(Rect2(marco + Vector2(-13, -15), Vector2(26, 8)), Color("#c2a16b"))
-	var fonte := ThemeDB.fallback_font
-	if fonte != null:
-		draw_string(fonte, centro + Vector2(-350.0, -150.0), "CLAREIRA INICIAL", HORIZONTAL_ALIGNMENT_CENTER, 260.0, 17, Color("#f0e2b9"))
 
 
 func _desenhar_abrigo_clareira(centro: Vector2, escala: float) -> void:
