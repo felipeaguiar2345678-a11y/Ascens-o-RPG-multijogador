@@ -62,6 +62,14 @@ func _executar() -> void:
 	if arbustos < 12:
 		_falhar("O piloto precisa de sub-bosque modular suficiente para testar densidade.")
 		return
+	var primeiro_arbusto := piloto.get_node_or_null("Arbusto_00")
+	if primeiro_arbusto == null or primeiro_arbusto.get_child_count() < 3:
+		_falhar("Os arbustos precisam ter massas orgânicas de folhagem agrupadas.")
+		return
+	for massa in primeiro_arbusto.get_children():
+		if not massa is MeshInstance3D or not massa.mesh is ArrayMesh:
+			_falhar("O sub-bosque não pode voltar às esferas geométricas provisórias.")
+			return
 	if piloto.get_node_or_null("Rio") == null:
 		_falhar("O pequeno curso d'água não foi criado.")
 		return
