@@ -259,6 +259,10 @@ func _altura_terreno(x: float, z: float) -> float:
 	var distancia := Vector2((x + dobra_x) * 0.90, (z + dobra_z) * 1.10).length()
 	distancia += distorcao + irregularidade - recorte_organico
 	# A transição mais curta deixa as entradas e saliências naturais legíveis.
+	# Pequenas reentrâncias em escalas diferentes dissolvem a borda uniforme
+	# entre o prado e a mata, sem criar corredores ou desenhos repetidos.
+	distancia += _ruido_solo.get_noise_2d(x * 0.34 + 83.0, z * 0.34 - 52.0) * 1.05
+	distancia += _ruido.get_noise_2d(x * 0.62 - 14.0, z * 0.62 + 29.0) * 0.38
 	var transicao := clampf((distancia - RAIO_CLAREIRA) / 13.5, 0.0, 1.0)
 	var mistura := transicao * transicao * (3.0 - 2.0 * transicao)
 	# O bosque ganha ondulações largas de terreno e pequenas lombas,
@@ -397,7 +401,7 @@ func _criar_curso_dagua() -> void:
 		Vector2(-12.1, 8.5), Vector2(-10.0, 12.0),
 		Vector2(-14.0, 15.5)
 	])
-	pontos = _suavizar_curva_agua(pontos, 7)
+	pontos = _suavizar_curva_agua(pontos, 12)
 	var material_margem := StandardMaterial3D.new()
 	material_margem.albedo_color = Color("#554735")
 	material_margem.roughness = 1.0
@@ -466,9 +470,14 @@ func _criar_faixa(nome: String, pontos: PackedVector2Array, largura: float, mate
 		var miter := (normal_anterior + normal_seguinte).normalized()
 		if miter.length_squared() < 0.001:
 			miter = normal_seguinte
-		var divisor := maxf(absf(miter.dot(normal_seguinte)), 0.28)
-		var largura_local := largura
-		var comprimento_miter := minf((largura_local * 0.5) / divisor, largura_local * 1.65)
+		var divisor := maxf(absf(miter.dot(normal_seguinte)), 0.38)
+		# O leito varia suavemente de largura ao longo do curso, como um riacho
+		# natural; a oscilação é baixa para não produzir margens serrilhadas.
+		var progresso_largura := float(indice) / float(maxi(pontos.size() - 1, 1))
+		var variacao_largura := sin(progresso_largura * TAU * 1.35 + 0.4) * 0.045
+		variacao_largura += _ruido_solo.get_noise_2d(pontos[indice].x * 0.42 + 19.0, pontos[indice].y * 0.42 - 8.0) * 0.075
+		var largura_local := largura * clampf(1.0 + variacao_largura, 0.82, 1.18)
+		var comprimento_miter := minf((largura_local * 0.5) / divisor, largura_local * 1.30)
 		metades.append(miter * comprimento_miter)
 
 		if indice > 0:
