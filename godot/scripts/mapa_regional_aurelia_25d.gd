@@ -48,7 +48,7 @@ func _criar_ambiente() -> void:
 	_ambiente.background_color = Color("#092b3a")
 	_ambiente.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	_ambiente.ambient_light_color = Color("#c4d6d4")
-	_ambiente.ambient_light_energy = 0.78
+	_ambiente.ambient_light_energy = 0.48
 	_ambiente.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	var mundo := WorldEnvironment.new()
 	mundo.name = "AmbienteRegional"
@@ -59,7 +59,7 @@ func _criar_ambiente() -> void:
 	_luz.name = "LuzRegional"
 	_luz.rotation_degrees = Vector3(-48.0, -34.0, 0.0)
 	_luz.light_color = Color("#ffe4bd")
-	_luz.light_energy = 1.15
+	_luz.light_energy = 0.92
 	_luz.shadow_enabled = true
 	_luz.shadow_opacity = 0.48
 	_luz.shadow_blur = 1.4
@@ -87,9 +87,9 @@ func atualizar_contexto_visual(contexto: Dictionary) -> void:
 	else:
 		_ambiente.background_color = Color("#092b3a")
 		_ambiente.ambient_light_color = Color("#c4d6d4")
-		_ambiente.ambient_light_energy = 0.78
+		_ambiente.ambient_light_energy = 0.48
 		_luz.light_color = Color("#ffe4bd")
-		_luz.light_energy = 1.15
+		_luz.light_energy = 0.92
 		_luz.rotation_degrees = Vector3(-48.0, -34.0, 0.0)
 
 
@@ -314,8 +314,8 @@ func _altura_terreno(id: String, ponto: Vector2) -> float:
 func _cor_terreno(id: String, ponto: Vector2) -> Color:
 	# A textura SVG já carrega a paleta própria de cada bioma.
 	# A cor dos vértices só acrescenta variação suave, sem escurecer a textura.
-	var brilho := 1.0 + _ruido.get_noise_2d(ponto.x * 0.017, ponto.y * 0.017) * 0.075
-	return Color(brilho, brilho, brilho, 1.0)
+	var brilho := 0.92 + _ruido.get_noise_2d(ponto.x * 0.017, ponto.y * 0.017) * 0.055
+	return Color("#d1d8be") * brilho
 
 
 func _cor_falesia(id: String, ponto: Vector2) -> Color:
@@ -489,6 +489,7 @@ func _criar_cidade_aurelia() -> void:
 	var cidade := Node3D.new()
 	cidade.name = "Capital_Aurelia"
 	cidade.position = _mapear_posicao("imperio", Vector2(1260, 1010), 0.045)
+	cidade.scale = Vector3(1.25, 1.25, 1.25)
 	add_child(cidade)
 
 	# Anel de muralhas com torres espaçadas, deixando as entradas legíveis.
@@ -694,7 +695,7 @@ func _criar_deserto_ancestral() -> void:
 		duna.mesh = malha_duna
 		duna.position = _mapear_posicao("deserto", dunas[indice], 0.20)
 		duna.scale = Vector3(1.5, 0.55, 0.82)
-		duna.material_override = _material_solido(Color("#d2ad73"), 1.0)
+		duna.material_override = _material_solido(Color("#b88d53"), 1.0)
 		add_child(duna)
 
 	# Vestígios de colunas de uma ruína antiga, parcialmente enterrada.
