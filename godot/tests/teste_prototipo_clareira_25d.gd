@@ -119,6 +119,12 @@ func _executar() -> void:
 	if material_arbusto.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR:
 		_falhar("Os recortes alfa das folhas dos arbustos precisam ser preservados.")
 		return
+	if material_arbusto.vertex_color_use_as_albedo:
+		_falhar("A folhagem Bush_Common não pode multiplicar as cores de vértice avermelhadas pela textura.")
+		return
+	if modelo_arbusto.scale.x < 0.9:
+		_falhar("Os arbustos precisam ser grandes o suficiente para preencher o sub-bosque.") 
+		return
 	var quantidade_samambaias := 0
 	for filho in piloto.get_children():
 		if filho.name.begins_with("Samambaia_"):
