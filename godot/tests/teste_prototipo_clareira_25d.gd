@@ -35,8 +35,8 @@ func _executar() -> void:
 	# o relevo deve deformar o domínio em dois eixos e somar irregularidade
 	# de baixa frequência, sem introduzir qualquer trilha direcional.
 	var codigo_piloto := FileAccess.get_file_as_string("res://scripts/prototipo_clareira_25d.gd")
-	if not codigo_piloto.contains("var dobra_x") or not codigo_piloto.contains("var dobra_z") or not codigo_piloto.contains("var irregularidade"):
-		_falhar("A borda da clareira precisa manter deformação orgânica em dois eixos.")
+	if not codigo_piloto.contains("var dobra_x") or not codigo_piloto.contains("var dobra_z") or not codigo_piloto.contains("var irregularidade") or not codigo_piloto.contains("var recorte_organico") or not codigo_piloto.contains("angulo_borda * 5.0"):
+		_falhar("A borda da clareira precisa manter deformação orgânica em dois eixos e variação assimétrica por setor.")
 		return
 	var altura_minima := INF
 	var altura_maxima := -INF
@@ -372,6 +372,9 @@ func _executar() -> void:
 		return
 	if piloto.get_node_or_null("Rio") == null:
 		_falhar("O pequeno curso d'água não foi criado.")
+		return
+	if not codigo_piloto.contains('"Margem_Rio", pontos, 3.15') or not codigo_piloto.contains('"Rio", pontos, 1.92'):
+		_falhar("O riacho precisa ter leito e margens suficientemente largos para não parecer uma trilha.")
 		return
 	var rio := piloto.get_node("Rio") as MeshInstance3D
 	var material_rio: ShaderMaterial = null
