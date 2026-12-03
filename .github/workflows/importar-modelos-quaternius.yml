@@ -27,12 +27,36 @@ jobs:
           gltf_base="https://raw.githubusercontent.com/tilakpatell/tilakverse-assets/main/quaternius/stylized-nature-megakit/glTF"
           tree_base="https://raw.githubusercontent.com/anshaneja5/skyline-run/main/public/assets/models"
 
-          # Árvores maiores usadas no plano de fundo.
+          baixar_modelo() {
+            local nome="$1"
+            curl --fail --location --retry 3 "$gltf_base/$nome.gltf" -o "$destino/$nome.gltf"
+            curl --fail --location --retry 3 "$gltf_base/$nome.bin" -o "$destino/$nome.bin"
+          }
+
+          # Árvores oficiais CommonTree 1–5, com a mesma textura de casca e folhas.
+          for nome in CommonTree_1 CommonTree_2 CommonTree_3 CommonTree_4 CommonTree_5; do
+            baixar_modelo "$nome"
+          done
+          for textura in Bark_NormalTree_Normal.png Bark_NormalTree.png Leaves_NormalTree_C.png; do
+            curl --fail --location --retry 3 "$gltf_base/$textura" -o "$destino/$textura"
+            test "$(stat -c%s "$destino/$textura")" -gt 50000
+          done
+
+          # GLB otimizados mantidos como fallback para ferramentas antigas.
           curl --fail --location --retry 3 "$tree_base/tree1.glb" -o "$destino/CommonTree_1.glb"
           curl --fail --location --retry 3 "$tree_base/tree2.glb" -o "$destino/CommonTree_2.glb"
           curl --fail --location --retry 3 "$tree_base/tree3.glb" -o "$destino/CommonTree_4.glb"
 
-          baixar_modelo() {
+          # Árvores oficiais CommonTree 1–5, com a mesma textura de casca e folhas.
+          for nome in CommonTree_1 CommonTree_2 CommonTree_3 CommonTree_4 CommonTree_5; do
+            baixar_modelo "$nome"
+          done
+          for textura in Bark_NormalTree_Normal.png Bark_NormalTree.png Leaves_NormalTree_C.png; do
+            curl --fail --location --retry 3 "$gltf_base/$textura" -o "$destino/$textura"
+            test "$(stat -c%s "$destino/$textura")" -gt 50000
+          done
+
+          # GLB otimizados mantidos como fallback para ferramentas antigas.
             local nome="$1"
             curl --fail --location --retry 3 "$gltf_base/$nome.gltf" -o "$destino/$nome.gltf"
             curl --fail --location --retry 3 "$gltf_base/$nome.bin" -o "$destino/$nome.bin"
@@ -65,12 +89,15 @@ jobs:
             test "$assinatura" = "glTF"
           done
 
-          for nome in Fern_1 Fern_2 Grass_Common_Short Grass_Common_Tall Flower_1_Group Flower_3_Group Mushroom_Common Mushroom_Oyster Mushroom_RedCap Rock_Big_1 Rock_Medium_2; do
+          for nome in CommonTree_1 CommonTree_2 CommonTree_3 CommonTree_4 CommonTree_5 Fern_1 Fern_2 Grass_Common_Short Grass_Common_Tall Flower_1_Group Flower_3_Group Mushroom_Common Mushroom_Oyster Mushroom_RedCap Rock_Big_1 Rock_Medium_2; do
             test "$(stat -c%s "$destino/$nome.gltf")" -gt 1000
             test -s "$destino/$nome.bin"
             grep -q "$nome.bin" "$destino/$nome.gltf"
           done
 
+          grep -q 'Bark_NormalTree.png' "$destino/CommonTree_1.gltf"
+          grep -q 'Bark_NormalTree_Normal.png' "$destino/CommonTree_1.gltf"
+          grep -q 'Leaves_NormalTree_C.png' "$destino/CommonTree_1.gltf"
           grep -q 'Leaves.png' "$destino/Fern_1.gltf"
           grep -q 'Flowers.png' "$destino/Flower_1_Group.gltf"
           grep -q 'Grass.png' "$destino/Grass_Common_Tall.gltf"
@@ -85,7 +112,8 @@ jobs:
           # Quaternius — Stylized Nature MegaKit
 
           Recursos integrados ao Ascensão do Soberano:
-          - CommonTree 1, 2 e 4 (GLB)
+          - CommonTree 1 a 5 (GLTF original, binário e texturas de casca/folhas)
+          - CommonTree 1, 2 e 4 (GLB de fallback)
           - Fern 1 e 2
           - Grass Common Short e Tall
           - Flower 1 Group e Flower 3 Group
