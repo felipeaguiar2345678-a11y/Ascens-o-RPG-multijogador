@@ -15,6 +15,11 @@ const MODELOS_ARVORES_QUATERNIUS: Array[PackedScene] = [
 	preload("res://assets/nature/quaternius/megakit/CommonTree_4.gltf"),
 	preload("res://assets/nature/quaternius/megakit/CommonTree_5.gltf")
 ]
+const MODELOS_ARBUSTOS_QUATERNIUS: Array[PackedScene] = [
+	preload("res://assets/nature/quaternius/megakit/Bush_Large.gltf"),
+	preload("res://assets/nature/quaternius/megakit/Bush_Long_1.gltf"),
+	preload("res://assets/nature/quaternius/megakit/Bush_Long_2.gltf")
+]
 const MODELOS_SAMAMBAIAS: Array[PackedScene] = [
 	preload("res://assets/nature/quaternius/megakit/Fern_1.gltf"),
 	preload("res://assets/nature/quaternius/megakit/Fern_2.gltf")
@@ -806,46 +811,6 @@ func _ponto_copa(raio: float, altura_copa: float, variante: int, t: float, angul
 	return Vector3(cos(angulo) * raio_local, t * altura_copa + variacao_altura * altura_copa, sin(angulo) * raio_local)
 
 
-func _montar_malha_arbusto(raio: float, altura_copa: float, variante: int) -> ArrayMesh:
-	var superficie := SurfaceTool.new()
-	superficie.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var segmentos := 28
-	var aneis := 12
-	for anel in range(aneis):
-		var t0 := float(anel) / float(aneis)
-		var t1 := float(anel + 1) / float(aneis)
-		for segmento in range(segmentos):
-			var a0 := float(segmento) / float(segmentos) * TAU
-			var a1 := float(segmento + 1) / float(segmentos) * TAU
-			var p00 := _ponto_arbusto(raio, altura_copa, variante, t0, a0)
-			var p10 := _ponto_arbusto(raio, altura_copa, variante, t1, a0)
-			var p01 := _ponto_arbusto(raio, altura_copa, variante, t0, a1)
-			var p11 := _ponto_arbusto(raio, altura_copa, variante, t1, a1)
-			_adicionar_vertice(superficie, p00, Vector2(float(segmento) / segmentos, t0))
-			_adicionar_vertice(superficie, p10, Vector2(float(segmento) / segmentos, t1))
-			_adicionar_vertice(superficie, p01, Vector2(float(segmento + 1) / segmentos, t0))
-			_adicionar_vertice(superficie, p10, Vector2(float(segmento) / segmentos, t1))
-			_adicionar_vertice(superficie, p11, Vector2(float(segmento + 1) / segmentos, t1))
-			_adicionar_vertice(superficie, p01, Vector2(float(segmento + 1) / segmentos, t0))
-	superficie.index()
-	superficie.generate_normals()
-	return superficie.commit()
-
-
-func _ponto_arbusto(raio: float, altura_copa: float, variante: int, t: float, angulo: float) -> Vector3:
-	# Perfil baixo, com lobos de tamanhos diferentes e pequenos ressaltos de folhas.
-	var perfil := 0.08 + 0.92 * pow(maxf(sin(PI * t), 0.0), 0.34)
-	var lobos := 1.0 + 0.19 * sin(angulo * 3.0 + float(variante) * 0.61)
-	lobos += 0.105 * sin(angulo * 5.0 - float(variante) * 0.47)
-	lobos += 0.075 * sin(angulo * 9.0 + float(variante) * 0.83)
-	var irregularidade := _ruido.get_noise_3d(cos(angulo) * 7.0 + float(variante), t * 6.0, sin(angulo) * 7.0)
-	lobos *= 1.0 + irregularidade * 0.16
-	var raio_local := raio * perfil * lobos
-	var altura_irregular := 0.035 * sin(angulo * 4.0 + float(variante)) * sin(PI * t)
-	altura_irregular += _ruido.get_noise_3d(cos(angulo) * 5.0, t * 5.0, sin(angulo) * 5.0) * 0.025
-	return Vector3(cos(angulo) * raio_local, t * altura_copa + altura_irregular, sin(angulo) * raio_local)
-
-
 func _criar_arbustos() -> void:
 	# Touceiras em pequenos conjuntos deslocados: algumas acompanham o riacho,
 	# outras surgem sob as árvores e nas bordas das trilhas, sem formar um anel.
@@ -864,69 +829,65 @@ func _criar_arbustos() -> void:
 
 
 func _criar_arbusto(posicao: Vector2, variante: int) -> void:
-	# Arbusto em volumes folhosos sobrepostos, com silhueta assimétrica e
-	# material verde integrado às copas das árvores do mesmo bioma.
+	# Alterna arbustos largos e alongados do MegaKit para evitar as massas
+	# esféricas; metade recebe uma planta companheira de escala menor.
 	var arbusto := Node3D.new()
 	arbusto.name = "Arbusto_%02d" % variante
 	arbusto.position = Vector3(posicao.x, _altura_terreno(posicao.x, posicao.y), posicao.y)
 	arbusto.rotation.y = float(variante) * 1.618
 	add_child(arbusto)
 
-	var modelo := Node3D.new()
+	var indice_modelo := posmod(variante, MODELOS_ARBUSTOS_QUATERNIUS.size())
+	var modelo := MODELOS_ARBUSTOS_QUATERNIUS[indice_modelo].instantiate() as Node3D
 	modelo.name = "ModeloArbusto"
+	modelo.set_meta("variante_modelo", indice_modelo)
+	var escala_base: float = [0.76, 1.16, 1.08][indice_modelo]
+	escala_base *= 0.94 + float(posmod(variante * 3, 4)) * 0.04
 	modelo.scale = Vector3(
-		0.96 + float(posmod(variante * 3, 4)) * 0.055,
-		0.95 + float(posmod(variante * 5, 3)) * 0.06,
-		0.94 + float(posmod(variante * 7, 4)) * 0.055
+		escala_base * (0.92 + float(posmod(variante, 3)) * 0.06),
+		escala_base * (0.94 + float(posmod(variante * 2, 3)) * 0.045),
+		escala_base * (0.90 + float(posmod(variante * 5, 4)) * 0.055)
 	)
+	_aplicar_material_arbusto(modelo)
 	arbusto.add_child(modelo)
 
-	var material_ramos := StandardMaterial3D.new()
-	material_ramos.albedo_color = Color("#59432e")
-	material_ramos.roughness = 1.0
-	for indice_ramo in range(2):
-		var ramo := MeshInstance3D.new()
-		ramo.name = "Ramo_%02d" % indice_ramo
-		var malha_ramo := CylinderMesh.new()
-		malha_ramo.top_radius = 0.035
-		malha_ramo.bottom_radius = 0.075
-		malha_ramo.height = 0.58
-		malha_ramo.radial_segments = 6
-		ramo.mesh = malha_ramo
-		ramo.material_override = material_ramos
-		ramo.position = Vector3(
-			-0.12 if indice_ramo == 0 else 0.13,
-			0.27,
-			0.04 if indice_ramo == 0 else -0.06
-		)
-		ramo.rotation.z = -0.24 if indice_ramo == 0 else 0.21
-		ramo.rotation.x = 0.18 if indice_ramo == 0 else -0.16
-		ramo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		modelo.add_child(ramo)
+	if posmod(variante, 2) == 0:
+		var indice_companheiro := posmod(indice_modelo + 1, MODELOS_ARBUSTOS_QUATERNIUS.size())
+		var companheiro := MODELOS_ARBUSTOS_QUATERNIUS[indice_companheiro].instantiate() as Node3D
+		companheiro.name = "CompanheiroArbusto"
+		var angulo := float(variante) * 2.399963 + 0.8
+		companheiro.position = Vector3(cos(angulo) * 0.72, 0.0, sin(angulo) * 0.72)
+		companheiro.rotation.y = -angulo * 0.65
+		var escala_companheiro: float = 0.40 if indice_companheiro == 0 else 0.62
+		companheiro.scale = Vector3.ONE * escala_companheiro
+		_aplicar_material_arbusto(companheiro)
+		arbusto.add_child(companheiro)
 
-	var quantidade_massas := 3 + posmod(variante, 2)
-	for indice_massa in range(quantidade_massas):
-		var massa := MeshInstance3D.new()
-		massa.name = "MassaFolhagem_%02d" % indice_massa
-		var raio := 0.58 + float(posmod(variante * 3 + indice_massa * 5, 5)) * 0.085
-		var altura := 0.68 + float(posmod(variante + indice_massa * 3, 4)) * 0.12
-		massa.mesh = _montar_malha_arbusto(raio, altura, variante * 17 + indice_massa * 11)
-		massa.material_override = _material_folhas[posmod(variante * 2 + indice_massa + 1, _material_folhas.size())]
-		var angulo := float(indice_massa) * TAU / float(quantidade_massas) + float(variante) * 0.43
-		var distancia := 0.22 + float(posmod(variante + indice_massa * 2, 3)) * 0.075
-		massa.position = Vector3(
-			cos(angulo) * distancia,
-			0.38 + float(posmod(variante * 2 + indice_massa, 3)) * 0.10,
-			sin(angulo) * distancia
-		)
-		massa.scale = Vector3(
-			0.92 + float(posmod(variante + indice_massa, 3)) * 0.08,
-			0.90 + float(posmod(variante * 2 + indice_massa, 4)) * 0.08,
-			0.94 + float(posmod(variante * 3 + indice_massa, 3)) * 0.07
-		)
-		massa.rotation.y = angulo * 0.7
-		massa.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		modelo.add_child(massa)
+
+func _aplicar_material_arbusto(no: Node) -> void:
+	if no is MeshInstance3D:
+		var instancia := no as MeshInstance3D
+		if instancia.mesh != null:
+			for superficie in range(instancia.mesh.get_surface_count()):
+				var original := instancia.get_active_material(superficie) as StandardMaterial3D
+				var material := StandardMaterial3D.new()
+				material.albedo_color = Color.WHITE
+				material.roughness = 0.98
+				material.specular = 0.06
+				material.cull_mode = BaseMaterial3D.CULL_DISABLED
+				# Usa a textura original verde, sem multiplicar o vertex color.
+				material.vertex_color_use_as_albedo = false
+				material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+				material.alpha_scissor_threshold = 0.25
+				if original != null:
+					material.albedo_texture = original.albedo_texture
+					material.normal_enabled = original.normal_enabled
+					material.normal_texture = original.normal_texture
+					material.normal_scale = original.normal_scale
+					material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				instancia.set_surface_override_material(superficie, material)
+	for filho in no.get_children():
+		_aplicar_material_arbusto(filho)
 
 
 func _criar_vegetacao_rasteira() -> void:
