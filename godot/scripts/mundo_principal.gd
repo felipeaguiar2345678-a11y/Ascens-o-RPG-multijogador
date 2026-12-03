@@ -31,7 +31,6 @@ const ABRIGO_CLAREIRA: Texture2D = preload("res://assets/biomas/abrigo_clareira.
 const ABRIGO_CLAREIRA_02: Texture2D = preload("res://assets/biomas/abrigo_clareira_02.svg")
 const ABRIGO_CLAREIRA_03: Texture2D = preload("res://assets/biomas/abrigo_clareira_03.svg")
 const FOGUEIRA_CLAREIRA: Texture2D = preload("res://assets/biomas/fogueira_clareira.svg")
-const TRILHA_TERRA: Texture2D = preload("res://assets/biomas/trilha_terra.svg")
 const CLAREIRA_SOLO: Texture2D = preload("res://assets/biomas/clareira_solo.svg")
 const TEXTURA_SOLO_ARCANO: Texture2D = preload("res://assets/biomas/textura_solo_arcano.svg")
 const TEXTURA_OCEANO_MAR_ETRNO: Texture2D = preload("res://assets/biomas/oceano_mareterno.svg")
@@ -859,7 +858,7 @@ func _atualizar_interface_placa_clareira() -> void:
 func _alternar_leitura_placa_clareira() -> void:
 	placa_clareira_aberta = not placa_clareira_aberta
 	if placa_clareira_aberta:
-		texto_placa_clareira.text = "CLAREIRA INICIAL\nVocê está na borda da Floresta Arcana.\n\nESTRADA PRINCIPAL\nSiga pela trilha para chegar a Aurelia, a grande cidade ao longe.\n\nAO REDOR\nA mata se estende pela Floresta Arcana. Explore livremente: não há missão obrigatória nem caminho que você precise seguir."
+		texto_placa_clareira.text = "CLAREIRA INICIAL\nVocê está na borda da Floresta Arcana.\n\nAO REDOR\nAurélia fica além da mata. Observe o relevo, a água e as formações naturais para descobrir como chegar.\n\nAO REDOR\nA mata se estende pela Floresta Arcana. Explore livremente: não há missão obrigatória nem caminho que você precise seguir."
 		botao_placa_clareira.text = "Fechar placa"
 	else:
 		texto_placa_clareira.text = "Uma placa antiga indica os caminhos desta região."
@@ -932,7 +931,7 @@ func _atualizar_texto_abrigo_clareira() -> void:
 			texto_abrigos_clareira.text = "ABRIGO DO VIAJANTE\nUm teto simples, protegido do vento. Você pode recuperar suas forças aqui."
 			botao_abrigos_clareira.text = "Descansar no abrigo"
 		1:
-			texto_abrigos_clareira.text = "ABRIGO DO VIGIA\nDo alto da pequena elevação, é possível observar as copas da Floresta Arcana e a trilha que segue para Aurelia."
+			texto_abrigos_clareira.text = "ABRIGO DO VIGIA\nDo alto da pequena elevação, é possível observar as copas da Floresta Arcana e as formações naturais além da mata."
 			botao_abrigos_clareira.text = "Observar a floresta"
 		2:
 			texto_abrigos_clareira.text = "ABRIGO DOS MATERIAIS\nCaixas antigas guardam ferramentas gastas e anotações de viajantes que passaram pela clareira."
@@ -943,9 +942,9 @@ func _atualizar_texto_abrigo_clareira() -> void:
 	if abrigo_clareira_expandido:
 		match abrigo_clareira_atual:
 			1:
-				texto_abrigos_clareira.text += "\n\nEntre as árvores, a estrada aparece e desaparece. Nenhum caminho é obrigatório; a floresta se abre em várias direções."
+				texto_abrigos_clareira.text += "\n\nA mata se abre em várias direções. Nenhuma rota é indicada; cada descoberta depende da sua exploração."
 			2:
-				texto_abrigos_clareira.text += "\n\nUma anotação quase apagada diz: 'Leve apenas o necessário. A mata muda, e nem toda trilha continua segura.'"
+				texto_abrigos_clareira.text += "\n\nUma anotação quase apagada diz: 'Leve apenas o necessário. A mata muda depois das chuvas, e os rios revelam lugares escondidos.'"
 	botao_abrigos_clareira.visible = abrigo_clareira_atual != 0 or not abrigo_clareira_expandido
 
 func _usar_abrigo_clareira() -> void:
@@ -1008,7 +1007,7 @@ func _criar_interface_viajante_clareira() -> void:
 	coluna.add_theme_constant_override("separation", 5)
 	painel_viajante_clareira.add_child(coluna)
 	texto_viajante_clareira = Label.new()
-	texto_viajante_clareira.text = "Uma viajante descansa perto da estrada."
+	texto_viajante_clareira.text = "Uma viajante descansa entre as árvores, perto do riacho."
 	texto_viajante_clareira.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	texto_viajante_clareira.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	texto_viajante_clareira.add_theme_font_size_override("font_size", 11)
@@ -1048,7 +1047,7 @@ func _alternar_conversa_viajante_clareira() -> void:
 	if not bool(resultado.get("continuar", false)):
 		viajante_em_conversa = false
 		etapa_conversa_viajante = 0
-		texto_viajante_clareira.text = "Iren ajeita a mochila e observa a estrada."
+		texto_viajante_clareira.text = "Iren ajeita a mochila e observa a copa das árvores."
 		botao_viajante_clareira.text = "Conversar"
 		return
 	viajante_em_conversa = true
@@ -1703,7 +1702,6 @@ func _draw() -> void:
 	# Árvores e sub-bosque vêm do mapa Tiled, com posicionamento autoral e corredores livres.
 	_desenhar_recursos_coletaveis()
 	_desenhar_clareira_inicial()
-	_desenhar_estradas()
 	_desenhar_aurelia()
 	_desenhar_rotulos()
 	_desenhar_rios_e_arena()
@@ -2497,19 +2495,7 @@ func _desenhar_clareira_inicial() -> void:
 	var centro := Vector2(1190.0, 1120.0)
 	# A textura vetorial tem a mesma proporção do terreno e bordas irregulares transparentes.
 	draw_texture_rect(CLAREIRA_SOLO, Rect2(centro + Vector2(-220.0, -165.0), Vector2(440.0, 330.0)), false)
-	# A trilha sai do prado em uma curva suave, preservando a rota e as coordenadas antigas.
-	var trilha := PackedVector2Array([
-		centro + Vector2(0, 145),
-		centro + Vector2(9, 174),
-		centro + Vector2(22, 205),
-		Vector2(1220, 1338),
-		Vector2(1244, 1370),
-		Vector2(1248, 1402),
-		Vector2(1228, 1440),
-		Vector2(1190, 1510)
-	])
-	# A própria textura da trilha já contém suas bordas; evitar uma faixa escura duplicada.
-	_desenhar_trilha_texturizada(trilha, 22.0)
+	# O prado termina em vegetação e terreno natural; não existe trilha marcada.
 	# Abrigos, fogueira e bancada mantêm os pontos de interação já utilizados pelo jogo.
 	_desenhar_abrigo_clareira(centro + Vector2(-94, -35), 0.9, ABRIGO_CLAREIRA)
 	_desenhar_abrigo_clareira(centro + Vector2(88, -56), 0.78, ABRIGO_CLAREIRA_02)
@@ -2523,10 +2509,6 @@ func _desenhar_clareira_inicial() -> void:
 	var fonte_bancada := ThemeDB.fallback_font
 	if fonte_bancada != null:
 		draw_string(fonte_bancada, centro + bancada + Vector2(-64.0, -27.0), "BANCADA DOS VIAJANTES", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#f0dfb6"))
-	var marco := centro + Vector2(132, 38)
-	draw_rect(Rect2(marco + Vector2(-3, -18), Vector2(6, 38)), Color("#4a3828"))
-	draw_rect(Rect2(marco + Vector2(-17, -18), Vector2(34, 14)), Color("#876644"))
-	draw_rect(Rect2(marco + Vector2(-13, -15), Vector2(26, 8)), Color("#c2a16b"))
 
 
 func _desenhar_abrigo_clareira(centro: Vector2, escala: float, textura: Texture2D) -> void:
@@ -2536,52 +2518,6 @@ func _desenhar_abrigo_clareira(centro: Vector2, escala: float, textura: Texture2
 	var destino := Rect2(centro - Vector2(tamanho.x * 0.5, tamanho.y * 0.62), tamanho)
 	# Cada abrigo tem silhueta própria, mantendo o ponto de interação no mesmo lugar.
 	draw_texture_rect(textura, destino, false)
-
-func _desenhar_trilha_texturizada(pontos: PackedVector2Array, largura: float) -> void:
-	if pontos.size() < 2:
-		return
-	for indice in range(pontos.size() - 1):
-		var inicio := pontos[indice]
-		var fim := pontos[indice + 1]
-		var vetor := fim - inicio
-		var comprimento := vetor.length()
-		if comprimento < 1.0:
-			continue
-		var escala := Vector2((comprimento + 12.0) / 256.0, largura / 96.0)
-		draw_set_transform((inicio + fim) * 0.5 + Vector2(0.0, 400.0), vetor.angle(), escala)
-		draw_texture_rect(TRILHA_TERRA, Rect2(-128.0, -48.0, 256.0, 96.0), false)
-		draw_set_transform(Vector2(0.0, 400.0), 0.0, Vector2.ONE)
-
-
-func _desenhar_estradas() -> void:
-	# Trilhas terrestres: rotas separadas por continente, sem atravessar o oceano.
-	# As entradas da Clareira chegam pelas bordas; fogueira, abrigos e circulação ficam livres.
-	var rotas := [
-		# Império de Aurélia — estrada da capital encontra a margem oeste da Clareira.
-		PackedVector2Array([
-			Vector2(1260, 610), Vector2(1225, 650), Vector2(1155, 690),
-			Vector2(1110, 755), Vector2(1055, 805), Vector2(1035, 870),
-			Vector2(1055, 930), Vector2(1015, 975), Vector2(980, 1040)
-		]),
-		# Terras Ocidentais — trecho local da floresta ao deserto.
-		PackedVector2Array([Vector2(900, 940), Vector2(850, 940), Vector2(700, 1030)]),
-		# Montanhas Gélidas — trilha local na parte sul da cordilheira.
-		PackedVector2Array([Vector2(1400, 340), Vector2(1435, 310), Vector2(1470, 280)]),
-		# Império — estrada termina na costa oriental.
-		PackedVector2Array([Vector2(1260, 610), Vector2(1450, 650), Vector2(1600, 790), Vector2(1685, 950)]),
-		# Região das Sombras — caminho começa do outro lado do canal.
-		PackedVector2Array([Vector2(1780, 950), Vector2(1900, 1050), Vector2(2030, 1200)]),
-		# Império — caminho austral começa na borda sudeste da Clareira, sem cruzar o acampamento.
-		PackedVector2Array([Vector2(1420, 1200), Vector2(1370, 1300), Vector2(1320, 1400)]),
-		# Região Central — caminho local, sem ligação terrestre com o Império.
-		PackedVector2Array([Vector2(1400, 1550), Vector2(1480, 1620)])
-	]
-	for rota in rotas:
-		draw_polyline(rota, Color("#4d4938", 0.46), 8.0, true)
-		draw_polyline(rota, Color("#887653", 0.78), 5.0, true)
-		draw_polyline(rota, Color("#c0a574", 0.35), 1.8, true)
-		_desenhar_trilha_texturizada(rota, 2.5)
-
 
 func _desenhar_elipse_aurelia(centro_elipse: Vector2, raio_x: float, raio_y: float, cor: Color) -> void:
 	# CanvasItem não possui draw_ellipse; desenhamos o canteiro como polígono suave.
