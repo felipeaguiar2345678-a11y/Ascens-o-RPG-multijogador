@@ -48,6 +48,13 @@ func _executar() -> void:
 	if malha_arvore == null or malha_arvore.mesh == null or malha_arvore.mesh.get_surface_count() < 2:
 		_falhar("O modelo 3D da árvore precisa expor as superfícies separadas de casca e folhas.")
 		return
+	var arvore_segunda := piloto.get_node_or_null("Arvore_3D_01") as Node3D
+	if arvore_segunda == null:
+		_falhar("O segundo exemplar 3D de árvore não foi instanciado.")
+		return
+	if arvore_real.scale.distance_to(arvore_segunda.scale) < 0.08:
+		_falhar("As árvores não podem repetir exatamente a mesma silhueta e proporção.")
+		return
 	var material_casca := malha_arvore.get_surface_override_material(0) as StandardMaterial3D
 	var material_folhas := malha_arvore.get_surface_override_material(1) as StandardMaterial3D
 	if material_casca == null or material_folhas == null:
