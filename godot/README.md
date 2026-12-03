@@ -104,5 +104,6 @@ A visão completa do mundo, ferramentas, critérios de aprovação e sequência 
 
 - `docs/PLANO_MUNDO_EXPLORAVEL_E_BONITO.md`: transcrição integral do plano apresentado para orientar a qualidade artística, exploração e tecnologias do mundo.
 - `docs/ROADMAP_MUNDO_VIVO.md`: quadro de execução, estado verdadeiro de cada etapa, próximos passos e critérios obrigatórios para aprovar cada região.
+- `docs/ESPECIFICACAO_CENARIOS_25D.md`: especificação 2.5D preservada palavra por palavra e referência do cenário-piloto.
 
 A primeira região em produção é a **Clareira Inicial**. Ela ainda não está aprovada visualmente. O desenvolvimento deve avançar uma melhoria por vez, preservando os sistemas multiplayer e exigindo captura real do Godot, testes e revisão visual antes de declarar uma região concluída.
