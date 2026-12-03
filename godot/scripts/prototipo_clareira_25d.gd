@@ -102,6 +102,7 @@ func _ready() -> void:
 	_criar_arvores()
 	_criar_mata_distante()
 	_criar_subbosque_distante()
+	_criar_cobertura_mata_distante()
 	_criar_arbustos()
 	_criar_vegetacao_rasteira()
 	_criar_grama()
@@ -687,6 +688,50 @@ func _criar_subbosque_distante() -> void:
 				samambaia.add_child(modelo)
 				add_child(samambaia)
 				indice_samambaia += 1
+
+
+func _criar_cobertura_mata_distante() -> void:
+	# Touceiras baixas e irregulares dão escala ao chão entre árvores e arbustos.
+	# O padrão é determinístico para manter o mesmo cenário em todos os clientes.
+	var ruido_cobertura := FastNoiseLite.new()
+	ruido_cobertura.seed = 19062026
+	ruido_cobertura.frequency = 0.21
+	ruido_cobertura.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	var indice := 0
+	for z in range(-6, 7):
+		for x in range(-6, 7):
+			var centro := Vector2(float(x) * 8.7, float(z) * 8.7)
+			var distancia := centro.length()
+			if distancia < 22.0 or distancia > 55.0:
+				continue
+			var densidade := ruido_cobertura.get_noise_2d(centro.x + 41.0, centro.y - 19.0)
+			if densidade < -0.12:
+				continue
+			var deslocamento := Vector2(
+				sin(float(x * 19 + z * 7)) * 2.4,
+				cos(float(x * 11 - z * 23)) * 2.2
+			)
+			var posicao := centro + deslocamento
+			var touceira := Node3D.new()
+			touceira.name = "Cobertura_Mata_%03d" % indice
+			touceira.position = Vector3(
+				posicao.x,
+				_altura_terreno(posicao.x, posicao.y) + 0.012,
+				posicao.y
+			)
+			touceira.rotation.y = float(indice) * 2.399963
+			var quantidade := 2 + posmod(indice, 3)
+			for parte in range(quantidade):
+				var modelo_indice := posmod(indice + parte, MODELOS_GRAMINEAS.size())
+				var modelo := MODELOS_GRAMINEAS[modelo_indice].instantiate() as Node3D
+				modelo.name = "Graminea_%02d" % parte
+				var angulo := float(parte) * TAU / float(quantidade) + float(indice) * 0.73
+				modelo.position = Vector3(cos(angulo) * 0.34, 0.0, sin(angulo) * 0.34)
+				var escala_base: float = 0.42 if modelo_indice == 0 else 0.36
+				modelo.scale = Vector3.ONE * (escala_base + float(posmod(indice + parte, 4)) * 0.035)
+				touceira.add_child(modelo)
+			add_child(touceira)
+			indice += 1
 
 
 func _criar_arvore(posicao: Vector2, variante: int) -> void:
