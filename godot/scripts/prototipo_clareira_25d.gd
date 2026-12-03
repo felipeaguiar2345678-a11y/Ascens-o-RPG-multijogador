@@ -506,7 +506,7 @@ func _criar_avatar_personagem_25d() -> void:
 	# Reaproveita o avatar 2D oficial em uma textura transparente renderizada
 	# pelo SubViewport. Assim raça, anatomia, roupa, armadura e arma equipada
 	# continuam vindo do mesmo perfil usado pelo personagem no mundo real.
-	var ponte := PONTE_ATORES_25D.new() as Node3D
+	var ponte = PONTE_ATORES_25D.new()
 	ponte.name = "PonteAtores25D"
 	ponte.origem_mundo_2d = ORIGEM_MUNDO_2D_25D
 	ponte.pixels_por_unidade = PIXELS_POR_UNIDADE_25D
