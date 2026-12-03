@@ -53,6 +53,9 @@ const FUNGOS_ARCANOS: Texture2D = preload("res://assets/biomas/fungos_arcanos.sv
 const ARVORE_SALGUEIRO_ARCANO: Texture2D = preload("res://assets/biomas/arvore_salgueiro_arcano.svg")
 const ARVORE_CONIFERA_ARCANA: Texture2D = preload("res://assets/biomas/arvore_conifera_arcana.svg")
 const ARVORE_ANCESTRAL_ARCANA: Texture2D = preload("res://assets/biomas/arvore_ancestral_arcana.svg")
+const MONOLITO_GELIDO: Texture2D = preload("res://assets/biomas/monolito_gelido.svg")
+const RUINA_ANCESTRAL: Texture2D = preload("res://assets/biomas/ruina_ancestral.svg")
+const CRISTAL_UMBRAL: Texture2D = preload("res://assets/biomas/cristal_umbral.svg")
 
 func _obter_textura_arvore_arcana(indice: int) -> Texture2D:
 	match posmod(indice, 7):
@@ -1322,6 +1325,7 @@ func _draw() -> void:
 	# Detalhes legados permanecem alinhados às coordenadas migradas do mundo.
 	draw_set_transform(Vector2(0.0, 400.0), 0.0, Vector2.ONE)
 	_desenhar_terreno()
+	_desenhar_marcos_visuais_biomas()
 	# Textura contínua e discreta quebra a aparência de cor chapada do terreno.
 	# Árvores e sub-bosque vêm do mapa Tiled, com posicionamento autoral e corredores livres.
 	_desenhar_recursos_coletaveis()
@@ -1774,6 +1778,48 @@ func _desenhar_margem_oceano() -> void:
 		costa.append(centro + Vector2(cos(angulo), sin(angulo)) * Geometria.RAIO_TERRA)
 	draw_polyline(costa, Color("#c2b47e"), 13.0, true)
 	draw_polyline(costa, Color("#6f9b91"), 5.0, true)
+
+
+func _desenhar_marcos_visuais_biomas() -> void:
+	# Marcos estáticos e autorais dão identidade aos biomas sem gerar entulho aleatório.
+	# As posições abaixo estão em coordenadas absolutas do mundo compartilhado.
+	var marcos_gelidos := [
+		{"posicao": Vector2(1100.0, 455.0), "escala": 0.66, "rotacao": -0.045},
+		{"posicao": Vector2(1325.0, 585.0), "escala": 0.78, "rotacao": 0.025},
+		{"posicao": Vector2(1550.0, 685.0), "escala": 0.62, "rotacao": 0.055}
+	]
+	for marco in marcos_gelidos:
+		_desenhar_marco_bioma(MONOLITO_GELIDO, marco["posicao"], marco["escala"], marco["rotacao"], Color("#e6f5f4"))
+
+	# Vestígios de uma civilização soterrada: dois conjuntos, com escalas distintas.
+	var ruinas_ancestrais := [
+		{"posicao": Vector2(560.0, 1640.0), "escala": 0.72, "rotacao": -0.035},
+		{"posicao": Vector2(760.0, 1800.0), "escala": 0.54, "rotacao": 0.075}
+	]
+	for ruina in ruinas_ancestrais:
+		_desenhar_marco_bioma(RUINA_ANCESTRAL, ruina["posicao"], ruina["escala"], ruina["rotacao"], Color("#f4dfb7"))
+
+	# Cristais umbrais em pequenos agrupamentos, longe dos corredores principais.
+	var cristais_umbrais := [
+		{"posicao": Vector2(1870.0, 1440.0), "escala": 0.66, "rotacao": -0.06},
+		{"posicao": Vector2(2040.0, 1510.0), "escala": 0.82, "rotacao": 0.035},
+		{"posicao": Vector2(1950.0, 1710.0), "escala": 0.58, "rotacao": 0.08}
+	]
+	for cristal in cristais_umbrais:
+		_desenhar_marco_bioma(CRISTAL_UMBRAL, cristal["posicao"], cristal["escala"], cristal["rotacao"], Color("#eee7ff"))
+
+
+func _desenhar_marco_bioma(textura: Texture2D, posicao_mundo: Vector2, escala: float, rotacao: float, tonalidade: Color) -> void:
+	if textura == null or escala <= 0.0:
+		return
+	var tamanho_textura := Vector2(textura.get_size())
+	var tamanho_mundo := tamanho_textura * escala
+	# A sombra de contato fica no chão; o sprite conserva a base no ponto cartográfico.
+	var ponto_visual := posicao_mundo - Vector2(0.0, 400.0)
+	draw_ellipse(ponto_visual + Vector2(0.0, 3.0), tamanho_mundo.x * 0.39, tamanho_mundo.x * 0.105, Color("#17202a", 0.30))
+	draw_set_transform(posicao_mundo, rotacao, Vector2.ONE * escala)
+	draw_texture_rect(textura, Rect2(Vector2(-tamanho_textura.x * 0.5, -tamanho_textura.y), tamanho_textura), false, tonalidade)
+	draw_set_transform(Vector2(0.0, 400.0), 0.0, Vector2.ONE)
 
 
 func _desenhar_terreno() -> void:
