@@ -8,6 +8,7 @@ on:
   workflow_dispatch:
   push:
     branches:
+      - C
       - godot-migracao-definitiva
       - felipe-aguiar-multiplayer
       - lunp-mega-combate
