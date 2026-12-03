@@ -114,22 +114,38 @@ func _executar() -> void:
 	if modelo_arbusto == null:
 		_falhar("O sub-bosque precisa usar o modelo Quaternius CC0, não massas geométricas provisórias.")
 		return
-	var massas_folhagem := 0
-	var ramos_arbusto := 0
-	for parte in modelo_arbusto.get_children():
-		if parte.name.begins_with("MassaFolhagem_"):
-			massas_folhagem += 1
-			var material_folha := (parte as MeshInstance3D).material_override as StandardMaterial3D
-			if material_folha == null or material_folha.albedo_color.g <= material_folha.albedo_color.r * 1.25:
-				_falhar("As massas folhosas do sub-bosque precisam usar tons verdes naturais.")
-				return
-		elif parte.name.begins_with("Ramo_"):
-			ramos_arbusto += 1
-	if massas_folhagem < 3 or ramos_arbusto < 2:
-		_falhar("Cada arbusto precisa combinar ao menos três volumes de folhagem e dois ramos 3D.")
+	var malha_arbusto := _encontrar_malha(modelo_arbusto)
+	if malha_arbusto == null or malha_arbusto.mesh == null:
+		_falhar("Os arbustos precisam usar malhas 3D reais do MegaKit.")
 		return
-	if modelo_arbusto.scale.x < 0.9:
-		_falhar("Os arbustos precisam ser grandes o suficiente para preencher o sub-bosque.")
+	var material_arbusto := malha_arbusto.get_active_material(0) as StandardMaterial3D
+	if material_arbusto == null or material_arbusto.albedo_texture == null:
+		_falhar("A textura original verde dos arbustos precisa ser preservada.")
+		return
+	if material_arbusto.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR:
+		_falhar("As folhas dos arbustos precisam preservar o recorte alfa.")
+		return
+	if material_arbusto.vertex_color_use_as_albedo:
+		_falhar("As cores de vértice não podem tingir a textura dos arbustos.")
+		return
+	var variacoes_arbusto: Array[bool] = [false, false, false]
+	for indice_arbusto in range(arbustos):
+		var raiz_arbusto := piloto.get_node_or_null("Arbusto_%02d" % indice_arbusto) as Node3D
+		var modelo := raiz_arbusto.get_node_or_null("ModeloArbusto") if raiz_arbusto != null else null
+		if modelo == null:
+			_falhar("O arbusto %d não possui um modelo do pacote." % indice_arbusto)
+			return
+		var indice_variante := int(modelo.get_meta("variante_modelo", -1))
+		if indice_variante < 0 or indice_variante >= variacoes_arbusto.size():
+			_falhar("O arbusto %d não possui uma variação reconhecida." % indice_arbusto)
+			return
+		variacoes_arbusto[indice_variante] = true
+	for possui_variacao in variacoes_arbusto:
+		if not possui_variacao:
+			_falhar("As três silhuetas reais de arbustos precisam aparecer na mata.")
+			return
+	if piloto.get_node_or_null("Arbusto_00/CompanheiroArbusto") == null:
+		_falhar("As touceiras precisam combinar arbustos maiores com plantas companheiras.")
 		return
 	var quantidade_samambaias := 0
 	for filho in piloto.get_children():
@@ -206,7 +222,7 @@ func _executar() -> void:
 		_falhar("As duas rotas de exploração não foram criadas.")
 		return
 
-	print("TESTE PILOTO 2.5D: 38 árvores com cinco variações Quaternius CC0, arbustos 3D, %d samambaias importadas, capim, flores, cogumelos, rochas texturizadas, prado vetorial e riacho." % quantidade_samambaias)
+	print("TESTE PILOTO 2.5D: 38 árvores com cinco variações Quaternius CC0, arbustos oficiais de três silhuetas, %d samambaias importadas, capim, flores, cogumelos, rochas texturizadas, prado vetorial e riacho." % quantidade_samambaias)
 	piloto.queue_free()
 	quit(0)
 
