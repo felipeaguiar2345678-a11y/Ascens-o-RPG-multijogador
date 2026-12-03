@@ -1,0 +1,90 @@
+extends SceneTree
+## Smoke test de runtime: não basta instanciar a cena; o mundo precisa entrar na árvore,
+## carregar o mapa Tiled, criar o jogador/avatar e ativar a câmera sem sessão online.
+
+const CENA_MUNDO := "res://scenes/mundo_principal.tscn"
+
+func _initialize() -> void:
+	call_deferred("_executar")
+
+
+func _executar() -> void:
+	var packed := load(CENA_MUNDO) as PackedScene
+	if packed == null:
+		_falhar("A cena do mundo principal não pôde ser carregada.")
+		return
+
+	var mundo := packed.instantiate() as Node2D
+	if mundo == null:
+		_falhar("A cena principal não possui uma raiz Node2D.")
+		return
+
+	root.add_child(mundo)
+	# Permite que _ready das cenas-filhas e os imports do Tiled terminem.
+	await process_frame
+	await process_frame
+	await process_frame
+
+	if not mundo.is_inside_tree() or not mundo.is_visible_in_tree():
+		_falhar("O mundo principal não ficou visível dentro da árvore de cenas.")
+		mundo.free()
+		return
+
+	var jogador := mundo.get_node_or_null("Jogador") as CharacterBody2D
+	if jogador == null:
+		_falhar("O jogador não foi criado ao entrar no mundo.")
+		mundo.free()
+		return
+
+	var avatar := jogador.get_node_or_null("AvatarPersonagem")
+	if avatar == null or not avatar is Node2D:
+		_falhar("O avatar do jogador não foi criado ao iniciar a partida.")
+		mundo.free()
+		return
+
+	var camera := jogador.get_node_or_null("Camera2D") as Camera2D
+	if camera == null or not camera.is_current():
+		_falhar("A câmera do jogador não foi ativada; isso pode produzir uma tela vazia.")
+		mundo.free()
+		return
+
+	var mapa := mundo.get_node_or_null("VegetacaoMapaTiled") as Node2D
+	if mapa == null:
+		_falhar("A camada visual Tiled da Clareira Inicial não foi adicionada ao mundo.")
+		mundo.free()
+		return
+	if not bool(mapa.get("esta_carregado")):
+		_falhar("O mapa Tiled não confirmou o carregamento: " + str(mapa.get("erro_carregamento")))
+		mundo.free()
+		return
+	if int(mapa.get("quantidade_objetos")) < 50:
+		_falhar("O mapa entrou na cena, mas carregou poucos objetos de ambiente.")
+		mundo.free()
+		return
+	if int(mapa.get("quantidade_celulas_terreno")) < 180:
+		_falhar("A camada de terreno não foi carregada como TileMapLayer.")
+		mundo.free()
+		return
+	var terreno := mapa.get_node_or_null("Detalhes_do_terreno") as TileMapLayer
+	if terreno == null or terreno.get_used_cells().size() < 180:
+		_falhar("O TileMapLayer do terreno está vazio ou ausente.")
+		mundo.free()
+		return
+
+	var inventario := mundo.get_node_or_null("InterfaceInventarioEquipamentos")
+	if inventario == null:
+		_falhar("A interface de inventário/equipamentos não foi integrada à partida.")
+		mundo.free()
+		return
+
+	print("MUNDO JOGAVEL OK: cena visível, jogador, avatar, câmera ativa, Tiled com %d objetos e %d células, inventário integrado." % [
+		int(mapa.get("quantidade_objetos")),
+		int(mapa.get("quantidade_celulas_terreno"))
+	])
+	mundo.free()
+	quit(0)
+
+
+func _falhar(mensagem: String) -> void:
+	push_error("TESTE DE MUNDO JOGÁVEL: " + mensagem)
+	quit(1)
