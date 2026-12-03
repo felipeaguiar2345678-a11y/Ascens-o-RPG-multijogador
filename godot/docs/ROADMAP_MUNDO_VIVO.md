@@ -61,7 +61,8 @@ A especificação integral fornecida pelo jogador está preservada em `ESPECIFIC
 - A captura anterior também revelou folhagem clara e recortada no modelo importado, arbustos achatados, riacho angular e textura de solo excessivamente granular. A revisão atual prioriza árvores procedurais de três silhuetas, arbustos com volumes mais altos, samambaias em malha própria, riacho suavizado e repetição mais ampla da textura.
 - A captura do commit `145814e5` confirmou copas inteiras e curso d'água contínuo, mas revelou árvores pequenas e excessivamente estilizadas, solo ainda muito saturado e sub-bosque rarefeito. O piloto segue não aprovado visualmente.
 - A segunda revisão ampliou o terreno para 80×80 unidades (para remover a borda retangular do enquadramento), agrupou as árvores em maciços assimétricos, aumentou altura e volume das copas, refinou a malha de folhagem, escureceu água/pedras/folhas e engrossou as frondes das samambaias.
-- Os testes agora verificam extensão mínima do terreno, pelo menos 16 árvores procedurais e 18 grupos de samambaias, além de manter a validação de água, trilhas e colisões. A captura desta revisão ainda precisa ser inspecionada.
+- A captura dessa revisão eliminou a borda do terreno, mas confirmou que a textura do piso continuava excessivamente ruidosa. A terceira passada substitui a textura repetitiva por cor de vértice com ruído de baixa frequência, ajusta o tom do solo e suaviza a opacidade das sombras sem depender de PCSS no renderer Compatibility.
+- Os testes agora verificam extensão mínima do terreno, material de solo sem textura repetitiva, pelo menos 16 árvores procedurais e 18 grupos de samambaias, além de manter a validação de água, trilhas e colisões. A nova captura ainda precisa ser inspecionada.
 
 ### Elementos a produzir e validar no piloto
 
