@@ -56,15 +56,17 @@ func _initialize() -> void:
 			if not Geometria.dentro_do_continente(centro_objeto):
 				_falhar("Um objeto ambiental foi colocado no Mar Eterno: " + str(objeto.get("name", "")))
 				return
-			if centro_objeto.distance_to(CLAREIRA_CENTRO) < RAIO_LIVRE_MINIMO:
-				_falhar("Um objeto ambiental invadiu o corredor central da Clareira Inicial: " + str(objeto.get("name", "")))
+			# Para árvores e objetos altos, a posição de circulação é a base
+			# do tronco; o centro visual do sprite pode avançar sobre o vão.
+			var ponto_base := Vector2(float(objeto.get("x", 0.0)) + largura * 0.5, float(objeto.get("y", 0.0)))
+			if ponto_base.distance_to(CLAREIRA_CENTRO) < RAIO_LIVRE_MINIMO:
+				_falhar("A base de um objeto ambiental invadiu o corredor central da Clareira Inicial: " + str(objeto.get("name", "")))
 				return
 			if nome_camada == "Floresta_Arcana/Arvores":
 				quantidade_arvores += 1
 				if largura > 120.0 or altura > 130.0:
 					_falhar("Uma árvore ainda está grande demais em relação ao personagem.")
 					return
-			var ponto_base := Vector2(float(objeto.get("x", 0.0)) + largura * 0.5, float(objeto.get("y", 0.0)))
 			if nome_camada.begins_with("Clareira_Inicial/"):
 				if not MapaTiled.posicao_pertence_a_clareira_inicial(ponto_base):
 					_falhar("Um objeto da clareira foi colocado fora do perímetro imperial autorizado: " + str(objeto.get("name", "")))
