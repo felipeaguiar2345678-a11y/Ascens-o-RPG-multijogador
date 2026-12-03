@@ -294,6 +294,26 @@ func _executar() -> void:
 	if marco_oculto.position.distance_to(Vector3.ZERO) < 25.0:
 		_falhar("O marco rochoso deve ficar afastado do acampamento para ser descoberto explorando.")
 		return
+	var quantidade_touceiras_mata := 0
+	var modelos_graminea_mata := 0
+	for filho_cobertura in piloto.get_children():
+		if not filho_cobertura.name.begins_with("Cobertura_Mata_"):
+			continue
+		quantidade_touceiras_mata += 1
+		if filho_cobertura.get_child_count() < 2 or filho_cobertura.get_child_count() > 4:
+			_falhar("Cada mancha de cobertura da mata precisa reunir duas a quatro gramíneas.")
+			return
+		for graminea in filho_cobertura.get_children():
+			if not graminea is Node3D or not graminea.name.begins_with("Graminea_"):
+				_falhar("A cobertura rasteira precisa usar modelos 3D importados, não formas provisórias.")
+				return
+			if _encontrar_malha(graminea) == null:
+				_falhar("Uma touceira da mata contém um modelo sem malha 3D.")
+				return
+			modelos_graminea_mata += 1
+	if quantidade_touceiras_mata < 12 or modelos_graminea_mata < 24:
+		_falhar("A transição da mata precisa de manchas de cobertura rasteira distribuídas entre árvores e sub-bosque.")
+		return
 	var quantidade_trevos := 0
 	var quantidade_seixos := 0
 	for filho in piloto.get_children():
