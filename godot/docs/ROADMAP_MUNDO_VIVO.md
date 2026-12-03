@@ -16,13 +16,13 @@ Este arquivo é o quadro de execução do plano preservado integralmente em `PLA
 
 | Etapa | Escopo | Estado |
 |---|---|---|
-| 1 | Entrada: login, criação/recuperação do personagem e transição sem tela vazia | Em correção e validação; teste de runtime sendo ampliado |
-| 2 | Mundo principal inicializável: personagem, avatar, câmera, mapa Tiled, HUD e inventário | Base existente; teste de entrada real da cena adicionado |
-| 3 | Clareira Inicial e trecho explorável da Floresta Arcana em 2.5D | Base Tiled 2D existente; integração visual 2.5D e revisão de gameplay pendentes |
-| 4 | Estrada e parte central acessível de Aurélia | Arte e marcos existem parcialmente; área visitável integrada ainda pendente |
-| 5 | Criaturas, habitats, combate, recompensas, recursos, fabricação e progressão nessa área | Sistemas existem em partes; ciclo ponta a ponta e acabamento ainda precisam de validação |
-| 6 | Dois jogadores reais, sincronização, persistência e reconexão na mini área | Base multiplayer e persistência existentes; teste de sessão completa pendente |
-| 7 | HUD, controles móveis, desempenho e estabilidade Android | Revisão e teste real no dispositivo pendentes |
+| 1 | Entrada: login, criação/recuperação do personagem e transição sem tela vazia | Teste automatizado de runtime aprovado; teste com conta real no Android pendente |
+| 2 | Mundo principal inicializável: personagem, avatar, câmera, mapa Tiled, HUD e inventário | Teste de runtime aprovado: jogador/avatar/câmera, 52 objetos Tiled, 341 células de terreno e inventário |
+| 3 | Clareira Inicial e trecho explorável da Floresta Arcana em 2.5D | Base Tiled jogável 2D existente; piloto 2.5D permanece isolado; integração gradual pendente |
+| 4 | Estrada e parte central acessível de Aurélia | Parte visual existente; ruas e área visitável com interações reais ainda pendentes |
+| 5 | Criaturas, habitats, combate, recompensas, recursos, fabricação e progressão nessa área | Sistemas e testes automatizados existentes; validar o ciclo completo durante gameplay |
+| 6 | Dois jogadores reais, sincronização, persistência e reconexão na mini área | ENet, sala cooperativa, retomada de combate e persistência aprovados em testes automatizados; teste prático de dois clientes na mini área pendente |
+| 7 | HUD, controles móveis, desempenho e estabilidade Android | Ajuste de layout da mochila em andamento; teste real no dispositivo pendente |
 | 8 | Outros biomas, continentes, navegação marítima e mapa-múndi expandido | Fora do escopo ativo; só depois do aceite da mini versão |
 
 ## Escopo ativo — mini área jogável de Aurélia
@@ -205,6 +205,16 @@ A captura real do Godot mostrou que a clareira continua com leitura artificial: 
 - **GitHub Actions:** importação do projeto, testes automatizados e capturas reais do Godot.
 
 Ferramentas não substituem direção de arte. Cada recurso produzido deve ter uso definido, escala coerente, integração no jogo e aprovação visual.
+
+## Estado confirmado da mini versão — 3 de dezembro de 2026
+
+- O workflow `47184439072` concluiu com sucesso. O teste `teste_integracao_mundo_jogavel.gd` executou as telas de login e criação, colocou o mundo principal na árvore e confirmou jogador, avatar, câmera ativa, mapa Tiled com 52 objetos e 341 células, e inventário integrado.
+- A mesma execução concluiu a suíte automatizada, incluindo testes de sessão/ENet, combate cooperativo, persistência, lease, Worker sem publicação, API global e imagens do servidor dedicado x86_64/ARM64.
+- A captura real `47184582961` foi publicada e revisada. A Clareira mostra fogueira e abrigos; Aurélia mostra muralhas e construções, mas a cidade ainda precisa de leitura urbana mais natural e circulação/interações verificadas em gameplay.
+- O piloto `prototipo_clareira_25d.tscn` continua isolado. A ponte 2D→3D e o avatar oficial renderizado em `SubViewport` já existem e têm teste próprio, mas ainda não estão conectados ao personagem da cena de produção.
+- A captura da Clareira mostrou o atalho Mochila no meio da lateral direita. O botão foi reduzido e reposicionado abaixo dos controles do mapa; `teste_integracao_mundo_jogavel.gd` agora verifica dimensões e âncora compactas. A validação dessa alteração está pendente.
+- O workflow de captura foi reduzido para Clareira Inicial, trecho da Floresta Arcana, Aurélia e piloto 2.5D. As capturas de Deserto, Montanhas, Sombras e mapa-múndi inteiro foram removidas do ciclo automático desta fase.
+- A aprovação automatizada não substitui o teste com uma conta real no Android. A tela preta relatada após login/criação só poderá ser considerada resolvida depois de uma sessão real no dispositivo.
 
 ## Validação registrada até agora
 
