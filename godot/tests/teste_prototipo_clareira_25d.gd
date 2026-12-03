@@ -23,6 +23,9 @@ func _executar() -> void:
 	if piloto.get_node_or_null("Camera3D") == null:
 		_falhar("A câmera superior inclinada não foi criada.")
 		return
+	if piloto.get_node_or_null("Personagem_Referencia") == null:
+		_falhar("O manequim 3D de escala não foi integrado ao terreno.")
+		return
 	if piloto.get_node_or_null("LuzPrincipal") == null:
 		_falhar("A luz principal do ambiente não foi criada.")
 		return
