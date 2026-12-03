@@ -62,6 +62,19 @@ func _executar() -> void:
 	if avatar_3d.billboard != BaseMaterial3D.BILLBOARD_ENABLED:
 		_falhar("O avatar precisa acompanhar a câmera 3D por billboard.")
 		return
+
+	# A posição 2D continua sendo a origem autoritativa: 100 px para leste
+	# e 100 px para norte precisam virar +5 X e -5 Z no espaço local 3D.
+	piloto.sincronizar_posicao_jogador_2d(Vector2(1290.0, 1300.0), 0.8, Vector2.RIGHT)
+	var posicao_visual_3d: Vector3 = personagem_25d.position
+	if absf(posicao_visual_3d.x - 5.0) > 0.001 or absf(posicao_visual_3d.z + 5.0) > 0.001:
+		_falhar("A conversão 2D para 3D não preservou escala ou orientação dos eixos.")
+		return
+	var posicao_recuperada: Vector2 = piloto.obter_posicao_mundo_2d_do_avatar()
+	if posicao_recuperada.distance_to(Vector2(1290.0, 1300.0)) > 0.001:
+		_falhar("A conversão inversa 3D para 2D perdeu a posição original.")
+		return
+	piloto.sincronizar_posicao_jogador_2d(Vector2(1190.0, 1400.0))
 	if piloto.get_node_or_null("LuzPrincipal") == null:
 		_falhar("A luz principal do ambiente não foi criada.")
 		return
