@@ -65,6 +65,8 @@ var contexto_ciclo_visual: Dictionary = {
 }
 var _ambiente_visual: Environment
 var _luz_principal_visual: DirectionalLight3D
+var _avatar_personagem_25d: Node2D
+var _viewport_avatar_personagem_25d: SubViewport
 var _alvo_cor_fundo := Color("#344b39")
 var _alvo_cor_ambiente := Color("#d4dfc8")
 var _alvo_energia_ambiente := 0.68
@@ -91,7 +93,7 @@ func _ready() -> void:
 	_criar_prado_visual()
 	_criar_curso_dagua()
 	_criar_trilhas()
-	_criar_manequim_referencia()
+	_criar_avatar_personagem_25d()
 	_criar_arvores()
 	_criar_arbustos()
 	_criar_vegetacao_rasteira()
@@ -494,98 +496,65 @@ func _criar_faixa(nome: String, pontos: PackedVector2Array, largura: float, mate
 	add_child(faixa)
 
 
-func _criar_manequim_referencia() -> void:
-	# Manequim temporário para comparar escala, profundidade e oclusão.
-	# Será substituído pelo personagem 3D final, respeitando os equipamentos.
+func _criar_avatar_personagem_25d() -> void:
+	# Reaproveita o avatar 2D oficial em uma textura transparente renderizada
+	# pelo SubViewport. Assim raça, anatomia, roupa, armadura e arma equipada
+	# continuam vindo do mesmo perfil usado pelo personagem no mundo real.
 	var personagem := Node3D.new()
-	personagem.name = "Personagem_Referencia"
+	personagem.name = "Personagem_2_5D"
 	personagem.position = Vector3(0.0, _altura_terreno(0.0, 0.0), 0.0)
 	add_child(personagem)
 
-	var tecido := StandardMaterial3D.new()
-	tecido.albedo_color = Color("#9a633d")
-	tecido.roughness = 0.94
-	var couro := StandardMaterial3D.new()
-	couro.albedo_color = Color("#4b382b")
-	couro.roughness = 0.96
-	var pele := StandardMaterial3D.new()
-	pele.albedo_color = Color("#d8ae82")
-	pele.roughness = 0.9
-	var cabelo := StandardMaterial3D.new()
-	cabelo.albedo_color = Color("#302820")
-	cabelo.roughness = 1.0
+	var viewport_avatar := SubViewport.new()
+	viewport_avatar.name = "ViewportAvatarEquipado"
+	viewport_avatar.size = Vector2i(96, 96)
+	viewport_avatar.transparent_bg = true
+	viewport_avatar.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	viewport_avatar.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	add_child(viewport_avatar)
 
-	var corpo_malha := CapsuleMesh.new()
-	corpo_malha.radius = 0.34
-	corpo_malha.height = 1.15
-	corpo_malha.radial_segments = 12
-	corpo_malha.rings = 6
-	var corpo := MeshInstance3D.new()
-	corpo.name = "Tunica"
-	corpo.mesh = corpo_malha
-	corpo.material_override = tecido
-	corpo.position.y = 0.98
-	personagem.add_child(corpo)
+	var raiz_avatar := Node2D.new()
+	raiz_avatar.name = "CanvasAvatar"
+	raiz_avatar.position = Vector2(48.0, 68.0)
+	viewport_avatar.add_child(raiz_avatar)
 
-	var cabeca_malha := SphereMesh.new()
-	cabeca_malha.radius = 0.23
-	cabeca_malha.height = 0.46
-	cabeca_malha.radial_segments = 12
-	cabeca_malha.rings = 8
-	var cabeca := MeshInstance3D.new()
-	cabeca.name = "Cabeca"
-	cabeca.mesh = cabeca_malha
-	cabeca.material_override = pele
-	cabeca.position.y = 1.72
-	personagem.add_child(cabeca)
+	var avatar_script = preload("res://scripts/avatar_personagem.gd")
+	var avatar := avatar_script.new() as Node2D
+	avatar.name = "AvatarPersonagem"
+	raiz_avatar.add_child(avatar)
 
-	var cabelo_malha := SphereMesh.new()
-	cabelo_malha.radius = 0.235
-	cabelo_malha.height = 0.24
-	cabelo_malha.radial_segments = 12
-	cabelo_malha.rings = 6
-	var topo := MeshInstance3D.new()
-	topo.name = "Cabelo"
-	topo.mesh = cabelo_malha
-	topo.material_override = cabelo
-	topo.position = Vector3(0.0, 1.85, 0.0)
-	personagem.add_child(topo)
+	var perfil: Dictionary = RedeMultiplayer.perfil_personagem_atual.duplicate(true)
+	if perfil.is_empty():
+		perfil = {
+			"racaId": "humano",
+			"sexo": "masculino",
+			"aparenciaId": "",
+			"anatomiaRacial": {"altura": 1.0, "porte": "medio", "orelhas": "humanas"},
+			"equipamentos": {}
+		}
+	avatar.configurar(perfil)
 
-	var perna_malha := CylinderMesh.new()
-	perna_malha.top_radius = 0.105
-	perna_malha.bottom_radius = 0.13
-	perna_malha.height = 0.62
-	for lado in [-1.0, 1.0]:
-		var perna := MeshInstance3D.new()
-		perna.name = "Perna_%s" % str(int(lado))
-		perna.mesh = perna_malha
-		perna.material_override = couro
-		perna.position = Vector3(lado * 0.16, 0.34, 0.0)
-		personagem.add_child(perna)
+	var sprite := Sprite3D.new()
+	sprite.name = "AvatarPixelado_3D"
+	sprite.texture = viewport_avatar.get_texture()
+	sprite.pixel_size = 0.045
+	sprite.billboard = SpriteBase3D.BILLBOARD_ENABLED
+	sprite.shaded = true
+	sprite.position = Vector3(0.0, 1.62, 0.0)
+	sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	personagem.add_child(sprite)
 
-	var braco_malha := CylinderMesh.new()
-	braco_malha.top_radius = 0.075
-	braco_malha.bottom_radius = 0.095
-	braco_malha.height = 0.65
-	for lado in [-1.0, 1.0]:
-		var braco := MeshInstance3D.new()
-		braco.name = "Braco_%s" % str(int(lado))
-		braco.mesh = braco_malha
-		braco.material_override = pele
-		braco.position = Vector3(lado * 0.43, 1.05, 0.0)
-		braco.rotation.z = -lado * 0.24
-		personagem.add_child(braco)
+	# Mudanças de equipamento/perfil recebido do servidor atualizam a mesma
+	# representação visual, sem criar um segundo sistema de aparência.
+	if not RedeMultiplayer.perfil_personagem_recebido.is_connected(_atualizar_avatar_personagem_25d):
+		RedeMultiplayer.perfil_personagem_recebido.connect(_atualizar_avatar_personagem_25d)
+	_avatar_personagem_25d = avatar
+	_viewport_avatar_personagem_25d = viewport_avatar
 
-	var cinto := MeshInstance3D.new()
-	cinto.name = "Cinto"
-	var cinto_malha := CylinderMesh.new()
-	cinto_malha.top_radius = 0.35
-	cinto_malha.bottom_radius = 0.35
-	cinto_malha.height = 0.10
-	cinto.mesh = cinto_malha
-	cinto.material_override = couro
-	cinto.position.y = 0.69
-	personagem.add_child(cinto)
+
+func _atualizar_avatar_personagem_25d(perfil: Dictionary) -> void:
+	if is_instance_valid(_avatar_personagem_25d):
+		_avatar_personagem_25d.configurar(perfil)
 
 
 func _criar_arvores() -> void:
