@@ -12,6 +12,7 @@ const MODELOS_ARVORES_QUATERNIUS: Array[PackedScene] = [
 	preload("res://assets/nature/quaternius/megakit/CommonTree_2.glb"),
 	preload("res://assets/nature/quaternius/megakit/CommonTree_4.glb")
 ]
+const MODELO_ARBUSTO_QUATERNIUS: PackedScene = preload("res://assets/nature/quaternius/megakit/Bush_Common.glb")
 
 var _ruido := FastNoiseLite.new()
 var _ruido_solo := FastNoiseLite.new()
@@ -779,28 +780,55 @@ func _criar_arbusto(posicao: Vector2, variante: int) -> void:
 	var arbusto := Node3D.new()
 	arbusto.name = "Arbusto_%02d" % variante
 	arbusto.position = Vector3(posicao.x, _altura_terreno(posicao.x, posicao.y), posicao.y)
+	arbusto.rotation.y = float(variante) * 1.618
 	add_child(arbusto)
 
-	# Três massas de folhagem irregulares e parcialmente sobrepostas substituem
-	# as esferas isoladas; cada arbusto recebe uma silhueta determinística própria.
-	var quantidades := 4 + posmod(variante, 2)
-	for parte in range(quantidades):
-		var angulo := float(parte) * TAU / float(quantidades) + float(variante) * 0.37
-		var folha := MeshInstance3D.new()
-		folha.name = "MassaFolhagem_%02d" % parte
-		folha.mesh = _montar_malha_copa(
-			0.50 + float(posmod(variante + parte * 3, 4)) * 0.085,
-			0.98 + float(posmod(variante * 2 + parte, 3)) * 0.18,
-			variante * 7 + parte * 13
-		)
-		folha.material_override = _material_folhas[posmod(variante + 1, _material_folhas.size())]
-		folha.position = Vector3(
-			cos(angulo) * 0.27,
-			0.26 + float(parte % 2) * 0.16,
-			sin(angulo) * 0.27
-		)
-		folha.scale = Vector3(1.0, 0.9, 0.94)
-		arbusto.add_child(folha)
+	var modelo := MODELO_ARBUSTO_QUATERNIUS.instantiate() as Node3D
+	if modelo == null:
+		_criar_arbusto_procedural(arbusto, variante)
+		return
+	modelo.name = "ModeloArbusto"
+	var escala := 0.54 + float(posmod(variante * 5, 5)) * 0.075
+	modelo.scale = Vector3(
+		escala * (0.88 + float(posmod(variante, 3)) * 0.09),
+		escala * (0.92 + float(posmod(variante * 2, 4)) * 0.08),
+		escala * (0.9 + float(posmod(variante * 7, 4)) * 0.085)
+	)
+	_aplicar_material_folhagem_importada(modelo)
+	arbusto.add_child(modelo)
+
+
+func _aplicar_material_folhagem_importada(no: Node) -> void:
+	if no is MeshInstance3D:
+		var instancia := no as MeshInstance3D
+		if instancia.mesh != null:
+			for superficie in range(instancia.mesh.get_surface_count()):
+				var original := instancia.get_active_material(superficie) as StandardMaterial3D
+				var material := StandardMaterial3D.new()
+				material.albedo_color = Color.WHITE
+				material.roughness = 0.96
+				material.cull_mode = BaseMaterial3D.CULL_DISABLED
+				material.vertex_color_use_as_albedo = true
+				if original != null:
+					material.albedo_texture = original.albedo_texture
+					material.normal_enabled = original.normal_enabled
+					material.normal_texture = original.normal_texture
+					material.normal_scale = original.normal_scale
+					material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+					material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+					material.alpha_scissor_threshold = original.alpha_scissor_threshold
+				instancia.set_surface_override_material(superficie, material)
+	for filho in no.get_children():
+		_aplicar_material_folhagem_importada(filho)
+
+
+func _criar_arbusto_procedural(arbusto: Node3D, variante: int) -> void:
+	# Fallback para manter a cena carregável caso o pacote de modelos esteja ausente.
+	var massa := MeshInstance3D.new()
+	massa.name = "FallbackFolhagem"
+	massa.mesh = _montar_malha_copa(0.92, 0.82, variante * 13)
+	massa.material_override = _material_folhas[posmod(variante, _material_folhas.size())]
+	arbusto.add_child(massa)
 
 
 
