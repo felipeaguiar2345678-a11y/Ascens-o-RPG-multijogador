@@ -2,6 +2,7 @@ extends SceneTree
 
 const Validacao = preload("res://scripts/sistema_validacao_movimento.gd")
 const Colisoes = preload("res://scripts/sistema_colisoes_mundo.gd")
+const GuardaAurelia = preload("res://scripts/sistema_guarda_aurelia.gd")
 
 func _initialize() -> void:
 	var inicio := Vector2(1200.0, 1200.0)
@@ -56,7 +57,26 @@ func _initialize() -> void:
 	if Colisoes.trajeto_valido(Vector2(945.0, 1300.0), Vector2(990.0, 1300.0), false, {}, [], true):
 		_falhar("O antigo corredor da ponte ocidental continua caminhável.")
 		return
-	print("TESTE DE VALIDAÇÃO DE MOVIMENTO: limites, velocidade, tempo e coordenadas aprovados.")
+
+	# O guarda ocupa o lado do portão, sem bloquear o corredor de entrada da cidade.
+	if not GuardaAurelia.esta_perto(GuardaAurelia.POSICAO_GUARDA):
+		_falhar("A posição do guarda não corresponde ao próprio alcance de interação.")
+		return
+	if Colisoes.trajeto_valido(
+		Vector2(1300.0, 1210.0),
+		GuardaAurelia.POSICAO_GUARDA,
+		false, {}, [], true
+	):
+		_falhar("O movimento atravessou o guarda estacionado no portão de Aurélia.")
+		return
+	if not Colisoes.trajeto_valido(
+		Vector2(1340.0, 1175.0),
+		Vector2(1340.0, 1175.0),
+		false, {}, [], true
+	):
+		_falhar("A colisão do guarda bloqueou o espaço livre ao lado do portão.")
+		return
+	print("TESTE DE VALIDAÇÃO DE MOVIMENTO: limites, velocidade, tempo, canais e guarda de Aurélia aprovados.")
 	quit(0)
 
 func _falhar(mensagem: String) -> void:
