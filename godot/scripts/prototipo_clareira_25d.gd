@@ -120,7 +120,6 @@ func _preparar_materiais() -> void:
 
 
 func _criar_ambiente() -> void:
-	var ambiente := Environment.new()
 	_ambiente_visual = Environment.new()
 	_ambiente_visual.background_mode = Environment.BG_COLOR
 	_ambiente_visual.background_color = _alvo_cor_fundo
