@@ -321,6 +321,9 @@ func _criar_trilhas() -> void:
 		Vector2(8.2, 6.5), Vector2(9.5, 7.4), Vector2(11.0, 9.4),
 		Vector2(12.8, 10.3), Vector2(15.0, 12.4)
 	])
+	# Interpola as curvas em vários pontos para eliminar quinas entre trechos.
+	trilha_norte = _suavizar_caminho(trilha_norte, 8)
+	trilha_sudeste = _suavizar_caminho(trilha_sudeste, 8)
 	# Borda mais escura e um centro de terra com variação procedural de grão.
 	var material_borda := StandardMaterial3D.new()
 	material_borda.albedo_color = Color("#594632")
@@ -368,8 +371,14 @@ func _criar_faixa(nome: String, pontos: PackedVector2Array, largura: float, mate
 		var divisor := maxf(absf(miter.dot(normal_seguinte)), 0.28)
 		var largura_local := largura
 		if nome.begins_with("Trilha"):
-			var variacao_largura := _ruido.get_noise_2d(pontos[indice].x * 0.82 + 17.0, pontos[indice].y * 0.82 - 23.0)
-			largura_local *= 0.84 + (variacao_largura + 1.0) * 0.08
+			var variacao_largura := _ruido.get_noise_2d(pontos[indice].x * 0.28 + 17.0, pontos[indice].y * 0.28 - 23.0)
+			largura_local *= 0.88 + (variacao_largura + 1.0) * 0.12
+			# Afina gradualmente as pontas para a trilha se perder no capim,
+			# em vez de terminar como um corte reto de faixa.
+			var progresso := float(indice) / float(maxi(pontos.size() - 1, 1))
+			var proximidade_ponta := clampf(minf(progresso, 1.0 - progresso) * 7.0, 0.0, 1.0)
+			var transicao_ponta := proximidade_ponta * proximidade_ponta * (3.0 - 2.0 * proximidade_ponta)
+			largura_local *= lerpf(0.32, 1.0, transicao_ponta)
 		var comprimento_miter := minf((largura_local * 0.5) / divisor, largura_local * 1.65)
 		metades.append(miter * comprimento_miter)
 
