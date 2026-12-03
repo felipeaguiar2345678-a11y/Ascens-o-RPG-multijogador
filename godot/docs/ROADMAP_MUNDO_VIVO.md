@@ -37,6 +37,8 @@ Este arquivo é o quadro de execução do plano preservado integralmente em `PLA
 - Testes ampliados para verificar camadas, objetos, limites geográficos e espaço central.
 - Textura vetorial do prado retrabalhada para remover anéis concêntricos e bordas escuras; a transição agora usa alpha suave para misturar com o terreno.
 - Três abrigos com silhuetas próprias (cabana, abrigo de lona e construção redonda em pedra/palha); as coordenadas e interações originais foram preservadas.
+- Estradas redesenhadas para alcançar as bordas oeste e sudeste do prado; não partem mais do centro do acampamento nem cruzam fogueira/abrigos.
+- Captura real do commit `d4441ce103c27d2f519942415b18bb014e80e870` concluída com sucesso e revisada; o cenário confirma o solo mais suave, abrigos variados e caminhos fora do centro.
 - Captura e suíte automatizada do commit anterior à nova textura foram aprovadas; a nova textura e os três abrigos aguardam a próxima captura e execução da suíte.
 
 ### Ainda não aprovada
@@ -85,7 +87,8 @@ Ferramentas não substituem direção de arte. Cada recurso produzido deve ter u
 
 ## Validação registrada até agora
 
-- Captura real do mundo, dos biomas e do mapa-múndi concluída com sucesso no workflow `Capturar cena real do mundo` associado ao commit `81b594e86b0fdab6c5ac2ec02f2e5144d6733fe1`.
+- Captura real do mundo, dos biomas e do mapa-múndi concluída com sucesso no workflow `Capturar cena real do mundo` associado ao commit `d4441ce103c27d2f519942415b18bb014e80e870`.
+- A suíte completa, a compilação dos scripts, a configuração do Worker (sem publicação), a API de persistência e a validação da imagem Docker padrão passaram no commit `81cdc6d25ec005313b6cf3b6200f92078947bb4a`; a etapa ARM64 ainda estava em andamento. A validação do ajuste final das coordenadas está pendente.
 - A captura revelou que o mapa-múndi ainda é uma representação circular simplificada e que a clareira precisa de mais trabalho artístico.
 - A suíte completa falhou no teste antigo `teste_filtro_bioma_tiled.gd`, que interpretava camadas novas da clareira como se fossem camadas da floresta. O teste foi corrigido para avaliar somente as camadas `Floresta_Arcana/*`; falta confirmar uma execução posterior bem-sucedida.
 - A captura visual anterior é uma referência de diagnóstico, não uma aprovação da etapa 1.
