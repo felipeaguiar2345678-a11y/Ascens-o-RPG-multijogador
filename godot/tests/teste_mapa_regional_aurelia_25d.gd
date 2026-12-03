@@ -65,7 +65,12 @@ func _executar() -> void:
 			_falhar("A ligação visual regional está ausente: " + nome_estrada)
 			return
 
-	for nome_marco in ["Arbusto_Floresta_00", "Folhagem_Floresta_00", "Cacto_Ancestral_00", "Cristais_Sombrios_00"]:
+	for nome_marco in [
+		"Arbusto_Floresta_00", "Folhagem_Floresta_00",
+		"Pinheiro_Gelido_00", "Cacto_Ancestral_00",
+		"Rocha_Natural_Deserto_00", "Ruinas_Ancestrais",
+		"Cristais_Sombrios_00", "Arvore_Central_00"
+	]:
 		if mapa.get_node_or_null(nome_marco) == null:
 			_falhar("O bioma não recebeu seus elementos de habitat: " + nome_marco)
 			return
