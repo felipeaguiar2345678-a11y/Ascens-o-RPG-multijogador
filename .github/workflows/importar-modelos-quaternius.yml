@@ -33,7 +33,7 @@ jobs:
             curl --fail --location --retry 3 "$gltf_base/$nome.bin" -o "$destino/$nome.bin"
           }
 
-          # Árvores oficiais CommonTree 1–5, com a mesma textura de casca e folhas.
+          # Cinco silhuetas originais CommonTree do mesmo bioma e com materiais consistentes.
           for nome in CommonTree_1 CommonTree_2 CommonTree_3 CommonTree_4 CommonTree_5; do
             baixar_modelo "$nome"
           done
@@ -42,25 +42,10 @@ jobs:
             test "$(stat -c%s "$destino/$textura")" -gt 50000
           done
 
-          # GLB otimizados mantidos como fallback para ferramentas antigas.
+          # GLB compactos preservados para compatibilidade com versões anteriores.
           curl --fail --location --retry 3 "$tree_base/tree1.glb" -o "$destino/CommonTree_1.glb"
           curl --fail --location --retry 3 "$tree_base/tree2.glb" -o "$destino/CommonTree_2.glb"
           curl --fail --location --retry 3 "$tree_base/tree3.glb" -o "$destino/CommonTree_4.glb"
-
-          # Árvores oficiais CommonTree 1–5, com a mesma textura de casca e folhas.
-          for nome in CommonTree_1 CommonTree_2 CommonTree_3 CommonTree_4 CommonTree_5; do
-            baixar_modelo "$nome"
-          done
-          for textura in Bark_NormalTree_Normal.png Bark_NormalTree.png Leaves_NormalTree_C.png; do
-            curl --fail --location --retry 3 "$gltf_base/$textura" -o "$destino/$textura"
-            test "$(stat -c%s "$destino/$textura")" -gt 50000
-          done
-
-          # GLB otimizados mantidos como fallback para ferramentas antigas.
-            local nome="$1"
-            curl --fail --location --retry 3 "$gltf_base/$nome.gltf" -o "$destino/$nome.gltf"
-            curl --fail --location --retry 3 "$gltf_base/$nome.bin" -o "$destino/$nome.bin"
-          }
 
           # Vegetação rasteira com silhuetas verdadeiras do pacote.
           for nome in Fern_1 Fern_2 Grass_Common_Short Grass_Common_Tall; do
@@ -104,8 +89,7 @@ jobs:
           grep -q 'Mushrooms.png' "$destino/Mushroom_RedCap.gltf"
           grep -q 'Rocks_Diffuse.png' "$destino/Rock_Big_1.gltf"
 
-          # Remove o arbusto com coloração incorreta; o sub-bosque usa as novas
-          # malhas importadas e o sistema de copas próprio já validado.
+          # Remove o arbusto com coloração incorreta e sua textura exclusiva.
           rm -f "$destino/Bush_Common.glb" "$destino/Bush_Common.gltf" "$destino/Bush_Common.bin" "$destino/Leaves_TwistedTree_C.png"
 
           cat > "$destino/CREDITOS_CC0.md" <<'EOF'
@@ -113,7 +97,7 @@ jobs:
 
           Recursos integrados ao Ascensão do Soberano:
           - CommonTree 1 a 5 (GLTF original, binário e texturas de casca/folhas)
-          - CommonTree 1, 2 e 4 (GLB de fallback)
+          - CommonTree 1, 2 e 4 (GLB compacto de fallback)
           - Fern 1 e 2
           - Grass Common Short e Tall
           - Flower 1 Group e Flower 3 Group
