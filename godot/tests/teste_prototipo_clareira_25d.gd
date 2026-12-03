@@ -204,15 +204,21 @@ func _executar() -> void:
 		_falhar("As cores de vértice não podem tingir a textura dos arbustos.")
 		return
 	var variacoes_arbusto: Array[bool] = [false, false, false]
-	for indice_arbusto in range(arbustos):
-		var raiz_arbusto := piloto.get_node_or_null("Arbusto_%02d" % indice_arbusto) as Node3D
-		var modelo := raiz_arbusto.get_node_or_null("ModeloArbusto") if raiz_arbusto != null else null
+	for raiz_arbusto in piloto.get_children():
+		if not raiz_arbusto.name.begins_with("Arbusto_"):
+			continue
+		var sufixo_arbusto := raiz_arbusto.name.trim_prefix("Arbusto_")
+		# O marco rochoso possui um arbusto de cobertura próprio, fora da
+		# série numerada do sub-bosque; ele não participa da contagem de variantes.
+		if not sufixo_arbusto.is_valid_int():
+			continue
+		var modelo := raiz_arbusto.get_node_or_null("ModeloArbusto") if raiz_arbusto is Node else null
 		if modelo == null:
-			_falhar("O arbusto %d não possui um modelo do pacote." % indice_arbusto)
+			_falhar("O arbusto %s não possui um modelo do pacote." % sufixo_arbusto)
 			return
 		var indice_variante := int(modelo.get_meta("variante_modelo", -1))
 		if indice_variante < 0 or indice_variante >= variacoes_arbusto.size():
-			_falhar("O arbusto %d não possui uma variação reconhecida." % indice_arbusto)
+			_falhar("O arbusto %s não possui uma variação reconhecida." % sufixo_arbusto)
 			return
 		variacoes_arbusto[indice_variante] = true
 	for possui_variacao in variacoes_arbusto:
