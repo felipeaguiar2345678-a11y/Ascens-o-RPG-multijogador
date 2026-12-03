@@ -681,6 +681,14 @@ func _criar_manchas_transicao_interior() -> void:
 			if primeiro.length() < 12.0:
 				continue
 			_criar_arvore(primeiro, indice)
+			# Sub-bosque acompanha apenas parte dos maciços: arbustos baixos
+			# quebram a repetição das copas e dão profundidade à borda do prado.
+			if densidade > 0.12 and posmod(indice, 2) == 0:
+				var angulo_subbosque := ruido_manchas.get_noise_2d(centro.x - 119.0, centro.y + 83.0) * TAU
+				var distancia_subbosque := 2.0 + absf(densidade) * 1.7
+				var arbusto_pos := primeiro + Vector2(cos(angulo_subbosque), sin(angulo_subbosque)) * distancia_subbosque
+				if arbusto_pos.length() > 12.5:
+					_criar_arbusto(arbusto_pos, indice + 300)
 			indice += 1
 			# Uma segunda copa próxima forma uma mancha, mas com orientação
 			# e distância variáveis para evitar fileiras e padrões em grade.
