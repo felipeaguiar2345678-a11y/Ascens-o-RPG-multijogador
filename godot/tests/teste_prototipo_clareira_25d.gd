@@ -47,6 +47,9 @@ func _executar() -> void:
 	if not codigo_solo.contains("noise2d") or not codigo_solo.contains("COLOR.rgb"):
 		_falhar("O shader do piso precisa combinar ruído em escalas diferentes com a cor de vértice.")
 		return
+	if not codigo_solo.contains("manchas_solo") or not codigo_solo.contains("terra_umida"):
+		_falhar("O solo precisa ter manchas orgânicas discretas de terra e húmus, sem faixas de trilha.")
+		return
 	var prado := piloto.get_node_or_null("Prado_Visual") as MeshInstance3D
 	if prado == null or prado.mesh == null or prado.mesh.get_surface_count() == 0:
 		_falhar("A textura vetorial orgânica da clareira não foi integrada ao terreno 3D.")
