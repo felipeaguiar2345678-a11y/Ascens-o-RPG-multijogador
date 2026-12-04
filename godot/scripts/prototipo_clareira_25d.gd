@@ -876,7 +876,8 @@ func _criar_subbosque_distante() -> void:
 
 func _criar_cobertura_mata_distante() -> void:
 	# Touceiras baixas ocupam os intervalos entre árvores e arbustos.
-	# Amostragem contínua determinística elimina os vestígios da antiga grade.
+	# A amostragem cartesiana com máscaras de ruído evita um anel de densidade
+	# constante: a cobertura entra em reentrâncias e deixa clareiras orgânicas.
 	var ruido_cobertura := FastNoiseLite.new()
 	ruido_cobertura.seed = 19062026
 	ruido_cobertura.frequency = 0.21
@@ -885,17 +886,23 @@ func _criar_cobertura_mata_distante() -> void:
 	gerador.seed = 19062027
 	var centros: Array[Vector2] = []
 	var indice := 0
-	for tentativa in range(360):
-		var angulo := gerador.randf_range(0.0, TAU)
-		var distancia := sqrt(gerador.randf_range(22.0 * 22.0, 55.0 * 55.0))
-		var candidata := Vector2(cos(angulo), sin(angulo)) * distancia
-		var densidade := ruido_cobertura.get_noise_2d(candidata.x + 41.0, candidata.y - 19.0)
+	for tentativa in range(520):
+		var candidata := Vector2(
+			gerador.randf_range(-57.0, 57.0),
+			gerador.randf_range(-57.0, 57.0)
+		)
+		var dobra_x := ruido_cobertura.get_noise_2d(candidata.x + 41.0, candidata.y - 19.0) * 3.2
+		var dobra_y := ruido_cobertura.get_noise_2d(candidata.x - 83.0, candidata.y + 15.0) * 2.8
+		var posicao := candidata + Vector2(dobra_x, dobra_y)
+		var distancia_nucleo := Vector2(posicao.x * 0.96, posicao.y * 1.04).length()
+		var limite_interno := 20.5 + ruido_cobertura.get_noise_2d(posicao.x * 0.13 + 17.0, posicao.y * 0.13 - 31.0) * 5.0
+		var distancia_borda := Vector2(posicao.x * 0.92, posicao.y * 1.08).length()
+		var limite_externo := 57.0 + ruido_cobertura.get_noise_2d(posicao.x * 0.09 - 43.0, posicao.y * 0.09 + 27.0) * 4.5
+		if distancia_nucleo < limite_interno or distancia_borda > limite_externo:
+			continue
+		var densidade := ruido_cobertura.get_noise_2d(posicao.x + 41.0, posicao.y - 19.0)
 		if densidade < -0.16:
 			continue
-		var posicao := candidata + Vector2(
-			ruido_cobertura.get_noise_2d(candidata.x - 83.0, candidata.y + 15.0) * 2.4,
-			ruido_cobertura.get_noise_2d(candidata.x + 47.0, candidata.y - 63.0) * 2.2
-		)
 		var sobreposicao := false
 		for existente in centros:
 			if posicao.distance_squared_to(existente) < 12.25:
@@ -925,7 +932,6 @@ func _criar_cobertura_mata_distante() -> void:
 			touceira.add_child(modelo)
 		add_child(touceira)
 		indice += 1
-
 
 func _criar_arvore(posicao: Vector2, variante: int) -> void:
 	# Os modelos CC0 reais ocupam apenas o segundo plano da floresta.
