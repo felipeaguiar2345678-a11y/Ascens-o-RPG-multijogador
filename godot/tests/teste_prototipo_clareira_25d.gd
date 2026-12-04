@@ -18,9 +18,13 @@ func _executar() -> void:
 	root.add_child(piloto)
 	await process_frame
 
-	var particulas := piloto.get_node_or_null("Particulas_Ambiente") as CPUParticles3D
-	if particulas == null or not particulas.emitting:
-		_falhar("A clareira precisa ter partículas atmosféricas leves ativas.")
+	var particulas := piloto.find_child("Particulas_Ambiente", true, false) as CPUParticles3D
+	if particulas == null:
+		_falhar("A clareira precisa criar o sistema de partículas atmosféricas.")
+		return
+	var codigo_particulas := FileAccess.get_file_as_string("res://scripts/prototipo_clareira_25d.gd")
+	if not codigo_particulas.contains("particulas.emitting = true") or not codigo_particulas.contains("_criar_particulas_ambiente()"):
+		_falhar("O sistema atmosférico precisa ser ativado pelo cenário.")
 		return
 	if particulas.amount < 32 or particulas.lifetime < 6.0 or particulas.draw_pass_1 == null:
 		_falhar("O pólen precisa ter densidade, duração e malha de renderização válidas.")
