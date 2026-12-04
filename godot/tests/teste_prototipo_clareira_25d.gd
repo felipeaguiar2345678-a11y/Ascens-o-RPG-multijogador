@@ -450,17 +450,14 @@ func _executar() -> void:
 	if piloto.get_node_or_null("Leito_Umido_Rio") == null:
 		_falhar("A faixa de solo úmido do riacho não foi criada.")
 		return
-	if piloto.get_node_or_null("Margem_Rio") == null:
-		_falhar("As margens do riacho não foram criadas.")
-		return
 	if piloto.get_node_or_null("Rio") == null:
 		_falhar("O pequeno curso d'água não foi criado.")
 		return
 	if not codigo_piloto.contains('"Leito_Umido_Rio", pontos, 4.05') or not codigo_piloto.contains('"Rio", pontos, 1.92') or codigo_piloto.contains('"Margem_Rio"'):
 		_falhar("O riacho precisa de leito úmido largo e margens sem faixas contínuas que lembrem uma trilha.")
 		return
-	if not codigo_piloto.contains('_suavizar_curva_agua(pontos, 18)') or not codigo_piloto.contains('var variacao_largura :=') or not codigo_piloto.contains('Vector2(-7.5, 3.0)'):
-		_falhar("O riacho precisa ter curvas densamente suavizadas e largura orgânica variável.")
+	if not codigo_piloto.contains('_suavizar_curva_agua(pontos, 18)') or not codigo_piloto.contains('var variacao_largura := _ruido_solo.get_noise_2d') or not codigo_piloto.contains('variacao_largura += _ruido.get_noise_2d') or not codigo_piloto.contains('Vector2(-7.5, 3.0)') or codigo_piloto.contains('sin(progresso_largura * TAU'):
+		_falhar("O riacho precisa ter curvas densamente suavizadas e largura orgânica, sem pulsação periódica.")
 		return
 	if not codigo_piloto.contains("_criar_manchas_transicao_interior()") or not codigo_piloto.contains("var densidade := ruido_manchas.get_noise_2d"):
 		_falhar("A transição precisa ter maciços descontínuos avançando para dentro do prado, sem fechar o acampamento.")
