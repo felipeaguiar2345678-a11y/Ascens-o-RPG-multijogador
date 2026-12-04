@@ -443,13 +443,16 @@ func _executar() -> void:
 	if material_seixo == null or material_seixo.albedo_texture == null:
 		_falhar("Os seixos precisam preservar a textura mineral original.")
 		return
+	if piloto.get_node_or_null("Leito_Umido_Rio") == null:
+		_falhar("A faixa de solo úmido do riacho não foi criada.")
+		return
 	if piloto.get_node_or_null("Margem_Rio") == null:
 		_falhar("As margens do riacho não foram criadas.")
 		return
 	if piloto.get_node_or_null("Rio") == null:
 		_falhar("O pequeno curso d'água não foi criado.")
 		return
-	if not codigo_piloto.contains('"Margem_Rio", pontos, 3.15') or not codigo_piloto.contains('"Rio", pontos, 1.92'):
+	if not codigo_piloto.contains('"Leito_Umido_Rio", pontos, 4.05') or not codigo_piloto.contains('"Margem_Rio", pontos, 3.15') or not codigo_piloto.contains('"Rio", pontos, 1.92'):
 		_falhar("O riacho precisa ter leito e margens suficientemente largos para não parecer uma trilha.")
 		return
 	if not codigo_piloto.contains('_suavizar_curva_agua(pontos, 18)') or not codigo_piloto.contains('var variacao_largura :=') or not codigo_piloto.contains('Vector2(-7.5, 3.0)'):
