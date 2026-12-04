@@ -432,10 +432,10 @@ func _executar() -> void:
 	if quantidade_trevos < 12 or quantidade_seixos < 12:
 		_falhar("O solo precisa de doze manchas de trevos e doze grupos de seixos.")
 		return
-	if not codigo_piloto.contains("gerador.seed = 50262027") or not codigo_piloto.contains("for tentativa in range(420)") or not codigo_piloto.contains("sqrt(gerador.randf_range(10.2 * 10.2, 22.5 * 22.5))") or not codigo_piloto.contains("candidata.distance_squared_to(existente) < 3.24"):
+	if not codigo_piloto.contains("gerador.seed = 50262027") or not codigo_piloto.contains("for tentativa in range(420)") or not codigo_piloto.contains("gerador.randf_range(-23.0, 23.0)") or not codigo_piloto.contains("var limite_nucleo := 8.2") or not codigo_piloto.contains("var limite_externo := 22.5") or not codigo_piloto.contains("candidata.distance_squared_to(existente) < 3.24") or codigo_piloto.contains("sqrt(gerador.randf_range(10.2 * 10.2, 22.5 * 22.5))"):
 		_falhar("Os trevos precisam de amostragem contínua determinística, espaçamento e preservação do núcleo aberto.")
 		return
-	if not codigo_piloto.contains("gerador.seed = 60262027") or not codigo_piloto.contains("for tentativa in range(460)") or not codigo_piloto.contains("sqrt(gerador.randf_range(10.8 * 10.8, 23.0 * 23.0))") or not codigo_piloto.contains("candidata.distance_squared_to(existente) < 5.06"):
+	if not codigo_piloto.contains("gerador.seed = 60262027") or not codigo_piloto.contains("for tentativa in range(460)") or not codigo_piloto.contains("gerador.randf_range(-23.0, 23.0)") or not codigo_piloto.contains("var limite_nucleo := 8.8") or not codigo_piloto.contains("var limite_externo := 23.0") or not codigo_piloto.contains("candidata.distance_squared_to(existente) < 5.06") or codigo_piloto.contains("sqrt(gerador.randf_range(10.8 * 10.8, 23.0 * 23.0))"):
 		_falhar("Os seixos precisam de amostragem contínua determinística, espaçamento e distribuição fora do núcleo aberto.")
 		return
 	var trevo := piloto.get_node("Trevos_00/ModeloTrevo_00") as Node3D
