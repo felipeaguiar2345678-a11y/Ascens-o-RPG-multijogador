@@ -33,8 +33,13 @@ func _executar() -> void:
 		if not arvore is Node3D or not is_finite(arvore.rotation.x) or not is_finite(arvore.rotation.z):
 			_falhar("Uma árvore recebeu orientação inválida ao acompanhar o relevo.")
 			return
+		var indice_arvore := int(arvore.name.trim_prefix("Arvore_"))
+		var modelo_arvore := arvore.get_node_or_null("ModeloQuaternius_%d" % posmod(indice_arvore, 8))
+		if modelo_arvore == null or _contar_malhas(modelo_arvore) == 0 or not _malhas_tem_corte_distancia(modelo_arvore):
+			_falhar("Todas as árvores importadas precisam de corte de renderização por distância em suas malhas.")
+			return
 	var arvores_animadas := piloto.get("_arvores_vento") as Array
-	if arvores_alinhadas < 38 or arvores_animadas == null or arvores_animadas.size() < 38 or not codigo_piloto.contains("_alinhar_ao_relevo(arvore, posicao.x, posicao.y, 0.16)") or not codigo_piloto.contains("var variacao_vento := _ruido.get_noise_2d(posicao.x + 113.0, posicao.y - 79.0)") or not codigo_piloto.contains("func _atualizar_vento_arvores() -> void:") or not codigo_piloto.contains("pivo.rotation.x = rajada * 0.018 + ondulacao * 0.006") or not codigo_piloto.contains("pivo_vento.name = \"ModeloQuaternius_%d\" % indice_modelo"):
+	if arvores_alinhadas < 38 or arvores_animadas == null or arvores_animadas.size() < 38 or not codigo_piloto.contains("instancia.visibility_range_end = 88.0") or not codigo_piloto.contains("_alinhar_ao_relevo(arvore, posicao.x, posicao.y, 0.16)") or not codigo_piloto.contains("var variacao_vento := _ruido.get_noise_2d(posicao.x + 113.0, posicao.y - 79.0)") or not codigo_piloto.contains("func _atualizar_vento_arvores() -> void:") or not codigo_piloto.contains("pivo.rotation.x = rajada * 0.018 + ondulacao * 0.006") or not codigo_piloto.contains("pivo_vento.name = \"ModeloQuaternius_%d\" % indice_modelo"):
 		_falhar("As árvores precisam acompanhar o relevo e ter copas animadas por rajadas localizadas, sem padrões sincronizados.")
 		return
 	if not particulas.emitting or not codigo_particulas.contains("particulas_ambiente.emitting = true") or not codigo_particulas.contains("_criar_particulas_ambiente()"):
@@ -660,6 +665,22 @@ func _executar() -> void:
 func codigo_piloto_tem_distribuicao_rio() -> bool:
 	var codigo := FileAccess.get_file_as_string("res://scripts/prototipo_clareira_25d.gd")
 	return codigo.contains("func _criar_seixos_riacho()") and codigo.contains("gerador.seed = 7122026") and codigo.contains("_suavizar_curva_agua(pontos, 18)") and codigo.contains("var indice := gerador.randi_range(2, 5)") and codigo.contains("indice += gerador.randi_range(4, 9)") and codigo.contains("Seixos_Riacho_%02d")
+
+
+func _contar_malhas(no: Node) -> int:
+	var total := 1 if no is MeshInstance3D else 0
+	for filho in no.get_children():
+		total += _contar_malhas(filho)
+	return total
+
+
+func _malhas_tem_corte_distancia(no: Node) -> bool:
+	if no is MeshInstance3D and (no as MeshInstance3D).visibility_range_end < 80.0:
+		return false
+	for filho in no.get_children():
+		if not _malhas_tem_corte_distancia(filho):
+			return false
+	return true
 
 
 func _encontrar_malha(no: Node) -> MeshInstance3D:

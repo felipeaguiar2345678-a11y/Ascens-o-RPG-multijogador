@@ -1087,6 +1087,10 @@ func _aplicar_materiais_arvore(no: Node, variante: int) -> void:
 	# o acabamento para combinar com a luz quente e o renderizador do projeto.
 	if no is MeshInstance3D:
 		var instancia := no as MeshInstance3D
+		# Árvores fora do raio de exploração deixam de ser enviadas ao renderer.
+		# O corte é por distância da câmera, não pela posição inicial do jogador,
+		# então acompanha a exploração e reduz trabalho em aparelhos móveis.
+		instancia.visibility_range_end = 88.0
 		if instancia.mesh != null:
 			for superficie in range(instancia.mesh.get_surface_count()):
 				var original := instancia.get_active_material(superficie)
