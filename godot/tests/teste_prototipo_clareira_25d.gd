@@ -204,7 +204,7 @@ func _executar() -> void:
 		_falhar("A integração tronco-solo precisa estar presente em toda a mata gerada.")
 		return
 	var codigo_raizes := FileAccess.get_file_as_string("res://scripts/prototipo_clareira_25d.gd")
-	if not codigo_raizes.contains("func _criar_raizes_arvore(") or not codigo_raizes.contains("func _adicionar_triangulo(") or not codigo_raizes.contains("_criar_raizes_arvore(arvore, variante, escala)"):
+	if not codigo_raizes.contains("func _criar_raizes_arvore(") or not codigo_raizes.contains("func _adicionar_triangulo(") or not codigo_raizes.contains("func _adicionar_triangulo_raiz(") or not codigo_raizes.contains("func _ponto_raiz_ajustado(") or not codigo_raizes.contains("_altura_terreno(arvore.position.x + ponto.x, arvore.position.z + ponto.z)") or not codigo_raizes.contains("_criar_raizes_arvore(arvore, variante, escala)"):
 		_falhar("A base das árvores precisa ser construída por geometria de raízes em cunha, com escala determinística.")
 		return
 	if not codigo_raizes.contains("_alinhar_ao_relevo(samambaia, posicao.x, posicao.y, 0.34)") or not codigo_raizes.contains("_alinhar_ao_relevo(samambaia, posicoes[indice].x, posicoes[indice].y, 0.34)"):
