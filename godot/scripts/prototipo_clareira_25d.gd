@@ -1796,6 +1796,7 @@ func _criar_seixos() -> void:
 			posicoes[indice].y
 		)
 		grupo.rotation.y = gerador.randf_range(0.0, TAU)
+		_alinhar_ao_relevo(grupo, posicoes[indice].x, posicoes[indice].y, 0.18)
 		for seixo_indice in range(3):
 			var modelo_indice := posmod(indice + seixo_indice, MODELOS_SEIXOS.size())
 			var modelo := MODELOS_SEIXOS[modelo_indice].instantiate() as Node3D
@@ -1840,6 +1841,7 @@ func _criar_seixos_riacho() -> void:
 				centro.y
 			)
 			grupo.rotation.y = gerador.randf_range(0.0, TAU)
+			_alinhar_ao_relevo(grupo, centro.x, centro.y, 0.16)
 			var quantidade := gerador.randi_range(2, 3)
 			for pedra_indice in range(quantidade):
 				var modelo_indice := gerador.randi_range(0, MODELOS_SEIXOS.size() - 1)
@@ -1875,6 +1877,7 @@ func _criar_pedras() -> void:
 			posicoes[indice].y
 		)
 		pedra.rotation.y = float(indice) * 1.73
+		_alinhar_ao_relevo(pedra, posicoes[indice].x, posicoes[indice].y, 0.14)
 		var modelo_indice := posmod(indice, MODELOS_PEDRAS.size())
 		var modelo := MODELOS_PEDRAS[modelo_indice].instantiate() as Node3D
 		modelo.name = "ModeloPedra"
