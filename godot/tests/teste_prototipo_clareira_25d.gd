@@ -500,9 +500,10 @@ func _executar() -> void:
 		if filho.name.begins_with("Trilha_") or filho.name.begins_with("Estrada_"):
 			_falhar("A Clareira Inicial não pode conter caminhos artificiais: " + filho.name)
 			return
-	var material_margem := (piloto.get_node("Margem_Rio") as MeshInstance3D).mesh.surface_get_material(0) as StandardMaterial3D
-	if material_margem == null or material_margem.cull_mode != BaseMaterial3D.CULL_DISABLED:
-		_falhar("As margens do riacho precisam renderizar pelos dois lados.")
+	# Não existe mais uma faixa contínua de margem: as bordas são lidas
+	# pelo leito escuro, pedras isoladas e vegetação, sem desenhar uma trilha.
+	if piloto.get_node_or_null("Margem_Rio") != null or codigo_piloto.contains('"Margem_Rio"') or not codigo_piloto.contains('func _criar_seixos_riacho() -> void:'):
+		_falhar("O riacho não pode voltar a ter uma faixa contínua; as margens devem ser definidas por elementos pontuais.")
 		return
 
 	var ambiente_visual := piloto.get_node("Ambiente") as WorldEnvironment
