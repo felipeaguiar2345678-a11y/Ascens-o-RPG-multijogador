@@ -456,8 +456,8 @@ func _executar() -> void:
 	if piloto.get_node_or_null("Rio") == null:
 		_falhar("O pequeno curso d'água não foi criado.")
 		return
-	if not codigo_piloto.contains('"Leito_Umido_Rio", pontos, 4.05') or not codigo_piloto.contains('"Margem_Rio", pontos, 3.15') or not codigo_piloto.contains('"Rio", pontos, 1.92'):
-		_falhar("O riacho precisa ter leito e margens suficientemente largos para não parecer uma trilha.")
+	if not codigo_piloto.contains('"Leito_Umido_Rio", pontos, 4.05') or not codigo_piloto.contains('"Rio", pontos, 1.92') or codigo_piloto.contains('"Margem_Rio"'):
+		_falhar("O riacho precisa de leito úmido largo e margens sem faixas contínuas que lembrem uma trilha.")
 		return
 	if not codigo_piloto.contains('_suavizar_curva_agua(pontos, 18)') or not codigo_piloto.contains('var variacao_largura :=') or not codigo_piloto.contains('Vector2(-7.5, 3.0)'):
 		_falhar("O riacho precisa ter curvas densamente suavizadas e largura orgânica variável.")
