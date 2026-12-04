@@ -215,7 +215,7 @@ func _criar_particulas_ambiente() -> void:
 	brilho.material = material
 	particulas_ambiente.draw_pass_1 = brilho
 	particulas_ambiente.position = Vector3(0.0, 2.2, 0.0)
-	add_child(particulas)
+	add_child(particulas_ambiente)
 
 
 func _process(delta: float) -> void:
@@ -441,7 +441,7 @@ func _criar_prado_visual() -> void:
 	material.albedo_color = Color(0.92, 0.98, 0.84, 0.22)
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.roughness = 1.0
-	material.specular = 0.0
+	material.metallic = 0.0
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	superficie.generate_normals()
@@ -473,12 +473,12 @@ func _criar_curso_dagua() -> void:
 	material_leito.albedo_color = Color("#343c2d")
 	material_leito.roughness = 1.0
 	material_leito.cull_mode = BaseMaterial3D.CULL_DISABLED
-	material_leito.specular = 0.0
+	material_leito.metallic = 0.0
 	var material_margem := StandardMaterial3D.new()
 	material_margem.albedo_color = Color("#66543b")
 	material_margem.roughness = 1.0
 	material_margem.cull_mode = BaseMaterial3D.CULL_DISABLED
-	material_margem.specular = 0.0
+	material_margem.metallic = 0.0
 	_criar_faixa("Leito_Umido_Rio", pontos, 4.05, material_leito, 0.012)
 	_criar_faixa("Margem_Rio", pontos, 3.15, material_margem, 0.028)
 	_criar_faixa("Rio", pontos, 1.92, _material_agua(), 0.075)
