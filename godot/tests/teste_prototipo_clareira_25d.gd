@@ -210,6 +210,9 @@ func _executar() -> void:
 	if not codigo_raizes.contains("_alinhar_ao_relevo(samambaia, posicao.x, posicao.y, 0.34)") or not codigo_raizes.contains("_alinhar_ao_relevo(samambaia, posicoes[indice].x, posicoes[indice].y, 0.34)"):
 		_falhar("As samambaias do bosque distante e do prado precisam acompanhar a inclinação local.")
 		return
+	if not codigo_raizes.contains("_alinhar_ao_relevo(grupo, posicoes[indice].x, posicoes[indice].y, 0.18)") or not codigo_raizes.contains("_alinhar_ao_relevo(grupo, centro.x, centro.y, 0.16)") or not codigo_raizes.contains("_alinhar_ao_relevo(pedra, posicoes[indice].x, posicoes[indice].y, 0.14)"):
+		_falhar("Pedras, cascalho e rochas precisam assentar suavemente nas encostas sem perder sua silhueta.")
+		return
 	var arvores_distantes := 0
 	for filho in piloto.get_children():
 		if filho.name.begins_with("Arvore_") and filho is Node3D:
