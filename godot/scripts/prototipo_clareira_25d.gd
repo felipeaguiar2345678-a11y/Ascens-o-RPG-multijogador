@@ -992,20 +992,72 @@ func _criar_arvore(posicao: Vector2, variante: int) -> void:
 				)
 				_criar_raizes_arvore(arvore, variante, escala)
 				_aplicar_materiais_arvore(instancia, variante)
-				# Mantém o nome/escala da variação Quaternius na árvore para
-				# inspeção e ferramentas; o pivô é o próprio nó visual importado.
+				# A raiz visual mantém escala/orientação do asset. Casca e folhas
+				# são separadas por superfície para o vento atuar somente na copa.
+				var modelo_arvore := Node3D.new()
+				modelo_arvore.name = "ModeloQuaternius_%d" % indice_modelo
+				modelo_arvore.transform = instancia.transform
+				instancia.transform = Transform3D.IDENTITY
+				var malha_casca := Node3D.new()
+				malha_casca.name = "Malha_Casca"
 				var pivo_vento := Node3D.new()
-				pivo_vento.name = "ModeloQuaternius_%d" % indice_modelo
-				pivo_vento.scale = instancia.scale
-				instancia.scale = Vector3.ONE
-				pivo_vento.add_child(instancia)
-				arvore.add_child(pivo_vento)
+				pivo_vento.name = "Pivo_Folhagem"
+				var resultado_separacao := {"casca": 0, "folhas": 0}
+				_coletar_superficies_arvore(instancia, Transform3D.IDENTITY, malha_casca, pivo_vento, resultado_separacao)
+				if int(resultado_separacao["casca"]) == 0 or int(resultado_separacao["folhas"]) == 0:
+					push_warning("Modelo Quaternius sem superfícies separáveis de casca e folhas: %s" % modelo.name)
+					_criar_arvore_procedural(posicao, variante)
+					return
+				instancia.free()
+				modelo_arvore.add_child(malha_casca)
+				modelo_arvore.add_child(pivo_vento)
+				arvore.add_child(modelo_arvore)
 				_arvores_vento.append({"pivo": pivo_vento, "x": posicao.x, "z": posicao.y})
 				add_child(arvore)
 				return
 
 	# As árvores centrais mantêm três silhuetas procedurais como referência visual.
 	_criar_arvore_procedural(posicao, variante)
+
+
+func _coletar_superficies_arvore(no: Node, transformacao_pai: Transform3D, casca: Node3D, pivo_folhagem: Node3D, contagem: Dictionary) -> void:
+	# Preserva a hierarquia espacial do GLTF, mas converte cada primitiva em
+	# uma malha independente. Materiais ativos incluem os overrides já tratados.
+	var transformacao_atual := transformacao_pai
+	if no is Node3D:
+		transformacao_atual = transformacao_pai * (no as Node3D).transform
+	if no is MeshInstance3D:
+		var origem := no as MeshInstance3D
+		if origem.mesh is ArrayMesh:
+			var malha_origem := origem.mesh as ArrayMesh
+			for indice_superficie in range(malha_origem.get_surface_count()):
+				var material_origem := origem.get_active_material(indice_superficie)
+				var nome_material := material_origem.resource_name.to_lower() if material_origem != null else ""
+				var e_casca := nome_material.contains("bark") or nome_material.contains("trunk") or indice_superficie == 0
+				var malha_separada := ArrayMesh.new()
+				malha_separada.add_surface_from_arrays(
+					malha_origem.surface_get_primitive_type(indice_superficie),
+					malha_origem.surface_get_arrays(indice_superficie)
+				)
+				if material_origem != null:
+					malha_separada.surface_set_material(0, material_origem)
+				var instancia_separada := MeshInstance3D.new()
+				instancia_separada.name = "Superficie_%02d" % indice_superficie
+				instancia_separada.mesh = malha_separada
+				instancia_separada.transform = transformacao_atual
+				instancia_separada.cast_shadow = origem.cast_shadow
+				instancia_separada.layers = origem.layers
+				instancia_separada.visibility_range_end = 88.0
+				instancia_separada.material_overlay = origem.material_overlay
+				instancia_separada.material_override = origem.material_override
+				if e_casca:
+					casca.add_child(instancia_separada)
+					contagem["casca"] = int(contagem["casca"]) + 1
+				else:
+					pivo_folhagem.add_child(instancia_separada)
+					contagem["folhas"] = int(contagem["folhas"]) + 1
+	for filho in no.get_children():
+		_coletar_superficies_arvore(filho, transformacao_atual, casca, pivo_folhagem, contagem)
 
 
 func _criar_raizes_arvore(arvore: Node3D, variante: int, escala: float) -> void:

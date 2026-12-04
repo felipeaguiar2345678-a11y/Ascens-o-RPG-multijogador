@@ -35,11 +35,16 @@ func _executar() -> void:
 			return
 		var indice_arvore := int(arvore.name.trim_prefix("Arvore_"))
 		var modelo_arvore := arvore.get_node_or_null("ModeloQuaternius_%d" % posmod(indice_arvore, 8))
-		if modelo_arvore == null or _contar_malhas(modelo_arvore) == 0 or not _malhas_tem_corte_distancia(modelo_arvore):
-			_falhar("Todas as árvores importadas precisam de corte de renderização por distância em suas malhas.")
+		var casca_arvore := modelo_arvore.get_node_or_null("Malha_Casca") if modelo_arvore != null else null
+		var pivo_folhagem := modelo_arvore.get_node_or_null("Pivo_Folhagem") if modelo_arvore != null else null
+		if modelo_arvore == null or casca_arvore == null or pivo_folhagem == null or _contar_malhas(casca_arvore) == 0 or _contar_malhas(pivo_folhagem) == 0 or not _malhas_tem_corte_distancia(modelo_arvore):
+			_falhar("Cada árvore precisa manter casca estável e folhagem separada, ambas com corte de renderização por distância.")
+			return
+		if pivo_folhagem.rotation != Vector3.ZERO or casca_arvore.rotation != Vector3.ZERO:
+			_falhar("A casca e o pivô da folhagem devem iniciar sem inclinação artificial.")
 			return
 	var arvores_animadas := piloto.get("_arvores_vento") as Array
-	if arvores_alinhadas < 38 or arvores_animadas == null or arvores_animadas.size() < 38 or not codigo_piloto.contains("instancia.visibility_range_end = 88.0") or not codigo_piloto.contains("_alinhar_ao_relevo(arvore, posicao.x, posicao.y, 0.16)") or not codigo_piloto.contains("var variacao_vento := _ruido.get_noise_2d(posicao.x + 113.0, posicao.y - 79.0)") or not codigo_piloto.contains("func _atualizar_vento_arvores() -> void:") or not codigo_piloto.contains("pivo.rotation.x = rajada * 0.018 + ondulacao * 0.006") or not codigo_piloto.contains("pivo_vento.name = \"ModeloQuaternius_%d\" % indice_modelo"):
+	if arvores_alinhadas < 38 or arvores_animadas == null or arvores_animadas.size() < 38 or not codigo_piloto.contains("instancia.visibility_range_end = 88.0") or not codigo_piloto.contains("_alinhar_ao_relevo(arvore, posicao.x, posicao.y, 0.16)") or not codigo_piloto.contains("var variacao_vento := _ruido.get_noise_2d(posicao.x + 113.0, posicao.y - 79.0)") or not codigo_piloto.contains("func _atualizar_vento_arvores() -> void:") or not codigo_piloto.contains("pivo.rotation.x = rajada * 0.018 + ondulacao * 0.006") or not codigo_piloto.contains('pivo_vento.name = "Pivo_Folhagem"') or not codigo_piloto.contains("func _coletar_superficies_arvore(") or not codigo_piloto.contains("malha_origem.surface_get_arrays(indice_superficie"):
 		_falhar("As árvores precisam acompanhar o relevo e ter copas animadas por rajadas localizadas, sem padrões sincronizados.")
 		return
 	if not particulas.emitting or not codigo_particulas.contains("particulas_ambiente.emitting = true") or not codigo_particulas.contains("_criar_particulas_ambiente()"):
