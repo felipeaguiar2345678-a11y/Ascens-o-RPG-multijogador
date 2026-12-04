@@ -246,6 +246,16 @@ func _executar() -> void:
 	if viewport_avatar == null or viewport_avatar.size != Vector2i(96, 96) or not viewport_avatar.transparent_bg:
 		_falhar("O avatar equipado precisa vir de um SubViewport transparente em resolução controlada.")
 		return
+	if viewport_avatar.render_target_update_mode != SubViewport.UPDATE_ALWAYS:
+		_falhar("O SubViewport precisa atualizar continuamente a aparência equipada do personagem.")
+		return
+	if avatar_3d.texture != viewport_avatar.get_texture() or avatar_3d.texture.get_size() != Vector2(96.0, 96.0):
+		_falhar("O Sprite3D precisa consumir diretamente a textura viva do SubViewport, sem cópia ou resolução divergente.")
+		return
+	var origem_autoritativa := piloto.get("_origem_jogador_2d_25d") as Node2D
+	if origem_autoritativa == null or origem_autoritativa.global_position != Vector2(1190.0, 1400.0):
+		_falhar("A origem 2D autoritativa precisa existir separada da representação visual 3D.")
+		return
 	if avatar_3d.billboard != BaseMaterial3D.BILLBOARD_ENABLED:
 		_falhar("O avatar precisa acompanhar a câmera 3D por billboard.")
 		return
@@ -253,6 +263,9 @@ func _executar() -> void:
 	# A posição 2D continua sendo a origem autoritativa: 100 px para leste
 	# e 100 px para norte precisam virar +5 X e -5 Z no espaço local 3D.
 	piloto.sincronizar_posicao_jogador_2d(Vector2(1290.0, 1300.0), 0.8, Vector2.RIGHT)
+	if origem_autoritativa.global_position != Vector2(1290.0, 1300.0):
+		_falhar("A sincronização visual não pode deslocar a origem 2D que representa o estado do mundo.")
+		return
 	var camera_seguindo := piloto.get_node("Camera3D") as Camera3D
 	if absf(camera_seguindo.position.x - personagem_25d.position.x) > 0.001 or absf(camera_seguindo.position.z - (personagem_25d.position.z + 24.0)) > 0.001:
 		_falhar("A câmera 2.5D precisa acompanhar a posição projetada do jogador sem alterar sua posição autoritativa.")
