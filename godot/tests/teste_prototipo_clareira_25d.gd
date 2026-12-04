@@ -56,6 +56,17 @@ func _executar() -> void:
 	if material_serapilheira == null or not material_serapilheira.vertex_color_use_as_albedo or material_serapilheira.roughness < 0.95:
 		_falhar("O musgo e as folhas precisam usar cores por vértice e acabamento natural fosco.")
 		return
+	var galhos := piloto.get_node_or_null("Galhos_Caidos") as MeshInstance3D
+	if galhos == null or galhos.mesh == null or galhos.mesh.get_surface_count() == 0:
+		_falhar("Os galhos caídos precisam formar uma camada discreta sobre o solo.")
+		return
+	var material_galhos := galhos.material_override as StandardMaterial3D
+	if material_galhos == null or not material_galhos.vertex_color_use_as_albedo or material_galhos.roughness < 0.95:
+		_falhar("Os galhos precisam preservar variação natural de cor e acabamento fosco.")
+		return
+	if not codigo_piloto.contains("func _criar_galhos_caidos() -> void:") or not codigo_piloto.contains("gerador.seed = 9142026") or not codigo_piloto.contains("_altura_terreno(centro_a.x, centro_a.y) + 0.035") or not codigo_piloto.contains("for tentativa in range(180)"):
+		_falhar("Os galhos caídos precisam ser determinísticos, irregulares e conformados ao relevo.")
+		return
 	if not codigo_piloto.contains("func _criar_manchas_musgo_serapilheira() -> void:") or not codigo_piloto.contains("gerador.seed = 8042026") or not codigo_piloto.contains("_altura_terreno(ponto_a.x, ponto_a.y) + 0.019"):
 		_falhar("A serapilheira precisa ser determinística, irregular e ajustada ao relevo.")
 		return
