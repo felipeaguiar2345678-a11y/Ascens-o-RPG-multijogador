@@ -1322,12 +1322,17 @@ func _criar_vegetacao_rasteira() -> void:
 	gerador.seed = 28062027
 	var posicoes: Array[Vector2] = []
 	for tentativa in range(260):
-		# Samambaias ocupam manchas irregulares no prado, não a borda inteira.
+		# Amostra o prado em coordenadas cartesianas; máscaras deformadas por
+		# ruído criam bordas irregulares sem formar um anel concêntrico.
 		var posicao := Vector2(
 			gerador.randf_range(-23.0, 23.0),
 			gerador.randf_range(-23.0, 23.0)
 		)
-		if posicao.length() < 8.8 or posicao.length() > 25.0:
+		var distancia_nucleo := Vector2(posicao.x * 0.92, posicao.y * 1.06).length()
+		var limite_nucleo := 7.0 + ruido.get_noise_2d(posicao.x * 0.16 + 13.0, posicao.y * 0.16 - 27.0) * 3.0
+		var distancia_borda := Vector2(posicao.x * 0.90, posicao.y * 1.08).length()
+		var limite_mata := 23.0 + ruido.get_noise_2d(posicao.x * 0.13 - 39.0, posicao.y * 0.13 + 19.0) * 4.2
+		if distancia_nucleo < limite_nucleo or distancia_borda > limite_mata:
 			continue
 		if ruido.get_noise_2d(posicao.x - 31.0, posicao.y + 17.0) < -0.10:
 			continue
@@ -1368,12 +1373,16 @@ func _criar_grama() -> void:
 	gerador.seed = 29062027
 	var posicoes: Array[Vector2] = []
 	for tentativa in range(240):
-		# Gramíneas em grupos dispersos, preservando o espaço de circulação.
+		# A cobertura cresce em manchas assimétricas, com clareiras irregulares.
 		var posicao := Vector2(
 			gerador.randf_range(-22.0, 22.0),
 			gerador.randf_range(-22.0, 22.0)
 		)
-		if posicao.length() < 8.0 or posicao.length() > 24.0:
+		var distancia_nucleo := Vector2(posicao.x * 1.04, posicao.y * 0.93).length()
+		var limite_nucleo := 7.8 + ruido.get_noise_2d(posicao.x * 0.15 - 17.0, posicao.y * 0.15 + 31.0) * 3.1
+		var distancia_borda := Vector2(posicao.x * 0.94, posicao.y * 1.05).length()
+		var limite_prado := 22.0 + ruido.get_noise_2d(posicao.x * 0.12 + 37.0, posicao.y * 0.12 - 23.0) * 4.0
+		if distancia_nucleo < limite_nucleo or distancia_borda > limite_prado:
 			continue
 		if ruido.get_noise_2d(posicao.x + 43.0, posicao.y - 29.0) < -0.12:
 			continue
