@@ -1419,7 +1419,13 @@ func _criar_flores() -> void:
 			gerador.randf_range(-23.0, 23.0),
 			gerador.randf_range(-23.0, 23.0)
 		)
-		if posicao.length() < 8.5 or posicao.length() > 25.0:
+		# Núcleo aberto e limite do prado são máscaras deformadas por ruído,
+		# não círculos concêntricos: as flores entram e saem em reentrâncias naturais.
+		var distancia_nucleo := Vector2(posicao.x * 0.94, posicao.y * 1.08).length()
+		var borda_nucleo := 7.2 + ruido.get_noise_2d(posicao.x * 0.17 + 11.0, posicao.y * 0.17 - 29.0) * 3.2
+		var distancia_borda := Vector2(posicao.x * 0.91, posicao.y * 1.07).length()
+		var limite_prado := 22.8 + ruido.get_noise_2d(posicao.x * 0.13 - 43.0, posicao.y * 0.13 + 17.0) * 4.6
+		if distancia_nucleo < borda_nucleo or distancia_borda > limite_prado:
 			continue
 		if ruido.get_noise_2d(posicao.x + 59.0, posicao.y - 37.0) < 0.02:
 			continue
