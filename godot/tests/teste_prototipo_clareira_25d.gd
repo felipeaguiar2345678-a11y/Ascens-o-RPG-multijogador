@@ -56,6 +56,17 @@ func _executar() -> void:
 	if material_serapilheira == null or not material_serapilheira.vertex_color_use_as_albedo or material_serapilheira.roughness < 0.95:
 		_falhar("O musgo e as folhas precisam usar cores por vértice e acabamento natural fosco.")
 		return
+	var manchas_umidas := piloto.get_node_or_null("Manchas_Terra_Umida") as MeshInstance3D
+	if manchas_umidas == null or manchas_umidas.mesh == null or manchas_umidas.mesh.get_surface_count() == 0:
+		_falhar("As transições de solo úmido precisam aparecer como manchas orgânicas separadas.")
+		return
+	var material_umido := manchas_umidas.material_override as StandardMaterial3D
+	if material_umido == null or not material_umido.vertex_color_use_as_albedo or material_umido.roughness < 0.95:
+		_falhar("As manchas de terra úmida precisam manter cores por vértice e acabamento fosco.")
+		return
+	if not codigo_piloto.contains("func _criar_manchas_lodo_margem() -> void:") or not codigo_piloto.contains("gerador.seed = 12042026") or not codigo_piloto.contains("_influencia_umidade_riacho(centro.x, centro.y)"):
+		_falhar("A transição de solo úmido precisa depender do campo orgânico de umidade do riacho.")
+		return
 	var galhos := piloto.get_node_or_null("Galhos_Caidos") as MeshInstance3D
 	if galhos == null or galhos.mesh == null or galhos.mesh.get_surface_count() == 0:
 		_falhar("Os galhos caídos precisam formar uma camada discreta sobre o solo.")
