@@ -18,14 +18,9 @@ func _executar() -> void:
 	root.add_child(piloto)
 	await process_frame
 
-	var particulas := piloto.get_node_or_null("Particulas_Ambiente") as CPUParticles3D
-	if particulas == null:
-		for filho in piloto.get_children():
-			if filho is CPUParticles3D and filho.name == "Particulas_Ambiente":
-				particulas = filho
-				break
-	if particulas == null:
-		_falhar("A clareira precisa criar o sistema de partículas atmosféricas.")
+	var particulas := piloto.get("particulas_ambiente") as CPUParticles3D
+	if particulas == null or particulas.get_parent() != piloto or particulas.name != "Particulas_Ambiente":
+		_falhar("A clareira precisa manter uma referência válida ao sistema de partículas atmosféricas.")
 		return
 	var codigo_particulas := FileAccess.get_file_as_string("res://scripts/prototipo_clareira_25d.gd")
 	if not codigo_particulas.contains("particulas.emitting = true") or not codigo_particulas.contains("_criar_particulas_ambiente()"):
