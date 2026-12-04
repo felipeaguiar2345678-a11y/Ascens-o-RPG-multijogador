@@ -213,7 +213,7 @@ func _criar_particulas_ambiente() -> void:
 	material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	material.albedo_color = Color(1.0, 0.91, 0.68, 0.52)
 	brilho.material = material
-	particulas_ambiente.draw_pass_1 = brilho
+	particulas_ambiente.mesh = brilho
 	particulas_ambiente.position = Vector3(0.0, 2.2, 0.0)
 	add_child(particulas_ambiente)
 
