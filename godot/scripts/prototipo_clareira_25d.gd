@@ -95,6 +95,7 @@ func _ready() -> void:
 	# Modelos Quaternius de cinco silhuetas reais, com materiais suavemente variados.
 	_preparar_materiais()
 	_criar_ambiente()
+	_criar_particulas_ambiente()
 	_criar_terreno()
 	_criar_prado_visual()
 	_criar_curso_dagua()
@@ -170,6 +171,44 @@ func _criar_ambiente() -> void:
 	# Node3D.look_at exige que a câmera já esteja dentro do SceneTree.
 	camera.look_at(Vector3(0.0, 0.0, 0.0), Vector3.UP)
 	camera.make_current()
+
+
+func _criar_particulas_ambiente() -> void:
+	# Poeiralen e pólen suspensos dão escala e profundidade ao ar da clareira.
+	# O efeito é leve, sem luz volumétrica ou custo de pós-processamento.
+	var particulas := CPUParticles3D.new()
+	particulas.name = "Particulas_Ambiente"
+	particulas.amount = 42
+	particulas.lifetime = 9.0
+	particulas.preprocess = 9.0
+	particulas.emitting = true
+	particulas.local_coords = false
+	particulas.visibility_aabb = AABB(Vector3(-38.0, -8.0, -38.0), Vector3(76.0, 32.0, 76.0))
+	particulas.direction = Vector3(0.12, 0.32, 0.0)
+	particulas.spread = 180.0
+	particulas.gravity = Vector3(0.0, 0.025, 0.0)
+	particulas.initial_velocity_min = 0.025
+	particulas.initial_velocity_max = 0.11
+	particulas.angular_velocity_min = -12.0
+	particulas.angular_velocity_max = 12.0
+	particulas.scale_amount_min = 0.035
+	particulas.scale_amount_max = 0.075
+	particulas.color = Color(0.96, 0.88, 0.62, 0.32)
+	particulas.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	particulas.emission_box_extents = Vector3(17.0, 4.0, 17.0)
+	var brilho := QuadMesh.new()
+	brilho.size = Vector2(0.11, 0.11)
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	material.albedo_color = Color(1.0, 0.91, 0.68, 0.52)
+	material.no_depth_test = false
+	material.disable_receive_shadows = true
+	brilho.material = material
+	particulas.draw_pass_1 = brilho
+	particulas.position = Vector3(0.0, 2.2, 0.0)
+	add_child(particulas)
 
 
 func _process(delta: float) -> void:
