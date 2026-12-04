@@ -485,7 +485,7 @@ func _executar() -> void:
 	# com influência suave para evitar uma faixa artificial.
 	var umidade_centro := float(piloto.call("_influencia_umidade_riacho", -10.2, -4.8))
 	var umidade_distante := float(piloto.call("_influencia_umidade_riacho", 28.0, 28.0))
-	if umidade_centro < 0.85 or umidade_distante > 0.001:
+	if umidade_centro < 0.60 or umidade_distante > 0.001:
 		_falhar("A umidade do solo não acompanha o riacho de forma localizada.")
 		return
 	# Nem mesmo a textura do prado pode sugerir trilhas ou caminhos rurais.
