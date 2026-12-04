@@ -546,7 +546,7 @@ func _executar() -> void:
 
 func codigo_piloto_tem_distribuicao_rio() -> bool:
 	var codigo := FileAccess.get_file_as_string("res://scripts/prototipo_clareira_25d.gd")
-	return codigo.contains("func _criar_seixos_riacho()") and codigo.contains("gerador.seed = 7122026") and codigo.contains("_suavizar_curva_agua(pontos, 18)") and codigo.contains("Seixos_Riacho_%02d")
+	return codigo.contains("func _criar_seixos_riacho()") and codigo.contains("gerador.seed = 7122026") and codigo.contains("_suavizar_curva_agua(pontos, 18)") and codigo.contains("var indice := gerador.randi_range(2, 5)") and codigo.contains("indice += gerador.randi_range(4, 9)") and codigo.contains("Seixos_Riacho_%02d")
 
 
 func _encontrar_malha(no: Node) -> MeshInstance3D:
