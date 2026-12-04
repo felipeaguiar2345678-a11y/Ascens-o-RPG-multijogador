@@ -793,28 +793,33 @@ func _criar_mata_distante() -> void:
 	gerador.seed = 9021026
 	var posicoes: Array[Vector2] = []
 	var indice := 100
-	for tentativa in range(560):
+	for tentativa in range(720):
 		var candidata := Vector2(
-			gerador.randf_range(-59.0, 59.0),
-			gerador.randf_range(-59.0, 59.0)
+			gerador.randf_range(-61.0, 61.0),
+			gerador.randf_range(-61.0, 61.0)
 		)
-		var variacao := ruido_mata.get_noise_2d(candidata.x + 17.0, candidata.y - 31.0)
-		# Deforma a borda por ruído contínuo para que a mata não termine
-		# num círculo geométrico perfeito ao redor do acampamento.
-		var borda := candidata.length()
-		borda += ruido_mata.get_noise_2d(candidata.x * 0.31 + 43.0, candidata.y * 0.31 - 19.0) * 4.8
-		if borda < 24.0 or borda > 58.0 or variacao < -0.30:
+		var dobra_x := ruido_mata.get_noise_2d(candidata.x + 17.0, candidata.y - 31.0) * 3.4
+		var dobra_y := ruido_mata.get_noise_2d(candidata.x - 53.0, candidata.y + 47.0) * 2.9
+		var posicao := candidata + Vector2(dobra_x, dobra_y)
+		var variacao := ruido_mata.get_noise_2d(posicao.x + 17.0, posicao.y - 31.0)
+		# Máscaras internas e externas irregulares deixam a floresta entrar
+		# em reentrâncias, sem formar um anel geométrico em volta do acampamento.
+		var distancia_nucleo := Vector2(posicao.x * 0.94, posicao.y * 1.06).length()
+		var limite_interno := 20.0 + ruido_mata.get_noise_2d(posicao.x * 0.13 + 29.0, posicao.y * 0.13 - 37.0) * 5.2
+		var distancia_borda := Vector2(posicao.x * 0.91, posicao.y * 1.09).length()
+		var limite_externo := 59.0 + ruido_mata.get_noise_2d(posicao.x * 0.09 - 41.0, posicao.y * 0.09 + 23.0) * 5.0
+		if distancia_nucleo < limite_interno or distancia_borda > limite_externo or variacao < -0.30:
 			continue
 		var espaco_minimo := lerpf(2.7, 4.8, clampf((variacao + 0.45) / 1.2, 0.0, 1.0))
 		var sobreposicao := false
 		for existente in posicoes:
-			if candidata.distance_squared_to(existente) < espaco_minimo * espaco_minimo:
+			if posicao.distance_squared_to(existente) < espaco_minimo * espaco_minimo:
 				sobreposicao = true
 				break
 		if sobreposicao:
 			continue
-		posicoes.append(candidata)
-		_criar_arvore(candidata, indice)
+		posicoes.append(posicao)
+		_criar_arvore(posicao, indice)
 		indice += 1
 
 
@@ -832,20 +837,23 @@ func _criar_subbosque_distante() -> void:
 	var posicoes: Array[Vector2] = []
 	var indice_arbusto := 100
 	var indice_samambaia := 0
-	for tentativa in range(300):
+	for tentativa in range(420):
 		var centro := Vector2(
-			gerador.randf_range(-54.0, 54.0),
-			gerador.randf_range(-54.0, 54.0)
+			gerador.randf_range(-57.0, 57.0),
+			gerador.randf_range(-57.0, 57.0)
 		)
-		if centro.length() < 25.0 or centro.length() > 53.0:
-			continue
 		var densidade := ruido_subbosque.get_noise_2d(centro.x - 13.0, centro.y + 29.0)
 		var variacao := Vector2(
 			ruido_subbosque.get_noise_2d(centro.x - 67.0, centro.y + 21.0) * 2.5,
 			ruido_subbosque.get_noise_2d(centro.x + 39.0, centro.y - 57.0) * 2.3
 		)
 		var posicao := centro + variacao
-		if densidade > 0.08 and posicao.length() > 24.5:
+		var distancia_nucleo := Vector2(posicao.x * 0.95, posicao.y * 1.05).length()
+		var limite_interno := 22.5 + ruido_subbosque.get_noise_2d(posicao.x * 0.14 + 23.0, posicao.y * 0.14 - 41.0) * 4.8
+		var distancia_borda := Vector2(posicao.x * 0.92, posicao.y * 1.08).length()
+		var limite_externo := 55.0 + ruido_subbosque.get_noise_2d(posicao.x * 0.10 - 37.0, posicao.y * 0.10 + 19.0) * 4.2
+		var dentro_da_mata := distancia_nucleo > limite_interno and distancia_borda < limite_externo
+		if densidade > 0.08 and dentro_da_mata:
 			var distancia_minima := 2.4 + clampf((densidade + 0.2) * 1.2, 0.0, 0.9)
 			var muito_perto := false
 			for existente in posicoes:
@@ -856,7 +864,7 @@ func _criar_subbosque_distante() -> void:
 				posicoes.append(posicao)
 				_criar_arbusto(posicao, indice_arbusto)
 				indice_arbusto += 1
-		if densidade > -0.28 and gerador.randf() > 0.24:
+		if dentro_da_mata and densidade > -0.28 and gerador.randf() > 0.24:
 			var samambaia := Node3D.new()
 			samambaia.name = "Samambaia_Mata_%03d" % indice_samambaia
 			samambaia.position = Vector3(
