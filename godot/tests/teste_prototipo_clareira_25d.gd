@@ -482,6 +482,9 @@ func _executar() -> void:
 	if not codigo_agua.contains("ruido_largo") or not codigo_agua.contains("mascara") or not codigo_agua.contains("TIME * 0.22"):
 		_falhar("A água precisa de reflexos orgânicos quebrados e movimento suave, sem faixas repetitivas.")
 		return
+	if not codigo_agua.contains("fresnel_suave") or not codigo_agua.contains("detalhe_ondulacao") or not codigo_agua.contains("normalize(VIEW)"):
+		_falhar("A superfície da água precisa de brilho angular sutil e ondulações em múltiplas escalas.")
+		return
 	if codigo_agua.contains("corrente * 9.4") or codigo_agua.contains("smoothstep(0.82, 0.99"):
 		_falhar("O shader antigo ainda cria riscos transversais regulares no riacho.")
 		return
