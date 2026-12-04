@@ -398,6 +398,13 @@ func _executar() -> void:
 	if not material_rio.shader.code.contains("TIME") or not material_rio.shader.code.contains("ALBEDO"):
 		_falhar("A água precisa ter fluxo e reflexos sutis animados.")
 		return
+	var codigo_agua := material_rio.shader.code
+	if not codigo_agua.contains("ruido_largo") or not codigo_agua.contains("mascara") or not codigo_agua.contains("TIME * 0.22"):
+		_falhar("A água precisa de reflexos orgânicos quebrados e movimento suave, sem faixas repetitivas.")
+		return
+	if codigo_agua.contains("corrente * 9.4") or codigo_agua.contains("smoothstep(0.82, 0.99"):
+		_falhar("O shader antigo ainda cria riscos transversais regulares no riacho.")
+		return
 	# Nem mesmo a textura do prado pode sugerir trilhas ou caminhos rurais.
 	var arte_prado := FileAccess.get_file_as_string("res://assets/biomas/clareira_solo.svg")
 	if arte_prado.contains("Rastros de uso antigo") or arte_prado.contains("M215 389") or arte_prado.contains("M577 555"):
