@@ -35,7 +35,7 @@ func _executar() -> void:
 	# o relevo deve deformar o domínio em dois eixos e somar irregularidade
 	# de baixa frequência, sem introduzir qualquer trilha direcional.
 	var codigo_piloto := FileAccess.get_file_as_string("res://scripts/prototipo_clareira_25d.gd")
-	if not codigo_piloto.contains("_criar_manchas_transicao_interior()") or not codigo_piloto.contains("_criar_arbusto(arbusto_pos, indice + 300)") or not codigo_piloto.contains("var densidade := ruido_manchas.get_noise_2d") or not codigo_piloto.contains("ruido_mata.get_noise_2d(centro.x - 73.0, centro.y + 11.0)") or not codigo_piloto.contains("ruido_mata.get_noise_2d(centro.x + 29.0, centro.y - 61.0)"):
+	if not codigo_piloto.contains("_criar_manchas_transicao_interior()") or not codigo_piloto.contains("_criar_arbusto(arbusto_pos, indice + 300)") or not codigo_piloto.contains("var densidade := ruido_manchas.get_noise_2d") or not codigo_piloto.contains("gerador.seed = 9021026") or not codigo_piloto.contains("for tentativa in range(560)") or not codigo_piloto.contains("candidata.distance_squared_to(existente)") or not codigo_piloto.contains("var espaco_minimo := lerpf(2.7, 4.8") or not codigo_piloto.contains("borda += ruido_mata.get_noise_2d(candidata.x * 0.31 + 43.0, candidata.y * 0.31 - 19.0)"):
 		_falhar("Os maciços internos precisam combinar árvores e sub-bosque em posições orgânicas.")
 		return
 	if not codigo_piloto.contains("ruido_subbosque.get_noise_2d(centro.x - 67.0, centro.y + 21.0)") or not codigo_piloto.contains("ruido_subbosque.get_noise_2d(centro.x + 39.0, centro.y - 57.0)") or not codigo_piloto.contains("ruido_cobertura.get_noise_2d(centro.x - 83.0, centro.y + 15.0)") or not codigo_piloto.contains("ruido_cobertura.get_noise_2d(centro.x + 47.0, centro.y - 63.0)"):
