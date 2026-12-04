@@ -23,7 +23,7 @@ func _executar() -> void:
 		_falhar("A clareira precisa manter uma referência válida ao sistema de partículas atmosféricas.")
 		return
 	var codigo_particulas := FileAccess.get_file_as_string("res://scripts/prototipo_clareira_25d.gd")
-	if not codigo_particulas.contains("particulas.emitting = true") or not codigo_particulas.contains("_criar_particulas_ambiente()"):
+	if not particulas.emitting or not codigo_particulas.contains("particulas_ambiente.emitting = true") or not codigo_particulas.contains("_criar_particulas_ambiente()"):
 		_falhar("O sistema atmosférico precisa ser ativado pelo cenário.")
 		return
 	if particulas.amount < 32 or particulas.lifetime < 6.0 or particulas.mesh == null:
