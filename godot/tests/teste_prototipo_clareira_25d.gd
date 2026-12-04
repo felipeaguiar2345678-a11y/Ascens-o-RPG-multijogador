@@ -63,6 +63,9 @@ func _executar() -> void:
 	if not codigo_solo.contains("noise2d") or not codigo_solo.contains("COLOR.rgb"):
 		_falhar("O shader do piso precisa combinar ruído em escalas diferentes com a cor de vértice.")
 		return
+	if not codigo_solo.contains("vec2 dobra") or not codigo_solo.contains("float placas_humus") or not codigo_solo.contains("float solo_exposto") or not codigo_solo.contains("campo * 5.1"):
+		_falhar("O piso precisa de manchas de húmus e solo exposto com distorção orgânica em múltiplas escalas.")
+		return
 	if not codigo_solo.contains("manchas_solo") or not codigo_solo.contains("terra_umida"):
 		_falhar("O solo precisa ter manchas orgânicas discretas de terra e húmus, sem faixas de trilha.")
 		return
