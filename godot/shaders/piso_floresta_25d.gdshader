@@ -59,6 +59,17 @@ void fragment() {
 	float relva_clara = smoothstep(0.74, 0.94, fibras) * 0.035;
 	solo = mix(solo, solo * vec3(1.08, 1.10, 0.92), relva_clara);
 
+	// Pequenas ilhas de umidade quebram a resposta uniforme da superfície.
+	// Elas acompanham a variação de cor do vértice perto do riacho sem criar
+	// uma faixa desenhada ou um brilho plástico no restante do prado.
+	float umidade_micro = smoothstep(0.56, 0.88, manchas * 0.42 + detalhe * 0.33 + micro * 0.25);
+	float grao_mineral = noise2d(campo * 19.0 + vec2(137.0, 61.0));
+	float oclusao_macia = smoothstep(0.18, 0.82, placas_humus * 0.58 + grao_mineral * 0.42);
+	vec3 solo_umido = solo * vec3(0.82, 0.91, 0.82);
+	solo = mix(solo, solo_umido, umidade_micro * 0.075);
+	float rugosidade = mix(0.985, 0.91, umidade_micro * 0.42 + manchas_solo * 0.12);
+
 	ALBEDO = solo;
-	ROUGHNESS = 1.0;
+	ROUGHNESS = rugosidade;
+	AO = 1.0 - oclusao_macia * 0.075;
 }
