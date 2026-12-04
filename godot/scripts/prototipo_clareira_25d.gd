@@ -1404,6 +1404,85 @@ func _criar_cogumelos() -> void:
 		add_child(grupo)
 
 
+func _criar_marco_rochoso_oculto() -> void:
+	# Formação natural escondida entre as copas: não é ruína sinalizada,
+	# nem ponto luminoso que entregue sua posição à distância.
+	var raiz := Node3D.new()
+	raiz.name = "Formacao_Rochosa_Oculta"
+	raiz.position = Vector3(-20.8, _altura_terreno(-20.8, -22.6), -22.6)
+	add_child(raiz)
+
+	var distribuicao: Array[Vector3] = [
+		Vector3(-1.35, 0.0, -0.55),
+		Vector3(-0.42, 0.0, -1.18),
+		Vector3(0.82, 0.0, -0.92),
+		Vector3(1.42, 0.0, 0.34),
+		Vector3(0.18, 0.0, 1.28)
+	]
+	for indice in range(distribuicao.size()):
+		var pedra := MODELOS_PEDRAS[posmod(indice, MODELOS_PEDRAS.size())].instantiate() as Node3D
+		pedra.name = "Rocha_Antiga_%02d" % indice
+		pedra.position = distribuicao[indice]
+		pedra.rotation.y = float(indice) * 1.37
+		var escala: float = float([1.12, 0.78, 1.34, 0.92, 0.68][indice])
+		pedra.scale = Vector3(escala, escala * [1.0, 0.78, 1.08, 0.86, 0.72][indice], escala)
+		raiz.add_child(pedra)
+
+	var cobertura := MODELOS_SAMAMBAIAS[1].instantiate() as Node3D
+	cobertura.name = "Samambaia_Sobre_Rocha"
+	cobertura.position = Vector3(-0.72, 0.0, 0.62)
+	cobertura.scale = Vector3.ONE * 0.42
+	raiz.add_child(cobertura)
+
+	# Pequenos bolsões de vegetação quebram a silhueta das pedras e escondem
+	# parcialmente a formação quando vista de longe, sem bloquear a passagem.
+	var posicoes_samambaias: Array[Vector3] = [
+		Vector3(1.12, 0.0, -0.72),
+		Vector3(-1.48, 0.0, 0.88),
+		Vector3(0.62, 0.0, 1.42)
+	]
+	for indice in range(posicoes_samambaias.size()):
+		var samambaia := MODELOS_SAMAMBAIAS[posmod(indice, MODELOS_SAMAMBAIAS.size())].instantiate() as Node3D
+		samambaia.name = "Samambaia_Base_%02d" % indice
+		samambaia.position = posicoes_samambaias[indice]
+		samambaia.rotation.y = float(indice) * 1.91
+		samambaia.scale = Vector3.ONE * [0.34, 0.40, 0.31][indice]
+		raiz.add_child(samambaia)
+
+	var arbusto := MODELOS_ARBUSTOS_QUATERNIUS[1].instantiate() as Node3D
+	arbusto.name = "Arbusto_Encobrindo_Rocha"
+	arbusto.position = Vector3(1.72, 0.0, -0.42)
+	arbusto.rotation.y = 0.73
+	arbusto.scale = Vector3.ONE * 0.48
+	raiz.add_child(arbusto)
+
+
+func _aplicar_material_folhas_verdes(no: Node) -> void:
+	if no is MeshInstance3D:
+		var instancia := no as MeshInstance3D
+		if instancia.mesh != null:
+			for superficie in range(instancia.mesh.get_surface_count()):
+				var original := instancia.get_active_material(superficie) as StandardMaterial3D
+				var material := StandardMaterial3D.new()
+				material.albedo_color = Color("#c0cba5")
+				material.roughness = 0.98
+				material.specular = 0.04
+				material.cull_mode = BaseMaterial3D.CULL_DISABLED
+				material.vertex_color_use_as_albedo = false
+				material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+				material.alpha_scissor_threshold = 0.25
+				if original != null:
+					material.albedo_texture = original.albedo_texture
+					material.normal_enabled = original.normal_enabled
+					material.normal_texture = original.normal_texture
+					material.normal_scale = original.normal_scale
+					material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				instancia.set_surface_override_material(superficie, material)
+	for filho in no.get_children():
+		_aplicar_material_folhas_verdes(filho)
+
+
+
 func _criar_trevos() -> void:
 	# Trevos surgem em manchas orgânicas por amostragem contínua determinística.
 	# O anel interno fica livre para o acampamento e a distribuição não repete pontos.
