@@ -704,37 +704,42 @@ func _criar_manchas_transicao_interior() -> void:
 
 
 func _criar_mata_distante() -> void:
-	# A região visual continua além do núcleo da Clareira. Distribuição
-	# determinística em manchas orgânicas, sem linhas, estradas ou corredores
-	# artificiais; os intervalos entre copas formam descobertas naturais.
+	# Amostragem determinística de pontos em espaço contínuo: evita que a
+	# distribuição das copas revele a grade usada anteriormente como suporte.
+	# O ruído controla densidade e espaçamento, formando bolsões e clareiras
+	# pequenas sem desenhar estradas, trilhas ou corredores artificiais.
 	var ruido_mata := FastNoiseLite.new()
 	ruido_mata.seed = 9021026
 	ruido_mata.frequency = 0.115
 	ruido_mata.noise_type = FastNoiseLite.TYPE_SIMPLEX
 	ruido_mata.fractal_octaves = 3
+	var gerador := RandomNumberGenerator.new()
+	gerador.seed = 9021026
+	var posicoes: Array[Vector2] = []
 	var indice := 100
-	for z in range(-6, 7):
-		for x in range(-6, 7):
-			var centro := Vector2(float(x) * 8.7, float(z) * 8.7)
-			var variacao := ruido_mata.get_noise_2d(centro.x + 17.0, centro.y - 31.0)
-			var distancia := centro.length()
-			if distancia < 25.0 or distancia > 57.0:
-				continue
-			# Densidade variável: bolsões fechados alternam com pequenas
-			# aberturas irregulares, nunca alinhadas como trilhas.
-			if variacao < -0.16:
-				continue
-			# Deslocamento amostrado em ruído contínuo, não em funções
-			# periódicas que poderiam deixar marcas de grade entre as copas.
-			var deslocamento := Vector2(
-				ruido_mata.get_noise_2d(centro.x - 73.0, centro.y + 11.0) * 3.2,
-				ruido_mata.get_noise_2d(centro.x + 29.0, centro.y - 61.0) * 3.0
-			)
-			var posicao := centro + deslocamento
-			if posicao.length() < 24.5:
-				continue
-			_criar_arvore(posicao, indice)
-			indice += 1
+	for tentativa in range(560):
+		var candidata := Vector2(
+			gerador.randf_range(-59.0, 59.0),
+			gerador.randf_range(-59.0, 59.0)
+		)
+		var variacao := ruido_mata.get_noise_2d(candidata.x + 17.0, candidata.y - 31.0)
+		# Deforma a borda por ruído contínuo para que a mata não termine
+		# num círculo geométrico perfeito ao redor do acampamento.
+		var borda := candidata.length()
+		borda += ruido_mata.get_noise_2d(candidata.x * 0.31 + 43.0, candidata.y * 0.31 - 19.0) * 4.8
+		if borda < 24.0 or borda > 58.0 or variacao < -0.30:
+			continue
+		var espaco_minimo := lerpf(2.7, 4.8, clampf((variacao + 0.45) / 1.2, 0.0, 1.0))
+		var sobreposicao := false
+		for existente in posicoes:
+			if candidata.distance_squared_to(existente) < espaco_minimo * espaco_minimo:
+				sobreposicao = true
+				break
+		if sobreposicao:
+			continue
+		posicoes.append(candidata)
+		_criar_arvore(candidata, indice)
+		indice += 1
 
 
 func _criar_subbosque_distante() -> void:
