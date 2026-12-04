@@ -22,6 +22,7 @@ func _executar() -> void:
 	if particulas == null or particulas.get_parent() != piloto or particulas.name != "Particulas_Ambiente":
 		_falhar("A clareira precisa manter uma referência válida ao sistema de partículas atmosféricas.")
 		return
+	var codigo_piloto := FileAccess.get_file_as_string("res://scripts/prototipo_clareira_25d.gd")
 	var codigo_particulas := FileAccess.get_file_as_string("res://scripts/prototipo_clareira_25d.gd")
 	if not particulas.emitting or not codigo_particulas.contains("particulas_ambiente.emitting = true") or not codigo_particulas.contains("_criar_particulas_ambiente()"):
 		_falhar("O sistema atmosférico precisa ser ativado pelo cenário.")
@@ -77,7 +78,6 @@ func _executar() -> void:
 	# Protege a borda contra regressão para uma elipse/círculo regular:
 	# o relevo deve deformar o domínio em dois eixos e somar irregularidade
 	# de baixa frequência, sem introduzir qualquer trilha direcional.
-	var codigo_piloto := FileAccess.get_file_as_string("res://scripts/prototipo_clareira_25d.gd")
 	if not codigo_piloto.contains("func _criar_marco_rochoso_oculto() -> void:") or not codigo_piloto.contains("func _aplicar_material_folhas_verdes(no: Node) -> void:"):
 		_falhar("Os helpers usados na geração do marco rochoso e nos materiais das folhas precisam estar declarados no piloto.")
 		return
