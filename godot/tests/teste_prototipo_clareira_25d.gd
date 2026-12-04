@@ -25,7 +25,8 @@ func _executar() -> void:
 	if particulas.amount < 32 or particulas.lifetime < 6.0 or particulas.draw_pass_1 == null:
 		_falhar("O pólen precisa ter densidade, duração e malha de renderização válidas.")
 		return
-	var material_particulas := particulas.draw_pass_1.surface_get_material(0) as StandardMaterial3D if particulas.draw_pass_1 is ArrayMesh else particulas.draw_pass_1.material as StandardMaterial3D
+	var malha_particulas := particulas.draw_pass_1 as PrimitiveMesh
+	var material_particulas := malha_particulas.material as StandardMaterial3D if malha_particulas != null else null
 	if material_particulas == null or material_particulas.shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED or material_particulas.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA:
 		_falhar("As partículas atmosféricas precisam manter brilho suave e transparência.")
 		return
