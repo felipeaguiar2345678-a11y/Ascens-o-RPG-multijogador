@@ -1234,23 +1234,29 @@ func _aplicar_material_arbusto(no: Node) -> void:
 
 
 func _criar_vegetacao_rasteira() -> void:
-	# Samambaias importadas do MegaKit. Alternamos duas silhuetas reais e
-	# escalas distintas em grupos, sem criar um padrão de estrela repetido.
-	var posicoes: Array[Vector2] = [
-		Vector2(-10.2, -10.0), Vector2(-7.8, -13.8), Vector2(-4.2, -11.0),
-		Vector2(-1.4, -13.5), Vector2(3.2, -13.6), Vector2(6.4, -10.6),
-		Vector2(9.4, -7.4), Vector2(13.2, -3.6), Vector2(11.0, 1.6),
-		Vector2(12.8, 5.8), Vector2(8.6, 10.6), Vector2(5.0, 12.6),
-		Vector2(1.0, 14.0), Vector2(-4.6, 12.0), Vector2(-8.2, 9.8),
-		Vector2(-12.4, 5.8), Vector2(-13.2, 0.8), Vector2(-11.8, -4.8),
-		Vector2(-6.0, -5.2), Vector2(4.8, -6.6), Vector2(7.2, 4.8),
-		Vector2(-7.4, 4.2), Vector2(2.0, 8.4), Vector2(-2.8, -8.0),
-		Vector2(15.2, 8.4), Vector2(-16.0, 9.6),
-		Vector2(-19.0, -10.8), Vector2(-17.8, 1.2), Vector2(-13.6, 15.2),
-		Vector2(-5.8, 18.0), Vector2(3.6, 18.4), Vector2(12.8, 14.8),
-		Vector2(17.0, 8.0), Vector2(17.6, -3.0), Vector2(14.8, -13.4),
-		Vector2(5.8, -17.2), Vector2(-4.0, -17.8), Vector2(-12.0, -16.4)
-	]
+	# Distribuição contínua e determinística: samambaias surgem em manchas
+	# irregulares no sub-bosque, preservando o núcleo livre do acampamento.
+	var ruido := FastNoiseLite.new()
+	ruido.seed = 28062026
+	ruido.frequency = 0.17
+	ruido.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	var gerador := RandomNumberGenerator.new()
+	gerador.seed = 28062027
+	var posicoes: Array[Vector2] = []
+	for tentativa in range(260):
+		var angulo := gerador.randf_range(0.0, TAU)
+		var raio := sqrt(gerador.randf_range(9.2 * 9.2, 21.5 * 21.5))
+		var posicao := Vector2(cos(angulo), sin(angulo)) * raio
+		if ruido.get_noise_2d(posicao.x - 31.0, posicao.y + 17.0) < -0.20:
+			continue
+		var muito_perto := false
+		for existente in posicoes:
+			if posicao.distance_squared_to(existente) < 2.56:
+				muito_perto = true
+				break
+		if muito_perto:
+			continue
+		posicoes.append(posicao)
 	for indice in range(posicoes.size()):
 		var samambaia := Node3D.new()
 		samambaia.name = "Samambaia_%02d" % indice
@@ -1259,36 +1265,40 @@ func _criar_vegetacao_rasteira() -> void:
 			_altura_terreno(posicoes[indice].x, posicoes[indice].y) + 0.015,
 			posicoes[indice].y
 		)
-		samambaia.rotation.y = float(indice) * 1.618
+		samambaia.rotation.y = gerador.randf_range(0.0, TAU)
 		var modelo_indice := posmod(indice, MODELOS_SAMAMBAIAS.size())
 		var modelo := MODELOS_SAMAMBAIAS[modelo_indice].instantiate() as Node3D
 		modelo.name = "ModeloVegetacao"
 		var escala := 0.23 if modelo_indice == 0 else 0.34
-		escala += float(posmod(indice * 3, 4)) * 0.018
+		escala += gerador.randf_range(-0.035, 0.055)
 		modelo.scale = Vector3.ONE * escala
 		samambaia.add_child(modelo)
 		add_child(samambaia)
 
-
 func _criar_grama() -> void:
-	# Pequenas moitas de capim acompanham água, pedras e transições de terreno.
-	# Mantemos intervalos largos para o centro do acampamento continuar limpo.
-	var posicoes: Array[Vector2] = [
-		Vector2(-15.0, -8.8), Vector2(-12.8, -13.8), Vector2(-7.0, -15.4),
-		Vector2(-2.8, -15.0), Vector2(5.0, -15.0), Vector2(10.2, -11.8),
-		Vector2(14.6, -6.2), Vector2(15.0, 2.8), Vector2(13.5, 9.0),
-		Vector2(7.8, 14.8), Vector2(2.0, 15.8), Vector2(-6.0, 14.6),
-		Vector2(-14.8, 8.6), Vector2(-15.6, -1.0),
-		# Touceiras intermediárias quebram a uniformidade do prado sem fechar
-		# o miolo livre do acampamento nem desenhar um caminho para o jogador.
-		Vector2(-8.8, -2.2), Vector2(-7.2, 3.8), Vector2(-5.8, 8.6),
-		Vector2(-3.2, 11.2), Vector2(2.8, 10.4), Vector2(6.2, 8.2),
-		Vector2(9.2, 4.6), Vector2(8.0, -2.8), Vector2(5.8, -7.8),
-		Vector2(1.8, -10.2), Vector2(-4.8, -8.4), Vector2(11.8, -9.8),
-		Vector2(12.4, 12.2), Vector2(-11.6, 12.8), Vector2(-17.8, -7.2),
-		Vector2(18.2, -1.8), Vector2(18.8, 7.6), Vector2(-2.0, 18.2),
-		Vector2(8.8, 19.0), Vector2(-18.4, 14.0)
-	]
+	# Touceiras brotam em manchas assimétricas; nenhum alinhamento sugere
+	# estrada ou corredor, e o centro do acampamento continua desimpedido.
+	var ruido := FastNoiseLite.new()
+	ruido.seed = 29062026
+	ruido.frequency = 0.21
+	ruido.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	var gerador := RandomNumberGenerator.new()
+	gerador.seed = 29062027
+	var posicoes: Array[Vector2] = []
+	for tentativa in range(240):
+		var angulo := gerador.randf_range(0.0, TAU)
+		var raio := sqrt(gerador.randf_range(8.4 * 8.4, 20.5 * 20.5))
+		var posicao := Vector2(cos(angulo), sin(angulo)) * raio
+		if ruido.get_noise_2d(posicao.x + 43.0, posicao.y - 29.0) < -0.27:
+			continue
+		var muito_perto := false
+		for existente in posicoes:
+			if posicao.distance_squared_to(existente) < 4.0:
+				muito_perto = true
+				break
+		if muito_perto:
+			continue
+		posicoes.append(posicao)
 	for indice in range(posicoes.size()):
 		var tufo := Node3D.new()
 		tufo.name = "Grama_%02d" % indice
@@ -1297,15 +1307,14 @@ func _criar_grama() -> void:
 			_altura_terreno(posicoes[indice].x, posicoes[indice].y) + 0.015,
 			posicoes[indice].y
 		)
-		tufo.rotation.y = float(indice) * 2.17
+		tufo.rotation.y = gerador.randf_range(0.0, TAU)
 		var modelo_indice := posmod(indice, MODELOS_GRAMINEAS.size())
 		var modelo := MODELOS_GRAMINEAS[modelo_indice].instantiate() as Node3D
 		modelo.name = "ModeloVegetacao"
 		var escala := 0.72 if modelo_indice == 0 else 0.58
-		modelo.scale = Vector3.ONE * (escala + float(indice % 3) * 0.055)
+		modelo.scale = Vector3.ONE * (escala + gerador.randf_range(-0.04, 0.11))
 		tufo.add_child(modelo)
 		add_child(tufo)
-
 
 func _criar_flores() -> void:
 	# Flores em poucas ilhas de cor, concentradas fora do espaço de construção.
