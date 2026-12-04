@@ -85,6 +85,7 @@ var _ponte_atores_25d
 var _origem_jogador_2d_25d: Node2D
 var _alvo_cor_fundo := Color("#344b39")
 var _alvo_cor_ambiente := Color("#d4dfc8")
+var _alvo_cor_nevoa := Color("#a7b79a")
 var _alvo_energia_ambiente := 0.56
 var _alvo_cor_luz := Color("#fff0d5")
 var _alvo_energia_luz := 0.78
@@ -164,7 +165,7 @@ func _criar_ambiente() -> void:
 	_ambiente_visual.adjustment_saturation = 1.06
 	# Névoa de profundidade suave separa a mata distante sem lavar o núcleo explorável.
 	_ambiente_visual.fog_enabled = true
-	_ambiente_visual.fog_light_color = Color("#a7b79a")
+	_ambiente_visual.fog_light_color = _alvo_cor_nevoa
 	_ambiente_visual.fog_density = 0.0035
 	_ambiente_visual.fog_sun_scatter = 0.08
 	_ambiente_visual.fog_depth_begin = 34.0
@@ -247,6 +248,7 @@ func _process(delta: float) -> void:
 	var peso := 1.0 - exp(-delta / 7.0)
 	_ambiente_visual.background_color = _ambiente_visual.background_color.lerp(_alvo_cor_fundo, peso)
 	_ambiente_visual.ambient_light_color = _ambiente_visual.ambient_light_color.lerp(_alvo_cor_ambiente, peso)
+	_ambiente_visual.fog_light_color = _ambiente_visual.fog_light_color.lerp(_alvo_cor_nevoa, peso)
 	_ambiente_visual.ambient_light_energy = lerpf(_ambiente_visual.ambient_light_energy, _alvo_energia_ambiente, peso)
 	_luz_principal_visual.light_color = _luz_principal_visual.light_color.lerp(_alvo_cor_luz, peso)
 	_luz_principal_visual.light_energy = lerpf(_luz_principal_visual.light_energy, _alvo_energia_luz, peso)
@@ -286,6 +288,7 @@ func atualizar_contexto_visual(novo_contexto: Dictionary) -> void:
 		"crepusculo":
 			_alvo_cor_fundo = Color("#6f321d")
 			_alvo_cor_ambiente = Color("#d2a184")
+			_alvo_cor_nevoa = Color("#c77d61")
 			_alvo_energia_ambiente = 0.46
 			_alvo_cor_luz = Color("#f0a16e")
 			_alvo_energia_luz = 0.58
@@ -294,6 +297,7 @@ func atualizar_contexto_visual(novo_contexto: Dictionary) -> void:
 		"noite":
 			_alvo_cor_fundo = Color("#202d50")
 			_alvo_cor_ambiente = Color("#a9b8d1")
+			_alvo_cor_nevoa = Color("#7184aa")
 			_alvo_energia_ambiente = 0.54
 			_alvo_cor_luz = Color("#bdcbee")
 			_alvo_energia_luz = 0.44
@@ -302,6 +306,7 @@ func atualizar_contexto_visual(novo_contexto: Dictionary) -> void:
 		"madrugada":
 			_alvo_cor_fundo = Color("#3b527e")
 			_alvo_cor_ambiente = Color("#afc0dd")
+			_alvo_cor_nevoa = Color("#8fa5c8")
 			_alvo_energia_ambiente = 0.43
 			_alvo_cor_luz = Color("#b6c6e5")
 			_alvo_energia_luz = 0.40
@@ -310,6 +315,7 @@ func atualizar_contexto_visual(novo_contexto: Dictionary) -> void:
 		_:
 			_alvo_cor_fundo = Color("#344b39")
 			_alvo_cor_ambiente = Color("#d4dfc8")
+			_alvo_cor_nevoa = Color("#a7b79a")
 			_alvo_energia_ambiente = 0.56
 			_alvo_cor_luz = Color("#fff0d5")
 			_alvo_energia_luz = 0.78
