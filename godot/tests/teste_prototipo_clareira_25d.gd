@@ -31,6 +31,17 @@ func _executar() -> void:
 		_falhar("As partículas atmosféricas precisam manter brilho suave e transparência.")
 		return
 
+	var seixos_margem := 0
+	for filho_ambiente in piloto.get_children():
+		if filho_ambiente.name.begins_with("Seixos_Riacho_"):
+			seixos_margem += 1
+	if seixos_margem < 14:
+		_falhar("O riacho precisa ter cascalho descontínuo nas duas margens, integrado ao relevo.")
+		return
+	if not codigo_piloto_tem_distribuicao_rio():
+		_falhar("O cascalho das margens precisa usar semente determinística e amostragem ao longo da curva do riacho.")
+		return
+
 	var terreno := piloto.get_node_or_null("Terreno") as MeshInstance3D
 	if terreno == null or terreno.mesh == null or terreno.mesh.get_surface_count() == 0:
 		_falhar("A malha do terreno 2.5D não foi gerada.")
@@ -518,6 +529,12 @@ func _executar() -> void:
 	print("TESTE PILOTO 2.5D: 38 árvores com oito espécies Quaternius CC0, arbustos oficiais de três silhuetas, %d samambaias importadas, capim, trevos, seixos, flores, cogumelos, rochas texturizadas, prado vetorial e riacho." % quantidade_samambaias)
 	piloto.queue_free()
 	quit(0)
+
+
+
+func codigo_piloto_tem_distribuicao_rio() -> bool:
+	var codigo := FileAccess.get_file_as_string("res://scripts/prototipo_clareira_25d.gd")
+	return codigo.contains("func _criar_seixos_riacho()") and codigo.contains("gerador.seed = 7122026") and codigo.contains("_suavizar_curva_agua(pontos, 18)") and codigo.contains("Seixos_Riacho_%02d")
 
 
 func _encontrar_malha(no: Node) -> MeshInstance3D:
