@@ -413,10 +413,7 @@ func _executar() -> void:
 	if quantidade_touceiras_mata < 12 or modelos_graminea_mata < 24:
 		_falhar("A transição da mata precisa de manchas de cobertura rasteira distribuídas entre árvores e sub-bosque.")
 		return
-	var inicio_cobertura := codigo_piloto.find("func _criar_cobertura_mata_distante()")
-	var fim_cobertura := codigo_piloto.find("\\n\\nfunc ", inicio_cobertura + 1)
-	var codigo_cobertura := codigo_piloto.substr(inicio_cobertura, fim_cobertura - inicio_cobertura)
-	if not codigo_cobertura.contains("for tentativa in range(520)") or not codigo_cobertura.contains("randf_range(-57.0, 57.0)") or not codigo_cobertura.contains("limite_interno") or not codigo_cobertura.contains("limite_externo") or codigo_cobertura.contains("sqrt(gerador.randf_range") or codigo_cobertura.contains("var angulo := gerador.randf_range"):
+	if not codigo_piloto.contains("func _criar_cobertura_mata_distante()") or not codigo_piloto.contains("for tentativa in range(520)") or not codigo_piloto.contains("gerador.randf_range(-57.0, 57.0)") or not codigo_piloto.contains("var limite_interno := 20.5") or not codigo_piloto.contains("var limite_externo := 57.0") or codigo_piloto.contains("sqrt(gerador.randf_range") or codigo_piloto.contains("var angulo := gerador.randf_range"):
 		_falhar("A cobertura da mata precisa usar amostragem cartesiana com bordas deformadas por ruído, sem anel radial.")
 		return
 	var quantidade_trevos := 0
