@@ -114,6 +114,7 @@ func _ready() -> void:
 	_criar_marco_rochoso_oculto()
 	_criar_trevos()
 	_criar_seixos()
+	_criar_seixos_riacho()
 
 
 func _preparar_materiais() -> void:
@@ -1617,6 +1618,55 @@ func _criar_seixos() -> void:
 			modelo.scale = Vector3.ONE * escala
 			grupo.add_child(modelo)
 		add_child(grupo)
+
+
+func _criar_seixos_riacho() -> void:
+	# Cascalho irregular nas margens integra o riacho ao terreno, sem formar
+	# uma faixa contínua que possa ser confundida com estrada ou trilha.
+	var pontos := PackedVector2Array([
+		Vector2(-16.0, -15.5), Vector2(-13.0, -12.4),
+		Vector2(-10.8, -8.7), Vector2(-10.2, -4.8),
+		Vector2(-8.4, -1.0), Vector2(-7.5, 3.0),
+		Vector2(-8.6, 6.8), Vector2(-11.0, 10.4),
+		Vector2(-13.8, 15.5)
+	])
+	pontos = _suavizar_curva_agua(pontos, 18)
+	var gerador := RandomNumberGenerator.new()
+	gerador.seed = 7122026
+	var criados := 0
+	for indice in range(3, pontos.size() - 3, 7):
+		var anterior: Vector2 = pontos[indice - 1]
+		var seguinte: Vector2 = pontos[indice + 1]
+		var tangente := (seguinte - anterior).normalized()
+		var normal := Vector2(-tangente.y, tangente.x)
+		for lado in [-1.0, 1.0]:
+			if gerador.randf() < 0.18:
+				continue
+			var centro := pontos[indice] + normal * lado * gerador.randf_range(2.15, 3.35)
+			var grupo := Node3D.new()
+			grupo.name = "Seixos_Riacho_%02d" % criados
+			grupo.position = Vector3(
+				centro.x,
+				_altura_terreno(centro.x, centro.y) + 0.035,
+				centro.y
+			)
+			grupo.rotation.y = gerador.randf_range(0.0, TAU)
+			var quantidade := gerador.randi_range(2, 3)
+			for pedra_indice in range(quantidade):
+				var modelo_indice := gerador.randi_range(0, MODELOS_SEIXOS.size() - 1)
+				var modelo := MODELOS_SEIXOS[modelo_indice].instantiate() as Node3D
+				modelo.name = "SeixoMargem_%02d" % pedra_indice
+				modelo.position = Vector3(
+					gerador.randf_range(-0.34, 0.34),
+					0.0,
+					gerador.randf_range(-0.28, 0.28)
+				)
+				modelo.rotation.y = gerador.randf_range(0.0, TAU)
+				var escala := gerador.randf_range(0.62, 1.12)
+				modelo.scale = Vector3.ONE * escala
+				grupo.add_child(modelo)
+			add_child(grupo)
+			criados += 1
 
 
 func _criar_pedras() -> void:
