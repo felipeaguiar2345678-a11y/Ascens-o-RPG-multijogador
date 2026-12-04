@@ -1543,7 +1543,7 @@ func _aplicar_material_folhas_verdes(no: Node) -> void:
 				var material := StandardMaterial3D.new()
 				material.albedo_color = Color("#c0cba5")
 				material.roughness = 0.98
-				material.specular = 0.04
+				material.metallic = 0.0
 				material.cull_mode = BaseMaterial3D.CULL_DISABLED
 				material.vertex_color_use_as_albedo = false
 				material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
