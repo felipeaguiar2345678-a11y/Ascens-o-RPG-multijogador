@@ -1358,11 +1358,29 @@ func _criar_flores() -> void:
 
 
 func _criar_cogumelos() -> void:
-	# Pequenos grupos de cogumelos aparecem junto às pedras e à margem úmida.
-	var posicoes: Array[Vector2] = [
-		Vector2(-14.2, -9.5), Vector2(-13.4, 9.8), Vector2(-7.8, 14.6),
-		Vector2(10.8, -11.2), Vector2(14.8, 3.4), Vector2(7.8, 13.6)
-	]
+	# Cogumelos preferem bolsões úmidos: ruído contínuo e amostragem
+	# determinística criam grupos sem posições fixas nem distribuição em anel.
+	var ruido := FastNoiseLite.new()
+	ruido.seed = 4122026
+	ruido.frequency = 0.19
+	ruido.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	var gerador := RandomNumberGenerator.new()
+	gerador.seed = 4122027
+	var posicoes: Array[Vector2] = []
+	for tentativa in range(320):
+		var angulo := gerador.randf_range(0.0, TAU)
+		var raio := sqrt(gerador.randf_range(10.5 * 10.5, 23.0 * 23.0))
+		var candidata := Vector2(cos(angulo), sin(angulo)) * raio
+		if ruido.get_noise_2d(candidata.x + 71.0, candidata.y - 43.0) < -0.34:
+			continue
+		var muito_perto := false
+		for existente in posicoes:
+			if candidata.distance_squared_to(existente) < 9.0:
+				muito_perto = true
+				break
+		if muito_perto:
+			continue
+		posicoes.append(candidata)
 	var deslocamentos: Array[Vector3] = [
 		Vector3(-0.28, 0.0, 0.08), Vector3(0.22, 0.0, -0.12),
 		Vector3(0.03, 0.0, 0.31)
@@ -1375,13 +1393,13 @@ func _criar_cogumelos() -> void:
 			_altura_terreno(posicoes[indice].x, posicoes[indice].y) + 0.02,
 			posicoes[indice].y
 		)
-		grupo.rotation.y = float(indice) * 1.91
+		grupo.rotation.y = gerador.randf_range(0.0, TAU)
 		for cogumelo_indice in range(MODELOS_COGUMELOS.size()):
 			var modelo := MODELOS_COGUMELOS[cogumelo_indice].instantiate() as Node3D
 			modelo.name = "Cogumelo_%02d" % cogumelo_indice
 			modelo.position = deslocamentos[cogumelo_indice]
 			var escala: float = [1.0, 0.34, 0.48][cogumelo_indice]
-			modelo.scale = Vector3.ONE * escala * (0.92 + float((indice + cogumelo_indice) % 3) * 0.08)
+			modelo.scale = Vector3.ONE * escala * (0.92 + gerador.randf_range(0.0, 0.16))
 			grupo.add_child(modelo)
 		add_child(grupo)
 
