@@ -1459,8 +1459,8 @@ func _criar_flores() -> void:
 
 
 func _criar_cogumelos() -> void:
-	# Cogumelos preferem bolsões úmidos: ruído contínuo e amostragem
-	# determinística criam grupos sem posições fixas nem distribuição em anel.
+	# Cogumelos ocupam manchas de umidade irregulares, definidas por ruído
+	# contínuo em duas escalas; não formam coroas nem faixas circulares.
 	var ruido := FastNoiseLite.new()
 	ruido.seed = 4122026
 	ruido.frequency = 0.19
@@ -1468,15 +1468,18 @@ func _criar_cogumelos() -> void:
 	var gerador := RandomNumberGenerator.new()
 	gerador.seed = 4122027
 	var posicoes: Array[Vector2] = []
-	for tentativa in range(320):
-		# Bolsões úmidos espalhados pela área, sem compor um anel decorativo.
+	for tentativa in range(420):
 		var candidata := Vector2(
 			gerador.randf_range(-25.0, 25.0),
 			gerador.randf_range(-25.0, 25.0)
 		)
-		if candidata.length() < 9.5 or candidata.length() > 27.0:
+		var distancia_nucleo := Vector2(candidata.x * 0.96, candidata.y * 1.04).length()
+		var limite_nucleo := 6.8 + ruido.get_noise_2d(candidata.x + 17.0, candidata.y - 31.0) * 3.2
+		var distancia_borda := Vector2(candidata.x * 0.91, candidata.y * 1.07).length()
+		var limite_prado := 24.0 + ruido.get_noise_2d(candidata.x - 47.0, candidata.y + 23.0) * 4.0
+		if distancia_nucleo < limite_nucleo or distancia_borda > limite_prado:
 			continue
-		if ruido.get_noise_2d(candidata.x + 71.0, candidata.y - 43.0) < -0.18:
+		if ruido.get_noise_2d(candidata.x + 71.0, candidata.y - 43.0) < -0.12:
 			continue
 		var muito_perto := false
 		for existente in posicoes:
