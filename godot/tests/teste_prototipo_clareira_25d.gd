@@ -183,6 +183,33 @@ func _executar() -> void:
 	if arvores < 80:
 		_falhar("A região precisa continuar com mata densa além do núcleo da Clareira, sem terminar numa borda curta.")
 		return
+	var raizes_arvore_contadas := 0
+	for arvore_raiz in piloto.get_children():
+		if not arvore_raiz.name.begins_with("Arvore_"):
+			continue
+		var raizes := arvore_raiz.get_node_or_null("Raizes_Arvore_" + arvore_raiz.name.trim_prefix("Arvore_")) as Node3D
+		if raizes == null or raizes.position.y < 0.0:
+			_falhar("Cada árvore precisa de raízes superficiais assentadas acima do solo.")
+			return
+		var malha_raizes := raizes.get_node_or_null("Malha_Raizes") as MeshInstance3D
+		if malha_raizes == null or malha_raizes.mesh == null or malha_raizes.mesh.get_surface_count() == 0:
+			_falhar("As raízes precisam ser geometria 3D real, não um marcador visual vazio.")
+			return
+		var material_raizes := malha_raizes.mesh.surface_get_material(0) as StandardMaterial3D
+		if material_raizes == null or material_raizes.roughness < 0.85:
+			_falhar("As raízes precisam preservar acabamento de madeira fosca.")
+			return
+		raizes_arvore_contadas += 1
+	if raizes_arvore_contadas < 80:
+		_falhar("A integração tronco-solo precisa estar presente em toda a mata gerada.")
+		return
+	var codigo_raizes := FileAccess.get_file_as_string("res://scripts/prototipo_clareira_25d.gd")
+	if not codigo_raizes.contains("func _criar_raizes_arvore(") or not codigo_raizes.contains("func _adicionar_triangulo(") or not codigo_raizes.contains("_criar_raizes_arvore(arvore, variante, escala)"):
+		_falhar("A base das árvores precisa ser construída por geometria de raízes em cunha, com escala determinística.")
+		return
+	if not codigo_raizes.contains("_alinhar_ao_relevo(samambaia, posicao.x, posicao.y, 0.34)") or not codigo_raizes.contains("_alinhar_ao_relevo(samambaia, posicoes[indice].x, posicoes[indice].y, 0.34)"):
+		_falhar("As samambaias do bosque distante e do prado precisam acompanhar a inclinação local.")
+		return
 	var arvores_distantes := 0
 	for filho in piloto.get_children():
 		if filho.name.begins_with("Arvore_") and filho is Node3D:
