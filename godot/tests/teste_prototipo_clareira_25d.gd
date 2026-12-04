@@ -37,6 +37,9 @@ func _executar() -> void:
 	# o relevo deve deformar o domínio em dois eixos e somar irregularidade
 	# de baixa frequência, sem introduzir qualquer trilha direcional.
 	var codigo_piloto := FileAccess.get_file_as_string("res://scripts/prototipo_clareira_25d.gd")
+	if not codigo_piloto.contains("func _criar_marco_rochoso_oculto() -> void:") or not codigo_piloto.contains("func _aplicar_material_folhas_verdes(no: Node) -> void:"):
+		_falhar("Os helpers usados na geração do marco rochoso e nos materiais das folhas precisam estar declarados no piloto.")
+		return
 	if not codigo_piloto.contains("_criar_manchas_transicao_interior()") or not codigo_piloto.contains("_criar_arbusto(arbusto_pos, indice + 300)") or not codigo_piloto.contains("var densidade := ruido_manchas.get_noise_2d") or not codigo_piloto.contains("gerador.seed = 6122027") or not codigo_piloto.contains("for tentativa in range(190)") or not codigo_piloto.contains("var espacamento := 2.9") or not codigo_piloto.contains("primeira.distance_squared_to(existente)") or not codigo_piloto.contains("gerador.seed = 9021026") or not codigo_piloto.contains("gerador.seed = 7319027") or not codigo_piloto.contains("for tentativa in range(300)") or not codigo_piloto.contains("var distancia_minima := 2.4") or not codigo_piloto.contains("for tentativa in range(560)") or not codigo_piloto.contains("candidata.distance_squared_to(existente)") or not codigo_piloto.contains("var espaco_minimo := lerpf(2.7, 4.8") or not codigo_piloto.contains("borda += ruido_mata.get_noise_2d(candidata.x * 0.31 + 43.0, candidata.y * 0.31 - 19.0)"):
 		_falhar("Os maciços internos precisam combinar árvores e sub-bosque em posições orgânicas.")
 		return
