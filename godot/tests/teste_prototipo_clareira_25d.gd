@@ -18,7 +18,12 @@ func _executar() -> void:
 	root.add_child(piloto)
 	await process_frame
 
-	var particulas := piloto.find_child("Particulas_Ambiente", true, false) as CPUParticles3D
+	var particulas := piloto.get_node_or_null("Particulas_Ambiente") as CPUParticles3D
+	if particulas == null:
+		for filho in piloto.get_children():
+			if filho is CPUParticles3D and filho.name == "Particulas_Ambiente":
+				particulas = filho
+				break
 	if particulas == null:
 		_falhar("A clareira precisa criar o sistema de partículas atmosféricas.")
 		return
