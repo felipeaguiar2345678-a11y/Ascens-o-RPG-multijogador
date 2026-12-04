@@ -956,7 +956,11 @@ func _criar_arvore(posicao: Vector2, variante: int) -> void:
 			var arvore := Node3D.new()
 			arvore.name = "Arvore_%02d" % variante
 			arvore.position = Vector3(posicao.x, _altura_terreno(posicao.x, posicao.y), posicao.y)
-			arvore.rotation.y = float(variante) * 2.399963
+			# Troncos acompanham discretamente a inclinação real do chão; a copa
+			# não fica perfeitamente vertical em encostas nem parece plantada sobre um plano.
+			_alinhar_ao_relevo(arvore, posicao.x, posicao.y, 0.16)
+			var variacao_vento := _ruido.get_noise_2d(posicao.x + 113.0, posicao.y - 79.0)
+			arvore.rotation.y = float(variante) * 2.399963 + variacao_vento * 0.12
 			var instancia := modelo.instantiate() as Node3D
 			if instancia != null:
 				instancia.name = "ModeloQuaternius_%d" % indice_modelo

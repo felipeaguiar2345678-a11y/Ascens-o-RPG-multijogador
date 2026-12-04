@@ -24,6 +24,18 @@ func _executar() -> void:
 		return
 	var codigo_piloto := FileAccess.get_file_as_string("res://scripts/prototipo_clareira_25d.gd")
 	var codigo_particulas := FileAccess.get_file_as_string("res://scripts/prototipo_clareira_25d.gd")
+	# Copas e troncos precisam respeitar a topografia local, sem inclinação exagerada.
+	var arvores_alinhadas := 0
+	for arvore in piloto.get_children():
+		if not arvore.name.begins_with("Arvore_"):
+			continue
+		arvores_alinhadas += 1
+		if not arvore is Node3D or not is_finite(arvore.rotation.x) or not is_finite(arvore.rotation.z):
+			_falhar("Uma árvore recebeu orientação inválida ao acompanhar o relevo.")
+			return
+	if arvores_alinhadas < 38 or not codigo_piloto.contains("_alinhar_ao_relevo(arvore, posicao.x, posicao.y, 0.16)") or not codigo_piloto.contains("var variacao_vento := _ruido.get_noise_2d(posicao.x + 113.0, posicao.y - 79.0)"):
+		_falhar("As árvores precisam acompanhar suavemente o terreno e variar sua orientação sem padrões repetitivos.")
+		return
 	if not particulas.emitting or not codigo_particulas.contains("particulas_ambiente.emitting = true") or not codigo_particulas.contains("_criar_particulas_ambiente()"):
 		_falhar("O sistema atmosférico precisa ser ativado pelo cenário.")
 		return
