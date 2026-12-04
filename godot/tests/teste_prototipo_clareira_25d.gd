@@ -46,7 +46,7 @@ func _executar() -> void:
 	if codigo_piloto.contains("sin(float(x * 17 + z * 31))") or codigo_piloto.contains("cos(float(x * 11 - z * 23))"):
 		_falhar("A distribuição da mata não pode voltar a usar deslocamentos periódicos em grade.")
 		return
-	if not codigo_piloto.contains("var dobra_x") or not codigo_piloto.contains("var dobra_z") or not codigo_piloto.contains("var irregularidade") or not codigo_piloto.contains("var recorte_organico") or not codigo_piloto.contains("angulo_borda * 5.0") or not codigo_piloto.contains(") * 1.65") or not codigo_piloto.contains(") * 1.05"):
+	if not codigo_piloto.contains("var dobra_x") or not codigo_piloto.contains("var dobra_z") or not codigo_piloto.contains("var irregularidade") or not codigo_piloto.contains("var recorte_organico") or not codigo_piloto.contains(") * 2.15") or not codigo_piloto.contains(") * 1.25") or not codigo_piloto.contains(") * 0.65") or codigo_piloto.contains("angulo_borda"):
 		_falhar("A borda da clareira precisa manter deformação orgânica em dois eixos e variação assimétrica por setor.")
 		return
 	var inicio_relevo := codigo_piloto.find("func _altura_terreno(")
