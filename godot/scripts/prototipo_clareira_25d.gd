@@ -156,6 +156,14 @@ func _criar_ambiente() -> void:
 	_ambiente_visual.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	_ambiente_visual.ambient_light_color = _alvo_cor_ambiente
 	_ambiente_visual.ambient_light_energy = _alvo_energia_ambiente
+	# Névoa de profundidade suave separa a mata distante sem lavar o núcleo explorável.
+	_ambiente_visual.fog_enabled = true
+	_ambiente_visual.fog_light_color = Color("#a7b79a")
+	_ambiente_visual.fog_density = 0.0035
+	_ambiente_visual.fog_sun_scatter = 0.08
+	_ambiente_visual.fog_depth_begin = 34.0
+	_ambiente_visual.fog_depth_end = 100.0
+	_ambiente_visual.fog_depth_curve = 1.35
 	var mundo_ambiente := WorldEnvironment.new()
 	mundo_ambiente.name = "Ambiente"
 	mundo_ambiente.environment = _ambiente_visual

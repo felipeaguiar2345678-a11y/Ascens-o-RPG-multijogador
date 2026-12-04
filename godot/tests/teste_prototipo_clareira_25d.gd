@@ -53,9 +53,12 @@ func _executar() -> void:
 	var registro_vento_teste: Dictionary = arvores_animadas[0]
 	var pivo_folhagem_teste := registro_vento_teste.get("pivo") as Node3D
 	var casca_teste := pivo_folhagem_teste.get_parent().get_node_or_null("Malha_Casca") as Node3D if pivo_folhagem_teste != null else null
-	if pivo_folhagem_teste == null or casca_teste == null:
+	var arvore_teste := pivo_folhagem_teste.get_parent().get_parent() as Node3D if pivo_folhagem_teste != null else null
+	if pivo_folhagem_teste == null or casca_teste == null or arvore_teste == null:
 		_falhar("A primeira árvore não preservou os nós independentes de casca e folhagem.")
 		return
+	var transformacao_casca_inicial := casca_teste.transform
+	var transformacao_arvore_inicial := arvore_teste.transform
 	piloto.set("_tempo_vento", 0.0)
 	piloto.call("_atualizar_vento_arvores")
 	var rotacao_copa_inicial := pivo_folhagem_teste.rotation
@@ -67,6 +70,9 @@ func _executar() -> void:
 		return
 	if casca_teste.rotation != Vector3.ZERO:
 		_falhar("O vento não pode inclinar a casca/tronco junto com a copa.")
+		return
+	if casca_teste.transform != transformacao_casca_inicial or arvore_teste.transform != transformacao_arvore_inicial:
+		_falhar("O vento não pode deslocar a casca, o tronco ou as raízes da árvore.")
 		return
 	if not particulas.emitting or not codigo_particulas.contains("particulas_ambiente.emitting = true") or not codigo_particulas.contains("_criar_particulas_ambiente()"):
 		_falhar("O sistema atmosférico precisa ser ativado pelo cenário.")
@@ -657,6 +663,9 @@ func _executar() -> void:
 	var luz_visual := piloto.get_node("LuzPrincipal") as DirectionalLight3D
 	if ambiente_visual == null or ambiente_visual.environment == null or luz_visual == null:
 		_falhar("O piloto precisa expor ambiente e luz 3D para o ciclo dia/noite.")
+		return
+	if not ambiente_visual.environment.fog_enabled or ambiente_visual.environment.fog_density <= 0.0 or ambiente_visual.environment.fog_depth_end <= ambiente_visual.environment.fog_depth_begin:
+		_falhar("A mata distante precisa de névoa de profundidade suave e configurada corretamente.")
 		return
 	var energia_dia := luz_visual.light_energy
 	var energia_ambiente_dia := ambiente_visual.environment.ambient_light_energy
