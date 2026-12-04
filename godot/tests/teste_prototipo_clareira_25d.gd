@@ -45,6 +45,19 @@ func _executar() -> void:
 	if not codigo_piloto_tem_distribuicao_rio():
 		_falhar("O cascalho das margens precisa usar semente determinística e amostragem ao longo da curva do riacho.")
 		return
+	# A serapilheira deve ser uma malha real, colorida por vértice e
+	# conformada ao relevo, não uma textura plana ou um caminho disfarçado.
+	var serapilheira := piloto.get_node_or_null("Musgo_e_Serapilheira") as MeshInstance3D
+	if serapilheira == null or serapilheira.mesh == null or serapilheira.mesh.get_surface_count() == 0:
+		_falhar("Os tapetes orgânicos de musgo e folhas não foram gerados.")
+		return
+	var material_serapilheira := serapilheira.mesh.surface_get_material(0) as StandardMaterial3D
+	if material_serapilheira == null or not material_serapilheira.vertex_color_use_as_albedo or material_serapilheira.roughness < 0.95:
+		_falhar("O musgo e as folhas precisam usar cores por vértice e acabamento natural fosco.")
+		return
+	if not codigo_piloto.contains("func _criar_manchas_musgo_serapilheira() -> void:") or not codigo_piloto.contains("gerador.seed = 8042026") or not codigo_piloto.contains("_altura_terreno(ponto_a.x, ponto_a.y) + 0.019"):
+		_falhar("A serapilheira precisa ser determinística, irregular e ajustada ao relevo.")
+		return
 
 	var terreno := piloto.get_node_or_null("Terreno") as MeshInstance3D
 	if terreno == null or terreno.mesh == null or terreno.mesh.get_surface_count() == 0:
