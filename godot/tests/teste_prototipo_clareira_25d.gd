@@ -1,5 +1,7 @@
 extends SceneTree
 
+# Gate da distribuição orgânica contínua da mata distante e do solo 2.5D.
+
 func _initialize() -> void:
 	call_deferred("_executar")
 
