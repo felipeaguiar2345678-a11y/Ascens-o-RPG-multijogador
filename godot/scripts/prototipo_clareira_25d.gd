@@ -1405,10 +1405,15 @@ func _criar_flores() -> void:
 	gerador.seed = 30062027
 	var posicoes: Array[Vector2] = []
 	for tentativa in range(220):
-		var angulo := gerador.randf_range(0.0, TAU)
-		var raio := sqrt(gerador.randf_range(9.8 * 9.8, 20.0 * 20.0))
-		var posicao := Vector2(cos(angulo), sin(angulo)) * raio
-		if ruido.get_noise_2d(posicao.x + 59.0, posicao.y - 37.0) < -0.18:
+		# Amostra o prado em coordenadas cartesianas, não em anel ao redor
+		# do acampamento. O ruído forma bolsões floridos descontínuos.
+		var posicao := Vector2(
+			gerador.randf_range(-23.0, 23.0),
+			gerador.randf_range(-23.0, 23.0)
+		)
+		if posicao.length() < 8.5 or posicao.length() > 25.0:
+			continue
+		if ruido.get_noise_2d(posicao.x + 59.0, posicao.y - 37.0) < 0.02:
 			continue
 		var muito_perto := false
 		for existente in posicoes:
