@@ -203,8 +203,6 @@ func _criar_particulas_ambiente() -> void:
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	material.albedo_color = Color(1.0, 0.91, 0.68, 0.52)
-	material.no_depth_test = false
-	material.disable_receive_shadows = true
 	brilho.material = material
 	particulas.draw_pass_1 = brilho
 	particulas.position = Vector3(0.0, 2.2, 0.0)
