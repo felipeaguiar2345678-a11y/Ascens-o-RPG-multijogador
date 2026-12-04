@@ -22,14 +22,23 @@ float noise2d(vec2 p) {
 
 void fragment() {
 	vec2 p = UV * 2.0;
-	float macro = noise2d(p * 2.8 + vec2(13.0, 7.0));
-	float manchas = noise2d(p * 11.0 + vec2(37.0, 19.0));
+	// Distorção de domínio em duas escalas: manchas de húmus e relva
+	// deixam de parecer círculos ou quadrículas repetidas no terreno.
+	vec2 dobra = vec2(
+		noise2d(p * 3.7 + vec2(29.0, 11.0)),
+		noise2d(p * 3.7 + vec2(67.0, 43.0))
+	) - vec2(0.5);
+	vec2 campo = p + dobra * 0.34;
+	float macro = noise2d(campo * 2.8 + vec2(13.0, 7.0));
+	float manchas = noise2d(campo * 8.2 + vec2(37.0, 19.0));
 	float detalhe = noise2d(p * 34.0 + vec2(71.0, 43.0));
 	float micro = noise2d(p * 92.0 + vec2(19.0, 83.0));
 	float fibras = noise2d(p * vec2(148.0, 104.0) + vec2(53.0, 29.0));
+	float placas_humus = noise2d(campo * 5.1 + vec2(101.0, 59.0));
+	float solo_exposto = noise2d(campo * 6.7 + vec2(17.0, 131.0));
 
-	float variacao = (macro - 0.5) * 0.22;
-	variacao += (manchas - 0.5) * 0.12;
+	float variacao = (macro - 0.5) * 0.27;
+	variacao += (manchas - 0.5) * 0.15;
 	variacao += (detalhe - 0.5) * 0.055;
 	variacao += (micro - 0.5) * 0.035;
 	variacao += (fibras - 0.5) * 0.018;
@@ -37,13 +46,13 @@ void fragment() {
 	vec3 solo = COLOR.rgb * (1.0 + variacao);
 	// Pequenas clareiras de solo mineral e terra escura surgem em manchas
 	// quebradas, nunca em faixas contínuas que possam parecer trilhas.
-	float manchas_solo = smoothstep(0.70, 0.91, macro * 0.58 + manchas * 0.42);
-	float terra_umida = smoothstep(0.72, 0.94, detalhe * 0.62 + micro * 0.38);
+	float manchas_solo = smoothstep(0.62, 0.86, placas_humus * 0.56 + manchas * 0.44);
+	float terra_umida = smoothstep(0.70, 0.91, detalhe * 0.52 + micro * 0.28 + solo_exposto * 0.20);
 	vec3 terra = vec3(0.72, 0.66, 0.49);
 	vec3 humus = vec3(0.70, 0.75, 0.58);
-	solo = mix(solo, solo * terra, manchas_solo * 0.105);
-	solo = mix(solo, solo * humus, terra_umida * 0.075);
-	float musgo = smoothstep(0.60, 0.86, manchas) * 0.12;
+	solo = mix(solo, solo * terra, manchas_solo * 0.14);
+	solo = mix(solo, solo * humus, terra_umida * 0.10);
+	float musgo = smoothstep(0.58, 0.84, placas_humus) * 0.15;
 	solo = mix(solo, solo * vec3(0.76, 0.91, 0.69), musgo);
 	float tufos = smoothstep(0.70, 0.90, micro) * (0.035 + manchas * 0.035);
 	solo = mix(solo, solo * vec3(0.70, 0.82, 0.62), tufos);
