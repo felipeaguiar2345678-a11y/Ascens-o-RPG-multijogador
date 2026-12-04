@@ -1650,7 +1650,7 @@ func _criar_seixos_riacho() -> void:
 		for lado in [-1.0, 1.0]:
 			if gerador.randf() < 0.18:
 				continue
-			var centro := pontos[indice] + normal * lado * gerador.randf_range(2.15, 3.35)
+			var centro: Vector2 = pontos[indice] + normal * lado * gerador.randf_range(2.15, 3.35)
 			var grupo := Node3D.new()
 			grupo.name = "Seixos_Riacho_%02d" % criados
 			grupo.position = Vector3(
