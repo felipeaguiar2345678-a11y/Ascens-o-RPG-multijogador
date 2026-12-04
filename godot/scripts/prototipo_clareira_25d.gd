@@ -873,6 +873,7 @@ func _criar_subbosque_distante() -> void:
 				posicao.y
 			)
 			samambaia.rotation.y = gerador.randf_range(0.0, TAU)
+			_alinhar_ao_relevo(samambaia, posicao.x, posicao.y, 0.34)
 			var modelo_indice := posmod(indice_samambaia, MODELOS_SAMAMBAIAS.size())
 			var modelo := MODELOS_SAMAMBAIAS[modelo_indice].instantiate() as Node3D
 			modelo.name = "ModeloVegetacao"
@@ -962,6 +963,7 @@ func _criar_arvore(posicao: Vector2, variante: int) -> void:
 					escala * (0.96 + float(posmod(variante * 2, 4)) * 0.04),
 					escala * (0.92 + float(posmod(variante * 7, 4)) * 0.045)
 				)
+				_criar_raizes_arvore(arvore, variante, escala)
 				_aplicar_materiais_arvore(instancia, variante)
 				arvore.add_child(instancia)
 				add_child(arvore)
@@ -969,6 +971,57 @@ func _criar_arvore(posicao: Vector2, variante: int) -> void:
 
 	# As árvores centrais mantêm três silhuetas procedurais como referência visual.
 	_criar_arvore_procedural(posicao, variante)
+
+
+func _criar_raizes_arvore(arvore: Node3D, variante: int, escala: float) -> void:
+	# Raízes superficiais em cunha quebram a transição tronco/solo e assentam
+	# a árvore no relevo. A geometria é determinística e não altera colisões.
+	var superficie := SurfaceTool.new()
+	superficie.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color("#765337")
+	material.roughness = 1.0
+	material.metallic = 0.0
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var quantidade := 5 + posmod(variante, 3)
+	var rotacao_base := float(variante) * 2.399963
+	for indice in range(quantidade):
+		var angulo := rotacao_base + TAU * float(indice) / float(quantidade)
+		var direcao := Vector2(cos(angulo), sin(angulo))
+		var lateral := Vector2(-direcao.y, direcao.x)
+		var comprimento := escala * (0.48 + float(posmod(variante + indice * 3, 5)) * 0.075)
+		var largura := escala * (0.095 + float(posmod(variante * 2 + indice, 4)) * 0.018)
+		var centro_interno := direcao * (escala * 0.16)
+		var centro_externo := direcao * comprimento
+		var altura_interna := escala * 0.29
+		var altura_externa := escala * 0.025
+		var a := Vector3(centro_interno.x - lateral.x * largura, altura_interna, centro_interno.y - lateral.y * largura)
+		var b := Vector3(centro_interno.x + lateral.x * largura, altura_interna, centro_interno.y + lateral.y * largura)
+		var c := Vector3(centro_externo.x - lateral.x * largura * 0.42, altura_externa, centro_externo.y - lateral.y * largura * 0.42)
+		var d := Vector3(centro_externo.x + lateral.x * largura * 0.42, altura_externa, centro_externo.y + lateral.y * largura * 0.42)
+		# Face superior e duas faces laterais dão volume sem criar um cone liso.
+		_adicionar_triangulo(superficie, a, c, b)
+		_adicionar_triangulo(superficie, b, c, d)
+		_adicionar_triangulo(superficie, Vector3(a.x, 0.0, a.z), a, c)
+		_adicionar_triangulo(superficie, Vector3(b.x, 0.0, b.z), d, b)
+		_adicionar_triangulo(superficie, c, Vector3(c.x, 0.0, c.z), d)
+	superficie.generate_normals()
+	superficie.set_material(material)
+	var malha := MeshInstance3D.new()
+	malha.name = "Malha_Raizes"
+	malha.mesh = superficie.commit()
+	malha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	var raizes := Node3D.new()
+	raizes.name = "Raizes_Arvore_%02d" % variante
+	raizes.position.y = 0.008
+	raizes.add_child(malha)
+	arvore.add_child(raizes)
+
+
+func _adicionar_triangulo(superficie: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> void:
+	superficie.add_vertex(a)
+	superficie.add_vertex(b)
+	superficie.add_vertex(c)
 
 
 func _aplicar_materiais_arvore(no: Node, variante: int) -> void:
@@ -1026,6 +1079,7 @@ func _criar_arvore_procedural(posicao: Vector2, variante: int) -> void:
 		0.96 + float(posmod(variante * 11, 4)) * 0.08
 	)
 	add_child(arvore)
+	_criar_raizes_arvore(arvore, variante, escala)
 
 	var tronco_malha := CylinderMesh.new()
 	tronco_malha.top_radius = 0.17 * escala
@@ -1363,6 +1417,7 @@ func _criar_vegetacao_rasteira() -> void:
 			posicoes[indice].y
 		)
 		samambaia.rotation.y = gerador.randf_range(0.0, TAU)
+		_alinhar_ao_relevo(samambaia, posicoes[indice].x, posicoes[indice].y, 0.34)
 		var modelo_indice := posmod(indice, MODELOS_SAMAMBAIAS.size())
 		var modelo := MODELOS_SAMAMBAIAS[modelo_indice].instantiate() as Node3D
 		modelo.name = "ModeloVegetacao"
