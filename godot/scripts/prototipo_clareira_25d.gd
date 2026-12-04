@@ -1705,15 +1705,17 @@ func _criar_seixos_riacho() -> void:
 	var gerador := RandomNumberGenerator.new()
 	gerador.seed = 7122026
 	var criados := 0
-	for indice in range(3, pontos.size() - 3, 7):
+	# Intervalos sorteados evitam que as pedras formem pares em cadência fixa.
+	var indice := gerador.randi_range(2, 5)
+	while indice < pontos.size() - 2:
 		var anterior: Vector2 = pontos[indice - 1]
 		var seguinte: Vector2 = pontos[indice + 1]
 		var tangente := (seguinte - anterior).normalized()
 		var normal := Vector2(-tangente.y, tangente.x)
 		for lado in [-1.0, 1.0]:
-			if gerador.randf() < 0.18:
+			if gerador.randf() < 0.24:
 				continue
-			var centro: Vector2 = pontos[indice] + normal * lado * gerador.randf_range(2.15, 3.35)
+			var centro: Vector2 = pontos[indice] + normal * lado * gerador.randf_range(2.05, 3.65)
 			var grupo := Node3D.new()
 			grupo.name = "Seixos_Riacho_%02d" % criados
 			grupo.position = Vector3(
@@ -1738,6 +1740,7 @@ func _criar_seixos_riacho() -> void:
 				grupo.add_child(modelo)
 			add_child(grupo)
 			criados += 1
+		indice += gerador.randi_range(4, 9)
 
 
 func _criar_pedras() -> void:
