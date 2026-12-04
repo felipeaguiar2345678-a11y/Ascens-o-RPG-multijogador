@@ -435,12 +435,20 @@ func _criar_curso_dagua() -> void:
 	# Mais amostras deixam as curvas largas e contínuas, sem cotovelos que
 	# lembrem canal artificial ou caminho pavimentado.
 	pontos = _suavizar_curva_agua(pontos, 18)
+	# Leito úmido mais largo cria uma transição de terra escura antes da
+	# margem de cascalho; as três camadas acompanham exatamente a curva.
+	var material_leito := StandardMaterial3D.new()
+	material_leito.albedo_color = Color("#343c2d")
+	material_leito.roughness = 1.0
+	material_leito.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material_leito.specular = 0.0
 	var material_margem := StandardMaterial3D.new()
-	material_margem.albedo_color = Color("#554735")
+	material_margem.albedo_color = Color("#66543b")
 	material_margem.roughness = 1.0
 	material_margem.cull_mode = BaseMaterial3D.CULL_DISABLED
 	material_margem.specular = 0.0
-	_criar_faixa("Margem_Rio", pontos, 3.15, material_margem, 0.025)
+	_criar_faixa("Leito_Umido_Rio", pontos, 4.05, material_leito, 0.012)
+	_criar_faixa("Margem_Rio", pontos, 3.15, material_margem, 0.028)
 	_criar_faixa("Rio", pontos, 1.92, _material_agua(), 0.075)
 
 
