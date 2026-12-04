@@ -8,6 +8,13 @@ const ORIGEM_MUNDO_2D_25D := Vector2(1190.0, 1400.0)
 const PIXELS_POR_UNIDADE_25D := 20.0
 const SUBDIVISOES := 120
 const RAIO_CLAREIRA := 5.4
+const PONTOS_RIACHO_UMIDADE := [
+	Vector2(-16.0, -15.5), Vector2(-13.0, -12.4),
+	Vector2(-10.8, -8.7), Vector2(-10.2, -4.8),
+	Vector2(-8.4, -1.0), Vector2(-7.5, 3.0),
+	Vector2(-8.6, 6.8), Vector2(-11.0, 10.4),
+	Vector2(-13.8, 15.5)
+]
 const TEXTURA_PRADO: Texture2D = preload("res://assets/biomas/clareira_solo.svg")
 const SHADER_SOLO: Shader = preload("res://shaders/piso_floresta_25d.gdshader")
 const SHADER_AGUA: Shader = preload("res://shaders/agua_riacho_25d.gdshader")
@@ -368,7 +375,31 @@ func _cor_solo(x: float, z: float) -> Color:
 	var base := Color("#45563a")
 	var luz := Color("#687b50")
 	var cor := base.lerp(luz, clampf(0.48 + macro * 0.36 + manchas * 0.18, 0.0, 1.0))
+	# A umidade se espalha pelo solo perto do riacho, mas quebra em manchas
+	# para não formar uma faixa contínua que pareça uma trilha.
+	var umidade := _influencia_umidade_riacho(x, z)
+	var variacao_umida := 0.82 + detalhe * 0.045
+	cor = cor.lerp(Color("#354936") * variacao_umida, umidade * 0.48)
 	return cor * (0.96 + detalhe * 0.065)
+
+
+func _influencia_umidade_riacho(x: float, z: float) -> float:
+	var ponto := Vector2(x, z)
+	var menor_distancia := INF
+	for indice in range(PONTOS_RIACHO_UMIDADE.size() - 1):
+		var inicio: Vector2 = PONTOS_RIACHO_UMIDADE[indice]
+		var fim: Vector2 = PONTOS_RIACHO_UMIDADE[indice + 1]
+		var segmento := fim - inicio
+		var comprimento_quadrado := segmento.length_squared()
+		var proporcao := 0.0
+		if comprimento_quadrado > 0.0001:
+			proporcao = clampf((ponto - inicio).dot(segmento) / comprimento_quadrado, 0.0, 1.0)
+		var mais_proximo := inicio + segmento * proporcao
+		menor_distancia = minf(menor_distancia, ponto.distance_to(mais_proximo))
+	var alcance := clampf((4.8 - menor_distancia) / 4.8, 0.0, 1.0)
+	alcance = alcance * alcance * (3.0 - 2.0 * alcance)
+	var manchas := 0.82 + _ruido_solo.get_noise_2d(x * 0.48 + 17.0, z * 0.48 - 9.0) * 0.18
+	return alcance * manchas
 
 
 func _adicionar_vertice(superficie: SurfaceTool, ponto: Vector3, uv: Vector2) -> void:
