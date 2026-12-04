@@ -1372,6 +1372,20 @@ func _criar_vegetacao_rasteira() -> void:
 		samambaia.add_child(modelo)
 		add_child(samambaia)
 
+func _alinhar_ao_relevo(no: Node3D, x: float, z: float, intensidade: float = 0.68) -> void:
+	# Pequenas plantas acompanham a inclinação local sem alterar sua posição
+	# de apoio; a intensidade parcial evita que folhas tombem em encostas fortes.
+	var intervalo := 0.35
+	var inclinacao_x := (
+		_altura_terreno(x + intervalo, z) - _altura_terreno(x - intervalo, z)
+	) / (intervalo * 2.0)
+	var inclinacao_z := (
+		_altura_terreno(x, z + intervalo) - _altura_terreno(x, z - intervalo)
+	) / (intervalo * 2.0)
+	no.rotation.x += atan(inclinacao_z) * intensidade
+	no.rotation.z -= atan(inclinacao_x) * intensidade
+
+
 func _criar_grama() -> void:
 	# Touceiras brotam em manchas assimétricas; nenhum alinhamento sugere
 	# estrada ou corredor, e o centro do acampamento continua desimpedido.
@@ -1413,6 +1427,7 @@ func _criar_grama() -> void:
 			posicoes[indice].y
 		)
 		tufo.rotation.y = gerador.randf_range(0.0, TAU)
+		_alinhar_ao_relevo(tufo, posicoes[indice].x, posicoes[indice].y)
 		var modelo_indice := posmod(indice, MODELOS_GRAMINEAS.size())
 		var modelo := MODELOS_GRAMINEAS[modelo_indice].instantiate() as Node3D
 		modelo.name = "ModeloVegetacao"
@@ -1465,6 +1480,7 @@ func _criar_flores() -> void:
 			posicoes[indice].y
 		)
 		canteiro.rotation.y = gerador.randf_range(0.0, TAU)
+		_alinhar_ao_relevo(canteiro, posicoes[indice].x, posicoes[indice].y, 0.52)
 		var modelo_indice := posmod(indice, MODELOS_FLORES.size())
 		var modelo := MODELOS_FLORES[modelo_indice].instantiate() as Node3D
 		modelo.name = "ModeloFlores"
@@ -1517,6 +1533,7 @@ func _criar_cogumelos() -> void:
 			posicoes[indice].y
 		)
 		grupo.rotation.y = gerador.randf_range(0.0, TAU)
+		_alinhar_ao_relevo(grupo, posicoes[indice].x, posicoes[indice].y, 0.38)
 		for cogumelo_indice in range(MODELOS_COGUMELOS.size()):
 			var modelo := MODELOS_COGUMELOS[cogumelo_indice].instantiate() as Node3D
 			modelo.name = "Cogumelo_%02d" % cogumelo_indice
@@ -1646,6 +1663,7 @@ func _criar_trevos() -> void:
 			posicoes[indice].y
 		)
 		mancha.rotation.y = gerador.randf_range(0.0, TAU)
+		_alinhar_ao_relevo(mancha, posicoes[indice].x, posicoes[indice].y, 0.52)
 		for folha_indice in range(2):
 			var modelo_indice := posmod(indice + folha_indice, MODELOS_TREVOS.size())
 			var modelo := MODELOS_TREVOS[modelo_indice].instantiate() as Node3D
