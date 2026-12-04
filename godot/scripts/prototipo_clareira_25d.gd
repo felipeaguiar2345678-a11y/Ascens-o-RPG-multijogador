@@ -123,6 +123,7 @@ func _ready() -> void:
 	_criar_trevos()
 	_criar_seixos()
 	_criar_seixos_riacho()
+	_criar_manchas_musgo_serapilheira()
 
 
 func _preparar_materiais() -> void:
@@ -1693,6 +1694,85 @@ func _aplicar_material_folhas_verdes(no: Node) -> void:
 	for filho in no.get_children():
 		_aplicar_material_folhas_verdes(filho)
 
+
+
+func _criar_manchas_musgo_serapilheira() -> void:
+	# Tapetes baixos de musgo e folhas velhas quebram a uniformidade do solo.
+	# A malha é única e acompanha o relevo vértice a vértice: detalhe orgânico,
+	# sem decalques planos flutuando nem faixas que possam parecer caminhos.
+	var gerador := RandomNumberGenerator.new()
+	gerador.seed = 8042026
+	var superficie := SurfaceTool.new()
+	superficie.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var quantidade := 0
+	var paleta: Array[Color] = [
+		Color("#344a2d"), Color("#405437"), Color("#526044"),
+		Color("#665b3e"), Color("#756447"), Color("#4b5135")
+	]
+	for tentativa in range(520):
+		var centro := Vector2(
+			gerador.randf_range(-27.0, 27.0),
+			gerador.randf_range(-27.0, 27.0)
+		)
+		var distancia_nucleo := Vector2(centro.x * 0.94, centro.y * 1.06).length()
+		if distancia_nucleo < 7.8:
+			continue
+		if _ruido.get_noise_2d(centro.x + 107.0, centro.y - 83.0) < -0.42:
+			continue
+		# Mantém o leito do riacho legível; as manchas não viram uma margem
+		# contínua nem escondem a água e as pedras isoladas.
+		var perto_agua := false
+		for ponto_rio in PONTOS_RIACHO_UMIDADE:
+			if centro.distance_to(ponto_rio) < 2.7:
+				perto_agua = true
+				break
+		if perto_agua:
+			continue
+		var raio_x := gerador.randf_range(0.24, 0.82)
+		var raio_z := raio_x * gerador.randf_range(0.48, 1.28)
+		var lados := gerador.randi_range(5, 8)
+		var cor_base: Color = paleta[gerador.randi_range(0, paleta.size() - 1)]
+		var ponto_centro := Vector3(
+			centro.x,
+			_altura_terreno(centro.x, centro.y) + 0.018,
+			centro.y
+		)
+		for lado in range(lados):
+			var angulo_a := TAU * float(lado) / float(lados) + gerador.randf_range(-0.18, 0.18)
+			var angulo_b := TAU * float(lado + 1) / float(lados) + gerador.randf_range(-0.18, 0.18)
+			var raio_a := gerador.randf_range(0.76, 1.18)
+			var raio_b := gerador.randf_range(0.76, 1.18)
+			var ponto_a := centro + Vector2(cos(angulo_a) * raio_x * raio_a, sin(angulo_a) * raio_z * raio_a)
+			var ponto_b := centro + Vector2(cos(angulo_b) * raio_x * raio_b, sin(angulo_b) * raio_z * raio_b)
+			var vertice_a := Vector3(ponto_a.x, _altura_terreno(ponto_a.x, ponto_a.y) + 0.019, ponto_a.y)
+			var vertice_b := Vector3(ponto_b.x, _altura_terreno(ponto_b.x, ponto_b.y) + 0.019, ponto_b.y)
+			var variacao_cor := gerador.randf_range(0.88, 1.12)
+			superficie.set_color(Color(
+				clampf(cor_base.r * variacao_cor, 0.0, 1.0),
+				clampf(cor_base.g * variacao_cor, 0.0, 1.0),
+				clampf(cor_base.b * variacao_cor, 0.0, 1.0),
+				1.0
+			))
+			superficie.add_vertex(ponto_centro)
+			superficie.add_vertex(vertice_b)
+			superficie.add_vertex(vertice_a)
+			quantidade += 1
+	if quantidade == 0:
+		return
+	superficie.generate_normals()
+	var material := StandardMaterial3D.new()
+	material.vertex_color_use_as_albedo = true
+	material.roughness = 1.0
+	material.metallic = 0.0
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
+	superficie.set_material(material)
+	var malha := MeshInstance3D.new()
+	malha.name = "Musgo_e_Serapilheira"
+	malha.mesh = superficie.commit()
+	malha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(malha)
 
 
 func _criar_trevos() -> void:
