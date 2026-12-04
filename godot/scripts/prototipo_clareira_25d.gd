@@ -1322,10 +1322,14 @@ func _criar_vegetacao_rasteira() -> void:
 	gerador.seed = 28062027
 	var posicoes: Array[Vector2] = []
 	for tentativa in range(260):
-		var angulo := gerador.randf_range(0.0, TAU)
-		var raio := sqrt(gerador.randf_range(9.2 * 9.2, 21.5 * 21.5))
-		var posicao := Vector2(cos(angulo), sin(angulo)) * raio
-		if ruido.get_noise_2d(posicao.x - 31.0, posicao.y + 17.0) < -0.20:
+		# Samambaias ocupam manchas irregulares no prado, não a borda inteira.
+		var posicao := Vector2(
+			gerador.randf_range(-23.0, 23.0),
+			gerador.randf_range(-23.0, 23.0)
+		)
+		if posicao.length() < 8.8 or posicao.length() > 25.0:
+			continue
+		if ruido.get_noise_2d(posicao.x - 31.0, posicao.y + 17.0) < -0.10:
 			continue
 		var muito_perto := false
 		for existente in posicoes:
@@ -1364,10 +1368,14 @@ func _criar_grama() -> void:
 	gerador.seed = 29062027
 	var posicoes: Array[Vector2] = []
 	for tentativa in range(240):
-		var angulo := gerador.randf_range(0.0, TAU)
-		var raio := sqrt(gerador.randf_range(8.4 * 8.4, 20.5 * 20.5))
-		var posicao := Vector2(cos(angulo), sin(angulo)) * raio
-		if ruido.get_noise_2d(posicao.x + 43.0, posicao.y - 29.0) < -0.27:
+		# Gramíneas em grupos dispersos, preservando o espaço de circulação.
+		var posicao := Vector2(
+			gerador.randf_range(-22.0, 22.0),
+			gerador.randf_range(-22.0, 22.0)
+		)
+		if posicao.length() < 8.0 or posicao.length() > 24.0:
+			continue
+		if ruido.get_noise_2d(posicao.x + 43.0, posicao.y - 29.0) < -0.12:
 			continue
 		var muito_perto := false
 		for existente in posicoes:
@@ -1451,10 +1459,14 @@ func _criar_cogumelos() -> void:
 	gerador.seed = 4122027
 	var posicoes: Array[Vector2] = []
 	for tentativa in range(320):
-		var angulo := gerador.randf_range(0.0, TAU)
-		var raio := sqrt(gerador.randf_range(10.5 * 10.5, 23.0 * 23.0))
-		var candidata := Vector2(cos(angulo), sin(angulo)) * raio
-		if ruido.get_noise_2d(candidata.x + 71.0, candidata.y - 43.0) < -0.34:
+		# Bolsões úmidos espalhados pela área, sem compor um anel decorativo.
+		var candidata := Vector2(
+			gerador.randf_range(-25.0, 25.0),
+			gerador.randf_range(-25.0, 25.0)
+		)
+		if candidata.length() < 9.5 or candidata.length() > 27.0:
+			continue
+		if ruido.get_noise_2d(candidata.x + 71.0, candidata.y - 43.0) < -0.18:
 			continue
 		var muito_perto := false
 		for existente in posicoes:
