@@ -658,49 +658,59 @@ func _criar_arvores() -> void:
 
 
 func _criar_manchas_transicao_interior() -> void:
-	# Pequenos maciços avançam para dentro do prado em pontos descontínuos.
-	# Isso dissolve a sensação de um anel de árvores, mantendo o acampamento
-	# aberto e sem desenhar corredores ou trilhas de navegação.
+	# A transição é amostrada em espaço contínuo, sem centros alinhados em grade.
+	# O miolo do acampamento permanece livre; maciços irregulares avançam pelo
+	# prado em densidades diferentes, sem fechar a clareira ou sugerir trilhas.
 	var ruido_manchas := FastNoiseLite.new()
 	ruido_manchas.seed = 6122026
 	ruido_manchas.frequency = 0.19
 	ruido_manchas.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	var gerador := RandomNumberGenerator.new()
+	gerador.seed = 6122027
+	var posicoes_copas: Array[Vector2] = []
 	var indice := 300
-	for z in range(-4, 5):
-		for x in range(-4, 5):
-			var centro := Vector2(float(x) * 5.8, float(z) * 5.8)
-			var distancia := centro.length()
-			if distancia < 13.0 or distancia > 25.5:
-				continue
-			var densidade := ruido_manchas.get_noise_2d(centro.x + 23.0, centro.y - 47.0)
-			if densidade < 0.02:
-				continue
-			var deslocamento := Vector2(
-				ruido_manchas.get_noise_2d(centro.x + 71.0, centro.y - 9.0) * 2.0,
-				ruido_manchas.get_noise_2d(centro.x - 37.0, centro.y + 53.0) * 2.0
-			)
-			var primeiro := centro + deslocamento
-			if primeiro.length() < 12.0:
-				continue
-			_criar_arvore(primeiro, indice)
-			# Sub-bosque acompanha apenas parte dos maciços: arbustos baixos
-			# quebram a repetição das copas e dão profundidade à borda do prado.
-			if densidade > 0.12 and posmod(indice, 2) == 0:
-				var angulo_subbosque := ruido_manchas.get_noise_2d(centro.x - 119.0, centro.y + 83.0) * TAU
-				var distancia_subbosque := 2.0 + absf(densidade) * 1.7
-				var arbusto_pos := primeiro + Vector2(cos(angulo_subbosque), sin(angulo_subbosque)) * distancia_subbosque
-				if arbusto_pos.length() > 12.5:
-					_criar_arbusto(arbusto_pos, indice + 300)
-			indice += 1
-			# Uma segunda copa próxima forma uma mancha, mas com orientação
-			# e distância variáveis para evitar fileiras e padrões em grade.
-			if densidade > 0.22:
-				var angulo := ruido_manchas.get_noise_2d(centro.x + 101.0, centro.y + 17.0) * TAU
-				var distancia_copa := 2.8 + absf(densidade) * 2.2
-				var segunda := primeiro + Vector2(cos(angulo), sin(angulo)) * distancia_copa
-				if segunda.length() > 11.5:
-					_criar_arvore(segunda, indice)
-					indice += 1
+	for tentativa in range(190):
+		var centro := Vector2(
+			gerador.randf_range(-27.0, 27.0),
+			gerador.randf_range(-27.0, 27.0)
+		)
+		var distancia := centro.length()
+		if distancia < 13.0 or distancia > 27.5:
+			continue
+		var densidade := ruido_manchas.get_noise_2d(centro.x + 23.0, centro.y - 47.0)
+		if densidade < -0.04:
+			continue
+		var deslocamento := Vector2(
+			ruido_manchas.get_noise_2d(centro.x + 71.0, centro.y - 9.0) * 2.4,
+			ruido_manchas.get_noise_2d(centro.x - 37.0, centro.y + 53.0) * 2.4
+		)
+		var primeira := centro + deslocamento
+		if primeira.length() < 12.8:
+			continue
+		var espacamento := 2.9 + clampf((densidade + 0.1) * 1.5, 0.0, 1.1)
+		var sobreposicao := false
+		for existente in posicoes_copas:
+			if primeira.distance_squared_to(existente) < espacamento * espacamento:
+				sobreposicao = true
+				break
+		if sobreposicao:
+			continue
+		posicoes_copas.append(primeira)
+		_criar_arvore(primeira, indice)
+		# Arbustos surgem apenas em parte das manchas, acompanhando o relevo.
+		if densidade > 0.16 and gerador.randf() > 0.35:
+			var angulo_subbosque := gerador.randf_range(0.0, TAU)
+			var arbusto_pos := primeira + Vector2(cos(angulo_subbosque), sin(angulo_subbosque)) * gerador.randf_range(2.0, 4.0)
+			if arbusto_pos.length() > 12.5:
+				_criar_arbusto(arbusto_pos, indice + 300)
+		indice += 1
+		# Algumas manchas ganham uma segunda copa, sem formar pares repetitivos.
+		if densidade > 0.28 and gerador.randf() > 0.42:
+			var angulo := gerador.randf_range(0.0, TAU)
+			var segunda := primeira + Vector2(cos(angulo), sin(angulo)) * gerador.randf_range(2.8, 5.0)
+			if segunda.length() > 11.8:
+				_criar_arvore(segunda, indice)
+				indice += 1
 
 
 func _criar_mata_distante() -> void:
