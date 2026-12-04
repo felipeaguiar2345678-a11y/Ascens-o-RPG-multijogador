@@ -18,6 +18,18 @@ func _executar() -> void:
 	root.add_child(piloto)
 	await process_frame
 
+	var particulas := piloto.get_node_or_null("Particulas_Ambiente") as CPUParticles3D
+	if particulas == null or not particulas.emitting:
+		_falhar("A clareira precisa ter partículas atmosféricas leves ativas.")
+		return
+	if particulas.amount < 32 or particulas.lifetime < 6.0 or particulas.draw_pass_1 == null:
+		_falhar("O pólen precisa ter densidade, duração e malha de renderização válidas.")
+		return
+	var material_particulas := particulas.draw_pass_1.surface_get_material(0) as StandardMaterial3D if particulas.draw_pass_1 is ArrayMesh else particulas.draw_pass_1.material as StandardMaterial3D
+	if material_particulas == null or material_particulas.shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED or material_particulas.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA:
+		_falhar("As partículas atmosféricas precisam manter brilho suave e transparência.")
+		return
+
 	var terreno := piloto.get_node_or_null("Terreno") as MeshInstance3D
 	if terreno == null or terreno.mesh == null or terreno.mesh.get_surface_count() == 0:
 		_falhar("A malha do terreno 2.5D não foi gerada.")
