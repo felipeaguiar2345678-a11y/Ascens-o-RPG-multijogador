@@ -541,9 +541,10 @@ func _criar_faixa(nome: String, pontos: PackedVector2Array, largura: float, mate
 		var divisor := maxf(absf(miter.dot(normal_seguinte)), 0.38)
 		# O leito varia suavemente de largura ao longo do curso, como um riacho
 		# natural; a oscilação é baixa para não produzir margens serrilhadas.
-		var progresso_largura := float(indice) / float(maxi(pontos.size() - 1, 1))
-		var variacao_largura := sin(progresso_largura * TAU * 1.35 + 0.4) * 0.045
-		variacao_largura += _ruido_solo.get_noise_2d(pontos[indice].x * 0.42 + 19.0, pontos[indice].y * 0.42 - 8.0) * 0.075
+		# A largura muda por campos contínuos de ruído, nunca por uma onda
+		# periódica que repetiria alargamentos em intervalos previsíveis.
+		var variacao_largura := _ruido_solo.get_noise_2d(pontos[indice].x * 0.24 + 19.0, pontos[indice].y * 0.24 - 8.0) * 0.065
+		variacao_largura += _ruido.get_noise_2d(pontos[indice].x * 0.51 - 37.0, pontos[indice].y * 0.51 + 23.0) * 0.035
 		var largura_local := largura * clampf(1.0 + variacao_largura, 0.82, 1.18)
 		var comprimento_miter := minf((largura_local * 0.5) / divisor, largura_local * 1.30)
 		metades.append(miter * comprimento_miter)
