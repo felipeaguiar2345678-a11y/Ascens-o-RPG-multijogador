@@ -124,6 +124,7 @@ func _ready() -> void:
 	_criar_seixos()
 	_criar_seixos_riacho()
 	_criar_manchas_musgo_serapilheira()
+	_criar_galhos_caidos()
 
 
 func _preparar_materiais() -> void:
@@ -1939,6 +1940,73 @@ func _criar_seixos_riacho() -> void:
 			add_child(grupo)
 			criados += 1
 		indice += gerador.randi_range(4, 9)
+
+
+
+func _criar_galhos_caidos() -> void:
+	# Galhos finos quebram a repetição dos tapetes de solo sem criar trilhas.
+	# Cada peça é assentada no relevo e reunida numa única superfície.
+	var gerador := RandomNumberGenerator.new()
+	gerador.seed = 9142026
+	var superficie := SurfaceTool.new()
+	superficie.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var quantidade := 0
+	for tentativa in range(180):
+		var centro := Vector2(gerador.randf_range(-27.0, 27.0), gerador.randf_range(-27.0, 27.0))
+		var distancia_nucleo := Vector2(centro.x * 0.94, centro.y * 1.06).length()
+		if distancia_nucleo < 8.6:
+			continue
+		if _ruido_solo.get_noise_2d(centro.x + 137.0, centro.y - 91.0) < -0.24:
+			continue
+		var perto_agua := false
+		for ponto_rio in PONTOS_RIACHO_UMIDADE:
+			if centro.distance_to(ponto_rio) < 2.9:
+				perto_agua = true
+				break
+		if perto_agua:
+			continue
+		var comprimento := gerador.randf_range(0.48, 1.35)
+		var largura := gerador.randf_range(0.018, 0.038)
+		var direcao := Vector2.RIGHT.rotated(gerador.randf_range(0.0, TAU))
+		var curvatura := gerador.randf_range(-0.16, 0.16)
+		var cor := Color("#493a29").lerp(Color("#756044"), gerador.randf_range(0.0, 0.42))
+		for segmento in range(4):
+			var t0 := float(segmento) / 4.0
+			var t1 := float(segmento + 1) / 4.0
+			var lateral0 := direcao.orthogonal() * (curvatura * t0 * t0)
+			var lateral1 := direcao.orthogonal() * (curvatura * t1 * t1)
+			var centro_a := centro + direcao * (comprimento * (t0 - 0.5)) + lateral0
+			var centro_b := centro + direcao * (comprimento * (t1 - 0.5)) + lateral1
+			var raio_a := largura * lerpf(1.0, 0.24, t0)
+			var raio_b := largura * lerpf(1.0, 0.24, t1)
+			var a_l := centro_a + direcao.orthogonal() * raio_a
+			var a_r := centro_a - direcao.orthogonal() * raio_a
+			var b_l := centro_b + direcao.orthogonal() * raio_b
+			var b_r := centro_b - direcao.orthogonal() * raio_b
+			var a_y := _altura_terreno(centro_a.x, centro_a.y) + 0.035
+			var b_y := _altura_terreno(centro_b.x, centro_b.y) + 0.035
+			superficie.set_color(cor)
+			superficie.add_vertex(Vector3(a_l.x, a_y, a_l.y))
+			superficie.add_vertex(Vector3(a_r.x, a_y, a_r.y))
+			superficie.add_vertex(Vector3(b_l.x, b_y, b_l.y))
+			superficie.add_vertex(Vector3(a_r.x, a_y, a_r.y))
+			superficie.add_vertex(Vector3(b_r.x, b_y, b_r.y))
+			superficie.add_vertex(Vector3(b_l.x, b_y, b_l.y))
+		quantidade += 1
+	if quantidade == 0:
+		return
+	superficie.generate_normals()
+	var material := StandardMaterial3D.new()
+	material.vertex_color_use_as_albedo = true
+	material.roughness = 1.0
+	material.metallic = 0.0
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var galhos := MeshInstance3D.new()
+	galhos.name = "Galhos_Caidos"
+	galhos.mesh = superficie.commit()
+	galhos.material_override = material
+	galhos.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(galhos)
 
 
 func _criar_pedras() -> void:
