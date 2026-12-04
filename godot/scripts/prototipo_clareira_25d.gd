@@ -1317,12 +1317,29 @@ func _criar_grama() -> void:
 		add_child(tufo)
 
 func _criar_flores() -> void:
-	# Flores em poucas ilhas de cor, concentradas fora do espaço de construção.
-	var posicoes: Array[Vector2] = [
-		Vector2(-14.4, -6.0), Vector2(-9.0, -15.2), Vector2(2.8, -15.4),
-		Vector2(13.8, -7.4), Vector2(14.2, 6.8), Vector2(6.4, 14.8),
-		Vector2(-5.8, 14.0), Vector2(-14.5, 5.2)
-	]
+	# Ilhas floridas surgem por amostragem contínua, sem posições manuais em anel.
+	# A densidade acompanha o ruído do solo e mantém o núcleo do acampamento livre.
+	var ruido := FastNoiseLite.new()
+	ruido.seed = 30062026
+	ruido.frequency = 0.24
+	ruido.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	var gerador := RandomNumberGenerator.new()
+	gerador.seed = 30062027
+	var posicoes: Array[Vector2] = []
+	for tentativa in range(220):
+		var angulo := gerador.randf_range(0.0, TAU)
+		var raio := sqrt(gerador.randf_range(9.8 * 9.8, 20.0 * 20.0))
+		var posicao := Vector2(cos(angulo), sin(angulo)) * raio
+		if ruido.get_noise_2d(posicao.x + 59.0, posicao.y - 37.0) < -0.18:
+			continue
+		var muito_perto := false
+		for existente in posicoes:
+			if posicao.distance_squared_to(existente) < 7.84:
+				muito_perto = true
+				break
+		if muito_perto:
+			continue
+		posicoes.append(posicao)
 	for indice in range(posicoes.size()):
 		var canteiro := Node3D.new()
 		canteiro.name = "Flores_%02d" % indice
@@ -1331,11 +1348,11 @@ func _criar_flores() -> void:
 			_altura_terreno(posicoes[indice].x, posicoes[indice].y) + 0.02,
 			posicoes[indice].y
 		)
-		canteiro.rotation.y = float(indice) * 1.37
+		canteiro.rotation.y = gerador.randf_range(0.0, TAU)
 		var modelo_indice := posmod(indice, MODELOS_FLORES.size())
 		var modelo := MODELOS_FLORES[modelo_indice].instantiate() as Node3D
 		modelo.name = "ModeloFlores"
-		modelo.scale = Vector3.ONE * (0.58 + float(indice % 3) * 0.045)
+		modelo.scale = Vector3.ONE * (0.54 + gerador.randf_range(0.0, 0.16))
 		canteiro.add_child(modelo)
 		add_child(canteiro)
 
