@@ -67,6 +67,26 @@ func _executar() -> void:
 	if not codigo_piloto.contains("func _criar_manchas_lodo_margem() -> void:") or not codigo_piloto.contains("gerador.seed = 12042026") or not codigo_piloto.contains("_influencia_umidade_riacho(centro.x, centro.y)"):
 		_falhar("A transição de solo úmido precisa depender do campo orgânico de umidade do riacho.")
 		return
+	# Juncos aparecem em touceiras pequenas, no campo de umidade do riacho,
+	# usando modelos 3D importados e sem formar uma linha contínua.
+	var quantidade_juncos := 0
+	for filho_junco in piloto.get_children():
+		if not filho_junco.name.begins_with("Junco_Riacho_"):
+			continue
+		quantidade_juncos += 1
+		if filho_junco.get_child_count() < 2 or filho_junco.get_child_count() > 4:
+			_falhar("Cada touceira do riacho precisa reunir de dois a quatro brotos.")
+			return
+		for broto in filho_junco.get_children():
+			if not broto is Node3D or _encontrar_malha(broto) == null:
+				_falhar("Os juncos precisam usar modelos de vegetação 3D com malha real.")
+				return
+	if quantidade_juncos < 8:
+		_falhar("A transição úmida precisa de pelo menos oito touceiras de vegetação.")
+		return
+	if not codigo_piloto.contains("func _criar_touceiras_juncos_riacho() -> void:") or not codigo_piloto.contains("gerador.seed = 41212027") or not codigo_piloto.contains("_influencia_umidade_riacho(centro.x, centro.y)") or not codigo_piloto.contains("centro.distance_squared_to(existente) < 2.25") or not codigo_piloto.contains("_alinhar_ao_relevo(touceira, centro.x, centro.y, 0.42)"):
+		_falhar("As touceiras precisam ser determinísticas, espaçadas, guiadas pela umidade e alinhadas ao relevo.")
+		return
 	var galhos := piloto.get_node_or_null("Galhos_Caidos") as MeshInstance3D
 	if galhos == null or galhos.mesh == null or galhos.mesh.get_surface_count() == 0:
 		_falhar("Os galhos caídos precisam formar uma camada discreta sobre o solo.")

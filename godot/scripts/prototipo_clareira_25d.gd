@@ -126,6 +126,7 @@ func _ready() -> void:
 	_criar_manchas_musgo_serapilheira()
 	_criar_galhos_caidos()
 	_criar_manchas_lodo_margem()
+	_criar_touceiras_juncos_riacho()
 
 
 func _preparar_materiais() -> void:
@@ -2009,6 +2010,66 @@ func _criar_galhos_caidos() -> void:
 	galhos.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(galhos)
 
+
+
+
+func _criar_touceiras_juncos_riacho() -> void:
+	# Juncos e gramíneas altas surgem em pequenas ilhas nas zonas úmidas.
+	# A amostragem é cartesiana e condicionada pela umidade: nada de fileiras
+	# seguindo o riacho, cercas vegetais ou corredores artificiais.
+	var ruido := FastNoiseLite.new()
+	ruido.seed = 41212026
+	ruido.frequency = 0.31
+	ruido.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	var gerador := RandomNumberGenerator.new()
+	gerador.seed = 41212027
+	var posicoes: Array[Vector2] = []
+	for tentativa in range(360):
+		var centro := Vector2(
+			gerador.randf_range(-21.0, 21.0),
+			gerador.randf_range(-21.0, 21.0)
+		)
+		if centro.length() < 8.8:
+			continue
+		var umidade := _influencia_umidade_riacho(centro.x, centro.y)
+		if umidade < 0.30 or umidade > 0.93:
+			continue
+		if ruido.get_noise_2d(centro.x + 71.0, centro.y - 43.0) < -0.16:
+			continue
+		var repetida := false
+		for existente in posicoes:
+			if centro.distance_squared_to(existente) < 2.25:
+				repetida = true
+				break
+		if repetida:
+			continue
+		posicoes.append(centro)
+	for indice in range(posicoes.size()):
+		var centro: Vector2 = posicoes[indice]
+		var touceira := Node3D.new()
+		touceira.name = "Junco_Riacho_%02d" % indice
+		touceira.position = Vector3(
+			centro.x,
+			_altura_terreno(centro.x, centro.y) + 0.018,
+			centro.y
+		)
+		touceira.rotation.y = gerador.randf_range(0.0, TAU)
+		_alinhar_ao_relevo(touceira, centro.x, centro.y, 0.42)
+		var quantidade := gerador.randi_range(2, 4)
+		for broto in range(quantidade):
+			var modelo_indice := 1 if gerador.randf() < 0.72 else 0
+			var modelo := MODELOS_GRAMINEAS[modelo_indice].instantiate() as Node3D
+			modelo.name = "Broto_%02d" % broto
+			modelo.position = Vector3(
+				gerador.randf_range(-0.24, 0.24),
+				0.0,
+				gerador.randf_range(-0.22, 0.22)
+			)
+			modelo.rotation.y = gerador.randf_range(0.0, TAU)
+			var escala := gerador.randf_range(0.62, 0.94) if modelo_indice == 1 else gerador.randf_range(0.48, 0.72)
+			modelo.scale = Vector3(escala * 0.82, escala, escala * 0.82)
+			touceira.add_child(modelo)
+		add_child(touceira)
 
 
 func _criar_manchas_lodo_margem() -> void:
