@@ -38,6 +38,12 @@ func _executar() -> void:
 	if not codigo_piloto.contains("_criar_manchas_transicao_interior()") or not codigo_piloto.contains("_criar_arbusto(arbusto_pos, indice + 300)") or not codigo_piloto.contains("var densidade := ruido_manchas.get_noise_2d") or not codigo_piloto.contains("ruido_mata.get_noise_2d(centro.x - 73.0, centro.y + 11.0)") or not codigo_piloto.contains("ruido_mata.get_noise_2d(centro.x + 29.0, centro.y - 61.0)"):
 		_falhar("Os maciços internos precisam combinar árvores e sub-bosque em posições orgânicas.")
 		return
+	if not codigo_piloto.contains("ruido_subbosque.get_noise_2d(centro.x - 67.0, centro.y + 21.0)") or not codigo_piloto.contains("ruido_subbosque.get_noise_2d(centro.x + 39.0, centro.y - 57.0)") or not codigo_piloto.contains("ruido_cobertura.get_noise_2d(centro.x - 83.0, centro.y + 15.0)") or not codigo_piloto.contains("ruido_cobertura.get_noise_2d(centro.x + 47.0, centro.y - 63.0)"):
+		_falhar("O sub-bosque e a cobertura do solo precisam de distribuição orgânica sem oscilações em grade.")
+		return
+	if codigo_piloto.contains("sin(float(x * 17 + z * 31))") or codigo_piloto.contains("cos(float(x * 11 - z * 23))"):
+		_falhar("A distribuição da mata não pode voltar a usar deslocamentos periódicos em grade.")
+		return
 	if not codigo_piloto.contains("var dobra_x") or not codigo_piloto.contains("var dobra_z") or not codigo_piloto.contains("var irregularidade") or not codigo_piloto.contains("var recorte_organico") or not codigo_piloto.contains("angulo_borda * 5.0") or not codigo_piloto.contains(") * 1.65") or not codigo_piloto.contains(") * 0.78"):
 		_falhar("A borda da clareira precisa manter deformação orgânica em dois eixos e variação assimétrica por setor.")
 		return
