@@ -843,9 +843,9 @@ func _criar_cobertura_mata_distante() -> void:
 			var modelo_indice := posmod(indice + parte, MODELOS_GRAMINEAS.size())
 			var modelo := MODELOS_GRAMINEAS[modelo_indice].instantiate() as Node3D
 			modelo.name = "Graminea_%02d" % parte
-			var angulo := gerador.randf_range(0.0, TAU)
+			var angulo_parte := gerador.randf_range(0.0, TAU)
 			var raio := gerador.randf_range(0.12, 0.48)
-			modelo.position = Vector3(cos(angulo) * raio, 0.0, sin(angulo) * raio)
+			modelo.position = Vector3(cos(angulo_parte) * raio, 0.0, sin(angulo_parte) * raio)
 			var escala_base: float = 0.42 if modelo_indice == 0 else 0.36
 			modelo.scale = Vector3.ONE * (escala_base + gerador.randf_range(0.0, 0.12))
 			touceira.add_child(modelo)
