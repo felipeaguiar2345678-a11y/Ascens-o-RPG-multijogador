@@ -67,6 +67,8 @@ var _ruido := FastNoiseLite.new()
 var _ruido_solo := FastNoiseLite.new()
 var _material_folhas: Array[StandardMaterial3D] = []
 var _material_pedras: Array[StandardMaterial3D] = []
+var _arvores_vento: Array[Dictionary] = []
+var _tempo_vento := 0.0
 var contexto_ciclo_visual: Dictionary = {
 	"periodo": "dia",
 	"faseLunar": "lua_cheia",
@@ -223,6 +225,8 @@ func _criar_particulas_ambiente() -> void:
 
 
 func _process(delta: float) -> void:
+	_tempo_vento += delta
+	_atualizar_vento_arvores()
 	if _ambiente_visual == null or _luz_principal_visual == null:
 		return
 	# A mesma duração de transição atmosférica do céu 2D evita mudanças bruscas.
@@ -235,6 +239,21 @@ func _process(delta: float) -> void:
 	_luz_principal_visual.shadow_opacity = lerpf(_luz_principal_visual.shadow_opacity, _alvo_opacidade_sombra, peso)
 	_luz_principal_visual.rotation_degrees = _luz_principal_visual.rotation_degrees.lerp(_alvo_rotacao_luz, peso)
 	_atualizar_camera_25d()
+
+
+func _atualizar_vento_arvores() -> void:
+	# Rajadas lentas e localizadas: cada copa responde ao campo de vento em
+	# uma fase diferente, sem balançar como um conjunto mecânico sincronizado.
+	for registro in _arvores_vento:
+		var pivo := registro.get("pivo") as Node3D
+		if not is_instance_valid(pivo):
+			continue
+		var x := float(registro.get("x", 0.0))
+		var z := float(registro.get("z", 0.0))
+		var rajada := _ruido.get_noise_2d(x * 0.23 + _tempo_vento * 0.19, z * 0.23 - _tempo_vento * 0.13)
+		var ondulacao := _ruido_solo.get_noise_2d(x * 0.11 - _tempo_vento * 0.08, z * 0.11 + _tempo_vento * 0.10)
+		pivo.rotation.x = rajada * 0.018 + ondulacao * 0.006
+		pivo.rotation.z = rajada * 0.014 - ondulacao * 0.005
 
 
 func _atualizar_camera_25d() -> void:
@@ -973,7 +992,11 @@ func _criar_arvore(posicao: Vector2, variante: int) -> void:
 				)
 				_criar_raizes_arvore(arvore, variante, escala)
 				_aplicar_materiais_arvore(instancia, variante)
-				arvore.add_child(instancia)
+				var pivo_vento := Node3D.new()
+				pivo_vento.name = "Pivo_Copa_Vento"
+				pivo_vento.add_child(instancia)
+				arvore.add_child(pivo_vento)
+				_arvores_vento.append({"pivo": pivo_vento, "x": posicao.x, "z": posicao.y})
 				add_child(arvore)
 				return
 
