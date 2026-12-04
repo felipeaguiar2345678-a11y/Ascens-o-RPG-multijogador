@@ -1455,14 +1455,28 @@ func _criar_trevos() -> void:
 
 
 func _criar_seixos() -> void:
-	# Pedrinhas baixas acompanham as margens e as formações rochosas.
-	# Os grupos ficam distribuídos organicamente pelo terreno.
-	var posicoes: Array[Vector2] = [
-		Vector2(-13.2, -10.2), Vector2(-12.6, 3.6), Vector2(-12.4, 11.2),
-		Vector2(-8.6, 15.0), Vector2(-4.8, 11.8), Vector2(5.0, -11.4),
-		Vector2(10.8, -8.8), Vector2(14.8, -3.2), Vector2(11.8, 8.7),
-		Vector2(6.7, 13.2), Vector2(-15.5, -1.0), Vector2(14.9, 5.7)
-	]
+	# Seixos aparecem em pequenas concentrações irregulares, sem anel de posições fixas.
+	var ruido := FastNoiseLite.new()
+	ruido.seed = 60262026
+	ruido.frequency = 0.20
+	ruido.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	var gerador := RandomNumberGenerator.new()
+	gerador.seed = 60262027
+	var posicoes: Array[Vector2] = []
+	for tentativa in range(460):
+		var angulo := gerador.randf_range(0.0, TAU)
+		var raio := sqrt(gerador.randf_range(10.8 * 10.8, 23.0 * 23.0))
+		var candidata := Vector2(cos(angulo), sin(angulo)) * raio
+		if ruido.get_noise_2d(candidata.x + 73.0, candidata.y - 29.0) < -0.24:
+			continue
+		var muito_perto := false
+		for existente in posicoes:
+			if candidata.distance_squared_to(existente) < 5.06:
+				muito_perto = true
+				break
+		if muito_perto:
+			continue
+		posicoes.append(candidata)
 	var deslocamentos: Array[Vector3] = [
 		Vector3(-0.23, 0.0, 0.06),
 		Vector3(0.20, 0.0, -0.13),
@@ -1476,95 +1490,17 @@ func _criar_seixos() -> void:
 			_altura_terreno(posicoes[indice].x, posicoes[indice].y) + 0.02,
 			posicoes[indice].y
 		)
-		grupo.rotation.y = float(indice) * 1.31
+		grupo.rotation.y = gerador.randf_range(0.0, TAU)
 		for seixo_indice in range(3):
 			var modelo_indice := posmod(indice + seixo_indice, MODELOS_SEIXOS.size())
 			var modelo := MODELOS_SEIXOS[modelo_indice].instantiate() as Node3D
 			modelo.name = "ModeloSeixo_%02d" % seixo_indice
 			modelo.position = deslocamentos[seixo_indice]
-			modelo.rotation.y = float(seixo_indice) * 1.47 + float(indice) * 0.28
-			var escala := 1.15 + float(posmod(indice * 3 + seixo_indice, 4)) * 0.22
+			modelo.rotation.y = gerador.randf_range(0.0, TAU)
+			var escala := 1.15 + gerador.randf_range(0.0, 0.66)
 			modelo.scale = Vector3.ONE * escala
 			grupo.add_child(modelo)
 		add_child(grupo)
-
-
-func _criar_marco_rochoso_oculto() -> void:
-	# Formação natural escondida entre as copas: não é ruína sinalizada,
-	# nem ponto luminoso que entregue sua posição à distância.
-	var raiz := Node3D.new()
-	raiz.name = "Formacao_Rochosa_Oculta"
-	raiz.position = Vector3(-20.8, _altura_terreno(-20.8, -22.6), -22.6)
-	add_child(raiz)
-
-	var distribuicao: Array[Vector3] = [
-		Vector3(-1.35, 0.0, -0.55),
-		Vector3(-0.42, 0.0, -1.18),
-		Vector3(0.82, 0.0, -0.92),
-		Vector3(1.42, 0.0, 0.34),
-		Vector3(0.18, 0.0, 1.28)
-	]
-	for indice in range(distribuicao.size()):
-		var pedra := MODELOS_PEDRAS[posmod(indice, MODELOS_PEDRAS.size())].instantiate() as Node3D
-		pedra.name = "Rocha_Antiga_%02d" % indice
-		pedra.position = distribuicao[indice]
-		pedra.rotation.y = float(indice) * 1.37
-		var escala: float = float([1.12, 0.78, 1.34, 0.92, 0.68][indice])
-		pedra.scale = Vector3(escala, escala * [1.0, 0.78, 1.08, 0.86, 0.72][indice], escala)
-		raiz.add_child(pedra)
-
-	var cobertura := MODELOS_SAMAMBAIAS[1].instantiate() as Node3D
-	cobertura.name = "Samambaia_Sobre_Rocha"
-	cobertura.position = Vector3(-0.72, 0.0, 0.62)
-	cobertura.scale = Vector3.ONE * 0.42
-	raiz.add_child(cobertura)
-
-	# Pequenos bolsões de vegetação quebram a silhueta das pedras e escondem
-	# parcialmente a formação quando vista de longe, sem bloquear a passagem.
-	var posicoes_samambaias: Array[Vector3] = [
-		Vector3(1.12, 0.0, -0.72),
-		Vector3(-1.48, 0.0, 0.88),
-		Vector3(0.62, 0.0, 1.42)
-	]
-	for indice in range(posicoes_samambaias.size()):
-		var samambaia := MODELOS_SAMAMBAIAS[posmod(indice, MODELOS_SAMAMBAIAS.size())].instantiate() as Node3D
-		samambaia.name = "Samambaia_Base_%02d" % indice
-		samambaia.position = posicoes_samambaias[indice]
-		samambaia.rotation.y = float(indice) * 1.91
-		samambaia.scale = Vector3.ONE * [0.34, 0.40, 0.31][indice]
-		raiz.add_child(samambaia)
-
-	var arbusto := MODELOS_ARBUSTOS_QUATERNIUS[1].instantiate() as Node3D
-	arbusto.name = "Arbusto_Encobrindo_Rocha"
-	arbusto.position = Vector3(1.72, 0.0, -0.42)
-	arbusto.rotation.y = 0.73
-	arbusto.scale = Vector3.ONE * 0.48
-	raiz.add_child(arbusto)
-
-
-func _aplicar_material_folhas_verdes(no: Node) -> void:
-	if no is MeshInstance3D:
-		var instancia := no as MeshInstance3D
-		if instancia.mesh != null:
-			for superficie in range(instancia.mesh.get_surface_count()):
-				var original := instancia.get_active_material(superficie) as StandardMaterial3D
-				var material := StandardMaterial3D.new()
-				material.albedo_color = Color("#c0cba5")
-				material.roughness = 0.98
-				material.specular = 0.04
-				material.cull_mode = BaseMaterial3D.CULL_DISABLED
-				material.vertex_color_use_as_albedo = false
-				material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-				material.alpha_scissor_threshold = 0.25
-				if original != null:
-					material.albedo_texture = original.albedo_texture
-					material.normal_enabled = original.normal_enabled
-					material.normal_texture = original.normal_texture
-					material.normal_scale = original.normal_scale
-					material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-				instancia.set_surface_override_material(superficie, material)
-	for filho in no.get_children():
-		_aplicar_material_folhas_verdes(filho)
 
 
 func _criar_pedras() -> void:
