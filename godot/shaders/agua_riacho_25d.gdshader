@@ -1,23 +1,26 @@
 shader_type spatial;
 render_mode cull_disabled, specular_schlick_ggx;
 
-// Água rasa de floresta: correntes alongadas e reflexos suaves,
-// com movimento contínuo ao longo do eixo UV do riacho.
+// Água rasa com reflexos quebrados e fluxo discreto.
+// Evita faixas transversais repetidas: a superfície deve parecer água,
+// não uma textura de piso ou uma sequência de degraus.
 void fragment() {
 	vec2 uv = UV;
-	float corrente = uv.y * 4.8 - TIME * 0.72;
-	float ondulacao = sin(corrente * 5.2 + sin(uv.x * 8.0 + TIME * 0.24) * 0.68);
-	float ondulacao_fina = sin(corrente * 9.4 - uv.x * 10.0 + TIME * 0.38);
-	float brilho_largo = smoothstep(0.68, 0.96, 0.5 + 0.5 * ondulacao);
-	float brilho_fino = smoothstep(0.82, 0.99, 0.5 + 0.5 * ondulacao_fina);
-	float brilho = brilho_largo * 0.16 + brilho_fino * 0.055;
+	float fluxo = uv.y * 1.7 - TIME * 0.22;
+	float deriva = sin(uv.x * 5.1 + fluxo * 2.4) * 0.035;
+	vec2 campo = vec2(uv.x * 3.2 + deriva, fluxo * 2.8);
+	float ruido_largo = sin(campo.x * 2.1 + sin(campo.y * 1.4) * 0.8)
+		* cos(campo.y * 1.7 - campo.x * 0.55);
+	float ruido_fino = sin(campo.x * 7.0 + campo.y * 3.2 + sin(campo.y * 2.0));
+	float mascara = smoothstep(0.30, 0.88, ruido_largo * 0.5 + 0.5);
+	float reflexo = mascara * (0.035 + max(ruido_fino, 0.0) * 0.035);
 
-	vec3 agua_profunda = vec3(0.105, 0.275, 0.295);
-	vec3 agua_rasa = vec3(0.19, 0.405, 0.405);
-	vec3 agua = mix(agua_profunda, agua_rasa, 0.25 + brilho);
-	agua += vec3(0.075, 0.105, 0.085) * brilho;
+	vec3 agua_profunda = vec3(0.075, 0.205, 0.225);
+	vec3 agua_rasa = vec3(0.145, 0.335, 0.335);
+	vec3 agua = mix(agua_profunda, agua_rasa, 0.36 + ruido_largo * 0.08);
+	agua += vec3(0.10, 0.14, 0.12) * reflexo;
 
 	ALBEDO = agua;
-	ROUGHNESS = 0.24 - brilho * 0.06;
-	SPECULAR = 0.62;
+	ROUGHNESS = 0.34 - reflexo * 0.8;
+	SPECULAR = 0.38;
 }
