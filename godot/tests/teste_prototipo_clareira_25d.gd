@@ -323,6 +323,9 @@ func _executar() -> void:
 	if quantidade_grama < 12 or quantidade_flores < 8 or quantidade_cogumelos < 6 or quantidade_pedras < 9:
 		_falhar("Capim, flores, cogumelos e rochas precisam aparecer em grupos suficientes para dar identidade ao bioma.")
 		return
+	if not codigo_piloto.contains("gerador.seed = 4122027") or not codigo_piloto.contains("for tentativa in range(320)") or not codigo_piloto.contains("sqrt(gerador.randf_range(10.5 * 10.5, 23.0 * 23.0))") or not codigo_piloto.contains("candidata.distance_squared_to(existente) < 9.0"):
+		_falhar("Os cogumelos precisam surgir em bolsões úmidos por amostragem contínua determinística, sem posições fixas.")
+		return
 	if not codigo_piloto.contains("gerador.seed = 30062027") or not codigo_piloto.contains("for tentativa in range(220)") or not codigo_piloto.contains("sqrt(gerador.randf_range(9.8 * 9.8, 20.0 * 20.0))") or not codigo_piloto.contains("posicao.distance_squared_to(existente) < 7.84"):
 		_falhar("As flores precisam de distribuição contínua determinística, espaçamento e preservação do centro aberto.")
 		return
