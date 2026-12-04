@@ -296,6 +296,17 @@ func _executar() -> void:
 	if material_samambaia.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR:
 		_falhar("As folhas das samambaias precisam preservar o recorte alfa.")
 		return
+	# As manchas do sub-bosque e do capim devem ser reproduzíveis entre
+	# clientes, sem posições manuais ou padrões em anel.
+	if not codigo_piloto.contains("gerador.seed = 28062027") or not codigo_piloto.contains("for tentativa in range(260)") or not codigo_piloto.contains("sqrt(gerador.randf_range(9.2 * 9.2, 21.5 * 21.5))") or not codigo_piloto.contains("posicao.distance_squared_to(existente) < 2.56"):
+		_falhar("As samambaias precisam de amostragem contínua, espaçamento e semente determinística.")
+		return
+	if not codigo_piloto.contains("gerador.seed = 29062027") or not codigo_piloto.contains("for tentativa in range(240)") or not codigo_piloto.contains("sqrt(gerador.randf_range(8.4 * 8.4, 20.5 * 20.5))") or not codigo_piloto.contains("posicao.distance_squared_to(existente) < 4.0"):
+		_falhar("O capim precisa de amostragem contínua, espaçamento e semente determinística.")
+		return
+	if codigo_piloto.contains("Vector2(-10.2, -10.0)") or codigo_piloto.contains("Vector2(-15.0, -8.8)"):
+		_falhar("O sub-bosque ainda contém a antiga distribuição manual em anel.")
+		return
 	var quantidade_grama := 0
 	var quantidade_flores := 0
 	var quantidade_cogumelos := 0
