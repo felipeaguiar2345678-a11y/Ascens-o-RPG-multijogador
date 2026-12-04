@@ -1,4 +1,5 @@
 name: Capturar cena real do mundo
+# Captura de revisão do bosque com distribuição orgânica contínua.
 
 on:
   workflow_dispatch:
