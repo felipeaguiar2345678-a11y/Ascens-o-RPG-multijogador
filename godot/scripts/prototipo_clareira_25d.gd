@@ -125,6 +125,7 @@ func _ready() -> void:
 	_criar_seixos_riacho()
 	_criar_manchas_musgo_serapilheira()
 	_criar_galhos_caidos()
+	_criar_manchas_lodo_margem()
 
 
 func _preparar_materiais() -> void:
@@ -2007,6 +2008,73 @@ func _criar_galhos_caidos() -> void:
 	galhos.material_override = material
 	galhos.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(galhos)
+
+
+
+func _criar_manchas_lodo_margem() -> void:
+	# Pequenas ilhas de terra escura aparecem onde a umidade do riacho alcança
+	# o prado. São manchas separadas, nunca uma faixa contínua ou caminho.
+	var gerador := RandomNumberGenerator.new()
+	gerador.seed = 12042026
+	var superficie := SurfaceTool.new()
+	superficie.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var quantidade := 0
+	var paleta: Array[Color] = [
+		Color("#354333"), Color("#3d4935"), Color("#484b36"),
+		Color("#514b37"), Color("#3b4637")
+	]
+	for tentativa in range(260):
+		var centro := Vector2(
+			gerador.randf_range(-24.0, 24.0),
+			gerador.randf_range(-24.0, 24.0)
+		)
+		if centro.length() < 8.4:
+			continue
+		var umidade := _influencia_umidade_riacho(centro.x, centro.y)
+		if umidade < 0.10 or umidade > 0.78:
+			continue
+		if _ruido_solo.get_noise_2d(centro.x + 83.0, centro.y - 121.0) < -0.18:
+			continue
+		var raio_x := gerador.randf_range(0.22, 0.72)
+		var raio_z := raio_x * gerador.randf_range(0.52, 1.42)
+		var lados := gerador.randi_range(5, 9)
+		var cor_base: Color = paleta[gerador.randi_range(0, paleta.size() - 1)]
+		var centro_y := _altura_terreno(centro.x, centro.y) + 0.023
+		var ponto_centro := Vector3(centro.x, centro_y, centro.y)
+		for lado in range(lados):
+			var angulo_a := TAU * float(lado) / float(lados) + gerador.randf_range(-0.22, 0.22)
+			var angulo_b := TAU * float(lado + 1) / float(lados) + gerador.randf_range(-0.22, 0.22)
+			var escala_a := gerador.randf_range(0.72, 1.20)
+			var escala_b := gerador.randf_range(0.72, 1.20)
+			var ponto_a := centro + Vector2(cos(angulo_a) * raio_x * escala_a, sin(angulo_a) * raio_z * escala_a)
+			var ponto_b := centro + Vector2(cos(angulo_b) * raio_x * escala_b, sin(angulo_b) * raio_z * escala_b)
+			var va := Vector3(ponto_a.x, _altura_terreno(ponto_a.x, ponto_a.y) + 0.024, ponto_a.y)
+			var vb := Vector3(ponto_b.x, _altura_terreno(ponto_b.x, ponto_b.y) + 0.024, ponto_b.y)
+			var variacao := gerador.randf_range(0.90, 1.08)
+			superficie.set_color(Color(
+				clampf(cor_base.r * variacao, 0.0, 1.0),
+				clampf(cor_base.g * variacao, 0.0, 1.0),
+				clampf(cor_base.b * variacao, 0.0, 1.0),
+				1.0
+			))
+			superficie.add_vertex(ponto_centro)
+			superficie.add_vertex(vb)
+			superficie.add_vertex(va)
+			quantidade += 1
+	if quantidade == 0:
+		return
+	superficie.generate_normals()
+	var material := StandardMaterial3D.new()
+	material.vertex_color_use_as_albedo = true
+	material.roughness = 1.0
+	material.metallic = 0.0
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var manchas := MeshInstance3D.new()
+	manchas.name = "Manchas_Terra_Umida"
+	manchas.mesh = superficie.commit()
+	manchas.material_override = material
+	manchas.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(manchas)
 
 
 func _criar_pedras() -> void:
