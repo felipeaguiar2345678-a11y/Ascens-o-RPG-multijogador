@@ -1405,14 +1405,29 @@ func _criar_cogumelos() -> void:
 
 
 func _criar_trevos() -> void:
-	# Trevos pequenos aparecem como manchas de cobertura baixa entre as
-	# touceiras, sem ocupar o caminho nem o centro aberto da clareira.
-	var posicoes: Array[Vector2] = [
-		Vector2(-15.5, -8.0), Vector2(-12.8, -14.5), Vector2(-6.5, -15.5),
-		Vector2(2.5, -15.5), Vector2(9.6, -13.1), Vector2(15.2, -5.2),
-		Vector2(15.8, 3.8), Vector2(12.1, 11.7), Vector2(5.0, 15.6),
-		Vector2(-3.8, 15.2), Vector2(-11.8, 9.4), Vector2(-15.6, 1.6)
-	]
+	# Trevos surgem em manchas orgânicas por amostragem contínua determinística.
+	# O anel interno fica livre para o acampamento e a distribuição não repete pontos.
+	var ruido := FastNoiseLite.new()
+	ruido.seed = 50262026
+	ruido.frequency = 0.22
+	ruido.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	var gerador := RandomNumberGenerator.new()
+	gerador.seed = 50262027
+	var posicoes: Array[Vector2] = []
+	for tentativa in range(420):
+		var angulo := gerador.randf_range(0.0, TAU)
+		var raio := sqrt(gerador.randf_range(10.2 * 10.2, 22.5 * 22.5))
+		var candidata := Vector2(cos(angulo), sin(angulo)) * raio
+		if ruido.get_noise_2d(candidata.x - 37.0, candidata.y + 61.0) < -0.32:
+			continue
+		var muito_perto := false
+		for existente in posicoes:
+			if candidata.distance_squared_to(existente) < 3.24:
+				muito_perto = true
+				break
+		if muito_perto:
+			continue
+		posicoes.append(candidata)
 	for indice in range(posicoes.size()):
 		var mancha := Node3D.new()
 		mancha.name = "Trevos_%02d" % indice
@@ -1421,7 +1436,7 @@ func _criar_trevos() -> void:
 			_altura_terreno(posicoes[indice].x, posicoes[indice].y) + 0.015,
 			posicoes[indice].y
 		)
-		mancha.rotation.y = float(indice) * 1.73
+		mancha.rotation.y = gerador.randf_range(0.0, TAU)
 		for folha_indice in range(2):
 			var modelo_indice := posmod(indice + folha_indice, MODELOS_TREVOS.size())
 			var modelo := MODELOS_TREVOS[modelo_indice].instantiate() as Node3D
@@ -1431,8 +1446,8 @@ func _criar_trevos() -> void:
 				0.0,
 				0.16 if folha_indice == 0 else -0.18
 			)
-			modelo.rotation.y = float(folha_indice) * 1.9 + float(indice) * 0.37
-			var escala := 0.64 + float(posmod(indice * 3 + folha_indice, 4)) * 0.075
+			modelo.rotation.y = float(folha_indice) * 1.9 + gerador.randf_range(-0.35, 0.35)
+			var escala := 0.64 + gerador.randf_range(0.0, 0.225)
 			modelo.scale = Vector3.ONE * escala
 			_aplicar_material_folhas_verdes(modelo)
 			mancha.add_child(modelo)
