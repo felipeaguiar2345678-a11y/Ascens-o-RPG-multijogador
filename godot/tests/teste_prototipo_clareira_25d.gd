@@ -350,11 +350,14 @@ func _executar() -> void:
 		if modelo_importado == null:
 			_falhar("A árvore %02d não usa a variação Quaternius esperada." % indice_arvore)
 			return
-		var malha_importada := _encontrar_malha(modelo_importado)
-		if malha_importada == null or malha_importada.mesh == null or malha_importada.mesh.get_surface_count() < 2:
-			_falhar("As árvores importadas precisam preservar casca e folhagem como superfícies distintas.")
+		var casca_separada := modelo_importado.get_node_or_null("Malha_Casca") as Node3D
+		var folhagem_separada := modelo_importado.get_node_or_null("Pivo_Folhagem") as Node3D
+		var malha_casca_importada := _encontrar_malha(casca_separada) if casca_separada != null else null
+		var malha_folhas_importada := _encontrar_malha(folhagem_separada) if folhagem_separada != null else null
+		if malha_casca_importada == null or malha_folhas_importada == null or malha_casca_importada.mesh == null or malha_folhas_importada.mesh == null or malha_casca_importada.mesh.get_surface_count() != 1 or malha_folhas_importada.mesh.get_surface_count() != 1:
+			_falhar("As árvores importadas precisam manter casca e folhagem em malhas independentes.")
 			return
-		var material_folhas_importado := malha_importada.get_active_material(1) as StandardMaterial3D
+		var material_folhas_importado := malha_folhas_importada.get_active_material(0) as StandardMaterial3D
 		if material_folhas_importado == null or material_folhas_importado.albedo_texture == null:
 			_falhar("A textura original das folhas Quaternius não foi preservada.")
 			return
@@ -366,7 +369,7 @@ func _executar() -> void:
 		elif indice_arvore == 1:
 			cor_folhas_segunda = material_folhas_importado.albedo_color
 		if indice_arvore == 0:
-			var material_casca := malha_importada.get_active_material(0) as StandardMaterial3D
+			var material_casca := malha_casca_importada.get_active_material(0) as StandardMaterial3D
 			if material_casca == null or material_casca.vertex_color_use_as_albedo:
 				_falhar("Os troncos precisam usar uma madeira castanha consistente, sem cores rosadas de vértice.")
 				return
