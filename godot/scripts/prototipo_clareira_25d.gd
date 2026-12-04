@@ -992,8 +992,12 @@ func _criar_arvore(posicao: Vector2, variante: int) -> void:
 				)
 				_criar_raizes_arvore(arvore, variante, escala)
 				_aplicar_materiais_arvore(instancia, variante)
+				# Mantém o nome/escala da variação Quaternius na árvore para
+				# inspeção e ferramentas; o pivô é o próprio nó visual importado.
 				var pivo_vento := Node3D.new()
-				pivo_vento.name = "Pivo_Copa_Vento"
+				pivo_vento.name = "ModeloQuaternius_%d" % indice_modelo
+				pivo_vento.scale = instancia.scale
+				instancia.scale = Vector3.ONE
 				pivo_vento.add_child(instancia)
 				arvore.add_child(pivo_vento)
 				_arvores_vento.append({"pivo": pivo_vento, "x": posicao.x, "z": posicao.y})
