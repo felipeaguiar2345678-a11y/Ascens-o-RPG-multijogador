@@ -979,7 +979,8 @@ func _criar_raizes_arvore(arvore: Node3D, variante: int, escala: float) -> void:
 	var superficie := SurfaceTool.new()
 	superficie.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var material := StandardMaterial3D.new()
-	material.albedo_color = Color("#765337")
+	var tons_madeira: Array[Color] = [Color("#765337"), Color("#805b3b"), Color("#6e4d32"), Color("#79563a")]
+	material.albedo_color = tons_madeira[posmod(variante, tons_madeira.size())]
 	material.roughness = 1.0
 	material.metallic = 0.0
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -1000,11 +1001,11 @@ func _criar_raizes_arvore(arvore: Node3D, variante: int, escala: float) -> void:
 		var c := Vector3(centro_externo.x - lateral.x * largura * 0.42, altura_externa, centro_externo.y - lateral.y * largura * 0.42)
 		var d := Vector3(centro_externo.x + lateral.x * largura * 0.42, altura_externa, centro_externo.y + lateral.y * largura * 0.42)
 		# Face superior e duas faces laterais dão volume sem criar um cone liso.
-		_adicionar_triangulo(superficie, a, c, b)
-		_adicionar_triangulo(superficie, b, c, d)
-		_adicionar_triangulo(superficie, Vector3(a.x, 0.0, a.z), a, c)
-		_adicionar_triangulo(superficie, Vector3(b.x, 0.0, b.z), d, b)
-		_adicionar_triangulo(superficie, c, Vector3(c.x, 0.0, c.z), d)
+		_adicionar_triangulo_raiz(superficie, arvore, a, c, b)
+		_adicionar_triangulo_raiz(superficie, arvore, b, c, d)
+		_adicionar_triangulo_raiz(superficie, arvore, Vector3(a.x, 0.0, a.z), a, c)
+		_adicionar_triangulo_raiz(superficie, arvore, Vector3(b.x, 0.0, b.z), d, b)
+		_adicionar_triangulo_raiz(superficie, arvore, c, Vector3(c.x, 0.0, c.z), d)
 	superficie.generate_normals()
 	superficie.set_material(material)
 	var malha := MeshInstance3D.new()
@@ -1016,6 +1017,22 @@ func _criar_raizes_arvore(arvore: Node3D, variante: int, escala: float) -> void:
 	raizes.position.y = 0.008
 	raizes.add_child(malha)
 	arvore.add_child(raizes)
+
+
+func _adicionar_triangulo_raiz(superficie: SurfaceTool, arvore: Node3D, a: Vector3, b: Vector3, c: Vector3) -> void:
+	# Cada vértice acompanha a altura real do terreno sob a raiz; isso evita
+	# que as pontas fiquem suspensas ou enterradas em encostas inclinadas.
+	_adicionar_triangulo(
+		superficie,
+		_ponto_raiz_ajustado(arvore, a),
+		_ponto_raiz_ajustado(arvore, b),
+		_ponto_raiz_ajustado(arvore, c)
+	)
+
+
+func _ponto_raiz_ajustado(arvore: Node3D, ponto: Vector3) -> Vector3:
+	var altura_local := _altura_terreno(arvore.position.x + ponto.x, arvore.position.z + ponto.z) - arvore.position.y
+	return Vector3(ponto.x, ponto.y + altura_local + 0.008, ponto.z)
 
 
 func _adicionar_triangulo(superficie: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> void:
