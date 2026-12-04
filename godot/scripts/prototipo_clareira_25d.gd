@@ -1006,6 +1006,9 @@ func _criar_arvore(posicao: Vector2, variante: int) -> void:
 				_coletar_superficies_arvore(instancia, Transform3D.IDENTITY, malha_casca, pivo_vento, resultado_separacao)
 				if int(resultado_separacao["casca"]) == 0 or int(resultado_separacao["folhas"]) == 0:
 					push_warning("Modelo Quaternius sem superfícies separáveis de casca e folhas: %s" % modelo.name)
+					# A instância GLTF ainda não pertence à árvore da cena; libere-a
+					# antes de construir a alternativa procedural para evitar órfãos.
+					instancia.free()
 					_criar_arvore_procedural(posicao, variante)
 					return
 				instancia.free()

@@ -47,6 +47,27 @@ func _executar() -> void:
 	if arvores_alinhadas < 38 or arvores_animadas == null or arvores_animadas.size() < 38 or not codigo_piloto.contains("instancia.visibility_range_end = 88.0") or not codigo_piloto.contains("_alinhar_ao_relevo(arvore, posicao.x, posicao.y, 0.16)") or not codigo_piloto.contains("var variacao_vento := _ruido.get_noise_2d(posicao.x + 113.0, posicao.y - 79.0)") or not codigo_piloto.contains("func _atualizar_vento_arvores() -> void:") or not codigo_piloto.contains("pivo.rotation.x = rajada * 0.018 + ondulacao * 0.006") or not codigo_piloto.contains('pivo_vento.name = "Pivo_Folhagem"') or not codigo_piloto.contains("func _coletar_superficies_arvore(") or not codigo_piloto.contains("malha_origem.surface_get_arrays(indice_superficie"):
 		_falhar("As árvores precisam acompanhar o relevo e ter copas animadas por rajadas localizadas, sem padrões sincronizados.")
 		return
+
+	# Verifica movimento real: a copa muda com o campo de vento, enquanto
+	# a casca permanece estática. Isso impede regressões de pivô/hierarquia.
+	var registro_vento_teste: Dictionary = arvores_animadas[0]
+	var pivo_folhagem_teste := registro_vento_teste.get("pivo") as Node3D
+	var casca_teste := pivo_folhagem_teste.get_parent().get_node_or_null("Malha_Casca") as Node3D if pivo_folhagem_teste != null else null
+	if pivo_folhagem_teste == null or casca_teste == null:
+		_falhar("A primeira árvore não preservou os nós independentes de casca e folhagem.")
+		return
+	piloto.set("_tempo_vento", 0.0)
+	piloto.call("_atualizar_vento_arvores")
+	var rotacao_copa_inicial := pivo_folhagem_teste.rotation
+	piloto.set("_tempo_vento", 17.0)
+	piloto.call("_atualizar_vento_arvores")
+	var rotacao_copa_final := pivo_folhagem_teste.rotation
+	if rotacao_copa_inicial.distance_to(rotacao_copa_final) < 0.000001:
+		_falhar("O vento precisa alterar a orientação da folhagem ao longo do tempo.")
+		return
+	if casca_teste.rotation != Vector3.ZERO:
+		_falhar("O vento não pode inclinar a casca/tronco junto com a copa.")
+		return
 	if not particulas.emitting or not codigo_particulas.contains("particulas_ambiente.emitting = true") or not codigo_particulas.contains("_criar_particulas_ambiente()"):
 		_falhar("O sistema atmosférico precisa ser ativado pelo cenário.")
 		return
