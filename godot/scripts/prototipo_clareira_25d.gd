@@ -753,9 +753,11 @@ func _criar_subbosque_distante() -> void:
 			if centro.length() < 25.0 or centro.length() > 53.0:
 				continue
 			var densidade := ruido_subbosque.get_noise_2d(centro.x - 13.0, centro.y + 29.0)
+			# Deslocamento contínuo evita que arbustos e samambaias
+			# repitam a mesma grade das posições-base das árvores.
 			var variacao := Vector2(
-				sin(float(x * 17 + z * 31)) * 1.8,
-				cos(float(x * 23 - z * 11)) * 1.7
+				ruido_subbosque.get_noise_2d(centro.x - 67.0, centro.y + 21.0) * 2.5,
+				ruido_subbosque.get_noise_2d(centro.x + 39.0, centro.y - 57.0) * 2.3
 			)
 			var posicao := centro + variacao
 			if densidade > 0.08 and posicao.length() > 24.5:
@@ -796,9 +798,11 @@ func _criar_cobertura_mata_distante() -> void:
 			var densidade := ruido_cobertura.get_noise_2d(centro.x + 41.0, centro.y - 19.0)
 			if densidade < -0.12:
 				continue
+			# A cobertura baixa segue o relevo por ruído contínuo,
+			# sem oscilações periódicas que revelem linhas na mata.
 			var deslocamento := Vector2(
-				sin(float(x * 19 + z * 7)) * 2.4,
-				cos(float(x * 11 - z * 23)) * 2.2
+				ruido_cobertura.get_noise_2d(centro.x - 83.0, centro.y + 15.0) * 3.0,
+				ruido_cobertura.get_noise_2d(centro.x + 47.0, centro.y - 63.0) * 2.8
 			)
 			var posicao := centro + deslocamento
 			var touceira := Node3D.new()
