@@ -237,43 +237,35 @@ func atualizar_contexto_visual(novo_contexto: Dictionary) -> void:
 func _altura_terreno(x: float, z: float) -> float:
 	# A borda da clareira é irregular e levemente alongada, como um espaço
 	# aberto pela própria floresta, não um círculo perfeito desenhado no chão.
-	# A borda recebe deformação em escalas distintas: massas largas de relevo,
-	# ondulações intermediárias e pequenas quebras orgânicas do contorno.
-	# A área imediata do acampamento continua estável para circulação.
+	# Toda a deformação vem de ruído contínuo: evitamos ondas senoidais que
+	# poderiam deixar marcas periódicas no contorno ou no relevo.
 	var distorcao := _ruido.get_noise_2d(x * 0.075 + 17.0, z * 0.075 - 9.0) * 3.1
 	distorcao += _ruido.get_noise_2d(x * 0.19 - 41.0, z * 0.19 + 27.0) * 1.25
-	distorcao += sin(x * 0.17 + z * 0.09) * 0.68
 	distorcao += _ruido_solo.get_noise_2d(x * 0.19 - 23.0, z * 0.19 + 11.0) * 1.05
 	# Deforma o próprio domínio antes de medir a borda. Isso quebra a
-	# leitura de elipse concêntrica e cria pequenas reentrâncias e saliências
-	# diferentes em cada setor, sem formar corredores direcionais.
+	# leitura de elipse concêntrica e cria reentrâncias e saliências distintas.
 	var dobra_x := _ruido_solo.get_noise_2d(x * 0.105 + 43.0, z * 0.105 - 17.0) * 2.6
 	var dobra_z := _ruido.get_noise_2d(x * 0.092 - 29.0, z * 0.092 + 37.0) * 2.2
-	var irregularidade := sin(x * 0.13 - z * 0.21) * 0.72
-	irregularidade += cos(z * 0.16 + x * 0.075) * 0.48
-	# A borda também varia por setor: três ondas de baixa frequência,
-	# combinadas ao ruído, criam reentrâncias assimétricas sem desenhar trilhas.
+	var irregularidade := _ruido_solo.get_noise_2d(x * 0.13 + 59.0, z * 0.13 - 31.0) * 1.05
+	irregularidade += _ruido.get_noise_2d(x * 0.16 - 73.0, z * 0.16 + 47.0) * 0.62
+	# A borda varia por setor com recortes assimétricos e ruído de baixa frequência.
 	var angulo_borda := atan2(z, x)
 	var recorte_organico := sin(angulo_borda * 3.0 + 0.65) * 2.15
 	recorte_organico += sin(angulo_borda * 5.0 - 1.1) * 1.25
 	recorte_organico += _ruido_solo.get_noise_2d(x * 0.14 + 61.0, z * 0.14 - 37.0) * 1.65
 	var distancia := Vector2((x + dobra_x) * 0.90, (z + dobra_z) * 1.10).length()
 	distancia += distorcao + irregularidade - recorte_organico
-	# A transição mais curta deixa as entradas e saliências naturais legíveis.
-	# Pequenas reentrâncias em escalas diferentes dissolvem a borda uniforme
-	# entre o prado e a mata, sem criar corredores ou desenhos repetidos.
+	# Reentrâncias de múltiplas escalas dissolvem a borda entre prado e mata.
 	distancia += _ruido_solo.get_noise_2d(x * 0.34 + 83.0, z * 0.34 - 52.0) * 1.05
 	distancia += _ruido.get_noise_2d(x * 0.62 - 14.0, z * 0.62 + 29.0) * 0.38
 	var transicao := clampf((distancia - RAIO_CLAREIRA) / 13.5, 0.0, 1.0)
 	var mistura := transicao * transicao * (3.0 - 2.0 * transicao)
-	# O bosque ganha ondulações largas de terreno e pequenas lombas,
-	# enquanto o núcleo de circulação da clareira permanece quase plano.
-	# Lombas mais legíveis, ainda suaves e sem degraus artificiais.
-	var ondulacao := _ruido.get_noise_2d(x * 0.32 + 8.0, z * 0.32 - 13.0) * 1.65
-	ondulacao += _ruido_solo.get_noise_2d(x * 0.17 - 29.0, z * 0.17 + 37.0) * 0.78
-	ondulacao += _ruido.get_noise_2d(x * 0.88 + 5.0, z * 0.88 - 7.0) * 0.26
-	ondulacao += sin(x * 0.24 + z * 0.11) * 0.25
-	ondulacao += cos(z * 0.19 - x * 0.16) * 0.18
+	# O bosque ganha lombas mais legíveis e suaves; o núcleo do acampamento
+	# permanece estável para circulação e construção.
+	var ondulacao := _ruido.get_noise_2d(x * 0.22 + 8.0, z * 0.22 - 13.0) * 2.15
+	ondulacao += _ruido_solo.get_noise_2d(x * 0.105 - 29.0, z * 0.105 + 37.0) * 1.05
+	ondulacao += _ruido.get_noise_2d(x * 0.58 + 5.0, z * 0.58 - 7.0) * 0.38
+	ondulacao += _ruido_solo.get_noise_2d(x * 0.91 + 67.0, z * 0.91 - 23.0) * 0.16
 	return -0.14 + ondulacao * mistura
 
 
