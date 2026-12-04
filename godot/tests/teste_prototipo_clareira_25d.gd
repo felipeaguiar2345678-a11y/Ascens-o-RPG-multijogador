@@ -49,6 +49,15 @@ func _executar() -> void:
 	if not codigo_piloto.contains("var dobra_x") or not codigo_piloto.contains("var dobra_z") or not codigo_piloto.contains("var irregularidade") or not codigo_piloto.contains("var recorte_organico") or not codigo_piloto.contains("angulo_borda * 5.0") or not codigo_piloto.contains(") * 1.65") or not codigo_piloto.contains(") * 0.78"):
 		_falhar("A borda da clareira precisa manter deformação orgânica em dois eixos e variação assimétrica por setor.")
 		return
+	var inicio_relevo := codigo_piloto.find("func _altura_terreno(")
+	var fim_relevo := codigo_piloto.find("\n\nfunc _material_solo()", inicio_relevo)
+	var codigo_relevo := codigo_piloto.substr(inicio_relevo, fim_relevo - inicio_relevo)
+	if codigo_relevo.contains("sin(x * 0.17") or codigo_relevo.contains("sin(x * 0.24") or codigo_relevo.contains("cos(z * 0.19"):
+		_falhar("O relevo não pode voltar a usar ondulações periódicas que criam padrões artificiais.")
+		return
+	if not codigo_relevo.contains(") * 2.15") or not codigo_relevo.contains(") * 1.05") or not codigo_relevo.contains(") * 0.38"):
+		_falhar("O relevo da floresta precisa combinar lombas largas, médias e detalhes suaves.")
+		return
 	var altura_minima := INF
 	var altura_maxima := -INF
 	for z_relevo in range(-48, 49, 8):
