@@ -75,6 +75,7 @@ var contexto_ciclo_visual: Dictionary = {
 var _ambiente_visual: Environment
 var _luz_principal_visual: DirectionalLight3D
 var _camera_25d: Camera3D
+var particulas_ambiente: CPUParticles3D
 var _avatar_personagem_25d: Node2D
 var _viewport_avatar_personagem_25d: SubViewport
 var _personagem_visual_25d: Node3D
@@ -184,26 +185,26 @@ func _criar_ambiente() -> void:
 func _criar_particulas_ambiente() -> void:
 	# Poeiralen e pólen suspensos dão escala e profundidade ao ar da clareira.
 	# O efeito é leve, sem luz volumétrica ou custo de pós-processamento.
-	var particulas := CPUParticles3D.new()
-	particulas.name = "Particulas_Ambiente"
-	particulas.amount = 42
-	particulas.lifetime = 9.0
-	particulas.preprocess = 9.0
-	particulas.emitting = true
-	particulas.local_coords = false
-	particulas.visibility_aabb = AABB(Vector3(-38.0, -8.0, -38.0), Vector3(76.0, 32.0, 76.0))
-	particulas.direction = Vector3(0.12, 0.32, 0.0)
-	particulas.spread = 180.0
-	particulas.gravity = Vector3(0.0, 0.025, 0.0)
-	particulas.initial_velocity_min = 0.025
-	particulas.initial_velocity_max = 0.11
-	particulas.angular_velocity_min = -12.0
-	particulas.angular_velocity_max = 12.0
-	particulas.scale_amount_min = 0.035
-	particulas.scale_amount_max = 0.075
-	particulas.color = Color(0.96, 0.88, 0.62, 0.32)
-	particulas.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	particulas.emission_box_extents = Vector3(17.0, 4.0, 17.0)
+	particulas_ambiente = CPUParticles3D.new()
+	particulas_ambiente.name = "Particulas_Ambiente"
+	particulas_ambiente.amount = 42
+	particulas_ambiente.lifetime = 9.0
+	particulas_ambiente.preprocess = 9.0
+	particulas_ambiente.emitting = true
+	particulas_ambiente.local_coords = false
+	particulas_ambiente.visibility_aabb = AABB(Vector3(-38.0, -8.0, -38.0), Vector3(76.0, 32.0, 76.0))
+	particulas_ambiente.direction = Vector3(0.12, 0.32, 0.0)
+	particulas_ambiente.spread = 180.0
+	particulas_ambiente.gravity = Vector3(0.0, 0.025, 0.0)
+	particulas_ambiente.initial_velocity_min = 0.025
+	particulas_ambiente.initial_velocity_max = 0.11
+	particulas_ambiente.angular_velocity_min = -12.0
+	particulas_ambiente.angular_velocity_max = 12.0
+	particulas_ambiente.scale_amount_min = 0.035
+	particulas_ambiente.scale_amount_max = 0.075
+	particulas_ambiente.color = Color(0.96, 0.88, 0.62, 0.32)
+	particulas_ambiente.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	particulas_ambiente.emission_box_extents = Vector3(17.0, 4.0, 17.0)
 	var brilho := QuadMesh.new()
 	brilho.size = Vector2(0.11, 0.11)
 	var material := StandardMaterial3D.new()
@@ -212,8 +213,8 @@ func _criar_particulas_ambiente() -> void:
 	material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	material.albedo_color = Color(1.0, 0.91, 0.68, 0.52)
 	brilho.material = material
-	particulas.draw_pass_1 = brilho
-	particulas.position = Vector3(0.0, 2.2, 0.0)
+	particulas_ambiente.draw_pass_1 = brilho
+	particulas_ambiente.position = Vector3(0.0, 2.2, 0.0)
 	add_child(particulas)
 
 
@@ -1293,7 +1294,7 @@ func _aplicar_material_arbusto(no: Node) -> void:
 				var material := StandardMaterial3D.new()
 				material.albedo_color = Color("#c0cba5")
 				material.roughness = 0.98
-				material.specular = 0.06
+				material.metallic = 0.0
 				material.cull_mode = BaseMaterial3D.CULL_DISABLED
 				# Usa a textura original verde, sem multiplicar o vertex color.
 				material.vertex_color_use_as_albedo = false
