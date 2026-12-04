@@ -85,9 +85,9 @@ var _ponte_atores_25d
 var _origem_jogador_2d_25d: Node2D
 var _alvo_cor_fundo := Color("#344b39")
 var _alvo_cor_ambiente := Color("#d4dfc8")
-var _alvo_energia_ambiente := 0.68
+var _alvo_energia_ambiente := 0.56
 var _alvo_cor_luz := Color("#fff0d5")
-var _alvo_energia_luz := 0.84
+var _alvo_energia_luz := 0.78
 var _alvo_opacidade_sombra := 0.62
 var _alvo_rotacao_luz := Vector3(-54.0, -32.0, 0.0)
 
@@ -156,6 +156,12 @@ func _criar_ambiente() -> void:
 	_ambiente_visual.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	_ambiente_visual.ambient_light_color = _alvo_cor_ambiente
 	_ambiente_visual.ambient_light_energy = _alvo_energia_ambiente
+	# Color grading sutil preserva os verdes sem estourar a luz do prado.
+	# O ajuste atua no Environment, sem pós-processamento pesado por objeto.
+	_ambiente_visual.adjustment_enabled = true
+	_ambiente_visual.adjustment_brightness = 0.97
+	_ambiente_visual.adjustment_contrast = 1.08
+	_ambiente_visual.adjustment_saturation = 1.06
 	# Névoa de profundidade suave separa a mata distante sem lavar o núcleo explorável.
 	_ambiente_visual.fog_enabled = true
 	_ambiente_visual.fog_light_color = Color("#a7b79a")
@@ -304,9 +310,9 @@ func atualizar_contexto_visual(novo_contexto: Dictionary) -> void:
 		_:
 			_alvo_cor_fundo = Color("#344b39")
 			_alvo_cor_ambiente = Color("#d4dfc8")
-			_alvo_energia_ambiente = 0.68
+			_alvo_energia_ambiente = 0.56
 			_alvo_cor_luz = Color("#fff0d5")
-			_alvo_energia_luz = 0.84
+			_alvo_energia_luz = 0.78
 			_alvo_opacidade_sombra = 0.62
 			_alvo_rotacao_luz = Vector3(-54.0, -32.0, 0.0)
 

@@ -680,6 +680,9 @@ func _executar() -> void:
 	if not ambiente_visual.environment.fog_enabled or ambiente_visual.environment.fog_density <= 0.0 or ambiente_visual.environment.fog_depth_end <= ambiente_visual.environment.fog_depth_begin:
 		_falhar("A mata distante precisa de névoa de profundidade suave e configurada corretamente.")
 		return
+	if not ambiente_visual.environment.adjustment_enabled or ambiente_visual.environment.adjustment_contrast < 1.0 or ambiente_visual.environment.adjustment_brightness > 1.0:
+		_falhar("O color grading precisa conter os realces do prado e preservar contraste natural.")
+		return
 	var energia_dia := luz_visual.light_energy
 	var energia_ambiente_dia := ambiente_visual.environment.ambient_light_energy
 	var opacidade_sombra_dia := luz_visual.shadow_opacity
