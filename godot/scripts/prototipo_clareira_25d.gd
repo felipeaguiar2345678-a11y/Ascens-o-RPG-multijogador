@@ -1607,8 +1607,8 @@ func _aplicar_material_folhas_verdes(no: Node) -> void:
 
 
 func _criar_trevos() -> void:
-	# Trevos surgem em manchas orgânicas por amostragem contínua determinística.
-	# O anel interno fica livre para o acampamento e a distribuição não repete pontos.
+	# Trevos ocupam manchas descontínuas amostradas em coordenadas cartesianas.
+	# Máscaras deformadas por ruído preservam o acampamento sem desenhar anéis.
 	var ruido := FastNoiseLite.new()
 	ruido.seed = 50262026
 	ruido.frequency = 0.22
@@ -1617,10 +1617,17 @@ func _criar_trevos() -> void:
 	gerador.seed = 50262027
 	var posicoes: Array[Vector2] = []
 	for tentativa in range(420):
-		var angulo := gerador.randf_range(0.0, TAU)
-		var raio := sqrt(gerador.randf_range(10.2 * 10.2, 22.5 * 22.5))
-		var candidata := Vector2(cos(angulo), sin(angulo)) * raio
-		if ruido.get_noise_2d(candidata.x - 37.0, candidata.y + 61.0) < -0.32:
+		var candidata := Vector2(
+			gerador.randf_range(-23.0, 23.0),
+			gerador.randf_range(-23.0, 23.0)
+		)
+		var distancia_nucleo := Vector2(candidata.x * 0.94, candidata.y * 1.06).length()
+		var limite_nucleo := 8.2 + ruido.get_noise_2d(candidata.x - 37.0, candidata.y + 61.0) * 3.1
+		var distancia_borda := Vector2(candidata.x * 0.91, candidata.y * 1.08).length()
+		var limite_externo := 22.5 + ruido.get_noise_2d(candidata.x + 53.0, candidata.y - 29.0) * 4.0
+		if distancia_nucleo < limite_nucleo or distancia_borda > limite_externo:
+			continue
+		if ruido.get_noise_2d(candidata.x - 19.0, candidata.y + 43.0) < -0.32:
 			continue
 		var muito_perto := false
 		for existente in posicoes:
@@ -1655,9 +1662,8 @@ func _criar_trevos() -> void:
 			mancha.add_child(modelo)
 		add_child(mancha)
 
-
 func _criar_seixos() -> void:
-	# Seixos aparecem em pequenas concentrações irregulares, sem anel de posições fixas.
+	# Pedrinhas surgem em bolsões de solo exposto, sem distribuição em coroa.
 	var ruido := FastNoiseLite.new()
 	ruido.seed = 60262026
 	ruido.frequency = 0.20
@@ -1666,9 +1672,16 @@ func _criar_seixos() -> void:
 	gerador.seed = 60262027
 	var posicoes: Array[Vector2] = []
 	for tentativa in range(460):
-		var angulo := gerador.randf_range(0.0, TAU)
-		var raio := sqrt(gerador.randf_range(10.8 * 10.8, 23.0 * 23.0))
-		var candidata := Vector2(cos(angulo), sin(angulo)) * raio
+		var candidata := Vector2(
+			gerador.randf_range(-23.0, 23.0),
+			gerador.randf_range(-23.0, 23.0)
+		)
+		var distancia_nucleo := Vector2(candidata.x * 0.95, candidata.y * 1.05).length()
+		var limite_nucleo := 8.8 + ruido.get_noise_2d(candidata.x + 73.0, candidata.y - 29.0) * 3.0
+		var distancia_borda := Vector2(candidata.x * 0.90, candidata.y * 1.08).length()
+		var limite_externo := 23.0 + ruido.get_noise_2d(candidata.x - 41.0, candidata.y + 67.0) * 4.2
+		if distancia_nucleo < limite_nucleo or distancia_borda > limite_externo:
+			continue
 		if ruido.get_noise_2d(candidata.x + 73.0, candidata.y - 29.0) < -0.24:
 			continue
 		var muito_perto := false
@@ -1703,7 +1716,6 @@ func _criar_seixos() -> void:
 			modelo.scale = Vector3.ONE * escala
 			grupo.add_child(modelo)
 		add_child(grupo)
-
 
 func _criar_seixos_riacho() -> void:
 	# Cascalho irregular nas margens integra o riacho ao terreno, sem formar
