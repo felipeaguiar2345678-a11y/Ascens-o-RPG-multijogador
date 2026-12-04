@@ -34,7 +34,7 @@ func _executar() -> void:
 			_falhar("Uma árvore recebeu orientação inválida ao acompanhar o relevo.")
 			return
 	var arvores_animadas := piloto.get("_arvores_vento") as Array
-	if arvores_alinhadas < 38 or arvores_animadas == null or arvores_animadas.size() < 38 or not codigo_piloto.contains("_alinhar_ao_relevo(arvore, posicao.x, posicao.y, 0.16)") or not codigo_piloto.contains("var variacao_vento := _ruido.get_noise_2d(posicao.x + 113.0, posicao.y - 79.0)") or not codigo_piloto.contains("func _atualizar_vento_arvores() -> void:") or not codigo_piloto.contains("pivo.rotation.x = rajada * 0.018 + ondulacao * 0.006") or not codigo_piloto.contains("pivo_vento.name = \"Pivo_Copa_Vento\""):
+	if arvores_alinhadas < 38 or arvores_animadas == null or arvores_animadas.size() < 38 or not codigo_piloto.contains("_alinhar_ao_relevo(arvore, posicao.x, posicao.y, 0.16)") or not codigo_piloto.contains("var variacao_vento := _ruido.get_noise_2d(posicao.x + 113.0, posicao.y - 79.0)") or not codigo_piloto.contains("func _atualizar_vento_arvores() -> void:") or not codigo_piloto.contains("pivo.rotation.x = rajada * 0.018 + ondulacao * 0.006") or not codigo_piloto.contains("pivo_vento.name = \"ModeloQuaternius_%d\" % indice_modelo"):
 		_falhar("As árvores precisam acompanhar o relevo e ter copas animadas por rajadas localizadas, sem padrões sincronizados.")
 		return
 	if not particulas.emitting or not codigo_particulas.contains("particulas_ambiente.emitting = true") or not codigo_particulas.contains("_criar_particulas_ambiente()"):
