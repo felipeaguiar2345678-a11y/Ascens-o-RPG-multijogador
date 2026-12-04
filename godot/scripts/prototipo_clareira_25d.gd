@@ -801,49 +801,56 @@ func _criar_subbosque_distante() -> void:
 
 
 func _criar_cobertura_mata_distante() -> void:
-	# Touceiras baixas e irregulares dão escala ao chão entre árvores e arbustos.
-	# O padrão é determinístico para manter o mesmo cenário em todos os clientes.
+	# Touceiras baixas ocupam os intervalos entre árvores e arbustos.
+	# Amostragem contínua determinística elimina os vestígios da antiga grade.
 	var ruido_cobertura := FastNoiseLite.new()
 	ruido_cobertura.seed = 19062026
 	ruido_cobertura.frequency = 0.21
 	ruido_cobertura.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	var gerador := RandomNumberGenerator.new()
+	gerador.seed = 19062027
+	var centros: Array[Vector2] = []
 	var indice := 0
-	for z in range(-6, 7):
-		for x in range(-6, 7):
-			var centro := Vector2(float(x) * 8.7, float(z) * 8.7)
-			var distancia := centro.length()
-			if distancia < 22.0 or distancia > 55.0:
-				continue
-			var densidade := ruido_cobertura.get_noise_2d(centro.x + 41.0, centro.y - 19.0)
-			if densidade < -0.12:
-				continue
-			# A cobertura baixa segue o relevo por ruído contínuo,
-			# sem oscilações periódicas que revelem linhas na mata.
-			var deslocamento := Vector2(
-				ruido_cobertura.get_noise_2d(centro.x - 83.0, centro.y + 15.0) * 3.0,
-				ruido_cobertura.get_noise_2d(centro.x + 47.0, centro.y - 63.0) * 2.8
-			)
-			var posicao := centro + deslocamento
-			var touceira := Node3D.new()
-			touceira.name = "Cobertura_Mata_%03d" % indice
-			touceira.position = Vector3(
-				posicao.x,
-				_altura_terreno(posicao.x, posicao.y) + 0.012,
-				posicao.y
-			)
-			touceira.rotation.y = float(indice) * 2.399963
-			var quantidade := 2 + posmod(indice, 3)
-			for parte in range(quantidade):
-				var modelo_indice := posmod(indice + parte, MODELOS_GRAMINEAS.size())
-				var modelo := MODELOS_GRAMINEAS[modelo_indice].instantiate() as Node3D
-				modelo.name = "Graminea_%02d" % parte
-				var angulo := float(parte) * TAU / float(quantidade) + float(indice) * 0.73
-				modelo.position = Vector3(cos(angulo) * 0.34, 0.0, sin(angulo) * 0.34)
-				var escala_base: float = 0.42 if modelo_indice == 0 else 0.36
-				modelo.scale = Vector3.ONE * (escala_base + float(posmod(indice + parte, 4)) * 0.035)
-				touceira.add_child(modelo)
-			add_child(touceira)
-			indice += 1
+	for tentativa in range(360):
+		var angulo := gerador.randf_range(0.0, TAU)
+		var distancia := sqrt(gerador.randf_range(22.0 * 22.0, 55.0 * 55.0))
+		var candidata := Vector2(cos(angulo), sin(angulo)) * distancia
+		var densidade := ruido_cobertura.get_noise_2d(candidata.x + 41.0, candidata.y - 19.0)
+		if densidade < -0.16:
+			continue
+		var posicao := candidata + Vector2(
+			ruido_cobertura.get_noise_2d(candidata.x - 83.0, candidata.y + 15.0) * 2.4,
+			ruido_cobertura.get_noise_2d(candidata.x + 47.0, candidata.y - 63.0) * 2.2
+		)
+		var sobreposicao := false
+		for existente in centros:
+			if posicao.distance_squared_to(existente) < 12.25:
+				sobreposicao = true
+				break
+		if sobreposicao:
+			continue
+		centros.append(posicao)
+		var touceira := Node3D.new()
+		touceira.name = "Cobertura_Mata_%03d" % indice
+		touceira.position = Vector3(
+			posicao.x,
+			_altura_terreno(posicao.x, posicao.y) + 0.012,
+			posicao.y
+		)
+		touceira.rotation.y = gerador.randf_range(0.0, TAU)
+		var quantidade := gerador.randi_range(2, 4)
+		for parte in range(quantidade):
+			var modelo_indice := posmod(indice + parte, MODELOS_GRAMINEAS.size())
+			var modelo := MODELOS_GRAMINEAS[modelo_indice].instantiate() as Node3D
+			modelo.name = "Graminea_%02d" % parte
+			var angulo := gerador.randf_range(0.0, TAU)
+			var raio := gerador.randf_range(0.12, 0.48)
+			modelo.position = Vector3(cos(angulo) * raio, 0.0, sin(angulo) * raio)
+			var escala_base: float = 0.42 if modelo_indice == 0 else 0.36
+			modelo.scale = Vector3.ONE * (escala_base + gerador.randf_range(0.0, 0.12))
+			touceira.add_child(modelo)
+		add_child(touceira)
+		indice += 1
 
 
 func _criar_arvore(posicao: Vector2, variante: int) -> void:
