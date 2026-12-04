@@ -248,11 +248,11 @@ func _altura_terreno(x: float, z: float) -> float:
 	var dobra_z := _ruido.get_noise_2d(x * 0.092 - 29.0, z * 0.092 + 37.0) * 2.2
 	var irregularidade := _ruido_solo.get_noise_2d(x * 0.13 + 59.0, z * 0.13 - 31.0) * 1.05
 	irregularidade += _ruido.get_noise_2d(x * 0.16 - 73.0, z * 0.16 + 47.0) * 0.62
-	# A borda varia por setor com recortes assimétricos e ruído de baixa frequência.
-	var angulo_borda := atan2(z, x)
-	var recorte_organico := sin(angulo_borda * 3.0 + 0.65) * 2.15
-	recorte_organico += sin(angulo_borda * 5.0 - 1.1) * 1.25
-	recorte_organico += _ruido_solo.get_noise_2d(x * 0.14 + 61.0, z * 0.14 - 37.0) * 1.65
+	# A borda não usa setores angulares nem lóbulos repetidos: campos de ruído
+	# contínuos em escalas diferentes criam reentrâncias assimétricas e locais.
+	var recorte_organico := _ruido_solo.get_noise_2d(x * 0.14 + 61.0, z * 0.14 - 37.0) * 2.15
+	recorte_organico += _ruido.get_noise_2d(x * 0.23 - 47.0, z * 0.23 + 53.0) * 1.25
+	recorte_organico += _ruido_solo.get_noise_2d(x * 0.31 + 19.0, z * 0.31 - 71.0) * 0.65
 	var distancia := Vector2((x + dobra_x) * 0.90, (z + dobra_z) * 1.10).length()
 	distancia += distorcao + irregularidade - recorte_organico
 	# Reentrâncias de múltiplas escalas dissolvem a borda entre prado e mata.
