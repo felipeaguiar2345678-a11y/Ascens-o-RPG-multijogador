@@ -64,6 +64,7 @@ func _capturar() -> void:
 		quit(1)
 		return
 	print("CAPTURA_PILOTO_25D=%s" % destino)
+	var luminancia_dia := _luminancia_media(imagem)
 
 	# Segunda captura da mesma cena, agora com o contexto noturno autoritativo.
 	piloto.atualizar_contexto_visual({
@@ -83,6 +84,24 @@ func _capturar() -> void:
 		push_error("Falha ao salvar captura noturna do piloto 2.5D: %s" % erro_noite)
 		quit(1)
 		return
+	var luminancia_noite := _luminancia_media(imagem_noite)
+	if luminancia_noite >= luminancia_dia * 0.82:
+		push_error("A iluminação noturna não escureceu o cenário o suficiente: dia=%.4f noite=%.4f." % [luminancia_dia, luminancia_noite])
+		quit(1)
+		return
 	print("CAPTURA_PILOTO_25D_NOITE=%s" % destino_noite)
 	print("CAPTURA_PILOTO_PIXELS_DIFERENTES=%d/%d" % [pixels_diferentes, pixels_amostrados])
+	print("CAPTURA_PILOTO_LUMINANCIA_DIA=%.4f" % luminancia_dia)
+	print("CAPTURA_PILOTO_LUMINANCIA_NOITE=%.4f" % luminancia_noite)
 	quit(0)
+
+
+func _luminancia_media(imagem: Image) -> float:
+	var soma := 0.0
+	var amostras := 0
+	for y in range(0, imagem.get_height(), 8):
+		for x in range(0, imagem.get_width(), 8):
+			var pixel := imagem.get_pixel(x, y)
+			soma += pixel.r * 0.2126 + pixel.g * 0.7152 + pixel.b * 0.0722
+			amostras += 1
+	return soma / float(maxi(amostras, 1))
