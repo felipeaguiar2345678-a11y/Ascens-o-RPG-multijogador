@@ -11,6 +11,7 @@ var viewport_mundo: SubViewport
 var piloto: Node3D
 var _ator_autoritativo: Node2D
 var _jogadores_remotos_pendentes: Dictionary = {}
+var _criaturas_persistentes_pendentes: Dictionary = {}
 
 
 func _ready() -> void:
@@ -55,6 +56,10 @@ func _criar_piloto() -> void:
 		var origem := registro.get("origem") as Node2D
 		if is_instance_valid(origem):
 			piloto.call("registrar_jogador_remoto_2d", str(id), origem, registro.get("perfil", {}))
+	for id in _criaturas_persistentes_pendentes.keys():
+		var origem := _criaturas_persistentes_pendentes[id] as Node2D
+		if is_instance_valid(origem):
+			piloto.call("registrar_criatura_persistente_2d", str(id), origem)
 
 
 func conectar_ator_jogador_2d(ator: Node2D) -> bool:
@@ -92,6 +97,30 @@ func remover_jogador_remoto_2d(id_jogador: String) -> void:
 	_jogadores_remotos_pendentes.erase(id_jogador)
 	if is_instance_valid(piloto):
 		piloto.call("remover_jogador_remoto_2d", id_jogador)
+
+
+func registrar_criatura_persistente_2d(id_criatura: String, origem: Node2D) -> bool:
+	var id := id_criatura.strip_edges()
+	if id.is_empty() or not is_instance_valid(origem):
+		return false
+	_criaturas_persistentes_pendentes[id] = origem
+	if not is_instance_valid(piloto):
+		return true
+	return bool(piloto.call("registrar_criatura_persistente_2d", id, origem))
+
+
+func atualizar_criatura_persistente_2d(id_criatura: String) -> bool:
+	if not _criaturas_persistentes_pendentes.has(id_criatura):
+		return false
+	if not is_instance_valid(piloto):
+		return true
+	return bool(piloto.call("atualizar_criatura_persistente_2d", id_criatura))
+
+
+func remover_criatura_persistente_2d(id_criatura: String) -> void:
+	_criaturas_persistentes_pendentes.erase(id_criatura)
+	if is_instance_valid(piloto):
+		piloto.call("remover_criatura_persistente_2d", id_criatura)
 
 
 func desconectar_ator_jogador_2d() -> void:
