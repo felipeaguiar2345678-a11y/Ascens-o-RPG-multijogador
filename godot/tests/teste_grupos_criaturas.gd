@@ -37,7 +37,10 @@ func _initialize() -> void:
 		_falhar("A espécie emergente não recebeu identidade ou grupo reprodutivo independente."); return
 	var caminho := "user://teste_grupos_" + sufixo + ".json"
 	var grupos = RepositorioGrupos.new(caminho, repositorio_criaturas)
-	var criado := grupos.criar_grupo_para_criatura("especie_grupo_teste", 1000)
+	var bloqueado_por_limite := grupos.criar_grupo_para_criatura("especie_grupo_teste", 999, 3)
+	if bool(bloqueado_por_limite.get("ok", false)) or not grupos.obter_grupo("alcateia_teste").is_empty():
+		_falhar("Persistiu um grupo cuja população inicial excede a capacidade disponível."); return
+	var criado := grupos.criar_grupo_para_criatura("especie_grupo_teste", 1000, 4)
 	if not bool(criado.get("ok", false)):
 		_falhar("Não criou grupo a partir da espécie registrada: " + str(criado.get("erro", ""))); return
 	var grupo: Dictionary = criado["grupo"]
