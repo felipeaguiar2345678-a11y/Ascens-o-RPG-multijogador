@@ -36,4 +36,4 @@ jobs:
         working-directory: cloudflare
         run: |
           node --check worker.js
-          npm test
+          npm run check
