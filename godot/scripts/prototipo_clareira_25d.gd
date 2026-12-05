@@ -444,6 +444,9 @@ func _criar_terreno() -> void:
 
 	var corpo := StaticBody3D.new()
 	corpo.name = "ColisaoTerreno"
+	# Camada física exclusiva do piso: consultas de navegação não podem ser
+	# interceptadas por colisores de árvores, pedras ou vegetação decorativa.
+	corpo.collision_layer = 2
 	var colisao := CollisionShape3D.new()
 	colisao.name = "CollisionShape3D"
 	var faces_terreno := malha.get_faces()
