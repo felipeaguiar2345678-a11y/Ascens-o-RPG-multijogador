@@ -204,6 +204,41 @@ func _executar() -> void:
 	if material_solo == null or material_solo.shader == null:
 		_falhar("O terreno precisa usar o shader procedural dedicado.")
 		return
+
+	# A colisão deve reproduzir a mesma amostragem vertical da malha,
+	# e não apenas existir como um volume físico separado.
+	var corpo_terreno := piloto.get_node_or_null("ColisaoTerreno") as StaticBody3D
+	var colisao_terreno := corpo_terreno.get_node_or_null("CollisionShape3D") as CollisionShape3D if corpo_terreno != null else null
+	if corpo_terreno == null or colisao_terreno == null or not (colisao_terreno.shape is HeightMapShape3D) or corpo_terreno.collision_layer != 2:
+		_falhar("O piso precisa ter HeightMapShape3D ativo na camada física exclusiva.")
+		return
+	var heightmap := colisao_terreno.shape as HeightMapShape3D
+	var largura_esperada := 121
+	if heightmap.map_width != largura_esperada or heightmap.map_depth != largura_esperada or heightmap.map_data.size() != largura_esperada * largura_esperada:
+		_falhar("O heightmap precisa cobrir os 121 × 121 vértices da malha.")
+		return
+	var indice_centro := (largura_esperada / 2) * largura_esperada + largura_esperada / 2
+	var altura_colisao_centro := float(heightmap.map_data[indice_centro]) * colisao_terreno.scale.y
+	var altura_malha_centro := float(piloto.call("_altura_terreno", 0.0, 0.0))
+	if absf(altura_colisao_centro - altura_malha_centro) > 0.001:
+		_falhar("A altura física central diverge da superfície visual do terreno.")
+		return
+	await physics_frame
+	await physics_frame
+	var estado_fisico := piloto.get_world_3d().direct_space_state
+	for ponto_teste in [Vector2.ZERO, Vector2(-4.0, 0.0), Vector2(4.0, 0.0), Vector2(0.0, -4.0), Vector2(0.0, 4.0)]:
+		var consulta := PhysicsRayQueryParameters3D.create(
+			Vector3(ponto_teste.x, 50.0, ponto_teste.y),
+			Vector3(ponto_teste.x, -50.0, ponto_teste.y)
+		)
+		consulta.collision_mask = 2
+		consulta.collide_with_areas = false
+		consulta.collide_with_bodies = true
+		consulta.hit_back_faces = true
+		var impacto := estado_fisico.intersect_ray(consulta)
+		if impacto.is_empty() or impacto.get("collider") != corpo_terreno:
+			_falhar("A colisão caminhável do terreno falhou no ponto %s." % ponto_teste)
+			return
 	# O centro de circulação deve permanecer estável, mas a mata ao redor
 	# precisa ter variação real de altura, não apenas textura e árvores 3D.
 	var altura_centro := float(piloto.call("_altura_terreno", 0.0, 0.0))
