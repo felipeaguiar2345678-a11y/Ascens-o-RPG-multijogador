@@ -26,7 +26,7 @@ func _ready() -> void:
 	viewport_mundo.name = "ViewportMundo25D"
 	viewport_mundo.size = Vector2i(maxi(640, resolucao_viewport.x), maxi(360, resolucao_viewport.y))
 	viewport_mundo.transparent_bg = false
-	viewport_mundo.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	viewport_mundo.render_target_update_mode = SubViewport.UPDATE_ALWAYS if visible else SubViewport.UPDATE_DISABLED
 	container.add_child(viewport_mundo)
 
 	piloto = PILOTO_25D.instantiate() as Node3D
@@ -55,6 +55,8 @@ func desconectar_ator_jogador_2d() -> void:
 
 func definir_apresentacao_ativa(ativa: bool) -> void:
 	visible = ativa
+	if is_instance_valid(viewport_mundo):
+		viewport_mundo.render_target_update_mode = SubViewport.UPDATE_ALWAYS if ativa else SubViewport.UPDATE_DISABLED
 
 
 func obter_posicao_visual_jogador() -> Vector2:
