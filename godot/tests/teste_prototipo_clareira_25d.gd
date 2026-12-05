@@ -687,6 +687,7 @@ func _executar() -> void:
 	var energia_ambiente_dia := ambiente_visual.environment.ambient_light_energy
 	var opacidade_sombra_dia := luz_visual.shadow_opacity
 	var cor_nevoa_dia := ambiente_visual.environment.fog_light_color
+	var saturacao_dia := ambiente_visual.environment.adjustment_saturation
 	piloto.atualizar_contexto_visual({
 		"periodo": "noite",
 		"faseLunar": "lua_cheia",
@@ -697,6 +698,9 @@ func _executar() -> void:
 		return
 	if float(piloto.get("_alvo_opacidade_sombra")) > 0.25:
 		_falhar("As sombras noturnas precisam ser mais suaves que as diurnas.")
+		return
+	if float(piloto.get("_alvo_saturacao_color_grade")) >= saturacao_dia or float(piloto.get("_alvo_brilho_color_grade")) < 0.90:
+		_falhar("A paleta noturna precisa reduzir a saturação sem escurecer excessivamente a exploração.")
 		return
 	for _i in range(30):
 		await process_frame
@@ -711,6 +715,9 @@ func _executar() -> void:
 		return
 	if ambiente_visual.environment.fog_light_color.distance_to(cor_nevoa_dia) < 0.05:
 		_falhar("A névoa precisa acompanhar a temperatura de cor da noite, sem manter o tom esverdeado diurno.")
+		return
+	if ambiente_visual.environment.adjustment_saturation >= saturacao_dia:
+		_falhar("A saturação do cenário precisa fazer uma transição suave para a paleta noturna.")
 		return
 	piloto.atualizar_contexto_visual({"periodo": "dia"})
 
