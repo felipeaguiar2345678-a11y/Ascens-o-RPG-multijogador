@@ -1,0 +1,69 @@
+extends SceneTree
+
+const Repositorio = preload("res://scripts/repositorio_criaturas_servidor.gd")
+
+func _initialize() -> void:
+	var caminho := "user://teste_presenca_criatura_mundo.json"
+	_limpar(caminho)
+	var repositorio = Repositorio.new(caminho)
+	var criatura := {
+		"id":"criatura_spawn_ia_teste",
+		"nome":"Rastejante de Teste",
+		"descricao":"Espécie gerada usada para validar aparição e remoção no mapa.",
+		"rank":"E","raridade":"comum","nivel":1,
+		"vidaMaxima":80,"ataque":8,"defesa":4,"manaMaxima":0,
+		"agilidade":7,"poderMagico":0,"experienciaBase":4,"perigo":5,
+		"ecossistemaId":"floresta_arcana","bioma":"bosque","habitat":"floresta",
+		"habilidades":[],"tabelaDrops":[],"chefe":false
+	}
+	var registro := repositorio.registrar_criatura_gerada(criatura)
+	if not bool(registro.get("ok", false)):
+		_falhar("Não registrou a espécie gerada.")
+		return
+
+	# A criatura precisa aparecer no mapa antes de acumular vitórias sobre jogadores.
+	var aparicao := repositorio.registrar_aparicao_mundo("criatura_spawn_ia_teste", Vector2(620.0, 720.0))
+	if not bool(aparicao.get("ok", false)):
+		_falhar("Não registrou a primeira aparição: " + str(aparicao.get("erro", "")))
+		return
+	var persistidas := repositorio.listar_criaturas_persistentes()
+	if persistidas.size() != 1:
+		_falhar("A aparição recém-gerada não entrou no snapshot visual.")
+		return
+	var posicao: Dictionary = persistidas[0].get("posicaoMundo", {})
+	if not is_equal_approx(float(posicao.get("x", -1.0)), 620.0) or not is_equal_approx(float(posicao.get("y", -1.0)), 720.0):
+		_falhar("A posição inicial da criatura não foi preservada.")
+		return
+
+	if not repositorio.remover_presenca_mundo("criatura_spawn_ia_teste"):
+		_falhar("Não removeu a presença da criatura derrotada.")
+		return
+	if not repositorio.listar_criaturas_persistentes().is_empty():
+		_falhar("A criatura derrotada continuou aparecendo no snapshot do mapa.")
+		return
+
+	# Sobreviver a uma derrota de jogador continua tornando a criatura persistente.
+	var sobrevivente := repositorio.registrar_vitoria_sobre_jogador(
+		"uid_teste", "criatura_spawn_ia_teste", Vector2(630.0, 725.0)
+	)
+	if not bool(sobrevivente.get("ok", false)) or repositorio.listar_criaturas_persistentes().size() != 1:
+		_falhar("A persistência de uma criatura que derrotou um jogador foi quebrada.")
+		return
+
+	_limpar(caminho)
+	print("TESTE DE APARIÇÃO DE CRIATURA GERADA NO MUNDO: aprovado.")
+	quit(0)
+
+func _limpar(caminho: String) -> void:
+	for sufixo in ["", ".bak", ".tmp"]:
+		var destino := caminho + sufixo
+		if FileAccess.file_exists(destino):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(destino))
+
+func _falhar(mensagem: String) -> void:
+	_falhar_limpeza()
+	push_error("TESTE DE APARIÇÃO DE CRIATURA GERADA NO MUNDO: " + mensagem)
+	quit(1)
+
+func _falhar_limpeza() -> void:
+	_limpar("user://teste_presenca_criatura_mundo.json")
