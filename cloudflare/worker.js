@@ -1052,7 +1052,7 @@ async function handleWorldLease(request, env) {
   return jsonResponse({ acquired: true, ownerId: row.owner_id, expiresAt: row.expires_at });
 }
 
-async function autenticarServidorComLease(request, env) {
+export async function autenticarServidorComLease(request, env) {
   if (!env.WORLD_STATE || !env.WORLD_STORAGE_TOKEN) {
     return { valid: false, status: 503, error: "WORLD_STORAGE_NOT_CONFIGURED" };
   }
