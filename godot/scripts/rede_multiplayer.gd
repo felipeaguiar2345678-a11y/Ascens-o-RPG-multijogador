@@ -5071,6 +5071,23 @@ func solicitar_geracao_criatura_servidor(contexto: Dictionary) -> Dictionary:
 func registrar_criatura_gerada_servidor(criatura: Dictionary) -> Dictionary:
 	if not multiplayer.is_server() or _encerrando_persistencia_global:
 		return {"ok":false,"erro":"Somente o servidor pode registrar criaturas."}
+	var id_criatura := str(criatura.get("id", "")).strip_edges()
+	if id_criatura.is_empty():
+		return {"ok":false,"erro":"A espécie gerada não possui ID."}
+	# O cache D1 é idempotente: a mesma combinação de contexto e variationSlot
+	# retorna o mesmo ID. Repetir a importação não pode transformar isso em erro.
+	var existente := _repositorio_criaturas.obter_criatura(id_criatura)
+	if not existente.is_empty():
+		var mesmos_dados_base := (
+			str(existente.get("nome", "")) == str(criatura.get("nome", "")) and
+			str(existente.get("ecossistemaId", "")) == str(criatura.get("ecossistemaId", "")) and
+			str(existente.get("bioma", "")) == str(criatura.get("bioma", "")) and
+			str(existente.get("habitat", "")) == str(criatura.get("habitat", "")) and
+			str(existente.get("rank", "")) == str(criatura.get("rank", ""))
+		)
+		if not mesmos_dados_base:
+			return {"ok":false,"erro":"Colisão de ID: a espécie já registrada possui dados diferentes."}
+		return {"ok":true,"duplicada":true,"criatura":existente}
 	var resultado := _repositorio_criaturas.registrar_criatura_gerada(criatura)
 	if not bool(resultado.get("ok", false)):
 		return resultado
