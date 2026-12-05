@@ -327,7 +327,7 @@ O cache é global em D1 e fica separado do catálogo completo `creatures`, que o
 
 A resposta da rota de geração agora preserva os campos originais do Worker e também entrega os campos canônicos esperados pelo catálogo Godot:
 - `ecosystemId` também é exposto como `ecossistemaId`;
-- habilidades textuais são convertidas em registros com IDs estáveis dentro da resposta;
+- habilidades textuais são preservadas em `habilidadesTexto` e convertidas em registros com IDs estáveis no campo `habilidades`;
 - `drops` também é convertido para `tabelaDrops`, com raridade normalizada e chance percentual convertida para intervalo de 0 a 1;
 - os caminhos visuais vazios são expostos como `iconePath` e `detalhePath`.
 
