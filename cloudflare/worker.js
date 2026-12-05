@@ -328,7 +328,7 @@ const creatureSchema = {
   required: ["nome", "descricao", "rank", "nivel", "vidaMaxima", "ataque", "defesa", "manaMaxima", "agilidade", "poderMagico", "experienciaBase", "perigo", "bioma", "habitat", "raridade", "habilidades", "ataques", "drops"]
 };
 
-function validGeneratedCreature(creature, requestData) {
+export function validGeneratedCreature(creature, requestData) {
   const rankIndex = CREATURE_RANKS.indexOf(creature.rank);
   const requestedRankIndex = CREATURE_RANKS.indexOf(requestData.rank);
   const integerFields = ["nivel", "vidaMaxima", "ataque", "defesa", "manaMaxima", "agilidade", "poderMagico", "experienciaBase", "perigo"];
