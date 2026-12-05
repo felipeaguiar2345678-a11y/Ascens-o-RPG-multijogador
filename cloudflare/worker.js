@@ -1057,7 +1057,7 @@ export async function autenticarServidorComLease(request, env) {
     return { valid: false, status: 503, error: "WORLD_STORAGE_NOT_CONFIGURED" };
   }
   const authorization = request.headers.get("Authorization") || "";
-  const match = authorization.match(/^Bearer\\s+(.+)$/i);
+  const match = authorization.match(/^Bearer\s+(.+)$/i);
   if (!match || !secureTokenMatches(match[1], env.WORLD_STORAGE_TOKEN)) {
     return { valid: false, status: 401, error: "UNAUTHORIZED_SERVER" };
   }
