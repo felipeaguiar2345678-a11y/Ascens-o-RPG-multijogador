@@ -436,6 +436,7 @@ export function adaptarCriaturaParaGodot(criatura, requestData) {
       return { id: "habilidade_" + (indice + 1) + "_" + (slug || "criatura"), nome: texto };
     });
   const tabelaDrops = (Array.isArray(criatura.drops) ? criatura.drops : []).map((drop) => ({
+    ...drop,
     itemId: drop.itemId,
     nome: drop.nome,
     categoria: drop.tipo === "EQUIPAMENTO" ? "equipamento" : "material",
