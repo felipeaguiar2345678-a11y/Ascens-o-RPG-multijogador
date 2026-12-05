@@ -1472,6 +1472,9 @@ func _criar_ceu_mundo() -> void:
 	ceu_mundo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	camada.add_child(ceu_mundo)
 	RedeMultiplayer.relogio_mundo_atualizado.connect(ceu_mundo.atualizar_contexto)
+	# O cenário 2.5D consome o mesmo relógio global; não cria ciclo local.
+	if is_instance_valid(apresentacao_mundo_25d) and apresentacao_mundo_25d.has_method("atualizar_contexto_visual"):
+		RedeMultiplayer.relogio_mundo_atualizado.connect(apresentacao_mundo_25d.atualizar_contexto_visual)
 	# O céu permanece atrás do cenário; a iluminação fica acima do mundo e abaixo do HUD.
 	var camada_luz := CanvasLayer.new()
 	camada_luz.name = "IluminacaoAmbienteMundo"
@@ -1486,8 +1489,12 @@ func _criar_ceu_mundo() -> void:
 	if not contexto_inicial.is_empty():
 		ceu_mundo.atualizar_contexto(contexto_inicial)
 		iluminacao_ambiente_mundo.atualizar_contexto(contexto_inicial)
+		if is_instance_valid(apresentacao_mundo_25d) and apresentacao_mundo_25d.has_method("atualizar_contexto_visual"):
+			apresentacao_mundo_25d.atualizar_contexto_visual(contexto_inicial)
 
 func _capturar_contexto_visual(contexto: Dictionary) -> void:
+	if is_instance_valid(apresentacao_mundo_25d) and apresentacao_mundo_25d.has_method("atualizar_contexto_visual"):
+		apresentacao_mundo_25d.atualizar_contexto_visual(contexto)
 	if is_instance_valid(ceu_mundo):
 		ceu_mundo.atualizar_contexto(contexto)
 	if is_instance_valid(iluminacao_ambiente_mundo):
