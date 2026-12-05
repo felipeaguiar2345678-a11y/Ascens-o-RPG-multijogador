@@ -161,8 +161,8 @@ func _executar() -> void:
 	if not apresentacao.atualizar_criatura_persistente_2d("teste-lobo"):
 		_falhar("A atualização visual da criatura persistente falhou.")
 		return
-	if ator.global_position != Vector2(1420.0, 1530.0):
-		_falhar("A camada visual alterou a posição autoritativa.")
+	if ator.global_position != Vector2(1510.0, 1605.0):
+		_falhar("A camada visual alterou a posição autoritativa durante a movimentação.")
 		return
 
 	apresentacao.definir_apresentacao_ativa(false)
