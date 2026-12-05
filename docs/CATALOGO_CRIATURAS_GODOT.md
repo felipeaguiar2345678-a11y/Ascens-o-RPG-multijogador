@@ -3,6 +3,14 @@
 ## Objetivo
 O catálogo recebe criaturas completas fornecidas por um gerador confiável. As espécies não são uma lista artesanal e não são inventadas pelo cliente. O Worker legado já dispõe de uma rota JSON de geração; a versão Godot usa por enquanto o catálogo confiável e as espécies já persistidas, sem disparar geração paga automaticamente.
 
+## Contrato do gerador Cloudflare
+
+- O adaptador converte a raridade da espécie e de cada drop para os identificadores minúsculos aceitos pelo catálogo Godot (`comum` a `divino`), removendo acentos quando necessário.
+- As habilidades textuais originais são preservadas em `habilidadesTexto` e convertidas em registros `{id, nome}` para o formato do jogo.
+- Os drops convertem `chancePercentual` para a faixa decimal `chance` (0 a 1) e preservam identificador, nome e quantidades.
+- `cloudflare/tests/creature-godot-adapter.test.mjs` cobre o mapeamento de raridades e o contrato de saída; `.github/workflows/validar-cloudflare.yml` executa verificação de sintaxe e testes a cada alteração do Worker.
+- A adaptação de formato não cria `ecologia.populacao` nem `ecologia.territorio`; uma espécie só ganha grupo selvagem se esses dados forem fornecidos e validados explicitamente.
+
 ## Registro e validação
 - Arquivo de desenvolvimento: `user://dados/criaturas_online.json`, com cópia `.bak` e gravação temporária.
 - Cada criatura precisa de ID único, nome, descrição, rank E–SSS, raridade, nível, atributos de combate, experiência, perigo, ecossistema, bioma, habitat, habilidades e tabela de drops válida.
