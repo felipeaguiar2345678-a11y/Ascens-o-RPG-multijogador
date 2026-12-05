@@ -270,6 +270,12 @@ func _process(delta: float) -> void:
 	# movimentação ocorre em outro subsistema (rede, knockback ou teleporte).
 	if is_instance_valid(_ator_jogador_2d_externo) and is_instance_valid(_ponte_atores_25d):
 		_ponte_atores_25d.sincronizar_ator("jogador_local", maxf(delta, 1.0 / 120.0))
+	if is_instance_valid(_camera_25d) and is_instance_valid(_personagem_visual_25d):
+		# A câmera acompanha a representação do ator autoritativo. Sem isso,
+		# o personagem sai do enquadramento assim que atravessa a clareira.
+		var alvo_camera := _personagem_visual_25d.global_position
+		_camera_25d.global_position = alvo_camera + Vector3(0.0, 23.0, 24.0)
+		_camera_25d.look_at(alvo_camera + Vector3(0.0, 0.8, 0.0), Vector3.UP)
 	if _ambiente_visual == null or _luz_principal_visual == null:
 		return
 	# A mesma duração de transição atmosférica do céu 2D evita mudanças bruscas.
