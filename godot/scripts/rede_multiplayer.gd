@@ -5046,6 +5046,26 @@ func _publicar_mimicos() -> void:
 
 ## Inicia encontro somente quando chamado por lógica confiável do servidor.
 ## A criatura nunca é recebida por RPC do cliente.
+## Ponto interno do host para gerar, validar e persistir uma espécie no catálogo global.
+## Não é RPC e nunca pode ser chamado por um cliente diretamente.
+func solicitar_geracao_criatura_servidor(contexto: Dictionary) -> Dictionary:
+	if not multiplayer.is_server() or _encerrando_persistencia_global:
+		return {"ok":false,"erro":"Somente o host ativo pode solicitar geração."}
+	if _repositorio_mundo_remoto == null or not _repositorio_mundo_remoto.lease_ativa:
+		return {"ok":false,"erro":"Lease global indisponível; geração cancelada."}
+	var geracao: Dictionary = await _repositorio_mundo_remoto.gerar_criatura_servidor(contexto)
+	if not bool(geracao.get("ok", false)):
+		return geracao
+	var criatura: Variant = geracao.get("criatura", null)
+	if not (criatura is Dictionary):
+		return {"ok":false,"erro":"Resposta do gerador inválida."}
+	var registro := registrar_criatura_gerada_servidor(criatura)
+	if not bool(registro.get("ok", false)):
+		return registro
+	if not await _sincronizar_catalogo_criaturas_global():
+		return {"ok":false,"erro":"A espécie foi registrada, mas não houve confirmação da persistência global."}
+	return {"ok":true,"criatura":criatura,"cacheStatus":str(geracao.get("cacheStatus", ""))}
+
 ## Registra uma criatura entregue pelo gerador confiável do servidor.
 ## Esta função nunca é exposta como RPC de cliente.
 func registrar_criatura_gerada_servidor(criatura: Dictionary) -> Dictionary:
