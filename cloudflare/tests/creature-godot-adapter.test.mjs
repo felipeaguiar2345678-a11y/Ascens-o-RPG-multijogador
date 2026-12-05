@@ -62,3 +62,45 @@ test("adapta criatura gerada ao contrato do catálogo sem perder dados originais
   assert.equal(origem.raridade, "ÉPICO");
   assert.deepEqual(origem.habilidades, ["Brasa viva", "Olhos arcanos"]);
 });
+
+test("preserva drops de equipamento no formato de tabela aceito pelo catálogo", () => {
+  const origem = {
+    id: "criatura_teste_equipamento",
+    raridade: "MÍTICO",
+    habilidades: ["Corte ancestral"],
+    ataques: [{ id: "corte", danoBase: 12 }],
+    drops: [{
+      itemId: "lamina_guardiao",
+      nome: "Lâmina do guardião",
+      tipo: "EQUIPAMENTO",
+      raridade: "ÉPICO",
+      chancePercentual: 100,
+      quantidadeMinima: 1,
+      quantidadeMaxima: 1,
+      tipoEquipamento: "WEAPON",
+      raridadeEquipamento: "EPIC",
+      rankEquipamento: "A",
+      nivelRequerido: 40,
+      atributos: { strength: 10 },
+      efeitoEspecial: "Corte de energia"
+    }]
+  };
+  const contexto = {
+    ecosystemId: "floresta_arcana",
+    biome: "clareira_inicial",
+    habitat: "clareira",
+    isBoss: true
+  };
+
+  const adaptada = adaptarCriaturaParaGodot(origem, contexto);
+  const drop = adaptada.tabelaDrops[0];
+
+  assert.equal(adaptada.raridade, "mitico");
+  assert.deepEqual(adaptada.ataques, origem.ataques);
+  assert.equal(drop.itemId, "lamina_guardiao");
+  assert.equal(drop.categoria, "equipamento");
+  assert.equal(drop.raridade, "epico");
+  assert.equal(drop.chance, 1);
+  assert.equal(drop.quantidadeMinima, 1);
+  assert.equal(drop.quantidadeMaxima, 1);
+});
