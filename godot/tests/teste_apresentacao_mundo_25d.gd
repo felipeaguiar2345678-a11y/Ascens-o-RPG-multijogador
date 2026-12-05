@@ -61,6 +61,14 @@ func _executar() -> void:
 	if not apresentacao.registrar_jogador_remoto_2d("42", remoto, perfil_remoto):
 		_falhar("A apresentação oculta não armazenou o jogador remoto para registro tardio.")
 		return
+
+	var script_criatura = load("res://scripts/criatura_errante_visual.gd")
+	var criatura := script_criatura.new() as Node2D
+	criatura.configurar({"id": "teste-lobo", "nome": "Lobo Arcano", "especieId": "lobo", "posicao": Vector2(1250.0, 1510.0), "lider": true, "identidadeVisual": {"auraAtiva": true}})
+	root.add_child(criatura)
+	if not apresentacao.registrar_criatura_persistente_2d("teste-lobo", criatura):
+		_falhar("A apresentação oculta não armazenou a criatura persistente.")
+		return
 	ator.global_position = Vector2(1420.0, 1530.0)
 	apresentacao.definir_apresentacao_ativa(true)
 	await process_frame
@@ -84,8 +92,11 @@ func _executar() -> void:
 		return
 
 	var ponte = piloto.get("_ponte_atores_25d")
-	if ponte == null or ponte.obter_quantidade_atores() != 2:
-		_falhar("A ativação não registrou jogador local e jogador remoto na ponte.")
+	if ponte == null or ponte.obter_quantidade_atores() != 3:
+		_falhar("A ativação não registrou jogador local, jogador remoto e criatura na ponte.")
+		return
+	if ponte.obter_posicao_mundo_2d("criatura:teste-lobo").distance_to(criatura.global_position) > 0.001:
+		_falhar("A posição da criatura persistente não foi sincronizada no cenário 3D.")
 		return
 	if ponte.obter_posicao_mundo_2d("jogador_remoto:42").distance_to(remoto.global_position) > 0.001:
 		_falhar("A posição do jogador remoto não foi sincronizada no cenário 3D.")
@@ -109,6 +120,16 @@ func _executar() -> void:
 	if ponte.obter_quantidade_atores() != 1:
 		_falhar("A saída do jogador remoto não removeu seu registro visual.")
 		return
+
+	criatura.definir_lider(false)
+	criatura.configurar({"id": "teste-lobo", "nome": "Lobo Arcano", "especieId": "lobo", "posicao": criatura.global_position, "lider": false})
+	if not apresentacao.atualizar_criatura_persistente_2d("teste-lobo"):
+		_falhar("A atualização visual da criatura persistente falhou.")
+		return
+	apresentacao.remover_criatura_persistente_2d("teste-lobo")
+	if ponte.obter_quantidade_atores() != 1:
+		_falhar("A remoção da criatura persistente não limpou sua representação 3D.")
+		return
 	if ator.global_position != Vector2(1420.0, 1530.0):
 		_falhar("A camada visual alterou a posição autoritativa.")
 		return
@@ -126,9 +147,10 @@ func _executar() -> void:
 		return
 	ator.queue_free()
 	remoto.queue_free()
+	criatura.queue_free()
 	apresentacao.queue_free()
 	await process_frame
-	print("TESTE APRESENTACAO 2.5D: carregamento sob demanda, jogador local e remoto, movimento, aparência, desconexão, SubViewport e suspensão aprovados.")
+	print("TESTE APRESENTACAO 2.5D: carregamento sob demanda, jogadores, criaturas persistentes, movimento, aparência, remoção, SubViewport e suspensão aprovados.")
 	quit(0)
 
 
