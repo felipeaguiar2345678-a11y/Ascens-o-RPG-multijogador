@@ -210,5 +210,8 @@ test("rejeita criatura que troca o bioma canônico solicitado", async () => {
   };
   const contexto = { rank: "E", biome: "clareira_inicial", habitat: "clareira", isBoss: false };
   assert.equal(validGeneratedCreature(criatura, contexto), false);
-  assert.equal(validGeneratedCreature({ ...criatura, bioma: "clareira_inicial" }, contexto), true);
+  const biomaCorreto = { ...criatura, bioma: "clareira_inicial" };
+  assert.equal(validGeneratedCreature(biomaCorreto, contexto), true);
+  assert.equal(validGeneratedCreature({ ...biomaCorreto, habitat: "mata_fechada" }, contexto), false);
+  assert.equal(validGeneratedCreature(biomaCorreto, { ...contexto, habitat: "mata_fechada" }), false);
 });
