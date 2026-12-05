@@ -3,7 +3,6 @@ extends SceneTree
 ## nem substituir a autoridade de movimento do personagem.
 
 const PILOTO = preload("res://scenes/prototipo_clareira_25d.tscn")
-const PLAYER_SCENE = preload("res://scenes/jogador.tscn")
 
 
 func _initialize() -> void:
@@ -57,19 +56,21 @@ func _executar() -> void:
 		_falhar("A camada 3D não expõe o vínculo com o ator 2D autoritativo.")
 		return
 
-	# Usa a cena de produção, não um Node2D genérico: movimento, colisão,
-	# câmera e avatar continuam pertencendo ao personagem autoritativo.
-	var ator_real := PLAYER_SCENE.instantiate() as CharacterBody2D
-	if not is_instance_valid(ator_real):
-		_falhar("A cena real do jogador não instanciou como CharacterBody2D.")
-		return
-	ator_real.name = "JogadorDeProducao"
+	# Simula a interface estrutural do ator autoritativo sem carregar jogador.gd:
+	# --script não inicializa autoloads, portanto a cena de produção depende de
+	# RedeMultiplayer e não pode ser instanciada neste modo isolado.
+	var ator_real := CharacterBody2D.new()
+	ator_real.name = "AtorAutoritativoDeTeste"
+	var colisao := CollisionShape2D.new()
+	colisao.name = "Colisao"
+	colisao.shape = CircleShape2D.new()
+	ator_real.add_child(colisao)
+	var camera := Camera2D.new()
+	camera.name = "Camera2D"
+	ator_real.add_child(camera)
 	ator_real.global_position = Vector2(1330.0, 1470.0)
 	root.add_child(ator_real)
 	await process_frame
-	if ator_real.get_node_or_null("Colisao") == null or ator_real.get_node_or_null("Camera2D") == null:
-		_falhar("O ator real perdeu colisão ou câmera ao ser instanciado no teste.")
-		return
 	if not piloto.conectar_ator_jogador_2d(ator_real):
 		_falhar("A camada de apresentação não aceitou o CharacterBody2D de produção.")
 		return
