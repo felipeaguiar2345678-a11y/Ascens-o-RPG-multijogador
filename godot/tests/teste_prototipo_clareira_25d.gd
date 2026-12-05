@@ -589,8 +589,12 @@ func _executar() -> void:
 		if filho_cobertura.get_child_count() < 2 or filho_cobertura.get_child_count() > 4:
 			_falhar("Cada mancha de cobertura da mata precisa reunir duas a quatro gramíneas.")
 			return
-		for graminea in filho_cobertura.get_children():
-			if not graminea is Node3D or not graminea.name.begins_with("Graminea_"):
+		for pivo_graminea in filho_cobertura.get_children():
+			if not pivo_graminea is Node3D or pivo_graminea.name != "Pivo_Vegetacao" or pivo_graminea.get_child_count() != 1:
+				_falhar("Cada gramínea precisa de pivô de vento próprio e modelo 3D importado.")
+				return
+			var graminea := pivo_graminea.get_child(0) as Node3D
+			if graminea == null or not graminea.name.begins_with("Graminea_"):
 				_falhar("A cobertura rasteira precisa usar modelos 3D importados, não formas provisórias.")
 				return
 			if _encontrar_malha(graminea) == null:
