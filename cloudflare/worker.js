@@ -404,7 +404,7 @@ function validGeneratedCreature(creature, requestData) {
   return true;
 }
 
-function raridadeParaGodot(valor) {
+export function raridadeParaGodot(valor) {
   const chave = String(valor || "COMUM").trim().toLocaleUpperCase("pt-BR");
   const mapa = {
     "COMUM": "comum",
@@ -425,7 +425,7 @@ function raridadeParaGodot(valor) {
 // pelo catálogo Godot. A ecologia não é inventada aqui: sem população e
 // território validados, a espécie pode ser usada em encontros, mas não
 // recebe um grupo selvagem automático.
-function adaptarCriaturaParaGodot(criatura, requestData) {
+export function adaptarCriaturaParaGodot(criatura, requestData) {
   const habilidadesTexto = Array.isArray(criatura.habilidades) ? criatura.habilidades.slice() : [];
   const habilidades = habilidadesTexto
     .map((nome, indice) => {
@@ -446,6 +446,7 @@ function adaptarCriaturaParaGodot(criatura, requestData) {
   }));
   return {
     ...criatura,
+    raridade: raridadeParaGodot(criatura.raridade),
     ecossistemaId: requestData.ecosystemId,
     bioma: requestData.biome,
     habitat: requestData.habitat,
