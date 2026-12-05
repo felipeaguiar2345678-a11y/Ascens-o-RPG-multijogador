@@ -1052,6 +1052,32 @@ async function handleWorldLease(request, env) {
   return jsonResponse({ acquired: true, ownerId: row.owner_id, expiresAt: row.expires_at });
 }
 
+async function autenticarServidorComLease(request, env) {
+  if (!env.WORLD_STATE || !env.WORLD_STORAGE_TOKEN) {
+    return { valid: false, status: 503, error: "WORLD_STORAGE_NOT_CONFIGURED" };
+  }
+  const authorization = request.headers.get("Authorization") || "";
+  const match = authorization.match(/^Bearer\\s+(.+)$/i);
+  if (!match || !secureTokenMatches(match[1], env.WORLD_STORAGE_TOKEN)) {
+    return { valid: false, status: 401, error: "UNAUTHORIZED_SERVER" };
+  }
+  const ownerId = request.headers.get("X-World-Server-ID") || "";
+  const leaseToken = request.headers.get("X-World-Lease-Token") || "";
+  if (!/^server_[a-fA-F0-9]{32}$/.test(ownerId) || !/^[a-fA-F0-9]{64}$/.test(leaseToken)) {
+    return { valid: false, status: 401, error: "INVALID_SERVER_LEASE" };
+  }
+  try {
+    const lease = await env.WORLD_STATE.prepare(
+      "SELECT owner_id FROM world_server_lease WHERE world_id = ? AND owner_id = ? AND lease_token = ? AND expires_at > ?"
+    ).bind(GLOBAL_WORLD_ID, ownerId, leaseToken, Date.now()).first();
+    return lease?.owner_id === ownerId
+      ? { valid: true }
+      : { valid: false, status: 409, error: "WORLD_LEASE_NOT_ACTIVE" };
+  } catch {
+    return { valid: false, status: 503, error: "WORLD_LEASE_CHECK_FAILED" };
+  }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -1140,14 +1166,21 @@ export default {
       });
     }
 
-    if (path === "/api/creatures/generate" && method === "POST") {
-      const authentication = await verifyFirebaseToken(request);
-      if (!authentication.valid) {
-        return jsonResponse({
-          error: "UNAUTHORIZED",
-          message: "É necessário entrar em uma conta válida para continuar.",
-          reason: authentication.reason,
-        }, 401);
+    if ((path === "/api/creatures/generate" || path === "/api/server/creatures/generate") && method === "POST") {
+      if (path === "/api/server/creatures/generate") {
+        const authentication = await autenticarServidorComLease(request, env);
+        if (!authentication.valid) {
+          return jsonResponse({ error: authentication.error }, authentication.status);
+        }
+      } else {
+        const authentication = await verifyFirebaseToken(request);
+        if (!authentication.valid) {
+          return jsonResponse({
+            error: "UNAUTHORIZED",
+            message: "É necessário entrar em uma conta válida para continuar.",
+            reason: authentication.reason,
+          }, 401);
+        }
       }
 
       const parsedBody = await readJsonBodyLimited(request, 16000);
