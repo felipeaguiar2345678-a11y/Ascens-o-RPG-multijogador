@@ -141,13 +141,19 @@ func _ready() -> void:
 
 func definir_simulacao_visual_ativa(ativa: bool) -> void:
 	# A apresentação pode ficar oculta por longos períodos no mundo 2D.
-	# Pausar a árvore 3D evita vento, partículas e sincronizações sem utilidade
-	# enquanto o SubViewport não está sendo exibido.
+	# Pausar a árvore 3D e todos os SubViewports evita renderização fora da tela.
 	process_mode = Node.PROCESS_MODE_INHERIT if ativa else Node.PROCESS_MODE_DISABLED
+	var modo_atualizacao := SubViewport.UPDATE_ALWAYS if ativa else SubViewport.UPDATE_DISABLED
 	if is_instance_valid(_viewport_avatar_personagem_25d):
-		_viewport_avatar_personagem_25d.render_target_update_mode = (
-			SubViewport.UPDATE_ALWAYS if ativa else SubViewport.UPDATE_DISABLED
-		)
+		_viewport_avatar_personagem_25d.render_target_update_mode = modo_atualizacao
+	for registro in _jogadores_remotos_25d.values():
+		var viewport := registro.get("viewport") as SubViewport
+		if is_instance_valid(viewport):
+			viewport.render_target_update_mode = modo_atualizacao
+	for registro in _criaturas_persistentes_25d.values():
+		var viewport := registro.get("viewport") as SubViewport
+		if is_instance_valid(viewport):
+			viewport.render_target_update_mode = modo_atualizacao
 
 
 func _preparar_materiais() -> void:
