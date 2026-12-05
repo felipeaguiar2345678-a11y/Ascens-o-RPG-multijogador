@@ -1,0 +1,39 @@
+name: Validar Worker Cloudflare
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "cloudflare/**"
+      - ".github/workflows/validar-cloudflare.yml"
+  pull_request:
+    paths:
+      - "cloudflare/**"
+      - ".github/workflows/validar-cloudflare.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validar-cloudflare-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Verificar sintaxe e testes do Worker
+        working-directory: cloudflare
+        run: |
+          node --check worker.js
+          npm test
