@@ -32,6 +32,7 @@ O catálogo recebe criaturas completas fornecidas por um gerador confiável. As 
 - Não houve chamada de API paga nem geração de imagem nesta etapa.
 
 ## Integração com a sessão multiplayer
+- O registro no catálogo e a criação de grupos são operações separadas: o servidor só tenta criar grupo quando a espécie declara `ecologia.populacao` e `ecologia.territorio` válidos, e o território corresponde ao ambiente real. Após o registro confiável de uma espécie com esses dados, o servidor recarrega a fauna e publica o snapshot atualizado aos clientes conectados.
 - `RedeMultiplayer.registrar_criatura_gerada_servidor` só aceita chamadas no processo servidor.
 - Ao iniciar um combate, o servidor recupera a criatura pelo ID no catálogo; se ainda não estiver registrada, tenta registrar os dados recebidos da lógica interna confiável.
 - O estado de combate usa os atributos da cópia persistida, e não um pacote de atributos enviado pelo cliente.
