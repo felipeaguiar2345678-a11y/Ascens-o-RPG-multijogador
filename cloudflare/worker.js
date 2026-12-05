@@ -429,7 +429,7 @@ function adaptarCriaturaParaGodot(criatura, requestData) {
   const habilidades = (Array.isArray(criatura.habilidades) ? criatura.habilidades : [])
     .map((nome, indice) => {
       const texto = String(nome || "").trim();
-      const slug = texto.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")
+      const slug = texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
         .toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "")
         .slice(0, 48);
       return { id: "habilidade_" + (indice + 1) + "_" + (slug || "criatura"), nome: texto };
