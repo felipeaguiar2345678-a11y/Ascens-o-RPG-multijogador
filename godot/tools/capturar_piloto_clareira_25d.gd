@@ -24,8 +24,24 @@ func _capturar() -> void:
 		push_error("A câmera 3D do piloto não foi criada; captura cancelada.")
 		quit(1)
 		return
-	if piloto.get_node_or_null("Terreno") == null:
-		push_error("A malha de terreno não foi criada; captura cancelada.")
+	var camera := piloto.get_node_or_null("Camera3D") as Camera3D
+	if camera == null or camera.projection != Camera3D.PROJECTION_ORTHOGONAL or not camera.current:
+		push_error("A câmera 2.5D não está ativa em projeção ortogonal; captura cancelada.")
+		quit(1)
+		return
+	var terreno := piloto.get_node_or_null("Terreno") as MeshInstance3D
+	if terreno == null or terreno.mesh == null or terreno.mesh.get_surface_count() == 0:
+		push_error("A malha real do terreno não foi criada; captura cancelada.")
+		quit(1)
+		return
+	var corpo_terreno := piloto.get_node_or_null("ColisaoTerreno") as StaticBody3D
+	var colisao_terreno := corpo_terreno.get_node_or_null("CollisionShape3D") as CollisionShape3D if corpo_terreno != null else null
+	if colisao_terreno == null or colisao_terreno.shape == null:
+		push_error("O terreno visual não possui colisão física; captura cancelada.")
+		quit(1)
+		return
+	if piloto.get_node_or_null("Ambiente") == null or piloto.get_node_or_null("LuzPrincipal") == null:
+		push_error("A iluminação e o ambiente 3D não foram inicializados; captura cancelada.")
 		quit(1)
 		return
 	if piloto.get_child_count() < 25:
