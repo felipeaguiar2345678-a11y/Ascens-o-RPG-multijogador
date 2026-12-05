@@ -78,6 +78,7 @@ func _obter_textura_arvore_arcana(indice: int) -> Texture2D:
 
 var mapa_bioma_tiled: Node2D
 var jogador: CharacterBody2D
+var apresentacao_mundo_25d: CanvasLayer
 var companheiro: CharacterBody2D
 var painel_companheiro_hud: Label
 var _ultimo_resumo_companheiro := ""
@@ -212,6 +213,10 @@ func _ready() -> void:
 		if perfil.carregar_snapshot(snapshot, RedeMultiplayer.uid_autenticado):
 			jogador.position = perfil.posicao_mundo
 	add_child(jogador)
+	apresentacao_mundo_25d = get_node_or_null("ApresentacaoMundo25D") as CanvasLayer
+	if is_instance_valid(apresentacao_mundo_25d) and apresentacao_mundo_25d.has_method("conectar_ator_jogador_2d"):
+		if not bool(apresentacao_mundo_25d.call("conectar_ator_jogador_2d", jogador)):
+			push_warning("A apresentação 2.5D não conectou o personagem local; o mundo 2D continua como apresentação ativa.")
 	_adicionar_serpente_do_mundo()
 
 	var camera := jogador.get_node("Camera2D") as Camera2D
