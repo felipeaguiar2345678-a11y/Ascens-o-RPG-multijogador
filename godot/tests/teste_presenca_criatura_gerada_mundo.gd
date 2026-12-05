@@ -35,6 +35,26 @@ func _initialize() -> void:
 		_falhar("A posição inicial da criatura não foi preservada.")
 		return
 
+	# Atualizações válidas substituem a posição; coordenadas fora do mundo são rejeitadas
+	# sem apagar nem deslocar a última aparição confirmada.
+	var atualizacao := repositorio.registrar_aparicao_mundo("criatura_spawn_ia_teste", Vector2(700.0, 810.0))
+	if not bool(atualizacao.get("ok", false)):
+		_falhar("Não atualizou uma aparição já existente.")
+		return
+	var fora_do_mundo := repositorio.registrar_aparicao_mundo("criatura_spawn_ia_teste", Vector2(2401.0, 810.0))
+	if bool(fora_do_mundo.get("ok", false)):
+		_falhar("Aceitou uma aparição fora dos limites horizontais do mundo.")
+		return
+	var fora_vertical := repositorio.registrar_aparicao_mundo("criatura_spawn_ia_teste", Vector2(700.0, 1601.0))
+	if bool(fora_vertical.get("ok", false)):
+		_falhar("Aceitou uma aparição fora dos limites verticais do mundo.")
+		return
+	persistidas = repositorio.listar_criaturas_persistentes()
+	posicao = persistidas[0].get("posicaoMundo", {})
+	if not is_equal_approx(float(posicao.get("x", -1.0)), 700.0) or not is_equal_approx(float(posicao.get("y", -1.0)), 810.0):
+		_falhar("Uma coordenada inválida alterou a última posição confirmada.")
+		return
+
 	if not repositorio.remover_presenca_mundo("criatura_spawn_ia_teste"):
 		_falhar("Não removeu a presença da criatura derrotada.")
 		return
