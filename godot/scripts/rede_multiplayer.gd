@@ -5687,6 +5687,11 @@ func iniciar_combate_servidor(peer_id: int, criatura_servidor: Dictionary) -> bo
 		criatura_catalogada = _repositorio_criaturas.obter_criatura(criatura_id)
 	if criatura_catalogada.is_empty():
 		return false
+	var ecologia_catalogada: Dictionary = criatura_catalogada.get("ecologia", {})
+	var populacao_catalogada: Dictionary = ecologia_catalogada.get("populacao", {})
+	var territorio_catalogado: Dictionary = ecologia_catalogada.get("territorio", {})
+	var possui_grupo_ecologico := not populacao_catalogada.is_empty() and not territorio_catalogado.is_empty()
+	var precisa_aparecer_no_mapa := not possui_grupo_ecologico and not bool(criatura_catalogada.get("presencaMundoAtiva", false))
 	var criatura_combate: Dictionary = criatura_catalogada.duplicate(true)
 	if criatura_servidor.has("liderNato"):
 		criatura_combate["liderNato"] = bool(criatura_servidor.get("liderNato", false))
@@ -5706,7 +5711,7 @@ func iniciar_combate_servidor(peer_id: int, criatura_servidor: Dictionary) -> bo
 	var descoberta := _repositorio_criaturas.registrar_descoberta(uid, criatura_id)
 	if not bool(descoberta.get("ok", false)):
 		return false
-	if especie_recem_gerada:
+	if precisa_aparecer_no_mapa:
 		var aparicao := _repositorio_criaturas.registrar_aparicao_mundo(criatura_id, _jogadores_no_mundo[peer_id])
 		if not bool(aparicao.get("ok", false)):
 			push_error("A espécie gerada foi catalogada, mas sua aparição no mundo não pôde ser persistida: " + str(aparicao.get("erro", "")))
