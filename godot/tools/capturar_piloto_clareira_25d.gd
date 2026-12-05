@@ -36,10 +36,16 @@ func _capturar() -> void:
 		return
 	var corpo_terreno := piloto.get_node_or_null("ColisaoTerreno") as StaticBody3D
 	var colisao_terreno := corpo_terreno.get_node_or_null("CollisionShape3D") as CollisionShape3D if corpo_terreno != null else null
-	if colisao_terreno == null or colisao_terreno.shape == null:
-		push_error("O terreno visual não possui colisão física; captura cancelada.")
+	if colisao_terreno == null or colisao_terreno.shape == null or not corpo_terreno.is_inside_tree():
+		push_error("O terreno visual não possui colisão física ativa; captura cancelada.")
 		quit(1)
 		return
+	if not colisao_terreno.disabled and colisao_terreno.shape is ConcavePolygonShape3D:
+		var faces_colisao := (colisao_terreno.shape as ConcavePolygonShape3D).get_faces()
+		if faces_colisao.size() < 3:
+			push_error("A forma de colisão do terreno está vazia; captura cancelada.")
+			quit(1)
+			return
 	if piloto.get_node_or_null("Ambiente") == null or piloto.get_node_or_null("LuzPrincipal") == null:
 		push_error("A iluminação e o ambiente 3D não foram inicializados; captura cancelada.")
 		quit(1)
