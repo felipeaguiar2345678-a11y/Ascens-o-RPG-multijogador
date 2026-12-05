@@ -321,3 +321,14 @@ A reserva tem trava temporária de 90 segundos. Duas solicitações concorrentes
 O cache é global em D1 e fica separado do catálogo completo `creatures`, que o servidor Godot já sincroniza pelo snapshot global e revisão CAS. Quando a espécie for importada e registrada no catálogo Godot, as ocorrências no mundo e nos encontros reutilizam essa ficha.
 
 **Migração necessária antes de habilitar a rota:** aplicar `cloudflare/migrations/0004_generated_creature_cache.sql` no D1. O endpoint `/health` passa a exigir essa tabela para declarar a persistência pronta. Esta alteração de código não executa migration, deploy nem geração paga.
+
+
+## Compatibilidade do retorno do Worker com o catálogo Godot
+
+A resposta da rota de geração agora preserva os campos originais do Worker e também entrega os campos canônicos esperados pelo catálogo Godot:
+- `ecosystemId` também é exposto como `ecossistemaId`;
+- habilidades textuais são convertidas em registros com IDs estáveis dentro da resposta;
+- `drops` também é convertido para `tabelaDrops`, com raridade normalizada e chance percentual convertida para intervalo de 0 a 1;
+- os caminhos visuais vazios são expostos como `iconePath` e `detalhePath`.
+
+Essa adaptação resolve a incompatibilidade estrutural entre a ficha JSON do Worker e o validador do catálogo. Ela **não** inventa `ecologia.populacao` nem `ecologia.territorio`: a espécie pode ser catalogada e selecionada para encontros, mas só terá grupo selvagem quando dados ecológicos completos e território compatível forem fornecidos e validados pelo servidor. A chamada automática do Worker pelo processo Godot e a publicação do resultado no catálogo global ainda são etapas separadas.
