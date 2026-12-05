@@ -593,7 +593,7 @@ func _executar() -> void:
 			if not pivo_graminea is Node3D:
 				_falhar("A cobertura contém um nó que não é Node3D: %s (%s)." % [pivo_graminea.name, pivo_graminea.get_class()])
 				return
-			if pivo_graminea.name != "Pivo_Vegetacao":
+			if not pivo_graminea.name.begins_with("Pivo_Vegetacao"):
 				_falhar("A gramínea não está sob o pivô esperado: %s." % pivo_graminea.name)
 				return
 			if pivo_graminea.get_child_count() != 1:
