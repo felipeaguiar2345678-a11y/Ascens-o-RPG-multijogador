@@ -2,7 +2,7 @@ extends CanvasLayer
 ## Camada reutilizável para apresentar o piloto 3D dentro do mundo 2D.
 ## Começa oculta: não cobre o mapa principal nem altera a simulação até ativação explícita.
 
-const PILOTO_25D: PackedScene = preload("res://scenes/prototipo_clareira_25d.tscn")
+const CAMINHO_PILOTO_25D := "res://scenes/prototipo_clareira_25d.tscn"
 
 @export var resolucao_viewport := Vector2i(1280, 720)
 @export var iniciar_oculta := true
@@ -36,7 +36,11 @@ func _ready() -> void:
 func _criar_piloto() -> void:
 	if is_instance_valid(piloto) or not is_instance_valid(viewport_mundo):
 		return
-	piloto = PILOTO_25D.instantiate() as Node3D
+	var cena_piloto := load(CAMINHO_PILOTO_25D) as PackedScene
+	if cena_piloto == null:
+		push_error("A cena do piloto 2.5D não pôde ser carregada.")
+		return
+	piloto = cena_piloto.instantiate() as Node3D
 	if piloto == null:
 		push_error("A apresentação 2.5D não conseguiu instanciar o piloto Node3D.")
 		return
