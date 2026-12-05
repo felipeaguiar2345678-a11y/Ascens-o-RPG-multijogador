@@ -823,7 +823,7 @@ func registrar_criatura_persistente_2d(id_criatura: String, origem: Node2D) -> b
 	if id.is_empty() or not is_instance_valid(origem) or not is_instance_valid(_ponte_atores_25d):
 		return false
 	if _criaturas_persistentes_25d.has(id):
-		return true
+		return atualizar_criatura_persistente_2d(id)
 	var viewport_criatura := SubViewport.new()
 	viewport_criatura.name = "ViewportCriatura25D_" + str(abs(id.hash()))
 	viewport_criatura.size = Vector2i(128, 128)
