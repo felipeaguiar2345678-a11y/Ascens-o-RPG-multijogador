@@ -2,7 +2,6 @@ extends SceneTree
 ## Testa a apresentação 2.5D sob demanda, sem ativá-la na cena de produção.
 
 const APRESENTACAO: PackedScene = preload("res://scenes/apresentacao_mundo_25d.tscn")
-const MUNDO_PRINCIPAL: PackedScene = preload("res://scenes/mundo_principal.tscn")
 
 
 func _initialize() -> void:
@@ -10,13 +9,16 @@ func _initialize() -> void:
 
 
 func _executar() -> void:
-	var estado_mundo := MUNDO_PRINCIPAL.get_state()
-	var encontrou_apresentacao := false
-	for indice in range(estado_mundo.get_node_count()):
-		if str(estado_mundo.get_node_name(indice)) == "ApresentacaoMundo25D":
-			encontrou_apresentacao = true
-			break
-	if not encontrou_apresentacao:
+	# A cena principal depende do autoload RedeMultiplayer. Como este teste
+	# roda via --script (sem inicializar autoloads), inspecionamos o arquivo
+	# da cena sem carregar o script do mundo e sem gerar falso erro de compilação.
+	var arquivo_mundo := FileAccess.open("res://scenes/mundo_principal.tscn", FileAccess.READ)
+	if arquivo_mundo == null:
+		_falhar("Não foi possível ler a cena principal para verificar a integração 2.5D.")
+		return
+	var texto_mundo := arquivo_mundo.get_as_text()
+	arquivo_mundo.close()
+	if not texto_mundo.contains("path=\\"res://scenes/apresentacao_mundo_25d.tscn\\") or not texto_mundo.contains('[node name="ApresentacaoMundo25D"'):
 		_falhar("A cena principal precisa conter a camada 2.5D integrada, porém oculta.")
 		return
 
