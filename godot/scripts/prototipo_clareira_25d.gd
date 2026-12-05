@@ -246,6 +246,10 @@ func _criar_particulas_ambiente() -> void:
 func _process(delta: float) -> void:
 	_tempo_vento += delta
 	_atualizar_vento_arvores()
+	# Mantém o visual 3D acompanhando o ator autoritativo mesmo quando a
+	# movimentação ocorre em outro subsistema (rede, knockback ou teleporte).
+	if is_instance_valid(_ator_jogador_2d_externo) and is_instance_valid(_ponte_atores_25d):
+		_ponte_atores_25d.sincronizar_ator("jogador_local", maxf(delta, 1.0 / 120.0))
 	if _ambiente_visual == null or _luz_principal_visual == null:
 		return
 	# A mesma duração de transição atmosférica do céu 2D evita mudanças bruscas.
@@ -738,13 +742,24 @@ func conectar_ator_jogador_2d(ator_autoritativo: Node2D) -> bool:
 		return true
 	_ponte_atores_25d.remover_ator("jogador_local", false)
 	_ator_jogador_2d_externo = ator_autoritativo
-	return _ponte_atores_25d.registrar_ator(
+	var registrado := _ponte_atores_25d.registrar_ator(
 		"jogador_local",
 		ator_autoritativo,
 		_personagem_visual_25d,
 		_avatar_personagem_25d,
 		Callable(self, "_altura_terreno")
 	)
+	if not registrado:
+		_ator_jogador_2d_externo = null
+		if is_instance_valid(_origem_jogador_2d_25d):
+			_ponte_atores_25d.registrar_ator(
+				"jogador_local",
+				_origem_jogador_2d_25d,
+				_personagem_visual_25d,
+				_avatar_personagem_25d,
+				Callable(self, "_altura_terreno")
+			)
+	return registrado
 
 
 func desconectar_ator_jogador_2d() -> void:
