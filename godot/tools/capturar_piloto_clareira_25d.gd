@@ -48,6 +48,9 @@ func _capturar() -> void:
 			return
 	# Amostra o núcleo livre em cinco pontos. Um único acerto no centro
 	# esconderia falhas de colisão nas bordas da área caminhável.
+	# A inserção de StaticBody3D/ConcavePolygonShape3D pode chegar ao broadphase
+	# depois do primeiro tick; sincronizamos dois ciclos antes das consultas.
+	await physics_frame
 	await physics_frame
 	var pontos_teste := [
 		Vector2.ZERO,
@@ -65,9 +68,13 @@ func _capturar() -> void:
 		consulta_fisica.collide_with_bodies = true
 		# Isola o terreno dos colisores de decoração que compartilham o mundo 3D.
 		consulta_fisica.collision_mask = 2
+		consulta_fisica.hit_back_faces = true
 		var impacto_terreno := espaco_fisico.intersect_ray(consulta_fisica)
 		if impacto_terreno.is_empty() or impacto_terreno.get("collider") != corpo_terreno:
-			push_error("A colisão do terreno falhou no ponto caminhável %s; captura cancelada." % ponto)
+			var nome_colisor := str(impacto_terreno.get("collider", "nenhum")) if not impacto_terreno.is_empty() else "nenhum"
+			var posicao_terreno := corpo_terreno.global_position
+			var faces_diagnostico := (colisao_terreno.shape as ConcavePolygonShape3D).get_faces().size() if colisao_terreno.shape is ConcavePolygonShape3D else 0
+			push_error("Colisão do terreno falhou em %s; hit=%s, layer=%d, mask=%d, faces=%d, origem=%s, corpo=%s." % [ponto, nome_colisor, corpo_terreno.collision_layer, consulta_fisica.collision_mask, faces_diagnostico, origem_raio, posicao_terreno])
 			quit(1)
 			return
 
