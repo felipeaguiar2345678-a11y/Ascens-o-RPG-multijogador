@@ -1,0 +1,63 @@
+extends CanvasLayer
+## Camada reutilizável para apresentar o piloto 3D dentro do mundo 2D.
+## Começa oculta: não cobre o mapa principal nem altera a simulação até ativação explícita.
+
+const PILOTO_25D: PackedScene = preload("res://scenes/prototipo_clareira_25d.tscn")
+
+@export var resolucao_viewport := Vector2i(1280, 720)
+@export var iniciar_oculta := true
+
+var viewport_mundo: SubViewport
+var piloto: Node3D
+var _ator_autoritativo: Node2D
+
+
+func _ready() -> void:
+	name = "ApresentacaoMundo25D"
+	layer = 0
+	visible = not iniciar_oculta
+	var container := SubViewportContainer.new()
+	container.name = "ContainerVisual25D"
+	container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	container.stretch = true
+	add_child(container)
+
+	viewport_mundo = SubViewport.new()
+	viewport_mundo.name = "ViewportMundo25D"
+	viewport_mundo.size = Vector2i(maxi(640, resolucao_viewport.x), maxi(360, resolucao_viewport.y))
+	viewport_mundo.transparent_bg = false
+	viewport_mundo.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	container.add_child(viewport_mundo)
+
+	piloto = PILOTO_25D.instantiate() as Node3D
+	if piloto == null:
+		push_error("A apresentação 2.5D não conseguiu instanciar o piloto Node3D.")
+		return
+	viewport_mundo.add_child(piloto)
+	if is_instance_valid(_ator_autoritativo):
+		conectar_ator_jogador_2d(_ator_autoritativo)
+
+
+func conectar_ator_jogador_2d(ator: Node2D) -> bool:
+	if not is_instance_valid(ator):
+		return false
+	_ator_autoritativo = ator
+	if not is_instance_valid(piloto):
+		return true
+	return bool(piloto.call("conectar_ator_jogador_2d", ator))
+
+
+func desconectar_ator_jogador_2d() -> void:
+	if is_instance_valid(piloto):
+		piloto.call("desconectar_ator_jogador_2d")
+	_ator_autoritativo = null
+
+
+func definir_apresentacao_ativa(ativa: bool) -> void:
+	visible = ativa
+
+
+func obter_posicao_visual_jogador() -> Vector2:
+	if not is_instance_valid(piloto):
+		return Vector2.ZERO
+	return piloto.call("obter_posicao_mundo_2d_do_avatar")
