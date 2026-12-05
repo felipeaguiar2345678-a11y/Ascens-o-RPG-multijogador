@@ -939,7 +939,7 @@ func _criar_subbosque_distante() -> void:
 			var modelo := MODELOS_SAMAMBAIAS[modelo_indice].instantiate() as Node3D
 			modelo.name = "ModeloVegetacao"
 			modelo.scale = Vector3.ONE * (0.24 if modelo_indice == 0 else 0.32)
-			samambaia.add_child(modelo)
+			_anexar_pivo_vento_vegetacao(samambaia, modelo, posicao.x, posicao.y)
 			add_child(samambaia)
 			indice_samambaia += 1
 
@@ -999,7 +999,7 @@ func _criar_cobertura_mata_distante() -> void:
 			modelo.position = Vector3(cos(angulo_parte) * raio, 0.0, sin(angulo_parte) * raio)
 			var escala_base: float = 0.42 if modelo_indice == 0 else 0.36
 			modelo.scale = Vector3.ONE * (escala_base + gerador.randf_range(0.0, 0.12))
-			touceira.add_child(modelo)
+			_anexar_pivo_vento_vegetacao(touceira, modelo, posicao.x + modelo.position.x, posicao.y + modelo.position.z)
 		add_child(touceira)
 		indice += 1
 

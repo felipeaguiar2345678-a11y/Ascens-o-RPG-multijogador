@@ -49,6 +49,9 @@ func _executar() -> void:
 		var pivo_baixo := (registro as Dictionary).get("pivo") as Node3D
 		if pivo_baixo != null and pivo_baixo.name == "Pivo_Vegetacao":
 			vegetacao_baixa_animada += 1
+	if not codigo_piloto.contains("_anexar_pivo_vento_vegetacao(samambaia, modelo, posicao.x, posicao.y)") or not codigo_piloto.contains("_anexar_pivo_vento_vegetacao(touceira, modelo, posicao.x + modelo.position.x, posicao.y + modelo.position.z)"):
+		_falhar("O sub-bosque distante também precisa participar do vento localizado.")
+		return
 	if vegetacao_baixa_animada < 20 or not codigo_piloto.contains("func _anexar_pivo_vento_vegetacao(") or not codigo_piloto.contains("_anexar_pivo_vento_vegetacao(samambaia,") or not codigo_piloto.contains("_anexar_pivo_vento_vegetacao(tufo,"):
 		_falhar("Samambaias e touceiras precisam reagir ao vento por pivôs próprios, mantendo suas bases ancoradas.")
 		return
