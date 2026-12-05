@@ -6391,9 +6391,6 @@ func _processar_acao_pve_peer(peer_id: int, acao: String, alvo_selecionado_id: S
 					push_error("Não foi possível registrar o corpo derrotado para domesticação: " + str(corpo.get("erro", "")))
 		if algum_corpo_atualizado:
 			rpc("_receber_grupos_selvagens", _lista_visual_individuos_grupos())
-		if removeu_presenca_gerada:
-			_carregar_criaturas_persistentes()
-			rpc("_receber_criaturas_persistentes", _lista_visual_criaturas())
 		var periodo_recompensa := str(novo_estado.get("periodo", "dia"))
 		var xp_concedido := 0
 		var companheiro_recebeu_essencia := false
@@ -6423,6 +6420,9 @@ func _processar_acao_pve_peer(peer_id: int, acao: String, alvo_selecionado_id: S
 			drops.append_array(await concluir_combate_e_conceder_drops(peer_id, criatura_derrotada, {"periodo":periodo_recompensa}))
 			if not _sessao_peer_ativa(peer_id, uid_sessao, geracao_sessao):
 				return
+		if removeu_presenca_gerada:
+			_carregar_criaturas_persistentes()
+			rpc("_receber_criaturas_persistentes", _lista_visual_criaturas())
 		if companheiro_recebeu_essencia:
 			var perfil_com_companheiro: Dictionary = _repositorio_perfis.carregar_ou_criar(uid)
 			if not perfil_com_companheiro.is_empty():
