@@ -83,6 +83,7 @@ var _viewport_avatar_personagem_25d: SubViewport
 var _personagem_visual_25d: Node3D
 var _ponte_atores_25d
 var _origem_jogador_2d_25d: Node2D
+var _ator_jogador_2d_externo: Node2D
 var _alvo_cor_fundo := Color("#344b39")
 var _alvo_cor_ambiente := Color("#d4dfc8")
 var _alvo_cor_nevoa := Color("#a7b79a")
@@ -726,19 +727,55 @@ func _atualizar_avatar_personagem_25d(perfil: Dictionary) -> void:
 		_avatar_personagem_25d.configurar(perfil)
 
 
+func conectar_ator_jogador_2d(ator_autoritativo: Node2D) -> bool:
+	# Vincula a representação ao Node2D real, sem copiar sua posição para
+	# um ator fictício nem alterar a autoridade de movimento/rede.
+	if not is_instance_valid(ator_autoritativo):
+		return false
+	if not is_instance_valid(_ponte_atores_25d) or not is_instance_valid(_personagem_visual_25d):
+		return false
+	if _ator_jogador_2d_externo == ator_autoritativo:
+		return true
+	_ponte_atores_25d.remover_ator("jogador_local", false)
+	_ator_jogador_2d_externo = ator_autoritativo
+	return _ponte_atores_25d.registrar_ator(
+		"jogador_local",
+		ator_autoritativo,
+		_personagem_visual_25d,
+		_avatar_personagem_25d,
+		Callable(self, "_altura_terreno")
+	)
+
+
+func desconectar_ator_jogador_2d() -> void:
+	if not is_instance_valid(_ponte_atores_25d):
+		return
+	_ponte_atores_25d.remover_ator("jogador_local", false)
+	_ator_jogador_2d_externo = null
+	if is_instance_valid(_origem_jogador_2d_25d):
+		_ponte_atores_25d.registrar_ator(
+			"jogador_local",
+			_origem_jogador_2d_25d,
+			_personagem_visual_25d,
+			_avatar_personagem_25d,
+			Callable(self, "_altura_terreno")
+		)
+
+
 func sincronizar_posicao_jogador_2d(
 	posicao_mundo: Vector2,
 	_intensidade_movimento: float = 0.0,
 	_direcao: Vector2 = Vector2.ZERO
 ) -> void:
-	# A origem 2D recebe a posição da simulação; a ponte gerencia a projeção
-	# para 3D e amostra a altura do terreno sem assumir a autoridade do ator.
-	if not is_instance_valid(_origem_jogador_2d_25d) or not is_instance_valid(_ponte_atores_25d):
+	if not is_instance_valid(_ponte_atores_25d):
 		return
-	_origem_jogador_2d_25d.global_position = posicao_mundo
+	# A API antiga atualiza o ator interno; no modo conectado, a posição
+	# vem diretamente do nó autoritativo e este argumento não o sobrescreve.
+	if not is_instance_valid(_ator_jogador_2d_externo):
+		if not is_instance_valid(_origem_jogador_2d_25d):
+			return
+		_origem_jogador_2d_25d.global_position = posicao_mundo
 	_ponte_atores_25d.sincronizar_ator("jogador_local", 1.0 / 60.0)
-	# Atualiza imediatamente para que chamadas de movimento e testes observem
-	# a câmera já alinhada; _process mantém o acompanhamento contínuo.
 	_atualizar_camera_25d()
 
 
