@@ -18,7 +18,7 @@ func _executar() -> void:
 		return
 	var texto_mundo := arquivo_mundo.get_as_text()
 	arquivo_mundo.close()
-if not texto_mundo.contains("res://scenes/apresentacao_mundo_25d.tscn") or not texto_mundo.contains("ApresentacaoMundo25D"):
+	if not texto_mundo.contains("res://scenes/apresentacao_mundo_25d.tscn") or not texto_mundo.contains("ApresentacaoMundo25D"):
 		_falhar("A cena principal precisa conter a camada 2.5D integrada, porém oculta.")
 		return
 
