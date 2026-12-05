@@ -7,6 +7,7 @@ const SISTEMA_EVOLUCAO = preload("res://scripts/sistema_evolucao_criaturas.gd")
 const SISTEMA_ECOLOGIA = preload("res://scripts/sistema_ecologia_criaturas.gd")
 const SISTEMA_MIGRACAO = preload("res://scripts/sistema_migracao_coordenadas.gd")
 const SISTEMA_SERPENTE_MUNDO = preload("res://scripts/sistema_serpente_mundo.gd")
+const SISTEMA_AMBIENTES_MUNDO = preload("res://scripts/sistema_ambientes_mundo.gd")
 const RANKS := ["E", "D", "C", "B", "A", "S", "SS", "SSS"]
 const RARIDADES := ["comum", "incomum", "raro", "epico", "lendario", "mitico", "divino", "transcendente", "unico"]
 const ECOSSISTEMAS := ["montanhas_gelidas", "floresta_arcana", "imperio", "central", "sombras", "deserto_ancestral", "mar_eternal"]
@@ -273,6 +274,11 @@ func registrar_aparicao_mundo(criatura_id: String, posicao_mundo: Vector2) -> Di
 	if not criaturas.has(criatura_id):
 		return {"ok":false,"erro":"A espécie precisa estar registrada antes de aparecer no mundo."}
 	var criatura: Dictionary = criaturas[criatura_id].duplicate(true)
+	var contexto := SISTEMA_AMBIENTES_MUNDO.obter_contexto(posicao_mundo)
+	if contexto.is_empty():
+		return {"ok":false,"erro":"A posição não pertence a uma região terrestre válida do mundo."}
+	if not SISTEMA_AMBIENTES_MUNDO.contexto_corresponde_a_especie(contexto, criatura):
+		return {"ok":false,"erro":"O ambiente informado não corresponde ao ecossistema, bioma e habitat declarados pela espécie."}
 	var posicao := {"x":posicao_mundo.x,"y":posicao_mundo.y}
 	criatura["posicaoMundo"] = posicao.duplicate(true)
 	criatura["origemMundo"] = posicao.duplicate(true)
