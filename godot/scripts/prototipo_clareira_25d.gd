@@ -85,6 +85,7 @@ var _ponte_atores_25d
 var _origem_jogador_2d_25d: Node2D
 var _ator_jogador_2d_externo: Node2D
 var _jogadores_remotos_25d: Dictionary = {}
+var _criaturas_persistentes_25d: Dictionary = {}
 var _alvo_cor_fundo := Color("#344b39")
 var _alvo_cor_ambiente := Color("#d4dfc8")
 var _alvo_cor_nevoa := Color("#a7b79a")
@@ -814,6 +815,88 @@ func remover_jogador_remoto_2d(id_jogador: String) -> void:
 
 func obter_quantidade_jogadores_remotos_25d() -> int:
 	return _jogadores_remotos_25d.size()
+
+
+
+func registrar_criatura_persistente_2d(id_criatura: String, origem: Node2D) -> bool:
+	var id := id_criatura.strip_edges()
+	if id.is_empty() or not is_instance_valid(origem) or not is_instance_valid(_ponte_atores_25d):
+		return false
+	if _criaturas_persistentes_25d.has(id):
+		return true
+	var viewport_criatura := SubViewport.new()
+	viewport_criatura.name = "ViewportCriatura25D_" + str(abs(id.hash()))
+	viewport_criatura.size = Vector2i(128, 128)
+	viewport_criatura.transparent_bg = true
+	viewport_criatura.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	viewport_criatura.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	add_child(viewport_criatura)
+	var raiz := Node2D.new()
+	raiz.position = Vector2(64.0, 64.0)
+	viewport_criatura.add_child(raiz)
+	var desenho := Node2D.new()
+	desenho.name = "RenderCriaturaPersistente"
+	raiz.add_child(desenho)
+	origem.draw.connect(Callable(desenho, "queue_redraw")) if false else null
+	# Reaproveita o desenho ecológico original, incluindo espécie, mutações,
+	# aura de líder e animação, sem criar uma segunda entidade de jogo.
+	var sprite := Sprite3D.new()
+	sprite.name = "CriaturaPersistente3D"
+	sprite.texture = viewport_criatura.get_texture()
+	sprite.pixel_size = 0.025
+	sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	sprite.shaded = true
+	sprite.position = Vector3(0.0, 0.72, 0.0)
+	sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var visual := Node3D.new()
+	visual.name = "VisualCriatura25D_" + str(abs(id.hash()))
+	visual.add_child(sprite)
+	add_child(visual)
+	# A textura é atualizada por um proxy que desenha a criatura original.
+	var proxy_script := load("res://scripts/criatura_errante_visual.gd")
+	var proxy := proxy_script.new() as Node2D
+	proxy.name = "ProxyCriatura25D"
+	raiz.add_child(proxy)
+	if origem.has_method("get"):
+		for propriedade in ["nome_criatura", "eh_chefe", "eh_lider", "esta_morta", "mutacoes", "comportamento", "identidade_visual", "aura_lider", "titulo_lider", "especie_id", "habitat", "bioma"]:
+			proxy.set(propriedade, origem.get(propriedade))
+	proxy.queue_redraw()
+	if not _ponte_atores_25d.registrar_ator("criatura:" + id, origem, visual, proxy, Callable(self, "_altura_terreno")):
+		visual.queue_free()
+		viewport_criatura.queue_free()
+		return false
+	_criaturas_persistentes_25d[id] = {"origem": origem, "visual": visual, "viewport": viewport_criatura, "proxy": proxy}
+	return true
+
+
+func atualizar_criatura_persistente_2d(id_criatura: String) -> bool:
+	if not _criaturas_persistentes_25d.has(id_criatura):
+		return false
+	var registro: Dictionary = _criaturas_persistentes_25d[id_criatura]
+	var origem := registro.get("origem") as Node2D
+	var proxy := registro.get("proxy") as Node2D
+	if not is_instance_valid(origem) or not is_instance_valid(proxy):
+		return false
+	for propriedade in ["nome_criatura", "eh_chefe", "eh_lider", "esta_morta", "mutacoes", "comportamento", "identidade_visual", "aura_lider", "titulo_lider", "especie_id", "habitat", "bioma"]:
+		proxy.set(propriedade, origem.get(propriedade))
+	proxy.queue_redraw()
+	return true
+
+
+func remover_criatura_persistente_2d(id_criatura: String) -> void:
+	if not _criaturas_persistentes_25d.has(id_criatura):
+		return
+	_ponte_atores_25d.remover_ator("criatura:" + id_criatura)
+	var registro: Dictionary = _criaturas_persistentes_25d[id_criatura]
+	_criaturas_persistentes_25d.erase(id_criatura)
+	for chave in ["visual", "viewport"]:
+		var no := registro.get(chave) as Node
+		if is_instance_valid(no):
+			no.queue_free()
+
+
+func obter_quantidade_criaturas_persistentes_25d() -> int:
+	return _criaturas_persistentes_25d.size()
 
 
 func _atualizar_avatar_personagem_25d(perfil: Dictionary) -> void:
