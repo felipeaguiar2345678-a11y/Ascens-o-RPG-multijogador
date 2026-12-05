@@ -12,6 +12,9 @@ func _executar() -> void:
 	root.add_child(piloto)
 	await process_frame
 	await process_frame
+	if not is_instance_valid(piloto) or not piloto.has_method("conectar_ator_jogador_2d"):
+		_falhar("A cena do piloto 2.5D não carregou seus métodos de integração.")
+		return
 
 	var ator_real := Node2D.new()
 	ator_real.name = "AtorAutoritativoTeste"
