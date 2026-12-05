@@ -45,6 +45,13 @@ func _executar() -> void:
 		_falhar("A resolução mínima do SubViewport não foi respeitada.")
 		return
 
+	# O relógio global pode atualizar enquanto o piloto está oculto e ainda não existe.
+	var contexto_global := {"periodo": "noite", "eventoLunar": "lua_cheia", "cicloId": "teste-42"}
+	if not apresentacao.has_method("atualizar_contexto_visual"):
+		_falhar("A apresentação precisa receber o contexto do relógio global.")
+		return
+	apresentacao.atualizar_contexto_visual(contexto_global)
+
 	var ator := CharacterBody2D.new()
 	ator.name = "AtorAutoritativoTeste"
 	ator.global_position = Vector2(1360.0, 1490.0)
@@ -76,6 +83,9 @@ func _executar() -> void:
 	var piloto := apresentacao.get("piloto") as Node3D
 	if not apresentacao.visible or piloto == null or viewport.get_camera_3d() == null:
 		_falhar("A ativação não instanciou a cena 3D e sua câmera.")
+		return
+	if piloto.get("contexto_ciclo_visual") != contexto_global:
+		_falhar("O piloto 2.5D não recebeu o último contexto global acumulado enquanto estava oculto.")
 		return
 	if viewport.render_target_update_mode != SubViewport.UPDATE_ALWAYS:
 		_falhar("A renderização deve ser retomada ao ativar a apresentação.")
