@@ -98,6 +98,21 @@ func _executar() -> void:
 	if ponte.obter_posicao_mundo_2d("criatura:teste-lobo").distance_to(criatura.global_position) > 0.001:
 		_falhar("A posição da criatura persistente não foi sincronizada no cenário 3D.")
 		return
+	var criaturas_25d: Dictionary = piloto.get("_criaturas_persistentes_25d")
+	var registro_criatura: Dictionary = criaturas_25d.get("teste-lobo", {})
+	var visual_criatura := registro_criatura.get("visual") as Node3D
+	var viewport_criatura := registro_criatura.get("viewport") as SubViewport
+	var proxy_criatura := registro_criatura.get("proxy") as Node2D
+	if not is_instance_valid(visual_criatura) or not is_instance_valid(viewport_criatura) or not is_instance_valid(proxy_criatura):
+		_falhar("A criatura persistente precisa possuir visual 3D, SubViewport e proxy de desenho.")
+		return
+	var sprite_criatura := visual_criatura.get_node_or_null("CriaturaPersistente3D") as Sprite3D
+	if sprite_criatura == null or sprite_criatura.texture == null or sprite_criatura.texture != viewport_criatura.get_texture():
+		_falhar("O Sprite3D da criatura não está ligado à textura renderizada pelo SubViewport.")
+		return
+	if str(proxy_criatura.get("nome_criatura")) != "Lobo Arcano" or not bool(proxy_criatura.get("eh_lider")) or not bool(proxy_criatura.get("aura_lider")):
+		_falhar("A identidade, liderança e aura da criatura não chegaram ao proxy visual 3D.")
+		return
 	if ponte.obter_posicao_mundo_2d("jogador_remoto:42").distance_to(remoto.global_position) > 0.001:
 		_falhar("A posição do jogador remoto não foi sincronizada no cenário 3D.")
 		return
