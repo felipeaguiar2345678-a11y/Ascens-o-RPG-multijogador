@@ -713,7 +713,7 @@ func _executar() -> void:
 	if luz_visual.shadow_opacity >= opacidade_sombra_dia:
 		_falhar("As sombras precisam ficar mais suaves à noite para preservar a leitura da vegetação.")
 		return
-	if ambiente_visual.environment.fog_light_color.distance_to(cor_nevoa_dia) < 0.05:
+	if Vector3(ambiente_visual.environment.fog_light_color.r, ambiente_visual.environment.fog_light_color.g, ambiente_visual.environment.fog_light_color.b).distance_to(Vector3(cor_nevoa_dia.r, cor_nevoa_dia.g, cor_nevoa_dia.b)) < 0.05:
 		_falhar("A névoa precisa acompanhar a temperatura de cor da noite, sem manter o tom esverdeado diurno.")
 		return
 	if ambiente_visual.environment.adjustment_saturation >= saturacao_dia:
