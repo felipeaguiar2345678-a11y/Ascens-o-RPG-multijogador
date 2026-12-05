@@ -104,3 +104,28 @@ test("preserva drops de equipamento no formato de tabela aceito pelo catálogo",
   assert.equal(drop.quantidadeMinima, 1);
   assert.equal(drop.quantidadeMaxima, 1);
 });
+
+test("não inventa ecologia nem população para espécies geradas", () => {
+  const origem = {
+    id: "criatura_sem_ecologia",
+    nome: "Vigia Nebuloso",
+    raridade: "RARO",
+    habilidades: ["Véu de névoa"],
+    drops: []
+  };
+  const contexto = {
+    ecosystemId: "floresta_arcana",
+    biome: "clareira_inicial",
+    habitat: "clareira",
+    isBoss: false
+  };
+
+  const adaptada = adaptarCriaturaParaGodot(origem, contexto);
+
+  assert.equal(adaptada.ecossistemaId, contexto.ecosystemId);
+  assert.equal(adaptada.bioma, contexto.biome);
+  assert.equal(adaptada.habitat, contexto.habitat);
+  assert.equal(Object.hasOwn(adaptada, "ecologia"), false);
+  assert.equal(Object.hasOwn(adaptada, "populacao"), false);
+  assert.equal(Object.hasOwn(adaptada, "territorio"), false);
+});
