@@ -2699,6 +2699,9 @@ func _adicionar_jogador_remoto(id_jogador: int, posicao: Vector2, perfil_visual:
 	remoto.add_child(area_interacao)
 	add_child(remoto)
 	jogadores_remotos[id_jogador] = remoto
+	if is_instance_valid(apresentacao_mundo_25d) and apresentacao_mundo_25d.has_method("registrar_jogador_remoto_2d"):
+		if not bool(apresentacao_mundo_25d.call("registrar_jogador_remoto_2d", str(id_jogador), remoto, perfil_visual)):
+			push_warning("O jogador remoto %s não foi registrado na apresentação 2.5D." % id_jogador)
 
 func _ao_tocar_jogador_remoto(_viewport: Node, evento: InputEvent, _indice_forma: int, id_jogador: int) -> void:
 	var toque_valido := false
@@ -2723,6 +2726,8 @@ func _atualizar_perfil_visual_remoto(id_jogador: int, perfil_visual: Dictionary)
 	var avatar := remoto.get_node_or_null("AvatarPersonagem")
 	if avatar != null:
 		avatar.configurar(perfil_visual)
+	if is_instance_valid(apresentacao_mundo_25d) and apresentacao_mundo_25d.has_method("atualizar_perfil_jogador_remoto_2d"):
+		apresentacao_mundo_25d.call("atualizar_perfil_jogador_remoto_2d", str(id_jogador), perfil_visual)
 
 func _atualizar_posicao_jogador_remoto(id_jogador: int, posicao: Vector2) -> void:
 	if id_jogador == multiplayer.get_unique_id():
@@ -2740,6 +2745,8 @@ func _remover_jogador_remoto(id_jogador: int) -> void:
 		return
 	var remoto: Node = jogadores_remotos[id_jogador]
 	jogadores_remotos.erase(id_jogador)
+	if is_instance_valid(apresentacao_mundo_25d) and apresentacao_mundo_25d.has_method("remover_jogador_remoto_2d"):
+		apresentacao_mundo_25d.call("remover_jogador_remoto_2d", str(id_jogador))
 	if is_instance_valid(remoto):
 		remoto.queue_free()
 
