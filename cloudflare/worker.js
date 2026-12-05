@@ -426,7 +426,8 @@ function raridadeParaGodot(valor) {
 // território validados, a espécie pode ser usada em encontros, mas não
 // recebe um grupo selvagem automático.
 function adaptarCriaturaParaGodot(criatura, requestData) {
-  const habilidades = (Array.isArray(criatura.habilidades) ? criatura.habilidades : [])
+  const habilidadesTexto = Array.isArray(criatura.habilidades) ? criatura.habilidades.slice() : [];
+  const habilidades = habilidadesTexto
     .map((nome, indice) => {
       const texto = String(nome || "").trim();
       const slug = texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
@@ -448,6 +449,7 @@ function adaptarCriaturaParaGodot(criatura, requestData) {
     ecossistemaId: requestData.ecosystemId,
     bioma: requestData.biome,
     habitat: requestData.habitat,
+    habilidadesTexto,
     habilidades,
     tabelaDrops,
     chefe: Boolean(requestData.isBoss),
