@@ -1561,6 +1561,9 @@ func _criar_arbusto(posicao: Vector2, variante: int) -> void:
 func _aplicar_material_arbusto(no: Node) -> void:
 	if no is MeshInstance3D:
 		var instancia := no as MeshInstance3D
+		# Arbustos próximos mantêm volume e textura, mas não projetam centenas de
+		# sombras recortadas sobrepostas; as árvores maiores preservam esse papel.
+		instancia.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if instancia.mesh != null:
 			for superficie in range(instancia.mesh.get_surface_count()):
 				var original := instancia.get_active_material(superficie) as StandardMaterial3D
@@ -1639,6 +1642,9 @@ func _criar_vegetacao_rasteira() -> void:
 
 func _anexar_pivo_vento_vegetacao(raiz: Node3D, modelo: Node3D, x: float, z: float) -> void:
 	# O pivô move apenas as folhas; a base da planta continua ancorada no relevo.
+	# Folhagem baixa usa iluminação ambiente e sombras recebidas, sem custo de
+	# shadow caster por folha/tufo em dispositivos móveis.
+	_desativar_sombras_recursivo(modelo)
 	var pivo := Node3D.new()
 	var nome_pivo := "Pivo_Vegetacao"
 	if raiz.has_node(nome_pivo):
@@ -1648,6 +1654,13 @@ func _anexar_pivo_vento_vegetacao(raiz: Node3D, modelo: Node3D, x: float, z: flo
 	raiz.add_child(pivo)
 	pivo.add_child(modelo)
 	_arvores_vento.append({"pivo": pivo, "x": x, "z": z})
+
+func _desativar_sombras_recursivo(no: Node) -> void:
+	if no is GeometryInstance3D:
+		(no as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for filho in no.get_children():
+		_desativar_sombras_recursivo(filho)
+
 
 func _alinhar_ao_relevo(no: Node3D, x: float, z: float, intensidade: float = 0.68) -> void:
 	# Pequenas plantas acompanham a inclinação local sem alterar sua posição
@@ -1761,6 +1774,7 @@ func _criar_flores() -> void:
 		var modelo_indice := posmod(indice, MODELOS_FLORES.size())
 		var modelo := MODELOS_FLORES[modelo_indice].instantiate() as Node3D
 		modelo.name = "ModeloFlores"
+		_desativar_sombras_recursivo(modelo)
 		modelo.scale = Vector3.ONE * (0.54 + gerador.randf_range(0.0, 0.16))
 		canteiro.add_child(modelo)
 		add_child(canteiro)
@@ -1814,6 +1828,7 @@ func _criar_cogumelos() -> void:
 		for cogumelo_indice in range(MODELOS_COGUMELOS.size()):
 			var modelo := MODELOS_COGUMELOS[cogumelo_indice].instantiate() as Node3D
 			modelo.name = "Cogumelo_%02d" % cogumelo_indice
+			_desativar_sombras_recursivo(modelo)
 			modelo.position = deslocamentos[cogumelo_indice]
 			var escala: float = [1.0, 0.34, 0.48][cogumelo_indice]
 			modelo.scale = Vector3.ONE * escala * (0.92 + gerador.randf_range(0.0, 0.16))
