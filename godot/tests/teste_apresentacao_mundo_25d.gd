@@ -24,6 +24,9 @@ func _executar() -> void:
 	if viewport == null or piloto == null or viewport.get_camera_3d() == null:
 		_falhar("O componente não montou SubViewport, piloto e câmera.")
 		return
+	if viewport.render_target_update_mode != SubViewport.UPDATE_DISABLED:
+		_falhar("O SubViewport oculto deve suspender a renderização para poupar GPU.")
+		return
 	if viewport.size.x < 640 or viewport.size.y < 360:
 		_falhar("A resolução mínima do SubViewport não foi respeitada.")
 		return
@@ -46,7 +49,13 @@ func _executar() -> void:
 	if not apresentacao.visible:
 		_falhar("A ativação explícita da camada não funcionou.")
 		return
+	if viewport.render_target_update_mode != SubViewport.UPDATE_ALWAYS:
+		_falhar("A renderização deve ser retomada ao ativar a apresentação.")
+		return
 	apresentacao.definir_apresentacao_ativa(false)
+	if viewport.render_target_update_mode != SubViewport.UPDATE_DISABLED:
+		_falhar("A renderização deve ser suspensa novamente ao ocultar a apresentação.")
+		return
 	apresentacao.desconectar_ator_jogador_2d()
 	if apresentacao.get("_ator_autoritativo") != null:
 		_falhar("O componente não limpou a referência do ator ao desconectar.")
