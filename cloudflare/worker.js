@@ -404,6 +404,58 @@ function validGeneratedCreature(creature, requestData) {
   return true;
 }
 
+function raridadeParaGodot(valor) {
+  const chave = String(valor || "COMUM").trim().toLocaleUpperCase("pt-BR");
+  const mapa = {
+    "COMUM": "comum",
+    "INCOMUM": "incomum",
+    "RARO": "raro",
+    "ÉPICO": "epico",
+    "EPICO": "epico",
+    "LENDÁRIO": "lendario",
+    "LENDARIO": "lendario",
+    "MÍTICO": "mitico",
+    "MITICO": "mitico",
+    "MUNDO": "divino"
+  };
+  return mapa[chave] || "comum";
+}
+
+// Mantém o contrato original do Worker e acrescenta os nomes esperados
+// pelo catálogo Godot. A ecologia não é inventada aqui: sem população e
+// território validados, a espécie pode ser usada em encontros, mas não
+// recebe um grupo selvagem automático.
+function adaptarCriaturaParaGodot(criatura, requestData) {
+  const habilidades = (Array.isArray(criatura.habilidades) ? criatura.habilidades : [])
+    .map((nome, indice) => {
+      const texto = String(nome || "").trim();
+      const slug = texto.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")
+        .toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "")
+        .slice(0, 48);
+      return { id: "habilidade_" + (indice + 1) + "_" + (slug || "criatura"), nome: texto };
+    });
+  const tabelaDrops = (Array.isArray(criatura.drops) ? criatura.drops : []).map((drop) => ({
+    itemId: drop.itemId,
+    nome: drop.nome,
+    categoria: drop.tipo === "EQUIPAMENTO" ? "equipamento" : "material",
+    raridade: raridadeParaGodot(drop.raridade),
+    chance: Number(drop.chancePercentual) / 100,
+    quantidadeMinima: drop.quantidadeMinima,
+    quantidadeMaxima: drop.quantidadeMaxima
+  }));
+  return {
+    ...criatura,
+    ecossistemaId: requestData.ecosystemId,
+    bioma: requestData.biome,
+    habitat: requestData.habitat,
+    habilidades,
+    tabelaDrops,
+    chefe: Boolean(requestData.isBoss),
+    iconePath: "",
+    detalhePath: ""
+  };
+}
+
 async function generateCreature(env, requestData) {
   if (!env.OPENAI_API_KEY) {
     return jsonResponse({ error: "AI_NOT_CONFIGURED", message: "A chave da IA não está configurada." }, 503);
@@ -492,7 +544,7 @@ async function generateCreature(env, requestData) {
     return jsonResponse({ error: "CREATURE_VALIDATION_FAILED", message: "A criatura gerada não passou pelas validações do jogo." }, 422);
   }
 
-  return jsonResponse({
+  const criaturaGerada = {
     id: "criatura_" + crypto.randomUUID(),
     ...generated,
     ecosystemId: requestData.ecosystemId,
@@ -502,7 +554,8 @@ async function generateCreature(env, requestData) {
     imagemIconeCaminho: "",
     imagemDetalhadaCaminho: "",
     versao: 1
-  }, 201);
+  };
+  return jsonResponse(adaptarCriaturaParaGodot(criaturaGerada, requestData), 201);
 }
 
 
