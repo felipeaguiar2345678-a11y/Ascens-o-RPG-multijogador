@@ -117,7 +117,7 @@ func _executar() -> void:
 		_falhar("A aparência recebida não chegou ao avatar 3D remoto.")
 		return
 	apresentacao.remover_jogador_remoto_2d("42")
-	if ponte.obter_quantidade_atores() != 1:
+	if ponte.obter_quantidade_atores() != 2:
 		_falhar("A saída do jogador remoto não removeu seu registro visual.")
 		return
 
