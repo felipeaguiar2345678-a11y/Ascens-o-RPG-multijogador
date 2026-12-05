@@ -103,6 +103,12 @@ test("preserva drops de equipamento no formato de tabela aceito pelo catálogo",
   assert.equal(drop.chance, 1);
   assert.equal(drop.quantidadeMinima, 1);
   assert.equal(drop.quantidadeMaxima, 1);
+  assert.equal(drop.tipoEquipamento, "WEAPON");
+  assert.equal(drop.raridadeEquipamento, "EPIC");
+  assert.equal(drop.rankEquipamento, "A");
+  assert.equal(drop.nivelRequerido, 40);
+  assert.deepEqual(drop.atributos, { strength: 10 });
+  assert.equal(drop.efeitoEspecial, "Corte de energia");
 });
 
 test("não inventa ecologia nem população para espécies geradas", () => {
