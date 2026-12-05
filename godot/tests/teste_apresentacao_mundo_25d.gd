@@ -96,6 +96,19 @@ func _executar() -> void:
 		_falhar("A câmera 2.5D precisa acompanhar o personagem autoritativo durante a exploração.")
 		return
 
+	# Simula deslocamento real do ator de origem (como movimento, teleporte ou
+	# atualização de rede) e confirma que avatar e câmera avançam juntos.
+	ator.global_position = Vector2(1510.0, 1605.0)
+	await process_frame
+	await process_frame
+	if apresentacao.obter_posicao_visual_jogador().distance_to(ator.global_position) > 0.001:
+		_falhar("O avatar 2.5D não acompanhou o deslocamento do ator autoritativo.")
+		return
+	var camera_esperada := alvo_visual_3d.global_position + Vector3(0.0, 23.0, 24.0)
+	if camera_25d.global_position.distance_to(camera_esperada) > 0.01:
+		_falhar("A câmera 2.5D não acompanhou o personagem após sua movimentação.")
+		return
+
 	var ponte = piloto.get("_ponte_atores_25d")
 	if ponte == null or ponte.obter_quantidade_atores() != 3:
 		_falhar("A ativação não registrou jogador local, jogador remoto e criatura na ponte.")
