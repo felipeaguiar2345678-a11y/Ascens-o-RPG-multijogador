@@ -40,12 +40,16 @@ func _capturar() -> void:
 		push_error("O terreno visual não possui colisão física ativa; captura cancelada.")
 		quit(1)
 		return
-	if not colisao_terreno.disabled and colisao_terreno.shape is ConcavePolygonShape3D:
-		var faces_colisao := (colisao_terreno.shape as ConcavePolygonShape3D).get_faces()
-		if faces_colisao.size() < 3:
-			push_error("A forma de colisão do terreno está vazia; captura cancelada.")
-			quit(1)
-			return
+	if not (colisao_terreno.shape is HeightMapShape3D):
+		push_error("A colisão do terreno precisa usar HeightMapShape3D para acompanhar o relevo; captura cancelada.")
+		quit(1)
+		return
+	var mapa_colisao := colisao_terreno.shape as HeightMapShape3D
+	var largura_mapa := 121
+	if mapa_colisao.map_width != largura_mapa or mapa_colisao.map_depth != largura_mapa or mapa_colisao.map_data.size() != largura_mapa * largura_mapa:
+		push_error("O heightmap de colisão não cobre toda a malha do terreno; captura cancelada.")
+		quit(1)
+		return
 	# Amostra o núcleo livre em cinco pontos. Um único acerto no centro
 	# esconderia falhas de colisão nas bordas da área caminhável.
 	# A inserção de StaticBody3D/ConcavePolygonShape3D pode chegar ao broadphase
@@ -73,8 +77,8 @@ func _capturar() -> void:
 		if impacto_terreno.is_empty() or impacto_terreno.get("collider") != corpo_terreno:
 			var nome_colisor := str(impacto_terreno.get("collider", "nenhum")) if not impacto_terreno.is_empty() else "nenhum"
 			var posicao_terreno := corpo_terreno.global_position
-			var faces_diagnostico := (colisao_terreno.shape as ConcavePolygonShape3D).get_faces().size() if colisao_terreno.shape is ConcavePolygonShape3D else 0
-			push_error("Colisão do terreno falhou em %s; hit=%s, layer=%d, mask=%d, faces=%d, origem=%s, corpo=%s." % [ponto, nome_colisor, corpo_terreno.collision_layer, consulta_fisica.collision_mask, faces_diagnostico, origem_raio, posicao_terreno])
+			var dados_mapa := mapa_colisao.map_data.size()
+			push_error("Colisão do terreno falhou em %s; hit=%s, layer=%d, mask=%d, heightmap=%dx%d (%d amostras), origem=%s, corpo=%s." % [ponto, nome_colisor, corpo_terreno.collision_layer, consulta_fisica.collision_mask, mapa_colisao.map_width, mapa_colisao.map_depth, dados_mapa, origem_raio, posicao_terreno])
 			quit(1)
 			return
 
