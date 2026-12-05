@@ -834,10 +834,6 @@ func registrar_criatura_persistente_2d(id_criatura: String, origem: Node2D) -> b
 	var raiz := Node2D.new()
 	raiz.position = Vector2(64.0, 64.0)
 	viewport_criatura.add_child(raiz)
-	var desenho := Node2D.new()
-	desenho.name = "RenderCriaturaPersistente"
-	raiz.add_child(desenho)
-	origem.draw.connect(Callable(desenho, "queue_redraw")) if false else null
 	# Reaproveita o desenho ecológico original, incluindo espécie, mutações,
 	# aura de líder e animação, sem criar uma segunda entidade de jogo.
 	var sprite := Sprite3D.new()
