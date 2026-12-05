@@ -46,15 +46,28 @@ func _capturar() -> void:
 			push_error("A forma de colisão do terreno está vazia; captura cancelada.")
 			quit(1)
 			return
+	# Amostra o núcleo livre em cinco pontos. Um único acerto no centro
+	# esconderia falhas de colisão nas bordas da área caminhável.
 	await physics_frame
-	var consulta_fisica := PhysicsRayQueryParameters3D.create(Vector3(0.0, 50.0, 0.0), Vector3(0.0, -50.0, 0.0))
-	consulta_fisica.collide_with_areas = false
-	consulta_fisica.collide_with_bodies = true
-	var impacto_terreno := piloto.get_world_3d().direct_space_state.intersect_ray(consulta_fisica)
-	if impacto_terreno.is_empty() or impacto_terreno.get("collider") != corpo_terreno:
-		push_error("A colisão do terreno não respondeu ao teste físico por raio; captura cancelada.")
-		quit(1)
-		return
+	var pontos_teste := [
+		Vector2.ZERO,
+		Vector2(-4.0, 0.0),
+		Vector2(4.0, 0.0),
+		Vector2(0.0, -4.0),
+		Vector2(0.0, 4.0)
+	]
+	var espaco_fisico := piloto.get_world_3d().direct_space_state
+	for ponto in pontos_teste:
+		var origem_raio := Vector3(ponto.x, 50.0, ponto.y)
+		var destino_raio := Vector3(ponto.x, -50.0, ponto.y)
+		var consulta_fisica := PhysicsRayQueryParameters3D.create(origem_raio, destino_raio)
+		consulta_fisica.collide_with_areas = false
+		consulta_fisica.collide_with_bodies = true
+		var impacto_terreno := espaco_fisico.intersect_ray(consulta_fisica)
+		if impacto_terreno.is_empty() or impacto_terreno.get("collider") != corpo_terreno:
+			push_error("A colisão do terreno falhou no ponto caminhável %s; captura cancelada." % ponto)
+			quit(1)
+			return
 
 	if piloto.get_node_or_null("Ambiente") == null or piloto.get_node_or_null("LuzPrincipal") == null:
 		push_error("A iluminação e o ambiente 3D não foram inicializados; captura cancelada.")
