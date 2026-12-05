@@ -98,6 +98,13 @@ func _executar() -> void:
 	if pivo_vegetacao_teste == null or raiz_vegetacao_teste == null:
 		_falhar("Não foi possível localizar uma samambaia com pivô de vento independente.")
 		return
+	var modelo_vegetacao_teste := raiz_vegetacao_teste.get_node_or_null("Pivo_Vegetacao/ModeloVegetacao")
+	if modelo_vegetacao_teste == null or _contar_malhas_com_sombra(modelo_vegetacao_teste) > 0:
+		_falhar("A folhagem baixa não pode projetar sombras individuais em massa.")
+		return
+	if _contar_malhas_com_sombra(casca_teste) == 0:
+		_falhar("As árvores principais precisam continuar projetando sombras no terreno.")
+		return
 	var transformacao_raiz_vegetacao := raiz_vegetacao_teste.transform
 	piloto.set("_tempo_vento", 0.0)
 	piloto.call("_atualizar_vento_arvores")
@@ -807,3 +814,11 @@ func _encontrar_malha(no: Node) -> MeshInstance3D:
 func _falhar(mensagem: String) -> void:
 	push_error("TESTE PILOTO 2.5D: " + mensagem)
 	quit(1)
+
+func _contar_malhas_com_sombra(no: Node) -> int:
+	var total := 0
+	if no is GeometryInstance3D and (no as GeometryInstance3D).cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+		total += 1
+	for filho in no.get_children():
+		total += _contar_malhas_com_sombra(filho)
+	return total
