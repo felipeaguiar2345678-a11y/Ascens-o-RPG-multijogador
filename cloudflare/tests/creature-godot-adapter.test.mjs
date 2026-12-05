@@ -164,7 +164,7 @@ test("valida limites de equipamentos e recompensa obrigatória de chefes", async
     habitat: "clareira", raridade: "COMUM", habilidades: ["Investida"],
     ataques: [{ ...ataque }], drops: [{ ...material }]
   };
-  const contexto = { rank: "E", habitat: "clareira", isBoss: false };
+  const contexto = { rank: "E", biome: "clareira_inicial", habitat: "clareira", isBoss: false };
 
   assert.equal(validGeneratedCreature(criatura, contexto), true);
   assert.equal(validGeneratedCreature(criatura, { ...contexto, isBoss: true }), false);
