@@ -445,7 +445,12 @@ func _criar_terreno() -> void:
 	var corpo := StaticBody3D.new()
 	corpo.name = "ColisaoTerreno"
 	var colisao := CollisionShape3D.new()
-	colisao.shape = malha.create_trimesh_shape()
+	colisao.name = "CollisionShape3D"
+	var faces_terreno := malha.get_faces()
+	if faces_terreno.size() >= 3:
+		var forma_terreno := ConcavePolygonShape3D.new()
+		forma_terreno.set_faces(faces_terreno)
+		colisao.shape = forma_terreno
 	corpo.add_child(colisao)
 	add_child(corpo)
 
