@@ -1,6 +1,9 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/mundo_principal.gd" id="1_mundo"]
+[ext_resource type="PackedScene" path="res://scenes/apresentacao_mundo_25d.tscn" id="2_apresentacao_25d"]
 
 [node name="MundoPrincipal" type="Node2D"]
 script = ExtResource("1_mundo")
+
+[node name="ApresentacaoMundo25D" parent="." instance=ExtResource("2_apresentacao_25d")]
