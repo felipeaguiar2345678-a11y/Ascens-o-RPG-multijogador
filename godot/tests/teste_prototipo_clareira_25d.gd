@@ -502,7 +502,7 @@ func _executar() -> void:
 		_falhar("O sub-bosque precisa manter pelo menos vinte e quatro samambaias 3D importadas.")
 		return
 	var samambaia := piloto.get_node_or_null("Samambaia_00") as Node3D
-	var modelo_samambaia := samambaia.get_node_or_null("ModeloVegetacao") if samambaia != null else null
+	var modelo_samambaia := samambaia.get_node_or_null("Pivo_Vegetacao/ModeloVegetacao") if samambaia != null else null
 	var malha_samambaia := _encontrar_malha(modelo_samambaia) if modelo_samambaia != null else null
 	if malha_samambaia == null or malha_samambaia.mesh == null:
 		_falhar("A samambaia precisa usar um modelo 3D real do MegaKit.")
