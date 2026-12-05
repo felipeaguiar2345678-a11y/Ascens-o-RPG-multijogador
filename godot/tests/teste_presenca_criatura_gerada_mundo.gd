@@ -41,6 +41,10 @@ func _initialize() -> void:
 	if not bool(atualizacao.get("ok", false)):
 		_falhar("Não atualizou uma aparição já existente.")
 		return
+	var habitat_incorreto := repositorio.registrar_aparicao_mundo("criatura_spawn_ia_teste", Vector2(1200.0, 1520.0))
+	if bool(habitat_incorreto.get("ok", false)):
+		_falhar("Aceitou a espécie da floresta em uma planície de outro ecossistema.")
+		return
 	var fora_do_mundo := repositorio.registrar_aparicao_mundo("criatura_spawn_ia_teste", Vector2(2401.0, 810.0))
 	if bool(fora_do_mundo.get("ok", false)):
 		_falhar("Aceitou uma aparição fora dos limites horizontais do mundo.")
