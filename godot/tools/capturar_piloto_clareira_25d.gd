@@ -36,7 +36,7 @@ func _capturar() -> void:
 		return
 	var corpo_terreno := piloto.get_node_or_null("ColisaoTerreno") as StaticBody3D
 	var colisao_terreno := corpo_terreno.get_node_or_null("CollisionShape3D") as CollisionShape3D if corpo_terreno != null else null
-	if colisao_terreno == null or colisao_terreno.shape == null or not corpo_terreno.is_inside_tree():
+	if colisao_terreno == null or colisao_terreno.shape == null or not corpo_terreno.is_inside_tree() or corpo_terreno.collision_layer != 2:
 		push_error("O terreno visual não possui colisão física ativa; captura cancelada.")
 		quit(1)
 		return
@@ -63,6 +63,8 @@ func _capturar() -> void:
 		var consulta_fisica := PhysicsRayQueryParameters3D.create(origem_raio, destino_raio)
 		consulta_fisica.collide_with_areas = false
 		consulta_fisica.collide_with_bodies = true
+		# Isola o terreno dos colisores de decoração que compartilham o mundo 3D.
+		consulta_fisica.collision_mask = 2
 		var impacto_terreno := espaco_fisico.intersect_ray(consulta_fisica)
 		if impacto_terreno.is_empty() or impacto_terreno.get("collider") != corpo_terreno:
 			push_error("A colisão do terreno falhou no ponto caminhável %s; captura cancelada." % ponto)
