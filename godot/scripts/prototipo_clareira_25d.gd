@@ -1580,7 +1580,11 @@ func _criar_vegetacao_rasteira() -> void:
 func _anexar_pivo_vento_vegetacao(raiz: Node3D, modelo: Node3D, x: float, z: float) -> void:
 	# O pivô move apenas as folhas; a base da planta continua ancorada no relevo.
 	var pivo := Node3D.new()
-	pivo.name = "Pivo_Vegetacao"
+	var nome_pivo := "Pivo_Vegetacao"
+	if raiz.has_node(nome_pivo):
+		# Uma touceira pode conter várias gramíneas; irmãos precisam de nomes únicos.
+		nome_pivo = "Pivo_Vegetacao_%03d" % _arvores_vento.size()
+	pivo.name = nome_pivo
 	raiz.add_child(pivo)
 	pivo.add_child(modelo)
 	_arvores_vento.append({"pivo": pivo, "x": x, "z": z})
