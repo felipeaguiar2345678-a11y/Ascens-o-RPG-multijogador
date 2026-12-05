@@ -590,8 +590,14 @@ func _executar() -> void:
 			_falhar("Cada mancha de cobertura da mata precisa reunir duas a quatro gramíneas.")
 			return
 		for pivo_graminea in filho_cobertura.get_children():
-			if not pivo_graminea is Node3D or pivo_graminea.name != "Pivo_Vegetacao" or pivo_graminea.get_child_count() != 1:
-				_falhar("Cada gramínea precisa de pivô de vento próprio e modelo 3D importado.")
+			if not pivo_graminea is Node3D:
+				_falhar("A cobertura contém um nó que não é Node3D: %s (%s)." % [pivo_graminea.name, pivo_graminea.get_class()])
+				return
+			if pivo_graminea.name != "Pivo_Vegetacao":
+				_falhar("A gramínea não está sob o pivô esperado: %s." % pivo_graminea.name)
+				return
+			if pivo_graminea.get_child_count() != 1:
+				_falhar("O pivô %s contém %d filhos; era esperado exatamente um modelo 3D." % [pivo_graminea.name, pivo_graminea.get_child_count()])
 				return
 			var graminea := pivo_graminea.get_child(0) as Node3D
 			if graminea == null or not graminea.name.begins_with("Graminea_"):
