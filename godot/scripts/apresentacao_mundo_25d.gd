@@ -29,6 +29,13 @@ func _ready() -> void:
 	viewport_mundo.render_target_update_mode = SubViewport.UPDATE_ALWAYS if visible else SubViewport.UPDATE_DISABLED
 	container.add_child(viewport_mundo)
 
+	if visible:
+		_criar_piloto()
+
+
+func _criar_piloto() -> void:
+	if is_instance_valid(piloto) or not is_instance_valid(viewport_mundo):
+		return
 	piloto = PILOTO_25D.instantiate() as Node3D
 	if piloto == null:
 		push_error("A apresentação 2.5D não conseguiu instanciar o piloto Node3D.")
@@ -36,7 +43,8 @@ func _ready() -> void:
 	viewport_mundo.add_child(piloto)
 	_aplicar_estado_visual(visible)
 	if is_instance_valid(_ator_autoritativo):
-		conectar_ator_jogador_2d(_ator_autoritativo)
+		if not conectar_ator_jogador_2d(_ator_autoritativo):
+			push_error("Não foi possível conectar o personagem autoritativo à apresentação 2.5D.")
 
 
 func conectar_ator_jogador_2d(ator: Node2D) -> bool:
@@ -56,6 +64,8 @@ func desconectar_ator_jogador_2d() -> void:
 
 func definir_apresentacao_ativa(ativa: bool) -> void:
 	visible = ativa
+	if ativa:
+		_criar_piloto()
 	_aplicar_estado_visual(ativa)
 
 
