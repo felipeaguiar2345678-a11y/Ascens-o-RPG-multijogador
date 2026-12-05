@@ -12,6 +12,8 @@ var piloto: Node3D
 var _ator_autoritativo: Node2D
 var _jogadores_remotos_pendentes: Dictionary = {}
 var _criaturas_persistentes_pendentes: Dictionary = {}
+var _contexto_visual_pendente: Dictionary = {}
+var _tem_contexto_visual_pendente := false
 
 
 func _ready() -> void:
@@ -47,6 +49,8 @@ func _criar_piloto() -> void:
 		push_error("A apresentação 2.5D não conseguiu instanciar o piloto Node3D.")
 		return
 	viewport_mundo.add_child(piloto)
+	if _tem_contexto_visual_pendente:
+		piloto.call("atualizar_contexto_visual", _contexto_visual_pendente)
 	_aplicar_estado_visual(visible)
 	if is_instance_valid(_ator_autoritativo):
 		if not conectar_ator_jogador_2d(_ator_autoritativo):
@@ -121,6 +125,15 @@ func remover_criatura_persistente_2d(id_criatura: String) -> void:
 	_criaturas_persistentes_pendentes.erase(id_criatura)
 	if is_instance_valid(piloto):
 		piloto.call("remover_criatura_persistente_2d", id_criatura)
+
+
+func atualizar_contexto_visual(contexto: Dictionary) -> void:
+	# Guarda o último estado global mesmo quando o piloto ainda não foi criado.
+	# Ao ativar a camada, o cenário recebe imediatamente o mesmo ciclo do servidor.
+	_contexto_visual_pendente = contexto.duplicate(true)
+	_tem_contexto_visual_pendente = true
+	if is_instance_valid(piloto):
+		piloto.call("atualizar_contexto_visual", _contexto_visual_pendente)
 
 
 func desconectar_ator_jogador_2d() -> void:
