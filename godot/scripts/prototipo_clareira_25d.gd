@@ -136,6 +136,18 @@ func _ready() -> void:
 	_criar_touceiras_juncos_riacho()
 
 
+
+func definir_simulacao_visual_ativa(ativa: bool) -> void:
+	# A apresentação pode ficar oculta por longos períodos no mundo 2D.
+	# Pausar a árvore 3D evita vento, partículas e sincronizações sem utilidade
+	# enquanto o SubViewport não está sendo exibido.
+	process_mode = Node.PROCESS_MODE_INHERIT if ativa else Node.PROCESS_MODE_DISABLED
+	if is_instance_valid(_viewport_avatar_personagem_25d):
+		_viewport_avatar_personagem_25d.render_target_update_mode = (
+			SubViewport.UPDATE_ALWAYS if ativa else SubViewport.UPDATE_DISABLED
+		)
+
+
 func _preparar_materiais() -> void:
 	for cor in [
 		Color("#24432b"), Color("#2d5030"), Color("#375a35"),
