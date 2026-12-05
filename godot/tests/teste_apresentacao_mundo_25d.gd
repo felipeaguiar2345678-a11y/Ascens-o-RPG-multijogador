@@ -109,6 +109,8 @@ func _executar() -> void:
 	if viewport_criatura.render_target_update_mode != SubViewport.UPDATE_ALWAYS:
 		_falhar("O SubViewport da criatura deve renderizar enquanto a apresentação está ativa.")
 		return
+	var remotos: Dictionary = piloto.get("_jogadores_remotos_25d")
+	var registro_remoto: Dictionary = remotos.get("42", {})
 	var viewport_remoto := registro_remoto.get("viewport") as SubViewport
 	if viewport_remoto == null or viewport_remoto.render_target_update_mode != SubViewport.UPDATE_ALWAYS:
 		_falhar("O SubViewport do jogador remoto deve renderizar enquanto a apresentação está ativa.")
@@ -132,8 +134,6 @@ func _executar() -> void:
 	if not apresentacao.atualizar_perfil_jogador_remoto_2d("42", perfil_remoto):
 		_falhar("A atualização de aparência do jogador remoto falhou.")
 		return
-	var remotos: Dictionary = piloto.get("_jogadores_remotos_25d")
-	var registro_remoto: Dictionary = remotos.get("42", {})
 	var avatar_remoto := registro_remoto.get("avatar") as Node2D
 	if not is_instance_valid(avatar_remoto) or str(avatar_remoto.get("raca_id")) != "orc":
 		_falhar("A aparência recebida não chegou ao avatar 3D remoto.")
