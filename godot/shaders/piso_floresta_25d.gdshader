@@ -37,11 +37,13 @@ void fragment() {
 	float placas_humus = noise2d(campo * 5.1 + vec2(101.0, 59.0));
 	float solo_exposto = noise2d(campo * 6.7 + vec2(17.0, 131.0));
 
-	float variacao = (macro - 0.5) * 0.27;
-	variacao += (manchas - 0.5) * 0.15;
-	variacao += (detalhe - 0.5) * 0.055;
-	variacao += (micro - 0.5) * 0.035;
-	variacao += (fibras - 0.5) * 0.018;
+	// Aumenta a leitura das manchas de solo em escala natural sem criar
+	// círculos, faixas ou trilhas; os detalhes finos continuam subordinados.
+	float variacao = (macro - 0.5) * 0.38;
+	variacao += (manchas - 0.5) * 0.21;
+	variacao += (detalhe - 0.5) * 0.045;
+	variacao += (micro - 0.5) * 0.025;
+	variacao += (fibras - 0.5) * 0.014;
 
 	vec3 solo = COLOR.rgb * (1.0 + variacao);
 	// Pequenas clareiras de solo mineral e terra escura surgem em manchas
