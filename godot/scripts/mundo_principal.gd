@@ -2798,6 +2798,8 @@ func _atualizar_posicoes_criaturas(atualizacoes: Array) -> void:
 			var entidade: Node2D = criaturas_persistentes[id]
 			entidade.call("definir_posicao_mundo", dados.get("posicao", entidade.global_position))
 			entidade.call("definir_comportamento", str(dados.get("comportamento", "vagando")) )
+			if is_instance_valid(apresentacao_mundo_25d):
+				apresentacao_mundo_25d.call("atualizar_criatura_persistente_2d", id)
 
 func _carregar_individuos_grupos(lista: Array) -> void:
 	for dados in lista:
@@ -2818,6 +2820,8 @@ func _atualizar_posicoes_grupos(atualizacoes: Array) -> void:
 		entidade.call("definir_posicao_mundo", dados.get("posicao", entidade.global_position))
 		entidade.call("definir_comportamento", str(dados.get("comportamento", "acompanhando_grupo")))
 		entidade.call("definir_lider", bool(dados.get("lider", false)), dados.get("identidadeVisual", {}))
+		if is_instance_valid(apresentacao_mundo_25d):
+			apresentacao_mundo_25d.call("atualizar_criatura_persistente_2d", id)
 
 func _ao_interagir_criatura(criatura_id: String) -> void:
 	var id := criatura_id.strip_edges()
@@ -2854,6 +2858,9 @@ func _adicionar_ou_atualizar_criatura_persistente(dados: Dictionary) -> void:
 	entidade.call("configurar", dados)
 	entidade.call("definir_posicao_mundo", dados.get("posicao", Vector2.ZERO))
 	entidade.call("definir_interacao_habilitada", true)
+	if is_instance_valid(apresentacao_mundo_25d) and apresentacao_mundo_25d.has_method("registrar_criatura_persistente_2d"):
+		if not bool(apresentacao_mundo_25d.call("registrar_criatura_persistente_2d", id, entidade)):
+			push_warning("A criatura persistente %s não foi registrada na apresentação 2.5D." % id)
 	var sinal_interacao := Callable(self, "_ao_interagir_criatura")
 	if not entidade.is_connected("interacao_solicitada", sinal_interacao):
 		entidade.connect("interacao_solicitada", sinal_interacao)
