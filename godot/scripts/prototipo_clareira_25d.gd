@@ -291,7 +291,6 @@ func _process(delta: float) -> void:
 	_luz_principal_visual.light_energy = lerpf(_luz_principal_visual.light_energy, _alvo_energia_luz, peso)
 	_luz_principal_visual.shadow_opacity = lerpf(_luz_principal_visual.shadow_opacity, _alvo_opacidade_sombra, peso)
 	_luz_principal_visual.rotation_degrees = _luz_principal_visual.rotation_degrees.lerp(_alvo_rotacao_luz, peso)
-	_atualizar_camera_25d()
 
 
 func _atualizar_vento_arvores() -> void:
@@ -307,14 +306,6 @@ func _atualizar_vento_arvores() -> void:
 		var ondulacao := _ruido_solo.get_noise_2d(x * 0.11 - _tempo_vento * 0.08, z * 0.11 + _tempo_vento * 0.10)
 		pivo.rotation.x = rajada * 0.018 + ondulacao * 0.006
 		pivo.rotation.z = rajada * 0.014 - ondulacao * 0.005
-
-
-func _atualizar_camera_25d() -> void:
-	if not is_instance_valid(_camera_25d) or not is_instance_valid(_personagem_visual_25d):
-		return
-	var alvo := _personagem_visual_25d.position
-	_camera_25d.position = alvo + Vector3(0.0, 23.0, 24.0)
-	_camera_25d.look_at(alvo, Vector3.UP)
 
 
 func atualizar_contexto_visual(novo_contexto: Dictionary) -> void:
