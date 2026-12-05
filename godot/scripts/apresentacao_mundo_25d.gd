@@ -10,6 +10,7 @@ const CAMINHO_PILOTO_25D := "res://scenes/prototipo_clareira_25d.tscn"
 var viewport_mundo: SubViewport
 var piloto: Node3D
 var _ator_autoritativo: Node2D
+var _jogadores_remotos_pendentes: Dictionary = {}
 
 
 func _ready() -> void:
@@ -49,6 +50,11 @@ func _criar_piloto() -> void:
 	if is_instance_valid(_ator_autoritativo):
 		if not conectar_ator_jogador_2d(_ator_autoritativo):
 			push_error("Não foi possível conectar o personagem autoritativo à apresentação 2.5D.")
+	for id in _jogadores_remotos_pendentes.keys():
+		var registro: Dictionary = _jogadores_remotos_pendentes[id]
+		var origem := registro.get("origem") as Node2D
+		if is_instance_valid(origem):
+			piloto.call("registrar_jogador_remoto_2d", str(id), origem, registro.get("perfil", {}))
 
 
 func conectar_ator_jogador_2d(ator: Node2D) -> bool:
@@ -58,6 +64,34 @@ func conectar_ator_jogador_2d(ator: Node2D) -> bool:
 	if not is_instance_valid(piloto):
 		return true
 	return bool(piloto.call("conectar_ator_jogador_2d", ator))
+
+
+
+func registrar_jogador_remoto_2d(id_jogador: String, ator: Node2D, perfil: Dictionary = {}) -> bool:
+	var id := id_jogador.strip_edges()
+	if id.is_empty() or not is_instance_valid(ator):
+		return false
+	_jogadores_remotos_pendentes[id] = {"origem": ator, "perfil": perfil.duplicate(true)}
+	if not is_instance_valid(piloto):
+		return true
+	return bool(piloto.call("registrar_jogador_remoto_2d", id, ator, perfil))
+
+
+func atualizar_perfil_jogador_remoto_2d(id_jogador: String, perfil: Dictionary) -> bool:
+	if not _jogadores_remotos_pendentes.has(id_jogador):
+		return false
+	var registro: Dictionary = _jogadores_remotos_pendentes[id_jogador]
+	registro["perfil"] = perfil.duplicate(true)
+	_jogadores_remotos_pendentes[id_jogador] = registro
+	if not is_instance_valid(piloto):
+		return true
+	return bool(piloto.call("atualizar_perfil_jogador_remoto_2d", id_jogador, perfil))
+
+
+func remover_jogador_remoto_2d(id_jogador: String) -> void:
+	_jogadores_remotos_pendentes.erase(id_jogador)
+	if is_instance_valid(piloto):
+		piloto.call("remover_jogador_remoto_2d", id_jogador)
 
 
 func desconectar_ator_jogador_2d() -> void:
