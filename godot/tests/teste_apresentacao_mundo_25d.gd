@@ -106,6 +106,13 @@ func _executar() -> void:
 	if not is_instance_valid(visual_criatura) or not is_instance_valid(viewport_criatura) or not is_instance_valid(proxy_criatura):
 		_falhar("A criatura persistente precisa possuir visual 3D, SubViewport e proxy de desenho.")
 		return
+	if viewport_criatura.render_target_update_mode != SubViewport.UPDATE_ALWAYS:
+		_falhar("O SubViewport da criatura deve renderizar enquanto a apresentação está ativa.")
+		return
+	var viewport_remoto := registro_remoto.get("viewport") as SubViewport
+	if viewport_remoto == null or viewport_remoto.render_target_update_mode != SubViewport.UPDATE_ALWAYS:
+		_falhar("O SubViewport do jogador remoto deve renderizar enquanto a apresentação está ativa.")
+		return
 	var sprite_criatura := visual_criatura.get_node_or_null("CriaturaPersistente3D") as Sprite3D
 	if sprite_criatura == null or sprite_criatura.texture == null or sprite_criatura.texture != viewport_criatura.get_texture():
 		_falhar("O Sprite3D da criatura não está ligado à textura renderizada pelo SubViewport.")
@@ -156,6 +163,14 @@ func _executar() -> void:
 	if piloto.process_mode != Node.PROCESS_MODE_DISABLED or viewport_avatar.render_target_update_mode != SubViewport.UPDATE_DISABLED:
 		_falhar("A árvore 3D e o avatar devem pausar ao ocultar.")
 		return
+	if viewport_remoto.render_target_update_mode != SubViewport.UPDATE_DISABLED or viewport_criatura.render_target_update_mode != SubViewport.UPDATE_DISABLED:
+		_falhar("Os SubViewports dos jogadores remotos e das criaturas devem pausar ao ocultar.")
+		return
+	apresentacao.definir_apresentacao_ativa(true)
+	if viewport_remoto.render_target_update_mode != SubViewport.UPDATE_ALWAYS or viewport_criatura.render_target_update_mode != SubViewport.UPDATE_ALWAYS:
+		_falhar("Os SubViewports dos jogadores remotos e das criaturas não retomaram ao reativar.")
+		return
+	apresentacao.definir_apresentacao_ativa(false)
 	apresentacao.desconectar_ator_jogador_2d()
 	if apresentacao.get("_ator_autoritativo") != null:
 		_falhar("O componente não limpou a referência do ator ao desconectar.")
