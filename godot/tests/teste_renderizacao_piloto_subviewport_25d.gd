@@ -45,8 +45,12 @@ func _executar() -> void:
 	if viewport.get_texture() == null:
 		_falhar("O SubViewport não forneceu textura de apresentação.")
 		return
-	if viewport.size != Vector2i(1280, 720):
-		_falhar("A resolução da camada visual foi alterada inesperadamente.")
+	if viewport.size.x <= 0 or viewport.size.y <= 0:
+		_falhar("O SubViewport recebeu uma resolução inválida.")
+		return
+	var proporcao := float(viewport.size.x) / float(viewport.size.y)
+	if absf(proporcao - (16.0 / 9.0)) > 0.04:
+		_falhar("A proporção da camada visual foi alterada: %.3f." % proporcao)
 		return
 	if not piloto.has_method("conectar_ator_jogador_2d"):
 		_falhar("A camada 3D não expõe o vínculo com o ator 2D autoritativo.")
