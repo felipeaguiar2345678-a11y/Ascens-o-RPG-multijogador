@@ -9,6 +9,7 @@ const SISTEMA_COMPORTAMENTO = preload("res://scripts/sistema_comportamento_criat
 const SISTEMA_CUIDADO_PARENTAL = preload("res://scripts/sistema_cuidado_parental.gd")
 const SISTEMA_LIDER_NATO = preload("res://scripts/sistema_lider_nato.gd")
 const SISTEMA_MIGRACAO = preload("res://scripts/sistema_migracao_coordenadas.gd")
+const SISTEMA_AMBIENTES_MUNDO = preload("res://scripts/sistema_ambientes_mundo.gd")
 const CAMINHO_PADRAO := "user://dados/grupos_criaturas.json"
 const LIMITE_ARQUIVO := 32 * 1024 * 1024
 const CAMPOS_ATRIBUTOS := ["vidaMaxima", "ataque", "defesa", "manaMaxima", "agilidade", "poderMagico"]
@@ -2896,8 +2897,10 @@ func _criar_individuo(grupo: Dictionary, criatura: Dictionary, rng: RandomNumber
 	var territorio: Dictionary = grupo.get("territorio", {})
 	var centro: Dictionary = territorio.get("centro", {})
 	var raio := float(territorio.get("raio", 1.0))
-	var angulo := rng.randf_range(0.0, TAU)
-	var distancia := sqrt(rng.randf()) * raio
+	var centro_posicao := Vector2(float(centro.get("x", 0.0)), float(centro.get("y", 0.0)))
+	var posicao_surgimento := _sortear_posicao_compativel(centro_posicao, raio, criatura, rng)
+	var angulo := (posicao_surgimento - centro_posicao).angle()
+	var distancia := posicao_surgimento.distance_to(centro_posicao)
 	var numero := int(grupo.get("proximoNumeroIndividuo", 1))
 	grupo["proximoNumeroIndividuo"] = numero + 1
 	var atributos := {}
@@ -2948,6 +2951,27 @@ func _criar_individuo(grupo: Dictionary, criatura: Dictionary, rng: RandomNumber
 		"ritualNascimento":str(grupo.get("culturaGrupo", {}).get("ritualAcasalamento", {}).get("nome", "")) if filhote else "",
 		"geracaoCultural":int(grupo.get("culturaGrupo", {}).get("geracao", 1)) + (1 if filhote else 0)
 	}
+
+## Quando o centro do território pertence ao habitat declarado, cada indivíduo
+## nasce em um ponto que também pertence a esse habitat. Territórios de dados
+## legados/incompletos continuam com o comportamento anterior e são filtrados
+## pelo validador global antes de entrar no mundo.
+func _sortear_posicao_compativel(centro: Vector2, raio: float, criatura: Dictionary, rng: RandomNumberGenerator) -> Vector2:
+	var contexto_centro := SISTEMA_AMBIENTES_MUNDO.obter_contexto(centro)
+	if not SISTEMA_AMBIENTES_MUNDO.contexto_corresponde_a_especie(contexto_centro, criatura):
+		var angulo_legado := rng.randf_range(0.0, TAU)
+		var distancia_legado := sqrt(rng.randf()) * raio
+		return centro + Vector2(cos(angulo_legado), sin(angulo_legado)) * distancia_legado
+	for tentativa in range(64):
+		var angulo := rng.randf_range(0.0, TAU)
+		var distancia := sqrt(rng.randf()) * raio
+		var candidata := centro + Vector2(cos(angulo), sin(angulo)) * distancia
+		if candidata.x < 0.0 or candidata.x > 2400.0 or candidata.y < 0.0 or candidata.y > 1600.0:
+			continue
+		var contexto := SISTEMA_AMBIENTES_MUNDO.obter_contexto(candidata)
+		if SISTEMA_AMBIENTES_MUNDO.contexto_corresponde_a_especie(contexto, criatura):
+			return candidata
+	return centro
 
 func _equipamentos_lider_validos(valor: Variant) -> Array:
 	if not (valor is Array):
