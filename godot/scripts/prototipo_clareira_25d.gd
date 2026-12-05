@@ -84,6 +84,7 @@ var _personagem_visual_25d: Node3D
 var _ponte_atores_25d
 var _origem_jogador_2d_25d: Node2D
 var _ator_jogador_2d_externo: Node2D
+var _jogadores_remotos_25d: Dictionary = {}
 var _alvo_cor_fundo := Color("#344b39")
 var _alvo_cor_ambiente := Color("#d4dfc8")
 var _alvo_cor_nevoa := Color("#a7b79a")
@@ -744,6 +745,75 @@ func _criar_avatar_personagem_25d() -> void:
 		_avatar_personagem_25d,
 		Callable(self, "_altura_terreno")
 	)
+
+
+
+func registrar_jogador_remoto_2d(id_jogador: String, ator: Node2D, perfil: Dictionary = {}) -> bool:
+	var id := id_jogador.strip_edges()
+	if id.is_empty() or not is_instance_valid(ator) or not is_instance_valid(_ponte_atores_25d):
+		return false
+	if _jogadores_remotos_25d.has(id):
+		return atualizar_perfil_jogador_remoto_2d(id, perfil)
+	var viewport_avatar := SubViewport.new()
+	viewport_avatar.name = "ViewportAvatarRemoto_%s" % id
+	viewport_avatar.size = Vector2i(96, 96)
+	viewport_avatar.transparent_bg = true
+	viewport_avatar.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	viewport_avatar.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	add_child(viewport_avatar)
+	var raiz_avatar := Node2D.new()
+	raiz_avatar.position = Vector2(48.0, 68.0)
+	viewport_avatar.add_child(raiz_avatar)
+	var avatar_script = preload("res://scripts/avatar_personagem.gd")
+	var avatar := avatar_script.new() as Node2D
+	avatar.name = "AvatarPersonagemRemoto"
+	raiz_avatar.add_child(avatar)
+	avatar.configurar(perfil)
+	var visual := Node3D.new()
+	visual.name = "JogadorRemoto25D_%s" % id
+	add_child(visual)
+	var sprite := Sprite3D.new()
+	sprite.name = "AvatarPixeladoRemoto3D"
+	sprite.texture = viewport_avatar.get_texture()
+	sprite.pixel_size = 0.045
+	sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	sprite.shaded = true
+	sprite.position = Vector3(0.0, 1.62, 0.0)
+	sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	visual.add_child(sprite)
+	if not _ponte_atores_25d.registrar_ator("jogador_remoto:" + id, ator, visual, avatar, Callable(self, "_altura_terreno")):
+		visual.queue_free()
+		viewport_avatar.queue_free()
+		return false
+	_jogadores_remotos_25d[id] = {"origem": ator, "visual": visual, "avatar": avatar, "viewport": viewport_avatar}
+	return true
+
+
+func atualizar_perfil_jogador_remoto_2d(id_jogador: String, perfil: Dictionary) -> bool:
+	if not _jogadores_remotos_25d.has(id_jogador):
+		return false
+	var registro: Dictionary = _jogadores_remotos_25d[id_jogador]
+	var avatar := registro.get("avatar") as Node2D
+	if not is_instance_valid(avatar):
+		return false
+	avatar.configurar(perfil)
+	return true
+
+
+func remover_jogador_remoto_2d(id_jogador: String) -> void:
+	if not _jogadores_remotos_25d.has(id_jogador):
+		return
+	_ponte_atores_25d.remover_ator("jogador_remoto:" + id_jogador)
+	var registro: Dictionary = _jogadores_remotos_25d[id_jogador]
+	_jogadores_remotos_25d.erase(id_jogador)
+	for chave in ["visual", "viewport"]:
+		var no: Node = registro.get(chave) as Node
+		if is_instance_valid(no):
+			no.queue_free()
+
+
+func obter_quantidade_jogadores_remotos_25d() -> int:
+	return _jogadores_remotos_25d.size()
 
 
 func _atualizar_avatar_personagem_25d(perfil: Dictionary) -> void:
