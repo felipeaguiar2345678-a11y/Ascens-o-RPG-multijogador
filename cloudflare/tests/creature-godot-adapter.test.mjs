@@ -178,13 +178,13 @@ test("valida limites de equipamentos e recompensa obrigatória de chefes", async
   const chefe = {
     ...criatura, rank: "B", drops: [{ ...equipamentoChefe, rankEquipamento: "B" }]
   };
-  assert.equal(validGeneratedCreature(chefe, { rank: "B", habitat: "clareira", isBoss: true }), true);
+  assert.equal(validGeneratedCreature(chefe, { rank: "B", biome: "clareira_inicial", habitat: "clareira", isBoss: true }), true);
 
   const semEfeito = { ...chefe, drops: [{ ...chefe.drops[0], efeitoEspecial: "" }] };
-  assert.equal(validGeneratedCreature(semEfeito, { rank: "B", habitat: "clareira", isBoss: true }), false);
+  assert.equal(validGeneratedCreature(semEfeito, { rank: "B", biome: "clareira_inicial", habitat: "clareira", isBoss: true }), false);
 
   const rankAcima = { ...chefe, drops: [{ ...chefe.drops[0], rankEquipamento: "SSS" }] };
-  assert.equal(validGeneratedCreature(rankAcima, { rank: "B", habitat: "clareira", isBoss: true }), false);
+  assert.equal(validGeneratedCreature(rankAcima, { rank: "B", biome: "clareira_inicial", habitat: "clareira", isBoss: true }), false);
 });
 
 
