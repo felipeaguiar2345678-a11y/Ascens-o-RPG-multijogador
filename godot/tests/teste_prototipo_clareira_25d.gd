@@ -476,6 +476,9 @@ func _executar() -> void:
 	if material_arbusto.vertex_color_use_as_albedo:
 		_falhar("As cores de vértice não podem tingir a textura dos arbustos.")
 		return
+	if _contar_malhas_com_sombra(modelo_arbusto) > 0:
+		_falhar("Os arbustos não podem voltar a projetar sombras individuais em massa.")
+		return
 	var variacoes_arbusto: Array[bool] = [false, false, false]
 	for raiz_arbusto in piloto.get_children():
 		if not raiz_arbusto.name.begins_with("Arbusto_"):
@@ -561,6 +564,17 @@ func _executar() -> void:
 	var malha_flor := _encontrar_malha(modelo_flor)
 	if malha_flor == null or malha_flor.mesh == null or malha_flor.mesh.get_surface_count() < 2:
 		_falhar("Os canteiros precisam usar os modelos de flores com pétalas e folhas separadas.")
+		return
+	if _contar_malhas_com_sombra(modelo_flor) > 0:
+		_falhar("As flores não podem projetar sombras individuais em massa.")
+		return
+	var modelo_grama_teste := piloto.get_node_or_null("Grama_00/Pivo_Vegetacao/ModeloVegetacao")
+	if modelo_grama_teste == null or _contar_malhas_com_sombra(modelo_grama_teste) > 0:
+		_falhar("A grama precisa preservar a animação de vento sem projetar sombras individuais.")
+		return
+	var modelo_cogumelo_teste := piloto.get_node_or_null("Cogumelos_00/Cogumelo_00")
+	if modelo_cogumelo_teste == null or _contar_malhas_com_sombra(modelo_cogumelo_teste) > 0:
+		_falhar("Os cogumelos precisam manter o orçamento de sombras reduzido.")
 		return
 	for superficie_flor in range(malha_flor.mesh.get_surface_count()):
 		var material_flor := malha_flor.get_active_material(superficie_flor) as StandardMaterial3D
