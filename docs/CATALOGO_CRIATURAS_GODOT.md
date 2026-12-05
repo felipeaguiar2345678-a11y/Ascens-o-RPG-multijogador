@@ -340,4 +340,13 @@ A resposta da rota de geração agora preserva os campos originais do Worker e t
 - `drops` também é convertido para `tabelaDrops`, com raridade normalizada e chance percentual convertida para intervalo de 0 a 1;
 - os caminhos visuais vazios são expostos como `iconePath` e `detalhePath`.
 
-Essa adaptação resolve a incompatibilidade estrutural entre a ficha JSON do Worker e o validador do catálogo. Ela **não** inventa `ecologia.populacao` nem `ecologia.territorio`: a espécie pode ser catalogada e selecionada para encontros, mas só terá grupo selvagem quando dados ecológicos completos e território compatível forem fornecidos e validados pelo servidor. A chamada automática do Worker pelo processo Godot e a publicação do resultado no catálogo global ainda são etapas separadas.
+Essa adaptação resolve a incompatibilidade estrutural entre a ficha JSON do Worker e o validador do catálogo. Ela **não** inventa `ecologia.populacao` nem `ecologia.territorio`: a espécie pode ser catalogada e selecionada para encontros, mas só terá grupo selvagem quando dados ecológicos completos e território compatível forem fornecidos e validados pelo servidor. O host dedicado agora possui um caminho interno para chamar o Worker e registrar a espécie no catálogo global, confirmando a gravação por revisão CAS. Esse caminho não é RPC e exige a lease ativa do host. A seleção automática de biomas/slots para povoamento contínuo ainda depende de uma política ecológica explícita; portanto, esta ponte não cria grupos selvagens por conta própria.
+
+
+## Ponte segura do host dedicado para geração
+
+A rota interna `POST /api/server/creatures/generate` reutiliza validação, cache D1, trava idempotente e orçamento mensal da geração pública, mas não aceita autenticação Firebase de jogador. Ela exige `WORLD_STORAGE_TOKEN`, `X-World-Server-ID` e `X-World-Lease-Token`, e confirma no D1 que a lease pertence ao host e ainda não expirou. O token de armazenamento nunca é enviado aos clientes.
+
+No Godot, `RepositorioMundoRemoto.gerar_criatura_servidor()` chama essa rota apenas com lease ativa. `RedeMultiplayer.solicitar_geracao_criatura_servidor()` registra a resposta pelo repositório de criaturas e confirma o catálogo global usando CAS. Falhas de autenticação, lease, geração, validação ou persistência não são tratadas como sucesso.
+
+A função é um ponto interno do servidor, não uma RPC nem um agendador de população. Nenhum bioma, habitat, quantidade inicial ou território é inventado. A criação de grupos selvagens continua condicionada aos dados ecológicos explícitos e aos limites do mundo.
