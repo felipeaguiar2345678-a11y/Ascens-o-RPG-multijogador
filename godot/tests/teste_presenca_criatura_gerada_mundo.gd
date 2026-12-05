@@ -80,7 +80,7 @@ func _initialize() -> void:
 
 func _limpar(caminho: String) -> void:
 	for sufixo in ["", ".bak", ".tmp"]:
-		var destino := caminho + sufixo
+		var destino: String = caminho + sufixo
 		if FileAccess.file_exists(destino):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(destino))
 
