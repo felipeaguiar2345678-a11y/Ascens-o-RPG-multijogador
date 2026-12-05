@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { adaptarCriaturaParaGodot, raridadeParaGodot } from "../worker.js";
+import { adaptarCriaturaParaGodot, autenticarServidorComLease, raridadeParaGodot } from "../worker.js";
 
 test("normaliza todas as raridades do gerador para o catálogo Godot", () => {
   const casos = {
@@ -214,4 +214,67 @@ test("rejeita criatura que troca o bioma canônico solicitado", async () => {
   assert.equal(validGeneratedCreature(biomaCorreto, contexto), true);
   assert.equal(validGeneratedCreature({ ...biomaCorreto, habitat: "mata_fechada" }, contexto), false);
   assert.equal(validGeneratedCreature(biomaCorreto, { ...contexto, habitat: "mata_fechada" }), false);
+});
+
+test("geração interna exige token de servidor e lease ativa no D1", async () => {
+  const token = "s".repeat(48);
+  const leaseToken = "a".repeat(64);
+  const ownerId = "server_" + "b".repeat(32);
+  let consultouD1 = false;
+  const env = {
+    WORLD_STORAGE_TOKEN: token,
+    WORLD_STATE: {
+      prepare(sql) {
+        assert.match(sql, /world_server_lease/);
+        return {
+          bind(worldId, owner, lease, now) {
+            assert.equal(worldId, "ascensao_global");
+            assert.equal(owner, ownerId);
+            assert.equal(lease, leaseToken);
+            assert.ok(Number.isFinite(now));
+            return {
+              async first() {
+                consultouD1 = true;
+                return { owner_id: ownerId };
+              }
+            };
+          }
+        };
+      }
+    }
+  };
+  const request = new Request("https://example.test/api/server/creatures/generate", {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer " + token,
+      "X-World-Server-ID": ownerId,
+      "X-World-Lease-Token": leaseToken
+    }
+  });
+  const result = await autenticarServidorComLease(request, env);
+  assert.deepEqual(result, { valid: true });
+  assert.equal(consultouD1, true);
+});
+
+test("geração interna rejeita lease expirada ou ausente", async () => {
+  const token = "s".repeat(48);
+  const ownerId = "server_" + "b".repeat(32);
+  const env = {
+    WORLD_STORAGE_TOKEN: token,
+    WORLD_STATE: {
+      prepare() {
+        return { bind() { return { async first() { return null; } }; } };
+      }
+    }
+  };
+  const request = new Request("https://example.test/api/server/creatures/generate", {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer " + token,
+      "X-World-Server-ID": ownerId,
+      "X-World-Lease-Token": "a".repeat(64)
+    }
+  });
+  const result = await autenticarServidorComLease(request, env);
+  assert.deepEqual(result, { valid: false, status: 409, error: "WORLD_LEASE_NOT_ACTIVE" });
 });
