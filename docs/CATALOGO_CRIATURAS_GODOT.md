@@ -350,3 +350,11 @@ A rota interna `POST /api/server/creatures/generate` reutiliza validação, cach
 No Godot, `RepositorioMundoRemoto.gerar_criatura_servidor()` chama essa rota apenas com lease ativa. `RedeMultiplayer.solicitar_geracao_criatura_servidor()` registra a resposta pelo repositório de criaturas e confirma o catálogo global usando CAS. Falhas de autenticação, lease, geração, validação ou persistência não são tratadas como sucesso. Repetir a mesma combinação de contexto e `variationSlot` é idempotente também no catálogo Godot: o mesmo ID e os mesmos dados-base são aceitos como já registrados; uma colisão com dados diferentes é bloqueada. A repetição também reavalia a criação do grupo selvagem declarado, permitindo nova tentativa após limites temporários sem duplicar grupos.
 
 A função é um ponto interno do servidor, não uma RPC nem um agendador de população. Nenhum bioma, habitat, quantidade inicial ou território é inventado. A criação de grupos selvagens continua condicionada aos dados ecológicos explícitos e aos limites do mundo.
+
+
+## Limites seguros para criação de grupos selvagens
+
+- A criação de um grupo aceita um limite opcional de indivíduos disponíveis, calculado pelo servidor antes da persistência.
+- A população inicial inteira é comparada com esse limite antes de criar indivíduos ou gravar o arquivo. Se não houver vagas suficientes, a operação falha sem deixar um grupo parcial ou órfão.
+- Ao carregar a fauna, o servidor calcula as vagas restantes no limite global e passa esse valor ao repositório; também respeita o teto individual por grupo.
+- O teste `teste_grupos_criaturas.gd` cobre tanto ausência total de vagas quanto capacidade insuficiente, confirma que nenhum grupo é persistido nesses casos e verifica a criação quando há exatamente vagas suficientes.
