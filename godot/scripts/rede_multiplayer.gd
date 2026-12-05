@@ -5679,7 +5679,8 @@ func iniciar_combate_servidor(peer_id: int, criatura_servidor: Dictionary) -> bo
 	# Se o encontro veio de um indivíduo selvagem, preservamos somente os
 	# atributos/traços daquele indivíduo, nunca dados enviados por RPC do cliente.
 	var criatura_catalogada := _repositorio_criaturas.obter_criatura(criatura_id)
-	if criatura_catalogada.is_empty():
+	var especie_recem_gerada := criatura_catalogada.is_empty()
+	if especie_recem_gerada:
 		var registro := _repositorio_criaturas.registrar_criatura_gerada(criatura_servidor)
 		if not bool(registro.get("ok", false)):
 			return false
@@ -5705,6 +5706,13 @@ func iniciar_combate_servidor(peer_id: int, criatura_servidor: Dictionary) -> bo
 	var descoberta := _repositorio_criaturas.registrar_descoberta(uid, criatura_id)
 	if not bool(descoberta.get("ok", false)):
 		return false
+	if especie_recem_gerada:
+		var aparicao := _repositorio_criaturas.registrar_aparicao_mundo(criatura_id, _jogadores_no_mundo[peer_id])
+		if not bool(aparicao.get("ok", false)):
+			push_error("A espécie gerada foi catalogada, mas sua aparição no mundo não pôde ser persistida: " + str(aparicao.get("erro", "")))
+			return false
+		_carregar_criaturas_persistentes()
+		rpc("_receber_criaturas_persistentes", _lista_visual_criaturas())
 	_combates_por_peer[peer_id] = {"estado":estado_inicial,"criatura":criatura_combate,"uidSessao":str(_uid_por_peer.get(peer_id, "")),"geracaoSessao":int(_geracao_sessao_por_peer.get(peer_id, -1))}
 	rpc_id(peer_id, "_receber_estado_combate", estado_inicial)
 	return true
@@ -6378,16 +6386,21 @@ func _processar_acao_pve_peer(peer_id: int, acao: String, alvo_selecionado_id: S
 					push_error("Não foi possível registrar o corpo derrotado para domesticação: " + str(corpo.get("erro", "")))
 		if algum_corpo_atualizado:
 			rpc("_receber_grupos_selvagens", _lista_visual_individuos_grupos())
+		if removeu_presenca_gerada:
+			_carregar_criaturas_persistentes()
+			rpc("_receber_criaturas_persistentes", _lista_visual_criaturas())
 		var periodo_recompensa := str(novo_estado.get("periodo", "dia"))
 		var xp_concedido := 0
 		var companheiro_recebeu_essencia := false
 		var perfil_para_companheiro: Dictionary = _perfil_por_peer.get(peer_id, {})
 		var companheiro_ativo_id := str(perfil_para_companheiro.get("invocacaoAtivaId", ""))
+		var removeu_presenca_gerada := false
 		for criatura_derrotada in criaturas_da_batalha:
 			var criatura_derrotada_id := str(criatura_derrotada.get("id", ""))
 			var registro_derrota := _repositorio_criaturas.registrar_derrota(uid, criatura_derrotada_id)
 			if not bool(registro_derrota.get("ok", false)):
 				push_error("Não foi possível atualizar as estatísticas globais da criatura derrotada.")
+			removeu_presenca_gerada = _repositorio_criaturas.remover_presenca_mundo(criatura_derrotada_id) or removeu_presenca_gerada
 			var evento_missao := await registrar_evento_missao_mundo(peer_id, "derrotar_criatura", criatura_derrotada_id, 1)
 			if not _sessao_peer_ativa(peer_id, uid_sessao, geracao_sessao):
 				return
