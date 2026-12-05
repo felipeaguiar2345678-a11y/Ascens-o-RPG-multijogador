@@ -186,3 +186,29 @@ test("valida limites de equipamentos e recompensa obrigatória de chefes", async
   const rankAcima = { ...chefe, drops: [{ ...chefe.drops[0], rankEquipamento: "SSS" }] };
   assert.equal(validGeneratedCreature(rankAcima, { rank: "B", habitat: "clareira", isBoss: true }), false);
 });
+
+
+test("rejeita criatura que troca o bioma canônico solicitado", async () => {
+  const { validGeneratedCreature } = await import("../worker.js");
+  const atributos = {
+    strength: 0, intelligence: 0, agility: 0, vitality: 0,
+    spirit: 0, physicalDamage: 0, magicalDamage: 0, defense: 0
+  };
+  const ataque = {
+    id: "ataque", nome: "Golpe", descricao: "Ataque de teste",
+    tipoDano: "fisico", elemento: "neutro", danoBase: 1, multiplicador: 1,
+    custoMana: 0, custoManaMinimo: 0, custoManaMaximo: 0,
+    efeitos: [], duracaoTurnos: 0, chanceAplicacao: 0, chanceUso: 100,
+    turnosCarregamento: 0, turnosRecarga: 0, podeSerInterrompida: true
+  };
+  const criatura = {
+    nome: "Criatura", descricao: "Teste", rank: "E", nivel: 1,
+    vidaMaxima: 1, ataque: 1, defesa: 0, manaMaxima: 0, agilidade: 1,
+    poderMagico: 0, experienciaBase: 1, perigo: 1, bioma: "floresta_arcana",
+    habitat: "clareira", raridade: "COMUM", habilidades: ["Golpe"],
+    ataques: [ataque], drops: []
+  };
+  const contexto = { rank: "E", biome: "clareira_inicial", habitat: "clareira", isBoss: false };
+  assert.equal(validGeneratedCreature(criatura, contexto), false);
+  assert.equal(validGeneratedCreature({ ...criatura, bioma: "clareira_inicial" }, contexto), true);
+});
