@@ -85,6 +85,28 @@ func _executar() -> void:
 	if casca_teste.transform != transformacao_casca_inicial or arvore_teste.transform != transformacao_arvore_inicial:
 		_falhar("O vento não pode deslocar a casca, o tronco ou as raízes da árvore.")
 		return
+	# Também verifica uma planta baixa real: só o pivô foliar se move;
+	# a raiz da samambaia permanece apoiada na mesma coordenada do terreno.
+	var registro_vegetacao_teste: Dictionary = {}
+	for registro in arvores_animadas:
+		var candidato := (registro as Dictionary).get("pivo") as Node3D
+		if candidato != null and candidato.name == "Pivo_Vegetacao":
+			registro_vegetacao_teste = registro
+			break
+	var pivo_vegetacao_teste := registro_vegetacao_teste.get("pivo") as Node3D
+	var raiz_vegetacao_teste := pivo_vegetacao_teste.get_parent() as Node3D if pivo_vegetacao_teste != null else null
+	if pivo_vegetacao_teste == null or raiz_vegetacao_teste == null:
+		_falhar("Não foi possível localizar uma samambaia com pivô de vento independente.")
+		return
+	var transformacao_raiz_vegetacao := raiz_vegetacao_teste.transform
+	piloto.set("_tempo_vento", 0.0)
+	piloto.call("_atualizar_vento_arvores")
+	var rotacao_vegetacao_inicial := pivo_vegetacao_teste.rotation
+	piloto.set("_tempo_vento", 17.0)
+	piloto.call("_atualizar_vento_arvores")
+	if rotacao_vegetacao_inicial.distance_to(pivo_vegetacao_teste.rotation) < 0.000001 or raiz_vegetacao_teste.transform != transformacao_raiz_vegetacao:
+		_falhar("A vegetação baixa precisa balançar sem deslocar sua base no terreno.")
+		return
 	if not particulas.emitting or not codigo_particulas.contains("particulas_ambiente.emitting = true") or not codigo_particulas.contains("_criar_particulas_ambiente()"):
 		_falhar("O sistema atmosférico precisa ser ativado pelo cenário.")
 		return
