@@ -459,12 +459,13 @@ func _criar_terreno() -> void:
 		for x_mapa in range(largura_mapa):
 			var x_mundo := inicio + float(x_mapa) * passo
 			var z_mundo := inicio + float(z_mapa) * passo
-			alturas[z_mapa * largura_mapa + x_mapa] = _altura_terreno(x_mundo, z_mundo)
+			# O heightmap recebe altura compensada pela escala uniforme do nó.
+			alturas[z_mapa * largura_mapa + x_mapa] = _altura_terreno(x_mundo, z_mundo) / passo
 	var forma_terreno := HeightMapShape3D.new()
 	forma_terreno.map_width = largura_mapa
 	forma_terreno.map_depth = largura_mapa
 	forma_terreno.map_data = alturas
-	forma_terreno.map_scale = Vector3(passo, 1.0, passo)
+	colisao.scale = Vector3.ONE * passo
 	colisao.shape = forma_terreno
 	corpo.add_child(colisao)
 	add_child(corpo)
