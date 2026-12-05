@@ -264,8 +264,8 @@ func _process(delta: float) -> void:
 
 
 func _atualizar_vento_arvores() -> void:
-	# Rajadas lentas e localizadas: cada copa responde ao campo de vento em
-	# uma fase diferente, sem balançar como um conjunto mecânico sincronizado.
+	# Rajadas lentas e localizadas: copas e vegetação baixa respondem em
+	# fases diferentes, sem balançar como um conjunto mecânico sincronizado.
 	for registro in _arvores_vento:
 		var pivo := registro.get("pivo") as Node3D
 		if not is_instance_valid(pivo):
@@ -1573,8 +1573,17 @@ func _criar_vegetacao_rasteira() -> void:
 		var escala := 0.23 if modelo_indice == 0 else 0.34
 		escala += gerador.randf_range(-0.035, 0.055)
 		modelo.scale = Vector3.ONE * escala
-		samambaia.add_child(modelo)
+		_anexar_pivo_vento_vegetacao(samambaia, modelo, posicoes[indice].x, posicoes[indice].y)
 		add_child(samambaia)
+
+
+func _anexar_pivo_vento_vegetacao(raiz: Node3D, modelo: Node3D, x: float, z: float) -> void:
+	# O pivô move apenas as folhas; a base da planta continua ancorada no relevo.
+	var pivo := Node3D.new()
+	pivo.name = "Pivo_Vegetacao"
+	raiz.add_child(pivo)
+	pivo.add_child(modelo)
+	_arvores_vento.append({"pivo": pivo, "x": x, "z": z})
 
 func _alinhar_ao_relevo(no: Node3D, x: float, z: float, intensidade: float = 0.68) -> void:
 	# Pequenas plantas acompanham a inclinação local sem alterar sua posição
@@ -1637,7 +1646,7 @@ func _criar_grama() -> void:
 		modelo.name = "ModeloVegetacao"
 		var escala := 0.72 if modelo_indice == 0 else 0.58
 		modelo.scale = Vector3.ONE * (escala + gerador.randf_range(-0.04, 0.11))
-		tufo.add_child(modelo)
+		_anexar_pivo_vento_vegetacao(tufo, modelo, posicoes[indice].x, posicoes[indice].y)
 		add_child(tufo)
 
 func _criar_flores() -> void:

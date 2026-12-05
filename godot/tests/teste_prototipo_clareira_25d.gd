@@ -44,6 +44,14 @@ func _executar() -> void:
 			_falhar("A casca e o pivô da folhagem devem iniciar sem inclinação artificial.")
 			return
 	var arvores_animadas := piloto.get("_arvores_vento") as Array
+	var vegetacao_baixa_animada := 0
+	for registro in arvores_animadas:
+		var pivo_baixo := (registro as Dictionary).get("pivo") as Node3D
+		if pivo_baixo != null and pivo_baixo.name == "Pivo_Vegetacao":
+			vegetacao_baixa_animada += 1
+	if vegetacao_baixa_animada < 20 or not codigo_piloto.contains("func _anexar_pivo_vento_vegetacao(") or not codigo_piloto.contains("_anexar_pivo_vento_vegetacao(samambaia,") or not codigo_piloto.contains("_anexar_pivo_vento_vegetacao(tufo,"):
+		_falhar("Samambaias e touceiras precisam reagir ao vento por pivôs próprios, mantendo suas bases ancoradas.")
+		return
 	if arvores_alinhadas < 38 or arvores_animadas == null or arvores_animadas.size() < 38 or not codigo_piloto.contains("instancia.visibility_range_end = 88.0") or not codigo_piloto.contains("_alinhar_ao_relevo(arvore, posicao.x, posicao.y, 0.16)") or not codigo_piloto.contains("var variacao_vento := _ruido.get_noise_2d(posicao.x + 113.0, posicao.y - 79.0)") or not codigo_piloto.contains("func _atualizar_vento_arvores() -> void:") or not codigo_piloto.contains("pivo.rotation.x = rajada * 0.018 + ondulacao * 0.006") or not codigo_piloto.contains('pivo_vento.name = "Pivo_Folhagem"') or not codigo_piloto.contains("func _coletar_superficies_arvore(") or not codigo_piloto.contains("malha_origem.surface_get_arrays(indice_superficie"):
 		_falhar("As árvores precisam acompanhar o relevo e ter copas animadas por rajadas localizadas, sem padrões sincronizados.")
 		return
