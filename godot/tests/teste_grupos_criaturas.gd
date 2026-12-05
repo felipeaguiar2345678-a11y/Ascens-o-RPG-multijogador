@@ -436,6 +436,28 @@ func _initialize() -> void:
 			if FileAccess.file_exists(arquivo_fragmento):
 				DirAccess.remove_absolute(ProjectSettings.globalize_path(arquivo_fragmento))
 
+	# Um território pode atravessar a fronteira de dois biomas. O centro
+	# válido não autoriza indivíduos a nascerem no bioma vizinho.
+	const Ambientes = preload("res://scripts/sistema_ambientes_mundo.gd")
+	var contexto_spawn: Dictionary = Ambientes.obter_contexto(Vector2(400.0, 300.0))
+	var especie_fronteira: Dictionary = criatura.duplicate(true)
+	especie_fronteira["id"] = "especie_fronteira_teste"
+	especie_fronteira["ecossistemaId"] = str(contexto_spawn.get("ecossistemaId", ""))
+	especie_fronteira["bioma"] = str(contexto_spawn.get("bioma", ""))
+	especie_fronteira["habitat"] = str(contexto_spawn.get("habitat", ""))
+	especie_fronteira["ecologia"]["territorio"] = {"grupoId":"grupo_fronteira_teste","centro":{"x":400.0,"y":300.0},"raio":500.0}
+	if not bool(reaberto.repositorio_criaturas.registrar_criatura_gerada(especie_fronteira).get("ok", false)):
+		_falhar("Não registrou espécie para testar surgimento na fronteira de biomas."); return
+	var grupo_fronteira := reaberto.criar_grupo_para_criatura("especie_fronteira_teste", 95000)
+	if not bool(grupo_fronteira.get("ok", false)):
+		_falhar("Não criou grupo para testar surgimento em bioma fronteiriço."); return
+	for membro_fronteira in grupo_fronteira["grupo"].get("individuos", []):
+		var dados_posicao: Dictionary = membro_fronteira.get("posicaoMundo", {})
+		var posicao_fronteira := Vector2(float(dados_posicao.get("x", -1.0)), float(dados_posicao.get("y", -1.0)))
+		var contexto_individuo := Ambientes.obter_contexto(posicao_fronteira)
+		if not Ambientes.contexto_corresponde_a_especie(contexto_individuo, especie_fronteira):
+			_falhar("Indivíduo surgiu fora do bioma/habitat declarado."); return
+
 	print("TESTE DE GRUPOS SELVAGENS: aprovado.")
 	quit(0)
 
