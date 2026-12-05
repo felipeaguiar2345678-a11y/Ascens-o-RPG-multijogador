@@ -183,6 +183,7 @@ func registrar_vitoria_sobre_jogador(uid: String, criatura_id: String, posicao_m
 		criatura_atualizada["origemMundo"] = posicao.duplicate(true)
 		criatura_atualizada["alvoMundo"] = posicao.duplicate(true)
 		criatura_atualizada["estadoMundo"] = "vagando"
+		criatura_atualizada["presencaMundoAtiva"] = true
 		criatura_atualizada["ultimaAtualizacaoMundoUnix"] = int(Time.get_unix_time_from_system())
 	criaturas[criatura_id] = criatura_atualizada
 	banco["criaturas"] = criaturas
@@ -260,13 +261,60 @@ func listar_todas_as_criaturas_catalogadas() -> Array:
 		resultado.append(criatura.duplicate(true))
 	return resultado
 
+## Registra uma aparição temporária no mundo para uma espécie recém-gerada.
+## A posição vem exclusivamente do servidor; não exige que a criatura já tenha vencido um jogador.
+func registrar_aparicao_mundo(criatura_id: String, posicao_mundo: Vector2) -> Dictionary:
+	if criatura_id.is_empty() or not is_finite(posicao_mundo.x) or not is_finite(posicao_mundo.y):
+		return {"ok":false,"erro":"Identidade ou posição da criatura inválida."}
+	if posicao_mundo.x < 0.0 or posicao_mundo.x > 2400.0 or posicao_mundo.y < 0.0 or posicao_mundo.y > 1600.0:
+		return {"ok":false,"erro":"A posição da aparição está fora do mapa válido."}
+	var banco := _ler_banco()
+	var criaturas: Dictionary = banco.get("criaturas", {})
+	if not criaturas.has(criatura_id):
+		return {"ok":false,"erro":"A espécie precisa estar registrada antes de aparecer no mundo."}
+	var criatura: Dictionary = criaturas[criatura_id].duplicate(true)
+	var posicao := {"x":posicao_mundo.x,"y":posicao_mundo.y}
+	criatura["posicaoMundo"] = posicao.duplicate(true)
+	criatura["origemMundo"] = posicao.duplicate(true)
+	criatura["alvoMundo"] = posicao.duplicate(true)
+	criatura["estadoMundo"] = "vagando"
+	criatura["presencaMundoAtiva"] = true
+	criatura["ultimaAtualizacaoMundoUnix"] = int(Time.get_unix_time_from_system())
+	criaturas[criatura_id] = criatura
+	banco["criaturas"] = criaturas
+	if not _gravar_banco(banco):
+		return {"ok":false,"erro":"Não foi possível persistir a aparição no mundo."}
+	return {"ok":true,"criatura":criatura.duplicate(true)}
+
+## Remove apenas a presença de mapa; a ficha, descobertas e estatísticas permanecem no catálogo.
+func remover_presenca_mundo(criatura_id: String) -> bool:
+	if criatura_id.is_empty():
+		return false
+	var banco := _ler_banco()
+	var criaturas: Dictionary = banco.get("criaturas", {})
+	if not criaturas.has(criatura_id):
+		return false
+	var criatura: Dictionary = criaturas[criatura_id].duplicate(true)
+	if not bool(criatura.get("presencaMundoAtiva", false)):
+		return false
+	criatura["presencaMundoAtiva"] = false
+	criatura.erase("posicaoMundo")
+	criatura.erase("origemMundo")
+	criatura.erase("alvoMundo")
+	criatura.erase("estadoMundo")
+	criatura["ultimaAtualizacaoMundoUnix"] = int(Time.get_unix_time_from_system())
+	criaturas[criatura_id] = criatura
+	banco["criaturas"] = criaturas
+	return _gravar_banco(banco)
+
 ## Retorna apenas criaturas que já derrotaram jogadores e possuem posição persistida.
 func listar_criaturas_persistentes() -> Array:
 	var banco := _ler_banco()
 	var resultado: Array = []
 	for criatura in banco.get("criaturas", {}).values():
 		var evolucao: Dictionary = criatura.get("evolucao", {})
-		if int(evolucao.get("vitoriasSobreJogadores", 0)) <= 0:
+		var presenca_ativa := bool(criatura.get("presencaMundoAtiva", false))
+		if not presenca_ativa and int(evolucao.get("vitoriasSobreJogadores", 0)) <= 0:
 			continue
 		if not (criatura.get("posicaoMundo", {}) is Dictionary):
 			continue
