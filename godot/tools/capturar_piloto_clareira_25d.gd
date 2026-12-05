@@ -46,6 +46,16 @@ func _capturar() -> void:
 			push_error("A forma de colisão do terreno está vazia; captura cancelada.")
 			quit(1)
 			return
+	await physics_frame
+	var consulta_fisica := PhysicsRayQueryParameters3D.create(Vector3(0.0, 50.0, 0.0), Vector3(0.0, -50.0, 0.0))
+	consulta_fisica.collide_with_areas = false
+	consulta_fisica.collide_with_bodies = true
+	var impacto_terreno := piloto.get_world_3d().direct_space_state.intersect_ray(consulta_fisica)
+	if impacto_terreno.is_empty() or impacto_terreno.get("collider") != corpo_terreno:
+		push_error("A colisão do terreno não respondeu ao teste físico por raio; captura cancelada.")
+		quit(1)
+		return
+
 	if piloto.get_node_or_null("Ambiente") == null or piloto.get_node_or_null("LuzPrincipal") == null:
 		push_error("A iluminação e o ambiente 3D não foram inicializados; captura cancelada.")
 		quit(1)
