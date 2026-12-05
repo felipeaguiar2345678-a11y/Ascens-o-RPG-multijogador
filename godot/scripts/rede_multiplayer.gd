@@ -5051,7 +5051,20 @@ func _publicar_mimicos() -> void:
 func registrar_criatura_gerada_servidor(criatura: Dictionary) -> Dictionary:
 	if not multiplayer.is_server() or _encerrando_persistencia_global:
 		return {"ok":false,"erro":"Somente o servidor pode registrar criaturas."}
-	return _repositorio_criaturas.registrar_criatura_gerada(criatura)
+	var resultado := _repositorio_criaturas.registrar_criatura_gerada(criatura)
+	if not bool(resultado.get("ok", false)):
+		return resultado
+
+	# Espécies com ecologia explicitamente declarada podem formar grupos
+	# imediatamente, sem esperar o próximo reinício do servidor. O carregador
+	# valida população, território, bioma e limites antes de criar qualquer grupo.
+	var ecologia: Dictionary = criatura.get("ecologia", {})
+	var populacao: Variant = ecologia.get("populacao", null)
+	var territorio: Variant = ecologia.get("territorio", null)
+	if populacao is Dictionary and not populacao.is_empty() and territorio is Dictionary and not territorio.is_empty():
+		_carregar_grupos_selvagens()
+		rpc("_receber_grupos_selvagens", _lista_visual_individuos_grupos())
+	return resultado
 
 ## Coleta de recursos: o cliente envia apenas o ID fixo do ponto.
 ## Posição, alcance, bioma, recompensa e recuperação são validados no servidor.
