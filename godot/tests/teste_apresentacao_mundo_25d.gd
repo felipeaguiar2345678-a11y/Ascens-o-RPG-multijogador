@@ -27,6 +27,13 @@ func _executar() -> void:
 	if viewport.render_target_update_mode != SubViewport.UPDATE_DISABLED:
 		_falhar("O SubViewport oculto deve suspender a renderização para poupar GPU.")
 		return
+	if piloto.process_mode != Node.PROCESS_MODE_DISABLED:
+		_falhar("A árvore 3D deve pausar vento, partículas e sincronização quando oculta.")
+		return
+	var viewport_avatar := piloto.get("_viewport_avatar_personagem_25d") as SubViewport
+	if viewport_avatar == null or viewport_avatar.render_target_update_mode != SubViewport.UPDATE_DISABLED:
+		_falhar("O SubViewport interno do avatar deve pausar junto com a cena.")
+		return
 	if viewport.size.x < 640 or viewport.size.y < 360:
 		_falhar("A resolução mínima do SubViewport não foi respeitada.")
 		return
@@ -52,9 +59,15 @@ func _executar() -> void:
 	if viewport.render_target_update_mode != SubViewport.UPDATE_ALWAYS:
 		_falhar("A renderização deve ser retomada ao ativar a apresentação.")
 		return
+	if piloto.process_mode != Node.PROCESS_MODE_INHERIT or viewport_avatar.render_target_update_mode != SubViewport.UPDATE_ALWAYS:
+		_falhar("A árvore 3D e o avatar devem retomar os processos ao ativar.")
+		return
 	apresentacao.definir_apresentacao_ativa(false)
 	if viewport.render_target_update_mode != SubViewport.UPDATE_DISABLED:
 		_falhar("A renderização deve ser suspensa novamente ao ocultar a apresentação.")
+		return
+	if piloto.process_mode != Node.PROCESS_MODE_DISABLED or viewport_avatar.render_target_update_mode != SubViewport.UPDATE_DISABLED:
+		_falhar("A árvore 3D e o avatar devem pausar novamente ao ocultar.")
 		return
 	apresentacao.desconectar_ator_jogador_2d()
 	if apresentacao.get("_ator_autoritativo") != null:
