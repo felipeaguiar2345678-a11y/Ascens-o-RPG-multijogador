@@ -307,7 +307,7 @@ func remover_presenca_mundo(criatura_id: String) -> bool:
 	banco["criaturas"] = criaturas
 	return _gravar_banco(banco)
 
-## Retorna apenas criaturas que já derrotaram jogadores e possuem posição persistida.
+## Retorna aparições ativas e sobreviventes que já derrotaram jogadores, sempre com posição persistida.
 func listar_criaturas_persistentes() -> Array:
 	var banco := _ler_banco()
 	var resultado: Array = []
