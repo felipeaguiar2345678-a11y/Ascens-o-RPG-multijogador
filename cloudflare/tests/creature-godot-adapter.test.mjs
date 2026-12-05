@@ -135,3 +135,54 @@ test("não inventa ecologia nem população para espécies geradas", () => {
   assert.equal(Object.hasOwn(adaptada, "populacao"), false);
   assert.equal(Object.hasOwn(adaptada, "territorio"), false);
 });
+
+
+test("valida limites de equipamentos e recompensa obrigatória de chefes", async () => {
+  const { validGeneratedCreature } = await import("../worker.js");
+  const atributos = {
+    strength: 0, intelligence: 0, agility: 0, vitality: 0,
+    spirit: 0, physicalDamage: 0, magicalDamage: 0, defense: 0
+  };
+  const ataque = {
+    id: "ataque_teste", nome: "Golpe", descricao: "Golpe de teste",
+    tipoDano: "fisico", elemento: "neutro", danoBase: 10, multiplicador: 1,
+    custoMana: 0, custoManaMinimo: 0, custoManaMaximo: 0,
+    efeitos: [], duracaoTurnos: 0, chanceAplicacao: 0, chanceUso: 100,
+    turnosCarregamento: 0, turnosRecarga: 1, podeSerInterrompida: true
+  };
+  const material = {
+    itemId: "fibra_teste", nome: "Fibra", descricao: "Material de teste",
+    tipo: "MATERIAL", raridade: "COMUM", chancePercentual: 50, garantido: false,
+    quantidadeMinima: 1, quantidadeMaxima: 2, tipoEquipamento: "",
+    raridadeEquipamento: "", rankEquipamento: "E", nivelRequerido: 1,
+    atributos: { ...atributos }, efeitoEspecial: ""
+  };
+  const criatura = {
+    nome: "Sentinela", descricao: "Criatura de teste", rank: "E", nivel: 1,
+    vidaMaxima: 20, ataque: 3, defesa: 1, manaMaxima: 0, agilidade: 2,
+    poderMagico: 0, experienciaBase: 5, perigo: 1, bioma: "clareira_inicial",
+    habitat: "clareira", raridade: "COMUM", habilidades: ["Investida"],
+    ataques: [{ ...ataque }], drops: [{ ...material }]
+  };
+  const contexto = { rank: "E", habitat: "clareira", isBoss: false };
+
+  assert.equal(validGeneratedCreature(criatura, contexto), true);
+  assert.equal(validGeneratedCreature(criatura, { ...contexto, isBoss: true }), false);
+
+  const equipamentoChefe = {
+    ...material, itemId: "lamina_chefe", nome: "Lâmina do Chefe",
+    tipo: "EQUIPAMENTO", chancePercentual: 100, garantido: true,
+    quantidadeMinima: 1, quantidadeMaxima: 1, tipoEquipamento: "WEAPON",
+    raridadeEquipamento: "COMMON", efeitoEspecial: "Corte ancestral"
+  };
+  const chefe = {
+    ...criatura, rank: "B", drops: [{ ...equipamentoChefe, rankEquipamento: "B" }]
+  };
+  assert.equal(validGeneratedCreature(chefe, { rank: "B", habitat: "clareira", isBoss: true }), true);
+
+  const semEfeito = { ...chefe, drops: [{ ...chefe.drops[0], efeitoEspecial: "" }] };
+  assert.equal(validGeneratedCreature(semEfeito, { rank: "B", habitat: "clareira", isBoss: true }), false);
+
+  const rankAcima = { ...chefe, drops: [{ ...chefe.drops[0], rankEquipamento: "SSS" }] };
+  assert.equal(validGeneratedCreature(rankAcima, { rank: "B", habitat: "clareira", isBoss: true }), false);
+});
