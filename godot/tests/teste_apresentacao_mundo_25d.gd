@@ -138,19 +138,10 @@ func _executar() -> void:
 	if not is_instance_valid(avatar_remoto) or str(avatar_remoto.get("raca_id")) != "orc":
 		_falhar("A aparência recebida não chegou ao avatar 3D remoto.")
 		return
-	apresentacao.remover_jogador_remoto_2d("42")
-	if ponte.obter_quantidade_atores() != 2:
-		_falhar("A saída do jogador remoto não removeu seu registro visual.")
-		return
-
 	criatura.definir_lider(false)
 	criatura.configurar({"id": "teste-lobo", "nome": "Lobo Arcano", "especieId": "lobo", "posicao": criatura.global_position, "lider": false})
 	if not apresentacao.atualizar_criatura_persistente_2d("teste-lobo"):
 		_falhar("A atualização visual da criatura persistente falhou.")
-		return
-	apresentacao.remover_criatura_persistente_2d("teste-lobo")
-	if ponte.obter_quantidade_atores() != 1:
-		_falhar("A remoção da criatura persistente não limpou sua representação 3D.")
 		return
 	if ator.global_position != Vector2(1420.0, 1530.0):
 		_falhar("A camada visual alterou a posição autoritativa.")
@@ -171,6 +162,14 @@ func _executar() -> void:
 		_falhar("Os SubViewports dos jogadores remotos e das criaturas não retomaram ao reativar.")
 		return
 	apresentacao.definir_apresentacao_ativa(false)
+	apresentacao.remover_jogador_remoto_2d("42")
+	if ponte.obter_quantidade_atores() != 2:
+		_falhar("A saída do jogador remoto não removeu seu registro visual.")
+		return
+	apresentacao.remover_criatura_persistente_2d("teste-lobo")
+	if ponte.obter_quantidade_atores() != 1:
+		_falhar("A remoção da criatura persistente não limpou sua representação 3D.")
+		return
 	apresentacao.desconectar_ator_jogador_2d()
 	if apresentacao.get("_ator_autoritativo") != null:
 		_falhar("O componente não limpou a referência do ator ao desconectar.")
