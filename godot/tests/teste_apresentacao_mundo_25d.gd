@@ -91,7 +91,7 @@ func _executar() -> void:
 		_falhar("A posição visual não acompanhou o ator autoritativo.")
 		return
 	var camera_25d := viewport.get_camera_3d()
-	var alvo_visual_3d := piloto.get_node("PersonagemVisual25D") as Node3D
+	var alvo_visual_3d := piloto.get_node("Personagem_2_5D") as Node3D
 	if camera_25d == null or alvo_visual_3d == null or camera_25d.global_position.distance_to(alvo_visual_3d.global_position + Vector3(0.0, 23.0, 24.0)) > 0.01:
 		_falhar("A câmera 2.5D precisa acompanhar o personagem autoritativo durante a exploração.")
 		return
