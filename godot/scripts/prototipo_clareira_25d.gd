@@ -449,11 +449,23 @@ func _criar_terreno() -> void:
 	corpo.collision_layer = 2
 	var colisao := CollisionShape3D.new()
 	colisao.name = "CollisionShape3D"
-	var faces_terreno := malha.get_faces()
-	if faces_terreno.size() >= 3:
-		var forma_terreno := ConcavePolygonShape3D.new()
-		forma_terreno.set_faces(faces_terreno)
-		colisao.shape = forma_terreno
+	# O piso é uma superfície de altura única por coordenada X/Z. HeightMap
+	# representa esse relevo diretamente, evita faces triangulares unilaterais
+	# inconsistentes no backend físico e custa menos que 86 mil triângulos.
+	var largura_mapa := SUBDIVISOES + 1
+	var alturas := PackedFloat32Array()
+	alturas.resize(largura_mapa * largura_mapa)
+	for z_mapa in range(largura_mapa):
+		for x_mapa in range(largura_mapa):
+			var x_mundo := inicio + float(x_mapa) * passo
+			var z_mundo := inicio + float(z_mapa) * passo
+			alturas[z_mapa * largura_mapa + x_mapa] = _altura_terreno(x_mundo, z_mundo)
+	var forma_terreno := HeightMapShape3D.new()
+	forma_terreno.map_width = largura_mapa
+	forma_terreno.map_depth = largura_mapa
+	forma_terreno.map_data = alturas
+	forma_terreno.map_scale = Vector3(passo, 1.0, passo)
+	colisao.shape = forma_terreno
 	corpo.add_child(colisao)
 	add_child(corpo)
 
