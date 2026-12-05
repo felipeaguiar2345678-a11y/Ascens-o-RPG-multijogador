@@ -21,7 +21,7 @@ func _init(caminho: String = CAMINHO_PADRAO, repositorio: Object = null) -> void
 	repositorio_criaturas = repositorio if repositorio != null else REPOSITORIO_CRIATURAS.new()
 
 ## Cria um grupo somente a partir de criatura já registrada e com ecologia populacional/território.
-func criar_grupo_para_criatura(criatura_id: String, agora_unix: int = -1) -> Dictionary:
+func criar_grupo_para_criatura(criatura_id: String, agora_unix: int = -1, limite_individuos: int = -1) -> Dictionary:
 	var criatura: Dictionary = repositorio_criaturas.obter_criatura(criatura_id)
 	if criatura.is_empty():
 		return {"ok":false,"erro":"A espécie ainda não existe no catálogo global."}
@@ -45,6 +45,9 @@ func criar_grupo_para_criatura(criatura_id: String, agora_unix: int = -1) -> Dic
 	var estado := SISTEMA_POPULACAO.criar_estado(config, agora)
 	if estado.is_empty():
 		return {"ok":false,"erro":"Não foi possível iniciar a população."}
+	var quantidade_inicial := int(estado.get("quantidade", 0))
+	if limite_individuos >= 0 and quantidade_inicial > limite_individuos:
+		return {"ok":false,"erro":"O grupo excede o espaço disponível para a fauna do mundo.","limite":limite_individuos,"quantidade":quantidade_inicial}
 	var grupo := {
 		"grupoId":grupo_id,
 		"especieId":criatura_id,
