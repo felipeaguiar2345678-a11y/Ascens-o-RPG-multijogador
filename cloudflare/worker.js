@@ -338,7 +338,7 @@ export function validGeneratedCreature(creature, requestData) {
   if (integerFields.some((field) => !Number.isInteger(creature[field]) || creature[field] < 0 || creature[field] > 1000000)) return false;
   if (creature.nivel < 1 || creature.vidaMaxima < 1 || creature.ataque < 1 || creature.experienciaBase < 1) return false;
   if (creature.perigo > 100 || !CREATURE_RARITIES.includes(creature.raridade)) return false;
-  if (!creature.bioma?.trim() || creature.bioma.length > 100 || creature.habitat !== requestData.habitat) return false;
+  if (!creature.bioma?.trim() || creature.bioma.length > 100 || creature.bioma !== requestData.biome || creature.habitat !== requestData.habitat) return false;
   if (!Array.isArray(creature.habilidades) || creature.habilidades.length < 1 || creature.habilidades.length > 8 ||
       creature.habilidades.some((skill) => typeof skill !== "string" || !skill.trim() || skill.length > 160)) return false;
   if (!Array.isArray(creature.ataques) || creature.ataques.length < 1 || creature.ataques.length > 6) return false;
