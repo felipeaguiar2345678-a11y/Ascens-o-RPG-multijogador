@@ -690,7 +690,13 @@ func _criar_avatar_personagem_25d() -> void:
 	avatar.name = "AvatarPersonagem"
 	raiz_avatar.add_child(avatar)
 
-	var perfil: Dictionary = RedeMultiplayer.perfil_personagem_atual.duplicate(true)
+	# O piloto também funciona isolado nos testes headless, sem exigir o autoload.
+	var rede_multiplayer := get_node_or_null("/root/RedeMultiplayer")
+	var perfil: Dictionary = {}
+	if is_instance_valid(rede_multiplayer):
+		var perfil_recebido: Variant = rede_multiplayer.get("perfil_personagem_atual")
+		if perfil_recebido is Dictionary:
+			perfil = perfil_recebido.duplicate(true)
 	if perfil.is_empty():
 		perfil = {
 			"racaId": "humano",
@@ -713,8 +719,10 @@ func _criar_avatar_personagem_25d() -> void:
 
 	# Mudanças de equipamento/perfil recebido do servidor atualizam a mesma
 	# representação visual, sem criar um segundo sistema de aparência.
-	if not RedeMultiplayer.perfil_personagem_recebido.is_connected(_atualizar_avatar_personagem_25d):
-		RedeMultiplayer.perfil_personagem_recebido.connect(_atualizar_avatar_personagem_25d)
+	if is_instance_valid(rede_multiplayer) and rede_multiplayer.has_signal("perfil_personagem_recebido"):
+		var sinal_perfil: Signal = rede_multiplayer.get("perfil_personagem_recebido")
+		if not sinal_perfil.is_connected(_atualizar_avatar_personagem_25d):
+			sinal_perfil.connect(_atualizar_avatar_personagem_25d)
 	_avatar_personagem_25d = avatar
 	_viewport_avatar_personagem_25d = viewport_avatar
 	_ponte_atores_25d.registrar_ator(
@@ -742,7 +750,7 @@ func conectar_ator_jogador_2d(ator_autoritativo: Node2D) -> bool:
 		return true
 	_ponte_atores_25d.remover_ator("jogador_local", false)
 	_ator_jogador_2d_externo = ator_autoritativo
-	var registrado := _ponte_atores_25d.registrar_ator(
+	var registrado: bool = _ponte_atores_25d.registrar_ator(
 		"jogador_local",
 		ator_autoritativo,
 		_personagem_visual_25d,
