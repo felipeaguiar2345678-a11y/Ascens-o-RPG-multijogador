@@ -9,10 +9,17 @@ func _initialize() -> void:
 
 
 func _executar() -> void:
+	var suporte_visual := Node3D.new()
+	suporte_visual.name = "SuporteVisualTransformado"
+	suporte_visual.position = Vector3(12.0, 3.0, -7.0)
+	suporte_visual.rotation.y = 0.37
+	suporte_visual.scale = Vector3(1.2, 1.0, 0.8)
+	root.add_child(suporte_visual)
+
 	var ponte = PONTE.new()
 	ponte.origem_mundo_2d = Vector2(1190.0, 1400.0)
 	ponte.pixels_por_unidade = 20.0
-	root.add_child(ponte)
+	suporte_visual.add_child(ponte)
 
 	var origem_local := Node2D.new()
 	origem_local.position = Vector2(1190.0, 1400.0)
@@ -31,16 +38,16 @@ func _executar() -> void:
 	):
 		_falhar("Não foi possível registrar o jogador local.")
 		return
-	if visual_local.global_position.distance_to(Vector3(0.0, 0.0, 0.0)) > 0.001:
-		_falhar("A posição inicial do jogador local não coincide com a âncora 2D.")
+	if visual_local.global_position.distance_to(ponte.to_global(Vector3.ZERO)) > 0.001:
+		_falhar("A posição inicial do jogador local não respeitou a transformação do cenário 3D.")
 		return
 
 	origem_local.global_position = Vector2(1290.0, 1300.0)
 	if not ponte.sincronizar_ator("jogador_local", 0.1):
 		_falhar("Não foi possível sincronizar o jogador local.")
 		return
-	if visual_local.global_position.distance_to(Vector3(5.0, 10.0, -5.0)) > 0.001:
-		_falhar("A posição 2D, o relevo amostrado ou a conversão de escala estão incorretos.")
+	if visual_local.global_position.distance_to(ponte.to_global(Vector3(5.0, 10.0, -5.0))) > 0.001:
+		_falhar("A posição 2D, o relevo ou a transformação global do cenário 3D estão incorretos.")
 		return
 	if float(avatar.get("_intensidade_movimento")) <= 0.0:
 		_falhar("O movimento 2D não atualizou a animação do avatar.")
@@ -57,8 +64,8 @@ func _executar() -> void:
 	if not ponte.registrar_ator("jogador_remoto:45", origem_remota, visual_remoto):
 		_falhar("Não foi possível registrar um jogador remoto.")
 		return
-	if visual_remoto.global_position.distance_to(Vector3(-5.0, 0.0, 5.0)) > 0.001:
-		_falhar("O jogador remoto não recebeu sua posição visual independente.")
+	if visual_remoto.global_position.distance_to(ponte.to_global(Vector3(-5.0, 0.0, 5.0))) > 0.001:
+		_falhar("O jogador remoto não recebeu sua posição no cenário 3D transformado.")
 		return
 
 	var origem_criatura := Node2D.new()
@@ -76,11 +83,11 @@ func _executar() -> void:
 	origem_remota.global_position = Vector2(1110.0, 1480.0)
 	origem_criatura.global_position = Vector2(1250.0, 1440.0)
 	ponte.sincronizar_todos(0.1)
-	if visual_remoto.global_position.distance_to(Vector3(-4.0, 0.0, 4.0)) > 0.001:
-		_falhar("A atualização em lote não sincronizou o jogador remoto.")
+	if visual_remoto.global_position.distance_to(ponte.to_global(Vector3(-4.0, 0.0, 4.0))) > 0.001:
+		_falhar("A atualização em lote não sincronizou o jogador remoto no cenário transformado.")
 		return
-	if visual_criatura.global_position.distance_to(Vector3(3.0, 0.0, 2.0)) > 0.001:
-		_falhar("A atualização em lote não sincronizou a criatura.")
+	if visual_criatura.global_position.distance_to(ponte.to_global(Vector3(3.0, 0.0, 2.0))) > 0.001:
+		_falhar("A atualização em lote não sincronizou a criatura no cenário transformado.")
 		return
 
 	ponte.remover_ator("jogador_remoto:45")
