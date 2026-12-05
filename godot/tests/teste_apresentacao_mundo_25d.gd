@@ -52,6 +52,15 @@ func _executar() -> void:
 	if not apresentacao.conectar_ator_jogador_2d(ator):
 		_falhar("O componente não aceitou o ator autoritativo antes da criação tardia do piloto.")
 		return
+
+	var remoto := Node2D.new()
+	remoto.name = "JogadorRemotoTeste"
+	remoto.global_position = Vector2(1100.0, 1450.0)
+	root.add_child(remoto)
+	var perfil_remoto := {"racaId": "humano", "sexo": "masculino", "aparenciaId": "", "anatomiaRacial": {"altura": 1.0, "porte": "medio", "orelhas": "humanas"}, "equipamentos": {}}
+	if not apresentacao.registrar_jogador_remoto_2d("42", remoto, perfil_remoto):
+		_falhar("A apresentação oculta não armazenou o jogador remoto para registro tardio.")
+		return
 	ator.global_position = Vector2(1420.0, 1530.0)
 	apresentacao.definir_apresentacao_ativa(true)
 	await process_frame
@@ -73,6 +82,33 @@ func _executar() -> void:
 	if apresentacao.obter_posicao_visual_jogador().distance_to(ator.global_position) > 0.001:
 		_falhar("A posição visual não acompanhou o ator autoritativo.")
 		return
+
+	var ponte = piloto.get("_ponte_atores_25d")
+	if ponte == null or ponte.obter_quantidade_atores() != 2:
+		_falhar("A ativação não registrou jogador local e jogador remoto na ponte.")
+		return
+	if ponte.obter_posicao_mundo_2d("jogador_remoto:42").distance_to(remoto.global_position) > 0.001:
+		_falhar("A posição do jogador remoto não foi sincronizada no cenário 3D.")
+		return
+	remoto.global_position = Vector2(1140.0, 1480.0)
+	await process_frame
+	if ponte.obter_posicao_mundo_2d("jogador_remoto:42").distance_to(remoto.global_position) > 0.001:
+		_falhar("O movimento remoto não atualizou sua representação 3D.")
+		return
+	perfil_remoto["racaId"] = "orc"
+	if not apresentacao.atualizar_perfil_jogador_remoto_2d("42", perfil_remoto):
+		_falhar("A atualização de aparência do jogador remoto falhou.")
+		return
+	var remotos: Dictionary = piloto.get("_jogadores_remotos_25d")
+	var registro_remoto: Dictionary = remotos.get("42", {})
+	var avatar_remoto := registro_remoto.get("avatar") as Node2D
+	if not is_instance_valid(avatar_remoto) or str(avatar_remoto.get("raca_id")) != "orc":
+		_falhar("A aparência recebida não chegou ao avatar 3D remoto.")
+		return
+	apresentacao.remover_jogador_remoto_2d("42")
+	if ponte.obter_quantidade_atores() != 1:
+		_falhar("A saída do jogador remoto não removeu seu registro visual.")
+		return
 	if ator.global_position != Vector2(1420.0, 1530.0):
 		_falhar("A camada visual alterou a posição autoritativa.")
 		return
@@ -89,9 +125,10 @@ func _executar() -> void:
 		_falhar("O componente não limpou a referência do ator ao desconectar.")
 		return
 	ator.queue_free()
+	remoto.queue_free()
 	apresentacao.queue_free()
 	await process_frame
-	print("TESTE APRESENTACAO 2.5D: integração na cena principal, carregamento sob demanda, SubViewport, sincronização e suspensão aprovados.")
+	print("TESTE APRESENTACAO 2.5D: carregamento sob demanda, jogador local e remoto, movimento, aparência, desconexão, SubViewport e suspensão aprovados.")
 	quit(0)
 
 
