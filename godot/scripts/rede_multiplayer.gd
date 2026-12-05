@@ -6754,12 +6754,25 @@ func _carregar_grupos_selvagens() -> void:
 			var quantidade_inicial := int(populacao.get("quantidadeInicial", 0))
 			if quantidade_inicial <= 0 or quantidade_inicial > LIMITE_INDIVIDUOS_GRUPO_MUNDO:
 				continue
+			# O limite global precisa considerar o grupo inteiro antes da criação;
+			# testar apenas "total < limite" permitia ultrapassagem no último grupo.
+			if total_individuos + quantidade_inicial > LIMITE_INDIVIDUOS_MUNDO:
+				continue
 			var criado := _repositorio_grupos.criar_grupo_para_criatura(str(criatura.get("id", "")))
 			if not bool(criado.get("ok", false)):
 				continue
 			var grupo: Dictionary = criado.get("grupo", {})
+			var individuos_criados: Array = grupo.get("individuos", [])
+			if individuos_criados.size() > LIMITE_INDIVIDUOS_GRUPO_MUNDO:
+				continue
+			var vivos_criados := 0
+			for individuo_criado in individuos_criados:
+				if bool(individuo_criado.get("vivo", true)):
+					vivos_criados += 1
+			if total_individuos + vivos_criados > LIMITE_INDIVIDUOS_MUNDO:
+				continue
 			_grupos_mundo_cache[grupo_id] = grupo
-			total_individuos += quantidade_inicial
+			total_individuos += vivos_criados
 	_ultima_atualizacao_grupos_ms = Time.get_ticks_msec()
 	_ultima_gravacao_grupos_ms = _ultima_atualizacao_grupos_ms
 
