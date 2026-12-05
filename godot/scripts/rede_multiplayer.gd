@@ -5087,6 +5087,15 @@ func registrar_criatura_gerada_servidor(criatura: Dictionary) -> Dictionary:
 		)
 		if not mesmos_dados_base:
 			return {"ok":false,"erro":"Colisão de ID: a espécie já registrada possui dados diferentes."}
+		# Uma tentativa anterior pode ter catalogado a espécie, mas não criado
+		# seu grupo por limite temporário de população ou arquivo ocupado.
+		# Repetições seguras também reavaliam o povoamento, sem duplicar o grupo.
+		var ecologia_existente: Dictionary = existente.get("ecologia", {})
+		var populacao_existente: Variant = ecologia_existente.get("populacao", null)
+		var territorio_existente: Variant = ecologia_existente.get("territorio", null)
+		if populacao_existente is Dictionary and not populacao_existente.is_empty() and territorio_existente is Dictionary and not territorio_existente.is_empty():
+			_carregar_grupos_selvagens()
+			rpc("_receber_grupos_selvagens", _lista_visual_individuos_grupos())
 		return {"ok":true,"duplicada":true,"criatura":existente}
 	var resultado := _repositorio_criaturas.registrar_criatura_gerada(criatura)
 	if not bool(resultado.get("ok", false)):
