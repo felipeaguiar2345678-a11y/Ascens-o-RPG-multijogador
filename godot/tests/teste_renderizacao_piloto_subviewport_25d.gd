@@ -3,6 +3,7 @@ extends SceneTree
 ## nem substituir a autoridade de movimento do personagem.
 
 const PILOTO = preload("res://scenes/prototipo_clareira_25d.tscn")
+const PLAYER_SCENE = preload("res://scenes/jogador.tscn")
 
 
 func _initialize() -> void:
@@ -56,17 +57,29 @@ func _executar() -> void:
 		_falhar("A camada 3D não expõe o vínculo com o ator 2D autoritativo.")
 		return
 
-	var ator_real := Node2D.new()
-	ator_real.name = "Ator2DAutoritativo"
+	# Usa a cena de produção, não um Node2D genérico: movimento, colisão,
+	# câmera e avatar continuam pertencendo ao personagem autoritativo.
+	var ator_real := PLAYER_SCENE.instantiate() as CharacterBody2D
+	if not is_instance_valid(ator_real):
+		_falhar("A cena real do jogador não instanciou como CharacterBody2D.")
+		return
+	ator_real.name = "JogadorDeProducao"
 	ator_real.global_position = Vector2(1330.0, 1470.0)
 	root.add_child(ator_real)
+	await process_frame
+	if ator_real.get_node_or_null("Colisao") == null or ator_real.get_node_or_null("Camera2D") == null:
+		_falhar("O ator real perdeu colisão ou câmera ao ser instanciado no teste.")
+		return
 	if not piloto.conectar_ator_jogador_2d(ator_real):
-		_falhar("A camada de apresentação não aceitou o ator 2D real.")
+		_falhar("A camada de apresentação não aceitou o CharacterBody2D de produção.")
 		return
 	ator_real.global_position = Vector2(1400.0, 1510.0)
 	await process_frame
 	if piloto.obter_posicao_mundo_2d_do_avatar().distance_to(ator_real.global_position) > 0.001:
-		_falhar("A apresentação no SubViewport perdeu a sincronização do ator real.")
+		_falhar("A apresentação no SubViewport perdeu a sincronização do jogador real.")
+		return
+	if ator_real.global_position.distance_to(Vector2(1400.0, 1510.0)) > 0.001:
+		_falhar("A apresentação 3D alterou a posição autoritativa do jogador 2D.")
 		return
 
 	piloto.desconectar_ator_jogador_2d()
