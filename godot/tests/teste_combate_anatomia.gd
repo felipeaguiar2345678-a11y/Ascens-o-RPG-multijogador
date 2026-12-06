@@ -141,6 +141,12 @@ func _initialize() -> void:
 	if not criaturas_recompensa_teste[0].get("partesDanificadas", []).is_empty():
 		_falhar("A associação anatômica não pode alterar o catálogo original da espécie.")
 		return
+	var recompensa_individual := [{"id":"especie_c","individuoId":"individuo_c"}]
+	var combate_individual := {"criatura":{"id":"especie_c","individuoId":"individuo_c","partesDanificadas":["penas"],"partesIntactas":["asas"],"danoPorParte":{"penas":90}}}
+	var recompensa_individual_com_anatomia := SistemaCombateCooperativo.anexar_estado_anatomico_recompensas(recompensa_individual, combate_individual)
+	if recompensa_individual_com_anatomia[0].get("partesDanificadas", []) != ["penas"]:
+		_falhar("O encontro cooperativo de um único indivíduo deve correlacionar o ID da espécie e do indivíduo.")
+		return
 	print("OK: dano anatômico do combate alimenta a regra de drops.")
 	quit(0)
 
