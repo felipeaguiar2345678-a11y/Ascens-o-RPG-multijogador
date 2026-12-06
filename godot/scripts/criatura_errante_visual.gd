@@ -120,7 +120,7 @@ func _draw() -> void:
 	var pulsacao := 1.0 + sin(_tempo_animacao * 2.0) * 0.06
 	var paleta_especies := [Color("#777c63"), Color("#668da0"), Color("#9b765e"), Color("#8972a8")]
 	var indice_paleta := absi(especie_id.hash()) % paleta_especies.size()
-	var cor := Color("#514b49") if esta_morta else paleta_especies[indice_paleta]
+	var cor: Color = Color("#514b49") if esta_morta else paleta_especies[indice_paleta]
 	if not esta_morta and identidade_visual.has("corBase"):
 		cor = Color(str(identidade_visual.get("corBase", "#777c63")))
 	elif not esta_morta and identidade_visual.has("corPrimaria"):
