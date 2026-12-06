@@ -143,6 +143,7 @@ var etapa_conversa_viajante := 0
 var estava_perto_viajante_clareira := false
 var botao_missoes_viajante: Button
 var lista_missoes_viajante: VBoxContainer
+var npc_missoes_atual := "iren_viajante"
 var aguardando_missoes_viajante := false
 var mercador_aurelia: Node2D
 var guarda_aurelia: Node2D
@@ -1064,9 +1065,16 @@ func _criar_interface_viajante_clareira() -> void:
 
 
 func _atualizar_interface_viajante_clareira() -> void:
-	if not is_instance_valid(painel_viajante_clareira) or not is_instance_valid(jogador) or not is_instance_valid(viajante_clareira):
+	if not is_instance_valid(painel_viajante_clareira) or not is_instance_valid(jogador):
 		return
-	var perto := jogador.global_position.distance_to(viajante_clareira.global_position) <= 92.0
+	if npc_missoes_atual == "orven_guilda":
+		painel_viajante_clareira.visible = estabelecimento_atual_id == "aurelia_guilda"
+		if not painel_viajante_clareira.visible:
+			npc_missoes_atual = "iren_viajante"
+		return
+	if not is_instance_valid(viajante_clareira):
+		return
+	var perto := estabelecimento_atual_id.is_empty() and jogador.global_position.distance_to(viajante_clareira.global_position) <= 92.0
 	if not perto and estava_perto_viajante_clareira:
 		viajante_em_conversa = false
 		etapa_conversa_viajante = 0
@@ -1098,8 +1106,8 @@ func _solicitar_missoes_viajante() -> void:
 		return
 	aguardando_missoes_viajante = true
 	botao_missoes_viajante.disabled = true
-	texto_viajante_clareira.text = "Iren procura em suas anotações..."
-	RedeMultiplayer.solicitar_dados_missoes_npc("iren_viajante")
+	texto_viajante_clareira.text = "Orven consulta os registros da guilda..." if npc_missoes_atual == "orven_guilda" else "Iren procura em suas anotações..."
+	RedeMultiplayer.solicitar_dados_missoes_npc(npc_missoes_atual)
 
 func _ao_receber_dados_missoes_npc(dados: Dictionary) -> void:
 	aguardando_missoes_viajante = false
@@ -1114,9 +1122,9 @@ func _ao_receber_dados_missoes_npc(dados: Dictionary) -> void:
 	if not mensagem.is_empty():
 		texto_viajante_clareira.text = mensagem
 	elif ofertas.is_empty() and ativas.is_empty():
-		texto_viajante_clareira.text = "Iren folheia suas anotações. No momento, não tem nenhuma proposta para você."
+		texto_viajante_clareira.text = "Orven não tem novas propostas para você." if npc_missoes_atual == "orven_guilda" else "Iren folheia suas anotações. No momento, não tem nenhuma proposta para você."
 	else:
-		texto_viajante_clareira.text = "IREN • Caminhos e compromissos"
+		texto_viajante_clareira.text = "ORVEN • Contratos da guilda" if npc_missoes_atual == "orven_guilda" else "IREN • Caminhos e compromissos"
 	for oferta in ofertas:
 		if not (oferta is Dictionary):
 			continue
@@ -1186,7 +1194,7 @@ func _executar_acao_missao_viajante(missao_id: String, acao: String) -> void:
 		return
 	aguardando_missoes_viajante = true
 	botao_missoes_viajante.disabled = true
-	RedeMultiplayer.solicitar_acao_missao_npc("iren_viajante", missao_id, acao)
+	RedeMultiplayer.solicitar_acao_missao_npc(npc_missoes_atual, missao_id, acao)
 
 
 func _ao_receber_perfil_companheiro(perfil: Dictionary) -> void:
@@ -2677,6 +2685,16 @@ func _abrir_apresentacao_interior(id: String) -> bool:
 
 func _ao_interacao_servico_interior(id: String) -> void:
 	if id != estabelecimento_atual_id:
+		return
+	if id == "aurelia_guilda":
+		npc_missoes_atual = "orven_guilda"
+		painel_viajante_clareira.anchor_left = 0.5
+		painel_viajante_clareira.anchor_right = 0.5
+		painel_viajante_clareira.offset_left = -158.0
+		painel_viajante_clareira.offset_right = 158.0
+		painel_viajante_clareira.visible = true
+		texto_viajante_clareira.text = "Orven organiza os contratos da guilda."
+		_solicitar_missoes_viajante()
 		return
 	if id in ["aurelia_mercado_armas", "aurelia_mercado_armaduras", "aurelia_alquimia"]:
 		servico_loja_aberto = true
