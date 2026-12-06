@@ -18,7 +18,10 @@ func _initialize() -> void:
 	}
 	var registro := repositorio.registrar_criatura_gerada(criatura)
 	if not bool(registro.get("ok", false)):
-		_falhar("Não registrou a espécie gerada.")
+		var preparada: Dictionary = Repositorio.SISTEMA_SERPENTE_MUNDO.preparar_criatura_gerada(criatura)
+		var SistemaDrops = preload("res://scripts/sistema_drops.gd")
+		var detalhes := "validacao=" + str(repositorio.validar_criatura(preparada)) + ", drops=" + str(SistemaDrops.validar_tabela_criatura(preparada.get("tabelaDrops", []))) + ", ecologia=" + str(Repositorio.SISTEMA_ECOLOGIA.validar_ecologia(preparada.get("ecologia", null), str(preparada.get("id", "")))) + ", raridade=" + str(preparada.get("raridade", "")) + ", rank=" + str(preparada.get("rank", ""))
+		_falhar("Não registrou a espécie gerada: " + str(registro.get("erro", "")) + " | " + detalhes)
 		return
 
 	# A criatura precisa aparecer no mapa antes de acumular vitórias sobre jogadores.
