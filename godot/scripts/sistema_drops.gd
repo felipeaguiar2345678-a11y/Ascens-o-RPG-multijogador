@@ -263,6 +263,16 @@ static func _multiplicador_condicao(entrada: Dictionary, contexto: Dictionary) -
 
 const FAMILIAS_MATERIAIS := ["couro", "osso", "presa", "garra", "escama", "chifre", "carapaca", "essencia_arcana", "essencia_elemental", "veneno", "tecido", "cristal"]
 const PARTES_CORPORAIS := ["pele", "escamas", "carapaca", "ossos", "presas", "dentes", "garras", "chifres", "asas", "penas", "plumas", "cauda", "tentaculos", "antenas", "ferrão", "glandulas", "sangue", "nucleo", "olhos", "crista", "barbatanas", "branquias", "tecido_muscular", "cristais", "veneno"]
+const PARTES_POR_FAMILIA := {
+	"couro":["pele"], "osso":["ossos"], "presa":["presas", "dentes"],
+	"garra":["garras"], "escama":["escamas"], "chifre":["chifres"],
+	"carapaca":["carapaca"], "essencia_arcana":["nucleo", "olhos", "sangue", "cristais"],
+	"essencia_elemental":["nucleo", "cristais", "sangue"], "veneno":["glandulas", "veneno"],
+	"tecido":["pele", "penas", "plumas", "tecido_muscular"], "cristal":["cristais"]
+}
+
+static func familia_compativel_com_parte(familia: String, parte: String) -> bool:
+	return PARTES_POR_FAMILIA.has(familia) and PARTES_POR_FAMILIA[familia].has(parte)
 
 static func validar_tabela(tabela: Array) -> bool:
 	for entrada in tabela:
