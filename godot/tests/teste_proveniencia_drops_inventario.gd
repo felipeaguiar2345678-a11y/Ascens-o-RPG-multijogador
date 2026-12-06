@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Repositorio = preload("res://scripts/repositorio_personagem_servidor.gd")
+const SistemaDrops = preload("res://scripts/sistema_drops.gd")
 
 func _initialize() -> void:
 	call_deferred("_executar")
@@ -15,10 +16,15 @@ func _executar() -> void:
 		return
 
 	var drops := [
-		{"itemId":"couro_teste","familiaMaterialId":"couro","nome":"Couro de teste","categoria":"material","raridade":"comum","quantidade":2,"origemCriaturaId":"lobo_arcano_teste","origemCriaturaNome":"Lobo Arcano","origemEcossistemaId":"floresta_arcana","origemBioma":"clareira_inicial","origemHabitat":"clareira","chanceDropPercentual":35.0},
-		{"itemId":"couro_teste","familiaMaterialId":"couro","nome":"Couro de teste","categoria":"material","raridade":"comum","quantidade":3,"origemCriaturaId":"lobo_arcano_teste","origemCriaturaNome":"Lobo Arcano","origemEcossistemaId":"floresta_arcana","origemBioma":"clareira_inicial","origemHabitat":"clareira","chanceDropPercentual":35.0},
-		{"itemId":"couro_teste","familiaMaterialId":"couro","nome":"Couro de teste","categoria":"material","raridade":"comum","quantidade":1,"origemCriaturaId":"urso_arcano_teste","origemCriaturaNome":"Urso Arcano","origemEcossistemaId":"floresta_arcana","origemBioma":"mata_fechada","origemHabitat":"mata_fechada","chanceDropPercentual":12.5}
+		{"itemId":"couro_teste","familiaMaterialId":"couro","nome":"Couro de teste","categoria":"material","raridade":"comum","quantidade":2,"origemCriaturaId":"lobo_arcano_teste","chanceFinal":0.35},
+		{"itemId":"couro_teste","familiaMaterialId":"couro","nome":"Couro de teste","categoria":"material","raridade":"comum","quantidade":3,"origemCriaturaId":"lobo_arcano_teste","chanceFinal":0.35},
+		{"itemId":"couro_teste","familiaMaterialId":"couro","nome":"Couro de teste","categoria":"material","raridade":"comum","quantidade":1,"origemCriaturaId":"urso_arcano_teste","chanceFinal":0.125}
 	]
+	var criatura_lobo := {"id":"lobo_arcano_teste","nome":"Lobo Arcano","ecossistemaId":"floresta_arcana","bioma":"clareira_inicial","habitat":"clareira"}
+	var criatura_urso := {"id":"urso_arcano_teste","nome":"Urso Arcano","ecossistemaId":"floresta_arcana","bioma":"mata_fechada","habitat":"mata_fechada"}
+	SistemaDrops.anexar_metadados_origem(drops.slice(0, 2), criatura_lobo)
+	SistemaDrops.anexar_metadados_origem(drops.slice(2, 3), criatura_urso)
+
 	var id_encontro := "encontro_origem_" + sufixo
 	var recompensa: Dictionary = repositorio.conceder_recompensa_encontro(uid, id_encontro, 0, drops, 100, 50)
 	if not bool(recompensa.get("ok", false)):
