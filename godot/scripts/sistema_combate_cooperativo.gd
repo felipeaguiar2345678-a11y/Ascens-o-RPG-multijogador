@@ -12,6 +12,7 @@ const DERROTA := "derrota"
 const CatalogoArmasOnePiece = preload("res://scripts/catalogo_armas_one_piece.gd")
 const SistemaMaestriaArmas = preload("res://scripts/sistema_maestria_armas.gd")
 const Equipamentos = preload("res://scripts/sistema_equipamentos.gd")
+const SistemaCombate = preload("res://scripts/sistema_combate.gd")
 const SistemaSupremas = preload("res://scripts/sistema_supremas_one_piece.gd")
 const SistemaSupremasClasses = preload("res://scripts/sistema_supremas_classes.gd")
 const ACAO_SUPREMA_CLASSE := "suprema_classe"
@@ -101,6 +102,13 @@ static func _registrar_contribuicao(membro: Dictionary, criatura: Dictionary, da
 	contribuicoes[criatura_id] = registro
 	membro["contribuicaoPorCriatura"] = contribuicoes
 
+static func _partes_corpo_criatura(criatura: Dictionary) -> Array:
+	var anatomia: Variant = criatura.get("anatomia", {})
+	if anatomia is Dictionary and anatomia.get("partesCorporais", []) is Array:
+		return anatomia.get("partesCorporais", []).duplicate(true)
+	var partes_legadas: Variant = criatura.get("partesCorporais", [])
+	return partes_legadas.duplicate(true) if partes_legadas is Array else []
+
 static func criar_estado(criatura: Dictionary, participantes: Array) -> Dictionary:
 	if criatura.is_empty() or participantes.size() < 2 or participantes.size() > 4:
 		return {}
@@ -168,7 +176,11 @@ static func criar_estado(criatura: Dictionary, participantes: Array) -> Dictiona
 			"defesa": clampi(int(criatura.get("defesa", 0)), 0, 1000000),
 			"imagemId": str(criatura.get("imagemId", "")),
 			"iconePath": str(criatura.get("iconePath", "")),
-			"detalhePath": str(criatura.get("detalhePath", ""))
+			"detalhePath": str(criatura.get("detalhePath", "")),
+			"partesCorporais": _partes_corpo_criatura(criatura),
+			"danoPorParte": {},
+			"partesDanificadas": [],
+			"partesIntactas": []
 		},
 		"participantes": membros,
 		"indiceTurno": primeiro,
@@ -213,7 +225,11 @@ static func criar_estado_grupo(criaturas: Array, participantes: Array) -> Dictio
 			"defesa": clampi(int(criatura.get("defesa", 0)), 0, 1000000),
 			"imagemId": str(criatura.get("imagemId", "")),
 			"iconePath": str(criatura.get("iconePath", "")),
-			"detalhePath": str(criatura.get("detalhePath", ""))
+			"detalhePath": str(criatura.get("detalhePath", "")),
+			"partesCorporais": _partes_corpo_criatura(criatura),
+			"danoPorParte": {},
+			"partesDanificadas": [],
+			"partesIntactas": []
 		})
 	estado["inimigos"] = inimigos
 	estado["alvoSelecionadoId"] = str(inimigos[0].get("id", ""))
@@ -296,6 +312,7 @@ static func executar_acao(estado_original: Dictionary, uid: String, acao: String
 		if not bool(resultado_suprema.get("ok", false)):
 			return resultado_suprema
 		criatura = resultado_suprema["inimigos"][0]
+		criatura = SistemaCombate.registrar_danos_anatomicos([criatura], resultado_suprema.get("danos", []), rng, historico)[0]
 		membro["suprema"] = resultado_suprema["estadoSuprema"]
 		estado["supremaExecutada"] = resultado_suprema["efeitoVisual"].duplicate(true)
 		estado["supremaEventoId"] = str(Time.get_ticks_usec())
@@ -313,6 +330,7 @@ static func executar_acao(estado_original: Dictionary, uid: String, acao: String
 		if not bool(resultado_classe.get("ok", false)):
 			return resultado_classe
 		criatura = resultado_classe["inimigos"][0]
+		criatura = SistemaCombate.registrar_danos_anatomicos([criatura], resultado_classe.get("danos", []), rng, historico)[0]
 		membro["supremasClasse"] = resultado_classe["estadoSupremasClasse"]
 		var cura_classe := int(round(float(membro.get("vidaMaxima", 1)) * float(resultado_classe.get("curaJogador", 0)) / 100.0))
 		membro["vida"] = mini(int(membro.get("vidaMaxima", 1)), int(membro.get("vida", 0)) + cura_classe)
@@ -341,6 +359,7 @@ static func executar_acao(estado_original: Dictionary, uid: String, acao: String
 		var maestria_atual := SistemaMaestriaArmas.progresso(membro.get("maestriaArmas", {}), str(membro.get("armaId", "")))
 		dano = SistemaMaestriaArmas.aplicar_bonus_dano(dano, int(maestria_atual.get("nivel", 1)))
 		criatura["vida"] = maxi(0, int(criatura.get("vida", 0)) - dano)
+		criatura = SistemaCombate.registrar_impacto_anatomico(criatura, dano, rng, historico)
 		membro["danoCausado"] = int(membro.get("danoCausado", 0)) + dano
 		_registrar_contribuicao(membro, criatura, dano)
 		var progresso_maestria := SistemaMaestriaArmas.registrar_acerto(membro.get("maestriaArmas", {}), str(membro.get("armaId", "")))
@@ -482,7 +501,7 @@ static func _executar_acao_grupo(estado_original: Dictionary, uid: String, acao:
 		var resultado_suprema_grupo := SistemaSupremas.executar(membro.get("suprema", {}), inimigos, alvo_id)
 		if not bool(resultado_suprema_grupo.get("ok", false)):
 			return resultado_suprema_grupo
-		inimigos = resultado_suprema_grupo["inimigos"]
+		inimigos = SistemaCombate.registrar_danos_anatomicos(resultado_suprema_grupo["inimigos"], resultado_suprema_grupo.get("danos", []), rng, historico)
 		membro["suprema"] = resultado_suprema_grupo["estadoSuprema"]
 		estado["supremaExecutada"] = resultado_suprema_grupo["efeitoVisual"].duplicate(true)
 		estado["supremaEventoId"] = str(Time.get_ticks_usec())
@@ -507,7 +526,7 @@ static func _executar_acao_grupo(estado_original: Dictionary, uid: String, acao:
 		var resultado_classe_grupo := SistemaSupremasClasses.executar(membro.get("supremasClasse", {}), acao, inimigos, alvo_id, membro.get("suprema", {}))
 		if not bool(resultado_classe_grupo.get("ok", false)):
 			return resultado_classe_grupo
-		inimigos = resultado_classe_grupo["inimigos"]
+		inimigos = SistemaCombate.registrar_danos_anatomicos(resultado_classe_grupo["inimigos"], resultado_classe_grupo.get("danos", []), rng, historico)
 		membro["supremasClasse"] = resultado_classe_grupo["estadoSupremasClasse"]
 		var cura_classe_grupo := int(round(float(membro.get("vidaMaxima", 1)) * float(resultado_classe_grupo.get("curaJogador", 0)) / 100.0))
 		membro["vida"] = mini(int(membro.get("vidaMaxima", 1)), int(membro.get("vida", 0)) + cura_classe_grupo)
@@ -539,6 +558,7 @@ static func _executar_acao_grupo(estado_original: Dictionary, uid: String, acao:
 		var maestria_atual := SistemaMaestriaArmas.progresso(membro.get("maestriaArmas", {}), str(membro.get("armaId", "")))
 		dano = SistemaMaestriaArmas.aplicar_bonus_dano(dano, int(maestria_atual.get("nivel", 1)))
 		alvo["vida"] = maxi(0, int(alvo.get("vida", 0)) - dano)
+		alvo = SistemaCombate.registrar_impacto_anatomico(alvo, dano, rng, historico)
 		membro["danoCausado"] = int(membro.get("danoCausado", 0)) + dano
 		_registrar_contribuicao(membro, alvo, dano)
 		var progresso_maestria := SistemaMaestriaArmas.registrar_acerto(membro.get("maestriaArmas", {}), str(membro.get("armaId", "")))
