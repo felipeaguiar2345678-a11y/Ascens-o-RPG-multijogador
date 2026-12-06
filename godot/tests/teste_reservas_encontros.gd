@@ -27,7 +27,7 @@ func _initialize() -> void:
 	if not sistema.reservar("alcateia_1", ["lobo_1"], "uid_a", 11, 2000):
 		_falhar("Não criou reserva para teste de expiração.")
 		return
-	if not sistema.esta_reservado("alcateia_1", "lobo_1", 22, "uid_b", 2301):
+	if sistema.esta_reservado("alcateia_1", "lobo_1", 22, "uid_b", 2301):
 		_falhar("Reserva não foi removida automaticamente após expirar.")
 		return
 	if sistema.reservar("alcateia_1", ["lobo_1", "lobo_1"], "uid_a", 11, 2400):
