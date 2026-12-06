@@ -12,6 +12,33 @@ func _initialize() -> void:
 	if sistema.esta_reservado("alcateia_1", "lobo_2", 11, "uid_a", 1001):
 		_falhar("A própria batalha perdeu acesso ao indivíduo reservado.")
 		return
+	if not sistema.esta_reservado("alcateia_1", "lobo_2", 33, "uid_a", 1001):
+		_falhar("Uma segunda sessão da mesma conta conseguiu reutilizar o indivíduo.")
+		return
+	if sistema.reservar("alcateia_1", ["lobo_2"], "uid_a", 33, 1001):
+		_falhar("Uma segunda sessão da mesma conta conseguiu reservar o indivíduo.")
+		return
+	if not sistema.renovar("alcateia_1", ["lobo_1", "lobo_2", "lobo_3"], "uid_a", 11, 1200):
+		_falhar("A batalha ativa não conseguiu renovar suas reservas.")
+		return
+	if sistema.esta_reservado("alcateia_1", "lobo_2", 22, "uid_b", 1499):
+		_falhar("A renovação não estendeu a validade por mais cinco minutos.")
+		return
+	if not sistema.transferir("alcateia_1", ["lobo_1", "lobo_2", "lobo_3"], "uid_a", 11, 44, 1500):
+		_falhar("A reserva não acompanhou a reconexão da mesma conta.")
+		return
+	if not sistema.esta_reservado("alcateia_1", "lobo_2", 11, "uid_a", 1501):
+		_falhar("A transferência não atualizou o dono da sessão.")
+		return
+	if sistema.renovar("alcateia_1", ["lobo_1", "lobo_2", "lobo_3"], "uid_a", 11, 1501):
+		_falhar("A sessão antiga conseguiu renovar uma reserva transferida.")
+		return
+	if not sistema.renovar("alcateia_1", ["lobo_1", "lobo_2", "lobo_3"], "uid_a", 44, 1501):
+		_falhar("A sessão reconectada não conseguiu renovar a reserva.")
+		return
+	if sistema.liberar("alcateia_1", ["lobo_1", "lobo_2", "lobo_3"], "uid_a", 44) != 3:
+		_falhar("A sessão reconectada não conseguiu liberar os indivíduos.")
+		return
 	if sistema.reservar("alcateia_1", ["lobo_3", "lobo_4"], "uid_b", 22, 1001):
 		_falhar("Reserva parcial foi aceita apesar de conflito.")
 		return
