@@ -123,18 +123,40 @@ func _draw() -> void:
 		draw_line(Vector2(4, -4), Vector2(-4, 4), Color("#d8c5b7"), 2.0)
 
 
+func obter_familia_visual() -> String:
+	var perfil := especie_id + " " + habitat + " " + bioma
+	if "drag" in perfil or "rept" in perfil or "serp" in perfil:
+		return "reptil"
+	if "inset" in perfil or "arac" in perfil or "aranh" in perfil:
+		return "inseto"
+	if "ave" in perfil or "voador" in perfil or "pena" in perfil:
+		return "ave"
+	if "aqu" in perfil or "mar" in perfil or "peix" in perfil:
+		return "aquatico"
+	if "slime" in perfil or "limo" in perfil or "gel" in perfil:
+		return "gelatinoso"
+	if "fung" in perfil or "micel" in perfil or "planta" in perfil or "vegetal" in perfil:
+		return "vegetal_fungico"
+	if "golem" in perfil or "pedra" in perfil or "cristal" in perfil or "mineral" in perfil:
+		return "mineral"
+	if "sapo" in perfil or "anfib" in perfil or "rã" in perfil or "ra_" in perfil:
+		return "anfibio"
+	return "quadrupede"
+
+
 func _desenhar_silhueta_especie(cor: Color) -> void:
 	var perfil := especie_id + " " + habitat + " " + bioma
+	var familia := obter_familia_visual()
 	var escala := 1.35 if eh_chefe else (1.12 if eh_lider else 1.0)
 	var contorno := Color("#171817", 0.9)
 	var corpo := 10.0 * escala
 	# Cauda e membros ajudam a distinguir famílias sem depender de nomes específicos.
-	if "drag" in perfil or "rept" in perfil or "serp" in perfil:
+	if familia == "reptil":
 		draw_colored_polygon(PackedVector2Array([Vector2(5, 2), Vector2(13, 5), Vector2(19, 2), Vector2(14, 9), Vector2(5, 7)]), contorno)
 		draw_colored_polygon(PackedVector2Array([Vector2(5, 1), Vector2(13, 4), Vector2(17, 2), Vector2(13, 7), Vector2(5, 6)]), cor.darkened(0.12))
 		draw_colored_polygon(PackedVector2Array([Vector2(-7, -4), Vector2(-13, -12), Vector2(-2, -9)]), cor.darkened(0.2))
 		draw_colored_polygon(PackedVector2Array([Vector2(7, -4), Vector2(13, -12), Vector2(2, -9)]), cor.darkened(0.2))
-	elif "inset" in perfil or "arac" in perfil or "aranh" in perfil:
+	elif familia == "inseto":
 		for lado in [-1.0, 1.0]:
 			for i in range(3):
 				var y := -3.0 + float(i) * 4.0
@@ -142,26 +164,26 @@ func _desenhar_silhueta_especie(cor: Color) -> void:
 				draw_line(Vector2(lado * 4, y), Vector2(lado * (10 + i), y + 5), cor.lightened(0.18), 1.5)
 		draw_circle(Vector2.ZERO, corpo * 0.72, contorno)
 		draw_circle(Vector2.ZERO, corpo * 0.58, cor)
-	elif "ave" in perfil or "voador" in perfil or "pena" in perfil:
+	elif familia == "ave":
 		draw_colored_polygon(PackedVector2Array([Vector2(-4, -2), Vector2(-15, -9), Vector2(-12, 1), Vector2(-5, 5)]), cor.darkened(0.2))
 		draw_colored_polygon(PackedVector2Array([Vector2(4, -2), Vector2(15, -9), Vector2(12, 1), Vector2(5, 5)]), cor.darkened(0.2))
 		draw_colored_polygon(PackedVector2Array([Vector2(-5, 4), Vector2(0, 12), Vector2(5, 4)]), contorno)
 		draw_circle(Vector2.ZERO, corpo * 0.72, contorno)
 		draw_circle(Vector2.ZERO, corpo * 0.58, cor)
-	elif "aqu" in perfil or "mar" in perfil or "peix" in perfil:
+	elif familia == "aquatico":
 		draw_colored_polygon(PackedVector2Array([Vector2(6, -3), Vector2(15, -9), Vector2(14, 0), Vector2(15, 9), Vector2(6, 3)]), contorno)
 		draw_colored_polygon(PackedVector2Array([Vector2(6, -2), Vector2(13, -7), Vector2(12, 0), Vector2(13, 7), Vector2(6, 2)]), cor.darkened(0.18))
 		draw_colored_polygon(PackedVector2Array([Vector2(-2, -6), Vector2(5, -12), Vector2(5, -4)]), cor.lightened(0.2))
 		draw_circle(Vector2.ZERO, corpo * 0.78, contorno)
 		draw_circle(Vector2.ZERO, corpo * 0.64, cor)
-	elif "slime" in perfil or "limo" in perfil or "gel" in perfil:
+	elif familia == "gelatinoso":
 		# Criaturas gelatinosas: massa translúcida, base ondulada e núcleo interno.
 		var gel := Color(cor, 0.72)
 		draw_colored_polygon(PackedVector2Array([Vector2(-12, 5), Vector2(-11, -3), Vector2(-6, -9), Vector2(2, -11), Vector2(10, -5), Vector2(12, 5), Vector2(7, 9), Vector2(-8, 9)]), contorno)
 		draw_colored_polygon(PackedVector2Array([Vector2(-10, 4), Vector2(-9, -3), Vector2(-5, -7), Vector2(2, -9), Vector2(8, -4), Vector2(10, 4), Vector2(6, 7), Vector2(-7, 7)]), gel)
 		draw_circle(Vector2(1, 0), 3.2 * escala, cor.lightened(0.45))
 		draw_arc(Vector2(-3, -2), 4.0, PI, TAU, 16, Color.WHITE, 1.2, true)
-	elif "fung" in perfil or "micel" in perfil or "planta" in perfil or "vegetal" in perfil:
+	elif familia == "vegetal_fungico":
 		# Espécies vegetais e fúngicas têm caule e copa, sem anatomia quadrúpede.
 		draw_line(Vector2(0, 7), Vector2(0, -5), contorno, 5.0)
 		draw_line(Vector2(0, 7), Vector2(0, -5), cor.darkened(0.12), 3.0)
@@ -172,13 +194,13 @@ func _desenhar_silhueta_especie(cor: Color) -> void:
 		if "fung" in perfil or "micel" in perfil:
 			draw_colored_polygon(PackedVector2Array([Vector2(-11, -6), Vector2(-7, -12), Vector2(7, -12), Vector2(11, -6), Vector2(8, -3), Vector2(-8, -3)]), contorno)
 			draw_colored_polygon(PackedVector2Array([Vector2(-9, -7), Vector2(-6, -10), Vector2(6, -10), Vector2(9, -7)]), cor.lightened(0.3))
-	elif "golem" in perfil or "pedra" in perfil or "cristal" in perfil or "mineral" in perfil:
+	elif familia == "mineral":
 		# Elementais minerais: placas angulares e fragmentos flutuantes.
 		draw_colored_polygon(PackedVector2Array([Vector2(-10, -7), Vector2(-4, -12), Vector2(7, -9), Vector2(11, -2), Vector2(8, 8), Vector2(-7, 9), Vector2(-12, 1)]), contorno)
 		draw_colored_polygon(PackedVector2Array([Vector2(-8, -6), Vector2(-3, -10), Vector2(6, -7), Vector2(9, -1), Vector2(6, 6), Vector2(-6, 7), Vector2(-9, 1)]), cor)
 		draw_colored_polygon(PackedVector2Array([Vector2(-3, -6), Vector2(1, -13), Vector2(5, -6)]), cor.lightened(0.5))
 		draw_colored_polygon(PackedVector2Array([Vector2(7, -2), Vector2(13, -8), Vector2(12, 1)]), cor.lightened(0.28))
-	elif "sapo" in perfil or "anfib" in perfil or "rã" in perfil or "ra_" in perfil:
+	elif familia == "anfibio":
 		# Anfíbios: corpo baixo, patas traseiras abertas e olhos altos.
 		for lado in [-1.0, 1.0]:
 			draw_colored_polygon(PackedVector2Array([Vector2(lado * 4, 2), Vector2(lado * 13, 4), Vector2(lado * 11, 10), Vector2(lado * 3, 7)]), cor.darkened(0.12))
