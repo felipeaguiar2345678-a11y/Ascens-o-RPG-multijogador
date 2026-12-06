@@ -43,6 +43,20 @@ func _initialize() -> void:
 	if SistemaDrops.validar_tabela_criatura(categoria_invalida):
 		_falhar("Aceitou uma categoria de drop que o contrato da criatura não permite.")
 		return
+	var parte_invalida := tabela_criatura.duplicate(true)
+	parte_invalida[0]["parteCorporal"] = "asa_inexistente"
+	if SistemaDrops.validar_tabela_criatura(parte_invalida):
+		_falhar("Aceitou uma parte corporal fora do vocabulário anatômico.")
+		return
+	var material_anatomico := {"itemId":"escama_teste","categoria":"material","familiaMaterialId":"escama","parteCorporal":"escamas","raridade":"comum","chance":1.0,"quantidadeMinima":1,"quantidadeMaxima":1}
+	var resultado_danificado := SistemaDrops.resolver_tabela([material_anatomico], "fera_teste", {"semente":77,"partesDanificadas":["escamas"]})
+	if resultado_danificado.size() != 1 or bool(resultado_danificado[0].get("obtido", true)) or str(resultado_danificado[0].get("parteCorporal", "")) != "escamas":
+		_falhar("Material anatômico deveria ser preservado no recibo e não cair quando a parte foi danificada.")
+		return
+	var resultado_intacto := SistemaDrops.resolver_tabela([material_anatomico], "fera_teste", {"semente":77,"partesIntactas":["escamas"]})
+	if resultado_intacto.size() != 1 or not bool(resultado_intacto[0].get("obtido", false)):
+		_falhar("Parte corporal intacta deveria aplicar o bônus de chance ao material correspondente.")
+		return
 	var resultados := SistemaDrops.resolver_tabela(criatura["tabelaDrops"], "atividade_teste", {"semente":12345,"periodo":"dia"})
 	if resultados.size() != 2:
 		_falhar("A roleta não registrou todas as tentativas elegíveis.")
