@@ -1068,9 +1068,14 @@ func _atualizar_interface_viajante_clareira() -> void:
 	if not is_instance_valid(painel_viajante_clareira) or not is_instance_valid(jogador):
 		return
 	if npc_missoes_atual == "orven_guilda":
-		painel_viajante_clareira.visible = estabelecimento_atual_id == "aurelia_guilda"
-		if not painel_viajante_clareira.visible:
+		var perto_de_orven := estabelecimento_atual_id == "aurelia_guilda" and jogador.global_position.distance_to(Vector2(120.0, 78.0)) <= 58.0
+		painel_viajante_clareira.visible = perto_de_orven
+		if not perto_de_orven:
 			npc_missoes_atual = "iren_viajante"
+			aguardando_missoes_viajante = false
+			botao_missoes_viajante.disabled = false
+			for filho in lista_missoes_viajante.get_children():
+				filho.queue_free()
 		return
 	if not is_instance_valid(viajante_clareira):
 		return
