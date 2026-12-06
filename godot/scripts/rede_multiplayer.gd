@@ -2140,6 +2140,8 @@ func _adicionar_jogador_autenticado(id_jogador: int) -> void:
 		_perfil_por_peer[id_jogador] = perfil
 	var lista_existente: Array = []
 	for id_existente in _jogadores_no_mundo:
+		if _peer_esta_em_interior(int(id_existente)):
+			continue
 		lista_existente.append({"id": int(id_existente), "posicao": _jogadores_no_mundo[id_existente], "perfil": _perfil_visual_publico(_perfil_por_peer.get(id_existente, {}))})
 	_jogadores_no_mundo[id_jogador] = posicao
 	_ultimo_pacote_posicao_ms[id_jogador] = Time.get_ticks_msec()
@@ -2251,7 +2253,7 @@ func _enviar_proposta_troca(peer_alvo: int, item_proprio: String, quantidade_pro
 	if _propostas_troca.size() >= LIMITE_PROPOSTAS_TROCA_PENDENTES:
 		_enviar_resultado_troca(peer_origem, false, "O sistema de trocas está ocupado. Tente novamente em instantes.")
 		return
-	if not _jogadores_no_mundo.has(peer_origem) or not _jogadores_no_mundo.has(peer_alvo) or _peer_em_combate_ativo(peer_origem) or _peer_em_combate_ativo(peer_alvo):
+	if not _jogadores_no_mundo.has(peer_origem) or not _jogadores_no_mundo.has(peer_alvo) or _peer_esta_em_interior(peer_origem) or _peer_esta_em_interior(peer_alvo) or _peer_em_combate_ativo(peer_origem) or _peer_em_combate_ativo(peer_alvo):
 		_enviar_resultado_troca(peer_origem, false, "Os dois jogadores precisam estar livres e no mundo.")
 		return
 	var posicao_origem: Vector2 = _jogadores_no_mundo[peer_origem]
@@ -2467,7 +2469,7 @@ func _enviar_convite_pvp(peer_alvo: int) -> void:
 func _processar_convite_pvp(peer_origem: int, peer_alvo: int) -> void:
 	if not multiplayer.is_server() or peer_origem == peer_alvo:
 		return
-	if not _uid_por_peer.has(peer_origem) or not _uid_por_peer.has(peer_alvo) or not _perfil_por_peer.has(peer_origem) or not _perfil_por_peer.has(peer_alvo) or not _jogadores_no_mundo.has(peer_origem) or not _jogadores_no_mundo.has(peer_alvo):
+	if not _uid_por_peer.has(peer_origem) or not _uid_por_peer.has(peer_alvo) or not _perfil_por_peer.has(peer_origem) or not _perfil_por_peer.has(peer_alvo) or not _jogadores_no_mundo.has(peer_origem) or not _jogadores_no_mundo.has(peer_alvo) or _peer_esta_em_interior(peer_origem) or _peer_esta_em_interior(peer_alvo):
 		_enviar_resultado_pvp(peer_origem, false, "Os dois jogadores precisam estar conectados no mundo.")
 		return
 	if _peer_em_combate_ativo(peer_origem) or _peer_em_combate_ativo(peer_alvo) or _duelo_por_peer.has(peer_origem) or _duelo_por_peer.has(peer_alvo):
@@ -2894,7 +2896,7 @@ func _processar_convite_ally(peer_origem: int, peer_alvo: int) -> void:
 		_enviar_resultado_convite_ally(peer_origem, false, "Aguarde um instante antes de enviar outro convite.")
 		return
 	_ultimo_convite_ally_ms[peer_origem] = agora_convite_ms
-	if not _perfil_por_peer.has(peer_origem) or not _perfil_por_peer.has(peer_alvo) or not _jogadores_no_mundo.has(peer_origem) or not _jogadores_no_mundo.has(peer_alvo):
+	if not _perfil_por_peer.has(peer_origem) or not _perfil_por_peer.has(peer_alvo) or not _jogadores_no_mundo.has(peer_origem) or not _jogadores_no_mundo.has(peer_alvo) or _peer_esta_em_interior(peer_origem) or _peer_esta_em_interior(peer_alvo):
 		_enviar_resultado_convite_ally(peer_origem, false, "Um dos personagens ainda não está no mundo.")
 		return
 	if _peer_em_combate_ativo(peer_origem) or _peer_em_combate_ativo(peer_alvo):
@@ -4142,7 +4144,11 @@ func _receber_jogador_saiu(id_jogador: int) -> void:
 	jogador_saiu_do_mundo.emit(id_jogador)
 
 func obter_jogadores_conectados() -> Dictionary:
-	return _jogadores_no_mundo.duplicate(true)
+	var jogadores_exteriores: Dictionary = {}
+	for peer_id in _jogadores_no_mundo:
+		if not _peer_esta_em_interior(int(peer_id)):
+			jogadores_exteriores[peer_id] = _jogadores_no_mundo[peer_id]
+	return jogadores_exteriores
 
 
 ## Unifica os bloqueios de combate individual e cooperativo.
@@ -4160,6 +4166,9 @@ func _peer_em_encontro_cooperativo(peer_id: int) -> bool:
 
 func _peer_em_combate_ativo(peer_id: int) -> bool:
 	return _combates_por_peer.has(peer_id) or _peer_em_encontro_cooperativo(peer_id)
+
+func _peer_esta_em_interior(peer_id: int) -> bool:
+	return _estado_espacial_interiores.estados_por_peer.has(peer_id)
 
 ## A seleção é validada e persistida pelo servidor autenticado.
 func solicitar_selecionar_invocacao(invocacao_id: String) -> void:
@@ -4715,6 +4724,9 @@ func _executar_compra_loja(peer_id: int, item_id: String, quantidade: int) -> vo
 	var geracao := int(_geracao_sessao_por_peer[peer_id])
 	if not _sessao_autenticacao_ativa(peer_id, uid, geracao):
 		return
+	if _peer_esta_em_interior(peer_id):
+		_enviar_resultado_compra_loja(peer_id, false, "Saia do interior para acessar os serviços externos disponíveis.")
+		return
 	if _peer_em_combate_ativo(peer_id):
 		_enviar_resultado_compra_loja(peer_id, false, "Não é possível comprar durante um combate.")
 		return
@@ -4797,6 +4809,9 @@ func _executar_venda_loja(peer_id: int, item_id: String, quantidade: int) -> voi
 	var uid := str(_uid_por_peer[peer_id])
 	var geracao := int(_geracao_sessao_por_peer[peer_id])
 	if not _sessao_autenticacao_ativa(peer_id, uid, geracao):
+		return
+	if _peer_esta_em_interior(peer_id):
+		_enviar_resultado_venda_loja(peer_id, false, "Saia do interior para acessar os serviços externos disponíveis.")
 		return
 	if _peer_em_combate_ativo(peer_id):
 		_enviar_resultado_venda_loja(peer_id, false, "Não é possível vender durante um combate.")
