@@ -30,26 +30,23 @@ static func construir_rede_alimentar(catalogo: Array, max_presas_por_predador: i
 	if max_presas_por_predador < 1 or max_presas_por_predador > 16:
 		return {"ok":false,"erro":"Limite de presas por predador inválido."}
 	var especies: Array = []
-	var indices := {}
+	var ids_vistos := {}
 	for entrada in catalogo:
 		if not (entrada is Dictionary):
 			return {"ok":false,"erro":"Catálogo contém espécie inválida."}
 		var id := str(entrada.get("id", "")).strip_edges()
-		if id.is_empty() or indices.has(id):
+		if id.is_empty() or ids_vistos.has(id):
 			return {"ok":false,"erro":"IDs de espécies ausentes ou duplicados."}
 		var copia: Dictionary = entrada.duplicate(true)
 		var ecologia: Dictionary = copia.get("ecologia", {}) if copia.get("ecologia", {}) is Dictionary else {}
 		ecologia["especiesPresas"] = []
 		ecologia["especiesPredadoras"] = []
 		copia["ecologia"] = ecologia
-		indices[id] = especies.size()
+		ids_vistos[id] = true
 		especies.append(copia)
 	especies.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return str(a.get("id", "")) < str(b.get("id", ""))
 	)
-	indices.clear()
-	for i in range(especies.size()):
-		indices[str(especies[i].get("id", ""))] = i
 	var ranks := ["E", "D", "C", "B", "A", "S", "SS", "SSS"]
 	var relacoes := 0
 	for predador in especies:
@@ -180,7 +177,7 @@ static func anexar_recursos_ambientais(catalogo: Array) -> Dictionary:
 					"quantidadeInicial":parametros["quantidadeInicial"],
 					"recuperacaoPorDia":parametros["recuperacaoPorDia"],
 					"consumoPorIndividuoDia":parametros["consumoPorIndividuoDia"],
-					"especiesConsumidoras":consumidores_por_fonte[fonte_id].duplicate()
+					"especiesConsumidoras":[str(copia.get("id", ""))]
 				})
 		ecologia["recursosAmbientais"] = preservados
 		copia["ecologia"] = ecologia
