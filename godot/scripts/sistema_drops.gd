@@ -269,18 +269,37 @@ static func validar_tabela(tabela: Array) -> bool:
 			return false
 		if not RARIDADES.has(str(entrada.get("raridade", "comum")).to_lower()):
 			return false
-		if entrada.has("familiaMaterialId"):
-			var familia := str(entrada.get("familiaMaterialId", ""))
-			var categoria := str(entrada.get("categoria", "material"))
-			if categoria == "material" and not FAMILIAS_MATERIAIS.has(familia):
+		var categoria := str(entrada.get("categoria", "material")).to_lower()
+		var familia := str(entrada.get("familiaMaterialId", "")).to_lower()
+		if categoria == "material":
+			if not FAMILIAS_MATERIAIS.has(familia):
 				return false
-			if categoria != "material" and not familia.is_empty():
-				return false
+		elif not familia.is_empty():
+			return false
 		var chance := float(entrada.get("chance", -1.0))
-		if chance < 0.0 or chance > 1.0:
+		if not is_finite(chance) or chance < 0.0 or chance > 1.0:
 			return false
-		if int(entrada.get("quantidadeMinima", 1)) < 1:
-			return false
-		if int(entrada.get("quantidadeMaxima", entrada.get("quantidadeMinima", 1))) < int(entrada.get("quantidadeMinima", 1)):
+		var minimo := int(entrada.get("quantidadeMinima", 1))
+		var maximo := int(entrada.get("quantidadeMaxima", minimo))
+		if minimo < 1 or maximo < minimo or maximo > 999:
 			return false
 	return true
+
+
+## Regras específicas para espécies: uma tabela não pode ser registrada
+## sem variedade material suficiente para alimentar a ferraria.
+static func validar_tabela_criatura(tabela: Array) -> bool:
+	if tabela.is_empty() or not validar_tabela(tabela):
+		return false
+	var ids := {}
+	var familias := {}
+	var quantidade_materiais := 0
+	for entrada in tabela:
+		var item_id := str(entrada.get("itemId", "")).strip_edges()
+		if ids.has(item_id):
+			return false
+		ids[item_id] = true
+		if str(entrada.get("categoria", "material")).to_lower() == "material":
+			quantidade_materiais += 1
+			familias[str(entrada.get("familiaMaterialId", "")).to_lower()] = true
+	return quantidade_materiais >= 3 and familias.size() >= 2
