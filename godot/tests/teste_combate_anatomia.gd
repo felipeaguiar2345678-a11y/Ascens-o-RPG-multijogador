@@ -126,6 +126,21 @@ func _initialize() -> void:
 	if not coop_grupo_anatomia_registrada:
 		_falhar("Ataques no encontro cooperativo contra grupo precisam registrar anatomia por indivíduo.")
 		return
+	var criaturas_recompensa_teste := [
+		{"id":"especie_a","individuoId":"individuo_a","partesDanificadas":[]},
+		{"id":"especie_b","individuoId":"individuo_b","partesDanificadas":[]}
+	]
+	var combate_recompensa_teste := {"inimigos":[
+		{"id":"individuo_a","partesDanificadas":["escamas"],"partesIntactas":["garras"],"danoPorParte":{"escamas":50}},
+		{"id":"individuo_b","partesDanificadas":["garras"],"partesIntactas":["escamas"],"danoPorParte":{"garras":60}}
+	]}
+	var criaturas_com_estado_anatomico := SistemaCombateCooperativo.anexar_estado_anatomico_recompensas(criaturas_recompensa_teste, combate_recompensa_teste)
+	if criaturas_com_estado_anatomico[0].get("partesDanificadas", []) != ["escamas"] or criaturas_com_estado_anatomico[1].get("partesDanificadas", []) != ["garras"]:
+		_falhar("A condição anatômica deve ser associada à recompensa pelo ID persistente de cada indivíduo.")
+		return
+	if not criaturas_recompensa_teste[0].get("partesDanificadas", []).is_empty():
+		_falhar("A associação anatômica não pode alterar o catálogo original da espécie.")
+		return
 	print("OK: dano anatômico do combate alimenta a regra de drops.")
 	quit(0)
 
