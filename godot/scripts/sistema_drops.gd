@@ -64,6 +64,7 @@ static func resolver_tabela(tabela: Array, origem_id: String, contexto: Dictiona
 		resultados.append({
 			"itemId": item_id,
 			"familiaMaterialId": str(entrada.get("familiaMaterialId", "")),
+			"parteCorporal": str(entrada.get("parteCorporal", "")),
 			"nome": str(entrada.get("nome", item_id)),
 			"categoria": str(entrada.get("categoria", "material")),
 			"raridade": raridade,
@@ -213,6 +214,7 @@ static func catalogar_fontes_materiais(criaturas: Array, limite: int = 1200) -> 
 				"itemId":str(drop.get("itemId", "")),
 				"itemNome":str(drop.get("nome", drop.get("itemId", "Material"))),
 				"familiaMaterialId":familia,
+				"parteCorporal":str(drop.get("parteCorporal", "")),
 				"raridade":str(drop.get("raridade", "comum")),
 				"chanceBasePercentual":snappedf(clampf(float(drop.get("chance", 0.0)) * 100.0, 0.0, 100.0), 0.01),
 				"quantidadeMinima":int(drop.get("quantidadeMinima", 1)),
@@ -260,6 +262,7 @@ static func _multiplicador_condicao(entrada: Dictionary, contexto: Dictionary) -
 	return 1.0
 
 const FAMILIAS_MATERIAIS := ["couro", "osso", "presa", "garra", "escama", "chifre", "carapaca", "essencia_arcana", "essencia_elemental", "veneno", "tecido", "cristal"]
+const PARTES_CORPORAIS := ["pele", "escamas", "carapaca", "ossos", "presas", "dentes", "garras", "chifres", "asas", "penas", "plumas", "cauda", "tentaculos", "antenas", "ferrão", "glandulas", "sangue", "nucleo", "olhos", "crista", "barbatanas", "branquias", "tecido_muscular", "cristais", "veneno"]
 
 static func validar_tabela(tabela: Array) -> bool:
 	for entrada in tabela:
@@ -274,6 +277,9 @@ static func validar_tabela(tabela: Array) -> bool:
 		if categoria == "material":
 			if not FAMILIAS_MATERIAIS.has(familia):
 				return false
+		var parte_corporal := str(entrada.get("parteCorporal", "")).strip_edges().to_lower()
+		if not parte_corporal.is_empty() and not PARTES_CORPORAIS.has(parte_corporal):
+			return false
 		elif not familia.is_empty():
 			return false
 		var chance := float(entrada.get("chance", -1.0))
