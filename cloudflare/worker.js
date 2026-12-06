@@ -293,6 +293,8 @@ const creatureSchema = {
     },
     drops: {
       type: "array",
+      minItems: 3,
+      maxItems: 12,
       items: {
         type: "object",
         additionalProperties: false,
@@ -349,7 +351,7 @@ export function validGeneratedCreature(creature, requestData) {
   if (!Array.isArray(creature.habilidades) || creature.habilidades.length < 1 || creature.habilidades.length > 8 ||
       creature.habilidades.some((skill) => typeof skill !== "string" || !skill.trim() || skill.length > 160)) return false;
   if (!Array.isArray(creature.ataques) || creature.ataques.length < 1 || creature.ataques.length > 6) return false;
-  if (!Array.isArray(creature.drops) || creature.drops.length > 8) return false;
+  if (!Array.isArray(creature.drops) || creature.drops.length < 3 || creature.drops.length > 12) return false;
 
   for (const attack of creature.ataques) {
     if (!attack.id?.trim() || attack.id.length > 80 || !attack.nome?.trim() || attack.nome.length > 80 ||
@@ -377,12 +379,18 @@ export function validGeneratedCreature(creature, requestData) {
         attack.efeitos.some((effect) => typeof effect !== "string" || !effect.trim() || effect.length > 120)) return false;
   }
 
+  const idsDrops = new Set();
+  const familiasDrops = new Set();
+  let totalMateriais = 0;
   for (const drop of creature.drops) {
     if (!drop.itemId?.trim() || drop.itemId.length > 100 || !drop.nome?.trim() || drop.nome.length > 80 ||
         !drop.descricao?.trim() || drop.descricao.length > 500 || !CREATURE_RARITIES.includes(drop.raridade)) return false;
+    if (idsDrops.has(drop.itemId)) return false;
+    idsDrops.add(drop.itemId);
     if (!["MATERIAL", "EQUIPAMENTO"].includes(drop.tipo) || typeof drop.garantido !== "boolean") return false;
     const familiasMateriais = ["couro", "osso", "presa", "garra", "escama", "chifre", "carapaca", "essencia_arcana", "essencia_elemental", "veneno", "tecido", "cristal"];
     if (drop.tipo === "MATERIAL" && !familiasMateriais.includes(drop.familiaMaterialId)) return false;
+    if (drop.tipo === "MATERIAL") { totalMateriais += 1; familiasDrops.add(drop.familiaMaterialId); }
     if (drop.tipo === "MATERIAL" &&
         CREATURE_RARITIES.indexOf(drop.raridade) > CREATURE_RARITIES.indexOf(MATERIAL_RARITY_MAX_BY_RANK[creature.rank])) return false;
     if (drop.tipo === "EQUIPAMENTO" && drop.familiaMaterialId !== "") return false;
@@ -408,6 +416,10 @@ export function validGeneratedCreature(creature, requestData) {
       if (attributeKeys.some((key) => drop.atributos[key] !== 0) || drop.efeitoEspecial !== "") return false;
     }
   }
+
+  // Cada espécie precisa ter uma identidade de coleta: ao menos três materiais distintos,
+  // distribuídos por duas famílias anatômicas/químicas, além de possíveis equipamentos.
+  if (totalMateriais < 3 || familiasDrops.size < 2) return false;
 
   if (requestData.isBoss && !creature.drops.some((drop) =>
     drop.tipo === "EQUIPAMENTO" && drop.garantido && drop.chancePercentual === 100 && drop.efeitoEspecial?.trim()
@@ -490,8 +502,8 @@ async function generateCreature(env, requestData) {
     "A variação solicitada deve preservar identidade própria para o slot informado e não repetir nomes, anatomia ou drops de outras variações do mesmo habitat.",
     "O rank gerado deve ser igual ou inferior ao rank máximo solicitado.",
     "Crie atributos coerentes com rank, nível e perigo, sem números absurdos.",
-    "Inclua habilidades, ao menos um ataque funcional e drops temáticos.",
-    "Cada drop deve indicar tipo MATERIAL ou EQUIPAMENTO, quantidade mínima e máxima; materiais devem combinar com anatomia, espécie, bioma e habitat. A raridade de MATERIAL nunca pode superar o teto do rank da criatura: E=COMUM, D=INCOMUM, C=RARO, B=ÉPICO, A=LENDÁRIO, S=MÍTICO, SS/SSS=MUNDO. Não contorne essa progressão usando materiais de raridade alta em criaturas fracas. Todo MATERIAL deve escolher exatamente uma familiaMaterialId canônica entre couro, osso, presa, garra, escama, chifre, carapaca, essencia_arcana, essencia_elemental, veneno, tecido e cristal; EQUIPAMENTO deve usar familiaMaterialId vazio. Não classifique um material por conveniência: escolha a família que descreve sua substância real.",
+    "Inclua habilidades, ao menos um ataque funcional e uma tabela rica com no mínimo 3 MATERIAIS distintos de pelo menos 2 famílias canônicas diferentes; chefes também precisam desses materiais além do equipamento especial.",
+    "Crie entre 4 e 8 drops no total, preferencialmente 4 a 6 materiais distintos e no máximo 2 equipamentos. Nunca repita itemId. Distribua os materiais entre partes anatômicas diferentes (por exemplo couro, osso, presa, garra, escama, chifre, carapaça, tecido, veneno, cristal ou essência quando fizer sentido). Evite que toda criatura solte apenas couro e osso: a combinação deve refletir espécie e ecologia. Cada drop deve indicar tipo MATERIAL ou EQUIPAMENTO, quantidade mínima e máxima; materiais devem combinar com anatomia, espécie, bioma e habitat. A raridade de MATERIAL nunca pode superar o teto do rank da criatura: E=COMUM, D=INCOMUM, C=RARO, B=ÉPICO, A=LENDÁRIO, S=MÍTICO, SS/SSS=MUNDO. Não contorne essa progressão usando materiais de raridade alta em criaturas fracas. Todo MATERIAL deve escolher exatamente uma familiaMaterialId canônica entre couro, osso, presa, garra, escama, chifre, carapaca, essencia_arcana, essencia_elemental, veneno, tecido e cristal; EQUIPAMENTO deve usar familiaMaterialId vazio. Não classifique um material por conveniência: escolha a família que descreve sua substância real.",
     "Equipamentos devem usar os espaços válidos do jogo, raridadeEquipamento exatamente em COMMON, UNCOMMON, RARE, EPIC, LEGENDARY ou MYTHIC, rank, nível requerido, atributos numéricos e efeito especial coerentes com a criatura.",
     "Para CHEFES, inclua obrigatoriamente pelo menos um EQUIPAMENTO garantido com efeitoEspecial não vazio. O equipamento garantido pode ter raridade COMUM; o efeito especial deve refletir a origem do chefe.",
     "Para materiais, tipoEquipamento e raridadeEquipamento devem ser strings vazias, rankEquipamento deve ser E e atributos devem ser zero. Para equipamentos, quantidadeMinima e quantidadeMaxima devem ser 1.",
@@ -514,7 +526,7 @@ async function generateCreature(env, requestData) {
         model: "gpt-6-luna",
         reasoning: { effort: "none" },
         input: prompt,
-        max_output_tokens: 2200,
+        max_output_tokens: 3600,
         text: {
           format: {
             type: "json_schema",
