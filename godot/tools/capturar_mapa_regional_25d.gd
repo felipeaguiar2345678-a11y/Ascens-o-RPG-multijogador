@@ -69,19 +69,24 @@ func _capturar() -> void:
 		var chaves_atuais: Array[String] = []
 		var vegetacao_total := 0
 		var vegetacao_floresta := 0
+		var cobertura_verde_total := 0
 		for chave in gerenciador.get("_regioes_carregadas").keys():
 			var regiao := gerenciador.get("_regioes_carregadas")[chave] as Node3D
 			chaves_atuais.append(str(chave))
 			if not is_instance_valid(regiao):
 				continue
-			var centro: Vector2 = gerenciador.call("_posicao_mundo", chave, 12.0, 12.0)
-			var contexto: Dictionary = AMBIENTES.obter_contexto(centro)
 			for filho in regiao.get_children():
 				if not filho.is_in_group("vegetacao_25d"):
 					continue
 				vegetacao_total += 1
-				if str(contexto.get("ecossistemaId", "")) == "floresta_arcana":
+				# Classifica cada modelo pela coordenada real em que foi instanciado,
+				# não pelo centro da região (que pode cruzar uma fronteira de bioma).
+				var mundo_detalhe: Vector2 = gerenciador.call("_posicao_mundo", chave, filho.position.x, filho.position.z)
+				var contexto_detalhe: Dictionary = AMBIENTES.obter_contexto(mundo_detalhe)
+				if str(contexto_detalhe.get("ecossistemaId", "")) == "floresta_arcana":
 					vegetacao_floresta += 1
+				if filho.is_in_group("cobertura_verde_25d"):
+					cobertura_verde_total += 1
 		chaves_atuais.sort()
 		if not chaves_anteriores.is_empty() and chaves_atuais == chaves_anteriores:
 			push_error("A travessia não substituiu o conjunto de regiões carregadas.")
@@ -109,6 +114,14 @@ func _capturar() -> void:
 			return
 		if ecossistema_esperado == "floresta_arcana" and vegetacao_floresta <= 0:
 			push_error("Nenhum modelo de vegetação foi instanciado nas regiões florestais carregadas.")
+			quit(1)
+			return
+		if ecossistema_esperado == "deserto_ancestral" and cobertura_verde_total > 0:
+			push_error("O deserto recebeu %d modelos de cobertura verde genérica." % cobertura_verde_total)
+			quit(1)
+			return
+		if ecossistema_esperado == "montanhas_gelidas" and cobertura_verde_total > 0:
+			push_error("As montanhas geladas receberam %d modelos de cobertura verde genérica." % cobertura_verde_total)
 			quit(1)
 			return
 		var habitat_esperado := str(vista["habitat"])
@@ -143,7 +156,7 @@ func _capturar() -> void:
 			push_error("Falha ao salvar captura regional %s: %s" % [destino, erro])
 			quit(1)
 			return
-		print("CAPTURA_REGIONAL=%s regioes=%d vegetacao=%d vegetacao_floresta=%d" % [destino, quantidade, vegetacao_total, vegetacao_floresta])
+		print("CAPTURA_REGIONAL=%s regioes=%d vegetacao=%d vegetacao_floresta=%d cobertura_verde=%d" % [destino, quantidade, vegetacao_total, vegetacao_floresta, cobertura_verde_total])
 
 	print("OK: mapa regional 2.5D carregou nove regiões e atualizou a vizinhança durante a travessia.")
 	quit(0)
