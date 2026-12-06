@@ -139,6 +139,33 @@ func _initialize() -> void:
 	if repositorio_novo.importar_estado_persistente(snapshot_invalido):
 		_falhar("Aceitou substituir o catálogo por um snapshot remoto inválido.")
 		return
+	# A anatomia declarada é parte do contrato persistido da espécie, não só da UI da Ferraria.
+	var criatura_anatomica := criatura.duplicate(true)
+	criatura_anatomica["id"] = "criatura_ci_anatomica"
+	criatura_anatomica["anatomia"] = {"partesCorporais":["pele", "ossos", "nucleo"]}
+	criatura_anatomica["tabelaDrops"] = [
+		{"itemId":"couro_anatomico","categoria":"material","familiaMaterialId":"couro","raridade":"comum","parteCorporal":"pele","chance":0.5},
+		{"itemId":"osso_anatomico","categoria":"material","familiaMaterialId":"osso","raridade":"comum","parteCorporal":"ossos","chance":0.3},
+		{"itemId":"essencia_anatomica","categoria":"material","familiaMaterialId":"essencia_arcana","raridade":"comum","parteCorporal":"nucleo","chance":0.2}
+	]
+	if not repositorio.validar_criatura(criatura_anatomica):
+		_falhar("Rejeitou uma espécie com anatomia e materiais coerentes.")
+		return
+	var anatomia_invalida := criatura_anatomica.duplicate(true)
+	anatomia_invalida["tabelaDrops"][0]["parteCorporal"] = "presas"
+	if repositorio.validar_criatura(anatomia_invalida):
+		_falhar("Aceitou drop vindo de uma parte ausente da anatomia.")
+		return
+	anatomia_invalida = criatura_anatomica.duplicate(true)
+	anatomia_invalida["tabelaDrops"][0]["familiaMaterialId"] = "osso"
+	if repositorio.validar_criatura(anatomia_invalida):
+		_falhar("Aceitou material de família incompatível com a parte corporal.")
+		return
+	anatomia_invalida = criatura_anatomica.duplicate(true)
+	anatomia_invalida["tabelaDrops"][0]["parteCorporal"] = ""
+	if repositorio.validar_criatura(anatomia_invalida):
+		_falhar("Aceitou material sem parte corporal em espécie com anatomia declarada.")
+		return
 	print("TESTE DE CATÁLOGO DE CRIATURAS: aprovado.")
 	quit(0)
 
