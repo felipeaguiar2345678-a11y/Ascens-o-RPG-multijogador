@@ -94,6 +94,11 @@ func _executar() -> void:
 		if PalcoCombate.obter_ecossistema_arena({"ecossistemaId": ecossistema}) != ecossistema:
 			_falhar("A arena não reconheceu o cenário do ecossistema %s." % ecossistema)
 			return
+	var palco_superior := PalcoCombate.new()
+	if not palco_superior.has_method("_desenhar_cenario_superior") or not palco_superior.has_method("_desenhar_luz_celeste_superior"):
+		_falhar("A arena de combate precisa usar chão e elementos com perspectiva superior, preservando o ciclo celeste.")
+		return
+	palco_superior.free()
 	if PalcoCombate.obter_ecossistema_arena({"bioma": "Cordilheira Gelada", "habitat": "Picos nevados"}) != "montanhas_gelidas":
 		_falhar("A arena deve reconhecer biomas por nome quando não houver ID explícito.")
 		return
