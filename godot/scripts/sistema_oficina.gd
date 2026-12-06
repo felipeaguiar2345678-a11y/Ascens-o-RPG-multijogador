@@ -78,11 +78,11 @@ static func validar_inventario(inventario: Array, receita_id: String) -> Diction
 
 const RARIDADES_ORDEM := ["comum", "incomum", "raro", "epico", "lendario", "mitico", "divino", "transcendente", "unico"]
 
-static func consumir_material(inventario: Array, identificador: String, quantidade: int, por_familia: bool = false) -> bool:
+static func consumir_material(inventario: Array, identificador: String, quantidade: int, por_familia: bool = false, raridade_minima: String = "comum") -> bool:
 	var total := 0
 	for item in inventario:
 		var corresponde := str(item.get("familiaMaterialId", "")) == identificador if por_familia else str(item.get("itemId", "")) == identificador
-		if corresponde and str(item.get("categoria", "")) == "material":
+		if corresponde and str(item.get("categoria", "")) == "material" and RARIDADES_ORDEM.find(str(item.get("raridade", "comum")).to_lower()) >= RARIDADES_ORDEM.find(raridade_minima.to_lower()):
 			total += int(item.get("quantidade", 0))
 	if quantidade < 1 or total < quantidade:
 		return false
@@ -90,7 +90,7 @@ static func consumir_material(inventario: Array, identificador: String, quantida
 	for i in range(inventario.size()-1,-1,-1):
 		var item: Dictionary = inventario[i]
 		var corresponde := str(item.get("familiaMaterialId", "")) == identificador if por_familia else str(item.get("itemId", "")) == identificador
-		if not corresponde or str(item.get("categoria", "")) != "material":
+		if not corresponde or str(item.get("categoria", "")) != "material" or RARIDADES_ORDEM.find(str(item.get("raridade", "comum")).to_lower()) < RARIDADES_ORDEM.find(raridade_minima.to_lower()):
 			continue
 		var atual := int(item.get("quantidade", 0))
 		var retirar := mini(atual, restante)
