@@ -37,7 +37,12 @@ func _initialize() -> void:
 	for especie in [criatura, guardiao]:
 		var registro := catalogo.registrar_criatura_gerada(especie)
 		if not bool(registro.get("ok", false)):
-			_falhar("Não registrou espécie de teste: " + str(registro.get("erro", ""))); return
+			var sem_ecologia: Dictionary = especie.duplicate(true)
+			sem_ecologia.erase("ecologia")
+			var sem_drops: Dictionary = especie.duplicate(true)
+			sem_drops.erase("tabelaDrops")
+			var detalhes := "validacao=" + str(catalogo.validar_criatura(especie)) + ", sem_ecologia=" + str(catalogo.validar_criatura(sem_ecologia)) + ", sem_drops=" + str(catalogo.validar_criatura(sem_drops)) + ", ecologia=" + str(RepositorioCriaturas.SISTEMA_ECOLOGIA.validar_ecologia(especie.get("ecologia", null), str(especie.get("id", ""))))
+			_falhar("Não registrou espécie de teste: " + str(registro.get("erro", "")) + " | " + detalhes); return
 	var criado := grupos.criar_grupo_para_criatura("migrante_teste", 1000)
 	if not bool(criado.get("ok", false)):
 		_falhar("Não criou grupo migrante: " + str(criado.get("erro", ""))); return
