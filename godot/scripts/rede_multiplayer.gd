@@ -2256,6 +2256,8 @@ func _restaurar_combate_pendente_peer(peer_id: int) -> bool:
 		if not transferencia_ok:
 			_liberar_reserva_encontro_combate(int(pendente.get("peerIdReserva", -1)), pendente)
 			return false
+		reserva_pendente["peerId"] = peer_id
+		pendente["reservaEncontro"] = reserva_pendente
 	var geracao := int(_geracao_sessao_por_peer[peer_id])
 	pendente["uidSessao"] = uid
 	pendente["geracaoSessao"] = geracao
