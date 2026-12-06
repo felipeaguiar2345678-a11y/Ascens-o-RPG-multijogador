@@ -280,7 +280,6 @@ func _instanciar_detalhe(regiao: Node3D, cena: PackedScene, ponto: Vector2, chav
 	instancia.position = Vector3(ponto.x, _altura(chave, ponto.x, ponto.y), ponto.y)
 	instancia.rotation.y = rotacao
 	instancia.scale = Vector3.ONE * escala
-	instancia.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_desativar_sombras(instancia)
 	regiao.add_child(instancia)
 
