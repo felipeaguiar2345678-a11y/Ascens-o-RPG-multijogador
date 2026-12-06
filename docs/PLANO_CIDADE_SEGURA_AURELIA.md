@@ -87,6 +87,41 @@ A cidade deve parecer maior do que a área visível na tela. Usar ruas que conti
 - NPCs de serviço e de quests permanecem na cidade e não são alvos de encontros selvagens.
 - Eventos globais podem ser anunciados na cidade, mas monstros de evento só entram nela se houver um evento de invasão explicitamente projetado e aprovado; por padrão, não há invasões.
 
+## Contrato técnico de portas e interiores compartilhados
+
+### Estado atual verificado
+
+A cena `mapa_regional_aurelia_25d.tscn` instancia `mapa_regional_aurelia_25d.gd`, que constrói uma composição 3D panorâmica. A função `_criar_cidade_aurelia()` gera muralhas, torres, palácio e casas ilustradas. Essa composição declara-se visualização de desenvolvimento e não substitui a simulação 2D autoritativa. Portanto, não tratar os edifícios atuais como portas funcionais nem como interiores já implementados.
+
+O fluxo jogável continua em `mundo_principal.gd`, com personagem `CharacterBody2D`, enquanto `apresentacao_mundo_25d.gd` é uma camada visual separada, oculta por padrão. A integração de interiores deve respeitar essa autoridade existente até que a migração regional 2.5D seja concluída e validada.
+
+### Identidade e ciclo de vida
+
+- Usar um registro central de estabelecimentos com IDs estáveis, por exemplo: `aurelia_ferraria`, `aurelia_biblioteca`, `aurelia_clinica`, `aurelia_mercado_armas`, `aurelia_guilda` e `aurelia_estalagem`.
+- Cada registro associa porta exterior, cena interior, ponto de entrada, ponto de saída, distrito, NPCs e serviços permitidos.
+- A porta exterior é um ponto de interação no mundo; o interior é carregado sob demanda e descarregado/ocultado quando não há ocupantes, sem apagar estado persistente.
+- A entrada e a saída são transições de localização, não criação de personagem novo. UID, perfil, inventário, grupo/Ally e estado de sessão permanecem associados ao mesmo jogador.
+- O ponto de retorno deve ser salvo de forma determinística para evitar reaparecimento no lado errado da parede ou dentro de obstáculos.
+
+### Autoridade e presença multiplayer
+
+- O cliente solicita entrada/saída; o servidor valida ID do prédio, distância da porta, estado da sessão e permissões antes de confirmar a mudança.
+- O servidor mantém a localização lógica do jogador (rua ou interior identificado) e rejeita ações de serviço quando o jogador não está no local exigido.
+- Jogadores no mesmo interior devem compartilhar o mesmo identificador de instância/localização. Não criar uma cópia privada por jogador.
+- Ao entrar, o cliente recebe estado inicial dos ocupantes e atualizações subsequentes; ao sair/desconectar, a presença é removida sem deixar jogador fantasma.
+- Trocas, crafting, cura e recompensas continuam transações autoritativas; não confiar apenas no botão ou na distância calculada pelo cliente.
+- A queda de conexão durante a transição deve permitir reconexão no último local confirmado, sem duplicar presença na rua e no interior.
+
+### Critérios adicionais de aceite
+
+- Porta de cada prédio abre somente seu interior correspondente.
+- Interiores não são carregados todos de uma vez.
+- Dois clientes que entram no mesmo estabelecimento veem um ao outro e o mesmo estado de NPCs/estações.
+- Cliente não consegue forjar, comprar, curar ou receber contrato enviando uma solicitação sem estar no local correto.
+- Sair retorna à porta correta e preserva personagem, inventário e sessão.
+- Desconexão/reconexão durante ou após a transição não duplica nem perde o jogador.
+- A cena panorâmica 3D não é considerada integração jogável até estar ligada ao fluxo autoritativo e passar pelos testes de entrada, saída e presença.
+
 ## Integração técnica — ordem de trabalho
 
 1. Preservar o identificador ecológico urbano já reconhecido pelo sistema de ambientes (imperio / urbano) e formalizar uma consulta única de zona segura.
