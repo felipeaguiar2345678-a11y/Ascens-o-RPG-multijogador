@@ -12,8 +12,8 @@ func esta_reservado(grupo_id: String, individuo_id: String, _peer_id: int, uid: 
 	var reserva: Dictionary = reservas.get(chave, {})
 	if reserva.is_empty():
 		return false
-	# A mesma conta pode retomar a própria luta após reconectar; outra conta não
-	# pode selecionar o indivíduo até que a batalha termine ou a reserva expire.
+	# Somente a sessão proprietária pode continuar usando o indivíduo reservado.
+	# Uma segunda conexão da mesma conta também fica bloqueada.
 	return str(reserva.get("uid", "")) != uid or int(reserva.get("peerId", -1)) != _peer_id or uid.is_empty()
 
 func reservar(grupo_id: String, individuos: Array, uid: String, peer_id: int, agora_unix: int) -> bool:
@@ -72,12 +72,12 @@ func transferir(grupo_id: String, individuos: Array, uid: String, peer_antigo: i
 		reservas[chave] = reserva
 	return true
 
-func liberar(grupo_id: String, individuos: Array, uid: String, _peer_id: int) -> int:
+func liberar(grupo_id: String, individuos: Array, uid: String, peer_id: int) -> int:
 	var liberados := 0
 	for individuo_id_var in individuos:
 		var chave := _chave(grupo_id, str(individuo_id_var))
 		var reserva: Dictionary = reservas.get(chave, {})
-		if not reserva.is_empty() and str(reserva.get("uid", "")) == uid:
+		if not reserva.is_empty() and str(reserva.get("uid", "")) == uid and int(reserva.get("peerId", -1)) == peer_id:
 			reservas.erase(chave)
 			liberados += 1
 	return liberados
