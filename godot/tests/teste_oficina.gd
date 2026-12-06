@@ -4,20 +4,20 @@ const Equip = preload("res://scripts/sistema_equipamentos.gd")
 
 func _initialize() -> void:
 	var inventario := [
-		{"itemId":"madeira_arcana","categoria":"material","quantidade":7,"raridade":"incomum"},
-		{"itemId":"erva_lunar","categoria":"material","quantidade":3,"raridade":"incomum"},
-		{"itemId":"cogumelo_arcano","categoria":"material","quantidade":2,"raridade":"rara"}
+		{"itemId":"osso_lobo","familiaMaterialId":"osso","origemCriaturaId":"lobo_arcano","categoria":"material","quantidade":7,"raridade":"incomum"},
+		{"itemId":"essencia_lobo","familiaMaterialId":"essencia_arcana","origemCriaturaId":"lobo_arcano","categoria":"material","quantidade":3,"raridade":"comum"},
+		{"itemId":"couro_lobo","familiaMaterialId":"couro","origemCriaturaId":"lobo_arcano","categoria":"material","quantidade":2,"raridade":"comum"}
 	]
 	var valida := Ofic.validar_inventario(inventario, "varinha_luz")
 	if not bool(valida.get("ok", false)):
 		_falhar("Receita válida foi recusada.")
 		return
-	if not Ofic.consumir_material(inventario, "madeira_arcana", 5):
+	if not Ofic.consumir_material(inventario, "osso", 5, true, "comum"):
 		_falhar("Não consumiu madeira em pilha parcial.")
 		return
 	var madeira := 0
 	for item in inventario:
-		if str(item.get("itemId", "")) == "madeira_arcana":
+		if str(item.get("familiaMaterialId", "")) == "osso":
 			madeira += int(item.get("quantidade", 0))
 	if madeira != 2:
 		_falhar("Consumo de material não preservou a quantidade restante.")
