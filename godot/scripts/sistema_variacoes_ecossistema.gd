@@ -27,7 +27,7 @@ static func criar_plano(contexto: Dictionary, quantidade: int = MAXIMO_PERFIS) -
 	var plano: Array = []
 	for indice in range(limite):
 		var papel := str(perfis[indice])
-		var slot := "fauna_" + papel + "_%02d" % indice
+		var slot := "fauna_" + papel + "_" + ("%02d" % indice)
 		plano.append({
 			"ecosystemId":ecossistema,
 			"biome":bioma,
