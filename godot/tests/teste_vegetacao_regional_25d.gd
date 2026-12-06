@@ -26,6 +26,13 @@ func _initialize() -> void:
 		"terreno": "urbano",
 		"agua": false
 	}
+	var montanha := {
+		"ecossistemaId": "montanhas_gelidas",
+		"bioma": "cordilheira",
+		"habitat": "altitude",
+		"terreno": "terrestre",
+		"agua": false
+	}
 	if not gerenciador.contexto_permite_vegetacao(floresta):
 		_falhar("Floresta terrestre válida foi rejeitada.")
 		gerenciador.free()
@@ -36,6 +43,14 @@ func _initialize() -> void:
 		return
 	if gerenciador.contexto_permite_vegetacao(cidade):
 		_falhar("Vegetação foi permitida no centro urbano.")
+		gerenciador.free()
+		return
+	if not gerenciador.contexto_permite_vegetacao(montanha):
+		_falhar("A superfície terrestre das montanhas geladas foi rejeitada para composição de rochas.")
+		gerenciador.free()
+		return
+	if gerenciador.contexto_permite_cobertura_verde(montanha):
+		_falhar("As montanhas geladas receberam permissão para cobertura verde genérica.")
 		gerenciador.free()
 		return
 	if gerenciador.contexto_permite_superficie_agua(floresta):
