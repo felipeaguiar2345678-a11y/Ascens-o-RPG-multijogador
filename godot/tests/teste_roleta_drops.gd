@@ -43,6 +43,9 @@ func _initialize() -> void:
 	if SistemaDrops.validar_tabela_criatura(categoria_invalida):
 		_falhar("Aceitou uma categoria de drop que o contrato da criatura não permite.")
 		return
+	if not SistemaDrops.familia_compativel_com_parte("couro", "pele") or SistemaDrops.familia_compativel_com_parte("couro", "garras"):
+		_falhar("A compatibilidade entre família material e origem anatômica está incorreta.")
+		return
 	var parte_invalida := tabela_criatura.duplicate(true)
 	parte_invalida[0]["parteCorporal"] = "asa_inexistente"
 	if SistemaDrops.validar_tabela_criatura(parte_invalida):
