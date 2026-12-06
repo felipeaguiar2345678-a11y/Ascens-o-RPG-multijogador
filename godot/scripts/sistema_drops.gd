@@ -214,6 +214,13 @@ static func catalogar_fontes_materiais(criaturas: Array, limite: int = 1200) -> 
 			var parte_corporal := str(drop.get("parteCorporal", "")).strip_edges().to_lower()
 			if not parte_corporal.is_empty() and not familia_compativel_com_parte(familia, parte_corporal):
 				continue
+			if criatura.has("anatomia"):
+				var anatomia: Variant = criatura.get("anatomia")
+				if not (anatomia is Dictionary):
+					continue
+				var partes_anatomicas: Variant = anatomia.get("partesCorporais", null)
+				if not (partes_anatomicas is Array) or parte_corporal.is_empty() or not partes_anatomicas.has(parte_corporal):
+					continue
 			var chance := float(drop.get("chance", 0.0))
 			var quantidade_minima := int(drop.get("quantidadeMinima", 1))
 			var quantidade_maxima := int(drop.get("quantidadeMaxima", quantidade_minima))
@@ -310,6 +317,8 @@ static func validar_tabela(tabela: Array) -> bool:
 			return false
 		var parte_corporal := str(entrada.get("parteCorporal", "")).strip_edges().to_lower()
 		if not parte_corporal.is_empty() and not PARTES_CORPORAIS.has(parte_corporal):
+			return false
+		if categoria == "material" and not parte_corporal.is_empty() and not familia_compativel_com_parte(familia, parte_corporal):
 			return false
 		var chance := float(entrada.get("chance", -1.0))
 		if not is_finite(chance) or chance < 0.0 or chance > 1.0:
