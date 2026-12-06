@@ -74,6 +74,18 @@ func _initialize() -> void:
 	if elemental.obter_familia_visual() != "mineral":
 		_falhar("A espécie mineral foi reduzida à silhueta quadrúpede genérica.")
 		return
+	var predador_caverna := Visual.new()
+	predador_caverna.configurar({"id":"predador_caverna","nome":"Predador da Caverna","especieId":"predador_caverna","habitat":"caverna","bioma":"montanha"})
+	root.add_child(predador_caverna)
+	if predador_caverna.obter_familia_visual() != "quadrupede":
+		_falhar("A palavra caverna foi confundida com a família ave.")
+		return
+	var ave_fenix := Visual.new()
+	ave_fenix.configurar({"id":"ave_fenix","nome":"Fênix","especieId":"ave_de_fogo","habitat":"ninho_aereo","bioma":"montanha"})
+	root.add_child(ave_fenix)
+	if ave_fenix.obter_familia_visual() != "ave":
+		_falhar("A classificação por token não reconheceu uma espécie explicitamente aviária.")
+		return
 	await process_frame
 	print("TESTE VISUAL DE LÍDERES, AURAS E MUTAÇÕES: aprovado.")
 	quit(0)
