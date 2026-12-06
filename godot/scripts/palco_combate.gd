@@ -187,7 +187,7 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	var area := Rect2(Vector2.ZERO, size)
 	_desenhar_ceu_da_arena(area)
-	_desenhar_cenario_arena(area)
+	_desenhar_cenario_superior(area)
 	_desenhar_marcas_destruicao_cenario()
 	var heroi := Vector2(size.x * 0.25, size.y * 0.66 + sin(_tempo * 3.0) * 1.5)
 	var progresso_acao := clampf(_tempo_efeito / 0.48, 0.0, 1.0)
@@ -274,6 +274,85 @@ static func obter_ecossistema_arena(dados_inimigo: Dictionary) -> String:
 	if "imperio" in contexto or "império" in contexto or "cidade" in contexto or "muralha" in contexto:
 		return "imperio"
 	return "central"
+
+## Arena vista de cima: o chão ocupa todo o quadro e os elementos são vistos em planta,
+## mantendo a mesma leitura espacial do mapa de exploração.
+func _desenhar_cenario_superior(area: Rect2) -> void:
+	var ecossistema := obter_ecossistema_arena(inimigos[0] if not inimigos.is_empty() and inimigos[0] is Dictionary else {})
+	var noite := str(contexto_celeste.get("periodo", "dia")) in ["noite", "madrugada"]
+	var base := Color("#405b3d")
+	var claro := Color("#71885a")
+	var escuro := Color("#263b2d")
+	match ecossistema:
+		"floresta_arcana":
+			base = Color("#263f32") if noite else Color("#405b3d")
+			claro = Color("#456d49") if noite else Color("#78945b")
+			escuro = Color("#172c25") if noite else Color("#2c4932")
+		"montanhas_gelidas":
+			base = Color("#526b79") if noite else Color("#a8c0c4")
+			claro = Color("#a9c3c8") if noite else Color("#e0e8df")
+			escuro = Color("#344b5b") if noite else Color("#718c98")
+		"imperio":
+			base = Color("#625c51") if noite else Color("#a49a82")
+			claro = Color("#928875") if noite else Color("#d0c19e")
+			escuro = Color("#373d42") if noite else Color("#716a5e")
+		"sombras":
+			base = Color("#28283b") if noite else Color("#45435a")
+			claro = Color("#51496e") if noite else Color("#77718e")
+			escuro = Color("#171827")
+		"deserto_ancestral":
+			base = Color("#796044") if noite else Color("#b99a62")
+			claro = Color("#b18c55") if noite else Color("#e0c181")
+			escuro = Color("#514332") if noite else Color("#927348")
+		"mar_eternal":
+			base = Color("#244d58") if noite else Color("#4b8a8d")
+			claro = Color("#36727a") if noite else Color("#82b7a9")
+			escuro = Color("#183944") if noite else Color("#32636b")
+	draw_rect(area, base, true)
+	var largura := area.size.x
+	var altura := area.size.y
+	# Variação de solo em padrão irregular, sem linhas de horizonte ou perspectiva lateral.
+	for linha in range(7):
+		for coluna in range(12):
+			var x := largura * (float(coluna) + (0.5 if linha % 2 == 0 else 0.0)) / 12.0
+			var y := altura * (float(linha) + 0.5) / 7.0
+			var deslocamento := float((linha * 17 + coluna * 11) % 9) - 4.0
+			var centro := Vector2(x + deslocamento, y - deslocamento * 0.55)
+			var raio := 5.0 + float((linha * 3 + coluna * 5) % 7)
+			draw_circle(centro, raio, Color(claro, 0.13 if noite else 0.20))
+			draw_arc(centro + Vector2(-1.0, -1.0), raio * 0.72, 0.0, TAU * 0.78, 12, Color(escuro, 0.22), 1.0)
+	# Elementos do bioma vistos de cima: copas, pedras, ruínas, dunas ou recifes.
+	for indice in range(9):
+		var x := largura * (0.06 + float((indice * 7) % 9) * 0.105)
+		var y := altura * (0.10 + float((indice * 5) % 8) * 0.105)
+		var centro := Vector2(x, y)
+		match ecossistema:
+			"floresta_arcana":
+				draw_circle(centro + Vector2(2, 3), 13.0, Color("#101e19", 0.42))
+				draw_circle(centro, 11.0 + float(indice % 3) * 2.0, escuro)
+				draw_arc(centro + Vector2(-2, -2), 8.0, PI, TAU, 16, Color(claro, 0.75), 2.0)
+			"montanhas_gelidas":
+				draw_colored_polygon(PackedVector2Array([centro + Vector2(-13, 4), centro + Vector2(-5, -12), centro + Vector2(10, -8), centro + Vector2(14, 7), centro + Vector2(-3, 12)]), escuro)
+				draw_line(centro + Vector2(-5, -7), centro + Vector2(4, -2), claro, 2.0)
+			"imperio":
+				draw_rect(Rect2(centro - Vector2(11, 9), Vector2(22, 18)), escuro, true)
+				draw_rect(Rect2(centro - Vector2(8, 6), Vector2(16, 12)), claro, true)
+			"sombras":
+				draw_circle(centro, 14.0, Color("#171525", 0.75))
+				draw_arc(centro, 11.0, _tempo * 0.12, _tempo * 0.12 + TAU * 0.8, 20, Color("#8d6cc4", 0.42), 1.5)
+			"deserto_ancestral":
+				draw_arc(centro, 17.0, 0.2, PI + 0.7, 20, Color("#e5c17b", 0.55), 3.0)
+				draw_arc(centro + Vector2(4, 3), 12.0, PI, TAU, 16, Color(escuro, 0.35), 2.0)
+			"mar_eternal":
+				draw_arc(centro, 13.0, _tempo * 0.1, _tempo * 0.1 + TAU * 0.8, 20, Color("#a6e4d7", 0.52), 2.0)
+				draw_circle(centro, 4.0, Color("#d0e5c4", 0.35))
+			_:
+				draw_circle(centro, 8.0, escuro)
+				draw_arc(centro, 8.0, PI, TAU, 16, Color(claro, 0.6), 1.5)
+	# A arena recebe marcas circulares discretas, não um horizonte de paisagem.
+	draw_arc(area.get_center(), minf(largura, altura) * 0.30, 0.0, TAU, 48, Color(claro, 0.16), 2.0)
+	draw_arc(area.get_center(), minf(largura, altura) * 0.18, 0.0, TAU, 48, Color(escuro, 0.20), 1.5)
+
 
 func _desenhar_cenario_floresta(area: Rect2) -> void:
 	var largura := area.size.x
