@@ -70,7 +70,14 @@ func _executar() -> void:
 		"forca": 12, "inteligencia": 10, "agilidade": 10, "vitalidade": 10, "espirito": 10,
 		"equipamentos": {"torso": "peitoral_placas", "mao_principal": "espada_ferro"}
 	}
-	var criatura_teste := {"id": "criatura_visual_teste", "nome": "Criatura de Teste", "vidaMaxima": 120, "ataque": 1, "defesa": 0, "agilidade": 0}
+	var criatura_teste := {
+		"id": "criatura_visual_teste", "nome": "Criatura de Teste", "vidaMaxima": 120,
+		"ataque": 1, "defesa": 0, "agilidade": 0, "especieId": "aranha_arcana",
+		"tipoCorpo": "inseto", "raridade": "epico", "nivel": 18,
+		"mutacoes": [{"id":"olhos_arcanos"}],
+		"identidadeVisual": {"corBase":"#9b65bd","auraAtiva":true,"auraCor":"#75D6C6"},
+		"anatomia": {"porte":"grande","partesCorporais":["carapaca","garras","olhos"]}
+	}
 	var criatura_bioma := {
 		"id": "criatura_floresta_teste", "nome": "Guardião Musgoso", "vidaMaxima": 120,
 		"ataque": 12, "defesa": 4, "agilidade": 6,
@@ -90,6 +97,19 @@ func _executar() -> void:
 		_falhar("A arena deve reconhecer biomas por nome quando não houver ID explícito.")
 		return
 	var estado_criatura: Dictionary = SistemaCombate.criar_estado(perfil_visual, criatura_teste, {"periodo": "dia"})
+	var inimigo_visual: Dictionary = estado_criatura.get("inimigo", {})
+	if str(inimigo_visual.get("especieId", "")) != "aranha_arcana" or str(inimigo_visual.get("raridade", "")) != "epico" or inimigo_visual.get("mutacoes", []).size() != 1:
+		_falhar("A identidade de espécie, raridade e mutações precisa sobreviver à entrada no combate.")
+		return
+	if str(inimigo_visual.get("identidadeVisual", {}).get("corBase", "")) != "#9b65bd" or str(inimigo_visual.get("anatomia", {}).get("porte", "")) != "grande":
+		_falhar("A aparência individual e o porte anatômico não podem ser descartados no estado de batalha.")
+		return
+	if PalcoCombate.obter_familia_visual_inimigo(inimigo_visual) != "inseto":
+		_falhar("O renderizador de combate precisa reconhecer a mesma família visual da criatura do mapa.")
+		return
+	if PalcoCombate.obter_familia_visual_inimigo({"especieId":"golem_cristal","tipoCorpo":"constructo"}) != "mineral":
+		_falhar("A família mineral não pode virar uma criatura aleatória no palco de combate.")
+		return
 	var jogador_criatura: Dictionary = estado_criatura.get("jogador", {})
 	if jogador_criatura.get("equipamentos", {}) != perfil_visual["equipamentos"] or str(jogador_criatura.get("racaId", "")) != "elfo" or str(jogador_criatura.get("sexo", "")) != "feminino":
 		_falhar("A batalha contra criaturas precisa receber raça, sexo e equipamentos do perfil persistido.")
