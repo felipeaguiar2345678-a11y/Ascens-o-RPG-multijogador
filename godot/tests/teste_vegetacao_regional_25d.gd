@@ -42,6 +42,22 @@ func _initialize() -> void:
 		_falhar("Uma região terrestre recebeu superfície de água.")
 		gerenciador.free()
 		return
+	if not gerenciador._regiao_cruza_corredor_agua(Vector2i(0, -2)):
+		_falhar("A região do lago de Aurélia não foi identificada para amostragem fina.")
+		gerenciador.free()
+		return
+	if not gerenciador._regiao_cruza_corredor_agua(Vector2i(0, 0)):
+		_falhar("A região do rio principal não foi identificada para amostragem fina.")
+		gerenciador.free()
+		return
+	if not gerenciador._regiao_cruza_corredor_agua(Vector2i(1, 0)):
+		_falhar("A região das lagoas do pântano não foi identificada para amostragem fina.")
+		gerenciador.free()
+		return
+	if gerenciador._regiao_cruza_corredor_agua(Vector2i(0, 5)):
+		_falhar("Uma região distante recebeu amostragem fina desnecessária.")
+		gerenciador.free()
+		return
 	if not gerenciador.contexto_permite_superficie_agua(rio):
 		_falhar("O contexto aquático do rio não habilitou a superfície de água.")
 		gerenciador.free()
