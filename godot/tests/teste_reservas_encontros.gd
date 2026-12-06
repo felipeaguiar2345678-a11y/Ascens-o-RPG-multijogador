@@ -18,6 +18,12 @@ func _initialize() -> void:
 	if sistema.reservar("alcateia_1", ["lobo_2"], "uid_a", 33, 1001):
 		_falhar("Uma segunda sessão da mesma conta conseguiu reservar o indivíduo.")
 		return
+	if sistema.reservar("alcateia_1", ["lobo_3", "lobo_4"], "uid_b", 22, 1001):
+		_falhar("Reserva parcial foi aceita apesar de conflito.")
+		return
+	if sistema.esta_reservado("alcateia_1", "lobo_4", 22, "uid_b", 1001):
+		_falhar("Falha atômica deixou um indivíduo parcialmente reservado.")
+		return
 	if not sistema.renovar("alcateia_1", ["lobo_1", "lobo_2", "lobo_3"], "uid_a", 11, 1200):
 		_falhar("A batalha ativa não conseguiu renovar suas reservas.")
 		return
@@ -38,15 +44,6 @@ func _initialize() -> void:
 		return
 	if sistema.liberar("alcateia_1", ["lobo_1", "lobo_2", "lobo_3"], "uid_a", 44) != 3:
 		_falhar("A sessão reconectada não conseguiu liberar os indivíduos.")
-		return
-	if sistema.reservar("alcateia_1", ["lobo_3", "lobo_4"], "uid_b", 22, 1001):
-		_falhar("Reserva parcial foi aceita apesar de conflito.")
-		return
-	if sistema.esta_reservado("alcateia_1", "lobo_4", 22, "uid_b", 1001):
-		_falhar("Falha atômica deixou um indivíduo parcialmente reservado.")
-		return
-	if sistema.liberar("alcateia_1", ["lobo_1", "lobo_2", "lobo_3"], "uid_a", 11) != 3:
-		_falhar("Não liberou todos os indivíduos da batalha.")
 		return
 	if sistema.esta_reservado("alcateia_1", "lobo_2", 22, "uid_b", 1002):
 		_falhar("Reserva continuou ativa depois da liberação.")
