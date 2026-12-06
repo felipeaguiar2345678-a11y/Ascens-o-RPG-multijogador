@@ -14,11 +14,11 @@ func _initialize() -> void:
 			_falhar("A geração produziu IDs vazios ou duplicados."); return
 		repetidos[id] = true
 		var contexto := Ambientes.obter_contexto(Vector2(float(no["x"]), float(no["y"])))
-		if contexto.is_empty() or str(contexto.get("bioma", "")) != str(no.get("bioma", "")):
+		if contexto.is_empty() or str(contexto.get("bioma", "")) != str(no.get("bioma", "")) or str(contexto.get("ecossistemaId", "")) != str(no.get("ecossistemaId", "")):
 			_falhar("Um recurso foi distribuído fora do bioma declarado."); return
 		if bool(contexto.get("agua", false)) or str(contexto.get("terreno", "")) == "urbano":
 			_falhar("Um recurso terrestre foi criado em água ou área urbana."); return
-		biomas[str(no.get("bioma", ""))] = true
+		biomas[str(no.get("ecossistemaId", ""))] = true
 	if biomas.size() < 3:
 		_falhar("A coleta não alcança variedade suficiente de biomas."); return
 	var segunda_geracao := Coleta.listar_nos()
