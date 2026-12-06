@@ -62,11 +62,11 @@ func _executar() -> void:
 			return
 		for indice_z in range(esperado):
 			for indice_x in range(esperado):
-				var altura_visual := gerenciador._altura(
+				var altura_visual: float = float(gerenciador._altura(
 					chave,
 					float(indice_x) * passo_grade,
 					float(indice_z) * passo_grade
-				)
+				))
 				var indice := indice_z * esperado + indice_x
 				var altura_fisica := heightmap.map_data[indice] * forma.scale.y
 				if absf(altura_fisica - altura_visual) > 0.001:
