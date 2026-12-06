@@ -177,7 +177,7 @@ test("valida limites de equipamentos e recompensa obrigatória de chefes", async
   const materialIncomum = { ...material, raridade: "INCOMUM" };
   assert.equal(validGeneratedCreature({ ...criatura, drops: [materialIncomum, material2, material3] }, contexto), false);
   assert.equal(validGeneratedCreature(
-    { ...criatura, rank: "D", drops: [materialIncomum] },
+    { ...criatura, rank: "D", drops: [materialIncomum, material2, material3] },
     { ...contexto, rank: "D" }
   ), true);
 
@@ -187,7 +187,7 @@ test("valida limites de equipamentos e recompensa obrigatória de chefes", async
     { ...contexto, rank: "D" }
   ), false);
   assert.equal(validGeneratedCreature(
-    { ...criatura, rank: "C", drops: [materialRaro] },
+    { ...criatura, rank: "C", drops: [materialRaro, material2, material3] },
     { ...contexto, rank: "C" }
   ), true);
 
@@ -197,7 +197,7 @@ test("valida limites de equipamentos e recompensa obrigatória de chefes", async
     { ...contexto, rank: "B" }
   ), false);
   assert.equal(validGeneratedCreature(
-    { ...criatura, rank: "A", drops: [materialLendario] },
+    { ...criatura, rank: "A", drops: [materialLendario, material2, material3] },
     { ...contexto, rank: "A" }
   ), true);
 
@@ -207,7 +207,7 @@ test("valida limites de equipamentos e recompensa obrigatória de chefes", async
     { ...contexto, rank: "S" }
   ), true);
   assert.equal(validGeneratedCreature(
-    { ...criatura, rank: "A", drops: [materialMitico] },
+    { ...criatura, rank: "A", drops: [materialMitico, material2, material3] },
     { ...contexto, rank: "A" }
   ), false);
 
@@ -217,7 +217,7 @@ test("valida limites de equipamentos e recompensa obrigatória de chefes", async
     { ...contexto, rank: "SS" }
   ), true);
   assert.equal(validGeneratedCreature(
-    { ...criatura, rank: "S", drops: [materialMundo] },
+    { ...criatura, rank: "S", drops: [materialMundo, material2, material3] },
     { ...contexto, rank: "S" }
   ), false);
 
