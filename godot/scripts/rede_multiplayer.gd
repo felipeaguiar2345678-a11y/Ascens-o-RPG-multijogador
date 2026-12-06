@@ -3900,7 +3900,9 @@ func _conceder_recompensas_encontro_cooperativo(encontro: Dictionary) -> bool:
 					var ovo := SistemaDrops.criar_entrada_ovo(criatura_recompensa)
 					if not ovo.is_empty():
 						tabela.append(ovo)
-				for resultado_drop in SistemaDrops.resolver_tabela(tabela, str(criatura_recompensa.get("id", "")), contexto):
+				var resultados_criatura := SistemaDrops.resolver_tabela(tabela, str(criatura_recompensa.get("id", "")), contexto)
+				SistemaDrops.anexar_metadados_origem(resultados_criatura, criatura_recompensa)
+				for resultado_drop in resultados_criatura:
 					drops_apresentacao.append(resultado_drop.duplicate(true))
 					if bool(resultado_drop.get("obtido", false)):
 						drops_entregues.append(resultado_drop)
@@ -8038,6 +8040,15 @@ func concluir_atividade_e_conceder_recompensas(peer_id: int, origem_id: String, 
 	# A semente é criada exclusivamente no servidor.
 	contexto["semente"] = int(Time.get_ticks_usec()) ^ (peer_id * 7919)
 	var resultados: Array = SistemaDrops.resolver_tabela(tabela, origem_id, contexto)
+	if contexto.has("origemCriaturaNome"):
+		for resultado_drop in resultados:
+			if str(resultado_drop.get("categoria", "material")) != "material":
+				continue
+			resultado_drop["origemCriaturaNome"] = str(contexto.get("origemCriaturaNome", "Criatura desconhecida"))
+			resultado_drop["origemEcossistemaId"] = str(contexto.get("origemEcossistemaId", ""))
+			resultado_drop["origemBioma"] = str(contexto.get("origemBioma", ""))
+			resultado_drop["origemHabitat"] = str(contexto.get("origemHabitat", ""))
+			resultado_drop["chanceDropPercentual"] = snappedf(clampf(float(resultado_drop.get("chanceFinal", 0.0)) * 100.0, 0.0, 100.0), 0.01)
 	var obtidos: Array = []
 	for tentativa in resultados:
 		if bool(tentativa.get("obtido", false)):
@@ -8077,6 +8088,10 @@ func concluir_combate_e_conceder_drops(peer_id: int, criatura: Dictionary, conte
 	var contexto := contexto_batalha.duplicate(true)
 	contexto["classeId"] = str(perfil.get("classeId", ""))
 	contexto["sorte"] = float(perfil.get("sorte", 0.0))
+	contexto["origemCriaturaNome"] = str(criatura.get("nome", "Criatura desconhecida"))
+	contexto["origemEcossistemaId"] = str(criatura.get("ecossistemaId", ""))
+	contexto["origemBioma"] = str(criatura.get("bioma", ""))
+	contexto["origemHabitat"] = str(criatura.get("habitat", ""))
 	var tabela: Array = criatura.get("tabelaDrops", []).duplicate(true)
 	var entrada_moeda := SistemaDrops.criar_entrada_moeda_criatura(criatura, contexto)
 	if not entrada_moeda.is_empty():
