@@ -335,6 +335,7 @@ const creatureSchema = {
           descricao: { type: "string" },
           tipo: { type: "string", enum: ["MATERIAL", "EQUIPAMENTO"] },
           familiaMaterialId: { type: "string", enum: ["", "couro", "osso", "presa", "garra", "escama", "chifre", "carapaca", "essencia_arcana", "essencia_elemental", "veneno", "tecido", "cristal"] },
+          parteCorporal: { type: "string", enum: ["", "pele", "escamas", "carapaca", "ossos", "presas", "dentes", "garras", "chifres", "asas", "penas", "plumas", "cauda", "tentaculos", "antenas", "ferrão", "glandulas", "sangue", "nucleo", "olhos", "crista", "barbatanas", "branquias", "tecido_muscular", "cristais", "veneno"] },
           raridade: { type: "string", enum: CREATURE_RARITIES },
           chancePercentual: { type: "number" },
           garantido: { type: "boolean" },
@@ -466,6 +467,9 @@ export function validGeneratedCreature(creature, requestData) {
     if (!["MATERIAL", "EQUIPAMENTO"].includes(drop.tipo) || typeof drop.garantido !== "boolean") return false;
     const familiasMateriais = ["couro", "osso", "presa", "garra", "escama", "chifre", "carapaca", "essencia_arcana", "essencia_elemental", "veneno", "tecido", "cristal"];
     if (drop.tipo === "MATERIAL" && !familiasMateriais.includes(drop.familiaMaterialId)) return false;
+    const partesCorporais = ["", "pele", "escamas", "carapaca", "ossos", "presas", "dentes", "garras", "chifres", "asas", "penas", "plumas", "cauda", "tentaculos", "antenas", "ferrão", "glandulas", "sangue", "nucleo", "olhos", "crista", "barbatanas", "branquias", "tecido_muscular", "cristais", "veneno"];
+    if (drop.parteCorporal !== undefined && !partesCorporais.includes(drop.parteCorporal)) return false;
+    if (drop.tipo === "EQUIPAMENTO" && drop.parteCorporal) return false;
     if (drop.tipo === "MATERIAL") { totalMateriais += 1; familiasDrops.add(drop.familiaMaterialId); }
     if (drop.tipo === "MATERIAL" &&
         CREATURE_RARITIES.indexOf(drop.raridade) > CREATURE_RARITIES.indexOf(MATERIAL_RARITY_MAX_BY_RANK[creature.rank])) return false;
@@ -577,6 +581,7 @@ async function generateCreature(env, requestData) {
     "O campo habitat deve ser exatamente o ID canônico recebido no contexto. Não invente outro nome nem mude o habitat.",
     "O variationSlot é um contrato semântico: fauna_herbivoro exige herbívoro; fauna_predador exige predador carnívoro; fauna_insetoide exige anatomia de artrópode; fauna_arboricola exige locomoção e anatomia adaptadas a árvores; fauna_noturno exige adaptações sensoriais noturnas; fauna_necrofago exige dieta de carcaças; fauna_aquatico exige vida em água doce; fauna_anfibio e fauna_anfibio_aquatico exigem adaptação a água e terra; fauna_venenoso exige mecanismo de toxina; fauna_escavador exige anatomia fossorial; fauna_pelagico exige vida em mar aberto; fauna_recifal exige adaptação a recifes; fauna_abissal exige vida em grandes profundidades; fauna_voador exige voo funcional; fauna_escalador exige escalada; fauna_urbano exige adaptação a estruturas construídas; fauna_subterraneo exige vida subterrânea; fauna_emboscador exige caça por emboscada; fauna_elite exige uma variante excepcional do ecossistema. Não transforme o papel solicitado apenas em adjetivo: ele deve mudar anatomia, comportamento, ataques e materiais obtidos.",
     "A variação solicitada deve preservar identidade própria para o slot informado e não repetir nomes, anatomia ou drops de outras variações do mesmo habitat.",
+    "Para cada MATERIAL, informe parteCorporal com a parte anatômica real que origina o material (por exemplo pele, escamas, ossos, presas, glândulas, sangue ou núcleo). Não associe materiais a partes inexistentes na anatomia descrita. Essências e venenos devem apontar para núcleo, glândulas ou outra origem biológica coerente. EQUIPAMENTO não possui parteCorporal.",
     "O rank gerado deve ser igual ou inferior ao rank máximo solicitado.",
     "Declare ecologia biologicamente coerente com o papel do slot e o habitat. Informe papelEcologico e dieta compatíveis. Populacao deve ter quantidadeInicial entre 2 e 6, minima entre 1 e 2, maxima entre quantidadeInicial e 24, nascimentosPorDia e mortesPorDia entre 0 e 1. Para espécies raras ou predadoras use populações menores; para presas pequenas e herbívoros pode usar grupos maiores. Não invente IDs de outras espécies, rotas, recursos ou coordenadas. Deixe habitatsAlternativos, habitatsPredacao, especiesPresas, especiesPredadoras, especiesNecrófagas, recursosAmbientais e rotasMigracao vazios; consumoCarcacaPorIndividuoDia deve ser zero e carcaca/territorio devem ser objetos vazios. O servidor vai vincular relações ecológicas, recursos e território depois de catalogar as espécies e validar o mapa.",
     "Crie atributos coerentes com rank, nível e perigo, sem números absurdos.",
