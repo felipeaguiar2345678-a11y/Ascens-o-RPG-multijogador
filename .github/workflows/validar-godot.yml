@@ -12,6 +12,7 @@ on:
       - main
       - godot-migracao-definitiva
       - felipe-aguiar-multiplayer
+      - feature/agua-regional-25d
       - lunp-mega-combate
     paths:
       - "godot/**"
