@@ -148,6 +148,16 @@ func validar_criatura(d: Dictionary) -> bool:
 	var SistemaDrops = preload("res://scripts/sistema_drops.gd")
 	if not SistemaDrops.validar_tabela_criatura(tabela_drops):
 		return false
+	# Defesa em profundidade: o catálogo Godot também aplica o teto de raridade
+	# de materiais por rank, mesmo que a resposta tenha vindo de uma fonte remota.
+	var indice_rank := RANKS.find(rank)
+	var indice_raridade_maxima := mini(indice_rank, 6) # SS/SSS: mundo -> divino.
+	for drop_rank in tabela_drops:
+		if str(drop_rank.get("categoria", "material")).to_lower() != "material":
+			continue
+		var indice_raridade_drop := RARIDADES.find(str(drop_rank.get("raridade", "comum")).to_lower())
+		if indice_raridade_drop < 0 or indice_raridade_drop > indice_raridade_maxima:
+			return false
 	# Novos registros com anatomia explícita precisam provar que cada material
 	# vem de uma parte real da espécie. Registros antigos sem anatomia continuam legíveis.
 	if d.has("anatomia"):
