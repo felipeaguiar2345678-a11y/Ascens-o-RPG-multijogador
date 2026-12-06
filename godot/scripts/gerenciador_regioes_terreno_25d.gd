@@ -96,16 +96,27 @@ func _criar_regiao(chave: Vector2i) -> void:
 	var superficie := SurfaceTool.new()
 	superficie.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var passo := tamanho_regiao_3d / float(subdivisoes)
+	# Cada vértice pertence a até quatro quadrículas. Calculamos a altura uma
+	# única vez por vértice e reutilizamos a amostra, reduzindo consultas
+	# ecológicas repetidas durante a geração das nove regiões ao redor do ator.
+	var largura_grade := subdivisoes + 1
+	var alturas := PackedFloat32Array()
+	alturas.resize(largura_grade * largura_grade)
+	for z_grade in range(largura_grade):
+		for x_grade in range(largura_grade):
+			var x_grade_local := float(x_grade) * passo
+			var z_grade_local := float(z_grade) * passo
+			alturas[z_grade * largura_grade + x_grade] = _altura(chave, x_grade_local, z_grade_local)
 	for z in range(subdivisoes):
 		for x in range(subdivisoes):
 			var x0 := float(x) * passo
 			var x1 := x0 + passo
 			var z0 := float(z) * passo
 			var z1 := z0 + passo
-			var p00 := Vector3(x0, _altura(chave, x0, z0), z0)
-			var p10 := Vector3(x1, _altura(chave, x1, z0), z0)
-			var p01 := Vector3(x0, _altura(chave, x0, z1), z1)
-			var p11 := Vector3(x1, _altura(chave, x1, z1), z1)
+			var p00 := Vector3(x0, alturas[z * largura_grade + x], z0)
+			var p10 := Vector3(x1, alturas[z * largura_grade + x + 1], z0)
+			var p01 := Vector3(x0, alturas[(z + 1) * largura_grade + x], z1)
+			var p11 := Vector3(x1, alturas[(z + 1) * largura_grade + x + 1], z1)
 			var mundo_centro := _posicao_mundo(chave, (x0 + x1) * 0.5, (z0 + z1) * 0.5)
 			var contexto := AMBIENTES.obter_contexto(mundo_centro)
 			# Cores por vértice interpolam a variação do solo dentro de cada
