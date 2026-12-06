@@ -1721,7 +1721,6 @@ func _ao_jogador_desconectado(id_jogador: int) -> void:
 		if not estabelecimento_desconectado.is_empty():
 			_publicar_snapshot_interior(estabelecimento_desconectado)
 
-var uid_desconectado := str(_uid_por_peer.get(id_jogador, ""))
 	_cancelar_duelo_pvp(id_jogador)
 	_salvar_perfil_jogador(id_jogador)
 	var saida_sala: Dictionary = _salas_publicas.remover_jogador(id_jogador)
