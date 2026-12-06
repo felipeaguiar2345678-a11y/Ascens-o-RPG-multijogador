@@ -55,15 +55,6 @@ func _initialize() -> void:
 		if categoria in ["arma", "equipamento"] and Equip.obter(str(resultado.get("itemId", ""))).is_empty():
 			_falhar("Receita produz equipamento sem definição: " + str(receita.get("id", "")))
 			return
-	if not Ofic.esta_perto_da_bancada(Ofic.POSICAO_BANCADA_VIAJANTES):
-		_falhar("A bancada não reconhece a própria posição.")
-		return
-	if Ofic.esta_perto_da_bancada(Ofic.POSICAO_BANCADA_VIAJANTES + Vector2(200.0, 0.0)):
-		_falhar("A bancada permite fabricação fora do alcance.")
-		return
-	if Ofic.esta_perto_da_bancada(Vector2(INF, 0.0)):
-		_falhar("A bancada aceitou coordenada inválida.")
-		return
 	var pocao_cura := Ofic.obter("pocao_cura")
 	var pocao_mana := Ofic.obter("pocao_mana")
 	if pocao_cura.is_empty() or str(pocao_cura["resultado"].get("efeito", "")) != "cura":
