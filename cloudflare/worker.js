@@ -362,7 +362,7 @@ const creatureSchema = {
           },
           efeitoEspecial: { type: "string" }
         },
-        required: ["itemId", "nome", "descricao", "tipo", "familiaMaterialId", "raridade", "chancePercentual", "garantido", "quantidadeMinima", "quantidadeMaxima", "tipoEquipamento", "raridadeEquipamento", "rankEquipamento", "nivelRequerido", "atributos", "efeitoEspecial"]
+        required: ["itemId", "nome", "descricao", "tipo", "familiaMaterialId", "parteCorporal", "raridade", "chancePercentual", "garantido", "quantidadeMinima", "quantidadeMaxima", "tipoEquipamento", "raridadeEquipamento", "rankEquipamento", "nivelRequerido", "atributos", "efeitoEspecial"]
       }
     }
   },
@@ -458,6 +458,8 @@ export function validGeneratedCreature(creature, requestData) {
 
   const idsDrops = new Set();
   const familiasDrops = new Set();
+  const partesDrops = new Set();
+  const partesPorFamilia = { couro: ["pele"], osso: ["ossos"], presa: ["presas", "dentes"], garra: ["garras"], escama: ["escamas"], chifre: ["chifres"], carapaca: ["carapaca"], essencia_arcana: ["nucleo", "olhos", "sangue", "cristais"], essencia_elemental: ["nucleo", "cristais", "sangue"], veneno: ["glandulas", "veneno"], tecido: ["pele", "penas", "plumas", "tecido_muscular"], cristal: ["cristais"] };
   let totalMateriais = 0;
   for (const drop of creature.drops) {
     if (!drop.itemId?.trim() || drop.itemId.length > 100 || !drop.nome?.trim() || drop.nome.length > 80 ||
@@ -468,9 +470,14 @@ export function validGeneratedCreature(creature, requestData) {
     const familiasMateriais = ["couro", "osso", "presa", "garra", "escama", "chifre", "carapaca", "essencia_arcana", "essencia_elemental", "veneno", "tecido", "cristal"];
     if (drop.tipo === "MATERIAL" && !familiasMateriais.includes(drop.familiaMaterialId)) return false;
     const partesCorporais = ["", "pele", "escamas", "carapaca", "ossos", "presas", "dentes", "garras", "chifres", "asas", "penas", "plumas", "cauda", "tentaculos", "antenas", "ferrão", "glandulas", "sangue", "nucleo", "olhos", "crista", "barbatanas", "branquias", "tecido_muscular", "cristais", "veneno"];
-    if (drop.parteCorporal !== undefined && !partesCorporais.includes(drop.parteCorporal)) return false;
-    if (drop.tipo === "EQUIPAMENTO" && drop.parteCorporal) return false;
-    if (drop.tipo === "MATERIAL") { totalMateriais += 1; familiasDrops.add(drop.familiaMaterialId); }
+    if (!partesCorporais.includes(drop.parteCorporal)) return false;
+    if (drop.tipo === "EQUIPAMENTO" && drop.parteCorporal !== "") return false;
+    if (drop.tipo === "MATERIAL") {
+      if (!partesPorFamilia[drop.familiaMaterialId]?.includes(drop.parteCorporal)) return false;
+      totalMateriais += 1;
+      familiasDrops.add(drop.familiaMaterialId);
+      partesDrops.add(drop.parteCorporal);
+    }
     if (drop.tipo === "MATERIAL" &&
         CREATURE_RARITIES.indexOf(drop.raridade) > CREATURE_RARITIES.indexOf(MATERIAL_RARITY_MAX_BY_RANK[creature.rank])) return false;
     if (drop.tipo === "EQUIPAMENTO" && drop.familiaMaterialId !== "") return false;
@@ -499,7 +506,7 @@ export function validGeneratedCreature(creature, requestData) {
 
   // Cada espécie precisa ter uma identidade de coleta: ao menos três materiais distintos,
   // distribuídos por duas famílias anatômicas/químicas, além de possíveis equipamentos.
-  if (totalMateriais < 3 || familiasDrops.size < 2) return false;
+  if (totalMateriais < 3 || familiasDrops.size < 2 || partesDrops.size < 2) return false;
 
   if (requestData.isBoss && !creature.drops.some((drop) =>
     drop.tipo === "EQUIPAMENTO" && drop.garantido && drop.chancePercentual === 100 && drop.efeitoEspecial?.trim()
