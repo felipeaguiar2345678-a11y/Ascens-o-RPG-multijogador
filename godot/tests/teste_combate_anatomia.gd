@@ -76,6 +76,49 @@ func _initialize() -> void:
 	if not ataque_grupo_registrado:
 		_falhar("O ataque real contra grupo também deve registrar dano anatômico.")
 		return
+	var participantes_coop := [
+		{"uid":"coop_a","nome":"Aliado A","vida":100,"vidaMaxima":100,"ataque":100,"defesa":1000,"agilidade":10,"classeId":"espadachim"},
+		{"uid":"coop_b","nome":"Aliado B","vida":100,"vidaMaxima":100,"ataque":100,"defesa":1000,"agilidade":10,"classeId":"espadachim"}
+	]
+	var criatura_coop := criatura.duplicate(true)
+	criatura_coop["id"] = "fera_coop_anatomica"
+	criatura_coop["vida"] = 100000
+	criatura_coop["vidaMaxima"] = 100000
+	var estado_coop := SistemaCombateCooperativo.criar_estado(criatura_coop, participantes_coop)
+	var coop_anatomia_registrada := false
+	for semente_coop in range(1, 30):
+		var uid_turno := str(estado_coop.get("participantes", [])[int(estado_coop.get("indiceTurno", 0))].get("uid", ""))
+		var rodada_coop := SistemaCombateCooperativo.executar_acao(estado_coop, uid_turno, SistemaCombateCooperativo.ACAO_ATAQUE, semente_coop)
+		if not bool(rodada_coop.get("ok", false)):
+			_falhar("O combate cooperativo individual recusou um ataque válido.")
+			return
+		estado_coop = rodada_coop.get("estado", {})
+		if not estado_coop.get("criatura", {}).get("danoPorParte", {}).is_empty():
+			coop_anatomia_registrada = true
+			break
+	if not coop_anatomia_registrada:
+		_falhar("Ataques no combate cooperativo individual precisam registrar a parte anatômica atingida.")
+		return
+	var criatura_coop_grupo := criatura_coop.duplicate(true)
+	criatura_coop_grupo["individuoId"] = "individuo_coop_anatomico"
+	criatura_coop_grupo["grupoId"] = "grupo_coop_anatomico"
+	var estado_coop_grupo := SistemaCombateCooperativo.criar_estado_grupo([criatura_coop_grupo], participantes_coop)
+	var coop_grupo_anatomia_registrada := false
+	for semente_coop_grupo in range(1, 30):
+		var indice_coop := int(estado_coop_grupo.get("indiceTurno", 0))
+		var uid_coop := str(estado_coop_grupo.get("participantes", [])[indice_coop].get("uid", ""))
+		var rodada_coop_grupo := SistemaCombateCooperativo.executar_acao(estado_coop_grupo, uid_coop, SistemaCombateCooperativo.ACAO_ATAQUE, semente_coop_grupo, "individuo_coop_anatomico")
+		if not bool(rodada_coop_grupo.get("ok", false)):
+			_falhar("O combate cooperativo em grupo recusou um ataque válido.")
+			return
+		estado_coop_grupo = rodada_coop_grupo.get("estado", {})
+		var inimigos_coop := estado_coop_grupo.get("inimigos", [])
+		if not inimigos_coop.is_empty() and not inimigos_coop[0].get("danoPorParte", {}).is_empty():
+			coop_grupo_anatomia_registrada = true
+			break
+	if not coop_grupo_anatomia_registrada:
+		_falhar("Ataques no encontro cooperativo contra grupo precisam registrar anatomia por indivíduo.")
+		return
 	print("OK: dano anatômico do combate alimenta a regra de drops.")
 	quit(0)
 
