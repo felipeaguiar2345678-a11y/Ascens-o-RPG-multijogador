@@ -387,8 +387,8 @@ export function validGeneratedCreature(creature, requestData) {
       !diets.includes(ecology.dieta) || !population || typeof population !== "object") return false;
   if (!Number.isInteger(population.minima) || !Number.isInteger(population.quantidadeInicial) ||
       !Number.isInteger(population.maxima) || population.minima < 1 ||
-      population.quantidadeInicial < population.minima || population.maxima < population.quantidadeInicial ||
-      population.maxima > 24 || population.minima > 12) return false;
+      population.quantidadeInicial < 2 || population.quantidadeInicial > 6 || population.quantidadeInicial < population.minima || population.maxima < population.quantidadeInicial ||
+      population.maxima > 24 || population.minima > 2) return false;
   if (!Number.isFinite(population.nascimentosPorDia) || !Number.isFinite(population.mortesPorDia) ||
       population.nascimentosPorDia < 0 || population.nascimentosPorDia > 1 ||
       population.mortesPorDia < 0 || population.mortesPorDia > 1) return false;
@@ -420,6 +420,10 @@ export function validGeneratedCreature(creature, requestData) {
   if (ecology.papelEcologico === "aquatico" && !["recursos_aquaticos", "carne", "onivora"].includes(ecology.dieta)) return false;
   if (ecology.papelEcologico === "herbivoro" && ecology.dieta !== "vegetais") return false;
   if (ecology.papelEcologico === "predador" && ecology.dieta !== "carne") return false;
+  if (ecology.papelEcologico === "parasita" && ecology.dieta !== "parasitaria") return false;
+  if (ecology.papelEcologico === "detritivoro" && ecology.dieta !== "detritos") return false;
+  if (ecology.papelEcologico === "anfibio" && !["onivora", "carne", "vegetais", "recursos_aquaticos"].includes(ecology.dieta)) return false;
+  if (ecology.papelEcologico === "onivoro" && ecology.dieta !== "onivora") return false;
   if (!Array.isArray(creature.habilidades) || creature.habilidades.length < 1 || creature.habilidades.length > 8 ||
       creature.habilidades.some((skill) => typeof skill !== "string" || !skill.trim() || skill.length > 160)) return false;
   if (!Array.isArray(creature.ataques) || creature.ataques.length < 1 || creature.ataques.length > 6) return false;
