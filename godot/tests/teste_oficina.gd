@@ -47,6 +47,9 @@ func _initialize() -> void:
 			_falhar("Arma inicial ausente ou afinidade incorreta para " + classe_id)
 			return
 	for receita in Ofic.listar_receitas():
+		if str(receita.get("estacao", "")) != "aurelia_ferraria":
+			_falhar("Receita não está vinculada à Ferraria de Aurélia: " + str(receita.get("id", "")))
+			return
 		var resultado: Dictionary = receita.get("resultado", {})
 		var categoria := str(resultado.get("categoria", ""))
 		if categoria in ["arma", "equipamento"] and Equip.obter(str(resultado.get("itemId", ""))).is_empty():
