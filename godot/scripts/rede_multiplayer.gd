@@ -1933,6 +1933,7 @@ func _ao_jogador_desconectado(id_jogador: int) -> void:
 		if str(combate_desconectado.get("uidSessao", "")) == uid_desconectado and str(estado_desconectado.get("status", "")) == SistemaCombate.STATUS_EM_ANDAMENTO:
 			var combate_pendente := combate_desconectado.duplicate(true)
 			combate_pendente["expiraUnix"] = int(Time.get_unix_time_from_system()) + PRAZO_RECONEXAO_COMBATE_SEGUNDOS
+			combate_pendente["peerIdReserva"] = id_jogador
 			_combates_pendentes_por_uid[uid_desconectado] = combate_pendente
 	_combates_por_peer.erase(id_jogador)
 	_ultima_acao_combate_ms.erase(id_jogador)
@@ -2224,6 +2225,8 @@ func _limpar_combates_pendentes_expirados(agora_unix: int) -> int:
 	for uid_var in _combates_pendentes_por_uid.keys().duplicate():
 		var snapshot: Dictionary = _combates_pendentes_por_uid.get(uid_var, {})
 		if snapshot.is_empty() or int(snapshot.get("expiraUnix", 0)) <= agora_unix:
+			if not snapshot.is_empty():
+				_liberar_reserva_encontro_combate(int(snapshot.get("peerIdReserva", -1)), snapshot)
 			_combates_pendentes_por_uid.erase(uid_var)
 			removidos += 1
 	return removidos
@@ -2237,13 +2240,20 @@ func _restaurar_combate_pendente_peer(peer_id: int) -> bool:
 	if pendente.is_empty():
 		return false
 	_combates_pendentes_por_uid.erase(uid)
-	if int(pendente.get("expiraUnix", 0)) < int(Time.get_unix_time_from_system()):
-		return false
-	if str(pendente.get("uidSessao", "")) != uid or not pendente.has("estado") or _duelo_por_peer.has(peer_id):
+	var agora_unix := int(Time.get_unix_time_from_system())
+	if int(pendente.get("expiraUnix", 0)) <= agora_unix or str(pendente.get("uidSessao", "")) != uid or not pendente.has("estado") or _duelo_por_peer.has(peer_id):
+		_liberar_reserva_encontro_combate(int(pendente.get("peerIdReserva", -1)), pendente)
 		return false
 	var estado_retido: Dictionary = pendente.get("estado", {}).duplicate(true)
 	if str(estado_retido.get("status", "")) != SistemaCombate.STATUS_EM_ANDAMENTO:
+		_liberar_reserva_encontro_combate(int(pendente.get("peerIdReserva", -1)), pendente)
 		return false
+	var reserva_pendente: Dictionary = pendente.get("reservaEncontro", {})
+	if not reserva_pendente.is_empty():
+		var transferencia_ok := _reservas_encontros.transferir(str(reserva_pendente.get("grupoId", "")), reserva_pendente.get("individuos", []), uid, int(reserva_pendente.get("peerId", -1)), peer_id, agora_unix)
+		if not transferencia_ok:
+			_liberar_reserva_encontro_combate(int(pendente.get("peerIdReserva", -1)), pendente)
+			return false
 	var geracao := int(_geracao_sessao_por_peer[peer_id])
 	pendente["uidSessao"] = uid
 	pendente["geracaoSessao"] = geracao
@@ -6860,6 +6870,8 @@ func _enviar_comando_companheiro(modo: String, ordem: String, alvo_id: String = 
 		rpc_id(peer_id, "_receber_erro_combate", "Comandos de companheiro não podem ser usados em duelos PvP.")
 		return
 	var sessao: Dictionary = _combates_por_peer[peer_id]
+	if not _renovar_reserva_encontro_combate(peer_id, sessao):
+		return
 	var estado_atual: Dictionary = sessao.get("estado", {})
 	var resultado := SistemaCombate.aplicar_comando_companheiro(estado_atual, modo, ordem, alvo_id)
 	if not bool(resultado.get("ok", false)):
@@ -6876,6 +6888,8 @@ func _processar_acao_pve_peer(peer_id: int, acao: String, alvo_selecionado_id: S
 		return
 	var sessao: Dictionary = _combates_por_peer.get(peer_id, {})
 	if sessao.is_empty() or str(sessao.get("uidSessao", "")) != uid_sessao or int(sessao.get("geracaoSessao", -1)) != geracao_sessao:
+		return
+	if not _renovar_reserva_encontro_combate(peer_id, sessao):
 		return
 	var estado_atual: Dictionary = sessao.get("estado", {})
 	var efeito_consumivel := ""
@@ -7155,6 +7169,26 @@ func _liberar_reserva_encontro_combate(peer_id: int, sessao: Dictionary) -> void
 	if reserva.is_empty():
 		return
 	_reservas_encontros.liberar(str(reserva.get("grupoId", "")), reserva.get("individuos", []), str(sessao.get("uidSessao", "")), peer_id)
+
+func _renovar_reserva_encontro_combate(peer_id: int, sessao: Dictionary) -> bool:
+	var reserva: Dictionary = sessao.get("reservaEncontro", {})
+	if reserva.is_empty():
+		return true
+	var grupo_id := str(reserva.get("grupoId", ""))
+	var individuos: Array = reserva.get("individuos", [])
+	var uid := str(sessao.get("uidSessao", ""))
+	var agora_unix := int(Time.get_unix_time_from_system())
+	if _reservas_encontros.renovar(grupo_id, individuos, uid, peer_id, agora_unix):
+		return true
+	# Se a reserva expirou sem concorrência, recupera-a; se outro jogador já
+	# entrou no lugar, encerra esta sessão para impedir duas batalhas sobre os mesmos.
+	if _reservas_encontros.reservar(grupo_id, individuos, uid, peer_id, agora_unix):
+		return true
+	_liberar_reserva_encontro_combate(peer_id, sessao)
+	_combates_por_peer.erase(peer_id)
+	_enviar_erro_combate_peer(peer_id, "O encontro foi encerrado porque as criaturas já estão reservadas em outra batalha.")
+	_enviar_combate_finalizado_peer(peer_id, "cancelado", [])
+	return false
 
 func _enviar_erro_combate_peer(peer_id: int, mensagem: String) -> void:
 	if peer_id == multiplayer.get_unique_id():
