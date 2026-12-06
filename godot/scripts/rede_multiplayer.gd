@@ -79,6 +79,7 @@ const SERVICO_MISSOES_MUNDO = preload("res://scripts/servico_missoes_mundo_servi
 const ValidacaoSessao = preload("res://scripts/sistema_validacao_sessao.gd")
 const SistemaDrops = preload("res://scripts/sistema_drops.gd")
 const SistemaOficina = preload("res://scripts/sistema_oficina.gd")
+const SISTEMA_ACESSO_OFICINA_INTERIOR = preload("res://scripts/sistema_acesso_oficina_estabelecimento.gd")
 const SistemaLojaAurelia = preload("res://scripts/sistema_loja_aurelia.gd")
 const SISTEMA_ACESSO_LOJA_INTERIOR = preload("res://scripts/sistema_acesso_loja_estabelecimento.gd")
 const SistemaEquipamentos = preload("res://scripts/sistema_equipamentos.gd")
@@ -4889,7 +4890,7 @@ func _enviar_pedido_fabricacao(receita_id: String) -> void:
 		return
 	var estado_oficina: Dictionary = _estado_espacial_interiores.estados_por_peer[peer_id]
 	var posicao_oficina: Vector2 = estado_oficina.get("posicao_local", Vector2.ZERO)
-	if str(estado_oficina.get("estabelecimento_id", "")) != "aurelia_ferraria" or posicao_oficina.distance_to(Vector2(120.0, 112.0)) > 55.0:
+	if not SISTEMA_ACESSO_OFICINA_INTERIOR.esta_no_alcance(str(estado_oficina.get("estabelecimento_id", "")), posicao_oficina):
 		rpc_id(peer_id, "_receber_resultado_fabricacao", false, "Aproxime-se da bancada do ferreiro dentro da Ferraria.", {})
 		return
 	var resultado: Dictionary = _repositorio_perfis.fabricar_item(uid, receita_id)
