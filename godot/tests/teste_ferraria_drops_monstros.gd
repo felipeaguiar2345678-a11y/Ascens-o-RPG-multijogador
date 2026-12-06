@@ -26,6 +26,12 @@ func _executar() -> void:
 	if bool(bloqueada.get("ok", false)):
 		_falhar("A receita rara aceitou essência comum.")
 		return
+	var raridade_invalida := inventario.duplicate(true)
+	raridade_invalida[2]["raridade"] = "raridade_inexistente"
+	var bloqueada_por_raridade_invalida := SistemaOficina.validar_inventario(raridade_invalida, "cetro_brotos")
+	if bool(bloqueada_por_raridade_invalida.get("ok", false)):
+		_falhar("A receita rara aceitou um material com raridade inválida.")
+		return
 	if not SistemaOficina.consumir_material(inventario, "essencia_arcana", 2, true, "raro"):
 		_falhar("Não conseguiu consumir a essência rara exigida.")
 		return
