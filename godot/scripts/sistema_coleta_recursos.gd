@@ -41,7 +41,7 @@ static func _gerar_nos_contextuais() -> Array:
 				float(y) + rng.randf_range(18.0, PASSO_GRADE - 18.0)
 			)
 			var contexto := AMBIENTES.obter_contexto(posicao)
-			if contexto.is_empty() or str(contexto.get("tipoHabitat", "")) == "aquatico" or str(contexto.get("habitat", "")) == "urbano":
+			if contexto.is_empty() or bool(contexto.get("agua", false)) or str(contexto.get("terreno", "")) == "urbano":
 				indice_y += 1
 				continue
 			var opcoes := _opcoes_do_bioma(str(contexto.get("bioma", "")))
