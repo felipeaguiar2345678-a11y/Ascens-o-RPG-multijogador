@@ -396,6 +396,13 @@ func retornar_da_devastacao(grupo_id: String, marcas_ativas: Array, agora_unix: 
 	var centro_atual_dados: Dictionary = territorio_atual.get("centro", {})
 	var centro_atual := Vector2(float(centro_atual_dados.get("x", centro_destino.x)), float(centro_atual_dados.get("y", centro_destino.y)))
 	var raio_atual := maxf(1.0, float(territorio_atual.get("raio", raio_destino)))
+	var validar_terreno_retorno := _posicao_corresponde_a_ecologia(centro_atual, str(grupo.get("ecossistemaId", "")), str(grupo.get("bioma", "")), str(grupo.get("habitat", "")))
+	var especie_origem: Dictionary = repositorio_criaturas.obter_criatura(str(grupo.get("especieId", "")))
+	var ecossistema_origem := str(retorno.get("ecossistemaId", ""))
+	var bioma_origem := str(retorno.get("bioma", ""))
+	var habitat_origem := str(retorno.get("habitat", ""))
+	if validar_terreno_retorno and not _posicao_corresponde_a_ecologia(centro_destino, ecossistema_origem, bioma_origem, habitat_origem):
+		return {"ok":true,"retornou":false,"motivo":"habitat_incompativel"}
 	var individuos: Array = grupo.get("individuos", [])
 	for indice in range(individuos.size()):
 		var individuo: Dictionary = individuos[indice].duplicate(true)
@@ -404,6 +411,8 @@ func retornar_da_devastacao(grupo_id: String, marcas_ativas: Array, agora_unix: 
 		if deslocamento.length() > raio_destino - 5.0:
 			deslocamento = deslocamento.normalized() * (raio_destino - 5.0)
 		var nova_posicao := centro_destino + deslocamento * minf(1.0, raio_destino / raio_atual)
+		if validar_terreno_retorno and not _posicao_corresponde_a_ecologia(nova_posicao, ecossistema_origem, bioma_origem, habitat_origem):
+			return {"ok":true,"retornou":false,"motivo":"habitat_incompativel"}
 		individuo["posicaoMundo"] = {"x":nova_posicao.x,"y":nova_posicao.y}
 		if bool(individuo.get("vivo", true)):
 			individuo["estadoMundo"] = "retornando_ao_habitat"
