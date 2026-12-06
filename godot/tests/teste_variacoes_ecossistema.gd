@@ -31,6 +31,13 @@ func _executar() -> void:
 		if str(entrada.get("habitat", "")) != "floresta" or bool(entrada.get("isBoss", true)) or papel.contains("aquatico"):
 			_falhar("O plano terrestre incluiu perfil aquático ou alterou o habitat.")
 			return
+	var contexto_mapa := SistemaVariacoes.criar_plano({
+		"ecossistemaId":"floresta_arcana","bioma":"bosque","habitat":"floresta",
+		"terreno":"terrestre","agua":false,"rank":"E","perigoBase":20
+	}, 3)
+	if not bool(contexto_mapa.get("ok", false)) or str(contexto_mapa.get("bioma", "")) != "bosque":
+		_falhar("Não aceitou os nomes canônicos do contexto do mapa.")
+		return
 	var repetido := SistemaVariacoes.criar_plano(floresta, 7)
 	if plano != repetido.get("plano", []):
 		_falhar("O plano não é determinístico; cache D1 perderia estabilidade.")
