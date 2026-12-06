@@ -24,6 +24,7 @@ var botao_abrir: Button
 var _perfil: Dictionary = {}
 var _rede_multiplayer
 var _oficina_disponivel := false
+var _catalogo_drops_ferraria: Array = []
 
 func _ready() -> void:
 	_criar_interface()
@@ -34,6 +35,7 @@ func _ready() -> void:
 		_rede_multiplayer.resultado_conversao_moedas.connect(_ao_resultado_conversao_moedas)
 		_rede_multiplayer.resultado_selecao_invocacao.connect(_ao_resultado_selecao_invocacao)
 		_rede_multiplayer.resultado_fabricacao.connect(_ao_resultado_fabricacao)
+		_rede_multiplayer.catalogo_drops_ferraria_recebido.connect(_ao_receber_catalogo_drops_ferraria)
 		_rede_multiplayer.resultado_consumivel.connect(_ao_resultado_consumivel)
 		if not _rede_multiplayer.perfil_personagem_atual.is_empty():
 			_ao_receber_perfil(_rede_multiplayer.perfil_personagem_atual)
@@ -218,7 +220,17 @@ func abrir_oficina() -> bool:
 		return false
 	_atualizar_oficina()
 	painel_oficina.visible = true
+	if is_instance_valid(_rede_multiplayer):
+		_rede_multiplayer.solicitar_catalogo_drops_ferraria()
 	return true
+
+func _ao_receber_catalogo_drops_ferraria(drops: Array) -> void:
+	_catalogo_drops_ferraria.clear()
+	for entrada in drops:
+		if entrada is Dictionary and not str(entrada.get("familiaMaterialId", "")).is_empty():
+			_catalogo_drops_ferraria.append(entrada.duplicate(true))
+	if is_instance_valid(painel_oficina) and painel_oficina.visible:
+		_atualizar_oficina()
 
 func _alternar_painel() -> void:
 	painel.visible = not painel.visible
@@ -271,27 +283,36 @@ func _atualizar_oficina() -> void:
 			var familia := str(material.get("familiaMaterialId", ""))
 			var raridade_minima := str(material.get("raridadeMinima", "comum")).to_lower()
 			var indice_raridade_minima := SistemaOficina.RARIDADES_ORDEM.find(raridade_minima)
-			var origens: Array[String] = []
+			var origens_catalogo: Array[String] = []
 			var quantidade_possuida := 0
 			for item in inventario:
 				if str(item.get("categoria", "")) != "material" or str(item.get("familiaMaterialId", "")) != familia:
 					continue
 				var indice_item := SistemaOficina.RARIDADES_ORDEM.find(str(item.get("raridade", "comum")).to_lower())
-				if indice_item < indice_raridade_minima:
+				if indice_item < 0 or indice_item < indice_raridade_minima:
 					continue
 				quantidade_possuida += int(item.get("quantidade", 0))
-				var nome_origem := str(item.get("origemCriaturaNome", item.get("origemCriaturaId", "Criatura desconhecida")))
-				var bioma_origem := str(item.get("origemBioma", "região não registrada"))
-				var habitat_origem := str(item.get("origemHabitat", ""))
-				var chance := float(item.get("chanceDropPercentual", -1.0))
-				var detalhe_origem := nome_origem + " — " + bioma_origem
-				if not habitat_origem.is_empty():
-					detalhe_origem += " / " + habitat_origem
-				if chance >= 0.0:
-					detalhe_origem += " (chance-base ajustada: %.2f%%)" % chance
-				if not origens.has(detalhe_origem):
-					origens.append(detalhe_origem)
-			detalhes_origem.append("%s: %d/%d • caça: %s" % [familia.replace("_", " ").capitalize(), quantidade_possuida, int(material["quantidade"]), ", ".join(origens) if not origens.is_empty() else "nenhum monstro registrado com esse drop"])
+			for fonte in _catalogo_drops_ferraria:
+				if str(fonte.get("familiaMaterialId", "")) != familia:
+					continue
+				var indice_fonte := SistemaOficina.RARIDADES_ORDEM.find(str(fonte.get("raridade", "comum")).to_lower())
+				if indice_fonte < 0 or indice_fonte < indice_raridade_minima:
+					continue
+				var detalhe_fonte := "%s — %s / %s" % [
+					str(fonte.get("criaturaNome", "Criatura")),
+					str(fonte.get("bioma", "bioma desconhecido")),
+					str(fonte.get("habitat", "habitat desconhecido"))
+				]
+				detalhe_fonte += " • %s • %.2f%% base" % [
+					str(fonte.get("itemNome", "Material")),
+					float(fonte.get("chanceBasePercentual", 0.0))
+				]
+				if bool(fonte.get("chefe", false)):
+					detalhe_fonte += " • CHEFE"
+				if not origens_catalogo.has(detalhe_fonte):
+					origens_catalogo.append(detalhe_fonte)
+			var situacao_catalogo := ", ".join(origens_catalogo) if not origens_catalogo.is_empty() else "nenhum monstro catalogado com esse drop"
+			detalhes_origem.append("%s: %d/%d • caçar: %s" % [familia.replace("_", " ").capitalize(), quantidade_possuida, int(material["quantidade"]), situacao_catalogo])
 		custo.text = "Drops necessários: " + " • ".join(partes) + "\n" + "\n".join(detalhes_origem)
 		custo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		custo.add_theme_font_size_override("font_size", 9)
