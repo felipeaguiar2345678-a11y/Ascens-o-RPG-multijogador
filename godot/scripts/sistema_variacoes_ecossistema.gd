@@ -17,8 +17,8 @@ const PERFIS_AQUATICOS := {
 const MAXIMO_PERFIS := 7
 
 static func criar_plano(contexto: Dictionary, quantidade: int = MAXIMO_PERFIS) -> Dictionary:
-	var ecossistema := str(contexto.get("ecosystemId", "")).strip_edges()
-	var bioma := str(contexto.get("biome", "")).strip_edges()
+	var ecossistema := str(contexto.get("ecosystemId", contexto.get("ecossistemaId", ""))).strip_edges()
+	var bioma := str(contexto.get("biome", contexto.get("bioma", ""))).strip_edges()
 	var habitat := str(contexto.get("habitat", "")).strip_edges()
 	var rank := str(contexto.get("rank", "E")).to_upper()
 	var perigo := int(contexto.get("danger", contexto.get("perigoBase", 1)))
