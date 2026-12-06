@@ -7,7 +7,7 @@ func _initialize() -> void:
 
 func _executar() -> void:
 	var inventario := [
-		{"itemId":"osso_lobo","familiaMaterialId":"osso","categoria":"material","raridade":"incomum","quantidade":4,"origemCriaturaId":"lobo_arcano"},
+		{"itemId":"osso_lobo","familiaMaterialId":"osso","categoria":"material","raridade":"incomum","quantidade":5,"origemCriaturaId":"lobo_arcano"},
 		{"itemId":"essencia_lobo","familiaMaterialId":"essencia_arcana","categoria":"material","raridade":"comum","quantidade":8,"origemCriaturaId":"lobo_arcano"},
 		{"itemId":"essencia_guardiao","familiaMaterialId":"essencia_arcana","categoria":"material","raridade":"raro","quantidade":2,"origemCriaturaId":"guardiao_arcano"},
 		{"itemId":"couro_lobo","familiaMaterialId":"couro","categoria":"material","raridade":"comum","quantidade":1,"origemCriaturaId":"lobo_arcano"}
@@ -29,7 +29,7 @@ func _executar() -> void:
 	if not SistemaOficina.consumir_material(inventario, "essencia_arcana", 2, true, "raro"):
 		_falhar("Não conseguiu consumir a essência rara exigida.")
 		return
-	if int(inventario[1]["quantidade"]) != 8 or inventario.size() != 4:
+	if int(inventario[1]["quantidade"]) != 8 or inventario.size() != 3:
 		_falhar("A fabricação consumiu essência comum em vez do drop raro.")
 		return
 	print("OK: ferraria valida família, raridade mínima e consumo dos drops corretos.")
