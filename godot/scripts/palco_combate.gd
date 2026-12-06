@@ -186,8 +186,8 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	var area := Rect2(Vector2.ZERO, size)
-	_desenhar_ceu_da_arena(area)
 	_desenhar_cenario_superior(area)
+	_desenhar_luz_celeste_superior(area)
 	_desenhar_marcas_destruicao_cenario()
 	var heroi := Vector2(size.x * 0.25, size.y * 0.66 + sin(_tempo * 3.0) * 1.5)
 	var progresso_acao := clampf(_tempo_efeito / 0.48, 0.0, 1.0)
@@ -277,6 +277,38 @@ static func obter_ecossistema_arena(dados_inimigo: Dictionary) -> String:
 
 ## Arena vista de cima: o chão ocupa todo o quadro e os elementos são vistos em planta,
 ## mantendo a mesma leitura espacial do mapa de exploração.
+func _desenhar_luz_celeste_superior(area: Rect2) -> void:
+	var periodo := str(contexto_celeste.get("periodo", "dia"))
+	var evento: Dictionary = contexto_celeste.get("eventoCeleste", {})
+	var evento_id := str(evento.get("id", "nenhum"))
+	var centro := Vector2(area.size.x * 0.91, area.size.y * 0.12)
+	if periodo in ["noite", "madrugada", "crepusculo"]:
+		for i in range(12):
+			var x := fposmod(float(i * 71 + 17), maxf(1.0, area.size.x))
+			var y := fposmod(float(i * 29 + 11), maxf(1.0, area.size.y * 0.42))
+			draw_circle(Vector2(x, y), 0.7 + float(i % 2) * 0.45, Color("#e4eaff", 0.42 + absf(sin(_tempo + float(i))) * 0.3))
+	if periodo == "dia":
+		draw_circle(centro, 19.0, Color("#ffe7a1", 0.12))
+		draw_circle(centro, 8.0, Color("#fff0b5", 0.82))
+	else:
+		var cor_lua := Color("#e7e6d6")
+		if "lua_de_sangue" in evento_id:
+			cor_lua = Color("#d94d55")
+		elif "lua_azul" in evento_id:
+			cor_lua = Color("#83c7ff")
+		elif "lua_negra" in evento_id or "eclipse" in evento_id:
+			cor_lua = Color("#6d7182")
+		draw_circle(centro, 16.0, Color(cor_lua, 0.12))
+		draw_circle(centro, 7.0, cor_lua)
+		if "eclipse" in evento_id:
+			draw_circle(centro + Vector2(5, -2), 7.0, Color("#171827"))
+			draw_arc(centro, 11.0, 0.0, TAU, 32, Color("#d5a95e", 0.9), 1.5)
+	if "aurora_arcana" in evento_id:
+		for faixa in range(2):
+			var y := 8.0 + float(faixa) * 7.0 + sin(_tempo * 0.7 + float(faixa)) * 2.0
+			draw_arc(Vector2(area.size.x * 0.45, y), area.size.x * (0.25 + float(faixa) * 0.06), 0.1, PI - 0.1, 36, Color("#72e0c4", 0.34), 2.0)
+
+
 func _desenhar_cenario_superior(area: Rect2) -> void:
 	var ecossistema := obter_ecossistema_arena(inimigos[0] if not inimigos.is_empty() and inimigos[0] is Dictionary else {})
 	var noite := str(contexto_celeste.get("periodo", "dia")) in ["noite", "madrugada"]
