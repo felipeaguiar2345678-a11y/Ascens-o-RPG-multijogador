@@ -124,7 +124,7 @@ func _executar() -> void:
 	palco.call("configurar_grupo", perfil_visual, [inimigo_visual])
 	await process_frame
 	var visual_batalha := palco.get_node_or_null("CriaturaCompartilhada_" + str(inimigo_visual.get("id", "")).validate_node_name()) as Node2D
-	if visual_batalha == null or not visual_batalha.get_script() == VisualCriaturaMapa:
+	if visual_batalha == null or visual_batalha.get_script() != VisualCriaturaMapa:
 		_falhar("O palco de combate precisa instanciar o mesmo componente visual usado pela criatura no mapa.")
 		return
 	if visual_batalha.get_node_or_null("AreaInteracao") != null or visual_batalha.get_node_or_null("Nome") != null:
