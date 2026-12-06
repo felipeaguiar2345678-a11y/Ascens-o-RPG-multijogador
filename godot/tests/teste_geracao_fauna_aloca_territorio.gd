@@ -72,9 +72,9 @@ func _executar() -> void:
 		_falhar("O grupo não preservou ID, território ou população inicial da espécie.")
 		return
 	print("OK: espécie gerada após a exploração recebeu território compatível e grupo selvagem persistido.")
-	for caminho in ["user://teste_fauna_territorio_especies_" + sufixo + ".json", caminho_grupos]:
-		for extensao in ["", ".bak", ".tmp"]:
-			var arquivo := str(caminho) + extensao
+	for caminho: String in ["user://teste_fauna_territorio_especies_" + sufixo + ".json", caminho_grupos]:
+		for extensao: String in ["", ".bak", ".tmp"]:
+			var arquivo: String = caminho + extensao
 			if FileAccess.file_exists(arquivo):
 				DirAccess.remove_absolute(ProjectSettings.globalize_path(arquivo))
 	quit(0)
