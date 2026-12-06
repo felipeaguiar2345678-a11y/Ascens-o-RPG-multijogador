@@ -518,6 +518,24 @@ func _atualizar_tela() -> void:
 			equipar.pressed.connect(_solicitar_equipar.bind(item_id))
 			linha_item.add_child(equipar)
 		lista_inventario.add_child(linha_item)
+		if categoria_item == "material":
+			var origem_nome := str(item.get("origemCriaturaNome", "")).strip_edges()
+			var origem_bioma := str(item.get("origemBioma", "")).strip_edges()
+			var origem_parte := str(item.get("parteCorporal", "")).strip_edges()
+			var detalhes_origem: Array[String] = []
+			if not origem_nome.is_empty():
+				detalhes_origem.append(origem_nome)
+			if not origem_bioma.is_empty():
+				detalhes_origem.append(origem_bioma.replace("_", " "))
+			if not origem_parte.is_empty():
+				detalhes_origem.append(origem_parte.replace("_", " "))
+			if not detalhes_origem.is_empty():
+				var linha_origem := Label.new()
+				linha_origem.text = "Origem: " + " • ".join(detalhes_origem)
+				linha_origem.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				linha_origem.add_theme_font_size_override("font_size", 9)
+				linha_origem.modulate = Color("#b9c6ad")
+				lista_inventario.add_child(linha_origem)
 
 func _atualizar_carteira() -> void:
 	if not is_instance_valid(saldo_moedas):
