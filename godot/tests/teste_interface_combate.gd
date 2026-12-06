@@ -121,6 +121,18 @@ func _executar() -> void:
 	if PalcoCombate.obter_familia_visual_inimigo({"especieId":"golem_cristal","tipoCorpo":"constructo"}) != "mineral":
 		_falhar("A família mineral não pode virar uma criatura aleatória no palco de combate.")
 		return
+	palco.call("configurar_grupo", perfil_visual, [inimigo_visual])
+	await process_frame
+	var visual_batalha := palco.get_node_or_null("CriaturaCompartilhada_" + str(inimigo_visual.get("id", "")).validate_node_name()) as Node2D
+	if visual_batalha == null or not visual_batalha.get_script() == VisualCriaturaMapa:
+		_falhar("O palco de combate precisa instanciar o mesmo componente visual usado pela criatura no mapa.")
+		return
+	if visual_batalha.get_node_or_null("AreaInteracao") != null or visual_batalha.get_node_or_null("Nome") != null:
+		_falhar("A versão de batalha do componente compartilhado não pode carregar hitbox de interação nem rótulo de mundo.")
+		return
+	if visual_batalha.scale.x <= 1.0:
+		_falhar("A criatura compartilhada deve aumentar de escala na arena sem trocar de modelo.")
+		return
 	var jogador_criatura: Dictionary = estado_criatura.get("jogador", {})
 	if jogador_criatura.get("equipamentos", {}) != perfil_visual["equipamentos"] or str(jogador_criatura.get("racaId", "")) != "elfo" or str(jogador_criatura.get("sexo", "")) != "feminino":
 		_falhar("A batalha contra criaturas precisa receber raça, sexo e equipamentos do perfil persistido.")
