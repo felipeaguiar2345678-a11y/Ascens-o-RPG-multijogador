@@ -3,6 +3,7 @@ extends RefCounted
 const AMBIENTES = preload("res://scripts/sistema_ambientes_mundo.gd")
 const GEOMETRIA = preload("res://scripts/sistema_geometria_mundo.gd")
 const ECOLOGIA = preload("res://scripts/sistema_ecologia_criaturas.gd")
+const SISTEMA_POPULACAO = preload("res://scripts/sistema_populacao_criaturas.gd")
 const RAIO_TERRITORIO := 72.0
 const MARGEM_TERRITORIOS := 48.0
 const TENTATIVAS_POR_ESPECIE := 900
@@ -38,7 +39,7 @@ static func alocar_territorios(repositorio_criaturas: Object, repositorio_grupos
 		if not ecologia.get("territorio", {}).is_empty():
 			continue
 		var populacao = ecologia.get("populacao", null)
-		if not SISTEMA_POPULACAO_VALIDO(populacao):
+		if not SISTEMA_POPULACAO.validar_configuracao(populacao):
 			continue
 		var territorio := _encontrar_territorio(especie, ocupados)
 		if territorio.is_empty():
@@ -52,9 +53,6 @@ static func alocar_territorios(repositorio_criaturas: Object, repositorio_grupos
 			ocupados.append(territorio.duplicate(true))
 			atribuidos += 1
 	return {"ok":true,"atribuídos":atribuidos,"semEspaco":sem_espaco,"territoriosReservados":ocupados.size()}
-
-static func SISTEMA_POPULACAO_VALIDO(config: Variant) -> bool:
-	return config is Dictionary and int(config.get("quantidadeInicial", 0)) >= 1 and int(config.get("maxima", 0)) >= int(config.get("quantidadeInicial", 0))
 
 static func validar_candidato(especie: Dictionary, centro: Vector2, raio: float = RAIO_TERRITORIO) -> bool:
 	if not is_finite(centro.x) or not is_finite(centro.y) or raio < 20.0 or raio > 180.0:
