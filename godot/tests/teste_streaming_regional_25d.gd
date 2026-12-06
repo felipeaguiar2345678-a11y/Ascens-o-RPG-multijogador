@@ -49,8 +49,18 @@ func _executar() -> void:
 	if regioes_b.size() != 9 or not regioes_b.has(chave_b):
 		_falhar("A janela regional não acompanhou o personagem após a travessia.", gerenciador)
 		return
-	if regioes_b.has(chave_a + Vector2i(2, 0)):
-		_falhar("Uma região fora do raio de streaming permaneceu carregada.", gerenciador)
+	var regiao_fora_da_janela := chave_a + Vector2i(1, 0)
+	if regioes_b.has(regiao_fora_da_janela):
+		_falhar("Uma região que saiu da janela de streaming permaneceu carregada.", gerenciador)
+		return
+	# A região de sobreposição deve manter a mesma instância: o gerenciador
+	# não deve destruir e reconstruir todo o terreno a cada fronteira.
+	var regiao_sobreposta := chave_a
+	if not regioes_b.has(regiao_sobreposta):
+		_falhar("A região sobreposta foi descartada durante a travessia.", gerenciador)
+		return
+	if (regioes_b[regiao_sobreposta] as Node3D).get_instance_id() != regiao_preservada_id:
+		_falhar("A região sobreposta foi reconstruída durante a travessia.", gerenciador)
 		return
 
 	for chave in regioes_b.keys():
