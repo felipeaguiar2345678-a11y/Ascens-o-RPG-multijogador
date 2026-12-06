@@ -24,6 +24,80 @@ static func avaliar_relacao(a: Dictionary, b: Dictionary) -> Dictionary:
 		return {"tipo":"predador","predador":id_a,"presa":id_b}
 	return {"tipo":"predador","predador":id_b,"presa":id_a}
 
+## Liga espécies já existentes sem pedir à IA que invente IDs.
+## Só cria relações entre predadores carnívoros e presas compatíveis do mesmo ecossistema/habitat.
+static func construir_rede_alimentar(catalogo: Array, max_presas_por_predador: int = 8) -> Dictionary:
+	if max_presas_por_predador < 1 or max_presas_por_predador > 16:
+		return {"ok":false,"erro":"Limite de presas por predador inválido."}
+	var especies: Array = []
+	var indices := {}
+	for entrada in catalogo:
+		if not (entrada is Dictionary):
+			return {"ok":false,"erro":"Catálogo contém espécie inválida."}
+		var id := str(entrada.get("id", "")).strip_edges()
+		if id.is_empty() or indices.has(id):
+			return {"ok":false,"erro":"IDs de espécies ausentes ou duplicados."}
+		var copia: Dictionary = entrada.duplicate(true)
+		var ecologia: Dictionary = copia.get("ecologia", {}) if copia.get("ecologia", {}) is Dictionary else {}
+		ecologia["especiesPresas"] = []
+		ecologia["especiesPredadoras"] = []
+		copia["ecologia"] = ecologia
+		indices[id] = especies.size()
+		especies.append(copia)
+	especies.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return str(a.get("id", "")) < str(b.get("id", ""))
+	)
+	indices.clear()
+	for i in range(especies.size()):
+		indices[str(especies[i].get("id", ""))] = i
+	var ranks := ["E", "D", "C", "B", "A", "S", "SS", "SSS"]
+	var relacoes := 0
+	for predador in especies:
+		var ecologia_predador: Dictionary = predador.get("ecologia", {})
+		var papel := str(ecologia_predador.get("papelEcologico", ""))
+		var dieta := str(ecologia_predador.get("dieta", ""))
+		if papel != "predador" or dieta != "carne":
+			continue
+		var ecossistema := str(predador.get("ecossistemaId", ""))
+		var habitat := str(predador.get("habitat", ""))
+		var rank_predador := ranks.find(str(predador.get("rank", "E")))
+		if ecossistema.is_empty() or habitat.is_empty() or rank_predador < 0:
+			continue
+		var candidatos: Array = []
+		for presa in especies:
+			if str(presa.get("id", "")) == str(predador.get("id", "")):
+				continue
+			if str(presa.get("ecossistemaId", "")) != ecossistema or str(presa.get("habitat", "")) != habitat:
+				continue
+			var rank_presa := ranks.find(str(presa.get("rank", "E")))
+			if rank_presa < 0 or rank_presa > rank_predador:
+				continue
+			var ecologia_presa: Dictionary = presa.get("ecologia", {})
+			var papel_presa := str(ecologia_presa.get("papelEcologico", ""))
+			var dieta_presa := str(ecologia_presa.get("dieta", ""))
+			var elegivel := (papel_presa == "herbivoro" and dieta_presa == "vegetais") or (papel_presa == "onivoro" and dieta_presa == "onivora") or (papel_presa == "anfibio" and dieta_presa in ["vegetais", "onivora", "recursos_aquaticos"])
+			if elegivel:
+				candidatos.append(presa)
+		candidatos.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			var ra := ranks.find(str(a.get("rank", "E")))
+			var rb := ranks.find(str(b.get("rank", "E")))
+			if ra != rb:
+				return ra > rb
+			return str(a.get("id", "")) < str(b.get("id", ""))
+		)
+		for presa in candidatos:
+			if ecologia_predador["especiesPresas"].size() >= max_presas_por_predador:
+				break
+			var ecologia_presa: Dictionary = presa.get("ecologia", {})
+			if ecologia_presa["especiesPredadoras"].size() >= 64:
+				continue
+			ecologia_predador["especiesPresas"].append(str(presa.get("id", "")))
+			ecologia_presa["especiesPredadoras"].append(str(predador.get("id", "")))
+			predador["ecologia"] = ecologia_predador
+			presa["ecologia"] = ecologia_presa
+			relacoes += 1
+	return {"ok":true,"criaturas":especies,"relacoesCriadas":relacoes}
+
 static func esta_no_territorio(criatura: Dictionary, posicao: Vector2) -> bool:
 	var ecologia: Dictionary = criatura.get("ecologia", {})
 	var territorio: Dictionary = ecologia.get("territorio", {})
