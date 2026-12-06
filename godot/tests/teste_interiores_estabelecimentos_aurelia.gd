@@ -36,6 +36,15 @@ func _executar() -> void:
 				_falhar("Interior %s sem marcador %s" % [id, marcador])
 				interior.queue_free()
 				return
+		var area_saida := interior.get_node_or_null("AreaSaida") as Area3D
+		if not is_instance_valid(area_saida) or str(area_saida.get_meta("estabelecimento_id", "")) != id or str(area_saida.get_meta("tipo_interacao", "")) != "sair_estabelecimento":
+			_falhar("Interior %s sem porta/área de saída vinculada." % id)
+			interior.queue_free()
+			return
+		if not is_instance_valid(interior.get_node_or_null("Porta_Saida")):
+			_falhar("Interior %s sem porta física de retorno." % id)
+			interior.queue_free()
+			return
 		if not bool(interior.get_meta("interior_compartilhavel", false)):
 			_falhar("Interior não declarou identidade compartilhável: " + id)
 			interior.queue_free()
@@ -51,7 +60,7 @@ func _executar() -> void:
 		ids_cenas[caminho] = true
 		interior.queue_free()
 		await process_frame
-	print("OK: oito cenas próprias de interiores carregam com decoração, NPC, serviço e saída.")
+	print("OK: oito cenas próprias de interiores carregam com decoração, pontos de NPC/serviço e porta física de saída.")
 	quit(0)
 
 
