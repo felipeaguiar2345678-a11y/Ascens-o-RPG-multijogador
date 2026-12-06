@@ -31,6 +31,34 @@ func _initialize() -> void:
 	if resultado_drop.size() != 1 or bool(resultado_drop[0].get("obtido", true)):
 		_falhar("A parte destruída no combate não pode conceder seu material anatômico.")
 		return
+	var perfil := {
+		"personagemCriado":true, "nome":"Aventureiro", "vida":100, "vidaMaxima":100,
+		"mana":20, "manaMaxima":20, "forca":8, "inteligencia":8, "agilidade":8,
+		"vitalidade":8, "espirito":8, "habilidades":[], "equipamentos":{}
+	}
+	var criatura := {
+		"id":"fera_integracao_teste", "nome":"Fera Integrada", "vida":10000, "vidaMaxima":10000,
+		"ataque":1, "defesa":0, "agilidade":0, "manaMaxima":0, "poderMagico":0,
+		"anatomia":{"partesCorporais":["escamas", "garras"]}
+	}
+	var estado := SistemaCombate.criar_estado(perfil, criatura)
+	if estado.is_empty() or estado.get("inimigo", {}).get("partesCorporais", []).size() != 2:
+		_falhar("A criação da sessão de combate deve carregar a anatomia da espécie.")
+		return
+	var rodada := SistemaCombate.executar_rodada(estado, SistemaCombate.ACAO_ATAQUE, 99173)
+	if not bool(rodada.get("ok", false)):
+		_falhar("O ataque de integração deveria ser aceito.")
+		return
+	var inimigo_apos_rodada: Dictionary = rodada.get("estado", {}).get("inimigo", {})
+	if inimigo_apos_rodada.get("danoPorParte", {}).is_empty():
+		_falhar("O ataque real do motor de combate não registrou dano em uma parte anatômica.")
+		return
+	var grupo := SistemaCombate.criar_estado_grupo(perfil, [criatura.duplicate(true)])
+	var rodada_grupo := SistemaCombate.executar_rodada(grupo, SistemaCombate.ACAO_ATAQUE, 99174)
+	var inimigos_grupo: Array = rodada_grupo.get("estado", {}).get("inimigos", [])
+	if not bool(rodada_grupo.get("ok", false)) or inimigos_grupo.is_empty() or inimigos_grupo[0].get("danoPorParte", {}).is_empty():
+		_falhar("O ataque real contra grupo também deve registrar dano anatômico.")
+		return
 	print("OK: dano anatômico do combate alimenta a regra de drops.")
 	quit(0)
 
