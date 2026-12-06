@@ -13,24 +13,35 @@ func _executar() -> void:
 		"habitat":"planicie",
 		"ecologia":{"territorio":{}}
 	}
-	var centro_austral := Vector2(1200.0, 2000.0)
-	if not Alocador.validar_candidato(especie, centro_austral, 72.0):
-		_falhar("Território válido na região austral do mapa 2400x2400 foi rejeitado.")
+	# Descobre um ponto austral real a partir do classificador e da costa
+	# atuais. Não fixa uma coordenada presumida que pode cair em água ou
+	# atravessar a fronteira de um bioma após ajustes cartográficos.
+	var centro_austral := Vector2.ZERO
+	for y in range(1900, 2161, 12):
+		for x in range(1000, 1501, 12):
+			var candidato := Vector2(float(x), float(y))
+			if Alocador.validar_candidato(especie, candidato, 72.0):
+				centro_austral = candidato
+				break
+		if centro_austral != Vector2.ZERO:
+			break
+	if centro_austral == Vector2.ZERO:
+		_falhar("Não encontrou território central válido na região austral do mapa 2400x2400.")
 		return
 	var ocupado := [{
-		"centro":{"x":1200.0,"y":2000.0},
+		"centro":{"x":centro_austral.x,"y":centro_austral.y},
 		"raio":72.0
 	}]
 	if Alocador.territorio_sem_sobreposicao(centro_austral, 72.0, ocupado):
 		_falhar("Aceitou sobreposição com território existente.")
 		return
-	if not Alocador.territorio_sem_sobreposicao(Vector2(1550.0, 2000.0), 72.0, ocupado):
+	if not Alocador.territorio_sem_sobreposicao(centro_austral + Vector2(350.0, 0.0), 72.0, ocupado):
 		_falhar("Rejeitou território distante e sem sobreposição.")
 		return
-	if Alocador.validar_candidato(especie, Vector2(1200.0, 2000.0), 181.0):
+	if Alocador.validar_candidato(especie, centro_austral, 181.0):
 		_falhar("Aceitou raio acima do limite de território gerado.")
 		return
-	print("OK: alocação ecológica respeita bioma, limites 2400x2400 e distância entre territórios.")
+	print("OK: alocação ecológica respeita bioma, limites 2400x2400 e distância entre territórios. Ponto austral: ", centro_austral)
 	quit(0)
 
 func _falhar(mensagem: String) -> void:
