@@ -41,6 +41,18 @@ func _initialize() -> void:
 	catalogo_compartilhado.parametros_incompativeis = true
 	if not repo_compartilhado.obter_configuracoes_compartilhadas().is_empty():
 		_falhar("O repositório aceitou espécies com parâmetros divergentes para o mesmo pool."); return
+	var catalogo_amplo := []
+	for indice_fonte in range(40):
+		catalogo_amplo.append({
+			"id":"fonte_habitat_%02d" % indice_fonte,
+			"capacidade":100.0,
+			"quantidadeInicial":50.0,
+			"recuperacaoPorDia":5.0,
+			"consumoPorIndividuoDia":1.0,
+			"especiesConsumidoras":["especie_%02d" % indice_fonte]
+		})
+	if not Recursos.validar_configuracoes(catalogo_amplo):
+		_falhar("O catálogo rejeitou mais de 32 pools válidos de habitats distintos."); return
 	var estado := Recursos.criar_estado(configs, 1000)
 	var estado_legado := {"recursos":{"frutos_da_floresta":{"quantidade":12.0,"ultimaAtualizacaoUnix":900}}}
 	var configs_migrados := configs.duplicate(true)
