@@ -29,7 +29,10 @@ func _capturar() -> void:
 		{"nome": "ascensao-regional-floresta-25d.png", "posicao": Vector2(900.0, 1320.0), "ecossistema": "floresta_arcana", "habitat": ""},
 		{"nome": "ascensao-regional-lago-25d.png", "posicao": Vector2(1530.0, 820.0), "ecossistema": "", "habitat": "agua_doce"},
 		{"nome": "ascensao-regional-rio-25d.png", "posicao": Vector2(1510.0, 1090.0), "ecossistema": "", "habitat": "rio"},
-		{"nome": "ascensao-regional-pantano-25d.png", "posicao": Vector2(1870.0, 1440.0), "ecossistema": "", "habitat": "agua_pantanosa"}
+		{"nome": "ascensao-regional-pantano-25d.png", "posicao": Vector2(1870.0, 1440.0), "ecossistema": "", "habitat": "agua_pantanosa"},
+		{"nome": "ascensao-regional-aurelia-25d.png", "posicao": Vector2(1260.0, 1010.0), "ecossistema": "imperio", "habitat": ""},
+		{"nome": "ascensao-regional-deserto-25d.png", "posicao": Vector2(600.0, 1700.0), "ecossistema": "deserto_ancestral", "habitat": ""},
+		{"nome": "ascensao-regional-montanhas-25d.png", "posicao": Vector2(1630.0, 542.0), "ecossistema": "montanhas_gelidas", "habitat": ""}
 	]
 	var chaves_anteriores: Array[String] = []
 	for vista in vistas:
@@ -87,15 +90,15 @@ func _capturar() -> void:
 		chaves_anteriores = chaves_atuais
 
 		var contexto_vista: Dictionary = AMBIENTES.obter_contexto(vista["posicao"])
-		if str(vista["ecossistema"]) == "floresta_arcana":
-			if str(contexto_vista.get("ecossistemaId", "")) != "floresta_arcana":
-				push_error("A coordenada de captura não pertence à Floresta Arcana: %s." % contexto_vista)
-				quit(1)
-				return
-			if vegetacao_floresta <= 0:
-				push_error("Nenhum modelo de vegetação foi instanciado nas regiões florestais carregadas.")
-				quit(1)
-				return
+		var ecossistema_esperado := str(vista["ecossistema"])
+		if not ecossistema_esperado.is_empty() and str(contexto_vista.get("ecossistemaId", "")) != ecossistema_esperado:
+			push_error("A coordenada de captura deveria pertencer a %s, mas recebeu %s." % [ecossistema_esperado, contexto_vista])
+			quit(1)
+			return
+		if ecossistema_esperado == "floresta_arcana" and vegetacao_floresta <= 0:
+			push_error("Nenhum modelo de vegetação foi instanciado nas regiões florestais carregadas.")
+			quit(1)
+			return
 		var habitat_esperado := str(vista["habitat"])
 		if not habitat_esperado.is_empty():
 			if str(contexto_vista.get("habitat", "")) != habitat_esperado:
