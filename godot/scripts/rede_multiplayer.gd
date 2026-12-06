@@ -6161,6 +6161,8 @@ func _individuo_reservado_em_encontro_ally(grupo_id: String, individuo_id: Strin
 func _renovar_reserva_encontro_ally(codigo_sala: String) -> bool:
 	var sala := _salas_publicas.obter_sala(codigo_sala)
 	var encontro: Dictionary = sala.get("estadoAventura", {}).get("encontro", {})
+	if not bool(encontro.get("ativo", false)):
+		return true
 	var dados_recompensa: Dictionary = encontro.get("dadosRecompensa", {})
 	var reserva: Dictionary = dados_recompensa.get("reservaEncontro", {})
 	if reserva.is_empty():
