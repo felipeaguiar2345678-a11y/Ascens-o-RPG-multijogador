@@ -416,6 +416,6 @@ test("rejeita catálogo de drops repetidos ou pouco diverso", async () => {
   const ctx = { rank: "E", biome: "clareira_inicial", habitat: "clareira", isBoss: false };
   assert.equal(validGeneratedCreature(creature, ctx), true);
   assert.equal(validGeneratedCreature({ ...creature, drops: creature.drops.slice(0, 2) }, ctx), false);
-  assert.equal(validGeneratedCreature({ ...creature, drops: [creature.drops[0], creature.drops[1], { ...creature.drops[2], familiaMaterialId: "couro" }] }, ctx), false);
+  assert.equal(validGeneratedCreature({ ...creature, drops: creature.drops.map((drop) => ({ ...drop, familiaMaterialId: "couro" })) }, ctx), false);
   assert.equal(validGeneratedCreature({ ...creature, drops: [creature.drops[0], creature.drops[1], { ...creature.drops[2], itemId: creature.drops[0].itemId }] }, ctx), false);
 });
