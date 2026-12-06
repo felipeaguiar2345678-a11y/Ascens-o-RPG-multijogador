@@ -109,6 +109,30 @@ static func _partes_corpo_criatura(criatura: Dictionary) -> Array:
 	var partes_legadas: Variant = criatura.get("partesCorporais", [])
 	return partes_legadas.duplicate(true) if partes_legadas is Array else []
 
+static func anexar_estado_anatomico_recompensas(criaturas_originais: Array, combate: Dictionary) -> Array:
+	var criaturas: Array = criaturas_originais.duplicate(true)
+	var estados: Array = combate.get("inimigos", []) if combate.get("inimigos", []) is Array else []
+	if estados.is_empty() and combate.get("criatura", {}) is Dictionary:
+		estados = [combate.get("criatura", {})]
+	var estado_por_individuo: Dictionary = {}
+	for estado_inimigo in estados:
+		if not (estado_inimigo is Dictionary):
+			continue
+		var id_estado := str(estado_inimigo.get("id", "")).strip_edges()
+		if not id_estado.is_empty():
+			estado_por_individuo[id_estado] = estado_inimigo
+	for criatura in criaturas:
+		if not (criatura is Dictionary):
+			continue
+		var id_individuo := str(criatura.get("individuoId", criatura.get("id", ""))).strip_edges()
+		var estado_individuo: Dictionary = estado_por_individuo.get(id_individuo, {})
+		if estado_individuo.is_empty():
+			continue
+		criatura["partesDanificadas"] = estado_individuo.get("partesDanificadas", []).duplicate(true)
+		criatura["partesIntactas"] = estado_individuo.get("partesIntactas", []).duplicate(true)
+		criatura["danoPorParte"] = estado_individuo.get("danoPorParte", {}).duplicate(true)
+	return criaturas
+
 static func criar_estado(criatura: Dictionary, participantes: Array) -> Dictionary:
 	if criatura.is_empty() or participantes.size() < 2 or participantes.size() > 4:
 		return {}
