@@ -64,7 +64,7 @@ A tabela deve ser validada e o sorteio executado no servidor dedicado. O cliente
 4. O servidor entrega XP, moedas, drops e recursos em uma única gravação idempotente do perfil.
 5. Os itens persistidos guardam `origemCriaturaId`, `parteCorporal`, família, nome da espécie e contexto ecológico (ecossistema, bioma e habitat); materiais iguais de espécies ou partes diferentes permanecem em pilhas separadas.
 6. A mochila mostra a origem do material de forma compacta, incluindo criatura, bioma e parte corporal quando disponíveis.
-6. O histórico de recibos impede duplicação de recompensas em reconexões e retomadas após falhas.
+7. O histórico de recibos impede duplicação de recompensas em reconexões e retomadas após falhas.
 
 ## Integração da ferraria com drops de monstros
 
