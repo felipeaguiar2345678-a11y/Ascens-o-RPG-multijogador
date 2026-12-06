@@ -98,6 +98,94 @@ static func construir_rede_alimentar(catalogo: Array, max_presas_por_predador: i
 			relacoes += 1
 	return {"ok":true,"criaturas":especies,"relacoesCriadas":relacoes}
 
+## Cria estoques naturais compartilhados por habitat a partir da dieta declarada.
+## São pools ecológicos do servidor; não são itens inventados pela IA nem drops.
+static func anexar_recursos_ambientais(catalogo: Array) -> Dictionary:
+	var consumidores_por_fonte := {}
+	var parametros_por_fonte := {}
+	for criatura in catalogo:
+		var ecologia: Dictionary = criatura.get("ecologia", {})
+		var dieta := str(ecologia.get("dieta", ""))
+		var tipo_fonte := ""
+		var capacidade := 0.0
+		var inicial := 0.0
+		var recuperacao := 0.0
+		var consumo := 0.0
+		match dieta:
+			"vegetais", "onivora":
+				tipo_fonte = "flora_nativa"
+				capacidade = 12000.0
+				inicial = 9000.0
+				recuperacao = 1500.0
+				consumo = 2.0
+			"recursos_aquaticos":
+				tipo_fonte = "biomassa_aquatica"
+				capacidade = 15000.0
+				inicial = 12000.0
+				recuperacao = 2000.0
+				consumo = 2.5
+			"detritos":
+				tipo_fonte = "materia_organica"
+				capacidade = 10000.0
+				inicial = 6000.0
+				recuperacao = 1800.0
+				consumo = 1.2
+			"carcacas":
+				tipo_fonte = "carcacas_naturais"
+				capacidade = 6000.0
+				inicial = 2500.0
+				recuperacao = 800.0
+				consumo = 1.8
+			_:
+				continue
+		var ecossistema := str(criatura.get("ecossistemaId", ""))
+		var habitat := str(criatura.get("habitat", ""))
+		var especie_id := str(criatura.get("id", ""))
+		if ecossistema.is_empty() or habitat.is_empty() or especie_id.is_empty():
+			continue
+		var fonte_id := "habitat_%s_%s_%s" % [ecossistema, habitat, tipo_fonte]
+		if not consumidores_por_fonte.has(fonte_id):
+			consumidores_por_fonte[fonte_id] = []
+			parametros_por_fonte[fonte_id] = {
+				"capacidade":capacidade,
+				"quantidadeInicial":inicial,
+				"recuperacaoPorDia":recuperacao,
+				"consumoPorIndividuoDia":consumo
+			}
+		var consumidores: Array = consumidores_por_fonte[fonte_id]
+		if not consumidores.has(especie_id):
+			consumidores.append(especie_id)
+		consumidores_por_fonte[fonte_id] = consumidores
+	for fonte_id in consumidores_por_fonte:
+		consumidores_por_fonte[fonte_id].sort()
+	var atualizadas: Array = []
+	for criatura in catalogo:
+		var copia: Dictionary = criatura.duplicate(true)
+		var ecologia: Dictionary = copia.get("ecologia", {}).duplicate(true)
+		var recursos_existentes: Array = ecologia.get("recursosAmbientais", []).duplicate(true) if ecologia.get("recursosAmbientais", []) is Array else []
+		# Recursos gerados anteriormente pelo servidor são reconstruídos para retirar consumidores removidos.
+		var preservados: Array = []
+		for recurso in recursos_existentes:
+			if not (recurso is Dictionary) or not str(recurso.get("id", "")).begins_with("habitat_"):
+				preservados.append(recurso)
+		for fonte_id in consumidores_por_fonte:
+			if consumidores_por_fonte[fonte_id].has(str(copia.get("id", ""))):
+				var parametros: Dictionary = parametros_por_fonte[fonte_id]
+				preservados.append({
+					"id":fonte_id,
+					"capacidade":parametros["capacidade"],
+					"quantidadeInicial":parametros["quantidadeInicial"],
+					"recuperacaoPorDia":parametros["recuperacaoPorDia"],
+					"consumoPorIndividuoDia":parametros["consumoPorIndividuoDia"],
+					"especiesConsumidoras":consumidores_por_fonte[fonte_id].duplicate()
+				})
+		ecologia["recursosAmbientais"] = preservados
+		copia["ecologia"] = ecologia
+		if not validar_ecologia(ecologia, str(copia.get("id", ""))):
+			return {"ok":false,"erro":"Recurso ambiental gerado é inválido para a espécie " + str(copia.get("id", ""))}
+		atualizadas.append(copia)
+	return {"ok":true,"criaturas":atualizadas,"fontesCriadas":consumidores_por_fonte.size()}
+
 static func esta_no_territorio(criatura: Dictionary, posicao: Vector2) -> bool:
 	var ecologia: Dictionary = criatura.get("ecologia", {})
 	var territorio: Dictionary = ecologia.get("territorio", {})
