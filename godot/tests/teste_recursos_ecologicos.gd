@@ -15,6 +15,16 @@ class CatalogoCriaturasTeste:
 			}
 		}]
 
+class CatalogoCompartilhadoTeste:
+	extends RefCounted
+	var parametros_incompativeis := false
+	func listar_todas_as_criaturas_catalogadas() -> Array:
+		var segunda_capacidade := 120.0 if parametros_incompativeis else 100.0
+		return [
+			{"id":"cervo","ecologia":{"recursosAmbientais":[{"id":"flora_compartilhada","capacidade":100.0,"quantidadeInicial":50.0,"recuperacaoPorDia":10.0,"consumoPorIndividuoDia":2.0,"especiesConsumidoras":["cervo"]}]}},
+			{"id":"coelho","ecologia":{"recursosAmbientais":[{"id":"flora_compartilhada","capacidade":segunda_capacidade,"quantidadeInicial":50.0,"recuperacaoPorDia":10.0,"consumoPorIndividuoDia":2.0,"especiesConsumidoras":["coelho"]}]}}
+		]
+
 func _initialize() -> void:
 	var configs := [{
 		"id":"frutos_da_floresta","capacidade":100.0,"quantidadeInicial":20.0,
@@ -23,6 +33,14 @@ func _initialize() -> void:
 	}]
 	if not Recursos.validar_configuracoes(configs):
 		_falhar("Configuração ambiental válida foi rejeitada."); return
+	var catalogo_compartilhado := CatalogoCompartilhadoTeste.new()
+	var repo_compartilhado := RepositorioRecursos.new("user://nao_usado_compartilhado.json", catalogo_compartilhado)
+	var pools_compartilhados := repo_compartilhado.obter_configuracoes_compartilhadas()
+	if pools_compartilhados.size() != 1 or pools_compartilhados[0].get("especiesConsumidoras", []).size() != 2:
+		_falhar("O repositório não consolidou os consumidores de um pool compartilhado."); return
+	catalogo_compartilhado.parametros_incompativeis = true
+	if not repo_compartilhado.obter_configuracoes_compartilhadas().is_empty():
+		_falhar("O repositório aceitou espécies com parâmetros divergentes para o mesmo pool."); return
 	var estado := Recursos.criar_estado(configs, 1000)
 	var estado_legado := {"recursos":{"frutos_da_floresta":{"quantidade":12.0,"ultimaAtualizacaoUnix":900}}}
 	var configs_migrados := configs.duplicate(true)
