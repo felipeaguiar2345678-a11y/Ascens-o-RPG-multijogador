@@ -86,6 +86,12 @@ func _initialize() -> void:
 	if ave_fenix.obter_familia_visual() != "ave":
 		_falhar("A classificação por token não reconheceu uma espécie explicitamente aviária.")
 		return
+	var planador := Visual.new()
+	planador.configurar({"id":"planador_do_ninho","nome":"Planador","especieId":"planador_arcano","habitat":"ninho_aereo","bioma":"montanha"})
+	root.add_child(planador)
+	if planador.obter_familia_visual() != "ave":
+		_falhar("A pista de habitat aéreo deixou de reconhecer uma espécie sem nome aviário.")
+		return
 	await process_frame
 	print("TESTE VISUAL DE LÍDERES, AURAS E MUTAÇÕES: aprovado.")
 	quit(0)
