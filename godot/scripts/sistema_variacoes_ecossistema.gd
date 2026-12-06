@@ -2,17 +2,17 @@ extends RefCounted
 ## Plano estável de diversidade por ecossistema e tipo real de terreno.
 ## Slots são persistentes no cache D1: repetir o plano não gera novas espécies nem cobra IA novamente.
 const PERFIS_TERRESTRES := {
-	"floresta_arcana":["herbivoro","predador","insetoide","arboricola","noturno","necrófago","elite"],
-	"central":["herbivoro","predador","pequeno","noturno","necrófago","raro","elite"],
-	"montanhas_gelidas":["herbivoro","predador","escalador","voador","noturno","necrófago","elite"],
-	"imperio":["urbano","subterraneo","predador","necrófago","noturno","raro","elite"],
-	"sombras":["predador","venenoso","necrófago","noturno","emboscador","anfibio","elite"],
+	"floresta_arcana":["herbivoro","predador","insetoide","arboricola","noturno","necrofago","elite"],
+	"central":["herbivoro","predador","pequeno","noturno","necrofago","raro","elite"],
+	"montanhas_gelidas":["herbivoro","predador","escalador","voador","noturno","necrofago","elite"],
+	"imperio":["urbano","subterraneo","predador","necrofago","noturno","raro","elite"],
+	"sombras":["predador","venenoso","necrofago","noturno","emboscador","anfibio","elite"],
 	"deserto_ancestral":["escavador","herbivoro","predador","carcaceiro","noturno","venenoso","elite"]
 }
 const PERFIS_AQUATICOS := {
-	"central":["aquatico","predador_aquatico","noturno_aquatico","necrófago_aquatico","elite_aquatico"],
+	"central":["aquatico","predador_aquatico","noturno_aquatico","necrofago_aquatico","elite_aquatico"],
 	"sombras":["anfibio_aquatico","predador_aquatico","venenoso_aquatico","noturno_aquatico","elite_aquatico"],
-	"mar_eternal":["pelagico","recifal","predador_aquatico","abissal","noturno_aquatico","necrófago_aquatico","elite_aquatico"]
+	"mar_eternal":["pelagico","recifal","predador_aquatico","abissal","noturno_aquatico","necrofago_aquatico","elite_aquatico"]
 }
 const MAXIMO_PERFIS := 7
 
