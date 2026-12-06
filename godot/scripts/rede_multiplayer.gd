@@ -4487,13 +4487,19 @@ func _notificar_transicao_estabelecimento(peer_id: int, sucesso: bool, mensagem:
 
 
 func _publicar_snapshot_interior(estabelecimento_id: String) -> void:
-	var snapshot: Array[Dictionary] = _estado_espacial_interiores.listar_snapshot(estabelecimento_id)
-	for registro in snapshot:
+	var snapshot_estado: Array[Dictionary] = _estado_espacial_interiores.listar_snapshot(estabelecimento_id)
+	var snapshot_publico: Array[Dictionary] = []
+	for registro in snapshot_estado:
+		var jogador_publico: Dictionary = registro.duplicate(true)
+		var peer_id := int(jogador_publico.get("peer_id", -1))
+		jogador_publico["perfil_visual"] = _perfil_visual_publico(_perfil_por_peer.get(peer_id, {}))
+		snapshot_publico.append(jogador_publico)
+	for registro in snapshot_publico:
 		var peer_id := int(registro.get("peer_id", -1))
 		if peer_id == multiplayer.get_unique_id():
-			_receber_snapshot_interior(estabelecimento_id, snapshot)
+			_receber_snapshot_interior(estabelecimento_id, snapshot_publico)
 		elif peer_id > 0:
-			rpc_id(peer_id, "_receber_snapshot_interior", estabelecimento_id, snapshot)
+			rpc_id(peer_id, "_receber_snapshot_interior", estabelecimento_id, snapshot_publico)
 
 
 @rpc("authority", "call_remote", "reliable")
