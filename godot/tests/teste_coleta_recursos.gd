@@ -20,8 +20,8 @@ func _initialize() -> void:
 		var contexto := Ambientes.obter_contexto(Vector2(float(no["x"]), float(no["y"])))
 		if contexto.is_empty() or str(contexto.get("bioma", "")) != str(no.get("bioma", "")) or str(contexto.get("ecossistemaId", "")) != str(no.get("ecossistemaId", "")):
 			_falhar("Um recurso foi distribuído fora do bioma declarado."); return
-		if bool(contexto.get("agua", false)) or str(contexto.get("terreno", "")) == "urbano":
-			_falhar("Um recurso terrestre foi criado em água ou área urbana."); return
+		if not Geometria.dentro_do_continente(Vector2(float(no["x"]), float(no["y"])), 14.0) or bool(contexto.get("agua", false)) or str(contexto.get("terreno", "")) == "urbano":
+			_falhar("Um recurso terrestre foi criado em água, fora do continente, perto da costa ou em área urbana."); return
 		biomas[str(no.get("ecossistemaId", ""))] = true
 	if biomas.size() < 3:
 		_falhar("A coleta não alcança variedade suficiente de biomas."); return
