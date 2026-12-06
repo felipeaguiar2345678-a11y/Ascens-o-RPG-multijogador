@@ -269,15 +269,29 @@ func _atualizar_oficina() -> void:
 		var detalhes_origem: Array[String] = []
 		for material in receita.get("materiais", []):
 			var familia := str(material.get("familiaMaterialId", ""))
+			var raridade_minima := str(material.get("raridadeMinima", "comum")).to_lower()
+			var indice_raridade_minima := SistemaOficina.RARIDADES_ORDEM.find(raridade_minima)
 			var origens: Array[String] = []
 			var quantidade_possuida := 0
 			for item in inventario:
-				if str(item.get("categoria", "")) == "material" and str(item.get("familiaMaterialId", "")) == familia:
-					quantidade_possuida += int(item.get("quantidade", 0))
-					var origem := str(item.get("origemCriaturaId", "")).replace("_", " ")
-					if not origem.is_empty() and not origens.has(origem):
-						origens.append(origem)
-			detalhes_origem.append("%s: %d/%d • origem: %s" % [familia.replace("_", " ").capitalize(), quantidade_possuida, int(material["quantidade"]), ", ".join(origens) if not origens.is_empty() else "ainda não obtido"])
+				if str(item.get("categoria", "")) != "material" or str(item.get("familiaMaterialId", "")) != familia:
+					continue
+				var indice_item := SistemaOficina.RARIDADES_ORDEM.find(str(item.get("raridade", "comum")).to_lower())
+				if indice_item < indice_raridade_minima:
+					continue
+				quantidade_possuida += int(item.get("quantidade", 0))
+				var nome_origem := str(item.get("origemCriaturaNome", item.get("origemCriaturaId", "Criatura desconhecida")))
+				var bioma_origem := str(item.get("origemBioma", "região não registrada"))
+				var habitat_origem := str(item.get("origemHabitat", ""))
+				var chance := float(item.get("chanceDropPercentual", -1.0))
+				var detalhe_origem := nome_origem + " — " + bioma_origem
+				if not habitat_origem.is_empty():
+					detalhe_origem += " / " + habitat_origem
+				if chance >= 0.0:
+					detalhe_origem += " (chance-base ajustada: %.2f%%)" % chance
+				if not origens.has(detalhe_origem):
+					origens.append(detalhe_origem)
+			detalhes_origem.append("%s: %d/%d • caça: %s" % [familia.replace("_", " ").capitalize(), quantidade_possuida, int(material["quantidade"]), ", ".join(origens) if not origens.is_empty() else "nenhum monstro registrado com esse drop"])
 		custo.text = "Drops necessários: " + " • ".join(partes) + "\n" + "\n".join(detalhes_origem)
 		custo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		custo.add_theme_font_size_override("font_size", 9)
