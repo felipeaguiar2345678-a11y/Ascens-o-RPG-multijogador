@@ -1451,6 +1451,14 @@ func _executar_verificacao_encontro_grupo(peer_id: int, uid: String, geracao: in
 	# O método consulta somente indivíduos vivos e posições validadas pelo host.
 	await tentar_iniciar_encontro_grupo_servidor(peer_id, "", "", DISTANCIA_ENCONTRO_GRUPO)
 
+static func _deve_aguardar_verificacao_fauna(registro: Dictionary, chave_habitat: String, agora_ms: int) -> bool:
+	if str(registro.get("chave", "")) != chave_habitat:
+		return false
+	var retentativa_lease_ms := int(registro.get("retentativaLeaseMs", 0))
+	if retentativa_lease_ms > 0:
+		return agora_ms < retentativa_lease_ms
+	return agora_ms - int(registro.get("verificadaMs", 0)) < INTERVALO_TENTATIVA_FAUNA_HABITAT_MS
+
 func _avaliar_geracao_fauna_por_descoberta(peer_id: int, posicao: Vector2) -> void:
 	if not multiplayer.is_server() or _encerrando_persistencia_global:
 		return
@@ -1467,7 +1475,7 @@ func _avaliar_geracao_fauna_por_descoberta(peer_id: int, posicao: Vector2) -> vo
 	var chave_habitat_peer := ecossistema + "|" + bioma + "|" + habitat
 	var agora := Time.get_ticks_msec()
 	var ultima_descoberta: Dictionary = _ultimo_habitat_descoberto_por_peer.get(peer_id, {})
-	if str(ultima_descoberta.get("chave", "")) == chave_habitat_peer and agora - int(ultima_descoberta.get("verificadaMs", 0)) < INTERVALO_TENTATIVA_FAUNA_HABITAT_MS:
+	if _deve_aguardar_verificacao_fauna(ultima_descoberta, chave_habitat_peer, agora):
 		return
 	# Reavalia no máximo uma vez por intervalo: permite nova tentativa após
 	# lease indisponível ou falha transitória sem consultar o catálogo por frame.
@@ -1487,7 +1495,8 @@ func _avaliar_geracao_fauna_por_descoberta(peer_id: int, posicao: Vector2) -> vo
 		# bloquear este habitat por 15 min como se uma chamada à IA tivesse ocorrido.
 		_ultimo_habitat_descoberto_por_peer[peer_id] = {
 			"chave":chave_habitat_peer,
-			"verificadaMs":agora - INTERVALO_TENTATIVA_FAUNA_HABITAT_MS + INTERVALO_RETENTATIVA_LEASE_FAUNA_MS
+			"verificadaMs":agora,
+			"retentativaLeaseMs":agora + INTERVALO_RETENTATIVA_LEASE_FAUNA_MS
 		}
 		return
 	_geracoes_fauna_habitat_em_andamento[chave] = true
