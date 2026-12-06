@@ -1,17 +1,9 @@
 extends RefCounted
 ## Constrói a capital como conteúdo regional carregado sob demanda.
 ## As portas já carregam IDs estáveis para a futura interação autoritativa.
-const CENTRO_MUNDO_2D := Vector2(1260.0, 1010.0)
-const IDS_ESTABELECIMENTOS := [
-	"aurelia_ferraria",
-	"aurelia_clinica",
-	"aurelia_mercado_armas",
-	"aurelia_mercado_armaduras",
-	"aurelia_alquimia",
-	"aurelia_guilda",
-	"aurelia_biblioteca",
-	"aurelia_estalagem"
-]
+const CATALOGO_ESTABELECIMENTOS = preload("res://scripts/sistema_estabelecimentos_aurelia.gd")
+const CENTRO_MUNDO_2D := CATALOGO_ESTABELECIMENTOS.CENTRO_CIDADE_MUNDO_2D
+const IDS_ESTABELECIMENTOS := CATALOGO_ESTABELECIMENTOS.ORDEM_ANGULAR_ESTABELECIMENTOS
 
 static func construir(pai: Node3D, posicao: Vector3) -> Node3D:
 	if not is_instance_valid(pai):
@@ -83,7 +75,7 @@ static func construir(pai: Node3D, posicao: Vector3) -> Node3D:
 	]
 	for indice in range(IDS_ESTABELECIMENTOS.size()):
 		var angulo := TAU * float(indice) / float(IDS_ESTABELECIMENTOS.size())
-		var raio := 5.25
+		var raio := CATALOGO_ESTABELECIMENTOS.RAIO_PREDIOS_3D
 		var posicao_predio := Vector3(cos(angulo) * raio, 0.0, sin(angulo) * raio)
 		var predio := _criar_estabelecimento(
 			IDS_ESTABELECIMENTOS[indice],
@@ -143,7 +135,7 @@ static func _criar_estabelecimento(id: String, cor_parede: Color, cor_telhado: C
 
 	var area_porta := Area3D.new()
 	area_porta.name = "AreaEntrada"
-	area_porta.position = Vector3(0.0, 0.9, 1.05)
+	area_porta.position = Vector3(0.0, 0.9, CATALOGO_ESTABELECIMENTOS.PROFUNDIDADE_AREA_PORTA_3D)
 	area_porta.collision_layer = 0
 	area_porta.collision_mask = 1
 	area_porta.monitoring = true
