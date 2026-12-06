@@ -38,8 +38,16 @@ func _initialize() -> void:
 	if not str(fonte.get("id", "")).contains("flora_nativa") or not fonte.get("especiesConsumidoras", []).has("presa_a"):
 		_falhar("A fonte alimentar não está vinculada ao ID real da espécie.")
 		return
-	if int(resultado.get("fontesCriadas", 0)) != 1:
-		_falhar("A contagem de fontes alimentares do habitat está incorreta.")
+	var recursos_rank_alto: Array = por_id["presa_rank_alto"].get("ecologia", {}).get("recursosAmbientais", [])
+	var recursos_fora: Array = por_id["presa_fora"].get("ecologia", {}).get("recursosAmbientais", [])
+	if recursos_rank_alto.size() != 1 or recursos_rank_alto[0].get("id") != fonte.get("id"):
+		_falhar("Espécies do mesmo habitat não compartilharam o mesmo pool de flora.")
+		return
+	if recursos_fora.size() != 1 or recursos_fora[0].get("id") == fonte.get("id"):
+		_falhar("Habitats/ecossistemas distintos compartilharam indevidamente o estoque.")
+		return
+	if int(resultado.get("fontesCriadas", 0)) != 2:
+		_falhar("A contagem deveria considerar dois pools: floresta e região central.")
 		return
 	var recursos_predador: Array = predador.get("ecologia", {}).get("recursosAmbientais", [])
 	if not recursos_predador.is_empty():
