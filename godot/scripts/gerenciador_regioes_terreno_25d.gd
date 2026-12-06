@@ -4,6 +4,7 @@ extends Node3D
 
 const AMBIENTES = preload("res://scripts/sistema_ambientes_mundo.gd")
 const COORDENADAS = preload("res://scripts/ponte_coordenadas_25d.gd")
+const CIDADE_AURELIA = preload("res://scripts/cidade_aurelia_25d.gd")
 const MODELOS_ARVORES: Array[PackedScene] = [
 	preload("res://assets/nature/quaternius/megakit/CommonTree_1.gltf"),
 	preload("res://assets/nature/quaternius/megakit/CommonTree_2.gltf"),
@@ -141,6 +142,29 @@ func _criar_regiao(chave: Vector2i) -> void:
 	_criar_colisao_regiao(no, alturas, passo)
 	_criar_superficie_agua_regiao(no, chave)
 	_criar_vegetacao_regiao(no, chave)
+	_criar_cidade_aurelia_regiao(no, chave)
+
+
+
+## A capital usa a mesma coordenada 2D autoritativa do mundo. O conjunto
+## visual inteiro fica sob a região que contém o centro da cidade e é liberado
+## junto com ela pelo streaming 3x3.
+func _criar_cidade_aurelia_regiao(regiao: Node3D, chave: Vector2i) -> void:
+	var local_centro := COORDENADAS.mundo_2d_para_local_3d(
+		CIDADE_AURELIA.CENTRO_MUNDO_2D,
+		origem_mundo_2d,
+		pixels_por_unidade
+	)
+	var chave_cidade := Vector2i(
+		floori(local_centro.x / tamanho_regiao_3d),
+		floori(local_centro.z / tamanho_regiao_3d)
+	)
+	if chave != chave_cidade:
+		return
+	var x_local := local_centro.x - float(chave.x) * tamanho_regiao_3d
+	var z_local := local_centro.z - float(chave.y) * tamanho_regiao_3d
+	var altura := _altura(chave, x_local, z_local)
+	CIDADE_AURELIA.construir(regiao, Vector3(x_local, altura, z_local))
 
 
 ## Colisão física simplificada, alinhada amostra por amostra à malha visual.
