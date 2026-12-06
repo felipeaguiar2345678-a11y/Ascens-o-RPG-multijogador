@@ -265,7 +265,11 @@ func fugir_da_devastacao(grupo_id: String, centro_zona: Vector2, raio_zona: floa
 		var especie_origem: Dictionary = repositorio_criaturas.obter_criatura(str(grupo.get("especieId", "")))
 		# Grupos legados com metadados históricos não verificáveis mantêm a rota
 		# compatível. Para grupos modernos, a origem válida ativa a validação real.
-		var validar_terreno := _posicao_corresponde_a_ecologia(centro_atual, str(grupo.get("ecossistemaId", "")), str(grupo.get("bioma", "")), str(grupo.get("habitat", "")))
+		var especie_atual := especie_origem.duplicate(true)
+		especie_atual["ecossistemaId"] = str(grupo.get("ecossistemaId", ""))
+		especie_atual["bioma"] = str(grupo.get("bioma", ""))
+		especie_atual["habitat"] = str(grupo.get("habitat", ""))
+		var validar_terreno := _posicao_corresponde_a_ecologia(centro_atual, especie_atual)
 		var individuos: Array = grupo.get("individuos", [])
 		var individuos_novos: Array = []
 		var especie_destino := especie_origem.duplicate(true)
@@ -279,7 +283,7 @@ func fugir_da_devastacao(grupo_id: String, centro_zona: Vector2, raio_zona: floa
 			if deslocamento.length() > raio_novo - 5.0:
 				deslocamento = deslocamento.normalized() * (raio_novo - 5.0)
 			var nova_posicao := centro_novo + deslocamento
-			if validar_terreno and not SISTEMA_AMBIENTES_MUNDO.contexto_corresponde_a_especie(SISTEMA_AMBIENTES_MUNDO.obter_contexto(nova_posicao), especie_destino):
+			if validar_terreno and not _posicao_corresponde_a_ecologia(nova_posicao, especie_destino):
 				individuos_novos.clear()
 				break
 			individuo["posicaoMundo"] = {"x":nova_posicao.x,"y":nova_posicao.y}
@@ -316,11 +320,13 @@ func fugir_da_devastacao(grupo_id: String, centro_zona: Vector2, raio_zona: floa
 
 
 ## Valida uma posição contra a classificação real do mapa, sem confiar apenas na rota declarada.
-func _posicao_corresponde_a_ecologia(posicao: Vector2, ecossistema: String, bioma: String, habitat: String) -> bool:
-	if ecossistema.is_empty() or bioma.is_empty() or habitat.is_empty():
+func _posicao_corresponde_a_ecologia(posicao: Vector2, especie: Dictionary) -> bool:
+	if especie.is_empty():
 		return false
-	var contexto := SISTEMA_AMBIENTES_MUNDO.obter_contexto(posicao)
-	return str(contexto.get("ecossistemaId", "")) == ecossistema and str(contexto.get("bioma", "")) == bioma and str(contexto.get("habitat", "")) == habitat
+	return SISTEMA_AMBIENTES_MUNDO.contexto_corresponde_a_especie(
+		SISTEMA_AMBIENTES_MUNDO.obter_contexto(posicao),
+		especie
+	)
 
 
 ## Exige que o território inteiro permaneça no habitat declarado, não apenas seu centro.
@@ -410,7 +416,11 @@ func retornar_da_devastacao(grupo_id: String, marcas_ativas: Array, agora_unix: 
 	var centro_atual_dados: Dictionary = territorio_atual.get("centro", {})
 	var centro_atual := Vector2(float(centro_atual_dados.get("x", centro_destino.x)), float(centro_atual_dados.get("y", centro_destino.y)))
 	var raio_atual := maxf(1.0, float(territorio_atual.get("raio", raio_destino)))
-	var validar_terreno_retorno := _posicao_corresponde_a_ecologia(centro_atual, str(grupo.get("ecossistemaId", "")), str(grupo.get("bioma", "")), str(grupo.get("habitat", "")))
+	var especie_atual_retorno := repositorio_criaturas.obter_criatura(str(grupo.get("especieId", ""))).duplicate(true)
+	especie_atual_retorno["ecossistemaId"] = str(grupo.get("ecossistemaId", ""))
+	especie_atual_retorno["bioma"] = str(grupo.get("bioma", ""))
+	especie_atual_retorno["habitat"] = str(grupo.get("habitat", ""))
+	var validar_terreno_retorno := _posicao_corresponde_a_ecologia(centro_atual, especie_atual_retorno)
 	var especie_origem: Dictionary = repositorio_criaturas.obter_criatura(str(grupo.get("especieId", "")))
 	var ecossistema_origem := str(retorno.get("ecossistemaId", ""))
 	var bioma_origem := str(retorno.get("bioma", ""))
@@ -429,7 +439,7 @@ func retornar_da_devastacao(grupo_id: String, marcas_ativas: Array, agora_unix: 
 		if deslocamento.length() > raio_destino - 5.0:
 			deslocamento = deslocamento.normalized() * (raio_destino - 5.0)
 		var nova_posicao := centro_destino + deslocamento * minf(1.0, raio_destino / raio_atual)
-		if validar_terreno_retorno and not _posicao_corresponde_a_ecologia(nova_posicao, ecossistema_origem, bioma_origem, habitat_origem):
+		if validar_terreno_retorno and not _posicao_corresponde_a_ecologia(nova_posicao, especie_destino_retorno):
 			return {"ok":true,"retornou":false,"motivo":"habitat_incompativel"}
 		individuo["posicaoMundo"] = {"x":nova_posicao.x,"y":nova_posicao.y}
 		if bool(individuo.get("vivo", true)):
