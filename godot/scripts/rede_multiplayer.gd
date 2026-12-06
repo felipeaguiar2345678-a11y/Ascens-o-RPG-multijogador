@@ -11,6 +11,9 @@ signal estado_inicial_recebido(jogadores: Array)
 signal jogador_entrou_no_mundo(id_jogador: int, posicao: Vector2)
 signal jogador_entrou_com_perfil_visual(id_jogador: int, posicao: Vector2, perfil_visual: Dictionary)
 signal jogador_atualizou_perfil_visual(id_jogador: int, perfil_visual: Dictionary)
+signal interior_estabelecimento_atualizado(estado: Dictionary)
+signal resultado_transicao_estabelecimento(sucesso: bool, mensagem: String, estabelecimento_id: String, posicao_retorno: Vector2)
+
 signal jogador_atualizou_posicao(id_jogador: int, posicao: Vector2)
 signal jogador_saiu_do_mundo(id_jogador: int)
 signal autenticacao_concluida(uid: String, email: String)
@@ -97,6 +100,9 @@ const SISTEMA_DEFESA_COOPERATIVA = preload("res://scripts/sistema_defesa_coopera
 const SISTEMA_SERPENTE_MUNDO = preload("res://scripts/sistema_serpente_mundo.gd")
 const REPOSITORIO_SERPENTE = preload("res://scripts/repositorio_serpente_mundo_servidor.gd")
 const SISTEMA_AJUDA_ALIMENTAR = preload("res://scripts/sistema_ajuda_alimentar.gd")
+const SISTEMA_TRANSICOES_ESTABELECIMENTOS = preload("res://scripts/sistema_transicoes_estabelecimentos.gd")
+const SISTEMA_ESTADO_ESPACIAL_INTERIORES = preload("res://scripts/sistema_estado_espacial_interiores.gd")
+
 const SISTEMA_VALIDACAO_MOVIMENTO = preload("res://scripts/sistema_validacao_movimento.gd")
 const SISTEMA_COLISOES_MUNDO = preload("res://scripts/sistema_colisoes_mundo.gd")
 const REPOSITORIO_RECURSOS_ECOLOGICOS = preload("res://scripts/repositorio_recursos_ecologicos_servidor.gd")
@@ -170,6 +176,8 @@ var _autenticacoes_em_andamento: Dictionary = {}
 var _ultima_solicitacao_autenticacao_ms: Dictionary = {}
 var porta_servidor: int = PORTA_PADRAO
 var _peer: ENetMultiplayerPeer
+var _estado_espacial_interiores = SISTEMA_ESTADO_ESPACIAL_INTERIORES.new()
+
 var _jogadores_no_mundo: Dictionary = {}
 var _ultimo_pacote_posicao_ms: Dictionary = {}
 var _local_visitado_atual_por_peer: Dictionary = {}
@@ -1705,6 +1713,15 @@ func _ao_jogador_desconectado(id_jogador: int) -> void:
 	# reutilizado enquanto persistências remotas estão em andamento; a coroutine
 	# antiga nunca deve apagar dados pertencentes à nova conexão.
 	var uid_desconectado := str(_uid_por_peer.get(id_jogador, ""))
+	var geracao_desconectada := int(_geracao_sessao_por_peer.get(id_jogador, -1))
+	var interior_desconectado: Dictionary = _estado_espacial_interiores.estados_por_peer.get(id_jogador, {})
+	var estabelecimento_desconectado := str(interior_desconectado.get("estabelecimento_id", ""))
+	if not uid_desconectado.is_empty() and geracao_desconectada > 0:
+		_estado_espacial_interiores.remover_sessao(id_jogador, uid_desconectado, geracao_desconectada)
+		if not estabelecimento_desconectado.is_empty():
+			_publicar_snapshot_interior(estabelecimento_desconectado)
+
+var uid_desconectado := str(_uid_por_peer.get(id_jogador, ""))
 	_cancelar_duelo_pvp(id_jogador)
 	_salvar_perfil_jogador(id_jogador)
 	var saida_sala: Dictionary = _salas_publicas.remover_jogador(id_jogador)
@@ -4382,6 +4399,121 @@ func _receber_resultado_descanso_clareira(sucesso: bool, mensagem: String, perfi
 	resultado_descanso_clareira.emit(sucesso, mensagem)
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
+func solicitar_entrar_estabelecimento(estabelecimento_id: String) -> void:
+	var id := estabelecimento_id.strip_edges()
+	if id.is_empty() or id.length() > 96:
+		resultado_transicao_estabelecimento.emit(false, "Estabelecimento inválido.", id, Vector2(INF, INF))
+		return
+	if estado == EstadoConexao.SERVIDOR:
+		_processar_entrada_estabelecimento(multiplayer.get_unique_id(), id)
+	elif estado == EstadoConexao.CONECTADO:
+		_pedido_entrada_estabelecimento.rpc_id(1, id)
+
+
+func solicitar_sair_estabelecimento() -> void:
+	if estado == EstadoConexao.SERVIDOR:
+		_processar_saida_estabelecimento(multiplayer.get_unique_id())
+	elif estado == EstadoConexao.CONECTADO:
+		_pedido_saida_estabelecimento.rpc_id(1)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _pedido_entrada_estabelecimento(estabelecimento_id: String) -> void:
+	if not multiplayer.is_server() or _encerrando_persistencia_global:
+		return
+	_processar_entrada_estabelecimento(multiplayer.get_remote_sender_id(), estabelecimento_id)
+
+
+func _processar_entrada_estabelecimento(peer_id: int, estabelecimento_id: String) -> void:
+	if not multiplayer.is_server() or _encerrando_persistencia_global:
+		return
+	var uid := str(_uid_por_peer.get(peer_id, ""))
+	var geracao := int(_geracao_sessao_por_peer.get(peer_id, -1))
+	if uid.is_empty() or geracao < 1 or not _sessao_peer_ativa(peer_id, uid, geracao) or not _jogadores_no_mundo.has(peer_id):
+		_notificar_transicao_estabelecimento(peer_id, false, "Sua sessão ainda não está pronta para entrar.", estabelecimento_id, Vector2(INF, INF))
+		return
+	var posicao_exterior: Vector2 = _jogadores_no_mundo[peer_id]
+	var resultado: Dictionary = _estado_espacial_interiores.entrar(peer_id, uid, geracao, estabelecimento_id, posicao_exterior, true, _peer_em_combate_ativo(peer_id))
+	if not bool(resultado.get("ok", false)):
+		_notificar_transicao_estabelecimento(peer_id, false, str(resultado.get("erro", "Entrada recusada.")), estabelecimento_id, Vector2(INF, INF))
+		return
+	_publicar_snapshot_interior(estabelecimento_id)
+	var estado_inicial: Dictionary = resultado.get("estado", {})
+	_notificar_transicao_estabelecimento(peer_id, true, "Entrada confirmada.", estabelecimento_id, estado_inicial.get("posicao_local", Vector2(120.0, 160.0)))
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _pedido_saida_estabelecimento() -> void:
+	if not multiplayer.is_server() or _encerrando_persistencia_global:
+		return
+	_processar_saida_estabelecimento(multiplayer.get_remote_sender_id())
+
+
+func _processar_saida_estabelecimento(peer_id: int) -> void:
+	if not multiplayer.is_server() or _encerrando_persistencia_global:
+		return
+	var uid := str(_uid_por_peer.get(peer_id, ""))
+	var geracao := int(_geracao_sessao_por_peer.get(peer_id, -1))
+	if uid.is_empty() or geracao < 1 or not _sessao_peer_ativa(peer_id, uid, geracao):
+		return
+	var estado_anterior: Dictionary = _estado_espacial_interiores.estados_por_peer.get(peer_id, {})
+	var id := str(estado_anterior.get("estabelecimento_id", ""))
+	var resultado: Dictionary = _estado_espacial_interiores.sair(peer_id, uid, geracao, true, _peer_em_combate_ativo(peer_id))
+	if not bool(resultado.get("ok", false)):
+		_notificar_transicao_estabelecimento(peer_id, false, str(resultado.get("erro", "Saída recusada.")), id, Vector2(INF, INF))
+		return
+	var retorno: Vector2 = resultado.get("posicao_retorno", Vector2(INF, INF))
+	_publicar_snapshot_interior(id)
+	_notificar_transicao_estabelecimento(peer_id, true, "Saída confirmada.", id, retorno)
+
+
+func _notificar_transicao_estabelecimento(peer_id: int, sucesso: bool, mensagem: String, estabelecimento_id: String, posicao: Vector2) -> void:
+	if peer_id == multiplayer.get_unique_id():
+		_receber_resultado_transicao_estabelecimento(sucesso, mensagem, estabelecimento_id, posicao)
+	elif peer_id > 0:
+		rpc_id(peer_id, "_receber_resultado_transicao_estabelecimento", sucesso, mensagem, estabelecimento_id, posicao)
+
+
+func _publicar_snapshot_interior(estabelecimento_id: String) -> void:
+	var snapshot: Array[Dictionary] = _estado_espacial_interiores.listar_snapshot(estabelecimento_id)
+	for registro in snapshot:
+		var peer_id := int(registro.get("peer_id", -1))
+		if peer_id == multiplayer.get_unique_id():
+			_receber_snapshot_interior(estabelecimento_id, snapshot)
+		elif peer_id > 0:
+			rpc_id(peer_id, "_receber_snapshot_interior", estabelecimento_id, snapshot)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _receber_resultado_transicao_estabelecimento(sucesso: bool, mensagem: String, estabelecimento_id: String, posicao: Vector2) -> void:
+	resultado_transicao_estabelecimento.emit(sucesso, mensagem, estabelecimento_id, posicao)
+
+
+@rpc("authority", "call_remote", "unreliable_ordered")
+func _receber_snapshot_interior(estabelecimento_id: String, jogadores: Array) -> void:
+	interior_estabelecimento_atualizado.emit({"estabelecimento_id": estabelecimento_id, "jogadores": jogadores.duplicate(true)})
+
+
+
+	# Em interior, as coordenadas recebidas são locais e nunca atualizam o mapa global.
+	if _estado_espacial_interiores.estados_por_peer.has(id_jogador):
+		var estado_interior: Dictionary = _estado_espacial_interiores.estados_por_peer[id_jogador]
+		if str(estado_interior.get("uid", "")) != uid_sessao or int(estado_interior.get("geracao_sessao", -1)) != geracao_sessao:
+			return
+		var agora_interior_ms := Time.get_ticks_msec()
+		var ultimo_interior_ms := int(_ultimo_pacote_posicao_ms.get(id_jogador, agora_interior_ms))
+		var decorrido_interior_ms := agora_interior_ms - ultimo_interior_ms
+		if decorrido_interior_ms < 35:
+			return
+		_ultimo_pacote_posicao_ms[id_jogador] = agora_interior_ms
+		var movimento_interior: Dictionary = _estado_espacial_interiores.validar_movimento(id_jogador, uid_sessao, geracao_sessao, posicao_solicitada, decorrido_interior_ms, _peer_em_combate_ativo(id_jogador))
+		if not bool(movimento_interior.get("ok", false)):
+			var posicao_interior_confirmada: Vector2 = estado_interior.get("posicao_local", Vector2(120.0, 160.0))
+			rpc_id(id_jogador, "_receber_posicao_jogador", id_jogador, posicao_interior_confirmada)
+			return
+		_publicar_snapshot_interior(str(estado_interior.get("estabelecimento_id", "")))
+		return
+
 func solicitar_atualizacao_posicao(posicao_solicitada: Vector2) -> void:
 	if _encerrando_persistencia_global:
 		return
