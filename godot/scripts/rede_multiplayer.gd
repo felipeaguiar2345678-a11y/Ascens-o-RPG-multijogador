@@ -7536,13 +7536,16 @@ func _lista_visual_individuos_grupos() -> Array:
 		for individuo in grupo.get("individuos", []):
 			var p: Dictionary = individuo.get("posicaoMundo", {})
 			var eh_lider := str(individuo.get("individuoId", "")) == lider_id and bool(individuo.get("vivo", true))
-			var identidade_visual: Dictionary = dados_lider.get("identidadeVisual", {}) if eh_lider else {}
-			if eh_lider and identidade_visual.is_empty():
-				identidade_visual = SISTEMA_LIDERES.criar_identidade_visual(
-					str(grupo.get("grupoId", "")),
-					str(individuo.get("individuoId", "")),
-					bool(individuo.get("liderNato", false))
-				)
+			var identidade_visual: Dictionary = especie.get("identidadeVisual", {}).duplicate(true) if especie.get("identidadeVisual", {}) is Dictionary else {}
+			if eh_lider:
+				var visual_lider: Dictionary = dados_lider.get("identidadeVisual", {}).duplicate(true) if dados_lider.get("identidadeVisual", {}) is Dictionary else {}
+				if visual_lider.is_empty():
+					visual_lider = SISTEMA_LIDERES.criar_identidade_visual(
+						str(grupo.get("grupoId", "")),
+						str(individuo.get("individuoId", "")),
+						bool(individuo.get("liderNato", false))
+					)
+				identidade_visual.merge(visual_lider, true)
 			resultado.append({
 				"id":str(individuo.get("individuoId", "")),
 				"nome":nome_especie,
@@ -7552,6 +7555,9 @@ func _lista_visual_individuos_grupos() -> Array:
 				"habitat":str(grupo.get("habitat", especie.get("habitat", ""))),
 				"raridade":str(especie.get("raridade", "comum")),
 				"rank":str(especie.get("rank", "E")),
+				"tipoCorpo":str(especie.get("tipoCorpo", especie.get("categoriaCorpo", ""))),
+				"anatomia":(especie.get("anatomia", {}) if especie.get("anatomia", {}) is Dictionary else {}).duplicate(true),
+				"porte":str(especie.get("porte", especie.get("anatomia", {}).get("porte", "medio") if especie.get("anatomia", {}) is Dictionary else "medio")),
 				"chefe":false,
 				"lider":eh_lider,
 				"titulo":"Líder do grupo" if eh_lider else "",
