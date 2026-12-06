@@ -287,6 +287,8 @@ const LIMITE_MEMBROS_ALLY := 4
 
 var _ciclo_servidor_em_andamento := false
 var _inicializacao_servidor_concluida := false
+## Mudanças de catálogo são aplicadas à fauna somente entre ciclos do servidor.
+var _alocacao_fauna_pendente := false
 ## Controle global por habitat: evita disparos duplicados durante exploração concorrente.
 var _geracoes_fauna_habitat_em_andamento: Dictionary = {}
 var _ultima_tentativa_fauna_habitat_ms: Dictionary = {}
@@ -297,6 +299,9 @@ func _process(_delta: float) -> void:
 	if multiplayer.multiplayer_peer == null or not multiplayer.is_server() or not _inicializacao_servidor_concluida or _ciclo_servidor_em_andamento or _encerrando_persistencia_global:
 		return
 	_ciclo_servidor_em_andamento = true
+	if _alocacao_fauna_pendente:
+		_alocacao_fauna_pendente = false
+		_atribuir_territorios_pendentes_fauna()
 	await _executar_ciclo_servidor(Time.get_ticks_msec())
 	_ciclo_servidor_em_andamento = false
 
@@ -5544,9 +5549,10 @@ func _atribuir_territorios_pendentes_fauna() -> Dictionary:
 	if not bool(alocacao.get("ok", false)):
 		push_warning("FAUNA DINÂMICA: território não alocado nesta tentativa: " + str(alocacao.get("erro", "erro sem detalhe")))
 		return alocacao
-	if int(alocacao.get("atribuídos", 0)) > 0:
-		_carregar_grupos_selvagens()
-		rpc("_receber_grupos_selvagens", _lista_visual_individuos_grupos())
+	# Recarrega também quando o território já existia: uma tentativa anterior
+	# pode ter persistido a ficha, mas não concluído a criação do grupo.
+	_carregar_grupos_selvagens()
+	rpc("_receber_grupos_selvagens", _lista_visual_individuos_grupos())
 	return alocacao
 
 ## Registra uma criatura entregue pelo gerador confiável do servidor.
@@ -5577,11 +5583,7 @@ func registrar_criatura_gerada_servidor(criatura: Dictionary) -> Dictionary:
 		var populacao_existente: Variant = ecologia_existente.get("populacao", null)
 		var territorio_existente: Variant = ecologia_existente.get("territorio", {})
 		if populacao_existente is Dictionary and not populacao_existente.is_empty():
-			if not (territorio_existente is Dictionary) or territorio_existente.is_empty():
-				_atribuir_territorios_pendentes_fauna()
-			else:
-				_carregar_grupos_selvagens()
-				rpc("_receber_grupos_selvagens", _lista_visual_individuos_grupos())
+			_alocacao_fauna_pendente = true
 		return {"ok":true,"duplicada":true,"criatura":existente}
 	var resultado := _repositorio_criaturas.registrar_criatura_gerada(criatura)
 	if not bool(resultado.get("ok", false)):
@@ -5594,13 +5596,9 @@ func registrar_criatura_gerada_servidor(criatura: Dictionary) -> Dictionary:
 	var populacao: Variant = ecologia.get("populacao", null)
 	var territorio: Variant = ecologia.get("territorio", {})
 	if populacao is Dictionary and not populacao.is_empty():
-		if not (territorio is Dictionary) or territorio.is_empty():
-			# A geração ocorre depois do boot: o alocador precisa rodar agora para
-			# que a espécie tenha chance real de formar uma população no mapa.
-			_atribuir_territorios_pendentes_fauna()
-		else:
-			_carregar_grupos_selvagens()
-			rpc("_receber_grupos_selvagens", _lista_visual_individuos_grupos())
+		# O loop principal aplica território e grupo entre ciclos, sem alterar
+		# a coleção enquanto a simulação populacional estiver percorrendo-a.
+		_alocacao_fauna_pendente = true
 	return resultado
 
 ## Coleta de recursos: o cliente envia apenas o ID fixo do ponto.
