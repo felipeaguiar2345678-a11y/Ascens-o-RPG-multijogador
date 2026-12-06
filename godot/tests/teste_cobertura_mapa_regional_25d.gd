@@ -10,9 +10,9 @@ const CASOS := [
 	{"nome":"Aurelia","posicao":Vector2(1260.0, 1010.0),"ecossistema":"imperio","habitat":"urbano","terreno":"urbano"},
 	{"nome":"Lago de Aurelia","posicao":Vector2(1530.0, 820.0),"ecossistema":"central","habitat":"agua_doce","terreno":"aquatico"},
 	{"nome":"Rio principal","posicao":Vector2(1320.0, 1330.0),"ecossistema":"central","habitat":"rio","terreno":"aquatico"},
-	{"nome":"Pantano das Sombras","posicao":Vector2(1870.0, 1500.0),"ecossistema":"sombras","habitat":"agua_pantanosa","terreno":"aquatico"},
+	{"nome":"Pantano das Sombras","posicao":Vector2(1870.0, 1440.0),"ecossistema":"sombras","habitat":"agua_pantanosa","terreno":"aquatico"},
 	{"nome":"Deserto Ancestral","posicao":Vector2(600.0, 1700.0),"ecossistema":"deserto_ancestral","habitat":"areia","terreno":"terrestre"},
-	{"nome":"Montanhas Gelidas","posicao":Vector2(1630.0, 685.0),"ecossistema":"montanhas_gelidas","habitat":"altitude","terreno":"terrestre"}
+	{"nome":"Montanhas Gelidas","posicao":Vector2(1630.0, 542.0),"ecossistema":"montanhas_gelidas","habitat":"altitude","terreno":"terrestre"}
 ]
 
 
