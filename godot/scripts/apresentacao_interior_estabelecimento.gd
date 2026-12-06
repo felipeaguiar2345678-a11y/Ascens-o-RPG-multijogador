@@ -1,4 +1,6 @@
 extends CanvasLayer
+
+signal interacao_servico_solicitada(estabelecimento_id: String)
 ## Renderiza o interior 3D compartilhado sem substituir o personagem 2D autoritativo.
 ## O avatar 2D é projetado sobre o cenário 3D; a posição enviada ao servidor continua local.
 
@@ -16,6 +18,9 @@ var avatares_remotos: Dictionary = {}
 var etiquetas_remotas: Dictionary = {}
 var camada_controles: CanvasLayer
 var estabelecimento_id := ""
+var avatar_npc: Node2D
+var botao_interagir_npc: Button
+var posicao_npc_local := Vector2(120.0, 78.0)
 
 
 func configurar(id: String, jogador: CharacterBody2D) -> bool:
@@ -76,6 +81,7 @@ func configurar(id: String, jogador: CharacterBody2D) -> bool:
 	camada_atores = Node2D.new()
 	camada_atores.name = "AtoresProjetados"
 	add_child(camada_atores)
+	_criar_npc_estabelecimento()
 	camada_controles = get_parent().get_node_or_null("InterfaceMovimento") as CanvasLayer
 	if is_instance_valid(camada_controles):
 		camada_controles.layer = 110
@@ -91,6 +97,71 @@ func configurar(id: String, jogador: CharacterBody2D) -> bool:
 		camera_2d.enabled = false
 	jogador.visible = false
 	return true
+
+
+
+func _criar_npc_estabelecimento() -> void:
+	var aparencia := {
+		"racaId": "humano",
+		"sexo": "masculino",
+		"aparenciaId": "masc_cabelo_curto",
+		"anatomiaRacial": {"altura": 1.0, "porte": "medio", "orelhas": "humanas"},
+		"equipamentos": {"torso": "peitoral_couro", "pernas": "calcas_couro", "pes": "botas_caminhante"}
+	}
+	avatar_npc = AVATAR.new() as Node2D
+	avatar_npc.name = "NPC_" + estabelecimento_id
+	avatar_npc.configurar(aparencia)
+	avatar_npc.position = _projetar_posicao(posicao_npc_local)
+	avatar_npc.z_index = 18
+	camada_atores.add_child(avatar_npc)
+	var nome := Label.new()
+	nome.name = "NomeNPC"
+	nome.text = _obter_nome_npc()
+	nome.position = avatar_npc.position + Vector2(-42.0, -29.0)
+	nome.add_theme_font_size_override("font_size", 9)
+	nome.add_theme_color_override("font_color", Color("#f4dfb2"))
+	nome.add_theme_color_override("font_shadow_color", Color("#241d18"))
+	nome.add_theme_constant_override("shadow_offset_x", 1)
+	nome.add_theme_constant_override("shadow_offset_y", 1)
+	camada_atores.add_child(nome)
+
+	botao_interagir_npc = Button.new()
+	botao_interagir_npc.name = "FalarComNPC"
+	botao_interagir_npc.text = "Falar"
+	botao_interagir_npc.anchor_left = 1.0
+	botao_interagir_npc.anchor_right = 1.0
+	botao_interagir_npc.anchor_top = 1.0
+	botao_interagir_npc.anchor_bottom = 1.0
+	botao_interagir_npc.offset_left = -126.0
+	botao_interagir_npc.offset_right = -18.0
+	botao_interagir_npc.offset_top = -134.0
+	botao_interagir_npc.offset_bottom = -86.0
+	botao_interagir_npc.custom_minimum_size = Vector2(108.0, 48.0)
+	botao_interagir_npc.visible = false
+	botao_interagir_npc.add_theme_font_size_override("font_size", 12)
+	botao_interagir_npc.pressed.connect(func() -> void: interacao_servico_solicitada.emit(estabelecimento_id))
+	add_child(botao_interagir_npc)
+
+
+func _obter_nome_npc() -> String:
+	match estabelecimento_id:
+		"aurelia_ferraria":
+			return "Bram • Ferreiro"
+		"aurelia_clinica":
+			return "Maelis • Curandeira"
+		"aurelia_mercado_armas":
+			return "Darian • Armeiro"
+		"aurelia_mercado_armaduras":
+			return "Helga • Armeira"
+		"aurelia_alquimia":
+			return "Elyra • Alquimista"
+		"aurelia_guilda":
+			return "Orven • Guilda"
+		"aurelia_biblioteca":
+			return "Selen • Bibliotecária"
+		"aurelia_estalagem":
+			return "Mira • Estalajadeira"
+	return "Morador de Aurélia"
 
 
 func atualizar_posicao_local(posicao: Vector2) -> void:
@@ -168,6 +239,8 @@ func desmontar() -> void:
 func _atualizar_posicao_local(posicao: Vector2) -> void:
 	if is_instance_valid(avatar_local):
 		avatar_local.position = _projetar_posicao(posicao)
+	if is_instance_valid(botao_interagir_npc):
+		botao_interagir_npc.visible = posicao.distance_to(posicao_npc_local) <= 52.0
 
 
 func _projetar_posicao(posicao: Vector2) -> Vector2:
