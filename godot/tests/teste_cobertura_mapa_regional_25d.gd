@@ -57,6 +57,19 @@ func _initialize() -> void:
 			_falhar("%s recebeu classificação incorreta de superfície aquática." % caso["nome"])
 			gerenciador.free()
 			return
+		var altura_terreno: float = gerenciador.calcular_altura_por_contexto(contexto, 0.35)
+		if not is_finite(altura_terreno) or altura_terreno < -0.5 or altura_terreno > 2.0:
+			_falhar("%s recebeu altura 3D inválida: %s." % [caso["nome"], str(altura_terreno)])
+			gerenciador.free()
+			return
+		if agua_esperada and altura_terreno >= 0.42:
+			_falhar("%s possui terreno submerso acima do plano da água." % caso["nome"])
+			gerenciador.free()
+			return
+		if str(caso["ecossistema"]) == "montanhas_gelidas" and altura_terreno <= 0.48:
+			_falhar("Montanhas Gélidas não receberam relevo elevado.")
+			gerenciador.free()
+			return
 		if agua_esperada and gerenciador.contexto_permite_vegetacao(contexto):
 			_falhar("%s recebeu vegetação terrestre dentro da água." % caso["nome"])
 			gerenciador.free()
