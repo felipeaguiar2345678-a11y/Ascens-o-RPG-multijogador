@@ -99,6 +99,7 @@ const SISTEMA_AMBIENTES_MUNDO = preload("res://scripts/sistema_ambientes_mundo.g
 const SISTEMA_COMPORTAMENTO_CRIATURAS = preload("res://scripts/sistema_comportamento_criaturas.gd")
 const SISTEMA_ECOLOGIA_CRIATURAS = preload("res://scripts/sistema_ecologia_criaturas.gd")
 const SISTEMA_GERACAO_FAUNA_ECOSSISTEMA = preload("res://scripts/sistema_geracao_fauna_ecossistema.gd")
+const SISTEMA_DESCoberta_FAUNA = preload("res://scripts/sistema_descoberta_fauna.gd")
 const REPOSITORIO_GRUPOS = preload("res://scripts/repositorio_grupos_criaturas_servidor.gd")
 const SISTEMA_MOVIMENTO_GRUPOS = preload("res://scripts/sistema_movimento_grupos.gd")
 const SISTEMA_LIDERES = preload("res://scripts/sistema_lideres_criaturas.gd")
@@ -1422,15 +1423,16 @@ func _avaliar_geracao_fauna_por_descoberta(posicao: Vector2) -> void:
 	var habitat := str(contexto.get("habitat", ""))
 	if ecossistema.is_empty() or bioma.is_empty() or habitat.is_empty():
 		return
-	var chave := "%s|%s|%s" % [ecossistema, bioma, habitat]
+	var especies_existentes := _repositorio_criaturas.listar_criaturas_do_habitat(ecossistema, bioma, habitat)
+	var avaliacao: Dictionary = SISTEMA_DESCoberta_FAUNA.avaliar(contexto, especies_existentes, LIMITE_MINIMO_ESPECIES_POR_HABITAT)
+	if not bool(avaliacao.get("ok", false)):
+		return
+	var chave := str(avaliacao.get("chave", ""))
 	if _geracoes_fauna_habitat_em_andamento.has(chave):
 		return
 	var agora := Time.get_ticks_msec()
 	var ultima := int(_ultima_tentativa_fauna_habitat_ms.get(chave, -INTERVALO_TENTATIVA_FAUNA_HABITAT_MS))
 	if agora - ultima < INTERVALO_TENTATIVA_FAUNA_HABITAT_MS:
-		return
-	var especies_existentes := _repositorio_criaturas.listar_criaturas_do_habitat(ecossistema, bioma, habitat)
-	if especies_existentes.size() >= LIMITE_MINIMO_ESPECIES_POR_HABITAT:
 		return
 	if _repositorio_mundo_remoto == null or not _repositorio_mundo_remoto.lease_ativa:
 		return
@@ -1440,8 +1442,7 @@ func _avaliar_geracao_fauna_por_descoberta(posicao: Vector2) -> void:
 	# Lagos e rios seguros ainda podem abrigar fauna; perigo 1 é o piso técnico
 	# do gerador, não uma alteração na dificuldade de encontro do mundo.
 	contexto_geracao["perigoBase"] = maxi(1, int(contexto_geracao.get("perigoBase", 1)))
-	var faltam := maxi(1, LIMITE_MINIMO_ESPECIES_POR_HABITAT - especies_existentes.size())
-	var quantidade := clampi(faltam + 2, 3, 7)
+	var quantidade := int(avaliacao.get("quantidadeSolicitada", 3))
 	# Um Timer desacopla a rotina assíncrona do RPC de movimento: o jogador
 	# continua recebendo posições enquanto a IA/cache responde.
 	var temporizador := Timer.new()
