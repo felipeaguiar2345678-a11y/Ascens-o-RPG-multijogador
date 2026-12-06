@@ -218,12 +218,12 @@ func _regiao_cruza_corredor_agua(chave: Vector2i) -> bool:
 	# de +400 px, por isso removemos esse deslocamento antes do teste.
 	var origem := _posicao_mundo(chave, 0.0, 0.0) - Vector2(0.0, 400.0)
 	var limites := Rect2(origem, Vector2(tamanho_regiao_3d * pixels_por_unidade, tamanho_regiao_3d * pixels_por_unidade))
-	var corredores := [
+	var corredores: Array[Rect2] = [
 		Rect2(Vector2(1370.0, 260.0), Vector2(320.0, 320.0)), # Lago de Aurélia
 		Rect2(Vector2(1090.0, 670.0), Vector2(440.0, 1010.0)), # Rio principal
 		Rect2(Vector2(1820.0, 1000.0), Vector2(300.0, 400.0)) # Lagoas do pântano
 	]
-	for corredor in corredores:
+	for corredor: Rect2 in corredores:
 		if limites.intersects(corredor):
 			return true
 	return false
