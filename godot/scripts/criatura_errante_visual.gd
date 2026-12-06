@@ -154,6 +154,38 @@ func _desenhar_silhueta_especie(cor: Color) -> void:
 		draw_colored_polygon(PackedVector2Array([Vector2(-2, -6), Vector2(5, -12), Vector2(5, -4)]), cor.lightened(0.2))
 		draw_circle(Vector2.ZERO, corpo * 0.78, contorno)
 		draw_circle(Vector2.ZERO, corpo * 0.64, cor)
+	elif "slime" in perfil or "limo" in perfil or "gel" in perfil:
+		# Criaturas gelatinosas: massa translúcida, base ondulada e núcleo interno.
+		var gel := Color(cor, 0.72)
+		draw_colored_polygon(PackedVector2Array([Vector2(-12, 5), Vector2(-11, -3), Vector2(-6, -9), Vector2(2, -11), Vector2(10, -5), Vector2(12, 5), Vector2(7, 9), Vector2(-8, 9)]), contorno)
+		draw_colored_polygon(PackedVector2Array([Vector2(-10, 4), Vector2(-9, -3), Vector2(-5, -7), Vector2(2, -9), Vector2(8, -4), Vector2(10, 4), Vector2(6, 7), Vector2(-7, 7)]), gel)
+		draw_circle(Vector2(1, 0), 3.2 * escala, cor.lightened(0.45))
+		draw_arc(Vector2(-3, -2), 4.0, PI, TAU, 16, Color.WHITE, 1.2, true)
+	elif "fung" in perfil or "micel" in perfil or "planta" in perfil or "vegetal" in perfil:
+		# Espécies vegetais e fúngicas têm caule e copa, sem anatomia quadrúpede.
+		draw_line(Vector2(0, 7), Vector2(0, -5), contorno, 5.0)
+		draw_line(Vector2(0, 7), Vector2(0, -5), cor.darkened(0.12), 3.0)
+		for i in range(3):
+			var lado_folha := -1.0 if i % 2 == 0 else 1.0
+			var y_folha := -2.0 - float(i) * 3.0
+			draw_colored_polygon(PackedVector2Array([Vector2(0, y_folha), Vector2(lado_folha * 12, y_folha - 7), Vector2(lado_folha * 9, y_folha + 2)]), cor.lightened(0.16))
+		if "fung" in perfil or "micel" in perfil:
+			draw_colored_polygon(PackedVector2Array([Vector2(-11, -6), Vector2(-7, -12), Vector2(7, -12), Vector2(11, -6), Vector2(8, -3), Vector2(-8, -3)]), contorno)
+			draw_colored_polygon(PackedVector2Array([Vector2(-9, -7), Vector2(-6, -10), Vector2(6, -10), Vector2(9, -7)]), cor.lightened(0.3))
+	elif "golem" in perfil or "pedra" in perfil or "cristal" in perfil or "mineral" in perfil:
+		# Elementais minerais: placas angulares e fragmentos flutuantes.
+		draw_colored_polygon(PackedVector2Array([Vector2(-10, -7), Vector2(-4, -12), Vector2(7, -9), Vector2(11, -2), Vector2(8, 8), Vector2(-7, 9), Vector2(-12, 1)]), contorno)
+		draw_colored_polygon(PackedVector2Array([Vector2(-8, -6), Vector2(-3, -10), Vector2(6, -7), Vector2(9, -1), Vector2(6, 6), Vector2(-6, 7), Vector2(-9, 1)]), cor)
+		draw_colored_polygon(PackedVector2Array([Vector2(-3, -6), Vector2(1, -13), Vector2(5, -6)]), cor.lightened(0.5))
+		draw_colored_polygon(PackedVector2Array([Vector2(7, -2), Vector2(13, -8), Vector2(12, 1)]), cor.lightened(0.28))
+	elif "sapo" in perfil or "anfib" in perfil or "rã" in perfil or "ra_" in perfil:
+		# Anfíbios: corpo baixo, patas traseiras abertas e olhos altos.
+		for lado in [-1.0, 1.0]:
+			draw_colored_polygon(PackedVector2Array([Vector2(lado * 4, 2), Vector2(lado * 13, 4), Vector2(lado * 11, 10), Vector2(lado * 3, 7)]), cor.darkened(0.12))
+		draw_colored_polygon(PackedVector2Array([Vector2(-11, -1), Vector2(-7, -7), Vector2(7, -7), Vector2(11, -1), Vector2(8, 6), Vector2(-8, 6)]), contorno)
+		draw_colored_polygon(PackedVector2Array([Vector2(-9, -1), Vector2(-6, -5), Vector2(6, -5), Vector2(9, -1), Vector2(6, 4), Vector2(-6, 4)]), cor)
+		draw_circle(Vector2(-5, -7), 3.0, cor.lightened(0.25))
+		draw_circle(Vector2(5, -7), 3.0, cor.lightened(0.25))
 	else:
 		# Quadrúpedes e espécies não classificadas recebem corpo, cabeça e quatro patas.
 		for lado in [-1.0, 1.0]:
