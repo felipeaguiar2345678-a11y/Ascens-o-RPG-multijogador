@@ -801,13 +801,7 @@ func _criar_interface_coleta_recursos() -> void:
 func _atualizar_interface_coleta_recursos() -> void:
 	if not is_instance_valid(painel_coleta_recursos) or not is_instance_valid(jogador):
 		return
-	var melhor: Dictionary = {}
-	var menor_distancia := 130.0
-	for no in SISTEMA_COLETA_RECURSOS.listar_nos():
-		var distancia := jogador.global_position.distance_to(Vector2(float(no["x"]), float(no["y"])))
-		if distancia < menor_distancia:
-			menor_distancia = distancia
-			melhor = no
+	var melhor: Dictionary = SISTEMA_COLETA_RECURSOS.obter_mais_proximo(jogador.global_position, 130.0)
 	if melhor.is_empty():
 		recurso_proximo_id = ""
 		painel_coleta_recursos.visible = false
@@ -825,7 +819,7 @@ func _atualizar_interface_coleta_recursos() -> void:
 	else:
 		texto_coleta_recursos.text = "%s disponível" % str(melhor["nome"])
 		botao_coletar_recurso.text = "Coletar"
-		botao_coletar_recurso.disabled = aguardando_coleta_recurso or menor_distancia > SISTEMA_COLETA_RECURSOS.DISTANCIA_COLETA
+		botao_coletar_recurso.disabled = aguardando_coleta_recurso or jogador.global_position.distance_to(Vector2(float(melhor["x"]), float(melhor["y"]))) > SISTEMA_COLETA_RECURSOS.DISTANCIA_COLETA
 
 func _atualizar_profundidade_atores() -> void:
 	# O pé do sprite define sua profundidade: árvores ficam atrás ou à frente conforme o Y.
