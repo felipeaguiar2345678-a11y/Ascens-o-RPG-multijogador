@@ -19,6 +19,7 @@ const SISTEMA_LOJA_AURELIA = preload("res://scripts/sistema_loja_aurelia.gd")
 const SISTEMA_GUARDA_AURELIA = preload("res://scripts/sistema_guarda_aurelia.gd")
 const SISTEMA_ESTABELECIMENTOS_AURELIA = preload("res://scripts/sistema_estabelecimentos_aurelia.gd")
 const APRESENTACAO_INTERIOR = preload("res://scripts/apresentacao_interior_estabelecimento.gd")
+const SISTEMA_TRANSICOES_ESTABELECIMENTOS = preload("res://scripts/sistema_transicoes_estabelecimentos.gd")
 
 const TAMANHO_MUNDO := Vector2(2400.0, 2400.0)
 const Geometria = preload("res://scripts/sistema_geometria_mundo.gd")
