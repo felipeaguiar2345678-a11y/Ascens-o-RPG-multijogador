@@ -166,6 +166,23 @@ func _initialize() -> void:
 	if repositorio.validar_criatura(anatomia_invalida):
 		_falhar("Aceitou material sem parte corporal em espécie com anatomia declarada.")
 		return
+	# Rank E só pode fornecer material comum; equipamento segue sua raridade própria.
+	var criatura_rank_e := criatura.duplicate(true)
+	criatura_rank_e["rank"] = "E"
+	criatura_rank_e["tabelaDrops"].append({"itemId":"reliquia_unica_teste","categoria":"equipamento","raridade":"unico","chance":0.01})
+	if not repositorio.validar_criatura(criatura_rank_e):
+		_falhar("Rejeitou equipamento raro sem material acima do teto do rank E.")
+		return
+	criatura_rank_e["tabelaDrops"][0]["raridade"] = "incomum"
+	if repositorio.validar_criatura(criatura_rank_e):
+		_falhar("Aceitou material incomum acima do teto de rank E.")
+		return
+	var criatura_rank_d := criatura.duplicate(true)
+	criatura_rank_d["rank"] = "D"
+	criatura_rank_d["tabelaDrops"][0]["raridade"] = "incomum"
+	if not repositorio.validar_criatura(criatura_rank_d):
+		_falhar("Rejeitou material incomum permitido para rank D.")
+		return
 	# A raridade máxima de materiais acompanha o rank também no catálogo Godot.
 	var criatura_rank := criatura.duplicate(true)
 	criatura_rank["rank"] = "C"
