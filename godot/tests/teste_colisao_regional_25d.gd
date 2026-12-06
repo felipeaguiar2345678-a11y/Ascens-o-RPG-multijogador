@@ -50,6 +50,28 @@ func _executar() -> void:
 		if corpo.collision_layer != 2 or corpo.collision_mask != 0:
 			_falhar("%s não isolou a camada física do piso." % area["nome"], gerenciador)
 			return
+
+		# O HeightMap precisa reproduzir as mesmas alturas da malha visual,
+		# inclusive nas bordas e no centro de cada região.
+		var passo_grade: float = gerenciador.tamanho_regiao_3d / float(gerenciador.subdivisoes)
+		if forma.position.distance_to(Vector3(gerenciador.tamanho_regiao_3d * 0.5, 0.0, gerenciador.tamanho_regiao_3d * 0.5)) > 0.001:
+			_falhar("%s deslocou o HeightMap em relação à malha visual." % area["nome"], gerenciador)
+			return
+		if forma.scale.distance_to(Vector3.ONE * passo_grade) > 0.001:
+			_falhar("%s aplicou escala incorreta ao HeightMap." % area["nome"], gerenciador)
+			return
+		for indice_z in range(esperado):
+			for indice_x in range(esperado):
+				var altura_visual := gerenciador._altura(
+					chave,
+					float(indice_x) * passo_grade,
+					float(indice_z) * passo_grade
+				)
+				var indice := indice_z * esperado + indice_x
+				var altura_fisica := heightmap.map_data[indice] * forma.scale.y
+				if absf(altura_fisica - altura_visual) > 0.001:
+					_falhar("%s divergiu entre altura visual e física no vértice (%d, %d)." % [area["nome"], indice_x, indice_z], gerenciador)
+					return
 		var centro := regiao.global_position + Vector3(
 			gerenciador.tamanho_regiao_3d * 0.5,
 			0.0,
