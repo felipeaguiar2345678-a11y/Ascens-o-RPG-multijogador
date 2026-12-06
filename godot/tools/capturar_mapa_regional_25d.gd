@@ -25,8 +25,11 @@ func _capturar() -> void:
 		await process_frame
 
 	var vistas := [
-		{"nome": "ascensao-regional-clareira-25d.png", "posicao": Vector2(1190.0, 1520.0), "ecossistema": ""},
-		{"nome": "ascensao-regional-floresta-25d.png", "posicao": Vector2(900.0, 1320.0), "ecossistema": "floresta_arcana"}
+		{"nome": "ascensao-regional-clareira-25d.png", "posicao": Vector2(1190.0, 1520.0), "ecossistema": "", "habitat": ""},
+		{"nome": "ascensao-regional-floresta-25d.png", "posicao": Vector2(900.0, 1320.0), "ecossistema": "floresta_arcana", "habitat": ""},
+		{"nome": "ascensao-regional-lago-25d.png", "posicao": Vector2(1530.0, 820.0), "ecossistema": "", "habitat": "agua_doce"},
+		{"nome": "ascensao-regional-rio-25d.png", "posicao": Vector2(1510.0, 1090.0), "ecossistema": "", "habitat": "rio"},
+		{"nome": "ascensao-regional-pantano-25d.png", "posicao": Vector2(1870.0, 1440.0), "ecossistema": "", "habitat": "agua_pantanosa"}
 	]
 	var chaves_anteriores: Array[String] = []
 	for vista in vistas:
@@ -83,14 +86,28 @@ func _capturar() -> void:
 			return
 		chaves_anteriores = chaves_atuais
 
+		var contexto_vista: Dictionary = AMBIENTES.obter_contexto(vista["posicao"])
 		if str(vista["ecossistema"]) == "floresta_arcana":
-			var contexto_vista: Dictionary = AMBIENTES.obter_contexto(vista["posicao"])
 			if str(contexto_vista.get("ecossistemaId", "")) != "floresta_arcana":
 				push_error("A coordenada de captura não pertence à Floresta Arcana: %s." % contexto_vista)
 				quit(1)
 				return
 			if vegetacao_floresta <= 0:
 				push_error("Nenhum modelo de vegetação foi instanciado nas regiões florestais carregadas.")
+				quit(1)
+				return
+		var habitat_esperado := str(vista["habitat"])
+		if not habitat_esperado.is_empty():
+			if str(contexto_vista.get("habitat", "")) != habitat_esperado:
+				push_error("A coordenada de captura deveria ser %s, mas recebeu %s." % [habitat_esperado, contexto_vista])
+				quit(1)
+			var malhas_agua := 0
+			for chave_agua in gerenciador.get("_regioes_carregadas").keys():
+				var regiao_agua := gerenciador.get("_regioes_carregadas")[chave_agua] as Node3D
+				if is_instance_valid(regiao_agua) and regiao_agua.has_node("AguaRegional"):
+					malhas_agua += 1
+			if malhas_agua <= 0:
+				push_error("Nenhuma malha de água foi criada na vizinhança de %s." % habitat_esperado)
 				quit(1)
 				return
 
