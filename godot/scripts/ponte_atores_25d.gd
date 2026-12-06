@@ -75,7 +75,11 @@ func sincronizar_ator(id: String, delta: float = 1.0 / 60.0) -> bool:
 	var altura_callable: Callable = registro.get("altura", Callable())
 	var altura := 0.0
 	if altura_callable.is_valid():
-		var resultado: Variant = altura_callable.call(Vector2(local.x, local.z))
+		var resultado: Variant = 0.0
+		if altura_callable.get_argument_count() == 1:
+			resultado = altura_callable.call(Vector2(local.x, local.z))
+		else:
+			resultado = altura_callable.call(local.x, local.z)
 		if resultado is float or resultado is int:
 			altura = float(resultado)
 	visual.global_position = to_global(Vector3(local.x, altura, local.z))
