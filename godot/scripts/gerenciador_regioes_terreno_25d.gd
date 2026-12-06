@@ -136,6 +136,30 @@ func contexto_permite_superficie_agua(contexto: Dictionary) -> bool:
 
 
 func _criar_superficie_agua_regiao(regiao: Node3D, chave: Vector2i) -> void:
+	# Primeiro faz uma triagem barata. Regiões terrestres comuns não precisam
+	# executar milhares de consultas ecológicas para descobrir que não têm água.
+	var amostras_triagem := 12
+	var passo_triagem := tamanho_regiao_3d / float(amostras_triagem)
+	var encontrou_agua := false
+	for z in range(amostras_triagem):
+		for x in range(amostras_triagem):
+			var ponto := _posicao_mundo(
+				chave,
+				(float(x) + 0.5) * passo_triagem,
+				(float(z) + 0.5) * passo_triagem
+			)
+			if contexto_permite_superficie_agua(AMBIENTES.obter_contexto(ponto)):
+				encontrou_agua = true
+				break
+		if encontrou_agua:
+			break
+
+	# Rios têm apenas 11,5 px de largura. A triagem pode não acertá-los,
+	# então regiões cujo retângulo cruza os corredores conhecidos recebem
+	# a amostragem fina mesmo quando nenhum ponto da triagem caiu no rio.
+	if not encontrou_agua and not _regiao_cruza_corredor_agua(chave):
+		return
+
 	const AMOSTRAS_POR_EIXO := 96
 	const ALTURA_AGUA := 0.42
 	var passo := tamanho_regiao_3d / float(AMOSTRAS_POR_EIXO)
@@ -188,6 +212,21 @@ func _criar_superficie_agua_regiao(regiao: Node3D, chave: Vector2i) -> void:
 	malha_agua.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	regiao.add_child(malha_agua)
 
+
+func _regiao_cruza_corredor_agua(chave: Vector2i) -> bool:
+	# Coordenadas legadas: a ponte do mapa 2.5D aplica deslocamento vertical
+	# de +400 px, por isso removemos esse deslocamento antes do teste.
+	var origem := _posicao_mundo(chave, 0.0, 0.0) - Vector2(0.0, 400.0)
+	var limites := Rect2(origem, Vector2(tamanho_regiao_3d * pixels_por_unidade, tamanho_regiao_3d * pixels_por_unidade))
+	var corredores := [
+		Rect2(Vector2(1370.0, 260.0), Vector2(320.0, 320.0)), # Lago de Aurélia
+		Rect2(Vector2(1090.0, 670.0), Vector2(440.0, 1010.0)), # Rio principal
+		Rect2(Vector2(1820.0, 1000.0), Vector2(300.0, 400.0)) # Lagoas do pântano
+	]
+	for corredor in corredores:
+		if limites.intersects(corredor):
+			return true
+	return false
 
 func _adicionar_triangulo(superficie: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, cor: Color) -> void:
 	superficie.set_color(cor)
