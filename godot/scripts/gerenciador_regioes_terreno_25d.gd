@@ -44,7 +44,7 @@ const MODELOS_COGUMELOS: Array[PackedScene] = [
 
 @export_range(8.0, 64.0, 1.0) var tamanho_regiao_3d := 24.0
 @export_range(1, 3, 1) var raio_regioes := 1
-@export_range(4, 24, 1) var subdivisoes := 12
+@export_range(4, 24, 1) var subdivisoes := 24
 @export var origem_mundo_2d := Vector2(1190.0, 1400.0)
 @export_range(1.0, 100.0, 0.5) var pixels_por_unidade := 20.0
 
@@ -108,9 +108,14 @@ func _criar_regiao(chave: Vector2i) -> void:
 			var p11 := Vector3(x1, _altura(chave, x1, z1), z1)
 			var mundo_centro := _posicao_mundo(chave, (x0 + x1) * 0.5, (z0 + z1) * 0.5)
 			var contexto := AMBIENTES.obter_contexto(mundo_centro)
-			var cor := _cor_bioma(contexto, mundo_centro)
-			_adicionar_triangulo(superficie, p00, p01, p10, cor)
-			_adicionar_triangulo(superficie, p10, p01, p11, cor)
+			# Cores por vértice interpolam a variação do solo dentro de cada
+			# quadrícula, evitando o aspecto de tabuleiro da malha anterior.
+			var cor00 := _cor_bioma(contexto, _posicao_mundo(chave, x0, z0))
+			var cor10 := _cor_bioma(contexto, _posicao_mundo(chave, x1, z0))
+			var cor01 := _cor_bioma(contexto, _posicao_mundo(chave, x0, z1))
+			var cor11 := _cor_bioma(contexto, _posicao_mundo(chave, x1, z1))
+			_adicionar_triangulo_colorido(superficie, p00, p01, p10, cor00, cor01, cor10)
+			_adicionar_triangulo_colorido(superficie, p10, p01, p11, cor10, cor01, cor11)
 	superficie.generate_normals()
 	var material := StandardMaterial3D.new()
 	material.vertex_color_use_as_albedo = true
@@ -198,12 +203,12 @@ func _criar_superficie_agua_regiao(regiao: Node3D, chave: Vector2i) -> void:
 		return
 	agua.generate_normals()
 	var material_agua := StandardMaterial3D.new()
-	material_agua.albedo_color = Color(1.0, 1.0, 1.0, 0.88)
+	material_agua.albedo_color = Color.WHITE
 	material_agua.vertex_color_use_as_albedo = true
-	material_agua.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material_agua.blend_mode = BaseMaterial3D.BLEND_MODE_MIX
-	material_agua.roughness = 0.2
-	material_agua.metallic = 0.04
+	# Superfície opaca evita que o solo quadriculado atravesse a água
+	# e produza manchas retangulares em rios e lagos estreitos.
+	material_agua.roughness = 0.28
+	material_agua.metallic = 0.02
 	material_agua.cull_mode = BaseMaterial3D.CULL_DISABLED
 	agua.set_material(material_agua)
 	var malha_agua := MeshInstance3D.new()
@@ -229,11 +234,23 @@ func _regiao_cruza_corredor_agua(chave: Vector2i) -> bool:
 	return false
 
 func _adicionar_triangulo(superficie: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, cor: Color) -> void:
-	superficie.set_color(cor)
+	_adicionar_triangulo_colorido(superficie, a, b, c, cor, cor, cor)
+
+
+func _adicionar_triangulo_colorido(
+	superficie: SurfaceTool,
+	a: Vector3,
+	b: Vector3,
+	c: Vector3,
+	cor_a: Color,
+	cor_b: Color,
+	cor_c: Color
+) -> void:
+	superficie.set_color(cor_a)
 	superficie.add_vertex(a)
-	superficie.set_color(cor)
+	superficie.set_color(cor_b)
 	superficie.add_vertex(b)
-	superficie.set_color(cor)
+	superficie.set_color(cor_c)
 	superficie.add_vertex(c)
 
 
