@@ -453,13 +453,8 @@ func contexto_permite_cobertura_verde(contexto: Dictionary) -> bool:
 
 
 func _criar_vegetacao_regiao(regiao: Node3D, chave: Vector2i) -> void:
-	var centro_mundo := _posicao_mundo(chave, tamanho_regiao_3d * 0.5, tamanho_regiao_3d * 0.5)
-	var contexto_centro := AMBIENTES.obter_contexto(centro_mundo)
-	if not contexto_permite_vegetacao(contexto_centro):
-		return
-
-	var ecossistema := str(contexto_centro.get("ecossistemaId", ""))
-	var habitat := str(contexto_centro.get("habitat", ""))
+	# Uma região visual pode cruzar fronteiras ecológicas ou ter o centro sobre
+	# água. A composição precisa ser decidida ponto a ponto, nunca pelo centro.
 	var pontos := gerar_pontos_candidatos(chave, 34)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(chave.x * 83492791) ^ int(chave.y * 297121507) ^ 20261206
@@ -474,8 +469,9 @@ func _criar_vegetacao_regiao(regiao: Node3D, chave: Vector2i) -> void:
 		var contexto := AMBIENTES.obter_contexto(mundo)
 		if not contexto_permite_vegetacao(contexto):
 			continue
-		# Não deixa a vegetação atravessar fronteiras entre biomas dentro da região.
-		if str(contexto.get("ecossistemaId", "")) != ecossistema:
+		var ecossistema := str(contexto.get("ecossistemaId", ""))
+		var habitat := str(contexto.get("habitat", ""))
+		if ecossistema.is_empty():
 			continue
 		var sorte := rng.randf()
 		var modelo: PackedScene
