@@ -446,8 +446,9 @@ func _initialize() -> void:
 	especie_fronteira["bioma"] = str(contexto_spawn.get("bioma", ""))
 	especie_fronteira["habitat"] = str(contexto_spawn.get("habitat", ""))
 	especie_fronteira["ecologia"]["territorio"] = {"grupoId":"grupo_fronteira_teste","centro":{"x":400.0,"y":300.0},"raio":500.0}
-	if not bool(reaberto.repositorio_criaturas.registrar_criatura_gerada(especie_fronteira).get("ok", false)):
-		_falhar("Não registrou espécie para testar surgimento na fronteira de biomas."); return
+	var registro_fronteira := reaberto.repositorio_criaturas.registrar_criatura_gerada(especie_fronteira)
+	if not bool(registro_fronteira.get("ok", false)):
+		_falhar("Não registrou espécie para testar surgimento na fronteira de biomas: " + str(registro_fronteira.get("erro", "erro desconhecido"))); return
 	var grupo_fronteira := reaberto.criar_grupo_para_criatura("especie_fronteira_teste", 95000)
 	if not bool(grupo_fronteira.get("ok", false)):
 		_falhar("Não criou grupo para testar surgimento em bioma fronteiriço."); return
