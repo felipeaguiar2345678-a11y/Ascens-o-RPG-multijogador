@@ -4,9 +4,9 @@ A coleta do jogador é independente da ecologia da fauna. Os estoques de vegeta�
 
 ## Distribuição contextual
 
-Os pontos de coleta são gerados deterministicamente a partir de uma grade mundial com deslocamento pseudoaleatório estável. Cada candidato consulta o contexto geográfico autoritativo de `SistemaAmbientesMundo`; recursos terrestres não são criados em água, áreas urbanas ou fora de um bioma válido.
+Os pontos de coleta são gerados deterministicamente a partir de uma grade mundial com deslocamento pseudoaleatório estável. Cada candidato consulta o contexto geográfico autoritativo de `SistemaAmbientesMundo` e a geometria dos continentes; recursos terrestres não são criados em água, áreas urbanas, canais oceânicos ou perto demais da costa.
 
-A mesma semente por célula produz os mesmos IDs e posições em servidor e clientes. Isso permite que o cliente desenhe e identifique o recurso próximo sem escolher posição, bioma, recompensa ou quantidade. O servidor continua validando sessão, combate, posição, bioma, distância, recuperação e persistência do inventário.
+A mesma semente por célula produz os mesmos IDs, posições e variações visuais em servidor e clientes. O desenho usa pequenas variações de escala e tonalidade para evitar uma repetição visual rígida. Isso permite que o cliente desenhe e identifique o recurso próximo sem escolher posição, bioma, recompensa ou quantidade. O servidor continua validando sessão, combate, posição, bioma, distância, recuperação e persistência do inventário.
 
 ## Materiais e fabricação
 
