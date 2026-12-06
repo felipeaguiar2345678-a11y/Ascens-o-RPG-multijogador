@@ -213,6 +213,7 @@ var _combates_por_peer: Dictionary = {}
 ## Combates PvE mantidos temporariamente por UID para reconexão na mesma luta.
 var _combates_pendentes_por_uid: Dictionary = {}
 const PRAZO_RECONEXAO_COMBATE_SEGUNDOS := 300
+const DURACAO_RESERVA_ALLY_SEGUNDOS := 2147483647
 var _ultima_acao_combate_ms: Dictionary = {}
 var _repositorio_criaturas = REPOSITORIO_CRIATURAS.new()
 var _revisao_catalogo_criaturas_remota := 0
@@ -3663,6 +3664,7 @@ func _carregar_salas_persistentes() -> bool:
 	if not bool(restauracao.get("sucesso", false)):
 		push_error("Estado persistente global das salas foi rejeitado: " + str(restauracao.get("erro", "erro desconhecido")))
 		return false
+	_reconstruir_reservas_encontros_ally()
 	_revisao_salas_remota = revisao
 	if not _repositorio_salas.salvar(payload.get("salas", [])):
 		push_error("Aviso: D1 foi carregado, mas o espelho local das salas não pôde ser atualizado.")
@@ -6001,8 +6003,6 @@ func iniciar_encontro_cooperativo_grupo_servidor(peer_id: int, criaturas: Array,
 		var individuo_candidato := str(criatura_candidata.get("individuoId", ""))
 		if _reservas_encontros.esta_reservado(grupo_candidato, individuo_candidato, peer_id, uid_iniciador, int(Time.get_unix_time_from_system())):
 			continue
-		if _individuo_reservado_em_encontro_ally(grupo_candidato, individuo_candidato):
-			continue
 		criaturas_livres.append(criatura_candidata)
 		if individuo_candidato == id_encontro:
 			alvo_livre = true
@@ -6047,7 +6047,7 @@ func iniciar_encontro_cooperativo_grupo_servidor(peer_id: int, criaturas: Array,
 		"uid":uid_iniciador,
 		"peerId":peer_id
 	}
-	if grupo_reserva_id.is_empty() or not _reservas_encontros.reservar(grupo_reserva_id, individuos_reserva, uid_iniciador, peer_id, int(Time.get_unix_time_from_system())):
+	if grupo_reserva_id.is_empty() or not _reservas_encontros.reservar(grupo_reserva_id, individuos_reserva, uid_iniciador, peer_id, int(Time.get_unix_time_from_system()), DURACAO_RESERVA_ALLY_SEGUNDOS):
 		return {"sucesso":false,"erro":"Outro encontro acabou de reservar essas criaturas. Tente novamente."}
 	var principal: Dictionary = primeira.duplicate(true)
 	principal["inimigos"] = criaturas.duplicate(true)
@@ -6142,9 +6142,9 @@ func _listar_peers_proximos_criatura(peer_id: int, posicao_criatura: Vector2, ra
 		)
 	return resultado
 
-func _individuo_reservado_em_encontro_ally(grupo_id: String, individuo_id: String) -> bool:
-	if grupo_id.is_empty() or individuo_id.is_empty():
-		return false
+func _reconstruir_reservas_encontros_ally() -> int:
+	var reconstruidas := 0
+	var agora_unix := int(Time.get_unix_time_from_system())
 	for sala_persistida in _salas_publicas.exportar_estado_persistente():
 		if not (sala_persistida is Dictionary):
 			continue
@@ -6154,9 +6154,13 @@ func _individuo_reservado_em_encontro_ally(grupo_id: String, individuo_id: Strin
 			continue
 		var dados_recompensa: Dictionary = encontro_sala.get("dadosRecompensa", {})
 		var reserva: Dictionary = dados_recompensa.get("reservaEncontro", {})
-		if str(reserva.get("grupoId", "")) == grupo_id and reserva.get("individuos", []).has(individuo_id):
-			return true
-	return false
+		if reserva.is_empty():
+			continue
+		if _reservas_encontros.reservar(str(reserva.get("grupoId", "")), reserva.get("individuos", []), str(reserva.get("uid", "")), int(reserva.get("peerId", -1)), agora_unix, DURACAO_RESERVA_ALLY_SEGUNDOS):
+			reconstruidas += 1
+		else:
+			push_error("Reserva persistente de fauna Ally conflitante na sala %s." % str(sala_persistida.get("codigo", "")))
+	return reconstruidas
 
 func _renovar_reserva_encontro_ally(codigo_sala: String) -> bool:
 	var sala := _salas_publicas.obter_sala(codigo_sala)
@@ -6172,9 +6176,9 @@ func _renovar_reserva_encontro_ally(codigo_sala: String) -> bool:
 	var uid := str(reserva.get("uid", ""))
 	var peer_reserva := int(reserva.get("peerId", -1))
 	var agora_unix := int(Time.get_unix_time_from_system())
-	if _reservas_encontros.renovar(grupo_id, individuos, uid, peer_reserva, agora_unix):
+	if _reservas_encontros.renovar(grupo_id, individuos, uid, peer_reserva, agora_unix, DURACAO_RESERVA_ALLY_SEGUNDOS):
 		return true
-	return _reservas_encontros.reservar(grupo_id, individuos, uid, peer_reserva, agora_unix)
+	return _reservas_encontros.reservar(grupo_id, individuos, uid, peer_reserva, agora_unix, DURACAO_RESERVA_ALLY_SEGUNDOS)
 
 func _liberar_reserva_encontro_ally(encontro: Dictionary) -> void:
 	var dados_recompensa: Dictionary = encontro.get("dadosRecompensa", {})
@@ -6366,7 +6370,7 @@ func iniciar_combate_grupo_servidor(peer_id: int, criaturas_servidor: Array) -> 
 	for criatura_reservada in criaturas_catalogadas:
 		var grupo_individuo := str(criatura_reservada.get("grupoId", ""))
 		var id_individuo := str(criatura_reservada.get("individuoId", ""))
-		if grupo_individuo != reserva_grupo_id or id_individuo.is_empty() or _individuo_reservado_em_encontro_ally(grupo_individuo, id_individuo):
+		if grupo_individuo != reserva_grupo_id or id_individuo.is_empty():
 			return false
 		ids_individuos_reservados.append(id_individuo)
 	if reserva_grupo_id.is_empty() or not _reservas_encontros.reservar(reserva_grupo_id, ids_individuos_reservados, uid, peer_id, int(Time.get_unix_time_from_system())):
