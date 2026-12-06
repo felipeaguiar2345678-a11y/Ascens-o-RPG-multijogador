@@ -16,6 +16,18 @@ static func listar_nos() -> Array:
 		_nos_cache = _gerar_nos_contextuais()
 	return _nos_cache.duplicate(true)
 
+static func obter_mais_proximo(posicao: Vector2, distancia_maxima: float = 130.0) -> Dictionary:
+	if not is_finite(posicao.x) or not is_finite(posicao.y) or not is_finite(distancia_maxima) or distancia_maxima < 0.0:
+		return {}
+	var melhor: Dictionary = {}
+	var menor_distancia := distancia_maxima
+	for no in listar_nos():
+		var distancia := posicao.distance_to(Vector2(float(no["x"]), float(no["y"])))
+		if distancia <= menor_distancia:
+			menor_distancia = distancia
+			melhor = no
+	return melhor
+
 static func obter_no(no_id: String) -> Dictionary:
 	if no_id.strip_edges().is_empty():
 		return {}
