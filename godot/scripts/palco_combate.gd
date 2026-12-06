@@ -1487,7 +1487,9 @@ func _desenhar_inimigo(p: Vector2, eh_chefe: bool = false, dados: Dictionary = {
 	var identidade_individuo := str(dados.get("id", dados.get("individuoId", "")))
 	var variacao := absi((especie + ":" + identidade_individuo).hash()) % 4
 	var paleta := [Color("#777c63"), Color("#668da0"), Color("#9b765e"), Color("#8972a8")]
-	var corpo: Color = Color(str(identidade.get("corBase", identidade.get("corPrimaria", paleta[variacao]))))
+	var corpo: Color = paleta[variacao]
+	if identidade.has("corBase") or identidade.has("corPrimaria"):
+		corpo = Color(str(identidade.get("corBase", identidade.get("corPrimaria", "#777c63"))))
 	if eh_chefe or bool(dados.get("chefe", false)):
 		corpo = Color("#b64c38")
 	if bool(dados.get("lider", false)):
