@@ -1,6 +1,7 @@
 extends SceneTree
 const Coleta = preload("res://scripts/sistema_coleta_recursos.gd")
 const Ambientes = preload("res://scripts/sistema_ambientes_mundo.gd")
+const Geometria = preload("res://scripts/sistema_geometria_mundo.gd")
 
 func _initialize() -> void:
 	var nos := Coleta.listar_nos()
@@ -13,6 +14,9 @@ func _initialize() -> void:
 		if id.is_empty() or repetidos.has(id):
 			_falhar("A geração produziu IDs vazios ou duplicados."); return
 		repetidos[id] = true
+		var escala := float(no.get("escalaVisual", 0.0))
+		if escala < 0.8 or escala > 1.2 or int(no.get("variacaoVisual", -1)) < 0 or int(no.get("variacaoVisual", 3)) > 2:
+			_falhar("A variação visual do recurso está fora dos limites."); return
 		var contexto := Ambientes.obter_contexto(Vector2(float(no["x"]), float(no["y"])))
 		if contexto.is_empty() or str(contexto.get("bioma", "")) != str(no.get("bioma", "")) or str(contexto.get("ecossistemaId", "")) != str(no.get("ecossistemaId", "")):
 			_falhar("Um recurso foi distribuído fora do bioma declarado."); return
