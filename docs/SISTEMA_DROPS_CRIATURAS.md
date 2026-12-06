@@ -30,7 +30,7 @@ O motor aplica multiplicadores de chance por raridade. Esses valores são parâm
 
 ## Condições da batalha
 
-A tabela pode associar um material a uma parte corporal. O contexto da batalha informa quais partes foram danificadas ou preservadas:
+A tabela pode associar um material a uma parte corporal por meio do campo opcional `parteCorporal`, restrito a um vocabulário anatômico validado. O gerador deve declarar a origem real de cada material; a validação rejeita partes desconhecidas e não permite que equipamento declare origem corporal. O contexto da batalha informa quais partes foram danificadas ou preservadas:
 - Parte danificada: o material correspondente não é gerado.
 - Parte intacta: chance de obtenção recebe bônus.
 - Sem informação: chance normal.
@@ -69,7 +69,7 @@ A tabela deve ser validada e o sorteio executado no servidor dedicado. O cliente
 
 O contrato de geração agora exige que cada drop do tipo MATERIAL declare uma `familiaMaterialId` canônica (couro, osso, presa, garra, escama, chifre, carapaça, essências, veneno, tecido ou cristal). O identificador individual do item continua único e a família não substitui sua identidade nem sua origem.
 
-A família acompanha a rolagem e a concessão persistente. O inventário mantém pilhas separadas por criatura de origem, mesmo quando o item e a família coincidem. A ferraria consulta os materiais realmente guardados, soma apenas a família exigida e consome os itens dessas pilhas no salvamento atômico do perfil.
+A família e a parte corporal de origem acompanham a rolagem e o catálogo de fontes da ferraria. A parte corporal permite que a batalha influencie o aproveitamento sem inventar anatomia no cliente. O inventário mantém pilhas separadas por criatura de origem, mesmo quando o item e a família coincidem. A ferraria consulta os materiais realmente guardados, soma apenas a família exigida e consome os itens dessas pilhas no salvamento atômico do perfil.
 
 As receitas antigas deixaram de pedir madeira/erva/cogumelo genéricos: agora pedem famílias de materiais que precisam vir de drops de criaturas. A interface mostra quantidade possuída, quantidade exigida e os IDs das criaturas que forneceram os materiais. A receita do Cetro dos Brotos já exige osso incomum e essência arcana rara, enquanto as receitas iniciais aceitam materiais comuns.
 
