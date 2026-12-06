@@ -1,0 +1,64 @@
+extends SceneTree
+
+const Gerenciador = preload("res://scripts/gerenciador_regioes_terreno_25d.gd")
+
+
+func _initialize() -> void:
+	var gerenciador := Gerenciador.new()
+	var floresta := {
+		"ecossistemaId": "floresta_arcana",
+		"bioma": "bosque",
+		"habitat": "floresta",
+		"terreno": "terrestre",
+		"agua": false
+	}
+	var rio := {
+		"ecossistemaId": "central",
+		"bioma": "rio",
+		"habitat": "rio",
+		"terreno": "aquatico",
+		"agua": true
+	}
+	var cidade := {
+		"ecossistemaId": "imperio",
+		"bioma": "aurelia",
+		"habitat": "urbano",
+		"terreno": "urbano",
+		"agua": false
+	}
+	if not gerenciador.contexto_permite_vegetacao(floresta):
+		_falhar("Floresta terrestre válida foi rejeitada.")
+		gerenciador.free()
+		return
+	if gerenciador.contexto_permite_vegetacao(rio):
+		_falhar("Vegetação foi permitida dentro do rio.")
+		gerenciador.free()
+		return
+	if gerenciador.contexto_permite_vegetacao(cidade):
+		_falhar("Vegetação foi permitida no centro urbano.")
+		gerenciador.free()
+		return
+	var a := gerenciador.gerar_pontos_candidatos(Vector2i(12, -4), 24)
+	var b := gerenciador.gerar_pontos_candidatos(Vector2i(12, -4), 24)
+	var c := gerenciador.gerar_pontos_candidatos(Vector2i(13, -4), 24)
+	if a != b:
+		_falhar("A mesma região não reproduziu a distribuição determinística.")
+		gerenciador.free()
+		return
+	if a == c:
+		_falhar("Regiões diferentes receberam a mesma sequência de pontos.")
+		gerenciador.free()
+		return
+	for ponto in a:
+		if ponto.x < 1.2 or ponto.y < 1.2 or ponto.x > gerenciador.tamanho_regiao_3d - 1.2 or ponto.y > gerenciador.tamanho_regiao_3d - 1.2:
+			_falhar("Ponto candidato saiu dos limites da região.")
+			gerenciador.free()
+			return
+	gerenciador.free()
+	print("OK: vegetação regional determinística, limites e exclusão de água/cidade.")
+	quit(0)
+
+
+func _falhar(mensagem: String) -> void:
+	push_error(mensagem)
+	quit(1)
