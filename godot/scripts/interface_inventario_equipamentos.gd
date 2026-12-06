@@ -301,6 +301,9 @@ func _atualizar_oficina() -> void:
 					str(fonte.get("bioma", "bioma desconhecido")),
 					str(fonte.get("habitat", "habitat desconhecido"))
 				]
+				var parte_origem := str(fonte.get("parteCorporal", ""))
+				if not parte_origem.is_empty():
+					detalhe_fonte += " • origem anatômica: " + parte_origem.replace("_", " ")
 				detalhe_fonte += " • %s (%s) • Rank %s Nv %d • %.2f%% base • qtd. %d–%d" % [
 					str(fonte.get("itemNome", "Material")),
 					str(fonte.get("raridade", "comum")).capitalize(),
