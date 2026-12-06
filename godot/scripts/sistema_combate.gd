@@ -41,6 +41,33 @@ static func _aplicar_pocao_ao_jogador(jogador: Dictionary, efeito: String, perce
 	return {"ok":true,"restaurado":restauracao}
 
 
+## Registra no servidor a parte atingida e acumula dano anatômico por região.
+## A parte é sorteada com o RNG da rodada; nunca é informada pelo cliente.
+static func registrar_impacto_anatomico(inimigo: Dictionary, dano: int, rng: RandomNumberGenerator, historico: Array = []) -> Dictionary:
+	var partes: Array = inimigo.get("partesCorporais", [])
+	if partes.is_empty() or dano <= 0:
+		return inimigo
+	var parte := str(partes[rng.randi_range(0, partes.size() - 1)])
+	var dano_por_parte: Dictionary = inimigo.get("danoPorParte", {}).duplicate(true)
+	var acumulado := maxi(0, int(dano_por_parte.get(parte, 0))) + dano
+	dano_por_parte[parte] = acumulado
+	var vida_maxima := maxi(1, int(inimigo.get("vidaMaxima", inimigo.get("vida", 1))))
+	var limite_dano := maxi(1, int(ceil(float(vida_maxima) / float(partes.size()) * 0.60)))
+	var danificadas: Array = inimigo.get("partesDanificadas", []).duplicate()
+	if acumulado >= limite_dano and not danificadas.has(parte):
+		danificadas.append(parte)
+		historico.append("A parte %s de %s foi danificada gravemente." % [parte, inimigo.get("nome", "a criatura")])
+	var intactas: Array = []
+	for parte_corporal in partes:
+		var parte_id := str(parte_corporal)
+		if not danificadas.has(parte_id):
+			intactas.append(parte_id)
+	inimigo["danoPorParte"] = dano_por_parte
+	inimigo["partesDanificadas"] = danificadas
+	inimigo["partesIntactas"] = intactas
+	inimigo["ultimaParteAtingida"] = parte
+	return inimigo
+
 static func criar_estado(perfil: Dictionary, criatura: Dictionary, contexto_ciclo: Dictionary = {}) -> Dictionary:
 	if not bool(perfil.get("personagemCriado", false)) or criatura.is_empty():
 		return {}
@@ -111,6 +138,8 @@ static func criar_estado(perfil: Dictionary, criatura: Dictionary, contexto_cicl
 			"ecossistemaId": str(criatura.get("ecossistemaId", "central")),
 			"bioma": str(criatura.get("bioma", "")),
 			"habitat": str(criatura.get("habitat", "")),
+			"partesCorporais": (criatura.get("anatomia", {}).get("partesCorporais", criatura.get("partesCorporais", [])) if criatura.get("anatomia", {}) is Dictionary else criatura.get("partesCorporais", [])).duplicate(true),
+			"danoPorParte": {}, "partesDanificadas": [], "partesIntactas": [],
 			"elemento": str(criatura.get("elemento", "arcano")),
 			"tipoCorpo": str(criatura.get("tipoCorpo", criatura.get("categoriaCorpo", ""))),
 			"imagemId": str(criatura.get("imagemId", "")),
@@ -589,6 +618,7 @@ static func executar_rodada(estado_original: Dictionary, acao: String, semente_s
 				historico.append("%s evitou o ataque!" % inimigo["nome"])
 			else:
 				inimigo["vida"] = maxi(0, int(inimigo["vida"]) - int(resultado_dano["dano"]))
+				inimigo = registrar_impacto_anatomico(inimigo, int(resultado_dano["dano"]), rng, historico)
 				if acao == ACAO_ATAQUE:
 					var progresso_maestria := SistemaMaestriaArmas.registrar_acerto(jogador.get("maestriaArmas", {}), str(jogador.get("armaId", "")))
 					jogador["maestriaArmas"] = progresso_maestria["maestrias"]
@@ -877,6 +907,7 @@ static func _executar_rodada_grupo(estado_original: Dictionary, acao: String, se
 				historico.append("%s evitou o ataque!" % alvo["nome"])
 			else:
 				alvo["vida"] = maxi(0, int(alvo["vida"]) - int(dano["dano"]))
+				alvo = registrar_impacto_anatomico(alvo, int(dano["dano"]), rng, historico)
 				if acao == ACAO_ATAQUE:
 					var progresso_maestria := SistemaMaestriaArmas.registrar_acerto(jogador.get("maestriaArmas", {}), str(jogador.get("armaId", "")))
 					jogador["maestriaArmas"] = progresso_maestria["maestrias"]
