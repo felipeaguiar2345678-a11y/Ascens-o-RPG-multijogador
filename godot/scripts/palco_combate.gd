@@ -1460,30 +1460,8 @@ func _desenhar_heroi(p: Vector2) -> void:
 
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-static func obter_familia_visual_inimigo(dados: Dictionary) -> String:
-	var perfil := "%s %s %s %s" % [
-		str(dados.get("especieId", dados.get("nome", ""))).to_lower(),
-		str(dados.get("tipoCorpo", dados.get("categoriaCorpo", ""))).to_lower(),
-		str(dados.get("habitat", "")).to_lower(),
-		str(dados.get("bioma", "")).to_lower()
-	]
-	if "drag" in perfil or "rept" in perfil or "serp" in perfil:
-		return "reptil"
-	if "inset" in perfil or "arac" in perfil or "aranh" in perfil or "insect" in perfil:
-		return "inseto"
-	if "ave" in perfil or "voador" in perfil or "alado" in perfil or "pena" in perfil:
-		return "ave"
-	if "aqu" in perfil or "mar" in perfil or "peix" in perfil:
-		return "aquatico"
-	if "slime" in perfil or "limo" in perfil or "gel" in perfil:
-		return "gelatinoso"
-	if "fung" in perfil or "micel" in perfil or "planta" in perfil or "vegetal" in perfil:
-		return "vegetal_fungico"
-	if "golem" in perfil or "pedra" in perfil or "cristal" in perfil or "mineral" in perfil or "constructo" in perfil:
-		return "mineral"
-	if "sapo" in perfil or "anfib" in perfil or "ra_" in perfil:
-		return "anfibio"
-	return "quadrupede"
+static static func obter_familia_visual_inimigo(dados: Dictionary) -> String:
+	return VISUAL_CRIATURA_COMPARTILHADO.obter_familia_visual_dados(dados)
 
 
 func _desenhar_inimigo(p: Vector2, eh_chefe: bool = false, dados: Dictionary = {}) -> void:
