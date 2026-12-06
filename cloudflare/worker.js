@@ -365,7 +365,7 @@ const creatureSchema = {
       }
     }
   },
-  required: ["nome", "descricao", "rank", "nivel", "vidaMaxima", "ataque", "defesa", "manaMaxima", "agilidade", "poderMagico", "experienciaBase", "perigo", "bioma", "habitat", "raridade", "habilidades", "ataques", "drops"]
+  required: ["nome", "descricao", "rank", "nivel", "vidaMaxima", "ataque", "defesa", "manaMaxima", "agilidade", "poderMagico", "experienciaBase", "perigo", "bioma", "habitat", "raridade", "ecologia", "habilidades", "ataques", "drops"]
 };
 
 export function validGeneratedCreature(creature, requestData) {
