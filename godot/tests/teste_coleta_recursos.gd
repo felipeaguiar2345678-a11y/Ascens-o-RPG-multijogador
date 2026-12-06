@@ -27,6 +27,11 @@ func _initialize() -> void:
 	var no: Dictionary = nos[0]
 	var id := str(no["id"])
 	var perto := Vector2(float(no["x"]), float(no["y"]))
+	var mais_proximo := Coleta.obter_mais_proximo(perto, 1.0)
+	if str(mais_proximo.get("id", "")) != id:
+		_falhar("A busca otimizada não encontrou o recurso mais próximo."); return
+	if not Coleta.obter_mais_proximo(perto + Vector2(1000, 1000), 10.0).is_empty():
+		_falhar("A busca de proximidade retornou recurso fora do raio máximo."); return
 	var valido := Coleta.validar_coleta(id, perto, 0, 1000)
 	if not bool(valido.get("ok", false)) or int(valido.get("drop", {}).get("quantidade", 0)) <= 0:
 		_falhar("Uma coleta válida não gerou a recompensa definida pelo servidor."); return
