@@ -22,6 +22,22 @@ func _initialize() -> void:
 	if not ClienteMundo.construir_solicitacao_criatura("floresta_arcana", "bosque", "copas", "fauna arboricola", "B", 42, false).is_empty():
 		_falhar("Aceitou slot de variação inválido.")
 		return
+	var Variacoes = preload("res://scripts/sistema_variacoes_ecossistema.gd")
+	var plano := Variacoes.criar_plano({
+		"ecosystemId":"floresta_arcana",
+		"biome":"bosque_ancestral",
+		"habitat":"copas_altas",
+		"rank":"B",
+		"danger":42
+	}, 7)
+	if not bool(plano.get("ok", false)) or plano.get("plano", []).size() != 7:
+		_falhar("Não montou o plano de diversidade da floresta.")
+		return
+	for parametro in plano.get("plano", []):
+		var slot := str(parametro.get("variationSlot", ""))
+		if not slot.is_valid_identifier() or "ó" in slot:
+			_falhar("Gerou um slot incompatível com o contrato ASCII do Worker: " + slot)
+			return
 	if ClienteMundo.resposta_criatura_gerada_valida(null):
 		_falhar("Aceitou resposta nula do Worker.")
 		return
