@@ -114,7 +114,7 @@ func _executar() -> void:
 		_falhar("O renderizador de combate precisa reconhecer a mesma família visual da criatura do mapa.")
 		return
 	var visual_mapa := VisualCriaturaMapa.new()
-	visual_mapa.configurar({"id":"aranha_teste","nome":"Aranha Arcana","especieId":"aranha_arcana","habitat":"copa_arvores","bioma":"bosque_nevoento","identidadeVisual":{"corBase":"#9b65bd"},"mutacoes":[{"id":"olhos_arcanos"}]})
+	visual_mapa.configurar({"id":"aranha_teste","nome":"Aranha Arcana","especieId":"especie_001","tipoCorpo":"inseto","habitat":"copa_arvores","bioma":"bosque_nevoento","identidadeVisual":{"corBase":"#9b65bd"},"mutacoes":[{"id":"olhos_arcanos"}]})
 	if visual_mapa.obter_familia_visual() != PalcoCombate.obter_familia_visual_inimigo(inimigo_visual):
 		_falhar("Mapa e combate precisam resolver a mesma família visual para a mesma espécie.")
 		return
