@@ -161,6 +161,10 @@ var modo_venda_loja_aurelia := false
 var aguardando_transacao_loja_aurelia := false
 var servico_loja_aberto := false
 var estava_perto_loja_aurelia := false
+var painel_clinica: PanelContainer
+var texto_estado_clinica: Label
+var botao_tratamento_clinica: Button
+var tratamento_clinica_pendente := false
 var painel_coleta_recursos: PanelContainer
 var texto_coleta_recursos: Label
 var botao_coletar_recurso: Button
@@ -194,6 +198,7 @@ func _process(delta: float) -> void:
 	_atualizar_interface_viajante_clareira()
 	_atualizar_interface_guarda_aurelia()
 	_atualizar_interface_loja_aurelia()
+	_atualizar_interface_clinica()
 	_atualizar_interface_coleta_recursos()
 	_atualizar_interacao_estabelecimentos()
 	var ataque: Dictionary = estado_serpente_publico.get("ataquePreparando", {})
@@ -300,6 +305,7 @@ func _ready() -> void:
 	_criar_interface_guarda_aurelia()
 	_criar_mercador_aurelia()
 	_criar_interface_loja_aurelia()
+	_criar_interface_clinica()
 	_criar_interface_coleta_recursos()
 	_criar_interface_portas_estabelecimentos()
 	if not estabelecimento_atual_id.is_empty():
@@ -307,6 +313,7 @@ func _ready() -> void:
 	RedeMultiplayer.resultado_coleta_recurso.connect(_ao_resultado_coleta_recurso)
 	RedeMultiplayer.resultado_compra_loja.connect(_ao_resultado_compra_loja)
 	RedeMultiplayer.resultado_venda_loja.connect(_ao_resultado_venda_loja)
+	RedeMultiplayer.resultado_tratamento_clinica.connect(_ao_resultado_tratamento_clinica)
 	queue_redraw()
 
 
@@ -675,6 +682,78 @@ func _ao_resultado_venda_loja(sucesso: bool, mensagem: String) -> void:
 		texto_estado_loja_aurelia.text = mensagem
 	_reconstruir_lista_loja_aurelia()
 	_preparar_botoes_loja_aurelia()
+
+
+func _criar_interface_clinica() -> void:
+	var camada := get_node_or_null("InterfaceLojaAurelia") as CanvasLayer
+	if not is_instance_valid(camada):
+		return
+	painel_clinica = PanelContainer.new()
+	painel_clinica.name = "PainelClinicaMaelis"
+	painel_clinica.position = Vector2(14.0, 72.0)
+	painel_clinica.custom_minimum_size = Vector2(200.0, 82.0)
+	painel_clinica.visible = false
+	var estilo := StyleBoxFlat.new()
+	estilo.bg_color = Color("#202a32", 0.97)
+	estilo.border_color = Color("#8eb8bd", 0.94)
+	estilo.set_border_width_all(1)
+	estilo.set_corner_radius_all(10)
+	estilo.content_margin_left = 5
+	estilo.content_margin_right = 5
+	estilo.content_margin_top = 4
+	estilo.content_margin_bottom = 4
+	painel_clinica.add_theme_stylebox_override("panel", estilo)
+	camada.add_child(painel_clinica)
+	var coluna := VBoxContainer.new()
+	coluna.add_theme_constant_override("separation", 3)
+	painel_clinica.add_child(coluna)
+	var titulo := Label.new()
+	titulo.text = "CLÍNICA • MAELIS"
+	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	titulo.add_theme_font_size_override("font_size", 9)
+	titulo.add_theme_color_override("font_color", Color("#b9e1df"))
+	coluna.add_child(titulo)
+	texto_estado_clinica = Label.new()
+	texto_estado_clinica.text = "Tratamento completo restaura vida e mana."
+	texto_estado_clinica.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	texto_estado_clinica.add_theme_font_size_override("font_size", 7)
+	coluna.add_child(texto_estado_clinica)
+	botao_tratamento_clinica = Button.new()
+	botao_tratamento_clinica.text = "Tratar • 25 Bronzhar"
+	botao_tratamento_clinica.custom_minimum_size = Vector2(0.0, 22.0)
+	botao_tratamento_clinica.add_theme_font_size_override("font_size", 8)
+	botao_tratamento_clinica.pressed.connect(_solicitar_tratamento_clinica)
+	coluna.add_child(botao_tratamento_clinica)
+
+
+func _atualizar_interface_clinica() -> void:
+	if not is_instance_valid(painel_clinica) or not is_instance_valid(jogador):
+		return
+	var perto := estabelecimento_atual_id == "aurelia_clinica" and jogador.global_position.distance_to(Vector2(120.0, 78.0)) <= 58.0
+	painel_clinica.visible = perto and painel_clinica.visible
+	if not perto:
+		tratamento_clinica_pendente = false
+		if is_instance_valid(botao_tratamento_clinica):
+			botao_tratamento_clinica.disabled = false
+
+
+func _solicitar_tratamento_clinica() -> void:
+	if tratamento_clinica_pendente or estabelecimento_atual_id != "aurelia_clinica" or not is_instance_valid(jogador):
+		return
+	if jogador.global_position.distance_to(Vector2(120.0, 78.0)) > 58.0:
+		return
+	tratamento_clinica_pendente = true
+	botao_tratamento_clinica.disabled = true
+	texto_estado_clinica.text = "Maelis está preparando o tratamento..."
+	RedeMultiplayer.solicitar_tratamento_clinica()
+
+
+func _ao_resultado_tratamento_clinica(sucesso: bool, mensagem: String) -> void:
+	tratamento_clinica_pendente = false
+	if is_instance_valid(texto_estado_clinica):
+		texto_estado_clinica.text = mensagem
+	if is_instance_valid(botao_tratamento_clinica):
+		botao_tratamento_clinica.disabled = false
 
 
 func _criar_interface_coleta_recursos() -> void:
@@ -2693,6 +2772,13 @@ func _abrir_apresentacao_interior(id: String) -> bool:
 
 func _ao_interacao_servico_interior(id: String) -> void:
 	if id != estabelecimento_atual_id:
+		return
+	if id != "aurelia_clinica" and is_instance_valid(painel_clinica):
+		painel_clinica.visible = false
+	if id == "aurelia_clinica":
+		painel_clinica.visible = true
+		texto_estado_clinica.text = "Restauração completa de vida e mana por 25 Bronzhar."
+		botao_tratamento_clinica.disabled = tratamento_clinica_pendente
 		return
 	if id == "aurelia_guilda":
 		npc_missoes_atual = "orven_guilda"
