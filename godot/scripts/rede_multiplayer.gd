@@ -1175,7 +1175,11 @@ func iniciar_servidor(porta: int = PORTA_PADRAO, maximo_jogadores: int = MAXIMO_
 		_limpar_peer()
 		_mudar_estado(EstadoConexao.FALHA)
 		return ERR_FILE_CORRUPT
-	var alocacao_territorios := SISTEMA_ALOCACAO_TERRITORIOS_ECOLOGICOS.alocar_territorios(_repositorio_criaturas, _repositorio_grupos, LIMITE_GRUPOS_MUNDO)
+	var grupos_ja_persistidos := _repositorio_grupos.listar_todos_grupos().size()
+	var vagas_territorios := maxi(0, LIMITE_GRUPOS_MUNDO - grupos_ja_persistidos)
+	var alocacao_territorios := {"ok":true,"atribuídos":0}
+	if vagas_territorios > 0:
+		alocacao_territorios = SISTEMA_ALOCACAO_TERRITORIOS_ECOLOGICOS.alocar_territorios(_repositorio_criaturas, _repositorio_grupos, vagas_territorios)
 	if not bool(alocacao_territorios.get("ok", false)):
 		push_error("Falha ao alocar territórios ecológicos: " + str(alocacao_territorios.get("erro", "")))
 		_limpar_peer()
