@@ -296,10 +296,11 @@ static func validar_tabela_criatura(tabela: Array) -> bool:
 	var quantidade_materiais := 0
 	for entrada in tabela:
 		var item_id := str(entrada.get("itemId", "")).strip_edges()
-		if ids.has(item_id):
+		var categoria := str(entrada.get("categoria", "material")).to_lower()
+		if ids.has(item_id) or not ["material", "equipamento"].has(categoria):
 			return false
 		ids[item_id] = true
-		if str(entrada.get("categoria", "material")).to_lower() == "material":
+		if categoria == "material":
 			quantidade_materiais += 1
 			familias[str(entrada.get("familiaMaterialId", "")).to_lower()] = true
 	return quantidade_materiais >= 3 and familias.size() >= 2
