@@ -190,9 +190,12 @@ test("valida limites de equipamentos e recompensa obrigatória de chefes", async
     ...criatura,
     ecologia: { ...criatura.ecologia, papelEcologico: "predador", dieta: "carne" }
   }, contexto), false);
+  assert.equal(validGeneratedCreature({
+    ...criatura, habitat: "agua_doce"
+  }, { ...contexto, habitat: "agua_doce", variationSlot: "fauna_herbivoro_00" }), false);
   assert.equal(validGeneratedCreature(criatura, {
-    ...contexto, habitat: "agua_doce", variationSlot: "fauna_aquatico_00"
-  }), false); // papel herbívoro não é classificado como aquático
+    ...contexto, variationSlot: "fauna_aquatico_00"
+  }), false);
   assert.equal(validGeneratedCreature({
     ...criatura, habitat: "agua_doce",
     ecologia: { ...criatura.ecologia, papelEcologico: "aquatico", dieta: "recursos_aquaticos" }
