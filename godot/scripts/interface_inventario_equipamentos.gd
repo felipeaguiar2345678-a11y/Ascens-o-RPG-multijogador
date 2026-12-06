@@ -163,11 +163,11 @@ func _criar_interface() -> void:
 	rolagem_itens.add_child(lista_inventario)
 
 	var titulo_oficina := Label.new()
-	titulo_oficina.text = "Oficina dos Viajantes"
+	titulo_oficina.text = "Bancada da Ferraria"
 	titulo_oficina.add_theme_font_size_override("font_size", 13)
 	coluna.add_child(titulo_oficina)
 	var descricao_oficina := Label.new()
-	descricao_oficina.text = "Fabrique equipamentos usando materiais coletados."
+	descricao_oficina.text = "Forje equipamentos com os materiais da sua mochila. A bancada só funciona dentro da Ferraria de Aurélia."
 	descricao_oficina.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	descricao_oficina.add_theme_font_size_override("font_size", 10)
 	coluna.add_child(descricao_oficina)
@@ -211,7 +211,7 @@ func _atualizar_oficina() -> void:
 	_limpar(lista_oficina)
 	if not _oficina_disponivel:
 		var aviso := Label.new()
-		aviso.text = "Aproxime-se da Bancada dos Viajantes na Clareira para fabricar."
+		aviso.text = "Entre na Ferraria de Aurélia e aproxime-se da bancada do ferreiro para fabricar."
 		aviso.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		aviso.add_theme_font_size_override("font_size", 10)
 		lista_oficina.add_child(aviso)
