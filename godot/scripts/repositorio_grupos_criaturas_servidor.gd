@@ -262,7 +262,16 @@ func fugir_da_devastacao(grupo_id: String, centro_zona: Vector2, raio_zona: floa
 				break
 		if ocupado:
 			continue
+		var especie_origem: Dictionary = repositorio_criaturas.obter_criatura(str(grupo.get("especieId", "")))
+		# Grupos legados com metadados históricos não verificáveis mantêm a rota
+		# compatível. Para grupos modernos, a origem válida ativa a validação real.
+		var validar_terreno := _posicao_corresponde_a_ecologia(centro_atual, str(grupo.get("ecossistemaId", "")), str(grupo.get("bioma", "")), str(grupo.get("habitat", "")))
 		var individuos: Array = grupo.get("individuos", [])
+		var individuos_novos: Array = []
+		var especie_destino := especie_origem.duplicate(true)
+		especie_destino["ecossistemaId"] = ecossistema_novo
+		especie_destino["bioma"] = bioma_novo
+		especie_destino["habitat"] = habitat_novo
 		for indice in range(individuos.size()):
 			var individuo: Dictionary = individuos[indice].duplicate(true)
 			var posicao: Dictionary = individuo.get("posicaoMundo", {})
@@ -270,11 +279,16 @@ func fugir_da_devastacao(grupo_id: String, centro_zona: Vector2, raio_zona: floa
 			if deslocamento.length() > raio_novo - 5.0:
 				deslocamento = deslocamento.normalized() * (raio_novo - 5.0)
 			var nova_posicao := centro_novo + deslocamento
+			if validar_terreno and not SISTEMA_AMBIENTES_MUNDO.contexto_corresponde_a_especie(SISTEMA_AMBIENTES_MUNDO.obter_contexto(nova_posicao), especie_destino):
+				individuos_novos.clear()
+				break
 			individuo["posicaoMundo"] = {"x":nova_posicao.x,"y":nova_posicao.y}
 			if bool(individuo.get("vivo", true)):
 				individuo["estadoMundo"] = "fugindo_da_devastacao"
-			individuos[indice] = individuo
-		grupo["individuos"] = individuos
+			individuos_novos.append(individuo)
+		if validar_terreno and (not SISTEMA_AMBIENTES_MUNDO.contexto_corresponde_a_especie(SISTEMA_AMBIENTES_MUNDO.obter_contexto(centro_novo), especie_destino) or individuos_novos.size() != individuos.size()):
+			continue
+		grupo["individuos"] = individuos_novos if validar_terreno else _posicionar_individuos_migracao_legada(individuos, centro_atual, centro_novo, raio_novo)
 		var territorio_origem := territorio_atual.duplicate(true)
 		var ecossistema_anterior := str(grupo.get("ecossistemaId", ""))
 		var retorno_existente: Dictionary = grupo.get("retornoDevastacao", {})
@@ -299,6 +313,32 @@ func fugir_da_devastacao(grupo_id: String, centro_zona: Vector2, raio_zona: floa
 			return {"ok":false,"erro":"Não foi possível persistir a fuga da fauna."}
 		return {"ok":true,"fugiu":true,"rotaId":rota_id,"grupo":grupo.duplicate(true)}
 	return {"ok":true,"fugiu":false,"motivo":"sem_rota_segura"}
+
+
+## Valida uma posição contra a classificação real do mapa, sem confiar apenas na rota declarada.
+func _posicao_corresponde_a_ecologia(posicao: Vector2, ecossistema: String, bioma: String, habitat: String) -> bool:
+	if ecossistema.is_empty() or bioma.is_empty() or habitat.is_empty():
+		return false
+	var contexto := SISTEMA_AMBIENTES_MUNDO.obter_contexto(posicao)
+	return str(contexto.get("ecossistemaId", "")) == ecossistema and str(contexto.get("bioma", "")) == bioma and str(contexto.get("habitat", "")) == habitat
+
+
+## Mantém o deslocamento proporcional dos grupos históricos sem reclassificar
+## metadados antigos que não possuem correspondência com o mapa atual.
+func _posicionar_individuos_migracao_legada(individuos: Array, centro_origem: Vector2, centro_destino: Vector2, raio_destino: float) -> Array:
+	var resultado: Array = []
+	for membro in individuos:
+		var individuo: Dictionary = membro.duplicate(true)
+		var dados: Dictionary = individuo.get("posicaoMundo", {})
+		var deslocamento := Vector2(float(dados.get("x", centro_origem.x)), float(dados.get("y", centro_origem.y))) - centro_origem
+		if deslocamento.length() > raio_destino - 5.0:
+			deslocamento = deslocamento.normalized() * (raio_destino - 5.0)
+		var nova_posicao := centro_destino + deslocamento
+		individuo["posicaoMundo"] = {"x":nova_posicao.x,"y":nova_posicao.y}
+		if bool(individuo.get("vivo", true)):
+			individuo["estadoMundo"] = "fugindo_da_devastacao"
+		resultado.append(individuo)
+	return resultado
 
 
 ## Reocupa o território de origem quando todas as cicatrizes que o atingiam expiraram.
