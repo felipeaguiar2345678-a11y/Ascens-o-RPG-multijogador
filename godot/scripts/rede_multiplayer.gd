@@ -6281,6 +6281,8 @@ func tentar_iniciar_encontro_grupo_servidor(
 				continue
 			if _reservas_encontros.esta_reservado(str(grupo.get("grupoId", "")), str(individuo.get("individuoId", "")), peer_id, str(_uid_por_peer.get(peer_id, "")), int(Time.get_unix_time_from_system())):
 				continue
+			if _individuo_reservado_em_encontro_ally(str(grupo.get("grupoId", "")), str(individuo.get("individuoId", ""))):
+				continue
 			var dados_posicao: Dictionary = individuo.get("posicaoMundo", {})
 			var posicao := Vector2(float(dados_posicao.get("x", -10000.0)), float(dados_posicao.get("y", -10000.0)))
 			var contexto_individuo := SISTEMA_AMBIENTES_MUNDO.obter_contexto(posicao)
@@ -6360,9 +6362,11 @@ func iniciar_combate_grupo_servidor(peer_id: int, criaturas_servidor: Array) -> 
 	var reserva_grupo_id := str(criaturas_catalogadas[0].get("grupoId", ""))
 	var ids_individuos_reservados: Array = []
 	for criatura_reservada in criaturas_catalogadas:
-		if str(criatura_reservada.get("grupoId", "")) != reserva_grupo_id or str(criatura_reservada.get("individuoId", "")).is_empty():
+		var grupo_individuo := str(criatura_reservada.get("grupoId", ""))
+		var id_individuo := str(criatura_reservada.get("individuoId", ""))
+		if grupo_individuo != reserva_grupo_id or id_individuo.is_empty() or _individuo_reservado_em_encontro_ally(grupo_individuo, id_individuo):
 			return false
-		ids_individuos_reservados.append(str(criatura_reservada.get("individuoId", "")))
+		ids_individuos_reservados.append(id_individuo)
 	if reserva_grupo_id.is_empty() or not _reservas_encontros.reservar(reserva_grupo_id, ids_individuos_reservados, uid, peer_id, int(Time.get_unix_time_from_system())):
 		return false
 	_combates_por_peer[peer_id] = {"estado":estado_inicial,"criatura":primeira_criatura,"criaturas":criaturas_catalogadas,"reservaEncontro":{"grupoId":reserva_grupo_id,"individuos":ids_individuos_reservados,"peerId":peer_id},"uidSessao":str(_uid_por_peer.get(peer_id, "")),"geracaoSessao":int(_geracao_sessao_por_peer.get(peer_id, -1))}
