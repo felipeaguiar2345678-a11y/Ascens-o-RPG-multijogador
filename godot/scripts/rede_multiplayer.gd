@@ -1990,6 +1990,7 @@ func _limpar_autenticacao_se_corresponder(peer_id: int, uid: String, geracao: in
 	if limpar_sessao:
 		_uid_por_peer.erase(peer_id)
 		_geracao_sessao_por_peer.erase(peer_id)
+		_ultimo_habitat_descoberto_por_peer.erase(peer_id)
 		_intencao_sala_por_peer.erase(peer_id)
 		_perfil_por_peer.erase(peer_id)
 	return true
