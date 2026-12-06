@@ -37,6 +37,7 @@ O catálogo recebe criaturas completas fornecidas por um gerador confiável. As 
 - Ao iniciar um combate, o servidor recupera a criatura pelo ID no catálogo; se ainda não estiver registrada, tenta registrar os dados recebidos da lógica interna confiável.
 - O estado de combate usa os atributos da cópia persistida, e não um pacote de atributos enviado pelo cliente.
 - O início do encontro registra a descoberta para o UID autenticado.
+- A aproximação de até 72 unidades de um indivíduo vivo de grupo selvagem agora agenda uma verificação assíncrona pelo host, limitada a uma consulta por peer a cada 750 ms. O combate usa até três indivíduos reais do mesmo grupo; o servidor confirma habitat, distância, vida, sessão e intervalo entre encontros antes de iniciar. A verificação é desacoplada do RPC de movimento.
 - Uma vitória confirmada registra a derrota global e individual antes de conceder os drops.
 - `RedeMultiplayer.tentar_iniciar_encontro_servidor` é a porta interna para a lógica confiável do mundo: recebe o ecossistema, bioma, perigo e autorização de chefe calculados no servidor, consulta o catálogo, seleciona uma criatura e inicia o combate. Não é RPC e não aceita chamadas de clientes.
 - O método exige jogador autenticado, personagem criado, presença no mundo, ausência de combate ativo e intervalo mínimo de 30 segundos entre encontros iniciados para o mesmo jogador.
