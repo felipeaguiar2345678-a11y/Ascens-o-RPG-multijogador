@@ -442,6 +442,16 @@ func contexto_permite_vegetacao(contexto: Dictionary) -> bool:
 	return terreno == "terrestre" and habitat != "urbano"
 
 
+## Cobertura verde é uma escolha do bioma, não um preenchimento universal.
+## Deserto e montanhas recebem rochas próprias e não devem ganhar samambaias
+## ou gramados genéricos só porque sobrou um ponto aleatório.
+func contexto_permite_cobertura_verde(contexto: Dictionary) -> bool:
+	if not contexto_permite_vegetacao(contexto):
+		return false
+	var ecossistema := str(contexto.get("ecossistemaId", ""))
+	return ecossistema in ["floresta_arcana", "central", "sombras"]
+
+
 func _criar_vegetacao_regiao(regiao: Node3D, chave: Vector2i) -> void:
 	var centro_mundo := _posicao_mundo(chave, tamanho_regiao_3d * 0.5, tamanho_regiao_3d * 0.5)
 	var contexto_centro := AMBIENTES.obter_contexto(centro_mundo)
@@ -485,15 +495,15 @@ func _criar_vegetacao_regiao(regiao: Node3D, chave: Vector2i) -> void:
 			modelo = MODELOS_ARBUSTOS[rng.randi_range(0, MODELOS_ARBUSTOS.size() - 1)]
 			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.55, 0.9), rng.randf_range(0.0, TAU))
 			arbustos += 1
-		elif ecossistema == "deserto_ancestral" and pedras < 5 and sorte < 0.45:
+		elif ecossistema == "deserto_ancestral" and pedras < 8 and sorte < 0.72:
 			modelo = MODELOS_PEDRAS[rng.randi_range(0, MODELOS_PEDRAS.size() - 1)]
 			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.45, 1.05), rng.randf_range(0.0, TAU))
 			pedras += 1
-		elif ecossistema == "montanhas_gelidas" and pedras < 5 and sorte < 0.48:
+		elif ecossistema == "montanhas_gelidas" and pedras < 7 and sorte < 0.62:
 			modelo = MODELOS_PEDRAS[rng.randi_range(1, MODELOS_PEDRAS.size() - 1)]
 			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.55, 1.2), rng.randf_range(0.0, TAU))
 			pedras += 1
-		elif cobertura < 9 and sorte < (0.72 if ecossistema == "floresta_arcana" else 0.28):
+		elif contexto_permite_cobertura_verde(contexto) and cobertura < 9 and sorte < (0.72 if ecossistema == "floresta_arcana" else 0.28):
 			modelo = MODELOS_COBERTURA[rng.randi_range(0, MODELOS_COBERTURA.size() - 1)]
 			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.42, 0.72), rng.randf_range(0.0, TAU))
 			cobertura += 1
