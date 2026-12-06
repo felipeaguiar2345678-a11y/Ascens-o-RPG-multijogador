@@ -4170,6 +4170,39 @@ func _peer_em_combate_ativo(peer_id: int) -> bool:
 func _peer_esta_em_interior(peer_id: int) -> bool:
 	return _estado_espacial_interiores.estados_por_peer.has(peer_id)
 
+
+func _validar_acesso_loja_interior(peer_id: int, item_id: String, venda: bool) -> Dictionary:
+	if not _estado_espacial_interiores.estados_por_peer.has(peer_id):
+		return {"ok": false, "erro": "Entre no estabelecimento para negociar com o comerciante."}
+	var estado_interior: Dictionary = _estado_espacial_interiores.estados_por_peer[peer_id]
+	var estabelecimento_id := str(estado_interior.get("estabelecimento_id", ""))
+	var posicao_local: Vector2 = estado_interior.get("posicao_local", Vector2.ZERO)
+	if posicao_local.distance_to(Vector2(120.0, 78.0)) > 58.0:
+		return {"ok": false, "erro": "Aproxime-se do comerciante dentro do estabelecimento."}
+	if venda:
+		if estabelecimento_id not in ["aurelia_mercado_armas", "aurelia_mercado_armaduras"]:
+			return {"ok": false, "erro": "A venda de materiais só está disponível nos mercados de armas e armaduras."}
+		return {"ok": true}
+	var produto := SistemaLojaAurelia.obter_produto(item_id)
+	if produto.is_empty():
+		return {"ok": false, "erro": "Produto não encontrado."}
+	var categoria := str(produto.get("categoria", ""))
+	var estabelecimento_esperado := ""
+	match categoria:
+		"arma":
+			estabelecimento_esperado = "aurelia_mercado_armas"
+		"equipamento":
+			estabelecimento_esperado = "aurelia_mercado_armaduras"
+		"consumivel":
+			estabelecimento_esperado = "aurelia_alquimia"
+		_:
+			return {"ok": false, "erro": "Este produto não é vendido por um comerciante de Aurélia."}
+	if estabelecimento_id != estabelecimento_esperado:
+		return {"ok": false, "erro": "Esse produto pertence a outro estabelecimento."}
+	return {"ok": true}
+
+
+
 ## A seleção é validada e persistida pelo servidor autenticado.
 func solicitar_selecionar_invocacao(invocacao_id: String) -> void:
 	if estado == EstadoConexao.CONECTADO and not invocacao_id.strip_edges().is_empty():
@@ -4724,15 +4757,12 @@ func _executar_compra_loja(peer_id: int, item_id: String, quantidade: int) -> vo
 	var geracao := int(_geracao_sessao_por_peer[peer_id])
 	if not _sessao_autenticacao_ativa(peer_id, uid, geracao):
 		return
-	if _peer_esta_em_interior(peer_id):
-		_enviar_resultado_compra_loja(peer_id, false, "Saia do interior para acessar os serviços externos disponíveis.")
-		return
 	if _peer_em_combate_ativo(peer_id):
 		_enviar_resultado_compra_loja(peer_id, false, "Não é possível comprar durante um combate.")
 		return
-	var posicao_jogador: Variant = _jogadores_no_mundo.get(peer_id, null)
-	if not (posicao_jogador is Vector2) or not SistemaLojaAurelia.esta_perto_da_loja(posicao_jogador):
-		_enviar_resultado_compra_loja(peer_id, false, "Aproxime-se da barraca do mercador em Aurélia.")
+	var acesso := _validar_acesso_loja_interior(peer_id, item_id, false)
+	if not bool(acesso.get("ok", false)):
+		_enviar_resultado_compra_loja(peer_id, false, str(acesso.get("erro", "Acesso à loja recusado.")))
 		return
 	var resultado: Dictionary = _repositorio_perfis.comprar_item_loja(uid, item_id, quantidade)
 	if not bool(resultado.get("ok", false)):
@@ -4810,15 +4840,12 @@ func _executar_venda_loja(peer_id: int, item_id: String, quantidade: int) -> voi
 	var geracao := int(_geracao_sessao_por_peer[peer_id])
 	if not _sessao_autenticacao_ativa(peer_id, uid, geracao):
 		return
-	if _peer_esta_em_interior(peer_id):
-		_enviar_resultado_venda_loja(peer_id, false, "Saia do interior para acessar os serviços externos disponíveis.")
-		return
 	if _peer_em_combate_ativo(peer_id):
 		_enviar_resultado_venda_loja(peer_id, false, "Não é possível vender durante um combate.")
 		return
-	var posicao_jogador: Variant = _jogadores_no_mundo.get(peer_id, null)
-	if not (posicao_jogador is Vector2) or not SistemaLojaAurelia.esta_perto_da_loja(posicao_jogador):
-		_enviar_resultado_venda_loja(peer_id, false, "Aproxime-se da barraca do mercador em Aurélia.")
+	var acesso := _validar_acesso_loja_interior(peer_id, item_id, true)
+	if not bool(acesso.get("ok", false)):
+		_enviar_resultado_venda_loja(peer_id, false, str(acesso.get("erro", "Acesso à loja recusado.")))
 		return
 	var resultado: Dictionary = _repositorio_perfis.vender_item_loja(uid, item_id, quantidade)
 	if not bool(resultado.get("ok", false)):
