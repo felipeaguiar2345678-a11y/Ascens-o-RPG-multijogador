@@ -2701,8 +2701,10 @@ func _ao_snapshot_interior_estabelecimento(estado: Dictionary) -> void:
 
 func _atualizar_proximidade_oficina() -> void:
 	var interface_mochila := get_node_or_null("InterfaceInventarioEquipamentos")
-	if interface_mochila != null and interface_mochila.has_method("definir_oficina_disponivel") and is_instance_valid(jogador):
-		interface_mochila.definir_oficina_disponivel(SISTEMA_OFICINA.esta_perto_da_bancada(jogador.global_position))
+	if interface_mochila == null or not interface_mochila.has_method("definir_oficina_disponivel") or not is_instance_valid(jogador):
+		return
+	var perto_da_bancada := estabelecimento_atual_id == "aurelia_ferraria" and jogador.global_position.distance_to(Vector2(120.0, 112.0)) <= 55.0
+	interface_mochila.definir_oficina_disponivel(perto_da_bancada)
 
 func _desenhar_clareira_inicial() -> void:
 	var centro := Vector2(1190.0, 1120.0)
