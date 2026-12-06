@@ -70,6 +70,7 @@ func _capturar() -> void:
 		var vegetacao_total := 0
 		var vegetacao_floresta := 0
 		var cobertura_verde_total := 0
+		var pedras_total := 0
 		for chave in gerenciador.get("_regioes_carregadas").keys():
 			var regiao := gerenciador.get("_regioes_carregadas")[chave] as Node3D
 			chaves_atuais.append(str(chave))
@@ -87,6 +88,8 @@ func _capturar() -> void:
 					vegetacao_floresta += 1
 				if filho.is_in_group("cobertura_verde_25d"):
 					cobertura_verde_total += 1
+				if filho.is_in_group("pedra_25d"):
+					pedras_total += 1
 		chaves_atuais.sort()
 		if not chaves_anteriores.is_empty() and chaves_atuais == chaves_anteriores:
 			push_error("A travessia não substituiu o conjunto de regiões carregadas.")
@@ -124,6 +127,10 @@ func _capturar() -> void:
 			push_error("As montanhas geladas receberam %d modelos de cobertura verde genérica." % cobertura_verde_total)
 			quit(1)
 			return
+		if ecossistema_esperado in ["deserto_ancestral", "montanhas_gelidas"] and pedras_total <= 0:
+			push_error("O bioma %s não recebeu modelos de rocha específicos." % ecossistema_esperado)
+			quit(1)
+			return
 		var habitat_esperado := str(vista["habitat"])
 		if not habitat_esperado.is_empty():
 			if str(contexto_vista.get("habitat", "")) != habitat_esperado:
@@ -156,7 +163,7 @@ func _capturar() -> void:
 			push_error("Falha ao salvar captura regional %s: %s" % [destino, erro])
 			quit(1)
 			return
-		print("CAPTURA_REGIONAL=%s regioes=%d vegetacao=%d vegetacao_floresta=%d cobertura_verde=%d" % [destino, quantidade, vegetacao_total, vegetacao_floresta, cobertura_verde_total])
+		print("CAPTURA_REGIONAL=%s regioes=%d vegetacao=%d vegetacao_floresta=%d cobertura_verde=%d pedras=%d" % [destino, quantidade, vegetacao_total, vegetacao_floresta, cobertura_verde_total, pedras_total])
 
 	print("OK: mapa regional 2.5D carregou nove regiões e atualizou a vizinhança durante a travessia.")
 	quit(0)
