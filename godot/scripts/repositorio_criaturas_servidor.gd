@@ -330,7 +330,7 @@ func reconstruir_relacoes_alimentares() -> Dictionary:
 	banco["criaturas"] = novas
 	if not _gravar_banco(banco):
 		return {"ok":false,"erro":"Não foi possível persistir a rede alimentar."}
-	return {"ok":true,"alterou":true,"relacoesCriadas":int(resultado.get("relacoesCriadas", 0))}
+	return {"ok":true,"alterou":true,"relacoesCriadas":int(resultado.get("relacoesCriadas", 0)),"fontesCriadas":int(resultado.get("fontesCriadas", 0))}
 
 ## Registra uma aparição temporária no mundo para uma espécie recém-gerada.
 ## A posição vem exclusivamente do servidor; não exige que a criatura já tenha vencido um jogador.
