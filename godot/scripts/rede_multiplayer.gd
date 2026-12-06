@@ -1935,8 +1935,8 @@ func _ao_jogador_desconectado(id_jogador: int) -> void:
 			var agora_desconexao := int(Time.get_unix_time_from_system())
 			combate_pendente["expiraUnix"] = agora_desconexao + PRAZO_RECONEXAO_COMBATE_SEGUNDOS
 			combate_pendente["peerIdReserva"] = id_jogador
-			_renovar_reserva_encontro_combate(id_jogador, combate_pendente)
-			_combates_pendentes_por_uid[uid_desconectado] = combate_pendente
+			if _renovar_reserva_encontro_combate(id_jogador, combate_pendente):
+				_combates_pendentes_por_uid[uid_desconectado] = combate_pendente
 	_combates_por_peer.erase(id_jogador)
 	_ultima_acao_combate_ms.erase(id_jogador)
 	_perfil_por_peer.erase(id_jogador)
