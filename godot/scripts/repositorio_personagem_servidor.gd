@@ -1128,12 +1128,26 @@ func conceder_recompensa_encontro(uid: String, encontro_id: String, experiencia:
 		var encontrado := false
 		for item_existente in inventario:
 			var mesma_origem := str(item_existente.get("origemCriaturaId", "")) == str(drop.get("origemCriaturaId", ""))
-			if str(item_existente.get("itemId", "")) == item_id and str(item_existente.get("raridade", "")) == raridade and mesma_origem:
+			var mesma_familia := str(item_existente.get("familiaMaterialId", "")) == str(drop.get("familiaMaterialId", ""))
+			if str(item_existente.get("itemId", "")) == item_id and str(item_existente.get("raridade", "")) == raridade and mesma_origem and mesma_familia:
 				item_existente["quantidade"] = int(item_existente.get("quantidade", 0)) + quantidade
+				for campo_origem in ["origemCriaturaNome", "origemEcossistemaId", "origemBioma", "origemHabitat", "chanceDropPercentual"]:
+					if drop.has(campo_origem) and not item_existente.has(campo_origem):
+						item_existente[campo_origem] = drop[campo_origem]
 				encontrado = true
 				break
 		if not encontrado:
-			inventario.append({"itemId":item_id,"nome":str(drop.get("nome", item_id)),"categoria":str(drop.get("categoria", "material")),"raridade":raridade,"quantidade":quantidade,"origemCriaturaId":str(drop.get("origemCriaturaId", "")),"modeloCompanheiro":drop.get("modeloCompanheiro", {})})
+			var novo_item := {
+				"itemId":item_id, "familiaMaterialId":str(drop.get("familiaMaterialId", "")),
+				"nome":str(drop.get("nome", item_id)), "categoria":str(drop.get("categoria", "material")),
+				"raridade":raridade, "quantidade":quantidade,
+				"origemCriaturaId":str(drop.get("origemCriaturaId", "")),
+				"modeloCompanheiro":drop.get("modeloCompanheiro", {})
+			}
+			for campo_origem in ["origemCriaturaNome", "origemEcossistemaId", "origemBioma", "origemHabitat", "chanceDropPercentual"]:
+				if drop.has(campo_origem):
+					novo_item[campo_origem] = drop[campo_origem]
+			inventario.append(novo_item)
 	perfil["experiencia"] = int(perfil.get("experiencia", 0)) + experiencia
 	perfil["inventario"] = inventario
 	perfil["moedas"] = moedas
