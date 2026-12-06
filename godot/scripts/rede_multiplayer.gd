@@ -4987,38 +4987,7 @@ func _processar_consulta_catalogo_drops_ferraria(peer_id: int) -> void:
 	var posicao_local: Vector2 = interior.get("posicao_local", Vector2.ZERO)
 	if not SISTEMA_ACESSO_OFICINA_INTERIOR.esta_no_alcance(estabelecimento_id, posicao_local):
 		return
-	var catalogo: Array = []
-	for criatura in _repositorio_criaturas.listar_todas_as_criaturas_catalogadas():
-		if not (criatura is Dictionary):
-			continue
-		var tabela: Array = criatura.get("tabelaDrops", []) if criatura.get("tabelaDrops", []) is Array else []
-		for drop in tabela:
-			if not (drop is Dictionary) or str(drop.get("categoria", "material")) != "material":
-				continue
-			var familia := str(drop.get("familiaMaterialId", ""))
-			if not SistemaDrops.FAMILIAS_MATERIAIS.has(familia):
-				continue
-			catalogo.append({
-				"criaturaId":str(criatura.get("id", "")),
-				"criaturaNome":str(criatura.get("nome", "Criatura desconhecida")),
-				"ecossistemaId":str(criatura.get("ecossistemaId", "")),
-				"bioma":str(criatura.get("bioma", "")),
-				"habitat":str(criatura.get("habitat", "")),
-				"rank":str(criatura.get("rank", "E")),
-				"nivel":int(criatura.get("nivel", 1)),
-				"chefe":bool(criatura.get("chefe", false)),
-				"itemId":str(drop.get("itemId", "")),
-				"itemNome":str(drop.get("nome", drop.get("itemId", "Material"))),
-				"familiaMaterialId":familia,
-				"raridade":str(drop.get("raridade", "comum")),
-				"chanceBasePercentual":snappedf(clampf(float(drop.get("chance", 0.0)) * 100.0, 0.0, 100.0), 0.01),
-				"quantidadeMinima":int(drop.get("quantidadeMinima", 1)),
-				"quantidadeMaxima":int(drop.get("quantidadeMaxima", 1))
-			})
-			if catalogo.size() >= 1200:
-				break
-		if catalogo.size() >= 1200:
-			break
+	var catalogo: Array = SistemaDrops.catalogar_fontes_materiais(_repositorio_criaturas.listar_todas_as_criaturas_catalogadas(), 1200)
 	if peer_id == multiplayer.get_unique_id():
 		catalogo_drops_ferraria_recebido.emit(catalogo)
 	else:
