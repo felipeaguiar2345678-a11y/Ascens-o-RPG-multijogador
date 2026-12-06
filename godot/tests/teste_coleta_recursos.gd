@@ -16,7 +16,7 @@ func _initialize() -> void:
 		var contexto := Ambientes.obter_contexto(Vector2(float(no["x"]), float(no["y"])))
 		if contexto.is_empty() or str(contexto.get("bioma", "")) != str(no.get("bioma", "")):
 			_falhar("Um recurso foi distribuído fora do bioma declarado."); return
-		if str(contexto.get("tipoHabitat", "")) == "aquatico" or str(contexto.get("habitat", "")) == "urbano":
+		if bool(contexto.get("agua", false)) or str(contexto.get("terreno", "")) == "urbano":
 			_falhar("Um recurso terrestre foi criado em água ou área urbana."); return
 		biomas[str(no.get("bioma", ""))] = true
 	if biomas.size() < 3:
