@@ -111,14 +111,11 @@ static func _criar_estabelecimento(id: String, cor_parede: Color, cor_telhado: C
 	base.material_override = _material(Color("#786a58"))
 	raiz.add_child(base)
 
-	var fachada := MeshInstance3D.new()
-	fachada.name = "Fachada"
-	var corpo := BoxMesh.new()
-	corpo.size = Vector3(1.88, 1.42, 1.72)
-	fachada.mesh = corpo
-	fachada.position.y = 0.88
-	fachada.material_override = _material(cor_parede)
-	raiz.add_child(fachada)
+	# A fachada é construída em três partes: o vão central fica livre,
+	# sem uma parede invisível bloqueando a porta.
+	_adicionar_bloco(raiz, "Fachada_Esquerda", Vector3(-0.68, 0.88, 0.0), Vector3(0.52, 1.42, 1.72), cor_parede)
+	_adicionar_bloco(raiz, "Fachada_Direita", Vector3(0.68, 0.88, 0.0), Vector3(0.52, 1.42, 1.72), cor_parede)
+	_adicionar_bloco(raiz, "Fachada_Sobre_Porta", Vector3(0.0, 1.48, 0.0), Vector3(0.84, 0.22, 1.72), cor_parede)
 
 	var telhado := MeshInstance3D.new()
 	telhado.name = "Telhado"
@@ -141,7 +138,23 @@ static func _criar_estabelecimento(id: String, cor_parede: Color, cor_telhado: C
 	porta.position = Vector3(0.0, 0.61, 0.91)
 	porta.material_override = _material(Color("#49362b"))
 	porta.set_meta("estabelecimento_id", id)
+	porta.set_meta("interacao_porta", true)
 	raiz.add_child(porta)
+
+	var area_porta := Area3D.new()
+	area_porta.name = "AreaEntrada"
+	area_porta.position = Vector3(0.0, 0.9, 1.05)
+	area_porta.collision_layer = 0
+	area_porta.collision_mask = 1
+	area_porta.monitoring = true
+	area_porta.set_meta("estabelecimento_id", id)
+	area_porta.set_meta("tipo_interacao", "entrar_estabelecimento")
+	var alcance := CollisionShape3D.new()
+	var volume := BoxShape3D.new()
+	volume.size = Vector3(1.35, 2.0, 1.5)
+	alcance.shape = volume
+	area_porta.add_child(alcance)
+	raiz.add_child(area_porta)
 
 	for lado in [-1.0, 1.0]:
 		var janela := MeshInstance3D.new()
@@ -154,6 +167,18 @@ static func _criar_estabelecimento(id: String, cor_parede: Color, cor_telhado: C
 		raiz.add_child(janela)
 
 	return raiz
+
+
+
+static func _adicionar_bloco(pai: Node3D, id: String, posicao: Vector3, dimensoes: Vector3, cor: Color) -> void:
+	var bloco := MeshInstance3D.new()
+	bloco.name = id
+	var malha := BoxMesh.new()
+	malha.size = dimensoes
+	bloco.mesh = malha
+	bloco.position = posicao
+	bloco.material_override = _material(cor)
+	pai.add_child(bloco)
 
 
 static func _material(cor: Color, rugosidade: float = 0.9, emissao: Color = Color.BLACK, energia: float = 0.0) -> StandardMaterial3D:
