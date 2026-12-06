@@ -138,8 +138,40 @@ func _criar_regiao(chave: Vector2i) -> void:
 	malha.mesh = superficie.commit()
 	malha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	no.add_child(malha)
+	_criar_colisao_regiao(no, alturas, passo)
 	_criar_superficie_agua_regiao(no, chave)
 	_criar_vegetacao_regiao(no, chave)
+
+
+## Colisão física simplificada, alinhada amostra por amostra à malha visual.
+## A camada 2 é reservada ao piso e pode ser consultada sem atingir árvores,
+## rochas ou decoração. O servidor e o movimento 2D continuam autoritativos.
+func _criar_colisao_regiao(regiao: Node3D, alturas: PackedFloat32Array, passo: float) -> void:
+	var largura_mapa := subdivisoes + 1
+	if alturas.size() != largura_mapa * largura_mapa or passo <= 0.0:
+		push_error("Não foi possível criar a colisão: grade regional de alturas inválida.")
+		return
+	var dados_colisao := PackedFloat32Array()
+	dados_colisao.resize(alturas.size())
+	for indice in range(alturas.size()):
+		# A escala uniforme do CollisionShape3D converte as alturas para
+		# unidades do mundo, tal como no HeightMap do piloto da Clareira.
+		dados_colisao[indice] = alturas[indice] / passo
+	var forma := HeightMapShape3D.new()
+	forma.map_width = largura_mapa
+	forma.map_depth = largura_mapa
+	forma.map_data = dados_colisao
+	var colisao := CollisionShape3D.new()
+	colisao.name = "FormaTerrenoRegional"
+	colisao.position = Vector3(tamanho_regiao_3d * 0.5, 0.0, tamanho_regiao_3d * 0.5)
+	colisao.scale = Vector3.ONE * passo
+	colisao.shape = forma
+	var corpo := StaticBody3D.new()
+	corpo.name = "ColisaoTerreno25D"
+	corpo.collision_layer = 2
+	corpo.collision_mask = 0
+	corpo.add_child(colisao)
+	regiao.add_child(corpo)
 
 
 ## A água é construída a partir da mesma classificação ecológica usada pelo
