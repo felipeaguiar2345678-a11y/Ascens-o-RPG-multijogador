@@ -94,11 +94,12 @@ func _executar() -> void:
 	root.add_child(origem_remota)
 	var visual_remoto := Node3D.new()
 	root.add_child(visual_remoto)
-	if not ponte.registrar_ator("jogador_remoto:45", origem_remota, visual_remoto):
+	if not ponte.registrar_ator("jogador_remoto:45", origem_remota, visual_remoto, null, Callable(gerenciador, "obter_altura_local_3d")):
 		_falhar("Não foi possível registrar um jogador remoto.")
 		return
-	if visual_remoto.global_position.distance_to(ponte.to_global(Vector3(-5.0, 0.0, 5.0))) > 0.001:
-		_falhar("O jogador remoto não recebeu sua posição no cenário 3D transformado.")
+	var altura_remoto := gerenciador.obter_altura_local_3d(Vector2(-5.0, 5.0))
+	if visual_remoto.global_position.distance_to(ponte.to_global(Vector3(-5.0, altura_remoto, 5.0))) > 0.001:
+		_falhar("O jogador remoto não recebeu posição e altura do terreno regional.")
 		return
 
 	var origem_criatura := Node2D.new()
@@ -106,8 +107,12 @@ func _executar() -> void:
 	root.add_child(origem_criatura)
 	var visual_criatura := Node3D.new()
 	root.add_child(visual_criatura)
-	if not ponte.registrar_ator("criatura:bosque:001", origem_criatura, visual_criatura):
+	if not ponte.registrar_ator("criatura:bosque:001", origem_criatura, visual_criatura, null, Callable(gerenciador, "obter_altura_local_3d")):
 		_falhar("Não foi possível registrar uma criatura do mundo.")
+		return
+	var altura_criatura := gerenciador.obter_altura_local_3d(Vector2(2.0, 1.0))
+	if visual_criatura.global_position.distance_to(ponte.to_global(Vector3(2.0, altura_criatura, 1.0))) > 0.001:
+		_falhar("A criatura não recebeu a altura do terreno regional.")
 		return
 	if ponte.obter_quantidade_atores() != 3:
 		_falhar("A ponte não manteve os três atores registrados.")
@@ -116,11 +121,13 @@ func _executar() -> void:
 	origem_remota.global_position = Vector2(1110.0, 1480.0)
 	origem_criatura.global_position = Vector2(1250.0, 1440.0)
 	ponte.sincronizar_todos(0.1)
-	if visual_remoto.global_position.distance_to(ponte.to_global(Vector3(-4.0, 0.0, 4.0))) > 0.001:
-		_falhar("A atualização em lote não sincronizou o jogador remoto no cenário transformado.")
+	var altura_remoto_lote := gerenciador.obter_altura_local_3d(Vector2(-4.0, 4.0))
+	if visual_remoto.global_position.distance_to(ponte.to_global(Vector3(-4.0, altura_remoto_lote, 4.0))) > 0.001:
+		_falhar("A atualização em lote não sincronizou a altura do jogador remoto.")
 		return
-	if visual_criatura.global_position.distance_to(ponte.to_global(Vector3(3.0, 0.0, 2.0))) > 0.001:
-		_falhar("A atualização em lote não sincronizou a criatura no cenário transformado.")
+	var altura_criatura_lote := gerenciador.obter_altura_local_3d(Vector2(3.0, 2.0))
+	if visual_criatura.global_position.distance_to(ponte.to_global(Vector3(3.0, altura_criatura_lote, 2.0))) > 0.001:
+		_falhar("A atualização em lote não sincronizou a altura da criatura.")
 		return
 
 	ponte.remover_ator("jogador_remoto:45")
