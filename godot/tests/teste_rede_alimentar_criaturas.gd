@@ -30,6 +30,21 @@ func _initialize() -> void:
 		if not predadores.has("predador_b"):
 			_falhar("A presa não recebeu a relação inversa do predador.")
 			return
+	var recursos_presa: Array = por_id["presa_a"].get("ecologia", {}).get("recursosAmbientais", [])
+	if recursos_presa.size() != 1:
+		_falhar("A presa herbívora não recebeu fonte alimentar do habitat.")
+		return
+	var fonte: Dictionary = recursos_presa[0]
+	if not str(fonte.get("id", "")).contains("flora_nativa") or not fonte.get("especiesConsumidoras", []).has("presa_a"):
+		_falhar("A fonte alimentar não está vinculada ao ID real da espécie.")
+		return
+	if int(resultado.get("fontesCriadas", 0)) != 1:
+		_falhar("A contagem de fontes alimentares do habitat está incorreta.")
+		return
+	var recursos_predador: Array = predador.get("ecologia", {}).get("recursosAmbientais", [])
+	if not recursos_predador.is_empty():
+		_falhar("Predador carnívoro recebeu fonte vegetal sem declarar essa dieta.")
+		return
 	var relacao := Ecologia.avaliar_relacao(predador, por_id["presa_a"])
 	if relacao.get("tipo") != "predador" or relacao.get("predador") != "predador_b":
 		_falhar("O combate ecológico não reconheceu a relação gerada pelo servidor.")
