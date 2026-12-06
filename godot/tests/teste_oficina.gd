@@ -66,7 +66,7 @@ func _initialize() -> void:
 	if int(pocao_cura["resultado"].get("valor", 0)) != 35 or int(pocao_mana["resultado"].get("valor", 0)) != 30:
 		_falhar("Percentuais iniciais das poções estão incorretos.")
 		return
-	print("TESTE DA OFICINA: receitas, custos, consumo parcial, distância, poções e afinidades de classe aprovados.")
+	print("TESTE DA OFICINA: receitas, custos, consumo parcial, poções, estações e afinidades de classe aprovados.")
 	quit(0)
 
 func _falhar(mensagem: String) -> void:
