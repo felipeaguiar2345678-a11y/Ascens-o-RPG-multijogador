@@ -158,6 +158,45 @@ func validar_criatura(d: Dictionary) -> bool:
 		return false
 	return true
 
+## Atualiza apenas o território atribuído pelo servidor; a IA nunca escolhe coordenadas.
+func atribuir_territorio_ecologico(id: String, territorio: Dictionary) -> Dictionary:
+	var banco := _ler_banco()
+	if banco.is_empty() and FileAccess.file_exists(caminho_arquivo):
+		return {"ok":false,"erro":"Catálogo inválido; território não foi alterado."}
+	var criaturas: Dictionary = banco.get("criaturas", {})
+	if not criaturas.has(id):
+		return {"ok":false,"erro":"Espécie não encontrada."}
+	var criatura: Dictionary = criaturas[id].duplicate(true)
+	var ecologia: Dictionary = criatura.get("ecologia", {}).duplicate(true)
+	var atual: Dictionary = ecologia.get("territorio", {})
+	if not atual.is_empty():
+		return {"ok":true,"duplicado":true,"criatura":criatura}
+	if not SISTEMA_ECOLOGIA.validar_ecologia(ecologia, id):
+		return {"ok":false,"erro":"Ecologia da espécie é inválida."}
+	var novo := territorio.duplicate(true)
+	if not (novo.get("centro", {}) is Dictionary):
+		return {"ok":false,"erro":"Centro do território inválido."}
+	var centro: Dictionary = novo.get("centro", {})
+	var x := float(centro.get("x", -1.0))
+	var y := float(centro.get("y", -1.0))
+	var raio := float(novo.get("raio", 0.0))
+	if not is_finite(x) or not is_finite(y) or not is_finite(raio) or x < 0.0 or x > 2400.0 or y < 0.0 or y > 2400.0 or raio < 20.0 or raio > 180.0:
+		return {"ok":false,"erro":"Território fora dos limites permitidos."}
+	if not SISTEMA_AMBIENTES_MUNDO.contexto_corresponde_a_especie(SISTEMA_AMBIENTES_MUNDO.obter_contexto(Vector2(x, y)), criatura):
+		return {"ok":false,"erro":"O território não corresponde ao ecossistema, bioma e habitat da espécie."}
+	novo["grupoId"] = str(novo.get("grupoId", "fauna_" + id)).strip_edges()
+	if novo["grupoId"].is_empty() or novo["grupoId"].length() > 160:
+		return {"ok":false,"erro":"ID do grupo inválido."}
+	ecologia["territorio"] = novo
+	criatura["ecologia"] = ecologia
+	if not validar_criatura(criatura):
+		return {"ok":false,"erro":"A espécie ficou inválida após atribuir o território."}
+	criaturas[id] = criatura
+	banco["criaturas"] = criaturas
+	if not _gravar_banco(banco):
+		return {"ok":false,"erro":"Falha ao persistir o território."}
+	return {"ok":true,"criatura":criatura.duplicate(true)}
+
 func obter_criatura(id: String) -> Dictionary:
 	aplicar_evolucao_temporal(id)
 	var banco := _ler_banco()
