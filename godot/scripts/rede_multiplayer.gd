@@ -6292,8 +6292,6 @@ func tentar_iniciar_encontro_grupo_servidor(
 				continue
 			if _reservas_encontros.esta_reservado(str(grupo.get("grupoId", "")), str(individuo.get("individuoId", "")), peer_id, str(_uid_por_peer.get(peer_id, "")), int(Time.get_unix_time_from_system())):
 				continue
-			if _individuo_reservado_em_encontro_ally(str(grupo.get("grupoId", "")), str(individuo.get("individuoId", ""))):
-				continue
 			var dados_posicao: Dictionary = individuo.get("posicaoMundo", {})
 			var posicao := Vector2(float(dados_posicao.get("x", -10000.0)), float(dados_posicao.get("y", -10000.0)))
 			var contexto_individuo := SISTEMA_AMBIENTES_MUNDO.obter_contexto(posicao)
