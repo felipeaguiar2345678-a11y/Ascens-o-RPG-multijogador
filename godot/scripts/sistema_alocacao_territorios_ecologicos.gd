@@ -2,7 +2,6 @@ extends RefCounted
 ## Distribui territórios somente no servidor, a partir do classificador real do mapa.
 const AMBIENTES = preload("res://scripts/sistema_ambientes_mundo.gd")
 const GEOMETRIA = preload("res://scripts/sistema_geometria_mundo.gd")
-const ECOLOGIA = preload("res://scripts/sistema_ecologia_criaturas.gd")
 const SISTEMA_POPULACAO = preload("res://scripts/sistema_populacao_criaturas.gd")
 const RAIO_TERRITORIO := 72.0
 const MARGEM_TERRITORIOS := 48.0
