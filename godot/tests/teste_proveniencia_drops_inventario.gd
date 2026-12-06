@@ -15,9 +15,9 @@ func _executar() -> void:
 		return
 
 	var drops := [
-		{"itemId":"couro_teste","nome":"Couro de teste","categoria":"material","raridade":"comum","quantidade":2,"origemCriaturaId":"lobo_arcano_teste"},
-		{"itemId":"couro_teste","nome":"Couro de teste","categoria":"material","raridade":"comum","quantidade":3,"origemCriaturaId":"lobo_arcano_teste"},
-		{"itemId":"couro_teste","nome":"Couro de teste","categoria":"material","raridade":"comum","quantidade":1,"origemCriaturaId":"urso_arcano_teste"}
+		{"itemId":"couro_teste","familiaMaterialId":"couro","nome":"Couro de teste","categoria":"material","raridade":"comum","quantidade":2,"origemCriaturaId":"lobo_arcano_teste","origemCriaturaNome":"Lobo Arcano","origemEcossistemaId":"floresta_arcana","origemBioma":"clareira_inicial","origemHabitat":"clareira","chanceDropPercentual":35.0},
+		{"itemId":"couro_teste","familiaMaterialId":"couro","nome":"Couro de teste","categoria":"material","raridade":"comum","quantidade":3,"origemCriaturaId":"lobo_arcano_teste","origemCriaturaNome":"Lobo Arcano","origemEcossistemaId":"floresta_arcana","origemBioma":"clareira_inicial","origemHabitat":"clareira","chanceDropPercentual":35.0},
+		{"itemId":"couro_teste","familiaMaterialId":"couro","nome":"Couro de teste","categoria":"material","raridade":"comum","quantidade":1,"origemCriaturaId":"urso_arcano_teste","origemCriaturaNome":"Urso Arcano","origemEcossistemaId":"floresta_arcana","origemBioma":"mata_fechada","origemHabitat":"mata_fechada","chanceDropPercentual":12.5}
 	]
 	var id_encontro := "encontro_origem_" + sufixo
 	var recompensa: Dictionary = repositorio.conceder_recompensa_encontro(uid, id_encontro, 0, drops, 100, 50)
@@ -39,6 +39,14 @@ func _executar() -> void:
 		return
 	if int(quantidades_por_origem.get("urso_arcano_teste", 0)) != 1:
 		_falhar("O material da segunda criatura perdeu sua origem.")
+		return
+	var lobo := inventario.filter(func(item: Dictionary) -> bool: return str(item.get("origemCriaturaId", "")) == "lobo_arcano_teste")
+	var urso := inventario.filter(func(item: Dictionary) -> bool: return str(item.get("origemCriaturaId", "")) == "urso_arcano_teste")
+	if lobo.size() != 1 or str(lobo[0].get("origemCriaturaNome", "")) != "Lobo Arcano" or str(lobo[0].get("origemBioma", "")) != "clareira_inicial" or float(lobo[0].get("chanceDropPercentual", -1.0)) != 35.0:
+		_falhar("O inventário não preservou o nome, bioma ou chance do drop.")
+		return
+	if urso.size() != 1 or str(urso[0].get("origemCriaturaNome", "")) != "Urso Arcano" or str(urso[0].get("origemBioma", "")) != "mata_fechada":
+		_falhar("A segunda origem não preservou seus próprios metadados ecológicos.")
 		return
 
 	var repetida: Dictionary = Repositorio.new().conceder_recompensa_encontro(uid, id_encontro, 0, drops, 100, 50)
