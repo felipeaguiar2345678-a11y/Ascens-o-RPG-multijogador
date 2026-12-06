@@ -65,7 +65,7 @@ func _capturar() -> void:
 				if filho.name == "Superficie":
 					continue
 				vegetacao_total += 1
-				var centro := gerenciador.call("_posicao_mundo", chave, 12.0, 12.0)
+				var centro: Vector2 = gerenciador.call("_posicao_mundo", chave, 12.0, 12.0)
 				var contexto: Dictionary = AMBIENTES.obter_contexto(centro)
 				if str(contexto.get("ecossistemaId", "")) == "floresta_arcana":
 					vegetacao_floresta += 1
