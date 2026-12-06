@@ -67,6 +67,10 @@ A família acompanha a rolagem e a concessão persistente. O inventário mantém
 
 As receitas antigas deixaram de pedir madeira/erva/cogumelo genéricos: agora pedem famílias de materiais que precisam vir de drops de criaturas. A interface mostra quantidade possuída, quantidade exigida e os IDs das criaturas que forneceram os materiais. A receita do Cetro dos Brotos já exige osso incomum e essência arcana rara, enquanto as receitas iniciais aceitam materiais comuns.
 
+## Progressão de raridade por rank
+
+A validação do Worker limita a raridade máxima dos drops de MATERIAL pelo rank da criatura: E fornece até comum; D até incomum; C até raro; B até épico; A até lendário; S até mítico; SS e SSS até mundo (convertido para divino no catálogo Godot). A IA recebe a mesma regra no prompt, mas a validação determinística do servidor é a autoridade final. Equipamentos seguem sua própria validação de rank e raridade e não são afetados por esse teto de materiais.
+
 ## Estado honesto
 
 A ponte IA → família de material → drop → inventário → receita está implementada no código. A validação e o consumo continuam autoritativos no servidor. O teste automatizado novo cobre fabricação comum, exigência de raridade mínima e consumo apenas dos ingredientes qualificados. A confirmação final depende da execução do workflow Godot; o catálogo ainda pode conter criaturas antigas sem família e seus drops não contam para receitas novas.
