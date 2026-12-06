@@ -275,20 +275,17 @@ func salvar_ciclo_ecologico_atomico(transacao_id: String, payload_recursos: Dict
 		return {"ok":false,"erro":"A transação não confirmou os 17 documentos e suas revisões corretas."}
 	return {"ok":true,"revisaoRecursos":int(revisoes["ecological_resources"]),"revisoesFauna":revisoes,"replayed":bool(dados.get("replayed",false))}
 
-## Solicita uma espécie ao Worker usando exclusivamente a identidade e a lease do host.
-## A resposta ainda precisa ser validada pelo repositório local antes de entrar no catálogo.
-func gerar_criatura_servidor(parametros: Dictionary) -> Dictionary:
-	if not esta_configurado() or not lease_ativa or identificador_instancia.is_empty() or token_lease.is_empty():
-		return {"ok":false,"erro":"Geração bloqueada: lease global indisponível."}
-	if not payload_valido(parametros):
-		return {"ok":false,"erro":"Parâmetros de geração inválidos ou acima do limite."}
-	var resposta: Dictionary = await _executar_rota("POST", "/api/server/creatures/generate", JSON.stringify(parametros))
-	if not bool(resposta.get("ok", false)):
-		return resposta
-	var criatura: Variant = resposta.get("dados", null)
-	if not (criatura is Dictionary) or str(criatura.get("id", "")).is_empty():
-		return {"ok":false,"erro":"O gerador retornou uma espécie sem identidade válida."}
-	return {"ok":true,"criatura":criatura,"cacheStatus":str(criatura.get("cacheStatus", ""))}
+## Adaptador compatível com o orquestrador de fauna; contexto vem do plano do servidor.
+func gerar_criatura_servidor(contexto: Dictionary) -> Dictionary:
+	var ecossistema := str(contexto.get("ecosystemId", contexto.get("ecossistemaId", "")))
+	var bioma := str(contexto.get("biome", contexto.get("bioma", "")))
+	var habitat := str(contexto.get("habitat", ""))
+	var slot := str(contexto.get("variationSlot", ""))
+	var rank := str(contexto.get("rank", "E"))
+	var perigo := int(contexto.get("danger", contexto.get("perigoBase", 0)))
+	var chefe := bool(contexto.get("isBoss", false))
+	var chance_chefe := float(contexto.get("bossChance", 0.0))
+	return await gerar_criatura_ia(ecossistema, bioma, habitat, slot, rank, perigo, chefe, chance_chefe)
 
 func _executar(metodo: String, chave: String, corpo: String) -> Dictionary:
 	return await _executar_rota(metodo, "/api/server/world-state/" + chave, corpo)
