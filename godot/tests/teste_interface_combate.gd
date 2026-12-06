@@ -3,6 +3,7 @@ extends SceneTree
 const SistemaCombate = preload("res://scripts/sistema_combate.gd")
 const SistemaDueloPvP = preload("res://scripts/sistema_duelo_pvp.gd")
 const PalcoCombate = preload("res://scripts/palco_combate.gd")
+const VisualCriaturaMapa = preload("res://scripts/criatura_errante_visual.gd")
 
 func _initialize() -> void:
 	call_deferred("_executar")
@@ -106,6 +107,11 @@ func _executar() -> void:
 		return
 	if PalcoCombate.obter_familia_visual_inimigo(inimigo_visual) != "inseto":
 		_falhar("O renderizador de combate precisa reconhecer a mesma família visual da criatura do mapa.")
+		return
+	var visual_mapa := VisualCriaturaMapa.new()
+	visual_mapa.configurar({"id":"aranha_teste","nome":"Aranha Arcana","especieId":"aranha_arcana","habitat":"copa_arvores","bioma":"bosque_nevoento","identidadeVisual":{"corBase":"#9b65bd"},"mutacoes":[{"id":"olhos_arcanos"}]})
+	if visual_mapa.obter_familia_visual() != PalcoCombate.obter_familia_visual_inimigo(inimigo_visual):
+		_falhar("Mapa e combate precisam resolver a mesma família visual para a mesma espécie.")
 		return
 	if PalcoCombate.obter_familia_visual_inimigo({"especieId":"golem_cristal","tipoCorpo":"constructo"}) != "mineral":
 		_falhar("A família mineral não pode virar uma criatura aleatória no palco de combate.")
