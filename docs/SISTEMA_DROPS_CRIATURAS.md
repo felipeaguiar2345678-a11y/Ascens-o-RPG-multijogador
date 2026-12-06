@@ -30,7 +30,7 @@ O motor aplica multiplicadores de chance por raridade. Esses valores são parâm
 
 ## Condições da batalha
 
-A tabela pode associar um material a uma parte corporal por meio do campo opcional `parteCorporal`, restrito a um vocabulário anatômico validado. O gerador deve declarar a origem real de cada material; a validação rejeita partes desconhecidas e não permite que equipamento declare origem corporal. O contexto da batalha informa quais partes foram danificadas ou preservadas:
+A tabela pode associar um material a uma parte corporal por meio do campo opcional `parteCorporal`, restrito a um vocabulário anatômico validado. O gerador deve declarar obrigatoriamente a origem real de cada material; a validação rejeita origem ausente, partes desconhecidas e combinações incompatíveis entre família e anatomia (por exemplo, couro vindo de garras). Cada criatura precisa distribuir seus materiais por pelo menos duas partes corporais distintas. Equipamentos devem declarar origem corporal vazia. O contexto da batalha informa quais partes foram danificadas ou preservadas:
 - Parte danificada: o material correspondente não é gerado.
 - Parte intacta: chance de obtenção recebe bônus.
 - Sem informação: chance normal.
