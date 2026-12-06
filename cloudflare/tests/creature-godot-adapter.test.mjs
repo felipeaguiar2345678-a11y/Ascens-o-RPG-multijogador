@@ -186,11 +186,11 @@ test("valida limites de equipamentos e recompensa obrigatória de chefes", async
     ...contexto, habitat: "agua_doce", variationSlot: "fauna_aquatico_00"
   }), false); // papel herbívoro não é classificado como aquático
   assert.equal(validGeneratedCreature({
-    ...criatura,
+    ...criatura, habitat: "agua_doce",
     ecologia: { ...criatura.ecologia, papelEcologico: "aquatico", dieta: "recursos_aquaticos" }
   }, { ...contexto, habitat: "agua_doce", variationSlot: "fauna_aquatico_00" }), true);
   assert.equal(validGeneratedCreature({
-    ...criatura,
+    ...criatura, habitat: "mar_aberto",
     ecologia: { ...criatura.ecologia, papelEcologico: "aquatico", dieta: "recursos_aquaticos" }
   }, { ...contexto, ecosystemId: "mar_eternal", habitat: "mar_aberto", variationSlot: "fauna_pelagico_00" }), true);
   assert.equal(validGeneratedCreature(criatura, {
