@@ -4398,7 +4398,6 @@ func _receber_resultado_descanso_clareira(sucesso: bool, mensagem: String, perfi
 		perfil_personagem_recebido.emit(perfil_personagem_atual)
 	resultado_descanso_clareira.emit(sucesso, mensagem)
 
-@rpc("any_peer", "call_remote", "unreliable_ordered")
 func solicitar_entrar_estabelecimento(estabelecimento_id: String) -> void:
 	var id := estabelecimento_id.strip_edges()
 	if id.is_empty() or id.length() > 96:
@@ -4458,11 +4457,25 @@ func _processar_saida_estabelecimento(peer_id: int) -> void:
 		return
 	var estado_anterior: Dictionary = _estado_espacial_interiores.estados_por_peer.get(peer_id, {})
 	var id := str(estado_anterior.get("estabelecimento_id", ""))
+	var retorno_previsto: Vector2 = SISTEMA_TRANSICOES_ESTABELECIMENTOS.obter_posicao_retorno(id)
+	if not SISTEMA_VALIDACAO_MOVIMENTO.posicao_inicial_valida(retorno_previsto, Vector2(2400.0, 2400.0), false, true):
+		_notificar_transicao_estabelecimento(peer_id, false, "A saída não possui uma posição segura no exterior.", id, Vector2(INF, INF))
+		return
 	var resultado: Dictionary = _estado_espacial_interiores.sair(peer_id, uid, geracao, true, _peer_em_combate_ativo(peer_id))
 	if not bool(resultado.get("ok", false)):
 		_notificar_transicao_estabelecimento(peer_id, false, str(resultado.get("erro", "Saída recusada.")), id, Vector2(INF, INF))
 		return
 	var retorno: Vector2 = resultado.get("posicao_retorno", Vector2(INF, INF))
+	if not is_finite(retorno.x) or not is_finite(retorno.y):
+		_notificar_transicao_estabelecimento(peer_id, false, "A posição de retorno ficou inválida.", id, Vector2(INF, INF))
+		return
+	_jogadores_no_mundo[peer_id] = retorno
+	if _perfil_por_peer.has(peer_id):
+		var perfil_retorno: Dictionary = _perfil_por_peer[peer_id]
+		perfil_retorno["x"] = retorno.x
+		perfil_retorno["y"] = retorno.y
+		_perfil_por_peer[peer_id] = perfil_retorno
+		_salvar_perfil_jogador(peer_id)
 	_publicar_snapshot_interior(id)
 	_notificar_transicao_estabelecimento(peer_id, true, "Saída confirmada.", id, retorno)
 
@@ -4495,6 +4508,7 @@ func _receber_snapshot_interior(estabelecimento_id: String, jogadores: Array) ->
 
 
 
+@rpc("any_peer", "call_remote", "unreliable_ordered")
 func solicitar_atualizacao_posicao(posicao_solicitada: Vector2) -> void:
 	if _encerrando_persistencia_global:
 		return
