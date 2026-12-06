@@ -188,6 +188,24 @@ static func resolver_tentativas(criatura: Dictionary, contexto: Dictionary = {})
 
 
 ## Compatibilidade: retorna apenas os itens efetivamente obtidos.
+static func anexar_metadados_origem(resultados: Array, criatura: Dictionary) -> Array:
+	var nome := str(criatura.get("nome", "Criatura desconhecida"))
+	var criatura_id := str(criatura.get("id", ""))
+	var ecossistema := str(criatura.get("ecossistemaId", ""))
+	var bioma := str(criatura.get("bioma", ""))
+	var habitat := str(criatura.get("habitat", ""))
+	for resultado in resultados:
+		if not (resultado is Dictionary) or str(resultado.get("categoria", "material")) != "material":
+			continue
+		if not criatura_id.is_empty() and str(resultado.get("origemCriaturaId", "")) != criatura_id:
+			continue
+		resultado["origemCriaturaNome"] = nome
+		resultado["origemEcossistemaId"] = ecossistema
+		resultado["origemBioma"] = bioma
+		resultado["origemHabitat"] = habitat
+		resultado["chanceDropPercentual"] = snappedf(clampf(float(resultado.get("chanceFinal", 0.0)) * 100.0, 0.0, 100.0), 0.01)
+	return resultados
+
 static func gerar_drops(criatura: Dictionary, contexto: Dictionary = {}) -> Array:
 	var obtidos: Array = []
 	for tentativa in resolver_tentativas(criatura, contexto):
