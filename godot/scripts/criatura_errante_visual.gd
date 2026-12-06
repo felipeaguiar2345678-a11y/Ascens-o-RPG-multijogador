@@ -103,9 +103,19 @@ func _atualizar_nome() -> void:
 
 func _draw() -> void:
 	var pulsacao := 1.0 + sin(_tempo_animacao * 2.0) * 0.06
-	var cor := Color("#514b49") if esta_morta else (Color("#b64c38") if eh_chefe else (Color("#d7b45b") if eh_lider else Color("#777c63")))
-	if not mutacoes.is_empty():
-		cor = Color("#9b65bd")
+	var paleta_especies := [Color("#777c63"), Color("#668da0"), Color("#9b765e"), Color("#8972a8")]
+	var indice_paleta := absi(especie_id.hash()) % paleta_especies.size()
+	var cor := Color("#514b49") if esta_morta else paleta_especies[indice_paleta]
+	if not esta_morta and identidade_visual.has("corBase"):
+		cor = Color(str(identidade_visual.get("corBase", "#777c63")))
+	elif not esta_morta and identidade_visual.has("corPrimaria"):
+		cor = Color(str(identidade_visual.get("corPrimaria", "#777c63")))
+	if not esta_morta and eh_chefe:
+		cor = Color("#b64c38")
+	if not esta_morta and eh_lider:
+		cor = Color(str(identidade_visual.get("corLider", identidade_visual.get("corBase", "#d7b45b"))))
+	if not esta_morta and not mutacoes.is_empty():
+		cor = Color(str(identidade_visual.get("corMutacao", "#9b65bd")))
 	if eh_lider and not esta_morta:
 		_desenhar_aura_lider(pulsacao)
 	# Silhuetas variam conforme a espécie/ecologia, em vez de usar um círculo genérico.
