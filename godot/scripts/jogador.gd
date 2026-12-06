@@ -57,6 +57,7 @@ func definir_direcao_virtual(direcao: Vector2) -> void:
 func definir_modo_interior(ativo: bool) -> void:
 	modo_interior = ativo
 	velocity = Vector2.ZERO
+	direcao_virtual = Vector2.ZERO
 	_tempo_sincronizacao = 0.0
 
 func _physics_process(_delta: float) -> void:
