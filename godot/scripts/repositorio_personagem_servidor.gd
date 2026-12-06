@@ -658,7 +658,7 @@ func conceder_drops(uid: String, drops: Array) -> bool:
 			continue
 		var encontrado := false
 		for existente in inventario:
-			if str(existente.get("itemId", "")) == item_id and str(existente.get("raridade", "")) == raridade and str(existente.get("origemCriaturaId", "")) == str(drop.get("origemCriaturaId", "")):
+			if str(existente.get("itemId", "")) == item_id and str(existente.get("raridade", "")) == raridade and str(existente.get("origemCriaturaId", "")) == str(drop.get("origemCriaturaId", "")) and str(existente.get("familiaMaterialId", "")) == str(drop.get("familiaMaterialId", "")):
 				existente["quantidade"] = int(existente.get("quantidade", 0)) + quantidade
 				encontrado = true
 				break
