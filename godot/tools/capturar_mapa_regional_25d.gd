@@ -89,6 +89,8 @@ func _capturar() -> void:
 			return
 		chaves_anteriores = chaves_atuais
 
+		var contexto_vista: Dictionary = AMBIENTES.obter_contexto(vista["posicao"])
+		var ecossistema_esperado := str(vista["ecossistema"])
 		if ecossistema_esperado == "imperio":
 			var cidade := gerenciador.get_node_or_null("Regiao_0_-1/Capital_Aurelia") as Node3D
 			if not is_instance_valid(cidade):
@@ -101,8 +103,6 @@ func _capturar() -> void:
 				quit(1)
 				return
 
-		var contexto_vista: Dictionary = AMBIENTES.obter_contexto(vista["posicao"])
-		var ecossistema_esperado := str(vista["ecossistema"])
 		if not ecossistema_esperado.is_empty() and str(contexto_vista.get("ecossistemaId", "")) != ecossistema_esperado:
 			push_error("A coordenada de captura deveria pertencer a %s, mas recebeu %s." % [ecossistema_esperado, contexto_vista])
 			quit(1)
