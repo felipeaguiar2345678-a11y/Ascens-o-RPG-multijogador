@@ -362,6 +362,12 @@ func atualizar_contexto_visual(novo_contexto: Dictionary) -> void:
 
 
 func _altura_terreno(x: float, z: float) -> float:
+	# Quando o mapa regional está ativo, personagens locais e remotos usam
+	# exatamente o relevo da região que está sendo exibida. O mundo 2D continua
+	# autoritativo; esta consulta só altera a altura da representação visual.
+	if is_instance_valid(_gerenciador_regioes_25d):
+		return float(_gerenciador_regioes_25d.call("obter_altura_local_3d", Vector2(x, z)))
+	# No piloto isolado, preserva o perfil orgânico próprio da Clareira Inicial.
 	# A borda da clareira é irregular e levemente alongada, como um espaço
 	# aberto pela própria floresta, não um círculo perfeito desenhado no chão.
 	# Toda a deformação vem de ruído contínuo: evitamos ondas senoidais que
