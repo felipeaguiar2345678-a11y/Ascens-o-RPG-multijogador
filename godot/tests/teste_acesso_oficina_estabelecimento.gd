@@ -15,6 +15,4 @@ func _initialize() -> void:
 
 
 func _assertar(condicao: bool, mensagem: String) -> void:
-	if not condicao:
-		push_error(mensagem)
-		quit(1)
+	assert(condicao, mensagem)
