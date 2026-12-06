@@ -118,14 +118,17 @@ static func anexar_estado_anatomico_recompensas(criaturas_originais: Array, comb
 	for estado_inimigo in estados:
 		if not (estado_inimigo is Dictionary):
 			continue
-		var id_estado := str(estado_inimigo.get("id", "")).strip_edges()
-		if not id_estado.is_empty():
-			estado_por_individuo[id_estado] = estado_inimigo
+		for chave_estado in [str(estado_inimigo.get("id", "")).strip_edges(), str(estado_inimigo.get("individuoId", "")).strip_edges()]:
+			if not chave_estado.is_empty():
+				estado_por_individuo[chave_estado] = estado_inimigo
 	for criatura in criaturas:
 		if not (criatura is Dictionary):
 			continue
-		var id_individuo := str(criatura.get("individuoId", criatura.get("id", ""))).strip_edges()
+		var id_individuo := str(criatura.get("individuoId", "")).strip_edges()
+		var id_especie := str(criatura.get("id", "")).strip_edges()
 		var estado_individuo: Dictionary = estado_por_individuo.get(id_individuo, {})
+		if estado_individuo.is_empty():
+			estado_individuo = estado_por_individuo.get(id_especie, {})
 		if estado_individuo.is_empty():
 			continue
 		criatura["partesDanificadas"] = estado_individuo.get("partesDanificadas", []).duplicate(true)
@@ -191,6 +194,7 @@ static func criar_estado(criatura: Dictionary, participantes: Array) -> Dictiona
 		"supremaEventoId": "",
 		"criatura": {
 			"id": str(criatura.get("id", "")),
+			"individuoId": str(criatura.get("individuoId", "")),
 			"nome": str(criatura.get("nome", "Criatura")),
 			"rank": str(criatura.get("rank", "E")),
 			"nivel": int(criatura.get("nivel", 1)),
