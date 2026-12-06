@@ -119,7 +119,7 @@ func _initialize() -> void:
 			_falhar("O combate cooperativo em grupo recusou um ataque válido.")
 			return
 		estado_coop_grupo = rodada_coop_grupo.get("estado", {})
-		var inimigos_coop := estado_coop_grupo.get("inimigos", [])
+		var inimigos_coop: Array = estado_coop_grupo.get("inimigos", [])
 		if not inimigos_coop.is_empty() and not inimigos_coop[0].get("danoPorParte", {}).is_empty():
 			coop_grupo_anatomia_registrada = true
 			break
