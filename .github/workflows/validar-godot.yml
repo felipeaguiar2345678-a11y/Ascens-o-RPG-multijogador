@@ -14,6 +14,7 @@ on:
       - felipe-aguiar-multiplayer
       - feature/agua-regional-25d
       - feature/migracao-mundo-25d
+      - feature/colisao-regional-25d
       - lunp-mega-combate
     paths:
       - "godot/**"
