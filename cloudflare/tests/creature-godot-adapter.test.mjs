@@ -171,6 +171,34 @@ test("valida limites de equipamentos e recompensa obrigatória de chefes", async
   assert.equal(validGeneratedCreature(criatura, contexto), true);
   assert.equal(validGeneratedCreature(criatura, { ...contexto, isBoss: true }), false);
 
+  // A raridade do material não pode ultrapassar o teto do rank da criatura.
+  const materialIncomum = { ...material, raridade: "INCOMUM" };
+  assert.equal(validGeneratedCreature({ ...criatura, drops: [materialIncomum] }, contexto), false);
+  assert.equal(validGeneratedCreature(
+    { ...criatura, rank: "D", drops: [materialIncomum] },
+    { ...contexto, rank: "D" }
+  ), true);
+
+  const materialRaro = { ...material, raridade: "RARO" };
+  assert.equal(validGeneratedCreature(
+    { ...criatura, rank: "D", drops: [materialRaro] },
+    { ...contexto, rank: "D" }
+  ), false);
+  assert.equal(validGeneratedCreature(
+    { ...criatura, rank: "C", drops: [materialRaro] },
+    { ...contexto, rank: "C" }
+  ), true);
+
+  const materialLendario = { ...material, raridade: "LENDÁRIO" };
+  assert.equal(validGeneratedCreature(
+    { ...criatura, rank: "B", drops: [materialLendario] },
+    { ...contexto, rank: "B" }
+  ), false);
+  assert.equal(validGeneratedCreature(
+    { ...criatura, rank: "A", drops: [materialLendario] },
+    { ...contexto, rank: "A" }
+  ), true);
+
   const equipamentoChefe = {
     ...material, itemId: "lamina_chefe", nome: "Lâmina do Chefe",
     tipo: "EQUIPAMENTO", familiaMaterialId: "", chancePercentual: 100, garantido: true,
