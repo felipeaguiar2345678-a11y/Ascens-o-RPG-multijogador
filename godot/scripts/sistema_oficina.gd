@@ -2,14 +2,6 @@ extends RefCounted
 ## Receitas iniciais da oficina da Clareira. Custos e resultados são sempre
 ## consultados no servidor; o cliente nunca envia materiais ou quantidades.
 
-const POSICAO_BANCADA_VIAJANTES := Vector2(1320.0, 1510.0)
-const DISTANCIA_BANCADA_VIAJANTES := 140.0
-
-static func esta_perto_da_bancada(posicao: Vector2) -> bool:
-	if not is_finite(posicao.x) or not is_finite(posicao.y):
-		return false
-	return posicao.distance_to(POSICAO_BANCADA_VIAJANTES) <= DISTANCIA_BANCADA_VIAJANTES
-
 const RECEITAS := {
 	"escudo_madeira": {
 		"nome":"Escudo de Madeira",
