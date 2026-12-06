@@ -407,6 +407,11 @@ func obter_snapshot_publico(peer_id: int) -> Dictionary:
 	var snapshot: Dictionary = obter_estado_aventura(peer_id)
 	var estado_publico: Dictionary = snapshot.get("estado", {}).duplicate(true)
 	var encontro_publico: Dictionary = estado_publico.get("encontro", {}).duplicate(true)
+	# A reserva de fauna contém UID e peer proprietário; nunca deve ser exposta aos clientes.
+	var dados_recompensa_publicos: Dictionary = encontro_publico.get("dadosRecompensa", {}).duplicate(true)
+	dados_recompensa_publicos.erase("reservaEncontro")
+	if not dados_recompensa_publicos.is_empty():
+		encontro_publico["dadosRecompensa"] = dados_recompensa_publicos
 	var combate_publico: Dictionary = encontro_publico.get("combate", {}).duplicate(true)
 	var uid_membro := str(sala.get("uidPorPeer", {}).get(str(peer_id), ""))
 	var participante_do_combate := false
