@@ -416,7 +416,7 @@ func retornar_da_devastacao(grupo_id: String, marcas_ativas: Array, agora_unix: 
 	var centro_atual_dados: Dictionary = territorio_atual.get("centro", {})
 	var centro_atual := Vector2(float(centro_atual_dados.get("x", centro_destino.x)), float(centro_atual_dados.get("y", centro_destino.y)))
 	var raio_atual := maxf(1.0, float(territorio_atual.get("raio", raio_destino)))
-	var especie_atual_retorno := repositorio_criaturas.obter_criatura(str(grupo.get("especieId", ""))).duplicate(true)
+	var especie_atual_retorno: Dictionary = repositorio_criaturas.obter_criatura(str(grupo.get("especieId", ""))).duplicate(true)
 	especie_atual_retorno["ecossistemaId"] = str(grupo.get("ecossistemaId", ""))
 	especie_atual_retorno["bioma"] = str(grupo.get("bioma", ""))
 	especie_atual_retorno["habitat"] = str(grupo.get("habitat", ""))
