@@ -129,12 +129,14 @@ func _criar_regiao(chave: Vector2i) -> void:
 ## A água é construída a partir da mesma classificação ecológica usada pelo
 ## servidor. A amostragem é ancorada à região, portanto as bordas vizinhas
 ## compartilham a mesma malha lógica e não dependem da posição da câmera.
+## A grade de 5 px por célula preserva rios estreitos (11,5 px no mapa) sem
+## depender de um único ponto central por quadrícula.
 func contexto_permite_superficie_agua(contexto: Dictionary) -> bool:
 	return not contexto.is_empty() and bool(contexto.get("agua", false)) and str(contexto.get("terreno", "")) == "aquatico"
 
 
 func _criar_superficie_agua_regiao(regiao: Node3D, chave: Vector2i) -> void:
-	const AMOSTRAS_POR_EIXO := 48
+	const AMOSTRAS_POR_EIXO := 96
 	const ALTURA_AGUA := 0.42
 	var passo := tamanho_regiao_3d / float(AMOSTRAS_POR_EIXO)
 	var agua := SurfaceTool.new()
