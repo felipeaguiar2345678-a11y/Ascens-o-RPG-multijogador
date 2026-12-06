@@ -156,6 +156,15 @@ func _aplicar_estado_visual(ativa: bool) -> void:
 		piloto.call("definir_simulacao_visual_ativa", ativa)
 
 
+## Habilita o terreno por regiões apenas após a cena 2.5D estar pronta.
+func definir_mapa_regional_25d(ativo: bool) -> bool:
+	if not is_instance_valid(piloto):
+		return false
+	if not piloto.has_method("ativar_mapa_regional_25d"):
+		return false
+	return bool(piloto.call("ativar_mapa_regional_25d", ativo))
+
+
 func obter_posicao_visual_jogador() -> Vector2:
 	if not is_instance_valid(piloto):
 		return Vector2.ZERO
