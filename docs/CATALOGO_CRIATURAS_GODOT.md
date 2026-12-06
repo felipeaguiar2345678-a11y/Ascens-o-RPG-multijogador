@@ -392,3 +392,23 @@ Na inicialização do servidor, depois de recuperar catálogo, fauna e grupos gl
 - Se não houver espaço válido, a espécie permanece catalogada sem grupo. Não é colocada em terreno incompatível nem recebe coordenadas inventadas.
 
 O teste `teste_alocacao_territorios_ecologicos.gd` cobre território na região austral, compatibilidade com o classificador de terreno, limites do raio e prevenção de sobreposição.
+
+## Rede alimentar e fontes naturais por habitat
+
+A IA declara apenas o papel ecológico e a dieta da espécie. Ela não escolhe IDs de presas, predadores ou consumidores, e os campos de relações e recursos permanecem vazios na resposta gerada.
+
+Depois de carregar o catálogo global, o servidor reconstrói a rede usando somente IDs já persistidos:
+- Predadores declarados como carnívoros recebem até oito presas compatíveis do mesmo ecossistema e habitat
+- A presa precisa ter rank igual ou inferior ao predador; espécies não podem caçar a si próprias
+- A relação é gravada nos dois lados (especiesPresas e especiesPredadoras) para consultas consistentes
+- A ordem é determinística por rank e ID, permitindo repetir a reconstrução sem resultados aleatórios
+
+O servidor também cria estoques ambientais compartilhados por habitat a partir da dieta declarada:
+- Dietas vegetais e onívoras consomem flora nativa
+- Dietas de recursos aquáticos consomem biomassa aquática
+- Dietas detritívoras consomem matéria orgânica
+- Dietas necrófagas consomem carcaças naturais
+
+Cada fonte possui capacidade, estoque inicial, recuperação diária e consumo por indivíduo. O repositório une os consumidores pelo ID da fonte e impede que espécies sem autorização consumam o estoque. Esses estoques são recursos ecológicos abstratos do habitat; ainda não representam objetos de coleta posicionados visualmente no mapa.
+
+A reconstrução ocorre antes do carregamento dos grupos selvagens. Se houver mudança, o catálogo é sincronizado com D1 antes de o servidor liberar o mundo para os jogadores. Falha de validação ou persistência bloqueia a inicialização para evitar ecologias divergentes.
