@@ -660,19 +660,23 @@ func conceder_drops(uid: String, drops: Array) -> bool:
 		for existente in inventario:
 			if str(existente.get("itemId", "")) == item_id and str(existente.get("raridade", "")) == raridade and str(existente.get("origemCriaturaId", "")) == str(drop.get("origemCriaturaId", "")) and str(existente.get("familiaMaterialId", "")) == str(drop.get("familiaMaterialId", "")):
 				existente["quantidade"] = int(existente.get("quantidade", 0)) + quantidade
+				for campo_origem in ["origemCriaturaNome", "origemEcossistemaId", "origemBioma", "origemHabitat", "chanceDropPercentual"]:
+					if drop.has(campo_origem) and not existente.has(campo_origem):
+						existente[campo_origem] = drop[campo_origem]
 				encontrado = true
 				break
 		if not encontrado:
-			inventario.append({
-				"itemId": item_id,
-				"familiaMaterialId": str(drop.get("familiaMaterialId", "")),
-				"nome": str(drop.get("nome", item_id)),
-				"categoria": str(drop.get("categoria", "material")),
-				"raridade": raridade,
-				"quantidade": quantidade,
+			var novo_item := {
+				"itemId": item_id, "familiaMaterialId": str(drop.get("familiaMaterialId", "")),
+				"nome": str(drop.get("nome", item_id)), "categoria": str(drop.get("categoria", "material")),
+				"raridade": raridade, "quantidade": quantidade,
 				"origemCriaturaId": str(drop.get("origemCriaturaId", "")),
 				"modeloCompanheiro": drop.get("modeloCompanheiro", {})
-			})
+			}
+			for campo_origem in ["origemCriaturaNome", "origemEcossistemaId", "origemBioma", "origemHabitat", "chanceDropPercentual"]:
+				if drop.has(campo_origem):
+					novo_item[campo_origem] = drop[campo_origem]
+			inventario.append(novo_item)
 	perfil["inventario"] = inventario
 	return salvar(uid, perfil)
 
