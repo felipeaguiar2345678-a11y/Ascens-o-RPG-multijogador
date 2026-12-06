@@ -101,6 +101,7 @@ func _capturar() -> void:
 			if str(contexto_vista.get("habitat", "")) != habitat_esperado:
 				push_error("A coordenada de captura deveria ser %s, mas recebeu %s." % [habitat_esperado, contexto_vista])
 				quit(1)
+				return
 			var malhas_agua := 0
 			for chave_agua in gerenciador.get("_regioes_carregadas").keys():
 				var regiao_agua := gerenciador.get("_regioes_carregadas")[chave_agua] as Node3D
