@@ -213,6 +213,10 @@ test("valida limites de equipamentos e recompensa obrigatória de chefes", async
   }, contexto), false);
   assert.equal(validGeneratedCreature({
     ...criatura,
+    ecologia: { ...criatura.ecologia, populacao: { ...criatura.ecologia.populacao, quantidadeInicial: 7 } }
+  }, contexto), false);
+  assert.equal(validGeneratedCreature({
+    ...criatura,
     ecologia: { ...criatura.ecologia, populacao: { ...criatura.ecologia.populacao, quantidadeInicial: 13 } }
   }, contexto), false);
   assert.equal(validGeneratedCreature({
