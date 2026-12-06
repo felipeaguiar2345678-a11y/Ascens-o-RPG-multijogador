@@ -3625,6 +3625,11 @@ func _processar_entrada_sala(peer_id: int, uid: String, intencao: Dictionary) ->
 		await _reverter_entrada_sala_obsoleta(peer_id, uid, geracao_entrada, codigo_sala)
 		return {"sucesso": false, "erro": "A sessão não está mais ativa ao concluir a entrada."}
 	sala = _salas_publicas.obter_sala(codigo_sala)
+	var encontro_final_reentrada: Dictionary = sala.get("estadoAventura", {}).get("encontro", {})
+	var resultado_final_reentrada := str(encontro_final_reentrada.get("resultado", ""))
+	var resolvido_reentrada := (resultado_final_reentrada == "vitoria" and bool(encontro_final_reentrada.get("ecologiaConcluida", false)) and bool(encontro_final_reentrada.get("recompensasConcluidas", false))) or (resultado_final_reentrada == "derrota" and bool(encontro_final_reentrada.get("recursosDerrotaConcluidos", false)))
+	if resolvido_reentrada:
+		_liberar_reserva_encontro_ally(encontro_final_reentrada)
 	return {"sucesso":true, "codigo":codigo_sala, "jogadores":(sala.get("jogadores",[]) as Array).size(), "limite":SISTEMA_SALAS.MAXIMO_JOGADORES_POR_SALA, "anfitriaoPeerId":int(sala.get("anfitriaoPeerId",peer_id))}
 
 func _carregar_salas_persistentes() -> bool:
