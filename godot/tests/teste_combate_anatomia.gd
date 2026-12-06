@@ -1,6 +1,7 @@
 extends SceneTree
 
 const SistemaCombate = preload("res://scripts/sistema_combate.gd")
+const SistemaCombateCooperativo = preload("res://scripts/sistema_combate_cooperativo.gd")
 const SistemaDrops = preload("res://scripts/sistema_drops.gd")
 
 func _initialize() -> void:
