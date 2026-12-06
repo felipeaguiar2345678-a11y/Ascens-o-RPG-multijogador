@@ -80,7 +80,7 @@ A validação do Worker limita a raridade máxima dos drops de MATERIAL pelo ran
 
 ## Estado honesto
 
-A ponte IA → família de material → drop → inventário → receita está implementada no código. A validação e o consumo continuam autoritativos no servidor. O teste automatizado novo cobre fabricação comum, exigência de raridade mínima e consumo apenas dos ingredientes qualificados. A confirmação final depende da execução do workflow Godot; o catálogo ainda pode conter criaturas antigas sem família e seus drops não contam para receitas novas.
+A ponte IA → anatomia/família de material → drop → inventário → receita está implementada no código. A validação e o consumo continuam autoritativos no servidor. Os testes de proveniência cobrem concessão direta e recibo idempotente, separação por criatura e parte corporal, além da preservação de nome, bioma e chance-base. A confirmação final depende da execução do workflow Godot; o catálogo ainda pode conter criaturas antigas sem família e seus drops não contam para receitas novas.
 
 ## Consulta de fontes na ferraria
 
