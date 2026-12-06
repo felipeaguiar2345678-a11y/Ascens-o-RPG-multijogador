@@ -14,7 +14,7 @@ func _initialize() -> void:
 		"rank":"E","raridade":"comum","nivel":1,"vidaMaxima":100,"ataque":10,"defesa":5,
 		"manaMaxima":0,"agilidade":8,"poderMagico":0,"experienciaBase":5,"perigo":5,
 		"ecossistemaId":"floresta_arcana","bioma":"floresta","habitat":"clareira",
-		"habilidades":[],"tabelaDrops":[],"chefe":false
+		"habilidades":[],"tabelaDrops":[{"itemId":"material_tecido_teste","categoria":"material","familiaMaterialId":"tecido","raridade":"comum","chance":0.4,"quantidadeMinima":1,"quantidadeMaxima":2},{"itemId":"material_osso_teste","categoria":"material","familiaMaterialId":"osso","raridade":"comum","chance":0.25,"quantidadeMinima":1,"quantidadeMaxima":1},{"itemId":"material_essencia_teste","categoria":"material","familiaMaterialId":"essencia_arcana","raridade":"incomum","chance":0.1,"quantidadeMinima":1,"quantidadeMaxima":1}],"chefe":false
 	}
 	if not bool(repositorio.registrar_criatura_gerada(criatura).get("ok", false)):
 		_falhar("Não registrou criatura de teste.")
