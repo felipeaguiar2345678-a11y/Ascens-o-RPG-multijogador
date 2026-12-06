@@ -63,7 +63,7 @@ func _executar() -> void:
 		_falhar("Não foi possível sincronizar o ator antes da fronteira regional.")
 		return
 	var posicao_antes_fronteira := visual_local.global_position
-	if posicao_antes_fronteira.distance_to(ponte.to_global(Vector3(23.99, 28.99, 5.0))) > 0.001:
+	if posicao_antes_fronteira.distance_to(ponte.to_global(Vector3(23.99, 18.99, 5.0))) > 0.001:
 		_falhar("A altura do ator antes da fronteira regional está incorreta.")
 		return
 	origem_local.global_position = Vector2(1670.2, 1500.0)
@@ -71,7 +71,7 @@ func _executar() -> void:
 		_falhar("Não foi possível sincronizar o ator depois da fronteira regional.")
 		return
 	var posicao_depois_fronteira := visual_local.global_position
-	if posicao_depois_fronteira.distance_to(ponte.to_global(Vector3(24.01, 29.01, 5.0))) > 0.001:
+	if posicao_depois_fronteira.distance_to(ponte.to_global(Vector3(24.01, 19.01, 5.0))) > 0.001:
 		_falhar("A altura do ator depois da fronteira regional está incorreta.")
 		return
 	if absf(posicao_depois_fronteira.y - posicao_antes_fronteira.y) > 0.03:
