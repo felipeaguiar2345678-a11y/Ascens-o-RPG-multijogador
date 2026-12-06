@@ -22,6 +22,13 @@ test("adapta criatura gerada ao contrato do catálogo sem perder dados originais
     id: "criatura_teste_001",
     nome: "Guardião da Clareira",
     raridade: "ÉPICO",
+    ecologia: {
+      papelEcologico: "herbivoro", dieta: "vegetais",
+      populacao: { quantidadeInicial: 4, minima: 2, maxima: 10, nascimentosPorDia: 0.2, mortesPorDia: 0.1 },
+      habitatsAlternativos: [], habitatsPredacao: [], especiesPresas: [], especiesPredadoras: [],
+      especiesNecrófagas: [], consumoCarcacaPorIndividuoDia: 0,
+      recursosAmbientais: [], carcaca: {}, rotasMigracao: [], territorio: {}
+    },
     habilidades: ["Brasa viva", "Olhos arcanos"],
     drops: [{
       itemId: "escama_arcana",
@@ -45,6 +52,7 @@ test("adapta criatura gerada ao contrato do catálogo sem perder dados originais
 
   assert.equal(adaptada.id, origem.id);
   assert.equal(adaptada.raridade, "epico");
+  assert.deepEqual(adaptada.ecologia, origem.ecologia);
   assert.equal(adaptada.ecossistemaId, "floresta_arcana");
   assert.equal(adaptada.bioma, "clareira_inicial");
   assert.equal(adaptada.habitat, "clareira");
