@@ -98,6 +98,7 @@ const SISTEMA_SELECAO_ENCONTROS = preload("res://scripts/sistema_selecao_encontr
 const SISTEMA_AMBIENTES_MUNDO = preload("res://scripts/sistema_ambientes_mundo.gd")
 const SISTEMA_COMPORTAMENTO_CRIATURAS = preload("res://scripts/sistema_comportamento_criaturas.gd")
 const SISTEMA_ECOLOGIA_CRIATURAS = preload("res://scripts/sistema_ecologia_criaturas.gd")
+const SISTEMA_GERACAO_FAUNA_ECOSSISTEMA = preload("res://scripts/sistema_geracao_fauna_ecossistema.gd")
 const REPOSITORIO_GRUPOS = preload("res://scripts/repositorio_grupos_criaturas_servidor.gd")
 const SISTEMA_MOVIMENTO_GRUPOS = preload("res://scripts/sistema_movimento_grupos.gd")
 const SISTEMA_LIDERES = preload("res://scripts/sistema_lideres_criaturas.gd")
@@ -5396,6 +5397,25 @@ func _publicar_mimicos() -> void:
 ## A criatura nunca é recebida por RPC do cliente.
 ## Ponto interno do host para gerar, validar e persistir uma espécie no catálogo global.
 ## Não é RPC e nunca pode ser chamado por um cliente diretamente.
+## Gera um conjunto de espécies para um contexto real do mapa.
+## Método interno do host; não é RPC e não é executado automaticamente no boot.
+## O contexto deve vir de SISTEMA_AMBIENTES_MUNDO e incluir rank autorizado.
+func solicitar_geracao_populacao_ecossistema_servidor(contexto: Dictionary, quantidade: int = 7) -> Dictionary:
+	if not multiplayer.is_server() or _encerrando_persistencia_global:
+		return {"ok":false,"erro":"Somente o host ativo pode gerar fauna."}
+	if _repositorio_mundo_remoto == null or not _repositorio_mundo_remoto.lease_ativa:
+		return {"ok":false,"erro":"Lease global indisponível; geração de fauna cancelada."}
+	var contexto_validado := contexto.duplicate(true)
+	var ecossistema := str(contexto_validado.get("ecossistemaId", contexto_validado.get("ecosystemId", "")))
+	var bioma := str(contexto_validado.get("bioma", contexto_validado.get("biome", "")))
+	var habitat := str(contexto_validado.get("habitat", ""))
+	var perigo := int(contexto_validado.get("perigoBase", contexto_validado.get("danger", 0)))
+	if ecossistema.is_empty() or bioma.is_empty() or habitat.is_empty() or perigo < 1:
+		return {"ok":false,"erro":"O contexto não representa um habitat válido para gerar fauna."}
+	contexto_validado["rank"] = str(contexto_validado.get("rank", "E"))
+	contexto_validado["danger"] = perigo
+	return await SISTEMA_GERACAO_FAUNA_ECOSSISTEMA.new().gerar_populacao(self, contexto_validado, quantidade)
+
 func solicitar_geracao_criatura_servidor(contexto: Dictionary) -> Dictionary:
 	if not multiplayer.is_server() or _encerrando_persistencia_global:
 		return {"ok":false,"erro":"Somente o host ativo pode solicitar geração."}
