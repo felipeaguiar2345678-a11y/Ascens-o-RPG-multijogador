@@ -70,3 +70,14 @@ As receitas antigas deixaram de pedir madeira/erva/cogumelo genéricos: agora pe
 ## Estado honesto
 
 A ponte IA → família de material → drop → inventário → receita está implementada no código. A validação e o consumo continuam autoritativos no servidor. O teste automatizado novo cobre fabricação comum, exigência de raridade mínima e consumo apenas dos ingredientes qualificados. A confirmação final depende da execução do workflow Godot; o catálogo ainda pode conter criaturas antigas sem família e seus drops não contam para receitas novas.
+
+## Consulta de fontes na ferraria
+
+Ao abrir a ferraria, o cliente solicita ao servidor o catálogo de materiais das criaturas persistidas. A consulta é permitida somente com sessão autenticada, sem combate ativo e dentro do alcance da bancada no interior da ferraria. O cliente não envia nomes, chances nem regiões.
+
+O servidor lê o repositório persistido de criaturas e publica uma lista compacta com espécie, ecossistema, bioma, habitat, rank, nível, item, família, raridade, chance-base e quantidade mínima/máxima. A lista é limitada a 1.200 entradas e inclui somente materiais de famílias canônicas válidas.
+
+A interface cruza esse catálogo com as exigências de cada receita. Assim, mostra quais criaturas podem fornecer cada ingrediente mesmo antes de o jogador obter o primeiro exemplar. Quando o jogador recebe o drop, o inventário também preserva nome da criatura, região, habitat e chance efetiva calculada para aquela rolagem.
+
+Criaturas antigas, registradas antes da exigência de \`familiaMaterialId\`, não são classificadas por adivinhação: seus drops não aparecem como fonte de receita até que possuam uma família canônica válida. Isso evita transformar materiais de natureza desconhecida em ingredientes aceitos pela ferraria.
+
