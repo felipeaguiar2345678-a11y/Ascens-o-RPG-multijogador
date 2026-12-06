@@ -418,4 +418,6 @@ test("rejeita catálogo de drops repetidos ou pouco diverso", async () => {
   assert.equal(validGeneratedCreature({ ...creature, drops: creature.drops.slice(0, 2) }, ctx), false);
   assert.equal(validGeneratedCreature({ ...creature, drops: creature.drops.map((drop) => ({ ...drop, familiaMaterialId: "couro" })) }, ctx), false);
   assert.equal(validGeneratedCreature({ ...creature, drops: [creature.drops[0], creature.drops[1], { ...creature.drops[2], itemId: creature.drops[0].itemId }] }, ctx), false);
+  assert.equal(validGeneratedCreature({ ...creature, drops: [mat("pele", "couro"), mat("osso", "osso"), { ...mat("toxina", "veneno"), parteCorporal: "asa_inexistente" }] }, ctx), false);
+  assert.equal(validGeneratedCreature({ ...creature, drops: [mat("pele", "couro"), mat("osso", "osso"), { ...mat("toxina", "veneno"), parteCorporal: "glandulas" }] }, ctx), true);
 });
