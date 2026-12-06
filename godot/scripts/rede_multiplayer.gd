@@ -304,6 +304,7 @@ const INTERVALO_VERIFICACAO_ENCONTRO_GRUPO_MS := 750
 const DISTANCIA_ENCONTRO_GRUPO := 72.0
 const LIMITE_MINIMO_ESPECIES_POR_HABITAT := 3
 const INTERVALO_TENTATIVA_FAUNA_HABITAT_MS := 900000
+const INTERVALO_RETENTATIVA_LEASE_FAUNA_MS := 30000
 
 func _process(_delta: float) -> void:
 	if multiplayer.multiplayer_peer == null or not multiplayer.is_server() or not _inicializacao_servidor_concluida or _ciclo_servidor_em_andamento or _encerrando_persistencia_global:
@@ -1482,6 +1483,12 @@ func _avaliar_geracao_fauna_por_descoberta(peer_id: int, posicao: Vector2) -> vo
 	if agora - ultima < INTERVALO_TENTATIVA_FAUNA_HABITAT_MS:
 		return
 	if _repositorio_mundo_remoto == null or not _repositorio_mundo_remoto.lease_ativa:
+		# Sem lease não houve tentativa de geração. Reavalia em 30 s, em vez de
+		# bloquear este habitat por 15 min como se uma chamada à IA tivesse ocorrido.
+		_ultimo_habitat_descoberto_por_peer[peer_id] = {
+			"chave":chave_habitat_peer,
+			"verificadaMs":agora - INTERVALO_TENTATIVA_FAUNA_HABITAT_MS + INTERVALO_RETENTATIVA_LEASE_FAUNA_MS
+		}
 		return
 	_geracoes_fauna_habitat_em_andamento[chave] = true
 	_ultima_tentativa_fauna_habitat_ms[chave] = agora
