@@ -175,9 +175,27 @@ test("valida limites de equipamentos e recompensa obrigatória de chefes", async
     },
     habilidades: ["Investida"], ataques: [{ ...ataque }], drops: [{ ...material }, material2, material3]
   };
-  const contexto = { rank: "E", biome: "clareira_inicial", habitat: "clareira", isBoss: false };
+  const contexto = { rank: "E", biome: "clareira_inicial", habitat: "clareira", variationSlot: "fauna_herbivoro_00", ecosystemId: "floresta_arcana", isBoss: false };
 
   assert.equal(validGeneratedCreature(criatura, contexto), true);
+  assert.equal(validGeneratedCreature({
+    ...criatura,
+    ecologia: { ...criatura.ecologia, papelEcologico: "predador", dieta: "carne" }
+  }, contexto), false);
+  assert.equal(validGeneratedCreature(criatura, {
+    ...contexto, habitat: "agua_doce", variationSlot: "fauna_aquatico_00"
+  }), false); // papel herbívoro não é classificado como aquático
+  assert.equal(validGeneratedCreature({
+    ...criatura,
+    ecologia: { ...criatura.ecologia, papelEcologico: "aquatico", dieta: "recursos_aquaticos" }
+  }, { ...contexto, habitat: "agua_doce", variationSlot: "fauna_aquatico_00" }), true);
+  assert.equal(validGeneratedCreature({
+    ...criatura,
+    ecologia: { ...criatura.ecologia, papelEcologico: "aquatico", dieta: "recursos_aquaticos" }
+  }, { ...contexto, ecosystemId: "mar_eternal", habitat: "mar_aberto", variationSlot: "fauna_pelagico_00" }), true);
+  assert.equal(validGeneratedCreature(criatura, {
+    ...contexto, ecosystemId: "mar_eternal", habitat: "mar_aberto", variationSlot: "fauna_herbivoro_00"
+  }), false);
   assert.equal(validGeneratedCreature({
     ...criatura,
     ecologia: { ...criatura.ecologia, populacao: { ...criatura.ecologia.populacao, maxima: 25 } }
