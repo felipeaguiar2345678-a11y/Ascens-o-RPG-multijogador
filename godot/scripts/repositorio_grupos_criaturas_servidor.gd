@@ -243,7 +243,7 @@ func fugir_da_devastacao(grupo_id: String, centro_zona: Vector2, raio_zona: floa
 		var rota_id := str(rota.get("id", ""))
 		if rota_id.is_empty() or ecossistema_novo.is_empty() or bioma_novo.is_empty() or habitat_novo.is_empty():
 			continue
-		if centro_novo.x < 0.0 or centro_novo.x > 2400.0 or centro_novo.y < 0.0 or centro_novo.y > 1600.0 or raio_novo < 20.0 or raio_novo > 1000.0:
+		if centro_novo.x < 0.0 or centro_novo.x > 2400.0 or centro_novo.y < 0.0 or centro_novo.y > 2400.0 or raio_novo < 20.0 or raio_novo > 1000.0:
 			continue
 		if centro_novo.distance_to(centro_zona) <= raio_zona + raio_novo:
 			continue
@@ -389,7 +389,7 @@ func retornar_da_devastacao(grupo_id: String, marcas_ativas: Array, agora_unix: 
 	var centro_dados: Dictionary = destino.get("centro", {})
 	var centro_destino := Vector2(float(centro_dados.get("x", -1.0)), float(centro_dados.get("y", -1.0)))
 	var raio_destino := float(destino.get("raio", 0.0))
-	if centro_destino.x < 0.0 or centro_destino.x > 2400.0 or centro_destino.y < 0.0 or centro_destino.y > 1600.0 or raio_destino < 20.0 or raio_destino > 1000.0:
+	if centro_destino.x < 0.0 or centro_destino.x > 2400.0 or centro_destino.y < 0.0 or centro_destino.y > 2400.0 or raio_destino < 20.0 or raio_destino > 1000.0:
 		return {"ok":false,"erro":"Território original inválido; retorno bloqueado."}
 	for marca in marcas_ativas:
 		if not (marca is Dictionary) or int(marca.get("expiraUnix", 0)) <= agora_unix:
@@ -587,7 +587,7 @@ func avancar_perseguicoes(delta_segundos: float, agora_unix: int, recuperar_offl
 		var centro_dados: Dictionary = territorio.get("centro", {})
 		var centro_atual := Vector2(float(centro_dados.get("x", -1.0)), float(centro_dados.get("y", -1.0)))
 		var raio := float(territorio.get("raio", 0.0))
-		if centro_alvo.x < 0.0 or centro_alvo.x > 2400.0 or centro_alvo.y < 0.0 or centro_alvo.y > 1600.0 or centro_atual.x < 0.0 or raio < 20.0:
+		if centro_alvo.x < 0.0 or centro_alvo.x > 2400.0 or centro_alvo.y < 0.0 or centro_alvo.y > 2400.0 or centro_atual.x < 0.0 or raio < 20.0:
 			continue
 		var distancia := centro_atual.distance_to(centro_alvo)
 		var distancia_alcance := raio + float(presa.get("territorio", {}).get("raio", 0.0)) + 20.0
@@ -780,7 +780,7 @@ func reagir_ameaca_ecologica(grupo_presa_id: String, grupo_predador_id: String, 
 			var novo_ecossistema := str(rota.get("ecossistemaId", ""))
 			if str(rota.get("id", "")).is_empty() or novo_ecossistema.is_empty() or str(rota.get("bioma", "")).is_empty() or str(rota.get("habitat", "")).is_empty():
 				continue
-			if centro_novo.x < 0.0 or centro_novo.x > 2400.0 or centro_novo.y < 0.0 or centro_novo.y > 1600.0 or raio_novo < 20.0 or raio_novo > 1000.0:
+			if centro_novo.x < 0.0 or centro_novo.x > 2400.0 or centro_novo.y < 0.0 or centro_novo.y > 2400.0 or raio_novo < 20.0 or raio_novo > 1000.0:
 				continue
 			var ocupado := false
 			for outro_id in grupos:
@@ -963,7 +963,7 @@ func salvar_movimento_grupo(grupo_id: String, individuos_atualizados: Array, ago
 		if not (posicao is Dictionary):
 			return false
 		var ponto := Vector2(float(posicao.get("x", -1.0)), float(posicao.get("y", -1.0)))
-		if ponto.x < 0.0 or ponto.x > 2400.0 or ponto.y < 0.0 or ponto.y > 1600.0:
+		if ponto.x < 0.0 or ponto.x > 2400.0 or ponto.y < 0.0 or ponto.y > 2400.0:
 			return false
 		var territorio: Dictionary = grupo.get("territorio", {})
 		var centro_dados: Dictionary = territorio.get("centro", {})
@@ -1224,7 +1224,7 @@ func avaliar_migracao_por_escassez(grupo_id: String, alimento_disponivel: float,
 		var rota_id := str(rota.get("id", ""))
 		if rota_id.is_empty() or ecossistema_novo.is_empty() or bioma_novo.is_empty() or habitat_novo.is_empty():
 			continue
-		if centro_novo.x < 0.0 or centro_novo.x > 2400.0 or centro_novo.y < 0.0 or centro_novo.y > 1600.0 or raio_novo < 20.0 or raio_novo > 1000.0:
+		if centro_novo.x < 0.0 or centro_novo.x > 2400.0 or centro_novo.y < 0.0 or centro_novo.y > 2400.0 or raio_novo < 20.0 or raio_novo > 1000.0:
 			continue
 		if centro_novo.distance_to(centro_atual) < 1.0:
 			continue
@@ -2759,7 +2759,7 @@ func processar_alertas_recebidos(grupo_id: String, agora_unix: int = -1) -> Dict
 	var centro_dados: Dictionary = alerta.get("centro", {})
 	var x := float(centro_dados.get("x", -1.0))
 	var y := float(centro_dados.get("y", -1.0))
-	if not is_finite(x) or not is_finite(y) or x < 0.0 or y < 0.0 or x > 2400.0 or y > 1600.0:
+	if not is_finite(x) or not is_finite(y) or x < 0.0 or y < 0.0 or x > 2400.0 or y > 2400.0:
 		return {"ok":true,"reagiu":false,"motivo":"localizacao_invalida","grupo":grupo}
 	var centro_grupo := _centro_grupo_alerta(grupo)
 	if not bool(centro_grupo.get("valido", false)):
@@ -2816,7 +2816,7 @@ func _centro_grupo_alerta(grupo: Dictionary) -> Dictionary:
 			continue
 		var x := float(dados.get("x", -1.0))
 		var y := float(dados.get("y", -1.0))
-		if not is_finite(x) or not is_finite(y) or x < 0.0 or y < 0.0 or x > 2400.0 or y > 1600.0:
+		if not is_finite(x) or not is_finite(y) or x < 0.0 or y < 0.0 or x > 2400.0 or y > 2400.0:
 			continue
 		soma += Vector2(x, y)
 		quantidade += 1
@@ -3016,7 +3016,7 @@ func _criar_individuo(grupo: Dictionary, criatura: Dictionary, rng: RandomNumber
 		"vivo":true,
 		"posicaoMundo":{
 			"x":clampf(float(centro.get("x", 0.0)) + cos(angulo) * distancia, 0.0, 2400.0),
-			"y":clampf(float(centro.get("y", 0.0)) + sin(angulo) * distancia, 0.0, 1600.0)
+			"y":clampf(float(centro.get("y", 0.0)) + sin(angulo) * distancia, 0.0, 2400.0)
 		},
 		"nascimentoUnix":int(grupo.get("atualizadoUnix", grupo.get("criadoUnix", 0))) if filhote else int(grupo.get("criadoUnix", 0)) - int(float(grupo.get("idadeMaturidadeDias", 7.0)) * 86400.0),
 		"faseVida":"filhote" if filhote else "adulto",
@@ -3043,7 +3043,7 @@ func _sortear_posicao_compativel(centro: Vector2, raio: float, criatura: Diction
 		var angulo := rng.randf_range(0.0, TAU)
 		var distancia := sqrt(rng.randf()) * raio
 		var candidata := centro + Vector2(cos(angulo), sin(angulo)) * distancia
-		if candidata.x < 0.0 or candidata.x > 2400.0 or candidata.y < 0.0 or candidata.y > 1600.0:
+		if candidata.x < 0.0 or candidata.x > 2400.0 or candidata.y < 0.0 or candidata.y > 2400.0:
 			continue
 		var contexto := SISTEMA_AMBIENTES_MUNDO.obter_contexto(candidata)
 		if SISTEMA_AMBIENTES_MUNDO.contexto_corresponde_a_especie(contexto, criatura):
@@ -3072,7 +3072,7 @@ func _territorio_valido(territorio: Variant) -> bool:
 	var x := float(centro.get("x", -1.0))
 	var y := float(centro.get("y", -1.0))
 	var raio := float(territorio.get("raio", 0.0))
-	return x >= 0.0 and x <= 2400.0 and y >= 0.0 and y <= 1600.0 and raio > 0.0 and raio <= 1000.0
+	return x >= 0.0 and x <= 2400.0 and y >= 0.0 and y <= 2400.0 and raio > 0.0 and raio <= 1000.0
 
 ## A fauna é dividida em 16 fragmentos estáveis para respeitar o limite de 900 KB
 ## por documento remoto. O hash usa bytes UTF-8 e não depende do hash aleatório da sessão.
