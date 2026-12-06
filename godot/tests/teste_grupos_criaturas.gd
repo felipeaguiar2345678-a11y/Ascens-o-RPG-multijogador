@@ -15,7 +15,7 @@ func _initialize() -> void:
 		"agilidade":28,"poderMagico":5,"experienciaBase":30,"perigo":20,
 		"ecossistemaId":"floresta_arcana","bioma":"bosque_nevoento","habitat":"clareira",
 		"habilidades":[{"id":"uivo_sonico","nome":"Uivo Sônico","tipo":"som"},{"id":"passo_fantasma","nome":"Passo Fantasma","tipo":"movimento"}],"chefe":false,
-		"tabelaDrops":[{"itemId":"pelo_lobo","raridade":"comum","chance":0.4}],
+		"tabelaDrops":[{"itemId":"pelo_lobo","categoria":"material","familiaMaterialId":"tecido","raridade":"comum","chance":0.4,"quantidadeMinima":1,"quantidadeMaxima":2},{"itemId":"osso_lobo","categoria":"material","familiaMaterialId":"osso","raridade":"comum","chance":0.25,"quantidadeMinima":1,"quantidadeMaxima":1},{"itemId":"presa_lobo","categoria":"material","familiaMaterialId":"presa","raridade":"incomum","chance":0.15,"quantidadeMinima":1,"quantidadeMaxima":1}],
 		"ecologia":{
 			"grupoReprodutivoId":"canideos_arcana",
 			"populacao":{"quantidadeInicial":4,"minima":2,"maxima":8,"nascimentosPorDia":2.0,"mortesPorDia":1.0},
