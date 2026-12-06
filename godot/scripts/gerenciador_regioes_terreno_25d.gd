@@ -202,14 +202,14 @@ func _criar_superficie_agua_regiao(regiao: Node3D, chave: Vector2i) -> void:
 	if celulas_agua == 0:
 		return
 	agua.generate_normals()
-	var material_agua := StandardMaterial3D.new()
-	material_agua.albedo_color = Color.WHITE
-	material_agua.vertex_color_use_as_albedo = true
-	# Superfície opaca evita que o solo quadriculado atravesse a água
-	# e produza manchas retangulares em rios e lagos estreitos.
-	material_agua.roughness = 0.28
-	material_agua.metallic = 0.02
-	material_agua.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var shader_agua: Shader = preload("res://shaders/agua_regional_25d.gdshader")
+	var material_agua := ShaderMaterial.new()
+	material_agua.shader = shader_agua
+	# A cor ecológica vem dos vértices; a ondulação é sutil para não deformar
+	# as margens nem competir com a leitura do terreno no celular.
+	material_agua.set_shader_parameter("intensidade_ondas", 0.012)
+	material_agua.set_shader_parameter("velocidade_ondas", 0.72)
+	material_agua.set_shader_parameter("escala_ondas", 0.58)
 	agua.set_material(material_agua)
 	var malha_agua := MeshInstance3D.new()
 	malha_agua.name = "AguaRegional"
