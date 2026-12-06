@@ -4,6 +4,43 @@ extends Node3D
 
 const AMBIENTES = preload("res://scripts/sistema_ambientes_mundo.gd")
 const COORDENADAS = preload("res://scripts/ponte_coordenadas_25d.gd")
+const MODELOS_ARVORES: Array[PackedScene] = [
+	preload("res://assets/nature/quaternius/megakit/CommonTree_1.gltf"),
+	preload("res://assets/nature/quaternius/megakit/CommonTree_2.gltf"),
+	preload("res://assets/nature/quaternius/megakit/CommonTree_3.gltf"),
+	preload("res://assets/nature/quaternius/megakit/CommonTree_4.gltf"),
+	preload("res://assets/nature/quaternius/megakit/CommonTree_5.gltf"),
+	preload("res://assets/nature/quaternius/megakit/Pine_1.gltf"),
+	preload("res://assets/nature/quaternius/megakit/GiantPine_1.gltf"),
+	preload("res://assets/nature/quaternius/megakit/TallThick_1.gltf")
+]
+const MODELOS_ARBUSTOS: Array[PackedScene] = [
+	preload("res://assets/nature/quaternius/megakit/Bush_Large.gltf"),
+	preload("res://assets/nature/quaternius/megakit/Bush_Long_1.gltf"),
+	preload("res://assets/nature/quaternius/megakit/Bush_Long_2.gltf")
+]
+const MODELOS_COBERTURA: Array[PackedScene] = [
+	preload("res://assets/nature/quaternius/megakit/Fern_1.gltf"),
+	preload("res://assets/nature/quaternius/megakit/Fern_2.gltf"),
+	preload("res://assets/nature/quaternius/megakit/Grass_Common_Short.gltf"),
+	preload("res://assets/nature/quaternius/megakit/Grass_Common_Tall.gltf"),
+	preload("res://assets/nature/quaternius/megakit/Flower_1_Group.gltf"),
+	preload("res://assets/nature/quaternius/megakit/Flower_3_Group.gltf"),
+	preload("res://assets/nature/quaternius/megakit/Clover_1.gltf"),
+	preload("res://assets/nature/quaternius/megakit/Clover_2.gltf")
+]
+const MODELOS_PEDRAS: Array[PackedScene] = [
+	preload("res://assets/nature/quaternius/megakit/Pebble_Round_1.gltf"),
+	preload("res://assets/nature/quaternius/megakit/Pebble_Round_2.gltf"),
+	preload("res://assets/nature/quaternius/megakit/Rock_Big_1.gltf"),
+	preload("res://assets/nature/quaternius/megakit/Rock_Medium_2.gltf")
+]
+const MODELOS_COGUMELOS: Array[PackedScene] = [
+	preload("res://assets/nature/quaternius/megakit/Mushroom_Common.gltf"),
+	preload("res://assets/nature/quaternius/megakit/Mushroom_Oyster.gltf"),
+	preload("res://assets/nature/quaternius/megakit/Mushroom_RedCap.gltf")
+]
+
 
 @export_range(8.0, 64.0, 1.0) var tamanho_regiao_3d := 24.0
 @export_range(1, 3, 1) var raio_regioes := 1
@@ -85,6 +122,7 @@ func _criar_regiao(chave: Vector2i) -> void:
 	malha.mesh = superficie.commit()
 	malha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	no.add_child(malha)
+	_criar_vegetacao_regiao(no, chave)
 
 
 func _adicionar_triangulo(superficie: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, cor: Color) -> void:
@@ -148,3 +186,107 @@ func limpar_regioes() -> void:
 			no.queue_free()
 	_regioes_carregadas.clear()
 	_ultima_regiao_jogador = Vector2i(2147483647, 2147483647)
+
+
+## A composição usa a coordenada global da região como semente: atravessar e
+## recarregar a mesma área reproduz exatamente a distribuição visual.
+func gerar_pontos_candidatos(chave: Vector2i, quantidade: int) -> Array[Vector2]:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(chave.x * 73856093) ^ int(chave.y * 19349663) ^ 25072026
+	var pontos: Array[Vector2] = []
+	for _i in range(maxi(quantidade, 0)):
+		pontos.append(Vector2(
+			rng.randf_range(1.2, tamanho_regiao_3d - 1.2),
+			rng.randf_range(1.2, tamanho_regiao_3d - 1.2)
+		))
+	return pontos
+
+
+func contexto_permite_vegetacao(contexto: Dictionary) -> bool:
+	if contexto.is_empty() or bool(contexto.get("agua", false)):
+		return false
+	var terreno := str(contexto.get("terreno", ""))
+	var habitat := str(contexto.get("habitat", ""))
+	return terreno == "terrestre" and habitat != "urbano"
+
+
+func _criar_vegetacao_regiao(regiao: Node3D, chave: Vector2i) -> void:
+	var centro_mundo := _posicao_mundo(chave, tamanho_regiao_3d * 0.5, tamanho_regiao_3d * 0.5)
+	var contexto_centro := AMBIENTES.obter_contexto(centro_mundo)
+	if not contexto_permite_vegetacao(contexto_centro):
+		return
+
+	var ecossistema := str(contexto_centro.get("ecossistemaId", ""))
+	var habitat := str(contexto_centro.get("habitat", ""))
+	var pontos := gerar_pontos_candidatos(chave, 34)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(chave.x * 83492791) ^ int(chave.y * 297121507) ^ 20261206
+	var arvores := 0
+	var arbustos := 0
+	var cobertura := 0
+	var pedras := 0
+	var cogumelos := 0
+
+	for ponto in pontos:
+		var mundo := _posicao_mundo(chave, ponto.x, ponto.y)
+		var contexto := AMBIENTES.obter_contexto(mundo)
+		if not contexto_permite_vegetacao(contexto):
+			continue
+		# Não deixa a vegetação atravessar fronteiras entre biomas dentro da região.
+		if str(contexto.get("ecossistemaId", "")) != ecossistema:
+			continue
+		var sorte := rng.randf()
+		var modelo: PackedScene
+		if ecossistema == "floresta_arcana" and arvores < 6 and sorte < 0.34:
+			modelo = MODELOS_ARVORES[rng.randi_range(0, MODELOS_ARVORES.size() - 1)]
+			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.78, 1.18), rng.randf_range(0.0, TAU))
+			arvores += 1
+		elif ecossistema == "central" and arvores < 2 and sorte < 0.09:
+			modelo = MODELOS_ARVORES[rng.randi_range(0, 4)]
+			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.72, 0.96), rng.randf_range(0.0, TAU))
+			arvores += 1
+		elif ecossistema == "sombras" and habitat == "lama" and arvores < 3 and sorte < 0.17:
+			modelo = MODELOS_ARVORES[rng.randi_range(0, 4)]
+			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.68, 0.9), rng.randf_range(0.0, TAU))
+			arvores += 1
+		elif ecossistema == "floresta_arcana" and arbustos < 4 and sorte < 0.56:
+			modelo = MODELOS_ARBUSTOS[rng.randi_range(0, MODELOS_ARBUSTOS.size() - 1)]
+			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.55, 0.9), rng.randf_range(0.0, TAU))
+			arbustos += 1
+		elif ecossistema == "deserto_ancestral" and pedras < 5 and sorte < 0.45:
+			modelo = MODELOS_PEDRAS[rng.randi_range(0, MODELOS_PEDRAS.size() - 1)]
+			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.45, 1.05), rng.randf_range(0.0, TAU))
+			pedras += 1
+		elif ecossistema == "montanhas_gelidas" and pedras < 5 and sorte < 0.48:
+			modelo = MODELOS_PEDRAS[rng.randi_range(1, MODELOS_PEDRAS.size() - 1)]
+			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.55, 1.2), rng.randf_range(0.0, TAU))
+			pedras += 1
+		elif cobertura < 9 and sorte < (0.72 if ecossistema == "floresta_arcana" else 0.28):
+			modelo = MODELOS_COBERTURA[rng.randi_range(0, MODELOS_COBERTURA.size() - 1)]
+			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.42, 0.72), rng.randf_range(0.0, TAU))
+			cobertura += 1
+		elif ecossistema == "floresta_arcana" and cogumelos < 2 and sorte > 0.82:
+			modelo = MODELOS_COGUMELOS[rng.randi_range(0, MODELOS_COGUMELOS.size() - 1)]
+			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.38, 0.62), rng.randf_range(0.0, TAU))
+			cogumelos += 1
+
+
+func _instanciar_detalhe(regiao: Node3D, cena: PackedScene, ponto: Vector2, chave: Vector2i, escala: float, rotacao: float) -> void:
+	if cena == null:
+		return
+	var instancia := cena.instantiate() as Node3D
+	if instancia == null:
+		return
+	instancia.position = Vector3(ponto.x, _altura(chave, ponto.x, ponto.y), ponto.y)
+	instancia.rotation.y = rotacao
+	instancia.scale = Vector3.ONE * escala
+	instancia.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_desativar_sombras(instancia)
+	regiao.add_child(instancia)
+
+
+func _desativar_sombras(no: Node) -> void:
+	for filho in no.get_children():
+		if filho is GeometryInstance3D:
+			(filho as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_desativar_sombras(filho)
