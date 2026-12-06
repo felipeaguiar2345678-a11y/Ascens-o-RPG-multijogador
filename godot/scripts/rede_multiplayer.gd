@@ -3893,26 +3893,9 @@ func _conceder_recompensas_encontro_cooperativo(encontro: Dictionary) -> bool:
 	var dados_recompensa: Dictionary = encontro.get("dadosRecompensa", {})
 	if dados_recompensa.is_empty():
 		return false
-	var criaturas_recompensa: Array = dados_recompensa.get("inimigos", []) if dados_recompensa.get("inimigos", []) is Array and not dados_recompensa.get("inimigos", []).is_empty() else [dados_recompensa]
+	var criaturas_recompensa_base: Array = dados_recompensa.get("inimigos", []) if dados_recompensa.get("inimigos", []) is Array and not dados_recompensa.get("inimigos", []).is_empty() else [dados_recompensa]
+	var criaturas_recompensa: Array = SistemaCombateCooperativo.anexar_estado_anatomico_recompensas(criaturas_recompensa_base, combate)
 	var criatura: Dictionary = criaturas_recompensa[0] if criaturas_recompensa[0] is Dictionary else dados_recompensa
-	var estados_inimigos_recompensa: Array = combate.get("inimigos", []) if combate.get("inimigos", []) is Array else []
-	if estados_inimigos_recompensa.is_empty() and combate.get("criatura", {}) is Dictionary:
-		estados_inimigos_recompensa = [combate.get("criatura", {})]
-	var estado_por_individuo: Dictionary = {}
-	for estado_inimigo_recompensa in estados_inimigos_recompensa:
-		if estado_inimigo_recompensa is Dictionary:
-			var id_estado_recompensa := str(estado_inimigo_recompensa.get("id", "")).strip_edges()
-			if not id_estado_recompensa.is_empty():
-				estado_por_individuo[id_estado_recompensa] = estado_inimigo_recompensa
-	for criatura_recompensa in criaturas_recompensa:
-		if not (criatura_recompensa is Dictionary):
-			continue
-		var id_individuo_recompensa := str(criatura_recompensa.get("individuoId", criatura_recompensa.get("id", ""))).strip_edges()
-		var estado_individuo_recompensa: Dictionary = estado_por_individuo.get(id_individuo_recompensa, {})
-		if not estado_individuo_recompensa.is_empty():
-			criatura_recompensa["partesDanificadas"] = estado_individuo_recompensa.get("partesDanificadas", []).duplicate(true)
-			criatura_recompensa["partesIntactas"] = estado_individuo_recompensa.get("partesIntactas", []).duplicate(true)
-			criatura_recompensa["danoPorParte"] = estado_individuo_recompensa.get("danoPorParte", {}).duplicate(true)
 	var xp_total := clampi(int(encontro.get("experienciaBase", criatura.get("experienciaBase", 0))), 0, 100000000)
 	var distribuicao: Array = SistemaCombateCooperativo.calcular_distribuicao_recompensas(combate, xp_total)
 	if distribuicao.size() != participantes.size():
