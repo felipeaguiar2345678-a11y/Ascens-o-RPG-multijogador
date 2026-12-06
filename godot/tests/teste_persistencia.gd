@@ -205,7 +205,7 @@ func _executar() -> void:
 	var criatura_teste := {
 		"id":"criatura_teste",
 		"tabelaDrops":[
-			{"itemId":"escama_teste","nome":"Escama de teste","categoria":"material","raridade":"comum","chance":1.0,"quantidadeMinima":1,"quantidadeMaxima":2,"parteCorporal":"escamas"},
+			{"itemId":"escama_teste","nome":"Escama de teste","categoria":"material","familiaMaterialId":"escama","raridade":"comum","chance":1.0,"quantidadeMinima":1,"quantidadeMaxima":2,"parteCorporal":"escamas"},
 			{"itemId":"nucleo_teste","nome":"Núcleo de teste","categoria":"nucleo_magico","raridade":"comum","chance":1.0}
 		]
 	}
