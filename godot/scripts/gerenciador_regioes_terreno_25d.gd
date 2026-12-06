@@ -266,6 +266,20 @@ func _altura(chave: Vector2i, x_local: float, z_local: float) -> float:
 	var ruido := _ruido.get_noise_2d(mundo.x, mundo.y)
 	return calcular_altura_por_contexto(contexto, ruido)
 
+## Consulta a altura do terreno usando coordenadas locais do mundo 3D.
+## Pode ser chamada pela ponte de atores mesmo em regiões recém-carregadas:
+## o relevo é determinístico e não depende de a malha já existir.
+func obter_altura_local_3d(posicao_local: Vector2) -> float:
+	if not is_finite(posicao_local.x) or not is_finite(posicao_local.y):
+		return 0.0
+	var chave := Vector2i(
+		floori(posicao_local.x / tamanho_regiao_3d),
+		floori(posicao_local.y / tamanho_regiao_3d)
+	)
+	var local_x := posicao_local.x - float(chave.x) * tamanho_regiao_3d
+	var local_z := posicao_local.y - float(chave.y) * tamanho_regiao_3d
+	return _altura(chave, local_x, local_z)
+
 
 ## Perfil de relevo visual derivado do bioma autoritativo. A água fica abaixo
 ## do plano superficial; montanhas ganham amplitude, enquanto cidades e
