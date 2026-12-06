@@ -1070,6 +1070,9 @@ func _atualizar_interface_viajante_clareira() -> void:
 	if npc_missoes_atual == "orven_guilda":
 		var perto_de_orven := estabelecimento_atual_id == "aurelia_guilda" and jogador.global_position.distance_to(Vector2(120.0, 78.0)) <= 58.0
 		painel_viajante_clareira.visible = perto_de_orven
+		var camada_missoes := get_node_or_null("InteracaoViajanteClareira") as CanvasLayer
+		if is_instance_valid(camada_missoes):
+			camada_missoes.layer = 115 if perto_de_orven else 19
 		if not perto_de_orven:
 			npc_missoes_atual = "iren_viajante"
 			aguardando_missoes_viajante = false
@@ -2693,6 +2696,9 @@ func _ao_interacao_servico_interior(id: String) -> void:
 		return
 	if id == "aurelia_guilda":
 		npc_missoes_atual = "orven_guilda"
+		var camada_missoes := get_node_or_null("InteracaoViajanteClareira") as CanvasLayer
+		if is_instance_valid(camada_missoes):
+			camada_missoes.layer = 115
 		painel_viajante_clareira.anchor_left = 0.5
 		painel_viajante_clareira.anchor_right = 0.5
 		painel_viajante_clareira.offset_left = -158.0
