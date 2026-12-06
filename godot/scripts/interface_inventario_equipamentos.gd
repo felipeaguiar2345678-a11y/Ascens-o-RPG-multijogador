@@ -303,9 +303,14 @@ func _atualizar_oficina() -> void:
 					str(fonte.get("bioma", "bioma desconhecido")),
 					str(fonte.get("habitat", "habitat desconhecido"))
 				]
-				detalhe_fonte += " • %s • %.2f%% base" % [
+				detalhe_fonte += " • %s (%s) • Rank %s Nv %d • %.2f%% base • qtd. %d–%d" % [
 					str(fonte.get("itemNome", "Material")),
-					float(fonte.get("chanceBasePercentual", 0.0))
+					str(fonte.get("raridade", "comum")).capitalize(),
+					str(fonte.get("rank", "E")),
+					int(fonte.get("nivel", 1)),
+					float(fonte.get("chanceBasePercentual", 0.0)),
+					int(fonte.get("quantidadeMinima", 1)),
+					int(fonte.get("quantidadeMaxima", 1))
 				]
 				if bool(fonte.get("chefe", false)):
 					detalhe_fonte += " • CHEFE"
