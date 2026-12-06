@@ -207,6 +207,8 @@ static func _multiplicador_condicao(entrada: Dictionary, contexto: Dictionary) -
 		return 1.5
 	return 1.0
 
+const FAMILIAS_MATERIAIS := ["couro", "osso", "presa", "garra", "escama", "chifre", "carapaca", "essencia_arcana", "essencia_elemental", "veneno", "tecido", "cristal"]
+
 static func validar_tabela(tabela: Array) -> bool:
 	for entrada in tabela:
 		if not (entrada is Dictionary):
@@ -215,6 +217,13 @@ static func validar_tabela(tabela: Array) -> bool:
 			return false
 		if not RARIDADES.has(str(entrada.get("raridade", "comum")).to_lower()):
 			return false
+		if entrada.has("familiaMaterialId"):
+			var familia := str(entrada.get("familiaMaterialId", ""))
+			var categoria := str(entrada.get("categoria", "material"))
+			if categoria == "material" and not FAMILIAS_MATERIAIS.has(familia):
+				return false
+			if categoria != "material" and not familia.is_empty():
+				return false
 		var chance := float(entrada.get("chance", -1.0))
 		if chance < 0.0 or chance > 1.0:
 			return false
