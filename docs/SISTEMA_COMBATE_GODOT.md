@@ -1,47 +1,34 @@
-# Núcleo de combate por turnos
+# Combate contra criaturas
 
-## Implementado
-- Regras isoladas em `godot/scripts/sistema_combate.gd`, sem dependência de cena ou interface.
-- Estado inicial construído a partir do perfil e dos dados da criatura fornecidos pela lógica confiável do servidor.
-- Atributos efetivos e defesa de equipamentos são calculados pelo sistema de equipamentos existente, sem alterar os atributos-base.
-- Ações permitidas: ataque, magia, defender e esquivar.
-- Magia consome 8 pontos de mana; criatura que usa poder mágico consome 5 pontos por ataque mágico.
-- Dano considera poder ofensivo, defesa, esquiva baseada na agilidade do alvo e crítico baseado na agilidade do atacante, ambos com limites.
-- A rodada resolve a ação do jogador e a resposta controlada da criatura, reconhecendo vitória e derrota.
-- Histórico de combate limitado às 30 entradas mais recentes.
-- A função recebe uma semente de sorteio que deve ser criada exclusivamente no servidor.
+## Fluxo implementado
 
-## Integração multiplayer realizada nesta etapa
-- `RedeMultiplayer.iniciar_combate_servidor(peer_id, criatura)` cria uma sessão por jogador no servidor, usando o perfil autenticado e a criatura fornecida pela lógica interna confiável.
-- O cliente envia somente uma das quatro ações permitidas por `solicitar_acao_combate`; o servidor executa o cálculo e envia o estado atualizado por RPC confiável.
-- Ao encerrar a batalha, o servidor persiste HP/MP. Na vitória, conserva os valores finais e então concede drops; na derrota, recupera HP/MP ao máximo efetivo e não concede drops.
-- Movimento e alterações de equipamento são recusados enquanto o jogador está em combate. A sessão é descartada na desconexão.
-- A interface recebe os sinais `combate_atualizado`, `combate_finalizado` e `erro_combate` para construir a tela de batalha.
+- Cada criatura persistente e cada indivíduo visual de um grupo selvagem emite uma interação ao toque/clique.
+- `mundo_principal.gd` encaminha somente o identificador visual para `RedeMultiplayer.solicitar_interacao_criatura`.
+- O servidor valida autenticação, sessão, estado do personagem, distância, existência do indivíduo e correspondência de ecossistema, bioma e habitat. O cliente não escolhe atributos, tabela de drops, resultado ou recompensa.
+- Para indivíduos de grupos selvagens, o servidor monta o encontro com os indivíduos vivos e elegíveis daquele grupo. Em Ally, jogadores próximos podem confirmar a intenção de participar; caso contrário, o encontro segue individual.
+- `RedeMultiplayer.iniciar_combate_servidor` consulta a espécie no catálogo autoritativo e preserva somente os atributos individuais obtidos do repositório de grupos.
+- `interface_combate.gd` é instanciada pela cena principal e acompanha os sinais de estado, finalização e erro da camada de rede. A interface apresenta o palco de batalha, barras de recursos, histórico e ações disponíveis; não calcula dano nem concede itens.
+- As ações são processadas pelo servidor com semente gerada nele. Movimento e alterações de equipamento são bloqueados durante o combate.
+- Na vitória, o servidor registra a derrota da criatura, calcula XP e drops, concede os itens ao perfil e envia o perfil atualizado. O fluxo de recompensas usa recibos e confirmação global para reduzir risco de duplicação.
+- Na derrota, HP/MP são atualizados e a criatura sobrevivente pode registrar a vitória sobre o jogador. O servidor não concede os drops da criatura derrotada.
+- Ao finalizar, a interface de recompensas recebe o resultado e os itens obtidos.
 
-## Limites atuais
-- Este é o núcleo de regras, ainda não conectado a uma tela de combate nem a um encontro real no mundo.
-- Ainda não há sessão de combate persistida, RPC de ação, cooldowns, efeitos de estado, habilidades geradas por IA, fuga, partes corporais, experiência ou recompensas automáticas.
-- HP/MP agora são persistidos no perfil. Bônus de vida/mana de equipamentos são considerados no limite efetivo sem alterar os máximos-base. Derrota restaura HP/MP ao máximo, mas a regra de respawn por ponto de retorno e as penalidades de XP/ouro ainda não foram integradas; por isso, o fluxo de derrota continua em desenvolvimento.
-- O cálculo de dano é uma primeira base de balanceamento e precisará de testes com criaturas de diferentes níveis e ranks.
-- Não representa ainda um teste multiplayer com dois clientes conectados. Ainda não existe um gerenciador de encontros do mundo chamando `iniciar_combate_servidor`, nem uma tela de combate.
+## Segurança e autoridade
 
-## Segurança
-A interface deverá enviar apenas o identificador da ação permitida. O servidor deve recuperar a sessão ativa pelo peer autenticado, gerar a semente, executar a rodada e publicar o estado resultante. Nunca aceitar do cliente dano, vida do inimigo, vitória, drops ou atributos de criatura.
+O cliente envia somente a intenção de interação e a ação de combate permitida. O servidor consulta o perfil autenticado e os catálogos persistidos; calcula dano, vida, vitória, XP, moedas e itens. Nenhum desses resultados é aceito como dado confiável vindo do cliente.
 
-## Próxima integração
-Criar a interface de combate e conectar encontros autoritativos do mundo; depois integrar respawn e penalidades de XP/ouro. Depois adicionar habilidades, efeitos, cooldowns e recompensas.
+## Limites que ainda precisam ser fechados para a mini versão
 
+- O encontro começa por interação explícita com a criatura; ainda não há um gatilho automático de encontro por exploração/entrada em zona.
+- O núcleo de drops já entende `partesDanificadas` e `partesIntactas`, mas o motor de combate ainda não produz nem envia essas condições anatômicas. Portanto, a regra de impedir drops de partes destruídas e bonificar partes intactas ainda não está integrada ao combate real.
+- A sessão PvE individual permanece em memória no processo do servidor; a reconexão durante uma batalha individual não equivale à retomada persistida dos encontros cooperativos.
+- A tela é funcional, mas ainda precisa da arte final de batalha, animações, efeitos visuais e sonoros e revisão de legibilidade em telas Android menores.
+- Os testes automatizados cobrem componentes e fluxos de rede, mas ainda falta um teste prático com dois dispositivos Android conectados à mini área, incluindo reconexão e persistência após a batalha.
+- Dano e progressão precisam de balanceamento com uma amostra ampla de espécies, ranks, níveis, classes e equipamentos.
 
-## Interface inicial de combate
+## Próximos passos
 
-A cena do mundo instancia `interface_combate.gd` como uma camada de interface. Ela acompanha os sinais de combate da camada de rede e apresenta:
-- barras de vida e mana do personagem;
-- vida da criatura;
-- histórico textual das ações;
-- botões Atacar, Usar magia (8 PM), Defender e Esquivar;
-- bloqueio dos botões enquanto aguarda a resposta do servidor;
-- resultado de vitória/derrota e quantidade de recompensas recebidas.
-
-A interface não calcula dano, não escolhe criaturas e não concede itens: envia apenas a ação escolhida ao servidor. Ela só aparece quando recebe um estado de combate. O encontro ainda depende de uma lógica confiável do servidor chamar `iniciar_combate_servidor`; esta interface não cria encontros por conta própria.
-
-A apresentação é uma primeira versão funcional com controles nativos do Godot, ainda sem arte pixelada final, animações, efeitos sonoros ou teste real com dois dispositivos conectados.
+1. Integrar condições anatômicas ao combate de forma autoritativa, com origem verificável em cada ataque e sem aceitar partes escolhidas pelo cliente como fato.
+2. Validar o percurso completo interação → combate → vitória/derrota → inventário/XP → retorno ao mapa.
+3. Executar teste real com dois clientes e verificar a persistência global antes de preparar o APK de teste.
+4. Finalizar apresentação visual e controles móveis sem substituir o estilo 2.5D definido para o jogo.
