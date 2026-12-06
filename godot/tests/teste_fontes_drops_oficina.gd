@@ -24,7 +24,7 @@ func _initialize() -> void:
 	if not familias.has("osso") or not familias.has("couro") or familias.has("presa"):
 		_falhar("A oficina não filtrou corretamente as famílias da receita.")
 		return
-	if not SistemaOficina.listar_fontes_materiais_receita(criaturas, "receita_inexistente").is_empty():
+	if not SistemaOficina.listar_fontes_materiais_receita(catalogo, "receita_inexistente").is_empty():
 		_falhar("Receita inexistente retornou fontes de materiais.")
 		return
 	print("TESTE DE FONTES DE DROPS DA OFICINA: aprovado.")
