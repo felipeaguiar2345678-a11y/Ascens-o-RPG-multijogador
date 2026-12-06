@@ -4884,9 +4884,13 @@ func _enviar_pedido_fabricacao(receita_id: String) -> void:
 	var geracao := int(_geracao_sessao_por_peer[peer_id])
 	if not _sessao_autenticacao_ativa(peer_id, uid, geracao):
 		return
-	var posicao_jogador: Variant = _jogadores_no_mundo.get(peer_id, null)
-	if not (posicao_jogador is Vector2) or not SistemaOficina.esta_perto_da_bancada(posicao_jogador):
-		rpc_id(peer_id, "_receber_resultado_fabricacao", false, "Aproxime-se da Bancada dos Viajantes para fabricar.", {})
+	if not _estado_espacial_interiores.estados_por_peer.has(peer_id):
+		rpc_id(peer_id, "_receber_resultado_fabricacao", false, "Entre na Ferraria de Aurélia para fabricar equipamentos.", {})
+		return
+	var estado_oficina: Dictionary = _estado_espacial_interiores.estados_por_peer[peer_id]
+	var posicao_oficina: Vector2 = estado_oficina.get("posicao_local", Vector2.ZERO)
+	if str(estado_oficina.get("estabelecimento_id", "")) != "aurelia_ferraria" or posicao_oficina.distance_to(Vector2(120.0, 112.0)) > 55.0:
+		rpc_id(peer_id, "_receber_resultado_fabricacao", false, "Aproxime-se da bancada do ferreiro dentro da Ferraria.", {})
 		return
 	var resultado: Dictionary = _repositorio_perfis.fabricar_item(uid, receita_id)
 	if not bool(resultado.get("ok", false)):
