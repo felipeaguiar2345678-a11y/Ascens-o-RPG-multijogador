@@ -1167,10 +1167,6 @@ func iniciar_servidor(porta: int = PORTA_PADRAO, maximo_jogadores: int = MAXIMO_
 		_limpar_peer()
 		_mudar_estado(EstadoConexao.FALHA)
 		return ERR_FILE_CORRUPT
-	if not await _carregar_recursos_ecologicos_globais():
-		_limpar_peer()
-		_mudar_estado(EstadoConexao.FALHA)
-		return ERR_FILE_CORRUPT
 	if not await _carregar_fauna_global():
 		_limpar_peer()
 		_mudar_estado(EstadoConexao.FALHA)
@@ -1189,6 +1185,12 @@ func iniciar_servidor(porta: int = PORTA_PADRAO, maximo_jogadores: int = MAXIMO_
 			_limpar_peer()
 			_mudar_estado(EstadoConexao.FALHA)
 			return ERR_FILE_CANT_WRITE
+	# Só carrega o documento de estoques depois que a rede alimentar
+	# determinou quais fontes existem para as espécies do catálogo.
+	if not await _carregar_recursos_ecologicos_globais():
+		_limpar_peer()
+		_mudar_estado(EstadoConexao.FALHA)
+		return ERR_FILE_CORRUPT
 	var grupos_ja_persistidos := _repositorio_grupos.listar_todos_grupos().size()
 	var vagas_territorios := maxi(0, LIMITE_GRUPOS_MUNDO - grupos_ja_persistidos)
 	var alocacao_territorios := {"ok":true,"atribuídos":0}
