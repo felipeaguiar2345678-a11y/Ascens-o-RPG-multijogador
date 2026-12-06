@@ -20,7 +20,6 @@ O cliente envia somente a intenção de interação e a ação de combate permit
 ## Limites que ainda precisam ser fechados para a mini versão
 
 - O encontro começa por interação explícita com a criatura; ainda não há um gatilho automático de encontro por exploração/entrada em zona.
-- O núcleo de drops já entende `partesDanificadas` e `partesIntactas`, mas o motor de combate ainda não produz nem envia essas condições anatômicas. Portanto, a regra de impedir drops de partes destruídas e bonificar partes intactas ainda não está integrada ao combate real.
 - A sessão PvE individual permanece em memória no processo do servidor; a reconexão durante uma batalha individual não equivale à retomada persistida dos encontros cooperativos.
 - A tela é funcional, mas ainda precisa da arte final de batalha, animações, efeitos visuais e sonoros e revisão de legibilidade em telas Android menores.
 - Os testes automatizados cobrem componentes e fluxos de rede, mas ainda falta um teste prático com dois dispositivos Android conectados à mini área, incluindo reconexão e persistência após a batalha.
@@ -34,11 +33,13 @@ O cliente envia somente a intenção de interação e a ação de combate permit
 - O estado de combate mantém `danoPorParte`, `partesDanificadas` e `partesIntactas`; esses campos são derivados no servidor e enviados junto ao estado da batalha.
 - Na vitória, o servidor associa a condição anatômica ao inimigo derrotado e encaminha `partesDanificadas`/`partesIntactas` ao cálculo de drops. A parte danificada não pode fornecer seu material; as intactas recebem o bônus de chance já definido pelo sistema de drops.
 - O cliente não escolhe partes atingidas, dano anatômico nem resultados de loot.
-- Nesta primeira integração, golpes em área de Supremas, ataques automáticos de invocações e dano contínuo ainda precisam passar pelo mesmo registrador anatômico; eles não devem ser tratados como impactos anatômicos já contabilizados.
-- O teste `teste_combate_anatomia.gd` cobre impacto leve, dano grave e bloqueio do material da parte destruída.
+- O mesmo registrador também recebe dano de Supremas normais e de classe, inclusive quando atingem vários inimigos; a associação usa o ID do alvo retornado pelo módulo de Suprema.
+- Ataques automáticos básicos e habilidades ofensivas de invocações registram seus impactos com o RNG da rodada no servidor.
+- Efeitos de dano contínuo registram cada aplicação de dano como um novo impacto anatômico, sem confiar em dados enviados pelo cliente.
+- O teste `teste_combate_anatomia.gd` cobre impacto leve, dano grave, bloqueio do material da parte destruída, ataques reais individuais/em grupo e associação de dano de Suprema ao alvo correto por ID.
 ## Próximos passos
 
-1. Integrar condições anatômicas ao combate de forma autoritativa, com origem verificável em cada ataque e sem aceitar partes escolhidas pelo cliente como fato.
+1. Validar em CI a integração anatômica de Supremas, invocações e dano contínuo, incluindo os cenários de grupo.
 2. Validar o percurso completo interação → combate → vitória/derrota → inventário/XP → retorno ao mapa.
 3. Executar teste real com dois clientes e verificar a persistência global antes de preparar o APK de teste.
 4. Finalizar apresentação visual e controles móveis sem substituir o estilo 2.5D definido para o jogo.
