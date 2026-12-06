@@ -80,6 +80,23 @@ func _executar() -> void:
 		_falhar("A retomada duplicou os materiais.")
 		return
 
+	var uid_drops_diretos := "teste_origem_drop_direto_" + sufixo
+	var repositorio_direto = Repositorio.new()
+	if repositorio_direto.criar_personagem(uid_drops_diretos, "Teste Drop Direto", "masculino", "masc_cabelo_curto", "humano", "guerreiro").is_empty():
+		_falhar("Não criou o personagem para testar a concessão direta de drops.")
+		return
+	if not repositorio_direto.conceder_drops(uid_drops_diretos, drops):
+		_falhar("A concessão direta de drops falhou.")
+		return
+	var perfil_direto: Dictionary = repositorio_direto.carregar_ou_criar(uid_drops_diretos)
+	var inventario_direto: Array = perfil_direto.get("inventario", [])
+	if inventario_direto.size() != 3:
+		_falhar("A concessão direta agrupou materiais de partes ou origens diferentes.")
+		return
+	var garras_direto := inventario_direto.filter(func(item: Dictionary) -> bool: return str(item.get("origemCriaturaId", "")) == "lobo_arcano_teste" and str(item.get("parteCorporal", "")) == "garras")
+	if garras_direto.size() != 1 or int(garras_direto[0].get("quantidade", 0)) != 1:
+		_falhar("A concessão direta não preservou a parte corporal do drop.")
+		return
 	print("OK: materiais preservam a origem da criatura e continuam idempotentes.")
 	quit(0)
 
