@@ -1,6 +1,7 @@
 extends SceneTree
 
 const SistemaOficina = preload("res://scripts/sistema_oficina.gd")
+const SistemaDrops = preload("res://scripts/sistema_drops.gd")
 
 func _initialize() -> void:
 	var catalogo := [
@@ -64,6 +65,45 @@ func _initialize() -> void:
 	inventario_insuficiente.append({"itemId":"essencia_rara_teste","familiaMaterialId":"essencia_arcana","categoria":"material","raridade":"raro","quantidade":2})
 	if not bool(SistemaOficina.validar_inventario(inventario_insuficiente, "cetro_brotos").get("ok", false)):
 		_falhar("Materiais com raridade mínima correta foram recusados para o cetro raro.")
+		return
+
+	# Integração real: a oficina recebe fontes produzidas pelo catálogo de drops das criaturas,
+	# não uma lista paralela inventada pela receita.
+	var criatura_catalogo := {
+		"id":"urso_runa_integracao",
+		"nome":"Urso Rúnico",
+		"ecossistemaId":"floresta_arcana",
+		"bioma":"bosque_arcano",
+		"habitat":"ruinas_antigas",
+		"rank":"C",
+		"nivel":22,
+		"chefe":false,
+		"tabelaDrops":[
+			{"itemId":"osso_urso_runa","nome":"Osso Rúnico","categoria":"material","familiaMaterialId":"osso","parteCorporal":"ossos","raridade":"incomum","chance":0.35,"quantidadeMinima":1,"quantidadeMaxima":2},
+			{"itemId":"essencia_urso_runa","nome":"Essência Rúnica","categoria":"material","familiaMaterialId":"essencia_arcana","parteCorporal":"nucleo","raridade":"raro","chance":0.12,"quantidadeMinima":1,"quantidadeMaxima":1},
+			{"itemId":"couro_urso_runa","nome":"Couro Rúnico","categoria":"material","familiaMaterialId":"couro","parteCorporal":"pele","raridade":"comum","chance":0.45,"quantidadeMinima":1,"quantidadeMaxima":2},
+			{"itemId":"presa_urso_runa","nome":"Presa Rúnica","categoria":"material","familiaMaterialId":"presa","parteCorporal":"presas","raridade":"raro","chance":0.08,"quantidadeMinima":1,"quantidadeMaxima":1}
+		]
+	}
+	var catalogo_real := SistemaDrops.catalogar_fontes_materiais([criatura_catalogo])
+	var fontes_reais := SistemaOficina.listar_fontes_materiais_receita(catalogo_real, "cetro_brotos")
+	if fontes_reais.size() != 3:
+		_falhar("A Ferraria não filtrou os três materiais reais exigidos pela receita rara.")
+		return
+	var encontrou_origem_completa := false
+	for fonte_real in fontes_reais:
+		if str(fonte_real.get("criaturaId", "")) != "urso_runa_integracao":
+			_falhar("O catálogo real perdeu o identificador da criatura de origem.")
+			return
+		if str(fonte_real.get("bioma", "")) != "bosque_arcano" or str(fonte_real.get("habitat", "")) != "ruinas_antigas":
+			_falhar("O catálogo real perdeu bioma ou habitat da criatura.")
+			return
+		if str(fonte_real.get("familiaMaterialId", "")) == "essencia_arcana" and str(fonte_real.get("parteCorporal", "")) == "nucleo":
+			if str(fonte_real.get("raridade", "")) == "raro" and float(fonte_real.get("chanceBasePercentual", 0.0)) == 12.0:
+			
+encontrou_origem_completa = true
+	if not encontrou_origem_completa:
+		_falhar("A origem anatômica e a chance do drop raro não chegaram à Ferraria.")
 		return
 
 	print("TESTE DE FONTES DE DROPS DA OFICINA: aprovado.")
