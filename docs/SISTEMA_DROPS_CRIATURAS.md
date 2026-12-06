@@ -87,7 +87,7 @@ Ao abrir a ferraria, o cliente solicita ao servidor o catálogo de materiais das
 
 O servidor lê o repositório persistido de criaturas e publica uma lista compacta com espécie, ecossistema, bioma, habitat, rank, nível, item, família, raridade, chance-base e quantidade mínima/máxima. A lista é limitada a 1.200 entradas e inclui somente materiais de famílias canônicas válidas.
 
-A interface cruza esse catálogo com as exigências de cada receita. Assim, mostra quais criaturas podem fornecer cada ingrediente mesmo antes de o jogador obter o primeiro exemplar. Quando o jogador recebe o drop, o inventário também preserva nome da criatura, região, habitat e chance efetiva calculada para aquela rolagem.
+A interface cruza esse catálogo com as exigências de cada receita. Assim, mostra quais criaturas podem fornecer cada ingrediente mesmo antes de o jogador obter o primeiro exemplar. O filtro por receita fica centralizado em `SistemaOficina.listar_fontes_materiais_receita`, que recebe somente as entradas catalogadas pelo servidor, aplica família e raridade mínima e anota a quantidade exigida; a interface não reconstrói nem inventa fontes. Quando o jogador recebe o drop, o inventário também preserva nome da criatura, região, habitat e chance efetiva calculada para aquela rolagem.
 
 Criaturas antigas, registradas antes da exigência de \`familiaMaterialId\`, não são classificadas por adivinhação: seus drops não aparecem como fonte de receita até que possuam uma família canônica válida. Isso evita transformar materiais de natureza desconhecida em ingredientes aceitos pela ferraria.
 
