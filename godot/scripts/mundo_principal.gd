@@ -2680,6 +2680,7 @@ func _ao_interacao_servico_interior(id: String) -> void:
 	if id in ["aurelia_mercado_armas", "aurelia_mercado_armaduras", "aurelia_alquimia"]:
 		servico_loja_aberto = true
 		modo_venda_loja_aurelia = false
+		botao_alternar_modo_loja_aurelia.visible = id in ["aurelia_mercado_armas", "aurelia_mercado_armaduras"]
 		botao_alternar_modo_loja_aurelia.text = "Vender materiais"
 		texto_estado_loja_aurelia.text = "Comércio de " + str(SISTEMA_ESTABELECIMENTOS_AURELIA.obter_estabelecimento(id).get("nome", "Aurélia"))
 		_reconstruir_lista_loja_aurelia()
