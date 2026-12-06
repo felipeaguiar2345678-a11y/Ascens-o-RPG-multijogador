@@ -199,6 +199,26 @@ test("valida limites de equipamentos e recompensa obrigatória de chefes", async
     { ...contexto, rank: "A" }
   ), true);
 
+  const materialMitico = { ...material, raridade: "MÍTICO" };
+  assert.equal(validGeneratedCreature(
+    { ...criatura, rank: "S", drops: [materialMitico] },
+    { ...contexto, rank: "S" }
+  ), true);
+  assert.equal(validGeneratedCreature(
+    { ...criatura, rank: "A", drops: [materialMitico] },
+    { ...contexto, rank: "A" }
+  ), false);
+
+  const materialMundo = { ...material, raridade: "MUNDO" };
+  assert.equal(validGeneratedCreature(
+    { ...criatura, rank: "SS", drops: [materialMundo] },
+    { ...contexto, rank: "SS" }
+  ), true);
+  assert.equal(validGeneratedCreature(
+    { ...criatura, rank: "S", drops: [materialMundo] },
+    { ...contexto, rank: "S" }
+  ), false);
+
   const equipamentoChefe = {
     ...material, itemId: "lamina_chefe", nome: "Lâmina do Chefe",
     tipo: "EQUIPAMENTO", familiaMaterialId: "", chancePercentual: 100, garantido: true,
