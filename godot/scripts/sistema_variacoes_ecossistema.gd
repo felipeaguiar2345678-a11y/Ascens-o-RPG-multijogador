@@ -11,7 +11,7 @@ const PERFIS_TERRESTRES := {
 }
 const PERFIS_AQUATICOS := {
 	"central":["aquatico","predador_aquatico","noturno_aquatico","necrófago_aquatico","elite_aquatico"],
-	"sombras":["anfibio","predador_aquatico","venenoso_aquatico","noturno_aquatico","elite_aquatico"],
+	"sombras":["anfibio_aquatico","predador_aquatico","venenoso_aquatico","noturno_aquatico","elite_aquatico"],
 	"mar_eternal":["pelagico","recifal","predador_aquatico","abissal","noturno_aquatico","necrófago_aquatico","elite_aquatico"]
 }
 const MAXIMO_PERFIS := 7
