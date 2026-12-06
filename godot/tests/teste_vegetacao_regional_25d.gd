@@ -38,6 +38,32 @@ func _initialize() -> void:
 		_falhar("Vegetação foi permitida no centro urbano.")
 		gerenciador.free()
 		return
+	if gerenciador.contexto_permite_superficie_agua(floresta):
+		_falhar("Uma região terrestre recebeu superfície de água.")
+		gerenciador.free()
+		return
+	if not gerenciador.contexto_permite_superficie_agua(rio):
+		_falhar("O contexto aquático do rio não habilitou a superfície de água.")
+		gerenciador.free()
+		return
+	var lago := {
+		"ecossistemaId": "central",
+		"bioma": "lago_agua_doce",
+		"habitat": "agua_doce",
+		"terreno": "aquatico",
+		"agua": true
+	}
+	var pantano := {
+		"ecossistemaId": "sombras",
+		"bioma": "pantano",
+		"habitat": "agua_pantanosa",
+		"terreno": "aquatico",
+		"agua": true
+	}
+	if not gerenciador.contexto_permite_superficie_agua(lago) or not gerenciador.contexto_permite_superficie_agua(pantano):
+		_falhar("Lago ou pântano não habilitou a superfície de água.")
+		gerenciador.free()
+		return
 	var a := gerenciador.gerar_pontos_candidatos(Vector2i(12, -4), 24)
 	var b := gerenciador.gerar_pontos_candidatos(Vector2i(12, -4), 24)
 	var c := gerenciador.gerar_pontos_candidatos(Vector2i(13, -4), 24)
@@ -55,7 +81,7 @@ func _initialize() -> void:
 			gerenciador.free()
 			return
 	gerenciador.free()
-	print("OK: vegetação regional determinística, limites e exclusão de água/cidade.")
+	print("OK: vegetação determinística, exclusão de água/cidade e classificação das superfícies de rio/lago/pântano.")
 	quit(0)
 
 
