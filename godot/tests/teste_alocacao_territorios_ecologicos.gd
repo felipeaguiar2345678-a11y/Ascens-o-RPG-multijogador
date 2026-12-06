@@ -1,32 +1,36 @@
 extends SceneTree
 
 const Alocador = preload("res://scripts/sistema_alocacao_territorios_ecologicos.gd")
+const Ambientes = preload("res://scripts/sistema_ambientes_mundo.gd")
 
 func _initialize() -> void:
 	call_deferred("_executar")
 
 func _executar() -> void:
-	var especie := {
-		"id":"fauna_teste_central",
-		"ecossistemaId":"central",
-		"bioma":"planicie",
-		"habitat":"planicie",
-		"ecologia":{"territorio":{}}
-	}
-	# Descobre um ponto austral real a partir do classificador e da costa
-	# atuais. Não fixa uma coordenada presumida que pode cair em água ou
-	# atravessar a fronteira de um bioma após ajustes cartográficos.
 	var centro_austral := Vector2.ZERO
+	var especie := {}
+	# Usa a classificação real do mapa para não codificar um bioma presumido.
 	for y in range(1900, 2161, 12):
-		for x in range(1000, 1501, 12):
+		for x in range(900, 1651, 12):
 			var candidato := Vector2(float(x), float(y))
-			if Alocador.validar_candidato(especie, candidato, 72.0):
+			var contexto := Ambientes.obter_contexto(candidato)
+			if contexto.is_empty():
+				continue
+			var especie_candidata := {
+				"id":"fauna_teste_austral",
+				"ecossistemaId":str(contexto.get("ecossistemaId", "")),
+				"bioma":str(contexto.get("bioma", "")),
+				"habitat":str(contexto.get("habitat", "")),
+				"ecologia":{"territorio":{}}
+			}
+			if Alocador.validar_candidato(especie_candidata, candidato, 72.0):
 				centro_austral = candidato
+				especie = especie_candidata
 				break
 		if centro_austral != Vector2.ZERO:
 			break
 	if centro_austral == Vector2.ZERO:
-		_falhar("Não encontrou território central válido na região austral do mapa 2400x2400.")
+		_falhar("Não encontrou território válido no continente austral conforme o classificador real do mapa.")
 		return
 	var ocupado := [{
 		"centro":{"x":centro_austral.x,"y":centro_austral.y},
