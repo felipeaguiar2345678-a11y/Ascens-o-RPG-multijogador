@@ -122,7 +122,69 @@ func _criar_regiao(chave: Vector2i) -> void:
 	malha.mesh = superficie.commit()
 	malha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	no.add_child(malha)
+	_criar_superficie_agua_regiao(no, chave)
 	_criar_vegetacao_regiao(no, chave)
+
+
+## A água é construída a partir da mesma classificação ecológica usada pelo
+## servidor. A amostragem é ancorada à região, portanto as bordas vizinhas
+## compartilham a mesma malha lógica e não dependem da posição da câmera.
+func contexto_permite_superficie_agua(contexto: Dictionary) -> bool:
+	return not contexto.is_empty() and bool(contexto.get("agua", false)) and str(contexto.get("terreno", "")) == "aquatico"
+
+
+func _criar_superficie_agua_regiao(regiao: Node3D, chave: Vector2i) -> void:
+	const AMOSTRAS_POR_EIXO := 48
+	const ALTURA_AGUA := 0.42
+	var passo := tamanho_regiao_3d / float(AMOSTRAS_POR_EIXO)
+	var agua := SurfaceTool.new()
+	agua.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var celulas_agua := 0
+	for z in range(AMOSTRAS_POR_EIXO):
+		for x in range(AMOSTRAS_POR_EIXO):
+			var x0 := float(x) * passo
+			var x1 := x0 + passo
+			var z0 := float(z) * passo
+			var z1 := z0 + passo
+			var centro_mundo := _posicao_mundo(chave, (x0 + x1) * 0.5, (z0 + z1) * 0.5)
+			var contexto := AMBIENTES.obter_contexto(centro_mundo)
+			if not contexto_permite_superficie_agua(contexto):
+				continue
+			var habitat := str(contexto.get("habitat", ""))
+			var cor := Color("#397f9b")
+			match habitat:
+				"mar_aberto":
+					cor = Color("#245d83")
+				"agua_doce":
+					cor = Color("#438fa0")
+				"rio":
+					cor = Color("#4c9aaa")
+				"agua_pantanosa":
+					cor = Color("#526f59")
+			var p00 := Vector3(x0, ALTURA_AGUA, z0)
+			var p10 := Vector3(x1, ALTURA_AGUA, z0)
+			var p01 := Vector3(x0, ALTURA_AGUA, z1)
+			var p11 := Vector3(x1, ALTURA_AGUA, z1)
+			_adicionar_triangulo(agua, p00, p01, p10, cor)
+			_adicionar_triangulo(agua, p10, p01, p11, cor)
+			celulas_agua += 1
+	if celulas_agua == 0:
+		return
+	agua.generate_normals()
+	var material_agua := StandardMaterial3D.new()
+	material_agua.albedo_color = Color(1.0, 1.0, 1.0, 0.88)
+	material_agua.vertex_color_use_as_albedo = true
+	material_agua.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material_agua.blend_mode = BaseMaterial3D.BLEND_MODE_MIX
+	material_agua.roughness = 0.2
+	material_agua.metallic = 0.04
+	material_agua.cull_mode = BaseMaterial3D.CULL_DISABLED
+	agua.set_material(material_agua)
+	var malha_agua := MeshInstance3D.new()
+	malha_agua.name = "AguaRegional"
+	malha_agua.mesh = agua.commit()
+	malha_agua.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	regiao.add_child(malha_agua)
 
 
 func _adicionar_triangulo(superficie: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, cor: Color) -> void:
