@@ -110,12 +110,14 @@ func _executar() -> void:
 		_falhar("Não concedeu os materiais de monstro para o teste de ferraria.")
 		return
 	var perfil_antes_falha: Dictionary = repositorio_ferraria.carregar_ou_criar(uid_ferraria)
+	var inventario_antes_falha: Array = perfil_antes_falha.get("inventario", [])
 	var fabricacao_insuficiente: Dictionary = repositorio_ferraria.fabricar_item(uid_ferraria, "espada_madeira")
 	if bool(fabricacao_insuficiente.get("ok", false)):
 		_falhar("A ferraria fabricou a espada sem a quantidade necessária de ossos.")
 		return
 	var perfil_apos_falha: Dictionary = repositorio_ferraria.carregar_ou_criar(uid_ferraria)
-	if _quantidade_familia(perfil_apos_falha.get("inventario", []), "osso") != _quantidade_familia(perfil_antes_falha.get("inventario", []), "osso") or _quantidade_familia(perfil_apos_falha.get("inventario", []), "couro") != 1:
+	var inventario_apos_falha: Array = perfil_apos_falha.get("inventario", [])
+	if _quantidade_familia(inventario_apos_falha, "osso") != _quantidade_familia(inventario_antes_falha, "osso") or _quantidade_familia(inventario_apos_falha, "couro") != 1:
 		_falhar("Uma tentativa de fabricação inválida consumiu materiais.")
 		return
 	if not repositorio_ferraria.conceder_drops(uid_ferraria, [{"itemId":"osso_ferraria_teste","nome":"Osso de teste","categoria":"material","familiaMaterialId":"osso","parteCorporal":"ossos","raridade":"comum","quantidade":1,"origemCriaturaId":"fera_ferraria_teste","origemCriaturaNome":"Fera da Ferraria","origemBioma":"bosque","origemHabitat":"clareira"}]):
@@ -126,10 +128,11 @@ func _executar() -> void:
 		_falhar("O servidor não fabricou a espada após receber os drops exigidos.")
 		return
 	var perfil_fabricado: Dictionary = repositorio_ferraria.carregar_ou_criar(uid_ferraria)
-	if _quantidade_familia(perfil_fabricado.get("inventario", []), "osso") != 0 or _quantidade_familia(perfil_fabricado.get("inventario", []), "couro") != 0:
+	var inventario_fabricado: Array = perfil_fabricado.get("inventario", [])
+	if _quantidade_familia(inventario_fabricado, "osso") != 0 or _quantidade_familia(inventario_fabricado, "couro") != 0:
 		_falhar("A fabricação concluída não consumiu exatamente os materiais da receita.")
 		return
-	var espada_fabricada := perfil_fabricado.get("inventario", []).filter(func(item: Dictionary) -> bool: return str(item.get("itemId", "")) == "espada_madeira")
+	var espada_fabricada: Array = inventario_fabricado.filter(func(item: Dictionary) -> bool: return str(item.get("itemId", "")) == "espada_madeira")
 	if espada_fabricada.size() != 1:
 		_falhar("O item fabricado não foi persistido no inventário.")
 		return
