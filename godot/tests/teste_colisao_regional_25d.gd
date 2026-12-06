@@ -43,7 +43,7 @@ func _executar() -> void:
 			_falhar("%s não recebeu colisão HeightMap regional." % area["nome"], gerenciador)
 			return
 		var heightmap := forma.shape as HeightMapShape3D
-		var esperado := gerenciador.subdivisoes + 1
+		var esperado: int = gerenciador.subdivisoes + 1
 		if heightmap.map_width != esperado or heightmap.map_depth != esperado or heightmap.map_data.size() != esperado * esperado:
 			_falhar("%s recebeu heightmap incompleto." % area["nome"], gerenciador)
 			return
