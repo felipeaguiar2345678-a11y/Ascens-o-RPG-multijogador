@@ -358,3 +358,14 @@ A função é um ponto interno do servidor, não uma RPC nem um agendador de pop
 - A população inicial inteira é comparada com esse limite antes de criar indivíduos ou gravar o arquivo. Se não houver vagas suficientes, a operação falha sem deixar um grupo parcial ou órfão.
 - Ao carregar a fauna, o servidor calcula as vagas restantes no limite global e passa esse valor ao repositório; também respeita o teto individual por grupo.
 - O teste `teste_grupos_criaturas.gd` cobre tanto ausência total de vagas quanto capacidade insuficiente, confirma que nenhum grupo é persistido nesses casos e verifica a criação quando há exatamente vagas suficientes.
+
+
+## Populações de espécies por ecossistema
+
+O plano de fauna não cria inimigos genéricos nem troca apenas o nome de uma espécie. `SistemaVariacoesEcossistema` define slots estáveis por ecossistema, cada um com papel ecológico solicitado. A floresta, por exemplo, recebe perfis herbívoro, predador, insetoide, arborícola, noturno, necrófago e elite; o mar recebe perfis pelágico, recifal, predador, abissal, noturno, necrófago e elite. Os demais ecossistemas possuem seus próprios conjuntos de perfis.
+
+`SistemaGeracaoFaunaEcossistema.gerar_populacao()` executa o plano sequencialmente pelo método confiável do host `RedeMultiplayer.solicitar_geracao_criatura_servidor()`. Cada slot é uma chave distinta no cache D1, portanto a mesma população pode ser solicitada novamente sem gerar outra espécie nem consumir nova reserva de IA. A execução para na primeira falha para não produzir uma rajada de chamadas quando a lease, o orçamento ou o serviço estiver indisponível.
+
+O Worker recebe o slot como contrato semântico e exige que o papel altere anatomia, comportamento, ataques e materiais. Os drops continuam sujeitos às regras de diversidade, famílias canônicas e teto de raridade do rank.
+
+Este orquestrador é uma ferramenta interna do servidor: não é executado automaticamente na inicialização e não inventa território, quantidade populacional ou spawn. A integração com distribuição física no mapa deve continuar condicionada aos dados ecológicos e territoriais explicitamente validados, evitando colocar espécies aquáticas em terra ou criar populações sem capacidade de habitat.
