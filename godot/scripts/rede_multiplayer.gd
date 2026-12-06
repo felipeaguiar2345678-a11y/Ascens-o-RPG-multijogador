@@ -1442,8 +1442,19 @@ func _avaliar_geracao_fauna_por_descoberta(posicao: Vector2) -> void:
 	contexto_geracao["perigoBase"] = maxi(1, int(contexto_geracao.get("perigoBase", 1)))
 	var faltam := maxi(1, LIMITE_MINIMO_ESPECIES_POR_HABITAT - especies_existentes.size())
 	var quantidade := clampi(faltam + 2, 3, 7)
-	var resultado: Dictionary = await solicitar_geracao_populacao_ecossistema_servidor(contexto_geracao, quantidade)
+	# Um Timer desacopla a rotina assíncrona do RPC de movimento: o jogador
+	# continua recebendo posições enquanto a IA/cache responde.
+	var temporizador := Timer.new()
+	temporizador.one_shot = true
+	temporizador.timeout.connect(_executar_geracao_fauna_habitat.bind(chave, contexto_geracao, quantidade, temporizador))
+	add_child(temporizador)
+	temporizador.start(0.1)
+
+func _executar_geracao_fauna_habitat(chave: String, contexto: Dictionary, quantidade: int, temporizador: Timer) -> void:
+	var resultado: Dictionary = await solicitar_geracao_populacao_ecossistema_servidor(contexto, quantidade)
 	_geracoes_fauna_habitat_em_andamento.erase(chave)
+	if is_instance_valid(temporizador):
+		temporizador.queue_free()
 	if bool(resultado.get("ok", false)):
 		print("FAUNA DINÂMICA: habitat %s recebeu %d espécies catalogadas; total solicitado %d." % [chave, int(resultado.get("registradas", 0)), quantidade])
 	else:
