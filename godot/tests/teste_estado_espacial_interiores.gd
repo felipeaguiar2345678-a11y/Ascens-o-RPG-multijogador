@@ -27,6 +27,19 @@ func _executar() -> void:
 		_falhar("O snapshot público expôs identidade privada da sessão.")
 		return
 
+	var restauracao := ESTADO_INTERIORES.new()
+	var retomada := restauracao.restaurar(11, "uid-retorno", 4, id, porta, Vector2(175.0, 95.0), true, false)
+	if not bool(retomada.get("ok", false)):
+		_falhar("A sessão não restaurou a última posição interna confirmada.")
+		return
+	var estado_retomado: Dictionary = retomada.get("estado", {})
+	if estado_retomado.get("posicao_local", Vector2.ZERO) != Vector2(175.0, 95.0):
+		_falhar("A posição interna restaurada não corresponde ao último estado salvo.")
+		return
+	if restauracao.restaurar(12, "uid-invalido", 1, id, porta, Vector2(500.0, 500.0), true, false).get("ok", false):
+		_falhar("Uma posição interna salva fora dos limites foi restaurada.")
+		return
+
 	var movimento := sistema.validar_movimento(7, "uid-a", 2, Vector2(130.0, 160.0), 100, false)
 	if not bool(movimento.get("ok", false)):
 		_falhar("Movimento local válido foi rejeitado.")
