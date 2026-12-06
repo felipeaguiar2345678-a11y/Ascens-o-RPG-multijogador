@@ -58,6 +58,15 @@ func _initialize() -> void:
 			gerenciador.free()
 			return
 		var altura_terreno: float = gerenciador.calcular_altura_por_contexto(contexto, 0.35)
+		var altura_ator: float = gerenciador.obter_altura_local_3d(Vector2(local.x, local.z))
+		if not is_finite(altura_ator):
+			_falhar("%s não conseguiu consultar a altura regional para o personagem." % caso["nome"])
+			gerenciador.free()
+			return
+		if agua_esperada and altura_ator >= 0.42:
+			_falhar("%s posicionaria o personagem acima do plano de água." % caso["nome"])
+			gerenciador.free()
+			return
 		if not is_finite(altura_terreno) or altura_terreno < -0.5 or altura_terreno > 2.0:
 			_falhar("%s recebeu altura 3D inválida: %s." % [caso["nome"], str(altura_terreno)])
 			gerenciador.free()
