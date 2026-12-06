@@ -113,6 +113,7 @@ const SISTEMA_ESTADO_ESPACIAL_INTERIORES = preload("res://scripts/sistema_estado
 const SISTEMA_VALIDACAO_MOVIMENTO = preload("res://scripts/sistema_validacao_movimento.gd")
 const SISTEMA_COLISOES_MUNDO = preload("res://scripts/sistema_colisoes_mundo.gd")
 const REPOSITORIO_RECURSOS_ECOLOGICOS = preload("res://scripts/repositorio_recursos_ecologicos_servidor.gd")
+const SISTEMA_ALOCACAO_TERRITORIOS_ECOLOGICOS = preload("res://scripts/sistema_alocacao_territorios_ecologicos.gd")
 const SISTEMA_COLETA_RECURSOS = preload("res://scripts/sistema_coleta_recursos.gd")
 const SISTEMA_LOCAIS_MISSOES = preload("res://scripts/sistema_locais_missoes_mundo.gd")
 const SISTEMA_VALIDACAO_SESSAO = preload("res://scripts/sistema_validacao_sessao.gd")
@@ -1174,6 +1175,18 @@ func iniciar_servidor(porta: int = PORTA_PADRAO, maximo_jogadores: int = MAXIMO_
 		_limpar_peer()
 		_mudar_estado(EstadoConexao.FALHA)
 		return ERR_FILE_CORRUPT
+	var alocacao_territorios := SISTEMA_ALOCACAO_TERRITORIOS_ECOLOGICOS.alocar_territorios(_repositorio_criaturas, _repositorio_grupos, LIMITE_GRUPOS_MUNDO)
+	if not bool(alocacao_territorios.get("ok", false)):
+		push_error("Falha ao alocar territórios ecológicos: " + str(alocacao_territorios.get("erro", "")))
+		_limpar_peer()
+		_mudar_estado(EstadoConexao.FALHA)
+		return ERR_FILE_CANT_WRITE
+	if int(alocacao_territorios.get("atribuídos", 0)) > 0:
+		print("Territórios ecológicos atribuídos pelo servidor: ", int(alocacao_territorios.get("atribuídos", 0)))
+		if not await _sincronizar_catalogo_criaturas_global():
+			_limpar_peer()
+			_mudar_estado(EstadoConexao.FALHA)
+			return ERR_FILE_CANT_WRITE
 	_carregar_grupos_selvagens()
 	if not _recuperar_movimento_grupos_offline():
 		push_error("Não foi possível recuperar o movimento offline da fauna; inicialização cancelada para proteger o estado compartilhado.")
