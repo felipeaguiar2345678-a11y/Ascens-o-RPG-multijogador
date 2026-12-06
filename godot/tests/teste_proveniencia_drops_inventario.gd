@@ -15,6 +15,15 @@ func _executar() -> void:
 		_falhar("Não criou o personagem para testar a origem dos materiais.")
 		return
 
+	var fontes := SistemaDrops.catalogar_fontes_materiais([{
+		"id":"lobo_arcano_teste", "nome":"Lobo Arcano", "ecossistemaId":"floresta_arcana",
+		"bioma":"clareira_inicial", "habitat":"clareira", "rank":"E", "nivel":3,
+		"tabelaDrops":[{"itemId":"couro_teste","nome":"Couro de teste","categoria":"material","familiaMaterialId":"couro","raridade":"comum","chance":0.35,"quantidadeMinima":1,"quantidadeMaxima":2}]
+	}])
+	if fontes.size() != 1 or str(fontes[0].get("criaturaNome", "")) != "Lobo Arcano" or float(fontes[0].get("chanceBasePercentual", -1.0)) != 35.0:
+		_falhar("O catálogo não apresentou a fonte, a região e a chance-base do drop.")
+		return
+
 	var drops := [
 		{"itemId":"couro_teste","familiaMaterialId":"couro","nome":"Couro de teste","categoria":"material","raridade":"comum","quantidade":2,"origemCriaturaId":"lobo_arcano_teste","chanceFinal":0.35},
 		{"itemId":"couro_teste","familiaMaterialId":"couro","nome":"Couro de teste","categoria":"material","raridade":"comum","quantidade":3,"origemCriaturaId":"lobo_arcano_teste","chanceFinal":0.35},
