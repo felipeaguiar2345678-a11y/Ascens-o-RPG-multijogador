@@ -82,11 +82,10 @@ static func validar_inventario(inventario: Array, receita_id: String) -> Diction
 
 ## Expõe as criaturas que podem fornecer os materiais de uma receita.
 ## A fonte vem do catálogo real de drops; a oficina não cria materiais nem fontes fictícias.
-static func listar_fontes_materiais_receita(criaturas: Array, receita_id: String) -> Array:
+static func listar_fontes_materiais_receita(fontes_catalogadas: Array, receita_id: String) -> Array:
 	var receita := obter(receita_id)
 	if receita.is_empty():
 		return []
-	var fontes_catalogadas := SISTEMA_DROPS.catalogar_fontes_materiais(criaturas)
 	var fontes_receita: Array = []
 	for requisito in receita.get("materiais", []):
 		var familia := str(requisito.get("familiaMaterialId", ""))
@@ -95,7 +94,7 @@ static func listar_fontes_materiais_receita(criaturas: Array, receita_id: String
 		if familia.is_empty() or indice_minimo < 0:
 			continue
 		for fonte in fontes_catalogadas:
-			if str(fonte.get("familiaMaterialId", "")) != familia:
+			if not (fonte is Dictionary) or str(fonte.get("familiaMaterialId", "")) != familia:
 				continue
 			var indice_fonte := RARIDADES_ORDEM.find(str(fonte.get("raridade", "comum")).to_lower())
 			if indice_fonte < indice_minimo:
