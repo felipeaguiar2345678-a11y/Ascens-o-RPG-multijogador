@@ -147,7 +147,7 @@ static func validar_ecologia(ecologia: Variant, especie_id: String = "") -> bool
 		var x_rota := float(centro_rota.get("x", -1.0))
 		var y_rota := float(centro_rota.get("y", -1.0))
 		var raio_rota := float(territorio_rota.get("raio", 0.0))
-		if x_rota < 0.0 or x_rota > 2400.0 or y_rota < 0.0 or y_rota > 1600.0 or raio_rota < 20.0 or raio_rota > 1000.0:
+		if x_rota < 0.0 or x_rota > 2400.0 or y_rota < 0.0 or y_rota > 2400.0 or raio_rota < 20.0 or raio_rota > 1000.0:
 			return false
 		ids_rotas[rota_id] = true
 	var territorio = ecologia.get("territorio", {})
@@ -160,7 +160,7 @@ static func validar_ecologia(ecologia: Variant, especie_id: String = "") -> bool
 		var x := float(centro.get("x", -1.0))
 		var y := float(centro.get("y", -1.0))
 		var raio := float(territorio.get("raio", 0.0))
-		if x < 0.0 or x > 2400.0 or y < 0.0 or y > 1600.0 or raio <= 0.0 or raio > 1000.0:
+		if x < 0.0 or x > 2400.0 or y < 0.0 or y > 2400.0 or raio <= 0.0 or raio > 1000.0:
 			return false
 	return true
 
