@@ -176,7 +176,7 @@ test("valida limites de equipamentos e recompensa obrigatória de chefes", async
     vidaMaxima: 20, ataque: 3, defesa: 1, manaMaxima: 0, agilidade: 2,
     poderMagico: 0, experienciaBase: 5, perigo: 1, bioma: "clareira_inicial",
     habitat: "clareira", raridade: "COMUM",
-    anatomia: { partesCorporais: ["pele", "ossos", "garras", "glandulas"] },
+    anatomia: { partesCorporais: ["pele", "ossos", "presas", "garras", "glandulas"] },
     ecologia: {
       papelEcologico: "herbivoro", dieta: "vegetais",
       populacao: { quantidadeInicial: 4, minima: 2, maxima: 12, nascimentosPorDia: 0.2, mortesPorDia: 0.1 },
