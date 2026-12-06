@@ -11,9 +11,12 @@ const AMBIENTES = preload("res://scripts/sistema_ambientes_mundo.gd")
 
 static var _nos_cache: Array = []
 
-static func listar_nos() -> Array:
+static func _garantir_cache() -> void:
 	if _nos_cache.is_empty():
 		_nos_cache = _gerar_nos_contextuais()
+
+static func listar_nos() -> Array:
+	_garantir_cache()
 	return _nos_cache.duplicate(true)
 
 static func obter_mais_proximo(posicao: Vector2, distancia_maxima: float = 130.0) -> Dictionary:
@@ -21,7 +24,8 @@ static func obter_mais_proximo(posicao: Vector2, distancia_maxima: float = 130.0
 		return {}
 	var melhor: Dictionary = {}
 	var menor_distancia := distancia_maxima
-	for no in listar_nos():
+	_garantir_cache()
+	for no in _nos_cache:
 		var distancia := posicao.distance_to(Vector2(float(no["x"]), float(no["y"])))
 		if distancia <= menor_distancia:
 			menor_distancia = distancia
@@ -31,7 +35,8 @@ static func obter_mais_proximo(posicao: Vector2, distancia_maxima: float = 130.0
 static func obter_no(no_id: String) -> Dictionary:
 	if no_id.strip_edges().is_empty():
 		return {}
-	for no in listar_nos():
+	_garantir_cache()
+	for no in _nos_cache:
 		if str(no.get("id", "")) == no_id:
 			return no
 	return {}
