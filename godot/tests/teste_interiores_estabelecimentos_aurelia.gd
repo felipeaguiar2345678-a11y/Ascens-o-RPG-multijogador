@@ -75,7 +75,7 @@ func _executar() -> void:
 		ids_cenas[caminho] = true
 		interior.queue_free()
 		await process_frame
-	if posicoes_portas.size() != 8 or not CATALOGO.obter_posicao_porta_mundo_2d("estabelecimento_inexistente").is_inf():
+	if posicoes_portas.size() != 8 or is_finite(CATALOGO.obter_posicao_porta_mundo_2d("estabelecimento_inexistente").x):
 		_falhar("Mapa de portas não rejeita IDs inválidos ou está incompleto.")
 		return
 	print("OK: oito cenas próprias, portas 3D projetadas no mapa 2D e saídas físicas validadas.")
