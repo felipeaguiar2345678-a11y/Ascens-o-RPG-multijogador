@@ -31,6 +31,16 @@ func _initialize() -> void:
 	if resultado_drop.size() != 1 or bool(resultado_drop[0].get("obtido", true)):
 		_falhar("A parte destruída no combate não pode conceder seu material anatômico.")
 		return
+	var alvos_suprema := [
+		{"id":"alvo_a","nome":"Alvo A","vida":100,"vidaMaxima":100,"partesCorporais":["escamas"],"danoPorParte":{}},
+		{"id":"alvo_b","nome":"Alvo B","vida":100,"vidaMaxima":100,"partesCorporais":["garras"],"danoPorParte":{}}
+	]
+	var rng_suprema := RandomNumberGenerator.new()
+	rng_suprema.seed = 9981
+	var apos_suprema := SistemaCombate.registrar_danos_anatomicos(alvos_suprema, [{"id":"alvo_b","dano":80},{"id":"inexistente","dano":999}], rng_suprema, [])
+	if apos_suprema[0].get("danoPorParte", {}).size() != 0 or apos_suprema[1].get("partesDanificadas", []) != ["garras"]:
+		_falhar("Danos de Suprema devem atingir anatomicamente o alvo correto pelo ID, sem contaminar outros inimigos.")
+		return
 	var perfil := {
 		"personagemCriado":true, "nome":"Aventureiro", "vida":100, "vidaMaxima":100,
 		"mana":20, "manaMaxima":20, "forca":8, "inteligencia":8, "agilidade":8,
