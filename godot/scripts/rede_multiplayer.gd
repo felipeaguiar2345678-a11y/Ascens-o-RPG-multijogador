@@ -23,6 +23,7 @@ signal equipamento_atualizado(equipamentos: Dictionary)
 signal resultado_equipamento(sucesso: bool, mensagem: String)
 signal resultado_domesticacao(sucesso: bool, mensagem: String, invocacao: Dictionary)
 signal resultado_descanso_clareira(sucesso: bool, mensagem: String)
+signal resultado_tratamento_clinica(sucesso: bool, mensagem: String)
 signal resultado_missoes_npc(dados: Dictionary)
 signal resultado_ovo_chocado(sucesso: bool, mensagem: String, invocacao: Dictionary)
 signal resultado_selecao_invocacao(sucesso: bool, mensagem: String)
@@ -83,6 +84,7 @@ const SISTEMA_ACESSO_OFICINA_INTERIOR = preload("res://scripts/sistema_acesso_of
 const SistemaLojaAurelia = preload("res://scripts/sistema_loja_aurelia.gd")
 const SISTEMA_ACESSO_LOJA_INTERIOR = preload("res://scripts/sistema_acesso_loja_estabelecimento.gd")
 const SISTEMA_ACESSO_MISSOES_INTERIOR = preload("res://scripts/sistema_acesso_missoes_estabelecimento.gd")
+const SISTEMA_ACESSO_CLINICA = preload("res://scripts/sistema_acesso_clinica_estabelecimento.gd")
 const SistemaEquipamentos = preload("res://scripts/sistema_equipamentos.gd")
 const SistemaCombate = preload("res://scripts/sistema_combate.gd")
 const SistemaDueloPvP = preload("res://scripts/sistema_duelo_pvp.gd")
@@ -4718,6 +4720,76 @@ func _enviar_pedido_converter_moedas(denominacao: String, quantidade: int) -> vo
 @rpc("authority", "call_remote", "reliable")
 func _receber_resultado_conversao_moedas(sucesso: bool, mensagem: String) -> void:
 	resultado_conversao_moedas.emit(sucesso, mensagem)
+## Tratamento da clínica: o servidor confirma localização, preço, recursos e persistência.
+func solicitar_tratamento_clinica() -> void:
+	if estado == EstadoConexao.SERVIDOR and multiplayer.is_server():
+		await _processar_tratamento_clinica(multiplayer.get_unique_id())
+	elif estado == EstadoConexao.CONECTADO:
+		_solicitar_tratamento_clinica.rpc_id(1)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _solicitar_tratamento_clinica() -> void:
+	if _encerrando_persistencia_global or not multiplayer.is_server():
+		return
+	await _processar_tratamento_clinica(multiplayer.get_remote_sender_id())
+
+func _processar_tratamento_clinica(peer_id: int) -> void:
+	if _transacoes_loja_em_andamento.has(peer_id):
+		_enviar_resultado_tratamento_clinica(peer_id, false, "Aguarde a confirmação da transação anterior.")
+		return
+	_transacoes_loja_em_andamento[peer_id] = true
+	await _executar_tratamento_clinica(peer_id)
+	_transacoes_loja_em_andamento.erase(peer_id)
+
+func _executar_tratamento_clinica(peer_id: int) -> void:
+	if not multiplayer.is_server() or not _uid_por_peer.has(peer_id) or not _geracao_sessao_por_peer.has(peer_id) or not _perfil_por_peer.has(peer_id):
+		return
+	var uid := str(_uid_por_peer[peer_id])
+	var geracao := int(_geracao_sessao_por_peer[peer_id])
+	if not _sessao_autenticacao_ativa(peer_id, uid, geracao):
+		return
+	if _peer_em_combate_ativo(peer_id):
+		_enviar_resultado_tratamento_clinica(peer_id, false, "Não é possível receber tratamento durante um combate.")
+		return
+	var estado_interior: Dictionary = _estado_espacial_interiores.estados_por_peer.get(peer_id, {})
+	var posicao_local: Vector2 = estado_interior.get("posicao_local", Vector2(INF, INF))
+	if not SISTEMA_ACESSO_CLINICA.pode_interagir(str(estado_interior.get("estabelecimento_id", "")), posicao_local):
+		_enviar_resultado_tratamento_clinica(peer_id, false, "Aproxime-se de Maelis dentro da clínica.")
+		return
+	var resultado: Dictionary = _repositorio_perfis.tratar_na_clinica(uid)
+	if not bool(resultado.get("ok", false)):
+		_enviar_resultado_tratamento_clinica(peer_id, false, str(resultado.get("erro", "Não foi possível concluir o tratamento.")))
+		return
+	if not await _confirmar_perfil_global(uid):
+		_enviar_resultado_tratamento_clinica(peer_id, false, "O tratamento não foi confirmado na persistência global.")
+		return
+	if not _sessao_autenticacao_ativa(peer_id, uid, geracao):
+		return
+	var perfil := _repositorio_perfis.carregar_ou_criar(uid)
+	if perfil.is_empty():
+		encerrar_servidor_por_falha_persistencia_global("Perfil indisponível após tratamento na clínica: " + uid)
+		return
+	_perfil_por_peer[peer_id] = perfil.duplicate(true)
+	var mensagem := "Tratamento completo: vida e mana restauradas por 25 Bronzhar."
+	if peer_id == multiplayer.get_unique_id():
+		perfil_personagem_atual = perfil.duplicate(true)
+		perfil_personagem_recebido.emit(perfil_personagem_atual)
+		resultado_tratamento_clinica.emit(true, mensagem)
+	else:
+		rpc_id(peer_id, "_receber_perfil_personagem", perfil)
+		rpc_id(peer_id, "_receber_resultado_tratamento_clinica", true, mensagem)
+
+func _enviar_resultado_tratamento_clinica(peer_id: int, sucesso: bool, mensagem: String) -> void:
+	if peer_id == multiplayer.get_unique_id():
+		resultado_tratamento_clinica.emit(sucesso, mensagem)
+	else:
+		rpc_id(peer_id, "_receber_resultado_tratamento_clinica", sucesso, mensagem)
+
+@rpc("authority", "call_remote", "reliable")
+func _receber_resultado_tratamento_clinica(sucesso: bool, mensagem: String) -> void:
+	resultado_tratamento_clinica.emit(sucesso, mensagem)
+
+
 ## Compra na loja de Aurélia: o cliente envia apenas ID e quantidade.
 ## Posição, preço, saldo e conteúdo são validados no servidor.
 func solicitar_compra_loja(item_id: String, quantidade: int = 1) -> void:
