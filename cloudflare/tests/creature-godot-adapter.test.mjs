@@ -429,7 +429,7 @@ test("rejeita catálogo de drops repetidos ou pouco diverso", async () => {
   const semOrigem = creature.drops.map((drop) => ({ ...drop }));
   delete semOrigem[0].parteCorporal;
   assert.equal(validGeneratedCreature({ ...creature, drops: semOrigem }, ctx), false);
-  assert.equal(validGeneratedCreature({ ...creature, drops: [mat("couro_garras", "couro"), mat("osso", "osso"), mat("toxina", "veneno")] }, ctx), false);
+  assert.equal(validGeneratedCreature({ ...creature, drops: [{ ...mat("couro_garras", "couro"), parteCorporal: "garras" }, mat("osso", "osso"), mat("toxina", "veneno")] }, ctx), false);
   assert.equal(validGeneratedCreature({ ...creature, drops: [mat("pele", "couro"), mat("osso", "osso"), { ...mat("toxina", "veneno"), parteCorporal: "asa_inexistente" }] }, ctx), false);
   assert.equal(validGeneratedCreature({ ...creature, drops: [mat("pele", "couro"), mat("osso", "osso"), { ...mat("toxina", "veneno"), parteCorporal: "glandulas" }] }, ctx), true);
 });
