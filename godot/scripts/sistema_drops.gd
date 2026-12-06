@@ -192,6 +192,7 @@ static func resolver_tentativas(criatura: Dictionary, contexto: Dictionary = {})
 static func catalogar_fontes_materiais(criaturas: Array, limite: int = 1200) -> Array:
 	var catalogo: Array = []
 	var limite_seguro := clampi(limite, 1, 2000)
+	var ranks := ["E", "D", "C", "B", "A", "S", "SS", "SSS"]
 	for criatura in criaturas:
 		if not (criatura is Dictionary):
 			continue
@@ -199,6 +200,11 @@ static func catalogar_fontes_materiais(criaturas: Array, limite: int = 1200) -> 
 		var criatura_id := str(criatura.get("id", "")).strip_edges()
 		if criatura_id.is_empty():
 			continue
+		var rank_criatura := str(criatura.get("rank", "E")).to_upper()
+		var indice_rank := ranks.find(rank_criatura)
+		if indice_rank < 0:
+			continue
+		var raridade_maxima_material := mini(indice_rank, 6) # SS/SSS: divino.
 		for drop in tabela:
 			if not (drop is Dictionary) or str(drop.get("categoria", "material")) != "material":
 				continue
@@ -209,7 +215,8 @@ static func catalogar_fontes_materiais(criaturas: Array, limite: int = 1200) -> 
 			if not FAMILIAS_MATERIAIS.has(familia):
 				continue
 			var raridade := str(drop.get("raridade", "comum")).to_lower()
-			if not RARIDADES.has(raridade):
+			var indice_raridade := RARIDADES.find(raridade)
+			if indice_raridade < 0 or indice_raridade > raridade_maxima_material:
 				continue
 			var parte_corporal := str(drop.get("parteCorporal", "")).strip_edges().to_lower()
 			if not parte_corporal.is_empty() and not familia_compativel_com_parte(familia, parte_corporal):
