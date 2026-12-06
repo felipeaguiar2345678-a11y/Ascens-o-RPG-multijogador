@@ -46,6 +46,7 @@ signal resultado_mensagem_aventura(sucesso: bool, mensagem: String)
 signal resultado_interacao_criatura(sucesso: bool, mensagem: String)
 signal resultado_coleta_recurso(sucesso: bool, mensagem: String)
 signal resultado_fabricacao(sucesso: bool, mensagem: String)
+signal catalogo_drops_ferraria_recebido(drops: Array)
 signal resultado_consumivel(sucesso: bool, mensagem: String)
 signal resultado_compra_loja(sucesso: bool, mensagem: String)
 signal resultado_venda_loja(sucesso: bool, mensagem: String)
@@ -4958,6 +4959,74 @@ func _enviar_resultado_venda_loja(peer_id: int, sucesso: bool, mensagem: String)
 func _receber_resultado_venda_loja(sucesso: bool, mensagem: String) -> void:
 	resultado_venda_loja.emit(sucesso, mensagem)
 
+
+## Consulta somente de leitura ao catálogo persistido de drops. A resposta é filtrada no servidor.
+func solicitar_catalogo_drops_ferraria() -> void:
+	if estado == EstadoConexao.SERVIDOR:
+		_processar_consulta_catalogo_drops_ferraria(multiplayer.get_unique_id())
+	elif estado == EstadoConexao.CONECTADO:
+		_solicitar_catalogo_drops_ferraria.rpc_id(1)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _solicitar_catalogo_drops_ferraria() -> void:
+	if _encerrando_persistencia_global or not multiplayer.is_server():
+		return
+	_processar_consulta_catalogo_drops_ferraria(multiplayer.get_remote_sender_id())
+
+func _processar_consulta_catalogo_drops_ferraria(peer_id: int) -> void:
+	if not multiplayer.is_server() or not _uid_por_peer.has(peer_id) or not _geracao_sessao_por_peer.has(peer_id):
+		return
+	var uid := str(_uid_por_peer[peer_id])
+	var geracao := int(_geracao_sessao_por_peer[peer_id])
+	if not _sessao_autenticacao_ativa(peer_id, uid, geracao) or _peer_em_combate_ativo(peer_id):
+		return
+	if not _estado_espacial_interiores.estados_por_peer.has(peer_id):
+		return
+	var interior: Dictionary = _estado_espacial_interiores.estados_por_peer[peer_id]
+	var estabelecimento_id := str(interior.get("estabelecimento_id", ""))
+	var posicao_local: Vector2 = interior.get("posicao_local", Vector2.ZERO)
+	if not SISTEMA_ACESSO_OFICINA_INTERIOR.esta_no_alcance(estabelecimento_id, posicao_local):
+		return
+	var catalogo: Array = []
+	for criatura in _repositorio_criaturas.listar_todas_as_criaturas_catalogadas():
+		if not (criatura is Dictionary):
+			continue
+		var tabela: Array = criatura.get("tabelaDrops", []) if criatura.get("tabelaDrops", []) is Array else []
+		for drop in tabela:
+			if not (drop is Dictionary) or str(drop.get("categoria", "material")) != "material":
+				continue
+			var familia := str(drop.get("familiaMaterialId", ""))
+			if not SistemaDrops.FAMILIAS_MATERIAIS.has(familia):
+				continue
+			catalogo.append({
+				"criaturaId":str(criatura.get("id", "")),
+				"criaturaNome":str(criatura.get("nome", "Criatura desconhecida")),
+				"ecossistemaId":str(criatura.get("ecossistemaId", "")),
+				"bioma":str(criatura.get("bioma", "")),
+				"habitat":str(criatura.get("habitat", "")),
+				"rank":str(criatura.get("rank", "E")),
+				"nivel":int(criatura.get("nivel", 1)),
+				"chefe":bool(criatura.get("chefe", false)),
+				"itemId":str(drop.get("itemId", "")),
+				"itemNome":str(drop.get("nome", drop.get("itemId", "Material"))),
+				"familiaMaterialId":familia,
+				"raridade":str(drop.get("raridade", "comum")),
+				"chanceBasePercentual":snappedf(clampf(float(drop.get("chance", 0.0)) * 100.0, 0.0, 100.0), 0.01),
+				"quantidadeMinima":int(drop.get("quantidadeMinima", 1)),
+				"quantidadeMaxima":int(drop.get("quantidadeMaxima", 1))
+			})
+			if catalogo.size() >= 1200:
+				break
+		if catalogo.size() >= 1200:
+			break
+	if peer_id == multiplayer.get_unique_id():
+		catalogo_drops_ferraria_recebido.emit(catalogo)
+	else:
+		rpc_id(peer_id, "_receber_catalogo_drops_ferraria", catalogo)
+
+@rpc("authority", "call_remote", "reliable")
+func _receber_catalogo_drops_ferraria(drops: Array) -> void:
+	catalogo_drops_ferraria_recebido.emit(drops)
 
 ## Fabricação autoritativa: o cliente envia apenas o ID da receita.
 func solicitar_fabricacao(receita_id: String) -> void:
