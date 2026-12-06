@@ -74,9 +74,8 @@ static func construir(pai: Node3D, posicao: Vector3) -> Node3D:
 		Color("#806b9a"), Color("#8b5942"), Color("#657b80"), Color("#a16b47")
 	]
 	for indice in range(IDS_ESTABELECIMENTOS.size()):
-		var angulo := TAU * float(indice) / float(IDS_ESTABELECIMENTOS.size())
-		var raio := CATALOGO_ESTABELECIMENTOS.RAIO_PREDIOS_3D
-		var posicao_predio := Vector3(cos(angulo) * raio, 0.0, sin(angulo) * raio)
+		var posicao_predio: Vector3 = CATALOGO_ESTABELECIMENTOS.obter_posicao_estabelecimento_3d(IDS_ESTABELECIMENTOS[indice])
+		var angulo := atan2(posicao_predio.z, posicao_predio.x)
 		var predio := _criar_estabelecimento(
 			IDS_ESTABELECIMENTOS[indice],
 			paleta_paredes[indice],
