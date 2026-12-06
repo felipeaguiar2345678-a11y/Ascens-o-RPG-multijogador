@@ -63,6 +63,7 @@ static func resolver_tabela(tabela: Array, origem_id: String, contexto: Dictiona
 			quantidade = maxi(1, roundi(float(quantidade) * multiplicador_quantidade * (MULTIPLICADOR_QUANTIDADE_DROP_NOTURNO if noturno else 1.0)))
 		resultados.append({
 			"itemId": item_id,
+			"familiaMaterialId": str(entrada.get("familiaMaterialId", "")),
 			"nome": str(entrada.get("nome", item_id)),
 			"categoria": str(entrada.get("categoria", "material")),
 			"raridade": raridade,
