@@ -404,7 +404,15 @@ test("rejeita catálogo de drops repetidos ou pouco diverso", async () => {
   const attrs = { strength: 0, intelligence: 0, agility: 0, vitality: 0, spirit: 0, physicalDamage: 0, magicalDamage: 0, defense: 0 };
   const attack = { id: "a", nome: "Golpe", descricao: "Teste", tipoDano: "fisico", elemento: "neutro", danoBase: 1, multiplicador: 1, custoMana: 0, custoManaMinimo: 0, custoManaMaximo: 0, efeitos: [], duracaoTurnos: 0, chanceAplicacao: 0, chanceUso: 100, turnosCarregamento: 0, turnosRecarga: 0, podeSerInterrompida: true };
   const mat = (itemId, familiaMaterialId) => ({ itemId, nome: itemId, descricao: "Material", tipo: "MATERIAL", familiaMaterialId, raridade: "COMUM", chancePercentual: 30, garantido: false, quantidadeMinima: 1, quantidadeMaxima: 2, tipoEquipamento: "", raridadeEquipamento: "", rankEquipamento: "E", nivelRequerido: 1, atributos: { ...attrs }, efeitoEspecial: "" });
-  const creature = { nome: "Rastejante", descricao: "Teste", rank: "E", nivel: 1, vidaMaxima: 10, ataque: 1, defesa: 0, manaMaxima: 0, agilidade: 1, poderMagico: 0, experienciaBase: 1, perigo: 1, bioma: "clareira_inicial", habitat: "clareira", raridade: "COMUM", habilidades: ["Investida"], ataques: [attack], drops: [mat("pele_rastejante", "couro"), mat("dente_rastejante", "presa"), mat("secrecao_rastejante", "veneno")] };
+  const creature = { nome: "Rastejante", descricao: "Teste", rank: "E", nivel: 1, vidaMaxima: 10, ataque: 1, defesa: 0, manaMaxima: 0, agilidade: 1, poderMagico: 0, experienciaBase: 1, perigo: 1, bioma: "clareira_inicial", habitat: "clareira", raridade: "COMUM",
+    ecologia: {
+      papelEcologico: "herbivoro", dieta: "vegetais",
+      populacao: { quantidadeInicial: 3, minima: 1, maxima: 8, nascimentosPorDia: 0.1, mortesPorDia: 0.1 },
+      habitatsAlternativos: [], habitatsPredacao: [], especiesPresas: [], especiesPredadoras: [],
+      especiesNecrófagas: [], consumoCarcacaPorIndividuoDia: 0,
+      recursosAmbientais: [], carcaca: {}, rotasMigracao: [], territorio: {}
+    },
+    habilidades: ["Investida"], ataques: [attack], drops: [mat("pele_rastejante", "couro"), mat("dente_rastejante", "presa"), mat("secrecao_rastejante", "veneno")] };
   const ctx = { rank: "E", biome: "clareira_inicial", habitat: "clareira", isBoss: false };
   assert.equal(validGeneratedCreature(creature, ctx), true);
   assert.equal(validGeneratedCreature({ ...creature, drops: creature.drops.slice(0, 2) }, ctx), false);
