@@ -2,6 +2,7 @@ extends SceneTree
 
 const PONTE = preload("res://scripts/ponte_atores_25d.gd")
 const AVATAR = preload("res://scripts/avatar_personagem.gd")
+const GERENCIADOR = preload("res://scripts/gerenciador_regioes_terreno_25d.gd")
 
 
 func _initialize() -> void:
@@ -15,6 +16,10 @@ func _executar() -> void:
 	suporte_visual.rotation.y = 0.37
 	suporte_visual.scale = Vector3(1.2, 1.0, 0.8)
 	root.add_child(suporte_visual)
+
+	var gerenciador = GERENCIADOR.new()
+	root.add_child(gerenciador)
+	await process_frame
 
 	var ponte = PONTE.new()
 	ponte.origem_mundo_2d = Vector2(1190.0, 1400.0)
@@ -34,11 +39,12 @@ func _executar() -> void:
 		origem_local,
 		visual_local,
 		avatar,
-		Callable(self, "_altura_teste")
+		Callable(gerenciador, "obter_altura_local_3d")
 	):
 		_falhar("Não foi possível registrar o jogador local.")
 		return
-	if visual_local.global_position.distance_to(ponte.to_global(Vector3.ZERO)) > 0.001:
+	var altura_inicial := gerenciador.obter_altura_local_3d(Vector2.ZERO)
+	if visual_local.global_position.distance_to(ponte.to_global(Vector3(0.0, altura_inicial, 0.0))) > 0.001:
 		_falhar("A posição inicial do jogador local não respeitou a transformação do cenário 3D.")
 		return
 
@@ -46,7 +52,8 @@ func _executar() -> void:
 	if not ponte.sincronizar_ator("jogador_local", 0.1):
 		_falhar("Não foi possível sincronizar o jogador local.")
 		return
-	if visual_local.global_position.distance_to(ponte.to_global(Vector3(5.0, 10.0, -5.0))) > 0.001:
+	var altura_segunda := gerenciador.obter_altura_local_3d(Vector2(5.0, -5.0))
+	if visual_local.global_position.distance_to(ponte.to_global(Vector3(5.0, altura_segunda, -5.0))) > 0.001:
 		_falhar("A posição 2D, o relevo ou a transformação global do cenário 3D estão incorretos.")
 		return
 	if float(avatar.get("_intensidade_movimento")) <= 0.0:
@@ -63,7 +70,8 @@ func _executar() -> void:
 		_falhar("Não foi possível sincronizar o ator antes da fronteira regional.")
 		return
 	var posicao_antes_fronteira := visual_local.global_position
-	if posicao_antes_fronteira.distance_to(ponte.to_global(Vector3(23.99, 18.99, 5.0))) > 0.001:
+	var altura_antes := gerenciador.obter_altura_local_3d(Vector2(23.99, 5.0))
+	if posicao_antes_fronteira.distance_to(ponte.to_global(Vector3(23.99, altura_antes, 5.0))) > 0.001:
 		_falhar("A altura do ator antes da fronteira regional está incorreta.")
 		return
 	origem_local.global_position = Vector2(1670.2, 1500.0)
@@ -71,10 +79,11 @@ func _executar() -> void:
 		_falhar("Não foi possível sincronizar o ator depois da fronteira regional.")
 		return
 	var posicao_depois_fronteira := visual_local.global_position
-	if posicao_depois_fronteira.distance_to(ponte.to_global(Vector3(24.01, 19.01, 5.0))) > 0.001:
+	var altura_depois := gerenciador.obter_altura_local_3d(Vector2(24.01, 5.0))
+	if posicao_depois_fronteira.distance_to(ponte.to_global(Vector3(24.01, altura_depois, 5.0))) > 0.001:
 		_falhar("A altura do ator depois da fronteira regional está incorreta.")
 		return
-	if absf(posicao_depois_fronteira.y - posicao_antes_fronteira.y) > 0.03:
+	if absf(altura_depois - altura_antes) > 0.03:
 		_falhar("A representação visual do ator sofreu um salto ao cruzar a fronteira regional.")
 		return
 	origem_local.global_position = Vector2(1290.0, 1300.0)
@@ -126,6 +135,7 @@ func _executar() -> void:
 		_falhar("A ponte aceitou um identificador vazio.")
 		return
 	ponte.limpar_atores()
+	gerenciador.queue_free()
 	if ponte.obter_quantidade_atores() != 0:
 		_falhar("A limpeza global não removeu todos os atores.")
 		return
@@ -136,10 +146,6 @@ func _executar() -> void:
 
 	print("TESTE PONTE 2.5D: jogador local, jogador remoto e criatura sincronizados; conversão inversa, relevo, movimento e remoção aprovados.")
 	quit(0)
-
-
-func _altura_teste(x: float, z: float) -> float:
-	return x - z
 
 
 func _falhar(mensagem: String) -> void:
