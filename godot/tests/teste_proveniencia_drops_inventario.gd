@@ -57,10 +57,10 @@ func _executar() -> void:
 		return
 	var lobo := inventario.filter(func(item: Dictionary) -> bool: return str(item.get("origemCriaturaId", "")) == "lobo_arcano_teste")
 	var urso := inventario.filter(func(item: Dictionary) -> bool: return str(item.get("origemCriaturaId", "")) == "urso_arcano_teste")
-	if lobo.size() != 1 or str(lobo[0].get("origemCriaturaNome", "")) != "Lobo Arcano" or str(lobo[0].get("origemBioma", "")) != "clareira_inicial" or float(lobo[0].get("chanceDropPercentual", -1.0)) != 35.0:
+	if lobo.size() != 1 or str(lobo[0].get("familiaMaterialId", "")) != "couro" or str(lobo[0].get("origemCriaturaNome", "")) != "Lobo Arcano" or str(lobo[0].get("origemBioma", "")) != "clareira_inicial" or float(lobo[0].get("chanceDropPercentual", -1.0)) != 35.0:
 		_falhar("O inventário não preservou o nome, bioma ou chance do drop.")
 		return
-	if urso.size() != 1 or str(urso[0].get("origemCriaturaNome", "")) != "Urso Arcano" or str(urso[0].get("origemBioma", "")) != "mata_fechada":
+	if urso.size() != 1 or str(urso[0].get("familiaMaterialId", "")) != "couro" or str(urso[0].get("origemCriaturaNome", "")) != "Urso Arcano" or str(urso[0].get("origemBioma", "")) != "mata_fechada":
 		_falhar("A segunda origem não preservou seus próprios metadados ecológicos.")
 		return
 
