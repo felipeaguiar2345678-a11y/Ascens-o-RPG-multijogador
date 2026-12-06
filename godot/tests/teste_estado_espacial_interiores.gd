@@ -48,7 +48,8 @@ func _executar() -> void:
 	if not bool(saida.get("ok", false)):
 		_falhar("O jogador não conseguiu sair do interior.")
 		return
-	if not is_finite((saida.get("posicao_retorno", Vector2(INF, INF)) as Vector2).x):
+	var retorno: Vector2 = saida.get("posicao_retorno", Vector2(INF, INF))
+	if not is_finite(retorno.x) or not is_finite(retorno.y):
 		_falhar("A posição de retorno não é válida.")
 		return
 	if sistema.listar_snapshot(id).size() != 1:
