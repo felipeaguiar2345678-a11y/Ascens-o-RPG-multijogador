@@ -6857,7 +6857,12 @@ func _processar_acao_pve_peer(peer_id: int, acao: String, alvo_selecionado_id: S
 		var perfil_para_companheiro: Dictionary = _perfil_por_peer.get(peer_id, {})
 		var companheiro_ativo_id := str(perfil_para_companheiro.get("invocacaoAtivaId", ""))
 		var removeu_presenca_gerada := false
-		for criatura_derrotada in criaturas_da_batalha:
+		var inimigos_estado_recompensa: Array = novo_estado.get("inimigos", []).duplicate(true)
+		if inimigos_estado_recompensa.is_empty():
+			inimigos_estado_recompensa.append(novo_estado.get("inimigo", {}).duplicate(true))
+		for indice_criatura in range(criaturas_da_batalha.size()):
+			var criatura_derrotada: Dictionary = criaturas_da_batalha[indice_criatura].duplicate(true)
+			var inimigo_derrotado_estado: Dictionary = inimigos_estado_recompensa[indice_criatura] if indice_criatura < inimigos_estado_recompensa.size() else {}
 			var criatura_derrotada_id := str(criatura_derrotada.get("id", ""))
 			var registro_derrota := _repositorio_criaturas.registrar_derrota(uid, criatura_derrotada_id)
 			if not bool(registro_derrota.get("ok", false)):
@@ -6877,7 +6882,12 @@ func _processar_acao_pve_peer(peer_id: int, acao: String, alvo_selecionado_id: S
 				else:
 					push_warning("A essência da criatura não foi absorvida pelo companheiro: " + str(essencia.get("erro", "")))
 			xp_concedido += SISTEMA_CICLO_NOTURNO.calcular_experiencia(int(criatura_derrotada.get("experienciaBase", 0)), periodo_recompensa, criatura_derrotada)
-			drops.append_array(await concluir_combate_e_conceder_drops(peer_id, criatura_derrotada, {"periodo":periodo_recompensa}))
+			var contexto_drops := {"periodo":periodo_recompensa}
+			if not inimigo_derrotado_estado.is_empty():
+				contexto_drops["partesDanificadas"] = inimigo_derrotado_estado.get("partesDanificadas", []).duplicate(true)
+				contexto_drops["partesIntactas"] = inimigo_derrotado_estado.get("partesIntactas", []).duplicate(true)
+				contexto_drops["danoPorParte"] = inimigo_derrotado_estado.get("danoPorParte", {}).duplicate(true)
+			drops.append_array(await concluir_combate_e_conceder_drops(peer_id, criatura_derrotada, contexto_drops))
 			if not _sessao_peer_ativa(peer_id, uid_sessao, geracao_sessao):
 				return
 		if removeu_presenca_gerada:
