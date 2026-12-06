@@ -4495,6 +4495,20 @@ func _receber_snapshot_interior(estabelecimento_id: String, jogadores: Array) ->
 
 
 
+func solicitar_atualizacao_posicao(posicao_solicitada: Vector2) -> void:
+	if _encerrando_persistencia_global:
+		return
+	if not multiplayer.is_server():
+		return
+	var id_jogador := multiplayer.get_remote_sender_id()
+	if not _uid_por_peer.has(id_jogador) or not _geracao_sessao_por_peer.has(id_jogador):
+		return
+	var uid_sessao := str(_uid_por_peer[id_jogador])
+	var geracao_sessao := int(_geracao_sessao_por_peer[id_jogador])
+	if not _sessao_autenticacao_ativa(id_jogador, uid_sessao, geracao_sessao):
+		return
+	if not _jogadores_no_mundo.has(id_jogador):
+		return
 	# Em interior, as coordenadas recebidas são locais e nunca atualizam o mapa global.
 	if _estado_espacial_interiores.estados_por_peer.has(id_jogador):
 		var estado_interior: Dictionary = _estado_espacial_interiores.estados_por_peer[id_jogador]
@@ -4514,20 +4528,6 @@ func _receber_snapshot_interior(estabelecimento_id: String, jogadores: Array) ->
 		_publicar_snapshot_interior(str(estado_interior.get("estabelecimento_id", "")))
 		return
 
-func solicitar_atualizacao_posicao(posicao_solicitada: Vector2) -> void:
-	if _encerrando_persistencia_global:
-		return
-	if not multiplayer.is_server():
-		return
-	var id_jogador := multiplayer.get_remote_sender_id()
-	if not _uid_por_peer.has(id_jogador) or not _geracao_sessao_por_peer.has(id_jogador):
-		return
-	var uid_sessao := str(_uid_por_peer[id_jogador])
-	var geracao_sessao := int(_geracao_sessao_por_peer[id_jogador])
-	if not _sessao_autenticacao_ativa(id_jogador, uid_sessao, geracao_sessao):
-		return
-	if not _jogadores_no_mundo.has(id_jogador):
-		return
 	if _peer_em_combate_ativo(id_jogador):
 		# O cliente pode continuar prevendo movimento localmente. Reenvia a última
 		# posição autoritativa para mantê-lo parado durante o combate cooperativo
