@@ -176,6 +176,7 @@ test("valida limites de equipamentos e recompensa obrigatória de chefes", async
     vidaMaxima: 20, ataque: 3, defesa: 1, manaMaxima: 0, agilidade: 2,
     poderMagico: 0, experienciaBase: 5, perigo: 1, bioma: "clareira_inicial",
     habitat: "clareira", raridade: "COMUM",
+    anatomia: { partesCorporais: ["pele", "ossos", "garras", "glandulas"] },
     ecologia: {
       papelEcologico: "herbivoro", dieta: "vegetais",
       populacao: { quantidadeInicial: 4, minima: 2, maxima: 12, nascimentosPorDia: 0.2, mortesPorDia: 0.1 },
@@ -408,6 +409,7 @@ test("rejeita catálogo de drops repetidos ou pouco diverso", async () => {
   const partePorFamilia = { couro: "pele", tecido: "pele", osso: "ossos", presa: "presas", garra: "garras", escama: "escamas", chifre: "chifres", carapaca: "carapaca", essencia_arcana: "nucleo", essencia_elemental: "nucleo", veneno: "glandulas", cristal: "cristais" };
   const mat = (itemId, familiaMaterialId) => ({ itemId, nome: itemId, descricao: "Material", tipo: "MATERIAL", familiaMaterialId, parteCorporal: partePorFamilia[familiaMaterialId], raridade: "COMUM", chancePercentual: 30, garantido: false, quantidadeMinima: 1, quantidadeMaxima: 2, tipoEquipamento: "", raridadeEquipamento: "", rankEquipamento: "E", nivelRequerido: 1, atributos: { ...attrs }, efeitoEspecial: "" });
   const creature = { nome: "Rastejante", descricao: "Teste", rank: "E", nivel: 1, vidaMaxima: 10, ataque: 1, defesa: 0, manaMaxima: 0, agilidade: 1, poderMagico: 0, experienciaBase: 1, perigo: 1, bioma: "clareira_inicial", habitat: "clareira", raridade: "COMUM",
+    anatomia: { partesCorporais: ["pele", "ossos", "garras"] },
     ecologia: {
       papelEcologico: "herbivoro", dieta: "vegetais",
       populacao: { quantidadeInicial: 3, minima: 1, maxima: 8, nascimentosPorDia: 0.1, mortesPorDia: 0.1 },
@@ -421,6 +423,8 @@ test("rejeita catálogo de drops repetidos ou pouco diverso", async () => {
   assert.equal(validGeneratedCreature({ ...creature, drops: creature.drops.slice(0, 2) }, ctx), false);
   assert.equal(validGeneratedCreature({ ...creature, drops: creature.drops.map((drop) => ({ ...drop, familiaMaterialId: "couro" })) }, ctx), false);
   assert.equal(validGeneratedCreature({ ...creature, drops: [creature.drops[0], creature.drops[1], { ...creature.drops[2], itemId: creature.drops[0].itemId }] }, ctx), false);
+  assert.equal(validGeneratedCreature({ ...creature, anatomia: { partesCorporais: ["pele", "ossos"] } }, ctx), false);
+  assert.equal(validGeneratedCreature({ ...creature, anatomia: { partesCorporais: ["pele", "ossos", "garras"] }, drops: [mat("pele", "couro"), mat("osso", "osso"), mat("toxina", "veneno")] }, ctx), false);
   const semOrigem = creature.drops.map((drop) => ({ ...drop }));
   delete semOrigem[0].parteCorporal;
   assert.equal(validGeneratedCreature({ ...creature, drops: semOrigem }, ctx), false);
