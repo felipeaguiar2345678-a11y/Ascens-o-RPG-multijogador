@@ -3,22 +3,12 @@ extends SceneTree
 const SistemaOficina = preload("res://scripts/sistema_oficina.gd")
 
 func _initialize() -> void:
-	var criaturas := [{
-		"id":"fera_bosque_teste",
-		"nome":"Fera do Bosque",
-		"ecossistemaId":"floresta_arcana",
-		"bioma":"bosque",
-		"habitat":"clareira",
-		"rank":"E",
-		"nivel":4,
-		"chefe":false,
-		"tabelaDrops":[
-			{"itemId":"osso_fera_teste","nome":"Osso da Fera","categoria":"material","familiaMaterialId":"osso","raridade":"comum","chance":0.4,"quantidadeMinima":1,"quantidadeMaxima":2},
-			{"itemId":"couro_fera_teste","nome":"Couro da Fera","categoria":"material","familiaMaterialId":"couro","raridade":"comum","chance":0.3,"quantidadeMinima":1,"quantidadeMaxima":1},
-			{"itemId":"presa_fera_teste","nome":"Presa da Fera","categoria":"material","familiaMaterialId":"presa","raridade":"comum","chance":0.2,"quantidadeMinima":1,"quantidadeMaxima":1}
-		]
-	}]
-	var fontes := SistemaOficina.listar_fontes_materiais_receita(criaturas, "espada_madeira")
+	var catalogo := [
+		{"criaturaId":"fera_bosque_teste","criaturaNome":"Fera do Bosque","ecossistemaId":"floresta_arcana","bioma":"bosque","habitat":"clareira","rank":"E","nivel":4,"chefe":false,"itemId":"osso_fera_teste","itemNome":"Osso da Fera","familiaMaterialId":"osso","raridade":"comum","chanceBasePercentual":40.0,"quantidadeMinima":1,"quantidadeMaxima":2},
+		{"criaturaId":"fera_bosque_teste","criaturaNome":"Fera do Bosque","ecossistemaId":"floresta_arcana","bioma":"bosque","habitat":"clareira","rank":"E","nivel":4,"chefe":false,"itemId":"couro_fera_teste","itemNome":"Couro da Fera","familiaMaterialId":"couro","raridade":"comum","chanceBasePercentual":30.0,"quantidadeMinima":1,"quantidadeMaxima":1},
+		{"criaturaId":"fera_bosque_teste","criaturaNome":"Fera do Bosque","ecossistemaId":"floresta_arcana","bioma":"bosque","habitat":"clareira","rank":"E","nivel":4,"chefe":false,"itemId":"presa_fera_teste","itemNome":"Presa da Fera","familiaMaterialId":"presa","raridade":"comum","chanceBasePercentual":20.0,"quantidadeMinima":1,"quantidadeMaxima":1}
+	]
+	var fontes := SistemaOficina.listar_fontes_materiais_receita(catalogo, "espada_madeira")
 	if fontes.size() != 2:
 		_falhar("A receita deve mostrar apenas fontes de osso e couro.")
 		return
