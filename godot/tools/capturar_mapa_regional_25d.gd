@@ -1,0 +1,109 @@
+extends SceneTree
+
+const AMBIENTES = preload("res://scripts/sistema_ambientes_mundo.gd")
+
+func _initialize() -> void:
+	call_deferred("_capturar")
+
+
+func _capturar() -> void:
+	var packed := load("res://scenes/prototipo_clareira_25d.tscn") as PackedScene
+	if packed == null:
+		push_error("Não foi possível carregar a apresentação 2.5D.")
+		quit(1)
+		return
+	var piloto := packed.instantiate() as Node3D
+	if piloto == null:
+		push_error("A cena 2.5D não instanciou um Node3D.")
+		quit(1)
+		return
+	root.add_child(piloto)
+	var ator := Node2D.new()
+	ator.name = "AtorAutoritativoCaptura"
+	root.add_child(ator)
+	for _i in range(4):
+		await process_frame
+
+	var vistas := [
+		{"nome": "ascensao-regional-clareira-25d.png", "posicao": Vector2(1190.0, 1520.0), "ecossistema": ""},
+		{"nome": "ascensao-regional-floresta-25d.png", "posicao": Vector2(900.0, 1320.0), "ecossistema": "floresta_arcana"}
+	]
+	var chaves_anteriores: Array[String] = []
+	for vista in vistas:
+		ator.global_position = vista["posicao"]
+		if not piloto.conectar_ator_jogador_2d(ator):
+			push_error("Não foi possível conectar o ator 2D autoritativo à apresentação.")
+			quit(1)
+			return
+		if not piloto.ativar_mapa_regional_25d(true):
+			push_error("O gerenciador regional 2.5D não pôde ser ativado.")
+			quit(1)
+			return
+		for _i in range(12):
+			await process_frame
+
+		var gerenciador := piloto.get_node_or_null("GerenciadorRegioesTerreno25D")
+		if gerenciador == null:
+			push_error("O gerenciador regional não foi anexado à apresentação.")
+			quit(1)
+			return
+		var quantidade: int = gerenciador.call("obter_quantidade_regioes_carregadas")
+		if quantidade != 9:
+			push_error("Esperadas nove regiões ao redor do jogador; carregadas=%d." % quantidade)
+			quit(1)
+			return
+
+		var chaves_atuais: Array[String] = []
+		var vegetacao_total := 0
+		var vegetacao_floresta := 0
+		for chave in gerenciador.get("_regioes_carregadas").keys():
+			var regiao := gerenciador.get("_regioes_carregadas")[chave] as Node3D
+			chaves_atuais.append(str(chave))
+			if not is_instance_valid(regiao):
+				continue
+			for filho in regiao.get_children():
+				if filho.name == "Superficie":
+					continue
+				vegetacao_total += 1
+				var centro := gerenciador.call("_posicao_mundo", chave, 12.0, 12.0)
+				var contexto: Dictionary = AMBIENTES.obter_contexto(centro)
+				if str(contexto.get("ecossistemaId", "")) == "floresta_arcana":
+					vegetacao_floresta += 1
+		chaves_atuais.sort()
+		if not chaves_anteriores.is_empty() and chaves_atuais == chaves_anteriores:
+			push_error("A travessia não substituiu o conjunto de regiões carregadas.")
+			quit(1)
+			return
+		chaves_anteriores = chaves_atuais
+
+		if str(vista["ecossistema"]) == "floresta_arcana":
+			var contexto_vista: Dictionary = AMBIENTES.obter_contexto(vista["posicao"])
+			if str(contexto_vista.get("ecossistemaId", "")) != "floresta_arcana":
+				push_error("A coordenada de captura não pertence à Floresta Arcana: %s." % contexto_vista)
+				quit(1)
+				return
+			if vegetacao_floresta <= 0:
+				push_error("Nenhum modelo de vegetação foi instanciado nas regiões florestais carregadas.")
+				quit(1)
+				return
+
+		await RenderingServer.frame_post_draw
+		var imagem := root.get_texture().get_image()
+		if imagem.is_empty():
+			push_error("A captura regional ficou vazia: " + str(vista["nome"]))
+			quit(1)
+			return
+		var workspace := OS.get_environment("GITHUB_WORKSPACE")
+		if workspace.is_empty():
+			workspace = "artifacts"
+		DirAccess.make_dir_recursive_absolute(workspace.path_join("artifacts"))
+		var destino := workspace.path_join("artifacts").path_join(str(vista["nome"]))
+		var erro := imagem.save_png(destino)
+		if erro != OK:
+			push_error("Falha ao salvar captura regional %s: %s" % [destino, erro])
+			quit(1)
+			return
+		print("CAPTURA_REGIONAL=%s regioes=%d vegetacao=%d vegetacao_floresta=%d" % [destino, quantidade, vegetacao_total, vegetacao_floresta])
+
+	print("OK: mapa regional 2.5D carregou nove regiões e atualizou a vizinhança durante a travessia.")
+	quit(0)
