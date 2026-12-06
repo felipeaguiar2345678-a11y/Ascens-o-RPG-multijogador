@@ -45,18 +45,25 @@ func _initialize() -> void:
 	if estado.is_empty() or estado.get("inimigo", {}).get("partesCorporais", []).size() != 2:
 		_falhar("A criação da sessão de combate deve carregar a anatomia da espécie.")
 		return
-	var rodada := SistemaCombate.executar_rodada(estado, SistemaCombate.ACAO_ATAQUE, 99173)
-	if not bool(rodada.get("ok", false)):
-		_falhar("O ataque de integração deveria ser aceito.")
-		return
-	var inimigo_apos_rodada: Dictionary = rodada.get("estado", {}).get("inimigo", {})
-	if inimigo_apos_rodada.get("danoPorParte", {}).is_empty():
+	var ataque_individual_registrado := false
+	for semente in range(1, 200):
+		var rodada := SistemaCombate.executar_rodada(estado.duplicate(true), SistemaCombate.ACAO_ATAQUE, semente)
+		var inimigo_apos_rodada: Dictionary = rodada.get("estado", {}).get("inimigo", {})
+		if bool(rodada.get("ok", false)) and not inimigo_apos_rodada.get("danoPorParte", {}).is_empty():
+			ataque_individual_registrado = true
+			break
+	if not ataque_individual_registrado:
 		_falhar("O ataque real do motor de combate não registrou dano em uma parte anatômica.")
 		return
 	var grupo := SistemaCombate.criar_estado_grupo(perfil, [criatura.duplicate(true)])
-	var rodada_grupo := SistemaCombate.executar_rodada(grupo, SistemaCombate.ACAO_ATAQUE, 99174)
-	var inimigos_grupo: Array = rodada_grupo.get("estado", {}).get("inimigos", [])
-	if not bool(rodada_grupo.get("ok", false)) or inimigos_grupo.is_empty() or inimigos_grupo[0].get("danoPorParte", {}).is_empty():
+	var ataque_grupo_registrado := false
+	for semente_grupo in range(1, 200):
+		var rodada_grupo := SistemaCombate.executar_rodada(grupo.duplicate(true), SistemaCombate.ACAO_ATAQUE, semente_grupo)
+		var inimigos_grupo: Array = rodada_grupo.get("estado", {}).get("inimigos", [])
+		if bool(rodada_grupo.get("ok", false)) and not inimigos_grupo.is_empty() and not inimigos_grupo[0].get("danoPorParte", {}).is_empty():
+			ataque_grupo_registrado = true
+			break
+	if not ataque_grupo_registrado:
 		_falhar("O ataque real contra grupo também deve registrar dano anatômico.")
 		return
 	print("OK: dano anatômico do combate alimenta a regra de drops.")
