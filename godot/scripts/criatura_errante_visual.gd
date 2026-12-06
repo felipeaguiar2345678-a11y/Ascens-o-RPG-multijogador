@@ -185,7 +185,7 @@ static func obter_familia_visual_dados(dados: Dictionary) -> String:
 	if _perfil_contem_termos(perfil, ["sapo", "anfib", "rã"]):
 		return "anfibio"
 	# O habitat também usa tokens completos/prefixos: "caverna" nunca equivale a "ave".
-	if _perfil_contem_termos(ambiente, ["voador", "alado", "ninho_aereo"]):
+	if _perfil_contem_termos(ambiente, ["voador", "alado", "ninho", "aereo"]):
 		return "ave"
 	if _perfil_contem_termos(ambiente, ["aquatico", "subaquatico", "oceano", "rio"]):
 		return "aquatico"
