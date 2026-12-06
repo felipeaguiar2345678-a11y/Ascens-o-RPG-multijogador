@@ -369,3 +369,10 @@ O plano de fauna não cria inimigos genéricos nem troca apenas o nome de uma es
 O Worker recebe o slot como contrato semântico e exige que o papel altere anatomia, comportamento, ataques e materiais. Os drops continuam sujeitos às regras de diversidade, famílias canônicas e teto de raridade do rank.
 
 Este orquestrador é uma ferramenta interna do servidor: não é executado automaticamente na inicialização e não inventa território, quantidade populacional ou spawn. A integração com distribuição física no mapa deve continuar condicionada aos dados ecológicos e territoriais explicitamente validados, evitando colocar espécies aquáticas em terra ou criar populações sem capacidade de habitat.
+
+
+## Ecologia populacional gerada e validada
+
+A ficha da criatura agora recebe `ecologia.papelEcologico`, `ecologia.dieta` e `ecologia.populacao` gerados pela IA. O servidor valida a coerência básica entre papel e dieta, limita a população inicial e a capacidade máxima (até 24 indivíduos por grupo), e restringe as taxas diárias de nascimento e mortalidade.
+
+A IA não pode inventar coordenadas, territórios, rotas, recursos ou IDs de espécies que ainda não existem. Esses campos permanecem vazios na ficha inicial. Isso é intencional: depois que o catálogo de espécies estiver completo, o servidor relacionará predadores e presas usando IDs reais e atribuirá territórios a partir de posições verificadas por `SistemaAmbientesMundo.obter_contexto()`. Sem território atribuído, `RepositorioGruposCriaturasServidor` continua recusando criar um grupo selvagem. Portanto, ter uma população declarada não significa que ela já foi espalhada no mapa.
