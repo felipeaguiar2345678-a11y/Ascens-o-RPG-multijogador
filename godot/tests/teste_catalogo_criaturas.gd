@@ -28,7 +28,7 @@ func _initialize() -> void:
 		"detalhePath":"user://criaturas/detalhe.png",
 		"habilidades":[{"id":"brasa_viva","nome":"Brasa Viva"}],
 		"chefe":true,
-		"tabelaDrops":[{"itemId":"cinza_teste","nome":"Cinza","raridade":"comum","chance":0.5}]
+		"tabelaDrops":[{"itemId":"cinza_teste","nome":"Cinza","categoria":"material","familiaMaterialId":"essencia_arcana","raridade":"comum","chance":0.5,"quantidadeMinima":1,"quantidadeMaxima":1},{"itemId":"osso_teste","nome":"Osso","categoria":"material","familiaMaterialId":"osso","raridade":"comum","chance":0.3,"quantidadeMinima":1,"quantidadeMaxima":1},{"itemId":"tecido_teste","nome":"Tecido","categoria":"material","familiaMaterialId":"tecido","raridade":"comum","chance":0.2,"quantidadeMinima":1,"quantidadeMaxima":1}]
 	}
 	if not repositorio.validar_criatura(criatura):
 		_falhar("Rejeitou uma criatura gerada com dados válidos.")
