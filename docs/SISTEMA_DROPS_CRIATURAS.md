@@ -59,14 +59,14 @@ A tabela deve ser validada e o sorteio executado no servidor dedicado. O cliente
 5. Os itens persistidos guardam `origemCriaturaId`; materiais iguais obtidos de espécies diferentes permanecem em pilhas separadas para preservar a procedência.
 6. O histórico de recibos impede duplicação de recompensas em reconexões e retomadas após falhas.
 
-## Próximas integrações
+## Integração da ferraria com drops de monstros
 
-1. Criar um catálogo de materiais derivado das tabelas reais das criaturas registradas.
-2. Substituir as receitas genéricas atuais da ferraria por receitas compostas exclusivamente por drops catalogados de monstros.
-3. Exibir na ferraria a criatura de origem, região, chance conhecida e quantidade necessária de cada material.
-4. Validar no servidor que cada ingrediente da receita existe no catálogo de drops antes de permitir a fabricação.
-5. Expandir descoberta global de itens, primeiro descobridor e histórico; adicionar regras específicas de chefes e eventos mundiais.
+O contrato de geração agora exige que cada drop do tipo MATERIAL declare uma `familiaMaterialId` canônica (couro, osso, presa, garra, escama, chifre, carapaça, essências, veneno, tecido ou cristal). O identificador individual do item continua único e a família não substitui sua identidade nem sua origem.
+
+A família acompanha a rolagem e a concessão persistente. O inventário mantém pilhas separadas por criatura de origem, mesmo quando o item e a família coincidem. A ferraria consulta os materiais realmente guardados, soma apenas a família exigida e consome os itens dessas pilhas no salvamento atômico do perfil.
+
+As receitas antigas deixaram de pedir madeira/erva/cogumelo genéricos: agora pedem famílias de materiais que precisam vir de drops de criaturas. A interface mostra quantidade possuída, quantidade exigida e os IDs das criaturas que forneceram os materiais. A receita do Cetro dos Brotos já exige osso incomum e essência arcana rara, enquanto as receitas iniciais aceitam materiais comuns.
 
 ## Estado honesto
 
-A geração, validação, rolagem de drops e concessão persistente já estão ligadas ao combate cooperativo. A lacuna atual está na ferraria: suas receitas iniciais ainda usam materiais do sistema antigo de coleta, e precisam ser migradas para materiais reais das tabelas de drops. Nenhum serviço pago ou API externa é necessário para essa integração.
+A ponte IA → família de material → drop → inventário → receita está implementada no código. A validação e o consumo continuam autoritativos no servidor. O teste automatizado novo cobre fabricação comum, exigência de raridade mínima e consumo apenas dos ingredientes qualificados. A confirmação final depende da execução do workflow Godot; o catálogo ainda pode conter criaturas antigas sem família e seus drops não contam para receitas novas.
