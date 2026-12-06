@@ -2,6 +2,7 @@ extends RefCounted
 ## Receitas iniciais da oficina da Clareira. Custos e resultados são sempre
 ## consultados no servidor; o cliente nunca envia materiais ou quantidades.
 
+const SISTEMA_DROPS = preload("res://scripts/sistema_drops.gd")
 const POSICAO_BANCADA_VIAJANTES := Vector2(1320.0, 1510.0)
 const DISTANCIA_BANCADA_VIAJANTES := 140.0
 
@@ -77,6 +78,33 @@ static func validar_inventario(inventario: Array, receita_id: String) -> Diction
 		if total < int(material["quantidade"]):
 			return {"ok":false,"erro":"Faltam drops de monstros (%s) para fabricar %s." % [familia.replace("_", " "), str(receita["nome"])],"faltando":familia}
 	return {"ok":true,"receita":receita}
+
+
+## Expõe as criaturas que podem fornecer os materiais de uma receita.
+## A fonte vem do catálogo real de drops; a oficina não cria materiais nem fontes fictícias.
+static func listar_fontes_materiais_receita(criaturas: Array, receita_id: String) -> Array:
+	var receita := obter(receita_id)
+	if receita.is_empty():
+		return []
+	var fontes_catalogadas := SISTEMA_DROPS.catalogar_fontes_materiais(criaturas)
+	var fontes_receita: Array = []
+	for requisito in receita.get("materiais", []):
+		var familia := str(requisito.get("familiaMaterialId", ""))
+		var raridade_minima := str(requisito.get("raridadeMinima", "comum")).to_lower()
+		var indice_minimo := RARIDADES_ORDEM.find(raridade_minima)
+		if familia.is_empty() or indice_minimo < 0:
+			continue
+		for fonte in fontes_catalogadas:
+			if str(fonte.get("familiaMaterialId", "")) != familia:
+				continue
+			var indice_fonte := RARIDADES_ORDEM.find(str(fonte.get("raridade", "comum")).to_lower())
+			if indice_fonte < indice_minimo:
+				continue
+			var registro: Dictionary = fonte.duplicate(true)
+			registro["quantidadeNecessariaReceita"] = int(requisito.get("quantidade", 0))
+			registro["receitaId"] = receita_id
+			fontes_receita.append(registro)
+	return fontes_receita
 
 const RARIDADES_ORDEM := ["comum", "incomum", "raro", "epico", "lendario", "mitico", "divino", "transcendente", "unico"]
 
