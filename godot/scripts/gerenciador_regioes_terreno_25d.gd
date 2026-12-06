@@ -497,11 +497,11 @@ func _criar_vegetacao_regiao(regiao: Node3D, chave: Vector2i) -> void:
 			arbustos += 1
 		elif ecossistema == "deserto_ancestral" and pedras < 8 and sorte < 0.72:
 			modelo = MODELOS_PEDRAS[rng.randi_range(0, MODELOS_PEDRAS.size() - 1)]
-			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.45, 1.05), rng.randf_range(0.0, TAU))
+			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.45, 1.05), rng.randf_range(0.0, TAU), "pedra")
 			pedras += 1
 		elif ecossistema == "montanhas_gelidas" and pedras < 7 and sorte < 0.62:
 			modelo = MODELOS_PEDRAS[rng.randi_range(1, MODELOS_PEDRAS.size() - 1)]
-			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.55, 1.2), rng.randf_range(0.0, TAU))
+			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.55, 1.2), rng.randf_range(0.0, TAU), "pedra")
 			pedras += 1
 		elif contexto_permite_cobertura_verde(contexto) and cobertura < 9 and sorte < (0.72 if ecossistema == "floresta_arcana" else 0.28):
 			modelo = MODELOS_COBERTURA[rng.randi_range(0, MODELOS_COBERTURA.size() - 1)]
@@ -525,6 +525,8 @@ func _instanciar_detalhe(regiao: Node3D, cena: PackedScene, ponto: Vector2, chav
 	instancia.add_to_group("vegetacao_25d")
 	if categoria_visual == "cobertura_verde":
 		instancia.add_to_group("cobertura_verde_25d")
+	elif categoria_visual == "pedra":
+		instancia.add_to_group("pedra_25d")
 	_desativar_sombras(instancia)
 	regiao.add_child(instancia)
 
