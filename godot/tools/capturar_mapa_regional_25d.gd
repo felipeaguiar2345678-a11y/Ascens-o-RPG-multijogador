@@ -86,10 +86,13 @@ func _capturar() -> void:
 				var contexto_detalhe: Dictionary = AMBIENTES.obter_contexto(mundo_detalhe)
 				if str(contexto_detalhe.get("ecossistemaId", "")) == "floresta_arcana":
 					vegetacao_floresta += 1
-				if filho.is_in_group("cobertura_verde_25d"):
-					cobertura_verde_total += 1
-				if filho.is_in_group("pedra_25d"):
-					pedras_total += 1
+				# Métricas específicas consideram apenas objetos dentro do ecossistema
+				# que está sendo fotografado; a janela 3x3 também contém biomas vizinhos.
+				if str(contexto_detalhe.get("ecossistemaId", "")) == ecossistema_esperado:
+					if filho.is_in_group("cobertura_verde_25d"):
+						cobertura_verde_total += 1
+					if filho.is_in_group("pedra_25d"):
+						pedras_total += 1
 		chaves_atuais.sort()
 		if not chaves_anteriores.is_empty() and chaves_atuais == chaves_anteriores:
 			push_error("A travessia não substituiu o conjunto de regiões carregadas.")
