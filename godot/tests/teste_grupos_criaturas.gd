@@ -471,7 +471,7 @@ func _initialize() -> void:
 		"habitat":str(contexto_spawn.get("habitat", "")),
 		"territorio":{"grupoId":"destino_invalido_teste","centro":{"x":1200.0,"y":1200.0},"raio":70.0}
 	}]
-	var registro_rota_invalida := reaberto.repositorio_criaturas.registrar_criatura_gerada(especie_rota_invalida)
+	var registro_rota_invalida: Dictionary = reaberto.repositorio_criaturas.registrar_criatura_gerada(especie_rota_invalida)
 	if not bool(registro_rota_invalida.get("ok", false)):
 		_falhar("Não registrou espécie para testar rota ecológica incompatível."); return
 	var grupo_rota_invalida := reaberto.criar_grupo_para_criatura("especie_rota_invalida_teste", 96000)
