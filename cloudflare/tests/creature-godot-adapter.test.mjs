@@ -165,12 +165,35 @@ test("valida limites de equipamentos e recompensa obrigatória de chefes", async
     nome: "Sentinela", descricao: "Criatura de teste", rank: "E", nivel: 1,
     vidaMaxima: 20, ataque: 3, defesa: 1, manaMaxima: 0, agilidade: 2,
     poderMagico: 0, experienciaBase: 5, perigo: 1, bioma: "clareira_inicial",
-    habitat: "clareira", raridade: "COMUM", habilidades: ["Investida"],
-    ataques: [{ ...ataque }], drops: [{ ...material }, material2, material3]
+    habitat: "clareira", raridade: "COMUM",
+    ecologia: {
+      papelEcologico: "herbivoro", dieta: "vegetais",
+      populacao: { quantidadeInicial: 4, minima: 2, maxima: 12, nascimentosPorDia: 0.2, mortesPorDia: 0.1 },
+      habitatsAlternativos: [], habitatsPredacao: [], especiesPresas: [], especiesPredadoras: [],
+      especiesNecrófagas: [], consumoCarcacaPorIndividuoDia: 0,
+      recursosAmbientais: [], carcaca: {}, rotasMigracao: [], territorio: {}
+    },
+    habilidades: ["Investida"], ataques: [{ ...ataque }], drops: [{ ...material }, material2, material3]
   };
   const contexto = { rank: "E", biome: "clareira_inicial", habitat: "clareira", isBoss: false };
 
   assert.equal(validGeneratedCreature(criatura, contexto), true);
+  assert.equal(validGeneratedCreature({
+    ...criatura,
+    ecologia: { ...criatura.ecologia, populacao: { ...criatura.ecologia.populacao, maxima: 25 } }
+  }, contexto), false);
+  assert.equal(validGeneratedCreature({
+    ...criatura,
+    ecologia: { ...criatura.ecologia, populacao: { ...criatura.ecologia.populacao, quantidadeInicial: 13 } }
+  }, contexto), false);
+  assert.equal(validGeneratedCreature({
+    ...criatura,
+    ecologia: { ...criatura.ecologia, papelEcologico: "predador", dieta: "vegetais" }
+  }, contexto), false);
+  assert.equal(validGeneratedCreature({
+    ...criatura,
+    ecologia: { ...criatura.ecologia, territorio: { centro: { x: 1200, y: 800 }, raio: 300 } }
+  }, contexto), false);
   assert.equal(validGeneratedCreature(criatura, { ...contexto, isBoss: true }), false);
 
   // A raridade do material não pode ultrapassar o teto do rank da criatura.
