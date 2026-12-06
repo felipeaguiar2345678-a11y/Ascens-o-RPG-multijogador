@@ -97,8 +97,51 @@ func _executar() -> void:
 	if garras_direto.size() != 1 or int(garras_direto[0].get("quantidade", 0)) != 1:
 		_falhar("A concessão direta não preservou a parte corporal do drop.")
 		return
+	var uid_ferraria := "teste_ciclo_ferraria_" + sufixo
+	var repositorio_ferraria = Repositorio.new()
+	if repositorio_ferraria.criar_personagem(uid_ferraria, "Teste Ferraria", "masculino", "masc_cabelo_curto", "humano", "guerreiro").is_empty():
+		_falhar("Não criou o personagem para testar a fabricação ponta a ponta.")
+		return
+	var drops_ferraria := [
+		{"itemId":"osso_ferraria_teste","nome":"Osso de teste","categoria":"material","familiaMaterialId":"osso","parteCorporal":"ossos","raridade":"comum","quantidade":4,"origemCriaturaId":"fera_ferraria_teste","origemCriaturaNome":"Fera da Ferraria","origemBioma":"bosque","origemHabitat":"clareira"},
+		{"itemId":"couro_ferraria_teste","nome":"Couro de teste","categoria":"material","familiaMaterialId":"couro","parteCorporal":"pele","raridade":"comum","quantidade":1,"origemCriaturaId":"fera_ferraria_teste","origemCriaturaNome":"Fera da Ferraria","origemBioma":"bosque","origemHabitat":"clareira"}
+	]
+	if not repositorio_ferraria.conceder_drops(uid_ferraria, drops_ferraria):
+		_falhar("Não concedeu os materiais de monstro para o teste de ferraria.")
+		return
+	var perfil_antes_falha: Dictionary = repositorio_ferraria.carregar_ou_criar(uid_ferraria)
+	var fabricacao_insuficiente: Dictionary = repositorio_ferraria.fabricar_item(uid_ferraria, "espada_madeira")
+	if bool(fabricacao_insuficiente.get("ok", false)):
+		_falhar("A ferraria fabricou a espada sem a quantidade necessária de ossos.")
+		return
+	var perfil_apos_falha: Dictionary = repositorio_ferraria.carregar_ou_criar(uid_ferraria)
+	if _quantidade_familia(perfil_apos_falha.get("inventario", []), "osso") != _quantidade_familia(perfil_antes_falha.get("inventario", []), "osso") or _quantidade_familia(perfil_apos_falha.get("inventario", []), "couro") != 1:
+		_falhar("Uma tentativa de fabricação inválida consumiu materiais.")
+		return
+	if not repositorio_ferraria.conceder_drops(uid_ferraria, [{"itemId":"osso_ferraria_teste","nome":"Osso de teste","categoria":"material","familiaMaterialId":"osso","parteCorporal":"ossos","raridade":"comum","quantidade":1,"origemCriaturaId":"fera_ferraria_teste","origemCriaturaNome":"Fera da Ferraria","origemBioma":"bosque","origemHabitat":"clareira"}]):
+		_falhar("Não concedeu o osso restante para completar a receita.")
+		return
+	var fabricacao: Dictionary = repositorio_ferraria.fabricar_item(uid_ferraria, "espada_madeira")
+	if not bool(fabricacao.get("ok", false)) or str(fabricacao.get("item", {}).get("itemId", "")) != "espada_madeira":
+		_falhar("O servidor não fabricou a espada após receber os drops exigidos.")
+		return
+	var perfil_fabricado: Dictionary = repositorio_ferraria.carregar_ou_criar(uid_ferraria)
+	if _quantidade_familia(perfil_fabricado.get("inventario", []), "osso") != 0 or _quantidade_familia(perfil_fabricado.get("inventario", []), "couro") != 0:
+		_falhar("A fabricação concluída não consumiu exatamente os materiais da receita.")
+		return
+	var espada_fabricada := perfil_fabricado.get("inventario", []).filter(func(item: Dictionary) -> bool: return str(item.get("itemId", "")) == "espada_madeira")
+	if espada_fabricada.size() != 1:
+		_falhar("O item fabricado não foi persistido no inventário.")
+		return
 	print("OK: materiais preservam a origem da criatura e continuam idempotentes.")
 	quit(0)
+
+func _quantidade_familia(inventario: Array, familia: String) -> int:
+	var total := 0
+	for item in inventario:
+		if str(item.get("categoria", "")) == "material" and str(item.get("familiaMaterialId", "")) == familia:
+			total += int(item.get("quantidade", 0))
+	return total
 
 func _falhar(mensagem: String) -> void:
 	push_error(mensagem)
