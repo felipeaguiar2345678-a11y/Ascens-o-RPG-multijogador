@@ -277,10 +277,10 @@ static func validar_tabela(tabela: Array) -> bool:
 		if categoria == "material":
 			if not FAMILIAS_MATERIAIS.has(familia):
 				return false
+		elif not familia.is_empty():
+			return false
 		var parte_corporal := str(entrada.get("parteCorporal", "")).strip_edges().to_lower()
 		if not parte_corporal.is_empty() and not PARTES_CORPORAIS.has(parte_corporal):
-			return false
-		elif not familia.is_empty():
 			return false
 		var chance := float(entrada.get("chance", -1.0))
 		if not is_finite(chance) or chance < 0.0 or chance > 1.0:
