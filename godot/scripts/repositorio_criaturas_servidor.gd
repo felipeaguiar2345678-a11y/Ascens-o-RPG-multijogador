@@ -326,7 +326,7 @@ func reconstruir_relacoes_alimentares() -> Dictionary:
 			alterou = true
 		novas[id] = criatura
 	if not alterou:
-		return {"ok":true,"alterou":false,"relacoesCriadas":int(resultado.get("relacoesCriadas", 0))}
+		return {"ok":true,"alterou":false,"relacoesCriadas":int(resultado.get("relacoesCriadas", 0)),"fontesCriadas":int(resultado.get("fontesCriadas", 0))}
 	banco["criaturas"] = novas
 	if not _gravar_banco(banco):
 		return {"ok":false,"erro":"Não foi possível persistir a rede alimentar."}
