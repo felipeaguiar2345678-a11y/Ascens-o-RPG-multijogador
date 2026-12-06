@@ -292,6 +292,8 @@ var _alocacao_fauna_pendente := false
 ## Controle global por habitat: evita disparos duplicados durante exploração concorrente.
 var _geracoes_fauna_habitat_em_andamento: Dictionary = {}
 var _ultima_tentativa_fauna_habitat_ms: Dictionary = {}
+## Último habitat por peer: impede consultar o catálogo em cada pacote de movimento.
+var _ultimo_habitat_descoberto_por_peer: Dictionary = {}
 const LIMITE_MINIMO_ESPECIES_POR_HABITAT := 3
 const INTERVALO_TENTATIVA_FAUNA_HABITAT_MS := 900000
 
@@ -1378,7 +1380,7 @@ func _registrar_visita_local_confirmada(peer_id: int, posicao: Vector2) -> void:
 		return
 	# A exploração do habitat é o gatilho real da fauna dinâmica. O processo é
 	# desacoplado da visita a NPC/local e nunca bloqueia o pacote de movimento.
-	_avaliar_geracao_fauna_por_descoberta(posicao)
+	_avaliar_geracao_fauna_por_descoberta(peer_id, posicao)
 	var local_id := SISTEMA_LOCAIS_MISSOES.obter_local_visitado(posicao)
 	var local_anterior := str(_local_visitado_atual_por_peer.get(peer_id, ""))
 	if local_id == local_anterior:
@@ -1417,17 +1419,23 @@ func _registrar_visita_local_confirmada(peer_id: int, posicao: Vector2) -> void:
 
 ## Verifica o catálogo ao descobrir um habitat. Só o host consulta e solicita IA;
 ## espécies já persistidas são reutilizadas e a chave impede rajadas de jogadores.
-func _avaliar_geracao_fauna_por_descoberta(posicao: Vector2) -> void:
+func _avaliar_geracao_fauna_por_descoberta(peer_id: int, posicao: Vector2) -> void:
 	if not multiplayer.is_server() or _encerrando_persistencia_global:
 		return
 	var contexto := SISTEMA_AMBIENTES_MUNDO.obter_contexto(posicao)
 	if contexto.is_empty() or str(contexto.get("terreno", "")) == "urbano":
+		_ultimo_habitat_descoberto_por_peer.erase(peer_id)
 		return
 	var ecossistema := str(contexto.get("ecossistemaId", ""))
 	var bioma := str(contexto.get("bioma", ""))
 	var habitat := str(contexto.get("habitat", ""))
 	if ecossistema.is_empty() or bioma.is_empty() or habitat.is_empty():
+		_ultimo_habitat_descoberto_por_peer.erase(peer_id)
 		return
+	var chave_habitat_peer := ecossistema + "|" + bioma + "|" + habitat
+	if str(_ultimo_habitat_descoberto_por_peer.get(peer_id, "")) == chave_habitat_peer:
+		return
+	_ultimo_habitat_descoberto_por_peer[peer_id] = chave_habitat_peer
 	var especies_existentes := _repositorio_criaturas.listar_criaturas_do_habitat(ecossistema, bioma, habitat)
 	var avaliacao: Dictionary = SISTEMA_DESCoberta_FAUNA.avaliar(contexto, especies_existentes, LIMITE_MINIMO_ESPECIES_POR_HABITAT)
 	if not bool(avaliacao.get("ok", false)):
@@ -1901,6 +1909,7 @@ func _ao_jogador_desconectado(id_jogador: int) -> void:
 	_jogadores_no_mundo.erase(id_jogador)
 	_ultimo_pacote_posicao_ms.erase(id_jogador)
 	_local_visitado_atual_por_peer.erase(id_jogador)
+	_ultimo_habitat_descoberto_por_peer.erase(id_jogador)
 	_ultimo_evento_visita_por_peer.erase(id_jogador)
 	_ultimo_descanso_clareira_ms.erase(id_jogador)
 	rpc("_receber_jogador_saiu", id_jogador)
