@@ -3885,6 +3885,9 @@ func _processar_acao_encontro_cooperativo(peer_id: int, acao: String, alvo_id: S
 	var agora := Time.get_ticks_msec()
 	if not _registrar_acao_combate_se_permitida(peer_id, agora):
 		return
+	if not _renovar_reserva_encontro_ally(codigo_sala):
+		_notificar_erro_interacao_criatura(peer_id, "O encontro perdeu a reserva das criaturas e não pode avançar com segurança.")
+		return
 	var semente := int(Time.get_ticks_usec()) ^ (peer_id * 104729)
 	var resultado: Dictionary = _salas_publicas.executar_acao_encontro(peer_id, uid_acao, acao, semente, alvo_id)
 	if not bool(resultado.get("sucesso", false)):
@@ -3958,6 +3961,13 @@ func _processar_acao_encontro_cooperativo(peer_id: int, acao: String, alvo_id: S
 				push_error("Recursos restaurados, mas não foi possível registrar a conclusão da derrota.")
 		else:
 			push_error("A restauração após derrota total ficou pendente; será tentada novamente.")
+	var sala_final_encontro := _salas_publicas.obter_sala(codigo_sala)
+	var estado_final_encontro: Dictionary = sala_final_encontro.get("estadoAventura", {})
+	var encontro_final_encontro: Dictionary = estado_final_encontro.get("encontro", {})
+	var resultado_final_encontro := str(encontro_final_encontro.get("resultado", ""))
+	var resolvido_final_encontro := (resultado_final_encontro == "vitoria" and bool(encontro_final_encontro.get("ecologiaConcluida", false)) and bool(encontro_final_encontro.get("recompensasConcluidas", false))) or (resultado_final_encontro == "derrota" and bool(encontro_final_encontro.get("recursosDerrotaConcluidos", false)))
+	if resolvido_final_encontro:
+		_liberar_reserva_encontro_ally(encontro_final_encontro)
 	_publicar_estado_aventura_codigo(codigo_sala)
 
 
@@ -4173,8 +4183,11 @@ func limpar_encontro_cooperativo_servidor(peer_id: int) -> Dictionary:
 	var codigo_sala := str(sala_original.get("codigo", ""))
 	if codigo_sala.is_empty():
 		return {"sucesso": false, "erro": "Sala não encontrada."}
+	var sala_com_encontro := _salas_publicas.obter_sala(codigo_sala)
+	var encontro_a_limpar: Dictionary = sala_com_encontro.get("estadoAventura", {}).get("encontro", {})
 	var resultado: Dictionary = _salas_publicas.limpar_encontro_por_codigo(codigo_sala)
 	if bool(resultado.get("sucesso", false)):
+		_liberar_reserva_encontro_ally(encontro_a_limpar)
 		if not await _confirmar_salas_globais():
 			return {"sucesso": false, "erro": "Não foi possível persistir o encerramento do encontro."}
 		_publicar_estado_aventura_codigo(codigo_sala)
@@ -5981,7 +5994,21 @@ func iniciar_encontro_cooperativo_grupo_servidor(peer_id: int, criaturas: Array,
 	var criaturas_atualizadas := _montar_encontro_individuos_grupo(grupo_atual, posicao_criatura, contexto_alvo)
 	if criaturas_atualizadas.is_empty():
 		return {"sucesso":false,"erro":"O grupo de criaturas mudou e não pode mais iniciar este encontro."}
-	criaturas = criaturas_atualizadas
+	var criaturas_livres: Array = []
+	var alvo_livre := false
+	for criatura_candidata in criaturas_atualizadas:
+		var grupo_candidato := str(criatura_candidata.get("grupoId", ""))
+		var individuo_candidato := str(criatura_candidata.get("individuoId", ""))
+		if _reservas_encontros.esta_reservado(grupo_candidato, individuo_candidato, peer_id, uid_iniciador, int(Time.get_unix_time_from_system())):
+			continue
+		if _individuo_reservado_em_encontro_ally(grupo_candidato, individuo_candidato):
+			continue
+		criaturas_livres.append(criatura_candidata)
+		if individuo_candidato == id_encontro:
+			alvo_livre = true
+	if not alvo_livre or criaturas_livres.is_empty():
+		return {"sucesso":false,"erro":"Essa criatura já está participando de outro encontro."}
+	criaturas = criaturas_livres
 	var peers_proximos := _listar_peers_proximos_criatura(peer_id, posicao_criatura, 260.0, true, id_encontro)
 	if peers_proximos.size() < 2:
 		return {"sucesso":false,"erro":"Pelo menos dois integrantes da Ally precisam estar próximos."}
@@ -6008,10 +6035,26 @@ func iniciar_encontro_cooperativo_grupo_servidor(peer_id: int, criaturas: Array,
 			"armaId":arma_id,
 			"maestriaArmas":perfil.get("maestriaArmas", {}).duplicate(true) if perfil.get("maestriaArmas", {}) is Dictionary else {}
 		})
+	var grupo_reserva_id := str(criaturas[0].get("grupoId", ""))
+	var individuos_reserva: Array = []
+	for criatura_reserva in criaturas:
+		if str(criatura_reserva.get("grupoId", "")) != grupo_reserva_id:
+			return {"sucesso":false,"erro":"O encontro precisa usar indivíduos do mesmo grupo."}
+		individuos_reserva.append(str(criatura_reserva.get("individuoId", "")))
+	var reserva_cooperativa := {
+		"grupoId":grupo_reserva_id,
+		"individuos":individuos_reserva,
+		"uid":uid_iniciador,
+		"peerId":peer_id
+	}
+	if grupo_reserva_id.is_empty() or not _reservas_encontros.reservar(grupo_reserva_id, individuos_reserva, uid_iniciador, peer_id, int(Time.get_unix_time_from_system())):
+		return {"sucesso":false,"erro":"Outro encontro acabou de reservar essas criaturas. Tente novamente."}
 	var principal: Dictionary = primeira.duplicate(true)
 	principal["inimigos"] = criaturas.duplicate(true)
+	principal["reservaEncontro"] = reserva_cooperativa
 	var resultado: Dictionary = _salas_publicas.registrar_encontro(peer_id, principal, participantes)
 	if not bool(resultado.get("sucesso", false)):
+		_reservas_encontros.liberar(grupo_reserva_id, individuos_reserva, uid_iniciador, peer_id)
 		return resultado
 	if not await _confirmar_salas_globais():
 		return {"sucesso": false, "erro": "O encontro do grupo não foi confirmado no mundo global."}
@@ -6098,6 +6141,45 @@ func _listar_peers_proximos_criatura(peer_id: int, posicao_criatura: Vector2, ra
 			JANELA_CONFIRMAR_ENTRADA_ENCONTRO_MS
 		)
 	return resultado
+
+func _individuo_reservado_em_encontro_ally(grupo_id: String, individuo_id: String) -> bool:
+	if grupo_id.is_empty() or individuo_id.is_empty():
+		return false
+	for sala_persistida in _salas_publicas.exportar_estado_persistente():
+		if not (sala_persistida is Dictionary):
+			continue
+		var estado_sala: Dictionary = sala_persistida.get("estadoAventura", {})
+		var encontro_sala: Dictionary = estado_sala.get("encontro", {})
+		if not bool(encontro_sala.get("ativo", false)):
+			continue
+		var dados_recompensa: Dictionary = encontro_sala.get("dadosRecompensa", {})
+		var reserva: Dictionary = dados_recompensa.get("reservaEncontro", {})
+		if str(reserva.get("grupoId", "")) == grupo_id and reserva.get("individuos", []).has(individuo_id):
+			return true
+	return false
+
+func _renovar_reserva_encontro_ally(codigo_sala: String) -> bool:
+	var sala := _salas_publicas.obter_sala(codigo_sala)
+	var encontro: Dictionary = sala.get("estadoAventura", {}).get("encontro", {})
+	var dados_recompensa: Dictionary = encontro.get("dadosRecompensa", {})
+	var reserva: Dictionary = dados_recompensa.get("reservaEncontro", {})
+	if reserva.is_empty():
+		return true
+	var grupo_id := str(reserva.get("grupoId", ""))
+	var individuos: Array = reserva.get("individuos", [])
+	var uid := str(reserva.get("uid", ""))
+	var peer_reserva := int(reserva.get("peerId", -1))
+	var agora_unix := int(Time.get_unix_time_from_system())
+	if _reservas_encontros.renovar(grupo_id, individuos, uid, peer_reserva, agora_unix):
+		return true
+	return _reservas_encontros.reservar(grupo_id, individuos, uid, peer_reserva, agora_unix)
+
+func _liberar_reserva_encontro_ally(encontro: Dictionary) -> void:
+	var dados_recompensa: Dictionary = encontro.get("dadosRecompensa", {})
+	var reserva: Dictionary = dados_recompensa.get("reservaEncontro", {})
+	if reserva.is_empty():
+		return
+	_reservas_encontros.liberar(str(reserva.get("grupoId", "")), reserva.get("individuos", []), str(reserva.get("uid", "")), int(reserva.get("peerId", -1)))
 
 func _notificar_erro_interacao_criatura(peer_id: int, mensagem: String) -> void:
 	if peer_id == multiplayer.get_unique_id():
