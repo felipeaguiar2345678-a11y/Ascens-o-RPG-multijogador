@@ -167,32 +167,41 @@ static func obter_familia_visual_dados(dados: Dictionary) -> String:
 		str(dados.get("ecossistemaId", "")).to_lower()
 	]
 	var perfil := especie + " " + corpo
-	# A identidade anatômica explícita tem prioridade sobre palavras do habitat.
-	# Ex.: "caverna" contém a sequência "ave", mas não transforma um golem em ave.
-	if "golem" in perfil or "pedra" in perfil or "cristal" in perfil or "mineral" in perfil or "constructo" in perfil:
+	# A identidade anatômica explícita tem prioridade sobre pistas do ambiente.
+	if _perfil_contem_termos(perfil, ["golem", "pedra", "cristal", "mineral", "constructo"]):
 		return "mineral"
-	if "drag" in perfil or "rept" in perfil or "serp" in perfil:
+	if _perfil_contem_termos(perfil, ["drag", "rept", "serp"]):
 		return "reptil"
-	if "inset" in perfil or "arac" in perfil or "aranh" in perfil or "insect" in perfil:
+	if _perfil_contem_termos(perfil, ["inset", "arac", "aranh", "insect"]):
 		return "inseto"
-	if "ave" in perfil or "voador" in perfil or "alado" in perfil or "pena" in perfil:
+	if _perfil_contem_termos(perfil, ["ave", "voador", "alado", "pena"]):
 		return "ave"
-	if "aqu" in perfil or "marinho" in perfil or "peixe" in perfil:
+	if _perfil_contem_termos(perfil, ["aqu", "marinho", "peixe"]):
 		return "aquatico"
-	if "slime" in perfil or "limo" in perfil or "gelatinoso" in perfil:
+	if _perfil_contem_termos(perfil, ["slime", "limo", "gelatinoso"]):
 		return "gelatinoso"
-	if "fung" in perfil or "micel" in perfil or "planta" in perfil or "vegetal" in perfil:
+	if _perfil_contem_termos(perfil, ["fung", "micel", "planta", "vegetal"]):
 		return "vegetal_fungico"
-	if "sapo" in perfil or "anfib" in perfil or "rã" in perfil or "ra_" in perfil:
+	if _perfil_contem_termos(perfil, ["sapo", "anfib", "rã"]):
 		return "anfibio"
-	# O ambiente só fornece pistas semânticas que não colidam com nomes comuns.
-	if "voador" in ambiente or "alado" in ambiente or "ninho_aereo" in ambiente:
+	# O habitat também usa tokens completos/prefixos: "caverna" nunca equivale a "ave".
+	if _perfil_contem_termos(ambiente, ["voador", "alado", "ninho_aereo"]):
 		return "ave"
-	if "aquatico" in ambiente or "subaquatico" in ambiente or "oceano" in ambiente or "rio" in ambiente:
+	if _perfil_contem_termos(ambiente, ["aquatico", "subaquatico", "oceano", "rio"]):
 		return "aquatico"
-	if "fung" in ambiente or "micel" in ambiente or "vegetal" in ambiente:
+	if _perfil_contem_termos(ambiente, ["fung", "micel", "vegetal"]):
 		return "vegetal_fungico"
 	return "quadrupede"
+
+
+static func _perfil_contem_termos(perfil: String, termos: Array) -> bool:
+	var normalizado := perfil.to_lower().replace("-", "_").replace(" ", "_").replace("/", "_")
+	var tokens := normalizado.split("_", false)
+	for token in tokens:
+		for termo in termos:
+			if token == str(termo) or token.begins_with(str(termo)):
+				return true
+	return false
 
 
 func _desenhar_silhueta_especie(cor: Color) -> void:
