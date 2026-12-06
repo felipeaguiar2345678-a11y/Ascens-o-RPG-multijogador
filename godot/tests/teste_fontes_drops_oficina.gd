@@ -129,6 +129,24 @@ func _initialize() -> void:
 		_falhar("O catálogo aceitou material sem criatura de origem identificável.")
 		return
 
+	# Quando a criatura declara anatomia, a fonte precisa existir nela e combinar com a família.
+	var criatura_anatomia_invalida := [{
+		"id":"criatura_anatomia_teste", "nome":"Criatura Anatômica",
+		"anatomia":{"partesCorporais":["pele", "ossos"]},
+		"tabelaDrops":[
+			{"itemId":"osso_ausente","categoria":"material","familiaMaterialId":"osso","raridade":"comum","parteCorporal":"presas","chance":0.5},
+			{"itemId":"couro_sem_parte","categoria":"material","familiaMaterialId":"couro","raridade":"comum","parteCorporal":"","chance":0.5},
+			{"itemId":"couro_valido","categoria":"material","familiaMaterialId":"couro","raridade":"comum","parteCorporal":"pele","chance":0.5}
+		]
+	}]
+	var fontes_anatomia := SistemaDrops.catalogar_fontes_materiais(criatura_anatomia_invalida)
+	if fontes_anatomia.size() != 1 or str(fontes_anatomia[0].get("itemId", "")) != "couro_valido":
+		_falhar("O catálogo aceitou uma parte ausente ou incompatível com a anatomia declarada.")
+		return
+	if SistemaDrops.validar_tabela([{"itemId":"couro_de_chifre","categoria":"material","familiaMaterialId":"couro","raridade":"comum","parteCorporal":"chifres","chance":0.5}]):
+		_falhar("A validação da tabela aceitou couro originado de chifres.")
+		return
+
 	print("TESTE DE FONTES DE DROPS DA OFICINA: aprovado.")
 	quit(0)
 
