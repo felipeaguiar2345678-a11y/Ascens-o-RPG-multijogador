@@ -87,6 +87,40 @@ static func validar_estado(estado: Variant, configuracoes: Array) -> bool:
 			return false
 	return true
 
+## Migra adições de fontes ambientais sem apagar estoques já existentes.
+## IDs remotos desconhecidos bloqueiam a operação; IDs novos recebem estoque inicial.
+static func migrar_estado_configuracoes(estado: Variant, configuracoes: Array, agora_unix: int = -1) -> Dictionary:
+	if not (estado is Dictionary) or not (estado.get("recursos", {}) is Dictionary) or not validar_configuracoes(configuracoes):
+		return {"ok":false,"erro":"Estado ou configurações de migração inválidos."}
+	var recursos_originais: Dictionary = estado.get("recursos", {})
+	var ids_configurados := {}
+	for config in configuracoes:
+		ids_configurados[str(config.get("id", ""))] = config
+	for id_existente in recursos_originais.keys():
+		if not ids_configurados.has(str(id_existente)):
+			return {"ok":false,"erro":"O estado contém fonte não reconhecida: " + str(id_existente)}
+	var agora := agora_unix if agora_unix >= 0 else int(Time.get_unix_time_from_system())
+	var recursos_migrados := {}
+	for config in configuracoes:
+		var id := str(config.get("id", ""))
+		if recursos_originais.has(id):
+			var fonte = recursos_originais[id]
+			if not (fonte is Dictionary):
+				return {"ok":false,"erro":"Fonte persistida inválida: " + id}
+			var quantidade := float(fonte.get("quantidade", NAN))
+			var ultima := int(fonte.get("ultimaAtualizacaoUnix", -1))
+			if not is_finite(quantidade) or quantidade < 0.0 or quantidade > float(config["capacidade"]) or ultima < 0:
+				return {"ok":false,"erro":"Estoque persistido inválido: " + id}
+			recursos_migrados[id] = fonte.duplicate(true)
+		else:
+			recursos_migrados[id] = {
+				"quantidade":float(config["quantidadeInicial"]),
+				"ultimaAtualizacaoUnix":agora
+			}
+	var atualizado: Dictionary = estado.duplicate(true)
+	atualizado["recursos"] = recursos_migrados
+	return {"ok":true,"estado":atualizado,"fontesAdicionadas":recursos_migrados.size() - recursos_originais.size()}
+
 static func criar_estado(configuracoes: Array, agora_unix: int = -1) -> Dictionary:
 	if not validar_configuracoes(configuracoes):
 		return {}
