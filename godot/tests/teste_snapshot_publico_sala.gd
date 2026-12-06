@@ -42,6 +42,16 @@ func _initialize() -> void:
 	if not bool(sistema.atualizar_estado_aventura(10, estado_privado, int(snapshot_privado.get("revisao", -1))).get("sucesso", false)):
 		_falhar("Não foi possível preparar os metadados privados do combate.")
 		return
+	var salas_reconstruidas = Salas.new()
+	var restauracao_salas: Dictionary = salas_reconstruidas.restaurar_estado_persistente(sistema.exportar_estado_persistente())
+	if not bool(restauracao_salas.get("sucesso", false)):
+		_falhar("A reserva de fauna não sobreviveu à exportação e restauração da sala.")
+		return
+	var estado_restaurado: Dictionary = salas_reconstruidas.obter_sala("PUB234").get("estadoAventura", {})
+	var reserva_restaurada: Dictionary = estado_restaurado.get("encontro", {}).get("dadosRecompensa", {}).get("reservaEncontro", {})
+	if str(reserva_restaurada.get("uid", "")) != "uid-a" or not reserva_restaurada.get("individuos", []).has("individuo-1"):
+		_falhar("A reserva persistente não foi reconstruída com sua identidade e indivíduos.")
+		return
 	var snapshot_a: Dictionary = sistema.obter_snapshot_publico(10)
 	var snapshot_b: Dictionary = sistema.obter_snapshot_publico(11)
 	var snapshot_observador: Dictionary = sistema.obter_snapshot_publico(12)
