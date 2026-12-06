@@ -66,7 +66,7 @@ func _initialize() -> void:
 	if not sistema.esta_reservado("alcateia_1", "lobo_2", 66, "uid_b", 2147488646):
 		_falhar("A reserva persistente de Ally expirou antes da batalha ser encerrada.")
 		return
-	if not sistema.renovar("alcateia_1", ["lobo_2"], "uid_ally", 55, 2147493646, 2147483647):
+	if not sistema.renovar("alcateia_1", ["lobo_2"], "uid_ally", 55, 2147488646, 2147483647):
 		_falhar("Não renovou a reserva persistente após reconexão/ação.")
 		return
 	if sistema.liberar("alcateia_1", ["lobo_2"], "uid_ally", 55) != 1:
