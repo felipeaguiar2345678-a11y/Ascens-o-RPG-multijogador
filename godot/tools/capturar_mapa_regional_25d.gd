@@ -74,12 +74,12 @@ func _capturar() -> void:
 			chaves_atuais.append(str(chave))
 			if not is_instance_valid(regiao):
 				continue
+			var centro: Vector2 = gerenciador.call("_posicao_mundo", chave, 12.0, 12.0)
+			var contexto: Dictionary = AMBIENTES.obter_contexto(centro)
 			for filho in regiao.get_children():
-				if filho.name == "Superficie":
+				if not filho.is_in_group("vegetacao_25d"):
 					continue
 				vegetacao_total += 1
-				var centro: Vector2 = gerenciador.call("_posicao_mundo", chave, 12.0, 12.0)
-				var contexto: Dictionary = AMBIENTES.obter_contexto(centro)
 				if str(contexto.get("ecossistemaId", "")) == "floresta_arcana":
 					vegetacao_floresta += 1
 		chaves_atuais.sort()
