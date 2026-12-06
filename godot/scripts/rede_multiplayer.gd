@@ -5540,11 +5540,11 @@ func solicitar_geracao_criatura_servidor(contexto: Dictionary) -> Dictionary:
 ## sem esperar outro reinício do servidor. A posição é sempre escolhida pelo mapa.
 func _atribuir_territorios_pendentes_fauna() -> void:
 	if not multiplayer.is_server() or _encerrando_persistencia_global:
-		return {"ok":false,"erro":"Somente o host ativo pode alocar territórios."}
+		return
 	var grupos_existentes := _repositorio_grupos.listar_todos_grupos()
 	var vagas := maxi(0, LIMITE_GRUPOS_MUNDO - grupos_existentes.size())
 	if vagas <= 0:
-		return {"ok":true,"atribuídos":0,"semVagas":true}
+		return
 	var alocacao: Dictionary = SISTEMA_ALOCACAO_TERRITORIOS_ECOLOGICOS.alocar_territorios(_repositorio_criaturas, _repositorio_grupos, vagas)
 	if not bool(alocacao.get("ok", false)):
 		push_warning("FAUNA DINÂMICA: território não alocado nesta tentativa: " + str(alocacao.get("erro", "erro sem detalhe")))
