@@ -379,3 +379,16 @@ A IA não pode inventar coordenadas, territórios, rotas, recursos ou IDs de esp
 
 
 A validação de território e de rotas migratórias acompanha o mapa atual de coordenadas **2400×2400** (versão 2). A extensão sul do mundo não pode ser rejeitada pelos limites antigos do retângulo 2400×1600. O repositório de grupos e o validador ecológico agora aceitam coordenadas até 2400 em ambos os eixos, mantendo a rejeição de pontos fora do mapa.
+
+
+## Atribuição autoritativa de territórios
+
+Na inicialização do servidor, depois de recuperar catálogo, fauna e grupos globais, o alocador `SistemaAlocacaoTerritoriosEcologicos` procura um território para cada espécie populacional ainda sem território. A escolha é determinística por ID da espécie e usa `SistemaAmbientesMundo.obter_contexto()`: o centro e oito pontos do perímetro precisam pertencer ao ecossistema, bioma e habitat declarados pela espécie.
+
+- Territórios gerados têm raio controlado e não podem sobrepor territórios já reservados; uma margem adicional mantém espaço entre grupos.
+- A alocação respeita o limite global de grupos e os limites circulares reais do mapa 2400×2400.
+- O repositório de criaturas aceita somente atribuição feita pelo servidor, valida o contexto geográfico e persiste a ficha atualizada.
+- Após qualquer atribuição, o catálogo completo é confirmado no D1 sob a lease global antes de criar os grupos selvagens.
+- Se não houver espaço válido, a espécie permanece catalogada sem grupo. Não é colocada em terreno incompatível nem recebe coordenadas inventadas.
+
+O teste `teste_alocacao_territorios_ecologicos.gd` cobre território na região austral, compatibilidade com o classificador de terreno, limites do raio e prevenção de sobreposição.
