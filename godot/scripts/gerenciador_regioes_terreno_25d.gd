@@ -262,7 +262,38 @@ func _posicao_mundo(chave: Vector2i, x_local: float, z_local: float) -> Vector2:
 
 func _altura(chave: Vector2i, x_local: float, z_local: float) -> float:
 	var mundo := _posicao_mundo(chave, x_local, z_local)
-	return _ruido.get_noise_2d(mundo.x, mundo.y) * 0.34
+	var contexto := AMBIENTES.obter_contexto(mundo)
+	var ruido := _ruido.get_noise_2d(mundo.x, mundo.y)
+	return calcular_altura_por_contexto(contexto, ruido)
+
+
+## Perfil de relevo visual derivado do bioma autoritativo. A água fica abaixo
+## do plano superficial; montanhas ganham amplitude, enquanto cidades e
+## clareiras permanecem caminháveis e relativamente suaves.
+func calcular_altura_por_contexto(contexto: Dictionary, ruido: float) -> float:
+	if contexto.is_empty():
+		return ruido * 0.16
+	var ecossistema := str(contexto.get("ecossistemaId", ""))
+	var terreno := str(contexto.get("terreno", ""))
+	var habitat := str(contexto.get("habitat", ""))
+	if terreno == "aquatico" or bool(contexto.get("agua", false)):
+		return -0.24 + ruido * 0.075
+	match ecossistema:
+		"montanhas_gelidas":
+			return 0.48 + absf(ruido) * 0.92 + ruido * 0.28
+		"deserto_ancestral":
+			return 0.10 + ruido * 0.22
+		"floresta_arcana":
+			return 0.06 + ruido * 0.30
+		"sombras":
+			return -0.02 + ruido * (0.20 if habitat == "lama" else 0.26)
+		"imperio":
+			return ruido * 0.09
+		"mar_eternal":
+			return -0.18 + ruido * 0.08
+		"central":
+			return ruido * 0.18
+	return ruido * 0.16
 
 
 func _cor_bioma(contexto: Dictionary, mundo: Vector2) -> Color:
