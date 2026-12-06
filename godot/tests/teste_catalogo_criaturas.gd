@@ -166,6 +166,22 @@ func _initialize() -> void:
 	if repositorio.validar_criatura(anatomia_invalida):
 		_falhar("Aceitou material sem parte corporal em espécie com anatomia declarada.")
 		return
+	# A raridade máxima de materiais acompanha o rank também no catálogo Godot.
+	var criatura_rank := criatura.duplicate(true)
+	criatura_rank["rank"] = "C"
+	criatura_rank["tabelaDrops"][0]["raridade"] = "raro"
+	if not repositorio.validar_criatura(criatura_rank):
+		_falhar("Rejeitou material raro permitido para rank C.")
+		return
+	criatura_rank["tabelaDrops"][0]["raridade"] = "epico"
+	if repositorio.validar_criatura(criatura_rank):
+		_falhar("Aceitou material épico acima do teto de rank C.")
+		return
+	criatura_rank["rank"] = "SS"
+	criatura_rank["tabelaDrops"][0]["raridade"] = "divino"
+	if not repositorio.validar_criatura(criatura_rank):
+		_falhar("Rejeitou material divino no teto de rank SS.")
+		return
 	print("TESTE DE CATÁLOGO DE CRIATURAS: aprovado.")
 	quit(0)
 
