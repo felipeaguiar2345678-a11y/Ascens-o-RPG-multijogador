@@ -188,6 +188,40 @@ static func resolver_tentativas(criatura: Dictionary, contexto: Dictionary = {})
 
 
 ## Compatibilidade: retorna apenas os itens efetivamente obtidos.
+static func catalogar_fontes_materiais(criaturas: Array, limite: int = 1200) -> Array:
+	var catalogo: Array = []
+	var limite_seguro := clampi(limite, 1, 2000)
+	for criatura in criaturas:
+		if not (criatura is Dictionary):
+			continue
+		var tabela: Array = criatura.get("tabelaDrops", []) if criatura.get("tabelaDrops", []) is Array else []
+		for drop in tabela:
+			if not (drop is Dictionary) or str(drop.get("categoria", "material")) != "material":
+				continue
+			var familia := str(drop.get("familiaMaterialId", ""))
+			if not FAMILIAS_MATERIAIS.has(familia):
+				continue
+			catalogo.append({
+				"criaturaId":str(criatura.get("id", "")),
+				"criaturaNome":str(criatura.get("nome", "Criatura desconhecida")),
+				"ecossistemaId":str(criatura.get("ecossistemaId", "")),
+				"bioma":str(criatura.get("bioma", "")),
+				"habitat":str(criatura.get("habitat", "")),
+				"rank":str(criatura.get("rank", "E")),
+				"nivel":int(criatura.get("nivel", 1)),
+				"chefe":bool(criatura.get("chefe", false)),
+				"itemId":str(drop.get("itemId", "")),
+				"itemNome":str(drop.get("nome", drop.get("itemId", "Material"))),
+				"familiaMaterialId":familia,
+				"raridade":str(drop.get("raridade", "comum")),
+				"chanceBasePercentual":snappedf(clampf(float(drop.get("chance", 0.0)) * 100.0, 0.0, 100.0), 0.01),
+				"quantidadeMinima":int(drop.get("quantidadeMinima", 1)),
+				"quantidadeMaxima":int(drop.get("quantidadeMaxima", 1))
+			})
+			if catalogo.size() >= limite_seguro:
+				return catalogo
+	return catalogo
+
 static func anexar_metadados_origem(resultados: Array, criatura: Dictionary) -> Array:
 	var nome := str(criatura.get("nome", "Criatura desconhecida"))
 	var criatura_id := str(criatura.get("id", ""))
