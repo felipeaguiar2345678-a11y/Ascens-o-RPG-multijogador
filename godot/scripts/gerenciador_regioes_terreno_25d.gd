@@ -505,7 +505,7 @@ func _criar_vegetacao_regiao(regiao: Node3D, chave: Vector2i) -> void:
 			pedras += 1
 		elif contexto_permite_cobertura_verde(contexto) and cobertura < 9 and sorte < (0.72 if ecossistema == "floresta_arcana" else 0.28):
 			modelo = MODELOS_COBERTURA[rng.randi_range(0, MODELOS_COBERTURA.size() - 1)]
-			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.42, 0.72), rng.randf_range(0.0, TAU))
+			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.42, 0.72), rng.randf_range(0.0, TAU), "cobertura_verde")
 			cobertura += 1
 		elif ecossistema == "floresta_arcana" and cogumelos < 2 and sorte > 0.82:
 			modelo = MODELOS_COGUMELOS[rng.randi_range(0, MODELOS_COGUMELOS.size() - 1)]
@@ -513,7 +513,7 @@ func _criar_vegetacao_regiao(regiao: Node3D, chave: Vector2i) -> void:
 			cogumelos += 1
 
 
-func _instanciar_detalhe(regiao: Node3D, cena: PackedScene, ponto: Vector2, chave: Vector2i, escala: float, rotacao: float) -> void:
+func _instanciar_detalhe(regiao: Node3D, cena: PackedScene, ponto: Vector2, chave: Vector2i, escala: float, rotacao: float, categoria_visual: String = "detalhe") -> void:
 	if cena == null:
 		return
 	var instancia := cena.instantiate() as Node3D
@@ -523,6 +523,8 @@ func _instanciar_detalhe(regiao: Node3D, cena: PackedScene, ponto: Vector2, chav
 	instancia.rotation.y = rotacao
 	instancia.scale = Vector3.ONE * escala
 	instancia.add_to_group("vegetacao_25d")
+	if categoria_visual == "cobertura_verde":
+		instancia.add_to_group("cobertura_verde_25d")
 	_desativar_sombras(instancia)
 	regiao.add_child(instancia)
 
