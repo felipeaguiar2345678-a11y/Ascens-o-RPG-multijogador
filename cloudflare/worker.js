@@ -587,7 +587,7 @@ async function generateCreature(env, requestData) {
         model: "gpt-6-luna",
         reasoning: { effort: "none" },
         input: prompt,
-        max_output_tokens: 3600,
+        max_output_tokens: 4600,
         text: {
           format: {
             type: "json_schema",
