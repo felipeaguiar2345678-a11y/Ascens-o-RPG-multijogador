@@ -263,8 +263,22 @@ func _atualizar_oficina() -> void:
 		var custo := Label.new()
 		var partes: Array[String] = []
 		for material in receita.get("materiais", []):
-			partes.append("%d × %s" % [int(material["quantidade"]), str(material["itemId"]).replace("_", " ").capitalize()])
-		custo.text = "Materiais: " + " • ".join(partes)
+			var familia := str(material.get("familiaMaterialId", "material"))
+			var raridade_minima := str(material.get("raridadeMinima", "comum")).capitalize()
+			partes.append("%d × %s (%s+)" % [int(material["quantidade"]), familia.replace("_", " ").capitalize(), raridade_minima])
+		var detalhes_origem: Array[String] = []
+		for material in receita.get("materiais", []):
+			var familia := str(material.get("familiaMaterialId", ""))
+			var origens: Array[String] = []
+			var quantidade_possuida := 0
+			for item in inventario:
+				if str(item.get("categoria", "")) == "material" and str(item.get("familiaMaterialId", "")) == familia:
+					quantidade_possuida += int(item.get("quantidade", 0))
+					var origem := str(item.get("origemCriaturaId", "")).replace("_", " ")
+					if not origem.is_empty() and not origens.has(origem):
+						origens.append(origem)
+			detalhes_origem.append("%s: %d/%d • origem: %s" % [familia.replace("_", " ").capitalize(), quantidade_possuida, int(material["quantidade"]), ", ".join(origens) if not origens.is_empty() else "ainda não obtido"])
+		custo.text = "Drops necessários: " + " • ".join(partes) + "\n" + "\n".join(detalhes_origem)
 		custo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		custo.add_theme_font_size_override("font_size", 9)
 		linha.add_child(custo)
