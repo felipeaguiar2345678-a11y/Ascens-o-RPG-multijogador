@@ -16,6 +16,42 @@ A segurança não significa instanciar um mapa separado: a cidade continua perte
 
 Esses serviços não devem depender de NPCs itinerantes fora da cidade. As funções de serviço permanecem acessíveis em Aurélia.
 
+## Construções fixas e serviços presenciais
+
+Cada serviço deve ter uma construção física própria, permanente e identificável no mapa de Aurélia. O jogador precisa deslocar-se até o local e interagir com o NPC, balcão, bancada ou estação correspondente. Não haverá menu global que permita forjar, curar, comprar ou concluir serviços de qualquer ponto do mapa.
+
+### Locais fixos obrigatórios
+
+- **Ferraria:** prédio próprio, com fornalha, bigorna, bancada e ferreiro. Forjar, reparar, desmontar e aprimorar equipamentos acontece somente na ferraria, usando as estações apropriadas.
+- **Clínica / Casa do Curandeiro:** construção própria, com curandeiro e espaço de atendimento. Cura e serviços de recuperação são feitos ali.
+- **Mercado / lojas:** área comercial permanente, com lojas físicas e mercadores em seus estabelecimentos. Separar, quando fizer sentido, armeiro, armeiro de armaduras, alquimista/consumíveis e comerciante de materiais.
+- **Sede de aventureiros / guilda:** edifício próprio para contratos, registros de missões e recompensas. As quests continuam opcionais; não é um quadro obrigatório nem uma introdução compulsória.
+- **Estalagem:** edifício próprio para descanso e convivência, se os sistemas de descanso/serviços forem ativados.
+- **Praça central:** espaço público para encontro de jogadores, anúncios e eventos sociais; não substitui os estabelecimentos de serviço.
+
+Cada estabelecimento deve ter endereço lógico fixo (ID estável), coordenada no mundo, entrada, área interna ou área de interação, NPC responsável e estações/serviços associados. Os IDs e posições devem ser dados persistentes e não depender da ordem em que os nós são instanciados. O jogador deve conseguir aprender onde fica cada lugar por placas, arquitetura, sinalização e referências visuais.
+
+### Regras de interação
+
+- A interação só abre o serviço correspondente quando o jogador estiver no alcance da estação/NPC dentro do estabelecimento.
+- Sair do alcance ou deixar o estabelecimento encerra a interação de forma segura, sem perder transações confirmadas.
+- Ações econômicas e de fabricação continuam validadas pelo servidor; a presença física não substitui validação de inventário, custos, permissões ou persistência.
+- Interfaces de serviço não devem oferecer atalhos globais para executar a função longe do local.
+- NPCs de serviço ficam vinculados ao estabelecimento e não vagam para fora da cidade.
+- Jogadores continuam livres para abrir inventário e consultar informações pessoais fora da cidade, mas as ações presenciais de forja, cura, comércio e contratos ocorrem em seus locais fixos.
+
+### Organização urbana e leitura espacial
+
+Distribuir os estabelecimentos em bairros reconhecíveis, ligados por ruas caminháveis:
+- distrito de ofícios: ferraria e oficinas;
+- distrito comercial: mercado e lojas;
+- distrito de cura: clínica/casa do curandeiro;
+- distrito de aventureiros: guilda e contratos;
+- praça central: encontro e circulação;
+- área residencial e estalagem: escala e vida urbana.
+
+Não colocar todos os NPCs e estações em uma única praça. Os bairros devem criar motivos para atravessar a cidade e reforçar a escala da capital. Os estabelecimentos precisam ser reconhecíveis pela silhueta e decoração, e não apenas por placas ou ícones flutuantes.
+
 ## Transição e escala urbana
 
 A chegada à cidade deve ser contínua, sem tela de carregamento ou corte de cena:
