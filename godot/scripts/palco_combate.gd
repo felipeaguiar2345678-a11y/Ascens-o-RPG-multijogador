@@ -70,6 +70,157 @@ func configurar_ataques_telegrafados(avisos: Array) -> void:
 	ataques_telegrafados = avisos.duplicate(true).slice(0, 3)
 	queue_redraw()
 
+func _atualizar_visuais_compartilhados() -> void:
+	var ids_ativos: Array[String] = []
+	var posicoes := _obter_posicoes_inimigos()
+	for indice in range(mini(3, inimigos.size())):
+		var dados: Dictionary = inimigos[indice]
+		var id := str(dados.get("id", ""))
+		if id.is_empty() or int(dados.get("vida", 0)) <= 0:
+			continue
+		ids_ativos.append(id)
+		var visual := _visuais_criaturas_compartilhados.get(id) as Node2D
+		if not is_instance_valid(visual):
+			visual = VISUAL_CRIATURA_COMPARTILHADO.new()
+			visual.name = "CriaturaCompartilhada_" + id.validate_node_name()
+			visual.call("configurar_visual_combate", dados, 1.72 if bool(dados.get("chefe", false)) else (1.35 if bool(dados.get("lider", false)) else 1.58))
+			add_child(visual)
+			_visuais_criaturas_compartilhados[id] = visual
+		var posicao: Vector2 = posicoes[indice]
+		if _impacto > 0.05 and _lado_efeito == "heroi" and id == alvo_selecionado_id and _tipo_efeito in ["fisico", "critico"]:
+			var progresso := clampf(_tempo_efeito / 0.48, 0.0, 1.0)
+			posicao += Vector2(-sin(progresso * PI) * _impacto * 12.0, 0.0)
+		visual.position = posicao
+		visual.visible = true
+	for id_antigo in _visuais_criaturas_compartilhados.keys():
+		if not ids_ativos.has(str(id_antigo)):
+			var obsoleto := _visuais_criaturas_compartilhados[id_antigo] as Node2D
+			if is_instance_valid(obsoleto):
+				obsoleto.queue_free()
+			_visuais_criaturas_compartilhados.erase(id_antigo)
+	if not invocacao_aliada.is_empty() and bool(invocacao_aliada.get("ativa", true)):
+		var id_invocacao := "invocacao_compartilhada"
+		var visual_invocacao := _visuais_criaturas_compartilhados.get(id_invocacao) as Node2D
+		if not is_instance_valid(visual_invocacao):
+			visual_invocacao = VISUAL_CRIATURA_COMPARTILHADO.new()
+			visual_invocacao.name = "InvocacaoVisualCompartilhada"
+			visual_invocacao.call("configurar_visual_combate", invocacao_aliada, 1.25)
+			add_child(visual_invocacao)
+			_visuais_criaturas_compartilhados[id_invocacao] = visual_invocacao
+		visual_invocacao.position = Vector2(size.x * 0.43, size.y * 0.64 + sin(_tempo * 2.5) * 1.5)
+		visual_invocacao.visible = true
+	else:
+		var invocacao_antiga := _visuais_criaturas_compartilhados.get("invocacao_compartilhada") as Node2D
+		if is_instance_valid(invocacao_antiga):
+			invocacao_antiga.queue_free()
+		_visuais_criaturas_compartilhados.erase("invocacao_compartilhada")
+
+
+func _gui_input(event: InputEvent) -> void:
+	var ponto := Vector2(-10000, -10000)
+	if event is InputEventScreenTouch and event.pressed:
+		ponto = event.position
+	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		ponto = event.position
+	else:
+		return
+	var posicoes := _obter_posicoes_inimigos()
+	for indice in range(mini(3, inimigos.size())):
+		if int(inimigos[indice].get("vida", 0)) <= 0:
+			continue
+		if ponto.distance_to(posicoes[indice]) <= 43.0:
+			alvo_selecionado_id = str(inimigos[indice].get("id", ""))
+			alvo_selecionado.emit(alvo_selecionado_id)
+			queue_redraw()
+			accept_event()
+			return
+
+func _obter_posicoes_inimigos() -> Array:
+	var bases := [Vector2(size.x * 0.68, size.y * 0.56), Vector2(size.x * 0.86, size.y * 0.66), Vector2(size.x * 0.88, size.y * 0.43)]
+	for indice in range(bases.size()):
+		bases[indice].y += sin(_tempo * (2.0 + float(indice) * 0.25) + float(indice)) * 2.0
+	return bases
+
+func atualizar_contexto_celeste(contexto: Dictionary) -> void:
+	contexto_celeste = contexto.duplicate(true)
+	queue_redraw()
+
+## Recebe metadados visuais de uma habilidade já validada pelo servidor.
+## Intensidade altera somente a apresentação, nunca o dano real.
+func configurar_efeito_habilidade(habilidade: Dictionary, intensidade: float = 1.0) -> void:
+	_elemento_efeito = _normalizar_elemento(str(habilidade.get("elemento", habilidade.get("tipo", "arcano"))))
+	_intensidade_efeito = clampf(intensidade, 0.35, 3.0)
+	_tipo_efeito = "combo_companheiro" if str(habilidade.get("tipoEfeito", "")) == "combo_companheiro" else "magia"
+	_estilo_combo_companheiro = obter_estilo_combo_companheiro(habilidade)
+	_lado_efeito = "inimigo"
+	_impacto = 1.0
+	_tempo_efeito = 0.0
+	queue_redraw()
+
+static func obter_estilo_combo_companheiro(dados: Dictionary) -> String:
+	var estilo := str(dados.get("estiloCombo", "")).to_lower()
+	if estilo in ["cacada", "constricao", "mergulho", "investida", "elemental"]:
+		return estilo
+	var especie := str(dados.get("especie", dados.get("familia", ""))).to_lower()
+	var elemento := str(dados.get("elemento", "")).to_lower()
+	if "serp" in especie or "cobra" in especie:
+		return "constricao"
+	if "ave" in especie or "drag" in especie or "asa" in especie:
+		return "mergulho"
+	if elemento in ["fogo", "gelo", "raio", "agua", "água", "luz", "sombra"]:
+		return "elemental"
+	if "lobo" in especie or "felino" in especie:
+		return "cacada"
+	return "investida"
+
+static func _normalizar_elemento(valor: String) -> String:
+	var texto := valor.to_lower()
+	if "buraco" in texto or "gravidade" in texto or "gravity" in texto: return "gravidade"
+	if "gelo" in texto or "ice" in texto or "congel" in texto: return "gelo"
+	if "raio" in texto or "eletr" in texto or "lightning" in texto or "trov" in texto: return "raio"
+	if "fogo" in texto or "fire" in texto or "chama" in texto or "lava" in texto: return "fogo"
+	if "terra" in texto or "pedra" in texto or "rocha" in texto: return "terra"
+	if "vento" in texto or "wind" in texto: return "vento"
+	if "luz" in texto or "sagrado" in texto or "holy" in texto: return "luz"
+	if "sombra" in texto or "trevas" in texto or "shadow" in texto: return "sombra"
+	if "agua" in texto or "água" in texto or "water" in texto: return "agua"
+	return "arcano"
+
+func registrar_evento(evento: String) -> void:
+	if evento == _ultimo_evento:
+		return
+	_ultimo_evento = evento
+	_impacto = 1.0
+	_tempo_efeito = 0.0
+	var texto := evento.to_lower()
+	_lado_efeito = "heroi" if ("recebe" in texto or "atinge o aventureiro" in texto or "jogador sofre" in texto) else "inimigo"
+	if "combo de vínculo" in texto:
+		_tipo_efeito = "combo_companheiro"
+	elif "magia" in texto or "místico" in texto or "mistico" in texto or "feitiço" in texto or "feitico" in texto or "habilidade" in texto or "conjur" in texto:
+		_tipo_efeito = "magia"
+		_elemento_efeito = _normalizar_elemento(texto)
+		_intensidade_efeito = 1.0
+	elif "crítico" in texto or "critico" in texto:
+		_tipo_efeito = "critico"
+	elif "esquiv" in texto:
+		_tipo_efeito = "esquiva"
+	elif "defend" in texto or "bloque" in texto:
+		_tipo_efeito = "defesa"
+	elif "executa" in texto and ("constrição" in texto or "constricao" in texto):
+		_tipo_efeito = "constricao"
+	elif "executa" in texto and "onda" in texto:
+		_tipo_efeito = "onda_abissal"
+	elif "executa" in texto and "tremor" in texto:
+		_tipo_efeito = "tremor_tectonico"
+	elif "executa" in texto and "sopro" in texto:
+		_tipo_efeito = "sopro_elemental"
+		_elemento_efeito = _normalizar_elemento(texto)
+	else:
+		_tipo_efeito = "fisico"
+	if chefe and _tipo_efeito in ["onda_abissal", "tremor_tectonico", "sopro_elemental"]:
+		_registrar_destruicao_cenario(_tipo_efeito, _elemento_efeito)
+	queue_redraw()
+
 func _process(delta: float) -> void:
 	_tempo += delta
 	_atualizar_visuais_compartilhados()
