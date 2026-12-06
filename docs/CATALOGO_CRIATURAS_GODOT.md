@@ -42,6 +42,17 @@ O catálogo recebe criaturas completas fornecidas por um gerador confiável. As 
 - O método exige jogador autenticado, personagem criado, presença no mundo, ausência de combate ativo e intervalo mínimo de 30 segundos entre encontros iniciados para o mesmo jogador.
 - O classificador de mundo já deriva ecossistema, bioma e habitat a partir das coordenadas validadas no servidor. A chamada de encontro por exploração ainda não é automática: falta conectar o gatilho de exploração a esta porta interna.
 
+## Integração segura com a geração do Worker
+
+- O Worker já disponibiliza `POST /api/server/creatures/generate`, autenticado com a credencial privada do servidor e os cabeçalhos da lease global ativa.
+- O host Godot agora possui `RepositorioMundoRemoto.gerar_criatura_ia`, que envia ecossistema, bioma, habitat, slot de variação, rank máximo, perigo e autorização de chefe calculados no servidor.
+- O timeout desta rota é de até 65 segundos, respeitando a geração do modelo e evitando o timeout genérico de 20 segundos usado pelas operações de persistência.
+- A resposta só é aceita se trouxer ID, anatomia, ecologia e tabela de drops e passar pela validação integral do catálogo Godot. O servidor também confere ecossistema, bioma, habitat e tipo de encontro antes de permitir o registro.
+- O Worker faz cache global por contexto ecológico e slot de variação. Espécies já prontas são reutilizadas; chamadas simultâneas em geração recebem estado de processamento; a IA só é acionada quando o cache não possui espécie pronta.
+- O novo teste `teste_cliente_geracao_criaturas_worker.gd` verifica montagem do contrato e rejeição de solicitações/respostas inválidas.
+- **Ainda não conectado ao gatilho automático de exploração:** esta etapa cria e testa o cliente servidor-servidor seguro. A próxima integração deve chamar o método quando a seleção não encontrar espécie compatível, registrar a ficha validada no catálogo persistente e então criar a população/indivíduos sem bloquear o loop principal.
+- Nenhuma solicitação real foi enviada ao Worker nesta etapa; portanto, não houve consumo do orçamento de IA.
+
 ## Seleção de encontros
 - `SistemaSelecaoEncontros` seleciona somente criaturas que já existem no catálogo.
 - A seleção exige correspondência de ecossistema e bioma e habitat exatos; habitats alternativos só são aceitos quando declarados em `ecologia.habitatsAlternativos`. Também não ultrapassa o nível de perigo informado pelo servidor.
