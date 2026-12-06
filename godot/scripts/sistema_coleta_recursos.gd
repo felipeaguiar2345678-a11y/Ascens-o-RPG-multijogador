@@ -1,25 +1,83 @@
 extends RefCounted
-## Catálogo fixo de pontos de coleta da Clareira e Floresta Arcana.
-## A posição e a recompensa são definidas no servidor; o cliente só envia o ID.
+## Recursos de coleta distribuídos proceduralmente conforme o bioma real do mundo.
+## O catálogo é determinístico: servidor e clientes calculam os mesmos IDs e posições.
+## A disponibilidade individual continua persistida no perfil do jogador.
+## Estes nós são independentes dos estoques ecológicos consumidos pela fauna.
 
 const DISTANCIA_COLETA := 82.0
-const NOS := [
-	{"id":"madeira_arcana_01","tipo":"madeira","nome":"Árvore Arcana","itemId":"madeira_arcana","itemNome":"Madeira Arcana","quantidade":2,"raridade":"incomum","x":520.0,"y":1140.0,"respawnSegundos":900},
-	{"id":"madeira_arcana_02","tipo":"madeira","nome":"Árvore Arcana","itemId":"madeira_arcana","itemNome":"Madeira Arcana","quantidade":2,"raridade":"incomum","x":760.0,"y":1000.0,"respawnSegundos":900},
-	{"id":"madeira_arcana_03","tipo":"madeira","nome":"Árvore Arcana","itemId":"madeira_arcana","itemNome":"Madeira Arcana","quantidade":3,"raridade":"incomum","x":920.0,"y":1220.0,"respawnSegundos":900},
-	{"id":"erva_lunar_01","tipo":"erva","nome":"Erva Lunar","itemId":"erva_lunar","itemNome":"Erva Lunar","quantidade":2,"raridade":"incomum","x":680.0,"y":1330.0,"respawnSegundos":600},
-	{"id":"erva_lunar_02","tipo":"erva","nome":"Erva Lunar","itemId":"erva_lunar","itemNome":"Erva Lunar","quantidade":2,"raridade":"incomum","x":840.0,"y":1440.0,"respawnSegundos":600},
-	{"id":"cogumelo_arcano_01","tipo":"fungo","nome":"Cogumelo Arcano","itemId":"cogumelo_arcano","itemNome":"Cogumelo Arcano","quantidade":1,"raridade":"raro","x":990.0,"y":1300.0,"respawnSegundos":1200}
-]
+const PASSO_GRADE := 112.0
+const CHANCE_CELULA_RECURSO := 0.42
+const AMBIENTES = preload("res://scripts/sistema_ambientes_mundo.gd")
+
+static var _nos_cache: Array = []
 
 static func listar_nos() -> Array:
-	return NOS.duplicate(true)
+	if _nos_cache.is_empty():
+		_nos_cache = _gerar_nos_contextuais()
+	return _nos_cache.duplicate(true)
 
 static func obter_no(no_id: String) -> Dictionary:
-	for no in NOS:
+	if no_id.strip_edges().is_empty():
+		return {}
+	for no in listar_nos():
 		if str(no.get("id", "")) == no_id:
-			return no.duplicate(true)
+			return no
 	return {}
+
+static func _gerar_nos_contextuais() -> Array:
+	var resultado: Array = []
+	var indice_x := 0
+	for x in range(72, 2328, int(PASSO_GRADE)):
+		var indice_y := 0
+		for y in range(72, 2328, int(PASSO_GRADE)):
+			var semente_celula := int(posmod(hash("%d:%d:ascensao-recursos-v2" % [indice_x, indice_y]), 2147483000)) + 1
+			var rng := RandomNumberGenerator.new()
+			rng.seed = semente_celula
+			if rng.randf() > CHANCE_CELULA_RECURSO:
+				indice_y += 1
+				continue
+			var posicao := Vector2(
+				float(x) + rng.randf_range(18.0, PASSO_GRADE - 18.0),
+				float(y) + rng.randf_range(18.0, PASSO_GRADE - 18.0)
+			)
+			var contexto := AMBIENTES.obter_contexto(posicao)
+			if contexto.is_empty() or str(contexto.get("tipoHabitat", "")) == "aquatico" or str(contexto.get("habitat", "")) == "urbano":
+				indice_y += 1
+				continue
+			var opcoes := _opcoes_do_bioma(str(contexto.get("bioma", "")))
+			if opcoes.is_empty():
+				indice_y += 1
+				continue
+			var recurso: Dictionary = opcoes[rng.randi_range(0, opcoes.size() - 1)].duplicate(true)
+			var bioma := str(contexto.get("bioma", ""))
+			var id := "coleta_%s_%02d_%02d" % [bioma, indice_x, indice_y]
+			recurso["id"] = id
+			recurso["x"] = posicao.x
+			recurso["y"] = posicao.y
+			recurso["bioma"] = bioma
+			recurso["ecossistemaId"] = str(contexto.get("ecossistemaId", ""))
+			resultado.append(recurso)
+			indice_y += 1
+		indice_x += 1
+	return resultado
+
+static func _opcoes_do_bioma(bioma: String) -> Array:
+	var madeira := {"tipo":"madeira","nome":"Árvore Arcana","itemId":"madeira_arcana","itemNome":"Madeira Arcana","quantidade":2,"raridade":"incomum","respawnSegundos":900}
+	var erva := {"tipo":"erva","nome":"Erva Lunar","itemId":"erva_lunar","itemNome":"Erva Lunar","quantidade":2,"raridade":"incomum","respawnSegundos":600}
+	var fungo := {"tipo":"fungo","nome":"Cogumelo Arcano","itemId":"cogumelo_arcano","itemNome":"Cogumelo Arcano","quantidade":1,"raridade":"raro","respawnSegundos":1200}
+	match bioma:
+		"floresta_arcana":
+			return [madeira, madeira, erva, fungo, fungo]
+		"deserto_ancestral":
+			return [erva, erva, fungo]
+		"montanhas_gelidas":
+			return [madeira, erva, fungo, fungo]
+		"sombras":
+			return [erva, fungo, fungo]
+		"central":
+			return [madeira, erva, erva, fungo]
+		_:
+			return []
 
 static func validar_coleta(no_id: String, posicao_jogador: Vector2, ultima_coleta_unix: int, agora_unix: int) -> Dictionary:
 	var no := obter_no(no_id)
@@ -33,4 +91,11 @@ static func validar_coleta(no_id: String, posicao_jogador: Vector2, ultima_colet
 	var restante := int(no["respawnSegundos"]) - (agora_unix - ultima_coleta_unix)
 	if ultima_coleta_unix > 0 and restante > 0:
 		return {"ok":false,"erro":"Este recurso ainda está se recuperando.","segundosRestantes":restante}
-	return {"ok":true,"no":no,"drop":{"itemId":str(no["itemId"]),"nome":str(no["itemNome"]),"categoria":"material","raridade":str(no["raridade"]),"quantidade":int(no["quantidade"])}}
+	var drop := {
+		"itemId":str(no["itemId"]),
+		"nome":str(no["itemNome"]),
+		"categoria":"material",
+		"raridade":str(no["raridade"]),
+		"quantidade":int(no["quantidade"])
+	}
+	return {"ok":true,"no":no,"drop":drop}
