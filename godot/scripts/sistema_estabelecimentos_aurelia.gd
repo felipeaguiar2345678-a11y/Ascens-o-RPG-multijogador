@@ -4,9 +4,14 @@ extends RefCounted
 ## os sistemas de mundo, interação e servidor consumirem na implementação física.
 
 const CENTRO_CIDADE_MUNDO_2D := Vector2(1260.0, 1010.0)
-const RAIO_PREDIOS_3D := 5.25
 const PROFUNDIDADE_AREA_PORTA_3D := 1.05
 const ESCALA_3D_POR_PIXEL := 20.0
+const POSICOES_RELATIVAS_ESTABELECIMENTOS_2D := [
+	Vector2(-126.0, -132.0), Vector2(54.0, -151.0),
+	Vector2(151.0, -28.0), Vector2(58.0, 151.0),
+	Vector2(-132.0, 119.0), Vector2(-145.0, -66.0),
+	Vector2(78.0, -78.0), Vector2(-78.0, 84.0)
+]
 const ORDEM_ANGULAR_ESTABELECIMENTOS := [
 	"aurelia_ferraria", "aurelia_clinica", "aurelia_mercado_armas",
 	"aurelia_mercado_armaduras", "aurelia_alquimia", "aurelia_guilda",
@@ -106,13 +111,23 @@ static func obter_estabelecimento_do_servico(servico: String) -> String:
 	return ""
 
 
-## Projeta o centro da AreaEntrada 3D para o plano 2D autoritativo.
-## A fachada aponta para o centro da cidade; a área fica 1,05 unidade à frente.
-static func obter_posicao_porta_mundo_2d(id: String) -> Vector2:
+## Posição do centro da construção 3D, alinhada à quadra 2D correspondente.
+static func obter_posicao_estabelecimento_3d(id: String) -> Vector3:
 	var indice := ORDEM_ANGULAR_ESTABELECIMENTOS.find(id)
-	if indice < 0:
+	if indice < 0 or indice >= POSICOES_RELATIVAS_ESTABELECIMENTOS_2D.size():
+		return Vector3(INF, INF, INF)
+	var deslocamento: Vector2 = POSICOES_RELATIVAS_ESTABELECIMENTOS_2D[indice]
+	return Vector3(deslocamento.x / ESCALA_3D_POR_PIXEL, 0.0, deslocamento.y / ESCALA_3D_POR_PIXEL)
+
+
+## Centro da área de entrada projetado no plano 2D autoritativo.
+## A porta fica na fachada voltada para o centro da cidade.
+static func obter_posicao_porta_mundo_2d(id: String) -> Vector2:
+	var posicao_3d := obter_posicao_estabelecimento_3d(id)
+	if not is_finite(posicao_3d.x) or not is_finite(posicao_3d.z):
 		return Vector2.INF
-	var angulo := TAU * float(indice) / float(ORDEM_ANGULAR_ESTABELECIMENTOS.size())
-	var raio_porta := RAIO_PREDIOS_3D - PROFUNDIDADE_AREA_PORTA_3D
-	var deslocamento := Vector2(cos(angulo), sin(angulo)) * raio_porta * ESCALA_3D_POR_PIXEL
-	return CENTRO_CIDADE_MUNDO_2D + deslocamento
+	var radial := Vector2(posicao_3d.x, posicao_3d.z)
+	if radial.length_squared() <= 0.0001:
+		return Vector2.INF
+	var porta_3d := radial - radial.normalized() * PROFUNDIDADE_AREA_PORTA_3D
+	return CENTRO_CIDADE_MUNDO_2D + porta_3d * ESCALA_3D_POR_PIXEL
