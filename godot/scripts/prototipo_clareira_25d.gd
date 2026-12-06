@@ -86,6 +86,7 @@ var _origem_jogador_2d_25d: Node2D
 var _ator_jogador_2d_externo: Node2D
 var _jogadores_remotos_25d: Dictionary = {}
 var _criaturas_persistentes_25d: Dictionary = {}
+var _gerenciador_regioes_25d: Node3D
 var _alvo_cor_fundo := Color("#344b39")
 var _alvo_cor_ambiente := Color("#d4dfc8")
 var _alvo_cor_nevoa := Color("#a7b79a")
@@ -271,6 +272,8 @@ func _process(delta: float) -> void:
 	if is_instance_valid(_ator_jogador_2d_externo) and is_instance_valid(_ponte_atores_25d):
 		_ponte_atores_25d.sincronizar_ator("jogador_local", maxf(delta, 1.0 / 120.0))
 	_atualizar_camera_25d()
+	if is_instance_valid(_gerenciador_regioes_25d) and is_instance_valid(_ator_jogador_2d_externo):
+		_gerenciador_regioes_25d.call("atualizar_regioes", _ator_jogador_2d_externo.global_position)
 	if _ambiente_visual == null or _luz_principal_visual == null:
 		return
 	# A mesma duração de transição atmosférica do céu 2D evita mudanças bruscas.
@@ -990,6 +993,37 @@ func _atualizar_camera_25d() -> void:
 	var alvo_camera := _personagem_visual_25d.global_position
 	_camera_25d.global_position = alvo_camera + Vector3(0.0, 23.0, 24.0)
 	_camera_25d.look_at(alvo_camera + Vector3(0.0, 0.8, 0.0), Vector3.UP)
+
+
+
+
+## Ativa a apresentação regional sem substituir a autoridade 2D.
+## O modo fica opt-in até a validação visual de cada bioma.
+func ativar_mapa_regional_25d(ativo: bool) -> bool:
+	if ativo:
+		if not is_instance_valid(_gerenciador_regioes_25d):
+			var script_regioes = load("res://scripts/gerenciador_regioes_terreno_25d.gd")
+			if script_regioes == null:
+				push_error("O gerenciador de regiões 2.5D não pôde ser carregado.")
+				return false
+			_gerenciador_regioes_25d = Node3D.new()
+			_gerenciador_regioes_25d.set_script(script_regioes)
+			_gerenciador_regioes_25d.name = "GerenciadorRegioesTerreno25D"
+			add_child(_gerenciador_regioes_25d)
+		var terreno_antigo := get_node_or_null("Terreno") as MeshInstance3D
+		if is_instance_valid(terreno_antigo):
+			terreno_antigo.visible = false
+		var posicao_atual := _ator_jogador_2d_externo.global_position if is_instance_valid(_ator_jogador_2d_externo) else ORIGEM_MUNDO_2D_25D
+		_gerenciador_regioes_25d.call("atualizar_regioes", posicao_atual)
+		return true
+	if is_instance_valid(_gerenciador_regioes_25d):
+		_gerenciador_regioes_25d.call("limpar_regioes")
+		_gerenciador_regioes_25d.queue_free()
+		_gerenciador_regioes_25d = null
+	var terreno_restaurado := get_node_or_null("Terreno") as MeshInstance3D
+	if is_instance_valid(terreno_restaurado):
+		terreno_restaurado.visible = true
+	return true
 
 
 func obter_posicao_mundo_2d_do_avatar() -> Vector2:
