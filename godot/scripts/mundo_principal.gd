@@ -328,7 +328,10 @@ func _desenhar_recursos_coletaveis() -> void:
 				textura = RECURSO_ERVA_COLETA
 			_:
 				textura = RECURSO_FUNGO_COLETA
-		draw_texture_rect(textura, Rect2(posicao + Vector2(-25.0, -42.0), Vector2(50.0, 50.0)), false)
+		var escala := clampf(float(no.get("escalaVisual", 1.0)), 0.8, 1.2)
+		var tamanho := Vector2(50.0, 50.0) * escala
+		var deslocamento_vertical := -42.0 * escala
+		draw_texture_rect(textura, Rect2(posicao + Vector2(-tamanho.x * 0.5, deslocamento_vertical), tamanho), false)
 
 
 
