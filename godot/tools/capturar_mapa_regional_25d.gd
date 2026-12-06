@@ -88,7 +88,7 @@ func _capturar() -> void:
 					vegetacao_floresta += 1
 				# Métricas específicas consideram apenas objetos dentro do ecossistema
 				# que está sendo fotografado; a janela 3x3 também contém biomas vizinhos.
-				if str(contexto_detalhe.get("ecossistemaId", "")) == ecossistema_esperado:
+				if str(contexto_detalhe.get("ecossistemaId", "")) == str(vista.get("ecossistema", "")):
 					if filho.is_in_group("cobertura_verde_25d"):
 						cobertura_verde_total += 1
 					if filho.is_in_group("pedra_25d"):
