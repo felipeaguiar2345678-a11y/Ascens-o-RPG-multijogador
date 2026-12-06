@@ -6,7 +6,7 @@ func _initialize() -> void:
 	var criatura := {
 		"id": "criatura_teste_roleta",
 		"tabelaDrops": [
-			{"itemId":"gema_garantida","nome":"Gema garantida","categoria":"material","raridade":"comum","chance":1.0,"quantidadeMinima":2,"quantidadeMaxima":2},
+			{"itemId":"gema_garantida","nome":"Gema garantida","categoria":"material","familiaMaterialId":"cristal","raridade":"comum","chance":1.0,"quantidadeMinima":2,"quantidadeMaxima":2},
 			{"itemId":"ovo_impossivel","nome":"Ovo impossível","categoria":"ovo","raridade":"comum","chance":0.0,"quantidadeMinima":1,"quantidadeMaxima":1}
 		]
 	}
