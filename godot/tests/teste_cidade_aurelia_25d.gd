@@ -38,6 +38,15 @@ func _executar() -> void:
 			_falhar("A fachada %s não possui porta vinculada ao próprio ID." % id)
 			gerenciador.queue_free()
 			return
+		var area_entrada := estabelecimento.get_node_or_null("AreaEntrada") as Area3D
+		if not is_instance_valid(area_entrada) or str(area_entrada.get_meta("estabelecimento_id", "")) != id or str(area_entrada.get_meta("tipo_interacao", "")) != "entrar_estabelecimento":
+			_falhar("A porta %s não possui área de entrada identificada." % id)
+			gerenciador.queue_free()
+			return
+		if estabelecimento.get_node_or_null("Fachada") != null:
+			_falhar("A fachada %s ainda usa uma parede única que bloquearia o vão da porta." % id)
+			gerenciador.queue_free()
+			return
 	if not ids.has("aurelia_ferraria") or not ids.has("aurelia_biblioteca") or not ids.has("aurelia_estalagem"):
 		_falhar("Os estabelecimentos essenciais não foram encontrados.")
 		gerenciador.queue_free()
@@ -51,7 +60,7 @@ func _executar() -> void:
 		return
 
 	gerenciador.queue_free()
-	print("OK: Aurélia 2.5D carrega sob demanda com oito fachadas e portas vinculadas por ID.")
+	print("OK: Aurélia 2.5D carrega sob demanda com oito fachadas com vão de porta e áreas de entrada vinculadas por ID.")
 	quit(0)
 
 
