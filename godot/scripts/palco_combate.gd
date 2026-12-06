@@ -1452,50 +1452,118 @@ func _desenhar_heroi(p: Vector2) -> void:
 
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
+static func obter_familia_visual_inimigo(dados: Dictionary) -> String:
+	var perfil := "%s %s %s %s" % [
+		str(dados.get("especieId", dados.get("nome", ""))).to_lower(),
+		str(dados.get("tipoCorpo", dados.get("categoriaCorpo", ""))).to_lower(),
+		str(dados.get("habitat", "")).to_lower(),
+		str(dados.get("bioma", "")).to_lower()
+	]
+	if "drag" in perfil or "rept" in perfil or "serp" in perfil:
+		return "reptil"
+	if "inset" in perfil or "arac" in perfil or "aranh" in perfil or "insect" in perfil:
+		return "inseto"
+	if "ave" in perfil or "voador" in perfil or "alado" in perfil or "pena" in perfil:
+		return "ave"
+	if "aqu" in perfil or "mar" in perfil or "peix" in perfil:
+		return "aquatico"
+	if "slime" in perfil or "limo" in perfil or "gel" in perfil:
+		return "gelatinoso"
+	if "fung" in perfil or "micel" in perfil or "planta" in perfil or "vegetal" in perfil:
+		return "vegetal_fungico"
+	if "golem" in perfil or "pedra" in perfil or "cristal" in perfil or "mineral" in perfil or "constructo" in perfil:
+		return "mineral"
+	if "sapo" in perfil or "anfib" in perfil or "ra_" in perfil:
+		return "anfibio"
+	return "quadrupede"
+
+
 func _desenhar_inimigo(p: Vector2, eh_chefe: bool = false, dados: Dictionary = {}) -> void:
-	var escala := 1.25 if eh_chefe else 1.0
+	var identidade: Dictionary = dados.get("identidadeVisual", {}) if dados.get("identidadeVisual", {}) is Dictionary else {}
+	var mutacoes: Array = dados.get("mutacoes", []) if dados.get("mutacoes", []) is Array else []
+	var familia := obter_familia_visual_inimigo(dados)
+	var escala := 1.25 if eh_chefe or bool(dados.get("chefe", false)) else (1.12 if bool(dados.get("lider", false)) else 1.0)
 	var especie := str(dados.get("especieId", dados.get("nome", "criatura")))
 	var identidade_individuo := str(dados.get("id", dados.get("individuoId", "")))
 	var variacao := absi((especie + ":" + identidade_individuo).hash()) % 4
-	var paleta := [Color("#71865b"), Color("#668da0"), Color("#9b765e"), Color("#8972a8")]
-	var corpo: Color = paleta[variacao]
+	var paleta := [Color("#777c63"), Color("#668da0"), Color("#9b765e"), Color("#8972a8")]
+	var corpo: Color = Color(str(identidade.get("corBase", identidade.get("corPrimaria", paleta[variacao]))))
+	if eh_chefe or bool(dados.get("chefe", false)):
+		corpo = Color("#b64c38")
+	if bool(dados.get("lider", false)):
+		corpo = Color(str(identidade.get("corBase", "#d7b45b")))
+	if not mutacoes.is_empty():
+		corpo = Color(str(identidade.get("corMutacao", "#9b65bd")))
 	var sombra := corpo.darkened(0.38)
 	var luz := corpo.lightened(0.28)
-	if eh_chefe:
-		corpo = Color("#9b4f53")
-		sombra = Color("#542e45")
-		luz = Color("#e0a36e")
-	draw_circle(p + Vector2(0, 5), 19.0 * escala, Color("#080d12", 0.48))
-	match variacao:
-		0:
-			# Criatura quadrúpede, com focinho e patas robustas.
-			draw_colored_polygon(PackedVector2Array([p + Vector2(-15, -9) * escala, p + Vector2(11, -11) * escala, p + Vector2(17, 5) * escala, p + Vector2(10, 13) * escala, p + Vector2(-14, 11) * escala]), corpo)
-			draw_circle(p + Vector2(11, -15) * escala, 9.0 * escala, luz)
+	var escala_sombra := 19.0 * escala
+	draw_circle(p + Vector2(0, 5), escala_sombra, Color("#080d12", 0.48))
+	match familia:
+		"inseto":
 			for lado in [-1.0, 1.0]:
-				draw_line(p + Vector2(lado * 9, 7) * escala, p + Vector2(lado * 12, 20) * escala, sombra, 4.0 * escala)
-			draw_line(p + Vector2(-15, -4) * escala, p + Vector2(-23, -12) * escala, sombra, 3.0 * escala)
-		1:
-			# Criatura alada, corpo estreito e asas abertas.
-			draw_colored_polygon(PackedVector2Array([p + Vector2(-7, -7) * escala, p + Vector2(7, -7) * escala, p + Vector2(10, 13) * escala, p + Vector2(-10, 13) * escala]), corpo)
-			draw_colored_polygon(PackedVector2Array([p + Vector2(-5, -3) * escala, p + Vector2(-27, -22) * escala, p + Vector2(-20, 4) * escala]), luz)
-			draw_colored_polygon(PackedVector2Array([p + Vector2(5, -3) * escala, p + Vector2(27, -22) * escala, p + Vector2(20, 4) * escala]), luz)
-			draw_circle(p + Vector2(0, -14) * escala, 8.0 * escala, corpo.lightened(0.18))
-		2:
-			# Criatura alongada, serpentina.
-			draw_colored_polygon(PackedVector2Array([p + Vector2(-18, 9) * escala, p + Vector2(-7, -1) * escala, p + Vector2(7, 1) * escala, p + Vector2(19, -13) * escala, p + Vector2(23, -7) * escala, p + Vector2(10, 9) * escala, p + Vector2(-5, 13) * escala]), corpo)
-			draw_circle(p + Vector2(18, -17) * escala, 8.0 * escala, luz)
-			draw_line(p + Vector2(-14, 8) * escala, p + Vector2(-25, 15) * escala, sombra, 4.0 * escala)
-		3:
-			# Criatura pesada, couraçada e com chifres.
-			draw_colored_polygon(PackedVector2Array([p + Vector2(-16, -9) * escala, p + Vector2(0, -15) * escala, p + Vector2(16, -9) * escala, p + Vector2(18, 10) * escala, p + Vector2(9, 16) * escala, p + Vector2(-12, 16) * escala, p + Vector2(-19, 7) * escala]), corpo)
-			draw_colored_polygon(PackedVector2Array([p + Vector2(-10, -11) * escala, p + Vector2(-18, -25) * escala, p + Vector2(-3, -17) * escala]), luz)
-			draw_colored_polygon(PackedVector2Array([p + Vector2(10, -11) * escala, p + Vector2(18, -25) * escala, p + Vector2(3, -17) * escala]), luz)
-			draw_line(p + Vector2(-12, 2) * escala, p + Vector2(12, 2) * escala, sombra, 3.0 * escala)
-	draw_circle(p + Vector2(18.0 if variacao == 2 else 0.0, -15.0) * escala, 2.2 * escala, Color("#f4d16b"))
-	if variacao != 2:
-		draw_circle(p + Vector2(4, -15) * escala, 2.2 * escala, Color("#f4d16b"))
-	if eh_chefe:
-		draw_arc(p + Vector2(0, -18) * escala, 17.0 * escala, PI + 0.2, TAU - 0.2, 20, Color("#f4d16b"), 2.0)
+				for i in range(3):
+					var y := -3.0 + float(i) * 4.0
+					draw_line(p + Vector2(lado * 4, y) * escala, p + Vector2(lado * (10 + i), y + 5) * escala, sombra, 3.0 * escala)
+					draw_line(p + Vector2(lado * 4, y) * escala, p + Vector2(lado * (10 + i), y + 5) * escala, luz, 1.4 * escala)
+			draw_circle(p, 13.5 * escala, sombra)
+			draw_circle(p, 10.8 * escala, corpo)
+			draw_circle(p + Vector2(0, -10) * escala, 5.5 * escala, luz)
+		"ave":
+			draw_colored_polygon(PackedVector2Array([p + Vector2(-5,-2)*escala,p + Vector2(-25,-19)*escala,p + Vector2(-19,5)*escala,p + Vector2(-5,7)*escala]), luz)
+			draw_colored_polygon(PackedVector2Array([p + Vector2(5,-2)*escala,p + Vector2(25,-19)*escala,p + Vector2(19,5)*escala,p + Vector2(5,7)*escala]), luz)
+			draw_colored_polygon(PackedVector2Array([p + Vector2(-8,-7)*escala,p + Vector2(0,-12)*escala,p + Vector2(8,-7)*escala,p + Vector2(7,12)*escala,p + Vector2(-7,12)*escala]), sombra)
+			draw_circle(p + Vector2(0,-13)*escala, 6.0*escala, corpo)
+		"reptil":
+			draw_colored_polygon(PackedVector2Array([p + Vector2(-19,8)*escala,p + Vector2(-8,-2)*escala,p + Vector2(5,1)*escala,p + Vector2(17,-12)*escala,p + Vector2(24,-7)*escala,p + Vector2(10,10)*escala,p + Vector2(-5,13)*escala]), sombra)
+			draw_colored_polygon(PackedVector2Array([p + Vector2(-17,7)*escala,p + Vector2(-7,-1)*escala,p + Vector2(5,2)*escala,p + Vector2(16,-10)*escala,p + Vector2(20,-6)*escala,p + Vector2(8,8)*escala,p + Vector2(-5,11)*escala]), corpo)
+			draw_circle(p + Vector2(18,-16)*escala, 7.0*escala, luz)
+		"aquatico":
+			draw_colored_polygon(PackedVector2Array([p + Vector2(8,0)*escala,p + Vector2(23,-12)*escala,p + Vector2(21,0)*escala,p + Vector2(23,12)*escala]), luz)
+			draw_colored_polygon(PackedVector2Array([p + Vector2(-12,-7)*escala,p + Vector2(8,-8)*escala,p + Vector2(17,0)*escala,p + Vector2(8,8)*escala,p + Vector2(-12,7)*escala]), corpo)
+			draw_circle(p + Vector2(-5,-2)*escala, 2.0*escala, Color("#f4d16b"))
+		"gelatinoso":
+			draw_colored_polygon(PackedVector2Array([p + Vector2(-12,5)*escala,p + Vector2(-11,-3)*escala,p + Vector2(-6,-10)*escala,p + Vector2(3,-11)*escala,p + Vector2(11,-5)*escala,p + Vector2(12,5)*escala,p + Vector2(7,10)*escala,p + Vector2(-8,10)*escala]), sombra)
+			draw_circle(p, 9.0*escala, Color(corpo,0.78))
+			draw_circle(p + Vector2(1,-2)*escala, 3.0*escala, luz)
+		"vegetal_fungico":
+			draw_line(p + Vector2(0,8)*escala,p + Vector2(0,-6)*escala,sombra,5.0*escala)
+			draw_line(p + Vector2(0,8)*escala,p + Vector2(0,-6)*escala,corpo,3.0*escala)
+			for i in range(3):
+				var lado := -1.0 if i % 2 == 0 else 1.0
+				draw_colored_polygon(PackedVector2Array([p + Vector2(0,-3.0-float(i)*3.0)*escala,p + Vector2(lado*12,-10.0-float(i)*3.0)*escala,p + Vector2(lado*9,-1.0-float(i)*3.0)*escala]), luz)
+		"mineral":
+			draw_colored_polygon(PackedVector2Array([p + Vector2(-12,-8)*escala,p + Vector2(-4,-14)*escala,p + Vector2(8,-10)*escala,p + Vector2(13,-2)*escala,p + Vector2(9,9)*escala,p + Vector2(-8,10)*escala,p + Vector2(-14,1)*escala]), sombra)
+			draw_colored_polygon(PackedVector2Array([p + Vector2(-9,-6)*escala,p + Vector2(-3,-11)*escala,p + Vector2(6,-7)*escala,p + Vector2(10,-1)*escala,p + Vector2(6,7)*escala,p + Vector2(-6,8)*escala,p + Vector2(-10,1)*escala]), corpo)
+			draw_colored_polygon(PackedVector2Array([p + Vector2(-3,-6)*escala,p + Vector2(1,-14)*escala,p + Vector2(5,-6)*escala]), luz)
+		"anfibio":
+			for lado in [-1.0,1.0]:
+				draw_colored_polygon(PackedVector2Array([p + Vector2(lado*4,2)*escala,p + Vector2(lado*13,4)*escala,p + Vector2(lado*11,10)*escala,p + Vector2(lado*3,7)*escala]),sombra)
+			draw_colored_polygon(PackedVector2Array([p + Vector2(-11,-1)*escala,p + Vector2(-7,-7)*escala,p + Vector2(7,-7)*escala,p + Vector2(11,-1)*escala,p + Vector2(8,6)*escala,p + Vector2(-8,6)*escala]),corpo)
+			draw_circle(p + Vector2(-5,-7)*escala,2.5*escala,luz)
+			draw_circle(p + Vector2(5,-7)*escala,2.5*escala,luz)
+		_:
+			draw_colored_polygon(PackedVector2Array([p + Vector2(-15,-9)*escala,p + Vector2(11,-11)*escala,p + Vector2(17,5)*escala,p + Vector2(10,13)*escala,p + Vector2(-14,11)*escala]), sombra)
+			draw_colored_polygon(PackedVector2Array([p + Vector2(-13,-7)*escala,p + Vector2(9,-9)*escala,p + Vector2(14,5)*escala,p + Vector2(8,10)*escala,p + Vector2(-12,9)*escala]), corpo)
+			draw_circle(p + Vector2(11,-15)*escala,8.0*escala,luz)
+			for lado in [-1.0,1.0]:
+				draw_line(p + Vector2(lado*9,7)*escala,p + Vector2(lado*12,20)*escala,sombra,4.0*escala)
+	if not mutacoes.is_empty():
+		for mutacao in mutacoes:
+			var mutacao_id := str(mutacao.get("id","")) if mutacao is Dictionary else str(mutacao)
+			match mutacao_id:
+				"olhos_arcanos":
+					draw_circle(p + Vector2(-5,-5)*escala,2.2*escala,Color("#9be7ff"))
+					draw_circle(p + Vector2(5,-5)*escala,2.2*escala,Color("#9be7ff"))
+				"chifres_de_guerra":
+					draw_line(p + Vector2(-4,-7)*escala,p + Vector2(-10,-16)*escala,luz,2.0*escala)
+					draw_line(p + Vector2(4,-7)*escala,p + Vector2(10,-16)*escala,luz,2.0*escala)
+				"carapaca_reforcada":
+					draw_arc(p,12.0*escala,PI,TAU,20,luz,2.0*escala)
+	if bool(dados.get("lider", false)) and bool(identidade.get("auraAtiva", false)):
+		var cor_aura := Color(str(identidade.get("auraCor", "#e7c46a")))
+		draw_arc(p,23.0*escala,0.0,TAU,32,Color(cor_aura,0.75),2.0*escala)
+	if eh_chefe or bool(dados.get("chefe", false)):
+		draw_arc(p + Vector2(0,-18)*escala,17.0*escala,PI+0.2,TAU-0.2,20,Color("#f4d16b"),2.0)
 
 func draw_ellipse_placeholder(centro: Vector2, raios: Vector2, cor: Color) -> void:
 	draw_set_transform(centro, 0.0, Vector2(raios.x / 8.0, raios.y / 8.0))
