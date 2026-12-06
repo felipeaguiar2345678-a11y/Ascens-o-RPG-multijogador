@@ -50,7 +50,7 @@ O catálogo recebe criaturas completas fornecidas por um gerador confiável. As 
 - A resposta só é aceita se trouxer ID, anatomia, ecologia e tabela de drops e passar pela validação integral do catálogo Godot. O servidor também confere ecossistema, bioma, habitat e tipo de encontro antes de permitir o registro.
 - O Worker faz cache global por contexto ecológico e slot de variação. Espécies já prontas são reutilizadas; chamadas simultâneas em geração recebem estado de processamento; a IA só é acionada quando o cache não possui espécie pronta.
 - O novo teste `teste_cliente_geracao_criaturas_worker.gd` verifica montagem do contrato e rejeição de solicitações/respostas inválidas.
-- **Ainda não conectado ao gatilho automático de exploração:** esta etapa cria e testa o cliente servidor-servidor seguro. A próxima integração deve chamar o método quando a seleção não encontrar espécie compatível, registrar a ficha validada no catálogo persistente e então criar a população/indivíduos sem bloquear o loop principal.
+- **Estado da integração:** o método `RedeMultiplayer.solicitar_geracao_populacao_ecossistema_servidor` já encaminha ao orquestrador sequencial; cada espécie validada é registrada no catálogo e a rotina de grupos cria a população quando a ficha traz população e território válidos. O ponto ainda pendente é ligar esse método a um gatilho real de descoberta/entrada em habitat sem disparar geração em massa no boot. O novo teste `teste_orquestrador_geracao_fauna.gd` cobre sucesso sequencial, interrupção na primeira falha e rejeição de contexto vazio.
 - Nenhuma solicitação real foi enviada ao Worker nesta etapa; portanto, não houve consumo do orçamento de IA.
 
 ## Seleção de encontros
