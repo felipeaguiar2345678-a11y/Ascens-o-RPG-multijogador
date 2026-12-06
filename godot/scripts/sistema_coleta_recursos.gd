@@ -8,6 +8,7 @@ const DISTANCIA_COLETA := 82.0
 const PASSO_GRADE := 112.0
 const CHANCE_CELULA_RECURSO := 0.42
 const AMBIENTES = preload("res://scripts/sistema_ambientes_mundo.gd")
+const GEOMETRIA = preload("res://scripts/sistema_geometria_mundo.gd")
 
 static var _nos_cache: Array = []
 
@@ -58,7 +59,7 @@ static func _gerar_nos_contextuais() -> Array:
 				float(y) + rng.randf_range(18.0, PASSO_GRADE - 18.0)
 			)
 			var contexto := AMBIENTES.obter_contexto(posicao)
-			if contexto.is_empty() or bool(contexto.get("agua", false)) or str(contexto.get("terreno", "")) == "urbano":
+			if contexto.is_empty() or not GEOMETRIA.dentro_do_continente(posicao, 14.0) or bool(contexto.get("agua", false)) or str(contexto.get("terreno", "")) == "urbano":
 				indice_y += 1
 				continue
 			var opcoes := _opcoes_do_ecossistema(str(contexto.get("ecossistemaId", "")))
@@ -74,6 +75,8 @@ static func _gerar_nos_contextuais() -> Array:
 			recurso["y"] = posicao.y
 			recurso["bioma"] = bioma
 			recurso["ecossistemaId"] = ecossistema
+			recurso["escalaVisual"] = rng.randf_range(0.86, 1.14)
+			recurso["variacaoVisual"] = rng.randi_range(0, 2)
 			resultado.append(recurso)
 			indice_y += 1
 		indice_x += 1
