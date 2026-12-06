@@ -154,9 +154,16 @@ func importar_estado_persistente(banco_remoto: Variant) -> bool:
 	if configs.is_empty():
 		if not (estado.get("recursos", {}) is Dictionary) or not estado.get("recursos", {}).is_empty():
 			return false
-	elif not SISTEMA_RECURSOS.validar_estado(estado, configs):
-		return false
-	return _gravar_banco(banco_remoto.duplicate(true))
+	else:
+		var migracao := SISTEMA_RECURSOS.migrar_estado_configuracoes(estado, configs)
+		if not bool(migracao.get("ok", false)):
+			return false
+		estado = migracao.get("estado", {})
+		if not SISTEMA_RECURSOS.validar_estado(estado, configs):
+			return false
+	var atualizado: Dictionary = banco_remoto.duplicate(true)
+	atualizado["estado"] = estado.duplicate(true)
+	return _gravar_banco(atualizado)
 
 
 func _ler_banco() -> Dictionary:
