@@ -11,6 +11,7 @@ const INTERFACE_INTERACAO_JOGADOR = preload("res://scripts/interface_interacao_j
 const INTERFACE_MAPA_MUNDO = preload("res://scripts/interface_mapa_mundo.gd")
 const SISTEMA_COLETA_RECURSOS = preload("res://scripts/sistema_coleta_recursos.gd")
 const SISTEMA_OFICINA = preload("res://scripts/sistema_oficina.gd")
+const SISTEMA_ACESSO_OFICINA_INTERIOR = preload("res://scripts/sistema_acesso_oficina_estabelecimento.gd")
 const RECURSO_ARVORE_COLETA: Texture2D = preload("res://assets/biomas/recurso_arvore_coleta.svg")
 const RECURSO_ERVA_COLETA: Texture2D = preload("res://assets/biomas/recurso_erva_coleta.svg")
 const RECURSO_FUNGO_COLETA: Texture2D = preload("res://assets/biomas/recurso_fungo_coleta.svg")
@@ -2703,7 +2704,7 @@ func _atualizar_proximidade_oficina() -> void:
 	var interface_mochila := get_node_or_null("InterfaceInventarioEquipamentos")
 	if interface_mochila == null or not interface_mochila.has_method("definir_oficina_disponivel") or not is_instance_valid(jogador):
 		return
-	var perto_da_bancada := estabelecimento_atual_id == "aurelia_ferraria" and jogador.global_position.distance_to(Vector2(120.0, 112.0)) <= 55.0
+	var perto_da_bancada := SISTEMA_ACESSO_OFICINA_INTERIOR.esta_no_alcance(estabelecimento_atual_id, jogador.global_position)
 	interface_mochila.definir_oficina_disponivel(perto_da_bancada)
 
 func _desenhar_clareira_inicial() -> void:
