@@ -12,6 +12,12 @@ func _initialize() -> void:
 		_falhar("Posição fora do território foi aceita."); return
 	if Ecologia.avaliar_relacao(lobo, {"id":"urso","ecologia":{}}).get("tipo") != "neutra":
 		_falhar("Relação não declarada não deve ser presumida."); return
+	var territorio_austral := {"territorio":{"centro":{"x":1200.0,"y":2200.0},"raio":40.0}}
+	if not Ecologia.validar_ecologia(territorio_austral):
+		_falhar("Território na extensão sul do mapa 2400x2400 foi rejeitado."); return
+	var territorio_fora_mundo := {"territorio":{"centro":{"x":1200.0,"y":2401.0},"raio":40.0}}
+	if Ecologia.validar_ecologia(territorio_fora_mundo):
+		_falhar("Território fora dos limites do mundo foi aceito."); return
 	if not Ecologia.validar_ecologia(lobo.get("ecologia")):
 		_falhar("Ecologia válida foi rejeitada."); return
 	var cervo_contraditorio := {"id":"cervo_lunar","ecologia":{"especiesPresas":["lobo_nevoa"],"especiesPredadoras":[]}}
