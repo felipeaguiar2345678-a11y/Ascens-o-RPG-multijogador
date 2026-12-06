@@ -1284,7 +1284,7 @@ func avaliar_migracao_por_escassez(grupo_id: String, alimento_disponivel: float,
 				direcao = direcao.normalized()
 			var raio_defensor := float(defensor.get("territorio", {}).get("raio", 0.0))
 			var centro_recuo := centro_novo + direcao * (raio_novo + raio_defensor + 12.0)
-			var pode_recuar := centro_recuo.x >= raio_defensor and centro_recuo.x <= 2400.0 - raio_defensor and centro_recuo.y >= raio_defensor and centro_recuo.y <= 1600.0 - raio_defensor
+			var pode_recuar := centro_recuo.x >= raio_defensor and centro_recuo.x <= 2400.0 - raio_defensor and centro_recuo.y >= raio_defensor and centro_recuo.y <= 2400.0 - raio_defensor
 			if not pode_recuar or _territorio_tem_conflito(grupos, grupo_id, grupo_ocupante_id, ecossistema_novo, centro_recuo, raio_defensor):
 				grupos[grupo_ocupante_id] = defensor
 				grupos[grupo_id] = grupo
