@@ -56,6 +56,30 @@ func _executar() -> void:
 	if recuperada.distance_to(Vector2(1290.0, 1300.0)) > 0.001:
 		_falhar("A conversão inversa do jogador local perdeu coordenadas.")
 
+	# Atravessa uma fronteira de região (24 unidades) sem salto de altura.
+	# O mundo 2D continua autoritativo; a amostra de altura deve permanecer contínua.
+	origem_local.global_position = Vector2(1669.8, 1500.0)
+	if not ponte.sincronizar_ator("jogador_local", 0.1):
+		_falhar("Não foi possível sincronizar o ator antes da fronteira regional.")
+		return
+	var posicao_antes_fronteira := visual_local.global_position
+	if posicao_antes_fronteira.distance_to(ponte.to_global(Vector3(23.99, 28.99, 5.0))) > 0.001:
+		_falhar("A altura do ator antes da fronteira regional está incorreta.")
+		return
+	origem_local.global_position = Vector2(1670.2, 1500.0)
+	if not ponte.sincronizar_ator("jogador_local", 0.1):
+		_falhar("Não foi possível sincronizar o ator depois da fronteira regional.")
+		return
+	var posicao_depois_fronteira := visual_local.global_position
+	if posicao_depois_fronteira.distance_to(ponte.to_global(Vector3(24.01, 29.01, 5.0))) > 0.001:
+		_falhar("A altura do ator depois da fronteira regional está incorreta.")
+		return
+	if absf(posicao_depois_fronteira.y - posicao_antes_fronteira.y) > 0.03:
+		_falhar("A representação visual do ator sofreu um salto ao cruzar a fronteira regional.")
+		return
+	origem_local.global_position = Vector2(1290.0, 1300.0)
+	ponte.sincronizar_ator("jogador_local", 0.1)
+
 	var origem_remota := Node2D.new()
 	origem_remota.position = Vector2(1090.0, 1500.0)
 	root.add_child(origem_remota)
