@@ -42,6 +42,9 @@ func _initialize() -> void:
 	if not sistema.renovar("alcateia_1", ["lobo_1", "lobo_2", "lobo_3"], "uid_a", 44, 1501):
 		_falhar("A sessão reconectada não conseguiu renovar a reserva.")
 		return
+	if sistema.liberar("alcateia_1", ["lobo_1", "lobo_2", "lobo_3"], "uid_a", 11) != 0:
+		_falhar("A sessão antiga conseguiu liberar uma reserva transferida.")
+		return
 	if sistema.liberar("alcateia_1", ["lobo_1", "lobo_2", "lobo_3"], "uid_a", 44) != 3:
 		_falhar("A sessão reconectada não conseguiu liberar os indivíduos.")
 		return
