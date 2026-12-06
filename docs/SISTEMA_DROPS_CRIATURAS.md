@@ -62,14 +62,15 @@ A tabela deve ser validada e o sorteio executado no servidor dedicado. O cliente
 2. O repositório global valida e persiste a tabela junto à criatura gerada.
 3. A vitória cooperativa executa rolagens individuais no servidor, com semente estável por encontro, criatura e jogador.
 4. O servidor entrega XP, moedas, drops e recursos em uma única gravação idempotente do perfil.
-5. Os itens persistidos guardam `origemCriaturaId`; materiais iguais obtidos de espécies diferentes permanecem em pilhas separadas para preservar a procedência.
+5. Os itens persistidos guardam `origemCriaturaId`, `parteCorporal`, família, nome da espécie e contexto ecológico (ecossistema, bioma e habitat); materiais iguais de espécies ou partes diferentes permanecem em pilhas separadas.
+6. A mochila mostra a origem do material de forma compacta, incluindo criatura, bioma e parte corporal quando disponíveis.
 6. O histórico de recibos impede duplicação de recompensas em reconexões e retomadas após falhas.
 
 ## Integração da ferraria com drops de monstros
 
 O contrato de geração agora exige que cada drop do tipo MATERIAL declare uma `familiaMaterialId` canônica (couro, osso, presa, garra, escama, chifre, carapaça, essências, veneno, tecido ou cristal). O identificador individual do item continua único e a família não substitui sua identidade nem sua origem.
 
-A família e a parte corporal de origem acompanham a rolagem e o catálogo de fontes da ferraria. A parte corporal permite que a batalha influencie o aproveitamento sem inventar anatomia no cliente. O inventário mantém pilhas separadas por criatura de origem, mesmo quando o item e a família coincidem. A ferraria consulta os materiais realmente guardados, soma apenas a família exigida e consome os itens dessas pilhas no salvamento atômico do perfil.
+A família e a parte corporal de origem acompanham a rolagem e o catálogo de fontes da ferraria. A parte corporal permite que a batalha influencie o aproveitamento sem inventar anatomia no cliente. O inventário mantém pilhas separadas por criatura de origem e parte corporal, mesmo quando o item e a família coincidem, e persiste `parteCorporal` junto aos metadados ecológicos. A ferraria consulta os materiais realmente guardados, soma apenas a família exigida e consome os itens dessas pilhas no salvamento atômico do perfil.
 
 As receitas antigas deixaram de pedir madeira/erva/cogumelo genéricos: agora pedem famílias de materiais que precisam vir de drops de criaturas. A interface mostra quantidade possuída, quantidade exigida e os IDs das criaturas que forneceram os materiais. A receita do Cetro dos Brotos já exige osso incomum e essência arcana rara, enquanto as receitas iniciais aceitam materiais comuns.
 
