@@ -50,7 +50,8 @@ func _executar() -> void:
 
 	var quantidades_por_origem := {}
 	for item in inventario:
-		quantidades_por_origem[str(item.get("origemCriaturaId", ""))] = int(item.get("quantidade", 0))
+		var origem_item := str(item.get("origemCriaturaId", ""))
+		quantidades_por_origem[origem_item] = int(quantidades_por_origem.get(origem_item, 0)) + int(item.get("quantidade", 0))
 	if int(quantidades_por_origem.get("lobo_arcano_teste", 0)) != 6:
 		_falhar("Drops repetidos da mesma criatura não foram empilhados corretamente.")
 		return
