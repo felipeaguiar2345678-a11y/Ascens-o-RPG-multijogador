@@ -196,14 +196,33 @@ static func catalogar_fontes_materiais(criaturas: Array, limite: int = 1200) -> 
 		if not (criatura is Dictionary):
 			continue
 		var tabela: Array = criatura.get("tabelaDrops", []) if criatura.get("tabelaDrops", []) is Array else []
+		var criatura_id := str(criatura.get("id", "")).strip_edges()
+		if criatura_id.is_empty():
+			continue
 		for drop in tabela:
 			if not (drop is Dictionary) or str(drop.get("categoria", "material")) != "material":
 				continue
-			var familia := str(drop.get("familiaMaterialId", ""))
+			var item_id := str(drop.get("itemId", "")).strip_edges()
+			if item_id.is_empty():
+				continue
+			var familia := str(drop.get("familiaMaterialId", "")).to_lower()
 			if not FAMILIAS_MATERIAIS.has(familia):
 				continue
+			var raridade := str(drop.get("raridade", "comum")).to_lower()
+			if not RARIDADES.has(raridade):
+				continue
+			var parte_corporal := str(drop.get("parteCorporal", "")).strip_edges().to_lower()
+			if not parte_corporal.is_empty() and not familia_compativel_com_parte(familia, parte_corporal):
+				continue
+			var chance := float(drop.get("chance", 0.0))
+			var quantidade_minima := int(drop.get("quantidadeMinima", 1))
+			var quantidade_maxima := int(drop.get("quantidadeMaxima", quantidade_minima))
+			if not is_finite(chance) or chance < 0.0 or chance > 1.0:
+				continue
+			if quantidade_minima < 1 or quantidade_maxima < quantidade_minima or quantidade_maxima > 999:
+				continue
 			catalogo.append({
-				"criaturaId":str(criatura.get("id", "")),
+				"criaturaId":criatura_id,
 				"criaturaNome":str(criatura.get("nome", "Criatura desconhecida")),
 				"ecossistemaId":str(criatura.get("ecossistemaId", "")),
 				"bioma":str(criatura.get("bioma", "")),
@@ -211,14 +230,14 @@ static func catalogar_fontes_materiais(criaturas: Array, limite: int = 1200) -> 
 				"rank":str(criatura.get("rank", "E")),
 				"nivel":int(criatura.get("nivel", 1)),
 				"chefe":bool(criatura.get("chefe", false)),
-				"itemId":str(drop.get("itemId", "")),
+				"itemId":item_id,
 				"itemNome":str(drop.get("nome", drop.get("itemId", "Material"))),
 				"familiaMaterialId":familia,
-				"parteCorporal":str(drop.get("parteCorporal", "")),
-				"raridade":str(drop.get("raridade", "comum")),
-				"chanceBasePercentual":snappedf(clampf(float(drop.get("chance", 0.0)) * 100.0, 0.0, 100.0), 0.01),
-				"quantidadeMinima":int(drop.get("quantidadeMinima", 1)),
-				"quantidadeMaxima":int(drop.get("quantidadeMaxima", 1))
+				"parteCorporal":parte_corporal,
+				"raridade":raridade,
+				"chanceBasePercentual":snappedf(chance * 100.0, 0.01),
+				"quantidadeMinima":quantidade_minima,
+				"quantidadeMaxima":quantidade_maxima
 			})
 			if catalogo.size() >= limite_seguro:
 				return catalogo
