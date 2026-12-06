@@ -148,6 +148,30 @@ func validar_criatura(d: Dictionary) -> bool:
 	var SistemaDrops = preload("res://scripts/sistema_drops.gd")
 	if not SistemaDrops.validar_tabela_criatura(tabela_drops):
 		return false
+	# Novos registros com anatomia explícita precisam provar que cada material
+	# vem de uma parte real da espécie. Registros antigos sem anatomia continuam legíveis.
+	if d.has("anatomia"):
+		var anatomia: Variant = d.get("anatomia")
+		if not (anatomia is Dictionary):
+			return false
+		var partes: Variant = anatomia.get("partesCorporais", null)
+		if not (partes is Array) or partes.size() < 2 or partes.size() > 24:
+			return false
+		var partes_validas := {}
+		for parte_var in partes:
+			var parte := str(parte_var)
+			if not SistemaDrops.PARTES_CORPORAIS.has(parte) or partes_validas.has(parte):
+				return false
+			partes_validas[parte] = true
+		for drop in tabela_drops:
+			var categoria_drop := str(drop.get("categoria", "material")).to_lower()
+			var parte_drop := str(drop.get("parteCorporal", ""))
+			if categoria_drop == "material":
+				var familia_drop := str(drop.get("familiaMaterialId", ""))
+				if parte_drop.is_empty() or not partes_validas.has(parte_drop) or not SistemaDrops.familia_compativel_com_parte(familia_drop, parte_drop):
+					return false
+			elif not parte_drop.is_empty():
+				return false
 	for campo_visual in ["imagemId", "iconePath", "detalhePath"]:
 		var valor := str(d.get(campo_visual, ""))
 		if valor.length() > 512:
