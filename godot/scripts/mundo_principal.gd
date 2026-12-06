@@ -157,6 +157,7 @@ var botao_alternar_modo_loja_aurelia: Button
 var botoes_acao_loja_aurelia: Array[Button] = []
 var modo_venda_loja_aurelia := false
 var aguardando_transacao_loja_aurelia := false
+var servico_loja_aberto := false
 var estava_perto_loja_aurelia := false
 var painel_coleta_recursos: PanelContainer
 var texto_coleta_recursos: Label
@@ -435,6 +436,7 @@ func _criar_mercador_aurelia() -> void:
 	mercador_aurelia = Node2D.new()
 	mercador_aurelia.name = "MercadorAurelia"
 	mercador_aurelia.position = SISTEMA_LOJA_AURELIA.POSICAO_MERCADOR
+	mercador_aurelia.visible = false # Os comerciantes agora existem apenas dentro dos estabelecimentos.
 	mercador_aurelia.z_index = roundi(mercador_aurelia.position.y / 8.0) + 1
 
 	var avatar := preload("res://scripts/avatar_personagem.gd").new() as Node2D
@@ -589,6 +591,10 @@ func _reconstruir_lista_loja_aurelia() -> void:
 	for produto in SISTEMA_LOJA_AURELIA.listar_produtos():
 		if not (produto is Dictionary):
 			continue
+		var categoria := str(produto.get("categoria", ""))
+		var categoria_permitida := "arma" if estabelecimento_atual_id == "aurelia_mercado_armas" else ("equipamento" if estabelecimento_atual_id == "aurelia_mercado_armaduras" else "consumivel")
+		if categoria != categoria_permitida:
+			continue
 		var linha := HBoxContainer.new()
 		linha.add_theme_constant_override("separation", 2)
 		var nome_produto := Label.new()
@@ -613,11 +619,14 @@ func _reconstruir_lista_loja_aurelia() -> void:
 func _atualizar_interface_loja_aurelia() -> void:
 	if not is_instance_valid(painel_loja_aurelia) or not is_instance_valid(jogador) or not is_instance_valid(mercador_aurelia):
 		return
-	var perto := jogador.global_position.distance_to(mercador_aurelia.global_position) <= SISTEMA_LOJA_AURELIA.DISTANCIA_LOJA
-	if not perto and estava_perto_loja_aurelia and is_instance_valid(texto_estado_loja_aurelia):
-		texto_estado_loja_aurelia.text = "Aproxime-se para negociar."
+	var estabelecimento_comercio := estabelecimento_atual_id in ["aurelia_mercado_armas", "aurelia_mercado_armaduras", "aurelia_alquimia"]
+	var perto := estabelecimento_comercio and jogador.global_position.distance_to(Vector2(120.0, 78.0)) <= 58.0
+	if not perto:
+		servico_loja_aberto = false
+		if estava_perto_loja_aurelia and is_instance_valid(texto_estado_loja_aurelia):
+			texto_estado_loja_aurelia.text = "Aproxime-se do comerciante."
 	estava_perto_loja_aurelia = perto
-	painel_loja_aurelia.visible = perto
+	painel_loja_aurelia.visible = perto and servico_loja_aberto
 
 
 func _preparar_botoes_loja_aurelia() -> void:
@@ -631,7 +640,7 @@ func _preparar_botoes_loja_aurelia() -> void:
 func _solicitar_compra_loja_aurelia(item_id: String) -> void:
 	if aguardando_transacao_loja_aurelia or not is_instance_valid(jogador) or not is_instance_valid(mercador_aurelia):
 		return
-	if jogador.global_position.distance_to(mercador_aurelia.global_position) > SISTEMA_LOJA_AURELIA.DISTANCIA_LOJA or item_id.is_empty():
+	if estabelecimento_atual_id not in ["aurelia_mercado_armas", "aurelia_mercado_armaduras", "aurelia_alquimia"] or jogador.global_position.distance_to(Vector2(120.0, 78.0)) > 58.0 or item_id.is_empty():
 		return
 	aguardando_transacao_loja_aurelia = true
 	texto_estado_loja_aurelia.text = "Confirmando compra com o mercador..."
@@ -642,7 +651,7 @@ func _solicitar_compra_loja_aurelia(item_id: String) -> void:
 func _solicitar_venda_loja_aurelia(item_id: String, quantidade: int) -> void:
 	if aguardando_transacao_loja_aurelia or not is_instance_valid(jogador) or not is_instance_valid(mercador_aurelia):
 		return
-	if jogador.global_position.distance_to(mercador_aurelia.global_position) > SISTEMA_LOJA_AURELIA.DISTANCIA_LOJA or item_id.is_empty():
+	if estabelecimento_atual_id not in ["aurelia_mercado_armas", "aurelia_mercado_armaduras"] or jogador.global_position.distance_to(Vector2(120.0, 78.0)) > 58.0 or item_id.is_empty():
 		return
 	aguardando_transacao_loja_aurelia = true
 	texto_estado_loja_aurelia.text = "Confirmando venda com o mercador..."
@@ -2654,9 +2663,30 @@ func _abrir_apresentacao_interior(id: String) -> bool:
 		nova_apresentacao.queue_free()
 		return false
 	apresentacao_interior = nova_apresentacao
+	if not nova_apresentacao.interacao_servico_solicitada.is_connected(_ao_interacao_servico_interior):
+		nova_apresentacao.interacao_servico_solicitada.connect(_ao_interacao_servico_interior)
+	var camada_loja := get_node_or_null("InterfaceLojaAurelia") as CanvasLayer
+	if is_instance_valid(camada_loja):
+		camada_loja.layer = 120
 	if not snapshot_interior_pendente.is_empty():
 		apresentacao_interior.call("atualizar_snapshot", snapshot_interior_pendente)
 	return true
+
+
+
+func _ao_interacao_servico_interior(id: String) -> void:
+	if id != estabelecimento_atual_id:
+		return
+	if id in ["aurelia_mercado_armas", "aurelia_mercado_armaduras", "aurelia_alquimia"]:
+		servico_loja_aberto = true
+		modo_venda_loja_aurelia = false
+		botao_alternar_modo_loja_aurelia.text = "Vender materiais"
+		texto_estado_loja_aurelia.text = "Comércio de " + str(SISTEMA_ESTABELECIMENTOS_AURELIA.obter_estabelecimento(id).get("nome", "Aurélia"))
+		_reconstruir_lista_loja_aurelia()
+		_preparar_botoes_loja_aurelia()
+		painel_loja_aurelia.visible = true
+		return
+	push_warning("O NPC está posicionado; os serviços deste estabelecimento ainda aguardam integração funcional: " + id)
 
 
 func _ao_snapshot_interior_estabelecimento(estado: Dictionary) -> void:
