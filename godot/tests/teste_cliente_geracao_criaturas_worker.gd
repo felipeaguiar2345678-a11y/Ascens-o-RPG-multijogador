@@ -3,7 +3,7 @@ extends SceneTree
 const ClienteMundo = preload("res://scripts/repositorio_mundo_remoto.gd")
 
 func _initialize() -> void:
-	var solicitacao := ClienteMundo.construir_solicitacao_criatura(
+	var solicitacao: Dictionary = ClienteMundo.construir_solicitacao_criatura(
 		"floresta_arcana", "bosque_ancestral", "copas_altas",
 		"fauna_arboricola", "B", 42, false, 0.0
 	)
@@ -23,7 +23,7 @@ func _initialize() -> void:
 		_falhar("Aceitou slot de variação inválido.")
 		return
 	var Variacoes = preload("res://scripts/sistema_variacoes_ecossistema.gd")
-	var plano := Variacoes.criar_plano({
+	var plano: Dictionary = Variacoes.criar_plano({
 		"ecosystemId":"floresta_arcana",
 		"biome":"bosque_ancestral",
 		"habitat":"copas_altas",
