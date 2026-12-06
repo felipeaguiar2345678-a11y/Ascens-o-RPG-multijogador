@@ -19,6 +19,7 @@ var seletor_moeda: OptionButton
 var quantidade_moeda: SpinBox
 var botao_converter: Button
 var lista_oficina: VBoxContainer
+var painel_oficina: PanelContainer
 var botao_abrir: Button
 var _perfil: Dictionary = {}
 var _rede_multiplayer
@@ -162,29 +163,62 @@ func _criar_interface() -> void:
 	lista_inventario.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rolagem_itens.add_child(lista_inventario)
 
-	var titulo_oficina := Label.new()
-	titulo_oficina.text = "Bancada da Ferraria"
-	titulo_oficina.add_theme_font_size_override("font_size", 13)
-	coluna.add_child(titulo_oficina)
-	var descricao_oficina := Label.new()
-	descricao_oficina.text = "Forje equipamentos com os materiais da sua mochila. A bancada só funciona dentro da Ferraria de Aurélia."
-	descricao_oficina.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	descricao_oficina.add_theme_font_size_override("font_size", 10)
-	coluna.add_child(descricao_oficina)
-	var rolagem_oficina := ScrollContainer.new()
-	rolagem_oficina.custom_minimum_size = Vector2(0, 112)
-	rolagem_oficina.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	coluna.add_child(rolagem_oficina)
-	lista_oficina = VBoxContainer.new()
-	lista_oficina.add_theme_constant_override("separation", 4)
-	lista_oficina.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rolagem_oficina.add_child(lista_oficina)
+	_criar_painel_oficina()
 
+
+func _criar_painel_oficina() -> void:
+	painel_oficina = PanelContainer.new()
+	painel_oficina.name = "PainelFerraria"
+	TEMA_VISUAL.aplicar(painel_oficina)
+	painel_oficina.anchor_left = 0.5
+	painel_oficina.anchor_right = 0.5
+	painel_oficina.anchor_top = 0.5
+	painel_oficina.anchor_bottom = 0.5
+	painel_oficina.offset_left = -150.0
+	painel_oficina.offset_right = 150.0
+	painel_oficina.offset_top = -190.0
+	painel_oficina.offset_bottom = 190.0
+	painel_oficina.visible = false
+	painel_oficina.z_index = 130
+	add_child(painel_oficina)
+
+	var coluna_oficina := VBoxContainer.new()
+	coluna_oficina.add_theme_constant_override("separation", 6)
+	painel_oficina.add_child(coluna_oficina)
+	var titulo := Label.new()
+	titulo.text = "FERRARIA DE AURÉLIA"
+	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	titulo.add_theme_font_size_override("font_size", 15)
+	coluna_oficina.add_child(titulo)
+	var descricao := Label.new()
+	descricao.text = "Bram trabalha na bancada. Escolha uma receita; os materiais serão consumidos somente após a confirmação do servidor."
+	descricao.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	descricao.add_theme_font_size_override("font_size", 10)
+	coluna_oficina.add_child(descricao)
+	var rolagem := ScrollContainer.new()
+	rolagem.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	rolagem.custom_minimum_size = Vector2(0.0, 250.0)
+	coluna_oficina.add_child(rolagem)
+	lista_oficina = VBoxContainer.new()
+	lista_oficina.add_theme_constant_override("separation", 5)
+	lista_oficina.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rolagem.add_child(lista_oficina)
 	mensagem = Label.new()
-	mensagem.text = "As alterações são confirmadas pelo servidor."
+	mensagem.text = "Receitas e materiais serão conferidos no servidor."
 	mensagem.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	mensagem.add_theme_font_size_override("font_size", 11)
-	coluna.add_child(mensagem)
+	mensagem.add_theme_font_size_override("font_size", 10)
+	coluna_oficina.add_child(mensagem)
+	var fechar := Button.new()
+	fechar.text = "Fechar"
+	fechar.pressed.connect(func() -> void: painel_oficina.visible = false)
+	coluna_oficina.add_child(fechar)
+
+func abrir_oficina() -> bool:
+	if not _oficina_disponivel or not is_instance_valid(painel_oficina):
+		return false
+	_atualizar_oficina()
+	painel_oficina.visible = true
+	return true
 
 func _alternar_painel() -> void:
 	painel.visible = not painel.visible
@@ -204,6 +238,8 @@ func definir_oficina_disponivel(disponivel: bool) -> void:
 	_oficina_disponivel = disponivel
 	if is_instance_valid(lista_oficina):
 		_atualizar_oficina()
+	if not disponivel and is_instance_valid(painel_oficina):
+		painel_oficina.visible = false
 
 func _atualizar_oficina() -> void:
 	if not is_instance_valid(lista_oficina):
