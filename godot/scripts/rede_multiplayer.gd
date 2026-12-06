@@ -1264,6 +1264,17 @@ func _registrar_missoes_iniciais() -> void:
 				{"id": "visitar_placa", "tipo": "visitar_local", "alvoId": "placa_clareira", "quantidade": 1},
 				{"id": "visitar_abrigo", "tipo": "visitar_local", "alvoId": "abrigo_viajante", "quantidade": 1}
 			]
+		},
+		{
+			"id": "ronda_dos_abrigos",
+			"npcId": "orven_guilda",
+			"titulo": "Ronda dos Abrigos",
+			"descricao": "Orven precisa confirmar se os abrigos do vigia e de materiais continuam seguros. Visite os dois postos na Clareira Inicial e retorne à guilda para receber sua recompensa.",
+			"dificuldade": "facil",
+			"objetivos": [
+				{"id": "visitar_abrigo_vigia", "tipo": "visitar_local", "alvoId": "abrigo_vigia", "quantidade": 1},
+				{"id": "visitar_abrigo_materiais", "tipo": "visitar_local", "alvoId": "abrigo_materiais", "quantidade": 1}
+			]
 		}
 	]
 	for oferta in ofertas:
