@@ -286,6 +286,11 @@ const LIMITE_MEMBROS_ALLY := 4
 
 var _ciclo_servidor_em_andamento := false
 var _inicializacao_servidor_concluida := false
+## Controle global por habitat: evita disparos duplicados durante exploração concorrente.
+var _geracoes_fauna_habitat_em_andamento: Dictionary = {}
+var _ultima_tentativa_fauna_habitat_ms: Dictionary = {}
+const LIMITE_MINIMO_ESPECIES_POR_HABITAT := 3
+const INTERVALO_TENTATIVA_FAUNA_HABITAT_MS := 900000
 
 func _process(_delta: float) -> void:
 	if multiplayer.multiplayer_peer == null or not multiplayer.is_server() or not _inicializacao_servidor_concluida or _ciclo_servidor_em_andamento or _encerrando_persistencia_global:
@@ -1365,6 +1370,9 @@ func _registrar_visita_local_confirmada(peer_id: int, posicao: Vector2) -> void:
 	var geracao_visita := int(_geracao_sessao_por_peer.get(peer_id, -1))
 	if not _sessao_peer_ativa(peer_id, uid_visita, geracao_visita):
 		return
+	# A exploração do habitat é o gatilho real da fauna dinâmica. O processo é
+	# desacoplado da visita a NPC/local e nunca bloqueia o pacote de movimento.
+	_avaliar_geracao_fauna_por_descoberta(posicao)
 	var local_id := SISTEMA_LOCAIS_MISSOES.obter_local_visitado(posicao)
 	var local_anterior := str(_local_visitado_atual_por_peer.get(peer_id, ""))
 	if local_id == local_anterior:
@@ -1400,6 +1408,46 @@ func _registrar_visita_local_confirmada(peer_id: int, posicao: Vector2) -> void:
 	if bool(resultado.get("ok", false)):
 		cooldowns[local_id] = agora
 		_ultimo_evento_visita_por_peer[peer_id] = cooldowns
+
+## Verifica o catálogo ao descobrir um habitat. Só o host consulta e solicita IA;
+## espécies já persistidas são reutilizadas e a chave impede rajadas de jogadores.
+func _avaliar_geracao_fauna_por_descoberta(posicao: Vector2) -> void:
+	if not multiplayer.is_server() or _encerrando_persistencia_global:
+		return
+	var contexto := SISTEMA_AMBIENTES_MUNDO.obter_contexto(posicao)
+	if contexto.is_empty() or str(contexto.get("terreno", "")) == "urbano":
+		return
+	var ecossistema := str(contexto.get("ecossistemaId", ""))
+	var bioma := str(contexto.get("bioma", ""))
+	var habitat := str(contexto.get("habitat", ""))
+	if ecossistema.is_empty() or bioma.is_empty() or habitat.is_empty():
+		return
+	var chave := "%s|%s|%s" % [ecossistema, bioma, habitat]
+	if _geracoes_fauna_habitat_em_andamento.has(chave):
+		return
+	var agora := Time.get_ticks_msec()
+	var ultima := int(_ultima_tentativa_fauna_habitat_ms.get(chave, -INTERVALO_TENTATIVA_FAUNA_HABITAT_MS))
+	if agora - ultima < INTERVALO_TENTATIVA_FAUNA_HABITAT_MS:
+		return
+	var especies_existentes := _repositorio_criaturas.listar_criaturas_do_habitat(ecossistema, bioma, habitat)
+	if especies_existentes.size() >= LIMITE_MINIMO_ESPECIES_POR_HABITAT:
+		return
+	if _repositorio_mundo_remoto == null or not _repositorio_mundo_remoto.lease_ativa:
+		return
+	_geracoes_fauna_habitat_em_andamento[chave] = true
+	_ultima_tentativa_fauna_habitat_ms[chave] = agora
+	var contexto_geracao := contexto.duplicate(true)
+	# Lagos e rios seguros ainda podem abrigar fauna; perigo 1 é o piso técnico
+	# do gerador, não uma alteração na dificuldade de encontro do mundo.
+	contexto_geracao["perigoBase"] = maxi(1, int(contexto_geracao.get("perigoBase", 1)))
+	var faltam := maxi(1, LIMITE_MINIMO_ESPECIES_POR_HABITAT - especies_existentes.size())
+	var quantidade := clampi(faltam + 2, 3, 7)
+	var resultado: Dictionary = await solicitar_geracao_populacao_ecossistema_servidor(contexto_geracao, quantidade)
+	_geracoes_fauna_habitat_em_andamento.erase(chave)
+	if bool(resultado.get("ok", false)):
+		print("FAUNA DINÂMICA: habitat %s recebeu %d espécies catalogadas; total solicitado %d." % [chave, int(resultado.get("registradas", 0)), quantidade])
+	else:
+		push_warning("FAUNA DINÂMICA: geração de %s adiada; nova tentativa após o intervalo de segurança. %s" % [chave, str(resultado.get("erro", resultado.get("falhas", [])))])
 
 func concluir_missao_mundo(peer_id: int, missao_id: String) -> Dictionary:
 	if not _pode_alterar_missao(peer_id):
