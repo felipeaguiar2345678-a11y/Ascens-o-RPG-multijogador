@@ -44,28 +44,29 @@ static func _gerar_nos_contextuais() -> Array:
 			if contexto.is_empty() or bool(contexto.get("agua", false)) or str(contexto.get("terreno", "")) == "urbano":
 				indice_y += 1
 				continue
-			var opcoes := _opcoes_do_bioma(str(contexto.get("bioma", "")))
+			var opcoes := _opcoes_do_ecossistema(str(contexto.get("ecossistemaId", "")))
 			if opcoes.is_empty():
 				indice_y += 1
 				continue
 			var recurso: Dictionary = opcoes[rng.randi_range(0, opcoes.size() - 1)].duplicate(true)
 			var bioma := str(contexto.get("bioma", ""))
-			var id := "coleta_%s_%02d_%02d" % [bioma, indice_x, indice_y]
+			var ecossistema := str(contexto.get("ecossistemaId", ""))
+			var id := "coleta_%s_%02d_%02d" % [ecossistema, indice_x, indice_y]
 			recurso["id"] = id
 			recurso["x"] = posicao.x
 			recurso["y"] = posicao.y
 			recurso["bioma"] = bioma
-			recurso["ecossistemaId"] = str(contexto.get("ecossistemaId", ""))
+			recurso["ecossistemaId"] = ecossistema
 			resultado.append(recurso)
 			indice_y += 1
 		indice_x += 1
 	return resultado
 
-static func _opcoes_do_bioma(bioma: String) -> Array:
+static func _opcoes_do_ecossistema(ecossistema: String) -> Array:
 	var madeira := {"tipo":"madeira","nome":"Árvore Arcana","itemId":"madeira_arcana","itemNome":"Madeira Arcana","quantidade":2,"raridade":"incomum","respawnSegundos":900}
 	var erva := {"tipo":"erva","nome":"Erva Lunar","itemId":"erva_lunar","itemNome":"Erva Lunar","quantidade":2,"raridade":"incomum","respawnSegundos":600}
 	var fungo := {"tipo":"fungo","nome":"Cogumelo Arcano","itemId":"cogumelo_arcano","itemNome":"Cogumelo Arcano","quantidade":1,"raridade":"raro","respawnSegundos":1200}
-	match bioma:
+	match ecossistema:
 		"floresta_arcana":
 			return [madeira, madeira, erva, fungo, fungo]
 		"deserto_ancestral":
