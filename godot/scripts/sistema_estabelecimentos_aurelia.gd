@@ -6,11 +6,13 @@ extends RefCounted
 const CENTRO_CIDADE_MUNDO_2D := Vector2(1260.0, 1010.0)
 const PROFUNDIDADE_AREA_PORTA_3D := 1.05
 const ESCALA_3D_POR_PIXEL := 20.0
+## Coordenadas extraídas das oito primeiras quadras desenhadas em _desenhar_aurelia().
+## O deslocamento vertical de +400 px é aplicado pelo desenho do mapa 2D.
 const POSICOES_RELATIVAS_ESTABELECIMENTOS_2D := [
-	Vector2(-126.0, -132.0), Vector2(54.0, -151.0),
-	Vector2(151.0, -28.0), Vector2(58.0, 151.0),
-	Vector2(-132.0, 119.0), Vector2(-145.0, -66.0),
-	Vector2(78.0, -78.0), Vector2(-78.0, 84.0)
+	Vector2(-126.0, -132.0), Vector2(-42.0, -157.0),
+	Vector2(54.0, -151.0), Vector2(139.0, -118.0),
+	Vector2(151.0, -28.0), Vector2(132.0, 91.0),
+	Vector2(58.0, 151.0), Vector2(-42.0, 158.0)
 ]
 const ORDEM_ANGULAR_ESTABELECIMENTOS := [
 	"aurelia_ferraria", "aurelia_clinica", "aurelia_mercado_armas",
