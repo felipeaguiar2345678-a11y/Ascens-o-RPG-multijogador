@@ -658,7 +658,7 @@ func conceder_drops(uid: String, drops: Array) -> bool:
 			continue
 		var encontrado := false
 		for existente in inventario:
-			if str(existente.get("itemId", "")) == item_id and str(existente.get("raridade", "")) == raridade and str(existente.get("origemCriaturaId", "")) == str(drop.get("origemCriaturaId", "")) and str(existente.get("familiaMaterialId", "")) == str(drop.get("familiaMaterialId", "")):
+			if str(existente.get("itemId", "")) == item_id and str(existente.get("raridade", "")) == raridade and str(existente.get("origemCriaturaId", "")) == str(drop.get("origemCriaturaId", "")) and str(existente.get("familiaMaterialId", "")) == str(drop.get("familiaMaterialId", "")) and str(existente.get("parteCorporal", "")) == str(drop.get("parteCorporal", "")):
 				existente["quantidade"] = int(existente.get("quantidade", 0)) + quantidade
 				for campo_origem in ["origemCriaturaNome", "origemEcossistemaId", "origemBioma", "origemHabitat", "chanceDropPercentual"]:
 					if drop.has(campo_origem) and not existente.has(campo_origem):
@@ -671,6 +671,7 @@ func conceder_drops(uid: String, drops: Array) -> bool:
 				"nome": str(drop.get("nome", item_id)), "categoria": str(drop.get("categoria", "material")),
 				"raridade": raridade, "quantidade": quantidade,
 				"origemCriaturaId": str(drop.get("origemCriaturaId", "")),
+				"parteCorporal": str(drop.get("parteCorporal", "")),
 				"modeloCompanheiro": drop.get("modeloCompanheiro", {})
 			}
 			for campo_origem in ["origemCriaturaNome", "origemEcossistemaId", "origemBioma", "origemHabitat", "chanceDropPercentual"]:
@@ -1133,7 +1134,8 @@ func conceder_recompensa_encontro(uid: String, encontro_id: String, experiencia:
 		for item_existente in inventario:
 			var mesma_origem := str(item_existente.get("origemCriaturaId", "")) == str(drop.get("origemCriaturaId", ""))
 			var mesma_familia := str(item_existente.get("familiaMaterialId", "")) == str(drop.get("familiaMaterialId", ""))
-			if str(item_existente.get("itemId", "")) == item_id and str(item_existente.get("raridade", "")) == raridade and mesma_origem and mesma_familia:
+			var mesma_parte := str(item_existente.get("parteCorporal", "")) == str(drop.get("parteCorporal", ""))
+			if str(item_existente.get("itemId", "")) == item_id and str(item_existente.get("raridade", "")) == raridade and mesma_origem and mesma_familia and mesma_parte:
 				item_existente["quantidade"] = int(item_existente.get("quantidade", 0)) + quantidade
 				for campo_origem in ["origemCriaturaNome", "origemEcossistemaId", "origemBioma", "origemHabitat", "chanceDropPercentual"]:
 					if drop.has(campo_origem) and not item_existente.has(campo_origem):
@@ -1146,6 +1148,7 @@ func conceder_recompensa_encontro(uid: String, encontro_id: String, experiencia:
 				"nome":str(drop.get("nome", item_id)), "categoria":str(drop.get("categoria", "material")),
 				"raridade":raridade, "quantidade":quantidade,
 				"origemCriaturaId":str(drop.get("origemCriaturaId", "")),
+				"parteCorporal":str(drop.get("parteCorporal", "")),
 				"modeloCompanheiro":drop.get("modeloCompanheiro", {})
 			}
 			for campo_origem in ["origemCriaturaNome", "origemEcossistemaId", "origemBioma", "origemHabitat", "chanceDropPercentual"]:
