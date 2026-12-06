@@ -95,6 +95,8 @@ const SISTEMA_CICLO_NOTURNO = preload("res://scripts/sistema_ciclo_noturno.gd")
 const SISTEMA_EVENTOS_MUNDO = preload("res://scripts/sistema_eventos_mundo.gd")
 const REPOSITORIO_CRIATURAS = preload("res://scripts/repositorio_criaturas_servidor.gd")
 const SISTEMA_SELECAO_ENCONTROS = preload("res://scripts/sistema_selecao_encontros.gd")
+
+const SISTEMA_RESERVAS_ENCONTROS = preload("res://scripts/sistema_reservas_encontros.gd")
 const SISTEMA_AMBIENTES_MUNDO = preload("res://scripts/sistema_ambientes_mundo.gd")
 const SISTEMA_COMPORTAMENTO_CRIATURAS = preload("res://scripts/sistema_comportamento_criaturas.gd")
 const SISTEMA_ECOLOGIA_CRIATURAS = preload("res://scripts/sistema_ecologia_criaturas.gd")
@@ -218,6 +220,7 @@ var _snapshot_catalogo_criaturas_remoto := ""
 var _ultima_gravacao_catalogo_criaturas_ms := 0
 var _catalogo_criaturas_gravacao_em_andamento := false
 var _ultimo_encontro_ms: Dictionary = {}
+var _reservas_encontros = SISTEMA_RESERVAS_ENCONTROS.new()
 ## Intenções temporárias por peer: só entra no co-op quem interagiu com a mesma criatura.
 var _intencao_encontro_por_peer: Dictionary = {}
 var _criaturas_mundo_cache: Dictionary = {}
@@ -6180,6 +6183,8 @@ func tentar_iniciar_encontro_grupo_servidor(
 		for individuo in grupo.get("individuos", []):
 			if not bool(individuo.get("vivo", false)):
 				continue
+			if _reservas_encontros.esta_reservado(str(grupo.get("grupoId", "")), str(individuo.get("individuoId", "")), peer_id, str(_uid_por_peer.get(peer_id, "")), int(Time.get_unix_time_from_system())):
+				continue
 			var dados_posicao: Dictionary = individuo.get("posicaoMundo", {})
 			var posicao := Vector2(float(dados_posicao.get("x", -10000.0)), float(dados_posicao.get("y", -10000.0)))
 			var contexto_individuo := SISTEMA_AMBIENTES_MUNDO.obter_contexto(posicao)
@@ -6256,7 +6261,15 @@ func iniciar_combate_grupo_servidor(peer_id: int, criaturas_servidor: Array) -> 
 		var descoberta := _repositorio_criaturas.registrar_descoberta(uid, str(criatura.get("id", "")))
 		if not bool(descoberta.get("ok", false)):
 			return false
-	_combates_por_peer[peer_id] = {"estado":estado_inicial,"criatura":primeira_criatura,"criaturas":criaturas_catalogadas,"uidSessao":str(_uid_por_peer.get(peer_id, "")),"geracaoSessao":int(_geracao_sessao_por_peer.get(peer_id, -1))}
+	var reserva_grupo_id := str(criaturas_catalogadas[0].get("grupoId", ""))
+	var ids_individuos_reservados: Array = []
+	for criatura_reservada in criaturas_catalogadas:
+		if str(criatura_reservada.get("grupoId", "")) != reserva_grupo_id or str(criatura_reservada.get("individuoId", "")).is_empty():
+			return false
+		ids_individuos_reservados.append(str(criatura_reservada.get("individuoId", "")))
+	if reserva_grupo_id.is_empty() or not _reservas_encontros.reservar(reserva_grupo_id, ids_individuos_reservados, uid, peer_id, int(Time.get_unix_time_from_system())):
+		return false
+	_combates_por_peer[peer_id] = {"estado":estado_inicial,"criatura":primeira_criatura,"criaturas":criaturas_catalogadas,"reservaEncontro":{"grupoId":reserva_grupo_id,"individuos":ids_individuos_reservados},"uidSessao":str(_uid_por_peer.get(peer_id, "")),"geracaoSessao":int(_geracao_sessao_por_peer.get(peer_id, -1))}
 	rpc_id(peer_id, "_receber_estado_combate", estado_inicial)
 	return true
 
@@ -6945,6 +6958,7 @@ func _processar_acao_pve_peer(peer_id: int, acao: String, alvo_selecionado_id: S
 	var salvo: bool = _repositorio_perfis.registrar_recursos_combate(uid, int(estado_jogador.get("vida", 0)), int(estado_jogador.get("mana", 0)), derrotado)
 	if not salvo:
 		_enviar_erro_combate_peer(peer_id, "Não foi possível salvar os recursos da batalha. O resultado foi encerrado sem conceder recompensas.")
+		_liberar_reserva_encontro_combate(peer_id, sessao)
 		_combates_por_peer.erase(peer_id)
 		return
 	var perfil_atualizado: Dictionary = _repositorio_perfis.carregar_ou_criar(uid)
@@ -7131,8 +7145,16 @@ func _processar_acao_pve_peer(peer_id: int, acao: String, alvo_selecionado_id: S
 	var combate_final: Dictionary = _combates_por_peer.get(peer_id, {})
 	if str(combate_final.get("uidSessao", "")) != uid_sessao or int(combate_final.get("geracaoSessao", -1)) != geracao_sessao:
 		return
+	_liberar_reserva_encontro_combate(peer_id, combate_final)
 	_combates_por_peer.erase(peer_id)
 	_enviar_combate_finalizado_peer(peer_id, status, drops)
+
+
+func _liberar_reserva_encontro_combate(peer_id: int, sessao: Dictionary) -> void:
+	var reserva: Dictionary = sessao.get("reservaEncontro", {})
+	if reserva.is_empty():
+		return
+	_reservas_encontros.liberar(str(reserva.get("grupoId", "")), reserva.get("individuos", []), str(sessao.get("uidSessao", "")), peer_id)
 
 func _enviar_erro_combate_peer(peer_id: int, mensagem: String) -> void:
 	if peer_id == multiplayer.get_unique_id():
