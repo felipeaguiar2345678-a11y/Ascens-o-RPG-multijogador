@@ -1,0 +1,179 @@
+extends CanvasLayer
+## Renderiza o interior 3D compartilhado sem substituir o personagem 2D autoritativo.
+## O avatar 2D é projetado sobre o cenário 3D; a posição enviada ao servidor continua local.
+
+const AVATAR = preload("res://scripts/avatar_personagem.gd")
+const CATALOGO = preload("res://scripts/sistema_estabelecimentos_aurelia.gd")
+const TAMANHO_INTERIOR := Vector2(240.0, 200.0)
+const TAMANHO_VIEWPORT := Vector2i(1280, 720)
+
+var viewport_interior: SubViewport
+var camera_interior: Camera3D
+var camada_atores: Node2D
+var ator_jogador: CharacterBody2D
+var avatar_local: Node2D
+var avatares_remotos: Dictionary = {}
+var etiquetas_remotas: Dictionary = {}
+var camada_controles: CanvasLayer
+var estabelecimento_id := ""
+
+
+func configurar(id: String, jogador: CharacterBody2D) -> bool:
+	if not CATALOGO.ESTABELECIMENTOS.has(id) or not is_instance_valid(jogador):
+		return false
+	estabelecimento_id = id
+	ator_jogador = jogador
+	layer = 100
+	var container := SubViewportContainer.new()
+	container.name = "ViewportInterior"
+	container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	container.stretch = true
+	add_child(container)
+
+	viewport_interior = SubViewport.new()
+	viewport_interior.name = "RenderInterior3D"
+	viewport_interior.size = TAMANHO_VIEWPORT
+	viewport_interior.transparent_bg = false
+	viewport_interior.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	container.add_child(viewport_interior)
+
+	var cena_path := str(CATALOGO.obter_estabelecimento(id).get("cena_interior", ""))
+	var recurso := load(cena_path) as PackedScene
+	if recurso == null:
+		push_error("Não foi possível carregar o interior 3D: " + cena_path)
+		return false
+	var interior := recurso.instantiate() as Node3D
+	if interior == null:
+		return false
+	viewport_interior.add_child(interior)
+
+	var ambiente := WorldEnvironment.new()
+	var ambiente_dados := Environment.new()
+	ambiente_dados.background_mode = Environment.BG_COLOR
+	ambiente_dados.background_color = Color("#18231f")
+	ambiente_dados.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	ambiente_dados.ambient_light_color = Color("#d9c9a9")
+	ambiente_dados.ambient_light_energy = 0.72
+	ambiente.environment = ambiente_dados
+	viewport_interior.add_child(ambiente)
+
+	var luz := DirectionalLight3D.new()
+	luz.name = "LuzInterior"
+	luz.rotation_degrees = Vector3(-48.0, -24.0, 0.0)
+	luz.light_energy = 1.15
+	luz.shadow_enabled = true
+	viewport_interior.add_child(luz)
+
+	camera_interior = Camera3D.new()
+	camera_interior.name = "CameraInterior"
+	camera_interior.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera_interior.size = 10.2
+	camera_interior.position = Vector3(0.0, 11.5, 12.0)
+	camera_interior.look_at(Vector3(0.0, 0.0, 0.0), Vector3.UP)
+	camera_interior.current = true
+	viewport_interior.add_child(camera_interior)
+
+	camada_atores = Node2D.new()
+	camada_atores.name = "AtoresProjetados"
+	add_child(camada_atores)
+	camada_controles = get_parent().get_node_or_null("InterfaceMovimento") as CanvasLayer
+	if is_instance_valid(camada_controles):
+		camada_controles.layer = 110
+
+	avatar_local = jogador.get_node_or_null("AvatarPersonagem") as Node2D
+	if is_instance_valid(avatar_local):
+		jogador.remove_child(avatar_local)
+		camada_atores.add_child(avatar_local)
+		avatar_local.z_index = 20
+		_atualizar_posicao_local(jogador.global_position)
+	var camera_2d := jogador.get_node_or_null("Camera2D") as Camera2D
+	if is_instance_valid(camera_2d):
+		camera_2d.enabled = false
+	jogador.visible = false
+	return true
+
+
+func atualizar_posicao_local(posicao: Vector2) -> void:
+	_atualizar_posicao_local(posicao)
+
+
+func atualizar_snapshot(jogadores: Array) -> void:
+	var presentes: Dictionary = {}
+	for registro in jogadores:
+		if not (registro is Dictionary):
+			continue
+		var peer_id := int(registro.get("peer_id", 0))
+		if peer_id <= 0 or peer_id == multiplayer.get_unique_id():
+			continue
+		presentes[peer_id] = true
+		var avatar: Node2D
+		if avatares_remotos.has(peer_id):
+			avatar = avatares_remotos[peer_id] as Node2D
+		else:
+			avatar = AVATAR.new() as Node2D
+			avatar.name = "AvatarInterior_%d" % peer_id
+			camada_atores.add_child(avatar)
+			avatar.z_index = 19
+			avatares_remotos[peer_id] = avatar
+			var etiqueta := Label.new()
+			etiqueta.name = "NomeInterior_%d" % peer_id
+			etiqueta.add_theme_font_size_override("font_size", 9)
+			etiqueta.add_theme_color_override("font_color", Color("#f4dfb2"))
+			etiqueta.add_theme_color_override("font_shadow_color", Color("#241d18"))
+			etiqueta.add_theme_constant_override("shadow_offset_x", 1)
+			etiqueta.add_theme_constant_override("shadow_offset_y", 1)
+			camada_atores.add_child(etiqueta)
+			etiquetas_remotas[peer_id] = etiqueta
+		avatar.configurar(registro.get("perfil_visual", {}))
+		var posicao: Vector2 = registro.get("posicao_local", Vector2(120.0, 160.0))
+		avatar.position = _projetar_posicao(posicao)
+		var nome := str(registro.get("perfil_visual", {}).get("nome", "Aventureiro"))
+		var etiqueta_atual: Label = etiquetas_remotas[peer_id]
+		etiqueta_atual.text = nome
+		etiqueta_atual.position = avatar.position + Vector2(-36.0, -28.0)
+	for peer_var in avatares_remotos.keys():
+		var peer_id := int(peer_var)
+		if presentes.has(peer_id):
+			continue
+		var avatar_antigo: Node = avatares_remotos[peer_id]
+		var etiqueta_antiga: Node = etiquetas_remotas.get(peer_id)
+		avatares_remotos.erase(peer_id)
+		etiquetas_remotas.erase(peer_id)
+		if is_instance_valid(avatar_antigo):
+			avatar_antigo.queue_free()
+		if is_instance_valid(etiqueta_antiga):
+			etiqueta_antiga.queue_free()
+
+
+func esta_na_area_de_saida(posicao: Vector2) -> bool:
+	return posicao.y >= 164.0 and absf(posicao.x - 120.0) <= 32.0
+
+
+func desmontar() -> void:
+	if is_instance_valid(avatar_local) and is_instance_valid(ator_jogador):
+		if is_instance_valid(avatar_local.get_parent()):
+			avatar_local.get_parent().remove_child(avatar_local)
+		ator_jogador.add_child(avatar_local)
+		avatar_local.position = Vector2.ZERO
+		avatar_local.z_index = 0
+	if is_instance_valid(ator_jogador):
+		ator_jogador.visible = true
+		var camera_2d := ator_jogador.get_node_or_null("Camera2D") as Camera2D
+		if is_instance_valid(camera_2d):
+			camera_2d.enabled = true
+	if is_instance_valid(camada_controles):
+		camada_controles.layer = 1
+
+
+func _atualizar_posicao_local(posicao: Vector2) -> void:
+	if is_instance_valid(avatar_local):
+		avatar_local.position = _projetar_posicao(posicao)
+
+
+func _projetar_posicao(posicao: Vector2) -> Vector2:
+	if not is_instance_valid(camera_interior):
+		return Vector2.ZERO
+	var x := (posicao.x / TAMANHO_INTERIOR.x) * 12.0 - 6.0
+	var z := (posicao.y / TAMANHO_INTERIOR.y) * 10.0 - 5.0
+	var projetada := camera_interior.unproject_position(Vector3(x, 0.025, z))
+	return projetada * Vector2(0.5, 0.5)
