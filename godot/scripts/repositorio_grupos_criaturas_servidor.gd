@@ -286,7 +286,7 @@ func fugir_da_devastacao(grupo_id: String, centro_zona: Vector2, raio_zona: floa
 			if bool(individuo.get("vivo", true)):
 				individuo["estadoMundo"] = "fugindo_da_devastacao"
 			individuos_novos.append(individuo)
-		if validar_terreno and (not SISTEMA_AMBIENTES_MUNDO.contexto_corresponde_a_especie(SISTEMA_AMBIENTES_MUNDO.obter_contexto(centro_novo), especie_destino) or individuos_novos.size() != individuos.size()):
+		if validar_terreno and (not _territorio_corresponde_a_ecologia(centro_novo, raio_novo, especie_destino) or individuos_novos.size() != individuos.size()):
 			continue
 		grupo["individuos"] = individuos_novos if validar_terreno else _posicionar_individuos_migracao_legada(individuos, centro_atual, centro_novo, raio_novo)
 		var territorio_origem := territorio_atual.duplicate(true)
@@ -321,6 +321,20 @@ func _posicao_corresponde_a_ecologia(posicao: Vector2, ecossistema: String, biom
 		return false
 	var contexto := SISTEMA_AMBIENTES_MUNDO.obter_contexto(posicao)
 	return str(contexto.get("ecossistemaId", "")) == ecossistema and str(contexto.get("bioma", "")) == bioma and str(contexto.get("habitat", "")) == habitat
+
+
+## Exige que o território inteiro permaneça no habitat declarado, não apenas seu centro.
+func _territorio_corresponde_a_ecologia(centro: Vector2, raio: float, especie: Dictionary) -> bool:
+	if raio <= 0.0 or especie.is_empty():
+		return false
+	if not SISTEMA_AMBIENTES_MUNDO.contexto_corresponde_a_especie(SISTEMA_AMBIENTES_MUNDO.obter_contexto(centro), especie):
+		return false
+	for indice in range(8):
+		var angulo := TAU * float(indice) / 8.0
+		var amostra := centro + Vector2(cos(angulo), sin(angulo)) * raio
+		if not SISTEMA_AMBIENTES_MUNDO.contexto_corresponde_a_especie(SISTEMA_AMBIENTES_MUNDO.obter_contexto(amostra), especie):
+			return false
+	return true
 
 
 ## Mantém o deslocamento proporcional dos grupos históricos sem reclassificar
@@ -401,7 +415,11 @@ func retornar_da_devastacao(grupo_id: String, marcas_ativas: Array, agora_unix: 
 	var ecossistema_origem := str(retorno.get("ecossistemaId", ""))
 	var bioma_origem := str(retorno.get("bioma", ""))
 	var habitat_origem := str(retorno.get("habitat", ""))
-	if validar_terreno_retorno and not _posicao_corresponde_a_ecologia(centro_destino, ecossistema_origem, bioma_origem, habitat_origem):
+	var especie_destino_retorno := especie_origem.duplicate(true)
+	especie_destino_retorno["ecossistemaId"] = ecossistema_origem
+	especie_destino_retorno["bioma"] = bioma_origem
+	especie_destino_retorno["habitat"] = habitat_origem
+	if validar_terreno_retorno and not _territorio_corresponde_a_ecologia(centro_destino, raio_destino, especie_destino_retorno):
 		return {"ok":true,"retornou":false,"motivo":"habitat_incompativel"}
 	var individuos: Array = grupo.get("individuos", [])
 	for indice in range(individuos.size()):
