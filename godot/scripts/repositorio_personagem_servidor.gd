@@ -768,6 +768,40 @@ func consumir_consumivel_combate(uid: String, item_id: String) -> Dictionary:
 		return {"ok":true,"efeito":efeito,"valor":percentual,"nome":nome,"perfil":perfil.duplicate(true)}
 	return {"ok":false,"erro":"Essa poção não está na mochila."}
 
+## Tratamento completo da clínica. O preço e a cura são definidos pelo servidor.
+func tratar_na_clinica(uid: String) -> Dictionary:
+	if not _uid_valido(uid):
+		return {"ok":false,"erro":"Conta inválida."}
+	var perfil := carregar_ou_criar(uid)
+	if perfil.is_empty() or not bool(perfil.get("personagemCriado", false)):
+		return {"ok":false,"erro":"Personagem não encontrado."}
+	var atributos_base := {
+		"forca":int(perfil.get("forca",5)),"inteligencia":int(perfil.get("inteligencia",5)),
+		"agilidade":int(perfil.get("agilidade",5)),"vitalidade":int(perfil.get("vitalidade",5)),
+		"espirito":int(perfil.get("espirito",5)),"vidaMaxima":int(perfil.get("vidaMaxima",100)),
+		"manaMaxima":int(perfil.get("manaMaxima",50))
+	}
+	var efetivos := SistemaEquipamentos.calcular_atributos_efetivos(atributos_base, perfil.get("equipamentos", {}), str(perfil.get("classeId", "")))
+	var vida_maxima := maxi(1, int(efetivos.get("vidaMaxima", 100)))
+	var mana_maxima := maxi(0, int(efetivos.get("manaMaxima", 50)))
+	var vida_atual := clampi(int(perfil.get("vida", vida_maxima)), 0, vida_maxima)
+	var mana_atual := clampi(int(perfil.get("mana", mana_maxima)), 0, mana_maxima)
+	if vida_atual >= vida_maxima and mana_atual >= mana_maxima:
+		return {"ok":false,"erro":"Sua vida e mana já estão completas."}
+	var saldo := SistemaMoedas.normalizar(perfil.get("moedas", {}))
+	var preco := 25
+	if SistemaMoedas.valor_total_em_bronze(saldo) < preco:
+		return {"ok":false,"erro":"Você precisa de 25 Bronzhar para o tratamento completo."}
+	var saldo_atualizado := _deduzir_valor_moedas(saldo, preco)
+	if saldo_atualizado.is_empty():
+		return {"ok":false,"erro":"Não foi possível calcular o pagamento do tratamento."}
+	perfil["moedas"] = saldo_atualizado
+	perfil["vida"] = vida_maxima
+	perfil["mana"] = mana_maxima
+	if not salvar(uid, perfil):
+		return {"ok":false,"erro":"O tratamento não foi confirmado; nenhum pagamento foi concluído."}
+	return {"ok":true,"perfil":perfil.duplicate(true),"precoBronze":preco}
+
 func usar_consumivel(uid: String, item_id: String) -> Dictionary:
 	if not _uid_valido(uid):
 		return {"ok":false,"erro":"Conta inválida."}
