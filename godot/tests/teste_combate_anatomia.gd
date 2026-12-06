@@ -86,6 +86,9 @@ func _initialize() -> void:
 	criatura_coop["vida"] = 100000
 	criatura_coop["vidaMaxima"] = 100000
 	var estado_coop := SistemaCombateCooperativo.criar_estado(criatura_coop, participantes_coop)
+	if estado_coop.is_empty():
+		_falhar("Não foi possível criar o combate cooperativo individual de teste.")
+		return
 	var coop_anatomia_registrada := false
 	for semente_coop in range(1, 30):
 		var uid_turno := str(estado_coop.get("participantes", [])[int(estado_coop.get("indiceTurno", 0))].get("uid", ""))
@@ -104,6 +107,9 @@ func _initialize() -> void:
 	criatura_coop_grupo["individuoId"] = "individuo_coop_anatomico"
 	criatura_coop_grupo["grupoId"] = "grupo_coop_anatomico"
 	var estado_coop_grupo := SistemaCombateCooperativo.criar_estado_grupo([criatura_coop_grupo], participantes_coop)
+	if estado_coop_grupo.is_empty():
+		_falhar("Não foi possível criar o combate cooperativo de grupo de teste.")
+		return
 	var coop_grupo_anatomia_registrada := false
 	for semente_coop_grupo in range(1, 30):
 		var indice_coop := int(estado_coop_grupo.get("indiceTurno", 0))
