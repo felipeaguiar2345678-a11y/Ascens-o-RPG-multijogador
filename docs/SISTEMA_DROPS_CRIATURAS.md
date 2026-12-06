@@ -18,7 +18,7 @@ A categoria e o identificador do item vêm da tabela da criatura. O motor não l
 
 ## Diversidade mínima por criatura
 
-A geração solicita de 4 a 8 entradas de drop por espécie, preferindo 4 a 6 materiais próprios e no máximo 2 equipamentos. A validação determinística rejeita tabelas com menos de 3 materiais, menos de 2 famílias materiais distintas ou `itemId` repetido. Chefes também precisam cumprir a variedade de materiais; o equipamento especial garantido é adicional, não substitui os materiais.
+A geração solicita de 4 a 8 entradas de drop por espécie, preferindo 4 a 6 materiais próprios e no máximo 2 equipamentos. A validação determinística rejeita tabelas com menos de 3 materiais, menos de 2 famílias materiais distintas, menos de 2 partes anatômicas distintas ou `itemId` repetido. Chefes também precisam cumprir a variedade de materiais; o equipamento especial garantido é adicional, não substitui os materiais.
 
 A composição deve refletir a anatomia e ecologia daquela espécie: criaturas diferentes não devem compartilhar automaticamente a mesma lista genérica de couro e osso. A IA pode combinar partes anatômicas, secreções, venenos, cristais e essências apenas quando fizerem sentido para o organismo e o habitat. A regra é aplicada antes do registro persistente, e a ferraria só exibe materiais realmente existentes no catálogo.
 
@@ -30,7 +30,7 @@ O motor aplica multiplicadores de chance por raridade. Esses valores são parâm
 
 ## Condições da batalha
 
-A tabela pode associar um material a uma parte corporal por meio do campo opcional `parteCorporal`, restrito a um vocabulário anatômico validado. O gerador deve declarar obrigatoriamente a origem real de cada material; a validação rejeita origem ausente, partes desconhecidas e combinações incompatíveis entre família e anatomia (por exemplo, couro vindo de garras). Cada criatura precisa distribuir seus materiais por pelo menos duas partes corporais distintas. Equipamentos devem declarar origem corporal vazia. O contexto da batalha informa quais partes foram danificadas ou preservadas:
+A criatura declara `anatomia.partesCorporais`, uma lista própria das partes que realmente possui. Cada material deve declarar obrigatoriamente `parteCorporal` e apontar para uma parte dessa lista; a validação rejeita origem ausente, partes desconhecidas e combinações incompatíveis entre família e anatomia (por exemplo, couro vindo de garras). Cada criatura precisa distribuir seus materiais por pelo menos duas partes corporais distintas. Equipamentos devem declarar origem corporal vazia. O contexto da batalha informa quais partes foram danificadas ou preservadas:
 - Parte danificada: o material correspondente não é gerado.
 - Parte intacta: chance de obtenção recebe bônus.
 - Sem informação: chance normal.
