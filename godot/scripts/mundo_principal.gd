@@ -17,6 +17,8 @@ const RECURSO_FUNGO_COLETA: Texture2D = preload("res://assets/biomas/recurso_fun
 const MAPA_TILED_SCRIPT = preload("res://scripts/mapa_tiled_runtime.gd")
 const SISTEMA_LOJA_AURELIA = preload("res://scripts/sistema_loja_aurelia.gd")
 const SISTEMA_GUARDA_AURELIA = preload("res://scripts/sistema_guarda_aurelia.gd")
+const SISTEMA_ESTABELECIMENTOS_AURELIA = preload("res://scripts/sistema_estabelecimentos_aurelia.gd")
+const APRESENTACAO_INTERIOR = preload("res://scripts/apresentacao_interior_estabelecimento.gd")
 
 const TAMANHO_MUNDO := Vector2(2400.0, 2400.0)
 const Geometria = preload("res://scripts/sistema_geometria_mundo.gd")
@@ -161,6 +163,12 @@ var botao_coletar_recurso: Button
 var recurso_proximo_id := ""
 var aguardando_coleta_recurso := false
 var _transicao_para_ally_em_andamento := false
+var botao_entrada_estabelecimento: Button
+var estabelecimento_proximo_id := ""
+var estabelecimento_atual_id := ""
+var apresentacao_interior: CanvasLayer
+var snapshot_interior_pendente: Array = []
+var aguardando_transicao_estabelecimento := false
 
 var tempo_animacao_agua := 0.0
 var acumulador_redesenho_agua := 0.0
@@ -183,6 +191,7 @@ func _process(delta: float) -> void:
 	_atualizar_interface_guarda_aurelia()
 	_atualizar_interface_loja_aurelia()
 	_atualizar_interface_coleta_recursos()
+	_atualizar_interacao_estabelecimentos()
 	var ataque: Dictionary = estado_serpente_publico.get("ataquePreparando", {})
 	var sopro_preparando := str(ataque.get("id", "")) == "sopro_primordial"
 	var instante_devastacao := int(estado_serpente_publico.get("ultimaDevastacaoUnix", 0))
@@ -213,6 +222,12 @@ func _ready() -> void:
 		if perfil.carregar_snapshot(snapshot, RedeMultiplayer.uid_autenticado):
 			jogador.position = perfil.posicao_mundo
 	add_child(jogador)
+	estabelecimento_atual_id = str(snapshot.get("estabelecimentoAtual", ""))
+	if SISTEMA_ESTABELECIMENTOS_AURELIA.ESTABELECIMENTOS.has(estabelecimento_atual_id):
+		jogador.position = Vector2(float(snapshot.get("posicaoInteriorX", 120.0)), float(snapshot.get("posicaoInteriorY", 160.0)))
+		jogador.definir_modo_interior(true)
+	else:
+		estabelecimento_atual_id = ""
 	apresentacao_mundo_25d = get_node_or_null("ApresentacaoMundo25D") as CanvasLayer
 	if is_instance_valid(apresentacao_mundo_25d) and apresentacao_mundo_25d.has_method("conectar_ator_jogador_2d"):
 		if not bool(apresentacao_mundo_25d.call("conectar_ator_jogador_2d", jogador)):
@@ -243,6 +258,10 @@ func _ready() -> void:
 	RedeMultiplayer.anuncio_celeste_recebido.connect(_mostrar_anuncio_evento_celeste)
 	RedeMultiplayer.estado_serpente_mundo_atualizado.connect(_receber_estado_serpente)
 	RedeMultiplayer.aventura_sala_atualizada.connect(_ao_receber_aventura_sala)
+	if not RedeMultiplayer.resultado_transicao_estabelecimento.is_connected(_ao_resultado_transicao_estabelecimento):
+		RedeMultiplayer.resultado_transicao_estabelecimento.connect(_ao_resultado_transicao_estabelecimento)
+	if not RedeMultiplayer.interior_estabelecimento_atualizado.is_connected(_ao_snapshot_interior_estabelecimento):
+		RedeMultiplayer.interior_estabelecimento_atualizado.connect(_ao_snapshot_interior_estabelecimento)
 	_receber_estado_serpente(RedeMultiplayer.obter_estado_serpente_mundo_publico())
 	RedeMultiplayer.grupos_selvagens_recebidos.connect(_carregar_individuos_grupos)
 	RedeMultiplayer.posicoes_grupos_selvagens_atualizadas.connect(_atualizar_posicoes_grupos)
@@ -278,6 +297,9 @@ func _ready() -> void:
 	_criar_mercador_aurelia()
 	_criar_interface_loja_aurelia()
 	_criar_interface_coleta_recursos()
+	_criar_interface_portas_estabelecimentos()
+	if not estabelecimento_atual_id.is_empty():
+		_abrir_apresentacao_interior(estabelecimento_atual_id)
 	RedeMultiplayer.resultado_coleta_recurso.connect(_ao_resultado_coleta_recurso)
 	RedeMultiplayer.resultado_compra_loja.connect(_ao_resultado_compra_loja)
 	RedeMultiplayer.resultado_venda_loja.connect(_ao_resultado_venda_loja)
@@ -2496,6 +2518,153 @@ func _desenhar_floresta_detalhada() -> void:
 			continue
 		var escala_fungo := 0.72 + float(i % 4) * 0.14
 		draw_texture_rect(FUNGOS_ARCANOS, Rect2(cogumelo + Vector2(-31.0, -44.0) * escala_fungo, Vector2(62.0, 50.0) * escala_fungo), false, cor_subbosque)
+
+
+
+func _criar_interface_portas_estabelecimentos() -> void:
+	var camada := CanvasLayer.new()
+	camada.name = "InterfacePortasEstabelecimentos"
+	camada.layer = 25
+	add_child(camada)
+	botao_entrada_estabelecimento = Button.new()
+	botao_entrada_estabelecimento.name = "EntrarEstabelecimento"
+	botao_entrada_estabelecimento.anchor_left = 1.0
+	botao_entrada_estabelecimento.anchor_right = 1.0
+	botao_entrada_estabelecimento.anchor_top = 1.0
+	botao_entrada_estabelecimento.anchor_bottom = 1.0
+	botao_entrada_estabelecimento.offset_left = -166.0
+	botao_entrada_estabelecimento.offset_right = -18.0
+	botao_entrada_estabelecimento.offset_top = -74.0
+	botao_entrada_estabelecimento.offset_bottom = -24.0
+	botao_entrada_estabelecimento.custom_minimum_size = Vector2(148.0, 50.0)
+	botao_entrada_estabelecimento.text = "Entrar"
+	botao_entrada_estabelecimento.visible = false
+	botao_entrada_estabelecimento.add_theme_font_size_override("font_size", 12)
+	botao_entrada_estabelecimento.add_theme_color_override("font_color", Color("#f4dfb2"))
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color("#18231f", 0.96)
+	normal.border_color = Color("#b99a5b", 0.92)
+	normal.set_border_width_all(1)
+	normal.set_corner_radius_all(10)
+	normal.content_margin_left = 8
+	normal.content_margin_right = 8
+	normal.content_margin_top = 5
+	normal.content_margin_bottom = 5
+	botao_entrada_estabelecimento.add_theme_stylebox_override("normal", normal)
+	var pressionado := normal.duplicate() as StyleBoxFlat
+	pressionado.bg_color = Color("#30443a", 0.98)
+	botao_entrada_estabelecimento.add_theme_stylebox_override("pressed", pressionado)
+	botao_entrada_estabelecimento.add_theme_stylebox_override("hover", pressionado)
+	botao_entrada_estabelecimento.pressed.connect(_solicitar_entrada_estabelecimento_proximo)
+	camada.add_child(botao_entrada_estabelecimento)
+
+
+func _atualizar_interacao_estabelecimentos() -> void:
+	if not is_instance_valid(jogador):
+		return
+	if not estabelecimento_atual_id.is_empty():
+		if is_instance_valid(apresentacao_interior):
+			apresentacao_interior.call("atualizar_posicao_local", jogador.global_position)
+			if not aguardando_transicao_estabelecimento and bool(apresentacao_interior.call("esta_na_area_de_saida", jogador.global_position)):
+				_solicitar_saida_estabelecimento()
+		if is_instance_valid(botao_entrada_estabelecimento):
+			botao_entrada_estabelecimento.visible = false
+		return
+	if aguardando_transicao_estabelecimento or not is_instance_valid(botao_entrada_estabelecimento):
+		return
+	var melhor_id := ""
+	var menor_distancia := SISTEMA_TRANSICOES_ESTABELECIMENTOS.DISTANCIA_MAXIMA_PORTA_2D
+	for id in SISTEMA_ESTABELECIMENTOS_AURELIA.listar_ids():
+		var porta: Vector2 = SISTEMA_ESTABELECIMENTOS_AURELIA.obter_posicao_porta_mundo_2d(id)
+		var distancia := jogador.global_position.distance_to(porta)
+		if distancia <= menor_distancia:
+			menor_distancia = distancia
+			melhor_id = id
+	estabelecimento_proximo_id = melhor_id
+	botao_entrada_estabelecimento.visible = not melhor_id.is_empty()
+	if not melhor_id.is_empty():
+		var dados := SISTEMA_ESTABELECIMENTOS_AURELIA.obter_estabelecimento(melhor_id)
+		botao_entrada_estabelecimento.text = "Entrar · " + str(dados.get("nome", "Estabelecimento"))
+
+
+func _solicitar_entrada_estabelecimento_proximo() -> void:
+	if estabelecimento_proximo_id.is_empty() or aguardando_transicao_estabelecimento:
+		return
+	aguardando_transicao_estabelecimento = true
+	botao_entrada_estabelecimento.disabled = true
+	jogador.set_physics_process(false)
+	RedeMultiplayer.solicitar_entrar_estabelecimento(estabelecimento_proximo_id)
+
+
+func _solicitar_saida_estabelecimento() -> void:
+	if estabelecimento_atual_id.is_empty() or aguardando_transicao_estabelecimento:
+		return
+	aguardando_transicao_estabelecimento = true
+	jogador.set_physics_process(false)
+	RedeMultiplayer.solicitar_sair_estabelecimento()
+
+
+func _ao_resultado_transicao_estabelecimento(sucesso: bool, mensagem: String, id: String, posicao: Vector2) -> void:
+	if not aguardando_transicao_estabelecimento:
+		return
+	aguardando_transicao_estabelecimento = false
+	if not sucesso:
+		jogador.set_physics_process(true)
+		if is_instance_valid(botao_entrada_estabelecimento):
+			botao_entrada_estabelecimento.disabled = false
+			botao_entrada_estabelecimento.text = mensagem
+			botao_entrada_estabelecimento.visible = estabelecimento_atual_id.is_empty()
+		push_warning("Transição de estabelecimento recusada: " + mensagem)
+		return
+	if estabelecimento_atual_id.is_empty():
+		estabelecimento_atual_id = id
+		jogador.global_position = posicao
+		jogador.definir_modo_interior(true)
+		jogador.set_physics_process(true)
+		if not _abrir_apresentacao_interior(id):
+			push_error("O servidor autorizou a entrada, mas a apresentação 3D não pôde ser criada. Solicitando retorno seguro.")
+			jogador.set_physics_process(false)
+			aguardando_transicao_estabelecimento = true
+			RedeMultiplayer.solicitar_sair_estabelecimento()
+			return
+		if is_instance_valid(botao_entrada_estabelecimento):
+			botao_entrada_estabelecimento.visible = false
+	else:
+		if id != estabelecimento_atual_id:
+			push_warning("O servidor confirmou uma saída de estabelecimento diferente do interior atual.")
+			return
+		if is_instance_valid(apresentacao_interior):
+			apresentacao_interior.call("desmontar")
+			apresentacao_interior.queue_free()
+		apresentacao_interior = null
+		estabelecimento_atual_id = ""
+		jogador.definir_modo_interior(false)
+		jogador.global_position = posicao
+		jogador.set_physics_process(true)
+		snapshot_interior_pendente.clear()
+		if is_instance_valid(botao_entrada_estabelecimento):
+			botao_entrada_estabelecimento.disabled = false
+
+
+func _abrir_apresentacao_interior(id: String) -> bool:
+	var nova_apresentacao := APRESENTACAO_INTERIOR.new() as CanvasLayer
+	add_child(nova_apresentacao)
+	if not bool(nova_apresentacao.call("configurar", id, jogador)):
+		nova_apresentacao.queue_free()
+		return false
+	apresentacao_interior = nova_apresentacao
+	if not snapshot_interior_pendente.is_empty():
+		apresentacao_interior.call("atualizar_snapshot", snapshot_interior_pendente)
+	return true
+
+
+func _ao_snapshot_interior_estabelecimento(estado: Dictionary) -> void:
+	var id := str(estado.get("estabelecimento_id", ""))
+	if id.is_empty():
+		return
+	snapshot_interior_pendente = estado.get("jogadores", []).duplicate(true)
+	if id == estabelecimento_atual_id and is_instance_valid(apresentacao_interior):
+		apresentacao_interior.call("atualizar_snapshot", snapshot_interior_pendente)
 
 
 func _atualizar_proximidade_oficina() -> void:
