@@ -13,6 +13,31 @@ func _initialize() -> void:
 	if not SistemaDrops.validar_tabela(criatura["tabelaDrops"]):
 		_falhar("A tabela de teste deveria ser válida.")
 		return
+	var tabela_criatura := [
+		{"itemId":"osso_lobo","categoria":"material","familiaMaterialId":"osso","raridade":"comum","chance":0.4,"quantidadeMinima":1,"quantidadeMaxima":2},
+		{"itemId":"couro_lobo","categoria":"material","familiaMaterialId":"couro","raridade":"comum","chance":0.3,"quantidadeMinima":1,"quantidadeMaxima":1},
+		{"itemId":"presa_lobo","categoria":"material","familiaMaterialId":"presa","raridade":"incomum","chance":0.2,"quantidadeMinima":1,"quantidadeMaxima":1},
+		{"itemId":"pergaminho_lobo","categoria":"conhecimento","raridade":"raro","chance":0.05,"quantidadeMinima":1,"quantidadeMaxima":1}
+	]
+	if not SistemaDrops.validar_tabela_criatura(tabela_criatura):
+		_falhar("Uma tabela de criatura com três materiais e famílias distintas deveria ser válida.")
+		return
+	var sem_familia := tabela_criatura.duplicate(true)
+	sem_familia[0].erase("familiaMaterialId")
+	if SistemaDrops.validar_tabela_criatura(sem_familia):
+		_falhar("Aceitou material sem família canônica.")
+		return
+	var familia_unica := tabela_criatura.duplicate(true)
+	familia_unica[1]["familiaMaterialId"] = "osso"
+	familia_unica[2]["familiaMaterialId"] = "osso"
+	if SistemaDrops.validar_tabela_criatura(familia_unica):
+		_falhar("Aceitou criatura com apenas uma família material.")
+		return
+	var id_repetido := tabela_criatura.duplicate(true)
+	id_repetido[2]["itemId"] = id_repetido[0]["itemId"]
+	if SistemaDrops.validar_tabela_criatura(id_repetido):
+		_falhar("Aceitou IDs de drops repetidos na mesma criatura.")
+		return
 	var resultados := SistemaDrops.resolver_tabela(criatura["tabelaDrops"], "atividade_teste", {"semente":12345,"periodo":"dia"})
 	if resultados.size() != 2:
 		_falhar("A roleta não registrou todas as tentativas elegíveis.")
@@ -59,7 +84,7 @@ func _initialize() -> void:
 	if not tabela_invocador.is_empty():
 		_falhar("Invocador não deve receber tentativa de ovo.")
 		return
-	print("TESTE DA ROLETA DE DROPS: sucessos, falhas, probabilidades extremas e filtro de inventário aprovados.")
+	print("TESTE DA ROLETA DE DROPS: probabilidades, proveniência, famílias e diversidade material aprovadas.")
 	quit(0)
 
 func _falhar(mensagem: String) -> void:
