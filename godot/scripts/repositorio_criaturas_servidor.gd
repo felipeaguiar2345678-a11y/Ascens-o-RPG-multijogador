@@ -496,7 +496,7 @@ func importar_estado_persistente(payload: Variant) -> bool:
 		var id := str(id_var)
 		var criatura = copia.criaturas[id_var]
 		if not (criatura is Dictionary) or str(criatura.get("id", "")) != id or not validar_criatura(criatura):
-			push_error("Catálogo remoto contém criatura inválida: " + id)
+			push_warning("Catálogo remoto rejeitado por conter criatura inválida: " + id)
 			return false
 	for id_var in copia.estatisticas.keys():
 		var id := str(id_var)
