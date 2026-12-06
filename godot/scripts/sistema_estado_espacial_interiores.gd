@@ -54,6 +54,32 @@ func entrar(
 	return {"ok": true, "estado": estado.duplicate(true), "ocupantes": listar_snapshot(id)}
 
 
+func restaurar(
+	peer_id: int,
+	uid: String,
+	geracao_sessao: int,
+	estabelecimento_id: String,
+	posicao_exterior_confirmada: Vector2,
+	posicao_local_confirmada: Vector2,
+	sessao_ativa: bool,
+	em_combate: bool
+) -> Dictionary:
+	if not _posicao_local_valida(posicao_local_confirmada):
+		return {"ok": false, "erro": "A última posição interna salva é inválida."}
+	var resultado := entrar(peer_id, uid, geracao_sessao, estabelecimento_id, posicao_exterior_confirmada, sessao_ativa, em_combate)
+	if not bool(resultado.get("ok", false)):
+		return resultado
+	var estado: Dictionary = estados_por_peer[peer_id]
+	estado["posicao_local"] = posicao_local_confirmada
+	estados_por_peer[peer_id] = estado
+	resultado["estado"] = estado.duplicate(true)
+	return resultado
+
+
+func _posicao_local_valida(posicao: Vector2) -> bool:
+	return is_finite(posicao.x) and is_finite(posicao.y) and posicao.x >= MARGEM_MOVIMENTO and posicao.x <= LARGURA_INTERIOR - MARGEM_MOVIMENTO and posicao.y >= MARGEM_MOVIMENTO and posicao.y <= ALTURA_INTERIOR - MARGEM_MOVIMENTO
+
+
 func validar_movimento(
 	peer_id: int,
 	uid: String,
