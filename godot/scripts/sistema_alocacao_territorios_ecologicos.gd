@@ -111,7 +111,7 @@ static func _territorio_basico_valido(territorio: Variant) -> bool:
 	var x := float(centro.get("x", -1.0))
 	var y := float(centro.get("y", -1.0))
 	var raio := float(territorio.get("raio", 0.0))
-	return is_finite(x) and is_finite(y) and is_finite(raio) and x >= 0.0 and x <= 2400.0 and y >= 0.0 and y <= 2400.0 and raio >= 20.0 and raio <= 180.0
+	return is_finite(x) and is_finite(y) and is_finite(raio) and x >= 0.0 and x <= 2400.0 and y >= 0.0 and y <= 2400.0 and raio >= 20.0 and raio <= 1000.0
 
 static func _ja_reservado(ocupados: Array, territorio: Dictionary) -> bool:
 	var centro: Dictionary = territorio.get("centro", {})
