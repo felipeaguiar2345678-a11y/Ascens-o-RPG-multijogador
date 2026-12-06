@@ -409,6 +409,6 @@ O servidor também cria estoques ambientais compartilhados por habitat a partir 
 - Dietas detritívoras consomem matéria orgânica
 - Dietas necrófagas consomem carcaças naturais
 
-Cada fonte possui capacidade, estoque inicial, recuperação diária e consumo por indivíduo. O repositório une os consumidores pelo ID da fonte e impede que espécies sem autorização consumam o estoque. Esses estoques são recursos ecológicos abstratos do habitat; ainda não representam objetos de coleta posicionados visualmente no mapa.
+Cada fonte possui capacidade, estoque inicial, recuperação diária e consumo por indivíduo. O repositório une os consumidores pelo ID da fonte e impede que espécies sem autorização consumam o estoque. O catálogo aceita até 256 pools distintos, e cada pool mantém seu próprio timestamp de recuperação para que um estoque não herde tempo de outro. Esses estoques são recursos ecológicos abstratos do habitat; ainda não representam objetos de coleta posicionados visualmente no mapa.
 
 A reconstrução ocorre antes do carregamento dos grupos selvagens. Se houver mudança, o catálogo é sincronizado com D1 antes de o servidor liberar o mundo para os jogadores. Falha de validação ou persistência bloqueia a inicialização para evitar ecologias divergentes.
