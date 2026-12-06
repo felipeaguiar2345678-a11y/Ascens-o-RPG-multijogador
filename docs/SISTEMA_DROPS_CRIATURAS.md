@@ -76,7 +76,7 @@ As receitas antigas deixaram de pedir madeira/erva/cogumelo genéricos: agora pe
 
 ## Progressão de raridade por rank
 
-A validação do Worker limita a raridade máxima dos drops de MATERIAL pelo rank da criatura: E fornece até comum; D até incomum; C até raro; B até épico; A até lendário; S até mítico; SS e SSS até mundo (convertido para divino no catálogo Godot). A IA recebe a mesma regra no prompt, mas a validação determinística do servidor é a autoridade final. Equipamentos seguem sua própria validação de rank e raridade e não são afetados por esse teto de materiais.
+A validação do Worker limita a raridade máxima dos drops de MATERIAL pelo rank da criatura: E fornece até comum; D até incomum; C até raro; B até épico; A até lendário; S até mítico; SS e SSS até mundo (convertido para divino no catálogo Godot). A IA recebe a mesma regra no prompt, mas a validação determinística do servidor é a autoridade final. Equipamentos seguem sua própria validação de rank e raridade e não são afetados por esse teto de materiais. O repositório Godot repete o teto ao validar o catálogo persistido: E=comum, D=incomum, C=raro, B=épico, A=lendário, S=mítico e SS/SSS=divino. Assim, uma resposta remota malformada não consegue registrar materiais acima do rank mesmo que contorne a etapa anterior.
 
 ## Estado honesto
 
