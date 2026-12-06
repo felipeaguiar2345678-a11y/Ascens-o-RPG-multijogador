@@ -146,7 +146,7 @@ func atualizar_snapshot(jogadores: Array) -> void:
 
 
 func esta_na_area_de_saida(posicao: Vector2) -> bool:
-	return posicao.y >= 164.0 and absf(posicao.x - 120.0) <= 32.0
+	return posicao.y >= 172.0 and absf(posicao.x - 120.0) <= 22.0
 
 
 func desmontar() -> void:
