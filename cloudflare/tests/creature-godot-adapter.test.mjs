@@ -27,6 +27,7 @@ test("adapta criatura gerada ao contrato do catálogo sem perder dados originais
       itemId: "escama_arcana",
       nome: "Escama arcana",
       tipo: "MATERIAL",
+      familiaMaterialId: "escama",
       raridade: "LENDÁRIO",
       chancePercentual: 12.5,
       quantidadeMinima: 1,
@@ -53,6 +54,7 @@ test("adapta criatura gerada ao contrato do catálogo sem perder dados originais
     { id: "habilidade_2_olhos_arcanos", nome: "Olhos arcanos" }
   ]);
   assert.equal(adaptada.tabelaDrops[0].raridade, "lendario");
+  assert.equal(adaptada.tabelaDrops[0].familiaMaterialId, "escama");
   assert.equal(adaptada.tabelaDrops[0].chance, 0.125);
   assert.equal(adaptada.tabelaDrops[0].quantidadeMinima, 1);
   assert.equal(adaptada.tabelaDrops[0].quantidadeMaxima, 2);
@@ -152,7 +154,7 @@ test("valida limites de equipamentos e recompensa obrigatória de chefes", async
   };
   const material = {
     itemId: "fibra_teste", nome: "Fibra", descricao: "Material de teste",
-    tipo: "MATERIAL", raridade: "COMUM", chancePercentual: 50, garantido: false,
+    tipo: "MATERIAL", familiaMaterialId: "tecido", raridade: "COMUM", chancePercentual: 50, garantido: false,
     quantidadeMinima: 1, quantidadeMaxima: 2, tipoEquipamento: "",
     raridadeEquipamento: "", rankEquipamento: "E", nivelRequerido: 1,
     atributos: { ...atributos }, efeitoEspecial: ""
@@ -171,7 +173,7 @@ test("valida limites de equipamentos e recompensa obrigatória de chefes", async
 
   const equipamentoChefe = {
     ...material, itemId: "lamina_chefe", nome: "Lâmina do Chefe",
-    tipo: "EQUIPAMENTO", chancePercentual: 100, garantido: true,
+    tipo: "EQUIPAMENTO", familiaMaterialId: "", chancePercentual: 100, garantido: true,
     quantidadeMinima: 1, quantidadeMaxima: 1, tipoEquipamento: "WEAPON",
     raridadeEquipamento: "COMMON", efeitoEspecial: "Corte ancestral"
   };
