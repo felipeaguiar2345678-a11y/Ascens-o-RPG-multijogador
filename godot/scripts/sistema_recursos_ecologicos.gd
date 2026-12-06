@@ -3,7 +3,7 @@ extends RefCounted
 ## Não cria fontes de alimento nem permite consumo por espécies não autorizadas.
 const SEGUNDOS_POR_DIA := 86400.0
 const MAX_DIAS_POR_AVANCO := 3650.0
-const MAXIMO_RECURSOS := 32
+const MAXIMO_RECURSOS := 256
 
 static func validar_configuracoes(configuracoes: Variant) -> bool:
 	if not (configuracoes is Array) or configuracoes.size() > MAXIMO_RECURSOS:
