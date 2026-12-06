@@ -1932,8 +1932,10 @@ func _ao_jogador_desconectado(id_jogador: int) -> void:
 		var estado_desconectado: Dictionary = combate_desconectado.get("estado", {})
 		if str(combate_desconectado.get("uidSessao", "")) == uid_desconectado and str(estado_desconectado.get("status", "")) == SistemaCombate.STATUS_EM_ANDAMENTO:
 			var combate_pendente := combate_desconectado.duplicate(true)
-			combate_pendente["expiraUnix"] = int(Time.get_unix_time_from_system()) + PRAZO_RECONEXAO_COMBATE_SEGUNDOS
+			var agora_desconexao := int(Time.get_unix_time_from_system())
+			combate_pendente["expiraUnix"] = agora_desconexao + PRAZO_RECONEXAO_COMBATE_SEGUNDOS
 			combate_pendente["peerIdReserva"] = id_jogador
+			_renovar_reserva_encontro_combate(id_jogador, combate_pendente)
 			_combates_pendentes_por_uid[uid_desconectado] = combate_pendente
 	_combates_por_peer.erase(id_jogador)
 	_ultima_acao_combate_ms.erase(id_jogador)
@@ -6279,7 +6281,7 @@ func iniciar_combate_grupo_servidor(peer_id: int, criaturas_servidor: Array) -> 
 		ids_individuos_reservados.append(str(criatura_reservada.get("individuoId", "")))
 	if reserva_grupo_id.is_empty() or not _reservas_encontros.reservar(reserva_grupo_id, ids_individuos_reservados, uid, peer_id, int(Time.get_unix_time_from_system())):
 		return false
-	_combates_por_peer[peer_id] = {"estado":estado_inicial,"criatura":primeira_criatura,"criaturas":criaturas_catalogadas,"reservaEncontro":{"grupoId":reserva_grupo_id,"individuos":ids_individuos_reservados},"uidSessao":str(_uid_por_peer.get(peer_id, "")),"geracaoSessao":int(_geracao_sessao_por_peer.get(peer_id, -1))}
+	_combates_por_peer[peer_id] = {"estado":estado_inicial,"criatura":primeira_criatura,"criaturas":criaturas_catalogadas,"reservaEncontro":{"grupoId":reserva_grupo_id,"individuos":ids_individuos_reservados,"peerId":peer_id},"uidSessao":str(_uid_por_peer.get(peer_id, "")),"geracaoSessao":int(_geracao_sessao_por_peer.get(peer_id, -1))}
 	rpc_id(peer_id, "_receber_estado_combate", estado_inicial)
 	return true
 
