@@ -3,6 +3,16 @@ extends RefCounted
 ## Não instancia portas nem interiores: fornece IDs e permissões estáveis para
 ## os sistemas de mundo, interação e servidor consumirem na implementação física.
 
+const CENTRO_CIDADE_MUNDO_2D := Vector2(1260.0, 1010.0)
+const RAIO_PREDIOS_3D := 5.25
+const PROFUNDIDADE_AREA_PORTA_3D := 1.05
+const ESCALA_3D_POR_PIXEL := 20.0
+const ORDEM_ANGULAR_ESTABELECIMENTOS := [
+	"aurelia_ferraria", "aurelia_clinica", "aurelia_mercado_armas",
+	"aurelia_mercado_armaduras", "aurelia_alquimia", "aurelia_guilda",
+	"aurelia_biblioteca", "aurelia_estalagem"
+]
+
 const ESTABELECIMENTOS := {
 	"aurelia_ferraria": {
 		"cena_interior": "res://scenes/interiores/aurelia_ferraria.tscn",
@@ -94,3 +104,15 @@ static func obter_estabelecimento_do_servico(servico: String) -> String:
 		if possui_servico(id, servico):
 			return id
 	return ""
+
+
+## Projeta o centro da AreaEntrada 3D para o plano 2D autoritativo.
+## A fachada aponta para o centro da cidade; a área fica 1,05 unidade à frente.
+static func obter_posicao_porta_mundo_2d(id: String) -> Vector2:
+	var indice := ORDEM_ANGULAR_ESTABELECIMENTOS.find(id)
+	if indice < 0:
+		return Vector2.INF
+	var angulo := TAU * float(indice) / float(ORDEM_ANGULAR_ESTABELECIMENTOS.size())
+	var raio_porta := RAIO_PREDIOS_3D - PROFUNDIDADE_AREA_PORTA_3D
+	var deslocamento := Vector2(cos(angulo), sin(angulo)) * raio_porta * ESCALA_3D_POR_PIXEL
+	return CENTRO_CIDADE_MUNDO_2D + deslocamento
