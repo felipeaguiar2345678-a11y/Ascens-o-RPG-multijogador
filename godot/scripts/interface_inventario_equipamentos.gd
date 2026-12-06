@@ -267,6 +267,7 @@ func _atualizar_oficina() -> void:
 	var inventario: Array = _perfil.get("inventario", [])
 	for receita in SistemaOficina.listar_receitas():
 		var validacao := SistemaOficina.validar_inventario(inventario, str(receita["id"]))
+		var fontes_receita := SistemaOficina.listar_fontes_materiais_receita(_catalogo_drops_ferraria, str(receita["id"]))
 		var linha := VBoxContainer.new()
 		var titulo := Label.new()
 		titulo.text = str(receita["nome"])
@@ -292,11 +293,8 @@ func _atualizar_oficina() -> void:
 				if indice_item < 0 or indice_item < indice_raridade_minima:
 					continue
 				quantidade_possuida += int(item.get("quantidade", 0))
-			for fonte in _catalogo_drops_ferraria:
+			for fonte in fontes_receita:
 				if str(fonte.get("familiaMaterialId", "")) != familia:
-					continue
-				var indice_fonte := SistemaOficina.RARIDADES_ORDEM.find(str(fonte.get("raridade", "comum")).to_lower())
-				if indice_fonte < 0 or indice_fonte < indice_raridade_minima:
 					continue
 				var detalhe_fonte := "%s — %s / %s" % [
 					str(fonte.get("criaturaNome", "Criatura")),
