@@ -14,7 +14,7 @@ func _initialize() -> void:
 		"vidaMaxima":80,"ataque":8,"defesa":4,"manaMaxima":0,
 		"agilidade":7,"poderMagico":0,"experienciaBase":4,"perigo":5,
 		"ecossistemaId":"floresta_arcana","bioma":"bosque","habitat":"floresta",
-		"habilidades":[],"tabelaDrops":[{"itemId":"material_tecido_teste","categoria":"material","familiaMaterialId":"tecido","raridade":"comum","chance":0.4,"quantidadeMinima":1,"quantidadeMaxima":2},{"itemId":"material_osso_teste","categoria":"material","familiaMaterialId":"osso","raridade":"comum","chance":0.25,"quantidadeMinima":1,"quantidadeMaxima":1},{"itemId":"material_essencia_teste","categoria":"material","familiaMaterialId":"essencia_arcana","raridade":"incomum","chance":0.1,"quantidadeMinima":1,"quantidadeMaxima":1}],"chefe":false
+		"habilidades":[],"tabelaDrops":[{"itemId":"material_tecido_teste","categoria":"material","familiaMaterialId":"tecido","raridade":"comum","chance":0.4,"quantidadeMinima":1,"quantidadeMaxima":2},{"itemId":"material_osso_teste","categoria":"material","familiaMaterialId":"osso","raridade":"comum","chance":0.25,"quantidadeMinima":1,"quantidadeMaxima":1},{"itemId":"material_essencia_teste","categoria":"material","familiaMaterialId":"essencia_arcana","raridade":"comum","chance":0.1,"quantidadeMinima":1,"quantidadeMaxima":1}],"chefe":false
 	}
 	var registro := repositorio.registrar_criatura_gerada(criatura)
 	if not bool(registro.get("ok", false)):
