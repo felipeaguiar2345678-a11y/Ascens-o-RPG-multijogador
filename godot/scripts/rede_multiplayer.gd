@@ -1716,6 +1716,13 @@ func _ao_jogador_desconectado(id_jogador: int) -> void:
 	var geracao_desconectada := int(_geracao_sessao_por_peer.get(id_jogador, -1))
 	var interior_desconectado: Dictionary = _estado_espacial_interiores.estados_por_peer.get(id_jogador, {})
 	var estabelecimento_desconectado := str(interior_desconectado.get("estabelecimento_id", ""))
+	if not estabelecimento_desconectado.is_empty() and _perfil_por_peer.has(id_jogador):
+		var perfil_desconectado: Dictionary = _perfil_por_peer[id_jogador]
+		var posicao_local_desconectada: Vector2 = interior_desconectado.get("posicao_local", Vector2(120.0, 160.0))
+		perfil_desconectado["estabelecimentoAtual"] = estabelecimento_desconectado
+		perfil_desconectado["posicaoInteriorX"] = posicao_local_desconectada.x
+		perfil_desconectado["posicaoInteriorY"] = posicao_local_desconectada.y
+		_perfil_por_peer[id_jogador] = perfil_desconectado
 	if not uid_desconectado.is_empty() and geracao_desconectada > 0:
 		_estado_espacial_interiores.remover_sessao(id_jogador, uid_desconectado, geracao_desconectada)
 		if not estabelecimento_desconectado.is_empty():
@@ -2148,7 +2155,24 @@ func _adicionar_jogador_autenticado(id_jogador: int) -> void:
 	await _enviar_estado_global_inicial(id_jogador)
 	if not _sessao_autenticacao_ativa(id_jogador, uid_sessao, geracao_sessao):
 		return
-	rpc("_receber_jogador_entrou", id_jogador, posicao, _perfil_visual_publico(perfil))
+	var interior_restaurado := false
+	var estabelecimento_salvo := str(perfil.get("estabelecimentoAtual", ""))
+	if not estabelecimento_salvo.is_empty():
+		var posicao_local_salva := Vector2(float(perfil.get("posicaoInteriorX", -1.0)), float(perfil.get("posicaoInteriorY", -1.0)))
+		var restauracao: Dictionary = _estado_espacial_interiores.restaurar(id_jogador, uid_sessao, geracao_sessao, estabelecimento_salvo, posicao, posicao_local_salva, true, false)
+		if bool(restauracao.get("ok", false)):
+			interior_restaurado = true
+			_publicar_snapshot_interior(estabelecimento_salvo)
+			var estado_restaurado: Dictionary = restauracao.get("estado", {})
+			_notificar_transicao_estabelecimento(id_jogador, true, "Interior restaurado após reconexão.", estabelecimento_salvo, estado_restaurado.get("posicao_local", posicao_local_salva))
+		else:
+			perfil.erase("estabelecimentoAtual")
+			perfil.erase("posicaoInteriorX")
+			perfil.erase("posicaoInteriorY")
+			_perfil_por_peer[id_jogador] = perfil
+			_salvar_perfil_jogador(id_jogador)
+	if not interior_restaurado:
+		rpc("_receber_jogador_entrou", id_jogador, posicao, _perfil_visual_publico(perfil))
 
 
 ## O estado global não pertence a uma sala: todo cliente autenticado recebe o
@@ -4437,6 +4461,15 @@ func _processar_entrada_estabelecimento(peer_id: int, estabelecimento_id: String
 		return
 	_publicar_snapshot_interior(estabelecimento_id)
 	var estado_inicial: Dictionary = resultado.get("estado", {})
+	if _perfil_por_peer.has(peer_id):
+		var perfil_interior: Dictionary = _perfil_por_peer[peer_id]
+		perfil_interior["estabelecimentoAtual"] = estabelecimento_id
+		var posicao_local_inicial: Vector2 = estado_inicial.get("posicao_local", Vector2(120.0, 160.0))
+		perfil_interior["posicaoInteriorX"] = posicao_local_inicial.x
+		perfil_interior["posicaoInteriorY"] = posicao_local_inicial.y
+		_perfil_por_peer[peer_id] = perfil_interior
+		_salvar_perfil_jogador(peer_id)
+	rpc("_receber_jogador_saiu", peer_id)
 	_notificar_transicao_estabelecimento(peer_id, true, "Entrada confirmada.", estabelecimento_id, estado_inicial.get("posicao_local", Vector2(120.0, 160.0)))
 
 
@@ -4473,9 +4506,13 @@ func _processar_saida_estabelecimento(peer_id: int) -> void:
 		var perfil_retorno: Dictionary = _perfil_por_peer[peer_id]
 		perfil_retorno["x"] = retorno.x
 		perfil_retorno["y"] = retorno.y
+		perfil_retorno.erase("estabelecimentoAtual")
+		perfil_retorno.erase("posicaoInteriorX")
+		perfil_retorno.erase("posicaoInteriorY")
 		_perfil_por_peer[peer_id] = perfil_retorno
 		_salvar_perfil_jogador(peer_id)
 	_publicar_snapshot_interior(id)
+	rpc("_receber_jogador_entrou", peer_id, retorno, _perfil_visual_publico(_perfil_por_peer.get(peer_id, {})))
 	_notificar_transicao_estabelecimento(peer_id, true, "Saída confirmada.", id, retorno)
 
 
@@ -4544,6 +4581,11 @@ func solicitar_atualizacao_posicao(posicao_solicitada: Vector2) -> void:
 			var posicao_interior_confirmada: Vector2 = estado_interior.get("posicao_local", Vector2(120.0, 160.0))
 			rpc_id(id_jogador, "_receber_posicao_jogador", id_jogador, posicao_interior_confirmada)
 			return
+		var perfil_movimento_interior: Dictionary = _perfil_por_peer.get(id_jogador, {})
+		perfil_movimento_interior["estabelecimentoAtual"] = str(estado_interior.get("estabelecimento_id", ""))
+		perfil_movimento_interior["posicaoInteriorX"] = posicao_solicitada.x
+		perfil_movimento_interior["posicaoInteriorY"] = posicao_solicitada.y
+		_perfil_por_peer[id_jogador] = perfil_movimento_interior
 		_publicar_snapshot_interior(str(estado_interior.get("estabelecimento_id", "")))
 		return
 
