@@ -159,29 +159,39 @@ func obter_familia_visual() -> String:
 
 
 static func obter_familia_visual_dados(dados: Dictionary) -> String:
-	var perfil := "%s %s %s %s %s" % [
-		str(dados.get("especieId", dados.get("especie", dados.get("nome", "")))).to_lower(),
-		str(dados.get("tipoCorpo", dados.get("categoriaCorpo", ""))).to_lower(),
+	var especie := str(dados.get("especieId", dados.get("especie", dados.get("nome", "")))).to_lower()
+	var corpo := str(dados.get("tipoCorpo", dados.get("categoriaCorpo", ""))).to_lower()
+	var ambiente := "%s %s %s" % [
 		str(dados.get("habitat", "")).to_lower(),
 		str(dados.get("bioma", "")).to_lower(),
 		str(dados.get("ecossistemaId", "")).to_lower()
 	]
+	var perfil := especie + " " + corpo
+	# A identidade anatômica explícita tem prioridade sobre palavras do habitat.
+	# Ex.: "caverna" contém a sequência "ave", mas não transforma um golem em ave.
+	if "golem" in perfil or "pedra" in perfil or "cristal" in perfil or "mineral" in perfil or "constructo" in perfil:
+		return "mineral"
 	if "drag" in perfil or "rept" in perfil or "serp" in perfil:
 		return "reptil"
 	if "inset" in perfil or "arac" in perfil or "aranh" in perfil or "insect" in perfil:
 		return "inseto"
 	if "ave" in perfil or "voador" in perfil or "alado" in perfil or "pena" in perfil:
 		return "ave"
-	if "aqu" in perfil or "mar" in perfil or "peix" in perfil:
+	if "aqu" in perfil or "marinho" in perfil or "peixe" in perfil:
 		return "aquatico"
-	if "slime" in perfil or "limo" in perfil or "gel" in perfil:
+	if "slime" in perfil or "limo" in perfil or "gelatinoso" in perfil:
 		return "gelatinoso"
 	if "fung" in perfil or "micel" in perfil or "planta" in perfil or "vegetal" in perfil:
 		return "vegetal_fungico"
-	if "golem" in perfil or "pedra" in perfil or "cristal" in perfil or "mineral" in perfil or "constructo" in perfil:
-		return "mineral"
 	if "sapo" in perfil or "anfib" in perfil or "rã" in perfil or "ra_" in perfil:
 		return "anfibio"
+	# O ambiente só fornece pistas semânticas que não colidam com nomes comuns.
+	if "voador" in ambiente or "alado" in ambiente or "ninho_aereo" in ambiente:
+		return "ave"
+	if "aquatico" in ambiente or "subaquatico" in ambiente or "oceano" in ambiente or "rio" in ambiente:
+		return "aquatico"
+	if "fung" in ambiente or "micel" in ambiente or "vegetal" in ambiente:
+		return "vegetal_fungico"
 	return "quadrupede"
 
 
