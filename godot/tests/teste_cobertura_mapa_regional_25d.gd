@@ -44,8 +44,8 @@ func _initialize() -> void:
 			floori(local.x / gerenciador.tamanho_regiao_3d),
 			floori(local.z / gerenciador.tamanho_regiao_3d)
 		)
-		var local_x := local.x - float(chave.x) * gerenciador.tamanho_regiao_3d
-		var local_z := local.z - float(chave.y) * gerenciador.tamanho_regiao_3d
+		var local_x: float = local.x - float(chave.x) * gerenciador.tamanho_regiao_3d
+		var local_z: float = local.z - float(chave.y) * gerenciador.tamanho_regiao_3d
 		var amostra: Vector2 = gerenciador._posicao_mundo(chave, local_x, local_z)
 		if not amostra.is_equal_approx(posicao):
 			_falhar("%s não foi localizado na região 3D correspondente." % caso["nome"])
