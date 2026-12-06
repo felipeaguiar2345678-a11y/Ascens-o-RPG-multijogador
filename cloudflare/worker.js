@@ -263,6 +263,37 @@ const creatureSchema = {
     bioma: { type: "string" },
     habitat: { type: "string" },
     raridade: { type: "string", enum: CREATURE_RARITIES },
+    ecologia: {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        papelEcologico: { type: "string", enum: ["herbivoro", "predador", "onivoro", "necrófago", "aquatico", "anfibio", "parasita", "detritivoro"] },
+        dieta: { type: "string", enum: ["vegetais", "carne", "onivora", "carcacas", "recursos_aquaticos", "parasitaria", "detritos"] },
+        populacao: {
+          type: "object",
+          additionalProperties: false,
+          properties: {
+            quantidadeInicial: { type: "integer" },
+            minima: { type: "integer" },
+            maxima: { type: "integer" },
+            nascimentosPorDia: { type: "number" },
+            mortesPorDia: { type: "number" }
+          },
+          required: ["quantidadeInicial", "minima", "maxima", "nascimentosPorDia", "mortesPorDia"]
+        },
+        habitatsAlternativos: { type: "array", items: { type: "string" }, maxItems: 0 },
+        habitatsPredacao: { type: "array", items: { type: "string" }, maxItems: 0 },
+        especiesPresas: { type: "array", items: { type: "string" }, maxItems: 0 },
+        especiesPredadoras: { type: "array", items: { type: "string" }, maxItems: 0 },
+        especiesNecrófagas: { type: "array", items: { type: "string" }, maxItems: 0 },
+        consumoCarcacaPorIndividuoDia: { type: "number" },
+        recursosAmbientais: { type: "array", maxItems: 0, items: { type: "object" } },
+        carcaca: { type: "object", additionalProperties: false },
+        rotasMigracao: { type: "array", maxItems: 0, items: { type: "object" } },
+        territorio: { type: "object", additionalProperties: false }
+      },
+      required: ["papelEcologico", "dieta", "populacao", "habitatsAlternativos", "habitatsPredacao", "especiesPresas", "especiesPredadoras", "especiesNecrófagas", "consumoCarcacaPorIndividuoDia", "recursosAmbientais", "carcaca", "rotasMigracao", "territorio"]
+    },
     habilidades: { type: "array", items: { type: "string" } },
     ataques: {
       type: "array",
@@ -348,6 +379,33 @@ export function validGeneratedCreature(creature, requestData) {
   if (creature.nivel < 1 || creature.vidaMaxima < 1 || creature.ataque < 1 || creature.experienciaBase < 1) return false;
   if (creature.perigo > 100 || !CREATURE_RARITIES.includes(creature.raridade)) return false;
   if (!creature.bioma?.trim() || creature.bioma.length > 100 || creature.bioma !== requestData.biome || creature.habitat !== requestData.habitat) return false;
+  const ecology = creature.ecologia;
+  const population = ecology?.populacao;
+  const ecologicalRoles = ["herbivoro", "predador", "onivoro", "necrófago", "aquatico", "anfibio", "parasita", "detritivoro"];
+  const diets = ["vegetais", "carne", "onivora", "carcacas", "recursos_aquaticos", "parasitaria", "detritos"];
+  if (!ecology || typeof ecology !== "object" || !ecologicalRoles.includes(ecology.papelEcologico) ||
+      !diets.includes(ecology.dieta) || !population || typeof population !== "object") return false;
+  if (!Number.isInteger(population.minima) || !Number.isInteger(population.quantidadeInicial) ||
+      !Number.isInteger(population.maxima) || population.minima < 1 ||
+      population.quantidadeInicial < population.minima || population.maxima < population.quantidadeInicial ||
+      population.maxima > 24 || population.minima > 12) return false;
+  if (!Number.isFinite(population.nascimentosPorDia) || !Number.isFinite(population.mortesPorDia) ||
+      population.nascimentosPorDia < 0 || population.nascimentosPorDia > 1 ||
+      population.mortesPorDia < 0 || population.mortesPorDia > 1) return false;
+  if (!Array.isArray(ecology.habitatsAlternativos) || ecology.habitatsAlternativos.length !== 0 ||
+      !Array.isArray(ecology.habitatsPredacao) || ecology.habitatsPredacao.length !== 0 ||
+      !Array.isArray(ecology.especiesPresas) || ecology.especiesPresas.length !== 0 ||
+      !Array.isArray(ecology.especiesPredadoras) || ecology.especiesPredadoras.length !== 0 ||
+      !Array.isArray(ecology.especiesNecrófagas) || ecology.especiesNecrófagas.length !== 0 ||
+      !Array.isArray(ecology.recursosAmbientais) || ecology.recursosAmbientais.length !== 0 ||
+      !Array.isArray(ecology.rotasMigracao) || ecology.rotasMigracao.length !== 0 ||
+      !ecology.carcaca || typeof ecology.carcaca !== "object" || Object.keys(ecology.carcaca).length !== 0 ||
+      !ecology.territorio || typeof ecology.territorio !== "object" || Object.keys(ecology.territorio).length !== 0 ||
+      ecology.consumoCarcacaPorIndividuoDia !== 0) return false;
+  if ((ecology.papelEcologico === "necrófago") !== (ecology.dieta === "carcacas")) return false;
+  if (ecology.papelEcologico === "aquatico" && !["recursos_aquaticos", "carne", "onivora"].includes(ecology.dieta)) return false;
+  if (ecology.papelEcologico === "herbivoro" && ecology.dieta !== "vegetais") return false;
+  if (ecology.papelEcologico === "predador" && ecology.dieta !== "carne") return false;
   if (!Array.isArray(creature.habilidades) || creature.habilidades.length < 1 || creature.habilidades.length > 8 ||
       creature.habilidades.some((skill) => typeof skill !== "string" || !skill.trim() || skill.length > 160)) return false;
   if (!Array.isArray(creature.ataques) || creature.ataques.length < 1 || creature.ataques.length > 6) return false;
@@ -502,6 +560,7 @@ async function generateCreature(env, requestData) {
     "O variationSlot é um contrato semântico: fauna_herbivoro exige herbívoro; fauna_predador exige predador carnívoro; fauna_insetoide exige anatomia de artrópode; fauna_arboricola exige locomoção e anatomia adaptadas a árvores; fauna_noturno exige adaptações sensoriais noturnas; fauna_necrofago exige dieta de carcaças; fauna_aquatico exige vida em água doce; fauna_anfibio e fauna_anfibio_aquatico exigem adaptação a água e terra; fauna_venenoso exige mecanismo de toxina; fauna_escavador exige anatomia fossorial; fauna_pelagico exige vida em mar aberto; fauna_recifal exige adaptação a recifes; fauna_abissal exige vida em grandes profundidades; fauna_voador exige voo funcional; fauna_escalador exige escalada; fauna_urbano exige adaptação a estruturas construídas; fauna_subterraneo exige vida subterrânea; fauna_emboscador exige caça por emboscada; fauna_elite exige uma variante excepcional do ecossistema. Não transforme o papel solicitado apenas em adjetivo: ele deve mudar anatomia, comportamento, ataques e materiais obtidos.",
     "A variação solicitada deve preservar identidade própria para o slot informado e não repetir nomes, anatomia ou drops de outras variações do mesmo habitat.",
     "O rank gerado deve ser igual ou inferior ao rank máximo solicitado.",
+    "Declare ecologia biologicamente coerente com o papel do slot e o habitat. Informe papelEcologico e dieta compatíveis. Populacao deve ter quantidadeInicial entre 2 e 6, minima entre 1 e 2, maxima entre quantidadeInicial e 24, nascimentosPorDia e mortesPorDia entre 0 e 1. Para espécies raras ou predadoras use populações menores; para presas pequenas e herbívoros pode usar grupos maiores. Não invente IDs de outras espécies, rotas, recursos ou coordenadas. Deixe habitatsAlternativos, habitatsPredacao, especiesPresas, especiesPredadoras, especiesNecrófagas, recursosAmbientais e rotasMigracao vazios; consumoCarcacaPorIndividuoDia deve ser zero e carcaca/territorio devem ser objetos vazios. O servidor vai vincular relações ecológicas, recursos e território depois de catalogar as espécies e validar o mapa.",
     "Crie atributos coerentes com rank, nível e perigo, sem números absurdos.",
     "Inclua habilidades, ao menos um ataque funcional e uma tabela rica com no mínimo 3 MATERIAIS distintos de pelo menos 2 famílias canônicas diferentes; chefes também precisam desses materiais além do equipamento especial.",
     "Crie entre 4 e 8 drops no total, preferencialmente 4 a 6 materiais distintos e no máximo 2 equipamentos. Nunca repita itemId. Distribua os materiais entre partes anatômicas diferentes (por exemplo couro, osso, presa, garra, escama, chifre, carapaça, tecido, veneno, cristal ou essência quando fizer sentido). Evite que toda criatura solte apenas couro e osso: a combinação deve refletir espécie e ecologia. Cada drop deve indicar tipo MATERIAL ou EQUIPAMENTO, quantidade mínima e máxima; materiais devem combinar com anatomia, espécie, bioma e habitat. A raridade de MATERIAL nunca pode superar o teto do rank da criatura: E=COMUM, D=INCOMUM, C=RARO, B=ÉPICO, A=LENDÁRIO, S=MÍTICO, SS/SSS=MUNDO. Não contorne essa progressão usando materiais de raridade alta em criaturas fracas. Todo MATERIAL deve escolher exatamente uma familiaMaterialId canônica entre couro, osso, presa, garra, escama, chifre, carapaca, essencia_arcana, essencia_elemental, veneno, tecido e cristal; EQUIPAMENTO deve usar familiaMaterialId vazio. Não classifique um material por conveniência: escolha a família que descreve sua substância real.",
