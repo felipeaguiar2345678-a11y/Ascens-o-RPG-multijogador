@@ -100,8 +100,7 @@ func _initialize() -> void:
 			return
 		if str(fonte_real.get("familiaMaterialId", "")) == "essencia_arcana" and str(fonte_real.get("parteCorporal", "")) == "nucleo":
 			if str(fonte_real.get("raridade", "")) == "raro" and float(fonte_real.get("chanceBasePercentual", 0.0)) == 12.0:
-			
-encontrou_origem_completa = true
+					encontrou_origem_completa = true
 	if not encontrou_origem_completa:
 		_falhar("A origem anatômica e a chance do drop raro não chegaram à Ferraria.")
 		return
