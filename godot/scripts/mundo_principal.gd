@@ -2780,6 +2780,14 @@ func _ao_interacao_servico_interior(id: String) -> void:
 		texto_estado_clinica.text = "Restauração completa de vida e mana por 25 Bronzhar."
 		botao_tratamento_clinica.disabled = tratamento_clinica_pendente
 		return
+	if id == "aurelia_ferraria":
+		var interface_mochila := get_node_or_null("InterfaceInventarioEquipamentos")
+		if interface_mochila == null or not interface_mochila.has_method("abrir_oficina"):
+			push_warning("A interface da Ferraria não está disponível.")
+			return
+		if not bool(interface_mochila.call("abrir_oficina")):
+			push_warning("A bancada da Ferraria ainda não está ao alcance.")
+		return
 	if id == "aurelia_guilda":
 		npc_missoes_atual = "orven_guilda"
 		var camada_missoes := get_node_or_null("InteracaoViajanteClareira") as CanvasLayer
