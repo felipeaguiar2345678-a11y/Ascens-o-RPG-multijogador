@@ -3135,12 +3135,31 @@ func _atualizar_posicoes_criaturas(atualizacoes: Array) -> void:
 				apresentacao_mundo_25d.call("atualizar_criatura_persistente_2d", id)
 
 func _carregar_individuos_grupos(lista: Array) -> void:
+	# Este RPC é um snapshot completo e autoritativo dos indivíduos dos grupos.
+	# Reconcilia o conjunto para não deixar fantasmas após remoção de grupos.
+	var ids_presentes: Dictionary = {}
 	for dados in lista:
 		if not (dados is Dictionary):
 			continue
+		var id_individuo := str(dados.get("id", "")).strip_edges()
+		if id_individuo.is_empty():
+			continue
+		var id_visual := "grupo:" + id_individuo
+		ids_presentes[id_visual] = true
 		var copia: Dictionary = dados.duplicate(true)
-		copia["id"] = "grupo:" + str(copia.get("id", ""))
+		copia["id"] = id_visual
 		_adicionar_ou_atualizar_criatura_persistente(copia)
+	var ids_antigos: Array = criaturas_persistentes.keys()
+	for id_antigo_var in ids_antigos:
+		var id_antigo := str(id_antigo_var)
+		if not id_antigo.begins_with("grupo:") or ids_presentes.has(id_antigo):
+			continue
+		var entidade_antiga: Node2D = criaturas_persistentes.get(id_antigo) as Node2D
+		criaturas_persistentes.erase(id_antigo)
+		if is_instance_valid(apresentacao_mundo_25d) and apresentacao_mundo_25d.has_method("remover_criatura_persistente_2d"):
+			apresentacao_mundo_25d.call("remover_criatura_persistente_2d", id_antigo)
+		if is_instance_valid(entidade_antiga):
+			entidade_antiga.queue_free()
 
 func _atualizar_posicoes_grupos(atualizacoes: Array) -> void:
 	for dados in atualizacoes:
