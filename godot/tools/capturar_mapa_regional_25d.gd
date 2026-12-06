@@ -42,9 +42,16 @@ func _capturar() -> void:
 		for _i in range(12):
 			await process_frame
 
-		var gerenciador := piloto.get_node_or_null("GerenciadorRegioesTerreno25D")
-		if gerenciador == null:
-			push_error("O gerenciador regional não foi anexado à apresentação.")
+		# A referência mantida pelo próprio piloto é a fonte de verdade:
+		# a árvore pode renomear ou reorganizar nós visuais sem quebrar o teste.
+		var gerenciador := piloto.get("_gerenciador_regioes_25d") as Node3D
+		if not is_instance_valid(gerenciador):
+			gerenciador = piloto.find_child("GerenciadorRegioesTerreno25D", true, false) as Node3D
+		if not is_instance_valid(gerenciador):
+			var filhos: Array[String] = []
+			for filho in piloto.get_children():
+				filhos.append("%s:%s" % [filho.name, filho.get_class()])
+			push_error("O gerenciador regional não foi anexado ao piloto. Filhos atuais: %s" % ", ".join(filhos))
 			quit(1)
 			return
 		var quantidade: int = gerenciador.call("obter_quantidade_regioes_carregadas")
