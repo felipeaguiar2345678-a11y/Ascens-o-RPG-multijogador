@@ -31,6 +31,20 @@ Cada serviço deve ter uma construção física própria, permanente e identific
 
 Cada estabelecimento deve ter endereço lógico fixo (ID estável), coordenada no mundo, entrada, área interna ou área de interação, NPC responsável e estações/serviços associados. Os IDs e posições devem ser dados persistentes e não depender da ordem em que os nós são instanciados. O jogador deve conseguir aprender onde fica cada lugar por placas, arquitetura, sinalização e referências visuais.
 
+### Prédios fechados e interiores sob demanda
+
+Os estabelecimentos podem permanecer fechados por fora. O interior não precisa ficar renderizado nem carregado enquanto o jogador circula pela cidade. Cada porta funciona como entrada para o interior específico daquele prédio:
+
+- Ao interagir com a porta válida, carregar/abrir somente o interior correspondente (por exemplo, entrar na ferraria abre a ferraria; entrar na biblioteca abre a biblioteca).
+- Não abrir todos os interiores simultaneamente e não mostrar o interior através de uma interface global na rua.
+- Cada interior é uma área/cena própria, com identidade visual, layout, iluminação, decoração, NPCs e pontos de interação adequados à sua função.
+- Ao sair pela porta, retornar à rua na entrada correta, preservando posição, personagem, inventário e estado das interações confirmadas.
+- A transição deve evitar tela preta, perda de estado ou duplicação do jogador. O carregamento pode ser sob demanda, com apresentação de transição curta e coerente.
+- O interior continua pertencendo ao mundo persistente compartilhado: jogadores que entram no mesmo estabelecimento devem encontrar-se no mesmo interior compartilhado, e não em cópias privadas isoladas. A autoridade do servidor valida entrada, saída, presença e ações.
+- O prédio e seu interior usam um ID estável comum, ligando porta exterior, cena/interior, NPCs, estações e ponto de retorno. A entrada deve validar distância, estado da porta e permissões no servidor.
+
+A biblioteca é um exemplo de interior próprio, não um serviço global: livros, NPCs e atividades ficam dentro dela. O mesmo padrão vale para ferraria, clínica, lojas, guilda e estalagem.
+
 ### Regras de interação
 
 - A interação só abre o serviço correspondente quando o jogador estiver no alcance da estação/NPC dentro do estabelecimento.
