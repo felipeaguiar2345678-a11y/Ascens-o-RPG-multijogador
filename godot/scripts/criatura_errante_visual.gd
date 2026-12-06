@@ -19,6 +19,17 @@ var especie_id := "criatura"
 var habitat := ""
 var bioma := ""
 var _tempo_animacao := 0.0
+var _modo_combate_visual := false
+var _mostrar_rotulo := true
+var _habilitar_interacao := true
+
+## Reutiliza o mesmo desenho do mapa no palco de combate, sem nome ou hitbox.
+func configurar_visual_combate(dados: Dictionary, escala: float = 1.7) -> void:
+	_modo_combate_visual = true
+	_mostrar_rotulo = false
+	_habilitar_interacao = false
+	scale = Vector2.ONE * clampf(escala, 0.8, 3.0)
+	configurar(dados)
 
 func configurar(dados: Dictionary) -> void:
 	nome_criatura = str(dados.get("nome", "Criatura"))
@@ -53,8 +64,10 @@ func definir_lider(valor: bool, visual: Dictionary = {}) -> void:
 	queue_redraw()
 
 func _ready() -> void:
-	_criar_area_interacao()
-	_atualizar_nome()
+	if _habilitar_interacao:
+		_criar_area_interacao()
+	if _mostrar_rotulo:
+		_atualizar_nome()
 
 func _criar_area_interacao() -> void:
 	_area_interacao = Area2D.new()
@@ -87,6 +100,8 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 func _atualizar_nome() -> void:
+	if not _mostrar_rotulo:
+		return
 	var rotulo := get_node_or_null("Nome")
 	if rotulo == null:
 		rotulo = Label.new()
