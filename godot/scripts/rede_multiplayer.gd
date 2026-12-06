@@ -1175,6 +1175,20 @@ func iniciar_servidor(porta: int = PORTA_PADRAO, maximo_jogadores: int = MAXIMO_
 		_limpar_peer()
 		_mudar_estado(EstadoConexao.FALHA)
 		return ERR_FILE_CORRUPT
+	# As relações usam IDs reais das espécies já carregadas do catálogo global.
+	# A IA informa papel e dieta; o servidor resolve os indivíduos compatíveis.
+	var rede_alimentar := _repositorio_criaturas.reconstruir_relacoes_alimentares()
+	if not bool(rede_alimentar.get("ok", false)):
+		push_error("Falha ao reconstruir rede alimentar: " + str(rede_alimentar.get("erro", "")))
+		_limpar_peer()
+		_mudar_estado(EstadoConexao.FALHA)
+		return ERR_FILE_CANT_WRITE
+	if bool(rede_alimentar.get("alterou", false)):
+		print("Relações alimentares validadas e persistidas: ", int(rede_alimentar.get("relacoesCriadas", 0)))
+		if not await _sincronizar_catalogo_criaturas_global():
+			_limpar_peer()
+			_mudar_estado(EstadoConexao.FALHA)
+			return ERR_FILE_CANT_WRITE
 	var grupos_ja_persistidos := _repositorio_grupos.listar_todos_grupos().size()
 	var vagas_territorios := maxi(0, LIMITE_GRUPOS_MUNDO - grupos_ja_persistidos)
 	var alocacao_territorios := {"ok":true,"atribuídos":0}
