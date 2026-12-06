@@ -727,7 +727,7 @@ func fabricar_item(uid: String, receita_id: String) -> Dictionary:
 		return validacao
 	var receita: Dictionary = validacao["receita"]
 	for material in receita.get("materiais", []):
-		if not SistemaOficina.consumir_material(inventario, str(material["familiaMaterialId"]), int(material["quantidade"]), true):
+		if not SistemaOficina.consumir_material(inventario, str(material["familiaMaterialId"]), int(material["quantidade"]), true, str(material.get("raridadeMinima", "comum"))):
 			return {"ok":false,"erro":"Não foi possível reservar todos os materiais."}
 	var resultado: Dictionary = receita.get("resultado", {}).duplicate(true)
 	_adicionar_item_transferido(inventario, resultado, int(resultado.get("quantidade", 1)))
