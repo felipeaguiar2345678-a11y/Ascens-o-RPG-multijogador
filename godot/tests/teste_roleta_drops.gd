@@ -17,7 +17,7 @@ func _initialize() -> void:
 		{"itemId":"osso_lobo","categoria":"material","familiaMaterialId":"osso","raridade":"comum","chance":0.4,"quantidadeMinima":1,"quantidadeMaxima":2},
 		{"itemId":"couro_lobo","categoria":"material","familiaMaterialId":"couro","raridade":"comum","chance":0.3,"quantidadeMinima":1,"quantidadeMaxima":1},
 		{"itemId":"presa_lobo","categoria":"material","familiaMaterialId":"presa","raridade":"incomum","chance":0.2,"quantidadeMinima":1,"quantidadeMaxima":1},
-		{"itemId":"pergaminho_lobo","categoria":"conhecimento","raridade":"raro","chance":0.05,"quantidadeMinima":1,"quantidadeMaxima":1}
+		{"itemId":"amuleto_lobo","categoria":"equipamento","raridade":"raro","chance":0.05,"quantidadeMinima":1,"quantidadeMaxima":1}
 	]
 	if not SistemaDrops.validar_tabela_criatura(tabela_criatura):
 		_falhar("Uma tabela de criatura com três materiais e famílias distintas deveria ser válida.")
@@ -37,6 +37,11 @@ func _initialize() -> void:
 	id_repetido[2]["itemId"] = id_repetido[0]["itemId"]
 	if SistemaDrops.validar_tabela_criatura(id_repetido):
 		_falhar("Aceitou IDs de drops repetidos na mesma criatura.")
+		return
+	var categoria_invalida := tabela_criatura.duplicate(true)
+	categoria_invalida[3]["categoria"] = "recurso_desconhecido"
+	if SistemaDrops.validar_tabela_criatura(categoria_invalida):
+		_falhar("Aceitou uma categoria de drop que o contrato da criatura não permite.")
 		return
 	var resultados := SistemaDrops.resolver_tabela(criatura["tabelaDrops"], "atividade_teste", {"semente":12345,"periodo":"dia"})
 	if resultados.size() != 2:
