@@ -512,6 +512,7 @@ async function generateCreature(env, requestData) {
     "Não gere caminhos de imagem nem URLs; os campos de imagem serão preenchidos pelo jogo depois.",
     bossInstruction,
     "Slot de variação global: " + strOrEmpty(requestData.variationSlot),
+    "Os slots fauna_aquatico, fauna_predador_aquatico, fauna_noturno_aquatico, fauna_necrofago_aquatico e fauna_elite_aquatico representam espécies de água doce; fauna_anfibio pode viver em água e terra. fauna_pelagico é de mar aberto, fauna_recifal é de recifes e fauna_abissal é de grandes profundidades. fauna_venenoso_aquatico deve ter mecanismo de toxina próprio de ambiente aquático. Os slots aquáticos exigem anatomia e respiração compatíveis com água, sem patas terrestres genéricas como locomoção principal. Não confunda fauna terrestre com aquática."
     "Contexto: " + JSON.stringify(requestData)
   ].join("\n");
 
