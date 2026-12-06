@@ -1184,7 +1184,7 @@ func iniciar_servidor(porta: int = PORTA_PADRAO, maximo_jogadores: int = MAXIMO_
 		_mudar_estado(EstadoConexao.FALHA)
 		return ERR_FILE_CANT_WRITE
 	if bool(rede_alimentar.get("alterou", false)):
-		print("Relações alimentares validadas e persistidas: ", int(rede_alimentar.get("relacoesCriadas", 0)))
+		print("Rede alimentar persistida: ", int(rede_alimentar.get("relacoesCriadas", 0)), " relações e ", int(rede_alimentar.get("fontesCriadas", 0)), " fontes de alimento por habitat.")
 		if not await _sincronizar_catalogo_criaturas_global():
 			_limpar_peer()
 			_mudar_estado(EstadoConexao.FALHA)
