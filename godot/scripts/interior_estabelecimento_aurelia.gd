@@ -31,7 +31,23 @@ func _criar_estrutura() -> void:
 	_adicionar_bloco("Parede_Frente_Esquerda", Vector3(-3.9, 1.5, TAMANHO.y * 0.5), Vector3(4.2, 3.0, 0.25), Color("#c9b99b"))
 	_adicionar_bloco("Parede_Frente_Direita", Vector3(3.9, 1.5, TAMANHO.y * 0.5), Vector3(4.2, 3.0, 0.25), Color("#c9b99b"))
 	_adicionar_bloco("Viga_Frontal", Vector3(0, 2.85, TAMANHO.y * 0.5), Vector3(3.6, 0.3, 0.25), Color("#79543b"))
-	_adicionar_bloco("Balcao_Saida", Vector3(0, 0.95, 4.1), Vector3(2.1, 1.9, 0.18), Color("#49362b"))
+	_adicionar_bloco("Batente_Esquerdo", Vector3(-0.95, 1.25, 4.88), Vector3(0.18, 2.5, 0.22), Color("#5b3e2c"))
+	_adicionar_bloco("Batente_Direito", Vector3(0.95, 1.25, 4.88), Vector3(0.18, 2.5, 0.22), Color("#5b3e2c"))
+	_adicionar_bloco("Batente_Superior", Vector3(0, 2.5, 4.88), Vector3(2.0, 0.18, 0.22), Color("#5b3e2c"))
+	_adicionar_bloco("Porta_Saida", Vector3(0, 1.15, 4.82), Vector3(1.68, 2.25, 0.12), Color("#49362b"))
+	var area_saida := Area3D.new()
+	area_saida.name = "AreaSaida"
+	area_saida.position = Vector3(0, 0.9, 4.55)
+	area_saida.collision_layer = 0
+	area_saida.collision_mask = 1
+	area_saida.set_meta("tipo_interacao", "sair_estabelecimento")
+	area_saida.set_meta("estabelecimento_id", estabelecimento_id)
+	var volume_saida := CollisionShape3D.new()
+	var forma_saida := BoxShape3D.new()
+	forma_saida.size = Vector3(2.0, 2.0, 1.4)
+	volume_saida.shape = forma_saida
+	area_saida.add_child(volume_saida)
+	add_child(area_saida)
 
 
 func _criar_decoracao(distrito: String) -> void:
