@@ -146,7 +146,7 @@ func validar_criatura(d: Dictionary) -> bool:
 	if not (tabela_drops is Array) or tabela_drops.size() > 200:
 		return false
 	var SistemaDrops = preload("res://scripts/sistema_drops.gd")
-	if not SistemaDrops.validar_tabela(tabela_drops):
+	if not SistemaDrops.validar_tabela_criatura(tabela_drops):
 		return false
 	for campo_visual in ["imagemId", "iconePath", "detalhePath"]:
 		var valor := str(d.get(campo_visual, ""))
