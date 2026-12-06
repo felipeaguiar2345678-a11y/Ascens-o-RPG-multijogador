@@ -331,7 +331,9 @@ func _desenhar_recursos_coletaveis() -> void:
 		var escala := clampf(float(no.get("escalaVisual", 1.0)), 0.8, 1.2)
 		var tamanho := Vector2(50.0, 50.0) * escala
 		var deslocamento_vertical := -42.0 * escala
-		draw_texture_rect(textura, Rect2(posicao + Vector2(-tamanho.x * 0.5, deslocamento_vertical), tamanho), false)
+		var variacao := int(no.get("variacaoVisual", 1))
+		var tom := Color(0.96 + float(variacao) * 0.02, 0.97 + float(variacao % 2) * 0.015, 0.95 + float((variacao + 1) % 2) * 0.02, 1.0)
+		draw_texture_rect(textura, Rect2(posicao + Vector2(-tamanho.x * 0.5, deslocamento_vertical), tamanho), false, tom)
 
 
 
