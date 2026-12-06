@@ -1,7 +1,7 @@
 # Catálogo global de criaturas geradas
 
 ## Objetivo
-O catálogo recebe criaturas completas fornecidas por um gerador confiável. As espécies não são uma lista artesanal e não são inventadas pelo cliente. O Worker legado já dispõe de uma rota JSON de geração; a versão Godot usa por enquanto o catálogo confiável e as espécies já persistidas, sem disparar geração paga automaticamente.
+O catálogo recebe criaturas completas fornecidas por um gerador confiável. As espécies não são uma lista artesanal e não são inventadas pelo cliente. A versão Godot consulta o catálogo persistente e, quando um jogador descobre um habitat com menos de três espécies compatíveis, agenda geração controlada pelo host usando o cache global do Worker.
 
 ## Contrato do gerador Cloudflare
 
@@ -28,7 +28,7 @@ O catálogo recebe criaturas completas fornecidas por um gerador confiável. As 
 - O repositório é uma classe de armazenamento para uso no processo servidor; não cria RPC público para o cliente.
 - O servidor deve validar a origem dos dados antes de chamar `registrar_criatura_gerada`.
 - O arquivo local é adequado somente ao desenvolvimento em um servidor com disco persistente. Ainda não é banco distribuído nem persistência em nuvem.
-- O Worker legado possui uma rota protegida de geração por IA, mas o servidor Godot ainda não a chama automaticamente. A origem da geração continua restrita à lógica confiável do servidor; não iniciar encontros a partir de dados enviados pelo cliente.
+- O servidor Godot chama a rota protegida de geração somente a partir do gatilho interno de descoberta de habitat, com lease ativa e contexto calculado no servidor. Clientes não podem solicitar geração nem escolher ecossistema, bioma, perigo ou coordenadas.
 - Não houve chamada de API paga nem geração de imagem nesta etapa.
 
 ## Integração com a sessão multiplayer
@@ -50,7 +50,7 @@ O catálogo recebe criaturas completas fornecidas por um gerador confiável. As 
 - A resposta só é aceita se trouxer ID, anatomia, ecologia e tabela de drops e passar pela validação integral do catálogo Godot. O servidor também confere ecossistema, bioma, habitat e tipo de encontro antes de permitir o registro.
 - O Worker faz cache global por contexto ecológico e slot de variação. Espécies já prontas são reutilizadas; chamadas simultâneas em geração recebem estado de processamento; a IA só é acionada quando o cache não possui espécie pronta.
 - O novo teste `teste_cliente_geracao_criaturas_worker.gd` verifica montagem do contrato e rejeição de solicitações/respostas inválidas.
-- **Estado da integração:** o método `RedeMultiplayer.solicitar_geracao_populacao_ecossistema_servidor` já encaminha ao orquestrador sequencial; cada espécie validada é registrada no catálogo e a rotina de grupos cria a população quando a ficha traz população e território válidos. O ponto ainda pendente é ligar esse método a um gatilho real de descoberta/entrada em habitat sem disparar geração em massa no boot. O novo teste `teste_orquestrador_geracao_fauna.gd` cobre sucesso sequencial, interrupção na primeira falha e rejeição de contexto vazio.
+- **Estado da integração:** `RedeMultiplayer._registrar_visita_local_confirmada` observa a posição validada do jogador e aciona a política de descoberta. `SistemaDescobertaFauna` compara o catálogo do habitat com o mínimo de três espécies e recusa contexto incompleto ou urbano. Se houver déficit, um Timer desacopla a geração assíncrona do RPC de movimento; o host impede chamadas concorrentes por habitat e aplica intervalo de 15 minutos entre tentativas. O orquestrador sequencial interrompe na primeira falha. Os testes `teste_orquestrador_geracao_fauna.gd` e `teste_disparo_fauna_por_descoberta.gd` cobrem geração sequencial e a política de descoberta.
 - Nenhuma solicitação real foi enviada ao Worker nesta etapa; portanto, não houve consumo do orçamento de IA.
 
 ## Seleção de encontros
@@ -70,7 +70,7 @@ O catálogo recebe criaturas completas fornecidas por um gerador confiável. As 
 - A consulta devolve as espécies persistidas que pertencem àquela zona e as que declararam explicitamente aquele habitat como alternativo.
 - O sistema de seleção recebe essa lista já filtrada e faz a escolha determinística pela semente do servidor, perigo, rank/raridade, chefe e período do mundo.
 - O mesmo registro e ID de espécie são reutilizados em encontros futuros. A ficha não é gerada novamente a cada aparição; descoberta, derrotas e evolução continuam ligadas ao registro global.
-- Se não houver espécie registrada compatível, o encontro não inventa uma criatura genérica nem chama a IA automaticamente. A geração por Worker permanece uma etapa controlada e sujeita ao orçamento aprovado.
+- Se não houver espécie registrada compatível, o seletor de encontros não inventa uma criatura genérica nem chama a IA durante a seleção. A descoberta do habitat pode ter iniciado geração controlada em paralelo; até que as fichas sejam validadas e persistidas, o encontro continua sem espécie compatível.
 
 ## Criaturas sobreviventes e evolução persistente
 
@@ -423,3 +423,18 @@ O servidor também cria estoques ambientais compartilhados por habitat a partir 
 Cada fonte possui capacidade, estoque inicial, recuperação diária e consumo por indivíduo. O repositório une os consumidores pelo ID da fonte e impede que espécies sem autorização consumam o estoque. O catálogo aceita até 256 pools distintos, e cada pool mantém seu próprio timestamp de recuperação para que um estoque não herde tempo de outro. Esses estoques são recursos ecológicos abstratos do habitat; ainda não representam objetos de coleta posicionados visualmente no mapa.
 
 A reconstrução ocorre antes do carregamento dos grupos selvagens. Se houver mudança, o catálogo é sincronizado com D1 antes de o servidor liberar o mundo para os jogadores. Falha de validação ou persistência bloqueia a inicialização para evitar ecologias divergentes.
+
+
+## Geração acionada pela descoberta de habitat — 2026-12-06
+
+A geração controlada agora está conectada à exploração real do mundo. Depois que o servidor aceita uma posição de jogador, `RedeMultiplayer` consulta `SistemaAmbientesMundo.obter_contexto()` e avalia o catálogo exato de ecossistema, bioma e habitat.
+
+- O limite operacional atual é de três espécies compatíveis por habitat. Catálogos que já atingiram esse mínimo não geram novas chamadas.
+- Habitats urbanos são excluídos do povoamento selvagem. Contextos incompletos também são recusados.
+- Lagos e rios com perigo-base zero podem receber fauna aquática: o gerador recebe o piso técnico de perigo 1, sem alterar o perigo de encontro calculado pelo mundo.
+- O pedido é agendado por Timer e executado fora do RPC de movimento, para que o tempo de resposta da IA não paralise a movimentação.
+- Uma chave global por ecossistema/bioma/habitat bloqueia concorrência duplicada. Tentativas repetidas têm intervalo mínimo de 15 minutos; espécies já registradas e slots idempotentes são reaproveitados.
+- O host precisa manter a lease global ativa. A resposta passa pela validação de anatomia, ecologia, drops e catálogo, e a persistência global é confirmada antes de a geração ser considerada concluída.
+- A descoberta não gera em massa no boot e não consome orçamento de IA enquanto o jogador não explorar um habitat com catálogo insuficiente. Nenhuma chamada real foi feita ao Worker durante esta implementação.
+
+A política pura `SistemaDescobertaFauna` é testada isoladamente para catálogo vazio, parcial, suficiente, contexto incompleto e cidade. A validação completa do projeto também executa o teste de integração e os testes existentes de origem dos drops, inventário e fabricação na Ferraria.
