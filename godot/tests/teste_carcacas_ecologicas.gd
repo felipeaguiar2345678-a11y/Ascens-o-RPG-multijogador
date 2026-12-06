@@ -62,7 +62,7 @@ func _criar_especie(id: String, grupo_id: String, dieta: Dictionary) -> Dictiona
 		"id":id,"nome":id,"descricao":"Espécie de teste de carcaças.","rank":"E","raridade":"comum",
 		"nivel":1,"vidaMaxima":20,"ataque":2,"defesa":2,"manaMaxima":0,"agilidade":3,
 		"poderMagico":0,"experienciaBase":1,"perigo":1,"ecossistemaId":"floresta_arcana",
-		"bioma":"bosque","habitat":"clareira","habilidades":[],"chefe":false,"tabelaDrops":[{"itemId":"material_tecido_teste","categoria":"material","familiaMaterialId":"tecido","raridade":"comum","chance":0.4,"quantidadeMinima":1,"quantidadeMaxima":2},{"itemId":"material_osso_teste","categoria":"material","familiaMaterialId":"osso","raridade":"comum","chance":0.25,"quantidadeMinima":1,"quantidadeMaxima":1},{"itemId":"material_essencia_teste","categoria":"material","familiaMaterialId":"essencia_arcana","raridade":"incomum","chance":0.1,"quantidadeMinima":1,"quantidadeMaxima":1}],
+		"bioma":"bosque","habitat":"clareira","habilidades":[],"chefe":false,"tabelaDrops":[{"itemId":"material_tecido_teste","categoria":"material","familiaMaterialId":"tecido","raridade":"comum","chance":0.4,"quantidadeMinima":1,"quantidadeMaxima":2},{"itemId":"material_osso_teste","categoria":"material","familiaMaterialId":"osso","raridade":"comum","chance":0.25,"quantidadeMinima":1,"quantidadeMaxima":1},{"itemId":"material_essencia_teste","categoria":"material","familiaMaterialId":"essencia_arcana","raridade":"comum","chance":0.1,"quantidadeMinima":1,"quantidadeMaxima":1}],
 		"ecologia":ecologia
 	}
 
