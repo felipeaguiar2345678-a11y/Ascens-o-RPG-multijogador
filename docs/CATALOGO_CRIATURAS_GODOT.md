@@ -376,3 +376,6 @@ Este orquestrador é uma ferramenta interna do servidor: não é executado autom
 A ficha da criatura agora recebe `ecologia.papelEcologico`, `ecologia.dieta` e `ecologia.populacao` gerados pela IA. O servidor valida a coerência básica entre papel e dieta, limita a população inicial e a capacidade máxima (até 24 indivíduos por grupo), e restringe as taxas diárias de nascimento e mortalidade.
 
 A IA não pode inventar coordenadas, territórios, rotas, recursos ou IDs de espécies que ainda não existem. Esses campos permanecem vazios na ficha inicial. Isso é intencional: depois que o catálogo de espécies estiver completo, o servidor relacionará predadores e presas usando IDs reais e atribuirá territórios a partir de posições verificadas por `SistemaAmbientesMundo.obter_contexto()`. Sem território atribuído, `RepositorioGruposCriaturasServidor` continua recusando criar um grupo selvagem. Portanto, ter uma população declarada não significa que ela já foi espalhada no mapa.
+
+
+A validação de território e de rotas migratórias acompanha o mapa atual de coordenadas **2400×2400** (versão 2). A extensão sul do mundo não pode ser rejeitada pelos limites antigos do retângulo 2400×1600. O repositório de grupos e o validador ecológico agora aceitam coordenadas até 2400 em ambos os eixos, mantendo a rejeição de pontos fora do mapa.
