@@ -301,6 +301,37 @@ func listar_todas_as_criaturas_catalogadas() -> Array:
 		resultado.append(criatura.duplicate(true))
 	return resultado
 
+## Reconstrói relações alimentares usando apenas espécies já persistidas.
+## O resultado é salvo em lote no catálogo e depois sincronizado pelo servidor com D1.
+func reconstruir_relacoes_alimentares() -> Dictionary:
+	var banco := _ler_banco()
+	if banco.is_empty() and FileAccess.file_exists(caminho_arquivo):
+		return {"ok":false,"erro":"Catálogo inválido; rede alimentar não foi alterada."}
+	var criaturas: Dictionary = banco.get("criaturas", {})
+	var catalogo: Array = []
+	for criatura in criaturas.values():
+		catalogo.append(criatura.duplicate(true))
+	var resultado := SISTEMA_ECOLOGIA.construir_rede_alimentar(catalogo)
+	if not bool(resultado.get("ok", false)):
+		return resultado
+	var atualizadas: Array = resultado.get("criaturas", [])
+	var novas: Dictionary = {}
+	var alterou := false
+	for criatura in atualizadas:
+		var id := str(criatura.get("id", ""))
+		if id.is_empty() or not validar_criatura(criatura):
+			return {"ok":false,"erro":"A rede alimentar produziu uma espécie inválida: " + id}
+		var anterior: Dictionary = criaturas.get(id, {})
+		if JSON.stringify(anterior.get("ecologia", {})) != JSON.stringify(criatura.get("ecologia", {})):
+			alterou = true
+		novas[id] = criatura
+	if not alterou:
+		return {"ok":true,"alterou":false,"relacoesCriadas":int(resultado.get("relacoesCriadas", 0))}
+	banco["criaturas"] = novas
+	if not _gravar_banco(banco):
+		return {"ok":false,"erro":"Não foi possível persistir a rede alimentar."}
+	return {"ok":true,"alterou":true,"relacoesCriadas":int(resultado.get("relacoesCriadas", 0))}
+
 ## Registra uma aparição temporária no mundo para uma espécie recém-gerada.
 ## A posição vem exclusivamente do servidor; não exige que a criatura já tenha vencido um jogador.
 func registrar_aparicao_mundo(criatura_id: String, posicao_mundo: Vector2) -> Dictionary:
