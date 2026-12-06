@@ -13,6 +13,21 @@ func _initialize() -> void:
 
 func _executar() -> void:
 	var ids_cenas := {}
+	var posicoes_portas: Array[Vector2] = []
+	for id in IDS:
+		var posicao_porta: Vector2 = CATALOGO.obter_posicao_porta_mundo_2d(id)
+		if not is_finite(posicao_porta.x) or not is_finite(posicao_porta.y):
+			_falhar("Porta sem coordenada 2D válida: " + id)
+			return
+		var distancia_centro := posicao_porta.distance_to(CATALOGO.CENTRO_CIDADE_MUNDO_2D)
+		if absf(distancia_centro - 84.0) > 0.01:
+			_falhar("Porta não acompanha o raio real da fachada 3D: " + id)
+			return
+		for anterior in posicoes_portas:
+			if anterior.distance_to(posicao_porta) < 60.0:
+				_falhar("Portas de estabelecimentos ficaram sobrepostas: " + id)
+				return
+		posicoes_portas.append(posicao_porta)
 	for id in IDS:
 		var dados: Dictionary = CATALOGO.obter_estabelecimento(id)
 		var caminho := str(dados.get("cena_interior", ""))
@@ -60,7 +75,10 @@ func _executar() -> void:
 		ids_cenas[caminho] = true
 		interior.queue_free()
 		await process_frame
-	print("OK: oito cenas próprias de interiores carregam com decoração, pontos de NPC/serviço e porta física de saída.")
+	if posicoes_portas.size() != 8 or not CATALOGO.obter_posicao_porta_mundo_2d("estabelecimento_inexistente").is_inf():
+		_falhar("Mapa de portas não rejeita IDs inválidos ou está incompleto.")
+		return
+	print("OK: oito cenas próprias, portas 3D projetadas no mapa 2D e saídas físicas validadas.")
 	quit(0)
 
 
