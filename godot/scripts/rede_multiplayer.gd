@@ -1405,7 +1405,7 @@ func _peer_pode_interagir_com_npc_missoes(peer_id: int, npc_id: String) -> bool:
 		return false
 	if not bool(_perfil_por_peer[peer_id].get("personagemCriado", false)) or _peer_em_combate_ativo(peer_id):
 		return false
-	var esta_em_interior := _estado_espacial_interiores.estados_por_peer.has(peer_id)
+	var esta_em_interior: bool = _estado_espacial_interiores.estados_por_peer.has(peer_id)
 	var estado_interior: Dictionary = _estado_espacial_interiores.estados_por_peer.get(peer_id, {})
 	var estabelecimento_id := str(estado_interior.get("estabelecimento_id", ""))
 	var posicao_local: Vector2 = estado_interior.get("posicao_local", Vector2(INF, INF))
