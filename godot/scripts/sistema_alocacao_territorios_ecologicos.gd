@@ -1,0 +1,131 @@
+extends RefCounted
+## Distribui territórios somente no servidor, a partir do classificador real do mapa.
+const AMBIENTES = preload("res://scripts/sistema_ambientes_mundo.gd")
+const GEOMETRIA = preload("res://scripts/sistema_geometria_mundo.gd")
+const ECOLOGIA = preload("res://scripts/sistema_ecologia_criaturas.gd")
+const RAIO_TERRITORIO := 72.0
+const MARGEM_TERRITORIOS := 48.0
+const TENTATIVAS_POR_ESPECIE := 900
+
+static func alocar_territorios(repositorio_criaturas: Object, repositorio_grupos: Object, limite_novos: int = 64) -> Dictionary:
+	if repositorio_criaturas == null or repositorio_grupos == null or limite_novos < 1:
+		return {"ok":false,"erro":"Dependências ou limite de alocação inválidos.","atribuídos":0}
+	var ocupados: Array = []
+	for grupo in repositorio_grupos.listar_todos_grupos():
+		var territorio: Dictionary = grupo.get("territorio", {})
+		if _territorio_basico_valido(territorio):
+			ocupados.append(territorio.duplicate(true))
+	var especies: Array = repositorio_criaturas.listar_todas_as_criaturas_catalogadas()
+	especies.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return str(a.get("id", "")) < str(b.get("id", ""))
+	)
+	# Territórios já registrados também reservam espaço, mesmo se o grupo ainda
+	# não foi instanciado; evita que a ordem de inicialização crie sobreposição.
+	for especie_existente in especies:
+		var eco_existente: Dictionary = especie_existente.get("ecologia", {})
+		var territorio_existente: Dictionary = eco_existente.get("territorio", {})
+		if _territorio_basico_valido(territorio_existente) and not _ja_reservado(ocupados, territorio_existente):
+			ocupados.append(territorio_existente.duplicate(true))
+	var atribuidos := 0
+	var sem_espaco: Array = []
+	for especie in especies:
+		if atribuidos >= limite_novos:
+			break
+		var especie_id := str(especie.get("id", "")).strip_edges()
+		if especie_id.is_empty():
+			continue
+		var ecologia: Dictionary = especie.get("ecologia", {})
+		if not ecologia.get("territorio", {}).is_empty():
+			continue
+		var populacao = ecologia.get("populacao", null)
+		if not SISTEMA_POPULACAO_VALIDO(populacao):
+			continue
+		var territorio := _encontrar_territorio(especie, ocupados)
+		if territorio.is_empty():
+			sem_espaco.append(especie_id)
+			continue
+		var gravado: Dictionary = repositorio_criaturas.atribuir_territorio_ecologico(especie_id, territorio)
+		if not bool(gravado.get("ok", false)):
+			return {"ok":false,"erro":"Falha ao persistir território da espécie " + especie_id + ": " + str(gravado.get("erro", "")),"atribuídos":atribuidos,"semEspaco":sem_espaco}
+		var criatura_atualizada: Dictionary = gravado.get("criatura", {})
+		if not criatura_atualizada.is_empty():
+			ocupados.append(territorio.duplicate(true))
+			atribuidos += 1
+	return {"ok":true,"atribuídos":atribuidos,"semEspaco":sem_espaco,"territoriosReservados":ocupados.size()}
+
+static func SISTEMA_POPULACAO_VALIDO(config: Variant) -> bool:
+	return config is Dictionary and int(config.get("quantidadeInicial", 0)) >= 1 and int(config.get("maxima", 0)) >= int(config.get("quantidadeInicial", 0))
+
+static func validar_candidato(especie: Dictionary, centro: Vector2, raio: float = RAIO_TERRITORIO) -> bool:
+	if not is_finite(centro.x) or not is_finite(centro.y) or raio < 20.0 or raio > 180.0:
+		return false
+	if not GEOMETRIA.dentro_do_limite_circular(centro):
+		return false
+	if not _ponto_compativel(especie, centro):
+		return false
+	for indice in range(8):
+		var angulo := TAU * float(indice) / 8.0
+		var ponto := centro + Vector2(cos(angulo), sin(angulo)) * raio * 0.78
+		if not GEOMETRIA.dentro_do_limite_circular(ponto) or not _ponto_compativel(especie, ponto):
+			return false
+	return true
+
+static func territorio_sem_sobreposicao(centro: Vector2, raio: float, ocupados: Array) -> bool:
+	for territorio in ocupados:
+		if not (territorio is Dictionary):
+			continue
+		var dados_centro: Dictionary = territorio.get("centro", {})
+		var outro := Vector2(float(dados_centro.get("x", -1.0)), float(dados_centro.get("y", -1.0)))
+		var outro_raio := float(territorio.get("raio", 0.0))
+		if outro.x < 0.0 or outro.y < 0.0 or outro_raio <= 0.0:
+			continue
+		if centro.distance_to(outro) < raio + outro_raio + MARGEM_TERRITORIOS:
+			return false
+	return true
+
+static func _encontrar_territorio(especie: Dictionary, ocupados: Array) -> Dictionary:
+	var especie_id := str(especie.get("id", ""))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = _semente_estavel(especie_id)
+	for tentativa in range(TENTATIVAS_POR_ESPECIE):
+		var centro := Vector2(rng.randf_range(90.0, 2310.0), rng.randf_range(90.0, 2310.0))
+		if not validar_candidato(especie, centro):
+			continue
+		if not territorio_sem_sobreposicao(centro, RAIO_TERRITORIO, ocupados):
+			continue
+		return {
+			"grupoId":"fauna_" + especie_id,
+			"centro":{"x":centro.x,"y":centro.y},
+			"raio":RAIO_TERRITORIO
+		}
+	return {}
+
+static func _ponto_compativel(especie: Dictionary, ponto: Vector2) -> bool:
+	var contexto := AMBIENTES.obter_contexto(ponto)
+	return AMBIENTES.contexto_corresponde_a_especie(contexto, especie)
+
+static func _territorio_basico_valido(territorio: Variant) -> bool:
+	if not (territorio is Dictionary):
+		return false
+	var centro: Variant = territorio.get("centro", {})
+	if not (centro is Dictionary):
+		return false
+	var x := float(centro.get("x", -1.0))
+	var y := float(centro.get("y", -1.0))
+	var raio := float(territorio.get("raio", 0.0))
+	return is_finite(x) and is_finite(y) and is_finite(raio) and x >= 0.0 and x <= 2400.0 and y >= 0.0 and y <= 2400.0 and raio >= 20.0 and raio <= 180.0
+
+static func _ja_reservado(ocupados: Array, territorio: Dictionary) -> bool:
+	var centro: Dictionary = territorio.get("centro", {})
+	var ponto := Vector2(float(centro.get("x", -1.0)), float(centro.get("y", -1.0)))
+	for existente in ocupados:
+		var c: Dictionary = existente.get("centro", {})
+		if ponto.distance_to(Vector2(float(c.get("x", -2.0)), float(c.get("y", -2.0)))) < 1.0:
+			return true
+	return false
+
+static func _semente_estavel(valor: String) -> int:
+	var hash_estavel: int = 216613626
+	for byte in valor.to_utf8_buffer():
+		hash_estavel = int((hash_estavel ^ int(byte)) * 16777619) & 0x7fffffff
+	return maxi(1, hash_estavel)
