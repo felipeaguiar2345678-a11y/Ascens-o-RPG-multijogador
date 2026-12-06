@@ -68,6 +68,27 @@ static func registrar_impacto_anatomico(inimigo: Dictionary, dano: int, rng: Ran
 	inimigo["ultimaParteAtingida"] = parte
 	return inimigo
 
+
+
+## Distribui os danos informados pelos módulos de Suprema às partes corporais de cada alvo.
+## A correspondência é feita pelo ID do inimigo, sem confiar em índices vindos do cliente.
+static func registrar_danos_anatomicos(inimigos_originais: Array, danos: Array, rng: RandomNumberGenerator, historico: Array = []) -> Array:
+	var inimigos: Array = inimigos_originais.duplicate(true)
+	for registro in danos:
+		if not registro is Dictionary:
+			continue
+		var id_alvo := str(registro.get("id", ""))
+		var dano := maxi(0, int(registro.get("dano", 0)))
+		if id_alvo.is_empty() or dano <= 0:
+			continue
+		for indice in range(inimigos.size()):
+			if not inimigos[indice] is Dictionary or str(inimigos[indice].get("id", "")) != id_alvo:
+				continue
+			var alvo: Dictionary = inimigos[indice]
+			inimigos[indice] = registrar_impacto_anatomico(alvo, dano, rng, historico)
+			break
+	return inimigos
+
 static func criar_estado(perfil: Dictionary, criatura: Dictionary, contexto_ciclo: Dictionary = {}) -> Dictionary:
 	if not bool(perfil.get("personagemCriado", false)) or criatura.is_empty():
 		return {}
@@ -304,7 +325,7 @@ static func _aplicar_status_combo(alvo: Dictionary, assinatura: Dictionary, dano
 	historico.append("%s ficou %s por causa do combo!" % [alvo.get("nome", "O inimigo"), nome_status.to_lower()])
 
 ## Resolve condições no início da resposta inimiga. Retorna true se ela perder a ação.
-static func _processar_status_inimigo(alvo: Dictionary, historico: Array) -> bool:
+static func _processar_status_inimigo(alvo: Dictionary, historico: Array, rng: RandomNumberGenerator) -> bool:
 	var efeitos: Array = alvo.get("efeitosStatus", []) if alvo.get("efeitosStatus", []) is Array else []
 	var restantes: Array = []
 	var perdeu_acao := false
@@ -318,6 +339,7 @@ static func _processar_status_inimigo(alvo: Dictionary, historico: Array) -> boo
 		var dano := maxi(0, int(efeito.get("danoPorTurno", 0)))
 		if dano > 0:
 			alvo["vida"] = maxi(0, int(alvo.get("vida", 0)) - dano)
+			alvo = registrar_impacto_anatomico(alvo, dano, rng, historico)
 			historico.append("%s sofreu %d de dano por %s." % [alvo.get("nome", "O inimigo"), dano, str(efeito.get("nome", id)).to_lower()])
 		if id == "atordoamento":
 			perdeu_acao = true
@@ -330,7 +352,7 @@ static func _processar_status_inimigo(alvo: Dictionary, historico: Array) -> boo
 	return perdeu_acao
 
 ## A IA do companheiro age no servidor. Ordens pontuais prevalecem sobre o modo automático.
-static func _ataque_automatico_invocacao(estado: Dictionary, alvo: Dictionary, historico: Array) -> Dictionary:
+static func _ataque_automatico_invocacao(estado: Dictionary, alvo: Dictionary, historico: Array, rng: RandomNumberGenerator) -> Dictionary:
 	var invocacao: Dictionary = estado.get("invocacao", {}).duplicate(true)
 	if invocacao.is_empty() or not bool(invocacao.get("ativa", false)) or int(invocacao.get("vida", 0)) <= 0:
 		return alvo
@@ -389,6 +411,7 @@ static func _ataque_automatico_invocacao(estado: Dictionary, alvo: Dictionary, h
 					dano_bruto *= 1.75
 				var dano_habilidade := maxi(1, int(round(dano_bruto)))
 				alvo["vida"] = maxi(0, int(alvo.get("vida", 0)) - dano_habilidade)
+				alvo = registrar_impacto_anatomico(alvo, dano_habilidade, rng, historico)
 				estado["efeitoHabilidade"] = habilidade_escolhida.duplicate(true)
 				estado["efeitoHabilidade"]["tipoEfeito"] = "combo_companheiro" if combo_pronto else "invocacao"
 				if combo_pronto:
@@ -407,6 +430,7 @@ static func _ataque_automatico_invocacao(estado: Dictionary, alvo: Dictionary, h
 			var dano_base := maxi(1, poder - int(round(float(alvo.get("defesa", 0)) * 0.5)))
 			var dano := maxi(1, int(round(float(dano_base) * (1.6 if combo_pronto else 1.0))))
 			alvo["vida"] = maxi(0, int(alvo.get("vida", 0)) - dano)
+			alvo = registrar_impacto_anatomico(alvo, dano, rng, historico)
 			if combo_pronto:
 				estado["cargaCombo"] = 0
 				estado["combosExecutados"] = int(estado.get("combosExecutados", 0)) + 1
@@ -497,7 +521,8 @@ static func executar_rodada(estado_original: Dictionary, acao: String, semente_s
 		var resultado_suprema := SistemaSupremas.executar(estado.get("suprema", {}), [inimigo], str(inimigo.get("id", "")))
 		if not bool(resultado_suprema.get("ok", false)):
 			return resultado_suprema
-		inimigo = resultado_suprema["inimigos"][0]
+		var inimigos_suprema: Array = registrar_danos_anatomicos(resultado_suprema["inimigos"], resultado_suprema.get("danos", []), rng, historico)
+		inimigo = inimigos_suprema[0]
 		estado["suprema"] = resultado_suprema["estadoSuprema"]
 		estado["supremaExecutada"] = resultado_suprema["efeitoVisual"].duplicate(true)
 		historico.append("%s liberou %s!" % [jogador.get("nome", "Aventureiro"), resultado_suprema["efeitoVisual"].get("nome", "a Suprema")])
@@ -517,7 +542,8 @@ static func executar_rodada(estado_original: Dictionary, acao: String, semente_s
 		var resultado_classe := SistemaSupremasClasses.executar(estado.get("supremasClasse", {}), acao, [inimigo], str(inimigo.get("id", "")), estado.get("suprema", {}))
 		if not bool(resultado_classe.get("ok", false)):
 			return resultado_classe
-		inimigo = resultado_classe["inimigos"][0]
+		var inimigos_suprema_classe: Array = registrar_danos_anatomicos(resultado_classe["inimigos"], resultado_classe.get("danos", []), rng, historico)
+		inimigo = inimigos_suprema_classe[0]
 		estado["supremasClasse"] = resultado_classe["estadoSupremasClasse"]
 		var cura_suprema := int(round(float(jogador.get("vidaMaxima", 1)) * float(resultado_classe.get("curaJogador", 0)) / 100.0))
 		jogador["vida"] = mini(int(jogador["vidaMaxima"]), int(jogador["vida"]) + cura_suprema)
@@ -649,7 +675,7 @@ static func executar_rodada(estado_original: Dictionary, acao: String, semente_s
 				estado["invocacao"] = invocacao_fim_ataque
 				return {"ok":true,"estado":estado}
 	if bool(estado.get("invocacao", {}).get("ativa", false)):
-		inimigo = _ataque_automatico_invocacao(estado, inimigo, historico)
+		inimigo = _ataque_automatico_invocacao(estado, inimigo, historico, rng)
 		jogador = estado.get("jogador", jogador)
 		if int(inimigo["vida"]) <= 0:
 			estado["status"] = STATUS_VITORIA
@@ -670,7 +696,7 @@ static func executar_rodada(estado_original: Dictionary, acao: String, semente_s
 		estado["inimigo"] = inimigo
 		estado["historico"] = historico.slice(maxi(0, historico.size() - 30))
 		return {"ok":true,"estado":estado}
-	var inimigo_perdeu_acao := _processar_status_inimigo(inimigo, historico)
+	var inimigo_perdeu_acao := _processar_status_inimigo(inimigo, historico, rng)
 	if int(inimigo.get("vida", 0)) <= 0:
 		estado["status"] = STATUS_VITORIA
 		historico.append("%s foi derrotado pelos efeitos do combo." % inimigo.get("nome", "O inimigo"))
@@ -798,7 +824,7 @@ static func _executar_rodada_grupo(estado_original: Dictionary, acao: String, se
 		var resultado_suprema_grupo := SistemaSupremas.executar(estado.get("suprema", {}), inimigos, alvo_id)
 		if not bool(resultado_suprema_grupo.get("ok", false)):
 			return resultado_suprema_grupo
-		inimigos = resultado_suprema_grupo["inimigos"]
+		inimigos = registrar_danos_anatomicos(resultado_suprema_grupo["inimigos"], resultado_suprema_grupo.get("danos", []), rng, historico)
 		estado["suprema"] = resultado_suprema_grupo["estadoSuprema"]
 		estado["supremaExecutada"] = resultado_suprema_grupo["efeitoVisual"].duplicate(true)
 		historico.append("%s liberou %s!" % [jogador.get("nome", "Aventureiro"), resultado_suprema_grupo["efeitoVisual"].get("nome", "a Suprema")])
@@ -813,7 +839,7 @@ static func _executar_rodada_grupo(estado_original: Dictionary, acao: String, se
 		var resultado_classe_grupo := SistemaSupremasClasses.executar(estado.get("supremasClasse", {}), acao, inimigos, alvo_id, estado.get("suprema", {}))
 		if not bool(resultado_classe_grupo.get("ok", false)):
 			return resultado_classe_grupo
-		inimigos = resultado_classe_grupo["inimigos"]
+		inimigos = registrar_danos_anatomicos(resultado_classe_grupo["inimigos"], resultado_classe_grupo.get("danos", []), rng, historico)
 		estado["supremasClasse"] = resultado_classe_grupo["estadoSupremasClasse"]
 		var cura_suprema_grupo := int(round(float(jogador.get("vidaMaxima", 1)) * float(resultado_classe_grupo.get("curaJogador", 0)) / 100.0))
 		jogador["vida"] = mini(int(jogador["vidaMaxima"]), int(jogador["vida"]) + cura_suprema_grupo)
@@ -945,7 +971,7 @@ static func _executar_rodada_grupo(estado_original: Dictionary, acao: String, se
 					break
 		if int(inimigos[indice_alvo_pet].get("vida", 0)) > 0:
 			var alvo_invocacao: Dictionary = inimigos[indice_alvo_pet]
-			alvo_invocacao = _ataque_automatico_invocacao(estado, alvo_invocacao, historico)
+			alvo_invocacao = _ataque_automatico_invocacao(estado, alvo_invocacao, historico, rng)
 			inimigos[indice_alvo_pet] = alvo_invocacao
 			estado["alvoCompanheiroId"] = ""
 			jogador = estado.get("jogador", jogador)
