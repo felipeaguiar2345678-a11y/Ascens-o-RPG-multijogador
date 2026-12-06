@@ -295,6 +295,7 @@ const creatureSchema = {
           nome: { type: "string" },
           descricao: { type: "string" },
           tipo: { type: "string", enum: ["MATERIAL", "EQUIPAMENTO"] },
+          familiaMaterialId: { type: "string", enum: ["", "couro", "osso", "presa", "garra", "escama", "chifre", "carapaca", "essencia_arcana", "essencia_elemental", "veneno", "tecido", "cristal"] },
           raridade: { type: "string", enum: CREATURE_RARITIES },
           chancePercentual: { type: "number" },
           garantido: { type: "boolean" },
@@ -321,7 +322,7 @@ const creatureSchema = {
           },
           efeitoEspecial: { type: "string" }
         },
-        required: ["itemId", "nome", "descricao", "tipo", "raridade", "chancePercentual", "garantido", "quantidadeMinima", "quantidadeMaxima", "tipoEquipamento", "raridadeEquipamento", "rankEquipamento", "nivelRequerido", "atributos", "efeitoEspecial"]
+        required: ["itemId", "nome", "descricao", "tipo", "familiaMaterialId", "raridade", "chancePercentual", "garantido", "quantidadeMinima", "quantidadeMaxima", "tipoEquipamento", "raridadeEquipamento", "rankEquipamento", "nivelRequerido", "atributos", "efeitoEspecial"]
       }
     }
   },
@@ -374,6 +375,9 @@ export function validGeneratedCreature(creature, requestData) {
     if (!drop.itemId?.trim() || drop.itemId.length > 100 || !drop.nome?.trim() || drop.nome.length > 80 ||
         !drop.descricao?.trim() || drop.descricao.length > 500 || !CREATURE_RARITIES.includes(drop.raridade)) return false;
     if (!["MATERIAL", "EQUIPAMENTO"].includes(drop.tipo) || typeof drop.garantido !== "boolean") return false;
+    const familiasMateriais = ["couro", "osso", "presa", "garra", "escama", "chifre", "carapaca", "essencia_arcana", "essencia_elemental", "veneno", "tecido", "cristal"];
+    if (drop.tipo === "MATERIAL" && !familiasMateriais.includes(drop.familiaMaterialId)) return false;
+    if (drop.tipo === "EQUIPAMENTO" && drop.familiaMaterialId !== "") return false;
     if (!Number.isFinite(drop.chancePercentual) || drop.chancePercentual < 0 || drop.chancePercentual > 100) return false;
     if (drop.garantido && drop.chancePercentual !== 100) return false;
     if (!Number.isInteger(drop.quantidadeMinima) || !Number.isInteger(drop.quantidadeMaxima) ||
@@ -479,7 +483,7 @@ async function generateCreature(env, requestData) {
     "O rank gerado deve ser igual ou inferior ao rank máximo solicitado.",
     "Crie atributos coerentes com rank, nível e perigo, sem números absurdos.",
     "Inclua habilidades, ao menos um ataque funcional e drops temáticos.",
-    "Cada drop deve indicar tipo MATERIAL ou EQUIPAMENTO, quantidade mínima e máxima; materiais devem combinar com anatomia, espécie, bioma e habitat.",
+    "Cada drop deve indicar tipo MATERIAL ou EQUIPAMENTO, quantidade mínima e máxima; materiais devem combinar com anatomia, espécie, bioma e habitat. Todo MATERIAL deve escolher exatamente uma familiaMaterialId canônica entre couro, osso, presa, garra, escama, chifre, carapaca, essencia_arcana, essencia_elemental, veneno, tecido e cristal; EQUIPAMENTO deve usar familiaMaterialId vazio. Não classifique um material por conveniência: escolha a família que descreve sua substância real.",
     "Equipamentos devem usar os espaços válidos do jogo, raridadeEquipamento exatamente em COMMON, UNCOMMON, RARE, EPIC, LEGENDARY ou MYTHIC, rank, nível requerido, atributos numéricos e efeito especial coerentes com a criatura.",
     "Para CHEFES, inclua obrigatoriamente pelo menos um EQUIPAMENTO garantido com efeitoEspecial não vazio. O equipamento garantido pode ter raridade COMUM; o efeito especial deve refletir a origem do chefe.",
     "Para materiais, tipoEquipamento e raridadeEquipamento devem ser strings vazias, rankEquipamento deve ser E e atributos devem ser zero. Para equipamentos, quantidadeMinima e quantidadeMaxima devem ser 1.",
