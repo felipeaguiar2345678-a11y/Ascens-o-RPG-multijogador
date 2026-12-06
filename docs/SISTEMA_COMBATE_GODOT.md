@@ -26,6 +26,15 @@ O cliente envia somente a intenção de interação e a ação de combate permit
 - Os testes automatizados cobrem componentes e fluxos de rede, mas ainda falta um teste prático com dois dispositivos Android conectados à mini área, incluindo reconexão e persistência após a batalha.
 - Dano e progressão precisam de balanceamento com uma amostra ampla de espécies, ranks, níveis, classes e equipamentos.
 
+## Anatomia durante o combate
+
+- O estado de cada inimigo carrega as partes corporais declaradas no registro da espécie.
+- Cada impacto confirmado pelo motor de combate seleciona uma parte com o RNG criado no servidor e acumula dano nessa região.
+- Uma parte passa a constar como danificada quando o dano acumulado nela alcança 60% da parcela de vida máxima atribuída a cada parte anatômica.
+- O estado de combate mantém `danoPorParte`, `partesDanificadas` e `partesIntactas`; esses campos são derivados no servidor e enviados junto ao estado da batalha.
+- Na vitória, o servidor associa a condição anatômica ao inimigo derrotado e encaminha `partesDanificadas`/`partesIntactas` ao cálculo de drops. A parte danificada não pode fornecer seu material; as intactas recebem o bônus de chance já definido pelo sistema de drops.
+- O cliente não escolhe partes atingidas, dano anatômico nem resultados de loot.
+- O teste `teste_combate_anatomia.gd` cobre impacto leve, dano grave e bloqueio do material da parte destruída.
 ## Próximos passos
 
 1. Integrar condições anatômicas ao combate de forma autoritativa, com origem verificável em cada ataque e sem aceitar partes escolhidas pelo cliente como fato.
