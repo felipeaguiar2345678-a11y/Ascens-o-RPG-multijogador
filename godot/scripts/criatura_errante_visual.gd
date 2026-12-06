@@ -18,6 +18,8 @@ var titulo_lider := ""
 var especie_id := "criatura"
 var habitat := ""
 var bioma := ""
+var tipo_corpo := ""
+var ecossistema_id := ""
 var _tempo_animacao := 0.0
 var _modo_combate_visual := false
 var _mostrar_rotulo := true
@@ -37,6 +39,8 @@ func configurar(dados: Dictionary) -> void:
 	especie_id = str(dados.get("especieId", dados.get("especie", dados.get("tipo", "criatura")))).to_lower()
 	habitat = str(dados.get("habitat", "")).to_lower()
 	bioma = str(dados.get("bioma", "")).to_lower()
+	tipo_corpo = str(dados.get("tipoCorpo", dados.get("categoriaCorpo", ""))).to_lower()
+	ecossistema_id = str(dados.get("ecossistemaId", "")).to_lower()
 	eh_chefe = bool(dados.get("chefe", false))
 	eh_lider = bool(dados.get("lider", false))
 	esta_morta = bool(dados.get("morto", false))
@@ -150,7 +154,7 @@ func _draw() -> void:
 
 func obter_familia_visual() -> String:
 	return obter_familia_visual_dados({
-		"especieId": especie_id, "habitat": habitat, "bioma": bioma
+		"especieId": especie_id, "tipoCorpo": tipo_corpo, "habitat": habitat, "bioma": bioma, "ecossistemaId": ecossistema_id
 	})
 
 
