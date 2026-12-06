@@ -27,7 +27,7 @@ func _initialize() -> void:
 	if not sistema.renovar("alcateia_1", ["lobo_1", "lobo_2", "lobo_3"], "uid_a", 11, 1200):
 		_falhar("A batalha ativa não conseguiu renovar suas reservas.")
 		return
-	if sistema.esta_reservado("alcateia_1", "lobo_2", 22, "uid_b", 1499):
+	if not sistema.esta_reservado("alcateia_1", "lobo_2", 22, "uid_b", 1499):
 		_falhar("A renovação não estendeu a validade por mais cinco minutos.")
 		return
 	if not sistema.transferir("alcateia_1", ["lobo_1", "lobo_2", "lobo_3"], "uid_a", 11, 44, 1499):
