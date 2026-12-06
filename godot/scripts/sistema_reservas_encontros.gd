@@ -14,7 +14,7 @@ func esta_reservado(grupo_id: String, individuo_id: String, _peer_id: int, uid: 
 		return false
 	# A mesma conta pode retomar a própria luta após reconectar; outra conta não
 	# pode selecionar o indivíduo até que a batalha termine ou a reserva expire.
-	return str(reserva.get("uid", "")) != uid or uid.is_empty()
+	return str(reserva.get("uid", "")) != uid or int(reserva.get("peerId", -1)) != _peer_id or uid.is_empty()
 
 func reservar(grupo_id: String, individuos: Array, uid: String, peer_id: int, agora_unix: int) -> bool:
 	_limpar_expiradas(agora_unix)
@@ -29,12 +29,47 @@ func reservar(grupo_id: String, individuos: Array, uid: String, peer_id: int, ag
 			return false
 		unicos[chave] = true
 		var existente: Dictionary = reservas.get(chave, {})
-		if not existente.is_empty() and str(existente.get("uid", "")) != uid:
+		if not existente.is_empty() and (str(existente.get("uid", "")) != uid or int(existente.get("peerId", -1)) != peer_id):
 			return false
 		chaves.append(chave)
 	# Só grava depois de validar todos: uma reserva parcial nunca fica abandonada.
 	for chave in chaves:
 		reservas[chave] = {"grupoId":grupo_id,"individuoId":chave.get_slice("|", 1),"uid":uid,"peerId":peer_id,"expiraUnix":agora_unix + DURACAO_RESERVA_SEGUNDOS}
+	return true
+
+func renovar(grupo_id: String, individuos: Array, uid: String, peer_id: int, agora_unix: int) -> bool:
+	_limpar_expiradas(agora_unix)
+	if grupo_id.is_empty() or uid.is_empty() or peer_id <= 0 or individuos.is_empty():
+		return false
+	var chaves: Array[String] = []
+	for individuo_id_var in individuos:
+		var chave := _chave(grupo_id, str(individuo_id_var))
+		var reserva: Dictionary = reservas.get(chave, {})
+		if reserva.is_empty() or str(reserva.get("uid", "")) != uid or int(reserva.get("peerId", -1)) != peer_id:
+			return false
+		chaves.append(chave)
+	for chave in chaves:
+		var reserva: Dictionary = reservas[chave]
+		reserva["expiraUnix"] = agora_unix + DURACAO_RESERVA_SEGUNDOS
+		reservas[chave] = reserva
+	return true
+
+func transferir(grupo_id: String, individuos: Array, uid: String, peer_antigo: int, peer_novo: int, agora_unix: int) -> bool:
+	_limpar_expiradas(agora_unix)
+	if grupo_id.is_empty() or uid.is_empty() or peer_antigo <= 0 or peer_novo <= 0 or individuos.is_empty():
+		return false
+	var chaves: Array[String] = []
+	for individuo_id_var in individuos:
+		var chave := _chave(grupo_id, str(individuo_id_var))
+		var reserva: Dictionary = reservas.get(chave, {})
+		if reserva.is_empty() or str(reserva.get("uid", "")) != uid or int(reserva.get("peerId", -1)) != peer_antigo:
+			return false
+		chaves.append(chave)
+	for chave in chaves:
+		var reserva: Dictionary = reservas[chave]
+		reserva["peerId"] = peer_novo
+		reserva["expiraUnix"] = agora_unix + DURACAO_RESERVA_SEGUNDOS
+		reservas[chave] = reserva
 	return true
 
 func liberar(grupo_id: String, individuos: Array, uid: String, _peer_id: int) -> int:
