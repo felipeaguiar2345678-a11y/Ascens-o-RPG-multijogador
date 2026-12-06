@@ -131,12 +131,8 @@ func _executar() -> void:
 		return
 
 	var mercador := mundo.get_node_or_null("MercadorAurelia") as Node2D
-	if mercador == null or mercador.get_node_or_null("AvatarMercador") == null:
-		_falhar("O mercador de Aurélia não foi adicionado com seu avatar.")
-		mundo.free()
-		return
-	if mercador.global_position.distance_to(SistemaLojaAurelia.POSICAO_MERCADOR) > 0.1:
-		_falhar("O mercador visual não está alinhado à posição autoritativa da loja.")
+	if mercador == null or mercador.get_node_or_null("AvatarMercador") == null or mercador.visible:
+		_falhar("O antigo ponto de comércio externo deve permanecer oculto; o atendimento agora ocorre dentro do mercado.")
 		mundo.free()
 		return
 	var painel_loja := mundo.get_node_or_null("InterfaceLojaAurelia/PainelMercador") as PanelContainer
@@ -162,8 +158,16 @@ func _executar() -> void:
 	var posicao_original := jogador.global_position
 	jogador.global_position = mercador.global_position
 	await process_frame
+	if painel_loja.visible:
+		_falhar("O painel de comércio abriu na rua, fora do estabelecimento.")
+		mundo.free()
+		return
+	mundo.set("estabelecimento_atual_id", "aurelia_mercado_armas")
+	jogador.global_position = Vector2(120.0, 78.0)
+	mundo.call("_ao_interacao_servico_interior", "aurelia_mercado_armas")
+	await process_frame
 	if not painel_loja.visible:
-		_falhar("O painel da loja não abriu quando o jogador se aproximou do mercador.")
+		_falhar("O painel da loja não abriu após interagir com o armeiro dentro do mercado.")
 		mundo.free()
 		return
 
@@ -173,8 +177,12 @@ func _executar() -> void:
 			for controle in linha.get_children():
 				if controle is Button:
 					quantidade_botoes_compra += 1
-	if quantidade_botoes_compra != SistemaLojaAurelia.listar_produtos().size():
-		_falhar("A loja não exibiu todos os produtos do catálogo de compra.")
+	var quantidade_armas_catalogo := 0
+	for produto_catalogo in SistemaLojaAurelia.listar_produtos():
+		if str(produto_catalogo.get("categoria", "")) == "arma":
+			quantidade_armas_catalogo += 1
+	if quantidade_botoes_compra != quantidade_armas_catalogo:
+		_falhar("O mercado de armas não exibiu todos os produtos de sua categoria.")
 		mundo.free()
 		return
 
@@ -222,6 +230,7 @@ func _executar() -> void:
 		mundo.free()
 		return
 
+	mundo.set("estabelecimento_atual_id", "")
 	jogador.global_position = posicao_original
 	await process_frame
 	if painel_loja.visible:
@@ -273,7 +282,7 @@ func _executar() -> void:
 		mundo.free()
 		return
 
-	print("MUNDO JOGAVEL OK: cena visível, jogador, avatar, câmera ativa, Tiled com %d objetos e %d células, mochila compacta, mercador e guarda de Aurélia interativos." % [
+	print("MUNDO JOGAVEL OK: cena visível, jogador, avatar, câmera ativa, Tiled com %d objetos e %d células, mochila compacta, comércio interno e guarda de Aurélia interativos." % [
 		int(mapa.get("quantidade_objetos")),
 		int(mapa.get("quantidade_celulas_terreno"))
 	])
