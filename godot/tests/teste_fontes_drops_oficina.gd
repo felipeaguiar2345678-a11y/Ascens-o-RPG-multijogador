@@ -106,6 +106,30 @@ encontrou_origem_completa = true
 		_falhar("A origem anatômica e a chance do drop raro não chegaram à Ferraria.")
 		return
 
+	# Fontes inválidas nunca devem aparecer como materiais caçáveis na Ferraria.
+	var catalogo_malformado := [{
+		"id":"criatura_com_drops_malformados", "nome":"Criatura de Teste",
+		"tabelaDrops":[
+			{"itemId":"", "categoria":"material", "familiaMaterialId":"osso", "raridade":"comum", "parteCorporal":"ossos", "chance":0.5},
+			{"itemId":"raridade_invalida", "categoria":"material", "familiaMaterialId":"osso", "raridade":"impossivel", "parteCorporal":"ossos", "chance":0.5},
+			{"itemId":"parte_incompativel", "categoria":"material", "familiaMaterialId":"couro", "raridade":"comum", "parteCorporal":"chifres", "chance":0.5},
+			{"itemId":"chance_invalida", "categoria":"material", "familiaMaterialId":"osso", "raridade":"comum", "parteCorporal":"ossos", "chance":1.5},
+			{"itemId":"quantidade_invalida", "categoria":"material", "familiaMaterialId":"osso", "raridade":"comum", "parteCorporal":"ossos", "chance":0.5, "quantidadeMinima":4, "quantidadeMaxima":2},
+			{"itemId":"drop_valido", "categoria":"material", "familiaMaterialId":"osso", "raridade":"comum", "parteCorporal":"ossos", "chance":0.5, "quantidadeMinima":1, "quantidadeMaxima":2}
+		]
+	}]
+	var fontes_malformadas := SistemaDrops.catalogar_fontes_materiais(catalogo_malformado)
+	if fontes_malformadas.size() != 1 or str(fontes_malformadas[0].get("itemId", "")) != "drop_valido":
+		_falhar("O catálogo de oficina exibiu fontes de drop inválidas.")
+		return
+	var criatura_sem_id := [{
+		"nome":"Criatura sem ID",
+		"tabelaDrops":[{"itemId":"drop_sem_origem", "categoria":"material", "familiaMaterialId":"osso", "raridade":"comum", "parteCorporal":"ossos", "chance":0.5}]
+	}]
+	if not SistemaDrops.catalogar_fontes_materiais(criatura_sem_id).is_empty():
+		_falhar("O catálogo aceitou material sem criatura de origem identificável.")
+		return
+
 	print("TESTE DE FONTES DE DROPS DA OFICINA: aprovado.")
 	quit(0)
 
