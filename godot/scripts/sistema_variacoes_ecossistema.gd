@@ -1,14 +1,18 @@
 extends RefCounted
-## Plano estável de diversidade para povoar ecossistemas com espécies distintas.
-## Cada slot gera uma identidade persistente no cache D1; repetir o plano não cobra IA novamente.
-const PERFIS_POR_ECOSSISTEMA := {
-	"floresta_arcana": ["herbivoro","predador","insetoide","arboricola","noturno","necrófago","elite"],
-	"central": ["herbivoro","predador","pequeno","aquatico","noturno","necrófago","elite"],
-	"montanhas_gelidas": ["herbivoro","predador","escalador","voador","noturno","necrófago","elite"],
-	"imperio": ["urbano","subterraneo","predador","necrófago","noturno","raro","elite"],
-	"sombras": ["anfibio","predador","venenoso","necrófago","noturno","emboscador","elite"],
-	"deserto_ancestral": ["escavador","herbivoro","predador","carcaceiro","noturno","venenoso","elite"],
-	"mar_eternal": ["pelagico","recifal","predador","abissal","noturno","necrófago","elite"]
+## Plano estável de diversidade por ecossistema e tipo real de terreno.
+## Slots são persistentes no cache D1: repetir o plano não gera novas espécies nem cobra IA novamente.
+const PERFIS_TERRESTRES := {
+	"floresta_arcana":["herbivoro","predador","insetoide","arboricola","noturno","necrófago","elite"],
+	"central":["herbivoro","predador","pequeno","noturno","necrófago","raro","elite"],
+	"montanhas_gelidas":["herbivoro","predador","escalador","voador","noturno","necrófago","elite"],
+	"imperio":["urbano","subterraneo","predador","necrófago","noturno","raro","elite"],
+	"sombras":["predador","venenoso","necrófago","noturno","emboscador","anfibio","elite"],
+	"deserto_ancestral":["escavador","herbivoro","predador","carcaceiro","noturno","venenoso","elite"]
+}
+const PERFIS_AQUATICOS := {
+	"central":["aquatico","predador_aquatico","noturno_aquatico","necrófago_aquatico","elite_aquatico"],
+	"sombras":["anfibio","predador_aquatico","venenoso_aquatico","noturno_aquatico","elite_aquatico"],
+	"mar_eternal":["pelagico","recifal","predador_aquatico","abissal","noturno_aquatico","necrófago_aquatico","elite_aquatico"]
 }
 const MAXIMO_PERFIS := 7
 
@@ -17,12 +21,22 @@ static func criar_plano(contexto: Dictionary, quantidade: int = MAXIMO_PERFIS) -
 	var bioma := str(contexto.get("biome", "")).strip_edges()
 	var habitat := str(contexto.get("habitat", "")).strip_edges()
 	var rank := str(contexto.get("rank", "E")).to_upper()
-	var perigo := int(contexto.get("danger", 1))
-	if not PERFIS_POR_ECOSSISTEMA.has(ecossistema):
-		return {"ok":false,"erro":"Ecossistema sem perfis de diversidade cadastrados."}
+	var perigo := int(contexto.get("danger", contexto.get("perigoBase", 1)))
+	var terreno := str(contexto.get("terreno", ""))
+	var agua := bool(contexto.get("agua", terreno == "aquatico"))
 	if bioma.is_empty() or habitat.is_empty() or not ["E","D","C","B","A","S","SS","SSS"].has(rank) or perigo < 1 or perigo > 100:
 		return {"ok":false,"erro":"Contexto de geração inválido."}
-	var perfis: Array = PERFIS_POR_ECOSSISTEMA[ecossistema]
+	var perfis: Array = []
+	if agua:
+		if not PERFIS_AQUATICOS.has(ecossistema):
+			return {"ok":false,"erro":"Este ecossistema não possui perfis aquáticos cadastrados."}
+		perfis = PERFIS_AQUATICOS[ecossistema]
+	else:
+		if not PERFIS_TERRESTRES.has(ecossistema):
+			return {"ok":false,"erro":"Ecossistema sem perfis terrestres cadastrados."}
+		perfis = PERFIS_TERRESTRES[ecossistema]
+	if perfis.is_empty():
+		return {"ok":false,"erro":"Não há perfis compatíveis com este terreno."}
 	var limite := clampi(quantidade, 1, mini(MAXIMO_PERFIS, perfis.size()))
 	var plano: Array = []
 	for indice in range(limite):
@@ -39,7 +53,8 @@ static func criar_plano(contexto: Dictionary, quantidade: int = MAXIMO_PERFIS) -
 			"bossChance":0.0,
 			"papelEcologicoSolicitado":papel
 		})
-	return {"ok":true,"ecossistemaId":ecossistema,"bioma":bioma,"habitat":habitat,"plano":plano}
+	return {"ok":true,"ecossistemaId":ecossistema,"bioma":bioma,"habitat":habitat,"terreno":terreno,"agua":agua,"plano":plano}
 
-static func listar_perfis(ecossistema_id: String) -> Array:
-	return PERFIS_POR_ECOSSISTEMA.get(ecossistema_id, []).duplicate(true)
+static func listar_perfis(ecossistema_id: String, agua: bool = false) -> Array:
+	var fonte: Dictionary = PERFIS_AQUATICOS if agua else PERFIS_TERRESTRES
+	return fonte.get(ecossistema_id, []).duplicate(true)
