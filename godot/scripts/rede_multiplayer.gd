@@ -7546,6 +7546,12 @@ func _lista_visual_individuos_grupos() -> Array:
 			resultado.append({
 				"id":str(individuo.get("individuoId", "")),
 				"nome":nome_especie,
+				"especieId":str(especie.get("id", grupo.get("especieId", "criatura"))),
+				"ecossistemaId":str(grupo.get("ecossistemaId", especie.get("ecossistemaId", ""))),
+				"bioma":str(grupo.get("bioma", especie.get("bioma", ""))),
+				"habitat":str(grupo.get("habitat", especie.get("habitat", ""))),
+				"raridade":str(especie.get("raridade", "comum")),
+				"rank":str(especie.get("rank", "E")),
 				"chefe":false,
 				"lider":eh_lider,
 				"titulo":"Líder do grupo" if eh_lider else "",
@@ -7553,7 +7559,7 @@ func _lista_visual_individuos_grupos() -> Array:
 				"identidadeVisual":identidade_visual.duplicate(true),
 				"auraLider":eh_lider and bool(identidade_visual.get("auraAtiva", false)),
 				"morto":not bool(individuo.get("vivo", true)),
-				"mutacoes":[],
+				"mutacoes":individuo.get("mutacoes", []).duplicate(true),
 				"comportamento":str(individuo.get("estadoMundo", "acompanhando_grupo")),
 				"posicao":Vector2(float(p.get("x", 0.0)), float(p.get("y", 0.0)))
 			})
