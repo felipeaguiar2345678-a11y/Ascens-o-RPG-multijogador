@@ -658,13 +658,14 @@ func conceder_drops(uid: String, drops: Array) -> bool:
 			continue
 		var encontrado := false
 		for existente in inventario:
-			if str(existente.get("itemId", "")) == item_id and str(existente.get("raridade", "")) == raridade:
+			if str(existente.get("itemId", "")) == item_id and str(existente.get("raridade", "")) == raridade and str(existente.get("origemCriaturaId", "")) == str(drop.get("origemCriaturaId", "")):
 				existente["quantidade"] = int(existente.get("quantidade", 0)) + quantidade
 				encontrado = true
 				break
 		if not encontrado:
 			inventario.append({
 				"itemId": item_id,
+				"familiaMaterialId": str(drop.get("familiaMaterialId", "")),
 				"nome": str(drop.get("nome", item_id)),
 				"categoria": str(drop.get("categoria", "material")),
 				"raridade": raridade,
@@ -726,7 +727,7 @@ func fabricar_item(uid: String, receita_id: String) -> Dictionary:
 		return validacao
 	var receita: Dictionary = validacao["receita"]
 	for material in receita.get("materiais", []):
-		if not SistemaOficina.consumir_material(inventario, str(material["itemId"]), int(material["quantidade"])):
+		if not SistemaOficina.consumir_material(inventario, str(material["familiaMaterialId"]), int(material["quantidade"]), true):
 			return {"ok":false,"erro":"Não foi possível reservar todos os materiais."}
 	var resultado: Dictionary = receita.get("resultado", {}).duplicate(true)
 	_adicionar_item_transferido(inventario, resultado, int(resultado.get("quantidade", 1)))
