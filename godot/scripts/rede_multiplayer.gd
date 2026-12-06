@@ -294,6 +294,10 @@ var _geracoes_fauna_habitat_em_andamento: Dictionary = {}
 var _ultima_tentativa_fauna_habitat_ms: Dictionary = {}
 ## Último habitat por peer: impede consultar o catálogo em cada pacote de movimento.
 var _ultimo_habitat_descoberto_por_peer: Dictionary = {}
+## Limita a busca de grupos próximos sem percorrer a fauna a cada pacote de movimento.
+var _ultima_verificacao_encontro_grupo_ms: Dictionary = {}
+const INTERVALO_VERIFICACAO_ENCONTRO_GRUPO_MS := 750
+const DISTANCIA_ENCONTRO_GRUPO := 72.0
 const LIMITE_MINIMO_ESPECIES_POR_HABITAT := 3
 const INTERVALO_TENTATIVA_FAUNA_HABITAT_MS := 900000
 
@@ -1378,6 +1382,7 @@ func _registrar_visita_local_confirmada(peer_id: int, posicao: Vector2) -> void:
 	var geracao_visita := int(_geracao_sessao_por_peer.get(peer_id, -1))
 	if not _sessao_peer_ativa(peer_id, uid_visita, geracao_visita):
 		return
+	_agendar_verificacao_encontro_grupo(peer_id, uid_visita, geracao_visita)
 	# A exploração do habitat é o gatilho real da fauna dinâmica. O processo é
 	# desacoplado da visita a NPC/local e nunca bloqueia o pacote de movimento.
 	_avaliar_geracao_fauna_por_descoberta(peer_id, posicao)
@@ -1419,6 +1424,28 @@ func _registrar_visita_local_confirmada(peer_id: int, posicao: Vector2) -> void:
 
 ## Verifica o catálogo ao descobrir um habitat. Só o host consulta e solicita IA;
 ## espécies já persistidas são reutilizadas e a chave impede rajadas de jogadores.
+func _agendar_verificacao_encontro_grupo(peer_id: int, uid: String, geracao: int) -> void:
+	if not multiplayer.is_server() or _peer_em_combate_ativo(peer_id) or not _jogadores_no_mundo.has(peer_id):
+		return
+	var agora := Time.get_ticks_msec()
+	var ultima := int(_ultima_verificacao_encontro_grupo_ms.get(peer_id, -INTERVALO_VERIFICACAO_ENCONTRO_GRUPO_MS))
+	if agora - ultima < INTERVALO_VERIFICACAO_ENCONTRO_GRUPO_MS:
+		return
+	_ultima_verificacao_encontro_grupo_ms[peer_id] = agora
+	var temporizador := Timer.new()
+	temporizador.one_shot = true
+	temporizador.timeout.connect(_executar_verificacao_encontro_grupo.bind(peer_id, uid, geracao, temporizador))
+	add_child(temporizador)
+	temporizador.start(0.05)
+
+func _executar_verificacao_encontro_grupo(peer_id: int, uid: String, geracao: int, temporizador: Timer) -> void:
+	if is_instance_valid(temporizador):
+		temporizador.queue_free()
+	if not _sessao_peer_ativa(peer_id, uid, geracao) or _peer_em_combate_ativo(peer_id):
+		return
+	# O método consulta somente indivíduos vivos e posições validadas pelo host.
+	await tentar_iniciar_encontro_grupo_servidor(peer_id, "", "", DISTANCIA_ENCONTRO_GRUPO)
+
 func _avaliar_geracao_fauna_por_descoberta(peer_id: int, posicao: Vector2) -> void:
 	if not multiplayer.is_server() or _encerrando_persistencia_global:
 		return
@@ -1913,6 +1940,7 @@ func _ao_jogador_desconectado(id_jogador: int) -> void:
 	_ultimo_pacote_posicao_ms.erase(id_jogador)
 	_local_visitado_atual_por_peer.erase(id_jogador)
 	_ultimo_habitat_descoberto_por_peer.erase(id_jogador)
+	_ultima_verificacao_encontro_grupo_ms.erase(id_jogador)
 	_ultimo_evento_visita_por_peer.erase(id_jogador)
 	_ultimo_descanso_clareira_ms.erase(id_jogador)
 	rpc("_receber_jogador_saiu", id_jogador)
@@ -1991,6 +2019,7 @@ func _limpar_autenticacao_se_corresponder(peer_id: int, uid: String, geracao: in
 		_uid_por_peer.erase(peer_id)
 		_geracao_sessao_por_peer.erase(peer_id)
 		_ultimo_habitat_descoberto_por_peer.erase(peer_id)
+		_ultima_verificacao_encontro_grupo_ms.erase(peer_id)
 		_intencao_sala_por_peer.erase(peer_id)
 		_perfil_por_peer.erase(peer_id)
 	return true
