@@ -36,10 +36,12 @@ O cliente envia somente a intenção de interação e a ação de combate permit
 - O mesmo registrador também recebe dano de Supremas normais e de classe, inclusive quando atingem vários inimigos; a associação usa o ID do alvo retornado pelo módulo de Suprema.
 - Ataques automáticos básicos e habilidades ofensivas de invocações registram seus impactos com o RNG da rodada no servidor.
 - Efeitos de dano contínuo registram cada aplicação de dano como um novo impacto anatômico, sem confiar em dados enviados pelo cliente.
-- O teste `teste_combate_anatomia.gd` cobre impacto leve, dano grave, bloqueio do material da parte destruída, ataques reais individuais/em grupo e associação de dano de Suprema ao alvo correto por ID.
+- O motor das aventuras compartilhadas/Ally também inicializa a anatomia em encontros individuais e em grupos selvagens; ataques básicos e Supremas (normais e de classe, inclusive multi-alvo) usam o mesmo registrador do servidor.
+- Na distribuição de recompensas cooperativas, a condição anatômica de cada indivíduo é correlacionada pelo ID persistente do indivíduo e copiada para o contexto de loot antes da rolagem de cada participante.
+- O teste `teste_combate_anatomia.gd` cobre impacto leve, dano grave, bloqueio do material da parte destruída, ataques reais individuais/em grupo, associação de dano de Suprema por ID e ataques dos dois formatos de combate cooperativo.
 ## Próximos passos
 
-1. Validar em CI a integração anatômica de Supremas, invocações e dano contínuo, incluindo os cenários de grupo.
+1. Validar em CI a integração anatômica dos combates individuais, cooperativos e de grupo, incluindo Supremas multi-alvo.
 2. Validar o percurso completo interação → combate → vitória/derrota → inventário/XP → retorno ao mapa.
 3. Executar teste real com dois clientes e verificar a persistência global antes de preparar o APK de teste.
 4. Finalizar apresentação visual e controles móveis sem substituir o estilo 2.5D definido para o jogo.
