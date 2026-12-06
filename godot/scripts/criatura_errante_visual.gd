@@ -149,12 +149,24 @@ func _draw() -> void:
 
 
 func obter_familia_visual() -> String:
-	var perfil := especie_id + " " + habitat + " " + bioma
+	return obter_familia_visual_dados({
+		"especieId": especie_id, "habitat": habitat, "bioma": bioma
+	})
+
+
+static func obter_familia_visual_dados(dados: Dictionary) -> String:
+	var perfil := "%s %s %s %s %s" % [
+		str(dados.get("especieId", dados.get("especie", dados.get("nome", "")))).to_lower(),
+		str(dados.get("tipoCorpo", dados.get("categoriaCorpo", ""))).to_lower(),
+		str(dados.get("habitat", "")).to_lower(),
+		str(dados.get("bioma", "")).to_lower(),
+		str(dados.get("ecossistemaId", "")).to_lower()
+	]
 	if "drag" in perfil or "rept" in perfil or "serp" in perfil:
 		return "reptil"
-	if "inset" in perfil or "arac" in perfil or "aranh" in perfil:
+	if "inset" in perfil or "arac" in perfil or "aranh" in perfil or "insect" in perfil:
 		return "inseto"
-	if "ave" in perfil or "voador" in perfil or "pena" in perfil:
+	if "ave" in perfil or "voador" in perfil or "alado" in perfil or "pena" in perfil:
 		return "ave"
 	if "aqu" in perfil or "mar" in perfil or "peix" in perfil:
 		return "aquatico"
@@ -162,7 +174,7 @@ func obter_familia_visual() -> String:
 		return "gelatinoso"
 	if "fung" in perfil or "micel" in perfil or "planta" in perfil or "vegetal" in perfil:
 		return "vegetal_fungico"
-	if "golem" in perfil or "pedra" in perfil or "cristal" in perfil or "mineral" in perfil:
+	if "golem" in perfil or "pedra" in perfil or "cristal" in perfil or "mineral" in perfil or "constructo" in perfil:
 		return "mineral"
 	if "sapo" in perfil or "anfib" in perfil or "rã" in perfil or "ra_" in perfil:
 		return "anfibio"
