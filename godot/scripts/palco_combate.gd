@@ -1611,5 +1611,5 @@ func _desenhar_heroi(p: Vector2) -> void:
 
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-static static func obter_familia_visual_inimigo(dados: Dictionary) -> String:
+static func obter_familia_visual_inimigo(dados: Dictionary) -> String:
 	return VISUAL_CRIATURA_COMPARTILHADO.obter_familia_visual_dados(dados)
