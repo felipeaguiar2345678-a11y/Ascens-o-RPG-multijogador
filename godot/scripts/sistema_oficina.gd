@@ -2,7 +2,6 @@ extends RefCounted
 ## Receitas iniciais da oficina da Clareira. Custos e resultados são sempre
 ## consultados no servidor; o cliente nunca envia materiais ou quantidades.
 
-const SISTEMA_DROPS = preload("res://scripts/sistema_drops.gd")
 const POSICAO_BANCADA_VIAJANTES := Vector2(1320.0, 1510.0)
 const DISTANCIA_BANCADA_VIAJANTES := 140.0
 
