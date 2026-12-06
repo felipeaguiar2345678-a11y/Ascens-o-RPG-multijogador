@@ -19,9 +19,14 @@ func _executar() -> void:
 		if not is_finite(posicao_porta.x) or not is_finite(posicao_porta.y):
 			_falhar("Porta sem coordenada 2D válida: " + id)
 			return
-		var distancia_centro := posicao_porta.distance_to(CATALOGO.CENTRO_CIDADE_MUNDO_2D)
-		if absf(distancia_centro - 84.0) > 0.01:
-			_falhar("Porta não acompanha o raio real da fachada 3D: " + id)
+		var posicao_3d: Vector3 = CATALOGO.obter_posicao_estabelecimento_3d(id)
+		if not is_finite(posicao_3d.x) or not is_finite(posicao_3d.z):
+			_falhar("Construção 3D sem posição válida na quadra: " + id)
+			return
+		var radial := Vector2(posicao_3d.x, posicao_3d.z)
+		var porta_esperada := CATALOGO.CENTRO_CIDADE_MUNDO_2D + (radial - radial.normalized() * CATALOGO.PROFUNDIDADE_AREA_PORTA_3D) * CATALOGO.ESCALA_3D_POR_PIXEL
+		if posicao_porta.distance_to(porta_esperada) > 0.01:
+			_falhar("Porta 2D não coincide com a fachada 3D: " + id)
 			return
 		for anterior in posicoes_portas:
 			if anterior.distance_to(posicao_porta) < 60.0:
@@ -76,7 +81,7 @@ func _executar() -> void:
 		interior.queue_free()
 		await process_frame
 	if posicoes_portas.size() != 8 or is_finite(CATALOGO.obter_posicao_porta_mundo_2d("estabelecimento_inexistente").x):
-		_falhar("Mapa de portas não rejeita IDs inválidos ou está incompleto.")
+		_falhar("Mapa de portas/quadras não rejeita IDs inválidos ou está incompleto.")
 		return
 	print("OK: oito cenas próprias, portas 3D projetadas no mapa 2D e saídas físicas validadas.")
 	quit(0)
