@@ -35,6 +35,7 @@ test("adapta criatura gerada ao contrato do catálogo sem perder dados originais
       nome: "Escama arcana",
       tipo: "MATERIAL",
       familiaMaterialId: "escama",
+      parteCorporal: "escamas",
       raridade: "LENDÁRIO",
       chancePercentual: 12.5,
       quantidadeMinima: 1,
@@ -63,6 +64,7 @@ test("adapta criatura gerada ao contrato do catálogo sem perder dados originais
   ]);
   assert.equal(adaptada.tabelaDrops[0].raridade, "lendario");
   assert.equal(adaptada.tabelaDrops[0].familiaMaterialId, "escama");
+  assert.equal(adaptada.tabelaDrops[0].parteCorporal, "escamas");
   assert.equal(adaptada.tabelaDrops[0].chance, 0.125);
   assert.equal(adaptada.tabelaDrops[0].quantidadeMinima, 1);
   assert.equal(adaptada.tabelaDrops[0].quantidadeMaxima, 2);
@@ -162,13 +164,13 @@ test("valida limites de equipamentos e recompensa obrigatória de chefes", async
   };
   const material = {
     itemId: "fibra_teste", nome: "Fibra", descricao: "Material de teste",
-    tipo: "MATERIAL", familiaMaterialId: "tecido", raridade: "COMUM", chancePercentual: 50, garantido: false,
+    tipo: "MATERIAL", familiaMaterialId: "tecido", parteCorporal: "pele", raridade: "COMUM", chancePercentual: 50, garantido: false,
     quantidadeMinima: 1, quantidadeMaxima: 2, tipoEquipamento: "",
     raridadeEquipamento: "", rankEquipamento: "E", nivelRequerido: 1,
     atributos: { ...atributos }, efeitoEspecial: ""
   };
-  const material2 = { ...material, itemId: "osso_teste", nome: "Osso", familiaMaterialId: "osso" };
-  const material3 = { ...material, itemId: "garra_teste", nome: "Garra", familiaMaterialId: "garra" };
+  const material2 = { ...material, itemId: "osso_teste", nome: "Osso", familiaMaterialId: "osso", parteCorporal: "ossos" };
+  const material3 = { ...material, itemId: "garra_teste", nome: "Garra", familiaMaterialId: "garra", parteCorporal: "garras" };
   const criatura = {
     nome: "Sentinela", descricao: "Criatura de teste", rank: "E", nivel: 1,
     vidaMaxima: 20, ataque: 3, defesa: 1, manaMaxima: 0, agilidade: 2,
@@ -279,12 +281,12 @@ test("valida limites de equipamentos e recompensa obrigatória de chefes", async
 
   const equipamentoChefe = {
     ...material, itemId: "lamina_chefe", nome: "Lâmina do Chefe",
-    tipo: "EQUIPAMENTO", familiaMaterialId: "", chancePercentual: 100, garantido: true,
+    tipo: "EQUIPAMENTO", familiaMaterialId: "", parteCorporal: "", chancePercentual: 100, garantido: true,
     quantidadeMinima: 1, quantidadeMaxima: 1, tipoEquipamento: "WEAPON",
     raridadeEquipamento: "COMMON", efeitoEspecial: "Corte ancestral"
   };
   const chefe = {
-    ...criatura, rank: "B", drops: [{ ...equipamentoChefe, rankEquipamento: "B" }, material2, { ...material, itemId: "veneno_teste", familiaMaterialId: "veneno" }, { ...material, itemId: "garra_chefe_teste", familiaMaterialId: "garra" }]
+    ...criatura, rank: "B", drops: [{ ...equipamentoChefe, rankEquipamento: "B" }, material2, { ...material, itemId: "veneno_teste", familiaMaterialId: "veneno", parteCorporal: "glandulas" }, { ...material, itemId: "garra_chefe_teste", familiaMaterialId: "garra", parteCorporal: "garras" }]
   };
   assert.equal(validGeneratedCreature(chefe, { rank: "B", biome: "clareira_inicial", habitat: "clareira", isBoss: true }), true);
 
@@ -323,9 +325,9 @@ test("rejeita criatura que troca o bioma canônico solicitado", async () => {
     },
     habilidades: ["Golpe"], ataques: [ataque],
     drops: [
-      { itemId: "fibra", nome: "Fibra", descricao: "Fibra", tipo: "MATERIAL", familiaMaterialId: "tecido", raridade: "COMUM", chancePercentual: 50, garantido: false, quantidadeMinima: 1, quantidadeMaxima: 1, tipoEquipamento: "", raridadeEquipamento: "", rankEquipamento: "E", nivelRequerido: 1, atributos: { ...atributos }, efeitoEspecial: "" },
-      { itemId: "osso", nome: "Osso", descricao: "Osso", tipo: "MATERIAL", familiaMaterialId: "osso", raridade: "COMUM", chancePercentual: 50, garantido: false, quantidadeMinima: 1, quantidadeMaxima: 1, tipoEquipamento: "", raridadeEquipamento: "", rankEquipamento: "E", nivelRequerido: 1, atributos: { ...atributos }, efeitoEspecial: "" },
-      { itemId: "garra", nome: "Garra", descricao: "Garra", tipo: "MATERIAL", familiaMaterialId: "garra", raridade: "COMUM", chancePercentual: 50, garantido: false, quantidadeMinima: 1, quantidadeMaxima: 1, tipoEquipamento: "", raridadeEquipamento: "", rankEquipamento: "E", nivelRequerido: 1, atributos: { ...atributos }, efeitoEspecial: "" }
+      { itemId: "fibra", nome: "Fibra", descricao: "Fibra", tipo: "MATERIAL", familiaMaterialId: "tecido", parteCorporal: "pele", raridade: "COMUM", chancePercentual: 50, garantido: false, quantidadeMinima: 1, quantidadeMaxima: 1, tipoEquipamento: "", raridadeEquipamento: "", rankEquipamento: "E", nivelRequerido: 1, atributos: { ...atributos }, efeitoEspecial: "" },
+      { itemId: "osso", nome: "Osso", descricao: "Osso", tipo: "MATERIAL", familiaMaterialId: "osso", parteCorporal: "ossos", raridade: "COMUM", chancePercentual: 50, garantido: false, quantidadeMinima: 1, quantidadeMaxima: 1, tipoEquipamento: "", raridadeEquipamento: "", rankEquipamento: "E", nivelRequerido: 1, atributos: { ...atributos }, efeitoEspecial: "" },
+      { itemId: "garra", nome: "Garra", descricao: "Garra", tipo: "MATERIAL", familiaMaterialId: "garra", parteCorporal: "garras", raridade: "COMUM", chancePercentual: 50, garantido: false, quantidadeMinima: 1, quantidadeMaxima: 1, tipoEquipamento: "", raridadeEquipamento: "", rankEquipamento: "E", nivelRequerido: 1, atributos: { ...atributos }, efeitoEspecial: "" }
     ]
   };
   const contexto = { rank: "E", biome: "clareira_inicial", habitat: "clareira", isBoss: false };
@@ -403,7 +405,8 @@ test("rejeita catálogo de drops repetidos ou pouco diverso", async () => {
   const { validGeneratedCreature } = await import("../worker.js");
   const attrs = { strength: 0, intelligence: 0, agility: 0, vitality: 0, spirit: 0, physicalDamage: 0, magicalDamage: 0, defense: 0 };
   const attack = { id: "a", nome: "Golpe", descricao: "Teste", tipoDano: "fisico", elemento: "neutro", danoBase: 1, multiplicador: 1, custoMana: 0, custoManaMinimo: 0, custoManaMaximo: 0, efeitos: [], duracaoTurnos: 0, chanceAplicacao: 0, chanceUso: 100, turnosCarregamento: 0, turnosRecarga: 0, podeSerInterrompida: true };
-  const mat = (itemId, familiaMaterialId) => ({ itemId, nome: itemId, descricao: "Material", tipo: "MATERIAL", familiaMaterialId, raridade: "COMUM", chancePercentual: 30, garantido: false, quantidadeMinima: 1, quantidadeMaxima: 2, tipoEquipamento: "", raridadeEquipamento: "", rankEquipamento: "E", nivelRequerido: 1, atributos: { ...attrs }, efeitoEspecial: "" });
+  const partePorFamilia = { couro: "pele", tecido: "pele", osso: "ossos", presa: "presas", garra: "garras", escama: "escamas", chifre: "chifres", carapaca: "carapaca", essencia_arcana: "nucleo", essencia_elemental: "nucleo", veneno: "glandulas", cristal: "cristais" };
+  const mat = (itemId, familiaMaterialId) => ({ itemId, nome: itemId, descricao: "Material", tipo: "MATERIAL", familiaMaterialId, parteCorporal: partePorFamilia[familiaMaterialId], raridade: "COMUM", chancePercentual: 30, garantido: false, quantidadeMinima: 1, quantidadeMaxima: 2, tipoEquipamento: "", raridadeEquipamento: "", rankEquipamento: "E", nivelRequerido: 1, atributos: { ...attrs }, efeitoEspecial: "" });
   const creature = { nome: "Rastejante", descricao: "Teste", rank: "E", nivel: 1, vidaMaxima: 10, ataque: 1, defesa: 0, manaMaxima: 0, agilidade: 1, poderMagico: 0, experienciaBase: 1, perigo: 1, bioma: "clareira_inicial", habitat: "clareira", raridade: "COMUM",
     ecologia: {
       papelEcologico: "herbivoro", dieta: "vegetais",
