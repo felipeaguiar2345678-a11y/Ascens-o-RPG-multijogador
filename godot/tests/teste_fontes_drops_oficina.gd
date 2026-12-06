@@ -114,8 +114,12 @@ func _initialize() -> void:
 			{"itemId":"parte_incompativel", "categoria":"material", "familiaMaterialId":"couro", "raridade":"comum", "parteCorporal":"chifres", "chance":0.5},
 			{"itemId":"chance_invalida", "categoria":"material", "familiaMaterialId":"osso", "raridade":"comum", "parteCorporal":"ossos", "chance":1.5},
 			{"itemId":"quantidade_invalida", "categoria":"material", "familiaMaterialId":"osso", "raridade":"comum", "parteCorporal":"ossos", "chance":0.5, "quantidadeMinima":4, "quantidadeMaxima":2},
-			{"itemId":"drop_valido", "categoria":"material", "familiaMaterialId":"osso", "raridade":"comum", "parteCorporal":"ossos", "chance":0.5, "quantidadeMinima":1, "quantidadeMaxima":2}
+			{"itemId":"drop_valido", "categoria":"material", "familiaMaterialId":"osso", "raridade":"comum", "parteCorporal":"ossos", "chance":0.5, "quantidadeMinima":1, "quantidadeMaxima":2},
+			{"itemId":"drop_rank_e_invalido", "categoria":"material", "familiaMaterialId":"osso", "raridade":"incomum", "parteCorporal":"ossos", "chance":0.5}
 		]
+	}, {
+		"id":"criatura_rank_c_teste", "nome":"Criatura Rank C", "rank":"C",
+		"tabelaDrops":[{"itemId":"drop_rank_c_epico_invalido", "categoria":"material", "familiaMaterialId":"osso", "raridade":"epico", "parteCorporal":"ossos", "chance":0.5}]
 	}]
 	var fontes_malformadas := SistemaDrops.catalogar_fontes_materiais(catalogo_malformado)
 	if fontes_malformadas.size() != 1 or str(fontes_malformadas[0].get("itemId", "")) != "drop_valido":
