@@ -28,7 +28,9 @@ var _marcas_destruicao_cenario: Array[Dictionary] = []
 var dados_visuais_jogador: Dictionary = {}
 var equipamentos_visuais_jogador: Dictionary = {}
 var _apresentacao_arma_batalha: Node2D
+var _visuais_criaturas_compartilhados: Dictionary = {}
 const APRESENTACAO_ARMA = preload("res://scripts/apresentacao_arma.gd")
+const VISUAL_CRIATURA_COMPARTILHADO = preload("res://scripts/criatura_errante_visual.gd")
 
 func _ready() -> void:
 	custom_minimum_size = Vector2(0, 164)
@@ -40,6 +42,7 @@ func _ready() -> void:
 	_apresentacao_arma_batalha.configurar("", "costas")
 	_apresentacao_arma_batalha.visible = false
 	set_process(true)
+	resized.connect(_atualizar_visuais_compartilhados)
 
 func configurar(jogador: Dictionary, inimigo: Dictionary) -> void:
 	configurar_grupo(jogador, [inimigo])
@@ -55,6 +58,7 @@ func configurar_grupo(jogador: Dictionary, lista_inimigos: Array, alvo_id: Strin
 	var primeiro: Dictionary = inimigos[0] if not inimigos.is_empty() else {}
 	nome_inimigo = str(primeiro.get("nome", "Criatura"))
 	chefe = bool(primeiro.get("chefe", false))
+	_atualizar_visuais_compartilhados()
 	queue_redraw()
 
 func definir_alvo_selecionado(individuo_id: String) -> void:
@@ -65,6 +69,62 @@ func definir_alvo_selecionado(individuo_id: String) -> void:
 func configurar_ataques_telegrafados(avisos: Array) -> void:
 	ataques_telegrafados = avisos.duplicate(true).slice(0, 3)
 	queue_redraw()
+
+func _process(delta: float) -> void:
+	_tempo += delta
+	_atualizar_visuais_compartilhados()
+	queue_redraw()
+
+
+func _atualizar_visuais_compartilhados() -> void:
+	var ids_ativos: Array[String] = []
+	var posicoes := _obter_posicoes_inimigos()
+	for indice in range(mini(3, inimigos.size())):
+		var dados: Dictionary = inimigos[indice]
+		var id := str(dados.get("id", ""))
+		if id.is_empty() or int(dados.get("vida", 0)) <= 0:
+			continue
+		ids_ativos.append(id)
+		var visual := _visuais_criaturas_compartilhados.get(id) as Node2D
+		if not is_instance_valid(visual):
+			visual = VISUAL_CRIATURA_COMPARTILHADO.new()
+			visual.name = "CriaturaCompartilhada_" + id.validate_node_name()
+			add_child(visual)
+			visual.call("configurar_visual_combate", dados, 1.72 if bool(dados.get("chefe", false)) else (1.35 if bool(dados.get("lider", false)) else 1.58))
+			_visuais_criaturas_compartilhados[id] = visual
+		else:
+			visual.call("configurar", dados)
+		var posicao: Vector2 = posicoes[indice]
+		if _impacto > 0.05 and _lado_efeito == "heroi" and id == alvo_selecionado_id and _tipo_efeito in ["fisico", "critico"]:
+			var progresso := clampf(_tempo_efeito / 0.48, 0.0, 1.0)
+			posicao += Vector2(-sin(progresso * PI) * _impacto * 12.0, 0.0)
+		visual.position = posicao
+		visual.visible = true
+	for id_antigo in _visuais_criaturas_compartilhados.keys():
+		if not ids_ativos.has(str(id_antigo)):
+			var obsoleto := _visuais_criaturas_compartilhados[id_antigo] as Node2D
+			if is_instance_valid(obsoleto):
+				obsoleto.queue_free()
+			_visuais_criaturas_compartilhados.erase(id_antigo)
+	if not invocacao_aliada.is_empty() and bool(invocacao_aliada.get("ativa", true)):
+		var id_invocacao := "invocacao_compartilhada"
+		var visual_invocacao := _visuais_criaturas_compartilhados.get(id_invocacao) as Node2D
+		if not is_instance_valid(visual_invocacao):
+			visual_invocacao = VISUAL_CRIATURA_COMPARTILHADO.new()
+			visual_invocacao.name = "InvocacaoVisualCompartilhada"
+			add_child(visual_invocacao)
+			visual_invocacao.call("configurar_visual_combate", invocacao_aliada, 1.25)
+			_visuais_criaturas_compartilhados[id_invocacao] = visual_invocacao
+		else:
+			visual_invocacao.call("configurar", invocacao_aliada)
+		visual_invocacao.position = Vector2(size.x * 0.43, size.y * 0.64 + sin(_tempo * 2.5) * 1.5)
+		visual_invocacao.visible = true
+	else:
+		var invocacao_antiga := _visuais_criaturas_compartilhados.get("invocacao_compartilhada") as Node2D
+		if is_instance_valid(invocacao_antiga):
+			invocacao_antiga.queue_free()
+		_visuais_criaturas_compartilhados.erase("invocacao_compartilhada")
+
 
 func _gui_input(event: InputEvent) -> void:
 	var ponto := Vector2(-10000, -10000)
@@ -197,9 +257,7 @@ func _draw() -> void:
 	elif _impacto > 0.05 and _lado_efeito == "heroi" and _tipo_efeito == "esquiva":
 		heroi += Vector2(-impulso * 15.0, -impulso * 4.0)
 	_desenhar_heroi(heroi)
-	if not invocacao_aliada.is_empty():
-		var posicao_invocacao := Vector2(size.x * 0.43, size.y * 0.64 + sin(_tempo * 2.5) * 1.5)
-		_desenhar_inimigo(posicao_invocacao, false, invocacao_aliada)
+
 	var posicoes := _obter_posicoes_inimigos()
 	var posicao_alvo: Vector2 = posicoes[0]
 	for indice in range(mini(3, inimigos.size())):
@@ -211,8 +269,7 @@ func _draw() -> void:
 			posicao += Vector2(-impulso * 12.0, 0.0)
 		if int(inimigo.get("vida", 0)) > 0:
 			if str(inimigo.get("id", "")) == alvo_selecionado_id:
-				draw_arc(posicao + Vector2(0, 2), 24.0, 0.0, TAU, 32, Color("#f4d16b"), 2.5)
-			_desenhar_inimigo(posicao, bool(inimigo.get("chefe", false)), inimigo)
+				draw_arc(posicao + Vector2(0, 2), 31.0, 0.0, TAU, 32, Color("#f4d16b"), 2.5)
 			_desenhar_indicadores_status(posicao, inimigo.get("efeitosStatus", []))
 	_desenhar_avisos_especiais(heroi, posicoes)
 	if not _efeito_arma_normal.is_empty() and _tempo_arma_normal < 0.72:
