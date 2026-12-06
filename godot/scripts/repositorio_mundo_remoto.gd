@@ -329,18 +329,6 @@ static func resposta_criatura_gerada_valida(dados: Variant) -> bool:
 	var repositorio = load("res://scripts/repositorio_criaturas_servidor.gd").new("user://validacao_criatura_worker.json")
 	return repositorio.validar_criatura(dados)
 
-## Adaptador compatível com o orquestrador de fauna; contexto vem do plano do servidor.
-func gerar_criatura_servidor(contexto: Dictionary) -> Dictionary:
-	var ecossistema := str(contexto.get("ecosystemId", contexto.get("ecossistemaId", "")))
-	var bioma := str(contexto.get("biome", contexto.get("bioma", "")))
-	var habitat := str(contexto.get("habitat", ""))
-	var slot := str(contexto.get("variationSlot", ""))
-	var rank := str(contexto.get("rank", "E"))
-	var perigo := int(contexto.get("danger", contexto.get("perigoBase", 0)))
-	var chefe := bool(contexto.get("isBoss", false))
-	var chance_chefe := float(contexto.get("bossChance", 0.0))
-	return await gerar_criatura_ia(ecossistema, bioma, habitat, slot, rank, perigo, chefe, chance_chefe)
-
 func gerar_criatura_ia(ecossistema_id: String, bioma: String, habitat: String, slot: String, rank: String, perigo: int, chefe: bool, chance_chefe: float = 0.0) -> Dictionary:
 	if not esta_configurado() or not lease_ativa or identificador_instancia.is_empty() or token_lease.is_empty():
 		return {"ok":false,"erro":"Geração bloqueada: somente o host com lease global ativa pode solicitar espécies."}
