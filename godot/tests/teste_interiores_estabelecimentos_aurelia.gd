@@ -14,6 +14,19 @@ func _initialize() -> void:
 func _executar() -> void:
 	var ids_cenas := {}
 	var posicoes_portas: Array[Vector2] = []
+	if CATALOGO.CENTRO_CIDADE_MUNDO_2D != Vector2(1260.0, 1010.0):
+		_falhar("Centro 2D das portas não acompanha o deslocamento do mapa de Aurelia.")
+		return
+	var quadras_reais: Array[Vector2] = [
+		Vector2(-126, -132), Vector2(-42, -157), Vector2(54, -151), Vector2(139, -118),
+		Vector2(151, -28), Vector2(132, 91), Vector2(58, 151), Vector2(-42, 158)
+	]
+	for indice_quadra in range(IDS.size()):
+		var posicao_3d_quadra: Vector3 = CATALOGO.obter_posicao_estabelecimento_3d(IDS[indice_quadra])
+		var posicao_2d_quadra := Vector2(posicao_3d_quadra.x, posicao_3d_quadra.z) * CATALOGO.ESCALA_3D_POR_PIXEL
+		if posicao_2d_quadra.distance_to(quadras_reais[indice_quadra]) > 0.01:
+			_falhar("Prédio não está sobre a quadra real do mapa 2D: " + IDS[indice_quadra])
+			return
 	for id in IDS:
 		var posicao_porta: Vector2 = CATALOGO.obter_posicao_porta_mundo_2d(id)
 		if not is_finite(posicao_porta.x) or not is_finite(posicao_porta.y):
