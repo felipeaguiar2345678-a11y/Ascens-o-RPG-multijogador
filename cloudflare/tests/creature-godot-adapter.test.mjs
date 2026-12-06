@@ -298,8 +298,20 @@ test("rejeita criatura que troca o bioma canônico solicitado", async () => {
     nome: "Criatura", descricao: "Teste", rank: "E", nivel: 1,
     vidaMaxima: 1, ataque: 1, defesa: 0, manaMaxima: 0, agilidade: 1,
     poderMagico: 0, experienciaBase: 1, perigo: 1, bioma: "floresta_arcana",
-    habitat: "clareira", raridade: "COMUM", habilidades: ["Golpe"],
-    ataques: [ataque], drops: []
+    habitat: "clareira", raridade: "COMUM",
+    ecologia: {
+      papelEcologico: "herbivoro", dieta: "vegetais",
+      populacao: { quantidadeInicial: 3, minima: 1, maxima: 8, nascimentosPorDia: 0.1, mortesPorDia: 0.1 },
+      habitatsAlternativos: [], habitatsPredacao: [], especiesPresas: [], especiesPredadoras: [],
+      especiesNecrófagas: [], consumoCarcacaPorIndividuoDia: 0,
+      recursosAmbientais: [], carcaca: {}, rotasMigracao: [], territorio: {}
+    },
+    habilidades: ["Golpe"], ataques: [ataque],
+    drops: [
+      { itemId: "fibra", nome: "Fibra", descricao: "Fibra", tipo: "MATERIAL", familiaMaterialId: "tecido", raridade: "COMUM", chancePercentual: 50, garantido: false, quantidadeMinima: 1, quantidadeMaxima: 1, tipoEquipamento: "", raridadeEquipamento: "", rankEquipamento: "E", nivelRequerido: 1, atributos: { ...atributos }, efeitoEspecial: "" },
+      { itemId: "osso", nome: "Osso", descricao: "Osso", tipo: "MATERIAL", familiaMaterialId: "osso", raridade: "COMUM", chancePercentual: 50, garantido: false, quantidadeMinima: 1, quantidadeMaxima: 1, tipoEquipamento: "", raridadeEquipamento: "", rankEquipamento: "E", nivelRequerido: 1, atributos: { ...atributos }, efeitoEspecial: "" },
+      { itemId: "garra", nome: "Garra", descricao: "Garra", tipo: "MATERIAL", familiaMaterialId: "garra", raridade: "COMUM", chancePercentual: 50, garantido: false, quantidadeMinima: 1, quantidadeMaxima: 1, tipoEquipamento: "", raridadeEquipamento: "", rankEquipamento: "E", nivelRequerido: 1, atributos: { ...atributos }, efeitoEspecial: "" }
+    ]
   };
   const contexto = { rank: "E", biome: "clareira_inicial", habitat: "clareira", isBoss: false };
   assert.equal(validGeneratedCreature(criatura, contexto), false);
