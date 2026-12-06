@@ -80,6 +80,7 @@ const ValidacaoSessao = preload("res://scripts/sistema_validacao_sessao.gd")
 const SistemaDrops = preload("res://scripts/sistema_drops.gd")
 const SistemaOficina = preload("res://scripts/sistema_oficina.gd")
 const SistemaLojaAurelia = preload("res://scripts/sistema_loja_aurelia.gd")
+const SISTEMA_ACESSO_LOJA_INTERIOR = preload("res://scripts/sistema_acesso_loja_estabelecimento.gd")
 const SistemaEquipamentos = preload("res://scripts/sistema_equipamentos.gd")
 const SistemaCombate = preload("res://scripts/sistema_combate.gd")
 const SistemaDueloPvP = preload("res://scripts/sistema_duelo_pvp.gd")
@@ -4177,29 +4178,8 @@ func _validar_acesso_loja_interior(peer_id: int, item_id: String, venda: bool) -
 	var estado_interior: Dictionary = _estado_espacial_interiores.estados_por_peer[peer_id]
 	var estabelecimento_id := str(estado_interior.get("estabelecimento_id", ""))
 	var posicao_local: Vector2 = estado_interior.get("posicao_local", Vector2.ZERO)
-	if posicao_local.distance_to(Vector2(120.0, 78.0)) > 58.0:
-		return {"ok": false, "erro": "Aproxime-se do comerciante dentro do estabelecimento."}
-	if venda:
-		if estabelecimento_id not in ["aurelia_mercado_armas", "aurelia_mercado_armaduras"]:
-			return {"ok": false, "erro": "A venda de materiais só está disponível nos mercados de armas e armaduras."}
-		return {"ok": true}
-	var produto := SistemaLojaAurelia.obter_produto(item_id)
-	if produto.is_empty():
-		return {"ok": false, "erro": "Produto não encontrado."}
-	var categoria := str(produto.get("categoria", ""))
-	var estabelecimento_esperado := ""
-	match categoria:
-		"arma":
-			estabelecimento_esperado = "aurelia_mercado_armas"
-		"equipamento":
-			estabelecimento_esperado = "aurelia_mercado_armaduras"
-		"consumivel":
-			estabelecimento_esperado = "aurelia_alquimia"
-		_:
-			return {"ok": false, "erro": "Este produto não é vendido por um comerciante de Aurélia."}
-	if estabelecimento_id != estabelecimento_esperado:
-		return {"ok": false, "erro": "Esse produto pertence a outro estabelecimento."}
-	return {"ok": true}
+	var produto: Dictionary = {} if venda else SistemaLojaAurelia.obter_produto(item_id)
+	return SISTEMA_ACESSO_LOJA_INTERIOR.avaliar_acesso(estabelecimento_id, posicao_local, item_id, venda, produto)
 
 
 
