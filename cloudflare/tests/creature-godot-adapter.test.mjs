@@ -410,7 +410,7 @@ test("rejeita catálogo de drops repetidos ou pouco diverso", async () => {
   const partePorFamilia = { couro: "pele", tecido: "pele", osso: "ossos", presa: "presas", garra: "garras", escama: "escamas", chifre: "chifres", carapaca: "carapaca", essencia_arcana: "nucleo", essencia_elemental: "nucleo", veneno: "glandulas", cristal: "cristais" };
   const mat = (itemId, familiaMaterialId) => ({ itemId, nome: itemId, descricao: "Material", tipo: "MATERIAL", familiaMaterialId, parteCorporal: partePorFamilia[familiaMaterialId], raridade: "COMUM", chancePercentual: 30, garantido: false, quantidadeMinima: 1, quantidadeMaxima: 2, tipoEquipamento: "", raridadeEquipamento: "", rankEquipamento: "E", nivelRequerido: 1, atributos: { ...attrs }, efeitoEspecial: "" });
   const creature = { nome: "Rastejante", descricao: "Teste", rank: "E", nivel: 1, vidaMaxima: 10, ataque: 1, defesa: 0, manaMaxima: 0, agilidade: 1, poderMagico: 0, experienciaBase: 1, perigo: 1, bioma: "clareira_inicial", habitat: "clareira", raridade: "COMUM",
-    anatomia: { partesCorporais: ["pele", "ossos", "garras", "glandulas"] },
+    anatomia: { partesCorporais: ["pele", "ossos", "presas", "garras", "glandulas"] },
     ecologia: {
       papelEcologico: "herbivoro", dieta: "vegetais",
       populacao: { quantidadeInicial: 3, minima: 1, maxima: 8, nascimentosPorDia: 0.1, mortesPorDia: 0.1 },
