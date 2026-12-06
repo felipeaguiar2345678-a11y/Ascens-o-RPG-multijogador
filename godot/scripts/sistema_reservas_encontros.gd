@@ -16,9 +16,9 @@ func esta_reservado(grupo_id: String, individuo_id: String, _peer_id: int, uid: 
 	# Uma segunda conexão da mesma conta também fica bloqueada.
 	return str(reserva.get("uid", "")) != uid or int(reserva.get("peerId", -1)) != _peer_id or uid.is_empty()
 
-func reservar(grupo_id: String, individuos: Array, uid: String, peer_id: int, agora_unix: int) -> bool:
+func reservar(grupo_id: String, individuos: Array, uid: String, peer_id: int, agora_unix: int, duracao_segundos: int = DURACAO_RESERVA_SEGUNDOS) -> bool:
 	_limpar_expiradas(agora_unix)
-	if grupo_id.strip_edges().is_empty() or uid.strip_edges().is_empty() or peer_id <= 0 or individuos.is_empty() or individuos.size() > 3:
+	if grupo_id.strip_edges().is_empty() or uid.strip_edges().is_empty() or peer_id <= 0 or individuos.is_empty() or individuos.size() > 3 or duracao_segundos < 1 or duracao_segundos > 2147483647:
 		return false
 	var chaves: Array[String] = []
 	var unicos := {}
@@ -34,12 +34,12 @@ func reservar(grupo_id: String, individuos: Array, uid: String, peer_id: int, ag
 		chaves.append(chave)
 	# Só grava depois de validar todos: uma reserva parcial nunca fica abandonada.
 	for chave in chaves:
-		reservas[chave] = {"grupoId":grupo_id,"individuoId":chave.get_slice("|", 1),"uid":uid,"peerId":peer_id,"expiraUnix":agora_unix + DURACAO_RESERVA_SEGUNDOS}
+		reservas[chave] = {"grupoId":grupo_id,"individuoId":chave.get_slice("|", 1),"uid":uid,"peerId":peer_id,"expiraUnix":agora_unix + duracao_segundos}
 	return true
 
-func renovar(grupo_id: String, individuos: Array, uid: String, peer_id: int, agora_unix: int) -> bool:
+func renovar(grupo_id: String, individuos: Array, uid: String, peer_id: int, agora_unix: int, duracao_segundos: int = DURACAO_RESERVA_SEGUNDOS) -> bool:
 	_limpar_expiradas(agora_unix)
-	if grupo_id.is_empty() or uid.is_empty() or peer_id <= 0 or individuos.is_empty():
+	if grupo_id.is_empty() or uid.is_empty() or peer_id <= 0 or individuos.is_empty() or duracao_segundos < 1 or duracao_segundos > 2147483647:
 		return false
 	var chaves: Array[String] = []
 	for individuo_id_var in individuos:
@@ -50,7 +50,7 @@ func renovar(grupo_id: String, individuos: Array, uid: String, peer_id: int, ago
 		chaves.append(chave)
 	for chave in chaves:
 		var reserva: Dictionary = reservas[chave]
-		reserva["expiraUnix"] = agora_unix + DURACAO_RESERVA_SEGUNDOS
+		reserva["expiraUnix"] = agora_unix + duracao_segundos
 		reservas[chave] = reserva
 	return true
 
