@@ -293,9 +293,64 @@ func gerar_criatura_servidor(parametros: Dictionary) -> Dictionary:
 func _executar(metodo: String, chave: String, corpo: String) -> Dictionary:
 	return await _executar_rota(metodo, "/api/server/world-state/" + chave, corpo)
 
-func _executar_rota(metodo: String, rota: String, corpo: String) -> Dictionary:
+## Solicita uma espécie inédita ao Worker somente pelo host com lease global ativa.
+## O Worker faz cache por habitat/slot e só consome orçamento quando precisa gerar.
+static func construir_solicitacao_criatura(ecossistema_id: String, bioma: String, habitat: String, slot: String, rank: String, perigo: int, chefe: bool, chance_chefe: float = 0.0) -> Dictionary:
+	var ecossistema := ecossistema_id.strip_edges()
+	var bioma_limpo := bioma.strip_edges()
+	var habitat_limpo := habitat.strip_edges()
+	var slot_limpo := slot.strip_edges()
+	var rank_limpo := rank.strip_edges().to_upper()
+	if ecossistema.is_empty() or ecossistema.length() > 100 or bioma_limpo.is_empty() or bioma_limpo.length() > 100:
+		return {}
+	if habitat_limpo.is_empty() or habitat_limpo.length() > 80 or not slot_limpo.is_valid_identifier() or slot_limpo.length() > 64:
+		return {}
+	if not ["E", "D", "C", "B", "A", "S", "SS", "SSS"].has(rank_limpo) or perigo < 1 or perigo > 100:
+		return {}
+	if not is_finite(chance_chefe) or chance_chefe < 0.0 or chance_chefe > float(perigo):
+		return {}
+	return {
+		"ecosystemId":ecossistema,
+		"biome":bioma_limpo,
+		"habitat":habitat_limpo,
+		"variationSlot":slot_limpo,
+		"rank":rank_limpo,
+		"danger":perigo,
+		"isBoss":chefe,
+		"bossChance":chance_chefe
+	}
+
+static func resposta_criatura_gerada_valida(dados: Variant) -> bool:
+	if not (dados is Dictionary):
+		return false
+	if str(dados.get("id", "")).strip_edges().is_empty():
+		return false
+	if not (dados.get("tabelaDrops", null) is Array) or not (dados.get("anatomia", null) is Dictionary):
+		return false
+	if not (dados.get("ecologia", null) is Dictionary):
+		return false
+	var repositorio = load("res://scripts/repositorio_criaturas_servidor.gd").new("user://validacao_criatura_worker.json")
+	return repositorio.validar_criatura(dados)
+
+func gerar_criatura_ia(ecossistema_id: String, bioma: String, habitat: String, slot: String, rank: String, perigo: int, chefe: bool, chance_chefe: float = 0.0) -> Dictionary:
+	if not esta_configurado() or not lease_ativa or identificador_instancia.is_empty() or token_lease.is_empty():
+		return {"ok":false,"erro":"Geração bloqueada: somente o host com lease global ativa pode solicitar espécies."}
+	var solicitacao := construir_solicitacao_criatura(ecossistema_id, bioma, habitat, slot, rank, perigo, chefe, chance_chefe)
+	if solicitacao.is_empty():
+		return {"ok":false,"erro":"Contexto ecológico inválido para geração de criatura."}
+	var resposta := await _executar_rota("POST", "/api/server/creatures/generate", JSON.stringify(solicitacao), 65.0)
+	if not bool(resposta.get("ok", false)):
+		return {"ok":false,"erro":str(resposta.get("erro", "Falha ao gerar criatura.")),"status":int(resposta.get("status", 0)),"dados":resposta.get("dados", {})}
+	var dados: Variant = resposta.get("dados", {})
+	if not resposta_criatura_gerada_valida(dados):
+		return {"ok":false,"erro":"O Worker retornou uma espécie incompleta ou incompatível; ela não será registrada.","status":422}
+	if str(dados.get("ecossistemaId", "")) != ecossistema_id or str(dados.get("bioma", "")) != bioma or str(dados.get("habitat", "")) != habitat or bool(dados.get("chefe", false)) != chefe:
+		return {"ok":false,"erro":"O Worker retornou espécie de outro habitat ou tipo de encontro.","status":422}
+	return {"ok":true,"criatura":dados.duplicate(true),"cacheStatus":str(dados.get("cacheStatus", "generated"))}
+
+func _executar_rota(metodo: String, rota: String, corpo: String, timeout_segundos: float = 20.0) -> Dictionary:
 	var requisicao := HTTPRequest.new()
-	requisicao.timeout = 20.0
+	requisicao.timeout = clampf(timeout_segundos, 5.0, 90.0)
 	add_child(requisicao)
 	var cabecalhos := PackedStringArray([
 		"Authorization: Bearer " + token_servidor,
