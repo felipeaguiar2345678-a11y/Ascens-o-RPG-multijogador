@@ -301,7 +301,7 @@ func _process(_delta: float) -> void:
 	_ciclo_servidor_em_andamento = true
 	if _alocacao_fauna_pendente:
 		_alocacao_fauna_pendente = false
-		_atribuir_territorios_pendentes_fauna()
+		await _atribuir_territorios_pendentes_fauna()
 	await _executar_ciclo_servidor(Time.get_ticks_msec())
 	_ciclo_servidor_em_andamento = false
 
@@ -5538,7 +5538,7 @@ func solicitar_geracao_criatura_servidor(contexto: Dictionary) -> Dictionary:
 
 ## Atribui territórios às espécies recém-catalogadas que declaram população,
 ## sem esperar outro reinício do servidor. A posição é sempre escolhida pelo mapa.
-func _atribuir_territorios_pendentes_fauna() -> Dictionary:
+func _atribuir_territorios_pendentes_fauna() -> void:
 	if not multiplayer.is_server() or _encerrando_persistencia_global:
 		return {"ok":false,"erro":"Somente o host ativo pode alocar territórios."}
 	var grupos_existentes := _repositorio_grupos.listar_todos_grupos()
@@ -5548,12 +5548,15 @@ func _atribuir_territorios_pendentes_fauna() -> Dictionary:
 	var alocacao: Dictionary = SISTEMA_ALOCACAO_TERRITORIOS_ECOLOGICOS.alocar_territorios(_repositorio_criaturas, _repositorio_grupos, vagas)
 	if not bool(alocacao.get("ok", false)):
 		push_warning("FAUNA DINÂMICA: território não alocado nesta tentativa: " + str(alocacao.get("erro", "erro sem detalhe")))
-		return alocacao
+		return
+	# O catálogo com território precisa ser confirmado globalmente antes de os
+	# grupos correspondentes entrarem no ciclo de sincronização dos fragmentos.
+	if int(alocacao.get("atribuídos", 0)) > 0 and not await _sincronizar_catalogo_criaturas_global():
+		return
 	# Recarrega também quando o território já existia: uma tentativa anterior
 	# pode ter persistido a ficha, mas não concluído a criação do grupo.
 	_carregar_grupos_selvagens()
 	rpc("_receber_grupos_selvagens", _lista_visual_individuos_grupos())
-	return alocacao
 
 ## Registra uma criatura entregue pelo gerador confiável do servidor.
 ## Esta função nunca é exposta como RPC de cliente.
