@@ -263,6 +263,14 @@ const creatureSchema = {
     bioma: { type: "string" },
     habitat: { type: "string" },
     raridade: { type: "string", enum: CREATURE_RARITIES },
+    anatomia: {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        partesCorporais: { type: "array", minItems: 2, maxItems: 24, uniqueItems: true, items: { type: "string", enum: ["pele", "escamas", "carapaca", "ossos", "presas", "dentes", "garras", "chifres", "asas", "penas", "plumas", "cauda", "tentaculos", "antenas", "ferrão", "glandulas", "sangue", "nucleo", "olhos", "crista", "barbatanas", "branquias", "tecido_muscular", "cristais", "veneno"] } }
+      },
+      required: ["partesCorporais"]
+    },
     ecologia: {
       type: "object",
       additionalProperties: false,
@@ -366,7 +374,7 @@ const creatureSchema = {
       }
     }
   },
-  required: ["nome", "descricao", "rank", "nivel", "vidaMaxima", "ataque", "defesa", "manaMaxima", "agilidade", "poderMagico", "experienciaBase", "perigo", "bioma", "habitat", "raridade", "ecologia", "habilidades", "ataques", "drops"]
+  required: ["nome", "descricao", "rank", "nivel", "vidaMaxima", "ataque", "defesa", "manaMaxima", "agilidade", "poderMagico", "experienciaBase", "perigo", "bioma", "habitat", "raridade", "anatomia", "ecologia", "habilidades", "ataques", "drops"]
 };
 
 export function validGeneratedCreature(creature, requestData) {
@@ -380,6 +388,11 @@ export function validGeneratedCreature(creature, requestData) {
   if (creature.nivel < 1 || creature.vidaMaxima < 1 || creature.ataque < 1 || creature.experienciaBase < 1) return false;
   if (creature.perigo > 100 || !CREATURE_RARITIES.includes(creature.raridade)) return false;
   if (!creature.bioma?.trim() || creature.bioma.length > 100 || creature.bioma !== requestData.biome || creature.habitat !== requestData.habitat) return false;
+  const partesAnatomicas = creature.anatomia?.partesCorporais;
+  const partesPermitidas = ["pele", "escamas", "carapaca", "ossos", "presas", "dentes", "garras", "chifres", "asas", "penas", "plumas", "cauda", "tentaculos", "antenas", "ferrão", "glandulas", "sangue", "nucleo", "olhos", "crista", "barbatanas", "branquias", "tecido_muscular", "cristais", "veneno"];
+  if (!Array.isArray(partesAnatomicas) || partesAnatomicas.length < 2 || partesAnatomicas.length > 24 ||
+      new Set(partesAnatomicas).size !== partesAnatomicas.length ||
+      partesAnatomicas.some((parte) => !partesPermitidas.includes(parte))) return false;
   const ecology = creature.ecologia;
   const population = ecology?.populacao;
   const ecologicalRoles = ["herbivoro", "predador", "onivoro", "necrófago", "aquatico", "anfibio", "parasita", "detritivoro"];
@@ -473,7 +486,7 @@ export function validGeneratedCreature(creature, requestData) {
     if (!partesCorporais.includes(drop.parteCorporal)) return false;
     if (drop.tipo === "EQUIPAMENTO" && drop.parteCorporal !== "") return false;
     if (drop.tipo === "MATERIAL") {
-      if (!partesPorFamilia[drop.familiaMaterialId]?.includes(drop.parteCorporal)) return false;
+      if (!partesPorFamilia[drop.familiaMaterialId]?.includes(drop.parteCorporal) || !partesAnatomicas.includes(drop.parteCorporal)) return false;
       totalMateriais += 1;
       familiasDrops.add(drop.familiaMaterialId);
       partesDrops.add(drop.parteCorporal);
@@ -588,8 +601,9 @@ async function generateCreature(env, requestData) {
     "O campo habitat deve ser exatamente o ID canônico recebido no contexto. Não invente outro nome nem mude o habitat.",
     "O variationSlot é um contrato semântico: fauna_herbivoro exige herbívoro; fauna_predador exige predador carnívoro; fauna_insetoide exige anatomia de artrópode; fauna_arboricola exige locomoção e anatomia adaptadas a árvores; fauna_noturno exige adaptações sensoriais noturnas; fauna_necrofago exige dieta de carcaças; fauna_aquatico exige vida em água doce; fauna_anfibio e fauna_anfibio_aquatico exigem adaptação a água e terra; fauna_venenoso exige mecanismo de toxina; fauna_escavador exige anatomia fossorial; fauna_pelagico exige vida em mar aberto; fauna_recifal exige adaptação a recifes; fauna_abissal exige vida em grandes profundidades; fauna_voador exige voo funcional; fauna_escalador exige escalada; fauna_urbano exige adaptação a estruturas construídas; fauna_subterraneo exige vida subterrânea; fauna_emboscador exige caça por emboscada; fauna_elite exige uma variante excepcional do ecossistema. Não transforme o papel solicitado apenas em adjetivo: ele deve mudar anatomia, comportamento, ataques e materiais obtidos.",
     "A variação solicitada deve preservar identidade própria para o slot informado e não repetir nomes, anatomia ou drops de outras variações do mesmo habitat.",
-    "Para cada MATERIAL, informe parteCorporal com a parte anatômica real que origina o material (por exemplo pele, escamas, ossos, presas, glândulas, sangue ou núcleo). Não associe materiais a partes inexistentes na anatomia descrita. Essências e venenos devem apontar para núcleo, glândulas ou outra origem biológica coerente. EQUIPAMENTO não possui parteCorporal.",
+    "Declare anatomia.partesCorporais com todas as partes realmente presentes na criatura. Cada MATERIAL deve apontar parteCorporal para uma dessas partes e informar a parte anatômica real que origina o material (por exemplo pele, escamas, ossos, presas, glândulas, sangue ou núcleo). Não associe materiais a partes inexistentes na anatomia descrita. Essências e venenos devem apontar para núcleo, glândulas ou outra origem biológica coerente. EQUIPAMENTO não possui parteCorporal.",
     "O rank gerado deve ser igual ou inferior ao rank máximo solicitado.",
+    "A anatomia precisa ser específica da espécie: não liste partes genéricas que ela não possui. Cada drop material deve vir de uma parte declarada em anatomia.partesCorporais.",
     "Declare ecologia biologicamente coerente com o papel do slot e o habitat. Informe papelEcologico e dieta compatíveis. Populacao deve ter quantidadeInicial entre 2 e 6, minima entre 1 e 2, maxima entre quantidadeInicial e 24, nascimentosPorDia e mortesPorDia entre 0 e 1. Para espécies raras ou predadoras use populações menores; para presas pequenas e herbívoros pode usar grupos maiores. Não invente IDs de outras espécies, rotas, recursos ou coordenadas. Deixe habitatsAlternativos, habitatsPredacao, especiesPresas, especiesPredadoras, especiesNecrófagas, recursosAmbientais e rotasMigracao vazios; consumoCarcacaPorIndividuoDia deve ser zero e carcaca/territorio devem ser objetos vazios. O servidor vai vincular relações ecológicas, recursos e território depois de catalogar as espécies e validar o mapa.",
     "Crie atributos coerentes com rank, nível e perigo, sem números absurdos.",
     "Inclua habilidades, ao menos um ataque funcional e uma tabela rica com no mínimo 3 MATERIAIS distintos de pelo menos 2 famílias canônicas diferentes; chefes também precisam desses materiais além do equipamento especial.",
