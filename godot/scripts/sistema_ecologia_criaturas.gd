@@ -96,7 +96,10 @@ static func construir_rede_alimentar(catalogo: Array, max_presas_por_predador: i
 			predador["ecologia"] = ecologia_predador
 			presa["ecologia"] = ecologia_presa
 			relacoes += 1
-	return {"ok":true,"criaturas":especies,"relacoesCriadas":relacoes}
+	var fontes := anexar_recursos_ambientais(especies)
+	if not bool(fontes.get("ok", false)):
+		return fontes
+	return {"ok":true,"criaturas":fontes.get("criaturas", []),"relacoesCriadas":relacoes,"fontesCriadas":int(fontes.get("fontesCriadas", 0))}
 
 ## Cria estoques naturais compartilhados por habitat a partir da dieta declarada.
 ## São pools ecológicos do servidor; não são itens inventados pela IA nem drops.
