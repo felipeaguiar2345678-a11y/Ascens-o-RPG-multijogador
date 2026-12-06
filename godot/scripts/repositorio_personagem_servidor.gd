@@ -1126,7 +1126,8 @@ func conceder_recompensa_encontro(uid: String, encontro_id: String, experiencia:
 			continue
 		var encontrado := false
 		for item_existente in inventario:
-			if str(item_existente.get("itemId", "")) == item_id and str(item_existente.get("raridade", "")) == raridade:
+			var mesma_origem := str(item_existente.get("origemCriaturaId", "")) == str(drop.get("origemCriaturaId", ""))
+			if str(item_existente.get("itemId", "")) == item_id and str(item_existente.get("raridade", "")) == raridade and mesma_origem:
 				item_existente["quantidade"] = int(item_existente.get("quantidade", 0)) + quantidade
 				encontrado = true
 				break
