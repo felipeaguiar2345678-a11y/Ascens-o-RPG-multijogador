@@ -403,6 +403,20 @@ export function validGeneratedCreature(creature, requestData) {
       !ecology.territorio || typeof ecology.territorio !== "object" || Object.keys(ecology.territorio).length !== 0 ||
       ecology.consumoCarcacaPorIndividuoDia !== 0) return false;
   if ((ecology.papelEcologico === "necrófago") !== (ecology.dieta === "carcacas")) return false;
+  const habitatAquatico = ["agua_doce", "rio", "agua_pantanosa", "mar_aberto"].includes(requestData.habitat);
+  const slot = String(requestData.variationSlot || "");
+  const slotAquatico = /aquatico|pelagico|recifal|abissal/.test(slot);
+  const slotAnfibio = slot.includes("anfibio");
+  if (habitatAquatico && !slotAquatico && !slotAnfibio) return false;
+  if (!habitatAquatico && slotAquatico) return false;
+  if (requestData.ecosystemId === "mar_eternal" && (!habitatAquatico || !slotAquatico)) return false;
+  if (slot.includes("herbivoro") && ecology.papelEcologico !== "herbivoro") return false;
+  if (slot.includes("predador") && ecology.papelEcologico !== "predador") return false;
+  if (slot.includes("necro") && ecology.papelEcologico !== "necrófago") return false;
+  if (slot.includes("anfibio") && ecology.papelEcologico !== "anfibio") return false;
+  if (slot.includes("pelagico") || slot.includes("recifal") || slot.includes("abissal")) {
+    if (ecology.papelEcologico !== "aquatico" && ecology.papelEcologico !== "predador") return false;
+  }
   if (ecology.papelEcologico === "aquatico" && !["recursos_aquaticos", "carne", "onivora"].includes(ecology.dieta)) return false;
   if (ecology.papelEcologico === "herbivoro" && ecology.dieta !== "vegetais") return false;
   if (ecology.papelEcologico === "predador" && ecology.dieta !== "carne") return false;
