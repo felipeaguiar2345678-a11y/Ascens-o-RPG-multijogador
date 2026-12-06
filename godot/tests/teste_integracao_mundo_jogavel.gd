@@ -225,7 +225,7 @@ func _executar() -> void:
 			for controle_compra in linha_compra.get_children():
 				if controle_compra is Button:
 					quantidade_botoes_restaurados += 1
-	if alternar_modo.text != "Vender materiais" or quantidade_botoes_restaurados != SistemaLojaAurelia.listar_produtos().size():
+	if alternar_modo.text != "Vender materiais" or quantidade_botoes_restaurados != quantidade_armas_catalogo:
 		_falhar("O mercador não restaurou corretamente o catálogo de compra.")
 		mundo.free()
 		return
