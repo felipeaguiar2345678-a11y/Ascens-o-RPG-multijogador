@@ -1171,7 +1171,7 @@ func _ao_receber_dados_missoes_npc(dados: Dictionary) -> void:
 			var local_objetivo := str(objetivo.get("alvoId", ""))
 			var quantidade_objetivo := int(objetivo.get("quantidade", 1))
 			var atual_objetivo := int(progresso.get(id_objetivo, 0))
-			var nome_objetivo := "Visitar a placa da trilha" if local_objetivo == "placa_clareira" else ("Visitar o abrigo dos viajantes" if local_objetivo == "abrigo_viajante" else local_objetivo.replace("_", " ").capitalize())
+			var nome_objetivo := "Visitar a placa da trilha" if local_objetivo == "placa_clareira" else ("Visitar o abrigo dos viajantes" if local_objetivo == "abrigo_viajante" else ("Visitar o abrigo do vigia" if local_objetivo == "abrigo_vigia" else ("Visitar o abrigo de materiais" if local_objetivo == "abrigo_materiais" else local_objetivo.replace("_", " ").capitalize())))
 			if tipo_objetivo == "visitar_local":
 				var linha_objetivo := Label.new()
 				linha_objetivo.text = "%s  %d/%d" % [("✓" if atual_objetivo >= quantidade_objetivo else "○"), atual_objetivo, quantidade_objetivo]
