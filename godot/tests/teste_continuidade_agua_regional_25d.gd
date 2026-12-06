@@ -19,8 +19,8 @@ func _executar() -> void:
 		for indice in range(-3, 4):
 			var chave_esquerda := Vector2i(0, indice)
 			var chave_direita := Vector2i(1, indice)
-			var altura_a := gerenciador._altura(chave_esquerda, gerenciador.tamanho_regiao_3d, gerenciador.tamanho_regiao_3d * 0.5)
-			var altura_b := gerenciador._altura(chave_direita, 0.0, gerenciador.tamanho_regiao_3d * 0.5)
+			var altura_a: float = gerenciador._altura(chave_esquerda, gerenciador.tamanho_regiao_3d, gerenciador.tamanho_regiao_3d * 0.5)
+			var altura_b: float = gerenciador._altura(chave_direita, 0.0, gerenciador.tamanho_regiao_3d * 0.5)
 			if eixo == "z":
 				altura_a = gerenciador._altura(Vector2i(indice, 0), gerenciador.tamanho_regiao_3d * 0.5, gerenciador.tamanho_regiao_3d)
 				altura_b = gerenciador._altura(Vector2i(indice, 1), gerenciador.tamanho_regiao_3d * 0.5, 0.0)
