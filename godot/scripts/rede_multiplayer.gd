@@ -82,6 +82,7 @@ const SistemaOficina = preload("res://scripts/sistema_oficina.gd")
 const SISTEMA_ACESSO_OFICINA_INTERIOR = preload("res://scripts/sistema_acesso_oficina_estabelecimento.gd")
 const SistemaLojaAurelia = preload("res://scripts/sistema_loja_aurelia.gd")
 const SISTEMA_ACESSO_LOJA_INTERIOR = preload("res://scripts/sistema_acesso_loja_estabelecimento.gd")
+const SISTEMA_ACESSO_MISSOES_INTERIOR = preload("res://scripts/sistema_acesso_missoes_estabelecimento.gd")
 const SistemaEquipamentos = preload("res://scripts/sistema_equipamentos.gd")
 const SistemaCombate = preload("res://scripts/sistema_combate.gd")
 const SistemaDueloPvP = preload("res://scripts/sistema_duelo_pvp.gd")
@@ -1386,19 +1387,23 @@ func _solicitar_acao_missao_npc(npc_id: String, missao_id: String, acao: String)
 	if multiplayer.is_server():
 		_processar_acao_missao_npc(multiplayer.get_remote_sender_id(), npc_id, missao_id, acao)
 
-func _peer_pode_interagir_com_iren(peer_id: int) -> bool:
+func _peer_pode_interagir_com_npc_missoes(peer_id: int, npc_id: String) -> bool:
 	if not multiplayer.is_server() or _servico_missoes_mundo == null:
 		return false
 	if not _uid_por_peer.has(peer_id) or not _perfil_por_peer.has(peer_id) or not _jogadores_no_mundo.has(peer_id):
 		return false
 	if not bool(_perfil_por_peer[peer_id].get("personagemCriado", false)) or _peer_em_combate_ativo(peer_id):
 		return false
-	var posicao: Vector2 = _jogadores_no_mundo[peer_id]
-	return posicao.distance_to(POSICAO_IREN_MISSOES) <= DISTANCIA_INTERACAO_MISSOES
+	var esta_em_interior := _estado_espacial_interiores.estados_por_peer.has(peer_id)
+	var estado_interior: Dictionary = _estado_espacial_interiores.estados_por_peer.get(peer_id, {})
+	var estabelecimento_id := str(estado_interior.get("estabelecimento_id", ""))
+	var posicao_local: Vector2 = estado_interior.get("posicao_local", Vector2(INF, INF))
+	var posicao_mundo: Vector2 = _jogadores_no_mundo[peer_id]
+	return SISTEMA_ACESSO_MISSOES_INTERIOR.pode_interagir(npc_id, esta_em_interior, estabelecimento_id, posicao_local, posicao_mundo)
 
 func _processar_consulta_missoes_npc(peer_id: int, npc_id: String) -> void:
-	if npc_id != "iren_viajante" or not _peer_pode_interagir_com_iren(peer_id):
-		_enviar_dados_missoes_npc(peer_id, [], [], "Aproxime-se de Iren para conversar.")
+	if npc_id not in ["iren_viajante", "orven_guilda"] or not _peer_pode_interagir_com_npc_missoes(peer_id, npc_id):
+		_enviar_dados_missoes_npc(peer_id, [], [], "Aproxime-se do responsável pelas missões no local correto.")
 		return
 	var uid := str(_uid_por_peer[peer_id])
 	var ofertas: Array = _servico_missoes_mundo.listar_ofertas(uid, npc_id)
@@ -1406,8 +1411,8 @@ func _processar_consulta_missoes_npc(peer_id: int, npc_id: String) -> void:
 	_enviar_dados_missoes_npc(peer_id, ofertas, ativas, "")
 
 func _processar_acao_missao_npc(peer_id: int, npc_id: String, missao_id: String, acao: String) -> void:
-	if npc_id != "iren_viajante" or not _peer_pode_interagir_com_iren(peer_id):
-		_enviar_dados_missoes_npc(peer_id, [], [], "Aproxime-se de Iren e saia de qualquer combate.")
+	if npc_id not in ["iren_viajante", "orven_guilda"] or not _peer_pode_interagir_com_npc_missoes(peer_id, npc_id):
+		_enviar_dados_missoes_npc(peer_id, [], [], "Aproxime-se do responsável pelas missões e saia de qualquer combate.")
 		return
 	if missao_id.strip_edges().is_empty() or missao_id.length() > 128 or not ["aceitar", "recusar", "abandonar", "concluir"].has(acao):
 		_enviar_dados_missoes_npc(peer_id, [], [], "Ação de missão inválida.")
