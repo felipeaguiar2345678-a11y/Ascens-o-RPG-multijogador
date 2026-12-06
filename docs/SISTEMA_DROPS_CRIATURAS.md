@@ -16,6 +16,12 @@ Arquivo inicial: `godot/scripts/sistema_drops.gd`.
 
 A categoria e o identificador do item vêm da tabela da criatura. O motor não limita o gerador a uma lista fechada de tipos de item.
 
+## Diversidade mínima por criatura
+
+A geração solicita de 4 a 8 entradas de drop por espécie, preferindo 4 a 6 materiais próprios e no máximo 2 equipamentos. A validação determinística rejeita tabelas com menos de 3 materiais, menos de 2 famílias materiais distintas ou `itemId` repetido. Chefes também precisam cumprir a variedade de materiais; o equipamento especial garantido é adicional, não substitui os materiais.
+
+A composição deve refletir a anatomia e ecologia daquela espécie: criaturas diferentes não devem compartilhar automaticamente a mesma lista genérica de couro e osso. A IA pode combinar partes anatômicas, secreções, venenos, cristais e essências apenas quando fizerem sentido para o organismo e o habitat. A regra é aplicada antes do registro persistente, e a ferraria só exibe materiais realmente existentes no catálogo.
+
 ## Raridades
 
 Comum, incomum, raro, épico, lendário, mítico, divino, transcendente e único.
