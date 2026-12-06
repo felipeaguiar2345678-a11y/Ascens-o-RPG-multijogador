@@ -159,12 +159,14 @@ test("valida limites de equipamentos e recompensa obrigatória de chefes", async
     raridadeEquipamento: "", rankEquipamento: "E", nivelRequerido: 1,
     atributos: { ...atributos }, efeitoEspecial: ""
   };
+  const material2 = { ...material, itemId: "osso_teste", nome: "Osso", familiaMaterialId: "osso" };
+  const material3 = { ...material, itemId: "garra_teste", nome: "Garra", familiaMaterialId: "garra" };
   const criatura = {
     nome: "Sentinela", descricao: "Criatura de teste", rank: "E", nivel: 1,
     vidaMaxima: 20, ataque: 3, defesa: 1, manaMaxima: 0, agilidade: 2,
     poderMagico: 0, experienciaBase: 5, perigo: 1, bioma: "clareira_inicial",
     habitat: "clareira", raridade: "COMUM", habilidades: ["Investida"],
-    ataques: [{ ...ataque }], drops: [{ ...material }]
+    ataques: [{ ...ataque }], drops: [{ ...material }, material2, material3]
   };
   const contexto = { rank: "E", biome: "clareira_inicial", habitat: "clareira", isBoss: false };
 
@@ -173,7 +175,7 @@ test("valida limites de equipamentos e recompensa obrigatória de chefes", async
 
   // A raridade do material não pode ultrapassar o teto do rank da criatura.
   const materialIncomum = { ...material, raridade: "INCOMUM" };
-  assert.equal(validGeneratedCreature({ ...criatura, drops: [materialIncomum] }, contexto), false);
+  assert.equal(validGeneratedCreature({ ...criatura, drops: [materialIncomum, material2, material3] }, contexto), false);
   assert.equal(validGeneratedCreature(
     { ...criatura, rank: "D", drops: [materialIncomum] },
     { ...contexto, rank: "D" }
@@ -181,7 +183,7 @@ test("valida limites de equipamentos e recompensa obrigatória de chefes", async
 
   const materialRaro = { ...material, raridade: "RARO" };
   assert.equal(validGeneratedCreature(
-    { ...criatura, rank: "D", drops: [materialRaro] },
+    { ...criatura, rank: "D", drops: [materialRaro, material2, material3] },
     { ...contexto, rank: "D" }
   ), false);
   assert.equal(validGeneratedCreature(
@@ -191,7 +193,7 @@ test("valida limites de equipamentos e recompensa obrigatória de chefes", async
 
   const materialLendario = { ...material, raridade: "LENDÁRIO" };
   assert.equal(validGeneratedCreature(
-    { ...criatura, rank: "B", drops: [materialLendario] },
+    { ...criatura, rank: "B", drops: [materialLendario, material2, material3] },
     { ...contexto, rank: "B" }
   ), false);
   assert.equal(validGeneratedCreature(
@@ -201,7 +203,7 @@ test("valida limites de equipamentos e recompensa obrigatória de chefes", async
 
   const materialMitico = { ...material, raridade: "MÍTICO" };
   assert.equal(validGeneratedCreature(
-    { ...criatura, rank: "S", drops: [materialMitico] },
+    { ...criatura, rank: "S", drops: [materialMitico, material2, material3] },
     { ...contexto, rank: "S" }
   ), true);
   assert.equal(validGeneratedCreature(
@@ -211,7 +213,7 @@ test("valida limites de equipamentos e recompensa obrigatória de chefes", async
 
   const materialMundo = { ...material, raridade: "MUNDO" };
   assert.equal(validGeneratedCreature(
-    { ...criatura, rank: "SS", drops: [materialMundo] },
+    { ...criatura, rank: "SS", drops: [materialMundo, material2, material3] },
     { ...contexto, rank: "SS" }
   ), true);
   assert.equal(validGeneratedCreature(
@@ -226,14 +228,14 @@ test("valida limites de equipamentos e recompensa obrigatória de chefes", async
     raridadeEquipamento: "COMMON", efeitoEspecial: "Corte ancestral"
   };
   const chefe = {
-    ...criatura, rank: "B", drops: [{ ...equipamentoChefe, rankEquipamento: "B" }]
+    ...criatura, rank: "B", drops: [{ ...equipamentoChefe, rankEquipamento: "B" }, material2, { ...material, itemId: "veneno_teste", familiaMaterialId: "veneno" }]
   };
   assert.equal(validGeneratedCreature(chefe, { rank: "B", biome: "clareira_inicial", habitat: "clareira", isBoss: true }), true);
 
-  const semEfeito = { ...chefe, drops: [{ ...chefe.drops[0], efeitoEspecial: "" }] };
+  const semEfeito = { ...chefe, drops: [{ ...chefe.drops[0], efeitoEspecial: "" }, ...chefe.drops.slice(1)] };
   assert.equal(validGeneratedCreature(semEfeito, { rank: "B", biome: "clareira_inicial", habitat: "clareira", isBoss: true }), false);
 
-  const rankAcima = { ...chefe, drops: [{ ...chefe.drops[0], rankEquipamento: "SSS" }] };
+  const rankAcima = { ...chefe, drops: [{ ...chefe.drops[0], rankEquipamento: "SSS" }, ...chefe.drops.slice(1)] };
   assert.equal(validGeneratedCreature(rankAcima, { rank: "B", biome: "clareira_inicial", habitat: "clareira", isBoss: true }), false);
 });
 
@@ -327,4 +329,17 @@ test("geração interna rejeita lease expirada ou ausente", async () => {
   });
   const result = await autenticarServidorComLease(request, env);
   assert.deepEqual(result, { valid: false, status: 409, error: "WORLD_LEASE_NOT_ACTIVE" });
+});
+
+test("rejeita catálogo de drops repetidos ou pouco diverso", async () => {
+  const { validGeneratedCreature } = await import("../worker.js");
+  const attrs = { strength: 0, intelligence: 0, agility: 0, vitality: 0, spirit: 0, physicalDamage: 0, magicalDamage: 0, defense: 0 };
+  const attack = { id: "a", nome: "Golpe", descricao: "Teste", tipoDano: "fisico", elemento: "neutro", danoBase: 1, multiplicador: 1, custoMana: 0, custoManaMinimo: 0, custoManaMaximo: 0, efeitos: [], duracaoTurnos: 0, chanceAplicacao: 0, chanceUso: 100, turnosCarregamento: 0, turnosRecarga: 0, podeSerInterrompida: true };
+  const mat = (itemId, familiaMaterialId) => ({ itemId, nome: itemId, descricao: "Material", tipo: "MATERIAL", familiaMaterialId, raridade: "COMUM", chancePercentual: 30, garantido: false, quantidadeMinima: 1, quantidadeMaxima: 2, tipoEquipamento: "", raridadeEquipamento: "", rankEquipamento: "E", nivelRequerido: 1, atributos: { ...attrs }, efeitoEspecial: "" });
+  const creature = { nome: "Rastejante", descricao: "Teste", rank: "E", nivel: 1, vidaMaxima: 10, ataque: 1, defesa: 0, manaMaxima: 0, agilidade: 1, poderMagico: 0, experienciaBase: 1, perigo: 1, bioma: "clareira_inicial", habitat: "clareira", raridade: "COMUM", habilidades: ["Investida"], ataques: [attack], drops: [mat("pele_rastejante", "couro"), mat("dente_rastejante", "presa"), mat("secrecao_rastejante", "veneno")] };
+  const ctx = { rank: "E", biome: "clareira_inicial", habitat: "clareira", isBoss: false };
+  assert.equal(validGeneratedCreature(creature, ctx), true);
+  assert.equal(validGeneratedCreature({ ...creature, drops: creature.drops.slice(0, 2) }, ctx), false);
+  assert.equal(validGeneratedCreature({ ...creature, drops: [creature.drops[0], creature.drops[1], { ...creature.drops[2], familiaMaterialId: "presa" }] }, ctx), false);
+  assert.equal(validGeneratedCreature({ ...creature, drops: [creature.drops[0], creature.drops[1], { ...creature.drops[2], itemId: creature.drops[0].itemId }] }, ctx), false);
 });
