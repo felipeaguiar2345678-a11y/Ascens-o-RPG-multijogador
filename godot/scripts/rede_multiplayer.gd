@@ -1433,9 +1433,13 @@ func _avaliar_geracao_fauna_por_descoberta(peer_id: int, posicao: Vector2) -> vo
 		_ultimo_habitat_descoberto_por_peer.erase(peer_id)
 		return
 	var chave_habitat_peer := ecossistema + "|" + bioma + "|" + habitat
-	if str(_ultimo_habitat_descoberto_por_peer.get(peer_id, "")) == chave_habitat_peer:
+	var agora := Time.get_ticks_msec()
+	var ultima_descoberta: Dictionary = _ultimo_habitat_descoberto_por_peer.get(peer_id, {})
+	if str(ultima_descoberta.get("chave", "")) == chave_habitat_peer and agora - int(ultima_descoberta.get("verificadaMs", 0)) < INTERVALO_TENTATIVA_FAUNA_HABITAT_MS:
 		return
-	_ultimo_habitat_descoberto_por_peer[peer_id] = chave_habitat_peer
+	# Reavalia no máximo uma vez por intervalo: permite nova tentativa após
+	# lease indisponível ou falha transitória sem consultar o catálogo por frame.
+	_ultimo_habitat_descoberto_por_peer[peer_id] = {"chave":chave_habitat_peer,"verificadaMs":agora}
 	var especies_existentes := _repositorio_criaturas.listar_criaturas_do_habitat(ecossistema, bioma, habitat)
 	var avaliacao: Dictionary = SISTEMA_DESCoberta_FAUNA.avaliar(contexto, especies_existentes, LIMITE_MINIMO_ESPECIES_POR_HABITAT)
 	if not bool(avaliacao.get("ok", false)):
@@ -1443,7 +1447,6 @@ func _avaliar_geracao_fauna_por_descoberta(peer_id: int, posicao: Vector2) -> vo
 	var chave := str(avaliacao.get("chave", ""))
 	if _geracoes_fauna_habitat_em_andamento.has(chave):
 		return
-	var agora := Time.get_ticks_msec()
 	var ultima := int(_ultima_tentativa_fauna_habitat_ms.get(chave, -INTERVALO_TENTATIVA_FAUNA_HABITAT_MS))
 	if agora - ultima < INTERVALO_TENTATIVA_FAUNA_HABITAT_MS:
 		return
