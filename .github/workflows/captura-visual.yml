@@ -8,6 +8,7 @@ on:
       - main
       - feature/agua-regional-25d
       - feature/migracao-mundo-25d
+      - feature/colisao-regional-25d
     paths:
       - ".github/workflows/captura-visual.yml"
       - "godot/**"
