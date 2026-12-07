@@ -89,10 +89,11 @@ func _executar() -> void:
 		return
 
 	print("ENTRADA_DIAG 07: jogador, avatar, camera e mapa validados")
-	# A troca de cena não basta: aguarda o primeiro desenho real do mundo.
+	# A troca de cena não basta: aguarda a árvore estabilizar. Em --headless,
+	# frame_post_draw pode nunca ser emitido; a visibilidade/viewport são o gate
+	# determinístico aqui. A captura visual roda em workflow separado com GPU.
 	await process_frame
 	await process_frame
-	await RenderingServer.frame_post_draw
 	if not mundo.is_visible_in_tree() or not jogador.is_visible_in_tree():
 		_falhar("O mundo ou o jogador não ficou visível após o primeiro desenho.")
 		return
