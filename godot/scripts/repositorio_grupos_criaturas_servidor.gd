@@ -3207,10 +3207,10 @@ func _criar_individuo(grupo: Dictionary, criatura: Dictionary, rng: RandomNumber
 	) if filhote else []
 	var aprendizado_defensivo_herdado := SISTEMA_COMPORTAMENTO.selecionar_aprendizado_defensivo_herdado(
 		grupo.get("memoriaEcologica", []), agora_heranca
-	)	var aprendizado_anatomico_herdado := SISTEMA_COMPORTAMENTO.selecionar_aprendizado_anatomico_herdado(
+	) if filhote else []
+	var aprendizado_anatomico_herdado := SISTEMA_COMPORTAMENTO.selecionar_aprendizado_anatomico_herdado(
 		grupo.get("individuos", []), agora_heranca
 	) if filhote else []
- if filhote else []
 	var individuo_id := str(grupo.get("grupoId", "grupo")) + "_ind_" + str(numero)
 	var rituais_preferidos := ["dança_de_aproximacao", "oferta_de_alimento", "canto_de_pareamento", "exibicao_de_territorio"]
 	var semente_ritual := absi(hash(individuo_id + ":ritual:" + str(grupo.get("culturaGrupo", {}).get("perfilEspecie", {}).get("especieId", ""))))
