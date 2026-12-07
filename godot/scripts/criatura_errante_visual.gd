@@ -600,6 +600,9 @@ static func _perfil_contem_termos(perfil: String, termos: Array) -> bool:
 
 
 func _desenhar_silhueta_especie(cor: Color) -> void:
+	var perfil_locomocao: Dictionary = _obter_perfil_locomocao_visual()
+	var frequencia_passo: float = float(perfil_locomocao.get("frequencia", 9.0))
+	var intensidade_mancar: float = float(perfil_locomocao.get("mancar", 0.0))
 	var perfil := especie_id + " " + habitat + " " + bioma
 	var familia := obter_familia_visual()
 	var escala := 1.35 if eh_chefe else (1.12 if eh_lider else 1.0)
@@ -771,17 +774,17 @@ func _desenhar_silhueta_especie(cor: Color) -> void:
 		var desvio_apoio := _obter_desvio_apoio_quadrupede()
 		var compressao_tronco := absf(desvio_apoio) * 0.65
 		for lado in [-1.0, 1.0]:
-			var lado_nome := "esquerda" if lado < 0.0 else "direita"
-			var passo_idle := sin(_tempo_animacao * frequencia_passo + lado * PI + (0.35 if lado_nome == str(perfil_locomocao.get("ladoFerido", "")) else 0.0)) * (2.0 - intensidade_mancar * 0.55)
+			var lado_nome: String = "esquerda" if lado < 0.0 else "direita"
+			var passo_idle: float = sin(_tempo_animacao * frequencia_passo + lado * PI + (0.35 if lado_nome == str(perfil_locomocao.get("ladoFerido", "")) else 0.0)) * (2.0 - intensidade_mancar * 0.55)
 			var passo_ataque := sin(fase_arrancada * TAU + (PI if lado < 0.0 else 0.0)) * 4.2
-			var passo := passo_ataque if _tempo_ataque_autonomo > 0.0 else passo_idle
+			var passo: float = passo_ataque if _tempo_ataque_autonomo > 0.0 else passo_idle
 			for dianteira in [true, false]:
 				var segmento := "dianteira" if dianteira else "traseira"
 				if _membro_quadrupede_indisponivel(segmento, lado_nome):
 					continue
 				# As patas preservadas do lado oposto ampliam o passo para compensar o apoio perdido.
-				var compensacao := absf(desvio_apoio) * (1.8 if dianteira else 2.4)
-				var extensao := passo + compensacao
+				var compensacao: float = absf(desvio_apoio) * (1.8 if dianteira else 2.4)
+				var extensao: float = passo + compensacao
 				var raiz := Vector2(lado * (5.0 if dianteira else 5.5), -2.0 if dianteira else 2.0)
 				var ponta := Vector2(lado * (8.0 if dianteira else 7.0) + extensao, 4.0 if dianteira else 11.0)
 				draw_line(raiz, ponta, contorno, 3.8 if not dianteira else 3.0)
