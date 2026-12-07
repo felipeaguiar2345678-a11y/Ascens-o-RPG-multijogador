@@ -73,7 +73,7 @@ static func obter_perfil_voo(criatura: Dictionary) -> Dictionary:
 		return {"id":"ave","frequencia":3,"ataque":"rasante_ave","animacao":"rasante_ave","perfilImpacto":"mergulho_aereo"}
 	if especie.contains("planador") or especie.contains("glider") or corpo == "planador":
 		return {"id":"planador","frequencia":6,"ataque":"mergulho_planador","animacao":"mergulho_planador","perfilImpacto":"mergulho_aereo"}
-	if porte in ["colossal", "gigante", "enorme"]:
+	if especie == "colossal" or porte in ["colossal", "gigante", "enorme"]:
 		return {"id":"colossal","frequencia":7,"ataque":"impacto_descendente","animacao":"impacto_descendente","perfilImpacto":"impacto_pesado"}
 	return {"id":"alado","frequencia":5,"ataque":"rasante_alado","animacao":"rasante_aereo","perfilImpacto":"mergulho_aereo"}
 
