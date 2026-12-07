@@ -242,8 +242,12 @@ A transferência redistribui o índice alimentar já calculado para aquele ciclo
 - A oferta de carcaça entra no índice alimentar da espécie necrófaga, afetando o simulador populacional junto dos recursos ambientais.
 - Se não houver carcaças disponíveis, a disponibilidade dessa fonte alimentar é zero. Carcaças esgotadas não voltam a fornecer alimento.
 - O teste automatizado verifica criação na morte, decomposição, competição, persistência e falta de alimento após o esgotamento.
+- Depois de um abate ecológico confirmado, os participantes vivos da caçada podem fazer uma primeira refeição da carcaça. O predador precisa declarar a presa em `ecologia.especiesPresas` e uma taxa positiva em `ecologia.consumoCarcacaPorIndividuoDia`; sem essas declarações, não há consumo presumido.
+- Só participam indivíduos da caçada que estejam a até 180 unidades da carcaça. A porção inicial individual equivale a um sexto da demanda diária declarada, limitada ao estoque restante.
+- A liderança do grupo define a primeira prioridade; agressividade e coragem ordenam os demais em caso de disputa. Indivíduos com vida igual ou inferior a 55% e filhotes evitam a disputa e não consomem nessa primeira refeição.
+- A refeição é idempotente por grupo predador e indivíduo abatido: repetir o mesmo evento não desconta a carcaça duas vezes. Quantidade restante e estado de alimentação individual são persistidos junto dos grupos.
 
-**Limites atuais:** não há animação de alimentação, coleta visual ou migração automática ainda. A carcaça é um recurso ecológico persistido e processado no servidor; a persistência continua local ao servidor de desenvolvimento, não distribuída em nuvem.
+**Limites atuais:** esta etapa registra estados e consumo no servidor, mas ainda não anima a aproximação, a disputa ou a mastigação. A interrupção física da refeição por uma nova ameaça também será integrada em etapa posterior. A carcaça é um recurso ecológico persistido e processado no servidor; a persistência continua local ao servidor de desenvolvimento, não distribuída em nuvem.
 
 ## Migração de grupos por escassez alimentar
 
