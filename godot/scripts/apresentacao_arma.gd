@@ -25,6 +25,15 @@ const POSICOES_MAO := {
 }
 const ROTACOES := {"frente": -0.48, "costas": 0.48, "esquerda": -1.15, "direita": 0.35}
 
+## Pivôs normalizados (0..1) medidos nas artes SVG iniciais de equipamento.
+## As artes PNG definitivas devem declarar seu próprio ponto de empunhadura no catálogo.
+const PIVOS_EMPUNHADURA_NORMALIZADOS := {
+	"espada_madeira": Vector2(0.46, 0.68),
+	"lanca_freixo": Vector2(0.48, 0.72),
+	"cajado_raiz": Vector2(0.43, 0.71),
+	"arco_teixo": Vector2(0.28, 0.50)
+}
+
 ## Multiplicadores por família; IDs especiais podem sobrescrever estes valores.
 const ESCALAS_CATEGORIA := {
 	"espada": 1.0, "espadas": 1.0, "espada_viva": 1.1, "espada_zou": 1.15,
@@ -110,5 +119,10 @@ func ancorar_na_mao(posicao_mao: Vector2, angulo_braco: float, angulo_base: floa
 	if is_instance_valid(sprite_arma):
 		# POSICOES_MAO era um deslocamento absoluto do corpo. Com o nó pai
 		# ancorado diretamente na mão, manter esse offset afastaria a empunhadura.
-		sprite_arma.position = Vector2.ZERO
 		sprite_arma.rotation = float(ROTACOES.get(direcao, ROTACOES["costas"])) + (angulo_braco - angulo_base)
+		var pivo: Vector2 = PIVOS_EMPUNHADURA_NORMALIZADOS.get(arma_id, Vector2(0.5, 0.5))
+		if sprite_arma.texture != null:
+			var deslocamento_pivo := (pivo - Vector2(0.5, 0.5)) * Vector2(sprite_arma.texture.get_size()) * sprite_arma.scale
+			sprite_arma.position = -deslocamento_pivo.rotated(sprite_arma.rotation)
+		else:
+			sprite_arma.position = Vector2.ZERO
