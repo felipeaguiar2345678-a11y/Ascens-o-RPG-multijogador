@@ -296,6 +296,21 @@ func _initialize() -> void:
 	var memoria_caca_outro_bioma := Comportamento.avaliar_aprendizado_cacada(memoria_caca_teste, "cervo_arcano", "floresta_arcana", "campo_aberto", 5020)
 	if bool(memoria_caca_outro_bioma.get("temAprendizado", true)):
 		_falhar("O predador generalizou uma experiência de caça para um bioma que não conhece."); return
+	var papeis_lobos := Comportamento.selecionar_papeis_caca("bando_terrestre", "interceptar", 4)
+	if papeis_lobos != ["rastreador", "interceptador", "pressionador", "pressionador"]:
+		_falhar("Bando terrestre não distribuiu rastreamento, interceptação e pressão."); return
+	var papeis_aracnideos := Comportamento.selecionar_papeis_caca("aracnideo", "perseguir", 3)
+	if papeis_aracnideos != ["tecedor_de_rota", "emboscador", "bloqueador_de_rota"]:
+		_falhar("Aracnídeo recebeu uma formação genérica em vez de tecer rotas e preparar emboscada."); return
+	var papeis_aereos := Comportamento.selecionar_papeis_caca("predador_aereo", "interceptar", 3)
+	if papeis_aereos != ["observador_aereo", "mergulhador", "perseguidor_aereo"]:
+		_falhar("Predador aéreo não recebeu funções de observação, mergulho e perseguição aérea."); return
+	var papeis_solitarios := Comportamento.selecionar_papeis_caca("solitario", "interceptar", 3)
+	if papeis_solitarios != ["cacador_solitario"]:
+		_falhar("Predador solitário recebeu uma formação coletiva incompatível com seu perfil."); return
+	var papeis_sem_perfil := Comportamento.selecionar_papeis_caca("", "interceptar", 3)
+	if papeis_sem_perfil != ["rastreador", "acompanhar_sem_cercar", "acompanhar_sem_cercar"]:
+		_falhar("Espécie sem perfil declarado recebeu táticas especializadas inventadas."); return
 	var previsao_interceptacao := Comportamento.calcular_ponto_interceptacao(Vector2(120.0, 100.0), Vector2(100.0, 100.0), 2.0, 4.0, 36.0)
 	if not bool(previsao_interceptacao.get("valido", false)) or not (previsao_interceptacao.get("ponto", Vector2.ZERO) as Vector2).is_equal_approx(Vector2(160.0, 100.0)):
 		_falhar("A previsão de interceptação não projetou a trajetória observada da presa."); return
