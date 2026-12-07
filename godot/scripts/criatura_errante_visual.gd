@@ -399,6 +399,9 @@ func _draw() -> void:
 		"chifres", "patas":
 			deslocamento_impacto = Vector2(envelope_impacto * 7.0, envelope_impacto * 1.0)
 			escala_impacto = 1.0 + envelope_impacto * 0.12
+	if _estado_voo_visual == "atordoado":
+		deslocamento_impacto += Vector2(sin(_tempo_animacao * 17.0) * 1.5, 2.5)
+		rotacao_impacto += sin(_tempo_animacao * 13.0) * 0.08
 	var progresso_bote := 0.0
 	if _tempo_ataque_autonomo > 0.0 and _duracao_ataque_autonomo > 0.0:
 		progresso_bote = 1.0 - clampf(_tempo_ataque_autonomo / _duracao_ataque_autonomo, 0.0, 1.0)
@@ -441,9 +444,6 @@ func _draw() -> void:
 	# O corpo sobe em relação à sombra; a sombra permanece no ponto de contato com a arena.
 	var elevacao_voo := _altitude_voo_visual * 34.0
 	var opacidade_sombra := 0.30 - _altitude_voo_visual * 0.18
-	draw_set_transform(Vector2(0.0, elevacao_voo + 8.0), 0.0, Vector2(1.0 + _altitude_voo_visual * 0.20, 1.0 - _altitude_voo_visual * 0.18))
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	draw_set_transform(Vector2(0.0, elevacao_voo + 8.0), 0.0, Vector2.ONE)
 	draw_colored_polygon(PackedVector2Array([Vector2(-8.0 - _altitude_voo_visual * 3.0, 7.0), Vector2(-4.0, 4.0), Vector2(7.0 + _altitude_voo_visual * 3.0, 7.0), Vector2(4.0, 10.0)]), Color(0.02, 0.02, 0.02, opacidade_sombra))
 	var oscilacao_idle := sin(_tempo_animacao * 3.0) * 0.025
 	var progresso_corporal := _obter_progresso_corporal_ataque()
