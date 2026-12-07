@@ -876,6 +876,10 @@ func reagir_ameaca_ecologica(grupo_presa_id: String, grupo_predador_id: String, 
 	var estrategia_predador: Dictionary = predador.get("estrategiaCacaAtual", {})
 	var assinatura_tatica := str(estrategia_predador.get("estrategia", ""))
 	var memoria_reconhecida := _memoria_reconhece_ameaca(memoria_ecologica, str(especie_predadora.get("id", "")), str(presa.get("ecossistemaId", "")), str(presa.get("bioma", "")))
+	var contratativa_predador: Dictionary = SISTEMA_COMPORTAMENTO.avaliar_contratativa_predador(
+		memoria_ecologica, str(especie_predadora.get("id", "")),
+		str(presa.get("ecossistemaId", "")), str(presa.get("bioma", "")), agora_unix
+	)
 	var prudencia_media := 1.0
 	var protecao_social_media := 1.0
 	var coragem_individual_media := 1.0
@@ -912,6 +916,10 @@ func reagir_ameaca_ecologica(grupo_presa_id: String, grupo_predador_id: String, 
 	)
 	if memoria_reconhecida:
 		decisao = SISTEMA_COMPORTAMENTO.ajustar_reacao_com_memoria(decisao, tem_rota, tem_aliado_proximo)
+	if bool(contratativa_predador.get("aprendeu", false)):
+		decisao["contratativaAprendida"] = str(contratativa_predador.get("contratativa", ""))
+		decisao["taticaPredadorReconhecida"] = str(contratativa_predador.get("taticaPredador", ""))
+		decisao["motivo"] = str(decisao.get("motivo", "")) + " A presa reconheceu uma tática recorrente desta espécie predadora."
 	var acao := str(decisao.get("acao", "defender"))
 	if acao == "fugir":
 		var centro_atual_dados: Dictionary = presa.get("territorio", {}).get("centro", {})
@@ -1027,7 +1035,7 @@ func reagir_ameaca_ecologica(grupo_presa_id: String, grupo_predador_id: String, 
 	_aplicar_experiencia_temperamento(presa, "ameaca", grupo_predador_id, agora_unix)
 	_registrar_experiencia_cultural(presa, "ameaca", grupo_predador_id, agora_unix)
 	_registrar_vinculos_coletivos(presa, "ameaca", grupo_predador_id, agora_unix)
-	presa["reacaoAmeacaAtual"] = {"grupoPredadorId":grupo_predador_id,"acao":acao,"motivo":str(decisao.get("motivo", "")),"horarioUnix":agora_unix,"forcaRelativa":snappedf(forca_presa / maxf(1.0, forca_predador), 0.01),"ameacaReconhecida":memoria_reconhecida,"memoriaAnatomicaAplicada":bool(memoria_anatomica_defensiva.get("temAprendizado", false)),"prioridadeProtecaoAnatomica":str(memoria_anatomica_defensiva.get("postura", "normal"))}
+	presa["reacaoAmeacaAtual"] = {"grupoPredadorId":grupo_predador_id,"acao":acao,"motivo":str(decisao.get("motivo", "")),"horarioUnix":agora_unix,"forcaRelativa":snappedf(forca_presa / maxf(1.0, forca_predador), 0.01),"ameacaReconhecida":memoria_reconhecida,"memoriaAnatomicaAplicada":bool(memoria_anatomica_defensiva.get("temAprendizado", false)),"prioridadeProtecaoAnatomica":str(memoria_anatomica_defensiva.get("postura", "normal")),"contratativaAprendida":str(contratativa_predador.get("contratativa", "")),"taticaPredadorReconhecida":str(contratativa_predador.get("taticaPredador", ""))}
 	presa["atualizadoUnix"] = agora_unix
 	grupos[grupo_presa_id] = presa
 	banco["grupos"] = grupos
