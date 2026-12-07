@@ -124,6 +124,28 @@ static func obter_continentes() -> Array:
 			_continentes_cache[indice] = continente
 	return _continentes_cache
 
+## Geografia ativa da mini versão. A geografia completa acima permanece preservada
+## para a expansão final, mas não deve ser apresentada como conteúdo jogável agora.
+static func obter_continentes_mini_versao() -> Array:
+	var ativos: Array = []
+	for continente in obter_continentes():
+		var id := str(continente.get("id", ""))
+		if id == "ocidente" or id == "imperio":
+			ativos.append(continente)
+	return ativos
+
+
+static func posicao_na_mini_versao(posicao: Vector2, margem: float = 0.0) -> bool:
+	if not _vetor_finito(posicao) or not is_finite(margem) or margem < 0.0:
+		return false
+	for continente in obter_continentes_mini_versao():
+		var pontos: PackedVector2Array = continente.get("pontos", PackedVector2Array())
+		if Geometry2D.is_point_in_polygon(posicao, pontos) and _respeita_margem(posicao, pontos, margem):
+			return true
+	# A Clareira Inicial está dentro do território imperial de Aurélia.
+	return false
+
+
 static func obter_regioes_bioma() -> Array:
 	## Sub-regiões visuais não criam novas massas de terra nem alteram colisões.
 	if _regioes_bioma_cache.is_empty():
