@@ -33,6 +33,12 @@ func _executar() -> void:
 	if not texto_script_mundo.contains("if not estabelecimento_atual_id.is_empty():"):
 		_falhar("A ativação 2.5D precisa impedir a cobertura de interiores.")
 		return
+	var inicio_falha_regional := texto_script_mundo.find("if not bool(apresentacao_mundo_25d.call(\"definir_mapa_regional_25d\", true)):")
+	var reversao_regional := texto_script_mundo.find("call(\"definir_mapa_regional_25d\", false)", inicio_falha_regional)
+	var ocultacao_segura := texto_script_mundo.find("call(\"definir_apresentacao_ativa\", false)", reversao_regional)
+	if inicio_falha_regional < 0 or reversao_regional < inicio_falha_regional or ocultacao_segura < reversao_regional:
+		_falhar("Uma falha ao ativar o mapa regional precisa reverter o terreno antes de ocultar o 2.5D.")
+		return
 
 	var apresentacao := APRESENTACAO.instantiate()
 	if apresentacao == null or not apresentacao is CanvasLayer:
