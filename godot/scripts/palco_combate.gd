@@ -1781,7 +1781,7 @@ func _desenhar_heroi(p: Vector2) -> void:
 			var fase_mecha := float(indice_mecha) * 1.25
 			var angulo_mecha := sin(_tempo * (5.0 + float(indice_mecha) * 0.35) + fase_mecha) * 0.055
 			angulo_mecha += arrasto_cabelo * (0.7 + fracao_mecha * 0.18)
-			_desenhar_mecha_batalha(raiz_mecha, comprimento_mecha, angulo_mecha, cor_mecha.darkened(0.025 * indice_mecha), escala)
+			_desenhar_mecha_batalha(raiz_mecha, comprimento_mecha, angulo_mecha, cor_mecha.darkened(0.025 * indice_mecha))
 
 	# Orelhas e chifres seguem os campos anatômicos salvos no perfil.
 	var orelhas_id := str(anatomia.get("orelhas", "humanas"))
@@ -1977,7 +1977,7 @@ class FragmentoAnatomicoVisual extends Node2D:
 		draw_circle(Vector2(-5, -1), 1.2, Color("#d58b78", 0.85))
 
 
-func _desenhar_mecha_batalha(raiz: Vector2, comprimento: float, angulo: float, cor: Color, escala: float) -> void:
+func _desenhar_mecha_batalha(raiz: Vector2, comprimento: float, angulo: float, cor: Color) -> void:
 	var eixo := Vector2(0.0, comprimento).rotated(angulo)
 	var perpendicular := Vector2(1.35, 0.0).rotated(angulo)
 	var locais := [
@@ -1989,5 +1989,5 @@ func _desenhar_mecha_batalha(raiz: Vector2, comprimento: float, angulo: float, c
 	]
 	var pontos := PackedVector2Array()
 	for ponto in locais:
-		pontos.append(ponto * escala)
+		pontos.append(ponto)
 	draw_colored_polygon(pontos, cor)
