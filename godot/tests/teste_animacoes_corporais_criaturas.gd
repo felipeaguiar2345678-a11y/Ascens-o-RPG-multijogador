@@ -91,6 +91,24 @@ func _initialize() -> void:
 	var score_mordida := float(SistemaCombate._pontuar_ataque_adaptado(estado_adaptacao, ataque_mordida))
 	var score_cauda := float(SistemaCombate._pontuar_ataque_adaptado(estado_adaptacao, ataque_cauda))
 	var score_garra := float(SistemaCombate._pontuar_ataque_adaptado(estado_adaptacao, ataque_garra))
+	var criatura_com_memoria := {
+		"estadoAnatomicoPartes":{"cauda":{"estado":"integro"},"garra_dianteira":{"estado":"integro"}},
+		"aprendizadoAnatomicoIndividual":[{"parteId":"cauda","encontros":2,"origemAprendizado":"experiencia_direta","confianca":1.0}]
+	}
+	var ataque_distancia := {"id":"recuo_tatico","nome":"Recuo tático","perfilTatico":"distancia"}
+	var score_cauda_memorizada := SistemaCombate._pontuar_ataque_adaptado(criatura_com_memoria, ataque_cauda)
+	var score_distancia_memorizada := SistemaCombate._pontuar_ataque_adaptado(criatura_com_memoria, ataque_distancia)
+	if score_distancia_memorizada <= score_cauda_memorizada:
+		_falhar("A experiência direta de ferimento não alterou a preferência por um estilo mais cauteloso.")
+		return
+	var criatura_com_heranca := {
+		"estadoAnatomicoPartes":{"cauda":{"estado":"integro"}},
+		"aprendizadoAnatomicoHerdado":[{"parteId":"cauda","origemAprendizado":"heranca_familiar","confianca":0.35}]
+	}
+	if SistemaCombate._pontuar_ataque_adaptado(criatura_com_heranca, ataque_cauda) >= 1.0:
+		_falhar("A memória anatômica herdada não influenciou o estilo de combate.")
+		return
+
 	if not (score_garra > score_mordida and score_mordida > score_cauda):
 		_falhar("A IA deve preferir a garra intacta, reduzir a mordida ferida e descartar a cauda amputada.")
 		return
