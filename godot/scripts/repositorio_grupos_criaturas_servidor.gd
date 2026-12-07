@@ -769,6 +769,8 @@ func avancar_perseguicoes(delta_segundos: float, agora_unix: int, recuperar_offl
 			if observacao_alvo != alvo_individual_id:
 				observacao_ate = 0
 				individuo.erase("observacaoCacaAteUnix")
+				individuo.erase("observacaoCacaConcluida")
+				individuo.erase("desistiuCacaAlvoId")
 				individuo["observacaoCacaAlvoId"] = alvo_individual_id
 			if bool(postura.get("deveAbandonar", false)):
 				individuo["estadoMundo"] = "recuando_da_cacada"
@@ -816,7 +818,7 @@ func avancar_perseguicoes(delta_segundos: float, agora_unix: int, recuperar_offl
 				var deslocamento_lateral := float(postura.get("deslocamentoLateral", 0.0)) * lado
 				var alvo_posicional := ponto_movimento - direcao_alvo * float(postura.get("distanciaAproximacao", 54.0)) + lateral_alvo * deslocamento_lateral
 				var distancia_individual := posicao_atual.distance_to(alvo_posicional)
-				var passo_individual := minf(distancia_individual, velocidade * delta_perseguicao * float(postura.get("persistencia", 1.0)))
+				var passo_individual := minf(distancia_individual, velocidade * delta_perseguicao * float(postura.get("ritmoAproximacao", 1.0)))
 				if passo_individual > 0.0:
 					posicao_atual += (alvo_posicional - posicao_atual).normalized() * passo_individual
 				individuo["estadoMundo"] = "observando_presa" if distancia_individual <= 8.0 else "perseguindo_presa"
