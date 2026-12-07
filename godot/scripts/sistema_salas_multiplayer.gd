@@ -248,8 +248,8 @@ func registrar_encontro(peer_id: int, encontro_servidor: Dictionary, participant
 	var inimigos_encontro: Array = encontro_servidor.get("inimigos", []) if encontro_servidor.get("inimigos", []) is Array else []
 	var encontro_em_grupo := not inimigos_encontro.is_empty()
 	var criatura_principal: Dictionary = inimigos_encontro[0] if encontro_em_grupo and inimigos_encontro[0] is Dictionary else encontro_servidor
-	if encontro_em_grupo and inimigos_encontro.size() > 3:
-		return {"sucesso": false, "erro": "Um encontro cooperativo pode conter no máximo três criaturas."}
+	if encontro_em_grupo and inimigos_encontro.size() > 10:
+		return {"sucesso": false, "erro": "Um encontro cooperativo pode conter no máximo dez criaturas."}
 	var id := str(criatura_principal.get("id", "")).strip_edges()
 	var nome := str(criatura_principal.get("nome", "")).strip_edges()
 	var rank := str(criatura_principal.get("rank", "")).to_upper()
