@@ -7849,7 +7849,7 @@ func _atualizar_intencoes_caca_jogadores(grupo: Dictionary, agora_unix: int) -> 
 		individuos[indice] = individuo
 		# Uma criatura que detecta e decide perseguir/emboscar pode avisar o grupo.
 		# O intervalo evita repetir o mesmo chamado em cada tick de movimento.
-		if not melhor_decisao.is_empty() and agora_unix - int(individuo.get("ultimoSinalCulturalUnix", 0)) >= 20:
+		if not melhor_decisao.is_empty() and str(melhor_decisao.get("estado", "")) != "evitando_ameaca" and agora_unix - int(individuo.get("ultimoSinalCulturalUnix", 0)) >= 20:
 			var sinal_cultural: Dictionary = {}
 			match str(melhor_decisao.get("sentido", "")):
 				"visao":
