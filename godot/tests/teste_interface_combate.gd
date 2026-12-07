@@ -174,6 +174,11 @@ func _executar() -> void:
 			_falhar("Todos os indivíduos do grupo precisam receber seu próprio visual compartilhado.")
 			return
 
+	var ator_dragao_teste := VisualCriaturaMapa.new()
+	ator_dragao_teste.name = "CriaturaCompartilhada_dragao_teste"
+	ator_dragao_teste.configurar_visual_combate({"id":"dragao_teste","nome":"Dragão de Teste","especieId":"dragao_ancestral","tipoCorpo":"reptil"}, 1.4)
+	palco.add_child(ator_dragao_teste)
+	palco._visuais_criaturas_compartilhados["dragao_teste"] = ator_dragao_teste
 	var evento_amputacao := {
 		"eventoId":"dragao_teste:cauda:13",
 		"individuoId":"dragao_teste",
@@ -183,7 +188,14 @@ func _executar() -> void:
 		"visualFragmento":{"tipo":"cauda_dragao","forma":"alongada","cor":"#8f493c","pontoOrigem":[8,4]}
 	}
 	palco.call("registrar_eventos_anatomicos", "dragao_teste", [evento_amputacao], Vector2(300,100), 1.4)
+	var reacao_inicial := float(ator_dragao_teste.get("_tempo_reacao_anatomica"))
+	if reacao_inicial <= 0.0 or str(ator_dragao_teste.get("_tipo_reacao_anatomica")) != "recuo":
+		_falhar("A amputação da cauda deve provocar uma reação visual de recuo na própria criatura.")
+		return
 	palco.call("registrar_eventos_anatomicos", "dragao_teste", [evento_amputacao], Vector2(300,100), 1.4)
+	if not is_equal_approx(float(ator_dragao_teste.get("_tempo_reacao_anatomica")), reacao_inicial):
+		_falhar("Um evento repetido não pode reiniciar nem duplicar a reação da criatura.")
+		return
 	var fragmentos_encontrados := 0
 	var fragmento_teste: Node2D
 	for filho in palco.get_children():
