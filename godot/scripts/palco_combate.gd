@@ -119,6 +119,20 @@ func registrar_eventos_anatomicos(individuo_id: String, eventos: Array, origem: 
 		for indice in range(ids_antigos.size() - MAX_EVENTOS_ANATOMICOS_MEMORIA):
 			_eventos_anatomicos_processados.erase(ids_antigos[indice])
 
+## Reproduz os impactos especiais confirmados no estado de combate do servidor.
+func registrar_ataques_especiais_executados(eventos: Array) -> void:
+	for bruto in eventos:
+		if not bruto is Dictionary:
+			continue
+		var evento: Dictionary = bruto
+		var origem_id := str(evento.get("origemId", ""))
+		var evento_id := str(evento.get("eventoId", ""))
+		if origem_id.is_empty() or evento_id.is_empty():
+			continue
+		var ator := _visuais_criaturas_compartilhados.get(origem_id) as Node
+		if is_instance_valid(ator) and ator.has_method("executar_ataque_especial"):
+			ator.call("executar_ataque_especial", evento)
+
 ## Recebe apenas os ataques já anunciados pelo estado de combate do servidor.
 func configurar_ataques_telegrafados(avisos: Array) -> void:
 	ataques_telegrafados = avisos.duplicate(true).slice(0, 10)
