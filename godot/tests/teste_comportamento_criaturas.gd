@@ -111,6 +111,19 @@ func _initialize() -> void:
 	if bool(defesa_anatomica_expirada.get("temAprendizado", true)):
 		_falhar("Memória anatômica expirada continuou influenciando a defesa."); return
 	var personalidade_base := {"prudencia":1.0,"protecaoSocial":1.0,"agressividade":1.0,"coragem":1.0,"curiosidade":1.0}
+	var personalidade_inicial := {"prudencia":1.0,"agressividade":1.0,"coragem":1.0,"protecaoSocial":1.0}
+	var quase_derrotada := Comportamento.evoluir_personalidade_apos_sobrevivencia(personalidade_inicial, 0.15, 2, 0)
+	if float(quase_derrotada.get("prudencia", 1.0)) <= 1.0 or float(quase_derrotada.get("agressividade", 1.0)) >= 1.0 or float(quase_derrotada.get("coragem", 1.0)) >= 1.0:
+		_falhar("Uma criatura que quase morreu não ficou mais cautelosa e menos propensa ao confronto."); return
+	var vitoria_limpa := Comportamento.evoluir_personalidade_apos_sobrevivencia(personalidade_inicial, 0.95, 0, 0)
+	if float(vitoria_limpa.get("agressividade", 1.0)) <= 1.0 or float(vitoria_limpa.get("coragem", 1.0)) <= 1.0:
+		_falhar("Uma vitória limpa não fortaleceu moderadamente a confiança e a agressividade."); return
+	var vitoria_repetida := Comportamento.evoluir_personalidade_apos_sobrevivencia(personalidade_inicial, 0.70, 0, 3)
+	if float(vitoria_repetida.get("agressividade", 1.0)) <= 1.0 or float(vitoria_repetida.get("coragem", 1.0)) <= 1.0:
+		_falhar("Vitórias repetidas não produziram adaptação gradual de confiança."); return
+	var personalidade_limite := Comportamento.evoluir_personalidade_apos_sobrevivencia({"prudencia":1.49,"agressividade":1.49,"coragem":0.71,"protecaoSocial":1.49}, 0.10, 8, 5)
+	if float(personalidade_limite.get("prudencia", 0.0)) > 1.50 or float(personalidade_limite.get("agressividade", 0.0)) < 0.70 or float(personalidade_limite.get("coragem", 0.0)) < 0.70 or float(personalidade_limite.get("protecaoSocial", 0.0)) > 1.50:
+		_falhar("A evolução do temperamento ultrapassou os limites seguros dos atributos."); return
 	var adultos_aprendidos := [
 		{"vivo":true,"faseVida":"adulto","personalidadeIndividual":{"prudencia":1.30,"protecaoSocial":1.20,"agressividade":0.80,"coragem":1.10,"curiosidade":1.20}},
 		{"vivo":true,"faseVida":"adulto","personalidadeIndividual":{"prudencia":1.30,"protecaoSocial":1.20,"agressividade":0.80,"coragem":1.10,"curiosidade":1.20}},
