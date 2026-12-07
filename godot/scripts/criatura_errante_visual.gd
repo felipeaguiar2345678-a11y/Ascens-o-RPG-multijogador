@@ -79,6 +79,15 @@ func configurar(dados: Dictionary) -> void:
 	_altitude_voo_visual = clampf(float(dados.get("altitudeCombate", 0.0)), 0.0, 1.0)
 	_ataque_aereo_visual = str(dados.get("ataqueAereoPendente", ""))
 	_perfil_voo_visual = str(dados.get("perfilVoo", "")).to_lower()
+	if _perfil_voo_visual.is_empty():
+		if especie_id.contains("dragao") or especie_id.contains("wyvern") or tipo_corpo == "dragao_alado":
+			_perfil_voo_visual = "dragao"
+		elif especie_id.contains("planador") or tipo_corpo == "planador":
+			_perfil_voo_visual = "planador"
+		elif obter_familia_visual() == "ave":
+			_perfil_voo_visual = "ave"
+		elif str(dados.get("porte", "")).to_lower() in ["colossal", "gigante", "enorme"]:
+			_perfil_voo_visual = "colossal"
 	comportamento = str(dados.get("comportamento", "vagando"))
 	identidade_visual = dados.get("identidadeVisual", {}).duplicate(true)
 	aura_lider = bool(dados.get("auraLider", eh_lider))
@@ -565,7 +574,6 @@ func _desenhar_silhueta_especie(cor: Color) -> void:
 		if _perfil_voo_visual in ["dragao", "wyvern"] or especie_id.to_lower().contains("dragao") or especie_id.to_lower().contains("wyvern"):
 			var batida_asa := sin(_tempo_animacao * 7.2) * (5.0 + _altitude_voo_visual * 5.0) if _estado_voo_visual in ["decolando", "fora_da_arena", "retornando", "mergulhando"] else 0.0
 			for lado in [-1.0, 1.0]:
-				var asa_id := "asa_esquerda" if lado < 0.0 else "asa_direita"
 				var asa_alias := ["asa_esquerda", "wing_left"] if lado < 0.0 else ["asa_direita", "wing_right"]
 				if _parte_indisponivel(asa_alias):
 					draw_line(Vector2(lado * 3.0, -1.0), Vector2(lado * 9.0, -4.0), Color("#8f5147"), 2.4)
