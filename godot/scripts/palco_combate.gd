@@ -1707,6 +1707,33 @@ func _desenhar_heroi(p: Vector2) -> void:
 	draw_line(Vector2(-4, -5), Vector2(0, -2), luz_pele, 1.0)
 	draw_line(Vector2(4, -5), Vector2(0, -2), sombra_pele, 1.0)
 
+	# A apresentação de batalha mantém a mesma condição inicial da exploração:
+	# roupa íntima simples e discreta, sem inventar armadura ou roupa extra.
+	var cor_roupa_intima := Color("#344b62") if sexo_jogador == "masculino" else Color("#493c5b")
+	if sexo_jogador == "feminino":
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(-5, -7), Vector2(-3, -9), Vector2(-1, -7),
+			Vector2(-1, -2), Vector2(-6, -2)
+		]), cor_roupa_intima)
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(5, -7), Vector2(3, -9), Vector2(1, -7),
+			Vector2(1, -2), Vector2(6, -2)
+		]), cor_roupa_intima)
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(-5, -8), Vector2(-3, -10), Vector2(-1, -8),
+			Vector2(-1, -5), Vector2(-5, -5)
+		]), cor_roupa_intima.lightened(0.1))
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(5, -8), Vector2(3, -10), Vector2(1, -8),
+			Vector2(1, -5), Vector2(5, -5)
+		]), cor_roupa_intima.lightened(0.1))
+	else:
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(-5, 10), Vector2(5, 10), Vector2(5, 17),
+			Vector2(1, 19), Vector2(-1, 19), Vector2(-5, 17)
+		]), cor_roupa_intima)
+	draw_line(Vector2(-5, 11), Vector2(5, 11), cor_roupa_intima.lightened(0.2), 1.0)
+
 	# Cabeça e cabelo seguem raça e aparência do perfil; rosto não aparece na vista traseira.
 	draw_colored_polygon(PackedVector2Array([
 		Vector2(-7, -19), Vector2(-6, -26), Vector2(0, -29),
