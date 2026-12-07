@@ -47,6 +47,9 @@ func _executar() -> void:
 	if Apresentacao.obter_pivo_empunhadura("machado_carvalho") != Vector2(0.40, 0.64):
 		_falhar("O pivô do machado não acompanha o cabo diagonal da arte.")
 		return
+	if Apresentacao.obter_pivo_empunhadura("arma_sem_arte") != Vector2(0.5, 0.5):
+		_falhar("Uma arma sem categoria conhecida precisa usar o pivô neutro seguro.")
+		return
 	if Apresentacao.obter_escala_visual("bruiser_axe") <= Apresentacao.obter_escala_visual("wado_ichimonji"):
 		_falhar("O machado precisa ter escala maior que uma espada comum.")
 		return
