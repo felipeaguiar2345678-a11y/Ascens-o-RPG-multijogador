@@ -576,18 +576,36 @@ func _desenhar_silhueta_especie(cor: Color) -> void:
 			draw_line(ponta_focinho + Vector2(-1, 1), ponta_focinho + Vector2(-4, 2.0 + pulso_especial * 3.0), Color("#d8b5a2"), 1.0)
 	elif familia == "inseto":
 		var fase_patas := _obter_progresso_corporal_ataque()
+		var salto_aracnideo := _perfil_ataque_autonomo == "salto_aracnideo" and _tempo_ataque_autonomo > 0.0
+		var curva_salto := _obter_curva_corporal_ataque(fase_patas) if salto_aracnideo else 0.0
 		for lado in [-1.0, 1.0]:
+			var lado_nome := "esquerda" if lado < 0.0 else "direita"
 			for i in range(3):
+				var indice_perna := i + 1
+				var aliases_perna := [
+					"pata_%d_%s" % [indice_perna, lado_nome],
+					"perna_%d_%s" % [indice_perna, lado_nome],
+					"pata_%s_%d" % [lado_nome, indice_perna],
+					"perna_%s_%d" % [lado_nome, indice_perna]
+				]
+				if _parte_indisponivel(aliases_perna):
+					continue
+				# O trio alterna apoio: pernas dianteiras estabilizam, traseiras impulsionam.
 				var fase_perna := fase_patas * TAU + float(i) * 1.35 + (PI if lado < 0.0 else 0.0)
-				var recolhimento := sin(fase_perna) * (2.8 if _tempo_ataque_autonomo > 0.0 else 1.2)
+				var recolhimento := sin(fase_perna) * (3.4 if _tempo_ataque_autonomo > 0.0 else 1.2)
+				var impulso_salto := curva_salto * (1.8 + float(i) * 1.15)
 				var raiz := Vector2(lado * 4, -3.0 + float(i) * 4.0)
-				var joelho := Vector2(lado * (7.0 + float(i) * 1.2), raiz.y + 2.5 + recolhimento * 0.45)
-				var ponta := Vector2(lado * (10.0 + float(i)) + recolhimento, raiz.y + 5.0 - recolhimento)
+				var joelho := Vector2(lado * (7.0 + float(i) * 1.2), raiz.y + 2.5 + recolhimento * 0.45 - impulso_salto * 0.35)
+				var ponta := Vector2(lado * (10.0 + float(i)) + recolhimento + impulso_salto, raiz.y + 5.0 - recolhimento - impulso_salto * 0.55)
 				draw_line(raiz, joelho, contorno, 3.0)
 				draw_line(raiz, joelho, cor.lightened(0.18), 1.5)
 				draw_line(joelho, ponta, contorno, 2.6)
 				draw_line(joelho, ponta, cor.lightened(0.22), 1.25)
 				draw_circle(joelho, 1.1, cor.darkened(0.2))
+		# Quelíceras avançam no bote; não dependem de patas e continuam legíveis em miniatura.
+		var quelicera := sin(fase_patas * PI) * 2.2 if _tempo_ataque_autonomo > 0.0 else 0.0
+		draw_line(Vector2(-3, -5), Vector2(-5 - quelicera, -9), contorno, 2.0)
+		draw_line(Vector2(3, -5), Vector2(5 + quelicera, -9), contorno, 2.0)
 		draw_circle(Vector2.ZERO, corpo * 0.72, contorno)
 		draw_circle(Vector2.ZERO, corpo * 0.58, cor)
 	elif familia == "ave":
