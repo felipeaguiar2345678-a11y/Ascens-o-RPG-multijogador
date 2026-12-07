@@ -46,6 +46,13 @@ func _initialize() -> void:
 	inimigo_com_cauda["ataqueEspecialPreparando"] = aviso_cauda.duplicate(true)
 	var impacto_cauda := Combate._obter_ataque_especial_para_impacto(inimigo_com_cauda, historico_cauda)
 	assert(str(impacto_cauda.parteAtaque) == "cauda" and str(impacto_cauda.id) == "chicotada_cauda", "O impacto deve conservar a identidade do golpe e da parte anatômica.")
+	assert(not str(impacto_cauda.get("eventoId", "")).is_empty(), "O impacto especial precisa receber um ID estável para deduplicação visual.")
+	var estado_evento_especial: Dictionary = {}
+	Combate._registrar_ataque_especial_executado(estado_evento_especial, {"id":"dragao_individual_01","especieId":"dragao_ancestral","tipoCorpo":"reptil","porte":"grande"}, impacto_cauda)
+	var eventos_especiais: Array = estado_evento_especial.get("ataquesEspeciaisExecutados", [])
+	assert(eventos_especiais.size() == 1 and str(eventos_especiais[0].get("origemId", "")) == "dragao_individual_01" and str(eventos_especiais[0].get("parteAtaque", "")) == "cauda", "O estado autoritativo deve carregar o golpe, a origem e a parte corporal para o palco.")
+	Combate._registrar_ataque_especial_executado(estado_evento_especial, {"id":"dragao_individual_01"}, impacto_cauda)
+	assert(estado_evento_especial.ataquesEspeciaisExecutados.size() == 1, "Reprocessar o mesmo impacto não pode duplicar o evento.")
 	var estado := Sistema.criar_estado(1000)
 	var entrada_aviso := Sistema.entrar(estado, "uid_aviso", 4, Vector2(10, 10), Vector2.ZERO)
 	var aviso := Sistema.iniciar_ataque_telegrafado(entrada_aviso.estado, 0)
