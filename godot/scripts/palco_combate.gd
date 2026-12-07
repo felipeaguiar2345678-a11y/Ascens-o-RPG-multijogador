@@ -29,6 +29,9 @@ var dados_visuais_jogador: Dictionary = {}
 var equipamentos_visuais_jogador: Dictionary = {}
 var _apresentacao_arma_batalha: Node2D
 var _visuais_criaturas_compartilhados: Dictionary = {}
+var _eventos_anatomicos_processados: Dictionary = {}
+const MAX_EVENTOS_ANATOMICOS_MEMORIA := 128
+const MAX_FRAGMENTOS_ANATOMICOS := 12
 const APRESENTACAO_ARMA = preload("res://scripts/apresentacao_arma.gd")
 const VISUAL_CRIATURA_COMPARTILHADO = preload("res://scripts/criatura_errante_visual.gd")
 
@@ -64,6 +67,48 @@ func configurar_grupo(jogador: Dictionary, lista_inimigos: Array, alvo_id: Strin
 func definir_alvo_selecionado(individuo_id: String) -> void:
 	alvo_selecionado_id = individuo_id
 	queue_redraw()
+
+## Consome eventos anatômicos persistidos pelo servidor. O ID estável impede
+## que uma atualização repetida do estado replique a mesma peça amputada.
+func registrar_eventos_anatomicos(individuo_id: String, eventos: Array, origem: Vector2, escala_ator: float = 1.0) -> void:
+	if individuo_id.is_empty():
+		return
+	for bruto in eventos:
+		if not bruto is Dictionary:
+			continue
+		var evento: Dictionary = bruto
+		if str(evento.get("estadoNovo", "")) != "amputado":
+			continue
+		var evento_id := str(evento.get("eventoId", ""))
+		if evento_id.is_empty():
+			evento_id = "%s:%s:%s" % [individuo_id, str(evento.get("parteId", "")), str(evento.get("estadoNovo", ""))]
+		if _eventos_anatomicos_processados.has(evento_id):
+			continue
+		_eventos_anatomicos_processados[evento_id] = true
+		var visual_bruto: Variant = evento.get("visualFragmento", {})
+		if not visual_bruto is Dictionary or visual_bruto.is_empty():
+			continue
+		var visual_fragmento: Dictionary = visual_bruto
+		var origem_bruta: Variant = visual_fragmento.get("pontoOrigem", Vector2.ZERO)
+		var deslocamento: Vector2 = origem_bruta if origem_bruta is Vector2 else Vector2.ZERO
+		var fragmento := FragmentoAnatomicoVisual.new()
+		fragmento.name = "FragmentoAnatomico_" + evento_id.validate_node_name()
+		fragmento.configurar(visual_fragmento, evento_id, escala_ator)
+		fragmento.position = origem + deslocamento * escala_ator
+		add_child(fragmento)
+		var fragmentos := 0
+		for filho in get_children():
+			if filho is FragmentoAnatomicoVisual:
+				fragmentos += 1
+		if fragmentos > MAX_FRAGMENTOS_ANATOMICOS:
+			for filho in get_children():
+				if filho is FragmentoAnatomicoVisual and filho != fragmento:
+					filho.queue_free()
+					break
+	if _eventos_anatomicos_processados.size() > MAX_EVENTOS_ANATOMICOS_MEMORIA:
+		var ids_antigos: Array = _eventos_anatomicos_processados.keys()
+		for indice in range(ids_antigos.size() - MAX_EVENTOS_ANATOMICOS_MEMORIA):
+			_eventos_anatomicos_processados.erase(ids_antigos[indice])
 
 ## Recebe apenas os ataques já anunciados pelo estado de combate do servidor.
 func configurar_ataques_telegrafados(avisos: Array) -> void:
@@ -101,6 +146,7 @@ func _atualizar_visuais_compartilhados() -> void:
 			posicao += Vector2(-sin(progresso * PI) * _impacto * 12.0, 0.0)
 		visual.position = posicao
 		visual.visible = true
+		registrar_eventos_anatomicos(id, dados.get("eventosAnatomicos", []), visual.position, escala_ator)
 	for id_antigo in _visuais_criaturas_compartilhados.keys():
 		if not ids_ativos.has(str(id_antigo)):
 			var obsoleto := _visuais_criaturas_compartilhados[id_antigo] as Node2D
@@ -1637,3 +1683,61 @@ func _desenhar_heroi(p: Vector2) -> void:
 
 static func obter_familia_visual_inimigo(dados: Dictionary) -> String:
 	return VISUAL_CRIATURA_COMPARTILHADO.obter_familia_visual_dados(dados)
+
+
+## Fragmento temporário do membro amputado. É apenas apresentação: física,
+## dano e persistência continuam sob autoridade do servidor.
+class FragmentoAnatomicoVisual extends Node2D:
+	var _configuracao: Dictionary = {}
+	var _tempo := 0.0
+	var _duracao := 4.2
+	var _velocidade := Vector2.ZERO
+	var _rotacao := 0.0
+	var _escala_fragmento := 1.0
+
+	func configurar(configuracao: Dictionary, evento_id: String, escala_ator: float) -> void:
+		_configuracao = configuracao.duplicate(true)
+		_escala_fragmento = clampf(escala_ator, 0.65, 1.9)
+		var semente := absi(evento_id.hash())
+		_velocidade = Vector2(-24.0 - float(semente % 23), -38.0 - float((semente / 7) % 19))
+		_rotacao = -0.65 + float(semente % 130) / 100.0
+		rotation = _rotacao
+		scale = Vector2.ONE * _escala_fragmento
+		z_index = 8
+		set_process(true)
+		queue_redraw()
+
+	func _process(delta: float) -> void:
+		_tempo += delta
+		_velocidade.y += 115.0 * delta
+		position += _velocidade * delta
+		rotation += delta * 0.9
+		if _tempo > 2.4:
+			modulate.a = clampf(1.0 - (_tempo - 2.4) / maxf(0.1, _duracao - 2.4), 0.0, 1.0)
+		if _tempo >= _duracao:
+			queue_free()
+
+	func _draw() -> void:
+		var forma := str(_configuracao.get("forma", "organica")).to_lower()
+		var cor_base := Color("#80604b")
+		var cor_bruta: Variant = _configuracao.get("cor", Color("#80604b"))
+		if cor_bruta is Color:
+			cor_base = cor_bruta
+		elif cor_bruta is String:
+			cor_base = Color(str(cor_bruta))
+		var contorno := Color("#211b19", 0.95)
+		draw_ellipse(Vector2(2, 8), Vector2(12, 3), Color(0, 0, 0, 0.24))
+		if forma in ["alongada", "cauda", "membro"]:
+			var poligono := PackedVector2Array([Vector2(-17, -3), Vector2(-9, -7), Vector2(10, -4), Vector2(19, 0), Vector2(9, 5), Vector2(-12, 4)])
+			draw_colored_polygon(poligono, contorno)
+			draw_colored_polygon(PackedVector2Array([Vector2(-14, -2), Vector2(-8, -5), Vector2(9, -2), Vector2(15, 0), Vector2(8, 3), Vector2(-10, 2)]), cor_base)
+			draw_line(Vector2(-9, -2), Vector2(10, 0), cor_base.lightened(0.35), 1.4)
+		elif forma in ["placa", "escama", "carapaca"]:
+			var placa := PackedVector2Array([Vector2(-11, 0), Vector2(-5, -8), Vector2(6, -7), Vector2(12, 1), Vector2(3, 8), Vector2(-8, 6)])
+			draw_colored_polygon(placa, contorno)
+			draw_colored_polygon(PackedVector2Array([Vector2(-8, 0), Vector2(-4, -5), Vector2(5, -5), Vector2(9, 1), Vector2(2, 5), Vector2(-6, 4)]), cor_base)
+			draw_line(Vector2(-3, -4), Vector2(3, 3), cor_base.lightened(0.38), 1.2)
+		else:
+			draw_colored_polygon(PackedVector2Array([Vector2(-10, -4), Vector2(-4, -8), Vector2(8, -5), Vector2(11, 3), Vector2(2, 7), Vector2(-9, 4)]), contorno)
+			draw_colored_polygon(PackedVector2Array([Vector2(-7, -3), Vector2(-3, -6), Vector2(6, -3), Vector2(8, 2), Vector2(1, 5), Vector2(-6, 3)]), cor_base)
+		draw_circle(Vector2(-5, -1), 1.2, Color("#d58b78", 0.85))
