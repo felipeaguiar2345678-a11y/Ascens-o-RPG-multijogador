@@ -2819,7 +2819,7 @@ func _atualizar_relacao_unilateral(grupo: Dictionary, outro_id: String, tipo: St
 
 ## Compartilha um alerta apenas com grupos conhecidos e próximos no mesmo ecossistema.
 ## O servidor calcula a proximidade; o cliente não escolhe destinatários nem localização.
-func transmitir_alerta_perigo(grupo_origem_id: String, grupo_destino_id: String, tipo_perigo: String, agora_unix: int = -1, alcance: float = 350.0) -> Dictionary:
+func transmitir_alerta_perigo(grupo_origem_id: String, grupo_destino_id: String, tipo_perigo: String, agora_unix: int = -1, alcance: float = 350.0, sinal_cultural_override: Dictionary = {}) -> Dictionary:
 	if grupo_origem_id == grupo_destino_id or tipo_perigo not in ["predador", "incendio", "devastacao", "invasor"]:
 		return {"ok":false,"entregue":false,"erro":"Alerta inválido."}
 	if not is_finite(alcance) or alcance <= 0.0 or alcance > 1000.0:
@@ -2850,7 +2850,7 @@ func transmitir_alerta_perigo(grupo_origem_id: String, grupo_destino_id: String,
 			return {"ok":true,"entregue":false,"motivo":"alerta_repetido"}
 	alertas = alertas.filter(func(a): return instante - int(a.get("horarioUnix", 0)) <= 600)
 	var perfil_origem: Dictionary = origem.get("culturaGrupo", {}).get("perfilEspecie", {})
-	var sinal_emitido: Dictionary = perfil_origem.get("linguagemSinais", {}).duplicate(true)
+	var sinal_emitido: Dictionary = sinal_cultural_override.duplicate(true) if not sinal_cultural_override.is_empty() else perfil_origem.get("linguagemSinais", {}).duplicate(true)
 	alertas.append({"grupoOrigemId":grupo_origem_id,"especieOrigemId":str(origem.get("especieId", "")),"tipo":tipo_perigo,"sinalCultural":sinal_emitido,"centro":{"x":centro_origem["x"],"y":centro_origem["y"]},"distancia":snappedf(distancia, 0.1),"horarioUnix":instante,"expiraUnix":instante + 600})
 	destino["alertasRecebidos"] = alertas.slice(maxi(0, alertas.size() - 20))
 	var memoria: Array = destino.get("memoriaEcologica", [])
