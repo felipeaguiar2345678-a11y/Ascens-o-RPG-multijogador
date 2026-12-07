@@ -70,6 +70,27 @@ func _executar() -> void:
 			if apresentacao != null:
 				_falhar("A prévia criou uma arma sem ela estar equipada: " + str(raca_id))
 				return
+	# Todos os penteados disponíveis devem criar uma simulação própria;
+	# somente a opção careca deve dispensar mechas.
+	for sexo_teste in ["masculino", "feminino"]:
+		for aparencia_teste in CATALOGO.opcoes_aparencia(sexo_teste):
+			var perfil_cabelo: Dictionary = CATALOGO.montar_perfil(sexo_teste, str(aparencia_teste), "humano", "espadachim")
+			perfil_cabelo["equipamentos"] = {}
+			avatar_teste.call("configurar", perfil_cabelo)
+			await process_frame
+			var fisica_cabelo := avatar_teste.get_node_or_null("FisicaCabelo")
+			if "careca" in str(aparencia_teste):
+				if fisica_cabelo != null:
+					_falhar("A opção careca criou mechas físicas.")
+					return
+			elif fisica_cabelo == null or fisica_cabelo.get_child_count() < 2:
+				_falhar("O penteado não criou mechas físicas: " + str(aparencia_teste))
+				return
+	# Restaura uma aparência com cabelo antes dos testes de orientação e dano.
+	var perfil_validacao: Dictionary = CATALOGO.montar_perfil("feminino", "fem_cabelo_longo", "humano", "espadachim")
+	perfil_validacao["equipamentos"] = {}
+	avatar_teste.call("configurar", perfil_validacao)
+	await process_frame
 	# A orientação cardinal permanece estável para a câmera superior.
 	for caso in [
 		{"vetor":Vector2(0, -1), "esperado":"costas"},
