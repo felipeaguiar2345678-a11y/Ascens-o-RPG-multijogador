@@ -150,6 +150,9 @@ func definir_ataque_telegrafado(dados: Dictionary) -> bool:
 		elif _perfil_contem_termos(identificador, ["garra", "claw", "pata", "perna"]):
 			parte = "patas"
 	if parte.is_empty():
+		_parte_preparacao_ataque = ""
+		_evento_preparacao_ataque = ""
+		queue_redraw()
 		return false
 	var aliases := [parte]
 	match parte:
@@ -446,6 +449,8 @@ func _desenhar_silhueta_especie(cor: Color) -> void:
 		var extensao_pescoco := 0.0
 		if _tempo_ataque_autonomo > 0.0 and _perfil_ataque_autonomo == "investida_reptil":
 			extensao_pescoco = sin(_obter_progresso_articulacao_ataque() * PI) * 3.0
+		elif _parte_preparacao_ataque == "cabeca":
+			extensao_pescoco = 4.0
 		draw_line(Vector2(-2, -2), Vector2(-8 - extensao_pescoco, -5), contorno, 5.0)
 		draw_line(Vector2(-2, -2), Vector2(-8 - extensao_pescoco, -5), cor.darkened(0.12), 3.0)
 		draw_colored_polygon(PackedVector2Array([Vector2(-7 - extensao_pescoco, -4), Vector2(-13 - extensao_pescoco, -12), Vector2(-2, -9)]), cor.darkened(0.2))
@@ -471,6 +476,8 @@ func _desenhar_silhueta_especie(cor: Color) -> void:
 		if _tempo_ataque_autonomo > 0.0 and _perfil_ataque_autonomo == "mergulho_aereo":
 			var progresso_asa := _obter_progresso_articulacao_ataque()
 			abertura_asa = sin(progresso_asa * PI) * 0.38
+		elif _parte_preparacao_ataque == "asas":
+			abertura_asa = 0.42
 		if not _parte_indisponivel(["asa_esquerda", "wing_left"]):
 			var asa_esquerda := PackedVector2Array([Vector2(-4, -2), Vector2(-15, -9 - abertura_asa * 9.0), Vector2(-12, 1 + abertura_asa * 2.0), Vector2(-5, 5)])
 			draw_colored_polygon(asa_esquerda, cor.darkened(0.2))
@@ -540,8 +547,12 @@ func _desenhar_silhueta_especie(cor: Color) -> void:
 				draw_line(Vector2(lado * 5, 2), Vector2(lado * 7 + passo, 11), cor.darkened(0.18), 2.0)
 		draw_colored_polygon(PackedVector2Array([Vector2(-8, -3), Vector2(-5, -8), Vector2(5, -8), Vector2(9, -2), Vector2(7, 6), Vector2(-6, 6)]), contorno)
 		draw_colored_polygon(PackedVector2Array([Vector2(-6, -3), Vector2(-4, -6), Vector2(5, -6), Vector2(7, -2), Vector2(5, 4), Vector2(-5, 4)]), cor)
-		draw_circle(Vector2(7, -5), 4.0 * escala, contorno)
-		draw_circle(Vector2(8, -5), 2.8 * escala, cor.lightened(0.12))
+		var abaixar_cabeca := 3.0 if _parte_preparacao_ataque == "chifres" else 0.0
+		draw_circle(Vector2(7, -5 + abaixar_cabeca), 4.0 * escala, contorno)
+		draw_circle(Vector2(8, -5 + abaixar_cabeca), 2.8 * escala, cor.lightened(0.12))
+		if _parte_preparacao_ataque == "chifres":
+			draw_line(Vector2(5, -8 + abaixar_cabeca), Vector2(3, -13 + abaixar_cabeca), contorno, 2.2)
+			draw_line(Vector2(9, -8 + abaixar_cabeca), Vector2(12, -13 + abaixar_cabeca), contorno, 2.2)
 	# Olhos e brilho variam de posição para manter leitura em miniatura.
 	draw_circle(Vector2(8, -6), 1.5 * escala, Color("#f5dfaa"))
 	if eh_chefe:
