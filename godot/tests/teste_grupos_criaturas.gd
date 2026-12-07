@@ -85,6 +85,21 @@ func _initialize() -> void:
 			break
 	if not alerta_indireto_encontrado or float(aliado_com_alerta.get("raivaContraJogadores", 0.0)) > 0.05:
 		_falhar("O grupo não compartilhou um alerta indireto limitado sem transferir a raiva do sobrevivente."); return
+	var aliado_sobreviveu := grupos.registrar_sobrevivencia_combate(
+		"alcateia_teste", str(aliado_com_alerta.get("individuoId", "")),
+		"encontro_direto_aliado_teste", ["uid_jogador_a"],
+		{"vida":180,"vidaMaxima":300}, 1002
+	)
+	if not bool(aliado_sobreviveu.get("ok", false)):
+		_falhar("Não registrou experiência direta posterior de um membro alertado."); return
+	var memoria_promovida: Array = aliado_sobreviveu.get("individuo", {}).get("memoriaAmeacasJogadores", [])
+	var promoveu_para_direta := false
+	for registro_promovido in memoria_promovida:
+		if str(registro_promovido.get("uid", "")) == "uid_jogador_a":
+			promoveu_para_direta = str(registro_promovido.get("origemAprendizado", "")) == "experiencia_direta" and not registro_promovido.has("expiraUnix")
+			break
+	if not promoveu_para_direta:
+		_falhar("Experiência direta posterior não substituiu corretamente o alerta indireto temporário."); return
 	var repeticao_sobrevivencia := grupos.registrar_sobrevivencia_combate("alcateia_teste", individuo_ferido_id, "encontro_ferimento_teste", ["uid_jogador_a","uid_jogador_b"], estado_ferido, 1001)
 	if not bool(repeticao_sobrevivencia.get("ok", false)) or not bool(repeticao_sobrevivencia.get("duplicado", false)):
 		_falhar("Sobrevivência repetida não foi tratada de forma idempotente."); return
