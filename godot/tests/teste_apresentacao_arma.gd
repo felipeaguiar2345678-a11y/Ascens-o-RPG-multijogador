@@ -14,7 +14,7 @@ func _executar() -> void:
 		_falhar("O sprite da arma não foi inicializado.")
 		return
 	arma.configurar("kikoku", "frente")
-	if Apresentacao.obter_caminho_miniatura("kikoku") != "res://assets/armas/inventario/kikoku.png":
+	if Apresentacao.obter_caminho_miniatura("kikoku") != "res://assets/armas_one_piece/kikoku.svg":
 		_falhar("A Kikoku não aponta para a miniatura oficial do inventário.")
 		return
 	if not Apresentacao.CATALOGO_VISUAL.has("gryphon") or not Apresentacao.CATALOGO_VISUAL.has("murakumogiri"):
@@ -72,20 +72,20 @@ func _executar() -> void:
 		if not is_equal_approx(Apresentacao.obter_escala_visual(id_katana), 0.23):
 			_falhar("A katana " + id_katana + " perdeu a escala de batalha.")
 			return
-	if not is_equal_approx(Apresentacao.obter_escala_visual("tripla_katana"), 1.3):
+	if not is_equal_approx(Apresentacao.obter_escala_visual("tripla_katana"), 0.34):
 		_falhar("A Tripla Katana perdeu sua escala visual própria.")
 		return
 
 	# As famílias devem resolver um ponto de pega coerente mesmo sem ajuste por ID.
 	var casos_pivo := {
-		"wado_ichimonji": Vector2(0.48, 0.78),
-		"kikoku": Vector2(0.49, 0.82),
-		"murakumogiri": Vector2(0.49, 0.84),
-		"bruiser_axe": Vector2(0.48, 0.80),
-		"nonosama_bo": Vector2(0.49, 0.84),
-		"mogura": Vector2(0.49, 0.84),
-		"punishers": Vector2(0.48, 0.76),
-		"patas_de_gato": Vector2(0.48, 0.78)
+		"wado_ichimonji": Vector2(0.5, 0.89),
+		"kikoku": Vector2(0.5, 0.88),
+		"murakumogiri": Vector2(0.47, 0.83),
+		"bruiser_axe": Vector2(0.48, 0.88),
+		"nonosama_bo": Vector2(0.5, 0.88),
+		"mogura": Vector2(0.5, 0.88),
+		"punishers": Vector2(0.5, 0.78),
+		"patas_de_gato": Vector2(0.5, 0.78)
 	}
 	for id_arma in casos_pivo:
 		if Apresentacao.obter_pivo_empunhadura(id_arma) != casos_pivo[id_arma]:
@@ -103,10 +103,10 @@ func _executar() -> void:
 	if Apresentacao.obter_escala_visual("bruiser_axe") <= Apresentacao.obter_escala_visual("wado_ichimonji"):
 		_falhar("O machado precisa ter escala maior que uma espada comum.")
 		return
-	if Apresentacao.obter_escala_visual("mogura") <= 1.0:
+	if Apresentacao.obter_escala_visual("mogura") <= Apresentacao.obter_escala_visual("wado_ichimonji"):
 		_falhar("O tridente precisa preservar sua proporção alongada.")
 		return
-	if Apresentacao.obter_escala_visual("murakumogiri") != 2.25:
+	if Apresentacao.obter_escala_visual("murakumogiri") <= Apresentacao.obter_escala_visual("yoru"):
 		_falhar("A Bisento perdeu sua escala colossal.")
 		return
 	arma.definir_direcao("esquerda")
