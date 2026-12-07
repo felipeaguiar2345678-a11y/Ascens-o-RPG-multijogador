@@ -982,6 +982,87 @@ func salvar_movimento_grupo(grupo_id: String, individuos_atualizados: Array, ago
 	banco["grupos"] = grupos
 	return _gravar_banco(banco)
 
+## Persiste um indivíduo que venceu um encontro contra jogadores sem recriá-lo.
+## Mantém ferimentos anatômicos e memória hostil no mesmo registro ecológico.
+## O ID do encontro torna a operação idempotente em caso de reconexão/repetição.
+func registrar_sobrevivencia_combate(grupo_id: String, individuo_id: String, encontro_id: String, jogadores_uids: Array, estado_combate: Dictionary, agora_unix: int = -1) -> Dictionary:
+	if grupo_id.is_empty() or individuo_id.is_empty() or encontro_id.strip_edges().is_empty() or encontro_id.length() > 160:
+		return {"ok":false,"erro":"Identidade da sobrevivência inválida."}
+	if jogadores_uids.is_empty() or jogadores_uids.size() > 4 or estado_combate.is_empty():
+		return {"ok":false,"erro":"Participantes ou estado de combate inválidos."}
+	var banco := _ler_banco()
+	var grupos: Dictionary = banco.get("grupos", {})
+	if not grupos.has(grupo_id):
+		return {"ok":false,"erro":"Grupo da criatura sobrevivente não encontrado."}
+	var grupo: Dictionary = grupos[grupo_id].duplicate(true)
+	var individuos: Array = grupo.get("individuos", [])
+	var indice_alvo := -1
+	for i in range(individuos.size()):
+		if str(individuos[i].get("individuoId", "")) == individuo_id:
+			indice_alvo = i
+			break
+	if indice_alvo < 0:
+		return {"ok":false,"erro":"Indivíduo sobrevivente não pertence ao grupo."}
+	var alvo: Dictionary = individuos[indice_alvo].duplicate(true)
+	if not bool(alvo.get("vivo", false)) or bool(alvo.get("domesticado", false)):
+		return {"ok":false,"erro":"O indivíduo não está vivo e livre para registrar a sobrevivência."}
+	var historico: Array = alvo.get("historicoCombateJogadores", []).duplicate(true) if alvo.get("historicoCombateJogadores", []) is Array else []
+	for registro in historico:
+		if str(registro.get("encontroId", "")) == encontro_id:
+			return {"ok":true,"grupo":grupo.duplicate(true),"individuo":alvo.duplicate(true),"duplicado":true}
+	var instante := agora_unix if agora_unix >= 0 else int(Time.get_unix_time_from_system())
+	var anatomia_bruta: Variant = estado_combate.get("estadoAnatomicoPartes", {})
+	if anatomia_bruta is Dictionary and not anatomia_bruta.is_empty():
+		alvo["estadoAnatomicoPartes"] = anatomia_bruta.duplicate(true)
+	for campo in ["eventosAnatomicos", "partesDanificadas", "partesIntactas", "danoPorParte"]:
+		var valor: Variant = estado_combate.get(campo, null)
+		if valor is Dictionary or valor is Array:
+			alvo[campo] = valor.duplicate(true)
+	var vida_maxima := maxi(1, int(alvo.get("atributos", {}).get("vidaMaxima", estado_combate.get("vidaMaxima", 1))))
+	var vida_restante := clampi(int(estado_combate.get("vida", alvo.get("vidaAtual", vida_maxima))), 1, vida_maxima)
+	alvo["vidaAtual"] = vida_restante
+	var ferimentos := alvo.get("estadoAnatomicoPartes", {})
+	var possui_ferimento := vida_restante < vida_maxima or (ferimentos is Dictionary and not ferimentos.is_empty())
+	alvo["feridoAposCombate"] = possui_ferimento
+	alvo["sobreviveuACombateJogadores"] = true
+	alvo["ultimaVitoriaSobreJogadoresUnix"] = instante
+	var uids_validos: Array[String] = []
+	for uid_var in jogadores_uids:
+		var uid := str(uid_var).strip_edges()
+		if not uid.is_empty() and uid.length() <= 128 and not uids_validos.has(uid):
+			uids_validos.append(uid)
+	if uids_validos.is_empty():
+		return {"ok":false,"erro":"Nenhum jogador válido foi registrado como ameaça."}
+	historico.append({"encontroId":encontro_id,"horarioUnix":instante,"jogadoresUids":uids_validos,"vidaRestante":vida_restante,"ferido":possui_ferimento})
+	alvo["historicoCombateJogadores"] = historico.slice(maxi(0, historico.size() - 20))
+	var memoria_hostil: Array = alvo.get("memoriaAmeacasJogadores", []).duplicate(true) if alvo.get("memoriaAmeacasJogadores", []) is Array else []
+	for uid in uids_validos:
+		var encontrado := false
+		for memoria in memoria_hostil:
+			if str(memoria.get("uid", "")) == uid:
+				memoria["ultimaAmeacaUnix"] = instante
+				memoria["encontros"] = mini(999, int(memoria.get("encontros", 0)) + 1)
+				encontrado = true
+				break
+		if not encontrado:
+			memoria_hostil.append({"uid":uid,"primeiraAmeacaUnix":instante,"ultimaAmeacaUnix":instante,"encontros":1})
+	talvo["memoriaAmeacasJogadores"] = memoria_hostil.slice(maxi(0, memoria_hostil.size() - 20))
+	var personalidade: Dictionary = alvo.get("personalidadeIndividual", {}).duplicate(true) if alvo.get("personalidadeIndividual", {}) is Dictionary else {}
+	personalidade["agressividade"] = clampf(float(personalidade.get("agressividade", 1.0)) + 0.08, 0.70, 1.50)
+	talvo["personalidadeIndividual"] = personalidade
+	talvo["estadoEmocional"] = "furioso" if possui_ferimento else "hostil"
+	talvo["raivaContraJogadores"] = clampf(float(alvo.get("raivaContraJogadores", 0.0)) + 0.25, 0.0, 1.0)
+	talvo["raivaExpiraUnix"] = instante + 1800
+	individuos[indice_alvo] = alvo
+	grupo["individuos"] = individuos
+	grupo["atualizadoUnix"] = instante
+	grupos[grupo_id] = grupo
+	banco["grupos"] = grupos
+	if not _gravar_banco(banco):
+		return {"ok":false,"erro":"Não foi possível persistir os ferimentos e a memória da criatura sobrevivente."}
+	return {"ok":true,"grupo":grupo.duplicate(true),"individuo":alvo.duplicate(true),"duplicado":false}
+
+
 ## Retira um indivíduo domesticado do grupo, preservando o registro histórico.
 func registrar_domesticacao_individuo(grupo_id: String, individuo_id: String, agora_unix: int = -1) -> Dictionary:
 	var banco := _ler_banco()
