@@ -134,6 +134,24 @@ func _initialize() -> void:
 	percepcao = Comportamento.avaliar_percepcao_jogador(emboscador, alvo_jogador, {"distancia":90.0,"linhaVisao":true,"habitat":"bosque"})
 	if str(percepcao.get("estado", "")) != "emboscando" or bool(percepcao.get("podeIniciarCombate", false)):
 		_falhar("Emboscada começou combate sem aproximação e aviso."); return
+	if Comportamento.pode_disparar_ataque_autonomo("perseguindo", 34.0, 34.0, true, false, false) != true:
+		_falhar("Perseguidor dentro do alcance não liberou o bote."); return
+	if Comportamento.pode_disparar_ataque_autonomo("emboscando", 35.0, 30.0, true, false, false):
+		_falhar("Emboscador atacou antes de o jogador entrar no alcance."); return
+	if Comportamento.pode_disparar_ataque_autonomo("emboscando", 20.0, 30.0, true, false, false) != true:
+		_falhar("Emboscador não liberou o bote após o alvo entrar no alcance."); return
+	for bloqueio in [
+		Comportamento.pode_disparar_ataque_autonomo("perseguindo", 10.0, 30.0, false, false, false),
+		Comportamento.pode_disparar_ataque_autonomo("perseguindo", 10.0, 30.0, true, true, false),
+		Comportamento.pode_disparar_ataque_autonomo("perseguindo", 10.0, 30.0, true, false, true),
+		Comportamento.pode_disparar_ataque_autonomo("vagando", 10.0, 30.0, true, false, false)
+	]:
+		if bloqueio:
+			_falhar("Ataque autônomo ignorou uma condição de bloqueio."); return
+	if not is_equal_approx(Comportamento.obter_tempo_preparacao_ataque("perseguindo"), 0.75) or not is_equal_approx(Comportamento.obter_tempo_preparacao_ataque("emboscando"), 0.40):
+		_falhar("As janelas de reação padrão não distinguem perseguição e emboscada."); return
+	if Comportamento.obter_tempo_preparacao_ataque("perseguindo", {"tempoPreparacaoPerseguicao": 9.0}) > 2.5 or Comportamento.obter_tempo_preparacao_ataque("emboscando", {"tempoRevelacaoEmboscada": 0.01}) < 0.15:
+		_falhar("O tempo de reação por espécie não respeitou os limites seguros."); return
 	print("TESTE DE COMPORTAMENTO DE CRIATURAS: aprovado.")
 	quit(0)
 func _falhar(mensagem: String) -> void:
