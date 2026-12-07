@@ -179,6 +179,43 @@ func _initialize() -> void:
 	var posicao_filhote_reposicionado: Dictionary = filhote_reposicionado.get("posicaoMundo", {})
 	if not is_equal_approx(float(posicao_filhote_reposicionado.get("x", -1.0)), 355.0) or not is_equal_approx(float(posicao_filhote_reposicionado.get("y", -1.0)), 265.0):
 		_falhar("O movimento defensivo tentou puxar o protegido de volta para uma posição desatualizada."); return
+	# Cada perfil ecológico deve produzir movimentos de caça diferentes.
+	var grupo_aracnideo := {
+		"territorio":{"centro":{"x":300.0,"y":240.0},"raio":90.0},
+		"formacaoTatica":{"tipo":"caca_coordenada","perfilCaca":"aracnideo","centroAlvo":{"x":360.0,"y":240.0},"expiraUnix":int(Time.get_unix_time_from_system()) + 60},
+		"individuos":[
+			{"individuoId":"aranha_1","vivo":true,"papelCacaAtual":"tecedor_de_rota","posicaoMundo":{"x":300.0,"y":240.0}},
+			{"individuoId":"aranha_2","vivo":true,"papelCacaAtual":"emboscador","posicaoMundo":{"x":305.0,"y":245.0}}
+		]
+	}
+	var movimento_aracnideo := Movimento.avancar(grupo_aracnideo, 1.0, 555)
+	var estados_aracnideos: Array = []
+	for atualizacao_aracnideo in movimento_aracnideo.get("atualizacoes", []):
+		estados_aracnideos.append(str(atualizacao_aracnideo.get("comportamento", "")))
+	if not estados_aracnideos.has("tecendo_cerco_aracnideo") or not estados_aracnideos.has("aproximando_ponto_cego"):
+		_falhar("Aracnídeos não executaram tecelagem de cerco e aproximação furtiva distintas."); return
+	var grupo_aereo := {
+		"territorio":{"centro":{"x":300.0,"y":240.0},"raio":90.0},
+		"formacaoTatica":{"tipo":"caca_coordenada","perfilCaca":"predador_aereo","centroAlvo":{"x":360.0,"y":240.0},"expiraUnix":int(Time.get_unix_time_from_system()) + 60},
+		"individuos":[
+			{"individuoId":"ave_1","vivo":true,"papelCacaAtual":"observador_aereo","posicaoMundo":{"x":300.0,"y":240.0}},
+			{"individuoId":"ave_2","vivo":true,"papelCacaAtual":"mergulhador","posicaoMundo":{"x":305.0,"y":245.0}}
+		]
+	}
+	var movimento_aereo := Movimento.avancar(grupo_aereo, 1.0, 556)
+	var estados_aereos: Array = []
+	for atualizacao_aerea in movimento_aereo.get("atualizacoes", []):
+		estados_aereos.append(str(atualizacao_aerea.get("comportamento", "")))
+	if not estados_aereos.has("observando_trajetoria_aerea") or not estados_aereos.has("posicionando_para_mergulho"):
+		_falhar("Predadores aéreos não distinguiram observação e posicionamento para mergulho."); return
+	var grupo_solitario := {
+		"territorio":{"centro":{"x":300.0,"y":240.0},"raio":90.0},
+		"formacaoTatica":{"tipo":"caca_coordenada","perfilCaca":"solitario","centroAlvo":{"x":360.0,"y":240.0},"expiraUnix":int(Time.get_unix_time_from_system()) + 60},
+		"individuos":[{"individuoId":"solitario_1","vivo":true,"papelCacaAtual":"cacador_solitario","posicaoMundo":{"x":300.0,"y":240.0}}]
+	}
+	var movimento_solitario := Movimento.avancar(grupo_solitario, 1.0, 557)
+	if str(movimento_solitario.get("atualizacoes", [])[0].get("comportamento", "")) != "perseguicao_solitária":
+		_falhar("Predador solitário recebeu um comportamento de bando."); return
 	print("TESTE DE MOVIMENTO DE GRUPOS: aprovado.")
 	quit(0)
 
