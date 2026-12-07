@@ -464,6 +464,57 @@ static func herdar_tendencias_temperamentais(personalidade_base: Dictionary, ind
 		resultado[atributo] = snappedf(clampf(base * 0.75 + media * 0.25, 0.70, 1.30), 0.001)
 	return resultado
 
+## Converte ferimentos realmente observados em uma prioridade defensiva coletiva.
+## Não revela ao grupo o golpe usado; apenas ensina quais regiões ficaram vulneráveis.
+static func avaliar_memoria_anatomica_defensiva(memoria: Array, ecossistema_id: String, bioma: String, agora_unix: int) -> Dictionary:
+	var partes: Array[String] = []
+	var encontros := {}
+	for registro in memoria:
+		if not (registro is Dictionary) or str(registro.get("tipo", "")) != "alerta_perigo" or str(registro.get("perigo", "")) != "invasor":
+			continue
+		if str(registro.get("ecossistemaId", "")) != ecossistema_id:
+			continue
+		var bioma_registro := str(registro.get("bioma", ""))
+		if not bioma.is_empty() and not bioma_registro.is_empty() and bioma_registro != bioma:
+			continue
+		var horario := int(registro.get("horarioUnix", 0))
+		if horario <= 0 or horario > agora_unix or agora_unix - horario > 604800:
+			continue
+		var encontro := str(registro.get("encontroId", ""))
+		if encontro.is_empty() or encontros.has(encontro):
+			continue
+		var observadas: Variant = registro.get("partesDanificadasObservadas", [])
+		if not (observadas is Array):
+			continue
+		var adicionou := false
+		for parte_var in observadas:
+			var parte := str(parte_var).strip_edges()
+			if parte.is_empty() or parte.length() > 48:
+				continue
+			if not partes.has(parte):
+				partes.append(parte)
+			adicionou = true
+		if adicionou:
+			encontros[encontro] = true
+	if partes.is_empty():
+		return {"temAprendizado":false,"partesConhecidas":[],"bonusPrudencia":0.0,"bonusProtecaoSocial":0.0,"postura":"normal"}
+	var postura := "protecao_coletiva"
+	if partes.has("cauda"):
+		postura = "proteger_retaguarda"
+	elif partes.has("asa") or partes.has("asa_esquerda") or partes.has("asa_direita"):
+		postura = "proteger_membros_superiores"
+	elif partes.has("flanco") or partes.has("lateral"):
+		postura = "proteger_flancos"
+	var intensidade := minf(0.24, float(encontros.size()) * 0.08)
+	return {
+		"temAprendizado":true,
+		"partesConhecidas":partes,
+		"quantidadeEncontros":encontros.size(),
+		"bonusPrudencia":intensidade,
+		"bonusProtecaoSocial":intensidade,
+		"postura":postura
+	}
+
 ## Distribui funções táticas entre adultos vivos durante a defesa do grupo.
 static func distribuir_papeis_defensivos(individuos: Array, individuo_protegido_id: String, centro_ameaca: Vector2) -> Array:
 	var resultado: Array = []
