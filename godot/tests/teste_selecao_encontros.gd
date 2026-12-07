@@ -74,7 +74,7 @@ func _initialize() -> void:
 	if Selecao.calcular_influencia_destruicao(marca_recuperando, Vector2(100.0,100.0), 1900) >= 0.85:
 		_falhar("A fauna não começou a retornar durante a recuperação gradual."); return
 
-	var especie_grupal := {"id":"lobos_teste","ecologia":{"formacaoCombate":{"minimo":2,"maximo":5}}}
+	var especie_grupal := {"id":"lobos_teste","ecologia":{"formacaoCombate":{"tipo":"matilha","minimo":2,"maximo":5}}}
 	var grupo_persistido := {"grupoId":"matilha_teste","especieId":"lobos_teste","liderAtual":{"individuoId":"lobo_02"},"individuos":[
 		{"individuoId":"lobo_01","vivo":true,"atributos":{"vidaMaxima":80},"mutacoes":[]},
 		{"individuoId":"lobo_02","vivo":true,"atributos":{"vidaMaxima":110},"mutacoes":[{"id":"pelagem_cristalina"}]},
