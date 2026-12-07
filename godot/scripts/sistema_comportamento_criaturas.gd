@@ -39,6 +39,8 @@ static func avaliar_adaptacao_anatomica(criatura: Dictionary) -> Dictionary:
 				lado_ferido = "esquerdo" if nome.contains("esquerda") or nome.contains("left") else ("direito" if nome.contains("direita") or nome.contains("right") else "indefinido")
 		elif (nome.contains("perna") or nome.contains("pata")) and estado in ["destruido", "amputado"]:
 			pernas_inutilizadas += 1
+			if lado_ferido.is_empty():
+				lado_ferido = "esquerdo" if nome.contains("esquerda") or nome.contains("left") else ("direito" if nome.contains("direita") or nome.contains("right") else "indefinido")
 	var especie := str(criatura.get("especieId", criatura.get("id", ""))).to_lower()
 	var corpo := str(criatura.get("tipoCorpo", "")).to_lower()
 	var perfil := "generico"
