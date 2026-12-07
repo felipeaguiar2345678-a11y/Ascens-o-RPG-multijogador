@@ -7877,12 +7877,10 @@ func _atualizar_intencoes_caca_jogadores(grupo: Dictionary, agora_unix: int) -> 
 					# O repositório só entrega a grupos conhecidos, próximos e do mesmo ecossistema.
 					var grupo_origem_id := str(grupo.get("grupoId", ""))
 					var alcance_grupos := clampf(float(ecologia.get("alcanceSinalCulturalGrupos", 180.0)), 60.0, 350.0)
-					for destino_id_var in _grupos_mundo_cache.keys():
-						var destino_id := str(destino_id_var)
+					var grupos_ecossistema := _repositorio_grupos.listar_grupos_do_ecossistema(str(grupo.get("ecossistemaId", "")))
+					for grupo_destino in grupos_ecossistema:
+						var destino_id := str(grupo_destino.get("grupoId", ""))
 						if destino_id.is_empty() or destino_id == grupo_origem_id:
-							continue
-						var grupo_destino: Dictionary = _grupos_mundo_cache[destino_id_var]
-						if str(grupo_destino.get("ecossistemaId", "")) != str(grupo.get("ecossistemaId", "")):
 							continue
 						_repositorio_grupos.transmitir_alerta_perigo(
 							grupo_origem_id,
