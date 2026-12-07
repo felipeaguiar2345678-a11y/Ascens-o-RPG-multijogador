@@ -39,8 +39,11 @@ func _initialize() -> void:
 	var predadores_teste: Dictionary = banco_cacada["grupos"]["grupo_predador_carcaca"].duplicate(true)
 	var presa_teste: Dictionary = banco_cacada["grupos"]["grupo_presa_carcaca"].duplicate(true)
 	var membros_predadores: Array = predadores_teste.get("individuos", []).duplicate(true)
+	var coragem_inicial_por_id := {}
 	for indice_membro in range(membros_predadores.size()):
 		var membro: Dictionary = membros_predadores[indice_membro].duplicate(true)
+		var personalidade_inicial: Dictionary = membro.get("personalidadeCaca", membro.get("personalidadeIndividual", {}))
+		coragem_inicial_por_id[str(membro.get("individuoId", indice_membro))] = float(personalidade_inicial.get("coragem", 1.0))
 		membro["alvoCacaGrupoId"] = "grupo_presa_carcaca"
 		membro["papelCacaAtual"] = "pressionador"
 		membros_predadores[indice_membro] = membro
@@ -62,7 +65,7 @@ func _initialize() -> void:
 			continue
 		var memoria_caca: Array = membro_apos_cacada.get("historicoExperienciasCaca", [])
 		var personalidade_caca: Dictionary = membro_apos_cacada.get("personalidadeCaca", {})
-		if memoria_caca.size() != 1 or str(memoria_caca.back().get("resultado", "")) != "cacada_limpa" or float(personalidade_caca.get("coragem", 1.0)) <= 1.0:
+		if memoria_caca.size() != 1 or str(memoria_caca.back().get("resultado", "")) != "cacada_limpa" or float(personalidade_caca.get("coragem", 1.0)) <= float(coragem_inicial_por_id.get(str(membro_apos_cacada.get("individuoId", "")), 1.0)):
 			_falhar("O abate ecológico não ensinou uma caçada limpa aos participantes individuais."); return
 		individuos_com_aprendizado += 1
 	if individuos_com_aprendizado < 1 or str(predador_apos_cacada.get("perseguicaoAtual", {}).get("estado", "")) != "presa_derrotada":
