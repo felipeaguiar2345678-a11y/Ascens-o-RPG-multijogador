@@ -112,8 +112,9 @@ func _atualizar_apresentacao() -> void:
 	var escala := obter_escala_visual(arma_id)
 	sprite_arma.scale = Vector2.ONE * escala
 
-## A arma acompanha a mão dominante na arena. A textura mantém seu pivô central
-## original; somente a posição e a rotação acompanham a articulação do braço.
+## A arma acompanha a mão dominante na arena. O pivô normalizado de cada arte
+## desloca o centro da textura para que a empunhadura coincida com a mão.
+## O offset é compensado pela rotação e escala local antes do scale racial do nó.
 func ancorar_na_mao(posicao_mao: Vector2, angulo_braco: float, angulo_base: float = 0.12) -> void:
 	position = posicao_mao
 	if is_instance_valid(sprite_arma):
