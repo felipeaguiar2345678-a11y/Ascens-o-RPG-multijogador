@@ -77,9 +77,10 @@ const ESCALAS_CATEGORIA := {
 	"arco": 1.05, "cajado": 1.2, "orbe": 0.85, "arma": 1.0
 }
 const ESCALAS_ID := {
-	"kikoku": 1.45, "gryphon": 1.2, "murakumogiri": 2.25,
-	"tripla_katana": 1.3, "bruiser_axe": 1.65, "yoru": 1.4,
-	"ace": 1.15, "nonosama_bo": 1.3, "mogura": 1.35,
+	"kikoku": 0.34, "gryphon": 0.31, "murakumogiri": 0.50,
+	"tripla_katana": 0.34, "bruiser_axe": 0.36, "yoru": 0.46,
+	"ace": 0.33, "nonosama_bo": 0.30, "mogura": 0.32,
+	"wado_ichimonji": 0.23, "sandai_kitetsu": 0.23, "enma": 0.23,
 	"machado_carvalho": 0.43, "espada_madeira": 0.43,
 	"lanca_freixo": 0.48, "adagas_galho": 0.38,
 	"arco_teixo": 0.43, "cajado_raiz": 0.43,
@@ -120,6 +121,32 @@ static func obter_escala_visual(id: String) -> float:
 	if dados.has("escala"):
 		return maxf(0.1, float(dados.escala))
 	var arma := CatalogoArmas.obter(chave)
+	if not arma.is_empty():
+		var categoria_one_piece := str(arma.get("categoria", "espada"))
+		var escala_categoria := 0.25
+		match categoria_one_piece:
+			"bisento":
+				escala_categoria = 0.46
+			"machado":
+				escala_categoria = 0.36
+			"bastao", "tridente":
+				escala_categoria = 0.30
+			"garras", "foices":
+				escala_categoria = 0.27
+			"chicote":
+				escala_categoria = 0.30
+			"arma":
+				escala_categoria = 0.28
+			_:
+				escala_categoria = 0.25
+		var raridade_one_piece := str(arma.get("raridade", "comum"))
+		if raridade_one_piece == "lendaria":
+			escala_categoria += 0.015
+		elif raridade_one_piece == "mitica":
+			escala_categoria += 0.035
+		elif raridade_one_piece == "suprema":
+			escala_categoria += 0.055
+		return escala_categoria
 	var categoria := str(arma.get("categoria", ""))
 	return maxf(0.1, float(ESCALAS_CATEGORIA.get(categoria, 1.0)))
 
@@ -133,6 +160,28 @@ static func obter_pivo_empunhadura(id: String) -> Vector2:
 	if PIVOS_EMPUNHADURA_NORMALIZADOS.has(chave):
 		return PIVOS_EMPUNHADURA_NORMALIZADOS[chave]
 	var arma := CatalogoArmas.obter(chave)
+	if not arma.is_empty():
+		var pivotos_especiais := {
+			"yoru":Vector2(0.5, 0.87), "gryphon":Vector2(0.5, 0.81),
+			"kikoku":Vector2(0.5, 0.88), "murakumogiri":Vector2(0.47, 0.83),
+			"ace":Vector2(0.5, 0.81), "shodai_kitetsu":Vector2(0.5, 0.84),
+			"tripla_katana":Vector2(0.5, 0.82)
+		}
+		if pivotos_especiais.has(chave):
+			return pivotos_especiais[chave]
+		var categoria_one_piece := str(arma.get("categoria", "espada"))
+		match categoria_one_piece:
+			"bastao", "tridente":
+				return Vector2(0.5, 0.88)
+			"bisento":
+				return Vector2(0.47, 0.83)
+			"chicote":
+				return Vector2(0.43, 0.70)
+			"garras", "foices":
+				return Vector2(0.5, 0.78)
+			"machado":
+				return Vector2(0.48, 0.88)
+		return Vector2(0.5, 0.89)
 	var categoria := str(arma.get("categoria", "arma"))
 	return PIVOS_POR_CATEGORIA.get(categoria, Vector2(0.5, 0.5))
 
