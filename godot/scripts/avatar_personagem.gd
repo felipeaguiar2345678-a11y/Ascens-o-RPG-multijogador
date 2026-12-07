@@ -13,6 +13,11 @@ var direcao_atual := "frente"
 var _camada_rosto: Node2D
 var _camada_costas: Node2D
 var _camada_perfil_lateral: Node2D
+var _cabelo_fisico: Node2D
+var _mechas_fisicas: Array[Dictionary] = []
+var _impulso_cabelo := Vector2.ZERO
+var _velocidade_cabelo := Vector2.ZERO
+var _alvo_cabelo := Vector2.ZERO
 const APRESENTACAO_ARMA = preload("res://scripts/apresentacao_arma.gd")
 var _apresentacao_arma: Node2D
 
@@ -36,6 +41,8 @@ func definir_movimento(intensidade: float, direcao: Vector2 = Vector2.ZERO) -> v
 		_camada_perfil_lateral.visible = direcao_atual in ["esquerda", "direita"]
 	if is_instance_valid(_apresentacao_arma):
 		_apresentacao_arma.definir_direcao(direcao_atual)
+	if is_instance_valid(_cabelo_fisico):
+		_cabelo_fisico.scale.x = -1.0 if direcao_atual == "esquerda" else 1.0
 
 
 func obter_direcao_atual() -> String:
@@ -47,6 +54,7 @@ func _process(delta: float) -> void:
 	var passo := sin(_tempo_animacao * 13.0)
 	position.y = -absf(passo) * 1.7 * _intensidade_movimento + sin(_tempo_animacao * 2.4) * 0.35 * (1.0 - _intensidade_movimento)
 	rotation = sin(_tempo_animacao * 13.0) * 0.035 * _intensidade_movimento
+	_atualizar_fisica_cabelo(delta)
 
 
 func configurar(perfil: Dictionary) -> void:
@@ -59,6 +67,11 @@ func configurar(perfil: Dictionary) -> void:
 	_camada_rosto = null
 	_camada_costas = null
 	_camada_perfil_lateral = null
+	_cabelo_fisico = null
+	_mechas_fisicas.clear()
+	_impulso_cabelo = Vector2.ZERO
+	_velocidade_cabelo = Vector2.ZERO
+	_alvo_cabelo = Vector2.ZERO
 	_apresentacao_arma = null
 	raca_id = str(perfil.get("racaId", "humano"))
 	sexo = str(perfil.get("sexo", "masculino"))
@@ -86,6 +99,7 @@ func configurar(perfil: Dictionary) -> void:
 	_desenhar_equipamentos()
 	_apresentar_arma_equipada()
 	_criar_camada_costas()
+	_criar_fisica_cabelo()
 
 func _desenhar_corpo() -> void:
 	var pele := Color("#d8a879")
@@ -431,3 +445,86 @@ func _criar_camada_costas() -> void:
 		])
 		rabo.color = cor_cabelo
 		_camada_costas.add_child(rabo)
+
+
+## Física secundária das mechas: balanço contínuo, inércia ao correr e
+## impulso reativo quando o personagem recebe um golpe. A simulação é local;
+## não altera hitboxes, dano ou estado autoritativo do servidor.
+func reagir_a_dano(intensidade: float = 1.0, direcao_impacto: Vector2 = Vector2.ZERO) -> void:
+	var forca := clampf(intensidade, 0.0, 3.0)
+	var direcao := direcao_impacto.normalized()
+	if direcao.length_squared() < 0.001:
+		direcao = Vector2(0.0, 1.0)
+	_impulso_cabelo += direcao * (2.8 + forca * 4.2)
+	_velocidade_cabelo += direcao * (1.5 + forca * 2.5)
+
+
+func _criar_fisica_cabelo() -> void:
+	if "careca" in aparencia_id:
+		return
+	_cabelo_fisico = Node2D.new()
+	_cabelo_fisico.name = "FisicaCabelo"
+	_cabelo_fisico.z_index = 6
+	add_child(_cabelo_fisico)
+	var cor := _obter_cor_cabelo()
+	var quantidade := 3 if ("cabelo_longo" in aparencia_id or "cabelo_ondulado" in aparencia_id or "trancas" in aparencia_id) else 2
+	for indice in range(quantidade):
+		var raiz := Node2D.new()
+		raiz.name = "MechaFisica_%d" % indice
+		raiz.position = Vector2(-4.0 + indice * 4.0, -5.0)
+		_cabelo_fisico.add_child(raiz)
+		var mecha := Polygon2D.new()
+		mecha.name = "GeometriaMecha"
+		var comprimento := 7.0 if quantidade == 3 else 5.0
+		if "cabelo_longo" in aparencia_id or "cabelo_ondulado" in aparencia_id:
+			comprimento += 3.0
+		mecha.polygon = PackedVector2Array([
+			Vector2(-1.5, 0), Vector2(-1.0, comprimento * 0.55),
+			Vector2(0.0, comprimento), Vector2(1.5, comprimento * 0.55),
+			Vector2(1.2, 0)
+		])
+		mecha.color = cor.darkened(0.04 * indice)
+		raiz.add_child(mecha)
+		_mechas_fisicas.append({
+			"no": raiz,
+			"base": raiz.position,
+			"fase": float(indice) * 1.7,
+			"peso": 0.8 + float(indice) * 0.22,
+			"comprimento": comprimento
+		})
+
+
+func _atualizar_fisica_cabelo(delta: float) -> void:
+	if _mechas_fisicas.is_empty():
+		return
+	var dt := minf(delta, 0.05)
+	var movimento := Vector2(-_intensidade_movimento * 1.8, _intensidade_movimento * 0.7)
+	var vento := Vector2(sin(_tempo_animacao * 1.35) * 0.32, cos(_tempo_animacao * 1.1) * 0.12)
+	var alvo := movimento + vento + _impulso_cabelo
+	var aceleracao := (alvo - _alvo_cabelo) * 15.0 - _velocidade_cabelo * 7.5
+	_velocidade_cabelo += aceleracao * dt
+	_alvo_cabelo += _velocidade_cabelo * dt
+	_impulso_cabelo = _impulso_cabelo.lerp(Vector2.ZERO, clampf(dt * 4.0, 0.0, 1.0))
+	for registro in _mechas_fisicas:
+		var no := registro.get("no") as Node2D
+		if not is_instance_valid(no):
+			continue
+		var fase := float(registro.get("fase", 0.0))
+		var peso := float(registro.get("peso", 1.0))
+		var oscilacao := sin(_tempo_animacao * (5.0 + peso) + fase) * 0.035 * _intensidade_movimento
+		var angulo := clampf((_alvo_cabelo.x * 0.045 + _alvo_cabelo.y * 0.035) * peso + oscilacao, -0.72, 0.72)
+		no.rotation = lerpf(no.rotation, angulo, clampf(dt * 12.0, 0.0, 1.0))
+
+
+func _obter_cor_cabelo() -> Color:
+	if "prateado" in aparencia_id or "cor_de_lua" in aparencia_id:
+		return Color("#d5d7df")
+	if "ruivo" in aparencia_id:
+		return Color("#a94e2f")
+	if "trancas" in aparencia_id:
+		return Color("#5a3929")
+	if raca_id == "umbral":
+		return Color("#211d35")
+	if raca_id == "draconiano":
+		return Color("#403f4a")
+	return Color("#382b27")
