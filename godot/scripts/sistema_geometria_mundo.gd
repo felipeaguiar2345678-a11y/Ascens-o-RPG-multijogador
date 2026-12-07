@@ -140,8 +140,16 @@ static func posicao_na_mini_versao(posicao: Vector2, margem: float = 0.0) -> boo
 		return false
 	for continente in obter_continentes_mini_versao():
 		var pontos: PackedVector2Array = continente.get("pontos", PackedVector2Array())
-		if Geometry2D.is_point_in_polygon(posicao, pontos) and _respeita_margem(posicao, pontos, margem):
-			return true
+		if not Geometry2D.is_point_in_polygon(posicao, pontos) or not _respeita_margem(posicao, pontos, margem):
+			continue
+		# A porção árida ocidental permanece reservada à versão final.
+		for regiao in obter_regioes_bioma():
+			if str(regiao.get("id", "")) != "deserto_ancestral":
+				continue
+			var pontos_reservados: PackedVector2Array = regiao.get("pontos", PackedVector2Array())
+			if Geometry2D.is_point_in_polygon(posicao, pontos_reservados):
+				return false
+		return true
 	# A Clareira Inicial está dentro do território imperial de Aurélia.
 	return false
 
