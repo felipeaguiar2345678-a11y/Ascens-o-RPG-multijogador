@@ -416,6 +416,32 @@ func _initialize() -> void:
 	var filhote_rival := reaberto._criar_individuo(grupo_rival, criatura, RandomNumberGenerator.new(), true)
 	if filhote_rival.get("rivalidadesHerdadas", []).is_empty():
 		_falhar("Filhote não herdou memória cultural de rivalidades."); return
+	# Isola a prova de alcance: os testes anteriores podem migrar os grupos e alterar suas posições.
+	# Reposiciona os dois grupos conhecidos em pontos explícitos do mesmo ecossistema.
+	var banco_alerta: Dictionary = reaberto._ler_banco()
+	var grupos_alerta: Dictionary = banco_alerta.get("grupos", {}).duplicate(true)
+	for configuracao_alerta in [{"id":"alcateia_teste","centro":Vector2(400.0, 300.0)},{"id":"alcateia_aliada_teste","centro":Vector2(600.0, 300.0)}]:
+		var grupo_alerta: Dictionary = grupos_alerta.get(str(configuracao_alerta["id"]), {}).duplicate(true)
+		if grupo_alerta.is_empty():
+			_falhar("Grupo necessário para o teste de alcance não existe."); return
+		var membros_alerta: Array = grupo_alerta.get("individuos", []).duplicate(true)
+		var centro_configurado: Vector2 = configuracao_alerta["centro"]
+		var deslocamento_membro := 0
+		for indice_alerta in range(membros_alerta.size()):
+			var membro_alerta: Dictionary = membros_alerta[indice_alerta].duplicate(true)
+			if not bool(membro_alerta.get("vivo", false)):
+				continue
+			membro_alerta["posicaoMundo"] = {"x":centro_configurado.x + float(deslocamento_membro),"y":centro_configurado.y + float(deslocamento_membro)}
+			deslocamento_membro += 2
+			membros_alerta[indice_alerta] = membro_alerta
+		grupo_alerta["individuos"] = membros_alerta
+		var territorio_alerta: Dictionary = grupo_alerta.get("territorio", {}).duplicate(true)
+		territorio_alerta["centro"] = {"x":centro_configurado.x,"y":centro_configurado.y}
+		grupo_alerta["territorio"] = territorio_alerta
+		grupos_alerta[str(configuracao_alerta["id"])] = grupo_alerta
+	banco_alerta["grupos"] = grupos_alerta
+	if not reaberto._gravar_banco(banco_alerta):
+		_falhar("Não conseguiu preparar posições determinísticas para o teste de alerta."); return
 	var agora_alerta := int(Time.get_unix_time_from_system())
 	var sinal_intergrupos := {"som":"chamado_curto_de_alarme","gesto":"postura_de_alerta"}
 	var alerta := reaberto.transmitir_alerta_perigo("alcateia_teste", "alcateia_aliada_teste", "predador", agora_alerta, 350.0, sinal_intergrupos)
