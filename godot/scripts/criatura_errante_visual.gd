@@ -537,11 +537,17 @@ static func obter_detalhes_rastro_visual_dados(dados: Dictionary, lado: String) 
 		"lado":lado_alvo,
 		"peso":0.0,
 		"irregularidade":0.0,
+		"apoios_ausentes":membros_indisponiveis,
+		"apoios_conhecidos":membros_lado,
 		"emitir":true
 	}
-	if membros_lado > 0 and membros_indisponiveis >= membros_lado:
+	# Só converte o apoio em arrasto quando todos os membros identificados
+	# daquele lado foram perdidos; uma amputação isolada não apaga os demais.
+	if membros_lado >= 2 and membros_indisponiveis >= membros_lado:
 		resultado["forma"] = "arrasto"
 		resultado["irregularidade"] = 0.85
+	elif membros_indisponiveis > 0:
+		resultado["irregularidade"] = 0.35
 	elif membro_ferido:
 		resultado["irregularidade"] = 0.45
 	if forma == "serpente" and corpo_serpente_ferido:
@@ -551,7 +557,6 @@ static func obter_detalhes_rastro_visual_dados(dados: Dictionary, lado: String) 
 		resultado["irregularidade"] = maxf(float(resultado["irregularidade"]), 0.65)
 	resultado["peso"] = float(resultado["irregularidade"])
 	return resultado
-
 
 func _atualizar_marcas_pisadas_visuais(delta: float) -> void:
 	for i in range(_marcas_pisadas_visuais.size() - 1, -1, -1):
