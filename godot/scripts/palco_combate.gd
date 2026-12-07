@@ -151,7 +151,7 @@ func reproduzir_abertura_ataque(evento: Dictionary) -> bool:
 		# o primeiro quadro já apresenta a reação ao bote, sem recalcular dano.
 		_impacto = 0.72
 		_tempo_efeito = 0.0
-		_lado_efeito = "inimigo"
+		_lado_efeito = "heroi"
 		_tipo_efeito = "fisico"
 		_ultimo_evento = evento_id
 		queue_redraw()
@@ -375,7 +375,9 @@ func _draw() -> void:
 	var heroi := Vector2(size.x * 0.25, size.y * 0.66 + sin(_tempo * 3.0) * 1.5)
 	var progresso_acao := clampf(_tempo_efeito / 0.48, 0.0, 1.0)
 	var impulso := sin(progresso_acao * PI) * _impacto
-	if _impacto > 0.05 and _lado_efeito == "inimigo" and _tipo_efeito in ["fisico", "critico"]:
+	if _impacto > 0.05 and _lado_efeito == "heroi" and _tipo_efeito in ["fisico", "critico"]:
+		heroi += Vector2(-impulso * 14.0, -impulso * 3.5)
+	elif _impacto > 0.05 and _lado_efeito == "inimigo" and _tipo_efeito in ["fisico", "critico"]:
 		heroi += Vector2(impulso * 18.0, -impulso * 3.0)
 	elif _impacto > 0.05 and _lado_efeito == "heroi" and _tipo_efeito == "esquiva":
 		heroi += Vector2(-impulso * 15.0, -impulso * 4.0)
