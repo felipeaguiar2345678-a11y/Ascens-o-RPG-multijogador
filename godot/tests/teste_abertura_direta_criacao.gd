@@ -124,6 +124,16 @@ func _executar() -> void:
 	if absf(rotacao_perna_final - rotacao_perna_inicial) <= 0.0001:
 		_falhar("A perna não oscilou durante a animação de caminhada.")
 		return
+	# O corpo também precisa reagir ao impacto, não apenas o cabelo.
+	avatar_teste.call("definir_movimento", 0.0, Vector2.ZERO)
+	var braco_antes_impacto := (avatar_teste.get_node("BracoDireito") as Node2D).rotation
+	avatar_teste.call("reagir_a_dano", 1.5, Vector2.RIGHT)
+	for quadro in range(3):
+		await process_frame
+	var braco_apos_impacto := (avatar_teste.get_node("BracoDireito") as Node2D).rotation
+	if absf(braco_apos_impacto - braco_antes_impacto) <= 0.0001:
+		_falhar("Os membros não reagiram fisicamente ao receber dano.")
+		return
 	# A orientação cardinal permanece estável para a câmera superior.
 	for caso in [
 		{"vetor":Vector2(0, -1), "esperado":"costas"},
