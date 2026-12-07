@@ -29,6 +29,23 @@ func _executar() -> void:
 	if not Apresentacao.obter_configuracao_santoryu("wado_ichimonji").is_empty():
 		_falhar("Uma katana comum não pode ativar a apresentação Santoryu.")
 		return
+
+	# As três lâminas precisam carregar artes próprias, não caminhos PNG ausentes.
+	for id_katana in ["enma", "sandai_kitetsu", "wado_ichimonji"]:
+		if not arma.possui_arte_equipada(id_katana):
+			_falhar("A arte equipada da katana " + id_katana + " não foi encontrada.")
+			return
+		var caminho_arte := Apresentacao.obter_caminho_miniatura(id_katana)
+		if caminho_arte.is_empty() or not ResourceLoader.exists(caminho_arte):
+			_falhar("A miniatura da katana " + id_katana + " não foi encontrada.")
+			return
+		arma.configurar(id_katana, "frente")
+		if not arma.sprite_arma.visible or arma.sprite_arma.texture == null:
+			_falhar("A katana " + id_katana + " não carregou no sprite de combate.")
+			return
+		if not is_equal_approx(Apresentacao.obter_escala_visual(id_katana), 0.38):
+			_falhar("A katana " + id_katana + " perdeu a escala de batalha.")
+			return
 	if not is_equal_approx(Apresentacao.obter_escala_visual("tripla_katana"), 1.3):
 		_falhar("A Tripla Katana perdeu sua escala visual própria.")
 		return
