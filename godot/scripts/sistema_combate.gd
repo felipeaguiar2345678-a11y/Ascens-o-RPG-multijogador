@@ -1260,9 +1260,22 @@ static func _obter_ataque_especial_para_impacto(inimigo: Dictionary, historico: 
 			validos.append(padrao)
 	if validos.is_empty():
 		return {"preparando": false, "multiplicador": 1.0}
-	var indice := posmod(int(inimigo.get("indicePadraoAtaque", 0)), validos.size())
+	## A criatura favorece movimentos que ainda consegue executar com eficiência.
+	## A seleção continua limitada aos padrões originais da espécie; não inventa golpes.
+	var pontuacoes: Array[float] = []
+	var maior_pontuacao := -INF
+	for candidato in validos:
+		var pontuacao := _pontuar_ataque_adaptado(inimigo, candidato)
+		pontuacoes.append(pontuacao)
+		maior_pontuacao = maxf(maior_pontuacao, pontuacao)
+	var melhores: Array[int] = []
+	for i in range(validos.size()):
+		if is_equal_approx(pontuacoes[i], maior_pontuacao):
+			melhores.append(i)
+	var indice_ciclo := posmod(int(inimigo.get("indicePadraoAtaque", 0)), melhores.size())
+	var indice := melhores[indice_ciclo]
 	var padrao: Dictionary = validos[indice].duplicate(true)
-	inimigo["indicePadraoAtaque"] = indice + 1
+	inimigo["indicePadraoAtaque"] = indice_ciclo + 1
 	var escala_rank := {"E":0.85,"D":0.95,"C":1.0,"B":1.08,"A":1.18,"S":1.32,"SS":1.5,"SSS":1.75}
 	var rank := str(inimigo.get("rank", "E")).to_upper()
 	var multiplicador := maxf(1.0, float(padrao.get("danoMultiplicador", 1.0))) * float(escala_rank.get(rank, 1.0))
@@ -1278,6 +1291,48 @@ static func _obter_ataque_especial_para_impacto(inimigo: Dictionary, historico: 
 		"parteAtaque": str(padrao.get("parteAtaque", padrao.get("parteCorporal", ""))),
 		"animacaoId": str(padrao.get("animacaoId", ""))
 	}
+
+
+## Prioriza partes saudáveis e reduz a preferência por movimentos comprometidos.
+## Ataques sem parte declarada continuam elegíveis e não recebem requisitos inventados.
+static func _pontuar_ataque_adaptado(criatura: Dictionary, ataque: Dictionary) -> float:
+	var estados_bruto: Variant = criatura.get("estadoAnatomicoPartes", {})
+	var estados: Dictionary = estados_bruto if estados_bruto is Dictionary else {}
+	var partes_brutas: Array = []
+	for chave in ["parteNecessaria", "parteAtaque", "parteCorporal"]:
+		var parte := str(ataque.get(chave, ""))
+		if not parte.is_empty():
+			partes_brutas.append(parte)
+	var multiplas_brutas: Variant = ataque.get("partesNecessarias", [])
+	if multiplas_brutas is Array:
+		for parte in multiplas_brutas:
+			partes_brutas.append(str(parte))
+	if partes_brutas.is_empty():
+		var texto := (str(ataque.get("id", "")) + " " + str(ataque.get("nome", ""))).to_lower()
+		var familias := {
+			"cauda":["cauda", "tail"], "cabeca":["cabeca", "cabeça", "mordida", "bite", "jaw"],
+			"asa":["asa", "wing", "voo"], "garra":["garra", "claw"],
+			"chifre":["chifre", "horn"], "perna":["perna", "pata", "leg"]
+		}
+		for id_parte in estados:
+			var id_texto := str(id_parte).to_lower()
+			for familia in familias:
+				for termo in familias[familia]:
+					if texto.contains(termo) and id_texto.contains(termo):
+						partes_brutas.append(str(id_parte))
+						break
+	var pontuacao := 1.0
+	for parte_id in partes_brutas:
+		var estado_bruto: Variant = estados.get(str(parte_id), {})
+		if not (estado_bruto is Dictionary):
+			continue
+		var situacao := str(estado_bruto.get("estado", "integro"))
+		if situacao == "comprometido":
+			pontuacao = minf(pontuacao, 0.45)
+		elif situacao == "ferido":
+			pontuacao = minf(pontuacao, 0.75)
+	return pontuacao
+
 
 ## Teste de fuga por D20: agilidade do aventureiro contra a criatura mais rápida.
 ## Uma fuga bem-sucedida encerra o encontro sem vitória, derrota ou recompensas.
