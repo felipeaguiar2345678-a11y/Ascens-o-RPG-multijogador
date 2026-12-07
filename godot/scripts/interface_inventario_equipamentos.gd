@@ -104,8 +104,8 @@ func _criar_interface() -> void:
 	var linha_conversao := HBoxContainer.new()
 	coluna.add_child(linha_conversao)
 	seletor_moeda = OptionButton.new()
-	for indice_moeda in range(SistemaMoedas.DENOMINACOES.size() - 1):
-		var moeda: String = SistemaMoedas.DENOMINACOES[indice_moeda]
+	for indice_moeda in range(SistemaMoedas.DENOMINACOES_CONVERSIVEIS.size()):
+		var moeda: String = SistemaMoedas.DENOMINACOES_CONVERSIVEIS[indice_moeda]
 		seletor_moeda.add_item(SistemaMoedas.nome_com_simbolo(moeda))
 		seletor_moeda.set_item_metadata(seletor_moeda.item_count - 1, moeda)
 	seletor_moeda.size_flags_horizontal = Control.SIZE_EXPAND_FILL
