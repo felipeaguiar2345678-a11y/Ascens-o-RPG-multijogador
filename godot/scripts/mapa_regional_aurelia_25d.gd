@@ -65,6 +65,7 @@ func _ready() -> void:
 	_criar_ambiente()
 	_criar_oceano()
 	_criar_continentes()
+	_criar_corredor_terrestre_inicial()
 	_criar_regioes_visuais()
 	_criar_camera()
 
