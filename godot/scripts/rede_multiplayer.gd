@@ -6367,6 +6367,14 @@ func iniciar_combate_grupo_servidor(peer_id: int, criaturas_servidor: Array) -> 
 		criatura_combate["grupoId"] = str(criatura_servidor.get("grupoId", ""))
 		criatura_combate["individuoId"] = str(criatura_servidor.get("individuoId", ""))
 		criatura_combate["liderNato"] = bool(criatura_servidor.get("liderNato", false))
+		criatura_combate["vida"] = maxi(1, int(criatura_servidor.get("vida", criatura_combate.get("vidaMaxima", 1))))
+		criatura_combate["dadosIndividuo"] = criatura_servidor.get("dadosIndividuo", {}).duplicate(true) if criatura_servidor.get("dadosIndividuo", {}) is Dictionary else {}
+		for campo_individual in ["mutacoes", "formaAtualId", "historicoIndividuo", "identidadeVisual", "anatomia", "partesCorporais", "padroesAtaque", "tipoCorpo", "porte", "elemento", "atributos"]:
+			if criatura_servidor.has(campo_individual):
+				var valor_individual: Variant = criatura_servidor[campo_individual]
+				criatura_combate[campo_individual] = valor_individual.duplicate(true) if valor_individual is Dictionary or valor_individual is Array else valor_individual
+		if not criatura_combate["dadosIndividuo"].is_empty():
+			criatura_combate["lider"] = bool(criatura_servidor.get("liderDoGrupo", false))
 		if not SISTEMA_CICLO_NOTURNO.criatura_disponivel(criatura_combate, str(contexto_ciclo.get("periodo", "dia"))):
 			return false
 		criaturas_catalogadas.append(criatura_combate)
