@@ -97,8 +97,11 @@ func _executar() -> void:
 	if geometria_perna_neutra.get("extremidade", Vector2.ZERO).distance_to(pe) < 1.0:
 		_falhar("A perna não acompanha a postura de esquiva.")
 		return
-	if centro_caneleira.distance_to(joelho) >= centro_caneleira.distance_to(pe):
-		_falhar("A greva não permanece posicionada sobre a canela.")
+	var eixo_canela := pe - joelho
+	var projecao_caneleira := (centro_caneleira - joelho).dot(eixo_canela) / maxf(eixo_canela.length_squared(), 0.001)
+	var desvio_caneleira := absf((centro_caneleira - joelho).cross(eixo_canela.normalized()))
+	if projecao_caneleira < 0.20 or projecao_caneleira > 0.88 or desvio_caneleira > 0.1:
+		_falhar("A greva não permanece alinhada ao segmento da canela.")
 		return
 
 	var combinacoes := 0
