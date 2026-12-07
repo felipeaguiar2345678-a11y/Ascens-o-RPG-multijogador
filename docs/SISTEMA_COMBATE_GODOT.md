@@ -53,3 +53,17 @@ O cliente envia somente a intenção de interação e a ação de combate permit
 2. Validar o percurso completo interação → combate → vitória/derrota → inventário/XP → retorno ao mapa.
 3. Executar teste real com dois clientes e verificar a persistência global antes de preparar o APK de teste.
 4. Finalizar apresentação visual e controles móveis sem substituir o estilo 2.5D definido para o jogo.
+
+
+## Percepção e hostilidade de criaturas contra jogadores
+
+O módulo `SistemaComportamentoCriaturas.avaliar_percepcao_jogador` passou a calcular uma decisão sensorial por espécie, sem iniciar combate por conta própria:
+- visão, audição e olfato possuem alcances independentes; audição exige ruído e olfato exige rastro detectável;
+- uma criatura pode perceber e apenas observar, fugir ou manter distância; detectar não significa atacar automaticamente;
+- espécies predadoras e territoriais precisam declarar a reação correspondente na ecologia;
+- indivíduos que sobreviveram a um combate reconhecem os UIDs registrados na memória de ameaça e podem manter hostilidade enquanto a raiva persistir;
+- emboscada só é escolhida se a espécie declarar a capacidade e o habitat atual estiver na lista permitida;
+- a decisão só libera o início de combate após aproximação e conclusão do aviso/telegráfo;
+- zona segura, jogador já em combate, criatura já em combate e interior bloqueiam a reação ofensiva.
+
+**Limite desta etapa:** o avaliador sensorial e seus testes estão implementados, mas ainda não estão ligados ao ciclo de movimento do servidor. Portanto, a caça automática, perseguição física, aviso visual e abertura autônoma de combate ainda não estão ativos no mundo. O servidor continua iniciando encontros de fauna por interação explícita do jogador. A próxima integração precisa consumir posições autoritativas, respeitar Ally/salas, reservar os indivíduos e chamar o mesmo caminho de combate já validado, sem criar sessões duplicadas.
