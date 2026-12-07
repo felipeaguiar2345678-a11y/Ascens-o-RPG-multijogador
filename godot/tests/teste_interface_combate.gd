@@ -167,6 +167,12 @@ func _executar() -> void:
 			_falhar("A espécie %s recebeu o perfil de bote incorreto." % especie_teste)
 			return
 		ator_perfil.free()
+	var serpente_marinha := VisualCriaturaMapa.new()
+	serpente_marinha.configurar({"especieId":"serpente_marinha","tipoCorpo":"serpente_aquatica","habitat":"oceano_abissal"})
+	if str(serpente_marinha.call("obter_familia_visual")) != "aquatico" or str(serpente_marinha.call("obter_perfil_ataque_autonomo")) != "bote_aquatico":
+		_falhar("A serpente marinha precisa manter anatomia e bote aquáticos, não terrestres.")
+		return
+	serpente_marinha.free()
 	var visual_mapa := VisualCriaturaMapa.new()
 	visual_mapa.configurar({"id":"aranha_teste","nome":"Aranha Arcana","especieId":"especie_001","tipoCorpo":"inseto","habitat":"copa_arvores","bioma":"bosque_nevoento","identidadeVisual":{"corBase":"#9b65bd"},"mutacoes":[{"id":"olhos_arcanos"}]})
 	var visual_anatomico := VisualCriaturaMapa.new()
