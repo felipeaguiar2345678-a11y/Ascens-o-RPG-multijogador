@@ -68,6 +68,7 @@ func _montar_interface() -> void:
 	coluna.add_child(escolha_sexo)
 	_adicionar_rotulo(coluna, "Aparência")
 	escolha_aparencia = OptionButton.new()
+	escolha_aparencia.item_selected.connect(_atualizar_previa)
 	coluna.add_child(escolha_aparencia)
 	_adicionar_rotulo(coluna, "Raça")
 	escolha_raca = OptionButton.new()
@@ -162,7 +163,7 @@ func _nome_aparencia(id: String) -> String:
 	var nomes := {
 		"masc_cabelo_curto":"Cabelo curto","masc_cabelo_longo":"Cabelo longo","masc_trancas":"Tranças",
 		"masc_careca":"Careca","masc_cabelo_prateado":"Cabelo prateado","masc_cabelo_ruivo":"Cabelo ruivo",
-		"masc_cicatriz":"Cicatriz","masc_elmo_leve":"Elmo leve","fem_cabelo_longo":"Cabelo longo",
+		"masc_cicatriz":"Cicatriz","masc_cabelo_ondulado":"Cabelo ondulado","fem_cabelo_longo":"Cabelo longo",
 		"fem_cabelo_curto":"Cabelo curto","fem_trancas":"Tranças","fem_rabo_cavalo":"Rabo de cavalo",
 		"fem_cabelo_prateado":"Cabelo prateado","fem_cabelo_ruivo":"Cabelo ruivo","fem_cicatriz":"Cicatriz",
 		"fem_cor_de_lua":"Cabelos cor de lua"
