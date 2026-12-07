@@ -24,6 +24,8 @@ var _tempo_animacao := 0.0
 var _modo_combate_visual := false
 var _mostrar_rotulo := true
 var _habilitar_interacao := true
+var _hash_dados_visuais := 0
+var _tem_hash_dados_visuais := false
 
 ## Reutiliza o mesmo desenho do mapa no palco de combate, sem nome ou hitbox.
 func configurar_visual_combate(dados: Dictionary, escala: float = 1.7) -> void:
@@ -34,6 +36,8 @@ func configurar_visual_combate(dados: Dictionary, escala: float = 1.7) -> void:
 	configurar(dados)
 
 func configurar(dados: Dictionary) -> void:
+	_hash_dados_visuais = hash(dados)
+	_tem_hash_dados_visuais = true
 	nome_criatura = str(dados.get("nome", "Criatura"))
 	id_criatura_mundo = str(dados.get("id", "")).strip_edges()
 	especie_id = str(dados.get("especieId", dados.get("especie", dados.get("tipo", "criatura")))).to_lower()
@@ -51,6 +55,18 @@ func configurar(dados: Dictionary) -> void:
 	titulo_lider = str(dados.get("titulo", ""))
 	queue_redraw()
 	_atualizar_nome()
+
+## Atualiza a identidade persistente sem recriar o ator de combate.
+## O hash evita trabalho por quadro quando o estado recebido não mudou.
+func atualizar_visual_combate(dados: Dictionary) -> bool:
+	if not _modo_combate_visual:
+		return false
+	var novo_hash := hash(dados)
+	if _tem_hash_dados_visuais and novo_hash == _hash_dados_visuais:
+		return false
+	configurar(dados)
+	return true
+
 
 func definir_posicao_mundo(posicao: Vector2) -> void:
 	global_position = posicao
