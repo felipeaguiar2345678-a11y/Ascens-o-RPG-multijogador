@@ -186,7 +186,7 @@ func _draw() -> void:
 	var progresso_reacao := 0.0
 	if _tempo_reacao_anatomica > 0.0 and _duracao_reacao_anatomica > 0.0:
 		progresso_reacao = clampf(_tempo_reacao_anatomica / _duracao_reacao_anatomica, 0.0, 1.0)
-	var envelope_reacao := sin((1.0 - progresso_reacao) * PI) if progresso_reacao > 0.0 else 0.0
+	var envelope_reacao := sin(progresso_reacao * PI * 0.5) if progresso_reacao > 0.0 else 0.0
 	var deslocamento_reacao := Vector2.ZERO
 	var rotacao_reacao := 0.0
 	match _tipo_reacao_anatomica:
