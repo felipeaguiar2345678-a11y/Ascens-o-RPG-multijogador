@@ -216,11 +216,13 @@ func _process(delta: float) -> void:
 		queue_redraw()
 
 func _ready() -> void:
+	print("MUNDO_DIAG 01: inicio de _ready")
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	# Vegetação posicionada em mapa Tiled desenhado à mão; não usa dispersão aleatória.
 	mapa_bioma_tiled = MAPA_TILED_SCRIPT.new() as Node2D
 	mapa_bioma_tiled.name = "VegetacaoMapaTiled"
 	add_child(mapa_bioma_tiled)
+	print("MUNDO_DIAG 02: vegetacao Tiled adicionada")
 	interface_interacao_jogador = INTERFACE_INTERACAO_JOGADOR.new()
 	add_child(interface_interacao_jogador)
 	jogador = PLAYER_SCENE.instantiate() as CharacterBody2D
@@ -231,6 +233,7 @@ func _ready() -> void:
 		if perfil.carregar_snapshot(snapshot, RedeMultiplayer.uid_autenticado):
 			jogador.position = perfil.posicao_mundo
 	add_child(jogador)
+	print("MUNDO_DIAG 03: jogador e avatar adicionados")
 	estabelecimento_atual_id = str(snapshot.get("estabelecimentoAtual", ""))
 	if SISTEMA_ESTABELECIMENTOS_AURELIA.ESTABELECIMENTOS.has(estabelecimento_atual_id):
 		jogador.position = Vector2(float(snapshot.get("posicaoInteriorX", 120.0)), float(snapshot.get("posicaoInteriorY", 160.0)))
@@ -242,6 +245,7 @@ func _ready() -> void:
 		if not bool(apresentacao_mundo_25d.call("conectar_ator_jogador_2d", jogador)):
 			push_warning("A apresentação 2.5D não conectou o personagem local; o mundo 2D continua como apresentação ativa.")
 	_adicionar_serpente_do_mundo()
+	print("MUNDO_DIAG 04: serpente do mundo adicionada")
 
 	var camera := jogador.get_node("Camera2D") as Camera2D
 	camera.limit_left = 0
@@ -254,6 +258,7 @@ func _ready() -> void:
 	_configurar_companheiro_ativo(snapshot)
 	_criar_hud_companheiro()
 	_atualizar_hud_companheiro(snapshot)
+	print("MUNDO_DIAG 05: HUD de companheiro configurado")
 
 	RedeMultiplayer.jogador_entrou_com_perfil_visual.connect(_adicionar_jogador_remoto)
 	RedeMultiplayer.perfil_personagem_recebido.connect(_ao_receber_perfil_companheiro)
@@ -280,6 +285,7 @@ func _ready() -> void:
 	_carregar_criaturas_persistentes(RedeMultiplayer.obter_criaturas_persistentes_publicas())
 	_carregar_individuos_grupos(RedeMultiplayer.obter_grupos_selvagens_publicos())
 	_carregar_mimicos(RedeMultiplayer.obter_mimicos_publicos())
+	print("MUNDO_DIAG 06: snapshots de criaturas carregados")
 
 	_adicionar_joystick()
 	if RedeMultiplayer.esta_em_sala_cooperativa():
@@ -288,6 +294,7 @@ func _ready() -> void:
 	_adicionar_interface_recompensas()
 	_adicionar_interface_domesticacao()
 	_adicionar_interface_serpente()
+	print("MUNDO_DIAG 07: interfaces de combate, recompensa, domesticacao e serpente adicionadas")
 	var interface_equipamentos = INTERFACE_EQUIPAMENTOS.new()
 	interface_equipamentos.name = "InterfaceInventarioEquipamentos"
 	add_child(interface_equipamentos)
@@ -309,6 +316,7 @@ func _ready() -> void:
 	_criar_interface_clinica()
 	_criar_interface_coleta_recursos()
 	_criar_interface_portas_estabelecimentos()
+	print("MUNDO_DIAG 08: interfaces de mundo e estabelecimentos adicionadas")
 	if not estabelecimento_atual_id.is_empty():
 		_abrir_apresentacao_interior(estabelecimento_atual_id)
 	RedeMultiplayer.resultado_coleta_recurso.connect(_ao_resultado_coleta_recurso)
@@ -316,6 +324,7 @@ func _ready() -> void:
 	RedeMultiplayer.resultado_venda_loja.connect(_ao_resultado_venda_loja)
 	RedeMultiplayer.resultado_tratamento_clinica.connect(_ao_resultado_tratamento_clinica)
 	queue_redraw()
+	print("MUNDO_DIAG 09: _ready concluido")
 
 
 ## Ativação explícita e segura da apresentação 2.5D.
