@@ -10,6 +10,7 @@ var _tempo_animacao := 0.0
 var _intensidade_movimento := 0.0
 ## Orientação cardinal persistente do ator no mapa.
 var direcao_atual := "frente"
+var _camada_rosto: Node2D
 const APRESENTACAO_ARMA = preload("res://scripts/apresentacao_arma.gd")
 var _apresentacao_arma: Node2D
 
@@ -25,6 +26,8 @@ func definir_movimento(intensidade: float, direcao: Vector2 = Vector2.ZERO) -> v
 		scale.x = -absf(scale.x)
 	elif direcao_atual == "direita":
 		scale.x = absf(scale.x)
+	if is_instance_valid(_camada_rosto):
+			_camada_rosto.visible = direcao_atual != "costas"
 	if is_instance_valid(_apresentacao_arma):
 		_apresentacao_arma.definir_direcao(direcao_atual)
 
@@ -43,6 +46,7 @@ func _process(delta: float) -> void:
 func configurar(perfil: Dictionary) -> void:
 	for filho in get_children():
 		filho.queue_free()
+	_camada_rosto = null
 	raca_id = str(perfil.get("racaId", "humano"))
 	sexo = str(perfil.get("sexo", "masculino"))
 	aparencia_id = str(perfil.get("aparenciaId", ""))
@@ -171,6 +175,12 @@ func _desenhar_detalhes_pixel() -> void:
 	_poligono([Vector2(-4, -7), Vector2(-2, -8), Vector2(-2, -2), Vector2(-4, -1)], pele.lightened(0.18))
 	_poligono([Vector2(3, -1), Vector2(5, -2), Vector2(4, 7), Vector2(2, 8)], sombra_pele)
 	_poligono([Vector2(-5, 2), Vector2(-3, 2), Vector2(-3, 8), Vector2(-5, 8)], sombra_pele)
+	# O rosto é uma camada separada: ao caminhar para longe da câmera superior,
+	# os traços frontais desaparecem sem apagar cabelo, crânio ou anatomia racial.
+	_camada_rosto = Node2D.new()
+	_camada_rosto.name = "CamadaRostoFrontal"
+	add_child(_camada_rosto)
+	_camada_rosto.visible = direcao_atual != "costas"
 	# Olhos, sobrancelhas e nariz permanecem visíveis sem elmo fechado.
 	if not "elmo_fechado" in aparencia_id:
 		var cor_olho := Color("#302c2b")
@@ -239,7 +249,10 @@ func _poligono(pontos: Array, cor: Color) -> void:
 	var forma := Polygon2D.new()
 	forma.polygon = PackedVector2Array(pontos)
 	forma.color = cor
-	add_child(forma)
+	if is_instance_valid(_camada_rosto):
+		_camada_rosto.add_child(forma)
+	else:
+		add_child(forma)
 
 func _desenhar_equipamentos() -> void:
 	# As peças ocupam somente a silhueta humana; orelhas, chifres, asas e caudas raciais permanecem visíveis.
