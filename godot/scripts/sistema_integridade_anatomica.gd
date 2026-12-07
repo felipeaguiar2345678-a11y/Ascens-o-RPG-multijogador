@@ -1,0 +1,113 @@
+extends RefCounted
+## Integridade anatômica autoritativa; não expõe números de partes ao HUD.
+const INTEGRO := "integro"
+const FERIDO := "ferido"
+const COMPROMETIDO := "comprometido"
+const DESTRUIDO := "destruido"
+const AMPUTADO := "amputado"
+
+static func preparar(criatura: Dictionary) -> Dictionary:
+	var r := criatura.duplicate(true)
+	var anatomia: Dictionary = r.get("anatomia", {}) if r.get("anatomia", {}) is Dictionary else {}
+	var partes: Array = r.get("partesCorporais", anatomia.get("partesCorporais", []))
+	var configs: Dictionary = anatomia.get("configuracaoPartes", {})
+	var estados: Dictionary = r.get("estadoAnatomicoPartes", {}).duplicate(true)
+	var base := maxi(1, int(ceil(float(maxi(1, int(r.get("vidaMaxima", 1)))) / float(maxi(1, partes.size())) * 0.60)))
+	var ids: Array[String] = []
+	for item in partes:
+		var id := str(item.get("id", "")) if item is Dictionary else str(item)
+		if id.is_empty() or ids.has(id):
+			continue
+		ids.append(id)
+		var cfg: Dictionary = configs.get(id, {})
+		if not estados.has(id):
+			estados[id] = {"dano":0, "estado":INTEGRO, "resistencia":maxi(1, int(cfg.get("resistencia", base)))}
+	r["partesCorporais"] = ids
+	r["estadoAnatomicoPartes"] = estados
+	_atualizar_resumo(r)
+	return r
+
+static func aplicar_impacto(criatura: Dictionary, dano: int, rng: RandomNumberGenerator, historico: Array = []) -> Dictionary:
+	var r := preparar(criatura)
+	var partes: Array = r.get("partesCorporais", [])
+	if partes.is_empty() or dano <= 0:
+		return r
+	var id := str(partes[rng.randi_range(0, partes.size() - 1)])
+	var estados: Dictionary = r["estadoAnatomicoPartes"].duplicate(true)
+	var estado: Dictionary = estados[id].duplicate(true)
+	var anterior := str(estado.get("estado", INTEGRO))
+	var total := int(estado.get("dano", 0)) + dano
+	var resistencia := maxi(1, int(estado.get("resistencia", 1)))
+	var anatomia: Dictionary = r.get("anatomia", {})
+	var configs: Dictionary = anatomia.get("configuracaoPartes", {})
+	var cfg: Dictionary = configs.get(id, {})
+	var novo := INTEGRO
+	if total >= resistencia:
+		novo = AMPUTADO if bool(cfg.get("podeSerAmputada", false)) and total >= int(ceil(float(resistencia) * 1.25)) else DESTRUIDO
+	elif total >= int(ceil(float(resistencia) * 0.65):
+		novo = COMPROMETIDO
+	elif total >= int(ceil(float(resistencia) * 0.30)):
+		novo = FERIDO
+	estado["dano"] = total
+	estado["estado"] = novo
+	estados[id] = estado
+	r["estadoAnatomicoPartes"] = estados
+	_atualizar_resumo(r)
+	if novo != anterior:
+		historico.append(_mensagem_estado(str(r.get("nome", "A criatura")), id, novo))
+	return r
+
+static func ataque_disponivel(criatura: Dictionary, ataque: Dictionary) -> bool:
+	var requisito := str(ataque.get("parteNecessaria", ""))
+	var requisitos: Array = ataque.get("partesNecessarias", [])
+	if not requisito.is_empty() and parte_inutilizada(criatura, requisito):
+		return false
+	for id in requisitos:
+		if parte_inutilizada(criatura, str(id)):
+			return false
+	return true
+
+static func parte_inutilizada(criatura: Dictionary, id: String) -> bool:
+	var estados: Dictionary = criatura.get("estadoAnatomicoPartes", {})
+	var estado: Dictionary = estados.get(id, {})
+	return str(estado.get("estado", INTEGRO)) in [DESTRUIDO, AMPUTADO]
+
+static func multiplicador_ataque(criatura: Dictionary) -> float:
+	var estados: Dictionary = criatura.get("estadoAnatomicoPartes", {})
+	var pernas_inutilizadas := 0
+	for id in estados:
+		var texto := str(id).to_lower()
+		if (texto.contains("perna") or texto.contains("pata")) and parte_inutilizada(criatura, str(id)):
+			pernas_inutilizadas += 1
+	return 0.75 if pernas_inutilizadas >= 2 else 0.90 if pernas_inutilizadas == 1 else 1.0
+
+static func multiplicador_agilidade(criatura: Dictionary) -> float:
+	var estados: Dictionary = criatura.get("estadoAnatomicoPartes", {})
+	var locomocao := 0
+	for id in estados:
+		var texto := str(id).to_lower()
+		if (texto.contains("perna") or texto.contains("pata") or texto.contains("asa")) and parte_inutilizada(criatura, str(id)):
+			locomocao += 1
+	return 0.55 if locomocao >= 2 else 0.78 if locomocao == 1 else 1.0
+
+static func _atualizar_resumo(criatura: Dictionary) -> void:
+	var estados: Dictionary = criatura.get("estadoAnatomicoPartes", {})
+	var danificadas: Array[String] = []
+	var intactas: Array[String] = []
+	var destruidas: Array[String] = []
+	for id in criatura.get("partesCorporais", []):
+		var situacao: Dictionary = estados.get(str(id), {})
+		var estado := str(situacao.get("estado", INTEGRO))
+		if estado == INTEGRO:
+			intactas.append(str(id))
+		else:
+			danificadas.append(str(id))
+		if estado in [DESTRUIDO, AMPUTADO]:
+			destruidas.append(str(id))
+	criatura["partesDanificadas"] = danificadas
+	criatura["partesIntactas"] = intactas
+	criatura["partesDestruidas"] = destruidas
+
+static func _mensagem_estado(nome: String, parte: String, estado: String) -> String:
+	var mensagens := {FERIDO:"foi ferida", COMPROMETIDO:"ficou comprometida", DESTRUIDO:"foi destruída", AMPUTADO:"foi amputada"}
+	return "%s: %s %s." % [nome, parte, str(mensagens.get(estado, "foi atingida"))]
