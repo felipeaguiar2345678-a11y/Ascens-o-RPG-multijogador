@@ -853,10 +853,9 @@ static func avaliar_postura_caca_individual(personalidade: Dictionary, papel: St
 			distancia_base = 68.0
 	var distancia := clampf(distancia_base + (prudencia - 1.0) * 92.0 - (agressividade - 1.0) * 28.0 - (coragem - 1.0) * 18.0, 18.0, 118.0)
 	var observacao := clampf((prudencia - 0.85) * 18.0 + (1.0 - coragem) * 8.0, 0.0, 12.0)
-	var limite_falhas := 3
-	if prudencia >= 1.28 and coragem <= 0.90:
-		limite_falhas = 2
 	var persistencia := clampf(1.0 + (coragem - 1.0) * 0.55 + (agressividade - 1.0) * 0.25 - (prudencia - 1.0) * 0.60, 0.65, 1.35)
+	var limite_falhas := 2 if persistencia < 0.82 else 3
+	var ritmo_aproximacao := clampf(1.0 + (agressividade - 1.0) * 0.25 + (coragem - 1.0) * 0.15 - (prudencia - 1.0) * 0.20, 0.75, 1.20)
 	if quantidade_aptos < 2:
 		deslocamento_lateral = 0.0
 		if papel in ["flanqueador", "bloqueador_de_rota"]:
@@ -867,6 +866,7 @@ static func avaliar_postura_caca_individual(personalidade: Dictionary, papel: St
 		"deslocamentoLateral":deslocamento_lateral,
 		"limiteFalhasIndividual":limite_falhas,
 		"persistencia":persistencia,
+		"ritmoAproximacao":ritmo_aproximacao,
 		"deveAbandonar":falhas_seguidas >= limite_falhas
 	}
 
