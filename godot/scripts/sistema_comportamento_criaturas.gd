@@ -432,6 +432,44 @@ static func ajustar_estrategia_com_memoria(estrategia_atual: Dictionary, memoria
 
 ## Filhotes recebem uma fração das tendências desenvolvidas pelos adultos.
 ## Só transmite tendências quando houve experiências recentes registradas pelo grupo.
+## Filhotes recebem apenas uma tendência indireta baseada em experiências recentes dos adultos.
+## Não herdam ferimentos físicos, raiva ou lembranças pessoais de um jogador específico.
+static func selecionar_aprendizado_anatomico_herdado(individuos: Array, agora_unix: int) -> Array:
+	var por_parte := {}
+	for membro in individuos:
+		if not (membro is Dictionary) or not bool(membro.get("vivo", true)) or bool(membro.get("domesticado", false)):
+			continue
+		var memorias_brutas: Variant = membro.get("aprendizadoAnatomicoIndividual", [])
+		if not (memorias_brutas is Array):
+			continue
+		for memoria in memorias_brutas:
+			if not (memoria is Dictionary):
+				continue
+			var parte := str(memoria.get("parteId", "")).strip_edges()
+			var horario := int(memoria.get("ultimaExperienciaUnix", 0))
+			if parte.is_empty() or horario <= 0 or horario > agora_unix or agora_unix - horario > 2592000:
+				continue
+			var atual: Dictionary = por_parte.get(parte, {"parteId":parte,"encontros":0,"ultimaExperienciaUnix":0})
+			atual["encontros"] = mini(9, int(atual.get("encontros", 0)) + maxi(1, int(memoria.get("encontros", 1))))
+			atual["ultimaExperienciaUnix"] = maxi(int(atual.get("ultimaExperienciaUnix", 0)), horario)
+			por_parte[parte] = atual
+	var resultado: Array = []
+	for parte in por_parte:
+		var registro: Dictionary = por_parte[parte]
+		resultado.append({
+			"parteId":str(registro.get("parteId", "")),
+			"encontros":mini(9, int(registro.get("encontros", 1))),
+			"ultimaExperienciaUnix":int(registro.get("ultimaExperienciaUnix", 0)),
+			"origemAprendizado":"heranca_familiar",
+			"confianca":0.35
+		})
+	resultado.sort_custom(func(a: Dictionary, c: Dictionary) -> bool:
+		if int(a.get("encontros", 0)) != int(c.get("encontros", 0)):
+			return int(a.get("encontros", 0)) > int(c.get("encontros", 0))
+		return int(a.get("ultimaExperienciaUnix", 0)) > int(c.get("ultimaExperienciaUnix", 0))
+	)
+	return resultado.slice(0, 6)
+
 static func herdar_tendencias_temperamentais(personalidade_base: Dictionary, individuos: Array, historico: Array, agora_unix: int) -> Dictionary:
 	var recente := false
 	for evento in historico:
