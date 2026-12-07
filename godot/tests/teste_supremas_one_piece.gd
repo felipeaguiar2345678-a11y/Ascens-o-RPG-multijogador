@@ -25,6 +25,7 @@ func _testar_identidade_completa_do_arsenal() -> void:
 	var Catalogo = preload("res://scripts/catalogo_armas_one_piece.gd")
 	var Identidade = preload("res://scripts/sistema_identidade_armas_one_piece.gd")
 	var total := 0
+	var CatalogoVisual = preload("res://scripts/catalogo_visual_equipamentos.gd")
 	for arma in Catalogo.listar_todas():
 		var id := str(arma.get("id", ""))
 		var perfil := Identidade.obter_perfil(id)
@@ -32,6 +33,8 @@ func _testar_identidade_completa_do_arsenal() -> void:
 		assert(not str(perfil.get("acabamento", "")).is_empty(), "Arma sem acabamento: %s" % id)
 		assert(not str(perfil.get("passiva", "")).is_empty(), "Arma sem passiva: %s" % id)
 		assert(not str(perfil.get("tecnica", "")).is_empty(), "Arma sem técnica: %s" % id)
+		assert(ResourceLoader.exists(CatalogoVisual.obter_caminho_equipado(id)), "Arma sem arte equipada: %s" % id)
+		assert(ResourceLoader.exists(CatalogoVisual.obter_caminho_miniatura(id)), "Arma sem miniatura: %s" % id)
 		if str(arma.get("raridade", "")) in ["lendaria", "mitica", "suprema"]:
 			var tecnica := Sistema.obter_dados(id)
 			assert(not tecnica.is_empty(), "Arma especial sem técnica Suprema: %s" % id)
@@ -46,7 +49,7 @@ func _testar_identidade_completa_do_arsenal() -> void:
 func _testar_regras_de_acesso() -> void:
 	assert(Sistema.pode_usar("murakumogiri"))
 	assert(Sistema.pode_usar("gryphon"))
-	assert(not Sistema.pode_usar("wado_ichimonji"))
+	assert(Sistema.pode_usar("wado_ichimonji"))
 	assert(Sistema.criar_estado("arma_inexistente").is_empty())
 
 func _testar_carga_por_turnos_e_acoes() -> void:
