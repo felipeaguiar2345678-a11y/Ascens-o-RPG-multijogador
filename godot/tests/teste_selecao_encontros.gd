@@ -100,6 +100,13 @@ func _initialize() -> void:
 	var repeticao_formacao := Selecao.montar_encontro_grupo(grupo_persistido, especie_grupal, 20261207)
 	if formacao.get("individuos", []) != repeticao_formacao.get("individuos", []):
 		_falhar("A mesma semente não reproduziu a formação persistida."); return
+	var formacao_invalida := Selecao.montar_encontro_grupo(
+		{"grupoId":"grupo_invalido","especieId":"lobos_teste","individuos":[{"individuoId":"lobo_x","vivo":true}]},
+		{"id":"lobos_teste","ecologia":{"formacaoCombate":{"tipo":"solitario","minimo":1,"maximo":1}}},
+		7
+	)
+	if bool(formacao_invalida.get("ok", false)):
+		_falhar("A seleção aceitou um tipo de formação social não reconhecido."); return
 	var especie_solitaria := {"id":"dragao_teste","ecologia":{}}
 	var grupo_dragao := {"grupoId":"dragao_solitario","especieId":"dragao_teste","individuos":[{"individuoId":"dragao_01","vivo":true},{"individuoId":"dragao_02","vivo":true}]}
 	var encontro_dragao := Selecao.montar_encontro_grupo(grupo_dragao, especie_solitaria, 5)
