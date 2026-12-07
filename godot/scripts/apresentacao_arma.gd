@@ -31,7 +31,39 @@ const PIVOS_EMPUNHADURA_NORMALIZADOS := {
 	"espada_madeira": Vector2(0.46, 0.68),
 	"lanca_freixo": Vector2(0.48, 0.72),
 	"cajado_raiz": Vector2(0.43, 0.71),
-	"arco_teixo": Vector2(0.28, 0.50)
+	"arco_teixo": Vector2(0.28, 0.50),
+	"adagas_galho": Vector2(0.48, 0.76),
+	"machado_carvalho": Vector2(0.49, 0.77),
+	"bastao_lunar": Vector2(0.48, 0.78),
+	"bastao_monge": Vector2(0.48, 0.78),
+	"cetro_brotos": Vector2(0.46, 0.76)
+}
+
+## Fallbacks por família para que armas novas não usem automaticamente o centro
+## da arte como empunhadura. São referências iniciais; cada arte final pode sobrescrever.
+const PIVOS_POR_CATEGORIA := {
+	"espada": Vector2(0.48, 0.78),
+	"espadas": Vector2(0.48, 0.78),
+	"espada_viva": Vector2(0.48, 0.78),
+	"espada_zou": Vector2(0.48, 0.78),
+	"espada_negra": Vector2(0.48, 0.78),
+	"nodachi": Vector2(0.49, 0.82),
+	"bengala_espada": Vector2(0.49, 0.80),
+	"par_de_espadas": Vector2(0.48, 0.76),
+	"conjunto_santoryu": Vector2(0.48, 0.76),
+	"machado": Vector2(0.48, 0.80),
+	"bisento": Vector2(0.49, 0.84),
+	"bastao": Vector2(0.49, 0.84),
+	"tridente": Vector2(0.49, 0.84),
+	"foices": Vector2(0.48, 0.76),
+	"garras": Vector2(0.48, 0.78),
+	"chicote": Vector2(0.12, 0.52),
+	"lanca": Vector2(0.49, 0.84),
+	"adaga": Vector2(0.48, 0.72),
+	"arco": Vector2(0.28, 0.50),
+	"cajado": Vector2(0.47, 0.82),
+	"orbe": Vector2(0.50, 0.50),
+	"arma": Vector2(0.50, 0.50)
 }
 
 ## Multiplicadores por família; IDs especiais podem sobrescrever estes valores.
@@ -90,6 +122,14 @@ static func obter_escala_visual(id: String) -> float:
 	var categoria := str(arma.get("categoria", ""))
 	return maxf(0.1, float(ESCALAS_CATEGORIA.get(categoria, 1.0)))
 
+static func obter_pivo_empunhadura(id: String) -> Vector2:
+	var chave := id.strip_edges().to_lower()
+	if PIVOS_EMPUNHADURA_NORMALIZADOS.has(chave):
+		return PIVOS_EMPUNHADURA_NORMALIZADOS[chave]
+	var arma := CatalogoArmas.obter(chave)
+	var categoria := str(arma.get("categoria", "arma"))
+	return PIVOS_POR_CATEGORIA.get(categoria, Vector2(0.5, 0.5))
+
 func possui_arte_equipada(id: String) -> bool:
 	var chave := id.strip_edges().to_lower()
 	var dados: Dictionary = CATALOGO_VISUAL.get(chave, {})
@@ -121,7 +161,7 @@ func ancorar_na_mao(posicao_mao: Vector2, angulo_braco: float, angulo_base: floa
 		# POSICOES_MAO era um deslocamento absoluto do corpo. Com o nó pai
 		# ancorado diretamente na mão, manter esse offset afastaria a empunhadura.
 		sprite_arma.rotation = float(ROTACOES.get(direcao, ROTACOES["costas"])) + (angulo_braco - angulo_base)
-		var pivo: Vector2 = PIVOS_EMPUNHADURA_NORMALIZADOS.get(arma_id, Vector2(0.5, 0.5))
+		var pivo := obter_pivo_empunhadura(arma_id)
 		if sprite_arma.texture != null:
 			var deslocamento_pivo := (pivo - Vector2(0.5, 0.5)) * Vector2(sprite_arma.texture.get_size()) * sprite_arma.scale
 			sprite_arma.position = -deslocamento_pivo.rotated(sprite_arma.rotation)
