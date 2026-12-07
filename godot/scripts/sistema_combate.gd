@@ -7,6 +7,7 @@ const SistemaVooCombate = preload("res://scripts/sistema_voo_combate.gd")
 const SistemaComportamentoCriaturas = preload("res://scripts/sistema_comportamento_criaturas.gd")
 const Equipamentos = preload("res://scripts/sistema_equipamentos.gd")
 const CatalogoArmasOnePiece = preload("res://scripts/catalogo_armas_one_piece.gd")
+const IdentidadeArmasOnePiece = preload("res://scripts/sistema_identidade_armas_one_piece.gd")
 const SistemaMaestriaArmas = preload("res://scripts/sistema_maestria_armas.gd")
 const SistemaSupremas = preload("res://scripts/sistema_supremas_one_piece.gd")
 const SistemaSupremasClasses = preload("res://scripts/sistema_supremas_classes.gd")
@@ -1490,50 +1491,52 @@ static func _obter_efeito_ataque_arma(arma_id: String, maestria: Dictionary = {}
 		arma = Equipamentos.obter(arma_id)
 	if arma.is_empty() or str(arma.get("tipo", "arma")) != "arma":
 		return {}
-	var efeito := ""
-	match arma_id:
-		"gryphon", "ace":
-			efeito = "haki_do_rei"
-		"murakumogiri":
-			efeito = "tremor"
-		"yoru":
-			efeito = "corte_negro"
-		"kikoku":
-			efeito = "energia_espacial"
-		"enma":
-			efeito = "haki_roxo"
-		"shodai_kitetsu", "nidai_kitetsu":
-			efeito = "energia_carmesim"
-		"tripla_katana", "espadas_vista":
-			efeito = "corte_triplo"
-		"wado_ichimonji", "durandal":
-			efeito = "corte_dourado"
-		"shusui":
-			efeito = "aura_negra"
-		"ame_no_habakiri":
-			efeito = "vento_celeste"
-		"raiu":
-			efeito = "raio_sombrio"
-		"soul_solid":
-			efeito = "chama_azul"
-		"pretzel":
-			efeito = "corte_doce"
-		"shirauo":
-			efeito = "corte_fino"
-		"oto":
-			efeito = "onda_sonica"
-		"kogarashi":
-			efeito = "vento_cortante"
-		"funkfreed":
-			efeito = "impacto_zou"
-		"yakuza_kasen":
-			efeito = "gravidade"
-		"espada_rayleigh":
-			efeito = "haki_dourado"
-		"espada_sukiyaki":
-			efeito = "energia_ancestral"
-		_:
-			efeito = "corte"
+	var perfil_one_piece := IdentidadeArmasOnePiece.obter_perfil(arma_id)
+	var efeito := str(perfil_one_piece.get("efeito", "")) if not perfil_one_piece.is_empty() else ""
+	if efeito.is_empty():
+		match arma_id:
+			"gryphon", "ace":
+				efeito = "haki_do_rei"
+			"murakumogiri":
+				efeito = "tremor"
+			"yoru":
+				efeito = "corte_negro"
+			"kikoku":
+				efeito = "energia_espacial"
+			"enma":
+				efeito = "haki_roxo"
+			"shodai_kitetsu", "nidai_kitetsu":
+				efeito = "energia_carmesim"
+			"tripla_katana", "espadas_vista":
+				efeito = "corte_triplo"
+			"wado_ichimonji", "durandal":
+				efeito = "corte_dourado"
+			"shusui":
+				efeito = "aura_negra"
+			"ame_no_habakiri":
+				efeito = "vento_celeste"
+			"raiu":
+				efeito = "raio_sombrio"
+			"soul_solid":
+				efeito = "chama_azul"
+			"pretzel":
+				efeito = "corte_doce"
+			"shirauo":
+				efeito = "corte_fino"
+			"oto":
+				efeito = "onda_sonica"
+			"kogarashi":
+				efeito = "vento_cortante"
+			"funkfreed":
+				efeito = "impacto_zou"
+			"yakuza_kasen":
+				efeito = "gravidade"
+			"espada_rayleigh":
+				efeito = "haki_dourado"
+			"espada_sukiyaki":
+				efeito = "energia_ancestral"
+			_:
+				efeito = "corte"
 	var raridade := str(arma.get("raridade", "comum"))
 	var nivel_maestria := clampi(int(maestria.get("nivel", 1)), 1, SistemaMaestriaArmas.NIVEL_MAXIMO)
 	var intensidade_base := 0.14 + float(nivel_maestria - 1) * 0.006
