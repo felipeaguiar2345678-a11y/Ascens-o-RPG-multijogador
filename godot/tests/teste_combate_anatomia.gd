@@ -156,12 +156,16 @@ func _initialize() -> void:
 	}
 	var rng_dragao := RandomNumberGenerator.new()
 	rng_dragao.seed = 12
-	var cauda_danificada := IntegridadeAnatomica.aplicar_impacto(dragao, 13, rng_dragao, [])
+	var log_anatomico: Array = []
+	var cauda_danificada := IntegridadeAnatomica.aplicar_impacto(dragao, 13, rng_dragao, log_anatomico)
 	if not IntegridadeAnatomica.parte_inutilizada(cauda_danificada, "cauda"):
 		_falhar("Uma cauda amputada precisa ficar inutilizada no estado autoritativo.")
 		return
-	if IntegridadeAnatomica.ataque_disponivel(cauda_danificada, {"id":"chicotada","parteNecessaria":"cauda"}):
+	if IntegridadeAnatomica.ataque_disponivel(cauda_danificada, {"id":"chicotada","parteNecessaria":"cauda"}) or IntegridadeAnatomica.ataque_disponivel(cauda_danificada, {"id":"chicotada_de_cauda"}):
 		_falhar("O dragão não pode continuar usando ataques que dependem da cauda amputada.")
+		return
+	if not log_anatomico.is_empty():
+		_falhar("O estado da parte deve ser percebido visualmente, sem mensagem textual de diagnóstico.")
 		return
 	var perna := {"id":"fera_pernas","vida":100,"vidaMaxima":100,"partesCorporais":["perna_dianteira"],"anatomia":{"configuracaoPartes":{"perna_dianteira":{"resistencia":10}}}}
 	var perna_danificada := IntegridadeAnatomica.aplicar_impacto(perna, 10, rng_dragao, [])
