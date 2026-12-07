@@ -3,6 +3,7 @@ class_name ApresentacaoArma
 
 const CatalogoVisual = preload("res://scripts/catalogo_visual_equipamentos.gd")
 const CatalogoArmas = preload("res://scripts/catalogo_armas_one_piece.gd")
+const IdentidadeOnePiece = preload("res://scripts/sistema_identidade_armas_one_piece.gd")
 
 ## Contrato único entre o item persistido, a miniatura do inventário e a arte equipada.
 ## As texturas finais são arquivos transparentes, preparados por arma; nenhum placeholder é desenhado.
@@ -156,6 +157,23 @@ func _atualizar_apresentacao() -> void:
 	sprite_arma.rotation = float(ROTACOES[direcao])
 	var escala := obter_escala_visual(arma_id)
 	sprite_arma.scale = Vector2.ONE * escala
+	_aplicar_acabamento_one_piece()
+ 
+## O material realça a lâmina com reflexo e cor de assinatura sem substituir a arte.
+func _aplicar_acabamento_one_piece() -> void:
+	if not is_instance_valid(sprite_arma):
+		return
+	var perfil := IdentidadeOnePiece.obter_perfil(arma_id)
+	if perfil.is_empty():
+		sprite_arma.material = null
+		return
+	var cor := Color(str(perfil.get("cor", "#d8e4ee")))
+	var material := ShaderMaterial.new()
+	material.shader = load("res://shaders/acabamento_arma_one_piece.gdshader") as Shader
+	material.set_shader_parameter("cor_assinatura", cor)
+	material.set_shader_parameter("intensidade", float(perfil.get("intensidade", 0.4)))
+	material.set_shader_parameter("raridade_especial", bool(perfil.get("especial", false)))
+	sprite_arma.material = material
 
 ## A arma acompanha a mão dominante na arena. O pivô normalizado de cada arte
 ## desloca o centro da textura para que a empunhadura coincida com a mão.
