@@ -82,7 +82,22 @@ func _executar() -> void:
 		_falhar("O mundo abriu sem carregar o mapa da Clareira Inicial.")
 		return
 
-	print("FLUXO DE ENTRADA OK: login -> criação de personagem -> mundo principal, jogador, avatar, câmera e mapa Tiled.")
+	# A troca de cena não basta: aguarda o primeiro desenho real do mundo.
+	await process_frame
+	await process_frame
+	await RenderingServer.frame_post_draw
+	if not mundo.is_visible_in_tree() or not jogador.is_visible_in_tree():
+		_falhar("O mundo ou o jogador não ficou visível após o primeiro desenho.")
+		return
+	if not camera.enabled or not camera.is_current():
+		_falhar("A câmera perdeu a ativação durante a primeira renderização.")
+		return
+	var tamanho_quadro := get_root().get_viewport().get_visible_rect().size
+	if tamanho_quadro.x <= 0.0 or tamanho_quadro.y <= 0.0:
+		_falhar("A janela não possui uma área de renderização válida.")
+		return
+
+	print("FLUXO DE ENTRADA OK: login -> criação -> mundo, jogador, avatar, câmera, mapa e primeiro quadro renderizado.")
 	quit(0)
 
 
