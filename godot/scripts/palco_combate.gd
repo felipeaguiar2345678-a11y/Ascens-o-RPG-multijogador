@@ -1726,7 +1726,7 @@ class FragmentoAnatomicoVisual extends Node2D:
 		elif cor_bruta is String:
 			cor_base = Color(str(cor_bruta))
 		var contorno := Color("#211b19", 0.95)
-		draw_ellipse(Vector2(2, 8), Vector2(12, 3), Color(0, 0, 0, 0.24))
+		draw_circle(Vector2(2, 8), 4.0, Color(0, 0, 0, 0.24))
 		if forma in ["alongada", "cauda", "membro"]:
 			var poligono := PackedVector2Array([Vector2(-17, -3), Vector2(-9, -7), Vector2(10, -4), Vector2(19, 0), Vector2(9, 5), Vector2(-12, 4)])
 			draw_colored_polygon(poligono, contorno)
