@@ -423,6 +423,20 @@ func _initialize() -> void:
 		_falhar("Temperamentos diferentes não produziram preferências táticas distintas."); return
 	if Comportamento.ajustar_estrategia_por_personalidade_caca("interceptar", {"prudencia":1.30,"coragem":0.70}, "solitario", 1) != "rastrear":
 		_falhar("Predador solitário prudente recebeu uma tática coordenada."); return
+	var postura_cautelosa := Comportamento.avaliar_postura_caca_individual({"prudencia":1.40,"coragem":0.78,"agressividade":0.82}, "rastreador", 1, 4)
+	var postura_ousada := Comportamento.avaliar_postura_caca_individual({"prudencia":0.78,"coragem":1.35,"agressividade":1.35}, "pressionador", 1, 4)
+	if float(postura_cautelosa.get("distanciaAproximacao", 0.0)) <= float(postura_ousada.get("distanciaAproximacao", 0.0)):
+		_falhar("O predador cauteloso não manteve maior distância de aproximação que o ousado."); return
+	if float(postura_cautelosa.get("tempoObservacao", 0.0)) <= float(postura_ousada.get("tempoObservacao", 0.0)):
+		_falhar("A prudência individual não aumentou o tempo de observação antes de avançar."); return
+	if not bool(postura_cautelosa.get("deveAbandonar", false)) or bool(postura_ousada.get("deveAbandonar", true)):
+		_falhar("A persistência individual não diferenciou a desistência após duas falhas."); return
+	var postura_solitario := Comportamento.avaliar_postura_caca_individual({"prudencia":1.0,"coragem":1.0,"agressividade":1.0}, "flanqueador", 0, 1)
+	if float(postura_solitario.get("deslocamentoLateral", -1.0)) != 0.0 or float(postura_solitario.get("distanciaAproximacao", 0.0)) < 72.0:
+		_falhar("Um predador solitário recebeu posicionamento lateral de uma função coordenada."); return
+	var postura_bando := Comportamento.avaliar_postura_caca_individual({"prudencia":1.0,"coragem":1.0,"agressividade":1.0}, "flanqueador", 0, 3)
+	if float(postura_bando.get("deslocamentoLateral", 0.0)) <= 0.0:
+		_falhar("O flanqueador não recebeu um deslocamento lateral físico."); return
 	print("TESTE DE COMPORTAMENTO DE CRIATURAS: aprovado.")
 	quit(0)
 func _falhar(mensagem: String) -> void:
