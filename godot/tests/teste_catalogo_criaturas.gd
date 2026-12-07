@@ -151,6 +151,44 @@ func _initialize() -> void:
 	if not repositorio.validar_criatura(criatura_anatomica):
 		_falhar("Rejeitou uma espécie com anatomia e materiais coerentes.")
 		return
+	# Habilidades estruturadas ligam a animação e o ataque a partes reais da anatomia.
+	var criatura_com_habilidade := criatura_anatomica.duplicate(true)
+	criatura_com_habilidade["habilidades"] = [{
+		"id":"sopro_de_cinzas",
+		"nome":"Sopro de Cinzas",
+		"parteAtaque":"nucleo",
+		"partesNecessarias":["nucleo"],
+		"animacaoId":"sopro_conico",
+		"perfilImpacto":"sopro_elemental",
+		"tipoAlcance":"area",
+		"tempoPreparacao":0.8,
+		"custoVigor":18,
+		"recuperacao":1.4,
+		"estadosPermitidos":["agressivo", "enfurecido"]
+	}]
+	if not repositorio.validar_criatura(criatura_com_habilidade):
+		_falhar("Rejeitou metadados válidos de uma habilidade anatômica.")
+		return
+	var habilidade_invalida := criatura_com_habilidade.duplicate(true)
+	habilidade_invalida["habilidades"][0]["parteAtaque"] = "asa"
+	if repositorio.validar_criatura(habilidade_invalida):
+		_falhar("Aceitou habilidade que depende de uma parte ausente da criatura.")
+		return
+	habilidade_invalida = criatura_com_habilidade.duplicate(true)
+	habilidade_invalida["habilidades"][0]["tipoAlcance"] = "alcance_inventado"
+	if repositorio.validar_criatura(habilidade_invalida):
+		_falhar("Aceitou tipo de alcance não reconhecido.")
+		return
+	habilidade_invalida = criatura_com_habilidade.duplicate(true)
+	habilidade_invalida["habilidades"][0]["tempoPreparacao"] = -0.5
+	if repositorio.validar_criatura(habilidade_invalida):
+		_falhar("Aceitou tempo de preparação negativo.")
+		return
+	habilidade_invalida = criatura_com_habilidade.duplicate(true)
+	habilidade_invalida["habilidades"].append(criatura_com_habilidade["habilidades"][0].duplicate(true))
+	if repositorio.validar_criatura(habilidade_invalida):
+		_falhar("Aceitou IDs duplicados de habilidades na mesma espécie.")
+		return
 	var anatomia_invalida := criatura_anatomica.duplicate(true)
 	anatomia_invalida["tabelaDrops"][0]["parteCorporal"] = "presas"
 	if repositorio.validar_criatura(anatomia_invalida):
