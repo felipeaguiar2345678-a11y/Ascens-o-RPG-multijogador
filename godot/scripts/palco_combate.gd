@@ -1626,6 +1626,18 @@ func _atualizar_posicao_arma_batalha() -> void:
 		if _saque_arma_ativo:
 			_arma_boca_santoryu.position = bainha_boca.lerp(ponto_boca, curva_saque)
 
+func _desenhar_perfil_boca_santoryu(pele: Color) -> void:
+	var cor_sombra := pele.darkened(0.28)
+	var cor_luz := pele.lightened(0.10)
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(2.0, -25.0), Vector2(6.0, -23.0), Vector2(8.0, -21.0),
+		Vector2(10.0, -19.5), Vector2(8.0, -18.0), Vector2(8.0, -16.0),
+		Vector2(5.0, -14.5), Vector2(1.0, -15.0)
+	]), cor_luz)
+	draw_line(Vector2(6.5, -19.0), Vector2(9.0, -19.5), cor_sombra, 1.0, true)
+	draw_line(Vector2(5.0, -16.5), Vector2(8.0, -16.8), cor_sombra, 0.8, true)
+	draw_circle(Vector2(5.5, -21.5), 0.65, cor_sombra)
+
 func _obter_cor_pele_batalha() -> Color:
 	match str(dados_visuais_jogador.get("racaId", "humano")):
 		"elfo":
@@ -1860,7 +1872,7 @@ func _desenhar_heroi(p: Vector2) -> void:
 	]), pele)
 	# Braços e pernas articulam a partir dos ombros e quadris, em vez de
 	# permanecerem como silhuetas rígidas durante golpes e esquivas.
-	var membros := obter_pose_membros_batalha(_tempo, _tempo_arma_normal, _tempo_suprema, _impacto if _lado_efeito == "heroi" else 0.0, _tipo_efeito if _lado_efeito == "heroi" else "neutro")
+	var membros := obter_pose_membros_batalha(_tempo, _tempo_arma_normal, _tempo_suprema, _impacto if _lado_efeito == "heroi" else 0.0, _tipo_efeito if _lado_efeito == "heroi" else "neutro", _santoryu_ativo)
 	var raiz_braco_esquerdo := Vector2(-8, -7)
 	var raiz_braco_direito := Vector2(8, -7)
 	var angulo_braco_esquerdo := float(membros.get("braco_esquerdo", -0.12))
@@ -1979,6 +1991,11 @@ func _desenhar_heroi(p: Vector2) -> void:
 			var angulo_mecha := sin(_tempo * (5.0 + float(indice_mecha) * 0.35) + fase_mecha) * 0.055
 			angulo_mecha += arrasto_cabelo * (0.7 + fracao_mecha * 0.18)
 			_desenhar_mecha_batalha(raiz_mecha, comprimento_mecha, angulo_mecha, cor_mecha.darkened(0.025 * indice_mecha))
+
+	# A Santoryu exige uma leitura de três quartos: o rosto vira para a lâmina
+	# presa entre os dentes, sem trocar a perspectiva geral da arena.
+	if _santoryu_ativo:
+		_desenhar_perfil_boca_santoryu(pele)
 
 	# Orelhas e chifres seguem os campos anatômicos salvos no perfil.
 	var orelhas_id := str(anatomia.get("orelhas", "humanas"))
