@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="256" viewBox="0 0 128 256">
+<defs>
+ <linearGradient id="enma" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#30243e"/><stop offset=".22" stop-color="#7550a1"/><stop offset=".48" stop-color="#e0c5f4"/><stop offset=".72" stop-color="#7d54a8"/><stop offset="1" stop-color="#292239"/></linearGradient>
+ <linearGradient id="grip" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#322b42"/><stop offset=".5" stop-color="#8a6a9c"/><stop offset="1" stop-color="#211d30"/></linearGradient>
+</defs>
+<g stroke-linejoin="round" stroke-linecap="round">
+ <path d="M64 8 Q57 29 58 56 L55 174 L64 194 L73 174 L70 56 Q71 29 64 8Z" fill="url(#enma)" stroke="#30233f" stroke-width="2.8"/>
+ <path d="M64 15 L65 169" stroke="#f1ddff" stroke-width="2" opacity=".9"/>
+ <path d="M60 42 L68 55 L60 68 L69 82 L59 96 L68 111 L58 126 L67 142" fill="none" stroke="#d8a9ff" stroke-width="1.5" opacity=".8"/>
+ <path d="M49 177 Q64 169 79 177 L77 189 Q64 197 51 189Z" fill="#c6a15c" stroke="#49354f" stroke-width="3"/>
+ <path d="M60 190 L68 190 L72 239 Q64 246 56 239Z" fill="url(#grip)" stroke="#292238" stroke-width="2.5"/>
+ <path d="M57 198 L70 205 M57 211 L70 218 M57 224 L70 232" stroke="#d6c0e4" stroke-width="3"/>
+ <path d="M57 198 L70 205 M57 211 L70 218 M57 224 L70 232" stroke="#5b426f" stroke-width="1.1"/>
+ <path d="M53 239 L75 239 L74 247 L54 247Z" fill="#c49b56" stroke="#473247" stroke-width="2"/>
+ <circle cx="64" cy="183" r="3.2" fill="#f2d4ff" stroke="#654c7d" stroke-width="1"/>
+</g></svg>
