@@ -1280,7 +1280,7 @@ func _reorganizar_papeis_caca(predador: Dictionary, grupo_alvo_id: String, agora
 	for i in range(membros.size()):
 		var membro: Dictionary = membros[i]
 		var estado := str(membro.get("estadoFisico", membro.get("estadoMundo", ""))).to_lower()
-		if bool(membro.get("vivo", true)) and not bool(membro.get("domesticado", false)) and not bool(membro.get("incapacitado", false)) and not bool(membro.get("desmaiado", false)) and estado not in ["incapacitado", "desmaiado"] and str(membro.get("faseVida", "adulto")) != "filhote":
+		if bool(membro.get("vivo", true)) and not bool(membro.get("domesticado", false)) and not bool(membro.get("incapacitado", false)) and not bool(membro.get("desmaiado", false)) and estado not in ["incapacitado", "desmaiado"] and str(membro.get("faseVida", "adulto")) != "filhote" and str(membro.get("desistiuCacaAlvoId", "")) != grupo_alvo_id:
 			aptos.append(i)
 	for i in range(membros.size()):
 		var membro: Dictionary = membros[i]
