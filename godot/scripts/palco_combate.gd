@@ -1343,6 +1343,35 @@ func _desenhar_efeito_suprema() -> void:
 	var pulso := sin(progresso * PI)
 	var centro := Vector2(size.x * 0.61, size.y * 0.57)
 	var tipo := str(_suprema_efeito.get("efeito", ""))
+	var cor_assinatura := Color(str(_suprema_efeito.get("corAssinatura", "#d8e4ee")))
+	if tipo == "asura_triplo":
+		for lamina in range(3):
+			var deslocamento := float(lamina - 1) * (12.0 + progresso * 10.0)
+			var inicio := centro + Vector2(-size.x * 0.28, 24.0 + deslocamento)
+			var fim := centro + Vector2(size.x * 0.30, -30.0 + deslocamento)
+			draw_line(inicio, fim, Color(cor_assinatura, 0.25 * (1.0 - progresso)), 9.0 - float(lamina) * 1.5)
+			draw_line(inicio, fim, Color("#f4ecff", 0.92 * (1.0 - progresso)), 2.8 - float(lamina) * 0.45)
+		for aura in range(3):
+			draw_arc(centro, 24.0 + float(aura) * 19.0 + progresso * 35.0, -0.8, PI + 0.8, 48, Color(cor_assinatura, 0.72 * (1.0 - progresso)), 2.4)
+		return
+	elif tipo in ["liberacao_enma", "corte_maldito"]:
+		for onda in range(5):
+			var raio := 12.0 + float(onda) * 12.0 + progresso * 28.0
+			draw_arc(centro, raio, -0.85, PI + 0.85, 40, Color(cor_assinatura, 0.82 * (1.0 - progresso)), 2.4)
+		for estilhaço in range(9):
+			var angulo := float(estilhaço) * TAU / 9.0 + progresso
+			var ponta := centro + Vector2(cos(angulo), sin(angulo)) * (32.0 + progresso * 42.0)
+			draw_line(centro, ponta, Color(cor_assinatura, 0.72 * (1.0 - progresso)), 1.7)
+		return
+	elif tipo == "sala_espacial":
+		for anel in range(4):
+			var raio := 18.0 + float(anel) * 17.0 + progresso * 24.0
+			draw_arc(centro, raio, progresso * 2.0 + float(anel), progresso * 2.0 + float(anel) + PI * 1.55, 48, Color(cor_assinatura, 0.8 * (1.0 - progresso)), 2.0)
+		draw_line(centro + Vector2(-size.x * 0.24, 0), centro + Vector2(size.x * 0.24, 0), Color("#d9f5ff", 0.7 * (1.0 - progresso)), 1.8)
+		return
+	elif tipo in ["corte_aquatico", "corte_chuva", "corte_duplo", "corte_giratorio", "corte_rapido", "corte_fino", "corte_puro", "corte_azul", "corte_onda", "vento_cortante", "corte_pesado", "impacto_pesado", "impacto_metalico", "impacto_mecanico", "corte_sombrio", "corte_sangrento", "corte_celestial", "corte_luminoso", "corte_forjado", "raio_dourado", "raio_sombrio", "corte_petalas", "corte_crocante", "geada_espiritual", "impacto_gelado", "corte_aereo", "onda_mochi", "chicote_energia", "aura_homonculus", "impacto_zou"]:
+		_desenhar_efeito_assinatura_arma(centro, progresso, tipo, 0.9 * (1.0 - progresso), cor_assinatura)
+		return
 	if tipo == "terremoto_dimensional":
 		# A Gura Gura distorce o espaço em camadas, como uma onda sísmica.
 		for camada in range(5):
