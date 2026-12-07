@@ -35,6 +35,17 @@ func _initialize() -> void:
 	if bool(emissor_morto.get("ok", true)):
 		_falhar("Um indivíduo morto conseguiu emitir sinal cultural."); return
 	var criatura := {"evolucao":{"mutacoes":[]}}
+	var criatura_alertada := {"evolucao":{"mutacoes":[]},"alertaCulturalAtual":memoria_irmao[0]}
+	var decisao_alerta := Comportamento.decidir(criatura_alertada, {"agoraUnix":9020})
+	if str(decisao_alerta.get("estado", "")) != Comportamento.OBSERVANDO_ALERTA:
+		_falhar("Criatura não entrou em vigilância após receber um alerta cultural válido."); return
+	decisao_alerta = Comportamento.decidir(criatura_alertada, {"agoraUnix":9181})
+	if str(decisao_alerta.get("estado", "")) != Comportamento.VAGANDO:
+		_falhar("Alerta cultural expirado continuou alterando o comportamento."); return
+	var alerta_incendio := {"evolucao":{"mutacoes":[]},"alertaCulturalAtual":{"perigo":"incendio","expiraUnix":9300}}
+	decisao_alerta = Comportamento.decidir(alerta_incendio, {"agoraUnix":9200,"temRotaSegura":true})
+	if str(decisao_alerta.get("estado", "")) != Comportamento.FUGINDO:
+		_falhar("Alerta de incêndio não levou a criatura a procurar uma rota segura."); return
 	var resultado := Comportamento.decidir(criatura, {"ameacaPresente":true,"distanciaAmeaca":50.0,"forcaCriatura":10.0,"forcaAmeaca":20.0})
 	if resultado.get("estado") != Comportamento.FUGINDO:
 		_falhar("Não fugiu de ameaça mais forte."); return
