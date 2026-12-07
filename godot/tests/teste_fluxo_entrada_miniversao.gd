@@ -71,6 +71,7 @@ func _executar() -> void:
 	var mapa := mundo.get_node_or_null("VegetacaoMapaTiled")
 	if mapa == null or not bool(mapa.get("esta_carregado")):
 		_falhar("O mundo abriu sem carregar o mapa da Clareira Inicial.")
+		return
 
 	print("FLUXO DE ENTRADA OK: login -> criação de personagem -> mundo principal, jogador, avatar, câmera e mapa Tiled.")
 	quit(0)
