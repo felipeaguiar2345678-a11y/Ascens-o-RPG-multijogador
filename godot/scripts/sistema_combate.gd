@@ -161,6 +161,7 @@ static func criar_estado(perfil: Dictionary, criatura: Dictionary, contexto_cicl
 			"estadoVoo": str(criatura.get("estadoVoo", SistemaVooCombate.SOLO)),
 			"altitudeCombate": clampf(float(criatura.get("altitudeCombate", 0.0)), 0.0, 1.0),
 			"estadoAnatomicoPartes": (criatura.get("estadoAnatomicoPartes", criatura.get("anatomiaPartes", {})) if criatura.get("estadoAnatomicoPartes", criatura.get("anatomiaPartes", {})) is Dictionary else {}).duplicate(true),
+			"quedaVisual": (criatura.get("quedaVisual", {}) if criatura.get("quedaVisual", {}) is Dictionary else {}).duplicate(true),
 			"defendendo": false, "esquivando": false
 		},
 		"invocacao": invocacao_estado,
@@ -205,7 +206,7 @@ static func criar_estado_grupo(perfil: Dictionary, criaturas: Array, contexto_ci
 		inimigo_estado["grupoId"] = str(criatura.get("grupoId", ""))
 		inimigo_estado["especieId"] = str(criatura.get("especieId", criatura.get("id", "")))
 		inimigo_estado["vida"] = clampi(int(criatura.get("vida", inimigo_estado.get("vidaMaxima", 1))), 1, int(inimigo_estado.get("vidaMaxima", 1)))
-		for campo_individual in ["dadosIndividuo", "mutacoes", "formaAtualId", "historicoIndividuo", "identidadeVisual", "anatomia", "partesCorporais", "padroesAtaque", "tipoCorpo", "porte", "elemento", "podeVoar", "perfilVoo", "temperamento", "comportamento", "distanciaJogador", "estadoVoo", "altitudeCombate", "estadoAnatomicoPartes", "anatomiaPartes"]:
+		for campo_individual in ["dadosIndividuo", "mutacoes", "formaAtualId", "historicoIndividuo", "identidadeVisual", "anatomia", "partesCorporais", "padroesAtaque", "tipoCorpo", "porte", "elemento", "podeVoar", "perfilVoo", "temperamento", "comportamento", "distanciaJogador", "estadoVoo", "altitudeCombate", "estadoAnatomicoPartes", "anatomiaPartes", "quedaVisual"]:
 			if criatura.has(campo_individual):
 				var valor_individual: Variant = criatura[campo_individual]
 				inimigo_estado[campo_individual] = valor_individual.duplicate(true) if valor_individual is Dictionary or valor_individual is Array else valor_individual
