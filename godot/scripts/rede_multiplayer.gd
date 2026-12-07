@@ -7708,12 +7708,14 @@ func _atualizar_intencoes_caca_jogadores(grupo: Dictionary, agora_unix: int) -> 
 		if not melhor_decisao.is_empty():
 			var estado_caca := str(melhor_decisao.get("estado", "perseguindo"))
 			var caca_anterior: Dictionary = individuo.get("cacaJogador", {}) if individuo.get("cacaJogador", {}) is Dictionary else {}
+			var configuracao_caca: Dictionary = ecologia.get("cacaJogadores", {}) if ecologia.get("cacaJogadores", {}) is Dictionary else {}
 			var novo_estado := {
 				"estado":estado_caca,
 				"uidAlvo":melhor_uid,
 				"posicaoAlvo":{"x":melhor_posicao.x,"y":melhor_posicao.y},
 				"sentido":str(melhor_decisao.get("sentido", "visao")),
-				"iniciadoUnix":int(caca_anterior.get("iniciadoUnix", agora_unix)),
+				"velocidade":clampf(float(configuracao_caca.get("velocidadePerseguicao", 30.0)), 12.0, 55.0),
+				"iniciadoUnix":int(caca_anterior.get("iniciadoUnix", agora_unix)) if str(caca_anterior.get("uidAlvo", "")) == melhor_uid else agora_unix,
 				"expiraUnix":agora_unix + 5
 			}
 			if caca_anterior != novo_estado:
