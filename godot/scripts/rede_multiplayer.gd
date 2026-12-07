@@ -7714,10 +7714,10 @@ func _atualizar_intencoes_caca_jogadores(grupo: Dictionary, agora_unix: int) -> 
 				individuo["cacaJogador"] = novo_estado
 				mudou = true
 		elif individuo.has("cacaJogador"):
-			var caca_atual: Dictionary = individuo.get("cacaJogador", {})
-			if int(caca_atual.get("expiraUnix", 0)) < agora_unix:
-				individuo.erase("cacaJogador")
-				mudou = true
+			# Sem percepção válida, interrompe a perseguição: não segue um alvo que
+			# entrou em combate, saiu do habitat, desconectou ou alcançou área segura.
+			individuo.erase("cacaJogador")
+			mudou = true
 		individuos[indice] = individuo
 	if mudou:
 		grupo["individuos"] = individuos
