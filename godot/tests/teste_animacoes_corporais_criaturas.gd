@@ -140,7 +140,35 @@ func _initialize() -> void:
 		_falhar("O tronco deve deslocar o apoio para o lado direito preservado.")
 		return
 	quadrupede.queue_free()
-	print("ANIMACOES_CORPORAIS_OK: mordida, chicotada, emboscada, ferimentos, amputações e compensação.")
+	# Máquina aérea: saída da arena, retorno elemental e limite real de alcance.
+	var voo := preload("res://scripts/sistema_voo_combate.gd")
+	var dragao_voador := {"tipoCorpo":"alado","podeVoar":true,"vida":120,"vidaMaxima":120,"estadoAnatomicoPartes":{}}
+	var estado_voo: Dictionary = voo.criar_estado(dragao_voador)
+	estado_voo = voo.transicionar(estado_voo, "decolar")
+	estado_voo = voo.transicionar(estado_voo, "sumir")
+	if str(estado_voo.get("estadoVoo", "")) != voo.FORA_DA_ARENA:
+		_falhar("A criatura deve poder sair da arena durante o voo.")
+		return
+	if voo.pode_ser_atingida_por_acao(estado_voo, "ataque"):
+		_falhar("Ataque físico corpo a corpo não pode atingir criatura fora da arena.")
+		return
+	if not voo.pode_ser_atingida_por_acao(estado_voo, "magia"):
+		_falhar("Magia à distância deve continuar podendo alcançar criatura aérea.")
+		return
+	estado_voo = voo.transicionar(estado_voo, "retornar", "fogo")
+	if str(estado_voo.get("ataqueAereoPendente", "")) != "rajada_fogo":
+		_falhar("Dragão de fogo deve retornar com ataque de chamas.")
+		return
+	var asa_ferida := {
+		"vida":120,"vidaMaxima":120,"estadoVoo":voo.RETORNANDO,
+		"estadoAnatomicoPartes":{"asa_esquerda":{"estado":"ferido"}}
+	}
+	var queda: Dictionary = voo.aplicar_falha_aerea(asa_ferida, 0.85)
+	if str(queda.get("estadoVoo", "")) != voo.ATORDOADO or int(queda.get("vida", 120)) >= 120 or int(queda.get("turnosAtordoado", 0)) != 1:
+		_falhar("Asa ferida durante voo deve provocar queda, dano e atordoamento.")
+		return
+	print("ANIMACOES_CORPORAIS_OK: anatomia, apoio, voo, alcance aéreo e queda.")
+
 	quit(0)
 
 func _falhar(mensagem: String) -> void:
