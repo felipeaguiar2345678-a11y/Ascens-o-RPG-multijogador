@@ -1163,7 +1163,12 @@ static func _obter_ataque_especial_para_impacto(inimigo: Dictionary, historico: 
 		var pendente: Dictionary = inimigo.get("ataqueEspecialPreparando", {}).duplicate(true)
 		inimigo.erase("ataqueEspecialPreparando")
 		var ataque_aereo_pendente := bool(pendente.get("ataqueAereo", false))
+		var estado_visual_ataque := str(inimigo.get("estadoVoo", SistemaVooCombate.SOLO))
+		var altitude_visual_ataque := float(inimigo.get("altitudeCombate", 0.0))
 		if ataque_aereo_pendente:
+			# A resolução mecânica encerra o voo; o evento visual ainda reproduz o mergulho de entrada.
+			estado_visual_ataque = SistemaVooCombate.MERGULHANDO
+			altitude_visual_ataque = 0.25
 			inimigo["estadoVoo"] = SistemaVooCombate.SOLO
 			inimigo["altitudeCombate"] = 0.0
 			inimigo["ataqueAereoPendente"] = ""
@@ -1171,6 +1176,8 @@ static func _obter_ataque_especial_para_impacto(inimigo: Dictionary, historico: 
 		return {
 			"preparando": false,
 			"ataqueAereo": ataque_aereo_pendente,
+			"estadoVooVisual": estado_visual_ataque,
+			"altitudeVisual": altitude_visual_ataque,
 			"perfilImpacto": str(pendente.get("perfilImpacto", "")),
 			"multiplicador": float(pendente.get("multiplicador", 1.0)),
 			"nome": str(pendente.get("nome", "ataque especial")),
