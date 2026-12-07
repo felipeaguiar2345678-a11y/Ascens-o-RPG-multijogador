@@ -132,6 +132,26 @@ func _executar() -> void:
 		_falhar("O alerta de mundo não deve aparecer dentro da arena de combate.")
 		return
 	visual_alerta.free()
+	var visual_bote := VisualCriaturaMapa.new()
+	visual_bote.configurar({"id":"predador_emboscada_teste","nome":"Predador","especieId":"lobo_sombrio","tipoCorpo":"quadrupede"})
+	visual_bote.comportamento = "preparando_emboscada"
+	if bool(visual_bote.call("deve_exibir_alerta_perseguicao")):
+		_falhar("O predador precisa continuar sem alerta durante a preparação da emboscada.")
+		return
+	if not bool(visual_bote.call("executar_ataque_autonomo", "emboscada", "evento_bote_001", -1.0, 0.42)):
+		_falhar("O evento autoritativo deve iniciar a animação curta de revelação da emboscada.")
+		return
+	var tempo_bote_inicial := float(visual_bote.get("_tempo_ataque_autonomo"))
+	if str(visual_bote.get("_tipo_ataque_autonomo")) != "emboscada" or tempo_bote_inicial <= 0.0:
+		_falhar("A revelação deve usar o movimento próprio de emboscada, sem mudar o estado furtivo antes do encontro.")
+		return
+	if bool(visual_bote.call("executar_ataque_autonomo", "perseguicao", "evento_bote_001", 1.0, 0.42)) or not is_equal_approx(float(visual_bote.get("_tempo_ataque_autonomo")), tempo_bote_inicial):
+		_falhar("Um evento repetido não pode reiniciar nem substituir a animação já recebida.")
+		return
+	if not bool(visual_bote.call("executar_ataque_autonomo", "perseguicao", "evento_bote_002", 1.0, 0.30)) or str(visual_bote.get("_tipo_ataque_autonomo")) != "perseguicao":
+		_falhar("A perseguição aberta deve ter um bote próprio e um novo ID de evento.")
+		return
+	visual_bote.free()
 	var visual_mapa := VisualCriaturaMapa.new()
 	visual_mapa.configurar({"id":"aranha_teste","nome":"Aranha Arcana","especieId":"especie_001","tipoCorpo":"inseto","habitat":"copa_arvores","bioma":"bosque_nevoento","identidadeVisual":{"corBase":"#9b65bd"},"mutacoes":[{"id":"olhos_arcanos"}]})
 	var visual_anatomico := VisualCriaturaMapa.new()
