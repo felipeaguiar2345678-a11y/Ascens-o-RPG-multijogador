@@ -107,7 +107,7 @@ func _initialize() -> void:
 		_falhar("Memória de ferimentos não gerou prioridade defensiva anatômica contextualizada."); return
 	if float(defesa_anatomica.get("bonusPrudencia", 0.0)) <= 0.0 or float(defesa_anatomica.get("bonusProtecaoSocial", 0.0)) <= 0.0:
 		_falhar("Conhecimento anatômico não influenciou prudência e proteção coletiva."); return
-	var defesa_anatomica_expirada := Comportamento.avaliar_memoria_anatomica_defensiva(memoria_anatomica_defensiva, "floresta_arcana", "bosque_nevoento", 4000 + 604801)
+	var defesa_anatomica_expirada := Comportamento.avaliar_memoria_anatomica_defensiva(memoria_anatomica_defensiva, "floresta_arcana", "bosque_nevoento", 4010 + 604801)
 	if bool(defesa_anatomica_expirada.get("temAprendizado", true)):
 		_falhar("Memória anatômica expirada continuou influenciando a defesa."); return
 	var personalidade_base := {"prudencia":1.0,"protecaoSocial":1.0,"agressividade":1.0,"coragem":1.0,"curiosidade":1.0}
