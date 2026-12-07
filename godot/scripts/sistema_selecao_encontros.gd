@@ -138,7 +138,6 @@ static func montar_encontro_grupo(grupo: Dictionary, especie: Dictionary, sement
 	rng.seed = semente
 	var quantidade := rng.randi_range(quantidade_minima, quantidade_maxima)
 	var lider_id := str(grupo.get("liderAtual", {}).get("individuoId", ""))
-	vivos.shuffle()
 	var selecionados: Array = []
 	if not lider_id.is_empty():
 		for indice in range(vivos.size()):
@@ -147,7 +146,9 @@ static func montar_encontro_grupo(grupo: Dictionary, especie: Dictionary, sement
 				vivos.remove_at(indice)
 				break
 	while selecionados.size() < quantidade and not vivos.is_empty():
-		selecionados.append(vivos.pop_back())
+		var indice_sorteado := rng.randi_range(0, vivos.size() - 1)
+		selecionados.append(vivos[indice_sorteado])
+		vivos.remove_at(indice_sorteado)
 	var resultado: Array = []
 	for individuo in selecionados:
 		var combatente: Dictionary = especie.duplicate(true)
