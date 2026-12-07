@@ -252,6 +252,47 @@ static func calcular_ponto_interceptacao(posicao_atual: Vector2, posicao_anterio
 	return {"valido":deslocamento.length() >= 1.0,"ponto":ponto,"velocidade":velocidade}
 
 
+## Define papéis de caça apenas quando a espécie declara uma organização compatível.
+## Espécies sem perfil explícito permanecem com perseguição simples, sem táticas de bando inventadas.
+static func selecionar_papeis_caca(perfil: String, estrategia: String, quantidade: int) -> Array[String]:
+	var papeis: Array[String] = []
+	var total := clampi(quantidade, 0, 40)
+	if total <= 0:
+		return papeis
+	match perfil:
+		"bando_terrestre":
+			papeis.append("rastreador")
+			if total >= 2:
+				papeis.append("interceptador" if estrategia == "interceptar" else "flanqueador")
+			for i in range(2, total):
+				papeis.append("pressionador")
+		"emboscador":
+			papeis.append("emboscador")
+			if total >= 2:
+				papeis.append("bloqueador_de_rota")
+			for i in range(2, total):
+				papeis.append("apoio_de_emboscada")
+		"aracnideo":
+			papeis.append("tecedor_de_rota")
+			if total >= 2:
+				papeis.append("emboscador")
+			for i in range(2, total):
+				papeis.append("bloqueador_de_rota")
+		"predador_aereo":
+			papeis.append("observador_aereo")
+			if total >= 2:
+				papeis.append("mergulhador")
+			for i in range(2, total):
+				papeis.append("perseguidor_aereo")
+		"solitario":
+			papeis.append("cacador_solitario")
+		_:
+			papeis.append("rastreador")
+			for i in range(1, total):
+				papeis.append("acompanhar_sem_cercar")
+	return papeis
+
+
 static func avaliar_aprendizado_cacada(memoria: Array, especie_presa_id: String, ecossistema_id: String, bioma: String, agora_unix: int) -> Dictionary:
 	if especie_presa_id.is_empty() or ecossistema_id.is_empty() or bioma.is_empty() or agora_unix <= 0:
 		return {"temAprendizado":false,"estrategiaPreferida":"","confianca":0.0,"experiencias":0}
