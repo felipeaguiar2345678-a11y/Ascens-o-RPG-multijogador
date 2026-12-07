@@ -97,6 +97,19 @@ func _initialize() -> void:
 	var memoria_expirada := Comportamento.selecionar_aprendizado_defensivo_herdado(memoria_defensiva_teste, 2000 + 604801)
 	if not memoria_expirada.is_empty():
 		_falhar("Filhote herdou conhecimento defensivo expirado."); return
+	var memoria_anatomica_defensiva := [
+		{"tipo":"alerta_perigo","perigo":"invasor","ecossistemaId":"floresta_arcana","bioma":"bosque_nevoento","encontroId":"ferimento_cauda","partesDanificadasObservadas":["cauda"],"horarioUnix":4000},
+		{"tipo":"alerta_perigo","perigo":"invasor","ecossistemaId":"floresta_arcana","bioma":"bosque_nevoento","encontroId":"ferimento_asa","partesDanificadasObservadas":["asa"],"horarioUnix":4010},
+		{"tipo":"alerta_perigo","perigo":"invasor","ecossistemaId":"outro_ecossistema","encontroId":"fora_area","partesDanificadasObservadas":["olho"],"horarioUnix":4010}
+	]
+	var defesa_anatomica := Comportamento.avaliar_memoria_anatomica_defensiva(memoria_anatomica_defensiva, "floresta_arcana", "bosque_nevoento", 4020)
+	if not bool(defesa_anatomica.get("temAprendizado", false)) or str(defesa_anatomica.get("postura", "")) != "proteger_retaguarda" or not defesa_anatomica.get("partesConhecidas", []).has("asa") or not defesa_anatomica.get("partesConhecidas", []).has("cauda"):
+		_falhar("Memória de ferimentos não gerou prioridade defensiva anatômica contextualizada."); return
+	if float(defesa_anatomica.get("bonusPrudencia", 0.0)) <= 0.0 or float(defesa_anatomica.get("bonusProtecaoSocial", 0.0)) <= 0.0:
+		_falhar("Conhecimento anatômico não influenciou prudência e proteção coletiva."); return
+	var defesa_anatomica_expirada := Comportamento.avaliar_memoria_anatomica_defensiva(memoria_anatomica_defensiva, "floresta_arcana", "bosque_nevoento", 4000 + 604801)
+	if bool(defesa_anatomica_expirada.get("temAprendizado", true)):
+		_falhar("Memória anatômica expirada continuou influenciando a defesa."); return
 	var personalidade_base := {"prudencia":1.0,"protecaoSocial":1.0,"agressividade":1.0,"coragem":1.0,"curiosidade":1.0}
 	var adultos_aprendidos := [
 		{"vivo":true,"faseVida":"adulto","personalidadeIndividual":{"prudencia":1.30,"protecaoSocial":1.20,"agressividade":0.80,"coragem":1.10,"curiosidade":1.20}},
