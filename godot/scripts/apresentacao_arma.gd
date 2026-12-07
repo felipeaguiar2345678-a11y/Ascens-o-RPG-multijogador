@@ -102,3 +102,10 @@ func _atualizar_apresentacao() -> void:
 	sprite_arma.rotation = float(ROTACOES[direcao])
 	var escala := obter_escala_visual(arma_id)
 	sprite_arma.scale = Vector2.ONE * escala
+
+## A arma acompanha a mão dominante na arena. A textura mantém seu pivô central
+## original; somente a posição e a rotação acompanham a articulação do braço.
+func ancorar_na_mao(posicao_mao: Vector2, angulo_braco: float, angulo_base: float = 0.12) -> void:
+	position = posicao_mao
+	if is_instance_valid(sprite_arma):
+		sprite_arma.rotation = float(ROTACOES.get(direcao, ROTACOES["costas"])) + (angulo_braco - angulo_base)
