@@ -36,6 +36,25 @@ func _executar() -> void:
 		_falhar("A escala neutra do humano foi alterada.")
 		return
 
+	# A pose da arena deve respirar em repouso e reagir ao impacto sem
+	# deslocar inimigos nem alterar qualquer dado lógico do combate.
+	var pose_repouso: Dictionary = PALCO_COMBATE.obter_pose_corporal_batalha(0.0, 0.0, "inimigo", "fisico")
+	var pose_em_movimento: Dictionary = PALCO_COMBATE.obter_pose_corporal_batalha(1.2, 0.0, "inimigo", "fisico")
+	var pose_impacto: Dictionary = PALCO_COMBATE.obter_pose_corporal_batalha(1.2, 1.0, "heroi", "fisico")
+	var pose_critico: Dictionary = PALCO_COMBATE.obter_pose_corporal_batalha(1.2, 1.0, "heroi", "critico")
+	if pose_repouso.get("escala", Vector2.ONE) == pose_em_movimento.get("escala", Vector2.ONE):
+		_falhar("A pose de batalha não apresenta respiração sutil em repouso.")
+		return
+	if pose_impacto.get("deslocamento", Vector2.ZERO) == pose_em_movimento.get("deslocamento", Vector2.ZERO):
+		_falhar("O herói não reage visualmente ao receber impacto.")
+		return
+	if pose_em_movimento.get("deslocamento", Vector2.ZERO) != pose_repouso.get("deslocamento", Vector2.ZERO) and pose_em_movimento.get("deslocamento", Vector2.ZERO).x != 0.0:
+		_falhar("A oscilação de espera deslocou o herói lateralmente sem impacto.")
+		return
+	if absf(float(pose_critico.get("rotacao", 0.0))) <= absf(float(pose_impacto.get("rotacao", 0.0))):
+		_falhar("O impacto crítico não produz reação visual mais intensa.")
+		return
+
 	var combinacoes := 0
 	for raca_id in CATALOGO.RACAS.keys():
 		for sexo_id in ["masculino", "feminino"]:
