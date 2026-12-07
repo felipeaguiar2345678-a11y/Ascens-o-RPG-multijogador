@@ -560,8 +560,10 @@ func registrar_perseguicao_de_fauna_migrante(grupo_presa_id: String, agora_unix:
 			continue
 		# A preferência só é calculada a partir de tentativas contra esta espécie,
 		# neste ecossistema e bioma; o grupo não generaliza para presas desconhecidas.
+		var memoria_cacada_bruta: Variant = predador.get("memoriaCacada", [])
+		var memoria_cacada: Array = memoria_cacada_bruta if memoria_cacada_bruta is Array else []
 		var aprendizado_caca: Dictionary = SISTEMA_COMPORTAMENTO.avaliar_aprendizado_cacada(
-			predador.get("memoriaCacada", []), str(especie_presa.get("id", "")),
+			memoria_cacada, str(especie_presa.get("id", "")),
 			str(predador.get("ecossistemaId", "")), str(predador.get("bioma", "")), agora_unix
 		)
 		var estrategia_caca := "perseguir"
@@ -631,8 +633,9 @@ func avancar_perseguicoes(delta_segundos: float, agora_unix: int, recuperar_offl
 			perseguicao["estado"] = "perdeu_rastro"
 			perseguicao["encerradaUnix"] = agora_unix
 			predador["perseguicaoAtual"] = perseguicao
-			if grupos.has(alvo_id):
-				_registrar_aprendizado_cacada(predador, grupos[alvo_id], "perdeu_rastro", agora_unix)
+			var presa_desaparecida: Dictionary = grupos[alvo_id] if grupos.has(alvo_id) else {"especieId":str(perseguicao.get("especieAlvoId", ""))}
+			if not str(presa_desaparecida.get("especieId", "")).is_empty():
+				_registrar_aprendizado_cacada(predador, presa_desaparecida, "perdeu_rastro", agora_unix)
 			grupos[predador_id] = predador
 			houve_mudanca = true
 			continue
