@@ -138,10 +138,29 @@ func _executar() -> void:
 			_falhar("O dano não transmitiu impulso físico às mechas.")
 			return
 		var primeira_mecha := cabelo_fisico.get_child(0) as Node2D
-		for quadro in range(8):
+		var cadeias: Array = avatar_teste.get("_mechas_fisicas")
+		if cadeias.is_empty():
+			_falhar("O avatar não registrou suas cadeias articuladas de cabelo.")
+			return
+		for cadeia_registro in cadeias:
+			var segmentos: Array = cadeia_registro.get("segmentos", [])
+			if segmentos.size() < 2:
+				_falhar("Uma mecha não possui segmentos articulados suficientes.")
+				return
+			for segmento_registro in segmentos:
+				if not is_instance_valid(segmento_registro.get("no") as Node2D):
+					_falhar("Um segmento físico perdeu sua articulação visual.")
+					return
+		for quadro in range(12):
 			await process_frame
 		if absf(primeira_mecha.rotation) <= 0.0001:
 			_falhar("As mechas não responderam fisicamente após receber impulso.")
+			return
+		var primeira_cadeia: Array = cadeias[0].get("segmentos", [])
+		var angulo_raiz := float((primeira_cadeia[0].get("no") as Node2D).rotation)
+		var angulo_ponta := float((primeira_cadeia[primeira_cadeia.size() - 1].get("no") as Node2D).rotation)
+		if absf(angulo_raiz - angulo_ponta) <= 0.00001:
+			_falhar("A ponta do cabelo não apresentou atraso independente da raiz.")
 			return
 	avatar_teste.queue_free()
 	print("CRIACAO_DIRETA_DIAG 03: controles, prévia, nove raças, dois sexos, orientações e física capilar validados")
