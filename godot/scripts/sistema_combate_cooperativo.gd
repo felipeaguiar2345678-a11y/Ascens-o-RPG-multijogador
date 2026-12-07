@@ -217,10 +217,10 @@ static func criar_estado(criatura: Dictionary, participantes: Array) -> Dictiona
 	}
 
 
-## Cria encontro cooperativo contra até três indivíduos reais.
+## Cria encontro cooperativo contra até dez indivíduos reais.
 ## O primeiro inimigo mantém o campo legado "criatura" para clientes antigos.
 static func criar_estado_grupo(criaturas: Array, participantes: Array) -> Dictionary:
-	if criaturas.is_empty() or criaturas.size() > 3:
+	if criaturas.is_empty() or criaturas.size() > 10:
 		return {}
 	var estado := criar_estado(criaturas[0], participantes)
 	if estado.is_empty():
