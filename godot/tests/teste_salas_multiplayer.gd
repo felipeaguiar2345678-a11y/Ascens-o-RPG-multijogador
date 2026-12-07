@@ -536,21 +536,27 @@ func _initialize() -> void:
 		{"id":"especie_lobo","especieId":"especie_lobo","individuoId":"lobo-02","grupoId":"grupo-lobos","nome":"Lobo caçador","rank":"D","nivel":2,"vidaMaxima":30,"ataque":3,"defesa":1,"experienciaBase":20,"tabelaDrops":[{"itemId":"pele_lobo","nome":"Pele de lobo","categoria":"material","raridade":"comum","chance":1.0}]},
 		{"id":"especie_lobo","especieId":"especie_lobo","individuoId":"lobo-03","grupoId":"grupo-lobos","nome":"Lobo líder","rank":"C","nivel":3,"vidaMaxima":40,"ataque":4,"defesa":2,"experienciaBase":30,"tabelaDrops":[{"itemId":"presa_lobo","nome":"Presa do líder","categoria":"material","raridade":"raro","chance":1.0}]}
 	]
+	for indice_extra in range(7):
+		var extra: Dictionary = criaturas_grupo[0].duplicate(true)
+		extra["individuoId"] = "lobo-extra-%02d" % indice_extra
+		extra["nome"] = "Lobo extra %d" % indice_extra
+		extra["experienciaBase"] = 5
+		criaturas_grupo.append(extra)
 	var encontro_grupo: Dictionary = sala_grupo.registrar_encontro(100, {"id":"especie_lobo","nome":"Lobo jovem","rank":"E","nivel":1,"vidaMaxima":20,"ataque":2,"defesa":0,"experienciaBase":60,"inimigos":criaturas_grupo}, [
 		{"uid":"uid-grupo-a","nome":"Aventureiro A","vida":100,"vidaMaxima":100,"ataque":1000,"defesa":10,"agilidade":10},
 		{"uid":"uid-grupo-b","nome":"Aventureiro B","vida":100,"vidaMaxima":100,"ataque":1000,"defesa":10,"agilidade":10}
 	])
 	if not bool(encontro_grupo.get("sucesso", false)):
-		_falhar("A sala recusou o encontro cooperativo contra três indivíduos.")
+		_falhar("A sala recusou o encontro cooperativo contra dez indivíduos.")
 		return
 	var snapshot_grupo: Dictionary = sala_grupo.obter_estado_aventura(100)
 	var encontro_grupo_salvo: Dictionary = snapshot_grupo.get("estado", {}).get("encontro", {})
 	var combate_grupo: Dictionary = encontro_grupo_salvo.get("combate", {})
-	if (combate_grupo.get("inimigos", []) as Array).size() != 3:
-		_falhar("O estado compartilhado não preservou as três criaturas do grupo.")
+	if (combate_grupo.get("inimigos", []) as Array).size() != 10:
+		_falhar("O estado compartilhado não preservou os dez indivíduos do grupo.")
 		return
-	if int(encontro_grupo_salvo.get("experienciaBase", 0)) != 60:
-		_falhar("A experiência do grupo não foi somada a partir dos indivíduos.")
+	if int(encontro_grupo_salvo.get("experienciaBase", 0)) != 95:
+		_falhar("A experiência do grupo não foi somada a partir dos dez indivíduos.")
 		return
 	var drops_grupo: Array = encontro_grupo_salvo.get("dropsPrevistos", [])
 	var nomes_drops_grupo: Array[String] = []
@@ -579,6 +585,18 @@ func _initialize() -> void:
 	var estado_apos_repeticao: Dictionary = sala_grupo.obter_estado_aventura(100).get("estado", {}).get("encontro", {}).get("combate", {})
 	if int(estado_apos_repeticao.get("inimigos", [])[0].get("vida", 0)) != vida_restante_apos_primeira_acao:
 		_falhar("Uma ação repetida alterou a vida da criatura depois que o turno já havia avançado.")
+		return
+	var sala_grupo_limite = Salas.new()
+	if not bool(sala_grupo_limite.criar_sala(200, "uid-limite-a", "LIM234").get("sucesso", false)) or not bool(sala_grupo_limite.entrar_sala(201, "uid-limite-b", "LIM234").get("sucesso", false)):
+		_falhar("Não foi possível preparar a sala para validar o limite de dez criaturas.")
+		return
+	var criaturas_excesso: Array = criaturas_grupo.duplicate(true)
+	criaturas_excesso.append(criaturas_grupo[0].duplicate(true))
+	if bool(sala_grupo_limite.registrar_encontro(200, {"id":"especie_lobo","nome":"Lobo jovem","rank":"E","nivel":1,"vidaMaxima":20,"ataque":2,"defesa":0,"inimigos":criaturas_excesso}, [
+		{"uid":"uid-limite-a","nome":"Aventureiro A","vida":100,"vidaMaxima":100,"ataque":100,"defesa":10},
+		{"uid":"uid-limite-b","nome":"Aventureiro B","vida":100,"vidaMaxima":100,"ataque":100,"defesa":10}
+	]).get("sucesso", false)):
+		_falhar("A sala cooperativa aceitou onze criaturas.")
 		return
 	# O espelho local das salas precisa sobreviver a interrupção durante a gravação.
 	const RepositorioSalas = preload("res://scripts/repositorio_salas_multiplayer_servidor.gd")
