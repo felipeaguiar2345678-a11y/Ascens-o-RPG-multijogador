@@ -1,6 +1,7 @@
 extends SceneTree
 const RepositorioCriaturas = preload("res://scripts/repositorio_criaturas_servidor.gd")
 const RepositorioGrupos = preload("res://scripts/repositorio_grupos_criaturas_servidor.gd")
+const SistemaMovimento = preload("res://scripts/sistema_movimento_grupos.gd")
 
 func _initialize() -> void:
 	var sufixo := str(Time.get_ticks_usec())
@@ -363,6 +364,21 @@ func _initialize() -> void:
 	var perseguicao: Dictionary = predador_atualizado.get("perseguicaoAtual", {})
 	if str(perseguicao.get("estrategia", "")) != "interceptar" or str(predador_atualizado.get("estrategiaCacaAtual", {}).get("estrategia", "")) != "interceptar":
 		_falhar("O predador ignorou sua memória de fuga migratória ao escolher a interceptação."); return
+	var papeis_caca: Array = []
+	for membro_teste in predador_atualizado.get("individuos", []):
+		papeis_caca.append(str(membro_teste.get("papelCacaAtual", "")))
+	if not papeis_caca.has("rastreador") or not papeis_caca.has("interceptador"):
+		_falhar("O bando não distribuiu rastreador e interceptador entre seus adultos."); return
+	var grupo_movimento_caca: Dictionary = predador_atualizado.duplicate(true)
+	grupo_movimento_caca["formacaoTatica"]["expiraUnix"] = int(Time.get_unix_time_from_system()) + 120
+	var movimento_caca := SistemaMovimento.avancar(grupo_movimento_caca, 1.0, 991)
+	if not bool(movimento_caca.get("ok", false)):
+		_falhar("A formação coordenada não avançou no sistema de movimento individual."); return
+	var comportamentos_caca: Array = []
+	for atualizacao_caca in movimento_caca.get("atualizacoes", []):
+		comportamentos_caca.append(str(atualizacao_caca.get("comportamento", "")))
+	if not comportamentos_caca.has("rastreando_presa") or not comportamentos_caca.has("interceptando_presa"):
+		_falhar("Os papéis do bando não produziram movimentos individuais distintos."); return
 	if str(perseguicao.get("grupoAlvoId", "")) != "grupo_fuga_devastacao_teste" or str(perseguicao.get("estado", "")) != "rastreando":
 		_falhar("O estado persistente de perseguição não aponta para o grupo deslocado."); return
 	var antes_perseguicao: Dictionary = grupos.obter_grupo("grupo_predador_rastreador_teste")
