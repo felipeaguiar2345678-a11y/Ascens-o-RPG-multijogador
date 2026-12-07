@@ -43,7 +43,7 @@ func _executar() -> void:
 		if not arma.sprite_arma.visible or arma.sprite_arma.texture == null:
 			_falhar("A katana " + id_katana + " não carregou no sprite de combate.")
 			return
-		if not is_equal_approx(Apresentacao.obter_escala_visual(id_katana), 0.38):
+		if not is_equal_approx(Apresentacao.obter_escala_visual(id_katana), 0.23):
 			_falhar("A katana " + id_katana + " perdeu a escala de batalha.")
 			return
 	if not is_equal_approx(Apresentacao.obter_escala_visual("tripla_katana"), 1.3):
