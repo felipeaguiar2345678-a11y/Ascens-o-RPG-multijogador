@@ -17,6 +17,7 @@ var _camada_costas: Node2D
 var _camada_perfil_lateral: Node2D
 var _cabelo_fisico: Node2D
 var _mechas_fisicas: Array[Dictionary] = []
+var _membros_articulados: Array[Dictionary] = []
 var _impulso_cabelo := Vector2.ZERO
 var _velocidade_cabelo := Vector2.ZERO
 var _alvo_cabelo := Vector2.ZERO
@@ -59,8 +60,36 @@ func _process(delta: float) -> void:
 	var passo := sin(_tempo_animacao * 13.0)
 	position.y = -absf(passo) * 1.7 * _intensidade_movimento + sin(_tempo_animacao * 2.4) * 0.35 * (1.0 - _intensidade_movimento)
 	rotation = sin(_tempo_animacao * 13.0) * 0.035 * _intensidade_movimento
+	_animar_membros_articulados()
 	_atualizar_fisica_cabelo(delta)
 
+
+
+func _criar_membro_articulado(nome: String, origem: Vector2, formas: Array, cores: Array, fase: float) -> void:
+	var junta := Node2D.new()
+	junta.name = nome
+	junta.position = origem
+	add_child(junta)
+	for indice in range(formas.size()):
+		var parte := Polygon2D.new()
+		parte.polygon = PackedVector2Array(formas[indice])
+		parte.color = cores[indice]
+		junta.add_child(parte)
+	_membros_articulados.append({"no": junta, "fase": fase, "nome": nome})
+
+
+func _animar_membros_articulados() -> void:
+	# Pernas alternam a passada; braços acompanham em oposição, com amplitude
+	# reduzida para manter a leitura da silhueta na câmera superior.
+	var ciclo := sin(_tempo_animacao * 13.0) * _intensidade_movimento
+	for membro in _membros_articulados:
+		var junta := membro.get("no") as Node2D
+		if not is_instance_valid(junta):
+			continue
+		var fase := float(membro.get("fase", 1.0))
+		var nome := str(membro.get("nome", ""))
+		var amplitude := 0.34 if nome.begins_with("Perna") else 0.19
+		junta.rotation = ciclo * fase * amplitude
 
 func configurar(perfil: Dictionary) -> void:
 	# A configuração pode ser refeita muitas vezes durante a criação (troca de
@@ -75,6 +104,7 @@ func configurar(perfil: Dictionary) -> void:
 	_camada_perfil_lateral = null
 	_cabelo_fisico = null
 	_mechas_fisicas.clear()
+	_membros_articulados.clear()
 	_impulso_cabelo = Vector2.ZERO
 	_velocidade_cabelo = Vector2.ZERO
 	_alvo_cabelo = Vector2.ZERO
@@ -147,12 +177,20 @@ func _desenhar_corpo() -> void:
 	else:
 		_poligono([Vector2(-4, 1), Vector2(4, 1), Vector2(4, 7), Vector2(-4, 7)], pele.lightened(0.08))
 	_poligono([Vector2(-5, 8), Vector2(5, 8), Vector2(4, 13), Vector2(-4, 13)], roupa_intima)
-	_poligono([Vector2(-5, 9), Vector2(-1, 9), Vector2(-1, 14), Vector2(-5, 14)], pele)
-	_poligono([Vector2(1, 9), Vector2(5, 9), Vector2(5, 14), Vector2(1, 14)], pele)
-	_poligono([Vector2(-6, 13), Vector2(-1, 13), Vector2(-1, 16), Vector2(-7, 16)], Color("#302b2a"))
-	_poligono([Vector2(1, 13), Vector2(6, 13), Vector2(7, 16), Vector2(1, 16)], Color("#302b2a"))
-	_poligono([Vector2(-8, 1), Vector2(-5, -1), Vector2(-4, 7), Vector2(-7, 8)], pele)
-	_poligono([Vector2(5, -1), Vector2(8, 1), Vector2(7, 8), Vector2(4, 7)], pele)
+	_criar_membro_articulado("PernaEsquerda", Vector2(-3, 9), [
+		[Vector2(-2, 0), Vector2(2, 0), Vector2(2, 5), Vector2(-2, 5)],
+		[Vector2(-3, 4), Vector2(2, 4), Vector2(2, 7), Vector2(-3, 7)]
+	], [pele, Color("#302b2a")], -1.0)
+	_criar_membro_articulado("PernaDireita", Vector2(3, 9), [
+		[Vector2(-2, 0), Vector2(2, 0), Vector2(2, 5), Vector2(-2, 5)],
+		[Vector2(-2, 4), Vector2(3, 4), Vector2(4, 7), Vector2(-2, 7)]
+	], [pele, Color("#302b2a")], 1.0)
+	_criar_membro_articulado("BracoEsquerdo", Vector2(-5, 0), [
+		[Vector2(-3, 1), Vector2(0, -1), Vector2(1, 7), Vector2(-2, 8)]
+	], [pele], 1.0)
+	_criar_membro_articulado("BracoDireito", Vector2(5, 0), [
+		[Vector2(0, -1), Vector2(3, 1), Vector2(2, 8), Vector2(-1, 7)]
+	], [pele], -1.0)
 	_poligono([Vector2(-4, -8), Vector2(4, -8), Vector2(5, -1), Vector2(-5, -1)], pele)
 	_desenhar_cabelo(cabelo)
 	if "cicatriz" in aparencia_id:
