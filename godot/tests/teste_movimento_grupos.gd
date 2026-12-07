@@ -110,6 +110,20 @@ func _initialize() -> void:
 	if str(retaguarda_atual.get("estadoMundo", "")) != "protegendo_retaguarda":
 		_falhar("A retaguarda não ocupou o lado oposto à ameaça."); return
 
+	# Se o vigia for incapacitado, o adulto apto mais próximo assume a função.
+	var grupo_vigia_ferido: Dictionary = grupo_vigilancia.duplicate(true)
+	grupo_vigia_ferido["individuos"][0]["incapacitado"] = true
+	var troca_vigia := Movimento.avancar(grupo_vigia_ferido, 1.0, 2468)
+	var grupo_troca_vigia: Dictionary = troca_vigia.get("grupo", {})
+	var membros_troca_vigia: Array = grupo_troca_vigia.get("individuos", [])
+	if not bool(troca_vigia.get("ok", false)) or str(grupo_troca_vigia.get("formacaoTatica", {}).get("vigiaIndividuoId", "")) != "guardiao":
+		_falhar("A formação não substituiu o vigia incapacitado pelo adulto apto mais próximo."); return
+	if str(membros_troca_vigia[2].get("estadoMundo", "")) != "observando_ameaca":
+		_falhar("O substituto não assumiu a posição de observação."); return
+	var posicao_vigia_incapacitado: Dictionary = membros_troca_vigia[0].get("posicaoMundo", {})
+	if not is_equal_approx(float(posicao_vigia_incapacitado.get("x", -1.0)), 324.0) or not is_equal_approx(float(posicao_vigia_incapacitado.get("y", -1.0)), 240.0):
+		_falhar("A IA deslocou uma criatura incapacitada durante a troca de vigia."); return
+
 	# O protegido pode ser deslocado durante a perseguição; a defesa deve acompanhá-lo.
 	var grupo_protegido_deslocado: Dictionary = vigilancia.get("grupo", {}).duplicate(true)
 	grupo_protegido_deslocado["individuos"][1]["posicaoMundo"] = {"x":355.0,"y":265.0}
