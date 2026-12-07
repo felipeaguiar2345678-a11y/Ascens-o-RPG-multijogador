@@ -558,6 +558,31 @@ func registrar_perseguicao_de_fauna_migrante(grupo_presa_id: String, agora_unix:
 		var perseguicao_atual: Dictionary = predador.get("perseguicaoAtual", {})
 		if str(perseguicao_atual.get("grupoAlvoId", "")) == grupo_presa_id:
 			continue
+		# A preferência só é calculada a partir de tentativas contra esta espécie,
+		# neste ecossistema e bioma; o grupo não generaliza para presas desconhecidas.
+		var aprendizado_caca: Dictionary = SISTEMA_COMPORTAMENTO.avaliar_aprendizado_cacada(
+			predador.get("memoriaCacada", []), str(especie_presa.get("id", "")),
+			str(predador.get("ecossistemaId", "")), str(predador.get("bioma", "")), agora_unix
+		)
+		var estrategia_caca := "perseguir"
+		if bool(aprendizado_caca.get("temAprendizado", false)):
+			var preferencia_caca := str(aprendizado_caca.get("estrategiaPreferida", ""))
+			var quantidade_cacadores := 0
+			for membro_cacador in predador.get("individuos", []):
+				if bool(membro_cacador.get("vivo", true)) and not bool(membro_cacador.get("domesticado", false)):
+					quantidade_cacadores += 1
+			var razao_forca_caca := _calcular_forca_territorial(predador) / maxf(1.0, _calcular_forca_territorial(presa))
+			if preferencia_caca == "interceptar" and quantidade_cacadores >= 2 and razao_forca_caca >= 0.65:
+				estrategia_caca = "interceptar"
+			else:
+				estrategia_caca = "rastrear"
+		predador["estrategiaCacaAtual"] = {
+			"estrategia":estrategia_caca,
+			"especiePresaId":str(especie_presa.get("id", "")),
+			"confiancaAprendizado":float(aprendizado_caca.get("confianca", 0.0)),
+			"origemAprendizado":"experiencia_direta" if int(aprendizado_caca.get("experienciasDiretas", 0)) > 0 else ("herdado" if bool(aprendizado_caca.get("temAprendizado", false)) else "instinto"),
+			"horarioUnix":agora_unix
+		}
 		var centro_predador_dados: Dictionary = predador.get("territorio", {}).get("centro", {})
 		var centro_predador := Vector2(float(centro_predador_dados.get("x", -10000.0)), float(centro_predador_dados.get("y", -10000.0)))
 		if centro_predador.distance_to(centro_destino) > 1800.0:
@@ -567,6 +592,9 @@ func registrar_perseguicao_de_fauna_migrante(grupo_presa_id: String, agora_unix:
 			"especieAlvoId":str(especie_presa.get("id", "")),
 			"centroAlvo":{"x":centro_destino.x,"y":centro_destino.y},
 			"motivo":"presa_deslocada_pela_devastacao",
+			"estrategia":estrategia_caca,
+			"confiancaAprendizado":float(aprendizado_caca.get("confianca", 0.0)),
+			"origemAprendizado":str(predador.get("estrategiaCacaAtual", {}).get("origemAprendizado", "instinto")),
 			"iniciadaUnix":agora_unix,
 			"estado":"rastreando"
 		}
