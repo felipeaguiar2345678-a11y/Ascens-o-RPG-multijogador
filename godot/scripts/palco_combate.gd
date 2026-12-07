@@ -53,7 +53,7 @@ func configurar_grupo(jogador: Dictionary, lista_inimigos: Array, alvo_id: Strin
 	equipamentos_visuais_jogador = obter_camadas_equipadas(jogador)
 	_carregar_arma_batalha()
 	invocacao_aliada = invocacao.duplicate(true) if bool(invocacao.get("ativa", false)) else {}
-	inimigos = lista_inimigos.duplicate(true).slice(0, 3)
+	inimigos = lista_inimigos.duplicate(true).slice(0, 10)
 	alvo_selecionado_id = alvo_id if not alvo_id.is_empty() else str(inimigos[0].get("id", "")) if not inimigos.is_empty() else ""
 	var primeiro: Dictionary = inimigos[0] if not inimigos.is_empty() else {}
 	nome_inimigo = str(primeiro.get("nome", "Criatura"))
@@ -67,13 +67,13 @@ func definir_alvo_selecionado(individuo_id: String) -> void:
 
 ## Recebe apenas os ataques já anunciados pelo estado de combate do servidor.
 func configurar_ataques_telegrafados(avisos: Array) -> void:
-	ataques_telegrafados = avisos.duplicate(true).slice(0, 3)
+	ataques_telegrafados = avisos.duplicate(true).slice(0, 10)
 	queue_redraw()
 
 func _atualizar_visuais_compartilhados() -> void:
 	var ids_ativos: Array[String] = []
 	var posicoes := _obter_posicoes_inimigos()
-	for indice in range(mini(3, inimigos.size())):
+	for indice in range(mini(10, inimigos.size())):
 		var dados: Dictionary = inimigos[indice]
 		var id := str(dados.get("id", ""))
 		if id.is_empty() or int(dados.get("vida", 0)) <= 0:
@@ -83,7 +83,9 @@ func _atualizar_visuais_compartilhados() -> void:
 		if not is_instance_valid(visual):
 			visual = VISUAL_CRIATURA_COMPARTILHADO.new()
 			visual.name = "CriaturaCompartilhada_" + id.validate_node_name()
-			visual.call("configurar_visual_combate", dados, 1.72 if bool(dados.get("chefe", false)) else (1.35 if bool(dados.get("lider", false)) else 1.58))
+			var escala_grupo := 1.58 if inimigos.size() <= 3 else (1.24 if inimigos.size() <= 6 else 0.98)
+			var escala_individual := 1.72 if bool(dados.get("chefe", false)) else (1.35 if bool(dados.get("lider", false)) else escala_grupo)
+			visual.call("configurar_visual_combate", dados, escala_individual)
 			add_child(visual)
 			_visuais_criaturas_compartilhados[id] = visual
 		else:
@@ -91,6 +93,9 @@ func _atualizar_visuais_compartilhados() -> void:
 			# de morte sem trocar o ID. Atualiza o mesmo ator visual do mapa.
 			visual.call("atualizar_visual_combate", dados)
 		var posicao: Vector2 = posicoes[indice]
+		var escala_base := 1.58 if inimigos.size() <= 3 else (1.24 if inimigos.size() <= 6 else 0.98)
+		var escala_ator := 1.72 if bool(dados.get("chefe", false)) else (1.35 if bool(dados.get("lider", false)) else escala_base)
+		visual.scale = Vector2.ONE * escala_ator
 		if _impacto > 0.05 and _lado_efeito == "heroi" and id == alvo_selecionado_id and _tipo_efeito in ["fisico", "critico"]:
 			var progresso := clampf(_tempo_efeito / 0.48, 0.0, 1.0)
 			posicao += Vector2(-sin(progresso * PI) * _impacto * 12.0, 0.0)
@@ -131,10 +136,10 @@ func _gui_input(event: InputEvent) -> void:
 	else:
 		return
 	var posicoes := _obter_posicoes_inimigos()
-	for indice in range(mini(3, inimigos.size())):
+	for indice in range(mini(10, inimigos.size())):
 		if int(inimigos[indice].get("vida", 0)) <= 0:
 			continue
-		if ponto.distance_to(posicoes[indice]) <= 43.0:
+		if ponto.distance_to(posicoes[indice]) <= maxf(24.0, 43.0 - float(maxi(0, inimigos.size() - 4)) * 2.0):
 			alvo_selecionado_id = str(inimigos[indice].get("id", ""))
 			alvo_selecionado.emit(alvo_selecionado_id)
 			queue_redraw()
@@ -142,10 +147,22 @@ func _gui_input(event: InputEvent) -> void:
 			return
 
 func _obter_posicoes_inimigos() -> Array:
-	var bases := [Vector2(size.x * 0.68, size.y * 0.56), Vector2(size.x * 0.86, size.y * 0.66), Vector2(size.x * 0.88, size.y * 0.43)]
-	for indice in range(bases.size()):
-		bases[indice].y += sin(_tempo * (2.0 + float(indice) * 0.25) + float(indice)) * 2.0
-	return bases
+	var posicoes: Array = []
+	var quantidade := mini(10, inimigos.size())
+	if quantidade <= 0:
+		return posicoes
+	var colunas := mini(5, quantidade)
+	var linhas := int(ceil(float(quantidade) / float(colunas)))
+	for indice in range(quantidade):
+		var coluna := indice % colunas
+		var linha := int(indice / colunas)
+		var fracao_x := 0.5 if colunas == 1 else float(coluna) / float(colunas - 1)
+		var fracao_y := 0.5 if linhas == 1 else float(linha) / float(linhas - 1)
+		var x := lerpf(0.55, 0.94, fracao_x)
+		var y := lerpf(0.40, 0.70, fracao_y)
+		var oscilacao := sin(_tempo * (2.0 + float(indice % 5) * 0.18) + float(indice)) * 1.5
+		posicoes.append(Vector2(size.x * x, size.y * y + oscilacao))
+	return posicoes
 
 func atualizar_contexto_celeste(contexto: Dictionary) -> void:
 	contexto_celeste = contexto.duplicate(true)
@@ -257,7 +274,7 @@ func _draw() -> void:
 
 	var posicoes := _obter_posicoes_inimigos()
 	var posicao_alvo: Vector2 = posicoes[0]
-	for indice in range(mini(3, inimigos.size())):
+	for indice in range(mini(10, inimigos.size())):
 		var inimigo: Dictionary = inimigos[indice]
 		var posicao: Vector2 = posicoes[indice]
 		if str(inimigo.get("id", "")) == alvo_selecionado_id:
@@ -280,9 +297,10 @@ func _draw() -> void:
 		draw_string(fonte, Vector2(8, 14), nome_heroi, HORIZONTAL_ALIGNMENT_LEFT, size.x * 0.35, 10, Color("#e7d5b2"))
 		if not invocacao_aliada.is_empty():
 			draw_string(fonte, Vector2(size.x * 0.40, 14), str(invocacao_aliada.get("nome", "Invocação")), HORIZONTAL_ALIGNMENT_CENTER, size.x * 0.22, 9, Color("#9bd5bd"))
-		for indice in range(mini(3, inimigos.size())):
-			var x := size.x * (0.62 + float(indice) * 0.12)
-			draw_string(fonte, Vector2(x, 14), str(inimigos[indice].get("nome", "Criatura")), HORIZONTAL_ALIGNMENT_CENTER, size.x * 0.3, 9, Color("#f0b3a0"))
+		for indice in range(mini(10, inimigos.size())):
+			if str(inimigos[indice].get("id", "")) == alvo_selecionado_id:
+				var posicao_nome: Vector2 = posicoes[indice] + Vector2(0, -28)
+				draw_string(fonte, posicao_nome, str(inimigos[indice].get("nome", "Criatura")), HORIZONTAL_ALIGNMENT_CENTER, 110, 9, Color("#f0b3a0"))
 
 
 
