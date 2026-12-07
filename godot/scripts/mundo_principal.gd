@@ -1847,6 +1847,9 @@ func _desenhar_continentes() -> void:
 		_desenhar_poligono_com_textura(pontos, _obter_textura_terreno_continente(id), cor, 0.86, "continente_" + id)
 
 
+	var corredor := Geometria.obter_corredor_terrestre_mini_versao()
+	_desenhar_poligono_com_textura(corredor, TEXTURA_FLORESTA_ARCANA, Color("#4d7048"), 0.88, "istmo_natural_floresta_aurelia")
+
 	# Camadas de areia, água rasa e espuma acompanham a costa validada pelo servidor.
 	for continente in continentes:
 		var pontos: PackedVector2Array = continente["pontos"]
