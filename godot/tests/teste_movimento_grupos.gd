@@ -48,14 +48,14 @@ func _initialize() -> void:
 		"territorio":{"centro":{"x":300.0,"y":240.0},"raio":90.0},
 		"liderAtual":{"individuoId":"cacador_1"},
 		"individuos":[
-			{"individuoId":"cacador_1","vivo":true,"posicaoMundo":{"x":300.0,"y":240.0},"cacaJogador":{"estado":"perseguindo","posicaoAlvo":{"x":360.0,"y":240.0},"expiraUnix":int(Time.get_unix_time_from_system()) + 30}},
+			{"individuoId":"cacador_1","vivo":true,"posicaoMundo":{"x":300.0,"y":240.0},"cacaJogador":{"estado":"perseguindo","posicaoAlvo":{"x":360.0,"y":240.0},"expiraUnix":int(Time.get_unix_time_from_system()) + 30,"velocidade":30.0}},
 			{"individuoId":"cacador_2","vivo":true,"posicaoMundo":{"x":305.0,"y":245.0}}
 		]
 	}
 	var cacada := Movimento.avancar(grupo_cacador, 1.0, 4321)
 	var cacador: Dictionary = cacada.get("grupo", {}).get("individuos", [])[0]
 	var posicao_cacador: Dictionary = cacador.get("posicaoMundo", {})
-	if str(cacador.get("estadoMundo", "")) != "perseguindo_jogador" or float(posicao_cacador.get("x", 0.0)) <= 300.0 or float(posicao_cacador.get("x", 0.0)) >= 360.0:
+	if str(cacador.get("estadoMundo", "")) != "perseguindo_jogador" or float(posicao_cacador.get("x", 0.0)) < 329.0 or float(posicao_cacador.get("x", 0.0)) >= 360.0:
 		_falhar("O movimento do indivíduo não seguiu o alvo do jogador."); return
 	if not Movimento.posicao_dentro_do_territorio(cacada.get("grupo", {}), Vector2(float(posicao_cacador.get("x", -1.0)), float(posicao_cacador.get("y", -1.0)))):
 		_falhar("A perseguição permitiu que a criatura saísse do território."); return
@@ -65,6 +65,13 @@ func _initialize() -> void:
 	var individuo_expirado: Dictionary = caca_expirada.get("grupo", {}).get("individuos", [])[0]
 	if individuo_expirado.has("cacaJogador") or str(individuo_expirado.get("estadoMundo", "")) == "perseguindo_jogador":
 		_falhar("A perseguição continuou após a expiração do alvo."); return
+	var grupo_emboscada := grupo_cacador.duplicate(true)
+	grupo_emboscada["individuos"][0]["cacaJogador"]["estado"] = "emboscando"
+	var emboscada := Movimento.avancar(grupo_emboscada, 1.0, 4321)
+	var individuo_emboscada: Dictionary = emboscada.get("grupo", {}).get("individuos", [])[0]
+	var posicao_emboscada: Dictionary = individuo_emboscada.get("posicaoMundo", {})
+	if str(individuo_emboscada.get("estadoMundo", "")) != "preparando_emboscada" or not is_equal_approx(float(posicao_emboscada.get("x", -1.0)), 300.0):
+		_falhar("A criatura deixou o esconderijo antes da aproximação do alvo."); return
 	print("TESTE DE MOVIMENTO DE GRUPOS: aprovado.")
 	quit(0)
 
