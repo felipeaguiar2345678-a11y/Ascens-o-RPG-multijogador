@@ -749,16 +749,88 @@ func avancar_perseguicoes(delta_segundos: float, agora_unix: int, recuperar_offl
 			formacao_caca["centroAlvo"] = {"x":ponto_movimento.x,"y":ponto_movimento.y}
 			formacao_caca["expiraUnix"] = agora_unix + 30
 			predador["formacaoTatica"] = formacao_caca
-		var individuos: Array = predador.get("individuos", [])
+		var individuos: Array = predador.get("individuos", []).duplicate(true)
+		var soma_posicoes := Vector2.ZERO
+		var total_posicoes := 0
+		var falhas_caca := int(perseguicao.get("falhasSeguidas", 0))
 		for indice in range(individuos.size()):
 			var individuo: Dictionary = individuos[indice].duplicate(true)
+			if not bool(individuo.get("vivo", true)):
+				continue
 			var posicao_dados: Dictionary = individuo.get("posicaoMundo", {})
-			var posicao := Vector2(float(posicao_dados.get("x", centro_atual.x)), float(posicao_dados.get("y", centro_atual.y))) + deslocamento
-			individuo["posicaoMundo"] = {"x":posicao.x,"y":posicao.y}
-			if bool(individuo.get("vivo", true)):
-				individuo["estadoMundo"] = "perseguindo_presa"
+			var posicao_atual := Vector2(float(posicao_dados.get("x", centro_atual.x)), float(posicao_dados.get("y", centro_atual.y)))
+			var personalidade_bruta: Variant = individuo.get("personalidadeCaca", {})
+			var personalidade: Dictionary = personalidade_bruta if personalidade_bruta is Dictionary else {}
+			var papel := str(individuo.get("papelCacaAtual", "acompanhar_sem_cercar"))
+			var postura: Dictionary = SISTEMA_COMPORTAMENTO.avaliar_postura_caca_individual(personalidade, papel, falhas_caca, int(formacao_caca.get("papeisAtribuidos", individuos.size())))
+			var alvo_individual_id := alvo_id
+			var observacao_alvo := str(individuo.get("observacaoCacaAlvoId", ""))
+			var observacao_ate := int(individuo.get("observacaoCacaAteUnix", 0))
+			if observacao_alvo != alvo_individual_id:
+				observacao_ate = 0
+				individuo.erase("observacaoCacaAteUnix")
+				individuo["observacaoCacaAlvoId"] = alvo_individual_id
+			if bool(postura.get("deveAbandonar", false)):
+				individuo["estadoMundo"] = "recuando_da_cacada"
+				individuo["desistiuCacaAlvoId"] = alvo_individual_id
+				individuo.erase("alvoCacaGrupoId")
+				individuo.erase("papelCacaAtual")
+				var vetor_recuo := posicao_atual - ponto_movimento
+				if vetor_recuo.length_squared() < 0.01:
+					vetor_recuo = Vector2.RIGHT.rotated(float(indice) * 2.399963)
+				var alvo_recuo := ponto_movimento + vetor_recuo.normalized() * 112.0
+				var passo_recuo := minf(posicao_atual.distance_to(alvo_recuo), velocidade * delta_perseguicao)
+				if passo_recuo > 0.0:
+					posicao_atual += (alvo_recuo - posicao_atual).normalized() * passo_recuo
+			elif str(individuo.get("desistiuCacaAlvoId", "")) == alvo_individual_id:
+				individuo["estadoMundo"] = "recuando_da_cacada"
+				var vetor_saida := posicao_atual - ponto_movimento
+				if vetor_saida.length_squared() < 0.01:
+					vetor_saida = Vector2.RIGHT.rotated(float(indice) * 2.399963)
+				var ponto_saida := ponto_movimento + vetor_saida.normalized() * 112.0
+				var passo_saida := minf(posicao_atual.distance_to(ponto_saida), velocidade * delta_perseguicao)
+				if passo_saida > 0.0:
+					posicao_atual += (ponto_saida - posicao_atual).normalized() * passo_saida
+			else:
+				if observacao_ate <= 0 and not bool(individuo.get("observacaoCacaConcluida", false)):
+					var tempo_observacao := int(ceil(float(postura.get("tempoObservacao", 0.0))))
+					if tempo_observacao > 0:
+						observacao_ate = agora_unix + tempo_observacao
+						individuo["observacaoCacaAteUnix"] = observacao_ate
+						individuo["estadoMundo"] = "observando_presa"
+				if observacao_ate > agora_unix:
+					individuo["posicaoMundo"] = {"x":posicao_atual.x,"y":posicao_atual.y}
+					individuos[indice] = individuo
+					soma_posicoes += posicao_atual
+					total_posicoes += 1
+					continue
+				if observacao_ate > 0:
+					individuo.erase("observacaoCacaAteUnix")
+					individuo["observacaoCacaConcluida"] = true
+				var vetor_alvo := ponto_movimento - posicao_atual
+				if vetor_alvo.length_squared() < 0.01:
+					vetor_alvo = Vector2.RIGHT
+				var direcao_alvo := vetor_alvo.normalized()
+				var lateral_alvo := Vector2(-direcao_alvo.y, direcao_alvo.x)
+				var lado := -1.0 if indice % 2 == 0 else 1.0
+				var deslocamento_lateral := float(postura.get("deslocamentoLateral", 0.0)) * lado
+				var alvo_posicional := ponto_movimento - direcao_alvo * float(postura.get("distanciaAproximacao", 54.0)) + lateral_alvo * deslocamento_lateral
+				var distancia_individual := posicao_atual.distance_to(alvo_posicional)
+				var passo_individual := minf(distancia_individual, velocidade * delta_perseguicao * float(postura.get("persistencia", 1.0)))
+				if passo_individual > 0.0:
+					posicao_atual += (alvo_posicional - posicao_atual).normalized() * passo_individual
+				individuo["estadoMundo"] = "observando_presa" if distancia_individual <= 8.0 else "perseguindo_presa"
+				if distancia_individual <= 8.0:
+					individuo["observacaoCacaConcluida"] = true
+			individuo["posicaoMundo"] = {"x":posicao_atual.x,"y":posicao_atual.y}
 			individuos[indice] = individuo
+			soma_posicoes += posicao_atual
+			total_posicoes += 1
 		predador["individuos"] = individuos
+		if total_posicoes > 0:
+			var centro_individual := soma_posicoes / float(total_posicoes)
+			territorio["centro"] = {"x":centro_individual.x,"y":centro_individual.y}
+			predador["territorio"] = territorio
 		if passo + 0.01 >= distancia_ate_alcance:
 			perseguicao["estado"] = "alcancou_alvo"
 			var segundos_ate_alcance := distancia_ate_alcance / velocidade
