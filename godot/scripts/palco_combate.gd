@@ -86,6 +86,10 @@ func _atualizar_visuais_compartilhados() -> void:
 			visual.call("configurar_visual_combate", dados, 1.72 if bool(dados.get("chefe", false)) else (1.35 if bool(dados.get("lider", false)) else 1.58))
 			add_child(visual)
 			_visuais_criaturas_compartilhados[id] = visual
+		else:
+			# O estado do combate pode alterar líder, mutações, cor e condição
+			# de morte sem trocar o ID. Atualiza o mesmo ator visual do mapa.
+			visual.call("atualizar_visual_combate", dados)
 		var posicao: Vector2 = posicoes[indice]
 		if _impacto > 0.05 and _lado_efeito == "heroi" and id == alvo_selecionado_id and _tipo_efeito in ["fisico", "critico"]:
 			var progresso := clampf(_tempo_efeito / 0.48, 0.0, 1.0)
@@ -107,6 +111,8 @@ func _atualizar_visuais_compartilhados() -> void:
 			visual_invocacao.call("configurar_visual_combate", invocacao_aliada, 1.25)
 			add_child(visual_invocacao)
 			_visuais_criaturas_compartilhados[id_invocacao] = visual_invocacao
+		else:
+			visual_invocacao.call("atualizar_visual_combate", invocacao_aliada)
 		visual_invocacao.position = Vector2(size.x * 0.43, size.y * 0.64 + sin(_tempo * 2.5) * 1.5)
 		visual_invocacao.visible = true
 	else:
