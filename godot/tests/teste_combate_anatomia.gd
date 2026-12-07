@@ -152,7 +152,7 @@ func _initialize() -> void:
 	var dragao := {
 		"id":"dragao_teste", "nome":"Dragão de Teste", "vida":100, "vidaMaxima":100,
 		"partesCorporais":["cauda"],
-		"anatomia":{"configuracaoPartes":{"cauda":{"resistencia":10,"podeSerAmputada":true,"visualFragmento":{"tipo":"cauda_dragao","pontoOrigem":Vector2(8,4),"forma":"alongada"}}}}
+		"anatomia":{"configuracaoPartes":{"cauda":{"resistencia":10,"podeSerAmputada":true,"visualFragmento":{"tipo":"cauda_dragao","pontoOrigem":Vector2(8,4),"forma":"alongada"},"reacaoVisual":{"tipo":"recuo","duracao":0.9,"intensidade":1.2,"direcao":-1.0}}}}
 	}
 	var rng_dragao := RandomNumberGenerator.new()
 	rng_dragao.seed = 12
@@ -164,6 +164,10 @@ func _initialize() -> void:
 	var eventos_cauda: Array = cauda_danificada.get("eventosAnatomicos", [])
 	if eventos_cauda.is_empty() or eventos_cauda[-1].get("visualFragmento", {}).get("tipo", "") != "cauda_dragao":
 		_falhar("A amputação deve carregar a configuração visual específica da parte e da espécie no evento.")
+		return
+	var reacao_cauda: Dictionary = eventos_cauda[-1].get("reacaoVisual", {})
+	if reacao_cauda.get("tipo", "") != "recuo" or not is_equal_approx(float(reacao_cauda.get("intensidade", 0.0)), 1.2):
+		_falhar("A amputação precisa propagar a reação corporal configurada para aquela parte.")
 		return
 	if IntegridadeAnatomica.ataque_disponivel(cauda_danificada, {"id":"chicotada","parteNecessaria":"cauda"}) or IntegridadeAnatomica.ataque_disponivel(cauda_danificada, {"id":"chicotada_de_cauda"}):
 		_falhar("O dragão não pode continuar usando ataques que dependem da cauda amputada.")
