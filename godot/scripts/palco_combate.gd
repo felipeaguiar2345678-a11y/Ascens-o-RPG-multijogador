@@ -1164,13 +1164,14 @@ static func obter_geometria_tracos_santoryu(centro: Vector2, progresso: float, e
 
 ## Efeitos curtos com silhueta própria para as armas One Piece.
 ## Retorna true quando o efeito foi tratado aqui.
-func _desenhar_efeito_assinatura_arma(centro: Vector2, progresso: float, tipo: String, opacidade: float) -> bool:
+func _desenhar_efeito_assinatura_arma(centro: Vector2, progresso: float, tipo: String, opacidade: float, cor_assinatura: Color = Color("#d8e4ee")) -> bool:
 	var fade := 1.0 - progresso
-	var azul := Color("#72d9e8", opacidade * fade)
+	var assinatura := Color(cor_assinatura, opacidade * fade)
+	var azul := assinatura
 	var prata := Color("#e8f0f5", opacidade * fade)
-	var rubi := Color("#e34e62", opacidade * fade)
-	var ouro := Color("#f0d18a", opacidade * fade)
-	var violeta := Color("#ad83e8", opacidade * fade)
+	var rubi := assinatura
+	var ouro := assinatura
+	var violeta := assinatura
 	match tipo:
 		"corte_aquatico", "corte_chuva":
 			for i in range(3):
@@ -1249,7 +1250,7 @@ func _desenhar_efeito_arma_normal() -> void:
 	var opacidade := 0.78 * (1.0 - progresso) * clampf(float(_efeito_arma_normal.get("intensidadeVisual", 0.14)), 0.05, 1.15)
 	var centro := Vector2(size.x * 0.66, size.y * 0.55)
 	var tipo := str(_efeito_arma_normal.get("efeito", "corte"))
-	if _desenhar_efeito_assinatura_arma(centro, progresso, tipo, opacidade):
+	if _desenhar_efeito_assinatura_arma(centro, progresso, tipo, opacidade, Color(str(_efeito_arma_normal.get("corAssinatura", "#d8e4ee")))):
 		return
 	match tipo:
 		"haki_do_rei":
