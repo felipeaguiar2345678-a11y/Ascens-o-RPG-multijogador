@@ -105,6 +105,32 @@ func _initialize() -> void:
 			herdou_predador = str(lembranca.get("nivelConhecimento", "")) == "vivenciado"
 	if not herdou_incendio or not alerta_indireto_correto or not herdou_predador:
 		_falhar("Herança não distinguiu alerta indireto de encontro vivenciado."); return
+	var aprendizado_individual_direto := Comportamento.avaliar_estrategia_tatica_individual([
+		{"especiePresaId":"gazela_arcana","ecossistemaId":"floresta_arcana","bioma":"bosque_nevoento","contraTatica":"mudar_trajeto","origemAprendizado":"experiencia_direta","confianca":1.0,"horarioUnix":5000,"expiraUnix":610000}
+	], "gazela_arcana", "floresta_arcana", "bosque_nevoento", 5100)
+	if not bool(aprendizado_individual_direto.get("aprendeu", false)) or str(aprendizado_individual_direto.get("origemAprendizado", "")) != "experiencia_direta" or str(aprendizado_individual_direto.get("estrategia", "")) != "rastrear":
+		_falhar("Experiência tática direta individual não foi priorizada corretamente."); return
+	var aprendizado_individual_indireto := Comportamento.avaliar_estrategia_tatica_individual([
+		{"especiePresaId":"gazela_arcana","ecossistemaId":"floresta_arcana","bioma":"bosque_nevoento","contraTatica":"proteger_individuos_isolados","origemAprendizado":"relato_do_bando","confianca":0.4,"horarioUnix":5000,"expiraUnix":610000}
+	], "gazela_arcana", "floresta_arcana", "bosque_nevoento", 5100)
+	if not bool(aprendizado_individual_indireto.get("aprendeu", false)) or str(aprendizado_individual_indireto.get("origemAprendizado", "")) != "relato_do_bando" or float(aprendizado_individual_indireto.get("confianca", 1.0)) >= float(aprendizado_individual_direto.get("confianca", 0.0)):
+		_falhar("Relato do bando recebeu confiança igual ou superior à experiência direta."); return
+	var aprendizado_preserva_direto := Comportamento.avaliar_estrategia_tatica_individual([
+		{"especiePresaId":"gazela_arcana","ecossistemaId":"floresta_arcana","bioma":"bosque_nevoento","contraTatica":"mudar_trajeto","origemAprendizado":"experiencia_direta","confianca":1.0,"horarioUnix":5000,"expiraUnix":610000},
+		{"especiePresaId":"gazela_arcana","ecossistemaId":"floresta_arcana","bioma":"bosque_nevoento","contraTatica":"proteger_individuos_isolados","origemAprendizado":"relato_do_bando","confianca":0.4,"horarioUnix":5050,"expiraUnix":610050}
+	], "gazela_arcana", "floresta_arcana", "bosque_nevoento", 5100)
+	if str(aprendizado_preserva_direto.get("origemAprendizado", "")) != "experiencia_direta" or str(aprendizado_preserva_direto.get("estrategia", "")) != "rastrear":
+		_falhar("Um relato posterior substituiu o conhecimento direto do indivíduo."); return
+	var aprendizado_outro_bioma := Comportamento.avaliar_estrategia_tatica_individual([
+		{"especiePresaId":"gazela_arcana","ecossistemaId":"floresta_arcana","bioma":"bosque_nevoento","contraTatica":"mudar_trajeto","origemAprendizado":"experiencia_direta","horarioUnix":5000,"expiraUnix":610000}
+	], "gazela_arcana", "floresta_arcana", "deserto", 5100)
+	if bool(aprendizado_outro_bioma.get("aprendeu", false)):
+		_falhar("Conhecimento individual atravessou indevidamente a fronteira do bioma."); return
+	var aprendizado_expirado_individual := Comportamento.avaliar_estrategia_tatica_individual([
+		{"especiePresaId":"gazela_arcana","ecossistemaId":"floresta_arcana","bioma":"bosque_nevoento","contraTatica":"mudar_trajeto","origemAprendizado":"experiencia_direta","horarioUnix":5000,"expiraUnix":610000}
+	], "gazela_arcana", "floresta_arcana", "bosque_nevoento", 610001)
+	if bool(aprendizado_expirado_individual.get("aprendeu", false)):
+		_falhar("Conhecimento tático individual expirado continuou ativo."); return
 	var memoria_expirada := Comportamento.selecionar_aprendizado_defensivo_herdado(memoria_defensiva_teste, 2000 + 604801)
 	if not memoria_expirada.is_empty():
 		_falhar("Filhote herdou conhecimento defensivo expirado."); return
