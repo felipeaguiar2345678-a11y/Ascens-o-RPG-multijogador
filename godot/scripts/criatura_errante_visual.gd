@@ -578,8 +578,14 @@ func _desenhar_silhueta_especie(cor: Color) -> void:
 		var fase_patas := _obter_progresso_corporal_ataque()
 		var salto_aracnideo := _perfil_ataque_autonomo == "salto_aracnideo" and _tempo_ataque_autonomo > 0.0
 		var curva_salto := _obter_curva_corporal_ataque(fase_patas) if salto_aracnideo else 0.0
+		var patas_esquerda := _contar_patas_inseto_ativas("esquerda")
+		var patas_direita := _contar_patas_inseto_ativas("direita")
+		var deslocamento_corpo_aranha := Vector2(float(patas_direita - patas_esquerda) * 1.0, absf(float(patas_direita - patas_esquerda)) * 0.45)
 		for lado in [-1.0, 1.0]:
 			var lado_nome := "esquerda" if lado < 0.0 else "direita"
+			var deficit_lado := 3 - (patas_esquerda if lado < 0.0 else patas_direita)
+			# As patas do lado intacto ampliam o alcance para estabilizar o corpo assimétrico.
+			var compensacao_apoio := float(maxi(0, 3 - (patas_esquerda if lado < 0.0 else patas_direita))) * (0.8 if lado < 0.0 else -0.8)
 			for i in range(3):
 				var indice_perna := i + 1
 				var aliases_perna := [
@@ -590,13 +596,13 @@ func _desenhar_silhueta_especie(cor: Color) -> void:
 				]
 				if _parte_indisponivel(aliases_perna):
 					continue
-				# O trio alterna apoio: pernas dianteiras estabilizam, traseiras impulsionam.
+				# O trio alterna apoio; as patas preservadas compensam a carga extra.
 				var fase_perna := fase_patas * TAU + float(i) * 1.35 + (PI if lado < 0.0 else 0.0)
 				var recolhimento := sin(fase_perna) * (3.4 if _tempo_ataque_autonomo > 0.0 else 1.2)
 				var impulso_salto := curva_salto * (1.8 + float(i) * 1.15)
-				var raiz := Vector2(lado * 4, -3.0 + float(i) * 4.0)
-				var joelho := Vector2(lado * (7.0 + float(i) * 1.2), raiz.y + 2.5 + recolhimento * 0.45 - impulso_salto * 0.35)
-				var ponta := Vector2(lado * (10.0 + float(i)) + recolhimento + impulso_salto, raiz.y + 5.0 - recolhimento - impulso_salto * 0.55)
+				var raiz := Vector2(lado * 4, -3.0 + float(i) * 4.0) + deslocamento_corpo_aranha
+				var joelho := Vector2(lado * (7.0 + float(i) * 1.2) + compensacao_apoio, raiz.y + 2.5 + recolhimento * 0.45 - impulso_salto * 0.35)
+				var ponta := Vector2(lado * (10.0 + float(i)) + recolhimento + impulso_salto + compensacao_apoio * 1.8, raiz.y + 5.0 - recolhimento - impulso_salto * 0.55)
 				draw_line(raiz, joelho, contorno, 3.0)
 				draw_line(raiz, joelho, cor.lightened(0.18), 1.5)
 				draw_line(joelho, ponta, contorno, 2.6)
@@ -604,10 +610,10 @@ func _desenhar_silhueta_especie(cor: Color) -> void:
 				draw_circle(joelho, 1.1, cor.darkened(0.2))
 		# Quelíceras avançam no bote; não dependem de patas e continuam legíveis em miniatura.
 		var quelicera := sin(fase_patas * PI) * 2.2 if _tempo_ataque_autonomo > 0.0 else 0.0
-		draw_line(Vector2(-3, -5), Vector2(-5 - quelicera, -9), contorno, 2.0)
-		draw_line(Vector2(3, -5), Vector2(5 + quelicera, -9), contorno, 2.0)
-		draw_circle(Vector2.ZERO, corpo * 0.72, contorno)
-		draw_circle(Vector2.ZERO, corpo * 0.58, cor)
+		draw_line(Vector2(-3, -5) + deslocamento_corpo_aranha, Vector2(-5 - quelicera, -9) + deslocamento_corpo_aranha, contorno, 2.0)
+		draw_line(Vector2(3, -5) + deslocamento_corpo_aranha, Vector2(5 + quelicera, -9) + deslocamento_corpo_aranha, contorno, 2.0)
+		draw_circle(deslocamento_corpo_aranha, corpo * 0.72, contorno)
+		draw_circle(deslocamento_corpo_aranha, corpo * 0.58, cor)
 	elif familia == "ave":
 		var abertura_asa := 0.0
 		if _tempo_ataque_autonomo > 0.0 and _perfil_ataque_autonomo == "mergulho_aereo":
@@ -715,6 +721,20 @@ func _desenhar_silhueta_especie(cor: Color) -> void:
 	draw_circle(Vector2(8, -6), 1.5 * escala, Color("#f5dfaa"))
 	if eh_chefe:
 		draw_arc(Vector2.ZERO, 15.0 * escala, PI, TAU, 20, Color("#e7b66a", 0.9), 1.6, true)
+
+## Conta apoios aracnídeos preservados por lado para calcular a compensação de carga.
+func _contar_patas_inseto_ativas(lado: String) -> int:
+	var total := 0
+	for i in range(1, 4):
+		var aliases := [
+			"pata_%d_%s" % [i, lado],
+			"perna_%d_%s" % [i, lado],
+			"pata_%s_%d" % [lado, i],
+			"perna_%s_%d" % [lado, i]
+		]
+		if not _parte_indisponivel(aliases):
+			total += 1
+	return total
 
 ## Identifica uma pata específica sem transformar a perda de uma delas em amputação de todas.
 func _membro_quadrupede_indisponivel(segmento: String, lado: String) -> bool:
