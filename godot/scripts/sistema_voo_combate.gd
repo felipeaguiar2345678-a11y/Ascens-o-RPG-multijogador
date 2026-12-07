@@ -53,17 +53,18 @@ static func transicionar(estado_original: Dictionary, comando: String, elemento:
 
 ## Golpes físicos de curto alcance não alcançam alvos fora da arena ou em altitude elevada.
 static func pode_ser_atingida_por_acao(criatura: Dictionary, acao: String, habilidade: Dictionary = {}) -> bool:
+	# Ações defensivas, consumíveis, fuga e Supremas não são bloqueadas pelo voo.
+	if acao not in ["ataque", "magia", "habilidade"]:
+		return true
 	var estado := str(criatura.get("estadoVoo", SOLO))
 	var altitude := float(criatura.get("altitudeCombate", 0.0))
-	if estado == FORA_DA_ARENA:
-		return false
-	if estado in [DECOLANDO, RETORNANDO, MERGULHANDO] and altitude >= 0.55:
-		var categoria := str(habilidade.get("categoria", "")).to_lower()
-		var alcance := str(habilidade.get("alcance", habilidade.get("tipoAlcance", ""))).to_lower()
-		var magico := acao == "magia" or (acao == "habilidade" and categoria in ["magica", "elemental", "distancia", "ranged"])
-		var distancia := alcance in ["distancia", "longo", "aereo", "ranged"]
-		return magico or distancia
-	return true
+	if estado not in [FORA_DA_ARENA, DECOLANDO, RETORNANDO, MERGULHANDO] or (estado != FORA_DA_ARENA and altitude < 0.55):
+		return true
+	var categoria := str(habilidade.get("categoria", "")).to_lower()
+	var alcance := str(habilidade.get("alcance", habilidade.get("tipoAlcance", ""))).to_lower()
+	var magico := acao == "magia" or (acao == "habilidade" and categoria in ["magica", "elemental", "distancia", "ranged"])
+	var distancia := acao == "habilidade" and alcance in ["distancia", "longo", "aereo", "ranged"]
+	return magico or distancia
 
 ## Asa comprometida pode derrubar a criatura durante voo; amputação torna a queda mais provável.
 static func aplicar_falha_aerea(criatura_original: Dictionary, altura: float) -> Dictionary:
