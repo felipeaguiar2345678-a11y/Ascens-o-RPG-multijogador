@@ -33,7 +33,7 @@ const PIVOS_EMPUNHADURA_NORMALIZADOS := {
 	"cajado_raiz": Vector2(0.43, 0.71),
 	"arco_teixo": Vector2(0.28, 0.50),
 	"adagas_galho": Vector2(0.48, 0.76),
-	"machado_carvalho": Vector2(0.49, 0.77),
+	"machado_carvalho": Vector2(0.40, 0.64),
 	"bastao_lunar": Vector2(0.48, 0.78),
 	"bastao_monge": Vector2(0.48, 0.78),
 	"cetro_brotos": Vector2(0.46, 0.76)
