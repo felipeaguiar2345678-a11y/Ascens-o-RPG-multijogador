@@ -162,7 +162,7 @@ func _atualizar_nome() -> void:
 		rotulo.add_theme_constant_override("shadow_offset_x", 1)
 		rotulo.add_theme_constant_override("shadow_offset_y", 1)
 		add_child(rotulo)
-	var simbolos := {"vagando":"·","fugindo":"!","cacando":"⚔","buscando_habitat":"⌂","defendendo_territorio":"◆"}
+	var simbolos := {"vagando":"·","fugindo":"!","buscando_habitat":"⌂","defendendo_territorio":"◆"}
 	rotulo.text = nome_criatura + (" †" if esta_morta else (" ★" if eh_chefe else (" ♛" if eh_lider else ""))) + (" ✧" if not mutacoes.is_empty() else "") + (" · " + titulo_lider if eh_lider and not titulo_lider.is_empty() else "") + " " + ("morta" if esta_morta else str(simbolos.get(comportamento, "·")) )
 
 func _draw() -> void:
@@ -216,6 +216,19 @@ func _draw() -> void:
 	else:
 		draw_line(Vector2(-4, -4), Vector2(4, 4), Color("#d8c5b7"), 2.0)
 		draw_line(Vector2(4, -4), Vector2(-4, 4), Color("#d8c5b7"), 2.0)
+	if not esta_morta and comportamento == "perseguindo_jogador" and not _modo_combate_visual:
+		_desenhar_alerta_perseguicao()
+
+
+## Aviso exclusivo de perseguição aberta. Emboscadas e aproximações furtivas
+## nunca chamam esta função; o símbolo permanece pequeno e sem animação chamativa.
+func _desenhar_alerta_perseguicao() -> void:
+	var fonte := ThemeDB.fallback_font
+	if fonte == null:
+		return
+	var ponto := Vector2(-2.0, -17.0)
+	draw_string(fonte, ponto + Vector2(0.7, 0.8), "!", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 10, Color("#210d0d", 0.72))
+	draw_string(fonte, ponto, "!", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 10, Color("#d94343", 0.92))
 
 
 func obter_familia_visual() -> String:
