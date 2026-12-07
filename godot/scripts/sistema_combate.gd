@@ -1157,7 +1157,8 @@ static func _obter_ataque_especial_para_impacto(inimigo: Dictionary, historico: 
 		inimigo["altitudeCombate"] = queda.get("altitudeCombate", 0.0)
 		inimigo["turnosAtordoado"] = queda.get("turnosAtordoado", 1)
 		inimigo["ataqueAereoPendente"] = ""
-		inimigo["quedaVisual"] = (queda.get("quedaVisual", {}) as Dictionary).duplicate(true)
+		var queda_visual_bruta: Variant = queda.get("quedaVisual", {})
+		inimigo["quedaVisual"] = queda_visual_bruta.duplicate(true) if queda_visual_bruta is Dictionary else {}
 		var efeitos_queda: Array = inimigo.get("efeitosStatus", []) if inimigo.get("efeitosStatus", []) is Array else []
 		efeitos_queda.append({"id":"atordoamento","nome":"queda aérea","turnos":maxi(1, int(queda.get("turnosAtordoado", 1))),"danoPorTurno":0})
 		inimigo["efeitosStatus"] = efeitos_queda
