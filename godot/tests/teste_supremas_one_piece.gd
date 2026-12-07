@@ -5,6 +5,7 @@ const SistemaCombate = preload("res://scripts/sistema_combate.gd")
 
 func _initialize() -> void:
 	_testar_regras_de_acesso()
+	_testar_identidade_completa_do_arsenal()
 	_testar_carga_por_turnos_e_acoes()
 	_testar_suprema_devastadora_em_area()
 	_testar_suprema_de_alvo_unico()
@@ -19,6 +20,28 @@ func _initialize() -> void:
 	_testar_dano_real_aplicado_na_suprema()
 	print("TESTE DAS SUPREMAS ONE PIECE: aprovado")
 	quit()
+
+func _testar_identidade_completa_do_arsenal() -> void:
+	var Catalogo = preload("res://scripts/catalogo_armas_one_piece.gd")
+	var Identidade = preload("res://scripts/sistema_identidade_armas_one_piece.gd")
+	var total := 0
+	for arma in Catalogo.listar_todas():
+		var id := str(arma.get("id", ""))
+		var perfil := Identidade.obter_perfil(id)
+		assert(not perfil.is_empty(), "Arma sem identidade individual: %s" % id)
+		assert(not str(perfil.get("acabamento", "")).is_empty(), "Arma sem acabamento: %s" % id)
+		assert(not str(perfil.get("passiva", "")).is_empty(), "Arma sem passiva: %s" % id)
+		assert(not str(perfil.get("tecnica", "")).is_empty(), "Arma sem técnica: %s" % id)
+		if str(arma.get("raridade", "")) in ["lendaria", "mitica", "suprema"]:
+			var tecnica := Sistema.obter_dados(id)
+			assert(not tecnica.is_empty(), "Arma especial sem técnica Suprema: %s" % id)
+			total += 1
+	assert(total >= 20, "O arsenal especial precisa contemplar todas as armas lendárias e superiores.")
+	var yoru := Identidade.obter_perfil("yoru")
+	var wado := Identidade.obter_perfil("wado_ichimonji")
+	assert(str(yoru.get("material", "")) == "kokuto")
+	assert(str(wado.get("material", "")) == "aco_puro")
+	assert(float(yoru.get("intensidade", 0.0)) > float(wado.get("intensidade", 1.0)))
 
 func _testar_regras_de_acesso() -> void:
 	assert(Sistema.pode_usar("murakumogiri"))
