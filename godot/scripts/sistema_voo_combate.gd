@@ -104,7 +104,6 @@ static func decidir_comportamento(inimigo: Dictionary) -> String:
 	var temperamento := str(inimigo.get("temperamento", "")).to_lower()
 	var distancia := str(inimigo.get("distanciaJogador", "media")).to_lower()
 	var pressao_corpo_a_corpo := bool(inimigo.get("jogadorUsaCorpoACorpo", distancia == "perto"))
-	var agressivo := temperamento in ["agressivo", "territorial", "predador"] or especie.contains("dragao") or especie.contains("wyvern")
 	var frequencia := int(perfil.get("frequencia", 5))
 	if pressao_corpo_a_corpo:
 		frequencia -= 1
