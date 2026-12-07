@@ -152,6 +152,21 @@ func _executar() -> void:
 		_falhar("A perseguição aberta deve ter um bote próprio e um novo ID de evento.")
 		return
 	visual_bote.free()
+	var perfis_ataque := {
+		"aranha_abissal": "salto_aracnideo",
+		"dragao_ancestral": "investida_reptil",
+		"fenix_carmesim": "mergulho_aereo",
+		"serpente_marinha": "bote_aquatico",
+		"golem_cristal": "impacto_pesado",
+		"lobo_sombrio": "bote_quadrupede"
+	}
+	for especie_teste in perfis_ataque:
+		var ator_perfil := VisualCriaturaMapa.new()
+		ator_perfil.configurar({"especieId":especie_teste,"tipoCorpo":"quadrupede"})
+		if str(ator_perfil.call("obter_perfil_ataque_autonomo")) != str(perfis_ataque[especie_teste]):
+			_falhar("A espécie %s recebeu o perfil de bote incorreto." % especie_teste)
+			return
+		ator_perfil.free()
 	var visual_mapa := VisualCriaturaMapa.new()
 	visual_mapa.configurar({"id":"aranha_teste","nome":"Aranha Arcana","especieId":"especie_001","tipoCorpo":"inseto","habitat":"copa_arvores","bioma":"bosque_nevoento","identidadeVisual":{"corBase":"#9b65bd"},"mutacoes":[{"id":"olhos_arcanos"}]})
 	var visual_anatomico := VisualCriaturaMapa.new()
