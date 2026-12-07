@@ -3,6 +3,7 @@ extends SceneTree
 const VisualCriatura = preload("res://scripts/criatura_errante_visual.gd")
 const SistemaCombate = preload("res://scripts/sistema_combate.gd")
 const SistemaVoo = preload("res://scripts/sistema_voo_combate.gd")
+const SistemaComportamento = preload("res://scripts/sistema_comportamento_criaturas.gd")
 const PalcoCombate = preload("res://scripts/palco_combate.gd")
 
 func _initialize() -> void:
@@ -317,7 +318,35 @@ func _initialize() -> void:
 		_falhar("O impacto aéreo deve animar o corpo ainda em mergulho, mesmo após a resolução mecânica.")
 		return
 	palco_voo.queue_free()
-	print("ANIMACOES_CORPORAIS_OK: anatomia, apoio, voo, alcance aéreo e queda.")
+	# A locomoção também muda: ferimento unilateral favorece flanqueio; duas pernas perdidas forçam recuo.
+	var jogador_pos := Vector2(200.0, 100.0)
+	var monstro_pos := Vector2(100.0, 100.0)
+	var uma_perna := {
+		"estadoAnatomicoPartes":{"perna_esquerda":{"estado":"amputado"}}
+	}
+	var decisao_flanco: Dictionary = SistemaComportamento.ajustar_alvo_por_lesao(uma_perna, monstro_pos, jogador_pos, true)
+	if str(decisao_flanco.get("estado", "")) != "flanqueando_ferido" or Vector2(decisao_flanco.get("alvo", Vector2.ZERO)).distance_to(jogador_pos) < 25.0:
+		_falhar("Uma criatura com uma perna perdida deve buscar um flanco, sem avançar frontalmente.")
+		return
+	var duas_pernas := {
+		"estadoAnatomicoPartes":{
+			"perna_esquerda":{"estado":"amputado"},
+			"perna_direita":{"estado":"destruido"}
+		}
+	}
+	var decisao_recuo: Dictionary = SistemaComportamento.ajustar_alvo_por_lesao(duas_pernas, monstro_pos, jogador_pos, true)
+	if str(decisao_recuo.get("estado", "")) != "recuando_ferido" or Vector2(decisao_recuo.get("alvo", Vector2.ZERO)).distance_to(monstro_pos) <= 1.0:
+		_falhar("Uma criatura sem dois apoios deve recuar para preservar a própria sobrevivência.")
+		return
+	var dragao_asa := {
+		"especieId":"dragao","tipoCorpo":"dragao_alado",
+		"estadoAnatomicoPartes":{"asa_esquerda":{"estado":"ferido"}}
+	}
+	var decisao_lado: Dictionary = SistemaComportamento.ajustar_alvo_por_lesao(dragao_asa, monstro_pos, jogador_pos, true)
+	if str(decisao_lado.get("estado", "")) != "protegendo_ferimento":
+		_falhar("Um dragão com asa ferida deve reposicionar-se para proteger o lado comprometido.")
+		return
+	print("ANIMACOES_CORPORAIS_OK: anatomia, apoio, voo, alcance aéreo, quedas e tática de ferimentos.")
 
 	quit(0)
 
