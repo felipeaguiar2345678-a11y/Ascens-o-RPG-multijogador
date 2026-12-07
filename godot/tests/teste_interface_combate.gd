@@ -143,6 +143,23 @@ func _executar() -> void:
 	if not bool(visual_batalha.get("eh_lider")) or not bool(visual_batalha.get("esta_morta")) or visual_batalha.get("mutacoes").size() != 1:
 		_falhar("O mesmo visual de combate precisa atualizar liderança, morte e mutações sem recriar a criatura.")
 		return
+	var grupo_visual_teste: Array = []
+	for indice in range(10):
+		var individuo: Dictionary = inimigo_visual.duplicate(true)
+		individuo["id"] = "criatura_grupo_visual_%d" % indice
+		individuo["vida"] = 100
+		grupo_visual_teste.append(individuo)
+	palco.call("configurar_grupo", perfil_visual, grupo_visual_teste, "criatura_grupo_visual_0")
+	await process_frame
+	var posicoes_grupo: Array = palco.call("_obter_posicoes_inimigos")
+	if palco.inimigos.size() != 10 or posicoes_grupo.size() != 10:
+		_falhar("O palco deve posicionar e preservar visualmente até dez criaturas no mesmo encontro.")
+		return
+	for individuo in grupo_visual_teste:
+		var no_visual := palco.get_node_or_null("CriaturaCompartilhada_" + str(individuo.get("id", "")).validate_node_name())
+		if no_visual == null:
+			_falhar("Todos os indivíduos do grupo precisam receber seu próprio visual compartilhado.")
+			return
 	if visual_batalha.get_script() != VisualCriaturaMapa or visual_batalha.get_node_or_null("AreaInteracao") != null:
 		_falhar("A atualização do estado não pode trocar o componente compartilhado nem restaurar interação do mapa.")
 		return
