@@ -425,6 +425,17 @@ func _initialize() -> void:
 		if grupo_alerta.is_empty():
 			_falhar("Grupo necessário para o teste de alcance não existe."); return
 		var membros_alerta: Array = grupo_alerta.get("individuos", []).duplicate(true)
+		if str(configuracao_alerta["id"]) == "alcateia_aliada_teste":
+			var vivos_no_cenario := 0
+			for membro_cenario in membros_alerta:
+				if bool(membro_cenario.get("vivo", false)):
+					vivos_no_cenario += 1
+			if vivos_no_cenario < 3 and not membros_alerta.is_empty():
+				var membro_extra: Dictionary = membros_alerta[0].duplicate(true)
+				membro_extra["individuoId"] = "individuo_cauteloso_teste"
+				membro_extra["vivo"] = true
+				membro_extra["domesticado"] = false
+				membros_alerta.append(membro_extra)
 		var centro_configurado: Vector2 = configuracao_alerta["centro"]
 		var deslocamento_membro := 0
 		for indice_alerta in range(membros_alerta.size()):
