@@ -71,14 +71,21 @@ func _initialize() -> void:
 		_falhar("A criatura não recuou fisicamente do jogador que reconheceu como ameaça traumática."); return
 	var grupo_local_trauma := {
 		"territorio":{"centro":{"x":300.0,"y":240.0},"raio":90.0},
-		"liderAtual":{"individuoId":"evitador"},
-		"individuos":[{"individuoId":"evitador","vivo":true,"posicaoMundo":{"x":320.0,"y":240.0},"memoriasTraumaExploracao":[{"expiraUnix":int(Time.get_unix_time_from_system()) + 3600,"centroEvitacao":{"x":300.0,"y":240.0},"raioEvitacao":180.0}]}]
+		"liderAtual":{"individuoId":"protetor"},
+		"individuos":[
+			{"individuoId":"evitador","vivo":true,"posicaoMundo":{"x":320.0,"y":240.0},"memoriasTraumaExploracao":[{"expiraUnix":int(Time.get_unix_time_from_system()) + 3600,"centroEvitacao":{"x":300.0,"y":240.0},"raioEvitacao":180.0}]},
+			{"individuoId":"protetor","vivo":true,"faseVida":"adulto","posicaoMundo":{"x":330.0,"y":240.0},"personalidadeIndividual":{"protecaoSocial":1.2}}
+		]
 	}
 	var evitacao_local := Movimento.avancar(grupo_local_trauma, 1.0, 4321)
 	var individuo_evitando: Dictionary = evitacao_local.get("grupo", {}).get("individuos", [])[0]
 	var posicao_evitando: Dictionary = individuo_evitando.get("posicaoMundo", {})
-	if str(individuo_evitando.get("estadoMundo", "")) != "evitando_local_traumatico" or float(posicao_evitando.get("x", 320.0)) <= 320.0:
-		_falhar("A criatura não evitou o local onde sobreviveu a um encontro grave."); return
+	var individuo_protetor: Dictionary = evitacao_local.get("grupo", {}).get("individuos", [])[1]
+	var posicao_protetor: Dictionary = individuo_protetor.get("posicaoMundo", {})
+	if str(individuo_evitando.get("estadoMundo", "")) != "evitando_local_traumatico_com_protetor" or float(posicao_evitando.get("x", 320.0)) <= 320.0:
+		_falhar("A criatura não evitou o local traumático enquanto buscava proteção do grupo."); return
+	if Vector2(float(posicao_evitando.get("x", 0.0)), float(posicao_evitando.get("y", 0.0))).distance_to(Vector2(float(posicao_protetor.get("x", 0.0)), float(posicao_protetor.get("y", 0.0)))) > 20.0:
+		_falhar("A criatura traumatizada se afastou do local, mas também se isolou do adulto protetor."); return
 	var grupo_caca_expirada := grupo_cacador.duplicate(true)
 	grupo_caca_expirada["individuos"][0]["cacaJogador"]["expiraUnix"] = 1
 	var caca_expirada := Movimento.avancar(grupo_caca_expirada, 1.0, 4321)
