@@ -119,6 +119,11 @@ static func avancar(grupo: Dictionary, delta_segundos: float, semente: int, perm
 		var individuo: Dictionary = membros[i]
 		if not bool(individuo.get("vivo", true)):
 			continue
+		var estado_fisico_individuo := str(individuo.get("estadoFisico", individuo.get("estadoMundo", ""))).to_lower()
+		if bool(individuo.get("incapacitado", false)) or bool(individuo.get("desmaiado", false)) or estado_fisico_individuo in ["incapacitado", "desmaiado"]:
+			# Incapacitados não são arrastados pela IA de formação.
+			atualizacoes.append({"individuoId":str(individuo.get("individuoId", "")),"posicao":Vector2(float(individuo.get("posicaoMundo", {}).get("x", centro.x)), float(individuo.get("posicaoMundo", {}).get("y", centro.y))),"comportamento":"incapacitado","lider":false})
+			continue
 		var p_dados: Dictionary = individuo.get("posicaoMundo", {})
 		var posicao := Vector2(float(p_dados.get("x", centro.x)), float(p_dados.get("y", centro.y)))
 		var e_lider := str(individuo.get("individuoId", "")) == lider_id
