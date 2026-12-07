@@ -60,6 +60,30 @@ func _initialize() -> void:
 			_falhar("Indivíduo surgiu fora do território."); return
 	if grupo["liderAtual"].is_empty():
 		_falhar("Grupo elegível não recebeu líder natural."); return
+	var individuo_ferido_id := str(grupo["individuos"][0].get("individuoId", ""))
+	var estado_ferido := {
+		"vida":120,
+		"vidaMaxima":300,
+		"estadoAnatomicoPartes":{"cauda":{"estado":"amputado","dano":90,"resistencia":60}},
+		"eventosAnatomicos":[{"eventoId":individuo_ferido_id + ":cauda:90","parteId":"cauda","estadoNovo":"amputado"}],
+		"partesDanificadas":["cauda"],
+		"partesIntactas":["cabeca","pernas"]
+	}
+	var sobrevivencia := grupos.registrar_sobrevivencia_combate("alcateia_teste", individuo_ferido_id, "encontro_ferimento_teste", ["uid_jogador_a","uid_jogador_b"], estado_ferido, 1000)
+	if not bool(sobrevivencia.get("ok", false)):
+		_falhar("Não persistiu a sobrevivência ferida: " + str(sobrevivencia.get("erro", ""))); return
+	var individuo_salvo: Dictionary = grupos.obter_grupo("alcateia_teste").get("individuos", [])[0]
+	if not bool(individuo_salvo.get("vivo", false)) or not bool(individuo_salvo.get("feridoAposCombate", false)) or str(individuo_salvo.get("estadoAnatomicoPartes", {}).get("cauda", {}).get("estado", "")) != "amputado":
+		_falhar("Ferimento anatômico não permaneceu no mesmo indivíduo sobrevivente."); return
+	if str(individuo_salvo.get("estadoEmocional", "")) != "furioso" or individuo_salvo.get("memoriaAmeacasJogadores", []).size() != 2:
+		_falhar("Memória hostil contra os jogadores não foi registrada."); return
+	var repeticao_sobrevivencia := grupos.registrar_sobrevivencia_combate("alcateia_teste", individuo_ferido_id, "encontro_ferimento_teste", ["uid_jogador_a","uid_jogador_b"], estado_ferido, 1001)
+	if not bool(repeticao_sobrevivencia.get("ok", false)) or not bool(repeticao_sobrevivencia.get("duplicado", false)):
+		_falhar("Sobrevivência repetida não foi tratada de forma idempotente."); return
+	var grupos_reabertos_ferimento = RepositorioGrupos.new(caminho, repositorio_criaturas)
+	var individuo_reaberto: Dictionary = grupos_reabertos_ferimento.obter_grupo("alcateia_teste").get("individuos", [])[0]
+	if str(individuo_reaberto.get("estadoAnatomicoPartes", {}).get("cauda", {}).get("estado", "")) != "amputado":
+		_falhar("Ferimento anatômico foi perdido ao reabrir o repositório."); return
 	var movimento := MovimentoGrupos.avancar(grupo, 1.0, 54321)
 	if not bool(movimento.get("ok", false)):
 		_falhar("Não movimentou os indivíduos do grupo."); return
