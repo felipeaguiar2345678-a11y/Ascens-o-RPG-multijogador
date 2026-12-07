@@ -3679,7 +3679,7 @@ func processar_alertas_recebidos(grupo_id: String, agora_unix: int = -1) -> Dict
 		var prudencia_individual := clampf(float(personalidade_individual.get("prudencia", 1.0)), 0.70, 1.50)
 		var coragem_individual := clampf(float(personalidade_caca.get("coragem", personalidade_individual.get("coragem", 1.0))), 0.70, 1.50)
 		var agressividade_individual := clampf(float(personalidade_caca.get("agressividade", personalidade_individual.get("agressividade", 1.0))), 0.70, 1.50)
-		var defender := not vulneravel and coragem_individual >= 1.12 and agressividade_individual >= 1.05
+		var defender := not vulneravel and prudencia_individual <= 1.12 and coragem_individual >= 1.12 and agressividade_individual >= 1.05
 		if fugir and not defender:
 			membro["estadoAlimentacao"] = "refeicao_interrompida_recuando"
 			membro["estadoMundo"] = "recuando_de_perigo"
