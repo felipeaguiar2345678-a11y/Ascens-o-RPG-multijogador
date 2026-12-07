@@ -27,7 +27,7 @@ func definir_movimento(intensidade: float, direcao: Vector2 = Vector2.ZERO) -> v
 	elif direcao_atual == "direita":
 		scale.x = absf(scale.x)
 	if is_instance_valid(_camada_rosto):
-			_camada_rosto.visible = direcao_atual != "costas"
+		_camada_rosto.visible = direcao_atual != "costas"
 	if is_instance_valid(_apresentacao_arma):
 		_apresentacao_arma.definir_direcao(direcao_atual)
 
@@ -193,6 +193,7 @@ func _desenhar_detalhes_pixel() -> void:
 		_poligono([Vector2(-3, -7), Vector2(-1, -8), Vector2(-1, -7)], Color("#4a3730"))
 		_poligono([Vector2(1, -7), Vector2(3, -8), Vector2(3, -7)], Color("#4a3730"))
 		_poligono([Vector2(0, -5), Vector2(1, -4), Vector2(0, -3)], sombra_pele)
+	_camada_rosto = null
 	# Detalhes discretos de costura da roupa íntima, sem cinto ou ornamentos.
 	_poligono([Vector2(-4, 9), Vector2(4, 9), Vector2(4, 10), Vector2(-4, 10)], Color("#b8a9c0") if sexo == "feminino" else Color("#9eabb7"))
 
