@@ -72,6 +72,12 @@ func _initialize() -> void:
 	var posicao_emboscada: Dictionary = individuo_emboscada.get("posicaoMundo", {})
 	if str(individuo_emboscada.get("estadoMundo", "")) != "preparando_emboscada" or not is_equal_approx(float(posicao_emboscada.get("x", -1.0)), 300.0):
 		_falhar("A criatura deixou o esconderijo antes da aproximação do alvo."); return
+	var grupo_formacao := grupo_cacador.duplicate(true)
+	grupo_formacao["formacaoTatica"] = {"tipo":"defesa","expiraUnix":int(Time.get_unix_time_from_system()) + 30,"centroAmeaca":{"x":350.0,"y":240.0},"raio":24.0}
+	var defesa := Movimento.avancar(grupo_formacao, 1.0, 4321)
+	var individuo_defesa: Dictionary = defesa.get("grupo", {}).get("individuos", [])[0]
+	if str(individuo_defesa.get("estadoMundo", "")) != "protegendo_formacao":
+		_falhar("A perseguição sobrescreveu uma formação defensiva ecológica ativa."); return
 	print("TESTE DE MOVIMENTO DE GRUPOS: aprovado.")
 	quit(0)
 
