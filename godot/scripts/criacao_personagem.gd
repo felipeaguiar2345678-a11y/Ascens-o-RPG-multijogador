@@ -3,6 +3,7 @@ extends Control
 const TEMA_VISUAL = preload("res://scripts/tema_visual.gd")
 
 const CATALOGO = preload("res://scripts/catalogo_criacao_personagem.gd")
+const AVATAR = preload("res://scripts/avatar_personagem.gd")
 var campo_nome: LineEdit
 var escolha_sexo: OptionButton
 var escolha_aparencia: OptionButton
@@ -13,6 +14,8 @@ var texto_atributos: Label
 var texto_afinidades: Label
 var texto_estado: Label
 var botao_criar: Button
+var preview_avatar: Node2D
+var preview_palco: Node2D
 var _transicao_para_mundo_em_andamento := false
 
 func _ready() -> void:
@@ -50,6 +53,7 @@ func _montar_interface() -> void:
 	subtitulo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	subtitulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	coluna.add_child(subtitulo)
+	_montar_previa_visual(coluna)
 	_adicionar_rotulo(coluna, "Nome (3 a 20 caracteres)")
 	campo_nome = LineEdit.new()
 	campo_nome.placeholder_text = "Nome do aventureiro"
@@ -95,6 +99,41 @@ func _montar_interface() -> void:
 	coluna.add_child(botao_criar)
 	_atualizar_aparencias()
 	_atualizar_previa()
+
+func _montar_previa_visual(pai: VBoxContainer) -> void:
+	var moldura := PanelContainer.new()
+	moldura.custom_minimum_size = Vector2(0, 250)
+	moldura.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pai.add_child(moldura)
+	var coluna_previa := VBoxContainer.new()
+	coluna_previa.add_theme_constant_override("separation", 4)
+	moldura.add_child(coluna_previa)
+	var legenda := Label.new()
+	legenda.text = "PRÉVIA DO PERSONAGEM — SEM EQUIPAMENTOS"
+	legenda.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	legenda.add_theme_font_size_override("font_size", 12)
+	coluna_previa.add_child(legenda)
+	var recipiente := SubViewportContainer.new()
+	recipiente.custom_minimum_size = Vector2(0, 220)
+	recipiente.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	recipiente.stretch = true
+	coluna_previa.add_child(recipiente)
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(320, 220)
+	viewport.transparent_bg = false
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	recipiente.add_child(viewport)
+	var fundo_previa := ColorRect.new()
+	fundo_previa.color = Color("#182a30")
+	fundo_previa.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	viewport.add_child(fundo_previa)
+	preview_palco = Node2D.new()
+	preview_palco.name = "PalcoPersonagem"
+	viewport.add_child(preview_palco)
+	preview_avatar = AVATAR.new() as Node2D
+	preview_avatar.name = "AvatarPrevia"
+	preview_palco.add_child(preview_avatar)
+	preview_avatar.position = Vector2(160, 110)
 
 func _adicionar_rotulo(pai: VBoxContainer, texto: String) -> void:
 	var label := Label.new()
@@ -146,6 +185,13 @@ func _atualizar_previa(_indice: int = 0) -> void:
 	var classe: Dictionary = CATALOGO.CLASSES[classe_id]
 	texto_detalhes.text = "RAÇA — %s\n%s\n\nCLASSE — %s\n%s" % [raca["nome"], raca["descricao"], classe["nome"], classe["descricao"]]
 	var perfil := CATALOGO.montar_perfil(str(escolha_sexo.get_item_metadata(escolha_sexo.selected)), _id_selecionado(escolha_aparencia), raca_id, classe_id)
+	# A prévia representa exatamente o estado de criação: corpo com roupa íntima,
+	# sem armadura, acessórios ou arma equipada.
+	perfil["equipamentos"] = {}
+	if is_instance_valid(preview_avatar):
+		preview_avatar.call("configurar", perfil)
+		preview_avatar.scale *= 5.0
+		preview_avatar.position = Vector2(160, 110)
 	texto_atributos.text = "ATRIBUTOS INICIAIS\nForça: %d   Inteligência: %d   Agilidade: %d\nVitalidade: %d   Espírito: %d\nVida máxima: %d   Mana máxima: %d" % [perfil["forca"], perfil["inteligencia"], perfil["agilidade"], perfil["vitalidade"], perfil["espirito"], perfil["vidaMaxima"], perfil["manaMaxima"]]
 	texto_afinidades.text = "AFINIDADES FÍSICAS\n%s\n\nAFINIDADES MÁGICAS\n%s" % [", ".join(PackedStringArray(perfil["afinidadesFisicas"])), ", ".join(PackedStringArray(perfil["afinidadesMagicas"]))]
 
