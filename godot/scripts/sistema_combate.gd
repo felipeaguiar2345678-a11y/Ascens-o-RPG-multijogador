@@ -1019,6 +1019,8 @@ static func _executar_rodada_grupo(estado_original: Dictionary, acao: String, se
 				continue
 			var magico_inimigo := int(inimigo["poderMagico"]) > int(inimigo["ataque"]) and int(inimigo["mana"]) >= 5
 			var ataque := int(inimigo["poderMagico"]) if magico_inimigo else int(inimigo["ataque"])
+			ataque = maxi(1, int(round(float(ataque) * IntegridadeAnatomica.multiplicador_ataque(inimigo))))
+			var agilidade_efetiva_grupo := maxi(0, int(round(float(inimigo.get("agilidade", 0)) * IntegridadeAnatomica.multiplicador_agilidade(inimigo))))
 			var especial_grupo := _obter_ataque_especial_para_impacto(inimigo, historico)
 			if bool(especial_grupo.get("preparando", false)):
 				inimigo["ataqueEspecialPreparando"] = especial_grupo.duplicate(true)
@@ -1028,7 +1030,7 @@ static func _executar_rodada_grupo(estado_original: Dictionary, acao: String, se
 			ataque = maxi(1, int(round(float(ataque) * float(especial_grupo.get("multiplicador", 1.0)))))
 			var defesa := int(round(float(jogador["defesa"]) * (0.5 if bool(jogador["defendendo"]) else 1.0)))
 			var bonus_esquiva := 0.35 if bool(jogador["esquivando"]) else 0.0
-			var resposta := _calcular_dano(ataque, defesa, int(jogador["agilidade"]), int(inimigo["agilidade"]), rng, bonus_esquiva)
+			var resposta := _calcular_dano(ataque, defesa, int(jogador["agilidade"]), agilidade_efetiva_grupo, rng, bonus_esquiva)
 			if protecao_pet_disponivel:
 				resposta["dano"] = int(round(float(resposta["dano"]) * 0.70))
 				protecao_pet_disponivel = false
