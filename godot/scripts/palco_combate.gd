@@ -1608,6 +1608,19 @@ func _cor_equipamento_batalha(item_id: String) -> Color:
 
 ## Proporções da arena acompanham a silhueta racial usada na exploração.
 ## A escala é visual e não interfere em hitboxes, alcance ou atributos.
+## Pose de espera e reação do herói na arena. A animação é puramente visual:
+## não altera posição lógica, seleção de alvo, alcance ou resolução de dano.
+static func obter_pose_corporal_batalha(tempo: float, impacto: float, lado: String, tipo: String) -> Dictionary:
+	var respiracao := sin(tempo * 2.15)
+	var balanco := sin(tempo * 1.35 + 0.4)
+	var intensidade := clampf(impacto, 0.0, 1.0) if lado == "heroi" else 0.0
+	var multiplicador := 1.28 if tipo == "critico" else 1.0
+	return {
+		"deslocamento": Vector2(intensidade * 1.8 * multiplicador, sin(tempo * 2.6) * 0.65 - intensidade * 1.2 * multiplicador),
+		"rotacao": balanco * 0.018 - intensidade * 0.095 * multiplicador,
+		"escala": Vector2(1.0 + respiracao * 0.006, 1.0 - respiracao * 0.008)
+	}
+
 static func obter_escala_corporal_batalha(raca_id: String) -> Vector2:
 	match raca_id:
 		"elfo":
@@ -1639,7 +1652,11 @@ func _desenhar_heroi(p: Vector2) -> void:
 	var sombra_pele := pele.darkened(0.24)
 	var luz_pele := pele.lightened(0.16)
 	var escala := obter_escala_corporal_batalha(raca)
-	draw_set_transform(p, 0.0, escala)
+	var pose := obter_pose_corporal_batalha(_tempo, _impacto, _lado_efeito, _tipo_efeito)
+	var deslocamento_pose: Vector2 = pose.get("deslocamento", Vector2.ZERO)
+	var escala_pose: Vector2 = pose.get("escala", Vector2.ONE)
+	var rotacao_pose := float(pose.get("rotacao", 0.0))
+	draw_set_transform(p + deslocamento_pose, rotacao_pose, escala * escala_pose)
 	draw_circle(Vector2(0, 18), 18.0, Color("#070b10", 0.52))
 
 	# Asas e cauda vêm da anatomia racial salva, não são equipamento cosmético genérico.
