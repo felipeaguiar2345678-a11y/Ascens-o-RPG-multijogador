@@ -107,3 +107,8 @@ Os testes em teste_animacoes_corporais_criaturas.gd cobrem decisões de voo, alc
 ### Assinaturas aéreas por espécie
 
 O perfil de voo é resolvido por `SistemaVooCombate.obter_perfil_voo`, usando `perfilVoo` explícito quando definido, ou os campos de espécie, tipo corporal, porte e elemento. Dragões/wyverns ígneos anunciam `rajada_fogo`; dragões não ígneos usam `mergulho_dragao`; aves usam `rasante_ave`; planadores usam `mergulho_planador`; alados colossais usam `impacto_descendente`; demais alados usam `rasante_alado`. Cada perfil tem cadência e metadados de animação próprios. Os eventos continuam sendo validados e resolvidos pelo sistema de combate, e a camada visual apenas os reproduz.
+
+
+### Falhas de voo e pousos por anatomia
+
+Quando uma asa comprometida cede, `SistemaVooCombate.aplicar_falha_aerea` calcula o dano e registra `quedaVisual` no estado individual da criatura. O perfil determina a reação: dragões tombam de lado; aves tentam abrir as asas e frear num pouso forçado; planadores mantêm o corpo horizontal e tentam planar até o chão; alados colossais atingem o terreno com impacto pesado. A altura, a amputação e o porte influenciam o dano e os marcadores de impacto ambiental. O estado visual é propagado para o ator compartilhado, que reproduz a pose, a abertura das asas, a sombra e o efeito de impacto sem decidir dano localmente. O servidor continua sendo a autoridade sobre dano, atordoamento e disponibilidade de ações.
