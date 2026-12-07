@@ -179,6 +179,24 @@ func _criar_continentes() -> void:
 		espuma.name = "Espuma_Costeira"
 		raiz.add_child(espuma)
 
+func _criar_corredor_terrestre_inicial() -> void:
+	# Istmo de terreno contínuo: liga a borda sul da Floresta Arcana
+	# à costa norte de Aurélia sem desenhar estrada ou trilha artificial.
+	var pontos := GEOMETRIA.obter_corredor_terrestre_mini_versao()
+	if pontos.size() < 3:
+		push_error("O istmo natural da mini versão não possui geometria válida.")
+		return
+	var istmo := _criar_malha_superficie(
+		pontos,
+		"ocidente",
+		_material_terreno(TEXTURA_FLORESTA),
+		0.025
+	)
+	istmo.name = "Istmo_Natural_Floresta_Aurelia"
+	istmo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	add_child(istmo)
+
+
 func _textura_continente(id: String) -> Texture2D:
 	match id:
 		"montanhas_gelidas":
