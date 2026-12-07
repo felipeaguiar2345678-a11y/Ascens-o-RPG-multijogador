@@ -104,7 +104,8 @@ func _criar_interface() -> void:
 	var linha_conversao := HBoxContainer.new()
 	coluna.add_child(linha_conversao)
 	seletor_moeda = OptionButton.new()
-	for moeda in ["bronze", "ferro", "ouro", "diamante"]:
+	for indice_moeda in range(SistemaMoedas.DENOMINACOES.size() - 1):
+		var moeda: String = SistemaMoedas.DENOMINACOES[indice_moeda]
 		seletor_moeda.add_item(SistemaMoedas.nome_com_simbolo(moeda))
 		seletor_moeda.set_item_metadata(seletor_moeda.item_count - 1, moeda)
 	seletor_moeda.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -541,14 +542,15 @@ func _atualizar_carteira() -> void:
 	if not is_instance_valid(saldo_moedas):
 		return
 	var moedas: Dictionary = _perfil.get("moedas", {})
-	saldo_moedas.text = "%s: %s  •  %s: %s  •  %s: %s\n%s: %s  •  %s: %s" % [
-		SistemaMoedas.nome_com_simbolo("bronze"),
-		_formatar_numero(int(moedas.get("bronze", 0))),
-		SistemaMoedas.nome_com_simbolo("ferro"), _formatar_numero(int(moedas.get("ferro", 0))),
-		SistemaMoedas.nome_com_simbolo("ouro"), _formatar_numero(int(moedas.get("ouro", 0))),
-		SistemaMoedas.nome_com_simbolo("diamante"), _formatar_numero(int(moedas.get("diamante", 0))),
-		SistemaMoedas.nome_com_simbolo("jade"), _formatar_numero(int(moedas.get("jade", 0)))
-	]
+	var linhas_carteira: Array[String] = []
+	for indice_moeda in range(0, SistemaMoedas.DENOMINACOES.size(), 2):
+		var primeira: String = SistemaMoedas.DENOMINACOES[indice_moeda]
+		var linha := "%s: %s" % [SistemaMoedas.nome_com_simbolo(primeira), _formatar_numero(int(moedas.get(primeira, 0)))]
+		if indice_moeda + 1 < SistemaMoedas.DENOMINACOES.size():
+			var segunda: String = SistemaMoedas.DENOMINACOES[indice_moeda + 1]
+			linha += "  •  %s: %s" % [SistemaMoedas.nome_com_simbolo(segunda), _formatar_numero(int(moedas.get(segunda, 0)))]
+		linhas_carteira.append(linha)
+	saldo_moedas.text = "\n".join(linhas_carteira)
 
 func _formatar_numero(valor: int) -> String:
 	return str(valor)
