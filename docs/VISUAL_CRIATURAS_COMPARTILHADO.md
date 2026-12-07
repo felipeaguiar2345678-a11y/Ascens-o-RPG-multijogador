@@ -29,3 +29,17 @@ O palco mantém um nó visual por ID de indivíduo. Ele posiciona os nós a cada
 ## Limite atual
 
 A unificação garante consistência entre os dois modos, mas o componente ainda usa desenho procedural 2D simplificado. Isso não equivale à arte final de cada espécie. A evolução futura deve substituir o desenho interno por spritesheets ou modelos 2.5D/3D compartilhados, mantendo o mesmo contrato de dados e o mesmo ID visual nos dois modos.
+
+
+## Inércia e postura locomotora por porte
+
+O componente visual mantém uma interpolação local entre a última posição recebida e o alvo mais recente. Essa camada é apenas apresentação: não altera a posição autoritativa, a colisão, o alcance de ataques nem a simulação do servidor.
+
+- Porte pequeno responde rapidamente; médio e grande reduzem progressivamente aceleração, frenagem e velocidade visual máxima.
+- Criaturas colossais, gigantes, enormes e chefes recebem maior massa visual; corpos minerais também têm resposta mais pesada.
+- A orientação acompanha o deslocamento com giro amortecido, evitando rotações instantâneas.
+- A aceleração projeta discretamente o corpo; a frenagem comprime a postura e faz as patas dianteiras se prepararem para sustentar o peso.
+- Nas curvas, o tronco contrabalança o giro; as patas traseiras ampliam o impulso na arrancada.
+- O perfil de postura é normalizado e separado da anatomia, permitindo que ferimentos continuem alterando o apoio sem expor números de dano por membro.
+
+O efeito usa o mesmo componente compartilhado no mapa e na arena, mas a suavização de posição é desativada no modo de combate, que mantém o posicionamento próprio do palco.
