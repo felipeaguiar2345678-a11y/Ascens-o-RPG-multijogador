@@ -122,6 +122,11 @@ static func obter_escala_visual(id: String) -> float:
 	var categoria := str(arma.get("categoria", ""))
 	return maxf(0.1, float(ESCALAS_CATEGORIA.get(categoria, 1.0)))
 
+static func obter_configuracao_santoryu(id: String) -> Dictionary:
+	if id.strip_edges().to_lower() != "tripla_katana":
+		return {}
+	return {"mao_principal":"enma","mao_secundaria":"sandai_kitetsu","boca":"wado_ichimonji"}
+
 static func obter_pivo_empunhadura(id: String) -> Vector2:
 	var chave := id.strip_edges().to_lower()
 	if PIVOS_EMPUNHADURA_NORMALIZADOS.has(chave):
@@ -155,12 +160,16 @@ func _atualizar_apresentacao() -> void:
 ## A arma acompanha a mão dominante na arena. O pivô normalizado de cada arte
 ## desloca o centro da textura para que a empunhadura coincida com a mão.
 ## O offset é compensado pela rotação e escala local antes do scale racial do nó.
-func ancorar_na_mao(posicao_mao: Vector2, angulo_braco: float, angulo_base: float = 0.12) -> void:
+func ancorar_na_mao(posicao_mao: Vector2, angulo_braco: float, angulo_base: float = 0.12, progresso_saque: float = 1.0) -> void:
 	position = posicao_mao
 	if is_instance_valid(sprite_arma):
 		# POSICOES_MAO era um deslocamento absoluto do corpo. Com o nó pai
 		# ancorado diretamente na mão, manter esse offset afastaria a empunhadura.
-		sprite_arma.rotation = float(ROTACOES.get(direcao, ROTACOES["costas"])) + (angulo_braco - angulo_base)
+		var rotacao_final := float(ROTACOES.get(direcao, ROTACOES["costas"])) + (angulo_braco - angulo_base)
+		var rotacao_inicial := float(ROTACOES["costas"])
+		var progresso := clampf(progresso_saque, 0.0, 1.0)
+		progresso = progresso * progresso * (3.0 - 2.0 * progresso)
+		sprite_arma.rotation = lerp_angle(rotacao_inicial, rotacao_final, progresso)
 		var pivo := obter_pivo_empunhadura(arma_id)
 		if sprite_arma.texture != null:
 			var deslocamento_pivo := (pivo - Vector2(0.5, 0.5)) * Vector2(sprite_arma.texture.get_size()) * sprite_arma.scale
