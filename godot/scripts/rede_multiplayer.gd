@@ -5951,7 +5951,7 @@ func _montar_encontro_individuos_grupo(grupo: Dictionary, centro: Vector2, conte
 		return []
 	var grupo_id := str(grupo.get("grupoId", ""))
 	var candidatos: Array = []
-	var ids_candidatos: Array[String] = []
+	var ids_candidatos := PackedStringArray()
 	for individuo in grupo.get("individuos", []):
 		if not bool(individuo.get("vivo", false)):
 			continue
