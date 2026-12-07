@@ -432,6 +432,17 @@ func _initialize() -> void:
 			if not bool(membro_alerta.get("vivo", false)):
 				continue
 			membro_alerta["posicaoMundo"] = {"x":centro_configurado.x + float(deslocamento_membro),"y":centro_configurado.y + float(deslocamento_membro)}
+			if str(configuracao_alerta["id"]) == "alcateia_aliada_teste" and deslocamento_membro == 0:
+				membro_alerta["faseVida"] = "adulto"
+				membro_alerta["vidaAtual"] = 20.0
+				membro_alerta["atributos"] = {"vidaMaxima":20.0}
+				membro_alerta["personalidadeCaca"] = {"coragem":1.35,"agressividade":1.25}
+				membro_alerta["estadoAlimentacao"] = "alimentando"
+			elif str(configuracao_alerta["id"]) == "alcateia_aliada_teste" and deslocamento_membro == 2:
+				membro_alerta["faseVida"] = "filhote"
+				membro_alerta["vidaAtual"] = 8.0
+				membro_alerta["atributos"] = {"vidaMaxima":20.0}
+				membro_alerta["estadoAlimentacao"] = "alimentando"
 			deslocamento_membro += 2
 			membros_alerta[indice_alerta] = membro_alerta
 		grupo_alerta["individuos"] = membros_alerta
@@ -454,6 +465,15 @@ func _initialize() -> void:
 	if not bool(reacao.get("ok", false)) or not bool(reacao.get("reagiu", false)) or str(reacao.get("acao", "")) != "fugir":
 		_falhar("Grupo não reagiu fugindo ao alerta de predador."); return
 	var grupo_em_fuga: Dictionary = reacao["grupo"]
+	var defensor_alimento_encontrado := false
+	var filhote_recuou := false
+	for membro_reacao in grupo_em_fuga.get("individuos", []):
+		if str(membro_reacao.get("estadoAlimentacao", "")) == "defendendo_carcaca" and str(membro_reacao.get("posturaAmeacaCarcaca", "")) == "defender":
+			defensor_alimento_encontrado = true
+		if str(membro_reacao.get("faseVida", "")) == "filhote" and str(membro_reacao.get("estadoAlimentacao", "")) == "refeicao_interrompida_recuando" and str(membro_reacao.get("estadoMundo", "")) == "recuando_de_perigo":
+			filhote_recuou = true
+	if not defensor_alimento_encontrado or not filhote_recuou:
+		_falhar("A ameaça não separou a defesa corajosa da retirada do filhote durante a refeição."); return
 	var interpretacao_intergrupos: Dictionary = grupo_em_fuga.get("ultimoSinalCulturalRecebido", {}).get("interpretacao", {})
 	if str(interpretacao_intergrupos.get("compreensao", "")) != "basica" or str(interpretacao_intergrupos.get("mensagem", "")) != "alerta_de_perigo":
 		_falhar("Grupo de outra espécie não interpretou o chamado como alerta básico."); return
