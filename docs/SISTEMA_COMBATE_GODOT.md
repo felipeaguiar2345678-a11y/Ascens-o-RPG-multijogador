@@ -112,3 +112,16 @@ O perfil de voo é resolvido por `SistemaVooCombate.obter_perfil_voo`, usando `p
 ### Falhas de voo e pousos por anatomia
 
 Quando uma asa comprometida cede, `SistemaVooCombate.aplicar_falha_aerea` calcula o dano e registra `quedaVisual` no estado individual da criatura. O perfil determina a reação: dragões tombam de lado; aves tentam abrir as asas e frear num pouso forçado; planadores mantêm o corpo horizontal e tentam planar até o chão; alados colossais atingem o terreno com impacto pesado. A altura, a amputação e o porte influenciam o dano e os marcadores de impacto ambiental. O estado visual é propagado para o ator compartilhado, que reproduz a pose, a abertura das asas, a sombra e o efeito de impacto sem decidir dano localmente. O servidor continua sendo a autoridade sobre dano, atordoamento e disponibilidade de ações.
+
+
+## Consequências locomotoras persistentes de ferimentos
+
+A anatomia individual alimenta a adaptação de locomoção no mundo. O servidor deriva o perfil a partir de `estadoAnatomicoPartes`, sem inventar cura ou restaurar membros:
+
+- Dragões e wyverns com asa destruída/amputada deixam de ser tratados como voadores estáveis, permanecem no solo e podem recuar em vez de perseguir.
+- Aves com asa inutilizada passam a ter perfil de fuga por saltos curtos; o estado não concede voo.
+- Planadores com asa inutilizada recebem a intenção de buscar um ponto elevado, mas só poderão planar quando o sistema de terreno oferecer um ponto de lançamento válido.
+- Uma asa apenas ferida permite tentativas de voo instáveis; duas asas comprometidas ou uma perdida bloqueiam o voo estável.
+- Pernas/patas inutilizadas reduzem a velocidade de deslocamento; a anatomia continua sendo apresentada pelo mesmo ator visual do mapa e do combate.
+
+A adaptação é recalculada no servidor a partir do estado anatômico persistido, enviada junto dos dados visuais e aplicada à velocidade e à decisão de recuo. A sincronização não expõe números de dano por membro ao HUD.
