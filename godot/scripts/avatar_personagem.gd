@@ -48,8 +48,6 @@ func definir_movimento(intensidade: float, direcao: Vector2 = Vector2.ZERO) -> v
 		_camada_perfil_lateral.visible = direcao_atual in ["esquerda", "direita"]
 	if is_instance_valid(_apresentacao_arma):
 		_apresentacao_arma.definir_direcao(direcao_atual)
-	if is_instance_valid(_cabelo_fisico):
-		_cabelo_fisico.scale.x = -1.0 if direcao_atual == "esquerda" else 1.0
 
 
 func obter_direcao_atual() -> String:
