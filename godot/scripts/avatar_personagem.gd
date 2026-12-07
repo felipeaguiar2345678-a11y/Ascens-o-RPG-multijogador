@@ -66,7 +66,6 @@ func _desenhar_corpo() -> void:
 		"silvestre": pele = Color("#c6c99a")
 		"umbral": pele = Color("#75658e")
 		"gigante": pele = Color("#b58b68")
-		"gigante": pele = Color("#b58b68")
 	var roupa := Color("#344b62")
 	var cabelo := Color("#382b27")
 	if "prateado" in aparencia_id or "cor_de_lua" in aparencia_id:
@@ -81,16 +80,24 @@ func _desenhar_corpo() -> void:
 		cabelo = Color("#211d35")
 	elif raca_id == "draconiano":
 		cabelo = Color("#403f4a")
-	# Personagem recém-criado usa apenas roupa íntima; armaduras são camadas separadas.
+	# Personagem recém-criado usa somente roupa íntima: cueca para o masculino;
+	# calcinha e sutiã discretos para o feminino. Não há armadura nem acessórios.
 	var roupa_intima := Color("#344b62") if sexo == "masculino" else Color("#493c5b")
 	_poligono([Vector2(-5, 1), Vector2(5, 1), Vector2(6, 10), Vector2(-6, 10)], pele)
-	_poligono([Vector2(-5, 0), Vector2(5, 0), Vector2(6, 9), Vector2(-6, 9)], roupa_intima)
-	_poligono([Vector2(-5, 9), Vector2(-1, 9), Vector2(-1, 14), Vector2(-5, 14)], Color("#594432"))
-	_poligono([Vector2(1, 9), Vector2(5, 9), Vector2(5, 14), Vector2(1, 14)], Color("#594432"))
+	if sexo == "feminino":
+		_poligono([Vector2(-4, 0), Vector2(-3, -1), Vector2(-1, 1), Vector2(-1, 4), Vector2(-5, 4)], roupa_intima)
+		_poligono([Vector2(4, 0), Vector2(3, -1), Vector2(1, 1), Vector2(1, 4), Vector2(5, 4)], roupa_intima)
+		_poligono([Vector2(-5, 0), Vector2(-4, -2), Vector2(-2, -1), Vector2(-1, 1)], roupa_intima.lightened(0.12))
+		_poligono([Vector2(5, 0), Vector2(4, -2), Vector2(2, -1), Vector2(1, 1)], roupa_intima.lightened(0.12))
+		_poligono([Vector2(-4, -1), Vector2(-3, -3), Vector2(-2, -2), Vector2(-2, 1)], roupa_intima)
+		_poligono([Vector2(4, -1), Vector2(3, -3), Vector2(2, -2), Vector2(2, 1)], roupa_intima)
+	else:
+		_poligono([Vector2(-4, 1), Vector2(4, 1), Vector2(4, 7), Vector2(-4, 7)], pele.lightened(0.08))
+	_poligono([Vector2(-5, 8), Vector2(5, 8), Vector2(4, 13), Vector2(-4, 13)], roupa_intima)
+	_poligono([Vector2(-5, 9), Vector2(-1, 9), Vector2(-1, 14), Vector2(-5, 14)], pele)
+	_poligono([Vector2(1, 9), Vector2(5, 9), Vector2(5, 14), Vector2(1, 14)], pele)
 	_poligono([Vector2(-6, 13), Vector2(-1, 13), Vector2(-1, 16), Vector2(-7, 16)], Color("#302b2a"))
 	_poligono([Vector2(1, 13), Vector2(6, 13), Vector2(7, 16), Vector2(1, 16)], Color("#302b2a"))
-	_poligono([Vector2(-5, 2), Vector2(0, 4), Vector2(5, 2), Vector2(4, 8), Vector2(-4, 8)], roupa_intima.lightened(0.12))
-	_poligono([Vector2(-2, 2), Vector2(0, 4), Vector2(2, 2), Vector2(1, 8), Vector2(-1, 8)], Color("#c5a46c"))
 	_poligono([Vector2(-8, 1), Vector2(-5, -1), Vector2(-4, 7), Vector2(-7, 8)], pele)
 	_poligono([Vector2(5, -1), Vector2(8, 1), Vector2(7, 8), Vector2(4, 7)], pele)
 	_poligono([Vector2(-4, -8), Vector2(4, -8), Vector2(5, -1), Vector2(-5, -1)], pele)
@@ -128,11 +135,8 @@ func _desenhar_detalhes_pixel() -> void:
 		_poligono([Vector2(-3, -7), Vector2(-1, -8), Vector2(-1, -7)], Color("#4a3730"))
 		_poligono([Vector2(1, -7), Vector2(3, -8), Vector2(3, -7)], Color("#4a3730"))
 		_poligono([Vector2(0, -5), Vector2(1, -4), Vector2(0, -3)], sombra_pele)
-	# Cinto e costuras da roupa inicial.
-	_poligono([Vector2(-5, 8), Vector2(5, 8), Vector2(5, 9), Vector2(-5, 9)], Color("#76533b"))
-	_poligono([Vector2(-1, 8), Vector2(1, 8), Vector2(1, 10), Vector2(-1, 10)], Color("#d2b36d"))
-	_poligono([Vector2(-4, 12), Vector2(-2, 12), Vector2(-2, 14), Vector2(-4, 14)], Color("#f0e7d5"))
-	_poligono([Vector2(2, 12), Vector2(4, 12), Vector2(4, 14), Vector2(2, 14)], Color("#f0e7d5"))
+	# Detalhes discretos de costura da roupa íntima, sem cinto ou ornamentos.
+	_poligono([Vector2(-4, 9), Vector2(4, 9), Vector2(4, 10), Vector2(-4, 10)], Color("#b8a9c0") if sexo == "feminino" else Color("#9eabb7"))
 
 func _desenhar_orelhas(tipo: String) -> void:
 	var cor := Color("#d8a879")
