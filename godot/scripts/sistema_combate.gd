@@ -720,6 +720,7 @@ static func executar_rodada(estado_original: Dictionary, acao: String, semente_s
 	var agilidade_inimigo_efetiva := maxi(0, int(round(float(inimigo.get("agilidade", 0)) * IntegridadeAnatomica.multiplicador_agilidade(inimigo))))
 	var especial := _obter_ataque_especial_para_impacto(inimigo, historico)
 	if not inimigo_perdeu_acao:
+		registrar_tendencia_jogador(inimigo, acao)
 		_registrar_ataque_especial_executado(estado, inimigo, especial)
 	if inimigo_perdeu_acao:
 		historico.append("%s perdeu a vez, atordoado pelo combo!" % inimigo.get("nome", "O inimigo"))
@@ -1040,6 +1041,7 @@ static func _executar_rodada_grupo(estado_original: Dictionary, acao: String, se
 			var ataque := int(inimigo["poderMagico"]) if magico_inimigo else int(inimigo["ataque"])
 			ataque = maxi(1, int(round(float(ataque) * IntegridadeAnatomica.multiplicador_ataque(inimigo))))
 			var agilidade_efetiva_grupo := maxi(0, int(round(float(inimigo.get("agilidade", 0)) * IntegridadeAnatomica.multiplicador_agilidade(inimigo))))
+			registrar_tendencia_jogador(inimigo, acao)
 			var especial_grupo := _obter_ataque_especial_para_impacto(inimigo, historico)
 			_registrar_ataque_especial_executado(estado, inimigo, especial_grupo)
 			if bool(especial_grupo.get("preparando", false)):
@@ -1294,6 +1296,58 @@ static func _obter_ataque_especial_para_impacto(inimigo: Dictionary, historico: 
 	}
 
 
+## Mantém uma memória curta da forma como o aventureiro reage durante este encontro.
+## A memória pertence à criatura/combate, não é gravada como conhecimento global do mundo.
+static func registrar_tendencia_jogador(criatura: Dictionary, acao: String) -> void:
+	if acao not in [ACAO_ATAQUE, ACAO_MAGIA, ACAO_HABILIDADE, ACAO_DEFENDER, ACAO_ESQUIVAR, ACAO_SUPREMA, ACAO_SUPREMA_CLASSE, ACAO_SUPREMA_AVANCADA, ACAO_SUPREMA_COMBINADA]:
+		return
+	var memoria_bruta: Variant = criatura.get("memoriaTaticaJogador", {})
+	var memoria: Dictionary = memoria_bruta.duplicate(true) if memoria_bruta is Dictionary else {}
+	var recentes_brutos: Variant = memoria.get("acoesRecentes", [])
+	var recentes: Array = recentes_brutos.duplicate() if recentes_brutos is Array else []
+	recentes.append(acao)
+	if recentes.size() > 6:
+		recentes = recentes.slice(recentes.size() - 6)
+	memoria["acoesRecentes"] = recentes
+	criatura["memoriaTaticaJogador"] = memoria
+
+
+## Só favorece contra-ataques que a própria espécie declarou nos dados do golpe.
+## Sem perfil/tags explícitos, a criatura não recebe habilidades ou efeitos inventados.
+static func _obter_bonus_tatico_ataque(criatura: Dictionary, ataque: Dictionary) -> float:
+	var memoria_bruta: Variant = criatura.get("memoriaTaticaJogador", {})
+	var memoria: Dictionary = memoria_bruta if memoria_bruta is Dictionary else {}
+	var recentes_brutas: Variant = memoria.get("acoesRecentes", [])
+	if not (recentes_brutas is Array) or recentes_brutas.is_empty():
+		return 0.0
+	var esquivas := 0
+	var defesas := 0
+	var magias := 0
+	for acao in recentes_brutas:
+		match str(acao):
+			ACAO_ESQUIVAR:
+				esquivas += 1
+			ACAO_DEFENDER:
+				defesas += 1
+			ACAO_MAGIA:
+				magias += 1
+	if esquivas < 2 and defesas < 2 and magias < 2:
+		return 0.0
+	var perfil := str(ataque.get("perfilTatico", "")).to_lower()
+	var tags_brutas: Variant = ataque.get("tagsTaticas", [])
+	var tags: Array = tags_brutas if tags_brutas is Array else []
+	if perfil.is_empty() and tags.is_empty():
+		return 0.0
+	var bonus := 0.0
+	if esquivas >= 2 and (perfil in ["area", "varredura", "rastreador", "perseguicao"] or tags.has("anti_esquiva")):
+		bonus = maxf(bonus, 0.35)
+	if defesas >= 2 and (perfil in ["quebra_guarda", "impacto", "agarrar", "pressao"] or tags.has("anti_defesa")):
+		bonus = maxf(bonus, 0.35)
+	if magias >= 2 and (perfil in ["interrupcao", "aproximacao", "mergulho", "anti_magia"] or tags.has("anti_magia")):
+		bonus = maxf(bonus, 0.35)
+	return bonus
+
+
 ## Prioriza partes saudáveis e reduz a preferência por movimentos comprometidos.
 ## Ataques sem parte declarada continuam elegíveis e não recebem requisitos inventados.
 static func _pontuar_ataque_adaptado(criatura: Dictionary, ataque: Dictionary) -> float:
@@ -1334,6 +1388,7 @@ static func _pontuar_ataque_adaptado(criatura: Dictionary, ataque: Dictionary) -
 			pontuacao = minf(pontuacao, 0.45)
 		elif situacao == "ferido":
 			pontuacao = minf(pontuacao, 0.75)
+	pontuacao += _obter_bonus_tatico_ataque(criatura, ataque)
 	return pontuacao
 
 
