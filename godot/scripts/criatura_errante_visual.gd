@@ -49,6 +49,7 @@ var _eventos_impacto_especial: Dictionary = {}
 var _estado_voo_visual := "solo"
 var _altitude_voo_visual := 0.0
 var _ataque_aereo_visual := ""
+var _perfil_voo_visual := ""
 
 ## Reutiliza o mesmo desenho do mapa no palco de combate, sem nome ou hitbox.
 func configurar_visual_combate(dados: Dictionary, escala: float = 1.7) -> void:
@@ -77,6 +78,7 @@ func configurar(dados: Dictionary) -> void:
 	_estado_voo_visual = str(dados.get("estadoVoo", "solo")).to_lower()
 	_altitude_voo_visual = clampf(float(dados.get("altitudeCombate", 0.0)), 0.0, 1.0)
 	_ataque_aereo_visual = str(dados.get("ataqueAereoPendente", ""))
+	_perfil_voo_visual = str(dados.get("perfilVoo", "")).to_lower()
 	comportamento = str(dados.get("comportamento", "vagando"))
 	identidade_visual = dados.get("identidadeVisual", {}).duplicate(true)
 	aura_lider = bool(dados.get("auraLider", eh_lider))
@@ -559,6 +561,20 @@ func _desenhar_silhueta_especie(cor: Color) -> void:
 	var animacao_investida := _perfil_contem_termos(_animacao_impacto_especial, ["investida", "charge", "atropelamento", "impacto_pesado"])
 	# Cauda e membros ajudam a distinguir famílias sem depender de nomes específicos.
 	if familia == "reptil":
+		# Dragões e wyverns articulam asas independentemente da cauda e da cabeça.
+		if _perfil_voo_visual in ["dragao", "wyvern"] or especie_id.to_lower().contains("dragao") or especie_id.to_lower().contains("wyvern"):
+			var batida_asa := sin(_tempo_animacao * 7.2) * (5.0 + _altitude_voo_visual * 5.0) if _estado_voo_visual in ["decolando", "fora_da_arena", "retornando", "mergulhando"] else 0.0
+			for lado in [-1.0, 1.0]:
+				var asa_id := "asa_esquerda" if lado < 0.0 else "asa_direita"
+				var asa_alias := ["asa_esquerda", "wing_left"] if lado < 0.0 else ["asa_direita", "wing_right"]
+				if _parte_indisponivel(asa_alias):
+					draw_line(Vector2(lado * 3.0, -1.0), Vector2(lado * 9.0, -4.0), Color("#8f5147"), 2.4)
+					continue
+				var ponta_asa := Vector2(lado * (17.0 + absf(batida_asa) * 0.35), -12.0 - batida_asa)
+				var membrana := PackedVector2Array([Vector2(lado * 2.0, -2.0), Vector2(lado * 7.0, -8.0), ponta_asa, Vector2(lado * 11.0, 2.0), Vector2(lado * 4.0, 4.0)])
+				draw_colored_polygon(membrana, cor.darkened(0.32))
+				draw_line(Vector2(lado * 3.0, -1.0), ponta_asa, contorno, 1.8)
+				draw_line(Vector2(lado * 7.0, -5.0), Vector2(lado * 11.0, 2.0), contorno, 1.1)
 		var impulso_cauda := obter_impulso_cauda_visual()
 		if _parte_preparacao_ataque == "cauda" and not _parte_indisponivel(["cauda", "tail"]):
 			impulso_cauda -= 3.0
@@ -637,11 +653,14 @@ func _desenhar_silhueta_especie(cor: Color) -> void:
 		draw_circle(deslocamento_corpo_aranha, corpo * 0.58, cor)
 	elif familia == "ave":
 		var abertura_asa := 0.0
+		if _estado_voo_visual in ["decolando", "fora_da_arena", "retornando", "mergulhando"]:
+			var ritmo_asa := 10.5 if _perfil_voo_visual == "ave" else (3.8 if _perfil_voo_visual == "planador" else 7.0)
+			abertura_asa = sin(_tempo_animacao * ritmo_asa) * (0.22 if _perfil_voo_visual == "planador" else 0.42)
 		if _tempo_ataque_autonomo > 0.0 and _perfil_ataque_autonomo == "mergulho_aereo":
 			var progresso_asa := _obter_progresso_corporal_ataque()
-			abertura_asa = sin(progresso_asa * PI) * 0.38
+			abertura_asa += sin(progresso_asa * PI) * 0.38
 		elif _parte_preparacao_ataque == "asas":
-			abertura_asa = 0.42
+			abertura_asa = maxf(abertura_asa, 0.42)
 		if not _parte_indisponivel(["asa_esquerda", "wing_left"]):
 			var asa_esquerda := PackedVector2Array([Vector2(-4, -2), Vector2(-15, -9 - abertura_asa * 9.0), Vector2(-12, 1 + abertura_asa * 2.0), Vector2(-5, 5)])
 			draw_colored_polygon(asa_esquerda, cor.darkened(0.2))
