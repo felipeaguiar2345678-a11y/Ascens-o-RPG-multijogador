@@ -379,9 +379,16 @@ func _initialize() -> void:
 	if float(perfil_colossal.get("massa", 0.0)) <= float(perfil_leve.get("massa", 0.0)) or float(perfil_colossal.get("aceleracao", 999.0)) >= float(perfil_leve.get("aceleracao", 0.0)) or float(perfil_colossal.get("frenagem", 999.0)) >= float(perfil_leve.get("frenagem", 0.0)) or float(perfil_colossal.get("tempoResposta", 0.0)) <= float(perfil_leve.get("tempoResposta", 0.0)):
 		_falhar("Criaturas colossais precisam de mais inércia e menor resposta de aceleração/frenagem.")
 		return
+	ator_colossal.set("_impulso_arranque_visual", 0.82)
+	ator_colossal.set("_forca_frenagem_visual", 0.64)
+	ator_colossal.set("_inclinacao_curva_visual", -0.55)
+	var postura_colossal: Dictionary = ator_colossal.call("_obter_perfil_postura_inercial_visual")
+	if not is_equal_approx(float(postura_colossal.get("arranque", 0.0)), 0.82) or not is_equal_approx(float(postura_colossal.get("frenagem", 0.0)), 0.64) or not is_equal_approx(float(postura_colossal.get("curva", 0.0)), -0.55):
+		_falhar("A postura visual deve expor os impulsos de arrancada, frenagem e curva para a animação corporal.")
+		return
 	ator_leve.free()
 	ator_colossal.free()
-	print("ANIMACOES_CORPORAIS_OK: anatomia, apoio, voo, quedas, tática, marcha e inércia por porte.")
+	print("ANIMACOES_CORPORAIS_OK: anatomia, apoio, voo, quedas, tática, marcha, inércia e postura.")
 
 	quit(0)
 
