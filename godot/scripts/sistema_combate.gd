@@ -1208,18 +1208,22 @@ static func _obter_ataque_especial_para_impacto(inimigo: Dictionary, historico: 
 			historico.append("%s sobe para fora do campo de visão da arena!" % inimigo.get("nome", "A criatura"))
 			return {"preparando":false,"multiplicador":1.0,"acaoAerea":"sumir"}
 		if comando_aereo == "retornar":
-			var ataque_retorno := str(inimigo.get("ataqueAereoPendente", "rasante"))
+			var perfil_retorno := SistemaVooCombate.obter_perfil_voo(inimigo)
+			var ataque_retorno := str(perfil_retorno.get("ataque", inimigo.get("ataqueAereoPendente", "rasante_alado")))
+			# O estado da máquina define a janela; a espécie define a assinatura do golpe.
+			inimigo["ataqueAereoPendente"] = ataque_retorno
 			var fogo := ataque_retorno == "rajada_fogo"
-			historico.append("%s retorna dos céus preparando %s!" % [inimigo.get("nome", "A criatura"), "uma rajada de fogo" if fogo else "um rasante"])
+			var nome_ataque := "Rajada de fogo aérea" if fogo else ("Investida de ave" if ataque_retorno == "rasante_ave" else ("Mergulho planador" if ataque_retorno == "mergulho_planador" else ("Impacto descendente" if ataque_retorno == "impacto_descendente" else "Mergulho aéreo")))
+			historico.append("%s retorna dos céus preparando %s!" % [inimigo.get("nome", "A criatura"), nome_ataque])
 			return {
 				"preparando":true,
-				"multiplicador":1.55 if fogo else 1.3,
-				"nome":"Rajada de fogo aérea" if fogo else "Rasante aéreo",
+				"multiplicador":1.55 if fogo else (1.42 if ataque_retorno == "impacto_descendente" else (1.3 if ataque_retorno == "rasante_ave" else 1.25)),
+				"nome":nome_ataque,
 				"id":ataque_retorno,
 				"parteAtaque":"asas",
-				"animacaoId":"retorno_fogo_aereo" if fogo else "rasante_aereo",
+				"animacaoId":str(perfil_retorno.get("animacao", "rasante_aereo")),
 				"ataqueAereo":true,
-				"perfilImpacto":"mergulho_aereo"
+				"perfilImpacto":str(perfil_retorno.get("perfilImpacto", "mergulho_aereo"))
 			}
 		if comando_aereo == "mergulhar":
 			return {"preparando":false,"multiplicador":1.0,"acaoAerea":"mergulhar"}
