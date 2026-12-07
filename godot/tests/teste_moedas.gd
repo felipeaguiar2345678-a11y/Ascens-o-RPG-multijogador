@@ -48,16 +48,16 @@ func _executar() -> void:
 	if repositorio.converter_moedas(uid, "ferro", 100).get("ok", false):
 		_falhar("Aceitou conversão sem saldo suficiente.")
 		return
-	if repositorio.converter_moedas(uid, "ankhar", 100).get("ok", false):
-		_falhar("Permitiu converter a moeda de maior valor para cima.")
+	if repositorio.converter_moedas(uid, "jade", 100).get("ok", false):
+		_falhar("Permitiu converter Jaderys para uma moeda comum superior.")
 		return
-	var conversao_superior := SistemaMoedas.converter({"jade":250}, "jade", 200)
+	var conversao_superior := SistemaMoedas.converter({"jade":250,"ankhar":7}, "jade", 200)
 	if not bool(conversao_superior.get("ok", false)):
-		_falhar("Não converteu Jaderys para Ankhar.")
+		_falhar("Não converteu a denominação comum superior.")
 		return
 	var saldo_superior: Dictionary = conversao_superior.get("moedas", {})
-	if int(saldo_superior.get("jade", -1)) != 50 or int(saldo_superior.get("ankhar", -1)) != 2 or SistemaMoedas.valor_total_em_bronze(saldo_superior) != 25000000000:
-		_falhar("A conversão Jaderys/Ankhar não preservou o valor econômico.")
+	if int(saldo_superior.get("jade", -1)) != 50 or int(saldo_superior.get("ankhar", -1)) != 7 or SistemaMoedas.valor_total_em_bronze(saldo_superior) != 25000000000:
+		_falhar("A conversão comum alterou Ankhar ou o valor econômico.")
 		return
 	var saldo_maximo := SistemaMoedas.criar_saldo_vazio()
 	for denominacao in SistemaMoedas.DENOMINACOES:
