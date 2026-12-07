@@ -583,9 +583,9 @@ func _desenhar_silhueta_especie(cor: Color) -> void:
 		var deslocamento_corpo_aranha := Vector2(float(patas_direita - patas_esquerda) * 1.0, absf(float(patas_direita - patas_esquerda)) * 0.45)
 		for lado in [-1.0, 1.0]:
 			var lado_nome := "esquerda" if lado < 0.0 else "direita"
-			var deficit_lado := 3 - (patas_esquerda if lado < 0.0 else patas_direita)
-			# As patas do lado intacto ampliam o alcance para estabilizar o corpo assimétrico.
-			var compensacao_apoio := float(maxi(0, 3 - (patas_esquerda if lado < 0.0 else patas_direita))) * (0.8 if lado < 0.0 else -0.8)
+			# Só os membros do lado oposto compensam a perda; os membros lesionados não ganham impulso artificial.
+			var deficit_oposto := 3 - (patas_direita if lado < 0.0 else patas_esquerda)
+			var compensacao_apoio := float(maxi(0, deficit_oposto)) * (0.8 if lado > 0.0 else -0.8)
 			for i in range(3):
 				var indice_perna := i + 1
 				var aliases_perna := [
