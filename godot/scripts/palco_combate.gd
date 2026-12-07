@@ -457,6 +457,8 @@ func _draw() -> void:
 	elif _impacto > 0.05 and _lado_efeito == "heroi" and _tipo_efeito == "esquiva":
 		heroi += Vector2(-impulso * 15.0, -impulso * 4.0)
 	_desenhar_heroi(heroi)
+	if _santoryu_ativo and not _efeito_arma_normal.is_empty() and _tempo_arma_normal < 0.48:
+		_desenhar_tracos_santoryu(heroi, clampf(_tempo_arma_normal / 0.48, 0.0, 1.0))
 
 	var posicoes := _obter_posicoes_inimigos()
 	# O palco pode receber o primeiro redraw antes de configurar o grupo.
@@ -1119,6 +1121,46 @@ func configurar_efeito_ataque_arma(dados: Dictionary) -> void:
 	_tempo_efeito = 0.0
 	_lado_efeito = "inimigo"
 	queue_redraw()
+
+## Três rastros separados deixam legível a sequência de cortes da Santoryu.
+## A geometria é visual e não participa da resolução do ataque no servidor.
+func _desenhar_tracos_santoryu(centro: Vector2, progresso: float) -> void:
+	var escala := obter_escala_corporal_batalha(str(dados_visuais_jogador.get("racaId", "humano"))).x
+	var tracos := obter_geometria_tracos_santoryu(centro, progresso, escala)
+	for traco in tracos:
+		var cor: Color = traco["cor"]
+		var inicio: Vector2 = traco["inicio"]
+		var fim: Vector2 = traco["fim"]
+		var espessura := float(traco["espessura"])
+		draw_line(inicio, fim, Color(cor, cor.a * 0.22), espessura * 2.8, true)
+		draw_line(inicio, fim, cor, espessura, true)
+		draw_circle(fim, espessura * 0.62, Color(cor, cor.a * 0.72))
+
+static func obter_geometria_tracos_santoryu(centro: Vector2, progresso: float, escala: float = 1.0) -> Array[Dictionary]:
+	var t := clampf(progresso, 0.0, 1.0)
+	var pulso := sin(t * PI)
+	var deslocamento := (t - 0.5) * 18.0 * escala
+	var alcance := (22.0 + pulso * 17.0) * escala
+	return [
+		{
+			"inicio":centro + Vector2(-alcance * 0.72, 13.0 * escala + deslocamento),
+			"fim":centro + Vector2(alcance * 0.78, -alcance * 0.52 + deslocamento),
+			"cor":Color(0.91, 0.78, 0.55, 0.88 * (1.0 - t)),
+			"espessura":2.5 * escala
+		},
+		{
+			"inicio":centro + Vector2(-alcance * 0.82, 4.0 * escala + deslocamento),
+			"fim":centro + Vector2(alcance * 0.68, -alcance * 0.78 + deslocamento),
+			"cor":Color(0.80, 0.88, 0.96, 0.82 * (1.0 - t)),
+			"espessura":2.0 * escala
+		},
+		{
+			"inicio":centro + Vector2(-alcance * 0.58, -7.0 * escala + deslocamento),
+			"fim":centro + Vector2(alcance * 0.92, -alcance * 0.34 + deslocamento),
+			"cor":Color(0.73, 0.56, 0.91, 0.78 * (1.0 - t)),
+			"espessura":1.7 * escala
+		}
+	]
 
 func _desenhar_efeito_arma_normal() -> void:
 	var progresso := clampf(_tempo_arma_normal / 0.72, 0.0, 1.0)
