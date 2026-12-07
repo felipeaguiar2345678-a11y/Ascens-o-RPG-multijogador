@@ -17,7 +17,8 @@ func _initialize() -> void:
 	presa["ecologia"]["carcaca"] = {"unidades":4.0,"decomposicaoPorDia":1.0}
 	var predador := _criar_especie("predador_carcaca", "grupo_predador_carcaca", {
 		"especiesPresas":["presa_carcaca"],
-		"perfilCaca":"bando_terrestre"
+		"perfilCaca":"bando_terrestre",
+		"consumoCarcacaPorIndividuoDia":3.0
 	})
 	var necrófago := _criar_especie("necro_carcaca", "grupo_necro_carcaca", {
 		"especiesNecrófagas":["presa_carcaca"],
@@ -66,6 +67,22 @@ func _initialize() -> void:
 		_falhar("A morte não gerou uma carcaça persistente."); return
 	var predador_apos_cacada: Dictionary = grupos.obter_grupo("grupo_predador_carcaca")
 	var individuos_apos_cacada: Array = predador_apos_cacada.get("individuos", [])
+	var membros_alimentando := 0
+	var lider_recebeu_primeira_refeicao := false
+	for membro_alimentando in individuos_apos_cacada:
+		if str(membro_alimentando.get("alvoCacaGrupoId", "")) != "grupo_presa_carcaca":
+			continue
+		if str(membro_alimentando.get("estadoAlimentacao", "")) != "alimentando":
+			_falhar("Um participante saudável não entrou no estado de alimentação após o abate."); return
+		membros_alimentando += 1
+		if str(membro_alimentando.get("individuoId", "")) == str(predador_apos_cacada.get("liderAtual", {}).get("individuoId", "")) and int(membro_alimentando.get("ordemAlimentacao", 0)) == 1:
+			lider_recebeu_primeira_refeicao = true
+	if membros_alimentando < 1 or not lider_recebeu_primeira_refeicao:
+		_falhar("A refeição não priorizou o líder entre os caçadores participantes."); return
+	var presa_com_refeicao: Dictionary = grupos.obter_grupo("grupo_presa_carcaca")
+	var carcaca_apos_refeicao: Dictionary = presa_com_refeicao["individuos"][0].get("carcaca", {})
+	if absf(float(carcaca_apos_refeicao.get("quantidade", -1.0)) - 3.0) > 0.001:
+		_falhar("A primeira refeição não descontou as porções individuais da carcaça."); return
 	var individuos_com_aprendizado := 0
 	for membro_apos_cacada in individuos_apos_cacada:
 		if str(membro_apos_cacada.get("alvoCacaGrupoId", "")) != "grupo_presa_carcaca":
@@ -81,7 +98,7 @@ func _initialize() -> void:
 	if not bool(ciclo.get("ok", false)):
 		_falhar("Falhou ao processar decomposição e consumo."); return
 	var disponibilidade: Dictionary = ciclo.get("disponibilidadePorEspecie", {})
-	if absf(float(disponibilidade.get("necro_carcaca", -1.0)) - 0.5) > 0.001:
+	if absf(float(disponibilidade.get("necro_carcaca", -1.0)) - (2.0 / 6.0)) > 0.001:
 		_falhar("A competição não calculou a oferta limitada de carcaça."); return
 	var grupo_salvo := grupos.obter_grupo("grupo_presa_carcaca")
 	var individuo_salvo: Dictionary = grupo_salvo["individuos"][0]
