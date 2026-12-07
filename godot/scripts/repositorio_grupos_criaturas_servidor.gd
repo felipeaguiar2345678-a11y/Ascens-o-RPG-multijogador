@@ -597,6 +597,11 @@ func registrar_perseguicao_de_fauna_migrante(grupo_presa_id: String, agora_unix:
 			var membro_cacador: Dictionary = membros_caca[indice_cacador]
 			var estado_cacador := str(membro_cacador.get("estadoFisico", membro_cacador.get("estadoMundo", ""))).to_lower()
 			if bool(membro_cacador.get("vivo", true)) and not bool(membro_cacador.get("domesticado", false)) and not bool(membro_cacador.get("incapacitado", false)) and not bool(membro_cacador.get("desmaiado", false)) and estado_cacador not in ["incapacitado", "desmaiado"] and str(membro_cacador.get("faseVida", "adulto")) != "filhote":
+				membro_cacador.erase("desistiuCacaAlvoId")
+				membro_cacador.erase("observacaoCacaAlvoId")
+				membro_cacador.erase("observacaoCacaAteUnix")
+				membro_cacador.erase("observacaoCacaConcluida")
+				membros_caca[indice_cacador] = membro_cacador
 				cacadores_aptos.append(indice_cacador)
 		var perfil_caca := str(ecologia_predador.get("perfilCaca", "individual"))
 		var papeis_especie: Array[String] = SISTEMA_COMPORTAMENTO.selecionar_papeis_caca(perfil_caca, estrategia_caca, cacadores_aptos.size())
