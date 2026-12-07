@@ -85,6 +85,11 @@ func registrar_eventos_anatomicos(individuo_id: String, eventos: Array, origem: 
 		if _eventos_anatomicos_processados.has(evento_id):
 			continue
 		_eventos_anatomicos_processados[evento_id] = true
+		var ator := _visuais_criaturas_compartilhados.get(individuo_id) as Node
+		if is_instance_valid(ator) and ator.has_method("reagir_a_amputacao"):
+			var reacao_bruta: Variant = evento.get("reacaoVisual", {})
+			var reacao: Dictionary = reacao_bruta if reacao_bruta is Dictionary else {}
+			ator.call("reagir_a_amputacao", str(evento.get("parteId", "")), reacao)
 		var visual_bruto: Variant = evento.get("visualFragmento", {})
 		if not visual_bruto is Dictionary or visual_bruto.is_empty():
 			continue
