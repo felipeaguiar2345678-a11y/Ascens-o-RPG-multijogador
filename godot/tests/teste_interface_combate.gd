@@ -180,7 +180,7 @@ func _executar() -> void:
 		"parteId":"cauda",
 		"estadoAnterior":"integro",
 		"estadoNovo":"amputado",
-		"visualFragmento":{"tipo":"cauda_dragao","forma":"alongada","cor":"#8f493c","pontoOrigem":Vector2(8,4)}
+		"visualFragmento":{"tipo":"cauda_dragao","forma":"alongada","cor":"#8f493c","pontoOrigem":[8,4]}
 	}
 	palco.call("registrar_eventos_anatomicos", "dragao_teste", [evento_amputacao], Vector2(300,100), 1.4)
 	palco.call("registrar_eventos_anatomicos", "dragao_teste", [evento_amputacao], Vector2(300,100), 1.4)
