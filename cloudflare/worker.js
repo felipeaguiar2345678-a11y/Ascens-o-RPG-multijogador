@@ -277,6 +277,16 @@ const creatureSchema = {
       properties: {
         papelEcologico: { type: "string", enum: ["herbivoro", "predador", "onivoro", "necrófago", "aquatico", "anfibio", "parasita", "detritivoro"] },
         dieta: { type: "string", enum: ["vegetais", "carne", "onivora", "carcacas", "recursos_aquaticos", "parasitaria", "detritos"] },
+        formacaoCombate: {
+          type: "object",
+          additionalProperties: false,
+          properties: {
+            tipo: { type: "string", enum: ["dupla", "matilha", "bando", "patrulha", "colonia", "enxame", "cardume", "manada", "tropa", "alcateia"] },
+            minimo: { type: "integer" },
+            maximo: { type: "integer" }
+          },
+          required: ["tipo", "minimo", "maximo"]
+        },
         populacao: {
           type: "object",
           additionalProperties: false,
@@ -406,6 +416,13 @@ export function validGeneratedCreature(creature, requestData) {
   if (!Number.isFinite(population.nascimentosPorDia) || !Number.isFinite(population.mortesPorDia) ||
       population.nascimentosPorDia < 0 || population.nascimentosPorDia > 1 ||
       population.mortesPorDia < 0 || population.mortesPorDia > 1) return false;
+  const combatFormation = ecology.formacaoCombate;
+  const combatFormationTypes = ["dupla", "matilha", "bando", "patrulha", "colonia", "enxame", "cardume", "manada", "tropa", "alcateia"];
+  if (combatFormation !== undefined &&
+      (!combatFormation || typeof combatFormation !== "object" || Array.isArray(combatFormation) ||
+       !combatFormationTypes.includes(combatFormation.tipo) ||
+       !Number.isInteger(combatFormation.minimo) || !Number.isInteger(combatFormation.maximo) ||
+       combatFormation.minimo < 2 || combatFormation.maximo < combatFormation.minimo || combatFormation.maximo > 10)) return false;
   if (!Array.isArray(ecology.habitatsAlternativos) || ecology.habitatsAlternativos.length !== 0 ||
       !Array.isArray(ecology.habitatsPredacao) || ecology.habitatsPredacao.length !== 0 ||
       !Array.isArray(ecology.especiesPresas) || ecology.especiesPresas.length !== 0 ||
@@ -604,7 +621,7 @@ async function generateCreature(env, requestData) {
     "Declare anatomia.partesCorporais com todas as partes realmente presentes na criatura. Cada MATERIAL deve apontar parteCorporal para uma dessas partes e informar a parte anatômica real que origina o material (por exemplo pele, escamas, ossos, presas, glândulas, sangue ou núcleo). Não associe materiais a partes inexistentes na anatomia descrita. Essências e venenos devem apontar para núcleo, glândulas ou outra origem biológica coerente. EQUIPAMENTO não possui parteCorporal.",
     "O rank gerado deve ser igual ou inferior ao rank máximo solicitado.",
     "A anatomia precisa ser específica da espécie: não liste partes genéricas que ela não possui. Cada drop material deve vir de uma parte declarada em anatomia.partesCorporais.",
-    "Declare ecologia biologicamente coerente com o papel do slot e o habitat. Informe papelEcologico e dieta compatíveis. Populacao deve ter quantidadeInicial entre 2 e 6, minima entre 1 e 2, maxima entre quantidadeInicial e 24, nascimentosPorDia e mortesPorDia entre 0 e 1. Para espécies raras ou predadoras use populações menores; para presas pequenas e herbívoros pode usar grupos maiores. Não invente IDs de outras espécies, rotas, recursos ou coordenadas. Deixe habitatsAlternativos, habitatsPredacao, especiesPresas, especiesPredadoras, especiesNecrófagas, recursosAmbientais e rotasMigracao vazios; consumoCarcacaPorIndividuoDia deve ser zero e carcaca/territorio devem ser objetos vazios. O servidor vai vincular relações ecológicas, recursos e território depois de catalogar as espécies e validar o mapa.",
+    "Declare ecologia biologicamente coerente com o papel do slot e o habitat. Informe papelEcologico e dieta compatíveis. Populacao deve ter quantidadeInicial entre 2 e 6, minima entre 1 e 2, maxima entre quantidadeInicial e 24, nascimentosPorDia e mortesPorDia entre 0 e 1. Para espécies raras ou predadoras use populações menores; para presas pequenas e herbívoros pode usar grupos maiores. Declare ecologia.formacaoCombate SOMENTE se a espécie realmente caça, patrulha, protege ninho ou vive e luta socialmente; omita o campo para espécies solitárias ou territoriais. Quando declarar, escolha tipo coerente entre dupla, matilha, bando, patrulha, colonia, enxame, cardume, manada, tropa ou alcateia, com minimo de 2 e maximo entre minimo e 10. Não transforme todo grupo populacional em grupo de combate. Não invente IDs de outras espécies, rotas, recursos ou coordenadas. Deixe habitatsAlternativos, habitatsPredacao, especiesPresas, especiesPredadoras, especiesNecrófagas, recursosAmbientais e rotasMigracao vazios; consumoCarcacaPorIndividuoDia deve ser zero e carcaca/territorio devem ser objetos vazios. O servidor vai vincular relações ecológicas, recursos e território depois de catalogar as espécies e validar o mapa.",
     "Crie atributos coerentes com rank, nível e perigo, sem números absurdos.",
     "Inclua habilidades, ao menos um ataque funcional e uma tabela rica com no mínimo 3 MATERIAIS distintos de pelo menos 2 famílias canônicas diferentes; chefes também precisam desses materiais além do equipamento especial.",
     "Crie entre 4 e 8 drops no total, preferencialmente 4 a 6 materiais distintos e no máximo 2 equipamentos. Nunca repita itemId. Distribua os materiais entre partes anatômicas diferentes (por exemplo couro, osso, presa, garra, escama, chifre, carapaça, tecido, veneno, cristal ou essência quando fizer sentido). Evite que toda criatura solte apenas couro e osso: a combinação deve refletir espécie e ecologia. Cada drop deve indicar tipo MATERIAL ou EQUIPAMENTO, quantidade mínima e máxima; materiais devem combinar com anatomia, espécie, bioma e habitat. A raridade de MATERIAL nunca pode superar o teto do rank da criatura: E=COMUM, D=INCOMUM, C=RARO, B=ÉPICO, A=LENDÁRIO, S=MÍTICO, SS/SSS=MUNDO. Não contorne essa progressão usando materiais de raridade alta em criaturas fracas. Todo MATERIAL deve escolher exatamente uma familiaMaterialId canônica entre couro, osso, presa, garra, escama, chifre, carapaca, essencia_arcana, essencia_elemental, veneno, tecido e cristal; EQUIPAMENTO deve usar familiaMaterialId vazio. Não classifique um material por conveniência: escolha a família que descreve sua substância real.",
