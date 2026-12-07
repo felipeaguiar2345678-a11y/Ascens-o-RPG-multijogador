@@ -728,6 +728,23 @@ func _desenhar_silhueta_especie(cor: Color) -> void:
 		else:
 			draw_line(Vector2(5, -2), Vector2(10, 1), Color("#8f5147"), 2.4)
 		draw_colored_polygon(PackedVector2Array([Vector2(-5, 4), Vector2(0, 12), Vector2(5, 4)]), contorno)
+		# Pernas de aves reagem separadamente: a lesionada fica recolhida e não sustenta o pouso.
+		var perna_ave_esquerda_indisponivel := _parte_indisponivel(["perna_esquerda", "pata_esquerda", "perna_left", "leg_left"])
+		var perna_ave_direita_indisponivel := _parte_indisponivel(["perna_direita", "pata_direita", "perna_right", "leg_right"])
+		var ritmo_pouso_ave: float = _tempo_animacao * (frequencia_passo * 0.72)
+		for lado_ave in [-1.0, 1.0]:
+			var perna_perdida := perna_ave_esquerda_indisponivel if lado_ave < 0.0 else perna_ave_direita_indisponivel
+			var oscilacao_perna: float = sin(ritmo_pouso_ave + (PI if lado_ave < 0.0 else 0.0)) * (1.8 - intensidade_mancar)
+			var raiz_perna := Vector2(lado_ave * 3.2, 5.0)
+			var junta_perna := Vector2(lado_ave * 4.0 + oscilacao_perna, 9.0 + (2.2 if perna_perdida else 0.0))
+			var ponta_perna := junta_perna + Vector2(lado_ave * (2.0 if perna_perdida else 3.0), 3.0 if not perna_perdida else 0.8)
+			draw_line(raiz_perna, junta_perna, contorno, 2.2)
+			draw_line(raiz_perna, junta_perna, Color("#a87950"), 1.1)
+			if perna_perdida:
+				draw_line(junta_perna, ponta_perna, Color("#8f5147"), 1.6)
+			else:
+				draw_line(junta_perna, ponta_perna, contorno, 1.8)
+				draw_line(ponta_perna, ponta_perna + Vector2(lado_ave * 2.0, 0.8), contorno, 1.2)
 		draw_circle(Vector2.ZERO, corpo * 0.72, contorno)
 		draw_circle(Vector2.ZERO, corpo * 0.58, cor)
 	elif familia == "aquatico":
