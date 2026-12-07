@@ -77,6 +77,13 @@ func _initialize() -> void:
 		_falhar("A transição para a arena perdeu a parte corporal ou a animação da emboscada.")
 		return
 	abertura.queue_free()
+
+	var emboscada_sem_cauda := VisualCriatura.new()
+	emboscada_sem_cauda.configurar_visual_combate(amputada, 1.0)
+	if emboscada_sem_cauda.executar_ataque_autonomo("emboscada", "emboscada-cauda-amputada", -1.0, 0.62, "tail", "golpe_cauda", "chicotada_cauda"):
+		_falhar("A transição não pode animar uma chicotada se a cauda já foi amputada.")
+		return
+	emboscada_sem_cauda.queue_free()
 	print("ANIMACOES_CORPORAIS_OK: mordida, chicotada, emboscada, ferimentos e amputação.")
 	quit(0)
 
