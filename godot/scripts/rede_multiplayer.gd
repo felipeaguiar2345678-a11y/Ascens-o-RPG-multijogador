@@ -5986,7 +5986,11 @@ func _montar_encontro_individuos_grupo(grupo: Dictionary, centro: Vector2, conte
 		criatura["periodoRecompensa"] = str(ciclo.get("periodo", "dia"))
 		criatura["posicaoMundo"] = individuo.get("posicaoMundo", {}).duplicate(true)
 		criatura["liderNato"] = bool(individuo.get("liderNato", false))
-		criatura["vida"] = maxi(1, int(individuo.get("vidaAtual", criatura.get("vidaMaxima", 1))))
+		var atributos_individuo: Dictionary = criatura.get("atributos", {})
+		for atributo in ["vidaMaxima", "ataque", "defesa", "manaMaxima", "agilidade", "poderMagico"]:
+			if atributos_individuo.has(atributo):
+				criatura[atributo] = int(atributos_individuo[atributo])
+		criatura["vida"] = clampi(int(individuo.get("vidaAtual", criatura.get("vidaMaxima", 1))), 1, maxi(1, int(criatura.get("vidaMaxima", 1))))
 		resultado.append(criatura)
 	return resultado
 
@@ -6080,6 +6084,10 @@ func iniciar_encontro_cooperativo_grupo_servidor(peer_id: int, criaturas: Array,
 		return {"sucesso":false,"erro":"Outro encontro acabou de reservar essas criaturas. Tente novamente."}
 	var principal: Dictionary = primeira.duplicate(true)
 	principal["inimigos"] = criaturas.duplicate(true)
+	var experiencia_total_encontro := 0
+	for criatura_recompensa in criaturas:
+		experiencia_total_encontro += maxi(0, int(criatura_recompensa.get("experienciaBase", 0)))
+	principal["experienciaBase"] = experiencia_total_encontro
 	principal["reservaEncontro"] = reserva_cooperativa
 	var resultado: Dictionary = _salas_publicas.registrar_encontro(peer_id, principal, participantes)
 	if not bool(resultado.get("sucesso", false)):
