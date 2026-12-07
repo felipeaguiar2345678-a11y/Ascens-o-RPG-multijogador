@@ -8,6 +8,32 @@ func _initialize() -> void:
 	compreensao = Comportamento.interpretar_sinal_cultural("especie_a", "especie_b", sinal, "predador")
 	if compreensao.get("compreensao") != "basica" or compreensao.get("tipoPerigo") != "predador":
 		_falhar("Espécie diferente não reconheceu o alerta básico."); return
+	var grupo_sinal := [
+		{"individuoId":"emissor","especieId":"especie_a","vivo":true,"posicaoMundo":{"x":100.0,"y":100.0}},
+		{"individuoId":"receptor_irmao","especieId":"especie_a","vivo":true,"posicaoMundo":{"x":120.0,"y":100.0}},
+		{"individuoId":"receptor_outra_especie","especieId":"especie_b","vivo":true,"posicaoMundo":{"x":130.0,"y":100.0}},
+		{"individuoId":"fora_alcance","especieId":"especie_a","vivo":true,"posicaoMundo":{"x":500.0,"y":500.0}},
+		{"individuoId":"morto","especieId":"especie_a","vivo":false,"posicaoMundo":{"x":105.0,"y":100.0}}
+	]
+	var propagacao := Comportamento.propagar_sinal_cultural(grupo_sinal, "emissor", "especie_a", sinal, "predador", Vector2(100.0,100.0), 50.0, 9000)
+	if not bool(propagacao.get("ok", false)) or int(propagacao.get("quantidadeReceptores", 0)) != 2 or bool(propagacao.get("podeIniciarCombate", true)):
+		_falhar("O alerta cultural não foi limitado aos dois membros vivos dentro do alcance ou iniciou combate indevidamente."); return
+	var receptores_sinal: Array = propagacao.get("receptores", [])
+	if str(receptores_sinal[0].get("compreensao", "")) != "completa" or str(receptores_sinal[1].get("compreensao", "")) != "basica":
+		_falhar("O sinal não distinguiu compreensão da mesma espécie e de espécies diferentes."); return
+	var membros_sinal: Array = propagacao.get("individuos", [])
+	var memoria_irmao: Array = membros_sinal[1].get("memoriaSinaisCulturais", [])
+	var memoria_outra: Array = membros_sinal[2].get("memoriaSinaisCulturais", [])
+	if memoria_irmao.size() != 1 or int(memoria_irmao[0].get("expiraUnix", 0)) != 9180 or str(memoria_irmao[0].get("som", "")) != "canto_duplo":
+		_falhar("O semelhante não guardou os detalhes e a validade do sinal recebido."); return
+	if memoria_outra.size() != 1 or str(memoria_outra[0].get("compreensao", "")) != "basica" or not str(memoria_outra[0].get("som", "")).is_empty():
+		_falhar("Outra espécie recebeu detalhes culturais que não deveria compreender."); return
+	var propagacao_repetida := Comportamento.propagar_sinal_cultural(membros_sinal, "emissor", "especie_a", sinal, "predador", Vector2(100.0,100.0), 50.0, 9010)
+	if propagacao_repetida.get("individuos", [])[1].get("memoriaSinaisCulturais", []).size() != 1:
+		_falhar("Repetir o mesmo alerta criou memórias duplicadas."); return
+	var emissor_morto := Comportamento.propagar_sinal_cultural(membros_sinal, "morto", "especie_a", sinal, "predador", Vector2(100.0,100.0), 50.0, 9020)
+	if bool(emissor_morto.get("ok", true)):
+		_falhar("Um indivíduo morto conseguiu emitir sinal cultural."); return
 	var criatura := {"evolucao":{"mutacoes":[]}}
 	var resultado := Comportamento.decidir(criatura, {"ameacaPresente":true,"distanciaAmeaca":50.0,"forcaCriatura":10.0,"forcaAmeaca":20.0})
 	if resultado.get("estado") != Comportamento.FUGINDO:
