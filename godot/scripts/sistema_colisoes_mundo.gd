@@ -112,7 +112,7 @@ static func _distancia_ponto_segmento(ponto: Vector2, a: Vector2, b: Vector2) ->
 
 static func _dentro_do_mundo(ponto: Vector2, limite_circular: bool = false, exigir_terra: bool = false) -> bool:
 	var dentro_retangulo := ponto.x >= 0.0 and ponto.y >= 0.0 and ponto.x <= LIMITES_MUNDO.x and ponto.y <= LIMITES_MUNDO.y
-	return dentro_retangulo and (not limite_circular or Geometria.dentro_do_limite_circular(ponto)) and (not exigir_terra or Geometria.dentro_do_continente(ponto, RAIO_JOGADOR * 0.5))
+	return dentro_retangulo and (not limite_circular or Geometria.dentro_do_limite_circular(ponto)) and (not exigir_terra or Geometria.posicao_na_mini_versao(ponto, RAIO_JOGADOR * 0.5))
 
 static func _vetor_finito(ponto: Vector2) -> bool:
 	return is_finite(ponto.x) and is_finite(ponto.y)
