@@ -104,6 +104,29 @@ func _initialize() -> void:
 		_falhar("Papéis defensivos não foram distribuídos por proximidade."); return
 	if papeis.get("morto","") != "":
 		_falhar("Indivíduo morto recebeu papel tático."); return
+
+	var predador_jogador := {"ecologia":{"reacaoJogador":"predador","percepcaoJogador":{"visao":120.0,"audicao":40.0,"olfato":0.0}}}
+	var alvo_jogador := {"uid":"uid_aventureiro"}
+	var percepcao := Comportamento.avaliar_percepcao_jogador(predador_jogador, alvo_jogador, {"distancia":80.0,"linhaVisao":true,"habitat":"bosque"})
+	if not bool(percepcao.get("detectou", false)) or str(percepcao.get("estado", "")) != "perseguindo" or bool(percepcao.get("podeIniciarCombate", false)):
+		_falhar("Predador não iniciou perseguição sem pular diretamente para o combate."); return
+	percepcao = Comportamento.avaliar_percepcao_jogador(predador_jogador, alvo_jogador, {"distancia":20.0,"linhaVisao":true,"avisoAtaqueConcluido":true})
+	if not bool(percepcao.get("podeIniciarCombate", false)) or str(percepcao.get("estado", "")) != "atacando":
+		_falhar("Predador não iniciou combate após aproximação e aviso."); return
+	percepcao = Comportamento.avaliar_percepcao_jogador(predador_jogador, alvo_jogador, {"distancia":10.0,"linhaVisao":true,"zonaSegura":true,"avisoAtaqueConcluido":true})
+	if bool(percepcao.get("detectou", true)) or bool(percepcao.get("podeIniciarCombate", true)):
+		_falhar("Criatura iniciou hostilidade dentro de zona segura."); return
+	percepcao = Comportamento.avaliar_percepcao_jogador({"ecologia":{"percepcaoJogador":{"visao":0.0,"audicao":30.0}}}, alvo_jogador, {"distancia":50.0,"linhaVisao":true})
+	if bool(percepcao.get("detectou", true)):
+		_falhar("Criatura detectou jogador fora dos sentidos e alcances declarados."); return
+	var sobrevivente_hostil := {"sobreviveuACombateJogadores":true,"raivaContraJogadores":0.8,"memoriaAmeacasJogadores":[{"uid":"uid_aventureiro"}],"personalidadeIndividual":{"agressividade":1.0},"ecologia":{"percepcaoJogador":{"visao":100.0}}}
+	percepcao = Comportamento.avaliar_percepcao_jogador(sobrevivente_hostil, alvo_jogador, {"distancia":70.0,"linhaVisao":true})
+	if not bool(percepcao.get("ameacaConhecida", false)) or str(percepcao.get("estado", "")) != "perseguindo":
+		_falhar("Criatura sobrevivente não reconheceu o jogador que a derrotou."); return
+	var emboscador := {"ecologia":{"reacaoJogador":"predador","percepcaoJogador":{"visao":200.0},"cacaJogadores":{"emboscada":true,"habitatsEmboscada":["bosque"],"distanciaEngajamento":30.0}}}
+	percepcao = Comportamento.avaliar_percepcao_jogador(emboscador, alvo_jogador, {"distancia":90.0,"linhaVisao":true,"habitat":"bosque"})
+	if str(percepcao.get("estado", "")) != "emboscando" or bool(percepcao.get("podeIniciarCombate", false)):
+		_falhar("Emboscada começou combate sem aproximação e aviso."); return
 	print("TESTE DE COMPORTAMENTO DE CRIATURAS: aprovado.")
 	quit(0)
 func _falhar(mensagem: String) -> void:
