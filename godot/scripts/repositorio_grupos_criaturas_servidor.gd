@@ -1038,14 +1038,19 @@ func registrar_sobrevivencia_combate(grupo_id: String, individuo_id: String, enc
 	var memoria_hostil: Array = alvo.get("memoriaAmeacasJogadores", []).duplicate(true) if alvo.get("memoriaAmeacasJogadores", []) is Array else []
 	for uid in uids_validos:
 		var encontrado := false
-		for memoria in memoria_hostil:
+		for indice_memoria_hostil in range(memoria_hostil.size()):
+			var memoria: Dictionary = memoria_hostil[indice_memoria_hostil]
 			if str(memoria.get("uid", "")) == uid:
 				memoria["ultimaAmeacaUnix"] = instante
 				memoria["encontros"] = mini(999, int(memoria.get("encontros", 0)) + 1)
+				memoria["origemAprendizado"] = "experiencia_direta"
+				memoria.erase("expiraUnix")
+				memoria.erase("confianca")
+				memoria_hostil[indice_memoria_hostil] = memoria
 				encontrado = true
 				break
 		if not encontrado:
-			memoria_hostil.append({"uid":uid,"primeiraAmeacaUnix":instante,"ultimaAmeacaUnix":instante,"encontros":1})
+			memoria_hostil.append({"uid":uid,"primeiraAmeacaUnix":instante,"ultimaAmeacaUnix":instante,"encontros":1,"origemAprendizado":"experiencia_direta"})
 	alvo["memoriaAmeacasJogadores"] = memoria_hostil.slice(maxi(0, memoria_hostil.size() - 20))
 	# O sobrevivente transmite um alerta limitado aos membros vivos do próprio grupo.
 	# O relato não transfere a raiva pessoal: os aliados reconhecem o UID, mas não
@@ -1079,17 +1084,24 @@ func registrar_sobrevivencia_combate(grupo_id: String, individuo_id: String, enc
 			continue
 		var memoria_membro: Array = membro.get("memoriaAmeacasJogadores", []).duplicate(true) if membro.get("memoriaAmeacasJogadores", []) is Array else []
 		for uid in uids_validos:
-			var existe_relato := false
-			for registro_membro in memoria_membro:
+			var indice_relato := -1
+			for indice_registro in range(memoria_membro.size()):
+				var registro_membro: Dictionary = memoria_membro[indice_registro]
 				if str(registro_membro.get("uid", "")) == uid and str(registro_membro.get("origemAprendizado", "")) == "relato_grupo":
-					existe_relato = true
+					indice_relato = indice_registro
 					break
-			if not existe_relato:
-				memoria_membro.append({
-					"uid":uid, "origemAprendizado":"relato_grupo",
-					"origemIndividuoId":individuo_id, "ultimaAmeacaUnix":instante,
-					"expiraUnix":instante + 86400, "confianca":0.55
-				})
+			var novo_relato := {
+				"uid":uid, "origemAprendizado":"relato_grupo",
+				"origemIndividuoId":individuo_id, "ultimaAmeacaUnix":instante,
+				"expiraUnix":instante + 86400, "confianca":0.55
+			}
+			if indice_relato >= 0:
+				var relato_anterior: Dictionary = memoria_membro[indice_relato]
+				novo_relato["primeiraAmeacaUnix"] = int(relato_anterior.get("primeiraAmeacaUnix", instante))
+				memoria_membro[indice_relato] = novo_relato
+			else:
+				novo_relato["primeiraAmeacaUnix"] = instante
+				memoria_membro.append(novo_relato)
 		membro["memoriaAmeacasJogadores"] = memoria_membro.slice(maxi(0, memoria_membro.size() - 20))
 		individuos[indice_membro] = membro
 	var personalidade: Dictionary = alvo.get("personalidadeIndividual", {}).duplicate(true) if alvo.get("personalidadeIndividual", {}) is Dictionary else {}
