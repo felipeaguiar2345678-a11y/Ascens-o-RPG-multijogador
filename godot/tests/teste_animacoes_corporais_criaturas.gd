@@ -155,6 +155,12 @@ func _initialize() -> void:
 	if not voo.pode_ser_atingida_por_acao(estado_voo, "magia"):
 		_falhar("Magia à distância deve continuar podendo alcançar criatura aérea.")
 		return
+	if not voo.pode_ser_atingida_por_acao(estado_voo, "defender"):
+		_falhar("O voo inimigo não pode bloquear ações defensivas do jogador.")
+		return
+	if not voo.pode_ser_atingida_por_acao(estado_voo, "habilidade", {"categoria":"fisica","alcance":"distancia"}):
+		_falhar("Habilidade física explicitamente de longo alcance deve alcançar alvo aéreo.")
+		return
 	estado_voo = voo.transicionar(estado_voo, "retornar", "fogo")
 	if str(estado_voo.get("ataqueAereoPendente", "")) != "rajada_fogo":
 		_falhar("Dragão de fogo deve retornar com ataque de chamas.")
