@@ -38,6 +38,28 @@ func _executar() -> void:
 	if arma.direcao != "esquerda":
 		_falhar("A apresentação não aceitou orientação lateral.")
 		return
+
+	# Ao ancorar o nó na mão, o antigo offset do sprite não pode ser aplicado
+	# novamente. A rotação deve acompanhar o ângulo articulado do braço.
+	var ponto_mao := Vector2(31.0, 47.0)
+	arma.ancorar_na_mao(ponto_mao, 0.72)
+	if arma.position.distance_to(ponto_mao) > 0.001:
+		_falhar("O nó da arma não foi posicionado exatamente na mão.")
+		return
+	if arma.sprite_arma.position.distance_to(Vector2.ZERO) > 0.001:
+		_falhar("O deslocamento antigo da direção foi reaplicado após a ancoragem.")
+		return
+	var rotacao_esperada := float(Apresentacao.ROTACOES["esquerda"]) + (0.72 - 0.12)
+	if not is_equal_approx(arma.sprite_arma.rotation, rotacao_esperada):
+		_falhar("A rotação da arma não acompanhou o ângulo do braço.")
+		return
+	arma.ancorar_na_mao(Vector2(42.0, 58.0), -0.31)
+	if arma.position.distance_to(Vector2(42.0, 58.0)) > 0.001:
+		_falhar("A arma não acompanhou a segunda posição da mão.")
+		return
+	if arma.sprite_arma.position.distance_to(Vector2.ZERO) > 0.001:
+		_falhar("O sprite voltou a se afastar da mão durante a animação.")
+		return
 	arma.configurar("arma_sem_arte", "costas")
 	if arma.sprite_arma.visible:
 		_falhar("Uma arma sem textura final não pode exibir um placeholder.")
