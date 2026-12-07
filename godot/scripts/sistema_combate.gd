@@ -1327,6 +1327,8 @@ static func _pontuar_ataque_adaptado(criatura: Dictionary, ataque: Dictionary) -
 		if not (estado_bruto is Dictionary):
 			continue
 		var situacao := str(estado_bruto.get("estado", "integro"))
+		if situacao in ["destruido", "amputado"]:
+			return 0.0
 		if situacao == "comprometido":
 			pontuacao = minf(pontuacao, 0.45)
 		elif situacao == "ferido":
