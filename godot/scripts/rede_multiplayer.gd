@@ -8254,6 +8254,11 @@ func _dados_visuais_criatura(criatura: Dictionary) -> Dictionary:
 		"chefe":bool(criatura.get("chefe", false)),
 		"raridade":str(criatura.get("raridade", "comum")),
 		"mutacoes":evolucao.get("mutacoes", []).duplicate(true),
+		"especieId":str(criatura.get("especieId", criatura.get("id", ""))),
+		"tipoCorpo":str(criatura.get("tipoCorpo", criatura.get("categoriaCorpo", ""))),
+		"porte":str(criatura.get("porte", "medio")),
+		"estadoAnatomicoPartes":(criatura.get("estadoAnatomicoPartes", {}) if criatura.get("estadoAnatomicoPartes", {}) is Dictionary else {}).duplicate(true),
+		"adaptacaoFerimentos":(criatura.get("adaptacaoFerimentos", {}) if criatura.get("adaptacaoFerimentos", {}) is Dictionary else {}).duplicate(true),
 		"comportamento":str(criatura.get("estadoMundo", "vagando")),
 		"posicao":Vector2(float(posicao.get("x", 0.0)), float(posicao.get("y", 0.0)))
 	}
