@@ -7,6 +7,7 @@ const CACANDO := "cacando"
 const BUSCANDO_HABITAT := "buscando_habitat"
 const DEFENDENDO_TERRITORIO := "defendendo_territorio"
 const PERSEGUINDO_INVASOR := "perseguindo_invasor"
+const OBSERVANDO_ALERTA := "observando_alerta"
 
 ## Interpreta sinais culturais; espécies diferentes reconhecem apenas o alarme básico.
 static func interpretar_sinal_cultural(especie_origem_id: String, especie_receptora_id: String, sinal: Dictionary, perigo: String) -> Dictionary:
@@ -189,6 +190,15 @@ static func decidir(criatura: Dictionary, contexto: Dictionary) -> Dictionary:
 		return _resultado(CACANDO, "A criatura identificou uma presa mais fraca.", 1.0 + float(mutacoes.get("agilidade", 0.0)) * 0.05)
 	if ameaca_perto:
 		return _resultado(FUGINDO, "A criatura evita uma presença próxima.", 1.0)
+	var alerta_bruto: Variant = contexto.get("alertaCultural", criatura.get("alertaCulturalAtual", {}))
+	var alerta: Dictionary = alerta_bruto if alerta_bruto is Dictionary else {}
+	var agora_alerta := int(contexto.get("agoraUnix", Time.get_unix_time_from_system()))
+	var expira_alerta := int(alerta.get("expiraUnix", 0))
+	if not alerta.is_empty() and expira_alerta > agora_alerta:
+		var perigo_alerta := str(alerta.get("perigo", ""))
+		if perigo_alerta in ["incendio", "devastacao"] and bool(contexto.get("temRotaSegura", false)):
+			return _resultado(FUGINDO, "Um sinal cultural avisou sobre perigo ambiental; a criatura procura uma rota segura.", 1.0)
+		return _resultado(OBSERVANDO_ALERTA, "A criatura recebeu um alerta cultural e permanece vigilante sem atacar uma ameaça não confirmada.", 1.0)
 	return _resultado(VAGANDO, "A criatura explora a região.", 1.0)
 
 ## Decide a reação coletiva após avaliar a força relativa e a moral do grupo.
