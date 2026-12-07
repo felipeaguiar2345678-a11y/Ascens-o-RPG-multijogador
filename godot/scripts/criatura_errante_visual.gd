@@ -606,6 +606,7 @@ func _desenhar_marcas_pisadas_visuais() -> void:
 		var centro := to_local(marca.get("posicao", global_position))
 		var forma := str(marca.get("forma", "pata"))
 		var irregularidade := clampf(float(marca.get("irregularidade", 0.0)), 0.0, 1.0)
+		var apoios_ausentes := maxi(0, int(marca.get("apoios_ausentes", 0)))
 		var material := str(marca.get("terreno", "lama"))
 		var cor_marca := Color("#51402f", 0.42)
 		if material == "neve":
@@ -641,11 +642,16 @@ func _desenhar_marcas_pisadas_visuais() -> void:
 				draw_line(Vector2(0, 0), Vector2(4.0 + peso, dedo * 2.5), cor, 1.25 + peso * 0.35, true)
 			draw_line(Vector2(-0.5, 0), Vector2(-2.7, -2.0), cor, 1.0 + peso * 0.25, true)
 		elif forma == "aracnideo":
-			# Pequenos pontos de apoio distribuídos como várias pernas.
+			# Cada apoio ausente remove um ponto de contato do desenho da aranha.
+			var contato_aracnideo := 0
 			for lado_pata in [-1.0, 1.0]:
 				for frente in [-1.0, 1.0]:
-					draw_circle(Vector2(frente * 1.8, lado_pata * (2.0 + peso)), 1.0 + peso * 0.35, cor)
-				draw_circle(Vector2(0, lado_pata * (3.8 + peso)), 0.8 + peso * 0.25, cor)
+					if contato_aracnideo >= apoios_ausentes:
+						draw_circle(Vector2(frente * 1.8, lado_pata * (2.0 + peso)), 1.0 + peso * 0.35, cor)
+					contato_aracnideo += 1
+				if contato_aracnideo >= apoios_ausentes:
+					draw_circle(Vector2(0, lado_pata * (3.8 + peso)), 0.8 + peso * 0.25, cor)
+				contato_aracnideo += 1
 		elif forma == "garra" or forma == "garra_danificada":
 			# Almofada larga; garras quebradas deixam somente os sulcos preservados.
 			draw_set_transform(Vector2(-0.5, 0), 0.0, Vector2(2.2 + peso, 1.7 + peso * 0.5))
@@ -657,8 +663,14 @@ func _desenhar_marcas_pisadas_visuais() -> void:
 			for garra in garras:
 				draw_line(Vector2(0.8, garra * 1.25), Vector2(4.0 + peso, garra * 1.9), cor, 1.0 + peso * 0.3, true)
 		else:
-			draw_set_transform(centro, 0.0, Vector2(2.0 + peso * 1.8, 1.2 + peso))
-			draw_circle(Vector2.ZERO, 1.0, cor)
+			if irregularidade >= 0.3:
+				# Apoio doloroso ou incompleto: marca estreita e deslocada.
+				draw_set_transform(centro + Vector2(0.8, 0.6).rotated(angulo), angulo, Vector2(1.1 + peso, 0.7 + peso * 0.4))
+				draw_circle(Vector2.ZERO, 1.0, cor)
+				draw_line(Vector2(-1.5, 0.0), Vector2(1.8, 0.8), cor, 0.8 + irregularidade, true)
+			else:
+				draw_set_transform(centro, 0.0, Vector2(2.0 + peso * 1.8, 1.2 + peso))
+				draw_circle(Vector2.ZERO, 1.0, cor)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
