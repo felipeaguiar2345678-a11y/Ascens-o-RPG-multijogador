@@ -89,6 +89,11 @@ static func obter_tecnica_suprema(arma_id: String) -> Dictionary:
 		"raridade":raridade,
 		"efeito":str(perfil.get("efeito", "corte")),
 		"elemento":str(perfil.get("efeito", "corte")),
+		"corAssinatura":str(perfil.get("cor", "#d8e4ee")),
+		"acabamento":str(perfil.get("acabamento", "")),
+		"material":str(perfil.get("material", "")),
+		"passiva":str(perfil.get("passiva", "")),
+		"tecnica":str(perfil.get("tecnica", "")),
 		"multiplicador":float(perfil.get("multiplicador", 3.5)),
 		"alvo":alvo,
 		"descricao":"Técnica exclusiva de %s. %s." % [str(CatalogoArmas.obter(arma_id).get("nome", arma_id)), str(perfil.get("passiva", ""))]
