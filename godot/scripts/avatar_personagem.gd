@@ -69,6 +69,28 @@ func _criar_membro_articulado(nome: String, origem: Vector2, formas: Array, core
 	var junta := Node2D.new()
 	junta.name = nome
 	junta.position = origem
+	var escala_membro := Vector2.ONE
+	var eh_perna := nome.begins_with("Perna")
+	match raca_id:
+		"elfo":
+			escala_membro = Vector2(0.88, 1.13) if eh_perna else Vector2(0.84, 1.12)
+		"anao":
+			escala_membro = Vector2(1.22, 0.78) if eh_perna else Vector2(1.12, 0.92)
+			if eh_perna:
+				junta.position.y += 1.0
+		"orc":
+			escala_membro = Vector2(1.18, 1.06) if eh_perna else Vector2(1.34, 1.08)
+		"fera":
+			escala_membro = Vector2(1.04, 1.16) if eh_perna else Vector2(1.08, 1.04)
+		"draconiano":
+			escala_membro = Vector2(1.12, 1.08)
+		"silvestre":
+			escala_membro = Vector2(0.94, 1.08)
+		"umbral":
+			escala_membro = Vector2(0.96, 1.04)
+		"gigante":
+			escala_membro = Vector2(1.14, 1.12)
+	junta.scale = escala_membro
 	add_child(junta)
 	for indice in range(formas.size()):
 		var parte := Polygon2D.new()
@@ -81,7 +103,19 @@ func _criar_membro_articulado(nome: String, origem: Vector2, formas: Array, core
 func _animar_membros_articulados() -> void:
 	# Pernas alternam a passada; braços acompanham em oposição, com amplitude
 	# reduzida para manter a leitura da silhueta na câmera superior.
-	var ciclo := sin(_tempo_animacao * 13.0) * _intensidade_movimento
+	var ritmo := 13.0
+	var amplitude_raca := 1.0
+	match raca_id:
+		"elfo", "silvestre":
+			ritmo = 14.5
+			amplitude_raca = 0.88
+		"anao", "orc", "gigante":
+			ritmo = 10.5
+			amplitude_raca = 0.82
+		"fera":
+			ritmo = 15.0
+			amplitude_raca = 1.12
+	var ciclo := sin(_tempo_animacao * ritmo) * _intensidade_movimento
 	for membro in _membros_articulados:
 		var junta := membro.get("no") as Node2D
 		if not is_instance_valid(junta):
@@ -89,7 +123,7 @@ func _animar_membros_articulados() -> void:
 		var fase := float(membro.get("fase", 1.0))
 		var nome := str(membro.get("nome", ""))
 		var amplitude := 0.34 if nome.begins_with("Perna") else 0.19
-		junta.rotation = ciclo * fase * amplitude
+		junta.rotation = ciclo * fase * amplitude * amplitude_raca
 
 func configurar(perfil: Dictionary) -> void:
 	# A configuração pode ser refeita muitas vezes durante a criação (troca de
