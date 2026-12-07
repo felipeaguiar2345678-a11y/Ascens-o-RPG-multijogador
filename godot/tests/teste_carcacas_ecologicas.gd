@@ -45,10 +45,17 @@ func _initialize() -> void:
 		var personalidade_inicial: Dictionary = membro.get("personalidadeCaca", membro.get("personalidadeIndividual", {}))
 		coragem_inicial_por_id[str(membro.get("individuoId", indice_membro))] = float(personalidade_inicial.get("coragem", 1.0))
 		membro["alvoCacaGrupoId"] = "grupo_presa_carcaca"
+		membro["falhasCacaConsecutivas"] = 2
 		membro["papelCacaAtual"] = "pressionador"
 		membros_predadores[indice_membro] = membro
 	predadores_teste["individuos"] = membros_predadores
 	predadores_teste["perseguicaoAtual"] = {"grupoAlvoId":"grupo_presa_carcaca","estado":"confronto_iniciado","ultimoAlvoIndividuoId":str(individuo_presa["individuoId"]),"estrategia":"perseguir"}
+	var predador_falha_teste: Dictionary = predadores_teste.duplicate(true)
+	grupos._registrar_aprendizado_cacada(predador_falha_teste, presa_teste, "perdeu_rastro", 990)
+	grupos._registrar_aprendizado_cacada(predador_falha_teste, presa_teste, "perdeu_rastro", 995)
+	for membro_falha in predador_falha_teste.get("individuos", []):
+		if str(membro_falha.get("alvoCacaGrupoId", "")) == "grupo_presa_carcaca" and int(membro_falha.get("falhasCacaConsecutivas", 0)) != 2:
+			_falhar("Duas perdas consecutivas de rastro não foram persistidas por indivíduo."); return
 	presa_teste["ultimoConfrontoEcologico"] = {"grupoPredadorId":"grupo_predador_carcaca","individuoAlvoId":str(individuo_presa["individuoId"]),"horarioUnix":1000}
 	banco_cacada["grupos"]["grupo_predador_carcaca"] = predadores_teste
 	banco_cacada["grupos"]["grupo_presa_carcaca"] = presa_teste
@@ -65,7 +72,7 @@ func _initialize() -> void:
 			continue
 		var memoria_caca: Array = membro_apos_cacada.get("historicoExperienciasCaca", [])
 		var personalidade_caca: Dictionary = membro_apos_cacada.get("personalidadeCaca", {})
-		if memoria_caca.size() != 1 or str(memoria_caca.back().get("resultado", "")) != "cacada_limpa" or float(personalidade_caca.get("coragem", 1.0)) <= float(coragem_inicial_por_id.get(str(membro_apos_cacada.get("individuoId", "")), 1.0)):
+		if memoria_caca.size() != 1 or str(memoria_caca.back().get("resultado", "")) != "cacada_limpa" or float(personalidade_caca.get("coragem", 1.0)) <= float(coragem_inicial_por_id.get(str(membro_apos_cacada.get("individuoId", "")), 1.0)) or int(membro_apos_cacada.get("falhasCacaConsecutivas", -1)) != 0:
 			_falhar("O abate ecológico não ensinou uma caçada limpa aos participantes individuais."); return
 		individuos_com_aprendizado += 1
 	if individuos_com_aprendizado < 1 or str(predador_apos_cacada.get("perseguicaoAtual", {}).get("estado", "")) != "presa_derrotada":
