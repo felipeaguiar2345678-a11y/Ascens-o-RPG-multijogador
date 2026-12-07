@@ -730,6 +730,9 @@ func reagir_ameaca_ecologica(grupo_presa_id: String, grupo_predador_id: String, 
 		presa.get("memoriaEcologica", []), presa.get("individuos", []), agora_unix
 	)
 	var memoria_ecologica := _limpar_memoria_ecologica(memoria_ecologica_base, agora_unix)
+	var memoria_anatomica_defensiva: Dictionary = SISTEMA_COMPORTAMENTO.avaliar_memoria_anatomica_defensiva(
+		memoria_ecologica, str(presa.get("ecossistemaId", "")), str(presa.get("bioma", "")), agora_unix
+	)
 	var estrategia_predador: Dictionary = predador.get("estrategiaCacaAtual", {})
 	var assinatura_tatica := str(estrategia_predador.get("estrategia", ""))
 	var memoria_reconhecida := _memoria_reconhece_ameaca(memoria_ecologica, str(especie_predadora.get("id", "")), str(presa.get("ecossistemaId", "")), str(presa.get("bioma", "")))
@@ -757,6 +760,9 @@ func reagir_ameaca_ecologica(grupo_presa_id: String, grupo_predador_id: String, 
 	var defesa_cultural := _forca_tradicao_cultural(presa, "defesa_territorial", agora_unix)
 	prudencia_media = minf(1.30, prudencia_media + float(vigilia_cultural) * 0.025)
 	protecao_social_media = minf(1.30, protecao_social_media + float(maxi(caca_cooperativa_cultural, defesa_cultural)) * 0.025)
+	if bool(memoria_anatomica_defensiva.get("temAprendizado", false)):
+		prudencia_media = minf(1.30, prudencia_media + float(memoria_anatomica_defensiva.get("bonusPrudencia", 0.0)))
+		protecao_social_media = minf(1.30, protecao_social_media + float(memoria_anatomica_defensiva.get("bonusProtecaoSocial", 0.0)))
 	var decisao: Dictionary = SISTEMA_COMPORTAMENTO.decidir_reacao_presa(
 		forca_presa, forca_predador,
 		float(personalidade.get("coragem", 1.0)) * coragem_individual_media,
@@ -853,13 +859,17 @@ func reagir_ameaca_ecologica(grupo_presa_id: String, grupo_predador_id: String, 
 				"centroProtegido":{"x":float(centro_protegido.get("x", -1.0)),"y":float(centro_protegido.get("y", -1.0))},
 				"individuoProtegidoId":str(individuo_vulneravel.get("individuoId", "")),
 				"centroAmeaca":{"x":float(centro_predador_dados.get("x", -1.0)),"y":float(centro_predador_dados.get("y", -1.0))},
-				"raio":clampf(24.0 + float(defesa_cultural) * 2.0, 24.0, 34.0),"expiraUnix":agora_unix + 45 + defesa_cultural * 9
+				"raio":clampf(24.0 + float(defesa_cultural) * 2.0, 24.0, 34.0),"expiraUnix":agora_unix + 45 + defesa_cultural * 9,
+				"prioridadeProtecaoAnatomica":str(memoria_anatomica_defensiva.get("postura", "normal")),
+				"partesConhecidasVulneraveis":memoria_anatomica_defensiva.get("partesConhecidas", []).duplicate(true)
 			}
 		else:
 			presa["formacaoTatica"] = {
 				"tipo":"defesa",
 				"centroAmeaca":{"x":float(centro_predador_dados.get("x", -1.0)),"y":float(centro_predador_dados.get("y", -1.0))},
-				"raio":26.0,"expiraUnix":agora_unix + 45
+				"raio":26.0,"expiraUnix":agora_unix + 45,
+				"prioridadeProtecaoAnatomica":str(memoria_anatomica_defensiva.get("postura", "normal")),
+				"partesConhecidasVulneraveis":memoria_anatomica_defensiva.get("partesConhecidas", []).duplicate(true)
 			}
 	else:
 		presa.erase("formacaoTatica")
@@ -877,7 +887,7 @@ func reagir_ameaca_ecologica(grupo_presa_id: String, grupo_predador_id: String, 
 	_aplicar_experiencia_temperamento(presa, "ameaca", grupo_predador_id, agora_unix)
 	_registrar_experiencia_cultural(presa, "ameaca", grupo_predador_id, agora_unix)
 	_registrar_vinculos_coletivos(presa, "ameaca", grupo_predador_id, agora_unix)
-	presa["reacaoAmeacaAtual"] = {"grupoPredadorId":grupo_predador_id,"acao":acao,"motivo":str(decisao.get("motivo", "")),"horarioUnix":agora_unix,"forcaRelativa":snappedf(forca_presa / maxf(1.0, forca_predador), 0.01),"ameacaReconhecida":memoria_reconhecida}
+	presa["reacaoAmeacaAtual"] = {"grupoPredadorId":grupo_predador_id,"acao":acao,"motivo":str(decisao.get("motivo", "")),"horarioUnix":agora_unix,"forcaRelativa":snappedf(forca_presa / maxf(1.0, forca_predador), 0.01),"ameacaReconhecida":memoria_reconhecida,"memoriaAnatomicaAplicada":bool(memoria_anatomica_defensiva.get("temAprendizado", false)),"prioridadeProtecaoAnatomica":str(memoria_anatomica_defensiva.get("postura", "normal"))}
 	presa["atualizadoUnix"] = agora_unix
 	grupos[grupo_presa_id] = presa
 	banco["grupos"] = grupos
