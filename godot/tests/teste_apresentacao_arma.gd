@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Apresentacao = preload("res://scripts/apresentacao_arma.gd")
+const PalcoCombate = preload("res://scripts/palco_combate.gd")
 
 func _initialize() -> void:
 	call_deferred("_executar")
@@ -28,6 +29,16 @@ func _executar() -> void:
 		return
 	if not Apresentacao.obter_configuracao_santoryu("wado_ichimonji").is_empty():
 		_falhar("Uma katana comum não pode ativar a apresentação Santoryu.")
+		return
+
+	var ponto_boca := PalcoCombate.obter_ponto_boca_santoryu(Vector2(100.0, 80.0), 1.5)
+	if ponto_boca.distance_to(Vector2(110.5, 47.0)) > 0.001:
+		_falhar("A Wado Ichimonji não está ancorada na posição anatômica da boca.")
+		return
+	var pose_uma_espada := PalcoCombate.obter_pose_membros_batalha(0.0, 0.24, 99.0, 0.0, "neutro", false)
+	var pose_santoryu := PalcoCombate.obter_pose_membros_batalha(0.0, 0.24, 99.0, 0.0, "neutro", true)
+	if float(pose_santoryu.braco_esquerdo) >= float(pose_uma_espada.braco_esquerdo):
+		_falhar("A mão esquerda não participa do corte coordenado da Santoryu.")
 		return
 
 	# As três lâminas precisam carregar artes próprias, não caminhos PNG ausentes.
