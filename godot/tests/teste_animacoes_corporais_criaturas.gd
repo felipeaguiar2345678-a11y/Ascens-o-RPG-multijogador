@@ -413,6 +413,42 @@ func _initialize() -> void:
 	if [rastro_dragao, rastro_ave, rastro_aracnideo, rastro_serpente] != ["garra", "ave", "aracnideo", "serpente"]:
 		_falhar("Dragões, aves, aracnídeos e serpentes precisam gerar rastros anatômicos distintos.")
 		return
+	# As pegadas consultam a anatomia persistida: amputação, ferida e espécie alteram a marca.
+	var rastro_pata_perdida := VisualCriatura.obter_detalhes_rastro_visual_dados({
+		"especieId":"lobo_teste","tipoCorpo":"quadrupede",
+		"estadoAnatomicoPartes":{"perna_dianteira_esquerda":{"estado":"amputado"}}
+	}, "esquerda")
+	var rastro_pata_ferida := VisualCriatura.obter_detalhes_rastro_visual_dados({
+		"especieId":"lobo_teste","tipoCorpo":"quadrupede",
+		"estadoAnatomicoPartes":{"perna_traseira_direita":{"estado":"ferido"}}
+	}, "direita")
+	if str(rastro_pata_perdida.get("forma", "")) != "arrasto" or float(rastro_pata_perdida.get("irregularidade", 0.0)) < 0.8:
+		_falhar("A pata amputada deve deixar um sulco de coto, nunca uma pegada normal.")
+		return
+	if str(rastro_pata_ferida.get("forma", "")) != "pata" or float(rastro_pata_ferida.get("irregularidade", 0.0)) <= 0.0:
+		_falhar("A pata ferida deve manter uma marca irregular sem desaparecer.")
+		return
+	var rastro_dragao_ferido := VisualCriatura.obter_detalhes_rastro_visual_dados({
+		"especieId":"dragao_ancestral","tipoCorpo":"reptil",
+		"estadoAnatomicoPartes":{"garra_dianteira_esquerda":{"estado":"quebrado"}}
+	}, "esquerda")
+	if str(rastro_dragao_ferido.get("forma", "")) != "garra_danificada":
+		_falhar("Garras quebradas do dragão devem alterar os sulcos deixados no chão.")
+		return
+	var rastro_serpente_ferida := VisualCriatura.obter_detalhes_rastro_visual_dados({
+		"especieId":"serpente_fantasma","tipoCorpo":"serpente",
+		"estadoAnatomicoPartes":{"escamas_dorso":{"estado":"ferido"}}
+	}, "esquerda")
+	if str(rastro_serpente_ferida.get("forma", "")) != "serpente" or float(rastro_serpente_ferida.get("irregularidade", 0.0)) < 0.7:
+		_falhar("Serpente ferida deve manter a trilha contínua, mas irregular.")
+		return
+	var rastro_aracnideo_amputado := VisualCriatura.obter_detalhes_rastro_visual_dados({
+		"especieId":"aranha_gigante","tipoCorpo":"aracnideo",
+		"estadoAnatomicoPartes":{"pata_1_esquerda":{"estado":"amputado"}}
+	}, "esquerda")
+	if str(rastro_aracnideo_amputado.get("forma", "")) != "arrasto":
+		_falhar("A aranha não pode continuar imprimindo um apoio que foi amputado.")
+		return
 	print("ANIMACOES_CORPORAIS_OK: anatomia, apoio, voo, quedas, tática, marcha, inércia, postura, terreno e rastros anatômicos.")
 
 	quit(0)
