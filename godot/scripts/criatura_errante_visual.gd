@@ -365,6 +365,11 @@ func _atualizar_nome() -> void:
 	rotulo.text = nome_criatura + (" †" if esta_morta else (" ★" if eh_chefe else (" ♛" if eh_lider else ""))) + (" ✧" if not mutacoes.is_empty() else "") + (" · " + titulo_lider if eh_lider and not titulo_lider.is_empty() else "") + " " + ("morta" if esta_morta else str(simbolos.get(comportamento, "·")) )
 
 func _draw() -> void:
+	var perfil_locomocao := _obter_perfil_locomocao_visual()
+	var frequencia_passo := float(perfil_locomocao.get("frequencia", 9.0))
+	var intensidade_mancar := float(perfil_locomocao.get("mancar", 0.0))
+	var apoio_assimetrico := float(perfil_locomocao.get("apoio", 0.0))
+	var oscilacao_passo := sin(_tempo_animacao * frequencia_passo) * intensidade_mancar
 	var pulsacao := 1.0 + sin(_tempo_animacao * 2.0) * 0.06
 	var paleta_especies := [Color("#777c63"), Color("#668da0"), Color("#9b765e"), Color("#8972a8")]
 	var indice_paleta := absi(especie_id.hash()) % paleta_especies.size()
@@ -508,7 +513,7 @@ func _draw() -> void:
 		rotacao_aerea = _direcao_impacto_especial * fase_mergulho * 0.24
 	var escala_compressao := 1.0 + impulso_investida * 0.12
 	var rotacao_investida := _direcao_impacto_especial * impulso_investida * 0.035
-	draw_set_transform(Vector2(0.0, -elevacao_voo + sin(_tempo_animacao * 5.0) * 1.4) + deslocamento_reacao * _intensidade_reacao_anatomica + deslocamento_bote + deslocamento_impacto + deslocamento_investida, oscilacao_idle + rotacao_reacao * _intensidade_reacao_anatomica + rotacao_bote + rotacao_impacto + rotacao_investida + rotacao_aerea, Vector2(pulsacao * escala_bote * escala_impacto * escala_compressao * (1.0 + _altitude_voo_visual * 0.10), pulsacao * (2.0 - escala_bote) * escala_impacto))
+	draw_set_transform(Vector2(0.0, -elevacao_voo + sin(_tempo_animacao * 5.0) * 1.4 + oscilacao_passo * 0.55) + Vector2(apoio_assimetrico * 1.1, absf(oscilacao_passo) * 0.35) + deslocamento_reacao * _intensidade_reacao_anatomica + deslocamento_bote + deslocamento_impacto + deslocamento_investida, oscilacao_idle + rotacao_reacao * _intensidade_reacao_anatomica + rotacao_bote + rotacao_impacto + rotacao_investida + rotacao_aerea + apoio_assimetrico * 0.035 + oscilacao_passo * 0.008, Vector2(pulsacao * escala_bote * escala_impacto * escala_compressao * (1.0 + _altitude_voo_visual * 0.10), pulsacao * (2.0 - escala_bote) * escala_impacto))
 	_desenhar_silhueta_especie(cor)
 	_desenhar_danos_anatomicos()
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -767,7 +772,7 @@ func _desenhar_silhueta_especie(cor: Color) -> void:
 		var compressao_tronco := absf(desvio_apoio) * 0.65
 		for lado in [-1.0, 1.0]:
 			var lado_nome := "esquerda" if lado < 0.0 else "direita"
-			var passo_idle := sin(_tempo_animacao * 9.0 + lado * PI) * 2.0
+			var passo_idle := sin(_tempo_animacao * frequencia_passo + lado * PI + (0.35 if lado_nome == str(perfil_locomocao.get("ladoFerido", "")) else 0.0)) * (2.0 - intensidade_mancar * 0.55)
 			var passo_ataque := sin(fase_arrancada * TAU + (PI if lado < 0.0 else 0.0)) * 4.2
 			var passo := passo_ataque if _tempo_ataque_autonomo > 0.0 else passo_idle
 			for dianteira in [true, false]:
@@ -809,6 +814,44 @@ func _desenhar_silhueta_especie(cor: Color) -> void:
 	draw_circle(Vector2(8, -6), 1.5 * escala, Color("#f5dfaa"))
 	if eh_chefe:
 		draw_arc(Vector2.ZERO, 15.0 * escala, PI, TAU, 20, Color("#e7b66a", 0.9), 1.6, true)
+
+
+## Converte a anatomia persistida em ritmo e desequilíbrio de marcha.
+## A amplitude reduzida representa cautela; a oscilação lateral representa carga desigual.
+func _obter_perfil_locomocao_visual() -> Dictionary:
+	var pernas_danificadas := 0
+	var pernas_inutilizadas := 0
+	var lado_ferido := ""
+	for id in estado_anatomico_partes:
+		var nome := str(id).to_lower()
+		if not (nome.contains("perna") or nome.contains("pata")):
+			continue
+		var bruto: Variant = estado_anatomico_partes[id]
+		var dados: Dictionary = bruto if bruto is Dictionary else {}
+		var estado := str(dados.get("estado", "integro")).to_lower()
+		if estado == "integro":
+			continue
+		pernas_danificadas += 1
+		if lado_ferido.is_empty():
+			lado_ferido = "esquerdo" if nome.contains("esquerda") or nome.contains("left") else ("direito" if nome.contains("direita") or nome.contains("right") else "")
+		if estado in ["destruido", "amputado"]:
+			pernas_inutilizadas += 1
+	var apoio := _obter_desvio_apoio_quadrupede()
+	var intensidade := clampf(float(pernas_danificadas) * 0.34 + float(pernas_inutilizadas) * 0.48, 0.0, 1.0)
+	var frequencia := 9.0 * (1.0 - float(pernas_danificadas) * 0.10 - float(pernas_inutilizadas) * 0.14)
+	if comportamento in ["recuando_ferido", "protegendo_ferimento"]:
+		frequencia *= 0.82
+	elif comportamento == "flanqueando_ferido":
+		frequencia *= 0.92
+	return {
+		"frequencia":clampf(frequencia, 4.2, 9.0),
+		"mancar":intensidade,
+		"apoio":apoio,
+		"ladoFerido":lado_ferido,
+		"pernasDanificadas":pernas_danificadas,
+		"pernasInutilizadas":pernas_inutilizadas
+	}
+
 
 ## Conta apoios aracnídeos preservados por lado para calcular a compensação de carga.
 func _contar_patas_inseto_ativas(lado: String) -> int:
