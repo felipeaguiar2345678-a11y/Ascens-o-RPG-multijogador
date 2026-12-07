@@ -70,6 +70,25 @@ func _executar() -> void:
 			if apresentacao != null:
 				_falhar("A prévia criou uma arma sem ela estar equipada: " + str(raca_id))
 				return
+	# Silhuetas raciais devem alterar proporções dos membros, não só a cor.
+	var perfil_elfo: Dictionary = CATALOGO.montar_perfil("masculino", str(CATALOGO.opcoes_aparencia("masculino")[0]), "elfo", "espadachim")
+	avatar_teste.call("configurar", perfil_elfo)
+	var perna_elfo := (avatar_teste.get_node("PernaEsquerda") as Node2D).scale
+	var perfil_anao: Dictionary = CATALOGO.montar_perfil("masculino", str(CATALOGO.opcoes_aparencia("masculino")[0]), "anao", "espadachim")
+	avatar_teste.call("configurar", perfil_anao)
+	var perna_anao := (avatar_teste.get_node("PernaEsquerda") as Node2D).scale
+	if perna_elfo.y <= perna_anao.y or perna_anao.x <= perna_elfo.x:
+		_falhar("Elfo e anão não receberam proporções corporais distintas.")
+		return
+	var perfil_orc: Dictionary = CATALOGO.montar_perfil("masculino", str(CATALOGO.opcoes_aparencia("masculino")[0]), "orc", "espadachim")
+	avatar_teste.call("configurar", perfil_orc)
+	var braco_orc := (avatar_teste.get_node("BracoEsquerdo") as Node2D).scale
+	var perfil_humano: Dictionary = CATALOGO.montar_perfil("masculino", str(CATALOGO.opcoes_aparencia("masculino")[0]), "humano", "espadachim")
+	avatar_teste.call("configurar", perfil_humano)
+	var braco_humano := (avatar_teste.get_node("BracoEsquerdo") as Node2D).scale
+	if braco_orc.x <= braco_humano.x:
+		_falhar("Os braços do orc não receberam uma proporção mais robusta.")
+		return
 	# Todos os penteados disponíveis devem criar uma simulação própria;
 	# somente a opção careca deve dispensar mechas.
 	for sexo_teste in ["masculino", "feminino"]:
