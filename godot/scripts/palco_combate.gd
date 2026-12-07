@@ -1758,18 +1758,30 @@ func _desenhar_heroi(p: Vector2) -> void:
 			Vector2(-4, -15), Vector2(-7, -18)
 		]), cabelo)
 	# Mechas independentes recebem balanço e impulso visual no impacto.
-	# O mesmo evento de dano que desloca o herói também sacode o cabelo.
-	var intensidade_impacto_cabelo := _impacto if _lado_efeito == "heroi" else 0.0
-	var oscilacao_cabelo := sin(_tempo * 5.8) * 0.07
-	var arrasto_cabelo := intensidade_impacto_cabelo * (0.72 if _tipo_efeito == "critico" else 0.48)
-	var cor_mecha := cabelo.darkened(0.08)
-	var comprimento_mecha := 7.0
-	if "cabelo_longo" in aparencia or "cabelo_ondulado" in aparencia or "trancas" in aparencia:
-		comprimento_mecha = 12.0
-	_desenhar_mecha_batalha(p, Vector2(-5.0, -21.0), comprimento_mecha, -oscilacao_cabelo - arrasto_cabelo, cor_mecha, escala)
-	_desenhar_mecha_batalha(p, Vector2(5.0, -21.0), comprimento_mecha, oscilacao_cabelo + arrasto_cabelo * 0.82, cor_mecha.lightened(0.06), escala)
-	if comprimento_mecha > 8.0:
-		_desenhar_mecha_batalha(p, Vector2(0.0, -22.0), comprimento_mecha + 3.0, oscilacao_cabelo * 0.7 + arrasto_cabelo * 1.15, cor_mecha.darkened(0.06), escala)
+	# A opção careca não desenha cabelo nem recebe mechas artificiais.
+	if not "careca" in aparencia:
+		var intensidade_impacto_cabelo := _impacto if _lado_efeito == "heroi" else 0.0
+		var oscilacao_cabelo := sin(_tempo * 5.8) * 0.07
+		var arrasto_cabelo := intensidade_impacto_cabelo * (0.72 if _tipo_efeito == "critico" else 0.48)
+		var cor_mecha := cabelo.darkened(0.08)
+		var longo := "cabelo_longo" in aparencia or "cabelo_ondulado" in aparencia
+		var trancado := "trancas" in aparencia
+		var rabo := "rabo_cavalo" in aparencia
+		var quantidade_mechas := 5 if (longo or trancado or rabo) else 3
+		for indice_mecha in range(quantidade_mechas):
+			var fracao_mecha := float(indice_mecha) / maxf(1.0, float(quantidade_mechas - 1))
+			var raiz_mecha := Vector2(lerpf(-5.0, 5.0, fracao_mecha), -21.0)
+			if rabo:
+				raiz_mecha = Vector2(lerpf(3.0, 7.0, fracao_mecha), -23.0)
+			var comprimento_mecha := 7.0
+			if longo:
+				comprimento_mecha = 12.0 + float(indice_mecha % 2) * 2.0
+			elif trancado or rabo:
+				comprimento_mecha = 14.0
+			var fase_mecha := float(indice_mecha) * 1.25
+			var angulo_mecha := sin(_tempo * (5.0 + float(indice_mecha) * 0.35) + fase_mecha) * 0.055
+			angulo_mecha += arrasto_cabelo * (0.7 + fracao_mecha * 0.18)
+			_desenhar_mecha_batalha(raiz_mecha, comprimento_mecha, angulo_mecha, cor_mecha.darkened(0.025 * indice_mecha), escala)
 
 	# Orelhas e chifres seguem os campos anatômicos salvos no perfil.
 	var orelhas_id := str(anatomia.get("orelhas", "humanas"))
@@ -1965,7 +1977,7 @@ class FragmentoAnatomicoVisual extends Node2D:
 		draw_circle(Vector2(-5, -1), 1.2, Color("#d58b78", 0.85))
 
 
-func _desenhar_mecha_batalha(origem: Vector2, raiz: Vector2, comprimento: float, angulo: float, cor: Color, escala: float) -> void:
+func _desenhar_mecha_batalha(raiz: Vector2, comprimento: float, angulo: float, cor: Color, escala: float) -> void:
 	var eixo := Vector2(0.0, comprimento).rotated(angulo)
 	var perpendicular := Vector2(1.35, 0.0).rotated(angulo)
 	var locais := [
@@ -1977,5 +1989,5 @@ func _desenhar_mecha_batalha(origem: Vector2, raiz: Vector2, comprimento: float,
 	]
 	var pontos := PackedVector2Array()
 	for ponto in locais:
-		pontos.append(origem + ponto * escala)
+		pontos.append(ponto * escala)
 	draw_colored_polygon(pontos, cor)
