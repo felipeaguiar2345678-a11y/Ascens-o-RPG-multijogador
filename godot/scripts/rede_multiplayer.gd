@@ -5949,7 +5949,9 @@ func _montar_encontro_individuos_grupo(grupo: Dictionary, centro: Vector2, conte
 	var especie := _repositorio_criaturas.obter_criatura(especie_id)
 	if especie.is_empty():
 		return []
+	var grupo_id := str(grupo.get("grupoId", ""))
 	var candidatos: Array = []
+	var ids_candidatos: Array[String] = []
 	for individuo in grupo.get("individuos", []):
 		if not bool(individuo.get("vivo", false)):
 			continue
@@ -5960,25 +5962,31 @@ func _montar_encontro_individuos_grupo(grupo: Dictionary, centro: Vector2, conte
 			continue
 		var distancia := centro.distance_to(posicao)
 		if distancia <= 150.0:
-			candidatos.append({"individuo":individuo.duplicate(true),"distancia":distancia})
-	candidatos.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.get("distancia", INF)) < float(b.get("distancia", INF)))
-	var resultado: Array = []
+			var copia_individuo: Dictionary = individuo.duplicate(true)
+			candidatos.append(copia_individuo)
+			ids_candidatos.append(str(copia_individuo.get("individuoId", "")))
+	if candidatos.is_empty():
+		return []
+	ids_candidatos.sort()
+	# A formação é estável para o mesmo grupo e conjunto local de indivíduos.
+	# Não depende de sorteio no cliente nem muda a cada jogador que se aproxima.
+	var semente_formacao := int(hash(grupo_id + ":" + ",".join(ids_candidatos))) & 0x7fffffff
+	var grupo_local := grupo.duplicate(true)
+	grupo_local["individuos"] = candidatos
+	var formacao := SISTEMA_SELECAO_ENCONTROS.montar_encontro_grupo(grupo_local, especie, semente_formacao, 10)
+	if not bool(formacao.get("ok", false)):
+		push_warning("Não foi possível montar a formação ecológica do grupo %s: %s" % [grupo_id, str(formacao.get("erro", ""))])
+		return []
 	var ciclo := _obter_contexto_celeste_servidor()
-	for candidato in candidatos.slice(0, 3):
-		var individuo: Dictionary = candidato.get("individuo", {})
-		var criatura := especie.duplicate(true)
+	var resultado: Array = []
+	for combatente in formacao.get("individuos", []):
+		var criatura: Dictionary = combatente.duplicate(true)
+		var individuo: Dictionary = criatura.get("dadosIndividuo", {})
 		criatura["especieId"] = especie_id
-		criatura["grupoId"] = str(grupo.get("grupoId", ""))
-		criatura["individuoId"] = str(individuo.get("individuoId", ""))
-		criatura["liderNato"] = bool(individuo.get("liderNato", false))
-		criatura["atributos"] = individuo.get("atributos", {}).duplicate(true)
-		criatura["posicaoMundo"] = individuo.get("posicaoMundo", {}).duplicate(true)
 		criatura["periodoRecompensa"] = str(ciclo.get("periodo", "dia"))
-		for atributo in ["vidaMaxima", "ataque", "defesa", "manaMaxima", "agilidade", "poderMagico"]:
-			if criatura["atributos"].has(atributo):
-				criatura[atributo] = int(criatura["atributos"][atributo])
-		var vida_maxima_individuo := maxi(1, int(criatura.get("vidaMaxima", 1)))
-		criatura["vida"] = clampi(int(individuo.get("vidaAtual", vida_maxima_individuo)), 1, vida_maxima_individuo)
+		criatura["posicaoMundo"] = individuo.get("posicaoMundo", {}).duplicate(true)
+		criatura["liderNato"] = bool(individuo.get("liderNato", false))
+		criatura["vida"] = maxi(1, int(individuo.get("vidaAtual", criatura.get("vidaMaxima", 1))))
 		resultado.append(criatura)
 	return resultado
 
@@ -5990,8 +5998,8 @@ func iniciar_encontro_cooperativo_grupo_servidor(peer_id: int, criaturas: Array,
 	var geracao_iniciador := int(_geracao_sessao_por_peer.get(peer_id, -1))
 	if not _sessao_peer_ativa(peer_id, uid_iniciador, geracao_iniciador):
 		return {"sucesso":false,"erro":"A sessão não está mais ativa."}
-	if criaturas.is_empty() or criaturas.size() > 3:
-		return {"sucesso":false,"erro":"O encontro precisa conter de uma a três criaturas vivas."}
+	if criaturas.is_empty() or criaturas.size() > 10:
+		return {"sucesso":false,"erro":"O encontro precisa conter de uma a dez criaturas vivas."}
 	var sala: Dictionary = _salas_publicas.obter_sala_do_jogador(peer_id)
 	var codigo_sala_encontro := str(sala.get("codigo", ""))
 	var jogadores: Array = sala.get("jogadores", [])
@@ -6324,31 +6332,20 @@ func tentar_iniciar_encontro_grupo_servidor(
 		var distancia_grupo := float(candidatos_grupo[0].get("distancia", INF))
 		if distancia_grupo < menor_distancia:
 			menor_distancia = distancia_grupo
-			melhor_grupo = {"grupo":grupo.duplicate(true),"individuos":candidatos_grupo.slice(0, 3)}
+			melhor_grupo = {"grupo":grupo.duplicate(true),"centro":candidatos_grupo[0].get("individuo", {}).get("posicaoMundo", {}).duplicate(true)}
 	if melhor_grupo.is_empty():
 		return false
-	var encontros: Array = []
 	var grupo_encontrado: Dictionary = melhor_grupo.get("grupo", {})
-	var especie_id := str(grupo_encontrado.get("especieId", ""))
-	var especie := _repositorio_criaturas.obter_criatura(especie_id)
-	if especie.is_empty():
-		return false
-	for candidato in melhor_grupo.get("individuos", []):
-		var individuo: Dictionary = candidato.get("individuo", {})
-		var encontro := especie.duplicate(true)
-		encontro["especieId"] = especie_id
-		encontro["grupoId"] = str(grupo_encontrado.get("grupoId", ""))
-		encontro["individuoId"] = str(individuo.get("individuoId", ""))
-		encontro["liderNato"] = bool(individuo.get("liderNato", false))
-		encontro["atributos"] = individuo.get("atributos", {}).duplicate(true)
-		encontros.append(encontro)
+	var centro_dados: Dictionary = melhor_grupo.get("centro", {})
+	var centro_encontro := Vector2(float(centro_dados.get("x", -10000.0)), float(centro_dados.get("y", -10000.0)))
+	var encontros := _montar_encontro_individuos_grupo(grupo_encontrado, centro_encontro, contexto_jogador)
 	return iniciar_combate_grupo_servidor(peer_id, encontros)
 
 ## Inicia uma batalha com até três indivíduos reais do mesmo grupo ecológico.
 func iniciar_combate_grupo_servidor(peer_id: int, criaturas_servidor: Array) -> bool:
 	if not multiplayer.is_server() or _encerrando_persistencia_global or not _uid_por_peer.has(peer_id) or not _perfil_por_peer.has(peer_id):
 		return false
-	if _peer_em_combate_ativo(peer_id) or not _jogadores_no_mundo.has(peer_id) or criaturas_servidor.is_empty() or criaturas_servidor.size() > 3:
+	if _peer_em_combate_ativo(peer_id) or not _jogadores_no_mundo.has(peer_id) or criaturas_servidor.is_empty() or criaturas_servidor.size() > 10:
 		return false
 	var contexto_ciclo := _obter_contexto_celeste_servidor()
 	var criaturas_catalogadas: Array = []
