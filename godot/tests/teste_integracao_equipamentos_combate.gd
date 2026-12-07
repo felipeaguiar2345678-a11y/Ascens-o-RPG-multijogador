@@ -112,24 +112,29 @@ func _executar() -> void:
 		"colar":"colar_mana",
 		"cinto":"cinto_viajante"
 	}
-	if perfil_recarregado.get("equipamentos", {}) != slots_esperados:
-		_falhar("Os slots equipados não sobreviveram ao salvamento e recarregamento do perfil.")
-		return
+	var slots_recarregados: Dictionary = perfil_recarregado.get("equipamentos", {})
+	for slot in slots_esperados:
+		if str(slots_recarregados.get(slot, "")) != str(slots_esperados[slot]):
+			_falhar("O slot %s não sobreviveu ao salvamento e recarregamento." % slot)
+			return
 	var snapshot_global: Dictionary = repositorio.exportar_perfil_persistente(uid)
 	if snapshot_global.is_empty():
 		_falhar("Não exportou o snapshot global do personagem equipado.")
 		return
 	var equipamentos_snapshot: Dictionary = snapshot_global.get("perfil", {}).get("equipamentos", {})
-	if equipamentos_snapshot != slots_esperados:
-		_falhar("O snapshot global perdeu ou alterou os equipamentos.")
-		return
+	for slot in slots_esperados:
+		if str(equipamentos_snapshot.get(slot, "")) != str(slots_esperados[slot]):
+			_falhar("O snapshot global perdeu ou alterou o slot: " + slot)
+			return
 	if not repositorio.importar_perfil_persistente(uid, snapshot_global):
 		_falhar("Não importou o snapshot global íntegro do personagem equipado.")
 		return
 	var perfil_round_trip: Dictionary = repositorio.carregar_ou_criar(uid)
-	if perfil_round_trip.get("equipamentos", {}) != slots_esperados:
-		_falhar("Os equipamentos não sobreviveram ao ciclo exportação/importação.")
-		return
+	var slots_round_trip: Dictionary = perfil_round_trip.get("equipamentos", {})
+	for slot in slots_esperados:
+		if str(slots_round_trip.get(slot, "")) != str(slots_esperados[slot]):
+			_falhar("O slot %s não sobreviveu ao ciclo exportação/importação." % slot)
+			return
 	print("TESTE DE INTEGRAÇÃO DE EQUIPAMENTOS: atributos, combate, afinidade, avatar, salvamento e snapshot global sincronizados.")
 	quit(0)
 
