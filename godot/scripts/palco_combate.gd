@@ -146,7 +146,16 @@ func reproduzir_abertura_ataque(evento: Dictionary) -> bool:
 		return false
 	var tipo := "emboscada" if str(evento.get("tipo", "")) == "emboscada" else "perseguicao"
 	var duracao := clampf(float(evento.get("duracao", 0.42)), 0.18, 0.8)
-	var iniciou := bool(ator.call("executar_ataque_autonomo", tipo, evento_id, -1.0, duracao))
+	var iniciou := bool(ator.call(
+		"executar_ataque_autonomo",
+		tipo,
+		evento_id,
+		float(evento.get("direcao", -1.0)),
+		duracao,
+		str(evento.get("parteAtaque", "")),
+		str(evento.get("perfilImpacto", "")),
+		str(evento.get("animacaoId", ""))
+	))
 	if iniciou:
 		# A criatura que iniciou o encontro passa a ser o alvo em foco, mesmo
 		# quando há outros indivíduos na formação do grupo.
