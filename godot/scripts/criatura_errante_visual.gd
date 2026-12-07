@@ -36,6 +36,8 @@ var _tempo_ataque_autonomo := 0.0
 var _duracao_ataque_autonomo := 0.0
 var _tipo_ataque_autonomo := "perseguicao"
 var _perfil_ataque_autonomo := "bote_quadrupede"
+var _parte_preparacao_ataque := ""
+var _evento_preparacao_ataque := ""
 var _direcao_ataque_autonomo := 1.0
 var _eventos_ataque_autonomo: Dictionary = {}
 
@@ -125,6 +127,49 @@ func obter_perfil_ataque_autonomo() -> String:
 		"mineral": return "impacto_pesado"
 		"reptil": return "investida_reptil"
 		_: return "bote_quadrupede"
+
+## Postura telegráfica baseada na parte corporal do ataque especial anunciado pelo servidor.
+## Não escolhe nem autoriza ataques: apenas apresenta a preparação já validada.
+func definir_ataque_telegrafado(dados: Dictionary) -> bool:
+	if dados.is_empty():
+		_parte_preparacao_ataque = ""
+		_evento_preparacao_ataque = ""
+		queue_redraw()
+		return true
+	var parte := str(dados.get("parteAtaque", dados.get("parteCorporal", ""))).to_lower()
+	if parte.is_empty():
+		var identificador := ("%s %s" % [str(dados.get("id", "")), str(dados.get("nome", ""))]).to_lower()
+		if _perfil_contem_termos(identificador, ["cauda", "tail", "chicotada"]):
+			parte = "cauda"
+		elif _perfil_contem_termos(identificador, ["chifre", "horn", "cornada"]):
+			parte = "chifres"
+		elif _perfil_contem_termos(identificador, ["asa", "wing", "mergulho"]):
+			parte = "asas"
+		elif _perfil_contem_termos(identificador, ["mordida", "bite", "cabeca", "cabeca"]):
+			parte = "cabeca"
+		elif _perfil_contem_termos(identificador, ["garra", "claw", "pata", "perna"]):
+			parte = "patas"
+	if parte.is_empty():
+		return false
+	var aliases := [parte]
+	match parte:
+		"cauda": aliases.append_array(["tail"])
+		"chifres": aliases.append_array(["chifre", "horn", "horns"])
+		"asas": aliases.append_array(["asa", "wing", "wing_left", "wing_right"])
+		"cabeca": aliases.append_array(["cabeca", "head", "mandibula"])
+		"patas": aliases.append_array(["pata", "perna", "leg", "paw"])
+	if _parte_indisponivel(aliases):
+		_parte_preparacao_ataque = ""
+		_evento_preparacao_ataque = ""
+		queue_redraw()
+		return false
+	var evento := str(dados.get("eventoId", "%s:%s" % [str(dados.get("origemId", especie_id)), str(dados.get("id", parte))]))
+	if evento == _evento_preparacao_ataque:
+		return true
+	_evento_preparacao_ataque = evento
+	_parte_preparacao_ataque = parte
+	queue_redraw()
+	return true
 
 func executar_ataque_autonomo(tipo: String, evento_id: String, direcao: float = 1.0, duracao: float = 0.42) -> bool:
 	var id := evento_id.strip_edges()
@@ -383,6 +428,8 @@ func _desenhar_silhueta_especie(cor: Color) -> void:
 	# Cauda e membros ajudam a distinguir famílias sem depender de nomes específicos.
 	if familia == "reptil":
 		var impulso_cauda := obter_impulso_cauda_visual()
+		if _parte_preparacao_ataque == "cauda" and not _parte_indisponivel(["cauda", "tail"]):
+			impulso_cauda -= 3.0
 		if not _parte_indisponivel(["cauda", "tail"]):
 			# A cauda é desenhada em dois segmentos articulados; a ponta acompanha o impulso.
 			var base_cauda := Vector2(5, 4)
