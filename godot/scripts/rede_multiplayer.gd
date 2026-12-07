@@ -7850,11 +7850,11 @@ func _atualizar_intencoes_caca_jogadores(grupo: Dictionary, agora_unix: int) -> 
 			var sinal_cultural: Dictionary = {}
 			match str(melhor_decisao.get("sentido", "")):
 				"visao":
-				sinal_cultural = {"som":"chamado_curto_de_alarme","gesto":"postura_de_alerta"}
+					sinal_cultural = {"som":"chamado_curto_de_alarme","gesto":"postura_de_alerta"}
 				"audicao":
-				sinal_cultural = {"som":"chamado_de_alarme"}
+					sinal_cultural = {"som":"chamado_de_alarme"}
 				"olfato":
-				sinal_cultural = {"rastro":"trilha_de_perigo"}
+					sinal_cultural = {"rastro":"trilha_de_perigo"}
 			if not sinal_cultural.is_empty():
 				var alcance_sinal := clampf(float(ecologia.get("alcanceSinalCultural", percepcao.get("audicao", 90.0))), 24.0, 180.0)
 				var propagacao := SISTEMA_COMPORTAMENTO_CRIATURAS.propagar_sinal_cultural(
