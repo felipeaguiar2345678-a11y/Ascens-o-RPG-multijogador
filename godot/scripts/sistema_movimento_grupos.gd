@@ -199,7 +199,13 @@ static func avancar(grupo: Dictionary, delta_segundos: float, semente: int, perm
 					indice_defensor_defesa = maxi(0, indice_vivo - 1)
 				var total_defensores_arco := maxi(1, ids_defensores_arco.size())
 				var fracao_arco := 0.5 if total_defensores_arco == 1 else float(indice_defensor_defesa) / float(total_defensores_arco - 1)
-				var angulo_defesa := direcao_ameaca.angle() + (fracao_arco - 0.5) * PI
+				var angulo_centro_arco := direcao_ameaca.angle()
+				match str(formacao.get("prioridadeProtecaoAnatomica", "normal")):
+					"proteger_retaguarda":
+						angulo_centro_arco += PI
+					"proteger_flancos", "proteger_membros_superiores":
+						angulo_centro_arco += PI * 0.5
+				var angulo_defesa := angulo_centro_arco + (fracao_arco - 0.5) * PI
 				alvo = centro_defesa + Vector2.RIGHT.rotated(angulo_defesa) * raio_defesa
 				comportamento = "protegendo_formacao"
 		elif formacao_ativa and tipo_formacao in ["alerta_fuga", "alerta_defesa"]:
