@@ -110,6 +110,8 @@ func obter_perfil_ataque_autonomo() -> String:
 	var especie := especie_id.to_lower()
 	if _perfil_contem_termos(especie, ["aranha", "arac", "spider", "escorp", "inseto_saltador"]):
 		return "salto_aracnideo"
+	if _perfil_contem_termos(especie, ["serpente_marinha", "serpente_aquatica", "serpente_oceanica", "serpente_abissal_aquatica"]):
+		return "bote_aquatico"
 	if _perfil_contem_termos(especie, ["dragao", "drake", "serpente", "wyvern", "basilisco"]):
 		return "investida_reptil"
 	if _perfil_contem_termos(especie, ["ave", "fenix", "grif", "harpia", "corvo", "aguia"]):
@@ -334,14 +336,16 @@ static func obter_familia_visual_dados(dados: Dictionary) -> String:
 	# A identidade anatômica explícita tem prioridade sobre pistas do ambiente.
 	if _perfil_contem_termos(perfil, ["golem", "pedra", "cristal", "mineral", "constructo"]):
 		return "mineral"
+	if _perfil_contem_termos(perfil, ["serpente_marinha", "serpente_aquatica", "serpente_oceanica", "serpente_abissal_aquatica", "serpente_dagua", "serpente_de_agua"]):
+		return "aquatico"
+	if _perfil_contem_termos(perfil, ["aquatico", "marinho", "peixe", "oceano"]):
+		return "aquatico"
 	if _perfil_contem_termos(perfil, ["drag", "rept", "serp"]):
 		return "reptil"
 	if _perfil_contem_termos(perfil, ["inset", "arac", "aranh", "insect"]):
 		return "inseto"
 	if _perfil_contem_termos(perfil, ["ave", "voador", "alado", "pena"]):
 		return "ave"
-	if _perfil_contem_termos(perfil, ["aqu", "marinho", "peixe"]):
-		return "aquatico"
 	if _perfil_contem_termos(perfil, ["slime", "limo", "gelatinoso"]):
 		return "gelatinoso"
 	if _perfil_contem_termos(perfil, ["fung", "micel", "planta", "vegetal"]):
@@ -385,20 +389,34 @@ func _desenhar_silhueta_especie(cor: Color) -> void:
 		draw_colored_polygon(PackedVector2Array([Vector2(-7, -4), Vector2(-13, -12), Vector2(-2, -9)]), cor.darkened(0.2))
 		draw_colored_polygon(PackedVector2Array([Vector2(7, -4), Vector2(13, -12), Vector2(2, -9)]), cor.darkened(0.2))
 	elif familia == "inseto":
+		var fase_patas := _obter_progresso_articulacao_ataque()
 		for lado in [-1.0, 1.0]:
 			for i in range(3):
-				var y := -3.0 + float(i) * 4.0
-				draw_line(Vector2(lado * 4, y), Vector2(lado * (10 + i), y + 5), contorno, 3.0)
-				draw_line(Vector2(lado * 4, y), Vector2(lado * (10 + i), y + 5), cor.lightened(0.18), 1.5)
+				var fase_perna := fase_patas * TAU + float(i) * 1.35 + (PI if lado < 0.0 else 0.0)
+				var recolhimento := sin(fase_perna) * (2.8 if _tempo_ataque_autonomo > 0.0 else 1.2)
+				var raiz := Vector2(lado * 4, -3.0 + float(i) * 4.0)
+				var joelho := Vector2(lado * (7.0 + float(i) * 1.2), raiz.y + 2.5 + recolhimento * 0.45)
+				var ponta := Vector2(lado * (10.0 + float(i)) + recolhimento, raiz.y + 5.0 - recolhimento)
+				draw_line(raiz, joelho, contorno, 3.0)
+				draw_line(raiz, joelho, cor.lightened(0.18), 1.5)
+				draw_line(joelho, ponta, contorno, 2.6)
+				draw_line(joelho, ponta, cor.lightened(0.22), 1.25)
+				draw_circle(joelho, 1.1, cor.darkened(0.2))
 		draw_circle(Vector2.ZERO, corpo * 0.72, contorno)
 		draw_circle(Vector2.ZERO, corpo * 0.58, cor)
 	elif familia == "ave":
+		var abertura_asa := 0.0
+		if _tempo_ataque_autonomo > 0.0 and _perfil_ataque_autonomo == "mergulho_aereo":
+			var progresso_asa := _obter_progresso_articulacao_ataque()
+			abertura_asa = sin(progresso_asa * PI) * 0.38
 		if not _parte_indisponivel(["asa_esquerda", "wing_left"]):
-			draw_colored_polygon(PackedVector2Array([Vector2(-4, -2), Vector2(-15, -9), Vector2(-12, 1), Vector2(-5, 5)]), cor.darkened(0.2))
+			var asa_esquerda := PackedVector2Array([Vector2(-4, -2), Vector2(-15, -9 - abertura_asa * 9.0), Vector2(-12, 1 + abertura_asa * 2.0), Vector2(-5, 5)])
+			draw_colored_polygon(asa_esquerda, cor.darkened(0.2))
 		else:
 			draw_line(Vector2(-5, -2), Vector2(-10, 1), Color("#8f5147"), 2.4)
 		if not _parte_indisponivel(["asa_direita", "wing_right"]):
-			draw_colored_polygon(PackedVector2Array([Vector2(4, -2), Vector2(15, -9), Vector2(12, 1), Vector2(5, 5)]), cor.darkened(0.2))
+			var asa_direita := PackedVector2Array([Vector2(4, -2), Vector2(15, -9 - abertura_asa * 9.0), Vector2(12, 1 + abertura_asa * 2.0), Vector2(5, 5)])
+			draw_colored_polygon(asa_direita, cor.darkened(0.2))
 		else:
 			draw_line(Vector2(5, -2), Vector2(10, 1), Color("#8f5147"), 2.4)
 		draw_colored_polygon(PackedVector2Array([Vector2(-5, 4), Vector2(0, 12), Vector2(5, 4)]), contorno)
@@ -444,8 +462,11 @@ func _desenhar_silhueta_especie(cor: Color) -> void:
 		draw_circle(Vector2(5, -7), 3.0, cor.lightened(0.25))
 	else:
 		# Quadrúpedes e espécies não classificadas recebem corpo, cabeça e quatro patas.
+		var fase_arrancada := _obter_progresso_articulacao_ataque()
 		for lado in [-1.0, 1.0]:
-			var passo := sin(_tempo_animacao * 9.0 + lado * PI) * 2.0
+			var passo_idle := sin(_tempo_animacao * 9.0 + lado * PI) * 2.0
+			var passo_ataque := sin(fase_arrancada * TAU + (PI if lado < 0.0 else 0.0)) * 4.2
+			var passo := passo_ataque if _tempo_ataque_autonomo > 0.0 else passo_idle
 			var lado_nome := "esquerda" if lado < 0.0 else "direita"
 			var membro_dianteiro := _parte_indisponivel(["perna_dianteira_" + lado_nome, "pata_dianteira_" + lado_nome, "perna_dianteira", "pata_dianteira", "perna", "pata"])
 			var membro_traseiro := _parte_indisponivel(["perna_traseira_" + lado_nome, "pata_traseira_" + lado_nome, "perna_traseira", "pata_traseira", "perna", "pata"])
@@ -463,6 +484,12 @@ func _desenhar_silhueta_especie(cor: Color) -> void:
 	draw_circle(Vector2(8, -6), 1.5 * escala, Color("#f5dfaa"))
 	if eh_chefe:
 		draw_arc(Vector2.ZERO, 15.0 * escala, PI, TAU, 20, Color("#e7b66a", 0.9), 1.6, true)
+
+## Fase normalizada usada para articular patas e asas durante o bote.
+func _obter_progresso_articulacao_ataque() -> float:
+	if _tempo_ataque_autonomo <= 0.0 or _duracao_ataque_autonomo <= 0.0:
+		return 0.0
+	return 1.0 - clampf(_tempo_ataque_autonomo / _duracao_ataque_autonomo, 0.0, 1.0)
 
 ## Ferimentos são comunicados pela silhueta e por marcas, nunca por números.
 func _parte_indisponivel(aliases: Array) -> bool:
