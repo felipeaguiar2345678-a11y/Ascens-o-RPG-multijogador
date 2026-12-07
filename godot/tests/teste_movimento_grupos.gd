@@ -110,6 +110,15 @@ func _initialize() -> void:
 	if str(retaguarda_atual.get("estadoMundo", "")) != "protegendo_retaguarda":
 		_falhar("A retaguarda não ocupou o lado oposto à ameaça."); return
 
+	# A memória de ferimentos pode deslocar o arco de guardiões para a região vulnerável.
+	var grupo_protecao_retaguarda: Dictionary = grupo_vigilancia.duplicate(true)
+	grupo_protecao_retaguarda["formacaoTatica"]["prioridadeProtecaoAnatomica"] = "proteger_retaguarda"
+	var defesa_retaguarda := Movimento.avancar(grupo_protecao_retaguarda, 1.0, 4321)
+	var guardiao_retaguarda: Dictionary = defesa_retaguarda.get("grupo", {}).get("individuos", [])[2]
+	var posicao_guardiao_retaguarda: Dictionary = guardiao_retaguarda.get("posicaoMundo", {})
+	if float(posicao_guardiao_retaguarda.get("x", 0.0)) >= 340.0:
+		_falhar("O arco não priorizou a retaguarda apesar da memória anatômica."); return
+
 	# Se o vigia for incapacitado, o adulto apto mais próximo assume a função.
 	var grupo_vigia_ferido: Dictionary = grupo_vigilancia.duplicate(true)
 	grupo_vigia_ferido["individuos"][0]["incapacitado"] = true
