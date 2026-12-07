@@ -94,6 +94,42 @@ func _initialize() -> void:
 		individuos_com_aprendizado += 1
 	if individuos_com_aprendizado < 1 or str(predador_apos_cacada.get("perseguicaoAtual", {}).get("estado", "")) != "presa_derrotada":
 		_falhar("O resultado da perseguição não foi encerrado como presa derrotada."); return
+	var banco_refeicao_teste: Dictionary = grupos._ler_banco()
+	var grupos_refeicao_teste: Dictionary = banco_refeicao_teste.get("grupos", {}).duplicate(true)
+	var predador_refeicao_teste: Dictionary = grupos_refeicao_teste["grupo_predador_carcaca"].duplicate(true)
+	var membros_refeicao_teste: Array = predador_refeicao_teste.get("individuos", []).duplicate(true)
+	if membros_refeicao_teste.size() < 2:
+		_falhar("O teste precisa de dois caçadores para validar a proteção de vulneráveis."); return
+	var membro_vulneravel: Dictionary = membros_refeicao_teste[0].duplicate(true)
+	membro_vulneravel["vidaAtual"] = 8
+	membro_vulneravel.erase("estadoAlimentacao")
+	membro_vulneravel.erase("ordemAlimentacao")
+	membros_refeicao_teste[0] = membro_vulneravel
+	var membro_apto: Dictionary = membros_refeicao_teste[1].duplicate(true)
+	membro_apto["vidaAtual"] = 20
+	membro_apto.erase("estadoAlimentacao")
+	membro_apto.erase("ordemAlimentacao")
+	membros_refeicao_teste[1] = membro_apto
+	predador_refeicao_teste["individuos"] = membros_refeicao_teste
+	grupos_refeicao_teste["grupo_predador_carcaca"] = predador_refeicao_teste
+	var presa_refeicao_teste: Dictionary = grupos_refeicao_teste["grupo_presa_carcaca"].duplicate(true)
+	var individuos_refeicao_teste: Array = presa_refeicao_teste.get("individuos", []).duplicate(true)
+	var alvo_refeicao_teste: Dictionary = individuos_refeicao_teste[0].duplicate(true)
+	var carcaca_refeicao_teste: Dictionary = alvo_refeicao_teste.get("carcaca", {}).duplicate(true)
+	carcaca_refeicao_teste["quantidade"] = 4.0
+	carcaca_refeicao_teste.erase("gruposQueSeAlimentaram")
+	alvo_refeicao_teste["carcaca"] = carcaca_refeicao_teste
+	individuos_refeicao_teste[0] = alvo_refeicao_teste
+	presa_refeicao_teste["individuos"] = individuos_refeicao_teste
+	grupos_refeicao_teste["grupo_presa_carcaca"] = presa_refeicao_teste
+	if not grupos._registrar_alimentacao_pos_cacada(grupos_refeicao_teste, "grupo_presa_carcaca", str(individuo_presa["individuoId"]), 1000):
+		_falhar("Não processou a refeição simulada com um caçador vulnerável."); return
+	var resultado_vulneravel: Dictionary = grupos_refeicao_teste["grupo_predador_carcaca"]["individuos"][0]
+	var resultado_apto: Dictionary = grupos_refeicao_teste["grupo_predador_carcaca"]["individuos"][1]
+	if str(resultado_vulneravel.get("estadoAlimentacao", "")) != "evitando_disputa" or str(resultado_apto.get("estadoAlimentacao", "")) != "alimentando":
+		_falhar("O indivíduo ferido não evitou a disputa enquanto o caçador saudável se alimentava."); return
+	if grupos._registrar_alimentacao_pos_cacada(grupos_refeicao_teste, "grupo_presa_carcaca", str(individuo_presa["individuoId"]), 1001):
+		_falhar("A mesma matilha consumiu duas vezes a mesma refeição."); return
 	var ciclo := grupos.processar_carcacas_ecologicas(87400)
 	if not bool(ciclo.get("ok", false)):
 		_falhar("Falhou ao processar decomposição e consumo."); return
