@@ -728,6 +728,32 @@ static func pode_disparar_ataque_autonomo(estado: String, distancia: float, alca
 	return distancia >= 0.0 and alcance >= 0.0 and distancia <= alcance
 
 
+## Avalia lembranças traumáticas diretas. A criatura reconhece o jogador que quase a derrotou
+## e recua sem iniciar combate; alertas indiretos do grupo não criam trauma pessoal.
+static func avaliar_memoria_traumatica_individual(criatura: Dictionary, uid: String, agora_unix: int) -> Dictionary:
+	if uid.strip_edges().is_empty():
+		return {"ativa":false}
+	var memorias_brutas: Variant = criatura.get("memoriasTraumaExploracao", [])
+	if not (memorias_brutas is Array):
+		return {"ativa":false}
+	var melhor: Dictionary = {}
+	for memoria in memorias_brutas:
+		if not (memoria is Dictionary) or str(memoria.get("origemAprendizado", "")) != "experiencia_direta":
+			continue
+		var expiracao := int(memoria.get("expiraUnix", 0))
+		var horario := int(memoria.get("horarioUnix", 0))
+		if horario <= 0 or horario > agora_unix or expiracao <= agora_unix:
+			continue
+		var alvos: Variant = memoria.get("jogadoresUids", [])
+		if not (alvos is Array) or not alvos.has(uid):
+			continue
+		if melhor.is_empty() or int(memoria.get("severidade", 0)) > int(melhor.get("severidade", 0)):
+			melhor = memoria
+	if melhor.is_empty():
+		return {"ativa":false}
+	return {"ativa":true,"memoria":melhor.duplicate(true),"severidade":clampi(int(melhor.get("severidade", 1)), 1, 3)}
+
+
 static func avaliar_percepcao_jogador(criatura: Dictionary, jogador: Dictionary, contexto: Dictionary) -> Dictionary:
 	if criatura.is_empty() or jogador.is_empty():
 		return {"detectou":false,"estado":"vagando","motivo":"alvo_ou_criatura_invalido"}
@@ -755,6 +781,9 @@ static func avaliar_percepcao_jogador(criatura: Dictionary, jogador: Dictionary,
 		return {"detectou":false,"estado":"vagando","podeIniciarCombate":false,"motivo":"fora_do_alcance_sensorial"}
 	var uid := str(jogador.get("uid", ""))
 	var agora_unix := int(contexto.get("agoraUnix", Time.get_unix_time_from_system()))
+	var memoria_traumatica := avaliar_memoria_traumatica_individual(criatura, uid, agora_unix)
+	if bool(memoria_traumatica.get("ativa", false)):
+		return {"detectou":true,"estado":"evitando_ameaca","sentido":sentido,"podeIniciarCombate":false,"traumaDireto":true,"severidadeTrauma":int(memoria_traumatica.get("severidade", 1)),"motivo":"sobrevivencia_dificil_memorizada"}
 	var memoria: Array = criatura.get("memoriaAmeacasJogadores", []) if criatura.get("memoriaAmeacasJogadores", []) is Array else []
 	var ameaca_conhecida := false
 	var ameaca_direta := false
