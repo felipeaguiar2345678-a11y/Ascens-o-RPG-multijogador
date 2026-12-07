@@ -100,8 +100,6 @@ static func decidir_comportamento(inimigo: Dictionary) -> String:
 	var vida_ratio := float(inimigo.get("vida", vida_maxima)) / float(vida_maxima)
 	var turno := int(inimigo.get("turnoAereo", inimigo.get("turnoAtaqueEspecial", 0)))
 	var perfil := obter_perfil_voo(inimigo)
-	var especie := str(inimigo.get("especieId", inimigo.get("id", ""))).to_lower()
-	var temperamento := str(inimigo.get("temperamento", "")).to_lower()
 	var distancia := str(inimigo.get("distanciaJogador", "media")).to_lower()
 	var pressao_corpo_a_corpo := bool(inimigo.get("jogadorUsaCorpoACorpo", distancia == "perto"))
 	var frequencia := int(perfil.get("frequencia", 5))
