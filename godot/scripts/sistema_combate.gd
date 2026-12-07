@@ -4,6 +4,7 @@ class_name SistemaCombate
 ## Regras puras do combate. A instância autoritativa deve existir no servidor.
 const IntegridadeAnatomica = preload("res://scripts/sistema_integridade_anatomica.gd")
 const SistemaVooCombate = preload("res://scripts/sistema_voo_combate.gd")
+const SistemaComportamentoCriaturas = preload("res://scripts/sistema_comportamento_criaturas.gd")
 const Equipamentos = preload("res://scripts/sistema_equipamentos.gd")
 const CatalogoArmasOnePiece = preload("res://scripts/catalogo_armas_one_piece.gd")
 const SistemaMaestriaArmas = preload("res://scripts/sistema_maestria_armas.gd")
