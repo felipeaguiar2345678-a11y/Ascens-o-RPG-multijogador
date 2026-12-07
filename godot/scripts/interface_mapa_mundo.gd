@@ -178,18 +178,6 @@ func _minutos_desde_meia_noite(contexto: Dictionary) -> float:
 	else:
 		return 4.0 * 60.0 + (segundo - 10800.0) / 1800.0 * 120.0
 
-func _desenhar_botao_mapa() -> void:
-	var caixa := Rect2(_viewport_tamanho.x - 134.0, 138.0, 120.0, 27.0)
-	var estilo := StyleBoxFlat.new()
-	estilo.bg_color = Color("#192923", 0.94)
-	estilo.border_color = Color("#b99a5b", 0.9)
-	estilo.set_border_width_all(1)
-	estilo.set_corner_radius_all(9)
-	draw_style_box(estilo, caixa)
-	var fonte := ThemeDB.fallback_font
-	if fonte:
-		draw_string(fonte, Vector2(_viewport_tamanho.x - 119.0, 156.0), "⌖  MAPA-MÚNDI", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#f1dfb6"))
-
 func _desenhar_mapa_completo() -> void:
 	draw_rect(Rect2(Vector2.ZERO, _viewport_tamanho), Color("#091512", 1.0), true)
 	var centro := _viewport_tamanho * 0.5 + Vector2(0.0, 10.0)
@@ -602,7 +590,7 @@ func _input(event: InputEvent) -> void:
 					return
 				arrastando = true
 				ultimo_toque = pos
-			elif Rect2(_viewport_tamanho.x - 134.0, 126.0, 120.0, 27.0).has_point(pos) or pos.distance_to(Vector2(_viewport_tamanho.x - 72.0, 76.0)) <= 54.0:
+			elif _caixa_botao_mapa().has_point(pos) or pos.distance_to(_centro_minimapa()) <= _raio_minimapa() + 4.0:
 				_abrir_mapa()
 				get_viewport().set_input_as_handled()
 				return
