@@ -1169,8 +1169,18 @@ static func _obter_ataque_especial_para_impacto(inimigo: Dictionary, historico: 
 			]
 		}
 	# Criaturas aladas alternam voo e ataques aéreos conforme sua espécie e condição física.
-	if str(inimigo.get("estadoVoo", SistemaVooCombate.SOLO)) == SistemaVooCombate.SOLO:
-		inimigo["turnoAereo"] = int(inimigo.get("turnoAereo", 0)) + 1
+	inimigo["turnoAereo"] = int(inimigo.get("turnoAereo", 0)) + 1
+	if SistemaVooCombate.deve_falhar_voo(inimigo):
+		var queda := SistemaVooCombate.aplicar_falha_aerea(inimigo, float(inimigo.get("altitudeCombate", 0.5)))
+		inimigo["vida"] = queda.get("vida", inimigo.get("vida", 0))
+		inimigo["estadoVoo"] = queda.get("estadoVoo", SistemaVooCombate.ATORDOADO)
+		inimigo["altitudeCombate"] = queda.get("altitudeCombate", 0.0)
+		inimigo["turnosAtordoado"] = queda.get("turnosAtordoado", 1)
+		var efeitos_queda: Array = inimigo.get("efeitosStatus", []) if inimigo.get("efeitosStatus", []) is Array else []
+		efeitos_queda.append({"id":"atordoamento","nome":"queda aérea","turnos":1,"danoPorTurno":0})
+		inimigo["efeitosStatus"] = efeitos_queda
+		historico.append("%s perde a sustentação e despenca! Sofre %d de dano e fica vulnerável." % [inimigo.get("nome", "A criatura"), int(queda.get("danoQueda", 0))])
+		return {"preparando":false,"multiplicador":1.0,"acaoAerea":"queda","quedaViolenta":bool(queda.get("quedaViolenta", false))}
 	var comando_aereo := SistemaVooCombate.decidir_comportamento(inimigo)
 	if not comando_aereo.is_empty():
 		var estado_aereo_anterior := str(inimigo.get("estadoVoo", SistemaVooCombate.SOLO))
