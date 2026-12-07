@@ -336,6 +336,9 @@ func definir_apresentacao_25d_ativa(ativa: bool, usar_mapa_regional: bool = fals
 				apresentacao_mundo_25d.call("definir_apresentacao_ativa", false)
 				return false
 			if not bool(apresentacao_mundo_25d.call("definir_mapa_regional_25d", true)):
+				# A ativação regional pode falhar após criar parte da região.
+				# Reverte-a explicitamente antes de ocultar o SubViewport.
+				apresentacao_mundo_25d.call("definir_mapa_regional_25d", false)
 				apresentacao_mundo_25d.call("definir_apresentacao_ativa", false)
 				return false
 		return true
