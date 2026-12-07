@@ -723,6 +723,9 @@ static func executar_rodada(estado_original: Dictionary, acao: String, semente_s
 	elif bool(especial.get("preparando", false)):
 		inimigo["ataqueEspecialPreparando"] = especial.duplicate(true)
 		historico.append("%s prepara %s! Você terá uma ação para defender ou esquivar." % [inimigo["nome"], especial.get("nome", "um ataque especial")])
+	elif especial.has("acaoAerea"):
+		# Decolagem e reposicionamento aéreo consomem a ação da criatura, sem golpe gratuito.
+		historico.append("%s altera sua posição no ar." % inimigo.get("nome", "A criatura"))
 	else:
 		ataque_inimigo = maxi(1, int(round(float(ataque_inimigo) * float(especial.get("multiplicador", 1.0)))))
 		var protecao_pet := bool(estado.get("invocacao", {}).get("protegendoMestre", false))
@@ -1039,6 +1042,9 @@ static func _executar_rodada_grupo(estado_original: Dictionary, acao: String, se
 			if bool(especial_grupo.get("preparando", false)):
 				inimigo["ataqueEspecialPreparando"] = especial_grupo.duplicate(true)
 				historico.append("%s prepara %s! Prepare-se para defender ou esquivar." % [inimigo["nome"], especial_grupo.get("nome", "um ataque especial")])
+				inimigos[i] = inimigo
+				continue
+			if especial_grupo.has("acaoAerea"):
 				inimigos[i] = inimigo
 				continue
 			ataque = maxi(1, int(round(float(ataque) * float(especial_grupo.get("multiplicador", 1.0)))))
