@@ -133,6 +133,19 @@ func _executar() -> void:
 	if visual_batalha.scale.x <= 1.0:
 		_falhar("A criatura compartilhada deve aumentar de escala na arena sem trocar de modelo.")
 		return
+	var identidade_atualizada := inimigo_visual.duplicate(true)
+	identidade_atualizada["lider"] = true
+	identidade_atualizada["morto"] = true
+	identidade_atualizada["mutacoes"] = [{"id":"carapaca_reforcada"}]
+	identidade_atualizada["identidadeVisual"] = {"corBase":"#b86a43","auraAtiva":true,"corLider":"#e7c46a"}
+	palco.inimigos[0] = identidade_atualizada
+	palco.call("_atualizar_visuais_compartilhados")
+	if not bool(visual_batalha.get("eh_lider")) or not bool(visual_batalha.get("esta_morta")) or visual_batalha.get("mutacoes", []).size() != 1:
+		_falhar("O mesmo visual de combate precisa atualizar liderança, morte e mutações sem recriar a criatura.")
+		return
+	if visual_batalha.get_script() != VisualCriaturaMapa or visual_batalha.get_node_or_null("AreaInteracao") != null:
+		_falhar("A atualização do estado não pode trocar o componente compartilhado nem restaurar interação do mapa.")
+		return
 	var jogador_criatura: Dictionary = estado_criatura.get("jogador", {})
 	if jogador_criatura.get("equipamentos", {}) != perfil_visual["equipamentos"] or str(jogador_criatura.get("racaId", "")) != "elfo" or str(jogador_criatura.get("sexo", "")) != "feminino":
 		_falhar("A batalha contra criaturas precisa receber raça, sexo e equipamentos do perfil persistido.")
