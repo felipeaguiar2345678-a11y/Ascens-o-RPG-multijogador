@@ -216,6 +216,31 @@ func _initialize() -> void:
 	var movimento_solitario := Movimento.avancar(grupo_solitario, 1.0, 557)
 	if str(movimento_solitario.get("atualizacoes", [])[0].get("comportamento", "")) != "perseguicao_solitario":
 		_falhar("Predador solitário recebeu um comportamento de bando."); return
+	# Contra-táticas aprendidas precisam produzir deslocamentos físicos distintos.
+	var contratativas := [
+		{"contratativa":"romper_cerco","esperado":"rompendo_cerco_em_grupo"},
+		{"contratativa":"mudar_trajeto","esperado":"quebrando_interceptacao"},
+		{"contratativa":"vigilia_antecipada","esperado":"vigia_antecipada"},
+		{"contratativa":"manter_coesao","esperado":"mantendo_coesao"},
+		{"contratativa":"proteger_individuos_isolados","esperado":"protegendo_membros_isolados"}
+	]
+	for caso_contratativa in contratativas:
+		var grupo_contratativa := {
+			"territorio":{"centro":{"x":300.0,"y":240.0},"raio":90.0},
+			"formacaoTatica":{"tipo":"evasao_tatica_presa","contratativa":str(caso_contratativa["contratativa"]),"centroPredador":{"x":360.0,"y":240.0},"expiraUnix":int(Time.get_unix_time_from_system()) + 60},
+			"individuos":[
+				{"individuoId":"presa_1","vivo":true,"posicaoMundo":{"x":300.0,"y":240.0}},
+				{"individuoId":"presa_2","vivo":true,"posicaoMundo":{"x":340.0,"y":240.0}}
+			]
+		}
+		var resultado_contratativa := Movimento.avancar(grupo_contratativa, 1.0, 998)
+		var atualizacoes_contratativa: Array = resultado_contratativa.get("atualizacoes", [])
+		var encontrou_comportamento := false
+		for atualizacao_contratativa in atualizacoes_contratativa:
+			if str(atualizacao_contratativa.get("comportamento", "")) == str(caso_contratativa["esperado"]):
+				encontrou_comportamento = true
+		if not bool(resultado_contratativa.get("ok", false)) or not encontrou_comportamento:
+			_falhar("A contra-tática " + str(caso_contratativa["contratativa"]) + " não gerou movimento próprio."); return
 	print("TESTE DE MOVIMENTO DE GRUPOS: aprovado.")
 	quit(0)
 
