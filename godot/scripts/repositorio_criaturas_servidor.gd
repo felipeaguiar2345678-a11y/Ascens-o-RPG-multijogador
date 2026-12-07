@@ -140,9 +140,8 @@ func validar_criatura(d: Dictionary) -> bool:
 		return false
 	if not (habilidades is Array) or habilidades.size() > 100:
 		return false
-	for habilidade in habilidades:
-		if not (habilidade is Dictionary) or str(habilidade.get("id", "")).strip_edges().is_empty():
-			return false
+	if not _validar_habilidades_criatura(d, habilidades):
+		return false
 	if not (tabela_drops is Array) or tabela_drops.size() > 200:
 		return false
 	var SistemaDrops = preload("res://scripts/sistema_drops.gd")
@@ -190,6 +189,71 @@ func validar_criatura(d: Dictionary) -> bool:
 		return false
 	if not SISTEMA_ECOLOGIA.validar_ecologia(d.get("ecologia", null), id):
 		return false
+	return true
+
+## Valida metadados estruturados sem quebrar espécies antigas que só possuem id/nome.
+## Quando a espécie declara anatomia, toda parte usada pela habilidade deve existir nela.
+func _validar_habilidades_criatura(criatura: Dictionary, habilidades: Array) -> bool:
+	var anatomia_bruta: Variant = criatura.get("anatomia", {})
+	if criatura.has("anatomia") and not (anatomia_bruta is Dictionary):
+		return false
+	var partes_validas: Dictionary = {}
+	if anatomia_bruta is Dictionary:
+		var partes_brutas: Variant = anatomia_bruta.get("partesCorporais", [])
+		if not (partes_brutas is Array):
+			return false
+		for parte in partes_brutas:
+			partes_validas[str(parte)] = true
+	var ids: Dictionary = {}
+	var alcances := ["contato", "curto", "linha", "area", "salto", "mergulho", "projetil", "controle_espaco"]
+	for habilidade in habilidades:
+		if not (habilidade is Dictionary):
+			return false
+		var id := str(habilidade.get("id", "")).strip_edges()
+		if id.is_empty() or id.length() > 96 or not id.is_valid_filename() or ids.has(id):
+			return false
+		ids[id] = true
+		for campo_texto in ["animacaoId", "perfilImpacto", "prioridadeComportamental"]:
+			if habilidade.has(campo_texto):
+				var valor := str(habilidade.get(campo_texto, "")).strip_edges()
+				if valor.is_empty() or valor.length() > 96:
+					return false
+		if habilidade.has("tipoAlcance"):
+			var alcance := str(habilidade.get("tipoAlcance", "")).to_lower()
+			if not alcances.has(alcance):
+				return false
+		if habilidade.has("parteAtaque"):
+			var parte_ataque := str(habilidade.get("parteAtaque", "")).strip_edges()
+			if parte_ataque.is_empty() or (criatura.has("anatomia") and not partes_validas.has(parte_ataque)):
+				return false
+		if habilidade.has("partesNecessarias"):
+			var requisitos: Variant = habilidade.get("partesNecessarias")
+			if not (requisitos is Array) or requisitos.size() > 8:
+				return false
+			var requisitos_vistos: Dictionary = {}
+			for requisito in requisitos:
+				var parte := str(requisito).strip_edges()
+				if parte.is_empty() or requisitos_vistos.has(parte):
+					return false
+				if criatura.has("anatomia") and not partes_validas.has(parte):
+					return false
+				requisitos_vistos[parte] = true
+		for campo_numerico in ["tempoPreparacao", "custoVigor", "recuperacao"]:
+			if habilidade.has(campo_numerico):
+				var valor_bruto: Variant = habilidade.get(campo_numerico)
+				if not (valor_bruto is int or valor_bruto is float):
+					return false
+				var valor := float(valor_bruto)
+				if not is_finite(valor) or valor < 0.0 or valor > 100000.0:
+					return false
+		if habilidade.has("estadosPermitidos"):
+			var estados: Variant = habilidade.get("estadosPermitidos")
+			if not (estados is Array) or estados.size() > 12:
+				return false
+			for estado in estados:
+				var estado_id := str(estado).strip_edges()
+				if estado_id.is_empty() or estado_id.length() > 64:
+					return false
 	return true
 
 ## Atualiza apenas o território atribuído pelo servidor; a IA nunca escolhe coordenadas.
