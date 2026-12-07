@@ -317,6 +317,37 @@ func _ready() -> void:
 	queue_redraw()
 
 
+## Ativação explícita e segura da apresentação 2.5D.
+## O mundo 2D permanece como autoridade; falhas mantêm a apresentação atual.
+func definir_apresentacao_25d_ativa(ativa: bool, usar_mapa_regional: bool = false) -> bool:
+	if not is_instance_valid(apresentacao_mundo_25d):
+		return false
+	if ativa:
+		# Não cobrir interiores: eles possuem apresentação e coordenadas próprias.
+		if not estabelecimento_atual_id.is_empty():
+			return false
+		if not apresentacao_mundo_25d.has_method("definir_apresentacao_ativa"):
+			return false
+		apresentacao_mundo_25d.call("definir_apresentacao_ativa", true)
+		if not apresentacao_mundo_25d.visible:
+			return false
+		if usar_mapa_regional:
+			if not apresentacao_mundo_25d.has_method("definir_mapa_regional_25d"):
+				apresentacao_mundo_25d.call("definir_apresentacao_ativa", false)
+				return false
+			if not bool(apresentacao_mundo_25d.call("definir_mapa_regional_25d", true)):
+				apresentacao_mundo_25d.call("definir_apresentacao_ativa", false)
+				return false
+		return true
+	# Desliga primeiro o terreno regional para restaurar sua malha-base,
+	# depois suspende o SubViewport e mantém todos os atores 2D intactos.
+	if apresentacao_mundo_25d.has_method("definir_mapa_regional_25d"):
+		apresentacao_mundo_25d.call("definir_mapa_regional_25d", false)
+	if apresentacao_mundo_25d.has_method("definir_apresentacao_ativa"):
+		apresentacao_mundo_25d.call("definir_apresentacao_ativa", false)
+	return true
+
+
 func _desenhar_recursos_coletaveis() -> void:
 	for no in SISTEMA_COLETA_RECURSOS.listar_nos():
 		var posicao := Vector2(float(no["x"]), float(no["y"]) - 400.0)
