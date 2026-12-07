@@ -216,7 +216,7 @@ func executar_ataque_especial(dados: Dictionary) -> bool:
 	queue_redraw()
 	return true
 
-func executar_ataque_autonomo(tipo: String, evento_id: String, direcao: float = 1.0, duracao: float = 0.42) -> bool:
+func executar_ataque_autonomo(tipo: String, evento_id: String, direcao: float = 1.0, duracao: float = 0.42, parte_ataque: String = "", perfil_impacto: String = "", animacao_id: String = "") -> bool:
 	var id := evento_id.strip_edges()
 	if id.is_empty() or _eventos_ataque_autonomo.has(id) or esta_morta:
 		return false
@@ -228,6 +228,21 @@ func executar_ataque_autonomo(tipo: String, evento_id: String, direcao: float = 
 	_direcao_ataque_autonomo = -1.0 if direcao < 0.0 else 1.0
 	_duracao_ataque_autonomo = clampf(duracao, 0.18, 0.8)
 	_tempo_ataque_autonomo = _duracao_ataque_autonomo
+	# Abertura de emboscada herda a parte corporal do evento do mapa.
+	# Assim a arena continua o mesmo ataque, em vez de inventar um bote genérico.
+	var parte := parte_ataque.to_lower()
+	var perfil := perfil_impacto.to_lower()
+	if parte.is_empty():
+		if perfil in ["mordida", "bote_mordida", "ataque_mordida"]:
+			parte = "cabeca"
+		elif perfil in ["golpe_cauda", "chicotada_cauda"]:
+			parte = "cauda"
+	if not parte.is_empty() and not _parte_indisponivel([parte, "tail" if parte == "cauda" else parte, "head" if parte == "cabeca" else parte]):
+		_parte_impacto_especial = parte
+		_animacao_impacto_especial = animacao_id.to_lower() if not animacao_id.is_empty() else perfil
+		_direcao_impacto_especial = _direcao_ataque_autonomo
+		_duracao_impacto_especial = _duracao_ataque_autonomo
+		_tempo_impacto_especial = _duracao_ataque_autonomo
 	queue_redraw()
 	return true
 
