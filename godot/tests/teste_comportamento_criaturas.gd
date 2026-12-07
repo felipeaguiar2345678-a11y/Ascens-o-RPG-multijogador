@@ -131,6 +131,18 @@ func _initialize() -> void:
 	], "gazela_arcana", "floresta_arcana", "bosque_nevoento", 610001)
 	if bool(aprendizado_expirado_individual.get("aprendeu", false)):
 		_falhar("Conhecimento tático individual expirado continuou ativo."); return
+	if Comportamento.selecionar_papel_caca_individual("rastrear", "bando_terrestre", 3) != "rastreador":
+		_falhar("O conhecimento individual de rastreamento não alterou o papel do caçador."); return
+	if Comportamento.selecionar_papel_caca_individual("flanquear", "bando_terrestre", 3) != "flanqueador":
+		_falhar("O aprendizado individual de flanqueamento não foi aplicado."); return
+	if Comportamento.selecionar_papel_caca_individual("interceptar", "bando_terrestre", 1) != "rastreador":
+		_falhar("Um predador isolado recebeu um papel de interceptação coordenada."); return
+	if Comportamento.selecionar_papel_caca_individual("cercar", "bando_terrestre", 2) != "flanqueador":
+		_falhar("Um bando pequeno recebeu bloqueio de cerco sem integrantes suficientes."); return
+	if Comportamento.selecionar_papel_caca_individual("cercar", "bando_terrestre", 3) != "bloqueador_de_rota":
+		_falhar("Um bando apto não converteu o aprendizado de cerco em bloqueio de rota."); return
+	if Comportamento.selecionar_papel_caca_individual("interceptar", "individual", 4) != "rastreador":
+		_falhar("Uma espécie de caça individual recebeu coordenação incompatível com seu perfil."); return
 	var memoria_expirada := Comportamento.selecionar_aprendizado_defensivo_herdado(memoria_defensiva_teste, 2000 + 604801)
 	if not memoria_expirada.is_empty():
 		_falhar("Filhote herdou conhecimento defensivo expirado."); return
