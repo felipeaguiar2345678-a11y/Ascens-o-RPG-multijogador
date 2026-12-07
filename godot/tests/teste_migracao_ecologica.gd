@@ -349,7 +349,7 @@ func _initialize() -> void:
 		"ecossistemaId":str(predador_com_memoria.get("ecossistemaId", "")),
 		"bioma":str(predador_com_memoria.get("bioma", "")),
 		"estrategiaAnterior":"perseguir",
-		"resultado":"perdeu_rastro",
+		"resultado":"presa_escapou_de_ecossistema",
 		"horarioUnix":2140
 	}]
 	grupos_aprendizado_caca["grupo_predador_rastreador_teste"] = predador_com_memoria
@@ -361,8 +361,8 @@ func _initialize() -> void:
 		_falhar("O predador com dieta declarada não iniciou o rastreamento da presa deslocada."); return
 	var predador_atualizado: Dictionary = grupos.obter_grupo("grupo_predador_rastreador_teste")
 	var perseguicao: Dictionary = predador_atualizado.get("perseguicaoAtual", {})
-	if str(perseguicao.get("estrategia", "")) != "rastrear" or str(predador_atualizado.get("estrategiaCacaAtual", {}).get("estrategia", "")) != "rastrear":
-		_falhar("O predador ignorou sua memória de perda de rastro ao escolher a nova perseguição."); return
+	if str(perseguicao.get("estrategia", "")) != "interceptar" or str(predador_atualizado.get("estrategiaCacaAtual", {}).get("estrategia", "")) != "interceptar":
+		_falhar("O predador ignorou sua memória de fuga migratória ao escolher a interceptação."); return
 	if str(perseguicao.get("grupoAlvoId", "")) != "grupo_fuga_devastacao_teste" or str(perseguicao.get("estado", "")) != "rastreando":
 		_falhar("O estado persistente de perseguição não aponta para o grupo deslocado."); return
 	var antes_perseguicao: Dictionary = grupos.obter_grupo("grupo_predador_rastreador_teste")
@@ -375,7 +375,24 @@ func _initialize() -> void:
 	if Vector2(float(centro_depois.get("x", 0.0)), float(centro_depois.get("y", 0.0))).distance_to(Vector2(float(centro_antes.get("x", 0.0)), float(centro_antes.get("y", 0.0)))) <= 0.0:
 		_falhar("O território do predador não avançou durante a perseguição."); return
 	if str(depois_perseguicao.get("perseguicaoAtual", {}).get("estado", "")) != "seguindo":
-		_falhar("O predador não registrou o estado de seguimento."); return
+		_falhar("O predador não registrou o estado de seguimento antes de observar movimento da presa."); return
+	# A presa desloca seu centro real entre duas amostras; a previsão deve mirar à frente.
+	var banco_presa_em_movimento: Dictionary = grupos._ler_banco()
+	var grupos_presa_em_movimento: Dictionary = banco_presa_em_movimento.get("grupos", {})
+	var presa_em_movimento: Dictionary = grupos_presa_em_movimento["grupo_fuga_devastacao_teste"].duplicate(true)
+	presa_em_movimento["territorio"]["centro"] = {"x":920.0,"y":900.0}
+	grupos_presa_em_movimento["grupo_fuga_devastacao_teste"] = presa_em_movimento
+	banco_presa_em_movimento["grupos"] = grupos_presa_em_movimento
+	if not grupos._gravar_banco(banco_presa_em_movimento):
+		_falhar("Não atualizou a posição observada da presa para testar interceptação."); return
+	var avancou_interceptando := grupos.avancar_perseguicoes(2.0, 2220)
+	if not bool(avancou_interceptando.get("ok", false)):
+		_falhar("O predador não avançou durante a interceptação."); return
+	var predador_interceptando: Dictionary = grupos.obter_grupo("grupo_predador_rastreador_teste")
+	var perseguicao_interceptando: Dictionary = predador_interceptando.get("perseguicaoAtual", {})
+	var ponto_interceptacao: Dictionary = perseguicao_interceptando.get("pontoInterceptacao", {})
+	if str(perseguicao_interceptando.get("estado", "")) != "interceptando" or float(ponto_interceptacao.get("x", 0.0)) <= 920.0:
+		_falhar("O predador não projetou um ponto de encontro à frente da presa em movimento."); return
 	var confronto_antecipado := reaberto.registrar_confronto_ecologico(
 		"grupo_predador_rastreador_teste", "grupo_fuga_devastacao_teste", "alvo_inexistente", 2250
 	)
