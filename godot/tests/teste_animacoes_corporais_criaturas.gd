@@ -188,7 +188,7 @@ func _initialize() -> void:
 		"padroesAtaque":[]
 	}
 	var historico_ia: Array = []
-	inimigo_ia["turnoAereo"] = 4
+	inimigo_ia["turnoAereo"] = 3
 	var manobra_decolagem: Dictionary = SistemaCombate._obter_ataque_especial_para_impacto(inimigo_ia, historico_ia)
 	if str(manobra_decolagem.get("acaoAerea", "")) != "decolar" or str(inimigo_ia.get("estadoVoo", "")) != voo.DECOLANDO:
 		_falhar("O processamento de combate precisa executar a decolagem escolhida pela IA.")
