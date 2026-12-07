@@ -237,6 +237,21 @@ static func ajustar_reacao_com_memoria(decisao_atual: Dictionary, tem_rota_segur
 ## Aprende com tentativas reais de caça, limitando o conhecimento ao mesmo alvo ecológico.
 ## Perda de rastro favorece rastreamento; fuga migratória favorece interceptação apenas com bando suficiente.
 ## Memórias herdadas têm peso menor e nunca são tratadas como experiência direta.
+## Estima o ponto de encontro usando apenas deslocamentos observados entre atualizações.
+## A previsão é curta, limitada e nunca extrapola os limites do mapa.
+static func calcular_ponto_interceptacao(posicao_atual: Vector2, posicao_anterior: Vector2, intervalo_segundos: float, tempo_antecipacao: float, velocidade_maxima: float = 36.0) -> Dictionary:
+	if intervalo_segundos <= 0.0 or tempo_antecipacao <= 0.0 or velocidade_maxima <= 0.0:
+		return {"valido":false,"ponto":posicao_atual,"velocidade":Vector2.ZERO}
+	var deslocamento := posicao_atual - posicao_anterior
+	var velocidade := deslocamento / intervalo_segundos
+	if velocidade.length() > velocidade_maxima:
+		velocidade = velocidade.normalized() * velocidade_maxima
+	var ponto := posicao_atual + velocidade * minf(tempo_antecipacao, 5.0)
+	ponto.x = clampf(ponto.x, 0.0, 2400.0)
+	ponto.y = clampf(ponto.y, 0.0, 2400.0)
+	return {"valido":deslocamento.length() >= 1.0,"ponto":ponto,"velocidade":velocidade}
+
+
 static func avaliar_aprendizado_cacada(memoria: Array, especie_presa_id: String, ecossistema_id: String, bioma: String, agora_unix: int) -> Dictionary:
 	if especie_presa_id.is_empty() or ecossistema_id.is_empty() or bioma.is_empty() or agora_unix <= 0:
 		return {"temAprendizado":false,"estrategiaPreferida":"","confianca":0.0,"experiencias":0}
