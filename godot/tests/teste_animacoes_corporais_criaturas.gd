@@ -3,6 +3,12 @@ extends SceneTree
 const VisualCriatura = preload("res://scripts/criatura_errante_visual.gd")
 
 func _initialize() -> void:
+	var recolhimento := float(VisualCriatura.new().call("_obter_curva_corporal_ataque", 0.12))
+	var golpe := float(VisualCriatura.new().call("_obter_curva_corporal_ataque", 0.48))
+	var recuperacao := float(VisualCriatura.new().call("_obter_curva_corporal_ataque", 0.82))
+	if recolhimento >= 0.0 or golpe <= 0.0 or recuperacao <= 0.0 or recuperacao >= golpe:
+		_falhar("A curva corporal deve separar recolhimento, golpe e recuperação.")
+		return
 	var base := {
 		"id":"dragao_articulado_teste",
 		"especieId":"dragao_teste",
