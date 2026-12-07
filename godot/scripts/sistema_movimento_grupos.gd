@@ -44,6 +44,24 @@ static func avancar(grupo: Dictionary, delta_segundos: float, semente: int, perm
 	var individuo_protegido_formacao_id := str(formacao.get("individuoProtegidoId", ""))
 	var vigia_formacao_id := str(formacao.get("vigiaIndividuoId", ""))
 	var ids_defensores_arco: Array[String] = []
+	var centro_protegido_dinamico := Vector2(
+		float(formacao.get("centroProtegido", {}).get("x", centro_grupo.x)),
+		float(formacao.get("centroProtegido", {}).get("y", centro_grupo.y))
+	)
+	var protegido_encontrado := false
+	if formacao_ativa and tipo_formacao == "defesa" and not individuo_protegido_formacao_id.is_empty():
+		for membro_protegido in membros:
+			if not (membro_protegido is Dictionary) or not bool(membro_protegido.get("vivo", true)):
+				continue
+			if str(membro_protegido.get("individuoId", "")) != individuo_protegido_formacao_id:
+				continue
+			var posicao_protegido_dados: Dictionary = membro_protegido.get("posicaoMundo", {}) if membro_protegido.get("posicaoMundo", {}) is Dictionary else {}
+			var x_protegido := float(posicao_protegido_dados.get("x", -1.0))
+			var y_protegido := float(posicao_protegido_dados.get("y", -1.0))
+			if is_finite(x_protegido) and is_finite(y_protegido) and x_protegido >= 0.0 and y_protegido >= 0.0 and x_protegido <= 2400.0 and y_protegido <= 1600.0:
+				centro_protegido_dinamico = Vector2(x_protegido, y_protegido)
+				protegido_encontrado = true
+			break
 	if formacao_ativa and tipo_formacao == "defesa":
 		for membro_formacao in membros:
 			if not (membro_formacao is Dictionary) or not bool(membro_formacao.get("vivo", true)):
@@ -108,15 +126,14 @@ static func avancar(grupo: Dictionary, delta_segundos: float, semente: int, perm
 				comportamento = "guardando_individuo_vulneravel"
 		elif formacao_ativa and tipo_formacao == "defesa":
 			var papel_defensivo := str(individuo.get("papelDefensivoAtual", ""))
-			var centro_defesa_dados: Dictionary = formacao.get("centroProtegido", {}) if formacao.get("centroProtegido", {}) is Dictionary else {}
-			var centro_defesa := Vector2(float(centro_defesa_dados.get("x", centro_grupo.x)), float(centro_defesa_dados.get("y", centro_grupo.y)))
+			var centro_defesa := centro_protegido_dinamico
 			var direcao_ameaca := (centro_ameaca - centro_defesa).normalized()
 			if direcao_ameaca.length_squared() < 0.001:
 				direcao_ameaca = Vector2.RIGHT
 			var raio_defesa := clampf(float(formacao.get("raio", 24.0)), 12.0, 55.0)
 			var id_individuo_defesa := str(individuo.get("individuoId", ""))
 			if id_individuo_defesa == individuo_protegido_formacao_id and not individuo_protegido_formacao_id.is_empty():
-				alvo = centro_defesa
+				alvo = posicao
 				comportamento = "protegido_no_centro"
 			elif id_individuo_defesa == vigia_formacao_id or papel_defensivo == "vigia_ameaca_memorizada":
 				alvo = centro_defesa + direcao_ameaca * raio_defesa
@@ -182,6 +199,8 @@ static func avancar(grupo: Dictionary, delta_segundos: float, semente: int, perm
 	if formacao_ativa:
 		var formacao_atualizada := formacao.duplicate(true)
 		formacao_atualizada["concluida"] = formacao_concluida
+		if tipo_formacao == "defesa" and protegido_encontrado:
+			formacao_atualizada["centroProtegido"] = {"x":centro_protegido_dinamico.x,"y":centro_protegido_dinamico.y}
 		copia["formacaoTatica"] = formacao_atualizada
 	copia["atualizadoUnix"] = int(Time.get_unix_time_from_system())
 	return {"ok":true,"grupo":copia,"atualizacoes":atualizacoes}
