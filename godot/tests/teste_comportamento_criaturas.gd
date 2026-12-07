@@ -292,6 +292,15 @@ func _initialize() -> void:
 	var memoria_caca_outro_bioma := Comportamento.avaliar_aprendizado_cacada(memoria_caca_teste, "cervo_arcano", "floresta_arcana", "campo_aberto", 5020)
 	if bool(memoria_caca_outro_bioma.get("temAprendizado", true)):
 		_falhar("O predador generalizou uma experiência de caça para um bioma que não conhece."); return
+	var previsao_interceptacao := Comportamento.calcular_ponto_interceptacao(Vector2(120.0, 100.0), Vector2(100.0, 100.0), 2.0, 4.0, 36.0)
+	if not bool(previsao_interceptacao.get("valido", false)) or not (previsao_interceptacao.get("ponto", Vector2.ZERO) as Vector2).is_equal_approx(Vector2(160.0, 100.0)):
+		_falhar("A previsão de interceptação não projetou a trajetória observada da presa."); return
+	var previsao_limitada := Comportamento.calcular_ponto_interceptacao(Vector2(2390.0, 1200.0), Vector2(2300.0, 1200.0), 1.0, 5.0, 36.0)
+	if (previsao_limitada.get("ponto", Vector2.ZERO) as Vector2).x > 2400.0:
+		_falhar("A previsão de interceptação ultrapassou os limites do mundo."); return
+	var presa_estatica := Comportamento.calcular_ponto_interceptacao(Vector2(300.0, 300.0), Vector2(300.0, 300.0), 2.0, 4.0, 36.0)
+	if bool(presa_estatica.get("valido", true)):
+		_falhar("O predador previu uma trajetória quando não havia deslocamento observado."); return
 	print("TESTE DE COMPORTAMENTO DE CRIATURAS: aprovado.")
 	quit(0)
 func _falhar(mensagem: String) -> void:
