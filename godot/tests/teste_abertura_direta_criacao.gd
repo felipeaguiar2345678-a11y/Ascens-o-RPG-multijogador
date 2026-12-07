@@ -70,8 +70,22 @@ func _executar() -> void:
 			if apresentacao != null:
 				_falhar("A prévia criou uma arma sem ela estar equipada: " + str(raca_id))
 				return
+	# A orientação cardinal permanece estável para a câmera superior.
+	for caso in [
+		{"vetor":Vector2(0, -1), "esperado":"costas"},
+		{"vetor":Vector2(0, 1), "esperado":"frente"},
+		{"vetor":Vector2(-1, 0), "esperado":"esquerda"},
+		{"vetor":Vector2(1, 0), "esperado":"direita"},
+		{"vetor":Vector2(-1, -1), "esperado":"costas"}
+	]:
+		avatar_teste.call("definir_movimento", 1.0, caso.vetor)
+		if str(avatar_teste.call("obter_direcao_atual")) != str(caso.esperado):
+			_falhar("A orientação cardinal do avatar divergiu para " + str(caso.vetor))
+	avatar_teste.call("definir_movimento", 0.0, Vector2.ZERO)
+	if str(avatar_teste.call("obter_direcao_atual")) != "costas":
+		_falhar("O avatar perdeu a última orientação ao parar de andar.")
 	avatar_teste.queue_free()
-	print("CRIACAO_DIRETA_DIAG 03: controles, prévia e nove raças nos dois sexos validados")
+	print("CRIACAO_DIRETA_DIAG 03: controles, prévia, nove raças, dois sexos e orientação cardinal validados")
 	print("ABERTURA DIRETA OK: criação de personagem abriu sem depender do login.")
 	quit(0)
 
