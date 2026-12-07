@@ -1565,8 +1565,8 @@ func registrar_sobrevivencia_combate(grupo_id: String, individuo_id: String, enc
 	var personalidade_caca: Dictionary = alvo.get("personalidadeCaca", personalidade).duplicate(true) if alvo.get("personalidadeCaca", personalidade) is Dictionary else personalidade.duplicate(true)
 	var historico_caca: Array = alvo.get("historicoExperienciasCaca", []).duplicate(true) if alvo.get("historicoExperienciasCaca", []) is Array else []
 	var evolucao_caca: Dictionary = SISTEMA_COMPORTAMENTO.evoluir_personalidade_caca_individual(
-		personalidade_caca, "sobreviveu_quase_morte" if proporcao_vida <= 0.55 or not partes_feridas_observaveis.is_empty() else "cacada_limpa",
-		proporcao_vida, partes_feridas_observaveis.size(), encontro_id, historico_caca
+		personalidade_caca, "sobreviveu_quase_morte" if proporcao_vida <= 0.55 or not partes_feridas_observaveis.is_empty() else "sobreviveu_sem_ferimentos",
+		proporcao_vida, partes_feridas_observaveis.size(), encontro_id, historico_caca, instante
 	)
 	alvo["personalidadeCaca"] = evolucao_caca.get("personalidade", personalidade_caca)
 	alvo["historicoExperienciasCaca"] = evolucao_caca.get("historico", historico_caca)
