@@ -191,6 +191,9 @@ func executar_ataque_especial(dados: Dictionary) -> bool:
 	var evento_id := str(dados.get("eventoId", "")).strip_edges()
 	if evento_id.is_empty() or _eventos_impacto_especial.has(evento_id) or esta_morta or not _modo_combate_visual:
 		return false
+	if bool(dados.get("ataqueAereo", false)):
+		_estado_voo_visual = str(dados.get("estadoVooVisual", "mergulhando"))
+		_altitude_voo_visual = clampf(float(dados.get("altitudeVisual", 0.25)), 0.0, 1.0)
 	var parte := str(dados.get("parteAtaque", dados.get("parteCorporal", ""))).to_lower()
 	var animacao := str(dados.get("animacaoId", dados.get("ataqueId", ""))).to_lower()
 	match parte:
