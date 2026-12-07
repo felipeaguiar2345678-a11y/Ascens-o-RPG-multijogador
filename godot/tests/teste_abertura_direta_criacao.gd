@@ -162,6 +162,24 @@ func _executar() -> void:
 		if absf(angulo_raiz - angulo_ponta) <= 0.00001:
 			_falhar("A ponta do cabelo não apresentou atraso independente da raiz.")
 			return
+		# A colisão com ombros/costas deve considerar a soma das juntas:
+		# impulsos fortes não podem empurrar a ponta através do tronco.
+		avatar_teste.call("reagir_a_dano", 3.0, Vector2(0, 1))
+		for quadro in range(24):
+			await process_frame
+		for cadeia_registro in cadeias:
+			var segmentos_colisao: Array = cadeia_registro.get("segmentos", [])
+			var angulo_global := 0.0
+			for segmento_registro in segmentos_colisao:
+				angulo_global += float((segmento_registro.get("no") as Node2D).rotation)
+			var lado_mecha := float(segmentos_colisao[0].get("lado", 1.0))
+			var limite_colisao := 0.30 if segmentos_colisao.size() <= 2 else 0.16
+			if lado_mecha < 0.0 and angulo_global < -limite_colisao - 0.015:
+				_falhar("Uma mecha atravessou o envelope do ombro esquerdo.")
+				return
+			if lado_mecha > 0.0 and angulo_global > limite_colisao + 0.015:
+				_falhar("Uma mecha atravessou o envelope do ombro direito.")
+				return
 	avatar_teste.queue_free()
 	print("CRIACAO_DIRETA_DIAG 03: controles, prévia, nove raças, dois sexos, orientações e física capilar validados")
 	print("ABERTURA DIRETA OK: criação de personagem abriu sem depender do login.")
