@@ -7817,18 +7817,21 @@ func _atualizar_intencoes_caca_jogadores(grupo: Dictionary, agora_unix: int) -> 
 				{"uid":uid},
 				{"distancia":distancia,"linhaVisao":linha_visao,"jogadorFazRuido":jogador_faz_ruido,"rastroDetectavel":rastro_detectavel,"jogadorNoTerritorio":SISTEMA_MOVIMENTO_GRUPOS.posicao_dentro_do_territorio(grupo, posicao_jogador),"habitat":habitat_jogador,"agoraUnix":agora_unix}
 			)
-			if not bool(decisao.get("detectou", false)) or str(decisao.get("estado", "")) not in ["perseguindo", "emboscando"]:
+			if not bool(decisao.get("detectou", false)) or str(decisao.get("estado", "")) not in ["perseguindo", "emboscando", "evitando_ameaca"]:
 				continue
 			menor_distancia = distancia
 			melhor_decisao = decisao
 			melhor_uid = uid
 			melhor_posicao = posicao_jogador
 		if not melhor_decisao.is_empty():
-			var estado_caca := str(melhor_decisao.get("estado", "perseguindo"))
+			var estado_decisao := str(melhor_decisao.get("estado", "perseguindo"))
+			var estado_caca := "recuando" if estado_decisao == "evitando_ameaca" else estado_decisao
 			var novo_estado := {
 				"estado":estado_caca,
 				"uidAlvo":melhor_uid,
 				"posicaoAlvo":{"x":melhor_posicao.x,"y":melhor_posicao.y},
+				"motivo":str(melhor_decisao.get("motivo", "")),
+				"severidadeTrauma":int(melhor_decisao.get("severidadeTrauma", 0)),
 				"sentido":str(melhor_decisao.get("sentido", "visao")),
 				"velocidade":clampf(float(configuracao_caca.get("velocidadePerseguicao", 30.0)), 12.0, 55.0),
 				"distanciaEngajamento":clampf(float(configuracao_caca.get("distanciaEngajamento", 34.0)), 18.0, 70.0),
