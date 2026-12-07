@@ -280,7 +280,11 @@ func _initialize() -> void:
 	var decisao_caca_aprendida := Comportamento.decidir_estrategia_caca(1.0, 1.0, 1.0, false, 0.0, false, false, 0, 10.0, 1, memoria_caca_teste, "cervo_arcano", "floresta_arcana", "bosque_nevoento", 5020)
 	if str(decisao_caca_aprendida.get("estrategia", "")) != "rastrear" or str(decisao_caca_aprendida.get("origemAprendizado", "")) != "experiencia_direta":
 		_falhar("A estratégia de caça não mudou após experiências de perda de rastro."); return
-	var decisao_interceptacao := Comportamento.decidir_estrategia_caca(1.0, 1.0, 1.0, false, 0.0, false, false, 0, 10.0, 3, memoria_caca_teste, "cervo_arcano", "floresta_arcana", "bosque_nevoento", 5020)
+	var memoria_interceptacao := [{
+		"especiePresaId":"cervo_arcano","ecossistemaId":"floresta_arcana","bioma":"bosque_nevoento",
+		"estrategiaAnterior":"perseguir","resultado":"presa_escapou_de_ecossistema","horarioUnix":5010
+	}]
+	var decisao_interceptacao := Comportamento.decidir_estrategia_caca(1.0, 1.0, 1.0, false, 0.0, false, false, 0, 10.0, 3, memoria_interceptacao, "cervo_arcano", "floresta_arcana", "bosque_nevoento", 5020)
 	if str(decisao_interceptacao.get("estrategia", "")) != "interceptar":
 		_falhar("Um bando com força suficiente não aprendeu a antecipar a rota após fugas migratórias."); return
 	var bando_insuficiente := Comportamento.decidir_estrategia_caca(0.50, 1.0, 1.0, false, 0.0, false, false, 0, 10.0, 1, memoria_caca_teste, "cervo_arcano", "floresta_arcana", "bosque_nevoento", 5020)
