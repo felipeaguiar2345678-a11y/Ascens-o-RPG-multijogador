@@ -5977,6 +5977,11 @@ func _processar_interacao_criatura(peer_id: int, criatura_id: String) -> void:
 func _processar_ataques_autonomos_criaturas(agora_unix: int) -> void:
 	if not multiplayer.is_server() or _jogadores_no_mundo.is_empty():
 		return
+	if _ultima_ativacao_ataque_autonomo_ms.size() > 512:
+		var agora_ms_reservas := Time.get_ticks_msec()
+		for chave_antiga in _ultima_ativacao_ataque_autonomo_ms.keys():
+			if int(_ultima_ativacao_ataque_autonomo_ms[chave_antiga]) <= agora_ms_reservas:
+				_ultima_ativacao_ataque_autonomo_ms.erase(chave_antiga)
 	for grupo_id_var in _grupos_mundo_cache.keys():
 		var grupo: Dictionary = _grupos_mundo_cache[grupo_id_var]
 		for individuo_var in grupo.get("individuos", []):
@@ -7777,6 +7782,7 @@ func _atualizar_intencoes_caca_jogadores(grupo: Dictionary, agora_unix: int) -> 
 				"posicaoAlvo":{"x":melhor_posicao.x,"y":melhor_posicao.y},
 				"sentido":str(melhor_decisao.get("sentido", "visao")),
 				"velocidade":clampf(float(configuracao_caca.get("velocidadePerseguicao", 30.0)), 12.0, 55.0),
+				"distanciaEngajamento":clampf(float(configuracao_caca.get("distanciaEngajamento", 34.0)), 18.0, 70.0),
 				"iniciadoUnix":int(caca_anterior.get("iniciadoUnix", agora_unix)) if str(caca_anterior.get("uidAlvo", "")) == melhor_uid else agora_unix,
 				"expiraUnix":agora_unix + 5
 			}
