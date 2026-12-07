@@ -587,7 +587,7 @@ func _initialize() -> void:
 		_falhar("Uma ação repetida alterou a vida da criatura depois que o turno já havia avançado.")
 		return
 	var sala_grupo_limite = Salas.new()
-	if not bool(sala_grupo_limite.criar_sala(200, "uid-limite-a", "LIM234").get("sucesso", false)) or not bool(sala_grupo_limite.entrar_sala(201, "uid-limite-b", "LIM234").get("sucesso", false)):
+	if not bool(sala_grupo_limite.criar_sala(200, "uid-limite-a", "LXM234").get("sucesso", false)) or not bool(sala_grupo_limite.entrar_sala(201, "uid-limite-b", "LXM234").get("sucesso", false)):
 		_falhar("Não foi possível preparar a sala para validar o limite de dez criaturas.")
 		return
 	var criaturas_excesso: Array = criaturas_grupo.duplicate(true)
