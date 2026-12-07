@@ -774,7 +774,7 @@ static func evoluir_personalidade_apos_sobrevivencia(personalidade_base: Diction
 static func evoluir_personalidade_caca_individual(base: Dictionary, resultado: String, proporcao_vida: float, quantidade_ferimentos: int, evento_id: String, historico_base: Array = [], horario_unix: int = 0) -> Dictionary:
 	var personalidade := base.duplicate(true)
 	var historico: Array = historico_base.duplicate(true)
-	if evento_id.strip_edges().is_empty() or resultado not in ["sobreviveu_quase_morte", "sobreviveu_sem_ferimentos", "cacada_limpa"]:
+	if evento_id.strip_edges().is_empty() or resultado not in ["sobreviveu_quase_morte", "cacada_quase_falha", "cacada_com_ferimentos", "cacada_limpa"]:
 		return {"personalidade":personalidade,"historico":historico,"duplicado":false}
 	for evento in historico:
 		if evento is Dictionary and str(evento.get("eventoId", "")) == evento_id:
@@ -784,13 +784,17 @@ static func evoluir_personalidade_caca_individual(base: Dictionary, resultado: S
 	var coragem := clampf(float(personalidade.get("coragem", 1.0)), 0.70, 1.50)
 	var vida := clampf(proporcao_vida, 0.0, 1.0)
 	var ferimentos := maxi(0, quantidade_ferimentos)
-	if resultado == "sobreviveu_quase_morte":
+	if resultado in ["sobreviveu_quase_morte", "cacada_quase_falha"]:
 		prudencia += 0.10 if vida <= 0.25 else 0.06
 		coragem -= 0.06
 		agressividade -= 0.035
 		if ferimentos > 0:
 			prudencia += minf(0.04, float(ferimentos) * 0.01)
-	elif resultado in ["sobreviveu_sem_ferimentos", "cacada_limpa"] and vida >= 0.80 and ferimentos == 0:
+	elif resultado == "cacada_com_ferimentos":
+		prudencia += 0.035
+		coragem -= 0.02
+		agressividade -= 0.015
+	elif resultado == "cacada_limpa" and vida >= 0.80 and ferimentos == 0:
 		coragem += 0.035
 		agressividade += 0.025
 		prudencia -= 0.01
