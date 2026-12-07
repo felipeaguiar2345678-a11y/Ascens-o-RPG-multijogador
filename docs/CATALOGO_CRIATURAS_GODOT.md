@@ -440,3 +440,26 @@ A geração controlada agora está conectada à exploração real do mundo. Depo
 - A descoberta não gera em massa no boot e não consome orçamento de IA enquanto o jogador não explorar um habitat com catálogo insuficiente. Nenhuma chamada real foi feita ao Worker durante esta implementação.
 
 A política pura `SistemaDescobertaFauna` é testada isoladamente para catálogo vazio, parcial, suficiente, contexto incompleto e cidade. O teste `teste_geracao_fauna_aloca_territorio.gd` verifica o caminho espécie sem território → alocação geográfica → grupo selvagem persistido. A validação completa do projeto também executa os testes existentes de origem dos drops, inventário e fabricação na Ferraria.
+
+
+## Formação de combate dos grupos selvagens
+
+A formação de combate é opcional e pertence à espécie, dentro de `ecologia.formacaoCombate`. Quando o campo não existe, a espécie entra em combate como indivíduo solitário, mesmo que sua população persistente tenha vários membros. O sistema não presume que todo grupo populacional luta junto.
+
+Exemplo de matilha:
+
+```json
+{
+  "ecologia": {
+    "formacaoCombate": {
+      "tipo": "matilha",
+      "minimo": 2,
+      "maximo": 5
+    }
+  }
+}
+```
+
+Tipos sociais aceitos: `dupla`, `matilha`, `bando`, `patrulha`, `colonia`, `enxame`, `cardume`, `manada`, `tropa` e `alcateia`. O mínimo deve ser pelo menos 2; o máximo não pode exceder 10. A população disponível, indivíduos vivos e presentes no mesmo habitat, reservas de encontro e o limite técnico também restringem a quantidade real.
+
+O servidor seleciona indivíduos persistidos, preservando identidade, atributos, mutações, forma atual, anatomia, posição e liderança. A seleção é determinística para o mesmo grupo e conjunto local de indivíduos. A formação não cria cópias nem inventa mutações. A mesma regra é usada nos encontros solo e cooperativos; os dados individuais seguem até o estado de combate e a resolução de recompensas.
