@@ -181,12 +181,25 @@ func _executar() -> void:
 	if float(cauda_dragao.call("obter_impulso_cauda_visual")) <= 0.0:
 		_falhar("A cauda íntegra deve articular-se durante a investida reptiliana.")
 		return
+	if not bool(cauda_dragao.call("executar_ataque_especial", {"eventoId":"dragao_cauda_teste:impacto:1","ataqueId":"chicotada_cauda","parteAtaque":"cauda","animacaoId":"dragao_chicotada_cauda"})):
+		_falhar("O evento confirmado deve iniciar a chicotada da cauda íntegra.")
+		return
+	var tempo_impacto_cauda := float(cauda_dragao.get("_tempo_impacto_especial"))
+	if tempo_impacto_cauda <= 0.0 or float(cauda_dragao.call("obter_impulso_cauda_visual")) <= 0.0:
+		_falhar("O impacto precisa articular a cauda, não apenas manter a pose de preparação.")
+		return
+	if bool(cauda_dragao.call("executar_ataque_especial", {"eventoId":"dragao_cauda_teste:impacto:1","ataqueId":"chicotada_cauda","parteAtaque":"cauda","animacaoId":"dragao_chicotada_cauda"})) or not is_equal_approx(float(cauda_dragao.get("_tempo_impacto_especial")), tempo_impacto_cauda):
+		_falhar("Um mesmo impacto recebido novamente não pode reiniciar a animação.")
+		return
 	if not bool(cauda_dragao.call("definir_ataque_telegrafado", {"id":"chicotada_de_cauda","nome":"Chicotada de Cauda","parteAtaque":"cauda","origemId":"dragao_cauda_teste"})) or str(cauda_dragao.get("_parte_preparacao_ataque")) != "cauda":
 		_falhar("O aviso de chicotada deve preparar visualmente a cauda íntegra do dragão.")
 		return
 	cauda_dragao.configurar_visual_combate({"id":"dragao_cauda_teste","especieId":"dragao_ancestral","tipoCorpo":"reptil","estadoAnatomicoPartes":{"cauda":{"estado":"amputado"}}}, 1.0)
 	if not is_zero_approx(float(cauda_dragao.call("obter_impulso_cauda_visual"))):
 		_falhar("Uma cauda amputada não pode receber movimento nem executar a chicotada.")
+		return
+	if bool(cauda_dragao.call("executar_ataque_especial", {"eventoId":"dragao_cauda_teste:impacto:2","ataqueId":"chicotada_cauda","parteAtaque":"cauda","animacaoId":"dragao_chicotada_cauda"})):
+		_falhar("Uma criatura sem cauda não pode executar visualmente o impacto da chicotada.")
 		return
 	if bool(cauda_dragao.call("definir_ataque_telegrafado", {"id":"chicotada_de_cauda","nome":"Chicotada de Cauda","parteAtaque":"cauda","origemId":"dragao_cauda_teste"})) or not str(cauda_dragao.get("_parte_preparacao_ataque")).is_empty():
 		_falhar("Um dragão sem cauda não pode preparar nem anunciar visualmente uma chicotada.")
@@ -258,6 +271,16 @@ func _executar() -> void:
 	ator_dragao_teste.configurar_visual_combate({"id":"dragao_teste","nome":"Dragão de Teste","especieId":"dragao_ancestral","tipoCorpo":"reptil"}, 1.4)
 	palco.add_child(ator_dragao_teste)
 	palco._visuais_criaturas_compartilhados["dragao_teste"] = ator_dragao_teste
+	var evento_impacto_teste := {"eventoId":"dragao_teste:impacto:turno_4:chicotada","origemId":"dragao_teste","ataqueId":"chicotada_cauda","parteAtaque":"cauda","animacaoId":"dragao_chicotada_cauda"}
+	palco.call("registrar_ataques_especiais_executados", [evento_impacto_teste])
+	var tempo_impacto_palco := float(ator_dragao_teste.get("_tempo_impacto_especial"))
+	if tempo_impacto_palco <= 0.0 or str(ator_dragao_teste.get("_parte_impacto_especial")) != "cauda":
+		_falhar("O palco deve encaminhar o impacto confirmado ao ator correspondente.")
+		return
+	palco.call("registrar_ataques_especiais_executados", [evento_impacto_teste])
+	if not is_equal_approx(float(ator_dragao_teste.get("_tempo_impacto_especial")), tempo_impacto_palco):
+		_falhar("O palco não pode reiniciar o mesmo impacto ao receber estado repetido.")
+		return
 	var evento_amputacao := {
 		"eventoId":"dragao_teste:cauda:13",
 		"individuoId":"dragao_teste",
