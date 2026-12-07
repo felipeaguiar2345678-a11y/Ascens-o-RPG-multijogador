@@ -216,6 +216,32 @@ func avancar_grupo(grupo_id: String, agora_unix: int, alimento_disponivel: float
 	}
 
 ## Faz a fauna abandonar uma área devastada, usando somente rotas de migração declaradas pela espécie.
+## Dá prioridade a rotas que já retiraram este grupo de uma zona perigosa.
+## O aprendizado só vale para a mesma origem ecológica e expira após 30 dias.
+func pontuar_rota_migracao_aprendida(grupo: Dictionary, rota: Dictionary, agora_unix: int) -> float:
+	var rota_id := str(rota.get("id", ""))
+	if rota_id.is_empty():
+		return 0.0
+	var memorias: Variant = grupo.get("memoriaRotasSeguras", [])
+	if not (memorias is Array):
+		return 0.0
+	var melhor_pontuacao := 0.0
+	for memoria in memorias:
+		if not (memoria is Dictionary) or str(memoria.get("rotaId", "")) != rota_id:
+			continue
+		if str(memoria.get("ecossistemaOrigemId", "")) != str(grupo.get("ecossistemaId", "")) or str(memoria.get("biomaOrigem", "")) != str(grupo.get("bioma", "")):
+			continue
+		var ultima_utilizacao := int(memoria.get("ultimaUtilizacaoUnix", 0))
+		var expiracao := int(memoria.get("expiraUnix", 0))
+		if ultima_utilizacao <= 0 or ultima_utilizacao > agora_unix or expiracao <= agora_unix:
+			continue
+		var sucessos := clampi(int(memoria.get("sucessos", 0)), 0, 20)
+		var idade := maxi(0, agora_unix - ultima_utilizacao)
+		var recencia := 1.0 - clampf(float(idade) / 2592000.0, 0.0, 1.0)
+		melhor_pontuacao = maxf(melhor_pontuacao, float(sucessos) * 1.0 + recencia * 0.5)
+	return melhor_pontuacao
+
+
 func fugir_da_devastacao(grupo_id: String, centro_zona: Vector2, raio_zona: float, agora_unix: int) -> Dictionary:
 	if grupo_id.is_empty() or raio_zona <= 0.0 or raio_zona > 2000.0:
 		return {"ok":false,"erro":"Zona de devastação inválida."}
@@ -230,7 +256,11 @@ func fugir_da_devastacao(grupo_id: String, centro_zona: Vector2, raio_zona: floa
 	var raio_atual := float(territorio_atual.get("raio", 0.0))
 	if centro_atual.x < 0.0 or centro_atual.y < 0.0 or centro_atual.distance_to(centro_zona) > raio_zona + raio_atual:
 		return {"ok":true,"fugiu":false,"motivo":"fora_da_area"}
-	for rota in grupo.get("rotasMigracao", []):
+	var rotas_disponiveis: Array = grupo.get("rotasMigracao", []).duplicate(true) if grupo.get("rotasMigracao", []) is Array else []
+	rotas_disponiveis.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return pontuar_rota_migracao_aprendida(grupo, a, agora_unix) > pontuar_rota_migracao_aprendida(grupo, b, agora_unix)
+	)
+	for rota in rotas_disponiveis:
 		if not (rota is Dictionary):
 			continue
 		var destino: Dictionary = rota.get("territorio", {})
@@ -295,6 +325,7 @@ func fugir_da_devastacao(grupo_id: String, centro_zona: Vector2, raio_zona: floa
 		grupo["individuos"] = individuos_novos if validar_terreno else _posicionar_individuos_migracao_legada(individuos, centro_atual, centro_novo, raio_novo)
 		var territorio_origem := territorio_atual.duplicate(true)
 		var ecossistema_anterior := str(grupo.get("ecossistemaId", ""))
+		var bioma_anterior := str(grupo.get("bioma", ""))
 		var retorno_existente: Dictionary = grupo.get("retornoDevastacao", {})
 		if retorno_existente.is_empty():
 			grupo["retornoDevastacao"] = {
@@ -311,6 +342,32 @@ func fugir_da_devastacao(grupo_id: String, centro_zona: Vector2, raio_zona: floa
 		grupo["ultimaMigracaoUnix"] = agora_unix
 		grupo["atualizadoUnix"] = agora_unix
 		grupo["ultimaMigracao"] = {"rotaId":rota_id,"motivo":"sopro_primordial","ecossistemaAnterior":ecossistema_anterior,"horarioUnix":agora_unix}
+		# Só registra aprendizado depois que o destino passou por todas as validações
+		# ecológicas e a migração coletiva foi realmente concluída.
+		var memorias_rotas: Array = grupo.get("memoriaRotasSeguras", []).duplicate(true) if grupo.get("memoriaRotasSeguras", []) is Array else []
+		var indice_memoria_rota := -1
+		for indice_memoria in range(memorias_rotas.size()):
+			var memoria_rota: Dictionary = memorias_rotas[indice_memoria]
+			if str(memoria_rota.get("rotaId", "")) == rota_id and str(memoria_rota.get("ecossistemaOrigemId", "")) == ecossistema_anterior and str(memoria_rota.get("biomaOrigem", "")) == bioma_anterior:
+				indice_memoria_rota = indice_memoria
+				break
+		var registro_rota := {
+			"rotaId":rota_id,
+			"ecossistemaOrigemId":ecossistema_anterior,
+			"biomaOrigem":bioma_anterior,
+			"biomaDestino":bioma_novo,
+			"sucessos":1,
+			"ultimaUtilizacaoUnix":agora_unix,
+			"expiraUnix":agora_unix + 2592000,
+			"origemAprendizado":"experiencia_coletiva"
+		}
+		if indice_memoria_rota >= 0:
+			var memoria_atualizada: Dictionary = memorias_rotas[indice_memoria_rota]
+			registro_rota["sucessos"] = mini(20, int(memoria_atualizada.get("sucessos", 0)) + 1)
+			memorias_rotas[indice_memoria_rota] = registro_rota
+		else:
+			memorias_rotas.append(registro_rota)
+		grupo["memoriaRotasSeguras"] = memorias_rotas.slice(maxi(0, memorias_rotas.size() - 12))
 		grupos[grupo_id] = grupo
 		banco["grupos"] = grupos
 		if not _gravar_banco(banco):
