@@ -123,6 +123,13 @@ func _initialize() -> void:
 	percepcao = Comportamento.avaliar_percepcao_jogador(sobrevivente_hostil, alvo_jogador, {"distancia":70.0,"linhaVisao":true})
 	if not bool(percepcao.get("ameacaConhecida", false)) or str(percepcao.get("estado", "")) != "perseguindo":
 		_falhar("Criatura sobrevivente não reconheceu o jogador que a derrotou."); return
+	var sobrevivente_perdoou := Comportamento.avaliar_percepcao_jogador(
+		{"sobreviveuACombateJogadores":true,"raivaContraJogadores":0.8,"raivaExpiraUnix":100,"memoriaAmeacasJogadores":[{"uid":"uid_aventureiro"}],"personalidadeIndividual":{"agressividade":1.0},"ecologia":{"percepcaoJogador":{"visao":100.0}}},
+		alvo_jogador,
+		{"distancia":70.0,"linhaVisao":true,"agoraUnix":101}
+	)
+	if str(sobrevivente_perdoou.get("estado", "")) != "observando" or bool(sobrevivente_perdoou.get("podeIniciarCombate", false)):
+		_falhar("A raiva expirada manteve a criatura hostil indefinidamente."); return
 	var emboscador := {"ecologia":{"reacaoJogador":"predador","percepcaoJogador":{"visao":200.0},"cacaJogadores":{"emboscada":true,"habitatsEmboscada":["bosque"],"distanciaEngajamento":30.0}}}
 	percepcao = Comportamento.avaliar_percepcao_jogador(emboscador, alvo_jogador, {"distancia":90.0,"linhaVisao":true,"habitat":"bosque"})
 	if str(percepcao.get("estado", "")) != "emboscando" or bool(percepcao.get("podeIniciarCombate", false)):
