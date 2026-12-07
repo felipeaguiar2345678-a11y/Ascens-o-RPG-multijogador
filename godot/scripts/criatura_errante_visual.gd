@@ -643,16 +643,16 @@ func _desenhar_marcas_pisadas_visuais() -> void:
 				draw_line(Vector2(0, 0), Vector2(4.0 + peso, dedo * 2.5), cor, 1.25 + peso * 0.35, true)
 			draw_line(Vector2(-0.5, 0), Vector2(-2.7, -2.0), cor, 1.0 + peso * 0.25, true)
 		elif forma == "aracnideo":
-			# Cada apoio ausente remove um ponto de contato do desenho da aranha.
-			var contato_aracnideo := 0
-			for lado_pata in [-1.0, 1.0]:
-				for frente in [-1.0, 1.0]:
-					if contato_aracnideo >= apoios_ausentes:
-						draw_circle(Vector2(frente * 1.8, lado_pata * (2.0 + peso)), 1.0 + peso * 0.35, cor)
-					contato_aracnideo += 1
-				if contato_aracnideo >= apoios_ausentes:
-					draw_circle(Vector2(0, lado_pata * (3.8 + peso)), 0.8 + peso * 0.25, cor)
-				contato_aracnideo += 1
+			# Cada marca representa apenas o lado que tocou o solo neste passo.
+			# As quatro pernas desse lado mantêm seus contatos; amputações removem
+			# somente os pontos correspondentes, sem apagar as patas do lado oposto.
+			var lado_pata := -1.0 if float(marca.get("lado", -1.0)) < 0.0 else 1.0
+			for contato in range(4):
+				if contato < apoios_ausentes:
+					continue
+				var frente := -1.0 if contato % 2 == 0 else 1.0
+				var profundidade := 2.0 + float(contato / 2) * 2.0 + peso
+				draw_circle(Vector2(frente * 1.8, lado_pata * profundidade), 1.0 + peso * 0.35, cor)
 		elif forma == "garra" or forma == "garra_danificada":
 			# Almofada larga; garras quebradas deixam somente os sulcos preservados.
 			draw_set_transform(Vector2(-0.5, 0), 0.0, Vector2(2.2 + peso, 1.7 + peso * 0.5))
