@@ -1154,7 +1154,7 @@ static func _obter_ataque_especial_para_impacto(inimigo: Dictionary, historico: 
 		inimigo["turnosAtordoado"] = queda.get("turnosAtordoado", 1)
 		inimigo["ataqueAereoPendente"] = ""
 		var efeitos_queda: Array = inimigo.get("efeitosStatus", []) if inimigo.get("efeitosStatus", []) is Array else []
-		efeitos_queda.append({"id":"atordoamento","nome":"queda aérea","turnos":1,"danoPorTurno":0})
+		efeitos_queda.append({"id":"atordoamento","nome":"queda aérea","turnos":maxi(1, int(queda.get("turnosAtordoado", 1))),"danoPorTurno":0})
 		inimigo["efeitosStatus"] = efeitos_queda
 		historico.append("%s perde a sustentação e despenca! Sofre %d de dano e fica vulnerável." % [inimigo.get("nome", "A criatura"), int(queda.get("danoQueda", 0))])
 		return {"preparando":false,"multiplicador":1.0,"acaoAerea":"queda","quedaViolenta":bool(queda.get("quedaViolenta", false))}
