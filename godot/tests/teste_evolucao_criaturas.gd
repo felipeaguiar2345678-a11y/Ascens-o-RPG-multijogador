@@ -52,6 +52,46 @@ func _initialize() -> void:
 	if int(criatura["evolucao"]["diasAplicados"]) > Evolucao.MAX_DIAS_EVOLUCAO:
 		_falhar("A evolução temporal ultrapassou o limite configurado.")
 		return
+	var aranha_boss := {
+		"id":"aranha_ancestral", "individuoId":"aranha_individuo_001", "nome":"Aranha Ancestral",
+		"vida":420, "vidaMaxima":900, "ataque":85, "defesa":30,
+		"formasCombate":[{
+			"id":"aranha_abissal", "nome":"Aranha Abissal", "vidaMaxima":1400,
+			"ataque":145, "defesa":65, "agilidade":90, "poderMagico":70,
+			"tipoCorpo":"inseto", "porte":"colossal",
+			"identidadeVisual":{"corBase":"#51243f","mutacao":"espinhos_abissais"},
+			"anatomia":{"partesCorporais":["queliceras","patas_abissais","abdomen_cristalino"]},
+			"padroesAtaque":[{"id":"teia_abissal"},{"id":"chuva_de_espinhos"},{"id":"mergulho_predatorio"}]
+		}]
+	}
+	var inicio_casulo := Evolucao.iniciar_transformacao_batalha(aranha_boss, "aranha_abissal", 2)
+	if not bool(inicio_casulo.get("ok", false)):
+		_falhar("A aranha não iniciou o casulo para uma forma registrada.")
+		return
+	var aranha_casulo: Dictionary = inicio_casulo["criatura"]
+	if not Evolucao.criatura_pode_agir_na_batalha(aranha_casulo) or int(aranha_casulo["transformacaoBatalha"]["turnosRestantes"]) != 2:
+		_falhar("O início do casulo precisa registrar dois turnos sem ataque.")
+		return
+	var casulo_turno_um := Evolucao.avancar_transformacao_batalha(aranha_casulo)
+	aranha_casulo = casulo_turno_um["criatura"]
+	if str(casulo_turno_um.get("evento", "")) != "casulo_continua" or int(casulo_turno_um.get("turnosRestantes", 0)) != 1 or bool(casulo_turno_um.get("criaturaPodeAtacar", true)):
+		_falhar("A criatura precisa permanecer protegida e sem atacar durante o primeiro turno do casulo.")
+		return
+	var casulo_turno_dois := Evolucao.avancar_transformacao_batalha(aranha_casulo)
+	var aranha_abissal: Dictionary = casulo_turno_dois.get("criatura", {})
+	if str(casulo_turno_dois.get("evento", "")) != "ruptura_casulo" or not bool(casulo_turno_dois.get("criaturaPodeAtacar", false)):
+		_falhar("A ruptura deve acontecer somente ao terminar o segundo turno.")
+		return
+	if str(aranha_abissal.get("formaAtualId", "")) != "aranha_abissal" or str(aranha_abissal.get("nome", "")) != "Aranha Abissal" or int(aranha_abissal.get("ataque", 0)) != 145 or aranha_abissal.get("padroesAtaque", []).size() != 3:
+		_falhar("A nova forma precisa substituir nome, atributos, anatomia e conjunto de ataques pelo registro da espécie.")
+		return
+	if Evolucao.criatura_pode_agir_na_batalha(aranha_abissal):
+		_falhar("A forma transformada deve voltar a agir após a ruptura.")
+		return
+	var repeticao_transformacao := Evolucao.iniciar_transformacao_batalha(aranha_abissal, "aranha_abissal", 1)
+	if bool(repeticao_transformacao.get("ok", true)):
+		_falhar("A mesma transformação não pode ser iniciada novamente.")
+		return
 	print("TESTE DE EVOLUÇÃO PERSISTENTE DE CRIATURAS: aprovado.")
 	quit(0)
 
