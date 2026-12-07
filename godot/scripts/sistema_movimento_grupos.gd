@@ -93,13 +93,13 @@ static func avancar(grupo: Dictionary, delta_segundos: float, semente: int, perm
 				alvo = centro_protegido + Vector2.RIGHT.rotated(angulo_guardia) * clampf(float(formacao.get("raio", 24.0)), 14.0, 40.0)
 				comportamento = "guardando_individuo_vulneravel"
 		elif formacao_ativa and tipo_formacao == "defesa":
-			var individuo_protegido_id := str(formacao.get("individuoProtegidoId", ""))
+			var individuo_protegido_defesa_id := str(formacao.get("individuoProtegidoId", ""))
 			var papel_defensivo := str(individuo.get("papelDefensivoAtual", ""))
 			var direcao_ameaca := (centro_ameaca - centro_grupo).normalized()
 			if direcao_ameaca.length_squared() < 0.001:
 				direcao_ameaca = Vector2.RIGHT
 			var raio_defesa := clampf(float(formacao.get("raio", 24.0)), 12.0, 55.0)
-			if str(individuo.get("individuoId", "")) == individuo_protegido_id and not individuo_protegido_id.is_empty():
+			if str(individuo.get("individuoId", "")) == individuo_protegido_defesa_id and not individuo_protegido_defesa_id.is_empty():
 				var protegido_dados: Dictionary = formacao.get("centroProtegido", {}) if formacao.get("centroProtegido", {}) is Dictionary else {}
 				alvo = Vector2(float(protegido_dados.get("x", centro_grupo.x)), float(protegido_dados.get("y", centro_grupo.y)))
 				comportamento = "protegido_no_centro"
@@ -114,8 +114,8 @@ static func avancar(grupo: Dictionary, delta_segundos: float, semente: int, perm
 				comportamento = "protegendo_retaguarda"
 			else:
 				var quantidade_na_formacao := maxi(1, quantidade_vivos - (1 if not lider_id.is_empty() else 0))
-				var indice_defensor := maxi(0, indice_vivo - (1 if not lider_id.is_empty() else 0))
-				var fracao_arco := 0.5 if quantidade_na_formacao == 1 else float(indice_defensor) / float(quantidade_na_formacao - 1)
+				var indice_defensor_defesa := maxi(0, indice_vivo - (1 if not lider_id.is_empty() else 0))
+				var fracao_arco := 0.5 if quantidade_na_formacao == 1 else float(indice_defensor_defesa) / float(quantidade_na_formacao - 1)
 				var angulo_defesa := direcao_ameaca.angle() + (fracao_arco - 0.5) * PI
 				alvo = centro_grupo + Vector2.RIGHT.rotated(angulo_defesa) * raio_defesa
 				comportamento = "protegendo_formacao"
