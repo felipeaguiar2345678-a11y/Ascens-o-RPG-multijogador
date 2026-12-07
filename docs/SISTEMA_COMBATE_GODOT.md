@@ -63,7 +63,7 @@ O módulo `SistemaComportamentoCriaturas.avaliar_percepcao_jogador` passou a cal
 - espécies predadoras e territoriais precisam declarar a reação correspondente na ecologia;
 - indivíduos que sobreviveram a um combate reconhecem os UIDs registrados na memória de ameaça e podem manter hostilidade enquanto a raiva persistir;
 - emboscada só é escolhida se a espécie declarar a capacidade e o habitat atual estiver na lista permitida;
-- a decisão só libera o início de combate após aproximação e conclusão do aviso/telegráfo;
+- a decisão só libera o início de combate após aproximação; o controlador do servidor aplica uma janela curta de reação antes de abrir o encontro;
 - zona segura, jogador já em combate, criatura já em combate e interior bloqueiam a reação ofensiva.
 
 **Integração atual no mundo:** o ciclo autoritativo de grupos agora consulta posições confirmadas dos jogadores, compara habitat/ecossistema, verifica caminho livre para visão e usa pacotes recentes de movimento como sinal de ruído/rastro. Espécies aquáticas não são forçadas a usar a validação de terreno terrestre. A intenção de caça é gravada temporariamente no indivíduo e consumida por `sistema_movimento_grupos.gd`, que move o caçador na direção da última posição conhecida, respeitando o limite territorial e a velocidade de perseguição configurada pela espécie. Emboscadores declarados permanecem escondidos até o alvo se aproximar; formações ecológicas ativas têm prioridade e não são sobrescritas. A perseguição possui duração máxima configurável (10–120 segundos, padrão 45) e bloqueio temporário do mesmo alvo após desistência. Se o jogador entra em combate, desconecta, muda de habitat ou alcança uma área protegida, a perseguição é interrompida.
