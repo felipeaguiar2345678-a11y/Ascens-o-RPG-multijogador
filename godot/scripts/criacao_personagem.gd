@@ -145,6 +145,8 @@ func _adicionar_opcoes_catalogo(botao: OptionButton, catalogo: Dictionary) -> vo
 	for id in catalogo:
 		botao.add_item(str(catalogo[id]["nome"]))
 		botao.set_item_metadata(botao.item_count - 1, id)
+	if botao.item_count > 0:
+		botao.select(0)
 
 func _ao_mudar_sexo(_indice: int) -> void:
 	_atualizar_aparencias()
@@ -158,6 +160,8 @@ func _atualizar_aparencias() -> void:
 	for id in CATALOGO.opcoes_aparencia(sexo):
 		escolha_aparencia.add_item(_nome_aparencia(id))
 		escolha_aparencia.set_item_metadata(escolha_aparencia.item_count - 1, id)
+	if escolha_aparencia.item_count > 0:
+		escolha_aparencia.select(0)
 
 func _nome_aparencia(id: String) -> String:
 	var nomes := {
