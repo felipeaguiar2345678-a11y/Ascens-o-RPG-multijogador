@@ -8,6 +8,7 @@ const AVATAR = preload("res://scripts/avatar_personagem.gd")
 const SistemaEquipamentos = preload("res://scripts/sistema_equipamentos.gd")
 const SistemaColisoes = preload("res://scripts/sistema_colisoes_mundo.gd")
 var _avatar_personagem: Node2D
+var _vida_visual_anterior := -1
 var modo_interior := false
 
 func _ready() -> void:
@@ -19,6 +20,7 @@ func _ready() -> void:
 	add_child(_avatar_personagem)
 	if not RedeMultiplayer.perfil_personagem_atual.is_empty():
 		_avatar_personagem.configurar(RedeMultiplayer.perfil_personagem_atual)
+		_vida_visual_anterior = int(RedeMultiplayer.perfil_personagem_atual.get("vida", -1))
 		_aplicar_velocidade_por_equipamento(RedeMultiplayer.perfil_personagem_atual)
 	else:
 		# O fallback visual mantém o personagem visível durante a conexão inicial.
@@ -32,8 +34,15 @@ func _ready() -> void:
 	RedeMultiplayer.perfil_personagem_recebido.connect(_atualizar_perfil_visual)
 
 func _atualizar_perfil_visual(perfil: Dictionary) -> void:
+	var vida_atual := int(perfil.get("vida", _vida_visual_anterior))
 	if is_instance_valid(_avatar_personagem):
 		_avatar_personagem.configurar(perfil)
+		# A queda de vida confirmada no snapshot do servidor produz reação
+		# física no cabelo. A animação nunca decide nem modifica o dano.
+		if _vida_visual_anterior >= 0 and vida_atual < _vida_visual_anterior:
+			var intensidade := clampf(float(_vida_visual_anterior - vida_atual) / 18.0, 0.35, 3.0)
+			_avatar_personagem.reagir_a_dano(intensidade, Vector2(-1.0, -0.35))
+	_vida_visual_anterior = vida_atual
 	_aplicar_velocidade_por_equipamento(perfil)
 
 func _aplicar_velocidade_por_equipamento(perfil: Dictionary) -> void:
