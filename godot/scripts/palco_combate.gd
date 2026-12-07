@@ -1597,7 +1597,7 @@ func _atualizar_posicao_arma_batalha() -> void:
 	var escala_corpo := obter_escala_corporal_batalha(str(dados_visuais_jogador.get("racaId", "humano"))).x
 	var progresso_saque := clampf(_tempo_saque_arma / DURACAO_SAQUE_ARMA, 0.0, 1.0)
 	var curva_saque := progresso_saque * progresso_saque * (3.0 - 2.0 * progresso_saque)
-	var membros := obter_pose_membros_batalha(_tempo, _tempo_arma_normal, _tempo_suprema, _impacto, _tipo_efeito)
+	var membros := obter_pose_membros_batalha(_tempo, _tempo_arma_normal, _tempo_suprema, _impacto, _tipo_efeito, _santoryu_ativo)
 	var angulo_base_direito := float(membros.get("braco_direito", 0.12))
 	var impulso_saque := sin(progresso_saque * PI)
 	var angulo_braco_direito := angulo_base_direito - impulso_saque * 0.92
@@ -1619,7 +1619,7 @@ func _atualizar_posicao_arma_batalha() -> void:
 		_arma_mao_secundaria_batalha.ancorar_na_mao(ponto_mao_esquerda, angulo_braco_esquerdo, -0.12, progresso_saque)
 		if _saque_arma_ativo:
 			_arma_mao_secundaria_batalha.position = (posicao_heroi + Vector2(-7, -17) * escala_corpo).lerp(ponto_mao_esquerda, curva_saque)
-		var ponto_boca := posicao_heroi + Vector2(7, -22) * escala_corpo
+		var ponto_boca := obter_ponto_boca_santoryu(posicao_heroi, escala_corpo)
 		var bainha_boca := posicao_heroi + Vector2(3, -7) * escala_corpo
 		_arma_boca_santoryu.scale = Vector2.ONE * escala_corpo
 		_arma_boca_santoryu.ancorar_na_mao(ponto_boca, 1.0, 0.12, progresso_saque)
@@ -1663,7 +1663,10 @@ func _cor_equipamento_batalha(item_id: String) -> Color:
 ## A escala é visual e não interfere em hitboxes, alcance ou atributos.
 ## Ângulos dos membros em repouso, ataque e esquiva. O relógio da animação
 ## usa somente eventos visuais confirmados; não participa da lógica de turnos.
-static func obter_pose_membros_batalha(tempo: float, tempo_ataque: float, tempo_suprema: float, impacto: float, tipo: String) -> Dictionary:
+static func obter_ponto_boca_santoryu(posicao_heroi: Vector2, escala_corpo: float) -> Vector2:
+	return posicao_heroi + Vector2(7.0, -22.0) * escala_corpo
+
+static func obter_pose_membros_batalha(tempo: float, tempo_ataque: float, tempo_suprema: float, impacto: float, tipo: String, santoryu: bool = false) -> Dictionary:
 	var passada := sin(tempo * 2.4) * 0.055
 	var braco_esquerdo := -0.12 + sin(tempo * 2.1) * 0.035
 	var braco_direito := 0.12 - sin(tempo * 2.1) * 0.035
@@ -1679,6 +1682,9 @@ static func obter_pose_membros_batalha(tempo: float, tempo_ataque: float, tempo_
 		braco_direito -= ataque * 1.08
 		braco_esquerdo += ataque * 0.28
 		perna_esquerda -= ataque * 0.13
+		if santoryu:
+			# A Sandai acompanha o golpe com um corte de apoio da mão esquerda.
+			braco_esquerdo -= ataque * 0.82
 	if tempo_suprema >= 0.0 and tempo_suprema < 0.84:
 		braco_esquerdo -= suprema * 0.82
 		braco_direito += suprema * 0.82
