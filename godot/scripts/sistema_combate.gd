@@ -1147,6 +1147,16 @@ static func _registrar_ataque_especial_executado(estado: Dictionary, inimigo: Di
 ## Executa um padrão especial de criaturas geradas a cada segundo turno de resposta.
 ## O dano combina o multiplicador do golpe com a escala do rank, sem alterar a vida do chefe.
 static func _obter_ataque_especial_para_impacto(inimigo: Dictionary, historico: Array) -> Dictionary:
+	## A anatomia tem prioridade sobre ataques aéreos anunciados ou novos comandos de voo.
+	var adaptacao_anatomica := SistemaComportamentoCriaturas.avaliar_adaptacao_anatomica(inimigo)
+	if not bool(adaptacao_anatomica.get("vooDisponivel", true)):
+		var ataque_pendente_bruto: Variant = inimigo.get("ataqueEspecialPreparando", {})
+		if ataque_pendente_bruto is Dictionary and bool(ataque_pendente_bruto.get("ataqueAereo", false)):
+			inimigo.erase("ataqueEspecialPreparando")
+			inimigo["ataqueAereoPendente"] = ""
+			inimigo["estadoVoo"] = SistemaVooCombate.SOLO
+			inimigo["altitudeCombate"] = 0.0
+			historico.append("%s abandona o ataque aéreo: suas asas já não sustentam o voo." % inimigo.get("nome", "A criatura"))
 	## A falha de sustentação é resolvida antes de qualquer ataque aéreo já anunciado.
 	inimigo["turnoAereo"] = int(inimigo.get("turnoAereo", 0)) + 1
 	if SistemaVooCombate.deve_falhar_voo(inimigo):
@@ -1199,6 +1209,8 @@ static func _obter_ataque_especial_para_impacto(inimigo: Dictionary, historico: 
 			]
 		}
 	var comando_aereo := SistemaVooCombate.decidir_comportamento(inimigo)
+	if not bool(adaptacao_anatomica.get("vooDisponivel", true)):
+		comando_aereo = ""
 	if not comando_aereo.is_empty():
 		var estado_aereo_anterior := str(inimigo.get("estadoVoo", SistemaVooCombate.SOLO))
 		var elemento_aereo := str(inimigo.get("elemento", ""))
