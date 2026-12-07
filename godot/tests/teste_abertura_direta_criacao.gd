@@ -91,6 +91,20 @@ func _executar() -> void:
 	perfil_validacao["equipamentos"] = {}
 	avatar_teste.call("configurar", perfil_validacao)
 	await process_frame
+	# O corpo usa juntas próprias para braços e pernas, com passada alternada.
+	for nome_membro in ["PernaEsquerda", "PernaDireita", "BracoEsquerdo", "BracoDireito"]:
+		var junta := avatar_teste.get_node_or_null(nome_membro) as Node2D
+		if junta == null:
+			_falhar("O avatar não criou a junta articulada: " + nome_membro)
+			return
+	avatar_teste.call("definir_movimento", 1.0, Vector2.DOWN)
+	var rotacao_perna_inicial := (avatar_teste.get_node("PernaEsquerda") as Node2D).rotation
+	for quadro in range(8):
+		await process_frame
+	var rotacao_perna_final := (avatar_teste.get_node("PernaEsquerda") as Node2D).rotation
+	if absf(rotacao_perna_final - rotacao_perna_inicial) <= 0.0001:
+		_falhar("A perna não oscilou durante a animação de caminhada.")
+		return
 	# A orientação cardinal permanece estável para a câmera superior.
 	for caso in [
 		{"vetor":Vector2(0, -1), "esperado":"costas"},
