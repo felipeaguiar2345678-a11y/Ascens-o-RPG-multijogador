@@ -102,8 +102,9 @@ func _initialize() -> void:
 		_falhar("A mesma semente não reproduziu a formação persistida."); return
 	var especie_solitaria := {"id":"dragao_teste","ecologia":{}}
 	var grupo_dragao := {"grupoId":"dragao_solitario","especieId":"dragao_teste","individuos":[{"individuoId":"dragao_01","vivo":true},{"individuoId":"dragao_02","vivo":true}]}
-	if Selecao.montar_encontro_grupo(grupo_dragao, especie_solitaria, 5).get("erro","") == "":
-		_falhar("Espécie sem formação social declarada não deve gerar grupo automaticamente."); return
+	var encontro_dragao := Selecao.montar_encontro_grupo(grupo_dragao, especie_solitaria, 5)
+	if not bool(encontro_dragao.get("ok", false)) or int(encontro_dragao.get("quantidade", 0)) != 1:
+		_falhar("Espécie sem formação social declarada deve permanecer solitária."); return
 	print("TESTE DE SELEÇÃO DE ENCONTROS: aprovado.")
 	quit(0)
 
