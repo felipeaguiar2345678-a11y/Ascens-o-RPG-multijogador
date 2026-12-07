@@ -5,6 +5,7 @@ extends SceneTree
 const CENA_MUNDO := "res://scenes/mundo_principal.tscn"
 const SistemaLojaAurelia = preload("res://scripts/sistema_loja_aurelia.gd")
 const SistemaGuardaAurelia = preload("res://scripts/sistema_guarda_aurelia.gd")
+const SistemaColetaRecursos = preload("res://scripts/sistema_coleta_recursos.gd")
 
 func _initialize() -> void:
 	call_deferred("_executar")
@@ -136,7 +137,7 @@ func _executar() -> void:
 		_falhar("A interface compacta de coleta não foi integrada ou iniciou aberta sem recurso próximo.")
 		mundo.free()
 		return
-	var nos_coleta: Array = preload("res://scripts/sistema_coleta_recursos.gd").listar_nos()
+	var nos_coleta: Array = SistemaColetaRecursos.listar_nos()
 	if nos_coleta.is_empty():
 		_falhar("O mundo jogável não possui recursos visuais disponíveis para coleta.")
 		mundo.free()
