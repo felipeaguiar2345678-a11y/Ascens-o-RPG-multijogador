@@ -137,7 +137,12 @@ func _executar() -> void:
 		if impulso_cabelo.length() <= 0.0:
 			_falhar("O dano não transmitiu impulso físico às mechas.")
 			return
-		await process_frame
+		var primeira_mecha := cabelo_fisico.get_child(0) as Node2D
+		for quadro in range(8):
+			await process_frame
+		if absf(primeira_mecha.rotation) <= 0.0001:
+			_falhar("As mechas não responderam fisicamente após receber impulso.")
+			return
 	avatar_teste.queue_free()
 	print("CRIACAO_DIRETA_DIAG 03: controles, prévia, nove raças, dois sexos, orientações e física capilar validados")
 	print("ABERTURA DIRETA OK: criação de personagem abriu sem depender do login.")
