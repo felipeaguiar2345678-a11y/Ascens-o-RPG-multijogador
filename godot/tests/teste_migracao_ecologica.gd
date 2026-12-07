@@ -325,7 +325,7 @@ func _initialize() -> void:
 	especie_predadora["id"] = "predador_rastreador_teste"
 	especie_predadora["nome"] = "Predador Rastreador"
 	especie_predadora["ecologia"] = {
-		"populacao":{"quantidadeInicial":2,"minima":1,"maxima":6,"nascimentosPorDia":0.0,"mortesPorDia":0.0},
+		"populacao":{"quantidadeInicial":4,"minima":1,"maxima":6,"nascimentosPorDia":0.0,"mortesPorDia":0.0},
 		"territorio":{"grupoId":"grupo_predador_rastreador_teste","centro":{"x":300.0,"y":100.0},"raio":50.0},
 		"especiesPresas":["fauna_fuga_devastacao_teste"],
 		"perfilCaca":"bando_terrestre"
