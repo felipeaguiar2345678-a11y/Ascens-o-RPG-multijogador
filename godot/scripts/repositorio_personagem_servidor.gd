@@ -1037,7 +1037,7 @@ func transferir_recompensa_pvp(uid_vencedor: String, uid_derrotado: String, duel
 func _adicionar_valor_moedas(saldo_original: Dictionary, valor_adicionar: int) -> Dictionary:
 	var saldo := SistemaMoedas.normalizar(saldo_original)
 	var restante := maxi(0, valor_adicionar)
-	for indice in range(SistemaMoedas.DENOMINACOES.size() - 1, -1, -1):
+	for indice in range(SistemaMoedas.DENOMINACOES_CONVERSIVEIS.size() - 1, -1, -1):
 		if restante <= 0:
 			break
 		var denominacao: String = SistemaMoedas.DENOMINACOES[indice]
@@ -1056,7 +1056,7 @@ func _adicionar_valor_moedas(saldo_original: Dictionary, valor_adicionar: int) -
 func _deduzir_valor_moedas(saldo_original: Dictionary, valor_perda: int) -> Dictionary:
 	var saldo := SistemaMoedas.normalizar(saldo_original)
 	var restante := clampi(valor_perda, 0, SistemaMoedas.valor_total_em_bronze(saldo))
-	for indice in range(SistemaMoedas.DENOMINACOES.size() - 1, -1, -1):
+	for indice in range(SistemaMoedas.DENOMINACOES_CONVERSIVEIS.size() - 1, -1, -1):
 		if restante <= 0:
 			break
 		var denominacao: String = SistemaMoedas.DENOMINACOES[indice]
