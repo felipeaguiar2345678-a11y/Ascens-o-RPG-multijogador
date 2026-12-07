@@ -53,6 +53,11 @@ var _perfil_voo_visual := ""
 var _estilo_queda_visual := ""
 var _queda_impacto_cenario := false
 var _queda_onda_impacto := false
+var _alvo_posicao_visual := Vector2.ZERO
+var _tem_alvo_posicao_visual := false
+var _velocidade_visual := Vector2.ZERO
+var _tempo_sem_alvo_visual := 0.0
+var _direcao_visual := 0.0
 
 ## Reutiliza o mesmo desenho do mapa no palco de combate, sem nome ou hitbox.
 func configurar_visual_combate(dados: Dictionary, escala: float = 1.7) -> void:
@@ -294,7 +299,66 @@ func executar_ataque_autonomo(tipo: String, evento_id: String, direcao: float = 
 	return true
 
 func definir_posicao_mundo(posicao: Vector2) -> void:
-	global_position = posicao
+	if not _tem_alvo_posicao_visual:
+		global_position = posicao
+		_alvo_posicao_visual = posicao
+		_tem_alvo_posicao_visual = true
+		return
+	_alvo_posicao_visual = posicao
+	_tempo_sem_alvo_visual = 0.0
+
+
+## Porte e anatomia determinam a inércia visual: massas grandes arrancam e freiam mais devagar.
+func _obter_perfil_inercia_visual() -> Dictionary:
+	var porte := str(identidade_visual.get("porte", "")).to_lower()
+	var massa := 1.0
+	if eh_chefe or porte in ["colossal", "gigante", "enorme"]:
+		massa = 2.8
+	elif porte in ["grande", "grande_medio", "adulto_grande"]:
+		massa = 1.8
+	elif porte in ["medio", "médio"]:
+		massa = 1.25
+	if obter_familia_visual() == "mineral":
+		massa *= 1.25
+	if comportamento in ["recuando_ferido", "protegendo_ferimento"]:
+		massa *= 1.12
+	return {
+		"massa":massa,
+		"aceleracao":520.0 / massa,
+		"frenagem":760.0 / massa,
+		"velocidadeMaxima":300.0 / sqrt(massa),
+		"tempoResposta":0.16 * sqrt(massa)
+	}
+
+func _atualizar_inercia_visual(delta: float) -> void:
+	if not _tem_alvo_posicao_visual or _modo_combate_visual or delta <= 0.0:
+		return
+	var perfil: Dictionary = _obter_perfil_inercia_visual()
+	var massa: float = float(perfil.get("massa", 1.0))
+	var deslocamento := _alvo_posicao_visual - global_position
+	var distancia := deslocamento.length()
+	if distancia < 0.35:
+		global_position = _alvo_posicao_visual
+		_velocidade_visual = _velocidade_visual.move_toward(Vector2.ZERO, float(perfil.get("frenagem", 760.0)) * delta)
+		return
+	var tempo_resposta: float = float(perfil.get("tempoResposta", 0.16))
+	var velocidade_desejada := deslocamento / maxf(tempo_resposta, 0.08)
+	var velocidade_maxima: float = float(perfil.get("velocidadeMaxima", 300.0))
+	if velocidade_desejada.length() > velocidade_maxima:
+		velocidade_desejada = velocidade_desejada.normalized() * velocidade_maxima
+	var mudando_sentido := _velocidade_visual.length() > 8.0 and velocidade_desejada.length() > 8.0 and _velocidade_visual.normalized().dot(velocidade_desejada.normalized()) < 0.35
+	var taxa: float = float(perfil.get("frenagem", 760.0)) if mudando_sentido or velocidade_desejada.length() < _velocidade_visual.length() else float(perfil.get("aceleracao", 520.0))
+	_velocidade_visual = _velocidade_visual.move_toward(velocidade_desejada, taxa * delta)
+	var passo := _velocidade_visual * delta
+	if passo.length() >= distancia:
+		global_position = _alvo_posicao_visual
+		_velocidade_visual = Vector2.ZERO
+	else:
+		global_position += passo
+	if _velocidade_visual.length() > 12.0:
+		var direcao_alvo := _velocidade_visual.angle()
+		rotation = lerp_angle(rotation, direcao_alvo, 1.0 - exp(-delta * (3.2 / sqrt(massa))))
+
 
 func definir_comportamento(novo_comportamento: String) -> void:
 	comportamento = novo_comportamento
@@ -342,6 +406,7 @@ func _ao_receber_input_area(_viewport: Viewport, evento: InputEvent, _indice_for
 
 func _process(delta: float) -> void:
 	_tempo_animacao += delta
+	_atualizar_inercia_visual(delta)
 	_tempo_reacao_anatomica = maxf(0.0, _tempo_reacao_anatomica - delta)
 	_tempo_ataque_autonomo = maxf(0.0, _tempo_ataque_autonomo - delta)
 	_tempo_impacto_especial = maxf(0.0, _tempo_impacto_especial - delta)
