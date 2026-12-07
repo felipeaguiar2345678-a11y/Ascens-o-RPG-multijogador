@@ -434,6 +434,64 @@ static func distribuir_papeis_defensivos(individuos: Array, individuo_protegido_
 	return resultado
 
 
+## Converte relatos de ameaça em vigilância coordenada, nunca em ataque automático.
+## A formação protege vulneráveis e destaca um observador que reconhece o jogador.
+static func avaliar_resposta_alerta_grupo(individuos: Array, individuo_protegido_id: String, centro_ameaca: Vector2, jogador_uid: String, agora_unix: int) -> Dictionary:
+	if jogador_uid.strip_edges().is_empty():
+		return {"alerta":false,"estado":"normal","podeIniciarCombate":false,"individuos":individuos.duplicate(true)}
+	var memoria_valida := false
+	var origem_alerta := ""
+	for individuo in individuos:
+		if not (individuo is Dictionary) or not bool(individuo.get("vivo", false)):
+			continue
+		var memoria: Array = individuo.get("memoriaAmeacasJogadores", []) if individuo.get("memoriaAmeacasJogadores", []) is Array else []
+		for registro in memoria:
+			if not (registro is Dictionary) or str(registro.get("uid", "")) != jogador_uid:
+				continue
+			var expira := int(registro.get("expiraUnix", 0))
+			if expira > 0 and agora_unix > expira:
+				continue
+			memoria_valida = true
+			if str(registro.get("origemAprendizado", "")) == "experiencia_direta":
+				origem_alerta = "experiencia_direta"
+			elif origem_alerta.is_empty():
+				origem_alerta = "relato_grupo"
+			break
+		if memoria_valida and origem_alerta == "experiencia_direta":
+			break
+	if not memoria_valida:
+		return {"alerta":false,"estado":"normal","podeIniciarCombate":false,"individuos":individuos.duplicate(true)}
+	var formacao := distribuir_papeis_defensivos(individuos, individuo_protegido_id, centro_ameaca)
+	var indice_vigia := -1
+	var menor_distancia := INF
+	for indice in range(formacao.size()):
+		var membro: Dictionary = formacao[indice]
+		if not bool(membro.get("vivo", false)) or str(membro.get("faseVida", "adulto")) == "filhote" or str(membro.get("individuoId", "")) == individuo_protegido_id:
+			continue
+		var posicao: Dictionary = membro.get("posicaoMundo", {}) if membro.get("posicaoMundo", {}) is Dictionary else {}
+		var ponto := Vector2(float(posicao.get("x", -1.0)), float(posicao.get("y", -1.0)))
+		if ponto.x < 0.0 or ponto.y < 0.0 or ponto.x > 2400.0 or ponto.y > 1600.0:
+			continue
+		var distancia := ponto.distance_to(centro_ameaca)
+		if distancia < menor_distancia:
+			menor_distancia = distancia
+			indice_vigia = indice
+	if indice_vigia >= 0:
+		var vigia: Dictionary = formacao[indice_vigia]
+		vigia["papelDefensivoAtual"] = "vigia_ameaca_memorizada"
+		vigia["jogadorObservadoUid"] = jogador_uid
+		vigia["origemAlerta"] = origem_alerta
+		formacao[indice_vigia] = vigia
+	return {
+		"alerta":true,
+		"estado":"vigilancia_coordenada",
+		"origemAlerta":origem_alerta,
+		"vigiaIndividuoId":str(formacao[indice_vigia].get("individuoId", "")) if indice_vigia >= 0 else "",
+		"podeIniciarCombate":false,
+		"individuos":formacao
+	}
+
+
 static func grupo_deve_continuar_confronto_razao(razao_forca: float, moral_multiplicador: float, coragem_variavel: float) -> bool:
 	var moral := clampf(moral_multiplicador, 0.5, 2.0)
 	var coragem := clampf(coragem_variavel, 0.0, 0.20)
