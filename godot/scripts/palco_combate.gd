@@ -134,7 +134,8 @@ func registrar_ataques_especiais_executados(eventos: Array) -> void:
 		var ator := _visuais_criaturas_compartilhados.get(origem_id) as Node
 		if is_instance_valid(ator) and ator.has_method("executar_ataque_especial"):
 			ator.call("executar_ataque_especial", evento)
-		if bool(evento.get("ataqueAereo", false)) or str(evento.get("id", "")) == "rajada_fogo":
+		var ataque_id := str(evento.get("ataqueId", evento.get("id", "")))
+		if bool(evento.get("ataqueAereo", false)) or ataque_id == "rajada_fogo":
 			var efeito_id := evento_id + ":visual_aereo"
 			var ja_registrado := false
 			for efeito in _efeitos_aereos_visuais:
@@ -142,7 +143,7 @@ func registrar_ataques_especiais_executados(eventos: Array) -> void:
 					ja_registrado = true
 					break
 			if not ja_registrado:
-				_efeitos_aereos_visuais.append({"id":efeito_id,"origemId":origem_id,"tipo":"fogo" if str(evento.get("id", "")) == "rajada_fogo" else "rasante","idade":0.0})
+				_efeitos_aereos_visuais.append({"id":efeito_id,"origemId":origem_id,"tipo":"fogo" if ataque_id == "rajada_fogo" else "rasante","idade":0.0})
 
 ## Reproduz no palco o mesmo bote que iniciou a batalha no mapa.
 ## O evento já foi validado pelo servidor e é consumido uma única vez por indivíduo.
