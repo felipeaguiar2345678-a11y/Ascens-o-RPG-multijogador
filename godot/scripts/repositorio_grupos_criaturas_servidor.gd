@@ -3662,6 +3662,42 @@ func processar_alertas_recebidos(grupo_id: String, agora_unix: int = -1) -> Dict
 	}
 	grupo["ultimoAlertaProcessadoId"] = chave
 	grupo["estadoAlertaAtual"] = "fugindo_de_perigo" if fugir else "reforcando_defesa"
+	# Uma ameaça interrompe a refeição individualmente: prudentes e vulneráveis recuam;
+	# indivíduos corajosos podem abandonar a comida, mas permanecem como defensores.
+	var membros_refeicao: Array = grupo.get("individuos", []).duplicate(true)
+	var reagiram_refeicao := 0
+	for indice_membro in range(membros_refeicao.size()):
+		var membro: Dictionary = membros_refeicao[indice_membro].duplicate(true)
+		if not bool(membro.get("vivo", false)) or str(membro.get("estadoAlimentacao", "")) not in ["alimentando", "observando_carcaca", "evitando_disputa"]:
+			continue
+		var personalidade_individual: Dictionary = membro.get("personalidadeIndividual", {})
+		var personalidade_caca: Dictionary = membro.get("personalidadeCaca", {})
+		var vida_atual := float(membro.get("vidaAtual", 1.0))
+		var atributos_membro: Dictionary = membro.get("atributos", {})
+		var vida_maxima := maxf(1.0, float(atributos_membro.get("vidaMaxima", vida_atual)))
+		var vulneravel := str(membro.get("faseVida", "adulto")) == "filhote" or vida_atual / vida_maxima <= 0.55
+		var prudencia_individual := clampf(float(personalidade_individual.get("prudencia", 1.0)), 0.70, 1.50)
+		var coragem_individual := clampf(float(personalidade_caca.get("coragem", personalidade_individual.get("coragem", 1.0))), 0.70, 1.50)
+		var agressividade_individual := clampf(float(personalidade_caca.get("agressividade", personalidade_individual.get("agressividade", 1.0))), 0.70, 1.50)
+		var defender := not vulneravel and coragem_individual >= 1.12 and agressividade_individual >= 1.05
+		if fugir and not defender:
+			membro["estadoAlimentacao"] = "refeicao_interrompida_recuando"
+			membro["estadoMundo"] = "recuando_de_ameaca"
+			membro["posturaAmeacaCarcaca"] = "recuar"
+		elif defender:
+			membro["estadoAlimentacao"] = "defendendo_carcaca"
+			membro["estadoMundo"] = "protegendo_carcaca"
+			membro["posturaAmeacaCarcaca"] = "defender"
+		else:
+			membro["estadoAlimentacao"] = "refeicao_interrompida_vigilante"
+			membro["estadoMundo"] = "vigiando_ameaca_carcaca"
+			membro["posturaAmeacaCarcaca"] = "vigiar"
+		membro["ultimaInterrupcaoRefeicao"] = {"grupoAmeacaId":origem_id,"tipoAmeaca":tipo,"horarioUnix":instante,"vulneravel":vulneravel,"prudencia":prudencia_individual}
+		membros_refeicao[indice_membro] = membro
+		reagiram_refeicao += 1
+	if reagiram_refeicao > 0:
+		grupo["individuos"] = membros_refeicao
+		grupo["ultimaInterrupcaoRefeicao"] = {"grupoAmeacaId":origem_id,"tipoAmeaca":tipo,"horarioUnix":instante,"individuosAfetados":reagiram_refeicao}
 	grupos[grupo_id] = grupo
 	banco["grupos"] = grupos
 	if not _gravar_banco(banco):
