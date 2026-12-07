@@ -8284,6 +8284,8 @@ func _atualizar_criaturas_persistentes(agora_ms: int) -> void:
 				contexto = contexto_ecologico
 		var decisao := SISTEMA_COMPORTAMENTO_CRIATURAS.decidir(criatura, contexto)
 		var comportamento := str(decisao.get("estado", "vagando"))
+		var adaptacao_anatomica := SISTEMA_COMPORTAMENTO_CRIATURAS.avaliar_adaptacao_anatomica(criatura)
+		criatura["adaptacaoFerimentos"] = adaptacao_anatomica.duplicate(true)
 		var jogador_alvo: Vector2 = contexto.get("posicaoAlvo", posicao)
 		var marcas_ativas := SISTEMA_SERPENTE_MUNDO.obter_marcas_destruicao_ativas(_estado_serpente_mundo, int(Time.get_unix_time_from_system()))
 		var direcao_cicatriz := SISTEMA_SELECAO_ENCONTROS.calcular_direcao_fuga_cicatriz(marcas_ativas, posicao, int(Time.get_unix_time_from_system()))
@@ -8309,7 +8311,14 @@ func _atualizar_criaturas_persistentes(agora_ms: int) -> void:
 		alvo.x = clampf(alvo.x, 8.0, 2392.0)
 		alvo.y = clampf(alvo.y, 8.0, 1592.0)
 		var deslocamento := alvo - posicao
-		var velocidade := VELOCIDADE_CRIATURA_ERRANTE * float(decisao.get("multiplicadorVelocidade", 1.0))
+		var multiplicador_base := float(decisao.get("multiplicadorVelocidade", 1.0))
+		var multiplicador_ferimento := float(adaptacao_anatomica.get("multiplicadorMovimento", 1.0))
+		if bool(adaptacao_anatomica.get("manterNoSolo", false)) and comportamento == SISTEMA_COMPORTAMENTO_CRIATURAS.CACANDO:
+			comportamento = SISTEMA_COMPORTAMENTO_CRIATURAS.FUGINDO
+			var recuo := posicao - jogador_alvo
+			if recuo.length_squared() > 0.01:
+				alvo = posicao + recuo.normalized() * 105.0
+		var velocidade := VELOCIDADE_CRIATURA_ERRANTE * multiplicador_base * multiplicador_ferimento
 		var passo := velocidade * delta_segundos
 		if deslocamento.length() > passo and passo > 0.0:
 			posicao += deslocamento.normalized() * passo
