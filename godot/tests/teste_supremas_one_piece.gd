@@ -35,6 +35,9 @@ func _testar_identidade_completa_do_arsenal() -> void:
 		assert(not str(perfil.get("tecnica", "")).is_empty(), "Arma sem técnica: %s" % id)
 		assert(ResourceLoader.exists(CatalogoVisual.obter_caminho_equipado(id)), "Arma sem arte equipada: %s" % id)
 		assert(ResourceLoader.exists(CatalogoVisual.obter_caminho_miniatura(id)), "Arma sem miniatura: %s" % id)
+		var efeito := SistemaCombate._obter_efeito_ataque_arma(id, {"nivel": 1})
+		assert(str(efeito.get("efeito", "")) == str(perfil.get("efeito", "")), "Arma sem efeito de ataque próprio: %s" % id)
+		assert(str(efeito.get("corAssinatura", "")) == str(perfil.get("cor", "")), "Arma sem cor de assinatura no combate: %s" % id)
 		if str(arma.get("raridade", "")) in ["lendaria", "mitica", "suprema"]:
 			var tecnica := Sistema.obter_dados(id)
 			assert(not tecnica.is_empty(), "Arma especial sem técnica Suprema: %s" % id)
