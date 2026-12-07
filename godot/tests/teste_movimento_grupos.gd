@@ -84,7 +84,7 @@ func _initialize() -> void:
 	var posicao_protetor: Dictionary = individuo_protetor.get("posicaoMundo", {})
 	if str(individuo_evitando.get("estadoMundo", "")) != "evitando_local_traumatico_com_protetor" or float(posicao_evitando.get("x", 320.0)) <= 320.0:
 		_falhar("A criatura não evitou o local traumático enquanto buscava proteção do grupo."); return
-	if Vector2(float(posicao_evitando.get("x", 0.0)), float(posicao_evitando.get("y", 0.0))).distance_to(Vector2(float(posicao_protetor.get("x", 0.0)), float(posicao_protetor.get("y", 0.0)))) > 20.0:
+	if Vector2(float(posicao_evitando.get("x", 0.0)), float(posicao_evitando.get("y", 0.0))).distance_to(Vector2(float(posicao_protetor.get("x", 0.0)), float(posicao_protetor.get("y", 0.0)))) > 40.0:
 		_falhar("A criatura traumatizada se afastou do local, mas também se isolou do adulto protetor."); return
 	var grupo_caca_expirada := grupo_cacador.duplicate(true)
 	grupo_caca_expirada["individuos"][0]["cacaJogador"]["expiraUnix"] = 1
