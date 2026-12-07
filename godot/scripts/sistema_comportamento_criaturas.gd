@@ -470,6 +470,41 @@ static func selecionar_aprendizado_anatomico_herdado(individuos: Array, agora_un
 	)
 	return resultado.slice(0, 6)
 
+## Evolui o temperamento com base no resultado real do encontro sobrevivido.
+## A raiva imediata é tratada separadamente; uma vitória por pouco não torna a criatura automaticamente mais agressiva.
+static func evoluir_personalidade_apos_sobrevivencia(personalidade_base: Dictionary, proporcao_vida: float, quantidade_ferimentos: int, vitorias_anteriores: int) -> Dictionary:
+	var resultado := personalidade_base.duplicate(true)
+	var prudencia := clampf(float(resultado.get("prudencia", 1.0)), 0.70, 1.50)
+	var agressividade := clampf(float(resultado.get("agressividade", 1.0)), 0.70, 1.50)
+	var coragem := clampf(float(resultado.get("coragem", 1.0)), 0.70, 1.50)
+	var protecao_social := clampf(float(resultado.get("protecaoSocial", 1.0)), 0.70, 1.50)
+	var vida := clampf(proporcao_vida, 0.0, 1.0)
+	var ferimentos := maxi(0, quantidade_ferimentos)
+	if vida <= 0.25:
+		prudencia += 0.12
+		coragem -= 0.08
+		agressividade -= 0.05
+	elif vida <= 0.55:
+		prudencia += 0.07
+		coragem -= 0.03
+		agressividade -= 0.02
+	elif vida >= 0.80 and ferimentos == 0:
+		coragem += 0.04
+		agressividade += 0.025
+		prudencia -= 0.015
+	if ferimentos > 0:
+		prudencia += minf(0.06, 0.02 * float(ferimentos))
+		protecao_social += 0.015 if ferimentos >= 2 else 0.0
+	if vitorias_anteriores >= 2 and vida >= 0.55:
+		coragem += 0.015
+		agressividade += 0.015
+	resultado["prudencia"] = snappedf(clampf(prudencia, 0.70, 1.50), 0.001)
+	resultado["agressividade"] = snappedf(clampf(agressividade, 0.70, 1.50), 0.001)
+	resultado["coragem"] = snappedf(clampf(coragem, 0.70, 1.50), 0.001)
+	resultado["protecaoSocial"] = snappedf(clampf(protecao_social, 0.70, 1.50), 0.001)
+	return resultado
+
+
 static func herdar_tendencias_temperamentais(personalidade_base: Dictionary, individuos: Array, historico: Array, agora_unix: int) -> Dictionary:
 	var recente := false
 	for evento in historico:
