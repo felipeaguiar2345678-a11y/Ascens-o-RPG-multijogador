@@ -386,9 +386,25 @@ func _initialize() -> void:
 	if not is_equal_approx(float(postura_colossal.get("arranque", 0.0)), 0.82) or not is_equal_approx(float(postura_colossal.get("frenagem", 0.0)), 0.64) or not is_equal_approx(float(postura_colossal.get("curva", 0.0)), -0.55):
 		_falhar("A postura visual deve expor os impulsos de arrancada, frenagem e curva para a animação corporal.")
 		return
+	var ator_gelo := VisualCriatura.new()
+	ator_gelo.configurar({"id":"fera_gelo","especieId":"fera","bioma":"glacial"})
+	var perfil_gelo: Dictionary = ator_gelo.call("_obter_perfil_terreno_visual")
+	var ator_lama := VisualCriatura.new()
+	ator_lama.configurar({"id":"fera_lama","especieId":"fera","habitat":"pantano_lamacento"})
+	var perfil_lama: Dictionary = ator_lama.call("_obter_perfil_terreno_visual")
+	var ator_rocha := VisualCriatura.new()
+	ator_rocha.configurar({"id":"fera_rocha","especieId":"fera","bioma":"montanha_pedregosa"})
+	var perfil_rocha: Dictionary = ator_rocha.call("_obter_perfil_terreno_visual")
+	if float(perfil_gelo.get("atrito", 1.0)) >= float(perfil_rocha.get("atrito", 1.0)) or float(perfil_lama.get("maciez", 0.0)) <= 0.0 or float(perfil_rocha.get("irregularidade", 0.0)) <= float(perfil_lama.get("irregularidade", 0.0)):
+		_falhar("Gelo deve reduzir aderência, lama deve absorver impacto e terreno rochoso deve alterar a passada.")
+		return
+	var postura_terreno: Dictionary = ator_colossal.call("_obter_perfil_postura_inercial_visual")
+	ator_gelo.free()
+	ator_lama.free()
+	ator_rocha.free()
 	ator_leve.free()
 	ator_colossal.free()
-	print("ANIMACOES_CORPORAIS_OK: anatomia, apoio, voo, quedas, tática, marcha, inércia e postura.")
+	print("ANIMACOES_CORPORAIS_OK: anatomia, apoio, voo, quedas, tática, marcha, inércia, postura e terreno.")
 
 	quit(0)
 
