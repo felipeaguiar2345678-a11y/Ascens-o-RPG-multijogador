@@ -587,6 +587,7 @@ func _ao_atualizar_combate(estado: Dictionary) -> void:
 		if not ataque_visual.is_empty():
 			var ataque_com_origem := ataque_visual.duplicate(true)
 			ataque_com_origem["origemNome"] = str(inimigo_aviso.get("nome", "Criatura"))
+			ataque_com_origem["origemId"] = str(inimigo_aviso.get("id", ""))
 			ataques_visuais.append(ataque_com_origem)
 	palco.configurar_ataques_telegrafados(ataques_visuais)
 	_atualizar_botao_habilidade(jogador)
