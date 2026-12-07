@@ -76,6 +76,24 @@ func _initialize() -> void:
 		return
 	visual_sem_cauda.queue_free()
 
+	# A IA prefere movimentos que usam partes intactas, sem inventar ataques.
+	var ataque_mordida := {"id":"mordida","nome":"Mordida","parteNecessaria":"cabeca"}
+	var ataque_cauda := {"id":"chicotada","nome":"Chicotada","parteNecessaria":"cauda"}
+	var ataque_garra := {"id":"garra","nome":"Golpe de garra","parteNecessaria":"garra_dianteira"}
+	var estado_adaptacao := {
+		"estadoAnatomicoPartes":{
+			"cabeca":{"estado":"ferido"},
+			"cauda":{"estado":"amputado"},
+			"garra_dianteira":{"estado":"integro"}
+		}
+	}
+	var score_mordida := float(SistemaCombate._pontuar_ataque_adaptado(estado_adaptacao, ataque_mordida))
+	var score_cauda := float(SistemaCombate._pontuar_ataque_adaptado(estado_adaptacao, ataque_cauda))
+	var score_garra := float(SistemaCombate._pontuar_ataque_adaptado(estado_adaptacao, ataque_garra))
+	if not (score_garra > score_mordida and score_mordida > score_cauda):
+		_falhar("A IA deve preferir a garra intacta, reduzir a mordida ferida e descartar a cauda amputada.")
+		return
+
 	# A abertura de emboscada precisa transportar a mesma parte e animação do mapa.
 	var abertura := VisualCriatura.new()
 	abertura.configurar_visual_combate(base, 1.0)
