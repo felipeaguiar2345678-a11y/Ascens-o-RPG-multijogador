@@ -379,6 +379,15 @@ func _initialize() -> void:
 		comportamentos_caca.append(str(atualizacao_caca.get("comportamento", "")))
 	if not comportamentos_caca.has("rastreando_presa") or not comportamentos_caca.has("interceptando_presa"):
 		_falhar("Os papéis do bando não produziram movimentos individuais distintos."); return
+	var grupo_com_membro_incapacitado: Dictionary = predador_atualizado.duplicate(true)
+	grupo_com_membro_incapacitado["individuos"][0]["incapacitado"] = true
+	var reorganizado_caca: Dictionary = grupos._reorganizar_papeis_caca(grupo_com_membro_incapacitado, "grupo_fuga_devastacao_teste", 2201)
+	var papeis_reorganizados: Array = []
+	for membro_reorganizado in reorganizado_caca.get("individuos", []):
+		if bool(membro_reorganizado.get("vivo", true)) and not bool(membro_reorganizado.get("incapacitado", false)):
+			papeis_reorganizados.append(str(membro_reorganizado.get("papelCacaAtual", "")))
+	if papeis_reorganizados.size() != 1 or papeis_reorganizados[0] != "rastreador":
+		_falhar("O bando não reorganizou os papéis após perder um caçador apto."); return
 	if str(perseguicao.get("grupoAlvoId", "")) != "grupo_fuga_devastacao_teste" or str(perseguicao.get("estado", "")) != "rastreando":
 		_falhar("O estado persistente de perseguição não aponta para o grupo deslocado."); return
 	var antes_perseguicao: Dictionary = grupos.obter_grupo("grupo_predador_rastreador_teste")
