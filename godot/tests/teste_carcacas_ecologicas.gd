@@ -194,8 +194,8 @@ func _initialize() -> void:
 	if not grupos._gravar_banco(banco_revanche):
 		_falhar("Não preparou a revanche do grupo rival."); return
 	var disputa := grupos.processar_carcacas_ecologicas(1062)
-	if not bool(disputa.get("ok", false)):
-		_falhar("O ciclo ecológico falhou ao avaliar a disputa por carcaça."); return
+	if not bool(disputa.get("ok", false)) or not bool(disputa.get("alterou", false)):
+		_falhar("O ciclo ecológico não sinalizou a alteração da posse para sincronização do mundo."); return
 	var presa_apos_disputa: Dictionary = grupos.obter_grupo("grupo_presa_carcaca")
 	var carcaca_apos_disputa: Dictionary = presa_apos_disputa["individuos"][0].get("carcaca", {})
 	if str(carcaca_apos_disputa.get("grupoDominanteId", "")) != "grupo_necro_carcaca" or str(carcaca_apos_disputa.get("ultimaDisputa", {}).get("resultado", "")) != "carcaca_roubada":
