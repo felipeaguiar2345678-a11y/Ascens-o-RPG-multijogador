@@ -1741,7 +1741,7 @@ func _registrar_resultado_cacada_ecologica(grupos: Dictionary, grupo_presa_id: S
 		var membro: Dictionary = membros[indice].duplicate(true)
 		if not bool(membro.get("vivo", false)) or bool(membro.get("domesticado", false)):
 			continue
-		var participou := str(membro.get("alvoCacaGrupoId", "")) == grupo_presa_id or str(membro.get("estadoMundo", "")) == "perseguindo_presa" or not str(membro.get("papelCacaAtual", "")).is_empty()
+		var participou := str(membro.get("alvoCacaGrupoId", "")) == grupo_presa_id
 		if not participou:
 			continue
 		var atributos: Dictionary = membro.get("atributos", {})
