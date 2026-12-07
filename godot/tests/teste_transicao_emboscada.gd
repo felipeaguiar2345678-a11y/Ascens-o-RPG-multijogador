@@ -42,6 +42,9 @@ func _executar() -> void:
 	if float(palco.get("_impacto")) < 0.7:
 		_falhar("A entrada precisa apresentar a reação visual do aventureiro ao ataque.")
 		return
+	if str(palco.get("_lado_efeito")) != "heroi" or str(palco.get("_tipo_efeito")) != "fisico":
+		_falhar("O impacto da emboscada deve atingir visualmente o aventureiro, não parecer um golpe dele.")
+		return
 	if palco.reproduzir_abertura_ataque(evento):
 		_falhar("O mesmo evento de emboscada não pode reiniciar a animação.")
 		return
