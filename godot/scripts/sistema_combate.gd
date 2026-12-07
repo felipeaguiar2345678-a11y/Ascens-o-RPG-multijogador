@@ -707,7 +707,8 @@ static func executar_rodada(estado_original: Dictionary, acao: String, semente_s
 	ataque_inimigo = maxi(1, int(round(float(ataque_inimigo) * IntegridadeAnatomica.multiplicador_ataque(inimigo))))
 	var agilidade_inimigo_efetiva := maxi(0, int(round(float(inimigo.get("agilidade", 0)) * IntegridadeAnatomica.multiplicador_agilidade(inimigo))))
 	var especial := _obter_ataque_especial_para_impacto(inimigo, historico)
-	_registrar_ataque_especial_executado(estado, inimigo, especial)
+	if not inimigo_perdeu_acao:
+		_registrar_ataque_especial_executado(estado, inimigo, especial)
 	if inimigo_perdeu_acao:
 		historico.append("%s perdeu a vez, atordoado pelo combo!" % inimigo.get("nome", "O inimigo"))
 	elif bool(especial.get("preparando", false)):
