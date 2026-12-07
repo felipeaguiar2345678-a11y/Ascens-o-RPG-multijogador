@@ -3,6 +3,7 @@ extends SceneTree
 const VisualCriatura = preload("res://scripts/criatura_errante_visual.gd")
 const SistemaCombate = preload("res://scripts/sistema_combate.gd")
 const SistemaVoo = preload("res://scripts/sistema_voo_combate.gd")
+const PalcoCombate = preload("res://scripts/palco_combate.gd")
 
 func _initialize() -> void:
 	var recolhimento := float(VisualCriatura.new().call("_obter_curva_corporal_ataque", 0.12))
@@ -225,6 +226,35 @@ func _initialize() -> void:
 	if str(queda.get("estadoVoo", "")) != voo.ATORDOADO or int(queda.get("vida", 120)) >= 120 or int(queda.get("turnosAtordoado", 0)) != 1:
 		_falhar("Asa ferida durante voo deve provocar queda, dano e atordoamento.")
 		return
+	# Verifica o mesmo estado aéreo no ator compartilhado e na composição da arena.
+	var palco_voo := PalcoCombate.new()
+	palco_voo.size = Vector2(480, 240)
+	root.add_child(palco_voo)
+	await process_frame
+	var dragao_fora := {
+		"id":"dragao_visual_voo","nome":"Dragão visual","vida":100,"vidaMaxima":100,
+		"tipoCorpo":"alado","podeVoar":true,"estadoVoo":voo.FORA_DA_ARENA,
+		"altitudeCombate":1.0,"estadoAnatomicoPartes":{}
+	}
+	palco_voo.configurar_grupo({"nome":"Herói"}, [dragao_fora])
+	var ator_voo: Node2D = palco_voo._visuais_criaturas_compartilhados.get("dragao_visual_voo")
+	if not is_instance_valid(ator_voo) or ator_voo.visible:
+		_falhar("Criatura fora da arena não pode continuar desenhada como alvo visível.")
+		return
+	dragao_fora["estadoVoo"] = voo.RETORNANDO
+	palco_voo.configurar_grupo({"nome":"Herói"}, [dragao_fora])
+	if not ator_voo.visible or not is_equal_approx(float(ator_voo.get("_altitude_voo_visual")), 1.0):
+		_falhar("O retorno deve reaparecer em altitude e manter a sombra no chão.")
+		return
+	palco_voo.registrar_ataques_especiais_executados([{
+		"origemId":"dragao_visual_voo","eventoId":"dragao-fogo-visual-01",
+		"id":"rajada_fogo","ataqueAereo":true,"parteAtaque":"asas",
+		"animacaoId":"retorno_fogo_aereo"
+	}])
+	if palco_voo._efeitos_aereos_visuais.size() != 1 or str(palco_voo._efeitos_aereos_visuais[0].get("tipo", "")) != "fogo":
+		_falhar("O evento aéreo confirmado precisa gerar o efeito visual de fogo na arena.")
+		return
+	palco_voo.queue_free()
 	print("ANIMACOES_CORPORAIS_OK: anatomia, apoio, voo, alcance aéreo e queda.")
 
 	quit(0)
