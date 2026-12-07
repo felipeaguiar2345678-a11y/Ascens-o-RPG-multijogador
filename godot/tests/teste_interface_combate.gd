@@ -115,6 +115,16 @@ func _executar() -> void:
 		return
 	var visual_mapa := VisualCriaturaMapa.new()
 	visual_mapa.configurar({"id":"aranha_teste","nome":"Aranha Arcana","especieId":"especie_001","tipoCorpo":"inseto","habitat":"copa_arvores","bioma":"bosque_nevoento","identidadeVisual":{"corBase":"#9b65bd"},"mutacoes":[{"id":"olhos_arcanos"}]})
+	var visual_anatomico := VisualCriaturaMapa.new()
+	visual_anatomico.call("configurar_visual_combate", {"id":"dragao_visual","nome":"Dragão","especieId":"dragao","tipoCorpo":"reptil","partesCorporais":["cauda"],"estadoAnatomicoPartes":{"cauda":{"estado":"amputado","dano":20}}}, 1.5)
+	if not bool(visual_anatomico.call("_parte_indisponivel", ["cauda"])):
+		_falhar("O visual de combate precisa reconhecer a cauda amputada e removê-la da silhueta.")
+		return
+	var dados_anatomicos_atualizados := {"id":"dragao_visual","nome":"Dragão","especieId":"dragao","tipoCorpo":"reptil","partesCorporais":["cauda"],"estadoAnatomicoPartes":{"cauda":{"estado":"integro","dano":0}}}
+	if not bool(visual_anatomico.call("atualizar_visual_combate", dados_anatomicos_atualizados)) or bool(visual_anatomico.call("_parte_indisponivel", ["cauda"])):
+		_falhar("O mesmo ator precisa restaurar a silhueta quando recebe um estado anatômico atualizado.")
+		return
+	visual_anatomico.free()
 	if visual_mapa.obter_familia_visual() != PalcoCombate.obter_familia_visual_inimigo(inimigo_visual):
 		_falhar("Mapa e combate precisam resolver a mesma família visual para a mesma espécie.")
 		return
