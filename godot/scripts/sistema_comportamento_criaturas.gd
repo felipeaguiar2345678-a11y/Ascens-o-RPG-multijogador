@@ -401,10 +401,13 @@ static func avaliar_percepcao_jogador(criatura: Dictionary, jogador: Dictionary,
 			ameaca_conhecida = true
 			break
 	var raiva := clampf(float(criatura.get("raivaContraJogadores", 0.0)), 0.0, 1.0)
+	var agora_unix := int(contexto.get("agoraUnix", Time.get_unix_time_from_system()))
+	var expira_raiva := int(criatura.get("raivaExpiraUnix", 0))
+	var raiva_ativa := raiva > 0.05 and (expira_raiva <= 0 or agora_unix <= expira_raiva)
 	var personalidade: Dictionary = criatura.get("personalidadeIndividual", {}) if criatura.get("personalidadeIndividual", {}) is Dictionary else {}\n\tvar agressividade := clampf(float(personalidade.get("agressividade", ecologia.get("agressividade", 1.0))), 0.0, 1.5)
 	var papel := str(percepcao.get("reacao", ecologia.get("reacaoJogador", "neutro"))).to_lower()
-	var hostil := (ameaca_conhecida and raiva > 0.05) or (papel == "predador" and agressividade >= 0.85) or (papel == "territorial" and bool(contexto.get("jogadorNoTerritorio", false)) and agressividade >= 0.75)
-	if bool(criatura.get("sobreviveuACombateJogadores", false)) and ameaca_conhecida and raiva > 0.05:
+	var hostil := (ameaca_conhecida and raiva_ativa) or (papel == "predador" and agressividade >= 0.85) or (papel == "territorial" and bool(contexto.get("jogadorNoTerritorio", false)) and agressividade >= 0.75)
+	if bool(criatura.get("sobreviveuACombateJogadores", false)) and ameaca_conhecida and raiva_ativa:
 		hostil = true
 	if not hostil:
 		return {"detectou":true,"estado":"observando","sentido":sentido,"ameacaConhecida":ameaca_conhecida,"podeIniciarCombate":false,"motivo":"criatura_detectou_mas_nao_e_hostil"}
