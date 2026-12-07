@@ -1859,7 +1859,7 @@ func _desenhar_continentes() -> void:
 
 
 func _draw() -> void:
-	# O Mar Eterno separa cinco massas terrestres dentro do anel de Jǫrmungandr.
+	# O mapa da mini versão apresenta somente Aurélia e a Floresta Arcana dentro do anel de Jǫrmungandr.
 	draw_rect(Rect2(Vector2.ZERO, TAMANHO_MUNDO), Color("#143b4b"), true)
 	draw_texture_rect(TEXTURA_OCEANO_MAR_ETRNO, Rect2(Vector2.ZERO, TAMANHO_MUNDO), true, Color.WHITE)
 	_desenhar_continentes()
