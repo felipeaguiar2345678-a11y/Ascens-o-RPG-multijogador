@@ -1616,8 +1616,12 @@ static func obter_pose_membros_batalha(tempo: float, tempo_ataque: float, tempo_
 	var braco_direito := 0.12 - sin(tempo * 2.1) * 0.035
 	var perna_esquerda := passada
 	var perna_direita := -passada
-	var ataque := clampf(1.0 - absf(tempo_ataque - 0.24) / 0.24, 0.0, 1.0)
-	var suprema := clampf(1.0 - absf(tempo_suprema - 0.42) / 0.42, 0.0, 1.0)
+	# Os temporizadores avançam a partir de zero. A curva seno deve atingir
+	# o pico no meio da janela, não cair a zero exatamente no instante do golpe.
+	var progresso_ataque := clampf(tempo_ataque / 0.48, 0.0, 1.0)
+	var progresso_suprema := clampf(tempo_suprema / 0.84, 0.0, 1.0)
+	var ataque := sin(progresso_ataque * PI)
+	var suprema := sin(progresso_suprema * PI)
 	if tempo_ataque < 0.72:
 		braco_direito -= sin(ataque * PI) * 1.08
 		braco_esquerdo += sin(ataque * PI) * 0.28
