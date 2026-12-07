@@ -201,7 +201,7 @@ static func registrar_acao_extra(estado_original: Dictionary, quantidade: int = 
 	return estado
 
 static func criar_estado_grupo(perfil: Dictionary, criaturas: Array, contexto_ciclo: Dictionary = {}) -> Dictionary:
-	if criaturas.is_empty() or criaturas.size() > 3:
+	if criaturas.is_empty() or criaturas.size() > 10:
 		return {}
 	var inimigos_estado: Array = []
 	var estado_base: Dictionary = {}
