@@ -64,7 +64,7 @@ static func decidir_comportamento(inimigo: Dictionary) -> String:
 		return ""
 	var vida_maxima := maxi(1, int(inimigo.get("vidaMaxima", inimigo.get("vida", 1))))
 	var vida_ratio := float(inimigo.get("vida", vida_maxima)) / float(vida_maxima)
-	var turno := int(inimigo.get("turnoAtaqueEspecial", 0))
+	var turno := int(inimigo.get("turnoAereo", inimigo.get("turnoAtaqueEspecial", 0)))
 	var especie := str(inimigo.get("especieId", inimigo.get("id", ""))).to_lower()
 	var temperamento := str(inimigo.get("temperamento", "")).to_lower()
 	var distancia := str(inimigo.get("distanciaJogador", "media")).to_lower()
