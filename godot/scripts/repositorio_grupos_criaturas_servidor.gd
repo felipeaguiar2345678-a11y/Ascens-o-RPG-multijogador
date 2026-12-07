@@ -598,23 +598,19 @@ func registrar_perseguicao_de_fauna_migrante(grupo_presa_id: String, agora_unix:
 			var estado_cacador := str(membro_cacador.get("estadoFisico", membro_cacador.get("estadoMundo", ""))).to_lower()
 			if bool(membro_cacador.get("vivo", true)) and not bool(membro_cacador.get("domesticado", false)) and not bool(membro_cacador.get("incapacitado", false)) and not bool(membro_cacador.get("desmaiado", false)) and estado_cacador not in ["incapacitado", "desmaiado"] and str(membro_cacador.get("faseVida", "adulto")) != "filhote":
 				cacadores_aptos.append(indice_cacador)
+		var perfil_caca := str(ecologia_predador.get("perfilCaca", "individual"))
+		var papeis_especie: Array[String] = SISTEMA_COMPORTAMENTO.selecionar_papeis_caca(perfil_caca, estrategia_caca, cacadores_aptos.size())
 		for ordem_cacador in range(cacadores_aptos.size()):
 			var indice_membro := cacadores_aptos[ordem_cacador]
 			var membro: Dictionary = membros_caca[indice_membro]
-			var papel := "pressionador"
-			if ordem_cacador == 0:
-				papel = "rastreador"
-			elif estrategia_caca == "interceptar" and ordem_cacador == 1:
-				papel = "interceptador"
-			elif cacadores_aptos.size() >= 3 and ordem_cacador == 1:
-				papel = "flanqueador"
-			membro["papelCacaAtual"] = papel
+			membro["papelCacaAtual"] = papeis_especie[ordem_cacador] if ordem_cacador < papeis_especie.size() else "acompanhar_sem_cercar"
 			membro["alvoCacaGrupoId"] = grupo_presa_id
 			membros_caca[indice_membro] = membro
 		predador["individuos"] = membros_caca
 		predador["formacaoTatica"] = {
 			"tipo":"caca_coordenada",
 			"estrategia":estrategia_caca,
+			"perfilCaca":perfil_caca,
 			"centroAlvo":{"x":centro_destino.x,"y":centro_destino.y},
 			"grupoAlvoId":grupo_presa_id,
 			"expiraUnix":agora_unix + 180,
