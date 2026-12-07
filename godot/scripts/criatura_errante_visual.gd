@@ -667,32 +667,43 @@ func _desenhar_silhueta_especie(cor: Color) -> void:
 		draw_circle(Vector2(-5, -7), 3.0, cor.lightened(0.25))
 		draw_circle(Vector2(5, -7), 3.0, cor.lightened(0.25))
 	else:
-		# Quadrúpedes e espécies não classificadas recebem corpo, cabeça e quatro patas.
+		# Quadrúpedes redistribuem o peso quando perdem um membro; cada pata é independente.
 		var fase_arrancada := _obter_progresso_corporal_ataque()
+		var desvio_apoio := _obter_desvio_apoio_quadrupede()
+		var compressao_tronco := absf(desvio_apoio) * 0.65
 		for lado in [-1.0, 1.0]:
+			var lado_nome := "esquerda" if lado < 0.0 else "direita"
 			var passo_idle := sin(_tempo_animacao * 9.0 + lado * PI) * 2.0
 			var passo_ataque := sin(fase_arrancada * TAU + (PI if lado < 0.0 else 0.0)) * 4.2
 			var passo := passo_ataque if _tempo_ataque_autonomo > 0.0 else passo_idle
-			var lado_nome := "esquerda" if lado < 0.0 else "direita"
-			var membro_dianteiro := _parte_indisponivel(["perna_dianteira_" + lado_nome, "pata_dianteira_" + lado_nome, "perna_dianteira", "pata_dianteira", "perna", "pata"])
-			var membro_traseiro := _parte_indisponivel(["perna_traseira_" + lado_nome, "pata_traseira_" + lado_nome, "perna_traseira", "pata_traseira", "perna", "pata"])
-			if not membro_dianteiro:
-				draw_line(Vector2(lado * 5, -2), Vector2(lado * 8 + passo, 4), contorno, 3.0)
-				draw_line(Vector2(lado * 5, -2), Vector2(lado * 8 + passo, 4), cor.darkened(0.18), 1.8)
-			if not membro_traseiro:
-				draw_line(Vector2(lado * 5, 2), Vector2(lado * 7 + passo, 11), contorno, 4.0)
-				draw_line(Vector2(lado * 5, 2), Vector2(lado * 7 + passo, 11), cor.darkened(0.18), 2.0)
-		draw_colored_polygon(PackedVector2Array([Vector2(-8, -3), Vector2(-5, -8), Vector2(5, -8), Vector2(9, -2), Vector2(7, 6), Vector2(-6, 6)]), contorno)
-		draw_colored_polygon(PackedVector2Array([Vector2(-6, -3), Vector2(-4, -6), Vector2(5, -6), Vector2(7, -2), Vector2(5, 4), Vector2(-5, 4)]), cor)
+			for dianteira in [true, false]:
+				var segmento := "dianteira" if dianteira else "traseira"
+				if _membro_quadrupede_indisponivel(segmento, lado_nome):
+					continue
+				# As patas preservadas do lado oposto ampliam o passo para compensar o apoio perdido.
+				var compensacao := absf(desvio_apoio) * (1.8 if dianteira else 2.4)
+				var extensao := passo + compensacao
+				var raiz := Vector2(lado * (5.0 if dianteira else 5.5), -2.0 if dianteira else 2.0)
+				var ponta := Vector2(lado * (8.0 if dianteira else 7.0) + extensao, 4.0 if dianteira else 11.0)
+				draw_line(raiz, ponta, contorno, 3.8 if not dianteira else 3.0)
+				draw_line(raiz, ponta, cor.darkened(0.18), 2.0 if not dianteira else 1.8)
+		var deslocamento_tronco := Vector2(desvio_apoio * 1.5, compressao_tronco)
+		var corpo_externo := PackedVector2Array([Vector2(-8, -3), Vector2(-5, -8), Vector2(5, -8), Vector2(9, -2), Vector2(7, 6), Vector2(-6, 6)])
+		var corpo_interno := PackedVector2Array([Vector2(-6, -3), Vector2(-4, -6), Vector2(5, -6), Vector2(7, -2), Vector2(5, 4), Vector2(-5, 4)])
+		for i in range(corpo_externo.size()):
+			corpo_externo[i] += deslocamento_tronco
+			corpo_interno[i] += deslocamento_tronco
+		draw_colored_polygon(corpo_externo, contorno)
+		draw_colored_polygon(corpo_interno, cor)
 		var abaixar_cabeca := 3.0 if _parte_preparacao_ataque == "chifres" else 0.0
 		var avancar_cabeca := 0.0
 		if animacao_mordida and _tempo_impacto_especial > 0.0:
 			avancar_cabeca = _obter_curva_corporal_ataque(fase_especial) * 7.5 * _multiplicador_parte_visual(["cabeca", "mandibula", "maxilar"])
 		elif animacao_investida and _tempo_impacto_especial > 0.0:
 			avancar_cabeca = _obter_envelope_corporal_ataque(fase_especial) * 4.0 * _multiplicador_parte_visual(["cabeca", "chifres", "mandibula"])
-		var cabeca := Vector2(7.0 + avancar_cabeca, -5.0 + abaixar_cabeca)
-		draw_line(Vector2(2, -2), cabeca + Vector2(-1, 1), contorno, 3.2)
-		draw_line(Vector2(2, -2), cabeca + Vector2(-1, 1), cor.darkened(0.14), 2.0)
+		var cabeca := Vector2(7.0 + avancar_cabeca + deslocamento_tronco.x, -5.0 + abaixar_cabeca + deslocamento_tronco.y)
+		draw_line(Vector2(2, -2) + deslocamento_tronco, cabeca + Vector2(-1, 1), contorno, 3.2)
+		draw_line(Vector2(2, -2) + deslocamento_tronco, cabeca + Vector2(-1, 1), cor.darkened(0.14), 2.0)
 		draw_circle(cabeca, 4.0 * escala, contorno)
 		draw_circle(cabeca + Vector2(1, 0), 2.8 * escala, cor.lightened(0.12))
 		if animacao_mordida and _tempo_impacto_especial > 0.0:
@@ -704,6 +715,34 @@ func _desenhar_silhueta_especie(cor: Color) -> void:
 	draw_circle(Vector2(8, -6), 1.5 * escala, Color("#f5dfaa"))
 	if eh_chefe:
 		draw_arc(Vector2.ZERO, 15.0 * escala, PI, TAU, 20, Color("#e7b66a", 0.9), 1.6, true)
+
+## Identifica uma pata específica sem transformar a perda de uma delas em amputação de todas.
+func _membro_quadrupede_indisponivel(segmento: String, lado: String) -> bool:
+	var aliases := [
+		"perna_%s_%s" % [segmento, lado],
+		"pata_%s_%s" % [segmento, lado],
+		"perna_%s_%s" % [lado, segmento],
+		"pata_%s_%s" % [lado, segmento]
+	]
+	if _parte_indisponivel(aliases):
+		return true
+	# IDs genéricos só valem quando o estado anatômico realmente foi salvo como genérico.
+	return _parte_indisponivel(["perna", "pata"])
+
+## Valor assinado: desloca o tronco para o lado com maior capacidade de apoio.
+func _obter_desvio_apoio_quadrupede() -> float:
+	var esquerda := 0
+	var direita := 0
+	for lado in ["esquerda", "direita"]:
+		for segmento in ["dianteira", "traseira"]:
+			if not _membro_quadrupede_indisponivel(segmento, lado):
+				if lado == "esquerda":
+					esquerda += 1
+				else:
+					direita += 1
+	if esquerda == direita:
+		return 0.0
+	return clampf(float(direita - esquerda) * 0.5, -1.0, 1.0)
 
 ## Cauda amputada não recebe impulso, mesmo que o indivíduo ainda tenha um evento de investida ativo.
 func obter_impulso_cauda_visual() -> float:
