@@ -129,7 +129,9 @@ static func avancar(grupo: Dictionary, delta_segundos: float, semente: int, perm
 		if formacao_ativa and deslocamento.length() > 6.0:
 			formacao_concluida = false
 		var velocidade_formacao := 18.0
-		if formacao_ativa:
+		if caca_ativa and estado_caca == "perseguindo":
+			velocidade_formacao = clampf(float(caca_jogador.get("velocidade", 30.0)), 12.0, 55.0)
+		elif formacao_ativa:
 			velocidade_formacao = 8.0 if tipo_formacao == "aproximacao_furtiva" else 24.0
 		var passo := velocidade_formacao * delta_segundos
 		if deslocamento.length() > passo and passo > 0.0:
