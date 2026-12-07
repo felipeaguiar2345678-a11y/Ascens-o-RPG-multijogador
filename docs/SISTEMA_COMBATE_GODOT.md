@@ -102,3 +102,8 @@ O alcance é validado antes da ação do jogador: ataques físicos comuns não a
 **Falha anatômica:** asas feridas podem ceder durante uma manobra; asa destruída/amputada força a queda. A altura e a gravidade anatômica determinam o dano, e a criatura recebe atordoamento por um ou dois turnos. O efeito de queda interrompe ataques aéreos pendentes. A apresentação de atordoamento inclina e desequilibra o corpo, sem calcular dano localmente.
 
 Os testes em teste_animacoes_corporais_criaturas.gd cobrem decisões de voo, alcance, queda, desaparecimento visual, retorno em altitude, metadados do evento e geração do efeito de fogo. Ainda é uma apresentação procedural 2D; não representa rig 3D, partículas volumétricas ou captura de animação final. A validação Godot/CI e a sessão multiplayer real permanecem pendentes.
+
+
+### Assinaturas aéreas por espécie
+
+O perfil de voo é resolvido por `SistemaVooCombate.obter_perfil_voo`, usando `perfilVoo` explícito quando definido, ou os campos de espécie, tipo corporal, porte e elemento. Dragões/wyverns ígneos anunciam `rajada_fogo`; dragões não ígneos usam `mergulho_dragao`; aves usam `rasante_ave`; planadores usam `mergulho_planador`; alados colossais usam `impacto_descendente`; demais alados usam `rasante_alado`. Cada perfil tem cadência e metadados de animação próprios. Os eventos continuam sendo validados e resolvidos pelo sistema de combate, e a camada visual apenas os reproduz.
