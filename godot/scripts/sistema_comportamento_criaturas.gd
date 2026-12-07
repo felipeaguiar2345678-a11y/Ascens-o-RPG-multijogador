@@ -234,6 +234,51 @@ static func ajustar_reacao_com_memoria(decisao_atual: Dictionary, tem_rota_segur
 		"motivo":"O grupo reconheceu uma ameaça encontrada anteriormente e mudou sua resposta com base na experiência."
 	}
 
+## Reconhece táticas recorrentes de uma espécie predadora no mesmo ecossistema e bioma.
+## A memória expira após sete dias e nunca generaliza a estratégia para outras espécies.
+static func avaliar_contratativa_predador(memoria: Array, especie_predadora_id: String, ecossistema_id: String, bioma: String, agora_unix: int) -> Dictionary:
+	if especie_predadora_id.is_empty() or ecossistema_id.is_empty() or bioma.is_empty() or agora_unix <= 0:
+		return {"aprendeu":false,"taticaPredador":"","contratativa":"","experiencias":0}
+	var pesos := {}
+	var experiencias := 0
+	var ultima_hora := 0
+	for registro in memoria:
+		if not (registro is Dictionary):
+			continue
+		if str(registro.get("especiePredadoraId", "")) != especie_predadora_id or str(registro.get("ecossistemaId", "")) != ecossistema_id or str(registro.get("bioma", "")) != bioma:
+			continue
+		var horario := int(registro.get("horarioUnix", 0))
+		if horario <= 0 or horario > agora_unix or agora_unix - horario > 604800:
+			continue
+		var tatica := str(registro.get("estrategiaObservada", ""))
+		if tatica not in ["emboscar", "cercar", "interceptar", "perseguir", "atacar_isolado"]:
+			continue
+		pesos[tatica] = int(pesos.get(tatica, 0)) + 1
+		experiencias += 1
+		ultima_hora = maxi(ultima_hora, horario)
+	if experiencias == 0:
+		return {"aprendeu":false,"taticaPredador":"","contratativa":"","experiencias":0}
+	var tatica_escolhida := ""
+	var maior_peso := 0
+	for tatica in pesos:
+		var peso := int(pesos[tatica])
+		if peso > maior_peso:
+			maior_peso = peso
+			tatica_escolhida = str(tatica)
+	var contratativa := ""
+	match tatica_escolhida:
+		"emboscar":
+			contratativa = "vigilia_antecipada"
+		"cercar":
+			contratativa = "romper_cerco"
+		"interceptar":
+			contratativa = "mudar_trajeto"
+		"perseguir":
+			contratativa = "manter_coesao"
+		"atacar_isolado":
+			contratativa = "proteger_individuos_isolados"
+	return {"aprendeu":not contratativa.is_empty(),"taticaPredador":tatica_escolhida,"contratativa":contratativa,"experiencias":experiencias,"confianca":snappedf(clampf(float(maior_peso) * 0.2, 0.0, 0.8), 0.01),"ultimaExperienciaUnix":ultima_hora}
+
 ## Aprende com tentativas reais de caça, limitando o conhecimento ao mesmo alvo ecológico.
 ## Perda de rastro favorece rastreamento; fuga migratória favorece interceptação apenas com bando suficiente.
 ## Memórias herdadas têm peso menor e nunca são tratadas como experiência direta.
