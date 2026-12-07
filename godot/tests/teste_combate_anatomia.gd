@@ -3,6 +3,7 @@ extends SceneTree
 const SistemaCombate = preload("res://scripts/sistema_combate.gd")
 const SistemaCombateCooperativo = preload("res://scripts/sistema_combate_cooperativo.gd")
 const SistemaDrops = preload("res://scripts/sistema_drops.gd")
+const IntegridadeAnatomica = preload("res://scripts/sistema_integridade_anatomica.gd")
 
 func _initialize() -> void:
 	var inimigo := {
@@ -147,7 +148,30 @@ func _initialize() -> void:
 	if recompensa_individual_com_anatomia[0].get("partesDanificadas", []) != ["penas"]:
 		_falhar("O encontro cooperativo de um único indivíduo deve correlacionar o ID da espécie e do indivíduo.")
 		return
-	print("OK: dano anatômico do combate alimenta a regra de drops.")
+
+	var dragao := {
+		"id":"dragao_teste", "nome":"Dragão de Teste", "vida":100, "vidaMaxima":100,
+		"partesCorporais":["cauda"],
+		"anatomia":{"configuracaoPartes":{"cauda":{"resistencia":10,"podeSerAmputada":true}}}
+	}
+	var rng_dragao := RandomNumberGenerator.new()
+	rng_dragao.seed = 12
+	var cauda_danificada := IntegridadeAnatomica.aplicar_impacto(dragao, 13, rng_dragao, [])
+	if not IntegridadeAnatomica.parte_inutilizada(cauda_danificada, "cauda"):
+		_falhar("Uma cauda amputada precisa ficar inutilizada no estado autoritativo.")
+		return
+	if IntegridadeAnatomica.ataque_disponivel(cauda_danificada, {"id":"chicotada","parteNecessaria":"cauda"}):
+		_falhar("O dragão não pode continuar usando ataques que dependem da cauda amputada.")
+		return
+	var perna := {"id":"fera_pernas","vida":100,"vidaMaxima":100,"partesCorporais":["perna_dianteira"],"anatomia":{"configuracaoPartes":{"perna_dianteira":{"resistencia":10}}}}
+	var perna_danificada := IntegridadeAnatomica.aplicar_impacto(perna, 10, rng_dragao, [])
+	if IntegridadeAnatomica.multiplicador_ataque(perna_danificada) >= 1.0 or IntegridadeAnatomica.multiplicador_agilidade(perna_danificada) >= 1.0:
+		_falhar("Uma perna destruída precisa reduzir capacidade de ataque e agilidade.")
+		return
+	if perna_danificada.has("barraIntegridade") or perna_danificada.has("percentualParte"):
+		_falhar("A condição anatômica não deve criar indicadores numéricos para o jogador.")
+		return
+	print("OK: dano anatômico, incapacidade de ataques dependentes, penalidades e drops aprovados.")
 	quit(0)
 
 func _falhar(mensagem: String) -> void:
