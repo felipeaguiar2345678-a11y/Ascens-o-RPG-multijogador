@@ -29,6 +29,12 @@ var _marcas_destruicao_cenario: Array[Dictionary] = []
 var dados_visuais_jogador: Dictionary = {}
 var equipamentos_visuais_jogador: Dictionary = {}
 var _apresentacao_arma_batalha: Node2D
+var _arma_mao_secundaria_batalha: Node2D
+var _arma_boca_santoryu: Node2D
+var _santoryu_ativo := false
+var _saque_arma_ativo := false
+var _tempo_saque_arma := 0.0
+const DURACAO_SAQUE_ARMA := 0.92
 var _visuais_criaturas_compartilhados: Dictionary = {}
 var _eventos_anatomicos_processados: Dictionary = {}
 var _efeitos_aereos_visuais: Array[Dictionary] = []
@@ -46,6 +52,16 @@ func _ready() -> void:
 	add_child(_apresentacao_arma_batalha)
 	_apresentacao_arma_batalha.configurar("", "costas")
 	_apresentacao_arma_batalha.visible = false
+	_arma_mao_secundaria_batalha = APRESENTACAO_ARMA.new()
+	_arma_mao_secundaria_batalha.name = "ArmaRealEquipadaMaoSecundaria"
+	_arma_mao_secundaria_batalha.z_index = 6
+	add_child(_arma_mao_secundaria_batalha)
+	_arma_mao_secundaria_batalha.visible = false
+	_arma_boca_santoryu = APRESENTACAO_ARMA.new()
+	_arma_boca_santoryu.name = "KatanaSantoryuNaBoca"
+	_arma_boca_santoryu.z_index = 8
+	add_child(_arma_boca_santoryu)
+	_arma_boca_santoryu.visible = false
 	set_process(true)
 	resized.connect(_atualizar_visuais_compartilhados)
 
@@ -390,6 +406,11 @@ func _process(delta: float) -> void:
 	_tempo += delta
 	_atualizar_visuais_compartilhados()
 	_tempo_efeito += delta
+	if _saque_arma_ativo:
+		_tempo_saque_arma += delta
+		if _tempo_saque_arma >= DURACAO_SAQUE_ARMA:
+			_tempo_saque_arma = DURACAO_SAQUE_ARMA
+			_saque_arma_ativo = false
 	_atualizar_posicao_arma_batalha()
 	_tempo_suprema += delta
 	_tempo_arma_normal += delta
@@ -1553,22 +1574,56 @@ func _carregar_arma_batalha() -> void:
 	if not is_instance_valid(_apresentacao_arma_batalha):
 		return
 	var arma_id := str(equipamentos_visuais_jogador.get("mao_principal", ""))
-	_apresentacao_arma_batalha.configurar(arma_id, "costas")
+	var configuracao_santoryu := APRESENTACAO_ARMA.obter_configuracao_santoryu(arma_id)
+	_santoryu_ativo = not configuracao_santoryu.is_empty()
+	if _santoryu_ativo:
+		_apresentacao_arma_batalha.configurar(str(configuracao_santoryu.mao_principal), "direita")
+		_arma_mao_secundaria_batalha.configurar(str(configuracao_santoryu.mao_secundaria), "esquerda")
+		_arma_boca_santoryu.configurar(str(configuracao_santoryu.boca), "frente")
+		_arma_mao_secundaria_batalha.visible = true
+		_arma_boca_santoryu.visible = true
+	else:
+		_apresentacao_arma_batalha.configurar(arma_id, "direita")
+		_arma_mao_secundaria_batalha.visible = false
+		_arma_boca_santoryu.visible = false
 	_apresentacao_arma_batalha.visible = not arma_id.is_empty()
+	_tempo_saque_arma = 0.0
+	_saque_arma_ativo = not arma_id.is_empty()
 
 func _atualizar_posicao_arma_batalha() -> void:
-	if not is_instance_valid(_apresentacao_arma_batalha):
-		return
-	if not _apresentacao_arma_batalha.visible:
+	if not is_instance_valid(_apresentacao_arma_batalha) or not _apresentacao_arma_batalha.visible:
 		return
 	var posicao_heroi := Vector2(size.x * 0.25, size.y * 0.66 + sin(_tempo * 3.0) * 1.5)
 	var escala_corpo := obter_escala_corporal_batalha(str(dados_visuais_jogador.get("racaId", "humano"))).x
+	var progresso_saque := clampf(_tempo_saque_arma / DURACAO_SAQUE_ARMA, 0.0, 1.0)
+	var curva_saque := progresso_saque * progresso_saque * (3.0 - 2.0 * progresso_saque)
 	var membros := obter_pose_membros_batalha(_tempo, _tempo_arma_normal, _tempo_suprema, _impacto, _tipo_efeito)
-	var angulo_braco_direito := float(membros.get("braco_direito", 0.12))
-	var geometria_mao := obter_geometria_membro_articulado(Vector2(8, -7), angulo_braco_direito, 17.0)
-	var posicao_mao: Vector2 = geometria_mao["extremidade"]
+	var angulo_base_direito := float(membros.get("braco_direito", 0.12))
+	var impulso_saque := sin(progresso_saque * PI)
+	var angulo_braco_direito := angulo_base_direito - impulso_saque * 0.92
+	var geometria_mao_direita := obter_geometria_membro_articulado(Vector2(8, -7), angulo_braco_direito, 17.0)
+	var posicao_mao_direita: Vector2 = geometria_mao_direita["extremidade"]
+	var ponto_mao_direita := posicao_heroi + posicao_mao_direita * escala_corpo
+	var bainha_costas := posicao_heroi + Vector2(-9, -17) * escala_corpo
 	_apresentacao_arma_batalha.scale = Vector2.ONE * escala_corpo
-	_apresentacao_arma_batalha.ancorar_na_mao(posicao_heroi + posicao_mao * escala_corpo, angulo_braco_direito)
+	_apresentacao_arma_batalha.ancorar_na_mao(ponto_mao_direita, angulo_braco_direito, 0.12, progresso_saque)
+	if _saque_arma_ativo:
+		_apresentacao_arma_batalha.position = bainha_costas.lerp(ponto_mao_direita, curva_saque)
+	if _santoryu_ativo and is_instance_valid(_arma_mao_secundaria_batalha) and is_instance_valid(_arma_boca_santoryu):
+		var angulo_base_esquerdo := float(membros.get("braco_esquerdo", -0.12))
+		var angulo_braco_esquerdo := angulo_base_esquerdo + impulso_saque * 0.86
+		var geometria_mao_esquerda := obter_geometria_membro_articulado(Vector2(-8, -7), angulo_braco_esquerdo, 17.0)
+		var ponto_mao_esquerda := posicao_heroi + Vector2(geometria_mao_esquerda["extremidade"]) * escala_corpo
+		_arma_mao_secundaria_batalha.scale = Vector2.ONE * escala_corpo
+		_arma_mao_secundaria_batalha.ancorar_na_mao(ponto_mao_esquerda, angulo_braco_esquerdo, -0.12, progresso_saque)
+		if _saque_arma_ativo:
+			_arma_mao_secundaria_batalha.position = (posicao_heroi + Vector2(-7, -17) * escala_corpo).lerp(ponto_mao_esquerda, curva_saque)
+		var ponto_boca := posicao_heroi + Vector2(7, -22) * escala_corpo
+		var bainha_boca := posicao_heroi + Vector2(3, -7) * escala_corpo
+		_arma_boca_santoryu.scale = Vector2.ONE * escala_corpo
+		_arma_boca_santoryu.ancorar_na_mao(ponto_boca, 0.12, 0.12, progresso_saque)
+		if _saque_arma_ativo:
+			_arma_boca_santoryu.position = bainha_boca.lerp(ponto_boca, curva_saque)
 
 func _obter_cor_pele_batalha() -> Color:
 	match str(dados_visuais_jogador.get("racaId", "humano")):
