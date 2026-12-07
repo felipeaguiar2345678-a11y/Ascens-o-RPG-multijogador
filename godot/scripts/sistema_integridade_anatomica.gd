@@ -75,6 +75,9 @@ static func aplicar_impacto(criatura: Dictionary, dano: int, rng: RandomNumberGe
 			var visual_bruto: Variant = cfg.get("visualFragmento", {})
 			if visual_bruto is Dictionary and not visual_bruto.is_empty():
 				evento["visualFragmento"] = visual_bruto.duplicate(true)
+			var reacao_bruta: Variant = cfg.get("reacaoVisual", {})
+			if reacao_bruta is Dictionary and not reacao_bruta.is_empty():
+				evento["reacaoVisual"] = reacao_bruta.duplicate(true)
 		eventos.append(evento)
 		r["eventosAnatomicos"] = eventos.slice(maxi(0, eventos.size() - 20))
 	return r
