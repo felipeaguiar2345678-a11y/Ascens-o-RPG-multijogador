@@ -671,6 +671,7 @@ func avancar_perseguicoes(delta_segundos: float, agora_unix: int, recuperar_offl
 			houve_mudanca = true
 			continue
 		var presa: Dictionary = grupos[alvo_id]
+		predador = _reorganizar_papeis_caca(predador, alvo_id, agora_unix)
 		var delta_perseguicao := delta_segundos
 		if recuperar_offline:
 			var ultima_perseguicao := int(perseguicao.get("ultimaAtualizacaoUnix", perseguicao.get("iniciadaUnix", agora_unix)))
@@ -1037,6 +1038,46 @@ func reagir_ameaca_ecologica(grupo_presa_id: String, grupo_predador_id: String, 
 	if not _gravar_banco(banco):
 		return {"ok":false,"erro":"Não foi possível persistir a reação da presa."}
 	return {"ok":true,"acao":acao,"grupo":presa.duplicate(true),"reacao":decisao}
+
+
+## Reorganiza a equipe quando um caçador morre, fica incapacitado ou deixa de ser elegível.
+## O papel de interceptador só existe quando a estratégia e o tamanho do bando permitem.
+func _reorganizar_papeis_caca(predador: Dictionary, grupo_alvo_id: String, agora_unix: int) -> Dictionary:
+	var perseguicao: Dictionary = predador.get("perseguicaoAtual", {})
+	var formacao: Dictionary = predador.get("formacaoTatica", {})
+	if str(formacao.get("tipo", "")) != "caca_coordenada":
+		return predador
+	var membros: Array = predador.get("individuos", []).duplicate(true)
+	var aptos: Array[int] = []
+	for i in range(membros.size()):
+		var membro: Dictionary = membros[i]
+		var estado := str(membro.get("estadoFisico", membro.get("estadoMundo", ""))).to_lower()
+		if bool(membro.get("vivo", true)) and not bool(membro.get("domesticado", false)) and not bool(membro.get("incapacitado", false)) and not bool(membro.get("desmaiado", false)) and estado not in ["incapacitado", "desmaiado"] and str(membro.get("faseVida", "adulto")) != "filhote":
+			aptos.append(i)
+	for i in range(membros.size()):
+		var membro: Dictionary = membros[i]
+		membro.erase("papelCacaAtual")
+		if str(membro.get("alvoCacaGrupoId", "")) == grupo_alvo_id:
+			membro.erase("alvoCacaGrupoId")
+		membros[i] = membro
+	for ordem in range(aptos.size()):
+		var indice := aptos[ordem]
+		var membro: Dictionary = membros[indice]
+		var papel := "pressionador"
+		if ordem == 0:
+			papel = "rastreador"
+		elif str(perseguicao.get("estrategia", "perseguir")) == "interceptar" and ordem == 1 and aptos.size() >= 2:
+			papel = "interceptador"
+		elif aptos.size() >= 3 and ordem == 1:
+			papel = "flanqueador"
+		membro["papelCacaAtual"] = papel
+		membro["alvoCacaGrupoId"] = grupo_alvo_id
+		membros[indice] = membro
+	predador["individuos"] = membros
+	formacao["papeisAtribuidos"] = aptos.size()
+	formacao["atualizadaUnix"] = agora_unix
+	predador["formacaoTatica"] = formacao
+	return predador
 
 
 ## Registra aprendizado somente após uma caçada real que terminou em fuga ou perda de rastro.
