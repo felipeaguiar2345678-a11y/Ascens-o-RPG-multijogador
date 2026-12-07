@@ -526,7 +526,7 @@ static func obter_familia_visual_dados(dados: Dictionary) -> String:
 		return "aquatico"
 	if _perfil_contem_termos(perfil, ["aquatico", "marinho", "peixe", "oceano"]):
 		return "aquatico"
-	if _perfil_contem_termos(perfil, ["drag", "rept", "serp"]):
+	if _perfil_contem_termos(perfil, ["drag", "drake", "wyvern", "rept", "serp"]):
 		return "reptil"
 	if _perfil_contem_termos(perfil, ["inset", "arac", "aranh", "insect"]):
 		return "inseto"
