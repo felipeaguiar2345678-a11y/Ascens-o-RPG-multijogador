@@ -15,6 +15,10 @@ func _initialize() -> void:
 	var grupos = RepositorioGrupos.new("user://teste_grupos_carcacas_" + sufixo + ".json", criaturas)
 	var presa := _criar_especie("presa_carcaca", "grupo_presa_carcaca", {})
 	presa["ecologia"]["carcaca"] = {"unidades":4.0,"decomposicaoPorDia":1.0}
+	var predador := _criar_especie("predador_carcaca", "grupo_predador_carcaca", {
+		"especiesPresas":["presa_carcaca"],
+		"perfilCaca":"bando_terrestre"
+	})
 	var necrófago := _criar_especie("necro_carcaca", "grupo_necro_carcaca", {
 		"especiesNecrófagas":["presa_carcaca"],
 		"consumoCarcacaPorIndividuoDia":3.0
@@ -25,12 +29,42 @@ func _initialize() -> void:
 		_falhar("Não registrou a dieta necrófaga."); return
 	var grupo_presa := grupos.criar_grupo_para_criatura("presa_carcaca", 1000)
 	var grupo_necro := grupos.criar_grupo_para_criatura("necro_carcaca", 1000)
-	if not bool(grupo_presa.get("ok", false)) or not bool(grupo_necro.get("ok", false)):
+	var grupo_predador := grupos.criar_grupo_para_criatura("predador_carcaca", 1000)
+	if not bool(grupo_presa.get("ok", false)) or not bool(grupo_necro.get("ok", false)) or not bool(grupo_predador.get("ok", false)):
 		_falhar("Não criou os grupos ecológicos de teste."); return
 	var individuo_presa: Dictionary = grupo_presa["grupo"]["individuos"][0]
+	var banco_cacada: Dictionary = grupos._ler_banco()
+	var predadores_teste: Dictionary = banco_cacada["grupos"]["grupo_predador_carcaca"].duplicate(true)
+	var presa_teste: Dictionary = banco_cacada["grupos"]["grupo_presa_carcaca"].duplicate(true)
+	var membros_predadores: Array = predadores_teste.get("individuos", []).duplicate(true)
+	for indice_membro in range(membros_predadores.size()):
+		var membro: Dictionary = membros_predadores[indice_membro].duplicate(true)
+		membro["alvoCacaGrupoId"] = "grupo_presa_carcaca"
+		membro["papelCacaAtual"] = "pressionador"
+		membros_predadores[indice_membro] = membro
+	predadores_teste["individuos"] = membros_predadores
+	predadores_teste["perseguicaoAtual"] = {"grupoAlvoId":"grupo_presa_carcaca","estado":"confronto_iniciado","ultimoAlvoIndividuoId":str(individuo_presa["individuoId"]),"estrategia":"perseguir"}
+	presa_teste["ultimoConfrontoEcologico"] = {"grupoPredadorId":"grupo_predador_carcaca","individuoAlvoId":str(individuo_presa["individuoId"]),"horarioUnix":1000}
+	banco_cacada["grupos"]["grupo_predador_carcaca"] = predadores_teste
+	banco_cacada["grupos"]["grupo_presa_carcaca"] = presa_teste
+	if not grupos._gravar_banco(banco_cacada):
+		_falhar("Não preparou o confronto ecológico persistente."); return
 	var morte := grupos.aplicar_dano_ecologico("grupo_presa_carcaca", str(individuo_presa["individuoId"]), 100000, 1000)
 	if not bool(morte.get("ok", false)) or not bool(morte.get("morreu", false)):
 		_falhar("A morte não gerou uma carcaça persistente."); return
+	var predador_apos_cacada: Dictionary = grupos.obter_grupo("grupo_predador_carcaca")
+	var individuos_apos_cacada: Array = predador_apos_cacada.get("individuos", [])
+	var individuos_com_aprendizado := 0
+	for membro_apos_cacada in individuos_apos_cacada:
+		if str(membro_apos_cacada.get("alvoCacaGrupoId", "")) != "grupo_presa_carcaca":
+			continue
+		var memoria_caca: Array = membro_apos_cacada.get("historicoExperienciasCaca", [])
+		var personalidade_caca: Dictionary = membro_apos_cacada.get("personalidadeCaca", {})
+		if memoria_caca.size() != 1 or str(memoria_caca.back().get("resultado", "")) != "cacada_limpa" or float(personalidade_caca.get("coragem", 1.0)) <= 1.0:
+			_falhar("O abate ecológico não ensinou uma caçada limpa aos participantes individuais."); return
+		individuos_com_aprendizado += 1
+	if individuos_com_aprendizado < 1 or str(predador_apos_cacada.get("perseguicaoAtual", {}).get("estado", "")) != "presa_derrotada":
+		_falhar("O resultado da perseguição não foi encerrado como presa derrotada."); return
 	var ciclo := grupos.processar_carcacas_ecologicas(87400)
 	if not bool(ciclo.get("ok", false)):
 		_falhar("Falhou ao processar decomposição e consumo."); return
