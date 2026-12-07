@@ -502,6 +502,57 @@ static func obter_forma_rastro_visual_dados(dados: Dictionary) -> String:
 	return "pata"
 
 
+## Ajusta a pegada à anatomia atual. A marca nunca inventa um apoio que foi amputado.
+static func obter_detalhes_rastro_visual_dados(dados: Dictionary, lado: String) -> Dictionary:
+	var forma := obter_forma_rastro_visual_dados(dados)
+	var anatomia_bruta: Variant = dados.get("estadoAnatomicoPartes", dados.get("estado_anatomico_partes", {}))
+	var anatomia: Dictionary = anatomia_bruta if anatomia_bruta is Dictionary else {}
+	var lado_alvo := lado.to_lower()
+	var membros_lado := 0
+	var membros_indisponiveis := 0
+	var membro_ferido := false
+	var garra_ferida := false
+	var corpo_serpente_ferido := false
+	for chave in anatomia:
+		var nome := str(chave).to_lower()
+		var bruto: Variant = anatomia[chave]
+		var parte: Dictionary = bruto if bruto is Dictionary else {}
+		var estado := str(parte.get("estado", "integro")).to_lower()
+		var indisponivel := estado in ["destruido", "amputado"]
+		var ferido := estado in ["ferido", "comprometido", "danificado", "quebrado"]
+		var eh_membro := _perfil_contem_termos(nome, ["perna", "pata", "membro", "garra", "claw"])
+		var corresponde_lado := (lado_alvo == "esquerda" and _perfil_contem_termos(nome, ["esquerda", "left"])) or (lado_alvo == "direita" and _perfil_contem_termos(nome, ["direita", "right"]))
+		if eh_membro and corresponde_lado:
+			membros_lado += 1
+			if indisponivel:
+				membros_indisponiveis += 1
+			elif ferido:
+				membro_ferido = true
+		if _perfil_contem_termos(nome, ["garra", "claw"]) and (indisponivel or ferido):
+			garra_ferida = true
+		if forma == "serpente" and _perfil_contem_termos(nome, ["corpo", "escama", "dorso", "cauda", "pele"]) and ferido:
+			corpo_serpente_ferido = true
+	var resultado := {
+		"forma":forma,
+		"lado":lado_alvo,
+		"peso":0.0,
+		"irregularidade":0.0,
+		"emitir":true
+	}
+	if membros_lado > 0 and membros_indisponiveis >= membros_lado:
+		resultado["forma"] = "arrasto"
+		resultado["irregularidade"] = 0.85
+	elif membro_ferido:
+		resultado["irregularidade"] = 0.45
+	if forma == "serpente" and corpo_serpente_ferido:
+		resultado["irregularidade"] = maxf(float(resultado["irregularidade"]), 0.7)
+	if forma == "garra" and garra_ferida:
+		resultado["forma"] = "garra_danificada"
+		resultado["irregularidade"] = maxf(float(resultado["irregularidade"]), 0.65)
+	resultado["peso"] = float(resultado["irregularidade"])
+	return resultado
+
+
 func _atualizar_marcas_pisadas_visuais(delta: float) -> void:
 	for i in range(_marcas_pisadas_visuais.size() - 1, -1, -1):
 		_marcas_pisadas_visuais[i]["tempo"] = float(_marcas_pisadas_visuais[i].get("tempo", 0.0)) + delta
@@ -519,16 +570,19 @@ func _atualizar_marcas_pisadas_visuais(delta: float) -> void:
 		_distancia_passo_visual -= passo_minimo
 		var lado := -1.0 if _indice_pata_passo_visual % 2 == 0 else 1.0
 		_indice_pata_passo_visual += 1
-		var rastro := obter_forma_rastro_visual_dados({
-			"especieId":especie_id, "tipoCorpo":tipo_corpo, "habitat":habitat, "bioma":bioma, "ecossistemaId":ecossistema_id
-		})
+		var lado_nome := "esquerda" if lado < 0.0 else "direita"
+		var detalhes := obter_detalhes_rastro_visual_dados({
+			"especieId":especie_id, "tipoCorpo":tipo_corpo, "habitat":habitat, "bioma":bioma,
+			"ecossistemaId":ecossistema_id, "estadoAnatomicoPartes":estado_anatomico_partes
+		}, lado_nome)
 		var recuo := Vector2(-5.5, lado * 5.0).rotated(rotation)
 		_marcas_pisadas_visuais.append({
 			"posicao":global_position + recuo,
 			"tempo":0.0,
 			"lado":lado,
-			"peso":clampf(float(_obter_perfil_inercia_visual().get("massa", 1.0)) / 2.8, 0.25, 1.0),
-			"forma":rastro,
+			"peso":clampf(float(_obter_perfil_inercia_visual().get("massa", 1.0)) / 2.8, 0.25, 1.0) + float(detalhes.get("peso", 0.0)),
+			"forma":str(detalhes.get("forma", "pata")),
+			"irregularidade":float(detalhes.get("irregularidade", 0.0)),
 			"terreno":particulas,
 			"direcao":_velocidade_visual.angle() - rotation
 		})
@@ -546,6 +600,7 @@ func _desenhar_marcas_pisadas_visuais() -> void:
 		var peso: float = float(marca.get("peso", 0.5))
 		var centro := to_local(marca.get("posicao", global_position))
 		var forma := str(marca.get("forma", "pata"))
+		var irregularidade := clampf(float(marca.get("irregularidade", 0.0)), 0.0, 1.0)
 		var material := str(marca.get("terreno", "lama"))
 		var cor_marca := Color("#51402f", 0.42)
 		if material == "neve":
@@ -557,18 +612,24 @@ func _desenhar_marcas_pisadas_visuais() -> void:
 		var cor := Color(cor_marca, cor_marca.a * intensidade)
 		var angulo := float(marca.get("direcao", 0.0))
 		if forma == "serpente":
-			# O rastro sinuoso une marcas sucessivas, em vez de fingir patas.
+			# Ferimentos no ventre/dorso deixam a trilha quebrada e assimétrica.
 			if indice > 0:
 				var anterior: Dictionary = _marcas_pisadas_visuais[indice - 1]
 				if str(anterior.get("forma", "")) == "serpente":
 					var ponto_anterior := to_local(anterior.get("posicao", global_position))
 					var largura_rastro := 1.5 + peso * 1.6
-					draw_line(ponto_anterior, centro, cor, largura_rastro, true)
-			var ondulacao := sin(float(marca.get("tempo", 0.0)) * 3.0 + float(indice) * 0.65) * (1.4 + peso)
-			draw_line(centro + Vector2(-3.0, ondulacao - 1.0).rotated(angulo), centro + Vector2(3.0, ondulacao + 1.0).rotated(angulo), cor.lightened(0.12), 1.3 + peso, true)
+					if irregularidade < 0.55 or indice % 2 == 0:
+						draw_line(ponto_anterior, centro, cor, largura_rastro, true)
+			var ondulacao := sin(float(marca.get("tempo", 0.0)) * 3.0 + float(indice) * 0.65) * (1.4 + peso + irregularidade * 2.2)
+			var deslocamento := Vector2(0.0, ondulacao + irregularidade * 1.8)
+			draw_line(centro + (Vector2(-3.0, -1.0) + deslocamento).rotated(angulo), centro + (Vector2(3.0, 1.0) + deslocamento).rotated(angulo), cor.lightened(0.12), 1.3 + peso, true)
 			continue
 		draw_set_transform(centro, angulo, Vector2.ONE)
-		if forma == "ave":
+		if forma == "arrasto":
+			# O coto toca o solo: deixa um sulco curto, não uma pegada completa.
+			draw_line(Vector2(-3.5, 0.0), Vector2(4.5, 1.2 + irregularidade), cor, 1.6 + peso * 0.45, true)
+			draw_circle(Vector2(-2.5, 0.0), 1.0 + peso * 0.25, cor)
+		elif forma == "ave":
 			# Três dedos compridos e um dedo posterior curto.
 			draw_circle(Vector2.ZERO, 1.25 + peso * 0.45, cor)
 			for dedo in [-1.0, 0.0, 1.0]:
@@ -580,12 +641,15 @@ func _desenhar_marcas_pisadas_visuais() -> void:
 				for frente in [-1.0, 1.0]:
 					draw_circle(Vector2(frente * 1.8, lado_pata * (2.0 + peso)), 1.0 + peso * 0.35, cor)
 				draw_circle(Vector2(0, lado_pata * (3.8 + peso)), 0.8 + peso * 0.25, cor)
-		elif forma == "garra":
-			# Almofada larga com três marcas de garras na direção do avanço.
+		elif forma == "garra" or forma == "garra_danificada":
+			# Almofada larga; garras quebradas deixam somente os sulcos preservados.
 			draw_set_transform(Vector2(-0.5, 0), 0.0, Vector2(2.2 + peso, 1.7 + peso * 0.5))
 			draw_circle(Vector2.ZERO, 1.0, cor)
 			draw_set_transform(centro, angulo, Vector2.ONE)
-			for garra in [-1.0, 0.0, 1.0]:
+			var garras := [-1.0, 0.0, 1.0]
+			if forma == "garra_danificada":
+				garras = [-1.0, 1.0] if irregularidade > 0.8 else [0.0, 1.0]
+			for garra in garras:
 				draw_line(Vector2(0.8, garra * 1.25), Vector2(4.0 + peso, garra * 1.9), cor, 1.0 + peso * 0.3, true)
 		else:
 			draw_set_transform(centro, 0.0, Vector2(2.0 + peso * 1.8, 1.2 + peso))
