@@ -1047,6 +1047,51 @@ func registrar_sobrevivencia_combate(grupo_id: String, individuo_id: String, enc
 		if not encontrado:
 			memoria_hostil.append({"uid":uid,"primeiraAmeacaUnix":instante,"ultimaAmeacaUnix":instante,"encontros":1})
 	alvo["memoriaAmeacasJogadores"] = memoria_hostil.slice(maxi(0, memoria_hostil.size() - 20))
+	# O sobrevivente transmite um alerta limitado aos membros vivos do próprio grupo.
+	# O relato não transfere a raiva pessoal: os aliados reconhecem o UID, mas não
+	# iniciam hostilidade automática sem uma experiência direta ou outra motivação.
+	var memoria_grupo: Array = grupo.get("memoriaAmeacasJogadores", []).duplicate(true) if grupo.get("memoriaAmeacasJogadores", []) is Array else []
+	for uid in uids_validos:
+		var indice_memoria_grupo := -1
+		for indice_memoria in range(memoria_grupo.size()):
+			if str(memoria_grupo[indice_memoria].get("uid", "")) == uid:
+				indice_memoria_grupo = indice_memoria
+				break
+		var relato := {
+			"uid":uid, "origemAprendizado":"experiencia_direta",
+			"origemIndividuoId":individuo_id, "ultimaAmeacaUnix":instante,
+			"expiraUnix":instante + 86400, "encontros":1
+		}
+		if indice_memoria_grupo >= 0:
+			var memoria_existente: Dictionary = memoria_grupo[indice_memoria_grupo]
+			relato["primeiraAmeacaUnix"] = int(memoria_existente.get("primeiraAmeacaUnix", instante))
+			relato["encontros"] = mini(999, int(memoria_existente.get("encontros", 0)) + 1)
+			memoria_grupo[indice_memoria_grupo] = relato
+		else:
+			relato["primeiraAmeacaUnix"] = instante
+			memoria_grupo.append(relato)
+	grupo["memoriaAmeacasJogadores"] = memoria_grupo.slice(maxi(0, memoria_grupo.size() - 20))
+	for indice_membro in range(individuos.size()):
+		if indice_membro == indice_alvo:
+			continue
+		var membro: Dictionary = individuos[indice_membro].duplicate(true)
+		if not bool(membro.get("vivo", false)) or bool(membro.get("domesticado", false)):
+			continue
+		var memoria_membro: Array = membro.get("memoriaAmeacasJogadores", []).duplicate(true) if membro.get("memoriaAmeacasJogadores", []) is Array else []
+		for uid in uids_validos:
+			var existe_relato := false
+			for registro_membro in memoria_membro:
+				if str(registro_membro.get("uid", "")) == uid and str(registro_membro.get("origemAprendizado", "")) == "relato_grupo":
+					existe_relato = true
+					break
+			if not existe_relato:
+				memoria_membro.append({
+					"uid":uid, "origemAprendizado":"relato_grupo",
+					"origemIndividuoId":individuo_id, "ultimaAmeacaUnix":instante,
+					"expiraUnix":instante + 86400, "confianca":0.55
+				})
+		membro["memoriaAmeacasJogadores"] = memoria_membro.slice(maxi(0, memoria_membro.size() - 20))
+		individuos[indice_membro] = membro
 	var personalidade: Dictionary = alvo.get("personalidadeIndividual", {}).duplicate(true) if alvo.get("personalidadeIndividual", {}) is Dictionary else {}
 	personalidade["agressividade"] = clampf(float(personalidade.get("agressividade", 1.0)) + 0.08, 0.70, 1.50)
 	alvo["personalidadeIndividual"] = personalidade
