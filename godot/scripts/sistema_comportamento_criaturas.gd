@@ -368,6 +368,23 @@ static func _resultado(estado: String, motivo: String, multiplicador_velocidade:
 
 ## Percepção de jogadores: a criatura só reage a sinais que sua espécie consegue perceber.
 ## A função não inicia combate; ela devolve uma decisão para o controlador autoritativo do mundo.
+## Janela curta de reação antes de um ataque autônomo.
+## A emboscada tem uma revelação mais rápida; o ataque aberto dá tempo de reação.
+static func obter_tempo_preparacao_ataque(estado: String, configuracao: Dictionary = {}) -> float:
+	var padrao := 0.75 if estado == "perseguindo" else 0.40 if estado == "emboscando" else 0.0
+	var chave := "tempoPreparacaoPerseguicao" if estado == "perseguindo" else "tempoRevelacaoEmboscada"
+	return clampf(float(configuracao.get(chave, padrao)), 0.15, 2.5) if padrao > 0.0 else 0.0
+
+
+## Predicado puro para manter as regras de engajamento testáveis fora da rede.
+static func pode_disparar_ataque_autonomo(estado: String, distancia: float, alcance: float, alvo_valido: bool, zona_segura: bool, combate_ativo: bool) -> bool:
+	if estado not in ["perseguindo", "emboscando"] or not alvo_valido or zona_segura or combate_ativo:
+		return false
+	if not is_finite(distancia) or not is_finite(alcance):
+		return false
+	return distancia >= 0.0 and alcance >= 0.0 and distancia <= alcance
+
+
 static func avaliar_percepcao_jogador(criatura: Dictionary, jogador: Dictionary, contexto: Dictionary) -> Dictionary:
 	if criatura.is_empty() or jogador.is_empty():
 		return {"detectou":false,"estado":"vagando","motivo":"alvo_ou_criatura_invalido"}
