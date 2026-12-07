@@ -46,6 +46,17 @@ func _initialize() -> void:
 	decisao_alerta = Comportamento.decidir(alerta_incendio, {"agoraUnix":9200,"temRotaSegura":true})
 	if str(decisao_alerta.get("estado", "")) != Comportamento.FUGINDO:
 		_falhar("Alerta de incêndio não levou a criatura a procurar uma rota segura."); return
+	var trauma_direto := {"origemAprendizado":"experiencia_direta","horarioUnix":1000,"expiraUnix":2000,"jogadoresUids":["jogador_que_quase_derrotou"],"severidade":3}
+	var criatura_traumatizada := {"memoriasTraumaExploracao":[trauma_direto],"memoriaAmeacasJogadores":[{"uid":"jogador_que_quase_derrotou","origemAprendizado":"experiencia_direta"}]}
+	var recuo_trauma := Comportamento.avaliar_percepcao_jogador(criatura_traumatizada, {"uid":"jogador_que_quase_derrotou"}, {"distancia":40.0,"linhaVisao":true,"agoraUnix":1500})
+	if str(recuo_trauma.get("estado", "")) != "evitando_ameaca" or bool(recuo_trauma.get("podeIniciarCombate", true)):
+		_falhar("A criatura traumatizada não recuou do jogador associado à sobrevivência difícil."); return
+	var jogador_diferente := Comportamento.avaliar_percepcao_jogador(criatura_traumatizada, {"uid":"outro_jogador"}, {"distancia":40.0,"linhaVisao":true,"agoraUnix":1500})
+	if str(jogador_diferente.get("estado", "")) == "evitando_ameaca":
+		_falhar("O trauma individual foi aplicado incorretamente a um jogador diferente."); return
+	var trauma_expirado := Comportamento.avaliar_memoria_traumatica_individual(criatura_traumatizada, "jogador_que_quase_derrotou", 2001)
+	if bool(trauma_expirado.get("ativa", true)):
+		_falhar("A memória traumática continuou ativa após sete dias."); return
 	var resultado := Comportamento.decidir(criatura, {"ameacaPresente":true,"distanciaAmeaca":50.0,"forcaCriatura":10.0,"forcaAmeaca":20.0})
 	if resultado.get("estado") != Comportamento.FUGINDO:
 		_falhar("Não fugiu de ameaça mais forte."); return
