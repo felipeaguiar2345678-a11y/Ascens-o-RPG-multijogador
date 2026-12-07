@@ -44,6 +44,27 @@ func _initialize() -> void:
 			_falhar("Recuperação offline colocou indivíduo fora do território."); return
 	if bool(Movimento.avancar_offline(grupo, 31.0 * 86400.0, 98765).get("ok", false)):
 		_falhar("Aceitou recuperação offline acima do limite de 30 dias."); return
+	var grupo_cacador := {
+		"territorio":{"centro":{"x":300.0,"y":240.0},"raio":90.0},
+		"liderAtual":{"individuoId":"cacador_1"},
+		"individuos":[
+			{"individuoId":"cacador_1","vivo":true,"posicaoMundo":{"x":300.0,"y":240.0},"cacaJogador":{"estado":"perseguindo","posicaoAlvo":{"x":360.0,"y":240.0},"expiraUnix":int(Time.get_unix_time_from_system()) + 30}},
+			{"individuoId":"cacador_2","vivo":true,"posicaoMundo":{"x":305.0,"y":245.0}}
+		]
+	}
+	var cacada := Movimento.avancar(grupo_cacador, 1.0, 4321)
+	var cacador: Dictionary = cacada.get("grupo", {}).get("individuos", [])[0]
+	var posicao_cacador: Dictionary = cacador.get("posicaoMundo", {})
+	if str(cacador.get("estadoMundo", "")) != "perseguindo_jogador" or float(posicao_cacador.get("x", 0.0)) <= 300.0 or float(posicao_cacador.get("x", 0.0)) >= 360.0:
+		_falhar("O movimento do indivíduo não seguiu o alvo do jogador."); return
+	if not Movimento.posicao_dentro_do_territorio(cacada.get("grupo", {}), Vector2(float(posicao_cacador.get("x", -1.0)), float(posicao_cacador.get("y", -1.0)))):
+		_falhar("A perseguição permitiu que a criatura saísse do território."); return
+	var grupo_caca_expirada := grupo_cacador.duplicate(true)
+	grupo_caca_expirada["individuos"][0]["cacaJogador"]["expiraUnix"] = 1
+	var caca_expirada := Movimento.avancar(grupo_caca_expirada, 1.0, 4321)
+	var individuo_expirado: Dictionary = caca_expirada.get("grupo", {}).get("individuos", [])[0]
+	if individuo_expirado.has("cacaJogador") or str(individuo_expirado.get("estadoMundo", "")) == "perseguindo_jogador":
+		_falhar("A perseguição continuou após a expiração do alvo."); return
 	print("TESTE DE MOVIMENTO DE GRUPOS: aprovado.")
 	quit(0)
 
