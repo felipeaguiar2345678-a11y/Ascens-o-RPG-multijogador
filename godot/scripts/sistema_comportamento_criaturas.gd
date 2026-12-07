@@ -315,7 +315,7 @@ static func avaliar_estrategia_tatica_individual(memoria: Array, especie_presa_i
 	var origem := "experiencia_direta" if not diretas.is_empty() else "relato_do_bando"
 	var confianca_base := 1.0 if origem == "experiencia_direta" else 0.4
 	resultado["origemAprendizado"] = origem
-	resultado["confianca"] = snappedf(minf(confianca_base, float(resultado.get("confianca", 0.0)) if origem == "experiencia_direta" else confianca_base), 0.01)
+	resultado["confianca"] = confianca_base
 	resultado["experiencias"] = fonte.size()
 	return resultado
 
