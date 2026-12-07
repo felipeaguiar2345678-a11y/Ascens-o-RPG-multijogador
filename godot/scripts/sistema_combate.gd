@@ -215,7 +215,15 @@ static func criar_estado_grupo(perfil: Dictionary, criaturas: Array, contexto_ci
 			estado_base = parcial
 		var inimigo_estado: Dictionary = parcial["inimigo"].duplicate(true)
 		inimigo_estado["id"] = str(criatura.get("individuoId", inimigo_estado.get("id", "")))
-		inimigo_estado["especieId"] = str(criatura.get("id", ""))
+		inimigo_estado["individuoId"] = str(criatura.get("individuoId", ""))
+		inimigo_estado["grupoId"] = str(criatura.get("grupoId", ""))
+		inimigo_estado["especieId"] = str(criatura.get("especieId", criatura.get("id", "")))
+		inimigo_estado["vida"] = clampi(int(criatura.get("vida", inimigo_estado.get("vidaMaxima", 1))), 1, int(inimigo_estado.get("vidaMaxima", 1)))
+		for campo_individual in ["dadosIndividuo", "mutacoes", "formaAtualId", "historicoIndividuo", "identidadeVisual", "anatomia", "partesCorporais", "padroesAtaque", "tipoCorpo", "porte", "elemento"]:
+			if criatura.has(campo_individual):
+				var valor_individual: Variant = criatura[campo_individual]
+				inimigo_estado[campo_individual] = valor_individual.duplicate(true) if valor_individual is Dictionary or valor_individual is Array else valor_individual
+		inimigo_estado["lider"] = bool(criatura.get("liderDoGrupo", criatura.get("liderNato", false)))
 		inimigos_estado.append(inimigo_estado)
 	if inimigos_estado.is_empty() or estado_base.is_empty():
 		return {}
