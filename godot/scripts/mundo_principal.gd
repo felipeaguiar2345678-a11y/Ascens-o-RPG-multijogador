@@ -1839,7 +1839,7 @@ func _desenhar_poligono_com_textura(pontos: PackedVector2Array, textura: Texture
 
 
 func _desenhar_continentes() -> void:
-	var continentes: Array = Geometria.obter_continentes()
+	var continentes: Array = Geometria.obter_continentes_mini_versao()
 	for continente in continentes:
 		var pontos: PackedVector2Array = continente["pontos"]
 		var cor: Color = continente["cor"]
