@@ -112,7 +112,7 @@ static func avancar(grupo: Dictionary, delta_segundos: float, semente: int, perm
 			elif papel_defensivo == "retaguarda":
 				alvo = centro_grupo - direcao_ameaca * raio_defesa
 				comportamento = "protegendo_retaguarda"
-		else:
+			else:
 				var quantidade_na_formacao := maxi(1, quantidade_vivos - (1 if not lider_id.is_empty() else 0))
 				var indice_defensor := maxi(0, indice_vivo - (1 if not lider_id.is_empty() else 0))
 				var fracao_arco := 0.5 if quantidade_na_formacao == 1 else float(indice_defensor) / float(quantidade_na_formacao - 1)
