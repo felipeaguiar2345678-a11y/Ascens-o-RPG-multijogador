@@ -1059,29 +1059,29 @@ func registrar_sobrevivencia_combate(grupo_id: String, individuo_id: String, enc
 			uids_validos.append(uid)
 	if uids_validos.is_empty():
 		return {"ok":false,"erro":"Nenhum jogador válido foi registrado como ameaça."}
-# Uma sobrevivência realmente difícil deixa uma lembrança espacial e dos invasores envolvidos.
-# O registro não é criado por vitórias fáceis: exige pouca vida ou múltiplos ferimentos.
-var proporcao_vida := float(vida_restante) / float(vida_maxima)
-if proporcao_vida <= 0.55 or partes_feridas_observaveis.size() >= 2:
-	var memorias_trauma: Array = alvo.get("memoriasTraumaExploracao", []).duplicate(true) if alvo.get("memoriasTraumaExploracao", []) is Array else []
-	var posicao_trauma: Dictionary = alvo.get("posicaoMundo", {}) if alvo.get("posicaoMundo", {}) is Dictionary else {}
-	var x_trauma := float(posicao_trauma.get("x", -1.0))
-	var y_trauma := float(posicao_trauma.get("y", -1.0))
-	var severidade_trauma := 3 if proporcao_vida <= 0.25 else (2 if proporcao_vida <= 0.55 or partes_feridas_observaveis.size() >= 3 else 1)
-	if x_trauma >= 0.0 and y_trauma >= 0.0 and x_trauma <= 2400.0 and y_trauma <= 1600.0:
-		var registro_trauma := {
-			"encontroId":encontro_id,
-			"horarioUnix":instante,
-			"expiraUnix":instante + 604800,
-			"jogadoresUids":uids_validos.duplicate(),
-			"centroEvitacao":{"x":x_trauma,"y":y_trauma},
-			"raioEvitacao":90.0 + float(severidade_trauma) * 35.0,
-			"severidade":severidade_trauma,
-			"origemAprendizado":"experiencia_direta"
-		}
-		memorias_trauma.append(registro_trauma)
-		alvo["memoriasTraumaExploracao"] = memorias_trauma.slice(maxi(0, memorias_trauma.size() - 5))
-
+	# Uma sobrevivência realmente difícil deixa uma lembrança espacial e dos invasores envolvidos.
+	# O registro não é criado por vitórias fáceis: exige pouca vida ou múltiplos ferimentos.
+	var proporcao_vida := float(vida_restante) / float(vida_maxima)
+	if proporcao_vida <= 0.55 or partes_feridas_observaveis.size() >= 2:
+		var memorias_trauma: Array = alvo.get("memoriasTraumaExploracao", []).duplicate(true) if alvo.get("memoriasTraumaExploracao", []) is Array else []
+		var posicao_trauma: Dictionary = alvo.get("posicaoMundo", {}) if alvo.get("posicaoMundo", {}) is Dictionary else {}
+		var x_trauma := float(posicao_trauma.get("x", -1.0))
+		var y_trauma := float(posicao_trauma.get("y", -1.0))
+		var severidade_trauma := 3 if proporcao_vida <= 0.25 else (2 if proporcao_vida <= 0.55 or partes_feridas_observaveis.size() >= 3 else 1)
+		if x_trauma >= 0.0 and y_trauma >= 0.0 and x_trauma <= 2400.0 and y_trauma <= 1600.0:
+			var registro_trauma := {
+				"encontroId":encontro_id,
+				"horarioUnix":instante,
+				"expiraUnix":instante + 604800,
+				"jogadoresUids":uids_validos.duplicate(),
+				"centroEvitacao":{"x":x_trauma,"y":y_trauma},
+				"raioEvitacao":90.0 + float(severidade_trauma) * 35.0,
+				"severidade":severidade_trauma,
+				"origemAprendizado":"experiencia_direta"
+			}
+			memorias_trauma.append(registro_trauma)
+			alvo["memoriasTraumaExploracao"] = memorias_trauma.slice(maxi(0, memorias_trauma.size() - 5))
+	
 
 	historico.append({"encontroId":encontro_id,"horarioUnix":instante,"jogadoresUids":uids_validos,"vidaRestante":vida_restante,"ferido":possui_ferimento})
 	alvo["historicoCombateJogadores"] = historico.slice(maxi(0, historico.size() - 20))
