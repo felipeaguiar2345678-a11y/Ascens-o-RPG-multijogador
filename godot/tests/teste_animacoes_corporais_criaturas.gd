@@ -244,11 +244,15 @@ func _initialize() -> void:
 	var queda_ave := voo.aplicar_falha_aerea({"perfilVoo":"ave","tipoCorpo":"ave","vida":120,"vidaMaxima":120,"estadoVoo":voo.RETORNANDO,"estadoAnatomicoPartes":{"asa_esquerda":{"estado":"ferido"}}}, 0.7)
 	var queda_planador := voo.aplicar_falha_aerea({"perfilVoo":"planador","tipoCorpo":"planador","vida":120,"vidaMaxima":120,"estadoVoo":voo.RETORNANDO,"estadoAnatomicoPartes":{"asa_esquerda":{"estado":"ferido"}}}, 0.5)
 	var queda_colossal := voo.aplicar_falha_aerea({"perfilVoo":"colossal","tipoCorpo":"alado","porte":"colossal","vida":120,"vidaMaxima":120,"estadoVoo":voo.RETORNANDO,"estadoAnatomicoPartes":{"asa_esquerda":{"estado":"ferido"}}}, 0.9)
-	var estilos_queda := [queda_dragao.get("quedaVisual", {}).get("estilo", ""), queda_ave.get("quedaVisual", {}).get("estilo", ""), queda_planador.get("quedaVisual", {}).get("estilo", ""), queda_colossal.get("quedaVisual", {}).get("estilo", "")]
+	var visual_queda_dragao: Dictionary = queda_dragao.get("quedaVisual", {})
+	var visual_queda_ave: Dictionary = queda_ave.get("quedaVisual", {})
+	var visual_queda_planador: Dictionary = queda_planador.get("quedaVisual", {})
+	var visual_queda_colossal: Dictionary = queda_colossal.get("quedaVisual", {})
+	var estilos_queda := [str(visual_queda_dragao.get("estilo", "")), str(visual_queda_ave.get("estilo", "")), str(visual_queda_planador.get("estilo", "")), str(visual_queda_colossal.get("estilo", ""))]
 	if estilos_queda != ["queda_lateral", "pouso_forcado", "planeio_emergencial", "impacto_terreno"]:
 		_falhar("Cada perfil aéreo precisa de uma reação de queda própria, sem animação genérica.")
 		return
-	if not bool(queda_colossal.get("quedaVisual", {}).get("ondaImpacto", false)) or not bool(queda_dragao.get("quedaVisual", {}).get("impactoCenario", false)):
+	if not bool(visual_queda_colossal.get("ondaImpacto", false)) or not bool(visual_queda_dragao.get("impactoCenario", false)):
 		_falhar("Quedas de criaturas pesadas precisam registrar impacto ambiental quando a altura justifica.") 
 		return
 	# Verifica o mesmo estado aéreo no ator compartilhado e na composição da arena.
