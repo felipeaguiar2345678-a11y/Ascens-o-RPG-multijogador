@@ -485,6 +485,23 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 ## Registra pegadas temporárias em coordenadas do mundo para que permaneçam no chão enquanto a criatura anda.
+## Seleciona a marca pelo corpo da espécie; serpentes não deixam pegadas falsas.
+static func obter_forma_rastro_visual_dados(dados: Dictionary) -> String:
+	var especie := str(dados.get("especieId", dados.get("especie", ""))).to_lower()
+	var corpo := str(dados.get("tipoCorpo", dados.get("categoriaCorpo", ""))).to_lower()
+	var perfil := especie + " " + corpo
+	if _perfil_contem_termos(perfil, ["serp", "cobra", "wyrm"]):
+		return "serpente"
+	if _perfil_contem_termos(perfil, ["aranha", "arac", "spider", "escorp"]):
+		return "aracnideo"
+	var familia := obter_familia_visual_dados(dados)
+	if familia == "ave":
+		return "ave"
+	if familia == "reptil" and _perfil_contem_termos(perfil, ["drag", "drake", "wyvern"]):
+		return "garra"
+	return "pata"
+
+
 func _atualizar_marcas_pisadas_visuais(delta: float) -> void:
 	for i in range(_marcas_pisadas_visuais.size() - 1, -1, -1):
 		_marcas_pisadas_visuais[i]["tempo"] = float(_marcas_pisadas_visuais[i].get("tempo", 0.0)) + delta
@@ -502,17 +519,9 @@ func _atualizar_marcas_pisadas_visuais(delta: float) -> void:
 		_distancia_passo_visual -= passo_minimo
 		var lado := -1.0 if _indice_pata_passo_visual % 2 == 0 else 1.0
 		_indice_pata_passo_visual += 1
-		var familia := obter_familia_visual()
-		var especie := especie_id.to_lower()
-		var rastro := "pata"
-		if _perfil_contem_termos(especie + " " + tipo_corpo, ["serp", "cobra", "wyrm"]):
-			rastro = "serpente"
-		elif _perfil_contem_termos(especie + " " + tipo_corpo, ["aranha", "arac", "spider", "escorp"]):
-			rastro = "aracnideo"
-		elif familia == "ave":
-			rastro = "ave"
-		elif familia == "reptil" and _perfil_contem_termos(especie + " " + tipo_corpo, ["drag", "drake", "wyvern"]):
-			rastro = "garra"
+		var rastro := obter_forma_rastro_visual_dados({
+			"especieId":especie_id, "tipoCorpo":tipo_corpo, "habitat":habitat, "bioma":bioma, "ecossistemaId":ecossistema_id
+		})
 		var recuo := Vector2(-5.5, lado * 5.0).rotated(rotation)
 		_marcas_pisadas_visuais.append({
 			"posicao":global_position + recuo,
