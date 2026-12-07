@@ -21,16 +21,18 @@ func _initialize() -> void:
 		return
 	var moldura_mundial := MolduraRaridade.new()
 	moldura_mundial.configurar("mundial", Vector2(44, 44))
+	root.add_child(moldura_mundial)
 	if not moldura_mundial.is_processing():
 		_falhar("A moldura Mundial não iniciou sua animação.")
 		return
 	var moldura_comum := MolduraRaridade.new()
 	moldura_comum.configurar("comum", Vector2(44, 44))
+	root.add_child(moldura_comum)
 	if moldura_comum.is_processing():
 		_falhar("A moldura Comum está executando animação desnecessária.")
 		return
-	moldura_mundial.free()
-	moldura_comum.free()
+	moldura_mundial.queue_free()
+	moldura_comum.queue_free()
 	var ids: Array = Catalogo.listar_ids()
 	if ids.size() < 80:
 		_falhar("O catálogo visual não cobre todos os itens cadastrados. Encontrados: %d" % ids.size())
