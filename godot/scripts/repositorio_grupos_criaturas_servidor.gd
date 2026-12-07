@@ -667,6 +667,7 @@ func avancar_perseguicoes(delta_segundos: float, agora_unix: int, recuperar_offl
 			houve_mudanca = true
 			continue
 		var presa: Dictionary = grupos[alvo_id]
+		predador = _adaptar_predador_a_resposta_presa(predador, presa, agora_unix)
 		predador = _reorganizar_papeis_caca(predador, alvo_id, agora_unix)
 		var delta_perseguicao := delta_segundos
 		if recuperar_offline:
@@ -1060,6 +1061,69 @@ func reagir_ameaca_ecologica(grupo_presa_id: String, grupo_predador_id: String, 
 		return {"ok":false,"erro":"Não foi possível persistir a reação da presa."}
 	return {"ok":true,"acao":acao,"grupo":presa.duplicate(true),"reacao":decisao}
 
+
+## O predador registra uma contra-tática observada e muda a formação sem repetir a mesma reação.
+## Cada reação da presa só é processada uma vez, mesmo com vários ticks de perseguição.
+func _adaptar_predador_a_resposta_presa(predador_original: Dictionary, presa: Dictionary, agora_unix: int) -> Dictionary:
+	var predador: Dictionary = predador_original.duplicate(true)
+	var reacao: Dictionary = presa.get("reacaoAmeacaAtual", {})
+	if str(reacao.get("grupoPredadorId", "")) != str(predador.get("grupoId", predador.get("id", ""))) and str(reacao.get("grupoPredadorId", "")) != str(predador.get("grupoAlvoPredadorId", "")):
+		# O vínculo definitivo é validado pelo identificador do grupo no registro da perseguição.
+		var perseguicao_vinculo: Dictionary = predador.get("perseguicaoAtual", {})
+		if str(reacao.get("grupoPredadorId", "")) != str(perseguicao_vinculo.get("grupoPredadorId", "")):
+			return predador
+	var contra_tatica := str(reacao.get("contratativaAprendida", ""))
+	var horario_reacao := int(reacao.get("horarioUnix", 0))
+	var perseguicao: Dictionary = predador.get("perseguicaoAtual", {})
+	if contra_tatica.is_empty() or horario_reacao <= 0 or horario_reacao > agora_unix:
+		return predador
+	var chave_reacao := str(perseguicao.get("grupoAlvoId", "")) + "|" + str(horario_reacao) + "|" + contra_tatica
+	if str(perseguicao.get("ultimaRespostaPresaProcessada", "")) == chave_reacao:
+		return predador
+	var memoria_bruta: Variant = predador.get("memoriaContraTaticas", [])
+	var memoria: Array = memoria_bruta.duplicate(true) if memoria_bruta is Array else []
+	var especie_presa_id := str(presa.get("especieId", ""))
+	var registro_existente := false
+	for registro in memoria:
+		if str(registro.get("especiePresaId", "")) == especie_presa_id and str(registro.get("ecossistemaId", "")) == str(predador.get("ecossistemaId", "")) and str(registro.get("bioma", "")) == str(predador.get("bioma", "")) and str(registro.get("contraTatica", "")) == contra_tatica and int(registro.get("horarioUnix", 0)) == horario_reacao:
+			registro_existente = true
+			break
+	if not registro_existente:
+		memoria.append({"especiePresaId":especie_presa_id,"ecossistemaId":str(predador.get("ecossistemaId", "")),"bioma":str(predador.get("bioma", "")),"contraTatica":contra_tatica,"táticaPredadorAnterior":str(perseguicao.get("estrategia", "perseguir")),"horarioUnix":horario_reacao})
+	while memoria.size() > 10:
+		memoria.pop_front()
+	predador["memoriaContraTaticas"] = memoria
+	var aprendizado: Dictionary = SISTEMA_COMPORTAMENTO.avaliar_adaptacao_predador_contra_presa(memoria, especie_presa_id, str(predador.get("ecossistemaId", "")), str(predador.get("bioma", "")), agora_unix)
+	if bool(aprendizado.get("aprendeu", false)):
+		var especie_predador: Dictionary = repositorio_criaturas.obter_criatura(str(predador.get("especieId", "")))
+		var ecologia_predador: Dictionary = especie_predador.get("ecologia", {})
+		var perfil := str(ecologia_predador.get("perfilCaca", "individual"))
+		var estrategia_nova := str(aprendizado.get("estrategia", "perseguir"))
+		var quantidade_aptos := 0
+		for membro in predador.get("individuos", []):
+			var estado := str(membro.get("estadoFisico", membro.get("estadoMundo", ""))).to_lower()
+			if bool(membro.get("vivo", true)) and not bool(membro.get("domesticado", false)) and not bool(membro.get("incapacitado", false)) and not bool(membro.get("desmaiado", false)) and estado not in ["incapacitado", "desmaiado"] and str(membro.get("faseVida", "adulto")) != "filhote":
+				quantidade_aptos += 1
+		if estrategia_nova == "interceptar" and (quantidade_aptos < 2 or perfil == "individual"):
+			estrategia_nova = "rastrear"
+		if estrategia_nova == "cercar" and (quantidade_aptos < 2 or perfil == "individual"):
+			estrategia_nova = "perseguir"
+		if estrategia_nova == "flanquear" and (quantidade_aptos < 2 or perfil == "individual"):
+			estrategia_nova = "perseguir"
+		perseguicao["estrategia"] = estrategia_nova
+		perseguicao["adaptacaoContraPresa"] = str(aprendizado.get("respostaMaisComum", contra_tatica))
+		perseguicao["confiancaAdaptacao"] = float(aprendizado.get("confianca", 0.0))
+		predador["estrategiaCacaAtual"] = {"estrategia":estrategia_nova,"especiePresaId":especie_presa_id,"origemAprendizado":"experiencia_direta","horarioUnix":agora_unix,"respostaPresaObservada":contra_tatica}
+		var formacao: Dictionary = predador.get("formacaoTatica", {})
+		if str(formacao.get("tipo", "")) == "caca_coordenada":
+			formacao["estrategia"] = estrategia_nova
+			formacao["atualizadaUnix"] = agora_unix
+			formacao["adaptacaoContraPresa"] = contra_tatica
+			predador["formacaoTatica"] = formacao
+	perseguicao["ultimaRespostaPresaProcessada"] = chave_reacao
+	predador["perseguicaoAtual"] = perseguicao
+	predador["adaptacaoEcologicaAtual"] = {"especiePresaId":especie_presa_id,"contraTaticaObservada":contra_tatica,"estrategiaEscolhida":str(perseguicao.get("estrategia", "perseguir")),"horarioUnix":agora_unix}
+	return predador
 
 ## Reorganiza a equipe quando um caçador morre, fica incapacitado ou deixa de ser elegível.
 ## O papel de interceptador só existe quando a estratégia e o tamanho do bando permitem.
