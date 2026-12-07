@@ -78,6 +78,30 @@ func _initialize() -> void:
 	var individuo_defesa: Dictionary = defesa.get("grupo", {}).get("individuos", [])[0]
 	if str(individuo_defesa.get("estadoMundo", "")) != "protegendo_formacao":
 		_falhar("A perseguição sobrescreveu uma formação defensiva ecológica ativa."); return
+
+	var grupo_vigilancia := {
+		"territorio":{"centro":{"x":300.0,"y":240.0},"raio":90.0},
+		"liderAtual":{"individuoId":"vigia"},
+		"formacaoTatica":{"tipo":"defesa","expiraUnix":int(Time.get_unix_time_from_system()) + 30,"centroAmeaca":{"x":350.0,"y":240.0},"centroProtegido":{"x":300.0,"y":240.0},"individuoProtegidoId":"filhote","raio":24.0},
+		"individuos":[
+			{"individuoId":"vigia","vivo":true,"posicaoMundo":{"x":324.0,"y":240.0},"papelDefensivoAtual":"vigia_ameaca_memorizada"},
+			{"individuoId":"filhote","vivo":true,"faseVida":"filhote","posicaoMundo":{"x":300.0,"y":240.0},"papelDefensivoAtual":"recuo_protegido"},
+			{"individuoId":"guardiao","vivo":true,"posicaoMundo":{"x":300.0,"y":264.0},"papelDefensivoAtual":"guardiao_dos_vulneraveis"}
+		]
+	}
+	var vigilancia := Movimento.avancar(grupo_vigilancia, 1.0, 4321)
+	var membros_vigilancia: Array = vigilancia.get("grupo", {}).get("individuos", [])
+	var vigia_atual: Dictionary = membros_vigilancia[0]
+	var filhote_atual: Dictionary = membros_vigilancia[1]
+	var guardiao_atual: Dictionary = membros_vigilancia[2]
+	var posicao_vigia: Dictionary = vigia_atual.get("posicaoMundo", {})
+	var posicao_filhote: Dictionary = filhote_atual.get("posicaoMundo", {})
+	if not bool(vigilancia.get("ok", false)) or str(vigia_atual.get("estadoMundo", "")) != "observando_ameaca" or float(posicao_vigia.get("x", 0.0)) <= 300.0:
+		_falhar("O vigia não ocupou uma posição frontal voltada à ameaça."); return
+	if str(filhote_atual.get("estadoMundo", "")) != "protegido_no_centro" or not is_equal_approx(float(posicao_filhote.get("x", -1.0)), 300.0) or not is_equal_approx(float(posicao_filhote.get("y", -1.0)), 240.0):
+		_falhar("O filhote não permaneceu protegido no centro da formação."); return
+	if str(guardiao_atual.get("estadoMundo", "")) != "protegendo_formacao":
+		_falhar("O guardião não ocupou o arco defensivo do grupo."); return
 	print("TESTE DE MOVIMENTO DE GRUPOS: aprovado.")
 	quit(0)
 
