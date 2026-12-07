@@ -45,8 +45,17 @@ func _executar() -> void:
 		_falhar("A criação de personagem não inicializou os controles principais.")
 		return
 
-	# Exercita a mesma função chamada após a confirmação autoritativa da criação.
-	criacao.call("_entrar_no_mundo_principal")
+	# O perfil ainda sem personagem não pode pular a criação.
+	criacao.call("_ao_receber_perfil", {"personagemCriado": false})
+	await process_frame
+	if current_scene != criacao:
+		_falhar("Um perfil sem personagem avançou indevidamente para o mundo.")
+		return
+
+	# Simula o snapshot autoritativo que o servidor envia após criar o personagem.
+	# Uma confirmação repetida não pode iniciar duas trocas de cena.
+	criacao.call("_ao_receber_perfil", {"personagemCriado": true})
+	criacao.call("_ao_receber_perfil", {"personagemCriado": true})
 	await process_frame
 	await process_frame
 	await process_frame
