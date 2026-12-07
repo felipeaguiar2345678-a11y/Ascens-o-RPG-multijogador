@@ -41,7 +41,8 @@ func _executar() -> void:
 		"ferro":0,
 		"ouro":1,
 		"diamante":0,
-		"jade":1
+		"jade":1,
+		"ankhar":9
 	}
 	criado["experiencia"] = 101
 	criado["moedas"] = saldo_inicial
@@ -66,15 +67,15 @@ func _executar() -> void:
 		_falhar("A derrota não retornou o personagem ao último ponto de renascimento persistido.")
 		return
 	var saldo_resultante: Dictionary = primeiro.get("moedas", {})
-	if SistemaMoedas.valor_total_em_bronze(saldo_resultante) != esperado_saldo:
-		_falhar("A perda monetária não preservou o valor correto após devolver o troco.")
+	if SistemaMoedas.valor_total_em_bronze(saldo_resultante) != esperado_saldo or int(saldo_resultante.get("ankhar", -1)) != 9:
+		_falhar("A perda monetária não preservou o valor comum e a moeda ancestral especial.")
 		return
 	var segundo: Dictionary = repositorio.processar_derrota_cooperativa(uid, "encontro-derrota-teste")
 	if not bool(segundo.get("ok", false)) or not bool(segundo.get("duplicada", false)):
 		_falhar("A repetição da mesma derrota não foi reconhecida como duplicada.")
 		return
 	var salvo: Dictionary = repositorio.carregar_ou_criar(uid)
-	if int(salvo.get("experiencia", -1)) != 50 or SistemaMoedas.valor_total_em_bronze(salvo.get("moedas", {})) != esperado_saldo:
+	if int(salvo.get("experiencia", -1)) != 50 or SistemaMoedas.valor_total_em_bronze(salvo.get("moedas", {})) != esperado_saldo or int(salvo.get("moedas", {}).get("ankhar", -1)) != 9:
 		_falhar("A penalidade foi reaplicada ou não foi persistida corretamente.")
 		return
 	if not repositorio.registrar_recursos_combate(uid, 0, 0, true):
