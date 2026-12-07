@@ -1622,15 +1622,15 @@ static func obter_pose_membros_batalha(tempo: float, tempo_ataque: float, tempo_
 	var progresso_suprema := clampf(tempo_suprema / 0.84, 0.0, 1.0)
 	var ataque := sin(progresso_ataque * PI)
 	var suprema := sin(progresso_suprema * PI)
-	if tempo_ataque < 0.72:
-		braco_direito -= sin(ataque * PI) * 1.08
-		braco_esquerdo += sin(ataque * PI) * 0.28
-		perna_esquerda -= sin(ataque * PI) * 0.13
-	if tempo_suprema < 1.0:
-		braco_esquerdo -= sin(suprema * PI) * 0.82
-		braco_direito += sin(suprema * PI) * 0.82
-		perna_esquerda -= sin(suprema * PI) * 0.18
-		perna_direita += sin(suprema * PI) * 0.18
+	if tempo_ataque >= 0.0 and tempo_ataque < 0.48:
+		braco_direito -= ataque * 1.08
+		braco_esquerdo += ataque * 0.28
+		perna_esquerda -= ataque * 0.13
+	if tempo_suprema >= 0.0 and tempo_suprema < 0.84:
+		braco_esquerdo -= suprema * 0.82
+		braco_direito += suprema * 0.82
+		perna_esquerda -= suprema * 0.18
+		perna_direita += suprema * 0.18
 	if tipo == "esquiva":
 		perna_esquerda -= 0.62
 		perna_direita += 0.62
