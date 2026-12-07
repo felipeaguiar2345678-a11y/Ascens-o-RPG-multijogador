@@ -1875,6 +1875,119 @@ func _registrar_resultado_cacada_ecologica(grupos: Dictionary, grupo_presa_id: S
 	grupos[grupo_predador_id] = predador
 	return true
 
+
+## Distribui a primeira refeição somente aos caçadores que participaram do abate confirmado.
+## A dieta precisa declarar a presa; membros feridos evitam a disputa e não consomem.
+func _registrar_alimentacao_pos_cacada(grupos: Dictionary, grupo_presa_id: String, individuo_presa_id: String, agora_unix: int) -> bool:
+	if not grupos.has(grupo_presa_id):
+		return false
+	var presa: Dictionary = grupos[grupo_presa_id].duplicate(true)
+	var confronto: Dictionary = presa.get("ultimoConfrontoEcologico", {})
+	var grupo_predador_id := str(confronto.get("grupoPredadorId", ""))
+	if grupo_predador_id.is_empty() or not grupos.has(grupo_predador_id):
+		return false
+	var predador: Dictionary = grupos[grupo_predador_id].duplicate(true)
+	var perseguicao: Dictionary = predador.get("perseguicaoAtual", {})
+	if str(perseguicao.get("estado", "")) != "presa_derrotada" or str(perseguicao.get("grupoAlvoId", "")) != grupo_presa_id or str(perseguicao.get("ultimoAlvoIndividuoId", "")) != individuo_presa_id:
+		return false
+	var especie_predadora: Dictionary = repositorio_criaturas.obter_criatura(str(predador.get("especieId", "")))
+	var ecologia_predador: Dictionary = especie_predadora.get("ecologia", {})
+	var especie_presa_id := str(presa.get("especieId", ""))
+	var dieta: Array = ecologia_predador.get("especiesPresas", [])
+	var consumo_dia := maxf(0.0, float(ecologia_predador.get("consumoCarcacaPorIndividuoDia", 0.0)))
+	if especie_presa_id.is_empty() or not dieta.has(especie_presa_id) or consumo_dia <= 0.0:
+		return false
+	var individuos_presa: Array = presa.get("individuos", []).duplicate(true)
+	var indice_presa := -1
+	for i in range(individuos_presa.size()):
+		if str(individuos_presa[i].get("individuoId", "")) == individuo_presa_id:
+			indice_presa = i
+			break
+	if indice_presa < 0:
+		return false
+	var alvo_presa: Dictionary = individuos_presa[indice_presa].duplicate(true)
+	var carcaca: Dictionary = alvo_presa.get("carcaca", {}).duplicate(true)
+	var quantidade := maxf(0.0, float(carcaca.get("quantidade", 0.0)))
+	if quantidade <= 0.0:
+		return false
+	var refeicoes: Dictionary = carcaca.get("gruposQueSeAlimentaram", {}).duplicate(true)
+	var chave_refeicao := grupo_predador_id + "|" + individuo_presa_id
+	if bool(refeicoes.get(chave_refeicao, false)):
+		return false
+	var posicao_carcaca: Dictionary = carcaca.get("posicaoMundo", {})
+	var ponto_carcaca := Vector2(float(posicao_carcaca.get("x", -1.0)), float(posicao_carcaca.get("y", -1.0)))
+	if ponto_carcaca.x < 0.0 or ponto_carcaca.y < 0.0:
+		return false
+	var membros: Array = predador.get("individuos", []).duplicate(true)
+	var candidatos: Array = []
+	for indice in range(membros.size()):
+		var membro: Dictionary = membros[indice].duplicate(true)
+		if not bool(membro.get("vivo", false)) or bool(membro.get("domesticado", false)) or str(membro.get("alvoCacaGrupoId", "")) != grupo_presa_id:
+			continue
+		var posicao: Dictionary = membro.get("posicaoMundo", {})
+		var ponto := Vector2(float(posicao.get("x", -10000.0)), float(posicao.get("y", -10000.0)))
+		if ponto.distance_to(ponto_carcaca) > 180.0:
+			continue
+		var atributos: Dictionary = membro.get("atributos", {})
+		var vida_maxima := maxf(1.0, float(atributos.get("vidaMaxima", 1.0)))
+		var vida_relativa := clampf(float(membro.get("vidaAtual", vida_maxima)) / vida_maxima, 0.0, 1.0)
+		if vida_relativa <= 0.55 or str(membro.get("faseVida", "adulto")) == "filhote":
+			membro["estadoAlimentacao"] = "evitando_disputa"
+			membro["estadoMundo"] = "observando_carcaca"
+			membros[indice] = membro
+			continue
+		var personalidade: Dictionary = membro.get("personalidadeCaca", {})
+		var lider_id := str(predador.get("liderAtual", {}).get("individuoId", ""))
+		candidatos.append({
+			"indice":indice,
+			"lider":str(membro.get("individuoId", "")) == lider_id,
+			"agressividade":float(personalidade.get("agressividade", 1.0)),
+			"coragem":float(personalidade.get("coragem", 1.0)),
+			"individuoId":str(membro.get("individuoId", ""))
+		})
+	candidatos.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if bool(a.get("lider", false)) != bool(b.get("lider", false)):
+			return bool(a.get("lider", false))
+		var pressao_a := float(a.get("agressividade", 1.0)) + float(a.get("coragem", 1.0)) * 0.5
+		var pressao_b := float(b.get("agressividade", 1.0)) + float(b.get("coragem", 1.0)) * 0.5
+		if not is_equal_approx(pressao_a, pressao_b):
+			return pressao_a > pressao_b
+		return str(a.get("individuoId", "")) < str(b.get("individuoId", ""))
+	)
+	var porcao_por_individuo := clampf(consumo_dia / 6.0, 0.05, 2.0)
+	var total_consumido := 0.0
+	for candidato in candidatos:
+		if quantidade <= 0.0:
+			break
+		var indice_membro := int(candidato.get("indice", -1))
+		if indice_membro < 0 or indice_membro >= membros.size():
+			continue
+		var membro: Dictionary = membros[indice_membro].duplicate(true)
+		var porcao := minf(quantidade, porcao_por_individuo)
+		quantidade -= porcao
+		total_consumido += porcao
+		membro["estadoAlimentacao"] = "alimentando"
+		membro["estadoMundo"] = "alimentando_carcaca"
+		membro["ordemAlimentacao"] = int(candidatos.find(candidato)) + 1
+		membro["quantidadeConsumidaCarcaca"] = porcao
+		membro["ultimaAlimentacaoEcologica"] = {"grupoPresaId":grupo_presa_id,"individuoPresaId":individuo_presa_id,"horarioUnix":agora_unix}
+		membros[indice_membro] = membro
+	if total_consumido <= 0.0:
+		return false
+	carcaca["quantidade"] = quantidade
+	carcaca["ultimaAtualizacaoUnix"] = agora_unix
+	refeicoes[chave_refeicao] = true
+	carcaca["gruposQueSeAlimentaram"] = refeicoes
+	alvo_presa["carcaca"] = carcaca
+	individuos_presa[indice_presa] = alvo_presa
+	presa["individuos"] = individuos_presa
+	predador["individuos"] = membros
+	predador["ultimaRefeicaoEcologica"] = {"grupoPresaId":grupo_presa_id,"individuoPresaId":individuo_presa_id,"quantidade":total_consumido,"horarioUnix":agora_unix}
+	predador["atualizadoUnix"] = agora_unix
+	grupos[grupo_presa_id] = presa
+	grupos[grupo_predador_id] = predador
+	return true
+
 ## Aplica dano calculado pelo servidor; morte ecológica reduz a população e pode trocar o líder.
 func aplicar_dano_ecologico(grupo_id: String, individuo_id: String, dano: int, agora_unix: int = -1) -> Dictionary:
 	if dano <= 0 or dano > 100000000:
@@ -1926,7 +2039,8 @@ func aplicar_dano_ecologico(grupo_id: String, individuo_id: String, dano: int, a
 	if vida_restante <= 0:
 		_registrar_luto_em_grupos(grupos, grupo_id, individuo_id, int(alvo["morteUnix"]), "combate_ecologico")
 		grupo = grupos[grupo_id]
-		_registrar_resultado_cacada_ecologica(grupos, grupo_id, individuo_id, int(alvo["morteUnix"]))
+		if _registrar_resultado_cacada_ecologica(grupos, grupo_id, individuo_id, int(alvo["morteUnix"])):
+			_registrar_alimentacao_pos_cacada(grupos, grupo_id, individuo_id, int(alvo["morteUnix"]))
 	banco["grupos"] = grupos
 	if not _gravar_banco(banco):
 		return {"ok":false,"erro":"Falha ao persistir dano ecológico."}
