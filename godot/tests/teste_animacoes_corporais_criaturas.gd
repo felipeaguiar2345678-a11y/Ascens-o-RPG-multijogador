@@ -112,7 +112,32 @@ func _initialize() -> void:
 		_falhar("As demais patas da aranha devem continuar funcionais.")
 		return
 	aranha.queue_free()
-	print("ANIMACOES_CORPORAIS_OK: mordida, chicotada, emboscada, ferimentos e amputação.")
+	# Quadrúpedes compensam uma pata perdida sem ocultar os outros apoios.
+	var quadrupede_dados := {
+		"id":"lobo_patas_teste",
+		"especieId":"lobo_teste",
+		"tipoCorpo":"quadrupede",
+		"estadoAnatomicoPartes":{
+			"perna_dianteira_esquerda":{"estado":"amputado"},
+			"perna_traseira_direita":{"estado":"ferido"}
+		}
+	}
+	var quadrupede := VisualCriatura.new()
+	quadrupede.configurar_visual_combate(quadrupede_dados, 1.0)
+	if not quadrupede.call("_membro_quadrupede_indisponivel", "dianteira", "esquerda"):
+		_falhar("A pata dianteira esquerda amputada precisa desaparecer.")
+		return
+	if quadrupede.call("_membro_quadrupede_indisponivel", "dianteira", "direita"):
+		_falhar("A amputação dianteira esquerda não pode remover a pata dianteira direita.")
+		return
+	if quadrupede.call("_membro_quadrupede_indisponivel", "traseira", "esquerda"):
+		_falhar("A amputação dianteira não pode remover a pata traseira esquerda.")
+		return
+	if float(quadrupede.call("_obter_desvio_apoio_quadrupede")) <= 0.0:
+		_falhar("O tronco deve deslocar o apoio para o lado direito preservado.")
+		return
+	quadrupede.queue_free()
+	print("ANIMACOES_CORPORAIS_OK: mordida, chicotada, emboscada, ferimentos, amputações e compensação.")
 	quit(0)
 
 func _falhar(mensagem: String) -> void:
