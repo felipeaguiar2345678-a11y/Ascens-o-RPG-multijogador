@@ -214,7 +214,7 @@ func _initialize() -> void:
 		"individuos":[{"individuoId":"solitario_1","vivo":true,"papelCacaAtual":"cacador_solitario","posicaoMundo":{"x":300.0,"y":240.0}}]
 	}
 	var movimento_solitario := Movimento.avancar(grupo_solitario, 1.0, 557)
-	if str(movimento_solitario.get("atualizacoes", [])[0].get("comportamento", "")) != "perseguicao_solitária":
+	if str(movimento_solitario.get("atualizacoes", [])[0].get("comportamento", "")) != "perseguicao_solitario":
 		_falhar("Predador solitário recebeu um comportamento de bando."); return
 	print("TESTE DE MOVIMENTO DE GRUPOS: aprovado.")
 	quit(0)
