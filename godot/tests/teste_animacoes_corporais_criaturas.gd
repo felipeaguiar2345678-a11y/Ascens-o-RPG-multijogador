@@ -192,8 +192,8 @@ func _initialize() -> void:
 	var perfil_dragao := voo.obter_perfil_voo({"especieId":"dragao_cinzento","tipoCorpo":"alado","elemento":"fogo"})
 	var perfil_ave := voo.obter_perfil_voo({"especieId":"ave_predadora","tipoCorpo":"ave"})
 	var perfil_planador := voo.obter_perfil_voo({"especieId":"planador_arcano","tipoCorpo":"planador"})
-	var perfil_massa_colossal := voo.obter_perfil_voo({"especieId":"roc_antigo","tipoCorpo":"alado","porte":"colossal"})
-	if str(perfil_dragao.get("ataque", "")) != "rajada_fogo" or str(perfil_ave.get("ataque", "")) != "rasante_ave" or str(perfil_planador.get("ataque", "")) != "mergulho_planador" or str(perfil_massa_colossal.get("ataque", "")) != "impacto_descendente":
+	var perfil_voo_colossal := voo.obter_perfil_voo({"especieId":"roc_antigo","tipoCorpo":"alado","porte":"colossal"})
+	if str(perfil_dragao.get("ataque", "")) != "rajada_fogo" or str(perfil_ave.get("ataque", "")) != "rasante_ave" or str(perfil_planador.get("ataque", "")) != "mergulho_planador" or str(perfil_voo_colossal.get("ataque", "")) != "impacto_descendente":
 		_falhar("Dragões, aves, planadores e alados colossais precisam de assinaturas de ataque diferentes.")
 		return
 	var perfil_dragao_sem_fogo := voo.obter_perfil_voo({"especieId":"dragao_cinzento","tipoCorpo":"alado","elemento":"gelo"})
