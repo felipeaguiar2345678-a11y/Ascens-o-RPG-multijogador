@@ -1333,7 +1333,7 @@ static func _obter_bonus_tatico_ataque(criatura: Dictionary, ataque: Dictionary)
 				defesas += peso_recencia
 			ACAO_MAGIA:
 				magias += peso_recencia
-	if esquivas < 1.65 and defesas < 1.65 and magias < 1.65:
+	if esquivas < 1.45 and defesas < 1.45 and magias < 1.45:
 		return 0.0
 	var perfil := str(ataque.get("perfilTatico", "")).to_lower()
 	var tags_brutas: Variant = ataque.get("tagsTaticas", [])
@@ -1341,11 +1341,11 @@ static func _obter_bonus_tatico_ataque(criatura: Dictionary, ataque: Dictionary)
 	if perfil.is_empty() and tags.is_empty():
 		return 0.0
 	var bonus := 0.0
-	if esquivas >= 2 and (perfil in ["area", "varredura", "rastreador", "perseguicao"] or tags.has("anti_esquiva")):
+	if esquivas >= 1.45 and (perfil in ["area", "varredura", "rastreador", "perseguicao"] or tags.has("anti_esquiva")):
 		bonus = maxf(bonus, 0.35)
-	if defesas >= 2 and (perfil in ["quebra_guarda", "impacto", "agarrar", "pressao"] or tags.has("anti_defesa")):
+	if defesas >= 1.45 and (perfil in ["quebra_guarda", "impacto", "agarrar", "pressao"] or tags.has("anti_defesa")):
 		bonus = maxf(bonus, 0.35)
-	if magias >= 2 and (perfil in ["interrupcao", "aproximacao", "mergulho", "anti_magia"] or tags.has("anti_magia")):
+	if magias >= 1.45 and (perfil in ["interrupcao", "aproximacao", "mergulho", "anti_magia"] or tags.has("anti_magia")):
 		bonus = maxf(bonus, 0.35)
 	return bonus
 
