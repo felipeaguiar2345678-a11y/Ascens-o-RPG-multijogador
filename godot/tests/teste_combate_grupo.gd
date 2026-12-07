@@ -57,6 +57,26 @@ func _initialize() -> void:
 	if not Combate.criar_estado_grupo(perfil, dez_criaturas + [criaturas[0]], {}).is_empty():
 		_falhar("Aceitou mais de dez inimigos.")
 		return
+	var individuo_com_dano := {
+		"id":"lobo_especie",
+		"especieId":"lobo_especie",
+		"grupoId":"matilha_01",
+		"individuoId":"lobo_individuo_01",
+		"nome":"Lobo Mutante",
+		"vidaMaxima":120,
+		"vida":57,
+		"ataque":12,
+		"defesa":4,
+		"mutacoes":[{"id":"pelagem_cristalina"}],
+		"formaAtualId":"lobo_abissal",
+		"identidadeVisual":{"padrao":"cristal"},
+		"anatomia":{"partesCorporais":[{"id":"presa"}]}
+	}
+	var estado_individual := Combate.criar_estado_grupo(perfil, [individuo_com_dano], {"periodo":"dia"})
+	var inimigo_individual: Dictionary = estado_individual.get("inimigos", [])[0] if not estado_individual.is_empty() else {}
+	if int(inimigo_individual.get("vida", 0)) != 57 or str(inimigo_individual.get("individuoId", "")) != "lobo_individuo_01" or str(inimigo_individual.get("mutacoes", [])[0].get("id", "")) != "pelagem_cristalina" or str(inimigo_individual.get("formaAtualId", "")) != "lobo_abissal":
+		_falhar("O combate perdeu vida atual, mutação ou forma individual.")
+		return
 	print("TESTE DE COMBATE EM GRUPO: aprovado.")
 	quit(0)
 
