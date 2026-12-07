@@ -502,12 +502,26 @@ func _atualizar_marcas_pisadas_visuais(delta: float) -> void:
 		_distancia_passo_visual -= passo_minimo
 		var lado := -1.0 if _indice_pata_passo_visual % 2 == 0 else 1.0
 		_indice_pata_passo_visual += 1
+		var familia := obter_familia_visual()
+		var especie := especie_id.to_lower()
+		var rastro := "pata"
+		if _perfil_contem_termos(especie + " " + tipo_corpo, ["serp", "cobra", "wyrm"]):
+			rastro = "serpente"
+		elif _perfil_contem_termos(especie + " " + tipo_corpo, ["aranha", "arac", "spider", "escorp"]):
+			rastro = "aracnideo"
+		elif familia == "ave":
+			rastro = "ave"
+		elif familia == "reptil" and _perfil_contem_termos(especie + " " + tipo_corpo, ["drag", "drake", "wyvern"]):
+			rastro = "garra"
 		var recuo := Vector2(-5.5, lado * 5.0).rotated(rotation)
 		_marcas_pisadas_visuais.append({
 			"posicao":global_position + recuo,
 			"tempo":0.0,
 			"lado":lado,
-			"peso":clampf(float(_obter_perfil_inercia_visual().get("massa", 1.0)) / 2.8, 0.25, 1.0)
+			"peso":clampf(float(_obter_perfil_inercia_visual().get("massa", 1.0)) / 2.8, 0.25, 1.0),
+			"forma":rastro,
+			"terreno":particulas,
+			"direcao":_velocidade_visual.angle()
 		})
 		if _marcas_pisadas_visuais.size() > 10:
 			_marcas_pisadas_visuais.pop_front()
@@ -516,25 +530,55 @@ func _atualizar_marcas_pisadas_visuais(delta: float) -> void:
 func _desenhar_marcas_pisadas_visuais() -> void:
 	if _marcas_pisadas_visuais.is_empty():
 		return
-	var terreno: Dictionary = _obter_perfil_terreno_visual()
-	var particulas := str(terreno.get("particulas", "poeira"))
-	var cor_marca := Color("#51402f", 0.42)
-	if particulas == "neve":
-		cor_marca = Color("#dceaf0", 0.62)
-	elif particulas == "areia":
-		cor_marca = Color("#b8945e", 0.42)
-	elif particulas == "pedra":
-		cor_marca = Color("#55534e", 0.38)
-	for marca in _marcas_pisadas_visuais:
+	for indice in range(_marcas_pisadas_visuais.size()):
+		var marca: Dictionary = _marcas_pisadas_visuais[indice]
 		var idade: float = float(marca.get("tempo", 0.0))
 		var intensidade := 1.0 - clampf(idade / 4.0, 0.0, 1.0)
 		var peso: float = float(marca.get("peso", 0.5))
 		var centro := to_local(marca.get("posicao", global_position))
-		var largura := 2.0 + peso * 1.8
-		var altura := 1.2 + peso * 1.0
+		var forma := str(marca.get("forma", "pata"))
+		var material := str(marca.get("terreno", "lama"))
+		var cor_marca := Color("#51402f", 0.42)
+		if material == "neve":
+			cor_marca = Color("#dceaf0", 0.62)
+		elif material == "areia":
+			cor_marca = Color("#b8945e", 0.42)
+		elif material == "pedra":
+			cor_marca = Color("#55534e", 0.38)
 		var cor := Color(cor_marca, cor_marca.a * intensidade)
-		draw_set_transform(centro, 0.0, Vector2(largura, altura))
-		draw_circle(Vector2.ZERO, 1.0, cor)
+		var angulo := float(marca.get("direcao", 0.0))
+		if forma == "serpente":
+			# O rastro sinuoso une marcas sucessivas, em vez de fingir patas.
+			if indice > 0:
+				var anterior: Dictionary = _marcas_pisadas_visuais[indice - 1]
+				if str(anterior.get("forma", "")) == "serpente":
+					var ponto_anterior := to_local(anterior.get("posicao", global_position))
+					var largura_rastro := 1.5 + peso * 1.6
+					draw_line(ponto_anterior, centro, cor, largura_rastro, true)
+			var ondulacao := sin(float(marca.get("tempo", 0.0)) * 3.0 + float(indice) * 0.65) * (1.4 + peso)
+			draw_line(centro + Vector2(-3.0, ondulacao - 1.0).rotated(angulo), centro + Vector2(3.0, ondulacao + 1.0).rotated(angulo), cor.lightened(0.12), 1.3 + peso, true)
+			continue
+		draw_set_transform(centro, angulo, Vector2.ONE)
+		if forma == "ave":
+			# Três dedos compridos e um dedo posterior curto.
+			draw_circle(Vector2.ZERO, 1.25 + peso * 0.45, cor)
+			for dedo in [-1.0, 0.0, 1.0]:
+				draw_line(Vector2(0, 0), Vector2(4.0 + peso, dedo * 2.5), cor, 1.25 + peso * 0.35, true)
+			draw_line(Vector2(-0.5, 0), Vector2(-2.7, -2.0), cor, 1.0 + peso * 0.25, true)
+		elif forma == "aracnideo":
+			# Pequenos pontos de apoio distribuídos como várias pernas.
+			for lado_pata in [-1.0, 1.0]:
+				for frente in [-1.0, 1.0]:
+					draw_circle(Vector2(frente * 1.8, lado_pata * (2.0 + peso)), 1.0 + peso * 0.35, cor)
+				draw_circle(Vector2(0, lado_pata * (3.8 + peso)), 0.8 + peso * 0.25, cor)
+		elif forma == "garra":
+			# Almofada larga com três marcas de garras na direção do avanço.
+			draw_ellipse(Vector2(-0.5, 0), Vector2(2.2 + peso, 1.7 + peso * 0.5), cor)
+			for garra in [-1.0, 0.0, 1.0]:
+				draw_line(Vector2(0.8, garra * 1.25), Vector2(4.0 + peso, garra * 1.9), cor, 1.0 + peso * 0.3, true)
+		else:
+			draw_set_transform(centro, 0.0, Vector2(2.0 + peso * 1.8, 1.2 + peso))
+			draw_circle(Vector2.ZERO, 1.0, cor)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
