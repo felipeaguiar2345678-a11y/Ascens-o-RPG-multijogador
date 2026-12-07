@@ -213,6 +213,14 @@ func _initialize() -> void:
 		"vida":120,"vidaMaxima":120,"estadoVoo":voo.RETORNANDO,
 		"estadoAnatomicoPartes":{"asa_esquerda":{"estado":"ferido"}}
 	}
+	asa_ferida["turnoAereo"] = 4
+	if not voo.deve_falhar_voo(asa_ferida):
+		_falhar("Asa ferida deve poder ceder durante uma manobra aérea.")
+		return
+	var asas_intactas := {"estadoVoo":voo.RETORNANDO,"turnoAereo":4,"estadoAnatomicoPartes":{"asa_esquerda":{"estado":"integro"},"asa_direita":{"estado":"integro"}}}
+	if voo.deve_falhar_voo(asas_intactas):
+		_falhar("Asas intactas não podem provocar queda espontânea.")
+		return
 	var queda: Dictionary = voo.aplicar_falha_aerea(asa_ferida, 0.85)
 	if str(queda.get("estadoVoo", "")) != voo.ATORDOADO or int(queda.get("vida", 120)) >= 120 or int(queda.get("turnosAtordoado", 0)) != 1:
 		_falhar("Asa ferida durante voo deve provocar queda, dano e atordoamento.")
