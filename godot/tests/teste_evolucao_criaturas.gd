@@ -69,7 +69,7 @@ func _initialize() -> void:
 		_falhar("A aranha não iniciou o casulo para uma forma registrada.")
 		return
 	var aranha_casulo: Dictionary = inicio_casulo["criatura"]
-	if not Evolucao.criatura_pode_agir_na_batalha(aranha_casulo) or int(aranha_casulo["transformacaoBatalha"]["turnosRestantes"]) != 2:
+	if Evolucao.criatura_pode_agir_na_batalha(aranha_casulo) or int(aranha_casulo["transformacaoBatalha"]["turnosRestantes"]) != 2:
 		_falhar("O início do casulo precisa registrar dois turnos sem ataque.")
 		return
 	var casulo_turno_um := Evolucao.avancar_transformacao_batalha(aranha_casulo)
@@ -85,7 +85,7 @@ func _initialize() -> void:
 	if str(aranha_abissal.get("formaAtualId", "")) != "aranha_abissal" or str(aranha_abissal.get("nome", "")) != "Aranha Abissal" or int(aranha_abissal.get("ataque", 0)) != 145 or aranha_abissal.get("padroesAtaque", []).size() != 3:
 		_falhar("A nova forma precisa substituir nome, atributos, anatomia e conjunto de ataques pelo registro da espécie.")
 		return
-	if Evolucao.criatura_pode_agir_na_batalha(aranha_abissal):
+	if not Evolucao.criatura_pode_agir_na_batalha(aranha_abissal):
 		_falhar("A forma transformada deve voltar a agir após a ruptura.")
 		return
 	var repeticao_transformacao := Evolucao.iniciar_transformacao_batalha(aranha_abissal, "aranha_abissal", 1)
