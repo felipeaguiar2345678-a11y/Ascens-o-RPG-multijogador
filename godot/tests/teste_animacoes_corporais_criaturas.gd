@@ -270,13 +270,13 @@ func _initialize() -> void:
 	if not is_instance_valid(ator_voo) or ator_voo.visible:
 		_falhar("Criatura fora da arena não pode continuar desenhada como alvo visível.")
 		return
-	if str(ator_voo.get("_perfil_voo_visual", "")) != "dragao":
+	if str(ator_voo.get("_perfil_voo_visual")) != "dragao":
 		_falhar("O ator compartilhado deve reconhecer o perfil de dragão para articular suas asas.")
 		return
 	dragao_fora["estadoVoo"] = voo.ATORDOADO
 	dragao_fora["quedaVisual"] = queda_dragao.get("quedaVisual", {}).duplicate(true)
 	palco_voo.configurar_grupo({"nome":"Herói"}, [dragao_fora])
-	if str(ator_voo.get("_estilo_queda_visual", "")) != "queda_lateral" or not bool(ator_voo.get("_queda_impacto_cenario")):
+	if str(ator_voo.get("_estilo_queda_visual")) != "queda_lateral" or not bool(ator_voo.get("_queda_impacto_cenario")):
 		_falhar("A queda confirmada pelo servidor deve chegar ao ator visual com a reação lateral e o impacto.")
 		return
 	dragao_fora["estadoVoo"] = voo.FORA_DA_ARENA
