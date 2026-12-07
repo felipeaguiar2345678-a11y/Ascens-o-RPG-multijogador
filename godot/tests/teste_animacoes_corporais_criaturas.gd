@@ -261,7 +261,7 @@ func _initialize() -> void:
 	root.add_child(palco_voo)
 	await process_frame
 	var dragao_fora := {
-		"id":"dragao_visual_voo","nome":"Dragão visual","vida":100,"vidaMaxima":100,
+		"id":"dragao_visual_voo","especieId":"dragao","nome":"Dragão visual","vida":100,"vidaMaxima":100,
 		"tipoCorpo":"alado","podeVoar":true,"estadoVoo":voo.FORA_DA_ARENA,
 		"altitudeCombate":1.0,"estadoAnatomicoPartes":{}
 	}
