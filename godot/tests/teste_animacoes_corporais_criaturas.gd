@@ -181,6 +181,9 @@ func _initialize() -> void:
 	if str(perfil_dragao_sem_fogo.get("ataque", "")) != "mergulho_dragao":
 		_falhar("Dragão sem elemento ígneo não pode receber rajada de fogo automaticamente.")
 		return
+	if CriaturaVisual.obter_familia_visual_dados({"especieId":"wyvern_ancestral","tipoCorpo":"alado"}) != "reptil" or CriaturaVisual.obter_familia_visual_dados({"especieId":"planador_arcano","tipoCorpo":"planador"}) != "ave":
+		_falhar("Wyverns precisam de anatomia reptiliana com asas e planadores de silhueta alada.")
+		return
 	if voo.decidir_comportamento(dragao_tatico) != "decolar":
 		_falhar("Dragão territorial com asas intactas deve escolher decolar na janela tática.")
 		return
