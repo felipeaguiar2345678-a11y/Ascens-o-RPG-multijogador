@@ -303,8 +303,8 @@ func _desenhar_silhueta_especie(cor: Color) -> void:
 		for lado in [-1.0, 1.0]:
 			var passo := sin(_tempo_animacao * 9.0 + lado * PI) * 2.0
 			var lado_nome := "esquerda" if lado < 0.0 else "direita"
-			var membro_dianteiro := _parte_indisponivel(["perna_dianteira_" + lado_nome, "pata_dianteira_" + lado_nome])
-			var membro_traseiro := _parte_indisponivel(["perna_traseira_" + lado_nome, "pata_traseira_" + lado_nome])
+			var membro_dianteiro := _parte_indisponivel(["perna_dianteira_" + lado_nome, "pata_dianteira_" + lado_nome, "perna_dianteira", "pata_dianteira", "perna", "pata"])
+			var membro_traseiro := _parte_indisponivel(["perna_traseira_" + lado_nome, "pata_traseira_" + lado_nome, "perna_traseira", "pata_traseira", "perna", "pata"])
 			if not membro_dianteiro:
 				draw_line(Vector2(lado * 5, -2), Vector2(lado * 8 + passo, 4), contorno, 3.0)
 				draw_line(Vector2(lado * 5, -2), Vector2(lado * 8 + passo, 4), cor.darkened(0.18), 1.8)
