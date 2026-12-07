@@ -1668,6 +1668,28 @@ static func _desenhar_pulseira_articulada(canvas: CanvasItem, geometria: Diction
 	canvas.draw_line(centro - transversal, centro + transversal, cor.darkened(0.2), largura + 0.8, true)
 	canvas.draw_line(centro - transversal * 0.72, centro + transversal * 0.72, cor.lightened(0.24), 0.8, true)
 
+static func _desenhar_caneleira_articulada(canvas: CanvasItem, geometria: Dictionary, cor: Color, largura: float = 4.8) -> void:
+	var joelho: Vector2 = geometria["cotovelo"]
+	var pe: Vector2 = geometria["extremidade"]
+	var inicio := joelho.lerp(pe, 0.20)
+	var fim := joelho.lerp(pe, 0.88)
+	var lateral := (fim - inicio).normalized().orthogonal() * largura * 0.72
+	var pontos := PackedVector2Array([inicio - lateral, inicio + lateral, fim + lateral * 0.78, fim - lateral * 0.78])
+	canvas.draw_colored_polygon(pontos, cor)
+	for indice in range(pontos.size()):
+		canvas.draw_line(pontos[indice], pontos[(indice + 1) % pontos.size()], cor.darkened(0.38), 1.0, true)
+	canvas.draw_line(inicio - lateral * 0.78, inicio + lateral * 0.78, cor.lightened(0.3), 1.0, true)
+
+static func _desenhar_calcado_articulado(canvas: CanvasItem, geometria: Dictionary, angulo: float, cor: Color) -> void:
+	var pe: Vector2 = geometria["extremidade"]
+	var direcao := Vector2(1.0, 0.0).rotated(angulo + PI * 0.5)
+	var frente := pe + direcao * 3.2
+	var tras := pe - direcao * 2.2
+	var lateral := Vector2(0.0, 1.0).rotated(angulo) * 2.2
+	var pontos := PackedVector2Array([tras - lateral, frente - lateral * 0.8, frente + lateral * 0.8, tras + lateral])
+	canvas.draw_colored_polygon(pontos, cor)
+	canvas.draw_line(tras, frente, cor.lightened(0.22), 0.8, true)
+
 ## Pose de espera e reação do herói na arena. A animação é puramente visual:
 ## não altera posição lógica, seleção de alvo, alcance ou resolução de dano.
 static func obter_pose_corporal_batalha(tempo: float, impacto: float, lado: String, tipo: String) -> Dictionary:
@@ -1798,11 +1820,25 @@ func _desenhar_heroi(p: Vector2) -> void:
 		var cor_bracelete := Color("#d7b65f")
 		_desenhar_pulseira_articulada(self, geometria_braco_esquerdo, angulo_braco_esquerdo, cor_bracelete)
 		_desenhar_pulseira_articulada(self, geometria_braco_direito, angulo_braco_direito, cor_bracelete)
-	# Pernas sem calças continuam sendo pele; não há calça ou bota genérica.
-	_desenhar_membro_articulado(self, Vector2(-3, 10), float(membros.get("perna_esquerda", 0.0)), 18.0, 4.8, pele)
-	_desenhar_membro_articulado(self, Vector2(3, 10), float(membros.get("perna_direita", 0.0)), 18.0, 4.8, pele)
-	draw_line(Vector2(-7, 18), Vector2(-7, 25), sombra_pele, 1.2)
-	draw_line(Vector2(7, 18), Vector2(7, 25), sombra_pele, 1.2)
+	# Pernas usam a mesma geometria para pele, grevas e calçados.
+	var raiz_perna_esquerda := Vector2(-3, 10)
+	var raiz_perna_direita := Vector2(3, 10)
+	var angulo_perna_esquerda := float(membros.get("perna_esquerda", 0.0))
+	var angulo_perna_direita := float(membros.get("perna_direita", 0.0))
+	var geometria_perna_esquerda := obter_geometria_membro_articulado(raiz_perna_esquerda, angulo_perna_esquerda, 18.0)
+	var geometria_perna_direita := obter_geometria_membro_articulado(raiz_perna_direita, angulo_perna_direita, 18.0)
+	_desenhar_membro_articulado(self, raiz_perna_esquerda, angulo_perna_esquerda, 18.0, 4.8, pele)
+	_desenhar_membro_articulado(self, raiz_perna_direita, angulo_perna_direita, 18.0, 4.8, pele)
+	var pernas_id := str(equipamentos_visuais_jogador.get("pernas", ""))
+	if not pernas_id.is_empty():
+		var cor_pernas := _cor_equipamento_batalha(pernas_id)
+		_desenhar_caneleira_articulada(self, geometria_perna_esquerda, cor_pernas)
+		_desenhar_caneleira_articulada(self, geometria_perna_direita, cor_pernas.darkened(0.08))
+	var pes_id := str(equipamentos_visuais_jogador.get("pes", ""))
+	if not pes_id.is_empty():
+		var cor_pes := _cor_equipamento_batalha(pes_id).darkened(0.16)
+		_desenhar_calcado_articulado(self, geometria_perna_esquerda, angulo_perna_esquerda, cor_pes)
+		_desenhar_calcado_articulado(self, geometria_perna_direita, angulo_perna_direita, cor_pes.darkened(0.08))
 	draw_line(Vector2(-4, -5), Vector2(0, -2), luz_pele, 1.0)
 	draw_line(Vector2(4, -5), Vector2(0, -2), sombra_pele, 1.0)
 
@@ -1905,42 +1941,7 @@ func _desenhar_heroi(p: Vector2) -> void:
 			Vector2(4, -26), Vector2(8, -34), Vector2(1, -29)
 		]), cor_chifre)
 
-	# Cada slot é independente. Peitoral não cria calça, capa, luva ou elmo automaticamente.
-	var pernas_id := str(equipamentos_visuais_jogador.get("pernas", ""))
-	if not pernas_id.is_empty():
-		var cor_pernas := _cor_equipamento_batalha(pernas_id)
-		if "grevas" in pernas_id:
-			# Grevas protegem apenas as canelas; não viram calças completas.
-			draw_colored_polygon(PackedVector2Array([
-				Vector2(-8, 17), Vector2(-2, 17), Vector2(-2, 26),
-				Vector2(-9, 26), Vector2(-10, 22)
-			]), cor_pernas)
-			draw_colored_polygon(PackedVector2Array([
-				Vector2(2, 17), Vector2(8, 17), Vector2(10, 22),
-				Vector2(9, 26), Vector2(2, 26)
-			]), cor_pernas.darkened(0.08))
-			draw_line(Vector2(-8, 19), Vector2(-3, 19), cor_pernas.lightened(0.28), 1.0)
-			draw_line(Vector2(3, 19), Vector2(8, 19), cor_pernas.lightened(0.28), 1.0)
-		else:
-			draw_colored_polygon(PackedVector2Array([
-				Vector2(-6, 10), Vector2(-1, 11), Vector2(-2, 25),
-				Vector2(-9, 25), Vector2(-10, 20)
-			]), cor_pernas)
-			draw_colored_polygon(PackedVector2Array([
-				Vector2(1, 11), Vector2(6, 10), Vector2(10, 20),
-				Vector2(9, 25), Vector2(2, 25)
-			]), cor_pernas.darkened(0.08))
-	var pes_id := str(equipamentos_visuais_jogador.get("pes", ""))
-	if not pes_id.is_empty():
-		var cor_pes := _cor_equipamento_batalha(pes_id).darkened(0.16)
-		draw_colored_polygon(PackedVector2Array([
-			Vector2(-10, 24), Vector2(-2, 24), Vector2(-1, 30),
-			Vector2(-12, 30)
-		]), cor_pes)
-		draw_colored_polygon(PackedVector2Array([
-			Vector2(2, 24), Vector2(10, 24), Vector2(12, 30),
-			Vector2(1, 30)
-		]), cor_pes)
+	# Os slots de pernas e pés já foram desenhados presos às articulações acima.
 	var torso_id := str(equipamentos_visuais_jogador.get("torso", ""))
 	if not torso_id.is_empty():
 		var cor_torso := _cor_equipamento_batalha(torso_id)
