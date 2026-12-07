@@ -1321,18 +1321,19 @@ static func _obter_bonus_tatico_ataque(criatura: Dictionary, ataque: Dictionary)
 	var recentes_brutas: Variant = memoria.get("acoesRecentes", [])
 	if not (recentes_brutas is Array) or recentes_brutas.is_empty():
 		return 0.0
-	var esquivas := 0
-	var defesas := 0
-	var magias := 0
-	for acao in recentes_brutas:
-		match str(acao):
+	var esquivas := 0.0
+	var defesas := 0.0
+	var magias := 0.0
+	for indice in range(recentes_brutas.size()):
+		var peso_recencia := 0.65 + 0.35 * float(indice + 1) / float(recentes_brutas.size())
+		match str(recentes_brutas[indice]):
 			ACAO_ESQUIVAR:
-				esquivas += 1
+				esquivas += peso_recencia
 			ACAO_DEFENDER:
-				defesas += 1
+				defesas += peso_recencia
 			ACAO_MAGIA:
-				magias += 1
-	if esquivas < 2 and defesas < 2 and magias < 2:
+				magias += peso_recencia
+	if esquivas < 1.65 and defesas < 1.65 and magias < 1.65:
 		return 0.0
 	var perfil := str(ataque.get("perfilTatico", "")).to_lower()
 	var tags_brutas: Variant = ataque.get("tagsTaticas", [])
@@ -1346,6 +1347,39 @@ static func _obter_bonus_tatico_ataque(criatura: Dictionary, ataque: Dictionary)
 		bonus = maxf(bonus, 0.35)
 	if magias >= 2 and (perfil in ["interrupcao", "aproximacao", "mergulho", "anti_magia"] or tags.has("anti_magia")):
 		bonus = maxf(bonus, 0.35)
+	return bonus
+
+
+## Temperamento e condição física mudam preferências, nunca criam ataques novos.
+## Só pontua perfis explicitamente declarados pelo catálogo da espécie.
+static func _obter_bonus_temperamento_ataque(criatura: Dictionary, ataque: Dictionary) -> float:
+	var individuo_bruto: Variant = criatura.get("personalidadeIndividual", {})
+	var individuo: Dictionary = individuo_bruto if individuo_bruto is Dictionary else {}
+	var grupo_bruto: Variant = criatura.get("personalidadeGrupo", {})
+	var grupo: Dictionary = grupo_bruto if grupo_bruto is Dictionary else {}
+	var perfil := str(ataque.get("perfilTatico", "")).to_lower()
+	var tags_brutas: Variant = ataque.get("tagsTaticas", [])
+	var tags: Array = tags_brutas if tags_brutas is Array else []
+	if perfil.is_empty() and tags.is_empty():
+		return 0.0
+	var agressividade := clampf(float(individuo.get("agressividade", grupo.get("agressividade", 1.0))), 0.70, 1.30)
+	var prudencia := clampf(float(individuo.get("prudencia", 1.0)), 0.70, 1.30)
+	var coragem := clampf(float(individuo.get("coragem", grupo.get("coragem", 1.0))), 0.70, 1.30)
+	var territorialidade := clampf(float(grupo.get("territorialidade", 1.0)), 0.70, 1.30)
+	var vida_maxima := maxi(1, int(criatura.get("vidaMaxima", criatura.get("vida", 1))))
+	var vida_atual := clampi(int(criatura.get("vida", vida_maxima)), 0, vida_maxima)
+	var proporcao_vida := float(vida_atual) / float(vida_maxima)
+	var bonus := 0.0
+	if agressividade >= 1.12 and (perfil in ["impacto", "investida", "quebra_guarda", "pressao", "varredura"] or tags.has("agressivo")):
+		bonus = maxf(bonus, 0.18)
+	if prudencia >= 1.12 and proporcao_vida <= 0.60 and (perfil in ["distancia", "controle", "area", "rastreador", "interrupcao"] or tags.has("manter_distancia")):
+		bonus = maxf(bonus, 0.24)
+	if coragem >= 1.15 and proporcao_vida >= 0.50 and (perfil in ["agarrar", "impacto", "investida", "pressao"] or tags.has("confronto_direto")):
+		bonus = maxf(bonus, 0.16)
+	if coragem <= 0.88 and proporcao_vida <= 0.45 and (perfil in ["distancia", "area", "rastreador"] or tags.has("recuo_seguro")):
+		bonus = maxf(bonus, 0.28)
+	if territorialidade >= 1.15 and (perfil in ["defesa_territorial", "controle", "zona"] or tags.has("defender_territorio")):
+		bonus = maxf(bonus, 0.20)
 	return bonus
 
 
@@ -1390,6 +1424,7 @@ static func _pontuar_ataque_adaptado(criatura: Dictionary, ataque: Dictionary) -
 		elif situacao == "ferido":
 			pontuacao = minf(pontuacao, 0.75)
 	pontuacao += _obter_bonus_tatico_ataque(criatura, ataque)
+	pontuacao += _obter_bonus_temperamento_ataque(criatura, ataque)
 	return pontuacao
 
 
