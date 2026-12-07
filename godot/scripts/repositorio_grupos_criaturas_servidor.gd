@@ -922,7 +922,8 @@ func _limpar_memoria_ecologica(memoria: Array, agora_unix: int) -> Array:
 		var validade := 2592000 if herdado else 604800
 		if referencia_tempo <= 0 or referencia_tempo > agora_unix or agora_unix - referencia_tempo > validade:
 			continue
-		if str(registro.get("especiePredadoraId", "")).is_empty() or str(registro.get("ecossistemaId", "")).is_empty():
+		var alerta_indireto := str(registro.get("tipo", "")) == "alerta_perigo" and str(registro.get("perigo", "")) in ["predador", "incendio", "devastacao", "invasor"]
+		if (str(registro.get("especiePredadoraId", "")).is_empty() and not alerta_indireto) or str(registro.get("ecossistemaId", "")).is_empty():
 			continue
 		limpa.append(registro.duplicate(true))
 	while limpa.size() > 10:
@@ -1014,6 +1015,20 @@ func registrar_sobrevivencia_combate(grupo_id: String, individuo_id: String, enc
 	var anatomia_bruta: Variant = estado_combate.get("estadoAnatomicoPartes", {})
 	if anatomia_bruta is Dictionary and not anatomia_bruta.is_empty():
 		alvo["estadoAnatomicoPartes"] = anatomia_bruta.duplicate(true)
+	var partes_feridas_observaveis: Array[String] = []
+	var partes_danificadas_brutas: Variant = estado_combate.get("partesDanificadas", [])
+	if partes_danificadas_brutas is Array:
+		for parte_var in partes_danificadas_brutas:
+			var parte_id := str(parte_var).strip_edges()
+			if not parte_id.is_empty() and not partes_feridas_observaveis.has(parte_id):
+				partes_feridas_observaveis.append(parte_id)
+	if anatomia_bruta is Dictionary:
+		for parte_var in anatomia_bruta.keys():
+			var estado_parte: Variant = anatomia_bruta[parte_var]
+			if estado_parte is Dictionary and str(estado_parte.get("estado", "")) in ["ferido", "destruido", "amputado"]:
+				var parte_id := str(parte_var)
+				if not partes_feridas_observaveis.has(parte_id):
+					partes_feridas_observaveis.append(parte_id)
 	for campo in ["eventosAnatomicos", "partesDanificadas", "partesIntactas", "danoPorParte"]:
 		var valor: Variant = estado_combate.get(campo, null)
 		if valor is Dictionary or valor is Array:
@@ -1076,6 +1091,29 @@ func registrar_sobrevivencia_combate(grupo_id: String, individuo_id: String, enc
 			relato["primeiraAmeacaUnix"] = instante
 			memoria_grupo.append(relato)
 	grupo["memoriaAmeacasJogadores"] = memoria_grupo.slice(maxi(0, memoria_grupo.size() - 20))
+	# O grupo aprende com o ferimento observado, sem receber a raiva pessoal
+	# do sobrevivente. Filhotes poderão herdar apenas o aviso ecológico indireto.
+	if not partes_feridas_observaveis.is_empty():
+		var memoria_ecologica: Array = grupo.get("memoriaEcologica", []).duplicate(true) if grupo.get("memoriaEcologica", []) is Array else []
+		var chave_observacao := "ferimento_jogador:" + encontro_id
+		var observacao_existente := false
+		for registro_observado in memoria_ecologica:
+			if str(registro_observado.get("encontroId", "")) == encontro_id and str(registro_observado.get("tipo", "")) == "alerta_perigo":
+				observacao_existente = true
+				break
+		if not observacao_existente:
+			memoria_ecologica.append({
+				"tipo":"alerta_perigo",
+				"perigo":"invasor",
+				"origemAprendizado":"observacao_de_ferimento",
+				"origemIndividuoId":individuo_id,
+				"encontroId":encontro_id,
+				"ecossistemaId":str(grupo.get("ecossistemaId", "")),
+				"bioma":str(grupo.get("bioma", "")),
+				"partesDanificadasObservadas":partes_feridas_observaveis.duplicate(),
+				"horarioUnix":instante
+			})
+		grupo["memoriaEcologica"] = memoria_ecologica.slice(maxi(0, memoria_ecologica.size() - 50))
 	for indice_membro in range(individuos.size()):
 		if indice_membro == indice_alvo:
 			continue
