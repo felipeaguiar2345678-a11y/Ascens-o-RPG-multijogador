@@ -6019,11 +6019,49 @@ func _processar_ataques_autonomos_criaturas(agora_unix: int) -> void:
 			var posicao_dados: Dictionary = individuo.get("posicaoMundo", {}) if individuo.get("posicaoMundo", {}) is Dictionary else {}
 			var posicao_criatura := Vector2(float(posicao_dados.get("x", -10000.0)), float(posicao_dados.get("y", -10000.0)))
 			var alcance_ataque := clampf(float(caca.get("distanciaEngajamento", 34.0)), 18.0, 70.0)
-			if posicao_criatura.distance_to(posicao_jogador) > alcance_ataque:
+			var distancia_alvo := posicao_criatura.distance_to(posicao_jogador)
+			if not SISTEMA_COMPORTAMENTO_CRIATURAS.pode_disparar_ataque_autonomo(estado_caca, distancia_alvo, alcance_ataque, true, false, false):
 				continue
-			# Reserva por 8 segundos, cobrindo o fluxo de confirmação cooperativa.
+			var especie := _repositorio_criaturas.obter_criatura(str(grupo.get("especieId", "")))
+			var ecologia_especie: Dictionary = especie.get("ecologia", {}) if especie.get("ecologia", {}) is Dictionary else {}
+			var configuracao_caca: Dictionary = ecologia_especie.get("cacaJogadores", {}) if ecologia_especie.get("cacaJogadores", {}) is Dictionary else {}
+			var tempo_preparacao := SISTEMA_COMPORTAMENTO_CRIATURAS.obter_tempo_preparacao_ataque(estado_caca, configuracao_caca)
+			# A reserva cobre a pequena janela de reação e a confirmação cooperativa da Ally.
 			_ultima_ativacao_ataque_autonomo_ms[chave_reserva] = Time.get_ticks_msec() + 8000
-			call_deferred("_processar_interacao_criatura", peer_alvo, individuo_id)
+			call_deferred("_executar_ataque_autonomo_criatura", peer_alvo, uid_alvo, geracao, individuo_id, estado_caca, alcance_ataque, tempo_preparacao, chave_reserva)
+
+
+## Aguarda a reação configurada e valida novamente o mundo antes de abrir a batalha.
+## A emboscada mantém-se silenciosa durante a aproximação; a revelação ocorre no bote.
+func _executar_ataque_autonomo_criatura(peer_id: int, uid_alvo: String, geracao: int, individuo_id: String, estado_esperado: String, alcance: float, espera: float, chave_reserva: String) -> void:
+	if espera > 0.0:
+		await get_tree().create_timer(espera).timeout
+	var agora_ms := Time.get_ticks_msec()
+	if not _sessao_peer_ativa(peer_id, uid_alvo, geracao) or not _jogadores_no_mundo.has(peer_id) or _peer_em_combate_ativo(peer_id) or _peer_esta_em_interior(peer_id):
+		_ultima_ativacao_ataque_autonomo_ms[chave_reserva] = agora_ms + 500
+		return
+	var encontrado := _obter_individuo_grupo_por_id(individuo_id)
+	if encontrado.is_empty():
+		_ultima_ativacao_ataque_autonomo_ms[chave_reserva] = agora_ms + 500
+		return
+	var individuo_atual: Dictionary = encontrado.get("individuo", {})
+	var caca_atual: Dictionary = individuo_atual.get("cacaJogador", {}) if individuo_atual.get("cacaJogador", {}) is Dictionary else {}
+	if str(caca_atual.get("uidAlvo", "")) != uid_alvo or str(caca_atual.get("estado", "")) != estado_esperado:
+		_ultima_ativacao_ataque_autonomo_ms[chave_reserva] = agora_ms + 500
+		return
+	var posicao_atual_dados: Dictionary = individuo_atual.get("posicaoMundo", {}) if individuo_atual.get("posicaoMundo", {}) is Dictionary else {}
+	var posicao_atual := Vector2(float(posicao_atual_dados.get("x", -10000.0)), float(posicao_atual_dados.get("y", -10000.0)))
+	var posicao_alvo: Vector2 = _jogadores_no_mundo[peer_id]
+	var distancia_atual := posicao_atual.distance_to(posicao_alvo)
+	var contexto_alvo := SISTEMA_AMBIENTES_MUNDO.obter_contexto(posicao_alvo)
+	var contexto_criatura := SISTEMA_AMBIENTES_MUNDO.obter_contexto(posicao_atual)
+	var zona_segura := contexto_alvo.is_empty() or str(contexto_alvo.get("habitat", "")) == "urbano" or posicao_alvo.distance_to(Vector2(1260.0, 1010.0)) <= 230.0 or posicao_alvo.distance_to(Vector2(1190.0, 1543.0)) <= 120.0
+	var mesma_regiao := not contexto_alvo.is_empty() and not contexto_criatura.is_empty() and str(contexto_alvo.get("ecossistemaId", "")) == str(contexto_criatura.get("ecossistemaId", "")) and str(contexto_alvo.get("bioma", "")) == str(contexto_criatura.get("bioma", "")) and str(contexto_alvo.get("habitat", "")) == str(contexto_criatura.get("habitat", ""))
+	var pode_atacar := SISTEMA_COMPORTAMENTO_CRIATURAS.pode_disparar_ataque_autonomo(estado_esperado, distancia_atual, alcance, mesma_regiao, zona_segura, _peer_em_combate_ativo(peer_id))
+	if not pode_atacar or not mesma_regiao or distancia_atual > 92.0:
+		_ultima_ativacao_ataque_autonomo_ms[chave_reserva] = agora_ms + 500
+		return
+	_processar_interacao_criatura(peer_id, individuo_id)
 
 func _obter_individuo_grupo_por_id(individuo_id: String) -> Dictionary:
 	for grupo in _grupos_mundo_cache.values():
