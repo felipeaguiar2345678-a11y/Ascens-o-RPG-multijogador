@@ -130,6 +130,17 @@ func _initialize() -> void:
 	)
 	if str(sobrevivente_perdoou.get("estado", "")) != "observando" or bool(sobrevivente_perdoou.get("podeIniciarCombate", false)):
 		_falhar("A raiva expirada manteve a criatura hostil indefinidamente."); return
+	var criatura_alertada_pelo_grupo := {
+		"memoriaAmeacasJogadores":[{"uid":"uid_aventureiro","origemAprendizado":"relato_grupo","expiraUnix":200,"confianca":0.55}],
+		"personalidadeIndividual":{"agressividade":1.0},
+		"ecologia":{"percepcaoJogador":{"visao":100.0}}
+	}
+	var alerta_percepcao := Comportamento.avaliar_percepcao_jogador(criatura_alertada_pelo_grupo, alvo_jogador, {"distancia":60.0,"linhaVisao":true,"agoraUnix":150})
+	if not bool(alerta_percepcao.get("alertaGrupo", false)) or bool(alerta_percepcao.get("ameacaConhecidaDiretamente", true)) or bool(alerta_percepcao.get("podeIniciarCombate", true)):
+		_falhar("Relato do grupo deve alertar sem transformar rumor em agressão direta."); return
+	var alerta_expirado := Comportamento.avaliar_percepcao_jogador(criatura_alertada_pelo_grupo, alvo_jogador, {"distancia":60.0,"linhaVisao":true,"agoraUnix":201})
+	if bool(alerta_expirado.get("ameacaConhecida", false)) or bool(alerta_expirado.get("alertaGrupo", false)):
+		_falhar("Alerta indireto expirado continuou sendo reconhecido."); return
 	var emboscador := {"ecologia":{"reacaoJogador":"predador","percepcaoJogador":{"visao":200.0},"cacaJogadores":{"emboscada":true,"habitatsEmboscada":["bosque"],"distanciaEngajamento":30.0}}}
 	percepcao = Comportamento.avaliar_percepcao_jogador(emboscador, alvo_jogador, {"distancia":90.0,"linhaVisao":true,"habitat":"bosque"})
 	if str(percepcao.get("estado", "")) != "emboscando" or bool(percepcao.get("podeIniciarCombate", false)):
