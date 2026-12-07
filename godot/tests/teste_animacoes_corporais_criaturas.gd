@@ -422,8 +422,18 @@ func _initialize() -> void:
 		"especieId":"lobo_teste","tipoCorpo":"quadrupede",
 		"estadoAnatomicoPartes":{"perna_traseira_direita":{"estado":"ferido"}}
 	}, "direita")
-	if str(rastro_pata_perdida.get("forma", "")) != "arrasto" or float(rastro_pata_perdida.get("irregularidade", 0.0)) < 0.8:
-		_falhar("A pata amputada deve deixar um sulco de coto, nunca uma pegada normal.")
+	if str(rastro_pata_perdida.get("forma", "")) != "pata" or int(rastro_pata_perdida.get("apoios_ausentes", 0)) != 1:
+		_falhar("Uma única pata amputada não pode apagar os demais apoios do mesmo lado.")
+		return
+	var rastro_lado_sem_apoio := VisualCriatura.obter_detalhes_rastro_visual_dados({
+		"especieId":"lobo_teste","tipoCorpo":"quadrupede",
+		"estadoAnatomicoPartes":{
+			"perna_dianteira_esquerda":{"estado":"amputado"},
+			"perna_traseira_esquerda":{"estado":"amputado"}
+		}
+	}, "esquerda")
+	if str(rastro_lado_sem_apoio.get("forma", "")) != "arrasto":
+		_falhar("Quando todos os apoios identificados de um lado são perdidos, deve surgir o sulco de arrasto.")
 		return
 	if str(rastro_pata_ferida.get("forma", "")) != "pata" or float(rastro_pata_ferida.get("irregularidade", 0.0)) <= 0.0:
 		_falhar("A pata ferida deve manter uma marca irregular sem desaparecer.")
@@ -446,8 +456,8 @@ func _initialize() -> void:
 		"especieId":"aranha_gigante","tipoCorpo":"aracnideo",
 		"estadoAnatomicoPartes":{"pata_1_esquerda":{"estado":"amputado"}}
 	}, "esquerda")
-	if str(rastro_aracnideo_amputado.get("forma", "")) != "arrasto":
-		_falhar("A aranha não pode continuar imprimindo um apoio que foi amputado.")
+	if str(rastro_aracnideo_amputado.get("forma", "")) != "aracnideo" or int(rastro_aracnideo_amputado.get("apoios_ausentes", 0)) != 1:
+		_falhar("Uma aranha deve reduzir os pontos de contato sem apagar as outras patas.") 
 		return
 	print("ANIMACOES_CORPORAIS_OK: anatomia, apoio, voo, quedas, tática, marcha, inércia, postura, terreno e rastros anatômicos.")
 
