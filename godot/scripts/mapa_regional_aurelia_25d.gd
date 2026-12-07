@@ -178,19 +178,6 @@ func _criar_continentes() -> void:
 		espuma.name = "Espuma_Costeira"
 		raiz.add_child(espuma)
 
-	# O deserto é uma sub-região das Terras Ocidentais, não um sexto continente.
-	for regiao in []:
-		var pontos_deserto: PackedVector2Array = regiao.get("pontos", PackedVector2Array())
-		var deserto := _criar_malha_superficie(
-			pontos_deserto,
-			"ocidente",
-			_material_terreno(TEXTURA_DESERTO),
-			0.065
-		)
-		deserto.name = "Deserto_Ancestral_Malha"
-		add_child(deserto)
-
-
 func _textura_continente(id: String) -> Texture2D:
 	match id:
 		"montanhas_gelidas":
