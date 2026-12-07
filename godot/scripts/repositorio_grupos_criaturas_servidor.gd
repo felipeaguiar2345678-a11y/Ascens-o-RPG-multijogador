@@ -668,6 +668,7 @@ func avancar_perseguicoes(delta_segundos: float, agora_unix: int, recuperar_offl
 			continue
 		var presa: Dictionary = grupos[alvo_id]
 		predador = _adaptar_predador_a_resposta_presa(predador, presa, agora_unix, predador_id)
+		perseguicao = predador.get("perseguicaoAtual", {})
 		predador = _reorganizar_papeis_caca(predador, alvo_id, agora_unix)
 		var delta_perseguicao := delta_segundos
 		if recuperar_offline:
