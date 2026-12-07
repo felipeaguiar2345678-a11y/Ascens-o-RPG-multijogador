@@ -133,6 +133,30 @@ func registrar_ataques_especiais_executados(eventos: Array) -> void:
 		if is_instance_valid(ator) and ator.has_method("executar_ataque_especial"):
 			ator.call("executar_ataque_especial", evento)
 
+## Reproduz no palco o mesmo bote que iniciou a batalha no mapa.
+## O evento já foi validado pelo servidor e é consumido uma única vez por indivíduo.
+func reproduzir_abertura_ataque(evento: Dictionary) -> bool:
+	var evento_id := str(evento.get("eventoId", "")).strip_edges()
+	var individuo_id := str(evento.get("individuoId", "")).strip_edges()
+	if evento_id.is_empty() or individuo_id.is_empty():
+		return false
+	var ator := _visuais_criaturas_compartilhados.get(individuo_id) as Node
+	if not is_instance_valid(ator) or not ator.has_method("executar_ataque_autonomo"):
+		return false
+	var tipo := "emboscada" if str(evento.get("tipo", "")) == "emboscada" else "perseguicao"
+	var duracao := clampf(float(evento.get("duracao", 0.42)), 0.18, 0.8)
+	var iniciou := bool(ator.call("executar_ataque_autonomo", tipo, evento_id, -1.0, duracao))
+	if iniciou:
+		# A composição da arena coloca o aventureiro no quadrante inferior esquerdo;
+		# o primeiro quadro já apresenta a reação ao bote, sem recalcular dano.
+		_impacto = 0.72
+		_tempo_efeito = 0.0
+		_lado_efeito = "inimigo"
+		_tipo_efeito = "fisico"
+		_ultimo_evento = evento_id
+		queue_redraw()
+	return iniciou
+
 ## Recebe apenas os ataques já anunciados pelo estado de combate do servidor.
 func configurar_ataques_telegrafados(avisos: Array) -> void:
 	ataques_telegrafados = avisos.duplicate(true).slice(0, 10)
