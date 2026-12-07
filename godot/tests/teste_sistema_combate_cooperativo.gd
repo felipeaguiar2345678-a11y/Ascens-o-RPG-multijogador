@@ -186,7 +186,7 @@ func _initialize() -> void:
 		_falhar("O combate cooperativo não aceitou dez indivíduos reais.")
 		return
 	var decimo: Dictionary = estado_dez["inimigos"][9]
-	if str(decimo.get("individuoId", "")) != "lobo_09" or int(decimo.get("vida", 0)) != 89 or str(decimo.get("mutacoes", [])[0].get("id", "")) != "pelagem_9" or str(decimo.get("formaAtualId", "")) != "forma_base":
+	if str(decimo.get("individuoId", "")) != "lobo_09" or int(decimo.get("vida", 0)) != 89 or str(decimo.get("mutacoes", [])[0].get("id", "")) != "pelagem_09" or str(decimo.get("formaAtualId", "")) != "forma_base":
 		_falhar("O décimo indivíduo perdeu HP, mutação ou forma atual ao entrar no combate cooperativo.")
 		return
 	if not Combate.criar_estado_grupo(criaturas_grupo + [criaturas_grupo[0]], equipe).is_empty():
