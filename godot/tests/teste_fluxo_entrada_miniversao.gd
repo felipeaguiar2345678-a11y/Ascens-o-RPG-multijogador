@@ -7,6 +7,7 @@ func _initialize() -> void:
 
 
 func _executar() -> void:
+	print("ENTRADA_DIAG 01: iniciando teste de login")
 	var login_packed := load("res://scenes/conexao_multiplayer.tscn") as PackedScene
 	if login_packed == null:
 		_falhar("A cena de login não pôde ser carregada.")
@@ -33,10 +34,12 @@ func _executar() -> void:
 
 	# Simula somente o sinal de autenticação concluída. Não altera tokens nem
 	# autentica a conta de teste; chama a mesma transição usada pelo Firebase.
+	print("ENTRADA_DIAG 02: login montado; simulando autenticacao")
 	login.call("_ao_autenticacao_concluida", "uid-fluxo-teste", "teste@ascensao.invalid")
 	await process_frame
 	await process_frame
 
+	print("ENTRADA_DIAG 03: transicao para criacao concluida")
 	var criacao := current_scene as Control
 	if criacao == null or criacao.name != "CriacaoPersonagem":
 		_falhar("O login não conseguiu trocar para a criação de personagem.")
@@ -54,17 +57,20 @@ func _executar() -> void:
 
 	# Simula o snapshot autoritativo que o servidor envia após criar o personagem.
 	# Uma confirmação repetida não pode iniciar duas trocas de cena.
+	print("ENTRADA_DIAG 04: perfil confirmado; solicitando entrada no mundo")
 	criacao.call("_ao_receber_perfil", {"personagemCriado": true})
 	criacao.call("_ao_receber_perfil", {"personagemCriado": true})
 	await process_frame
 	await process_frame
 	await process_frame
 
+	print("ENTRADA_DIAG 05: aguardando cena do mundo")
 	var mundo := current_scene as Node2D
 	if mundo == null or mundo.name != "MundoPrincipal":
 		_falhar("A criação de personagem não conseguiu entrar no mundo principal.")
 		return
 
+	print("ENTRADA_DIAG 06: cena do mundo pronta; validando jogador")
 	var jogador := mundo.get_node_or_null("Jogador") as CharacterBody2D
 	if jogador == null:
 		_falhar("A cena do mundo abriu, mas não criou o jogador.")
@@ -82,6 +88,7 @@ func _executar() -> void:
 		_falhar("O mundo abriu sem carregar o mapa da Clareira Inicial.")
 		return
 
+	print("ENTRADA_DIAG 07: jogador, avatar, camera e mapa validados")
 	# A troca de cena não basta: aguarda o primeiro desenho real do mundo.
 	await process_frame
 	await process_frame
@@ -97,6 +104,7 @@ func _executar() -> void:
 		_falhar("A janela não possui uma área de renderização válida.")
 		return
 
+	print("ENTRADA_DIAG 08: primeiro quadro renderizado")
 	print("FLUXO DE ENTRADA OK: login -> criação -> mundo, jogador, avatar, câmera, mapa e primeiro quadro renderizado.")
 	quit(0)
 
