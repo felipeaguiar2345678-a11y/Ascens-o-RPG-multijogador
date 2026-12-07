@@ -6349,7 +6349,7 @@ func tentar_iniciar_encontro_grupo_servidor(
 	var encontros := _montar_encontro_individuos_grupo(grupo_encontrado, centro_encontro, contexto_jogador)
 	return iniciar_combate_grupo_servidor(peer_id, encontros)
 
-## Inicia uma batalha com até três indivíduos reais do mesmo grupo ecológico.
+## Inicia uma batalha com até dez indivíduos reais do mesmo grupo ecológico.
 func iniciar_combate_grupo_servidor(peer_id: int, criaturas_servidor: Array) -> bool:
 	if not multiplayer.is_server() or _encerrando_persistencia_global or not _uid_por_peer.has(peer_id) or not _perfil_por_peer.has(peer_id):
 		return false
