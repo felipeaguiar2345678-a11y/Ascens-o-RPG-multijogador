@@ -78,8 +78,10 @@ func _executar() -> void:
 	if geometria_repouso.get("extremidade", Vector2.ZERO).distance_to(geometria_golpe.get("extremidade", Vector2.ZERO)) < 1.0:
 		_falhar("A mão não acompanha a rotação do braço durante o golpe.")
 		return
-	var distancia_pulso := (geometria_golpe.get("pulso", Vector2.ZERO) as Vector2).distance_to(raiz_braco)
-	var distancia_mao := (geometria_golpe.get("extremidade", Vector2.ZERO) as Vector2).distance_to(raiz_braco)
+	var ponto_pulso: Vector2 = geometria_golpe.get("pulso", Vector2.ZERO)
+	var ponto_mao: Vector2 = geometria_golpe.get("extremidade", Vector2.ZERO)
+	var distancia_pulso := ponto_pulso.distance_to(raiz_braco)
+	var distancia_mao := ponto_mao.distance_to(raiz_braco)
 	if distancia_pulso <= 0.0 or distancia_pulso >= distancia_mao:
 		_falhar("O ponto de fixação do bracelete saiu do segmento do antebraço.")
 		return
