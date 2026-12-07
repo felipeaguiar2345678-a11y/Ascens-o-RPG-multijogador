@@ -1213,7 +1213,23 @@ func _reorganizar_papeis_caca(predador: Dictionary, grupo_alvo_id: String, agora
 	for ordem in range(aptos.size()):
 		var indice := aptos[ordem]
 		var membro: Dictionary = membros[indice]
-		membro["papelCacaAtual"] = papeis_recalculados[ordem] if ordem < papeis_recalculados.size() else "acompanhar_sem_cercar"
+		var papel_base := papeis_recalculados[ordem] if ordem < papeis_recalculados.size() else "acompanhar_sem_cercar"
+		var aprendizado_individual: Dictionary = membro.get("estrategiaCacaIndividual", {})
+		var horario_aprendizado := int(aprendizado_individual.get("horarioUnix", 0))
+		var estrategia_individual := str(aprendizado_individual.get("estrategia", ""))
+		var alvo_aprendizado := str(aprendizado_individual.get("especiePresaId", ""))
+		var confianca_individual := float(aprendizado_individual.get("confianca", 0.0))
+		var origem_individual := str(aprendizado_individual.get("origemAprendizado", ""))
+		var estrategia_valida := estrategia_individual in ["rastrear", "flanquear", "interceptar", "cercar", "perseguir"]
+		var aprendizado_vigente := horario_aprendizado > 0 and horario_aprendizado <= agora_unix and agora_unix - horario_aprendizado <= 604800 and alvo_aprendizado == str(perseguicao.get("especieAlvoId", "")) and origem_individual in ["experiencia_direta", "relato_do_bando"] and confianca_individual >= 0.4
+		if estrategia_valida and aprendizado_vigente:
+			papel_base = SISTEMA_COMPORTAMENTO.selecionar_papel_caca_individual(estrategia_individual, str(formacao.get("perfilCaca", "individual")), aptos.size())
+			membro["estrategiaIndividualAplicada"] = estrategia_individual
+			membro["origemEstrategiaIndividual"] = origem_individual
+		else:
+			membro.erase("estrategiaIndividualAplicada")
+			membro.erase("origemEstrategiaIndividual")
+		membro["papelCacaAtual"] = papel_base
 		membro["alvoCacaGrupoId"] = grupo_alvo_id
 		membros[indice] = membro
 	predador["individuos"] = membros
