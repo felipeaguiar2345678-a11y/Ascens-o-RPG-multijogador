@@ -32,6 +32,11 @@ var _duracao_reacao_anatomica := 0.0
 var _tipo_reacao_anatomica := "recuo"
 var _intensidade_reacao_anatomica := 1.0
 var _direcao_reacao_anatomica := 1.0
+var _tempo_ataque_autonomo := 0.0
+var _duracao_ataque_autonomo := 0.0
+var _tipo_ataque_autonomo := "perseguicao"
+var _direcao_ataque_autonomo := 1.0
+var _eventos_ataque_autonomo: Dictionary = {}
 
 ## Reutiliza o mesmo desenho do mapa no palco de combate, sem nome ou hitbox.
 func configurar_visual_combate(dados: Dictionary, escala: float = 1.7) -> void:
@@ -96,6 +101,22 @@ func reagir_a_amputacao(parte_id: String, configuracao: Dictionary = {}) -> void
 	_tempo_reacao_anatomica = _duracao_reacao_anatomica
 	queue_redraw()
 
+## Bote curto recebido por evento confiável do servidor. A animação é local,
+## mas só começa quando a autoridade confirma o início do ataque.
+func executar_ataque_autonomo(tipo: String, evento_id: String, direcao: float = 1.0, duracao: float = 0.42) -> bool:
+	var id := evento_id.strip_edges()
+	if id.is_empty() or _eventos_ataque_autonomo.has(id) or esta_morta or _modo_combate_visual:
+		return false
+	_eventos_ataque_autonomo[id] = true
+	if _eventos_ataque_autonomo.size() > 64:
+		_eventos_ataque_autonomo.erase(_eventos_ataque_autonomo.keys()[0])
+	_tipo_ataque_autonomo = "emboscada" if tipo == "emboscada" else "perseguicao"
+	_direcao_ataque_autonomo = -1.0 if direcao < 0.0 else 1.0
+	_duracao_ataque_autonomo = clampf(duracao, 0.18, 0.8)
+	_tempo_ataque_autonomo = _duracao_ataque_autonomo
+	queue_redraw()
+	return true
+
 func definir_posicao_mundo(posicao: Vector2) -> void:
 	global_position = posicao
 
@@ -146,6 +167,7 @@ func _ao_receber_input_area(_viewport: Viewport, evento: InputEvent, _indice_for
 func _process(delta: float) -> void:
 	_tempo_animacao += delta
 	_tempo_reacao_anatomica = maxf(0.0, _tempo_reacao_anatomica - delta)
+	_tempo_ataque_autonomo = maxf(0.0, _tempo_ataque_autonomo - delta)
 	queue_redraw()
 
 func _atualizar_nome() -> void:
@@ -202,8 +224,22 @@ func _draw() -> void:
 		_:
 			deslocamento_reacao = Vector2(-_direcao_reacao_anatomica * envelope_reacao * 2.5, envelope_reacao * 1.2)
 			rotacao_reacao = -_direcao_reacao_anatomica * envelope_reacao * 0.10
+	var progresso_bote := 0.0
+	if _tempo_ataque_autonomo > 0.0 and _duracao_ataque_autonomo > 0.0:
+		progresso_bote = 1.0 - clampf(_tempo_ataque_autonomo / _duracao_ataque_autonomo, 0.0, 1.0)
+	var envelope_bote := sin(progresso_bote * PI) if progresso_bote > 0.0 else 0.0
+	var deslocamento_bote := Vector2.ZERO
+	var rotacao_bote := 0.0
+	var escala_bote := 1.0
+	if _tipo_ataque_autonomo == "emboscada":
+		deslocamento_bote = Vector2(_direcao_ataque_autonomo * envelope_bote * 9.0, -envelope_bote * 2.5)
+		rotacao_bote = -_direcao_ataque_autonomo * envelope_bote * 0.12
+		escala_bote = 1.0 + envelope_bote * 0.12
+	else:
+		deslocamento_bote = Vector2(_direcao_ataque_autonomo * envelope_bote * 6.0, envelope_bote * 1.0)
+		escala_bote = 1.0 + envelope_bote * 0.07
 	var oscilacao_idle := sin(_tempo_animacao * 3.0) * 0.025
-	draw_set_transform(Vector2(0.0, sin(_tempo_animacao * 5.0) * 1.4) + deslocamento_reacao * _intensidade_reacao_anatomica, oscilacao_idle + rotacao_reacao * _intensidade_reacao_anatomica, Vector2(pulsacao, pulsacao))
+	draw_set_transform(Vector2(0.0, sin(_tempo_animacao * 5.0) * 1.4) + deslocamento_reacao * _intensidade_reacao_anatomica + deslocamento_bote, oscilacao_idle + rotacao_reacao * _intensidade_reacao_anatomica + rotacao_bote, Vector2(pulsacao * escala_bote, pulsacao * (2.0 - escala_bote)))
 	_desenhar_silhueta_especie(cor)
 	_desenhar_danos_anatomicos()
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
