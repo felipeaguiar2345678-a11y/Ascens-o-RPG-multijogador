@@ -1608,6 +1608,46 @@ func _cor_equipamento_batalha(item_id: String) -> Color:
 
 ## Proporções da arena acompanham a silhueta racial usada na exploração.
 ## A escala é visual e não interfere em hitboxes, alcance ou atributos.
+## Ângulos dos membros em repouso, ataque e esquiva. O relógio da animação
+## usa somente eventos visuais confirmados; não participa da lógica de turnos.
+static func obter_pose_membros_batalha(tempo: float, tempo_ataque: float, tempo_suprema: float, impacto: float, tipo: String) -> Dictionary:
+	var passada := sin(tempo * 2.4) * 0.055
+	var braco_esquerdo := -0.12 + sin(tempo * 2.1) * 0.035
+	var braco_direito := 0.12 - sin(tempo * 2.1) * 0.035
+	var perna_esquerda := passada
+	var perna_direita := -passada
+	var ataque := clampf(1.0 - absf(tempo_ataque - 0.24) / 0.24, 0.0, 1.0)
+	var suprema := clampf(1.0 - absf(tempo_suprema - 0.42) / 0.42, 0.0, 1.0)
+	if tempo_ataque < 0.72:
+		braco_direito -= sin(ataque * PI) * 1.08
+		braco_esquerdo += sin(ataque * PI) * 0.28
+		perna_esquerda -= sin(ataque * PI) * 0.13
+	if tempo_suprema < 1.0:
+		braco_esquerdo -= sin(suprema * PI) * 0.82
+		braco_direito += sin(suprema * PI) * 0.82
+		perna_esquerda -= sin(suprema * PI) * 0.18
+		perna_direita += sin(suprema * PI) * 0.18
+	if tipo == "esquiva":
+		perna_esquerda -= 0.62
+		perna_direita += 0.62
+		braco_esquerdo -= 0.38
+		braco_direito += 0.38
+	var recuo := clampf(impacto, 0.0, 1.0) * (1.22 if tipo == "critico" else 0.82)
+	braco_esquerdo += recuo * 0.34
+	braco_direito += recuo * 0.34
+	return {"braco_esquerdo":braco_esquerdo, "braco_direito":braco_direito, "perna_esquerda":perna_esquerda, "perna_direita":perna_direita}
+
+static func _desenhar_membro_articulado(canvas: CanvasItem, raiz: Vector2, angulo: float, comprimento: float, largura: float, cor: Color) -> void:
+	var direcao := Vector2(0.0, 1.0).rotated(angulo)
+	var cotovelo := raiz + direcao * comprimento * 0.53 + Vector2(0.0, 1.0).rotated(angulo + 0.48) * comprimento * 0.12
+	var mao_ou_pe := raiz + direcao * comprimento
+	canvas.draw_line(raiz, cotovelo, cor.darkened(0.30), largura + 2.0, true)
+	canvas.draw_line(cotovelo, mao_ou_pe, cor.darkened(0.30), largura + 2.0, true)
+	canvas.draw_line(raiz, cotovelo, cor, largura, true)
+	canvas.draw_line(cotovelo, mao_ou_pe, cor.lightened(0.06), largura * 0.88, true)
+	canvas.draw_circle(cotovelo, largura * 0.48, cor)
+	canvas.draw_circle(mao_ou_pe, largura * 0.43, cor.lightened(0.04))
+
 ## Pose de espera e reação do herói na arena. A animação é puramente visual:
 ## não altera posição lógica, seleção de alvo, alcance ou resolução de dano.
 static func obter_pose_corporal_batalha(tempo: float, impacto: float, lado: String, tipo: String) -> Dictionary:
@@ -1717,24 +1757,14 @@ func _desenhar_heroi(p: Vector2) -> void:
 		Vector2(largura_torso, -8), Vector2(6, 8), Vector2(4, 13),
 		Vector2(-4, 13), Vector2(-6, 8)
 	]), pele)
-	# Braços nus aparecem quando não há luvas/peitoral cobrindo as respectivas áreas.
-	draw_colored_polygon(PackedVector2Array([
-		Vector2(-9, -7), Vector2(-14, -4), Vector2(-12, 10),
-		Vector2(-8, 11), Vector2(-6, 1)
-	]), pele)
-	draw_colored_polygon(PackedVector2Array([
-		Vector2(9, -7), Vector2(14, -4), Vector2(12, 10),
-		Vector2(8, 11), Vector2(6, 1)
-	]), pele)
+	# Braços e pernas articulam a partir dos ombros e quadris, em vez de
+	# permanecerem como silhuetas rígidas durante golpes e esquivas.
+	var membros := obter_pose_membros_batalha(_tempo, _tempo_arma_normal, _tempo_suprema, _impacto if _lado_efeito == "heroi" else 0.0, _tipo_efeito if _lado_efeito == "heroi" else "neutro")
+	_desenhar_membro_articulado(self, Vector2(-8, -7), float(membros.get("braco_esquerdo", -0.12)), 17.0, 4.1, pele)
+	_desenhar_membro_articulado(self, Vector2(8, -7), float(membros.get("braco_direito", 0.12)), 17.0, 4.1, pele)
 	# Pernas sem calças continuam sendo pele; não há calça ou bota genérica.
-	draw_colored_polygon(PackedVector2Array([
-		Vector2(-5, 10), Vector2(-1, 11), Vector2(-2, 27),
-		Vector2(-9, 28), Vector2(-10, 24)
-	]), pele)
-	draw_colored_polygon(PackedVector2Array([
-		Vector2(1, 11), Vector2(5, 10), Vector2(10, 24),
-		Vector2(9, 28), Vector2(2, 27)
-	]), pele)
+	_desenhar_membro_articulado(self, Vector2(-3, 10), float(membros.get("perna_esquerda", 0.0)), 18.0, 4.8, pele)
+	_desenhar_membro_articulado(self, Vector2(3, 10), float(membros.get("perna_direita", 0.0)), 18.0, 4.8, pele)
 	draw_line(Vector2(-7, 18), Vector2(-7, 25), sombra_pele, 1.2)
 	draw_line(Vector2(7, 18), Vector2(7, 25), sombra_pele, 1.2)
 	draw_line(Vector2(-4, -5), Vector2(0, -2), luz_pele, 1.0)
