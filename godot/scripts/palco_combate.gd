@@ -16,6 +16,7 @@ var _ultimo_evento := ""
 var _tipo_efeito := "impacto"
 var _lado_efeito := "inimigo"
 var _tempo_efeito := 0.0
+var _perfil_impacto_abertura := ""
 var _elemento_efeito := "arcano"
 var _intensidade_efeito := 1.0
 var _estilo_combo_companheiro := "vinculo"
@@ -154,6 +155,13 @@ func reproduzir_abertura_ataque(evento: Dictionary) -> bool:
 		# o primeiro quadro já apresenta a reação ao bote, sem recalcular dano.
 		_impacto = 0.72
 		_tempo_efeito = 0.0
+		# Perfil de impacto é somente visual; a resolução de dano permanece no servidor.
+		_perfil_impacto_abertura = str(evento.get("perfilImpacto", ator.get("_perfil_ataque_autonomo"))).to_lower()
+		var parte_ataque := str(evento.get("parteAtaque", "")).to_lower()
+		if parte_ataque in ["cauda", "tail"]:
+			_perfil_impacto_abertura = "golpe_cauda"
+		elif parte_ataque in ["cabeca", "mandibula", "mordida", "bite"]:
+			_perfil_impacto_abertura = "mordida"
 		_lado_efeito = "heroi"
 		_tipo_efeito = "fisico"
 		_ultimo_evento = evento_id
@@ -379,7 +387,24 @@ func _draw() -> void:
 	var progresso_acao := clampf(_tempo_efeito / 0.48, 0.0, 1.0)
 	var impulso := sin(progresso_acao * PI) * _impacto
 	if _impacto > 0.05 and _lado_efeito == "heroi" and _tipo_efeito in ["fisico", "critico"]:
-		heroi += Vector2(-impulso * 14.0, -impulso * 3.5)
+		# Reações distintas por biomecânica; nunca alteram vida, defesa ou resultado.
+		match _perfil_impacto_abertura:
+			"investida_reptil":
+				heroi += Vector2(-impulso * 24.0, impulso * 1.5)
+			"mergulho_aereo":
+				heroi += Vector2(-impulso * 13.0, impulso * 8.0)
+			"impacto_pesado":
+				heroi += Vector2(-impulso * 19.0, -impulso * 5.0)
+			"salto_aracnideo":
+				heroi += Vector2(-impulso * 11.0, -impulso * 9.0)
+			"bote_aquatico":
+				heroi += Vector2(-impulso * 16.0, -impulso * 2.0)
+			"mordida":
+				heroi += Vector2(-impulso * 17.0, -impulso * 3.0)
+			"golpe_cauda":
+				heroi += Vector2(-impulso * 21.0, -impulso * 1.0)
+			_:
+				heroi += Vector2(-impulso * 14.0, -impulso * 3.5)
 	elif _impacto > 0.05 and _lado_efeito == "inimigo" and _tipo_efeito in ["fisico", "critico"]:
 		heroi += Vector2(impulso * 18.0, -impulso * 3.0)
 	elif _impacto > 0.05 and _lado_efeito == "heroi" and _tipo_efeito == "esquiva":
