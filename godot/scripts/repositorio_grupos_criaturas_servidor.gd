@@ -3682,7 +3682,7 @@ func processar_alertas_recebidos(grupo_id: String, agora_unix: int = -1) -> Dict
 		var defender := not vulneravel and coragem_individual >= 1.12 and agressividade_individual >= 1.05
 		if fugir and not defender:
 			membro["estadoAlimentacao"] = "refeicao_interrompida_recuando"
-			membro["estadoMundo"] = "recuando_de_ameaca"
+			membro["estadoMundo"] = "recuando_de_perigo"
 			membro["posturaAmeacaCarcaca"] = "recuar"
 		elif defender:
 			membro["estadoAlimentacao"] = "defendendo_carcaca"
