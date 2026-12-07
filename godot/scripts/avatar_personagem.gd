@@ -48,6 +48,7 @@ func configurar(perfil: Dictionary) -> void:
 	elif porte == "leve":
 		largura = 0.9
 	scale = Vector2(largura, altura)
+	_desenhar_asas(anatomia)
 	_desenhar_corpo()
 	_desenhar_orelhas(str(anatomia.get("orelhas", "humanas")))
 	_desenhar_tracos(anatomia)
@@ -101,12 +102,46 @@ func _desenhar_corpo() -> void:
 	_poligono([Vector2(-8, 1), Vector2(-5, -1), Vector2(-4, 7), Vector2(-7, 8)], pele)
 	_poligono([Vector2(5, -1), Vector2(8, 1), Vector2(7, 8), Vector2(4, 7)], pele)
 	_poligono([Vector2(-4, -8), Vector2(4, -8), Vector2(5, -1), Vector2(-5, -1)], pele)
-	_poligono([Vector2(-5, -8), Vector2(-3, -12), Vector2(3, -12), Vector2(5, -8), Vector2(4, -4), Vector2(-4, -4)], cabelo)
+	_desenhar_cabelo(cabelo)
 	if "cicatriz" in aparencia_id:
 		_poligono([Vector2(1, -6), Vector2(2, -6), Vector2(-1, -2), Vector2(-2, -2)], Color("#8e4d48"))
-	if "elmo" in aparencia_id:
-		_poligono([Vector2(-6, -8), Vector2(0, -14), Vector2(6, -8), Vector2(5, -5), Vector2(-5, -5)], Color("#9ca8ad"))
 
+
+
+
+func _desenhar_cabelo(cor: Color) -> void:
+	var base := [Vector2(-5, -8), Vector2(-3, -12), Vector2(3, -12), Vector2(5, -8), Vector2(4, -4), Vector2(-4, -4)]
+	_poligono(base, cor)
+	if "careca" in aparencia_id:
+		return
+	if "cabelo_curto" in aparencia_id:
+		_poligono([Vector2(-5, -9), Vector2(-4, -13), Vector2(0, -12), Vector2(4, -13), Vector2(5, -9), Vector2(3, -8), Vector2(-3, -8)], cor.darkened(0.08))
+	elif "cabelo_longo" in aparencia_id or "cabelo_ondulado" in aparencia_id:
+		_poligono([Vector2(-5, -9), Vector2(-7, -5), Vector2(-7, 3), Vector2(-5, 5), Vector2(-4, -3)], cor)
+		_poligono([Vector2(5, -9), Vector2(7, -5), Vector2(7, 3), Vector2(5, 5), Vector2(4, -3)], cor)
+		if "ondulado" in aparencia_id:
+			_poligono([Vector2(-7, -1), Vector2(-9, 1), Vector2(-7, 3), Vector2(-5, 1)], cor.lightened(0.08))
+	elif "trancas" in aparencia_id:
+		for lado in [-1, 1]:
+			for faixa in range(2):
+				var x := float(lado) * (4.0 + faixa * 1.5)
+				_poligono([Vector2(x, -10), Vector2(x + lado, -6), Vector2(x, -2), Vector2(x + lado, 2), Vector2(x - lado, 3), Vector2(x - lado * 0.5, -3)], cor.lightened(0.04 * faixa))
+	elif "rabo_cavalo" in aparencia_id:
+		_poligono([Vector2(4, -9), Vector2(8, -8), Vector2(10, -3), Vector2(8, 3), Vector2(6, 2), Vector2(7, -4)], cor)
+	elif "cicatriz" in aparencia_id:
+		_poligono([Vector2(-5, -9), Vector2(-3, -13), Vector2(3, -12), Vector2(5, -8), Vector2(2, -9), Vector2(-2, -9)], cor)
+	else:
+		_poligono([Vector2(-5, -9), Vector2(-3, -12), Vector2(3, -12), Vector2(5, -8), Vector2(4, -7), Vector2(-4, -7)], cor)
+
+func _desenhar_asas(anatomia: Dictionary) -> void:
+	var tipo := str(anatomia.get("asas", "nenhuma"))
+	if tipo == "draconicas_recolhidas":
+		var membrana := Color("#76584d")
+		var borda := Color("#403b3d")
+		_poligono([Vector2(-4, 0), Vector2(-10, -5), Vector2(-20, -15), Vector2(-19, -3), Vector2(-25, 7), Vector2(-13, 5), Vector2(-7, 11)], borda)
+		_poligono([Vector2(4, 0), Vector2(10, -5), Vector2(20, -15), Vector2(19, -3), Vector2(25, 7), Vector2(13, 5), Vector2(7, 11)], borda)
+		_poligono([Vector2(-5, 1), Vector2(-10, -4), Vector2(-18, -12), Vector2(-17, -3), Vector2(-22, 5), Vector2(-12, 3), Vector2(-7, 9)], membrana)
+		_poligono([Vector2(5, 1), Vector2(10, -4), Vector2(18, -12), Vector2(17, -3), Vector2(22, 5), Vector2(12, 3), Vector2(7, 9)], membrana)
 
 func _desenhar_detalhes_pixel() -> void:
 	var pele := Color("#d8a879")
@@ -171,9 +206,21 @@ func _desenhar_tracos(anatomia: Dictionary) -> void:
 	elif raca_id == "umbral":
 		_poligono([Vector2(-3, -5), Vector2(-1, -5), Vector2(-1, -4), Vector2(-3, -4)], Color("#8de4e6"))
 		_poligono([Vector2(1, -5), Vector2(3, -5), Vector2(3, -4), Vector2(1, -4)], Color("#8de4e6"))
-	if str(anatomia.get("chifres", "")) == "draconicos":
-		_poligono([Vector2(-4, -10), Vector2(-7, -17), Vector2(-2, -13)], Color("#51483f"))
-		_poligono([Vector2(4, -10), Vector2(7, -17), Vector2(2, -13)], Color("#51483f"))
+	var chifres := str(anatomia.get("chifres", "nenhum"))
+	if chifres == "draconicos":
+		_poligono([Vector2(-4, -10), Vector2(-8, -18), Vector2(-2, -13)], Color("#51483f"))
+		_poligono([Vector2(4, -10), Vector2(8, -18), Vector2(2, -13)], Color("#51483f"))
+	elif raca_id == "orc":
+		_poligono([Vector2(-4, -9), Vector2(-9, -13), Vector2(-7, -7)], Color("#d2c5a0"))
+		_poligono([Vector2(4, -9), Vector2(9, -13), Vector2(7, -7)], Color("#d2c5a0"))
+	elif raca_id == "silvestre":
+		_poligono([Vector2(-4, -10), Vector2(-7, -15), Vector2(-2, -12)], Color("#718e4f"))
+		_poligono([Vector2(4, -10), Vector2(7, -15), Vector2(2, -12)], Color("#718e4f"))
+	if raca_id == "anao" and sexo == "masculino":
+		_poligono([Vector2(-4, -2), Vector2(-3, 1), Vector2(0, 4), Vector2(3, 1), Vector2(4, -2), Vector2(2, 2), Vector2(-2, 2)], Color("#76503a"))
+	if raca_id == "silvestre":
+		_poligono([Vector2(-5, 3), Vector2(-8, 1), Vector2(-6, 6)], Color("#8da66a"))
+		_poligono([Vector2(5, 3), Vector2(8, 1), Vector2(6, 6)], Color("#8da66a"))
 
 func _poligono(pontos: Array, cor: Color) -> void:
 	var forma := Polygon2D.new()
