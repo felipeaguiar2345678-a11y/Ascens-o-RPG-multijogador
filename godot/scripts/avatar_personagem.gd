@@ -573,21 +573,33 @@ func _atualizar_fisica_cabelo(delta: float) -> void:
 			var direcao_inercia := _alvo_cabelo.x * 0.052 + _alvo_cabelo.y * 0.042
 			var impulso_local := (_impulso_cabelo.x * 0.075 + _impulso_cabelo.y * 0.045) * (0.6 + profundidade)
 			var alvo_angular := clampf((direcao_inercia + impulso_local) * peso + oscilacao, -0.82, 0.82)
-			# Limite suave de ombro: a ponta não atravessa o tronco quando a
-			# cadeia comprida oscila para dentro do corpo.
+			# Colisão angular acumulada com ombro/costas. O limite é aplicado
+			# ao ângulo mundial da cadeia, não apenas à rotação local de cada
+			# segmento; assim uma ponta não atravessa o tronco pela soma das juntas.
 			var limite_interno := 0.16 if profundidade > 0.5 else 0.30
-			if lado < 0.0:
-				alvo_angular = maxf(alvo_angular, -limite_interno)
-			else:
-				alvo_angular = minf(alvo_angular, limite_interno)
 			var massa := 1.0 + peso * 0.55
 			var vel_angular := float(registro.get("velocidade_angular", 0.0))
 			var angulo := float(registro.get("angulo", 0.0))
 			# Segmentos distais seguem o movimento da raiz com atraso próprio.
 			var alvo_final := clampf(alvo_angular + angulo_pai * 0.42, -0.9, 0.9)
+			var angulo_global_alvo := alvo_final + angulo_pai
+			if lado < 0.0:
+				angulo_global_alvo = maxf(angulo_global_alvo, -limite_interno)
+			else:
+				angulo_global_alvo = minf(angulo_global_alvo, limite_interno)
+			alvo_final = clampf(angulo_global_alvo - angulo_pai, -0.9, 0.9)
 			var aceleracao_angular := (alvo_final - angulo) * (17.0 / massa) - vel_angular * (6.8 / sqrt(massa))
 			vel_angular += aceleracao_angular * dt
 			angulo = clampf(angulo + vel_angular * dt, -0.9, 0.9)
+			# A barreira também corrige overshoot da integração, mantendo a ponta
+			# dentro do envelope seguro mesmo sob impulso forte de dano.
+			var angulo_global_atual := angulo + angulo_pai
+			if lado < 0.0 and angulo_global_atual < -limite_interno:
+				angulo = -limite_interno - angulo_pai
+				vel_angular = maxf(0.0, vel_angular)
+			elif lado > 0.0 and angulo_global_atual > limite_interno:
+				angulo = limite_interno - angulo_pai
+				vel_angular = minf(0.0, vel_angular)
 			registro["velocidade_angular"] = vel_angular
 			registro["angulo"] = angulo
 			cadeia[parte] = registro
