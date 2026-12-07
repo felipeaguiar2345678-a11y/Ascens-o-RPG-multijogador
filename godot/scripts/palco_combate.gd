@@ -387,8 +387,12 @@ func _draw() -> void:
 	_desenhar_heroi(heroi)
 
 	var posicoes := _obter_posicoes_inimigos()
-	var posicao_alvo: Vector2 = posicoes[0]
-	for indice in range(mini(10, inimigos.size())):
+	# O palco pode receber o primeiro redraw antes de configurar o grupo.
+	# Nesse quadro inicial ainda não existe posição de inimigo para indexar.
+	var posicao_alvo := Vector2(size.x * 0.75, size.y * 0.52)
+	if not posicoes.is_empty():
+		posicao_alvo = posicoes[0]
+	for indice in range(mini(10, mini(inimigos.size(), posicoes.size()))):
 		var inimigo: Dictionary = inimigos[indice]
 		var posicao: Vector2 = posicoes[indice]
 		if str(inimigo.get("id", "")) == alvo_selecionado_id:
