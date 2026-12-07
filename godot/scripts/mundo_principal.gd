@@ -3215,6 +3215,11 @@ func _ao_receber_ataque_autonomo_criatura(evento: Dictionary) -> void:
 	var evento_id := str(evento.get("eventoId", "")).strip_edges()
 	if individuo_id.is_empty() or evento_id.is_empty():
 		return
+	var peer_alvo := int(evento.get("peerAlvo", -1))
+	if peer_alvo == multiplayer.get_unique_id():
+		var interface_combate := get_node_or_null("InterfaceCombate")
+		if is_instance_valid(interface_combate) and interface_combate.has_method("definir_abertura_ataque"):
+			interface_combate.call("definir_abertura_ataque", evento)
 	var entidade: Node = criaturas_persistentes.get("grupo:" + individuo_id)
 	if not is_instance_valid(entidade) or not entidade.has_method("executar_ataque_autonomo"):
 		return
