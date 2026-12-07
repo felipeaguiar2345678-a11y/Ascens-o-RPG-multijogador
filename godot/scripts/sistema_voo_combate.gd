@@ -43,6 +43,19 @@ static func condicao_das_asas(criatura: Dictionary) -> Dictionary:
 			amputadas += 1
 	return {"total":asas,"danificadas":danificadas,"amputadas":amputadas,"vooEstavel":amputadas == 0 and danificadas == 0,"vooPossivel":amputadas == 0 and danificadas < 2}
 
+## Falha de sustentação: uma asa ferida pode ceder durante manobra; amputação provoca queda.
+static func deve_falhar_voo(criatura: Dictionary) -> bool:
+	var estado := str(criatura.get("estadoVoo", SOLO))
+	if estado not in [DECOLANDO, FORA_DA_ARENA, RETORNANDO, MERGULHANDO]:
+		return false
+	var asas := condicao_das_asas(criatura)
+	if int(asas.get("danificadas", 0)) <= 0:
+		return false
+	if int(asas.get("amputadas", 0)) > 0:
+		return true
+	var turno := int(criatura.get("turnoAereo", 0))
+	return posmod(turno, 4) == 0
+
 ## Escolha tática determinística: estado atual, espécie, vida, asas e pressão corpo a corpo.
 ## O servidor chama isto durante a resposta da criatura; o cliente não escolhe comandos.
 static func decidir_comportamento(inimigo: Dictionary) -> String:
