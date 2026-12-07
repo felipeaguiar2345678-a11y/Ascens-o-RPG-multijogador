@@ -15,6 +15,69 @@ static func interpretar_sinal_cultural(especie_origem_id: String, especie_recept
 		return {"compreensao":"completa","mensagem":"perigo_identificado","som":str(sinal.get("som", "")),"gesto":str(sinal.get("gesto", "")),"rastro":str(sinal.get("rastro", "")),"tipoPerigo":perigo}
 	return {"compreensao":"basica","mensagem":"alerta_de_perigo","tipoPerigo":perigo,"somReconhecido":not sinal.is_empty()}
 
+## Distribui um alerta cultural apenas a membros vivos que estejam ao alcance.
+## A espécie de origem transmite detalhes aos semelhantes; outras espécies recebem só o aviso básico.
+## O sinal nunca inicia combate e a memória expira para não manter alarmes eternos.
+static func propagar_sinal_cultural(individuos: Array, origem_id: String, especie_origem_id: String, sinal: Dictionary, perigo: String, posicao_origem: Vector2, alcance: float, agora_unix: int) -> Dictionary:
+	if origem_id.strip_edges().is_empty() or especie_origem_id.strip_edges().is_empty() or sinal.is_empty() or perigo.strip_edges().is_empty():
+		return {"ok":false,"erro":"Origem ou sinal cultural inválido.","individuos":individuos.duplicate(true),"receptores":[],"podeIniciarCombate":false}
+	if not is_finite(posicao_origem.x) or not is_finite(posicao_origem.y) or posicao_origem.x < 0.0 or posicao_origem.y < 0.0 or posicao_origem.x > 2400.0 or posicao_origem.y > 1600.0:
+		return {"ok":false,"erro":"Posição de origem inválida.","individuos":individuos.duplicate(true),"receptores":[],"podeIniciarCombate":false}
+	var alcance_seguro := clampf(alcance, 1.0, 300.0)
+	var resultado: Array = individuos.duplicate(true)
+	var origem_valida := false
+	for membro_origem in resultado:
+		if membro_origem is Dictionary and str(membro_origem.get("individuoId", "")) == origem_id and bool(membro_origem.get("vivo", true)):
+			origem_valida = true
+			break
+	if not origem_valida:
+		return {"ok":false,"erro":"Indivíduo emissor não está vivo no grupo.","individuos":resultado,"receptores":[],"podeIniciarCombate":false}
+	var receptores: Array = []
+	for indice in range(resultado.size()):
+		var membro: Dictionary = resultado[indice]
+		if not bool(membro.get("vivo", true)) or str(membro.get("individuoId", "")) == origem_id:
+			continue
+		var posicao_dados: Dictionary = membro.get("posicaoMundo", {}) if membro.get("posicaoMundo", {}) is Dictionary else {}
+		var x := float(posicao_dados.get("x", -1.0))
+		var y := float(posicao_dados.get("y", -1.0))
+		if not is_finite(x) or not is_finite(y) or x < 0.0 or y < 0.0 or x > 2400.0 or y > 1600.0:
+			continue
+		var distancia := Vector2(x, y).distance_to(posicao_origem)
+		if distancia > alcance_seguro:
+			continue
+		var leitura := interpretar_sinal_cultural(especie_origem_id, str(membro.get("especieId", "")), sinal, perigo)
+		var memoria_bruta: Variant = membro.get("memoriaSinaisCulturais", [])
+		var memoria: Array = memoria_bruta.duplicate(true) if memoria_bruta is Array else []
+		var registro := {
+			"origemIndividuoId":origem_id,
+			"especieOrigemId":especie_origem_id,
+			"perigo":perigo,
+			"compreensao":str(leitura.get("compreensao", "basica")),
+			"mensagem":str(leitura.get("mensagem", "alerta_de_perigo")),
+			"som":str(leitura.get("som", "")),
+			"gesto":str(leitura.get("gesto", "")),
+			"rastro":str(leitura.get("rastro", "")),
+			"recebidoUnix":agora_unix,
+			"expiraUnix":agora_unix + 180,
+			"distanciaOrigem":distancia
+		}
+		var substituiu := false
+		for memoria_indice in range(memoria.size() - 1, -1, -1):
+			var anterior: Variant = memoria[memoria_indice]
+			if anterior is Dictionary and str(anterior.get("origemIndividuoId", "")) == origem_id and str(anterior.get("perigo", "")) == perigo:
+				memoria[memoria_indice] = registro
+				substituiu = true
+				break
+		if not substituiu:
+			memoria.append(registro)
+		while memoria.size() > 12:
+			memoria.pop_front()
+		membro["memoriaSinaisCulturais"] = memoria
+		membro["alertaCulturalAtual"] = registro.duplicate(true)
+		resultado[indice] = membro
+		receptores.append({"individuoId":str(membro.get("individuoId", "")),"compreensao":registro["compreensao"],"distancia":distancia})
+	return {"ok":true,"individuos":resultado,"receptores":receptores,"quantidadeReceptores":receptores.size(),"podeIniciarCombate":false}
+
 ## Converte lesões anatômicas persistidas em limitações locomotoras no mundo.
 ## Não cria cura nem restaura membros: a condição vem do estado anatômico autoritativo.
 static func avaliar_adaptacao_anatomica(criatura: Dictionary) -> Dictionary:
