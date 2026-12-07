@@ -77,6 +77,24 @@ func _initialize() -> void:
 		_falhar("Ferimento anatômico não permaneceu no mesmo indivíduo sobrevivente."); return
 	if str(individuo_salvo.get("estadoEmocional", "")) != "furioso" or individuo_salvo.get("memoriaAmeacasJogadores", []).size() != 2:
 		_falhar("Memória hostil contra os jogadores não foi registrada."); return
+	var grupo_com_aprendizado: Dictionary = grupos.obter_grupo("alcateia_teste")
+	var memoria_observada: Array = grupo_com_aprendizado.get("memoriaEcologica", [])
+	var observacao_cauda_encontrada := false
+	for registro_observado in memoria_observada:
+		if str(registro_observado.get("encontroId", "")) == "encontro_ferimento_teste":
+			observacao_cauda_encontrada = str(registro_observado.get("perigo", "")) == "invasor" and registro_observado.get("partesDanificadasObservadas", []).has("cauda")
+			break
+	if not observacao_cauda_encontrada:
+		_falhar("O grupo não aprendeu coletivamente qual parte foi ferida pelo invasor."); return
+	var grupo_teste_filhote: Dictionary = grupo_com_aprendizado.duplicate(true)
+	var filhote_aprendizado := grupos._criar_individuo(grupo_teste_filhote, criatura, RandomNumberGenerator.new(), true)
+	var heranca_ferimento_encontrada := false
+	for lembranca_herdada in filhote_aprendizado.get("aprendizadoDefensivoHerdado", []):
+		if str(lembranca_herdada.get("perigo", "")) == "invasor":
+			heranca_ferimento_encontrada = str(lembranca_herdada.get("nivelConhecimento", "")) == "indireto" and lembranca_herdada.get("partesDanificadasObservadas", []).has("cauda")
+			break
+	if not heranca_ferimento_encontrada:
+		_falhar("O filhote não herdou o aviso ecológico sobre o ferimento observado."); return
 	var aliado_com_alerta: Dictionary = grupos.obter_grupo("alcateia_teste").get("individuos", [])[1]
 	var alerta_indireto_encontrado := false
 	for alerta in aliado_com_alerta.get("memoriaAmeacasJogadores", []):
