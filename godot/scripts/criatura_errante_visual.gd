@@ -67,7 +67,7 @@ func configurar(dados: Dictionary) -> void:
 	_tem_hash_dados_visuais = true
 	nome_criatura = str(dados.get("nome", "Criatura"))
 	id_criatura_mundo = str(dados.get("id", "")).strip_edges()
-	especie_id = str(dados.get("especieId", dados.get("especie", dados.get("tipo", "criatura")))).to_lower()
+	especie_id = str(dados.get("especieId", dados.get("especie", dados.get("tipo", dados.get("id", "criatura"))))).to_lower()
 	habitat = str(dados.get("habitat", "")).to_lower()
 	bioma = str(dados.get("bioma", "")).to_lower()
 	tipo_corpo = str(dados.get("tipoCorpo", dados.get("categoriaCorpo", ""))).to_lower()
@@ -88,7 +88,7 @@ func configurar(dados: Dictionary) -> void:
 	_queda_impacto_cenario = bool(queda_dados.get("impactoCenario", false))
 	_queda_onda_impacto = bool(queda_dados.get("ondaImpacto", false))
 	if _perfil_voo_visual.is_empty():
-		if especie_id.contains("dragao") or especie_id.contains("wyvern") or tipo_corpo == "dragao_alado":
+		if especie_id.contains("dragao") or especie_id.contains("drake") or especie_id.contains("wyvern") or (tipo_corpo == "dragao_alado" and especie_id.contains("serpente")):
 			_perfil_voo_visual = "dragao"
 		elif especie_id.contains("planador") or tipo_corpo == "planador":
 			_perfil_voo_visual = "planador"
