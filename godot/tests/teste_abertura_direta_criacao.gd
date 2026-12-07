@@ -1,4 +1,7 @@
 extends SceneTree
+
+const AVATAR = preload("res://scripts/avatar_personagem.gd")
+const CATALOGO = preload("res://scripts/catalogo_criacao_personagem.gd")
 ## Garante que a criação de personagem pode ser aberta diretamente como primeira tela,
 ## sem depender da interface de login.
 
