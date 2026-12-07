@@ -1541,7 +1541,7 @@ static func _obter_efeito_ataque_arma(arma_id: String, maestria: Dictionary = {}
 	var nivel_maestria := clampi(int(maestria.get("nivel", 1)), 1, SistemaMaestriaArmas.NIVEL_MAXIMO)
 	var intensidade_base := 0.14 + float(nivel_maestria - 1) * 0.006
 	var intensidade := clampf(intensidade_base, 0.14, 0.44) if raridade == "comum" else clampf(0.24 + float(nivel_maestria - 1) * 0.007, 0.24, 0.58) if raridade == "rara" else 0.72 if raridade == "lendaria" else 0.92 if raridade == "mitica" else 1.0
-	return {"armaId":arma_id,"nome":str(arma.get("nome", "Arma")),"efeito":efeito,"raridade":raridade,"intensidadeVisual":intensidade,"nivelMaestria":nivel_maestria,"bonusDanoPercentual":int(round((SistemaMaestriaArmas.multiplicador_dano(nivel_maestria) - 1.0) * 100.0)),"marcoMaestria":SistemaMaestriaArmas.obter_marco(nivel_maestria)}
+	return {"armaId":arma_id,"nome":str(arma.get("nome", "Arma")),"efeito":efeito,"raridade":raridade,"acabamento":str(perfil_one_piece.get("acabamento", "")),"material":str(perfil_one_piece.get("material", "")),"corAssinatura":str(perfil_one_piece.get("cor", "#d8e4ee")),"passiva":str(perfil_one_piece.get("passiva", "")),"tecnica":str(perfil_one_piece.get("tecnica", "")),"intensidadeVisual":maxf(intensidade, float(perfil_one_piece.get("intensidade", 0.0))),"nivelMaestria":nivel_maestria,"bonusDanoPercentual":int(round((SistemaMaestriaArmas.multiplicador_dano(nivel_maestria) - 1.0) * 100.0)),"marcoMaestria":SistemaMaestriaArmas.obter_marco(nivel_maestria)}
 static func _buscar_habilidade(jogador: Dictionary, habilidade_id: String) -> Dictionary:
 	if habilidade_id.is_empty():
 		return {}
