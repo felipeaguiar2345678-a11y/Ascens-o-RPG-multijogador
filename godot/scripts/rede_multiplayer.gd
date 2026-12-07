@@ -7879,6 +7879,7 @@ func _avaliar_alerta_tatico_grupo(grupo: Dictionary, especie: Dictionary, indivi
 		if habitat == "urbano" or posicao_jogador.distance_to(Vector2(1260.0, 1010.0)) <= 230.0 or posicao_jogador.distance_to(Vector2(1190.0, 1543.0)) <= 120.0:
 			continue
 		var encontrou_alerta := false
+		var distancia_alerta := INF
 		for individuo in individuos:
 			if not (individuo is Dictionary) or not bool(individuo.get("vivo", false)) or bool(individuo.get("domesticado", false)):
 				continue
@@ -7904,12 +7905,11 @@ func _avaliar_alerta_tatico_grupo(grupo: Dictionary, especie: Dictionary, indivi
 			)
 			if bool(decisao.get("alertaGrupo", false)):
 				encontrou_alerta = true
-				break
-		if encontrou_alerta:
+				distancia_alerta = minf(distancia_alerta, distancia)
+		if encontrou_alerta and distancia_alerta < menor_distancia:
 			melhor_uid = uid
 			melhor_posicao = posicao_jogador
-			menor_distancia = 0.0
-			break
+			menor_distancia = distancia_alerta
 	if melhor_uid.is_empty():
 		return {}
 	var protegido_id := ""
