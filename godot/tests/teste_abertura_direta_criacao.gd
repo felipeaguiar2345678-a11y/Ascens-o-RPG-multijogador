@@ -104,8 +104,21 @@ func _executar() -> void:
 	avatar_teste.call("definir_movimento", 1.0, Vector2.DOWN)
 	if not rosto.visible or perfil_lateral.visible or costas.visible:
 		_falhar("As camadas direcionais não retornaram corretamente à vista frontal.")
+	# Cabelo com física secundária: as mechas devem existir e receber impulso
+	# quando o personagem sofre dano, sem alterar o perfil/equipamentos.
+	if not ("careca" in avatar_teste.aparencia_id):
+		var cabelo_fisico := avatar_teste.get_node_or_null("FisicaCabelo") as Node2D
+		if cabelo_fisico == null or cabelo_fisico.get_child_count() == 0:
+			_falhar("A aparência com cabelo não criou mechas com física.")
+			return
+		avatar_teste.call("reagir_a_dano", 1.5, Vector2(1, -0.5))
+		var impulso_cabelo: Vector2 = avatar_teste.get("_impulso_cabelo")
+		if impulso_cabelo.length() <= 0.0:
+			_falhar("O dano não transmitiu impulso físico às mechas.")
+			return
+		await process_frame
 	avatar_teste.queue_free()
-	print("CRIACAO_DIRETA_DIAG 03: controles, prévia, nove raças, dois sexos e orientação cardinal validados")
+	print("CRIACAO_DIRETA_DIAG 03: controles, prévia, nove raças, dois sexos, orientações e física capilar validados")
 	print("ABERTURA DIRETA OK: criação de personagem abriu sem depender do login.")
 	quit(0)
 
