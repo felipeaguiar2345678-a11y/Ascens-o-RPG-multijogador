@@ -170,6 +170,17 @@ func _initialize() -> void:
 		return
 	# A IA não repete voo em sequência: respeita cadência, espécie e integridade das asas.
 	var dragao_tatico := {"tipoCorpo":"alado","podeVoar":true,"especieId":"dragao_cinzento","temperamento":"territorial","vida":100,"vidaMaxima":100,"estadoVoo":voo.SOLO,"turnoAereo":4,"estadoAnatomicoPartes":{"asa_esquerda":{"estado":"integro"},"asa_direita":{"estado":"integro"}}}
+	var perfil_dragao := voo.obter_perfil_voo({"especieId":"dragao_cinzento","tipoCorpo":"alado","elemento":"fogo"})
+	var perfil_ave := voo.obter_perfil_voo({"especieId":"ave_predadora","tipoCorpo":"ave"})
+	var perfil_planador := voo.obter_perfil_voo({"especieId":"planador_arcano","tipoCorpo":"planador"})
+	var perfil_colossal := voo.obter_perfil_voo({"especieId":"roc_antigo","tipoCorpo":"alado","porte":"colossal"})
+	if str(perfil_dragao.get("ataque", "")) != "rajada_fogo" or str(perfil_ave.get("ataque", "")) != "rasante_ave" or str(perfil_planador.get("ataque", "")) != "mergulho_planador" or str(perfil_colossal.get("ataque", "")) != "impacto_descendente":
+		_falhar("Dragões, aves, planadores e alados colossais precisam de assinaturas de ataque diferentes.")
+		return
+	var perfil_dragao_sem_fogo := voo.obter_perfil_voo({"especieId":"dragao_cinzento","tipoCorpo":"alado","elemento":"gelo"})
+	if str(perfil_dragao_sem_fogo.get("ataque", "")) != "mergulho_dragao":
+		_falhar("Dragão sem elemento ígneo não pode receber rajada de fogo automaticamente.")
+		return
 	if voo.decidir_comportamento(dragao_tatico) != "decolar":
 		_falhar("Dragão territorial com asas intactas deve escolher decolar na janela tática.")
 		return
