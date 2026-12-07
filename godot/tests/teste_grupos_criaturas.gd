@@ -168,12 +168,21 @@ func _initialize() -> void:
 	var memoria_rota_coletiva: Array = grupo.get("memoriaRotasSeguras", [])
 	if memoria_rota_coletiva.size() != 1 or str(memoria_rota_coletiva[0].get("origemAprendizado", "")) != "experiencia_coletiva" or int(memoria_rota_coletiva[0].get("sucessos", 0)) != 1:
 		_falhar("O grupo não registrou a rota que comprovadamente o retirou da devastação."); return
-	var rota_aprendida_teste: Dictionary = grupo.get("rotasMigracao", []).filter(func(r): return str(r.get("id", "")) == str(fuga.get("rotaId", "")))[0]
-	var pontuacao_rota_aprendida := grupos.pontuar_rota_migracao_aprendida(grupo, rota_aprendida_teste, 87402)
+	var grupo_na_origem := grupo.duplicate(true)
+	grupo_na_origem["ecossistemaId"] = str(memoria_rota_coletiva[0].get("ecossistemaOrigemId", ""))
+	grupo_na_origem["bioma"] = str(memoria_rota_coletiva[0].get("biomaOrigem", ""))
+	var rota_aprendida_teste: Dictionary = {}
+	for rota_teste in grupo_na_origem.get("rotasMigracao", []):
+		if str(rota_teste.get("id", "")) == str(fuga.get("rotaId", "")):
+			rota_aprendida_teste = rota_teste
+			break
+	if rota_aprendida_teste.is_empty():
+		_falhar("A rota utilizada não permaneceu identificável no catálogo migratório."); return
+	var pontuacao_rota_aprendida := grupos.pontuar_rota_migracao_aprendida(grupo_na_origem, rota_aprendida_teste, 87402)
 	var rota_desconhecida := {"id":"rota_ainda_nao_testada"}
-	if pontuacao_rota_aprendida <= grupos.pontuar_rota_migracao_aprendida(grupo, rota_desconhecida, 87402):
+	if pontuacao_rota_aprendida <= grupos.pontuar_rota_migracao_aprendida(grupo_na_origem, rota_desconhecida, 87402):
 		_falhar("A rota que já salvou o grupo não recebeu prioridade sobre uma rota sem histórico."); return
-	if grupos.pontuar_rota_migracao_aprendida(grupo, rota_aprendida_teste, 87401 + 2592001) > 0.0:
+	if grupos.pontuar_rota_migracao_aprendida(grupo_na_origem, rota_aprendida_teste, 87401 + 2592001) > 0.0:
 		_falhar("O aprendizado da rota continuou influenciando a escolha depois de 30 dias."); return
 	var marca_ainda_ativa := [{"x":400.0,"y":300.0,"raio":30.0,"expiraUnix":90000}]
 	var retorno_bloqueado := grupos.retornar_da_devastacao("alcateia_teste", marca_ainda_ativa, 87402)
