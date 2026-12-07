@@ -221,6 +221,7 @@ var _snapshot_catalogo_criaturas_remoto := ""
 var _ultima_gravacao_catalogo_criaturas_ms := 0
 var _catalogo_criaturas_gravacao_em_andamento := false
 var _ultimo_encontro_ms: Dictionary = {}
+var _ultima_ativacao_ataque_autonomo_ms: Dictionary = {}
 var _reservas_encontros = SISTEMA_RESERVAS_ENCONTROS.new()
 ## Intenções temporárias por peer: só entra no co-op quem interagiu com a mesma criatura.
 var _intencao_encontro_por_peer: Dictionary = {}
@@ -5970,6 +5971,55 @@ func _processar_interacao_criatura(peer_id: int, criatura_id: String) -> void:
 	_ultimo_encontro_ms[peer_id] = agora_ms
 
 
+
+## Converte perseguição/emboscada em encontro usando o fluxo normal de combate.
+## A reserva temporal impede que vários ticks iniciem o mesmo encontro repetidamente.
+func _processar_ataques_autonomos_criaturas(agora_unix: int) -> void:
+	if not multiplayer.is_server() or _jogadores_no_mundo.is_empty():
+		return
+	for grupo_id_var in _grupos_mundo_cache.keys():
+		var grupo: Dictionary = _grupos_mundo_cache[grupo_id_var]
+		for individuo_var in grupo.get("individuos", []):
+			if not (individuo_var is Dictionary):
+				continue
+			var individuo: Dictionary = individuo_var
+			var caca: Dictionary = individuo.get("cacaJogador", {}) if individuo.get("cacaJogador", {}) is Dictionary else {}
+			if caca.is_empty() or int(caca.get("expiraUnix", 0)) < agora_unix:
+				continue
+			var estado_caca := str(caca.get("estado", ""))
+			if estado_caca not in ["perseguindo", "emboscando"]:
+				continue
+			var individuo_id := str(individuo.get("individuoId", ""))
+			var uid_alvo := str(caca.get("uidAlvo", ""))
+			if individuo_id.is_empty() or uid_alvo.is_empty():
+				continue
+			var chave_reserva := individuo_id + ":" + uid_alvo
+			if int(_ultima_ativacao_ataque_autonomo_ms.get(chave_reserva, 0)) > Time.get_ticks_msec():
+				continue
+			var peer_alvo := -1
+			for peer_var in _uid_por_peer.keys():
+				var peer_id := int(peer_var)
+				if str(_uid_por_peer.get(peer_id, "")) == uid_alvo:
+					peer_alvo = peer_id
+					break
+			if peer_alvo <= 0 or not _jogadores_no_mundo.has(peer_alvo) or _peer_em_combate_ativo(peer_alvo) or _peer_esta_em_interior(peer_alvo):
+				continue
+			var geracao := int(_geracao_sessao_por_peer.get(peer_alvo, -1))
+			if not _sessao_peer_ativa(peer_alvo, uid_alvo, geracao):
+				continue
+			var posicao_jogador: Vector2 = _jogadores_no_mundo[peer_alvo]
+			var contexto_jogador := SISTEMA_AMBIENTES_MUNDO.obter_contexto(posicao_jogador)
+			if contexto_jogador.is_empty() or str(contexto_jogador.get("habitat", "")) == "urbano" or posicao_jogador.distance_to(Vector2(1260.0, 1010.0)) <= 230.0 or posicao_jogador.distance_to(Vector2(1190.0, 1543.0)) <= 120.0:
+				continue
+			var posicao_dados: Dictionary = individuo.get("posicaoMundo", {}) if individuo.get("posicaoMundo", {}) is Dictionary else {}
+			var posicao_criatura := Vector2(float(posicao_dados.get("x", -10000.0)), float(posicao_dados.get("y", -10000.0)))
+			var alcance_ataque := clampf(float(caca.get("distanciaEngajamento", 34.0)), 18.0, 70.0)
+			if posicao_criatura.distance_to(posicao_jogador) > alcance_ataque:
+				continue
+			# Reserva por 8 segundos, cobrindo o fluxo de confirmação cooperativa.
+			_ultima_ativacao_ataque_autonomo_ms[chave_reserva] = Time.get_ticks_msec() + 8000
+			call_deferred("_processar_interacao_criatura", peer_alvo, individuo_id)
+
 func _obter_individuo_grupo_por_id(individuo_id: String) -> Dictionary:
 	for grupo in _grupos_mundo_cache.values():
 		for individuo in grupo.get("individuos", []):
@@ -7777,6 +7827,7 @@ func _atualizar_grupos_selvagens(agora_ms: int) -> void:
 			atualizacoes.append(atualizacao)
 	if not atualizacoes.is_empty():
 		rpc("_receber_posicoes_grupos_selvagens", atualizacoes)
+	_processar_ataques_autonomos_criaturas(int(Time.get_unix_time_from_system()))
 	_processar_combate_ecologico(agora_ms)
 	if not await _processar_ciclo_alimentar(agora_ms):
 		return
