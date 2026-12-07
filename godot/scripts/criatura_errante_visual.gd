@@ -1033,7 +1033,13 @@ func _obter_perfil_locomocao_visual() -> Dictionary:
 			pernas_inutilizadas += 1
 	var apoio := _obter_desvio_apoio_quadrupede()
 	var intensidade := clampf(float(pernas_danificadas) * 0.34 + float(pernas_inutilizadas) * 0.48, 0.0, 1.0)
+	var terreno: Dictionary = _obter_perfil_terreno_visual()
+	var irregularidade: float = float(terreno.get("irregularidade", 0.0))
+	var atrito: float = float(terreno.get("atrito", 1.0))
 	var frequencia := 9.0 * (1.0 - float(pernas_danificadas) * 0.10 - float(pernas_inutilizadas) * 0.14)
+	frequencia *= lerpf(1.0, 0.78, irregularidade)
+	if atrito < 0.5:
+		frequencia *= 0.88
 	if comportamento in ["recuando_ferido", "protegendo_ferimento"]:
 		frequencia *= 0.82
 	elif comportamento == "flanqueando_ferido":
@@ -1044,7 +1050,9 @@ func _obter_perfil_locomocao_visual() -> Dictionary:
 		"apoio":apoio,
 		"ladoFerido":lado_ferido,
 		"pernasDanificadas":pernas_danificadas,
-		"pernasInutilizadas":pernas_inutilizadas
+		"pernasInutilizadas":pernas_inutilizadas,
+		"terrenoIrregularidade":irregularidade,
+		"terrenoAtrito":atrito
 	}
 
 
