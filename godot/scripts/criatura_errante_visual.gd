@@ -40,6 +40,11 @@ var _parte_preparacao_ataque := ""
 var _evento_preparacao_ataque := ""
 var _direcao_ataque_autonomo := 1.0
 var _eventos_ataque_autonomo: Dictionary = {}
+var _tempo_impacto_especial := 0.0
+var _duracao_impacto_especial := 0.0
+var _parte_impacto_especial := ""
+var _animacao_impacto_especial := ""
+var _eventos_impacto_especial: Dictionary = {}
 
 ## Reutiliza o mesmo desenho do mapa no palco de combate, sem nome ou hitbox.
 func configurar_visual_combate(dados: Dictionary, escala: float = 1.7) -> void:
@@ -174,6 +179,31 @@ func definir_ataque_telegrafado(dados: Dictionary) -> bool:
 	queue_redraw()
 	return true
 
+## Executa a animação corporal somente após receber o evento de impacto do estado autoritativo.
+func executar_ataque_especial(dados: Dictionary) -> bool:
+	var evento_id := str(dados.get("eventoId", "")).strip_edges()
+	if evento_id.is_empty() or _eventos_impacto_especial.has(evento_id) or esta_morta or not _modo_combate_visual:
+		return false
+	var parte := str(dados.get("parteAtaque", "")).to_lower()
+	var aliases := [parte]
+	match parte:
+		"cauda": aliases.append_array(["tail"])
+		"chifres": aliases.append_array(["chifre", "horn", "horns"])
+		"asas": aliases.append_array(["asa", "wing", "wing_left", "wing_right"])
+		"cabeca": aliases.append_array(["head", "mandibula", "mordida"])
+		"patas": aliases.append_array(["pata", "perna", "leg", "paw"])
+	if not parte.is_empty() and _parte_indisponivel(aliases):
+		return false
+	_eventos_impacto_especial[evento_id] = true
+	if _eventos_impacto_especial.size() > 64:
+		_eventos_impacto_especial.erase(_eventos_impacto_especial.keys()[0])
+	_parte_impacto_especial = parte
+	_animacao_impacto_especial = str(dados.get("animacaoId", dados.get("ataqueId", "")))
+	_duracao_impacto_especial = 0.58
+	_tempo_impacto_especial = _duracao_impacto_especial
+	queue_redraw()
+	return true
+
 func executar_ataque_autonomo(tipo: String, evento_id: String, direcao: float = 1.0, duracao: float = 0.42) -> bool:
 	var id := evento_id.strip_edges()
 	if id.is_empty() or _eventos_ataque_autonomo.has(id) or esta_morta or _modo_combate_visual:
@@ -240,6 +270,7 @@ func _process(delta: float) -> void:
 	_tempo_animacao += delta
 	_tempo_reacao_anatomica = maxf(0.0, _tempo_reacao_anatomica - delta)
 	_tempo_ataque_autonomo = maxf(0.0, _tempo_ataque_autonomo - delta)
+	_tempo_impacto_especial = maxf(0.0, _tempo_impacto_especial - delta)
 	queue_redraw()
 
 func _atualizar_nome() -> void:
@@ -296,6 +327,26 @@ func _draw() -> void:
 		_:
 			deslocamento_reacao = Vector2(-_direcao_reacao_anatomica * envelope_reacao * 2.5, envelope_reacao * 1.2)
 			rotacao_reacao = -_direcao_reacao_anatomica * envelope_reacao * 0.10
+	var progresso_impacto := 0.0
+	if _tempo_impacto_especial > 0.0 and _duracao_impacto_especial > 0.0:
+		progresso_impacto = 1.0 - clampf(_tempo_impacto_especial / _duracao_impacto_especial, 0.0, 1.0)
+	var envelope_impacto := sin(progresso_impacto * PI) if progresso_impacto > 0.0 else 0.0
+	var deslocamento_impacto := Vector2.ZERO
+	var rotacao_impacto := 0.0
+	var escala_impacto := 1.0
+	match _parte_impacto_especial:
+		"cauda":
+			deslocamento_impacto = Vector2(-envelope_impacto * 2.5, 0.0)
+			rotacao_impacto = -envelope_impacto * 0.045
+		"cabeca":
+			deslocamento_impacto = Vector2(envelope_impacto * 6.0, 0.0)
+			escala_impacto = 1.0 + envelope_impacto * 0.10
+		"asas":
+			deslocamento_impacto = Vector2(envelope_impacto * 3.0, envelope_impacto * 4.0)
+			rotacao_impacto = envelope_impacto * 0.14
+		"chifres", "patas":
+			deslocamento_impacto = Vector2(envelope_impacto * 7.0, envelope_impacto * 1.0)
+			escala_impacto = 1.0 + envelope_impacto * 0.12
 	var progresso_bote := 0.0
 	if _tempo_ataque_autonomo > 0.0 and _duracao_ataque_autonomo > 0.0:
 		progresso_bote = 1.0 - clampf(_tempo_ataque_autonomo / _duracao_ataque_autonomo, 0.0, 1.0)
@@ -336,7 +387,7 @@ func _draw() -> void:
 		deslocamento_bote.x += _direcao_ataque_autonomo * envelope_bote * 2.0
 		rotacao_bote -= _direcao_ataque_autonomo * envelope_bote * 0.04
 	var oscilacao_idle := sin(_tempo_animacao * 3.0) * 0.025
-	draw_set_transform(Vector2(0.0, sin(_tempo_animacao * 5.0) * 1.4) + deslocamento_reacao * _intensidade_reacao_anatomica + deslocamento_bote, oscilacao_idle + rotacao_reacao * _intensidade_reacao_anatomica + rotacao_bote, Vector2(pulsacao * escala_bote, pulsacao * (2.0 - escala_bote)))
+	draw_set_transform(Vector2(0.0, sin(_tempo_animacao * 5.0) * 1.4) + deslocamento_reacao * _intensidade_reacao_anatomica + deslocamento_bote + deslocamento_impacto, oscilacao_idle + rotacao_reacao * _intensidade_reacao_anatomica + rotacao_bote + rotacao_impacto, Vector2(pulsacao * escala_bote * escala_impacto, pulsacao * (2.0 - escala_bote) * escala_impacto))
 	_desenhar_silhueta_especie(cor)
 	_desenhar_danos_anatomicos()
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -562,6 +613,9 @@ func _desenhar_silhueta_especie(cor: Color) -> void:
 func obter_impulso_cauda_visual() -> float:
 	if _parte_indisponivel(["cauda", "tail"]):
 		return 0.0
+	if _tempo_impacto_especial > 0.0 and _parte_impacto_especial == "cauda":
+		var progresso_chicotada := 1.0 - clampf(_tempo_impacto_especial / _duracao_impacto_especial, 0.0, 1.0)
+		return sin(progresso_chicotada * TAU) * 9.0
 	if _tempo_ataque_autonomo <= 0.0 or _perfil_ataque_autonomo != "investida_reptil":
 		return 0.0
 	return sin(_obter_progresso_articulacao_ataque() * PI) * 5.0 * _direcao_ataque_autonomo
