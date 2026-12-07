@@ -1120,6 +1120,10 @@ static func _registrar_ataque_especial_executado(estado: Dictionary, inimigo: Di
 		"nome": str(especial.get("nome", "ataque especial")),
 		"parteAtaque": str(especial.get("parteAtaque", "")),
 		"animacaoId": str(especial.get("animacaoId", "")),
+		"ataqueAereo": bool(especial.get("ataqueAereo", false)),
+		"perfilImpacto": str(especial.get("perfilImpacto", "")),
+		"estadoVoo": str(inimigo.get("estadoVoo", SistemaVooCombate.SOLO)),
+		"altitudeCombate": float(inimigo.get("altitudeCombate", 0.0)),
 		"especieId": str(inimigo.get("especieId", "")),
 		"tipoCorpo": str(inimigo.get("tipoCorpo", "")),
 		"porte": str(inimigo.get("porte", "medio"))
@@ -1135,9 +1139,16 @@ static func _obter_ataque_especial_para_impacto(inimigo: Dictionary, historico: 
 	if inimigo.has("ataqueEspecialPreparando"):
 		var pendente: Dictionary = inimigo.get("ataqueEspecialPreparando", {}).duplicate(true)
 		inimigo.erase("ataqueEspecialPreparando")
+		var ataque_aereo_pendente := bool(pendente.get("ataqueAereo", false))
+		if ataque_aereo_pendente:
+			inimigo["estadoVoo"] = SistemaVooCombate.SOLO
+			inimigo["altitudeCombate"] = 0.0
+			inimigo["ataqueAereoPendente"] = ""
 		historico.append("%s executa %s!" % [inimigo.get("nome", "A criatura"), pendente.get("nome", "o ataque especial")])
 		return {
 			"preparando": false,
+			"ataqueAereo": ataque_aereo_pendente,
+			"perfilImpacto": str(pendente.get("perfilImpacto", "")),
 			"multiplicador": float(pendente.get("multiplicador", 1.0)),
 			"nome": str(pendente.get("nome", "ataque especial")),
 			"id": str(pendente.get("id", "")),
@@ -1149,6 +1160,40 @@ static func _obter_ataque_especial_para_impacto(inimigo: Dictionary, historico: 
 				str(pendente.get("id", "ataque"))
 			]
 		}
+	# Criaturas aladas alternam voo e ataques aéreos conforme sua espécie e condição física.
+	var comando_aereo := SistemaVooCombate.decidir_comportamento(inimigo)
+	if not comando_aereo.is_empty():
+		var estado_aereo_anterior := str(inimigo.get("estadoVoo", SistemaVooCombate.SOLO))
+		var elemento_aereo := str(inimigo.get("elemento", ""))
+		var novo_estado_aereo := SistemaVooCombate.transicionar(inimigo, comando_aereo, elemento_aereo)
+		inimigo["estadoVoo"] = novo_estado_aereo.get("estadoVoo", estado_aereo_anterior)
+		inimigo["altitudeCombate"] = novo_estado_aereo.get("altitudeCombate", 0.0)
+		inimigo["turnosForaDaArena"] = novo_estado_aereo.get("turnosForaDaArena", 0)
+		inimigo["ataqueAereoPendente"] = novo_estado_aereo.get("ataqueAereoPendente", "")
+		if comando_aereo == "decolar":
+			historico.append("%s abre as asas e começa a ganhar altitude!" % inimigo.get("nome", "A criatura"))
+			return {"preparando":false,"multiplicador":1.0,"acaoAerea":"decolar"}
+		if comando_aereo == "sumir":
+			historico.append("%s sobe para fora do campo de visão da arena!" % inimigo.get("nome", "A criatura"))
+			return {"preparando":false,"multiplicador":1.0,"acaoAerea":"sumir"}
+		if comando_aereo == "retornar":
+			var ataque_retorno := str(inimigo.get("ataqueAereoPendente", "rasante"))
+			var fogo := ataque_retorno == "rajada_fogo"
+			historico.append("%s retorna dos céus preparando %s!" % [inimigo.get("nome", "A criatura"), "uma rajada de fogo" if fogo else "um rasante"])
+			return {
+				"preparando":true,
+				"multiplicador":1.55 if fogo else 1.3,
+				"nome":"Rajada de fogo aérea" if fogo else "Rasante aéreo",
+				"id":ataque_retorno,
+				"parteAtaque":"asas",
+				"animacaoId":"retorno_fogo_aereo" if fogo else "rasante_aereo",
+				"ataqueAereo":true,
+				"perfilImpacto":"mergulho_aereo"
+			}
+		if comando_aereo == "mergulhar":
+			return {"preparando":false,"multiplicador":1.0,"acaoAerea":"mergulhar"}
+		if comando_aereo == "pousar":
+			return {"preparando":false,"multiplicador":1.0,"acaoAerea":"pousar"}
 	var padroes: Array = inimigo.get("padroesAtaque", []) if inimigo.get("padroesAtaque", []) is Array else []
 	if padroes.is_empty():
 		return {"preparando": false, "multiplicador": 1.0}
