@@ -44,9 +44,10 @@ static func avancar(grupo: Dictionary, delta_segundos: float, semente: int, perm
 	var individuo_protegido_formacao_id := str(formacao.get("individuoProtegidoId", ""))
 	var vigia_formacao_id := str(formacao.get("vigiaIndividuoId", ""))
 	var ids_defensores_arco: Array[String] = []
+	var centro_protegido_inicial: Dictionary = formacao.get("centroProtegido", {}) if formacao.get("centroProtegido", {}) is Dictionary else {}
 	var centro_protegido_dinamico := Vector2(
-		float(formacao.get("centroProtegido", {}).get("x", centro_grupo.x)),
-		float(formacao.get("centroProtegido", {}).get("y", centro_grupo.y))
+		float(centro_protegido_inicial.get("x", centro_grupo.x)),
+		float(centro_protegido_inicial.get("y", centro_grupo.y))
 	)
 	var protegido_encontrado := false
 	if formacao_ativa and tipo_formacao == "defesa" and not individuo_protegido_formacao_id.is_empty():
