@@ -50,6 +50,9 @@ var _estado_voo_visual := "solo"
 var _altitude_voo_visual := 0.0
 var _ataque_aereo_visual := ""
 var _perfil_voo_visual := ""
+var _estilo_queda_visual := ""
+var _queda_impacto_cenario := false
+var _queda_onda_impacto := false
 
 ## Reutiliza o mesmo desenho do mapa no palco de combate, sem nome ou hitbox.
 func configurar_visual_combate(dados: Dictionary, escala: float = 1.7) -> void:
@@ -79,6 +82,11 @@ func configurar(dados: Dictionary) -> void:
 	_altitude_voo_visual = clampf(float(dados.get("altitudeCombate", 0.0)), 0.0, 1.0)
 	_ataque_aereo_visual = str(dados.get("ataqueAereoPendente", ""))
 	_perfil_voo_visual = str(dados.get("perfilVoo", "")).to_lower()
+	var queda_bruta: Variant = dados.get("quedaVisual", {})
+	var queda_dados: Dictionary = queda_bruta if queda_bruta is Dictionary else {}
+	_estilo_queda_visual = str(queda_dados.get("estilo", ""))
+	_queda_impacto_cenario = bool(queda_dados.get("impactoCenario", false))
+	_queda_onda_impacto = bool(queda_dados.get("ondaImpacto", false))
 	if _perfil_voo_visual.is_empty():
 		if especie_id.contains("dragao") or especie_id.contains("wyvern") or tipo_corpo == "dragao_alado":
 			_perfil_voo_visual = "dragao"
@@ -414,8 +422,26 @@ func _draw() -> void:
 			deslocamento_impacto = Vector2(envelope_impacto * 7.0, envelope_impacto * 1.0)
 			escala_impacto = 1.0 + envelope_impacto * 0.12
 	if _estado_voo_visual == "atordoado":
-		deslocamento_impacto += Vector2(sin(_tempo_animacao * 17.0) * 1.5, 2.5)
-		rotacao_impacto += sin(_tempo_animacao * 13.0) * 0.08
+		match _estilo_queda_visual:
+			"queda_lateral":
+				# O dragão tomba sobre o flanco; o corpo continua pesado e baixo.
+				deslocamento_impacto += Vector2(sin(_tempo_animacao * 5.0) * 1.0, 3.2)
+				rotacao_impacto += 0.34 + sin(_tempo_animacao * 4.0) * 0.025
+			"pouso_forcado":
+				# A ave tenta abrir as asas para frear antes de tocar o solo.
+				deslocamento_impacto += Vector2(sin(_tempo_animacao * 11.0) * 1.0, 1.2)
+				rotacao_impacto += sin(_tempo_animacao * 8.0) * 0.045
+			"planeio_emergencial":
+				# O planador mantém o corpo quase horizontal e deriva até perder velocidade.
+				deslocamento_impacto += Vector2(sin(_tempo_animacao * 3.2) * 2.0, 1.0)
+				rotacao_impacto += sin(_tempo_animacao * 3.0) * 0.025
+			"impacto_terreno":
+				# A massa colossal afunda no pouso, com tremor lento e curto.
+				deslocamento_impacto += Vector2(sin(_tempo_animacao * 8.0) * 0.7, 4.0)
+				rotacao_impacto += sin(_tempo_animacao * 6.0) * 0.018
+			_:
+				deslocamento_impacto += Vector2(sin(_tempo_animacao * 17.0) * 1.5, 2.5)
+				rotacao_impacto += sin(_tempo_animacao * 13.0) * 0.08
 	var progresso_bote := 0.0
 	if _tempo_ataque_autonomo > 0.0 and _duracao_ataque_autonomo > 0.0:
 		progresso_bote = 1.0 - clampf(_tempo_ataque_autonomo / _duracao_ataque_autonomo, 0.0, 1.0)
@@ -457,8 +483,18 @@ func _draw() -> void:
 		rotacao_bote -= _direcao_ataque_autonomo * envelope_bote * 0.04
 	# O corpo sobe em relação à sombra; a sombra permanece no ponto de contato com a arena.
 	var elevacao_voo := _altitude_voo_visual * 34.0
+	if _estado_voo_visual == "atordoado":
+		elevacao_voo = 0.0
 	var opacidade_sombra := 0.30 - _altitude_voo_visual * 0.18
 	draw_colored_polygon(PackedVector2Array([Vector2(-8.0 - _altitude_voo_visual * 3.0, 7.0), Vector2(-4.0, 4.0), Vector2(7.0 + _altitude_voo_visual * 3.0, 7.0), Vector2(4.0, 10.0)]), Color(0.02, 0.02, 0.02, opacidade_sombra))
+	if _estado_voo_visual == "atordoado" and _queda_onda_impacto:
+		var pulso_queda := fposmod(_tempo_animacao * 1.4, 1.0)
+		draw_arc(Vector2.ZERO, 12.0 + pulso_queda * 18.0, 0.0, TAU, 32, Color(0.78, 0.66, 0.48, (1.0 - pulso_queda) * 0.42), 1.6)
+	if _estado_voo_visual == "atordoado" and _queda_impacto_cenario:
+		for lasca in range(5):
+			var angulo_lasca := TAU * float(lasca) / 5.0 + 0.35
+			var alcance_lasca := 11.0 + sin(_tempo_animacao * 2.0 + float(lasca)) * 1.2
+			draw_line(Vector2(cos(angulo_lasca) * 4.0, sin(angulo_lasca) * 2.0 + 5.0), Vector2(cos(angulo_lasca) * alcance_lasca, sin(angulo_lasca) * 5.0 + 5.0), Color("#927b5e", 0.72), 1.2)
 	var oscilacao_idle := sin(_tempo_animacao * 3.0) * 0.025
 	var progresso_corporal := _obter_progresso_corporal_ataque()
 	var impulso_investida := 0.0
