@@ -64,6 +64,9 @@ var _forca_frenagem_visual := 0.0
 var _inclinacao_curva_visual := 0.0
 var _deslizamento_visual := 0.0
 var _impacto_solo_visual := 0.0
+var _marcas_pisadas_visuais: Array[Dictionary] = []
+var _distancia_passo_visual := 0.0
+var _indice_pata_passo_visual := 0
 
 ## Reutiliza o mesmo desenho do mapa no palco de combate, sem nome ou hitbox.
 func configurar_visual_combate(dados: Dictionary, escala: float = 1.7) -> void:
@@ -475,10 +478,65 @@ func _ao_receber_input_area(_viewport: Viewport, evento: InputEvent, _indice_for
 func _process(delta: float) -> void:
 	_tempo_animacao += delta
 	_atualizar_inercia_visual(delta)
+	_atualizar_marcas_pisadas_visuais(delta)
 	_tempo_reacao_anatomica = maxf(0.0, _tempo_reacao_anatomica - delta)
 	_tempo_ataque_autonomo = maxf(0.0, _tempo_ataque_autonomo - delta)
 	_tempo_impacto_especial = maxf(0.0, _tempo_impacto_especial - delta)
 	queue_redraw()
+
+## Registra pegadas temporárias em coordenadas do mundo para que permaneçam no chão enquanto a criatura anda.
+func _atualizar_marcas_pisadas_visuais(delta: float) -> void:
+	var velocidade: float = _velocidade_visual.length()
+	var terreno: Dictionary = _obter_perfil_terreno_visual()
+	var particulas := str(terreno.get("particulas", "poeira"))
+	if _modo_combate_visual or esta_morta or velocidade < 38.0 or particulas not in ["lama", "neve", "areia", "pedra"]:
+		_distancia_passo_visual = 0.0
+		return
+	var passo_minimo := 24.0 if particulas == "neve" else 29.0
+	_distancia_passo_visual += velocidade * delta
+	while _distancia_passo_visual >= passo_minimo:
+		_distancia_passo_visual -= passo_minimo
+		var lado := -1.0 if _indice_pata_passo_visual % 2 == 0 else 1.0
+		_indice_pata_passo_visual += 1
+		var recuo := Vector2(-5.5, lado * 5.0).rotated(rotation)
+		_marcas_pisadas_visuais.append({
+			"posicao":global_position + recuo,
+			"tempo":0.0,
+			"lado":lado,
+			"peso":clampf(float(_obter_perfil_inercia_visual().get("massa", 1.0)) / 2.8, 0.25, 1.0)
+		})
+		if _marcas_pisadas_visuais.size() > 10:
+			_marcas_pisadas_visuais.pop_front()
+	for i in range(_marcas_pisadas_visuais.size() - 1, -1, -1):
+		_marcas_pisadas_visuais[i]["tempo"] = float(_marcas_pisadas_visuais[i].get("tempo", 0.0)) + delta
+		if float(_marcas_pisadas_visuais[i]["tempo"]) > 4.0:
+			_marcas_pisadas_visuais.remove_at(i)
+
+
+func _desenhar_marcas_pisadas_visuais() -> void:
+	if _marcas_pisadas_visuais.is_empty():
+		return
+	var terreno: Dictionary = _obter_perfil_terreno_visual()
+	var particulas := str(terreno.get("particulas", "poeira"))
+	var cor_marca := Color("#51402f", 0.42)
+	if particulas == "neve":
+		cor_marca = Color("#dceaf0", 0.62)
+	elif particulas == "areia":
+		cor_marca = Color("#b8945e", 0.42)
+	elif particulas == "pedra":
+		cor_marca = Color("#55534e", 0.38)
+	for marca in _marcas_pisadas_visuais:
+		var idade: float = float(marca.get("tempo", 0.0))
+		var intensidade := 1.0 - clampf(idade / 4.0, 0.0, 1.0)
+		var peso: float = float(marca.get("peso", 0.5))
+		var centro := to_local(marca.get("posicao", global_position))
+		var largura := 2.0 + peso * 1.8
+		var altura := 1.2 + peso * 1.0
+		var cor := Color(cor_marca, cor_marca.a * intensidade)
+		draw_set_transform(centro, rotation * -1.0, Vector2.ONE)
+		draw_ellipse(Vector2.ZERO, Vector2(largura, altura), cor)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
 
 func _atualizar_nome() -> void:
 	if not _mostrar_rotulo:
@@ -498,6 +556,7 @@ func _atualizar_nome() -> void:
 	rotulo.text = nome_criatura + (" †" if esta_morta else (" ★" if eh_chefe else (" ♛" if eh_lider else ""))) + (" ✧" if not mutacoes.is_empty() else "") + (" · " + titulo_lider if eh_lider and not titulo_lider.is_empty() else "") + " " + ("morta" if esta_morta else str(simbolos.get(comportamento, "·")) )
 
 func _draw() -> void:
+	_desenhar_marcas_pisadas_visuais()
 	var perfil_locomocao := _obter_perfil_locomocao_visual()
 	var frequencia_passo := float(perfil_locomocao.get("frequencia", 9.0))
 	var intensidade_mancar := float(perfil_locomocao.get("mancar", 0.0))
