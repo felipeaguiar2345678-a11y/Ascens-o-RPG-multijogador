@@ -80,6 +80,13 @@ func _executar() -> void:
 		return
 	var ponto_pulso: Vector2 = geometria_golpe.get("pulso", Vector2.ZERO)
 	var ponto_mao: Vector2 = geometria_golpe.get("extremidade", Vector2.ZERO)
+	var ancoragem_neutra := PALCO_COMBATE.obter_geometria_membro_articulado(raiz_braco, float(pose_neutra.get("braco_direito", 0.12)), 17.0)
+	var ancoragem_golpe := PALCO_COMBATE.obter_geometria_membro_articulado(raiz_braco, float(pose_golpe.get("braco_direito", 0.12)), 17.0)
+	var mao_neutra: Vector2 = ancoragem_neutra["extremidade"]
+	var mao_golpe: Vector2 = ancoragem_golpe["extremidade"]
+	if mao_neutra.distance_to(mao_golpe) < 1.0:
+		_falhar("A ancoragem da arma não acompanha a mão durante o golpe.")
+		return
 	var distancia_pulso := ponto_pulso.distance_to(raiz_braco)
 	var distancia_mao := ponto_mao.distance_to(raiz_braco)
 	if distancia_pulso <= 0.0 or distancia_pulso >= distancia_mao:
