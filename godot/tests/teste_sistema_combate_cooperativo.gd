@@ -162,6 +162,36 @@ func _initialize() -> void:
 	if int(retomada_final.get("indiceTurno", -1)) != 0 or bool(retomada_final.get("aguardandoReconexao", true)):
 		_falhar("O combate não retomou o turno quando um aliado vivo reconectou.")
 		return
+	var criaturas_grupo: Array = []
+	for indice_grupo in range(10):
+		criaturas_grupo.append({
+			"id":"especie_lobo",
+			"especieId":"especie_lobo",
+			"grupoId":"matilha_teste",
+			"individuoId":"lobo_%02d" % indice_grupo,
+			"nome":"Lobo %d" % indice_grupo,
+			"rank":"C",
+			"nivel":12,
+			"vida":80 + indice_grupo,
+			"vidaMaxima":100 + indice_grupo,
+			"ataque":8,
+			"defesa":2,
+			"mutacoes":[{"id":"pelagem_%02d" % indice_grupo}],
+			"identidadeVisual":{"padrao":"lobo_%02d" % indice_grupo},
+			"anatomia":{"partesCorporais":[{"id":"cabeca","vida":100}]},
+			"formaAtualId":"forma_base"
+		})
+	var estado_dez: Dictionary = Combate.criar_estado_grupo(criaturas_grupo, equipe)
+	if estado_dez.is_empty() or estado_dez.get("inimigos", []).size() != 10:
+		_falhar("O combate cooperativo não aceitou dez indivíduos reais.")
+		return
+	var decimo: Dictionary = estado_dez["inimigos"][9]
+	if str(decimo.get("individuoId", "")) != "lobo_09" or int(decimo.get("vida", 0)) != 89 or str(decimo.get("mutacoes", [])[0].get("id", "")) != "pelagem_9" or str(decimo.get("formaAtualId", "")) != "forma_base":
+		_falhar("O décimo indivíduo perdeu HP, mutação ou forma atual ao entrar no combate cooperativo.")
+		return
+	if not Combate.criar_estado_grupo(criaturas_grupo + [criaturas_grupo[0]], equipe).is_empty():
+		_falhar("O combate cooperativo aceitou mais de dez indivíduos.")
+		return
 	print("OK: combate cooperativo, turnos, defesa, vitória, derrota, desconexão, espera e reconexão.")
 	quit(0)
 
