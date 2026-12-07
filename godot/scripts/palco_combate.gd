@@ -90,7 +90,11 @@ func registrar_eventos_anatomicos(individuo_id: String, eventos: Array, origem: 
 			continue
 		var visual_fragmento: Dictionary = visual_bruto
 		var origem_bruta: Variant = visual_fragmento.get("pontoOrigem", Vector2.ZERO)
-		var deslocamento: Vector2 = origem_bruta if origem_bruta is Vector2 else Vector2.ZERO
+		var deslocamento := Vector2.ZERO
+		if origem_bruta is Vector2:
+			deslocamento = origem_bruta
+		elif origem_bruta is Array and origem_bruta.size() >= 2:
+			deslocamento = Vector2(float(origem_bruta[0]), float(origem_bruta[1]))
 		var fragmento := FragmentoAnatomicoVisual.new()
 		fragmento.name = "FragmentoAnatomico_" + evento_id.validate_node_name()
 		fragmento.configurar(visual_fragmento, evento_id, escala_ator)
