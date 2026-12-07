@@ -445,7 +445,8 @@ func _atualizar_tela() -> void:
 		var item_id := str(equipamentos.get(slot, ""))
 		var linha := HBoxContainer.new()
 		linha.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var miniatura_equipada := _criar_miniatura_arma(item_id, Vector2(38, 38))
+		var raridade_equipada := _obter_raridade_item(item_id)
+		var miniatura_equipada := _criar_miniatura_com_moldura(item_id, Vector2(38, 38), raridade_equipada)
 		if miniatura_equipada != null:
 			linha.add_child(miniatura_equipada)
 		var rotulo := Label.new()
@@ -479,7 +480,8 @@ func _atualizar_tela() -> void:
 		var linha_item := HBoxContainer.new()
 		linha_item.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var categoria_item := str(item.get("categoria", "")).to_lower()
-		var miniatura_item := _criar_miniatura_arma(item_id, Vector2(44, 44))
+		var raridade_item := str(item.get("raridade", _obter_raridade_item(item_id)))
+		var miniatura_item := _criar_miniatura_com_moldura(item_id, Vector2(44, 44), raridade_item)
 		if miniatura_item != null:
 			linha_item.add_child(miniatura_item)
 		var descricao := Label.new()
@@ -649,6 +651,52 @@ func _nome_item(item_id: String) -> String:
 func _limpar(container: Node) -> void:
 	for filho in container.get_children():
 		filho.queue_free()
+
+## Paleta de raridade aplicada à moldura da miniatura, sem tingir a arte do item.
+static func cor_moldura_raridade(raridade: String) -> Color:
+	match raridade.strip_edges().to_lower():
+		"incomum":
+			return Color("#45a86b")
+		"rara":
+			return Color("#3988dc")
+		"epica", "épica":
+			return Color("#a45bd4")
+		"lendaria", "lendária":
+			return Color("#d5a33c")
+		"mitica", "mítica":
+			return Color("#d9414b")
+		"mundial":
+			return Color("#e7e2c8")
+		_:
+			return Color("#9a9a9a")
+
+func _obter_raridade_item(item_id: String) -> String:
+	for item in _perfil.get("inventario", []):
+		if item is Dictionary and str(item.get("itemId", "")) == item_id:
+			return str(item.get("raridade", "comum"))
+	var dados := SistemaEquipamentos.obter(item_id)
+	return str(dados.get("raridade", "comum"))
+
+## A moldura identifica a raridade; a ilustração original permanece sem alteração.
+func _criar_miniatura_com_moldura(item_id: String, tamanho: Vector2, raridade: String) -> Control:
+	var miniatura := _criar_miniatura_arma(item_id, tamanho)
+	if miniatura == null:
+		return null
+	var moldura := PanelContainer.new()
+	moldura.custom_minimum_size = tamanho + Vector2(8, 8)
+	var estilo := StyleBoxFlat.new()
+	estilo.bg_color = Color("#171b22")
+	estilo.border_color = cor_moldura_raridade(raridade)
+	estilo.set_border_width_all(2)
+	estilo.set_corner_radius_all(5)
+	estilo.content_margin_left = 2
+	estilo.content_margin_right = 2
+	estilo.content_margin_top = 2
+	estilo.content_margin_bottom = 2
+	moldura.add_theme_stylebox_override("panel", estilo)
+	moldura.tooltip_text = "Raridade: " + raridade.capitalize()
+	moldura.add_child(miniatura)
+	return moldura
 
 ## Retorna uma miniatura somente quando há arquivo de arte real registrado.
 ## Itens sem arte final mantêm a linha textual, sem ícone geométrico substituto.
