@@ -268,6 +268,9 @@ func _desenhar_geografia(centro: Vector2, raio: float, escala: float, pan: Vecto
 		_desenhar_poligono_geografico(pontos_mundo, centro, escala, pan, textura, continente["cor"], 0.94, "continente_" + id_continente)
 
 
+	var corredor := Geometria.obter_corredor_terrestre_mini_versao()
+	_desenhar_poligono_geografico(corredor, centro, escala, pan, TEXTURA_FLORESTA_ARCANA, Color("#4d7048"), 0.94, "istmo_natural_floresta_aurelia")
+
 	# Contorno cartográfico em camadas: rocha, areia, água rasa e espuma.
 	for continente in continentes:
 		var pontos_mundo: PackedVector2Array = continente["pontos"]
