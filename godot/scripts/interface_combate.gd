@@ -53,6 +53,7 @@ var _zoom_camera_original := Vector2.ONE
 var _offset_camera_original := Vector2.ZERO
 var _combate_visual_iniciado := false
 var _transicao_em_andamento := false
+var _abertura_ataque_pendente: Dictionary = {}
 
 func _ready() -> void:
 	layer = 20
@@ -544,6 +545,16 @@ func _animar_transicao_saida() -> void:
 	_combate_visual_iniciado = false
 	_transicao_em_andamento = false
 
+## O evento chega antes do estado inicial do combate. Se a transição já começou,
+## aplica-o imediatamente; caso contrário, guarda-o até o palco criar os atores.
+func definir_abertura_ataque(evento: Dictionary) -> void:
+	if evento.is_empty():
+		return
+	if _combate_visual_iniciado and is_instance_valid(palco) and palco.has_method("reproduzir_abertura_ataque"):
+		palco.call("reproduzir_abertura_ataque", evento)
+	else:
+		_abertura_ataque_pendente = evento.duplicate(true)
+
 func _ao_atualizar_combate(estado: Dictionary) -> void:
 	var primeiro_estado_visual := not _combate_visual_iniciado
 	combate_ativo = str(estado.get("status", "")) == "em_andamento"
@@ -573,6 +584,9 @@ func _ao_atualizar_combate(estado: Dictionary) -> void:
 	if alvo_selecionado_id.is_empty() or not _alvo_ainda_vivo(inimigos, alvo_selecionado_id):
 		alvo_selecionado_id = str(estado.get("alvoSelecionadoId", ""))
 	palco.configurar_grupo(jogador, inimigos, alvo_selecionado_id, estado.get("invocacao", {}))
+	if not _abertura_ataque_pendente.is_empty():
+		palco.call("reproduzir_abertura_ataque", _abertura_ataque_pendente)
+		_abertura_ataque_pendente.clear()
 	var companheiro_disponivel := _atualizar_visibilidade_painel_companheiro(estado)
 	var modo_pet := str(estado.get("modoCompanheiro", "equilibrado"))
 	var carga_combo := clampi(int(estado.get("cargaCombo", 0)), 0, 3)
