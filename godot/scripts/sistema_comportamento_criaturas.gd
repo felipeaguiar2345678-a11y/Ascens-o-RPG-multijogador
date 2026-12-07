@@ -248,7 +248,7 @@ static func calcular_ponto_interceptacao(posicao_atual: Vector2, posicao_anterio
 		velocidade = velocidade.normalized() * velocidade_maxima
 	var ponto := posicao_atual + velocidade * minf(tempo_antecipacao, 5.0)
 	ponto.x = clampf(ponto.x, 0.0, 2400.0)
-	ponto.y = clampf(ponto.y, 0.0, 2400.0)
+	ponto.y = clampf(ponto.y, 0.0, 1600.0)
 	return {"valido":deslocamento.length() >= 1.0,"ponto":ponto,"velocidade":velocidade}
 
 
