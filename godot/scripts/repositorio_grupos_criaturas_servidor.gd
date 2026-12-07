@@ -1021,8 +1021,8 @@ func registrar_sobrevivencia_combate(grupo_id: String, individuo_id: String, enc
 	var vida_maxima := maxi(1, int(alvo.get("atributos", {}).get("vidaMaxima", estado_combate.get("vidaMaxima", 1))))
 	var vida_restante := clampi(int(estado_combate.get("vida", alvo.get("vidaAtual", vida_maxima))), 1, vida_maxima)
 	alvo["vidaAtual"] = vida_restante
-	var ferimentos := alvo.get("estadoAnatomicoPartes", {})
-	var possui_ferimento := vida_restante < vida_maxima or (ferimentos is Dictionary and not ferimentos.is_empty())
+	var ferimentos: Variant = alvo.get("estadoAnatomicoPartes", {})
+	var possui_ferimento: bool = vida_restante < vida_maxima or (ferimentos is Dictionary and not ferimentos.is_empty())
 	alvo["feridoAposCombate"] = possui_ferimento
 	alvo["sobreviveuACombateJogadores"] = true
 	alvo["ultimaVitoriaSobreJogadoresUnix"] = instante
@@ -1046,13 +1046,13 @@ func registrar_sobrevivencia_combate(grupo_id: String, individuo_id: String, enc
 				break
 		if not encontrado:
 			memoria_hostil.append({"uid":uid,"primeiraAmeacaUnix":instante,"ultimaAmeacaUnix":instante,"encontros":1})
-	talvo["memoriaAmeacasJogadores"] = memoria_hostil.slice(maxi(0, memoria_hostil.size() - 20))
+	alvo["memoriaAmeacasJogadores"] = memoria_hostil.slice(maxi(0, memoria_hostil.size() - 20))
 	var personalidade: Dictionary = alvo.get("personalidadeIndividual", {}).duplicate(true) if alvo.get("personalidadeIndividual", {}) is Dictionary else {}
 	personalidade["agressividade"] = clampf(float(personalidade.get("agressividade", 1.0)) + 0.08, 0.70, 1.50)
-	talvo["personalidadeIndividual"] = personalidade
-	talvo["estadoEmocional"] = "furioso" if possui_ferimento else "hostil"
-	talvo["raivaContraJogadores"] = clampf(float(alvo.get("raivaContraJogadores", 0.0)) + 0.25, 0.0, 1.0)
-	talvo["raivaExpiraUnix"] = instante + 1800
+	alvo["personalidadeIndividual"] = personalidade
+	alvo["estadoEmocional"] = "furioso" if possui_ferimento else "hostil"
+	alvo["raivaContraJogadores"] = clampf(float(alvo.get("raivaContraJogadores", 0.0)) + 0.25, 0.0, 1.0)
+	alvo["raivaExpiraUnix"] = instante + 1800
 	individuos[indice_alvo] = alvo
 	grupo["individuos"] = individuos
 	grupo["atualizadoUnix"] = instante
