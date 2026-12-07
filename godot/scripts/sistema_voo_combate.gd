@@ -109,7 +109,7 @@ static func transicionar(estado_original: Dictionary, comando: String, elemento:
 			if str(estado.get("estadoVoo", "")) == FORA_DA_ARENA:
 				estado["estadoVoo"] = RETORNANDO
 				estado["turnosForaDaArena"] = 0
-				estado["ataqueAereoPendente"] = "rajada_fogo" if elemento.to_lower() in ["fogo", "chama", "lava"] else "rasante"
+				estado["ataqueAereoPendente"] = "rajada_fogo" if elemento.to_lower() in ["fogo", "chama", "chamas", "lava", "fire", "flame"] else "rasante"
 		"mergulhar":
 			if str(estado.get("estadoVoo", "")) in [RETORNANDO, DECOLANDO]:
 				estado["estadoVoo"] = MERGULHANDO
