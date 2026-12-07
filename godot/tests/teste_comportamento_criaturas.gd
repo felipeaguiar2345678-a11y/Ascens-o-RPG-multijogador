@@ -338,6 +338,24 @@ func _initialize() -> void:
 	var contratativa_expirada: Dictionary = Comportamento.avaliar_contratativa_predador(memoria_tatica_predador, "lobo_sombrio", "floresta_arcana", "mata", 700000)
 	if bool(contratativa_expirada.get("aprendeu", false)):
 		_falhar("A presa manteve uma tática predatória memorizada além do prazo de validade."); return
+	var memoria_resposta_presa := [
+		{"especiePresaId":"cervo_arcano","ecossistemaId":"floresta_arcana","bioma":"mata","contraTatica":"romper_cerco","horarioUnix":10000},
+		{"especiePresaId":"cervo_arcano","ecossistemaId":"floresta_arcana","bioma":"mata","contraTatica":"romper_cerco","horarioUnix":10010},
+		{"especiePresaId":"ave_lunar","ecossistemaId":"floresta_arcana","bioma":"mata","contraTatica":"mudar_trajeto","horarioUnix":10020},
+		{"especiePresaId":"cervo_arcano","ecossistemaId":"floresta_arcana","bioma":"deserto","contraTatica":"manter_coesao","horarioUnix":10030}
+	]
+	var adaptacao_cervo: Dictionary = Comportamento.avaliar_adaptacao_predador_contra_presa(memoria_resposta_presa, "cervo_arcano", "floresta_arcana", "mata", 10040)
+	if not bool(adaptacao_cervo.get("aprendeu", false)) or str(adaptacao_cervo.get("estrategia", "")) != "rastrear" or int(adaptacao_cervo.get("experiencias", 0)) != 2:
+		_falhar("O predador não adaptou sua estratégia após a presa romper repetidamente o cerco."); return
+	var adaptacao_ave: Dictionary = Comportamento.avaliar_adaptacao_predador_contra_presa(memoria_resposta_presa, "ave_lunar", "floresta_arcana", "mata", 10040)
+	if str(adaptacao_ave.get("estrategia", "")) != "rastrear":
+		_falhar("O predador não reconheceu a mudança de trajeto da ave."); return
+	var adaptacao_bioma: Dictionary = Comportamento.avaliar_adaptacao_predador_contra_presa(memoria_resposta_presa, "cervo_arcano", "floresta_arcana", "deserto", 10040)
+	if str(adaptacao_bioma.get("estrategia", "")) != "interceptar":
+		_falhar("O aprendizado do predador foi aplicado fora do bioma correto."); return
+	var adaptacao_expirada: Dictionary = Comportamento.avaliar_adaptacao_predador_contra_presa(memoria_resposta_presa, "cervo_arcano", "floresta_arcana", "mata", 700100)
+	if bool(adaptacao_expirada.get("aprendeu", false)):
+		_falhar("O predador manteve uma adaptação vencida."); return
 	print("TESTE DE COMPORTAMENTO DE CRIATURAS: aprovado.")
 	quit(0)
 func _falhar(mensagem: String) -> void:
