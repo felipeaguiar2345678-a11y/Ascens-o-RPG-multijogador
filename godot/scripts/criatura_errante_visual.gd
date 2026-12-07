@@ -110,7 +110,7 @@ func obter_perfil_ataque_autonomo() -> String:
 	var especie := especie_id.to_lower()
 	if _perfil_contem_termos(especie, ["aranha", "arac", "spider", "escorp", "inseto_saltador"]):
 		return "salto_aracnideo"
-	if _perfil_contem_termos(especie, ["serpente_marinha", "serpente_aquatica", "serpente_oceanica", "serpente_abissal_aquatica"]):
+	if especie.contains("serpente_marinha") or especie.contains("serpente_aquatica") or especie.contains("serpente_oceanica") or especie.contains("serpente_abissal_aquatica"):
 		return "bote_aquatico"
 	if _perfil_contem_termos(especie, ["dragao", "drake", "serpente", "wyvern", "basilisco"]):
 		return "investida_reptil"
@@ -336,7 +336,7 @@ static func obter_familia_visual_dados(dados: Dictionary) -> String:
 	# A identidade anatômica explícita tem prioridade sobre pistas do ambiente.
 	if _perfil_contem_termos(perfil, ["golem", "pedra", "cristal", "mineral", "constructo"]):
 		return "mineral"
-	if _perfil_contem_termos(perfil, ["serpente_marinha", "serpente_aquatica", "serpente_oceanica", "serpente_abissal_aquatica", "serpente_dagua", "serpente_de_agua"]):
+	if ("serp" in perfil and _perfil_contem_termos(perfil, ["marinha", "aquatica", "oceanica", "aquatico", "marinho", "agua"])):
 		return "aquatico"
 	if _perfil_contem_termos(perfil, ["aquatico", "marinho", "peixe", "oceano"]):
 		return "aquatico"
