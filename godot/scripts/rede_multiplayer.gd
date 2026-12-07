@@ -7682,16 +7682,22 @@ func _atualizar_intencoes_caca_jogadores(grupo: Dictionary, agora_unix: int) -> 
 				continue
 			var distancia := posicao_criatura.distance_to(posicao_jogador)
 			var alcance_visao := clampf(float(percepcao.get("visao", 110.0)), 0.0, 450.0)
-			if distancia > alcance_visao or distancia >= menor_distancia:
+			var alcance_audicao := clampf(float(percepcao.get("audicao", 0.0)), 0.0, 450.0)
+			var alcance_olfato := clampf(float(percepcao.get("olfato", 0.0)), 0.0, 450.0)
+			if distancia > maxf(alcance_visao, maxf(alcance_audicao, alcance_olfato)) or distancia >= menor_distancia:
 				continue
-			if not SISTEMA_COLISOES_MUNDO.trajeto_valido(posicao_criatura, posicao_jogador, true, _estado_serpente_mundo.get("zonaDevastada", {}), marcas_ativas, true):
-				continue
+			var exigir_terra := str(contexto_criatura.get("terreno", "terrestre")) != "aquatico"
+			var linha_visao := SISTEMA_COLISOES_MUNDO.trajeto_valido(posicao_criatura, posicao_jogador, true, _estado_serpente_mundo.get("zonaDevastada", {}), marcas_ativas, exigir_terra)
+			var ultimo_movimento_ms := int(_ultimo_pacote_posicao_ms.get(peer_id, 0))
+			var idade_movimento_ms := Time.get_ticks_msec() - ultimo_movimento_ms if ultimo_movimento_ms > 0 else 2147483647
+			var jogador_faz_ruido := idade_movimento_ms <= 1200
+			var rastro_detectavel := idade_movimento_ms <= 5000
 			var dados_criatura := individuo.duplicate(true)
 			dados_criatura["ecologia"] = ecologia
 			var decisao := SISTEMA_COMPORTAMENTO_CRIATURAS.avaliar_percepcao_jogador(
 				dados_criatura,
 				{"uid":uid},
-				{"distancia":distancia,"linhaVisao":true,"jogadorNoTerritorio":SISTEMA_MOVIMENTO_GRUPOS.posicao_dentro_do_territorio(grupo, posicao_jogador),"habitat":habitat_jogador,"agoraUnix":agora_unix}
+				{"distancia":distancia,"linhaVisao":linha_visao,"jogadorFazRuido":jogador_faz_ruido,"rastroDetectavel":rastro_detectavel,"jogadorNoTerritorio":SISTEMA_MOVIMENTO_GRUPOS.posicao_dentro_do_territorio(grupo, posicao_jogador),"habitat":habitat_jogador,"agoraUnix":agora_unix}
 			)
 			if not bool(decisao.get("detectou", false)) or str(decisao.get("estado", "")) not in ["perseguindo", "emboscando"]:
 				continue
