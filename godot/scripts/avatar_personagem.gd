@@ -11,6 +11,7 @@ var _intensidade_movimento := 0.0
 ## Orientação cardinal persistente do ator no mapa.
 var direcao_atual := "frente"
 var _camada_rosto: Node2D
+var _camada_costas: Node2D
 const APRESENTACAO_ARMA = preload("res://scripts/apresentacao_arma.gd")
 var _apresentacao_arma: Node2D
 
@@ -28,6 +29,8 @@ func definir_movimento(intensidade: float, direcao: Vector2 = Vector2.ZERO) -> v
 		scale.x = absf(scale.x)
 	if is_instance_valid(_camada_rosto):
 		_camada_rosto.visible = direcao_atual != "costas"
+	if is_instance_valid(_camada_costas):
+		_camada_costas.visible = direcao_atual == "costas"
 	if is_instance_valid(_apresentacao_arma):
 		_apresentacao_arma.definir_direcao(direcao_atual)
 
@@ -51,6 +54,7 @@ func configurar(perfil: Dictionary) -> void:
 		remove_child(filho)
 		filho.free()
 	_camada_rosto = null
+	_camada_costas = null
 	_apresentacao_arma = null
 	raca_id = str(perfil.get("racaId", "humano"))
 	sexo = str(perfil.get("sexo", "masculino"))
@@ -77,6 +81,7 @@ func configurar(perfil: Dictionary) -> void:
 	_desenhar_detalhes_pixel()
 	_desenhar_equipamentos()
 	_apresentar_arma_equipada()
+	_criar_camada_costas()
 
 func _desenhar_corpo() -> void:
 	var pele := Color("#d8a879")
@@ -349,3 +354,54 @@ func _apresentar_arma_equipada() -> void:
 	_apresentacao_arma.name = "ApresentacaoArmaEquipada"
 	add_child(_apresentacao_arma)
 	_apresentacao_arma.configurar(arma_id, "frente")
+
+
+func _criar_camada_costas() -> void:
+	# A vista traseira não é apenas o sprite frontal sem olhos: recebe uma
+	# silhueta própria de cabelo/nuca, preservando a mesma identidade escolhida.
+	_camada_costas = Node2D.new()
+	_camada_costas.name = "CamadaCostas"
+	_camada_costas.z_index = 3
+	_camada_costas.visible = direcao_atual == "costas"
+	add_child(_camada_costas)
+	if "careca" in aparencia_id:
+		return
+	var cor_cabelo := Color("#382b27")
+	if "prateado" in aparencia_id or "cor_de_lua" in aparencia_id:
+		cor_cabelo = Color("#d5d7df")
+	elif "ruivo" in aparencia_id:
+		cor_cabelo = Color("#a94e2f")
+	elif "trancas" in aparencia_id:
+		cor_cabelo = Color("#5a3929")
+	elif raca_id == "umbral":
+		cor_cabelo = Color("#211d35")
+	elif raca_id == "draconiano":
+		cor_cabelo = Color("#403f4a")
+	var cabelo_traseiro := Polygon2D.new()
+	cabelo_traseiro.name = "MassaCabeloTraseiro"
+	cabelo_traseiro.polygon = PackedVector2Array([
+		Vector2(-7, -7), Vector2(-8, -12), Vector2(-6, -16),
+		Vector2(-2, -18), Vector2(3, -17), Vector2(7, -13),
+		Vector2(8, -8), Vector2(7, -2), Vector2(6, 3),
+		Vector2(4, 5), Vector2(-4, 5), Vector2(-7, 2)
+	])
+	cabelo_traseiro.color = cor_cabelo
+	_camada_costas.add_child(cabelo_traseiro)
+	if "cabelo_longo" in aparencia_id or "cabelo_ondulado" in aparencia_id or "trancas" in aparencia_id:
+		var mecha := Polygon2D.new()
+		mecha.name = "MechaTraseira"
+		mecha.polygon = PackedVector2Array([
+			Vector2(-5, -4), Vector2(-7, 1), Vector2(-6, 7),
+			Vector2(-3, 9), Vector2(0, 6), Vector2(1, 0)
+		])
+		mecha.color = cor_cabelo.darkened(0.08)
+		_camada_costas.add_child(mecha)
+	elif "rabo_cavalo" in aparencia_id:
+		var rabo := Polygon2D.new()
+		rabo.name = "RaboCavaloTraseiro"
+		rabo.polygon = PackedVector2Array([
+			Vector2(3, -10), Vector2(8, -8), Vector2(10, -2),
+			Vector2(8, 5), Vector2(5, 4), Vector2(6, -3)
+		])
+		rabo.color = cor_cabelo
+		_camada_costas.add_child(rabo)
