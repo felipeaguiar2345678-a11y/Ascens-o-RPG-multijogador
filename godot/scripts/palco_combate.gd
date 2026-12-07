@@ -1613,7 +1613,8 @@ func _atualizar_posicao_arma_batalha() -> void:
 		var angulo_base_esquerdo := float(membros.get("braco_esquerdo", -0.12))
 		var angulo_braco_esquerdo := angulo_base_esquerdo + impulso_saque * 0.86
 		var geometria_mao_esquerda := obter_geometria_membro_articulado(Vector2(-8, -7), angulo_braco_esquerdo, 17.0)
-		var ponto_mao_esquerda := posicao_heroi + Vector2(geometria_mao_esquerda["extremidade"]) * escala_corpo
+		var extremidade_mao_esquerda: Vector2 = geometria_mao_esquerda["extremidade"]
+		var ponto_mao_esquerda := posicao_heroi + extremidade_mao_esquerda * escala_corpo
 		_arma_mao_secundaria_batalha.scale = Vector2.ONE * escala_corpo
 		_arma_mao_secundaria_batalha.ancorar_na_mao(ponto_mao_esquerda, angulo_braco_esquerdo, -0.12, progresso_saque)
 		if _saque_arma_ativo:
