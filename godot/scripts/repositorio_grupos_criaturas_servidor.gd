@@ -626,7 +626,7 @@ func avancar_perseguicoes(delta_segundos: float, agora_unix: int, recuperar_offl
 		var predador_id := str(predador_id_var)
 		var predador: Dictionary = grupos[predador_id].duplicate(true)
 		var perseguicao: Dictionary = predador.get("perseguicaoAtual", {})
-		if str(perseguicao.get("estado", "")) not in ["rastreando", "seguindo"]:
+		if str(perseguicao.get("estado", "")) not in ["rastreando", "seguindo", "interceptando"]:
 			continue
 		var alvo_id := str(perseguicao.get("grupoAlvoId", ""))
 		if alvo_id.is_empty() or not grupos.has(alvo_id):
@@ -677,7 +677,24 @@ func avancar_perseguicoes(delta_segundos: float, agora_unix: int, recuperar_offl
 		var raio := float(territorio.get("raio", 0.0))
 		if centro_alvo.x < 0.0 or centro_alvo.x > 2400.0 or centro_alvo.y < 0.0 or centro_alvo.y > 2400.0 or centro_atual.x < 0.0 or raio < 20.0:
 			continue
-		var distancia := centro_atual.distance_to(centro_alvo)
+		var estrategia_perseguicao := str(perseguicao.get("estrategia", "perseguir"))
+		var ponto_movimento := centro_alvo
+		var interceptacao_valida := false
+		if estrategia_perseguicao == "interceptar":
+			var ultima_posicao_dados: Dictionary = perseguicao.get("ultimaPosicaoAlvo", {})
+			var ultima_posicao := Vector2(float(ultima_posicao_dados.get("x", centro_alvo.x)), float(ultima_posicao_dados.get("y", centro_alvo.y)))
+			var ultima_amostra := int(perseguicao.get("ultimaAmostraAlvoUnix", 0))
+			var intervalo_amostras := float(agora_unix - ultima_amostra)
+			if ultima_amostra > 0 and intervalo_amostras > 0.0 and intervalo_amostras <= 120.0:
+				var previsao: Dictionary = SISTEMA_COMPORTAMENTO.calcular_ponto_interceptacao(centro_alvo, ultima_posicao, intervalo_amostras, 4.0, 36.0)
+				if bool(previsao.get("valido", false)):
+					ponto_movimento = previsao.get("ponto", centro_alvo)
+					interceptacao_valida = true
+					perseguicao["velocidadeAlvoEstimado"] = {"x":previsao.get("velocidade", Vector2.ZERO).x,"y":previsao.get("velocidade", Vector2.ZERO).y}
+					perseguicao["pontoInterceptacao"] = {"x":ponto_movimento.x,"y":ponto_movimento.y}
+			perseguicao["ultimaPosicaoAlvo"] = {"x":centro_alvo.x,"y":centro_alvo.y}
+			perseguicao["ultimaAmostraAlvoUnix"] = agora_unix
+		var distancia := centro_atual.distance_to(ponto_movimento)
 		var distancia_alcance := raio + float(presa.get("territorio", {}).get("raio", 0.0)) + 20.0
 		if distancia <= distancia_alcance:
 			perseguicao["estado"] = "alcancou_alvo"
@@ -692,7 +709,7 @@ func avancar_perseguicoes(delta_segundos: float, agora_unix: int, recuperar_offl
 		var velocidade := clampf(float(especie.get("ecologia", {}).get("velocidadePerseguicao", 48.0)), 8.0, 120.0)
 		var distancia_ate_alcance := maxf(0.0, distancia - distancia_alcance)
 		var passo := minf(distancia_ate_alcance, velocidade * delta_perseguicao)
-		var deslocamento := (centro_alvo - centro_atual).normalized() * passo
+		var deslocamento := (ponto_movimento - centro_atual).normalized() * passo
 		var novo_centro := centro_atual + deslocamento
 		territorio["centro"] = {"x":novo_centro.x,"y":novo_centro.y}
 		predador["territorio"] = territorio
@@ -711,9 +728,10 @@ func avancar_perseguicoes(delta_segundos: float, agora_unix: int, recuperar_offl
 			var segundos_ate_alcance := distancia_ate_alcance / velocidade
 			perseguicao["alcancouUnix"] = agora_unix - int(maxf(0.0, delta_perseguicao - segundos_ate_alcance))
 		else:
-			perseguicao["estado"] = "seguindo"
+			perseguicao["estado"] = "interceptando" if estrategia_perseguicao == "interceptar" and interceptacao_valida else "seguindo"
 			perseguicao["ultimaAtualizacaoUnix"] = agora_unix
 		perseguicao["centroAlvo"] = {"x":centro_alvo.x,"y":centro_alvo.y}
+		perseguicao["pontoMovimentoAtual"] = {"x":ponto_movimento.x,"y":ponto_movimento.y}
 		predador["perseguicaoAtual"] = perseguicao
 		predador["atualizadoUnix"] = agora_unix
 		grupos[predador_id] = predador
