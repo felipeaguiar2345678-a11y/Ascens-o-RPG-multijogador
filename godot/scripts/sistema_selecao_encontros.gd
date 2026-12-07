@@ -116,10 +116,15 @@ static func montar_encontro_grupo(grupo: Dictionary, especie: Dictionary, sement
 		return {"ok":false,"erro":"identidade_do_grupo_nao_corresponde"}
 	var ecologia: Dictionary = especie.get("ecologia", {}) if especie.get("ecologia", {}) is Dictionary else {}
 	var formacao: Dictionary = ecologia.get("formacaoCombate", {}) if ecologia.get("formacaoCombate", {}) is Dictionary else {}
-	var minimo := int(formacao.get("minimo", 1))
-	var maximo := int(formacao.get("maximo", 1))
-	if minimo < 1 or maximo < minimo or maximo > 10:
-		return {"ok":false,"erro":"formacao_combate_nao_declarada_ou_invalida"}
+	var minimo := 1
+	var maximo := 1
+	if not formacao.is_empty():
+		var tipos_formacao := ["dupla", "matilha", "bando", "patrulha", "colonia", "enxame", "cardume", "manada", "tropa", "alcateia"]
+		var tipo_formacao := str(formacao.get("tipo", "")).strip_edges().to_lower()
+		minimo = int(formacao.get("minimo", 0))
+		maximo = int(formacao.get("maximo", 0))
+		if tipo_formacao not in tipos_formacao or minimo < 2 or maximo < minimo or maximo > 10:
+			return {"ok":false,"erro":"formacao_combate_nao_declarada_ou_invalida"}
 	var vivos: Array = []
 	var ids := {}
 	for item in grupo.get("individuos", []):
