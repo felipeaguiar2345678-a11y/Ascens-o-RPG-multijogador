@@ -70,7 +70,12 @@ static func aplicar_impacto(criatura: Dictionary, dano: int, rng: RandomNumberGe
 	if novo != anterior:
 		var eventos: Array = r.get("eventosAnatomicos", []).duplicate(true)
 		var individuo_id := str(r.get("individuoId", r.get("id", "criatura")))
-		eventos.append({"eventoId":"%s:%s:%d" % [individuo_id, id, total], "parteId":id, "estadoAnterior":anterior, "estadoNovo":novo})
+		var evento := {"eventoId":"%s:%s:%d" % [individuo_id, id, total], "individuoId":individuo_id, "especieId":str(r.get("especieId", r.get("id", ""))), "parteId":id, "estadoAnterior":anterior, "estadoNovo":novo}
+		if novo == AMPUTADO:
+			var visual_bruto: Variant = cfg.get("visualFragmento", {})
+			if visual_bruto is Dictionary and not visual_bruto.is_empty():
+				evento["visualFragmento"] = visual_bruto.duplicate(true)
+		eventos.append(evento)
 		r["eventosAnatomicos"] = eventos.slice(maxi(0, eventos.size() - 20))
 	return r
 
