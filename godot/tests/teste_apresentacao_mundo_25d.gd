@@ -21,6 +21,18 @@ func _executar() -> void:
 	if not texto_mundo.contains("res://scenes/apresentacao_mundo_25d.tscn") or not texto_mundo.contains("ApresentacaoMundo25D"):
 		_falhar("A cena principal precisa conter a camada 2.5D integrada, porém oculta.")
 		return
+	var arquivo_script_mundo := FileAccess.open("res://scripts/mundo_principal.gd", FileAccess.READ)
+	if arquivo_script_mundo == null:
+		_falhar("Não foi possível ler o script do mundo para validar a ativação controlada.")
+		return
+	var texto_script_mundo := arquivo_script_mundo.get_as_text()
+	arquivo_script_mundo.close()
+	if not texto_script_mundo.contains("func definir_apresentacao_25d_ativa(ativa: bool, usar_mapa_regional: bool = false)"):
+		_falhar("O mundo principal precisa oferecer um ponto único de ativação controlada do 2.5D.")
+		return
+	if not texto_script_mundo.contains("if not estabelecimento_atual_id.is_empty():"):
+		_falhar("A ativação 2.5D precisa impedir a cobertura de interiores.")
+		return
 
 	var apresentacao := APRESENTACAO.instantiate()
 	if apresentacao == null or not apresentacao is CanvasLayer:
