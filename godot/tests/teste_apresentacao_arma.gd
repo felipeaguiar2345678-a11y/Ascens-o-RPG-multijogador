@@ -25,6 +25,25 @@ func _executar() -> void:
 	if not is_equal_approx(Apresentacao.obter_escala_visual("tripla_katana"), 1.3):
 		_falhar("A Tripla Katana perdeu sua escala visual própria.")
 		return
+
+	# As famílias devem resolver um ponto de pega coerente mesmo sem ajuste por ID.
+	var casos_pivo := {
+		"wado_ichimonji": Vector2(0.48, 0.78),
+		"kikoku": Vector2(0.49, 0.82),
+		"murakumogiri": Vector2(0.49, 0.84),
+		"bruiser_axe": Vector2(0.48, 0.80),
+		"nonosama_bo": Vector2(0.49, 0.84),
+		"mogura": Vector2(0.49, 0.84),
+		"punishers": Vector2(0.48, 0.76),
+		"patas_de_gato": Vector2(0.48, 0.78)
+	}
+	for id_arma in casos_pivo:
+		if Apresentacao.obter_pivo_empunhadura(id_arma) != casos_pivo[id_arma]:
+			_falhar("A família de arma não resolveu o pivô esperado para " + id_arma + ".")
+			return
+	if Apresentacao.obter_pivo_empunhadura("espada_madeira") != Vector2(0.46, 0.68):
+		_falhar("O ajuste específico da espada inicial foi substituído pelo padrão da família.")
+		return
 	if Apresentacao.obter_escala_visual("bruiser_axe") <= Apresentacao.obter_escala_visual("wado_ichimonji"):
 		_falhar("O machado precisa ter escala maior que uma espada comum.")
 		return
@@ -67,7 +86,7 @@ func _executar() -> void:
 	arma.configurar("espada_madeira", "frente")
 	arma.sprite_arma.texture = ImageTexture.create_from_image(imagem_teste)
 	arma.ancorar_na_mao(Vector2(20.0, 30.0), 0.12)
-	var pivo_espada: Vector2 = Apresentacao.PIVOS_EMPUNHADURA_NORMALIZADOS["espada_madeira"]
+	var pivo_espada := Apresentacao.obter_pivo_empunhadura("espada_madeira")
 	var deslocamento_esperado := -((pivo_espada - Vector2(0.5, 0.5)) * Vector2(96, 96) * arma.sprite_arma.scale).rotated(arma.sprite_arma.rotation)
 	if arma.sprite_arma.position.distance_to(deslocamento_esperado) > 0.001:
 		_falhar("A empunhadura da espada de madeira não foi alinhada ao ponto de mão.")
