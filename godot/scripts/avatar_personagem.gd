@@ -309,7 +309,11 @@ func _cor_peca(item_id: String) -> Color:
 	return Color("#66517e")
 
 func _apresentar_arma_equipada() -> void:
+	var arma_id := str(equipamentos.get("mao_principal", "")).strip_edges()
+	if arma_id.is_empty():
+		_apresentacao_arma = null
+		return
 	_apresentacao_arma = APRESENTACAO_ARMA.new()
 	_apresentacao_arma.name = "ApresentacaoArmaEquipada"
 	add_child(_apresentacao_arma)
-	_apresentacao_arma.configurar(str(equipamentos.get("mao_principal", "")), "frente")
+	_apresentacao_arma.configurar(arma_id, "frente")
