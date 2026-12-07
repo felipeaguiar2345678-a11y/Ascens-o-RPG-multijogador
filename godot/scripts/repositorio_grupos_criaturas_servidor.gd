@@ -1222,13 +1222,20 @@ func _reorganizar_papeis_caca(predador: Dictionary, grupo_alvo_id: String, agora
 		var origem_individual := str(aprendizado_individual.get("origemAprendizado", ""))
 		var estrategia_valida := estrategia_individual in ["rastrear", "flanquear", "interceptar", "cercar", "perseguir"]
 		var aprendizado_vigente := horario_aprendizado > 0 and horario_aprendizado <= agora_unix and agora_unix - horario_aprendizado <= 604800 and alvo_aprendizado == str(perseguicao.get("especieAlvoId", "")) and origem_individual in ["experiencia_direta", "relato_do_bando"] and confianca_individual >= 0.4
+		var estrategia_aplicada := estrategia_individual if estrategia_valida and aprendizado_vigente else str(perseguicao.get("estrategia", "perseguir"))
+		var personalidade_caca: Dictionary = membro.get("personalidadeCaca", {}).duplicate(true) if membro.get("personalidadeCaca", {}) is Dictionary else {}
+		estrategia_aplicada = SISTEMA_COMPORTAMENTO.ajustar_estrategia_por_personalidade_caca(
+			estrategia_aplicada, personalidade_caca, str(formacao.get("perfilCaca", "individual")), aptos.size()
+		)
 		if estrategia_valida and aprendizado_vigente:
-			papel_base = SISTEMA_COMPORTAMENTO.selecionar_papel_caca_individual(estrategia_individual, str(formacao.get("perfilCaca", "individual")), aptos.size())
-			membro["estrategiaIndividualAplicada"] = estrategia_individual
 			membro["origemEstrategiaIndividual"] = origem_individual
 		else:
-			membro.erase("estrategiaIndividualAplicada")
 			membro.erase("origemEstrategiaIndividual")
+		if not personalidade_caca.is_empty() or (estrategia_valida and aprendizado_vigente):
+			papel_base = SISTEMA_COMPORTAMENTO.selecionar_papel_caca_individual(estrategia_aplicada, str(formacao.get("perfilCaca", "individual")), aptos.size())
+			membro["estrategiaIndividualAplicada"] = estrategia_aplicada
+		else:
+			membro.erase("estrategiaIndividualAplicada")
 		membro["papelCacaAtual"] = papel_base
 		membro["alvoCacaGrupoId"] = grupo_alvo_id
 		membros[indice] = membro
@@ -1553,6 +1560,16 @@ func registrar_sobrevivencia_combate(grupo_id: String, individuo_id: String, enc
 		personalidade, proporcao_vida, partes_feridas_observaveis.size(), historico.size()
 	)
 	alvo["personalidadeIndividual"] = personalidade
+	# O temperamento de caça é separado da reação hostil aos jogadores.
+	# O encontro só evolui uma vez, usando o mesmo ID idempotente já validado acima.
+	var personalidade_caca: Dictionary = alvo.get("personalidadeCaca", personalidade).duplicate(true) if alvo.get("personalidadeCaca", personalidade) is Dictionary else personalidade.duplicate(true)
+	var historico_caca: Array = alvo.get("historicoExperienciasCaca", []).duplicate(true) if alvo.get("historicoExperienciasCaca", []) is Array else []
+	var evolucao_caca: Dictionary = SISTEMA_COMPORTAMENTO.evoluir_personalidade_caca_individual(
+		personalidade_caca, "sobreviveu_quase_morte" if proporcao_vida <= 0.55 or not partes_feridas_observaveis.is_empty() else "cacada_limpa",
+		proporcao_vida, partes_feridas_observaveis.size(), encontro_id, historico_caca
+	)
+	alvo["personalidadeCaca"] = evolucao_caca.get("personalidade", personalidade_caca)
+	alvo["historicoExperienciasCaca"] = evolucao_caca.get("historico", historico_caca)
 	alvo["estadoEmocional"] = "furioso" if possui_ferimento else "hostil"
 	alvo["raivaContraJogadores"] = clampf(float(alvo.get("raivaContraJogadores", 0.0)) + 0.25, 0.0, 1.0)
 	alvo["raivaExpiraUnix"] = instante + 1800
