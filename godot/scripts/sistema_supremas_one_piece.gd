@@ -1,6 +1,7 @@
 extends RefCounted
 
 ## Regras das Supremas. Somente o servidor deve executar este módulo.
+const IdentidadeOnePiece = preload("res://scripts/sistema_identidade_armas_one_piece.gd")
 const CARGA_MAXIMA: int = 100
 const CARGA_POR_TURNO: int = 12
 const CARGA_EXTRA_POR_ACAO: int = 8
@@ -16,7 +17,10 @@ const DADOS: Dictionary = {
 }
 
 static func obter_dados(arma_id: String) -> Dictionary:
-	return DADOS.get(arma_id.strip_edges().to_lower(), {}).duplicate(true)
+	var id := arma_id.strip_edges().to_lower()
+	if DADOS.has(id):
+		return DADOS[id].duplicate(true)
+	return IdentidadeOnePiece.obter_tecnica_suprema(id)
 
 static func pode_usar(arma_id: String) -> bool:
 	var dados: Dictionary = obter_dados(arma_id)
