@@ -189,7 +189,7 @@ static func avancar(grupo: Dictionary, delta_segundos: float, semente: int, perm
 					comportamento = "acompanhando_presa_pelo_ar"
 				"cacador_solitario":
 					alvo = alvo_grupo_caca - direcao_caca * 14.0
-					comportamento = "perseguicao_solitária"
+					comportamento = "perseguicao_solitario"
 				"acompanhar_sem_cercar":
 					alvo = alvo_grupo_caca - direcao_caca * 42.0
 					comportamento = "acompanhando_sem_cercar"
