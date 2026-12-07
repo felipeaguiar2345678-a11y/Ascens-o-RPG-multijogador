@@ -239,7 +239,7 @@ static func criar_estado_grupo(criaturas: Array, participantes: Array) -> Dictio
 		if not ["E", "D", "C", "B", "A", "S", "SS", "SSS"].has(rank):
 			return {}
 		ids[id] = true
-		inimigos.append({
+		var inimigo_estado := {
 			"id": id,
 			"especieId": str(criatura.get("especieId", criatura.get("id", ""))),
 			"grupoId": str(criatura.get("grupoId", "")),
@@ -258,7 +258,12 @@ static func criar_estado_grupo(criaturas: Array, participantes: Array) -> Dictio
 			"danoPorParte": {},
 			"partesDanificadas": [],
 			"partesIntactas": []
-		})
+		}
+		for campo_visual in ["mutacoes", "identidadeVisual", "anatomia", "formaAtualId", "tipoCorpo", "porte", "elemento", "padroesAtaque", "dadosIndividuo", "lider"]:
+			if criatura.has(campo_visual):
+				var valor_visual: Variant = criatura[campo_visual]
+				inimigo_estado[campo_visual] = valor_visual.duplicate(true) if valor_visual is Dictionary or valor_visual is Array else valor_visual
+		inimigos.append(inimigo_estado)
 	estado["inimigos"] = inimigos
 	estado["alvoSelecionadoId"] = str(inimigos[0].get("id", ""))
 	estado["criatura"] = inimigos[0].duplicate(true)
