@@ -11,6 +11,10 @@ func _executar() -> void:
 	if codigo_mundo.contains("_desenhar_estradas()") or codigo_mundo.contains("_desenhar_trilha_texturizada(") or codigo_mundo.contains("TRILHA_TERRA"):
 		_falhar("O mundo jogável ainda contém desenho de estrada ou trilha rural.")
 		return
+	var codigo_mapa := FileAccess.get_file_as_string("res://scripts/interface_mapa_mundo.gd")
+	if not codigo_mundo.contains("obter_continentes_mini_versao()") or not codigo_mapa.contains("obter_continentes_mini_versao()"):
+		_falhar("O mapa principal e o mapa de navegação não estão usando a geografia ativa da mini versão.")
+		return
 
 	var ativos := GEOMETRIA.obter_continentes_mini_versao()
 	if ativos.size() != 2:
@@ -87,7 +91,7 @@ func _executar() -> void:
 			_falhar("Uma região reservada apareceu no mapa da mini versão: " + id_reservado)
 			return
 
-	for nome in ["Capital_Aurelia", "Lago_Aurelia", "Clareira_Inicial", "Rotulo_floresta_arcana", "Rotulo_aurelia", "Rotulo_clareira_inicial"]:
+	for nome in ["Capital_Aurelia", "Lago_Aurelia", "Clareira_Inicial", "Rotulo_floresta_arcana", "Rotulo_aurélia", "Rotulo_clareira_inicial"]:
 		if mapa.get_node_or_null(nome) == null:
 			_falhar("Falta um marco da região inicial: " + nome)
 			return
