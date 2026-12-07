@@ -1757,6 +1757,20 @@ func _desenhar_heroi(p: Vector2) -> void:
 			Vector2(7, -26), Vector2(6, -18), Vector2(3, -15),
 			Vector2(-4, -15), Vector2(-7, -18)
 		]), cabelo)
+	# Mechas independentes recebem balanço e impulso visual no impacto.
+	# O mesmo evento de dano que desloca o herói também sacode o cabelo.
+	var intensidade_impacto_cabelo := _impacto if _lado_efeito == "heroi" else 0.0
+	var oscilacao_cabelo := sin(_tempo * 5.8) * 0.07
+	var arrasto_cabelo := intensidade_impacto_cabelo * (0.72 if _tipo_efeito == "critico" else 0.48)
+	var cor_mecha := cabelo.darkened(0.08)
+	var comprimento_mecha := 7.0
+	if "cabelo_longo" in aparencia or "cabelo_ondulado" in aparencia or "trancas" in aparencia:
+		comprimento_mecha = 12.0
+	_desenhar_mecha_batalha(p, Vector2(-5.0, -21.0), comprimento_mecha, -oscilacao_cabelo - arrasto_cabelo, cor_mecha, escala)
+	_desenhar_mecha_batalha(p, Vector2(5.0, -21.0), comprimento_mecha, oscilacao_cabelo + arrasto_cabelo * 0.82, cor_mecha.lightened(0.06), escala)
+	if comprimento_mecha > 8.0:
+		_desenhar_mecha_batalha(p, Vector2(0.0, -22.0), comprimento_mecha + 3.0, oscilacao_cabelo * 0.7 + arrasto_cabelo * 1.15, cor_mecha.darkened(0.06), escala)
+
 	# Orelhas e chifres seguem os campos anatômicos salvos no perfil.
 	var orelhas_id := str(anatomia.get("orelhas", "humanas"))
 	if orelhas_id in ["elficas_pontudas", "alongadas", "pontudas_sutis", "bestiais", "orc", "draconicas"]:
@@ -1949,3 +1963,18 @@ class FragmentoAnatomicoVisual extends Node2D:
 			draw_colored_polygon(PackedVector2Array([Vector2(-10, -4), Vector2(-4, -8), Vector2(8, -5), Vector2(11, 3), Vector2(2, 7), Vector2(-9, 4)]), contorno)
 			draw_colored_polygon(PackedVector2Array([Vector2(-7, -3), Vector2(-3, -6), Vector2(6, -3), Vector2(8, 2), Vector2(1, 5), Vector2(-6, 3)]), cor_base)
 		draw_circle(Vector2(-5, -1), 1.2, Color("#d58b78", 0.85))
+
+
+func _desenhar_mecha_batalha(origem: Vector2, raiz: Vector2, comprimento: float, angulo: float, cor: Color, escala: float) -> void:
+	var eixo := Vector2(0.0, comprimento).rotated(angulo)
+	var perpendicular := Vector2(1.35, 0.0).rotated(angulo)
+	var pontos := PackedVector2Array([
+		raiz - perpendicular,
+		raiz + eixo * 0.52 - perpendicular * 0.72,
+		raiz + eixo,
+		raiz + eixo * 0.52 + perpendicular * 0.72,
+		raiz + perpendicular
+	])
+	draw_set_transform(origem, 0.0, Vector2.ONE * escala)
+	draw_colored_polygon(pontos, cor)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
