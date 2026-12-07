@@ -1869,14 +1869,13 @@ func _draw() -> void:
 	# Detalhes legados permanecem alinhados às coordenadas migradas do mundo.
 	draw_set_transform(Vector2(0.0, 400.0), 0.0, Vector2.ONE)
 	_desenhar_terreno()
-	_desenhar_marcos_visuais_biomas()
 	# Textura contínua e discreta quebra a aparência de cor chapada do terreno.
 	# Árvores e sub-bosque vêm do mapa Tiled, com posicionamento autoral e corredores livres.
 	_desenhar_recursos_coletaveis()
 	_desenhar_clareira_inicial()
 	_desenhar_aurelia()
 	_desenhar_rotulos()
-	_desenhar_rios_e_arena()
+	_desenhar_rios_regiao_inicial()
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	_desenhar_margem_oceano()
 	_desenhar_sopro_e_devastacao_serpente()
@@ -2188,14 +2187,14 @@ func _desenhar_sopro_e_devastacao_serpente() -> void:
 				draw_circle(fumaca, 9.0 + fase * 19.0, Color("#667078", 0.20 * (1.0 - fase)))
 
  
-func _desenhar_rios_e_arena() -> void:
+func _desenhar_rios_regiao_inicial() -> void:
 	# Rio sinuoso liga as terras altas ao lago e segue para a costa sul.
 	var curva_rio := Curve2D.new()
 	curva_rio.bake_interval = 12.0
 	var pontos_rio := PackedVector2Array([
-		Vector2(1510, 690), Vector2(1430, 820), Vector2(1320, 930),
-		Vector2(1370, 1060), Vector2(1280, 1190), Vector2(1320, 1350),
-		Vector2(1190, 1510), Vector2(1110, 1660)
+		Vector2(1460, 790), Vector2(1510, 850), Vector2(1550, 920),
+		Vector2(1590, 1010), Vector2(1610, 1110), Vector2(1595, 1230),
+		Vector2(1555, 1350), Vector2(1530, 1450)
 	])
 	for i in range(pontos_rio.size()):
 		var anterior: Vector2 = pontos_rio[maxi(i - 1, 0)]
@@ -2287,19 +2286,6 @@ func _desenhar_rios_e_arena() -> void:
 			var cintilacao := 0.55 + 0.45 * sin(tempo_animacao_agua * 1.7 + float(reflexo) * 1.9)
 			var cor_reflexo := Color(cor_lunar.r, cor_lunar.g, cor_lunar.b, clampf(forca_reflexo * cintilacao * 0.46, 0.0, 0.82))
 			draw_line(ponto_reflexo - normal_reflexo * largura_reflexo, ponto_reflexo + normal_reflexo * largura_reflexo, cor_reflexo, 1.5, true)
-	# Arena costeira da cabeça: clareira ampla, reconhecível e separada do corpo.
-	var arena := Vector2(1200, -130)
-	draw_circle(arena, 118.0, Color("#4b5747"))
-	draw_circle(arena, 105.0, Color("#9a8965"))
-	draw_arc(arena, 91.0, 0.0, TAU, 48, Color("#d7c18c"), 5.0, true)
-	draw_arc(arena, 72.0, 0.0, TAU, 48, Color("#665b45"), 2.0, true)
-	for i in range(8):
-		var angulo := TAU * float(i) / 8.0
-		var marco := arena + Vector2(cos(angulo), sin(angulo)) * 86.0
-		draw_circle(marco, 6.0, Color("#d4c28e"))
-	var fonte := ThemeDB.fallback_font
-	if fonte != null:
-		draw_string(fonte, Vector2(1095, 10), "ARENA DA CABEÇA", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#f1d9a2"))
 
 func _desenhar_margem_oceano() -> void:
 	# Máscara em setores cobre qualquer detalhe antigo que ultrapasse a costa circular.
@@ -3020,10 +3006,10 @@ func _desenhar_rotulos() -> void:
 	var fonte := ThemeDB.fallback_font
 	if fonte == null:
 		return
-	draw_string(fonte, Vector2(1160, 365), "LAGO DE AURELIA", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("#e5e7d0"))
-	draw_string(fonte, Vector2(1175, 865), "AURELIA", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color("#fff0cf"))
+	draw_string(fonte, Vector2(1160, 365), "LAGO DE AURÉLIA", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("#e5e7d0"))
+	draw_string(fonte, Vector2(1175, 865), "AURÉLIA", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color("#fff0cf"))
 	draw_string(fonte, Vector2(250, 360), "FLORESTA ARCANA", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("#d4e0bd"))
-	draw_string(fonte, Vector2(1850, 1260), "CAMPOS CENTRAIS", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("#d4e0bd"))
+	draw_string(fonte, Vector2(1080, 1620), "CLAREIRA INICIAL", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#e5efc9"))
 
 
 func _carregar_jogadores_remotos(lista: Array) -> void:
