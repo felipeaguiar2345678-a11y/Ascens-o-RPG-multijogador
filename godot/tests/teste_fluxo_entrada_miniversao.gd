@@ -66,6 +66,7 @@ func _executar() -> void:
 	var camera := jogador.get_node_or_null("Camera2D") as Camera2D
 	if camera == null or not camera.is_current():
 		_falhar("A câmera principal não ficou ativa após a transição.")
+		return
 
 	var mapa := mundo.get_node_or_null("VegetacaoMapaTiled")
 	if mapa == null or not bool(mapa.get("esta_carregado")):
