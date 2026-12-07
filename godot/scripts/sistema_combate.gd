@@ -707,6 +707,7 @@ static func executar_rodada(estado_original: Dictionary, acao: String, semente_s
 	ataque_inimigo = maxi(1, int(round(float(ataque_inimigo) * IntegridadeAnatomica.multiplicador_ataque(inimigo))))
 	var agilidade_inimigo_efetiva := maxi(0, int(round(float(inimigo.get("agilidade", 0)) * IntegridadeAnatomica.multiplicador_agilidade(inimigo))))
 	var especial := _obter_ataque_especial_para_impacto(inimigo, historico)
+	_registrar_ataque_especial_executado(estado, inimigo, especial)
 	if inimigo_perdeu_acao:
 		historico.append("%s perdeu a vez, atordoado pelo combo!" % inimigo.get("nome", "O inimigo"))
 	elif bool(especial.get("preparando", false)):
@@ -1022,6 +1023,7 @@ static func _executar_rodada_grupo(estado_original: Dictionary, acao: String, se
 			ataque = maxi(1, int(round(float(ataque) * IntegridadeAnatomica.multiplicador_ataque(inimigo))))
 			var agilidade_efetiva_grupo := maxi(0, int(round(float(inimigo.get("agilidade", 0)) * IntegridadeAnatomica.multiplicador_agilidade(inimigo))))
 			var especial_grupo := _obter_ataque_especial_para_impacto(inimigo, historico)
+			_registrar_ataque_especial_executado(estado, inimigo, especial_grupo)
 			if bool(especial_grupo.get("preparando", false)):
 				inimigo["ataqueEspecialPreparando"] = especial_grupo.duplicate(true)
 				historico.append("%s prepara %s! Prepare-se para defender ou esquivar." % [inimigo["nome"], especial_grupo.get("nome", "um ataque especial")])
@@ -1088,6 +1090,34 @@ static func _executar_rodada_grupo(estado_original: Dictionary, acao: String, se
 	estado["historico"] = historico.slice(maxi(0, historico.size() - 30))
 	return {"ok":true,"estado":estado}
 
+## Registra somente golpes especiais que passaram da preparação para a resolução.
+## O evento é parte do estado retornado pelo servidor e pode ser reproduzido sem recalcular dano.
+static func _registrar_ataque_especial_executado(estado: Dictionary, inimigo: Dictionary, especial: Dictionary) -> void:
+	if especial.is_empty() or bool(especial.get("preparando", false)):
+		return
+	var evento_id := str(especial.get("eventoId", ""))
+	var ataque_id := str(especial.get("id", ""))
+	if evento_id.is_empty() or ataque_id.is_empty():
+		return
+	var eventos: Array = estado.get("ataquesEspeciaisExecutados", []) if estado.get("ataquesEspeciaisExecutados", []) is Array else []
+	for existente in eventos:
+		if existente is Dictionary and str(existente.get("eventoId", "")) == evento_id:
+			return
+	eventos.append({
+		"eventoId": evento_id,
+		"origemId": str(inimigo.get("id", inimigo.get("individuoId", ""))),
+		"ataqueId": ataque_id,
+		"nome": str(especial.get("nome", "ataque especial")),
+		"parteAtaque": str(especial.get("parteAtaque", "")),
+		"animacaoId": str(especial.get("animacaoId", "")),
+		"especieId": str(inimigo.get("especieId", "")),
+		"tipoCorpo": str(inimigo.get("tipoCorpo", "")),
+		"porte": str(inimigo.get("porte", "medio"))
+	})
+	if eventos.size() > 10:
+		eventos = eventos.slice(eventos.size() - 10)
+	estado["ataquesEspeciaisExecutados"] = eventos
+
 ## Executa um padrão especial de criaturas geradas a cada segundo turno de resposta.
 ## O dano combina o multiplicador do golpe com a escala do rank, sem alterar a vida do chefe.
 static func _obter_ataque_especial_para_impacto(inimigo: Dictionary, historico: Array) -> Dictionary:
@@ -1102,7 +1132,12 @@ static func _obter_ataque_especial_para_impacto(inimigo: Dictionary, historico: 
 			"nome": str(pendente.get("nome", "ataque especial")),
 			"id": str(pendente.get("id", "")),
 			"parteAtaque": str(pendente.get("parteAtaque", pendente.get("parteCorporal", ""))),
-			"animacaoId": str(pendente.get("animacaoId", ""))
+			"animacaoId": str(pendente.get("animacaoId", "")),
+			"eventoId": "%s:especial:%d:%s" % [
+				str(inimigo.get("individuoId", inimigo.get("id", "criatura"))),
+				int(inimigo.get("turnoAtaqueEspecial", 0)),
+				str(pendente.get("id", "ataque"))
+			]
 		}
 	var padroes: Array = inimigo.get("padroesAtaque", []) if inimigo.get("padroesAtaque", []) is Array else []
 	if padroes.is_empty():
