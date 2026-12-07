@@ -46,6 +46,9 @@ var _parte_impacto_especial := ""
 var _animacao_impacto_especial := ""
 var _direcao_impacto_especial := 1.0
 var _eventos_impacto_especial: Dictionary = {}
+var _estado_voo_visual := "solo"
+var _altitude_voo_visual := 0.0
+var _ataque_aereo_visual := ""
 
 ## Reutiliza o mesmo desenho do mapa no palco de combate, sem nome ou hitbox.
 func configurar_visual_combate(dados: Dictionary, escala: float = 1.7) -> void:
@@ -71,6 +74,9 @@ func configurar(dados: Dictionary) -> void:
 	mutacoes = dados.get("mutacoes", []).duplicate(true)
 	var anatomia_bruta: Variant = dados.get("estadoAnatomicoPartes", {})
 	estado_anatomico_partes = anatomia_bruta.duplicate(true) if anatomia_bruta is Dictionary else {}
+	_estado_voo_visual = str(dados.get("estadoVoo", "solo")).to_lower()
+	_altitude_voo_visual = clampf(float(dados.get("altitudeCombate", 0.0)), 0.0, 1.0)
+	_ataque_aereo_visual = str(dados.get("ataqueAereoPendente", ""))
 	comportamento = str(dados.get("comportamento", "vagando"))
 	identidade_visual = dados.get("identidadeVisual", {}).duplicate(true)
 	aura_lider = bool(dados.get("auraLider", eh_lider))
@@ -432,15 +438,27 @@ func _draw() -> void:
 	if _tipo_ataque_autonomo == "emboscada":
 		deslocamento_bote.x += _direcao_ataque_autonomo * envelope_bote * 2.0
 		rotacao_bote -= _direcao_ataque_autonomo * envelope_bote * 0.04
+	# O corpo sobe em relação à sombra; a sombra permanece no ponto de contato com a arena.
+	var elevacao_voo := _altitude_voo_visual * 34.0
+	var opacidade_sombra := 0.30 - _altitude_voo_visual * 0.18
+	draw_set_transform(Vector2(0.0, elevacao_voo + 8.0), 0.0, Vector2(1.0 + _altitude_voo_visual * 0.20, 1.0 - _altitude_voo_visual * 0.18))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	draw_set_transform(Vector2(0.0, elevacao_voo + 8.0), 0.0, Vector2.ONE)
+	draw_colored_polygon(PackedVector2Array([Vector2(-8.0 - _altitude_voo_visual * 3.0, 7.0), Vector2(-4.0, 4.0), Vector2(7.0 + _altitude_voo_visual * 3.0, 7.0), Vector2(4.0, 10.0)]), Color(0.02, 0.02, 0.02, opacidade_sombra))
 	var oscilacao_idle := sin(_tempo_animacao * 3.0) * 0.025
 	var progresso_corporal := _obter_progresso_corporal_ataque()
 	var impulso_investida := 0.0
 	if _tempo_impacto_especial > 0.0 and _perfil_contem_termos(_animacao_impacto_especial, ["investida", "charge", "atropelamento", "impacto_pesado"]):
 		impulso_investida = sin(progresso_corporal * PI)
 	var deslocamento_investida := Vector2(-_direcao_impacto_especial * impulso_investida * 4.5, impulso_investida * 1.6)
+	var rotacao_aerea := 0.0
+	if _tempo_impacto_especial > 0.0 and _perfil_contem_termos(_animacao_impacto_especial, ["rasante_aereo", "retorno_fogo_aereo", "mergulho_aereo"]):
+		var fase_mergulho := sin(progresso_corporal * PI)
+		deslocamento_investida += Vector2(-_direcao_impacto_especial * fase_mergulho * 10.0, fase_mergulho * 8.0)
+		rotacao_aerea = _direcao_impacto_especial * fase_mergulho * 0.24
 	var escala_compressao := 1.0 + impulso_investida * 0.12
 	var rotacao_investida := _direcao_impacto_especial * impulso_investida * 0.035
-	draw_set_transform(Vector2(0.0, sin(_tempo_animacao * 5.0) * 1.4) + deslocamento_reacao * _intensidade_reacao_anatomica + deslocamento_bote + deslocamento_impacto + deslocamento_investida, oscilacao_idle + rotacao_reacao * _intensidade_reacao_anatomica + rotacao_bote + rotacao_impacto + rotacao_investida, Vector2(pulsacao * escala_bote * escala_impacto * escala_compressao, pulsacao * (2.0 - escala_bote) * escala_impacto))
+	draw_set_transform(Vector2(0.0, -elevacao_voo + sin(_tempo_animacao * 5.0) * 1.4) + deslocamento_reacao * _intensidade_reacao_anatomica + deslocamento_bote + deslocamento_impacto + deslocamento_investida, oscilacao_idle + rotacao_reacao * _intensidade_reacao_anatomica + rotacao_bote + rotacao_impacto + rotacao_investida + rotacao_aerea, Vector2(pulsacao * escala_bote * escala_impacto * escala_compressao * (1.0 + _altitude_voo_visual * 0.10), pulsacao * (2.0 - escala_bote) * escala_impacto))
 	_desenhar_silhueta_especie(cor)
 	_desenhar_danos_anatomicos()
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
