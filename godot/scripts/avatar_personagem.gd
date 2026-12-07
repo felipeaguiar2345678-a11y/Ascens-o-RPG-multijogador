@@ -110,10 +110,10 @@ func _desenhar_corpo() -> void:
 
 
 func _desenhar_cabelo(cor: Color) -> void:
-	var base := [Vector2(-5, -8), Vector2(-3, -12), Vector2(3, -12), Vector2(5, -8), Vector2(4, -4), Vector2(-4, -4)]
-	_poligono(base, cor)
 	if "careca" in aparencia_id:
 		return
+	var base := [Vector2(-5, -8), Vector2(-3, -12), Vector2(3, -12), Vector2(5, -8), Vector2(4, -4), Vector2(-4, -4)]
+	_poligono(base, cor)
 	if "cabelo_curto" in aparencia_id:
 		_poligono([Vector2(-5, -9), Vector2(-4, -13), Vector2(0, -12), Vector2(4, -13), Vector2(5, -9), Vector2(3, -8), Vector2(-3, -8)], cor.darkened(0.08))
 	elif "cabelo_longo" in aparencia_id or "cabelo_ondulado" in aparencia_id:
@@ -159,7 +159,7 @@ func _desenhar_detalhes_pixel() -> void:
 	_poligono([Vector2(3, -1), Vector2(5, -2), Vector2(4, 7), Vector2(2, 8)], sombra_pele)
 	_poligono([Vector2(-5, 2), Vector2(-3, 2), Vector2(-3, 8), Vector2(-5, 8)], sombra_pele)
 	# Olhos, sobrancelhas e nariz permanecem visíveis sem elmo fechado.
-	if not "elmo_fechado" in aparencia_id and not "careca" in aparencia_id:
+	if not "elmo_fechado" in aparencia_id:
 		var cor_olho := Color("#302c2b")
 		if raca_id == "umbral":
 			cor_olho = Color("#8de4e6")
