@@ -3932,15 +3932,15 @@ func _processar_disputas_carcacas_ecologicas(grupos: Dictionary, especies: Dicti
 					membros_rival[i] = membro_rival
 				rival["individuos"] = membros_rival
 			else:
-				var membros_rival: Array = rival.get("individuos", []).duplicate(true)
-				for i in range(membros_rival.size()):
-					var membro_rival: Dictionary = membros_rival[i].duplicate(true)
-					if bool(membro_rival.get("vivo", false)):
-						membro_rival["estadoAlimentacao"] = "evitando_disputa"
-						membro_rival["estadoMundo"] = "observando_carcaca"
-						membro_rival["ultimaDisputaCarcaca"] = {"resultado":"recuou_sem_confronto","grupoRivalId":dominante_id,"horarioUnix":agora_unix}
-					membros_rival[i] = membro_rival
-				rival["individuos"] = membros_rival
+				var membros_rival_recuo: Array = rival.get("individuos", []).duplicate(true)
+				for i in range(membros_rival_recuo.size()):
+					var membro_rival_recuo: Dictionary = membros_rival_recuo[i].duplicate(true)
+					if bool(membro_rival_recuo.get("vivo", false)):
+						membro_rival_recuo["estadoAlimentacao"] = "evitando_disputa"
+						membro_rival_recuo["estadoMundo"] = "observando_carcaca"
+						membro_rival_recuo["ultimaDisputaCarcaca"] = {"resultado":"recuou_sem_confronto","grupoRivalId":dominante_id,"horarioUnix":agora_unix}
+					membros_rival_recuo[i] = membro_rival_recuo
+				rival["individuos"] = membros_rival_recuo
 			carcaca["ultimaDisputaUnix"] = agora_unix
 			carcaca["ultimaDisputa"] = {"grupoDefensorId":dominante_id,"grupoRivalId":melhor_rival_id,"resultado":resultado,"forcaDefensor":forca_atual,"forcaRival":forca_rival,"horarioUnix":agora_unix}
 			var historico: Array = carcaca.get("historicoDisputas", [])
