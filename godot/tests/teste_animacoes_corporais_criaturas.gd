@@ -459,6 +459,26 @@ func _initialize() -> void:
 	if str(rastro_aracnideo_amputado.get("forma", "")) != "aracnideo" or int(rastro_aracnideo_amputado.get("apoios_ausentes", 0)) != 1:
 		_falhar("Uma aranha deve reduzir os pontos de contato sem apagar as outras patas.") 
 		return
+	# A criatura aprende padrões defensivos recentes e escolhe apenas contra-ataques declarados.
+	var memoria_tatica := {"id":"predador_tatico","memoriaTaticaJogador":{"acoesRecentes":["esquivar","esquivar","ataque"]}}
+	var golpe_area := {"id":"varredura_lateral","perfilTatico":"area"}
+	var golpe_preciso := {"id":"mordida_precisa","perfilTatico":"precisao"}
+	if float(SistemaCombate._obter_bonus_tatico_ataque(memoria_tatica, golpe_area)) <= 0.0 or float(SistemaCombate._obter_bonus_tatico_ataque(memoria_tatica, golpe_preciso)) != 0.0:
+		_falhar("Uma criatura deve favorecer ataques de área quando o jogador repete esquivas, sem alterar golpes sem contra-perfil.")
+		return
+	memoria_tatica = {"memoriaTaticaJogador":{"acoesRecentes":["defender","defender","ataque"]}}
+	var golpe_quebra_guarda := {"id":"impacto_pesado","perfilTatico":"quebra_guarda"}
+	if float(SistemaCombate._obter_bonus_tatico_ataque(memoria_tatica, golpe_quebra_guarda)) <= 0.0:
+		_falhar("A defesa repetida deve incentivar golpes declarados para quebrar guarda.")
+		return
+	var registro_tendencia := {"id":"predador_memoria"}
+	for acao_teste in ["esquivar","ataque","defender","magia","habilidade","esquivar","defender","ataque"]:
+		SistemaCombate.registrar_tendencia_jogador(registro_tendencia, acao_teste)
+	var acoes_memorizadas: Array = registro_tendencia.get("memoriaTaticaJogador", {}).get("acoesRecentes", [])
+	if acoes_memorizadas.size() != 6 or str(acoes_memorizadas[-1]) != "ataque":
+		_falhar("A memória tática precisa manter somente as seis ações mais recentes do encontro.")
+		return
+
 	print("ANIMACOES_CORPORAIS_OK: anatomia, apoio, voo, quedas, tática, marcha, inércia, postura, terreno e rastros anatômicos.")
 
 	quit(0)
