@@ -221,9 +221,20 @@ func _aplicar_acabamento_one_piece() -> void:
 	material.shader = load("res://shaders/acabamento_arma_one_piece.gdshader") as Shader
 	material.set_shader_parameter("cor_assinatura", cor)
 	var raridade := str(perfil.get("raridade", "comum"))
-	var teto_visual := 0.44 if raridade == "comum" else 0.58 if raridade == "rara" else 0.72 if raridade == "lendaria" else 0.92 if raridade == "mitica" else 1.0
+	var nivel_raridade := 0
+	match raridade:
+		"rara":
+			nivel_raridade = 1
+		"lendaria":
+			nivel_raridade = 2
+		"mitica":
+			nivel_raridade = 3
+		"suprema":
+			nivel_raridade = 4
+	var teto_visual := 0.44 if nivel_raridade == 0 else 0.58 if nivel_raridade == 1 else 0.72 if nivel_raridade == 2 else 0.92 if nivel_raridade == 3 else 1.0
 	material.set_shader_parameter("intensidade", clampf(float(perfil.get("intensidade", 0.4)), 0.14, teto_visual))
 	material.set_shader_parameter("raridade_especial", bool(perfil.get("especial", false)))
+	material.set_shader_parameter("nivel_raridade", float(nivel_raridade))
 	sprite_arma.material = material
 
 ## A arma acompanha a mão dominante na arena. O pivô normalizado de cada arte
