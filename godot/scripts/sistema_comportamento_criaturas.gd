@@ -278,6 +278,48 @@ static func avaliar_adaptacao_predador_contra_presa(memoria: Array, especie_pres
 			estrategia = "cercar"
 	return {"aprendeu":true,"estrategia":estrategia,"respostaMaisComum":resposta_escolhida,"experiencias":total,"confianca":snappedf(clampf(float(maior) * 0.2, 0.0, 0.8), 0.01)}
 
+## Prioriza a vivência individual; relatos do bando só orientam quando não há observação direta válida.
+## Mantém filtro de presa, ecossistema e bioma, com validade de sete dias.
+static func avaliar_estrategia_tatica_individual(memoria: Array, especie_presa_id: String, ecossistema_id: String, bioma: String, agora_unix: int) -> Dictionary:
+	var diretas: Array = []
+	var indiretas: Array = []
+	for registro in memoria:
+		if not (registro is Dictionary):
+			continue
+		if str(registro.get("especiePresaId", "")) != especie_presa_id or str(registro.get("ecossistemaId", "")) != ecossistema_id or str(registro.get("bioma", "")) != bioma:
+			continue
+		var horario := int(registro.get("horarioUnix", 0))
+		if horario <= 0 or horario > agora_unix or agora_unix - horario > 604800 or int(registro.get("expiraUnix", horario + 604800)) <= agora_unix:
+			continue
+		if str(registro.get("contraTatica", "")) not in ["romper_cerco", "mudar_trajeto", "vigilia_antecipada", "manter_coesao", "proteger_individuos_isolados"]:
+			continue
+		if str(registro.get("origemAprendizado", "")) == "experiencia_direta":
+			diretas.append(registro)
+		elif str(registro.get("origemAprendizado", "")) == "relato_do_bando":
+			indiretas.append(registro)
+	var fonte: Array = diretas if not diretas.is_empty() else indiretas
+	if fonte.is_empty():
+		return {"aprendeu":false,"estrategia":"perseguir","origemAprendizado":"","confianca":0.0}
+	var memoria_avaliada: Array = []
+	for registro in fonte:
+		memoria_avaliada.append({
+			"especiePresaId":especie_presa_id,
+			"ecossistemaId":ecossistema_id,
+			"bioma":bioma,
+			"contraTatica":str(registro.get("contraTatica", "")),
+			"horarioUnix":int(registro.get("horarioUnix", 0))
+		})
+	var resultado := avaliar_adaptacao_predador_contra_presa(memoria_avaliada, especie_presa_id, ecossistema_id, bioma, agora_unix)
+	if not bool(resultado.get("aprendeu", false)):
+		return resultado
+	var origem := "experiencia_direta" if not diretas.is_empty() else "relato_do_bando"
+	var confianca_base := 1.0 if origem == "experiencia_direta" else 0.4
+	resultado["origemAprendizado"] = origem
+	resultado["confianca"] = snappedf(minf(confianca_base, float(resultado.get("confianca", 0.0)) if origem == "experiencia_direta" else confianca_base), 0.01)
+	resultado["experiencias"] = fonte.size()
+	return resultado
+
+
 static func avaliar_contratativa_predador(memoria: Array, especie_predadora_id: String, ecossistema_id: String, bioma: String, agora_unix: int) -> Dictionary:
 	if especie_predadora_id.is_empty() or ecossistema_id.is_empty() or bioma.is_empty() or agora_unix <= 0:
 		return {"aprendeu":false,"taticaPredador":"","contratativa":"","experiencias":0}
