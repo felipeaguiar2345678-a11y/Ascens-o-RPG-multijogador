@@ -89,3 +89,16 @@ Antes de abrir o encontro, o servidor aguarda uma janela curta de reação: padr
 - O ator de combate aceita a mesma animação curta de bote sem criar uma segunda identidade ou evento. A deduplicação por ID impede que a atualização do estado reinicie o movimento.
 - O teste `teste_transicao_emboscada.gd` verifica a reprodução do bote na arena, a reação visual e o bloqueio de repetição do mesmo evento.
 - Limite atual: a continuidade cobre o bote procedural 2D e a reação inicial. Ainda não é uma captura contínua de câmera/pose 2.5D entre as duas cenas, nem uma animação final de rig; isso exige a integração da apresentação 2.5D e das animações finais por espécie.
+
+
+## Criaturas voadoras no palco de combate
+
+A máquina de estados sistema_voo_combate.gd é consumida durante a resposta da criatura no sistema de combate. A cadência considera espécie, temperamento, vida, pressão corpo a corpo e condição anatômica das asas. O ciclo pode decolar, sair do campo visível, retornar preparando rajada de fogo (quando a criatura possui elemento ígneo) ou rasante e concluir com mergulho. A saída e o reposicionamento aéreo consomem a ação da criatura; não concedem ataques extras.
+
+O alcance é validado antes da ação do jogador: ataques físicos comuns não atingem alvos fora da arena ou em altitude elevada; magia e habilidades explicitamente de longo alcance continuam válidas. Ações defensivas, consumíveis e fuga não são bloqueadas pelo estado de voo. A autoridade de combate continua calculando dano, defesa, esquiva e resultado.
+
+**Apresentação no palco:** criatura_errante_visual.gd recebe estadoVoo e altitudeCombate. A sombra é desenhada no plano do chão enquanto o corpo é deslocado verticalmente; fora da arena, o ator é ocultado e o palco mostra um sinal aéreo discreto. No retorno e mergulho, rastros indicam a trajetória. Eventos especiais confirmados transportam ataqueId, estadoVooVisual e altitudeVisual; a rajada de fogo é desenhada do indivíduo atacante em direção ao herói, enquanto o ator executa a animação corporal de mergulho.
+
+**Falha anatômica:** asas feridas podem ceder durante uma manobra; asa destruída/amputada força a queda. A altura e a gravidade anatômica determinam o dano, e a criatura recebe atordoamento por um ou dois turnos. O efeito de queda interrompe ataques aéreos pendentes. A apresentação de atordoamento inclina e desequilibra o corpo, sem calcular dano localmente.
+
+Os testes em teste_animacoes_corporais_criaturas.gd cobrem decisões de voo, alcance, queda, desaparecimento visual, retorno em altitude, metadados do evento e geração do efeito de fogo. Ainda é uma apresentação procedural 2D; não representa rig 3D, partículas volumétricas ou captura de animação final. A validação Godot/CI e a sessão multiplayer real permanecem pendentes.
