@@ -189,7 +189,7 @@ static func criar_estado(perfil: Dictionary, criatura: Dictionary, contexto_cicl
 		"historico": ["O combate começou contra %s." % str(criatura.get("nome", "uma criatura"))]
 	}
 
-## Cria uma batalha contra até três indivíduos reais de um mesmo grupo selvagem.
+## Cria uma batalha contra até dez indivíduos reais de um mesmo grupo selvagem.
 ## A primeira criatura mantém o campo legado "inimigo" para compatibilidade visual.
 static func registrar_acao_extra(estado_original: Dictionary, quantidade: int = 1) -> Dictionary:
 	var estado := estado_original.duplicate(true)
@@ -782,7 +782,7 @@ static func executar_rodada(estado_original: Dictionary, acao: String, semente_s
 	estado["historico"] = historico.slice(maxi(0, historico.size() - 30))
 	return {"ok":true,"estado":estado}
 
-## Resolve uma rodada contra até três inimigos; cada sobrevivente pode responder.
+## Resolve uma rodada contra até dez inimigos; cada sobrevivente pode responder.
 static func _executar_rodada_grupo(estado_original: Dictionary, acao: String, semente_servidor: int, alvo_solicitado_id: String = "", habilidade_id: String = "", consumivel_efeito: String = "", consumivel_valor: int = 0) -> Dictionary:
 	if str(estado_original.get("status", "")) != STATUS_EM_ANDAMENTO or str(estado_original.get("turno", "")) != "jogador":
 		return {"ok":false,"erro":"Não existe turno de combate válido."}
