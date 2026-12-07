@@ -1156,11 +1156,14 @@ static func _obter_ataque_especial_para_impacto(inimigo: Dictionary, historico: 
 		inimigo["altitudeCombate"] = queda.get("altitudeCombate", 0.0)
 		inimigo["turnosAtordoado"] = queda.get("turnosAtordoado", 1)
 		inimigo["ataqueAereoPendente"] = ""
+		inimigo["quedaVisual"] = (queda.get("quedaVisual", {}) as Dictionary).duplicate(true)
 		var efeitos_queda: Array = inimigo.get("efeitosStatus", []) if inimigo.get("efeitosStatus", []) is Array else []
 		efeitos_queda.append({"id":"atordoamento","nome":"queda aérea","turnos":maxi(1, int(queda.get("turnosAtordoado", 1))),"danoPorTurno":0})
 		inimigo["efeitosStatus"] = efeitos_queda
-		historico.append("%s perde a sustentação e despenca! Sofre %d de dano e fica vulnerável." % [inimigo.get("nome", "A criatura"), int(queda.get("danoQueda", 0))])
-		return {"preparando":false,"multiplicador":1.0,"acaoAerea":"queda","quedaViolenta":bool(queda.get("quedaViolenta", false))}
+		var estilo_queda := str(inimigo["quedaVisual"].get("estilo", "queda_descontrolada"))
+		var texto_queda := "tenta planar até o chão" if estilo_queda == "planeio_emergencial" else ("abre as asas para um pouso forçado" if estilo_queda == "pouso_forcado" else ("tomba de lado e atinge o solo" if estilo_queda == "queda_lateral" else ("desaba com um impacto colossal" if estilo_queda == "impacto_terreno" else "despenca sem controle")))
+		historico.append("%s perde a sustentação, %s! Sofre %d de dano e fica vulnerável." % [inimigo.get("nome", "A criatura"), texto_queda, int(queda.get("danoQueda", 0))])
+		return {"preparando":false,"multiplicador":1.0,"acaoAerea":"queda","quedaViolenta":bool(queda.get("quedaViolenta", false)),"quedaVisual":inimigo["quedaVisual"]}
 	## Um ataque anunciado na rodada anterior chega agora, após a ação defensiva do jogador.
 	if inimigo.has("ataqueEspecialPreparando"):
 		var pendente: Dictionary = inimigo.get("ataqueEspecialPreparando", {}).duplicate(true)
