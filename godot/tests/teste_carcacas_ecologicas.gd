@@ -45,7 +45,7 @@ func _initialize() -> void:
 		var personalidade_inicial: Dictionary = membro.get("personalidadeCaca", membro.get("personalidadeIndividual", {}))
 		coragem_inicial_por_id[str(membro.get("individuoId", indice_membro))] = float(personalidade_inicial.get("coragem", 1.0))
 		membro["alvoCacaGrupoId"] = "grupo_presa_carcaca"
-		membro["falhasCacaConsecutivas"] = 2
+		membro["falhasCacaConsecutivas"] = 0
 		membro["papelCacaAtual"] = "pressionador"
 		membros_predadores[indice_membro] = membro
 	predadores_teste["individuos"] = membros_predadores
