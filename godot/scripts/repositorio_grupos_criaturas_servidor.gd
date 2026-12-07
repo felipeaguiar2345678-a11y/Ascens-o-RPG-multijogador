@@ -1091,6 +1091,7 @@ func _adaptar_predador_a_resposta_presa(predador_original: Dictionary, presa: Di
 	while memoria.size() > 10:
 		memoria.pop_front()
 	predador["memoriaContraTaticas"] = memoria
+	_registrar_aprendizado_individual_predador(predador, presa, contra_tatica, horario_reacao, agora_unix)
 	var aprendizado: Dictionary = SISTEMA_COMPORTAMENTO.avaliar_adaptacao_predador_contra_presa(memoria, especie_presa_id, str(predador.get("ecossistemaId", "")), str(predador.get("bioma", "")), agora_unix)
 	if bool(aprendizado.get("aprendeu", false)):
 		var especie_predador: Dictionary = repositorio_criaturas.obter_criatura(str(predador.get("especieId", "")))
@@ -1122,6 +1123,71 @@ func _adaptar_predador_a_resposta_presa(predador_original: Dictionary, presa: Di
 	predador["perseguicaoAtual"] = perseguicao
 	predador["adaptacaoEcologicaAtual"] = {"especiePresaId":especie_presa_id,"contraTaticaObservada":contra_tatica,"estrategiaEscolhida":str(perseguicao.get("estrategia", "perseguir")),"horarioUnix":agora_unix}
 	return predador
+
+## Registra quem observou a reação da presa e compartilha um relato menos confiável com o restante do bando.
+## A experiência direta nunca é rebaixada por relatos posteriores; o conhecimento permanece no indivíduo persistido em D1.
+func _registrar_aprendizado_individual_predador(predador: Dictionary, presa: Dictionary, contra_tatica: String, horario_reacao: int, agora_unix: int) -> void:
+	var membros: Array = predador.get("individuos", []).duplicate(true)
+	if membros.is_empty():
+		return
+	var centro_dados: Dictionary = presa.get("territorio", {}).get("centro", {})
+	var centro_presa := Vector2(float(centro_dados.get("x", -1.0)), float(centro_dados.get("y", -1.0)))
+	var indice_observador := -1
+	var menor_distancia := INF
+	for i in range(membros.size()):
+		var membro: Dictionary = membros[i]
+		var estado := str(membro.get("estadoFisico", membro.get("estadoMundo", ""))).to_lower()
+		if not bool(membro.get("vivo", true)) or bool(membro.get("domesticado", false)) or bool(membro.get("incapacitado", false)) or bool(membro.get("desmaiado", false)) or estado in ["incapacitado", "desmaiado"] or str(membro.get("faseVida", "adulto")) == "filhote":
+			continue
+		var posicao: Dictionary = membro.get("posicaoMundo", {})
+		var ponto := Vector2(float(posicao.get("x", centro_presa.x)), float(posicao.get("y", centro_presa.y)))
+		var distancia := ponto.distance_to(centro_presa) if centro_presa.x >= 0.0 else float(i)
+		if distancia < menor_distancia:
+			menor_distancia = distancia
+			indice_observador = i
+	if indice_observador < 0:
+		return
+	var especie_presa := str(presa.get("especieId", ""))
+	var ecossistema := str(predador.get("ecossistemaId", ""))
+	var bioma := str(predador.get("bioma", ""))
+	var evento_id := str(presa.get("grupoId", "")) + "|" + str(horario_reacao) + "|" + contra_tatica
+	for i in range(membros.size()):
+		var membro: Dictionary = membros[i].duplicate(true)
+		var memoria_bruta: Variant = membro.get("memoriaTaticaIndividual", [])
+		var memorias: Array = memoria_bruta.duplicate(true) if memoria_bruta is Array else []
+		var direta := i == indice_observador
+		var duplicada := false
+		for lembranca in memorias:
+			if str(lembranca.get("eventoId", "")) == evento_id:
+				duplicada = true
+				break
+		if not duplicada:
+			memorias.append({
+				"eventoId":evento_id,
+				"especiePresaId":especie_presa,
+				"ecossistemaId":ecossistema,
+				"bioma":bioma,
+				"contraTatica":contra_tatica,
+				"origemAprendizado":"experiencia_direta" if direta else "relato_do_bando",
+				"confianca":1.0 if direta else 0.4,
+				"horarioUnix":horario_reacao,
+				"expiraUnix":horario_reacao + 604800
+			})
+		while memorias.size() > 12:
+			memorias.pop_front()
+		membro["memoriaTaticaIndividual"] = memorias
+		var avaliacao: Dictionary = SISTEMA_COMPORTAMENTO.avaliar_estrategia_tatica_individual(memorias, especie_presa, ecossistema, bioma, agora_unix)
+		if bool(avaliacao.get("aprendeu", false)):
+			membro["estrategiaCacaIndividual"] = {
+				"estrategia":str(avaliacao.get("estrategia", "perseguir")),
+				"origemAprendizado":str(avaliacao.get("origemAprendizado", "relato_do_bando")),
+				"confianca":float(avaliacao.get("confianca", 0.0)),
+				"especiePresaId":especie_presa,
+				"horarioUnix":agora_unix
+			}
+		membros[i] = membro
+	predador["individuos"] = membros
+
 
 ## Reorganiza a equipe quando um caçador morre, fica incapacitado ou deixa de ser elegível.
 ## O papel de interceptador só existe quando a estratégia e o tamanho do bando permitem.
