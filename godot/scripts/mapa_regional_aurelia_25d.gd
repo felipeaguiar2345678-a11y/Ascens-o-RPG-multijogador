@@ -158,7 +158,7 @@ void fragment() {
 
 
 func _criar_continentes() -> void:
-	for continente in GEOMETRIA.obter_continentes():
+	for continente in GEOMETRIA.obter_continentes_mini_versao():
 		var id := str(continente.get("id", ""))
 		var pontos: PackedVector2Array = continente.get("pontos", PackedVector2Array())
 		if id.is_empty() or pontos.size() < 3:
@@ -179,7 +179,7 @@ func _criar_continentes() -> void:
 		raiz.add_child(espuma)
 
 	# O deserto é uma sub-região das Terras Ocidentais, não um sexto continente.
-	for regiao in GEOMETRIA.obter_regioes_bioma():
+	for regiao in []:
 		var pontos_deserto: PackedVector2Array = regiao.get("pontos", PackedVector2Array())
 		var deserto := _criar_malha_superficie(
 			pontos_deserto,
@@ -430,18 +430,16 @@ func _cor_falesia(id: String, ponto: Vector2) -> Color:
 
 
 func _criar_regioes_visuais() -> void:
+	# A mini versão apresenta somente a floresta, Aurélia e a Clareira Inicial.
+	# Os métodos dos outros biomas permanecem no código para a versão final,
+	# mas não são instanciados nem exibidos nesta entrega.
 	_criar_arvores_ocidente()
 	_criar_arvores_misticas_floresta()
 	_criar_vegetacao_baixa_floresta()
-	_criar_montanhas_gelidas()
 	_criar_cidade_aurelia()
-	_criar_vilas_imperiais()
 	_criar_rios_regionais()
 	_criar_lago_aurelia()
 	_criar_clareira_inicial()
-	_criar_deserto_ancestral()
-	_criar_regiao_das_sombras()
-	_criar_regiao_central()
 	_criar_rotulos_regionais()
 
 
@@ -1492,12 +1490,8 @@ func _criar_filete_lava(pai: Node3D, pontos: PackedVector3Array, raio: float) ->
 		pai.add_child(trecho)
 
 func _criar_rotulos_regionais() -> void:
-	_criar_rotulo("MONTANHAS GÉLIDAS", Vector2(1300, 710), 0.85, Color("#e8f0ec"))
 	_criar_rotulo("FLORESTA ARCANA", Vector2(560, 1350), 0.9, Color("#e4edc9"))
-	_criar_rotulo("DESERTO ANCESTRAL", Vector2(570, 1850), 0.82, Color("#f0d39f"))
-	_criar_rotulo("IMPÉRIO DE AURÉLIA", Vector2(1510, 1420), 1.0, Color("#f5dfae"))
-	_criar_rotulo("REGIÃO DAS SOMBRAS", Vector2(1900, 1730), 0.86, Color("#e4d3f2"))
-	_criar_rotulo("REGIÃO CENTRAL", Vector2(1180, 2100), 0.88, Color("#e3ebc9"))
+	_criar_rotulo("AURÉLIA", Vector2(1510, 1420), 1.0, Color("#f5dfae"))
 	_criar_rotulo("CLAREIRA INICIAL", Vector2(1080, 1620), 0.58, Color("#f2edc5"))
 
 
