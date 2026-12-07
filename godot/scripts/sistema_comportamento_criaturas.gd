@@ -15,6 +15,63 @@ static func interpretar_sinal_cultural(especie_origem_id: String, especie_recept
 		return {"compreensao":"completa","mensagem":"perigo_identificado","som":str(sinal.get("som", "")),"gesto":str(sinal.get("gesto", "")),"rastro":str(sinal.get("rastro", "")),"tipoPerigo":perigo}
 	return {"compreensao":"basica","mensagem":"alerta_de_perigo","tipoPerigo":perigo,"somReconhecido":not sinal.is_empty()}
 
+## Converte lesões anatômicas persistidas em limitações locomotoras no mundo.
+## Não cria cura nem restaura membros: a condição vem do estado anatômico autoritativo.
+static func avaliar_adaptacao_anatomica(criatura: Dictionary) -> Dictionary:
+	var partes_bruto: Variant = criatura.get("estadoAnatomicoPartes", {})
+	var partes: Dictionary = partes_bruto if partes_bruto is Dictionary else {}
+	var asas_danificadas := 0
+	var asas_inutilizadas := 0
+	var pernas_inutilizadas := 0
+	var lado_ferido := ""
+	for id in partes:
+		var nome := str(id).to_lower()
+		var bruto: Variant = partes[id]
+		var estado_dados: Dictionary = bruto if bruto is Dictionary else {}
+		var estado := str(estado_dados.get("estado", "integro")).to_lower()
+		if estado == "integro":
+			continue
+		if nome.contains("asa") or nome.contains("wing"):
+			asas_danificadas += 1
+			if estado in ["destruido", "amputado"]:
+				asas_inutilizadas += 1
+			if lado_ferido.is_empty():
+				lado_ferido = "esquerdo" if nome.contains("esquerda") or nome.contains("left") else ("direito" if nome.contains("direita") or nome.contains("right") else "indefinido")
+		elif (nome.contains("perna") or nome.contains("pata")) and estado in ["destruido", "amputado"]:
+			pernas_inutilizadas += 1
+	var especie := str(criatura.get("especieId", criatura.get("id", ""))).to_lower()
+	var corpo := str(criatura.get("tipoCorpo", "")).to_lower()
+	var perfil := "generico"
+	if especie.contains("dragao") or especie.contains("wyvern") or corpo == "dragao_alado":
+		perfil = "dragao"
+	elif especie.contains("ave") or corpo == "ave":
+		perfil = "ave"
+	elif especie.contains("planador") or corpo == "planador":
+		perfil = "planador"
+	var asa_perdida := asas_inutilizadas > 0
+	var asa_comprometida := asas_danificadas > 0
+	var multiplicador := 1.0
+	if pernas_inutilizadas > 0:
+		multiplicador = 0.68 if pernas_inutilizadas >= 2 else 0.82
+	if asa_perdida:
+		multiplicador = minf(multiplicador, 0.72 if perfil == "ave" else 0.62)
+	elif asa_comprometida:
+		multiplicador = minf(multiplicador, 0.86)
+	return {
+		"perfil":perfil,
+		"vooEstavel":not asa_comprometida,
+		"vooDisponivel":not asa_perdida and asas_danificadas < 2,
+		"asaComprometida":asa_comprometida,
+		"asaPerdida":asa_perdida,
+		"ladoFerido":lado_ferido,
+		"pernasInutilizadas":pernas_inutilizadas,
+		"multiplicadorMovimento":multiplicador,
+		"protegerLadoFerido":perfil == "dragao" and asa_comprometida,
+		"saltosCurtos":perfil == "ave" and asa_perdida,
+		"buscarPontoAlto":perfil == "planador" and asa_perdida,
+		"manterNoSolo":asa_perdida or asas_danificadas >= 2
+	}
+
 static func decidir(criatura: Dictionary, contexto: Dictionary) -> Dictionary:
 	var mutacoes := _atributos_mutacoes(criatura.get("evolucao", {}).get("mutacoes", []))
 	var distancia := maxf(0.0, float(contexto.get("distanciaAmeaca", INF)))
