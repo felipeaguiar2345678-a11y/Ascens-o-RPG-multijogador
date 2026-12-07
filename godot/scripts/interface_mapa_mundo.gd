@@ -260,7 +260,7 @@ func _desenhar_oceano_texturizado(centro: Vector2, raio: float) -> void:
 
 
 func _desenhar_geografia(centro: Vector2, raio: float, escala: float, pan: Vector2, completo: bool) -> void:
-	var continentes: Array = Geometria.obter_continentes()
+	var continentes: Array = Geometria.obter_continentes_mini_versao()
 	for continente in continentes:
 		var pontos_mundo: PackedVector2Array = continente["pontos"]
 		var id_continente := str(continente.get("id", "continente"))
