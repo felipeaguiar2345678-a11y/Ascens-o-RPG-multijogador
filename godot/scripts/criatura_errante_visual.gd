@@ -44,6 +44,7 @@ var _tempo_impacto_especial := 0.0
 var _duracao_impacto_especial := 0.0
 var _parte_impacto_especial := ""
 var _animacao_impacto_especial := ""
+var _direcao_impacto_especial := 1.0
 var _eventos_impacto_especial: Dictionary = {}
 
 ## Reutiliza o mesmo desenho do mapa no palco de combate, sem nome ou hitbox.
@@ -184,22 +185,33 @@ func executar_ataque_especial(dados: Dictionary) -> bool:
 	var evento_id := str(dados.get("eventoId", "")).strip_edges()
 	if evento_id.is_empty() or _eventos_impacto_especial.has(evento_id) or esta_morta or not _modo_combate_visual:
 		return false
-	var parte := str(dados.get("parteAtaque", "")).to_lower()
+	var parte := str(dados.get("parteAtaque", dados.get("parteCorporal", ""))).to_lower()
+	var animacao := str(dados.get("animacaoId", dados.get("ataqueId", ""))).to_lower()
+	if parte.is_empty():
+		if _perfil_contem_termos(animacao, ["cauda", "tail", "chicotada"]):
+			parte = "cauda"
+		elif _perfil_contem_termos(animacao, ["mordida", "bite", "cabeca", "head"]):
+			parte = "cabeca"
+		elif _perfil_contem_termos(animacao, ["investida", "charge", "chifre", "horn"]):
+			parte = "chifres"
+		elif _perfil_contem_termos(animacao, ["asa", "wing", "mergulho"]):
+			parte = "asas"
 	var aliases := [parte]
 	match parte:
-		"cauda": aliases.append_array(["tail"])
-		"chifres": aliases.append_array(["chifre", "horn", "horns"])
-		"asas": aliases.append_array(["asa", "wing", "wing_left", "wing_right"])
-		"cabeca": aliases.append_array(["head", "mandibula", "mordida"])
-		"patas": aliases.append_array(["pata", "perna", "leg", "paw"])
+		"cauda", "tail": aliases.append_array(["cauda", "tail"])
+		"chifres", "chifre", "horn", "horns": aliases.append_array(["chifre", "horn", "horns"])
+		"asas", "asa", "wing": aliases.append_array(["asa", "wing", "wing_left", "wing_right"])
+		"cabeca", "head", "mandibula", "mordida", "bite": aliases.append_array(["cabeca", "head", "mandibula", "maxilar", "mordida"])
+		"patas", "pata", "perna", "leg", "paw": aliases.append_array(["pata", "perna", "leg", "paw"])
 	if not parte.is_empty() and _parte_indisponivel(aliases):
 		return false
 	_eventos_impacto_especial[evento_id] = true
 	if _eventos_impacto_especial.size() > 64:
 		_eventos_impacto_especial.erase(_eventos_impacto_especial.keys()[0])
 	_parte_impacto_especial = parte
-	_animacao_impacto_especial = str(dados.get("animacaoId", dados.get("ataqueId", "")))
-	_duracao_impacto_especial = 0.58
+	_animacao_impacto_especial = animacao
+	_direcao_impacto_especial = -1.0 if float(dados.get("direcao", 1.0)) < 0.0 else 1.0
+	_duracao_impacto_especial = clampf(float(dados.get("duracaoAnimacao", 0.72)), 0.36, 1.25)
 	_tempo_impacto_especial = _duracao_impacto_especial
 	queue_redraw()
 	return true
@@ -479,6 +491,10 @@ func _desenhar_silhueta_especie(cor: Color) -> void:
 	var escala := 1.35 if eh_chefe else (1.12 if eh_lider else 1.0)
 	var contorno := Color("#171817", 0.9)
 	var corpo := 10.0 * escala
+	var fase_especial := _obter_progresso_impacto_especial()
+	var pulso_especial := sin(fase_especial * PI) if _tempo_impacto_especial > 0.0 else 0.0
+	var animacao_mordida := _parte_impacto_especial in ["cabeca", "head", "mandibula"] or _perfil_contem_termos(_animacao_impacto_especial, ["mordida", "bite"])
+	var animacao_investida := _perfil_contem_termos(_animacao_impacto_especial, ["investida", "charge", "atropelamento", "impacto_pesado"])
 	# Cauda e membros ajudam a distinguir famílias sem depender de nomes específicos.
 	if familia == "reptil":
 		var impulso_cauda := obter_impulso_cauda_visual()
@@ -487,8 +503,12 @@ func _desenhar_silhueta_especie(cor: Color) -> void:
 		if not _parte_indisponivel(["cauda", "tail"]):
 			# A cauda é desenhada em dois segmentos articulados; a ponta acompanha o impulso.
 			var base_cauda := Vector2(5, 4)
-			var junta_cauda := Vector2(12, 5 + impulso_cauda * 0.35)
-			var ponta_cauda := Vector2(19, 2 + impulso_cauda)
+			var fase_cauda := _obter_progresso_impacto_especial()
+			var varredura_cauda := 0.0
+			if _tempo_impacto_especial > 0.0 and _parte_impacto_especial in ["cauda", "tail"]:
+				varredura_cauda = sin(fase_cauda * PI * 1.35) * 7.5 * _multiplicador_parte_visual(["cauda", "tail"]) * _direcao_impacto_especial
+			var junta_cauda := Vector2(12 + varredura_cauda * 0.38, 5 + impulso_cauda * 0.35)
+			var ponta_cauda := Vector2(19 + varredura_cauda, 2 + impulso_cauda)
 			draw_line(base_cauda, junta_cauda, contorno, 5.0)
 			draw_line(base_cauda, junta_cauda, cor.darkened(0.12), 3.2)
 			draw_line(junta_cauda, ponta_cauda, contorno, 3.8)
@@ -500,12 +520,19 @@ func _desenhar_silhueta_especie(cor: Color) -> void:
 		var extensao_pescoco := 0.0
 		if _tempo_ataque_autonomo > 0.0 and _perfil_ataque_autonomo == "investida_reptil":
 			extensao_pescoco = sin(_obter_progresso_articulacao_ataque() * PI) * 3.0
+		elif animacao_mordida and _tempo_impacto_especial > 0.0:
+			extensao_pescoco = pulso_especial * 8.0 * _multiplicador_parte_visual(["cabeca", "mandibula", "maxilar"])
 		elif _parte_preparacao_ataque == "cabeca":
 			extensao_pescoco = 4.0
+		var recuo_mordida := _direcao_impacto_especial * extensao_pescoco
 		draw_line(Vector2(-2, -2), Vector2(-8 - extensao_pescoco, -5), contorno, 5.0)
 		draw_line(Vector2(-2, -2), Vector2(-8 - extensao_pescoco, -5), cor.darkened(0.12), 3.0)
 		draw_colored_polygon(PackedVector2Array([Vector2(-7 - extensao_pescoco, -4), Vector2(-13 - extensao_pescoco, -12), Vector2(-2, -9)]), cor.darkened(0.2))
 		draw_colored_polygon(PackedVector2Array([Vector2(7, -4), Vector2(13, -12), Vector2(2, -9)]), cor.darkened(0.2))
+		if animacao_mordida and _tempo_impacto_especial > 0.0:
+			var ponta_focinho := Vector2(-14 - extensao_pescoco, -10 + pulso_especial * 2.5)
+			draw_line(ponta_focinho, ponta_focinho + Vector2(-4, 2.0 + pulso_especial * 3.0), contorno, 2.0)
+			draw_line(ponta_focinho + Vector2(-1, 1), ponta_focinho + Vector2(-4, 2.0 + pulso_especial * 3.0), Color("#d8b5a2"), 1.0)
 	elif familia == "inseto":
 		var fase_patas := _obter_progresso_articulacao_ataque()
 		for lado in [-1.0, 1.0]:
@@ -599,11 +626,21 @@ func _desenhar_silhueta_especie(cor: Color) -> void:
 		draw_colored_polygon(PackedVector2Array([Vector2(-8, -3), Vector2(-5, -8), Vector2(5, -8), Vector2(9, -2), Vector2(7, 6), Vector2(-6, 6)]), contorno)
 		draw_colored_polygon(PackedVector2Array([Vector2(-6, -3), Vector2(-4, -6), Vector2(5, -6), Vector2(7, -2), Vector2(5, 4), Vector2(-5, 4)]), cor)
 		var abaixar_cabeca := 3.0 if _parte_preparacao_ataque == "chifres" else 0.0
-		draw_circle(Vector2(7, -5 + abaixar_cabeca), 4.0 * escala, contorno)
-		draw_circle(Vector2(8, -5 + abaixar_cabeca), 2.8 * escala, cor.lightened(0.12))
+		var avancar_cabeca := 0.0
+		if animacao_mordida and _tempo_impacto_especial > 0.0:
+			avancar_cabeca = pulso_especial * 7.5 * _multiplicador_parte_visual(["cabeca", "mandibula", "maxilar"])
+		elif animacao_investida and _tempo_impacto_especial > 0.0:
+			avancar_cabeca = pulso_especial * 4.0 * _multiplicador_parte_visual(["cabeca", "chifres", "mandibula"])
+		var cabeca := Vector2(7.0 + avancar_cabeca, -5.0 + abaixar_cabeca)
+		draw_line(Vector2(2, -2), cabeca + Vector2(-1, 1), contorno, 3.2)
+		draw_line(Vector2(2, -2), cabeca + Vector2(-1, 1), cor.darkened(0.14), 2.0)
+		draw_circle(cabeca, 4.0 * escala, contorno)
+		draw_circle(cabeca + Vector2(1, 0), 2.8 * escala, cor.lightened(0.12))
+		if animacao_mordida and _tempo_impacto_especial > 0.0:
+			draw_line(cabeca + Vector2(2, 1), cabeca + Vector2(5, 3 + pulso_especial * 2.0), contorno, 1.8)
 		if _parte_preparacao_ataque == "chifres":
-			draw_line(Vector2(5, -8 + abaixar_cabeca), Vector2(3, -13 + abaixar_cabeca), contorno, 2.2)
-			draw_line(Vector2(9, -8 + abaixar_cabeca), Vector2(12, -13 + abaixar_cabeca), contorno, 2.2)
+			draw_line(cabeca + Vector2(-2, -3), cabeca + Vector2(-4, -8), contorno, 2.2)
+			draw_line(cabeca + Vector2(2, -3), cabeca + Vector2(5, -8), contorno, 2.2)
 	# Olhos e brilho variam de posição para manter leitura em miniatura.
 	draw_circle(Vector2(8, -6), 1.5 * escala, Color("#f5dfaa"))
 	if eh_chefe:
@@ -613,12 +650,42 @@ func _desenhar_silhueta_especie(cor: Color) -> void:
 func obter_impulso_cauda_visual() -> float:
 	if _parte_indisponivel(["cauda", "tail"]):
 		return 0.0
-	if _tempo_impacto_especial > 0.0 and _parte_impacto_especial == "cauda":
-		var progresso_chicotada := 1.0 - clampf(_tempo_impacto_especial / _duracao_impacto_especial, 0.0, 1.0)
-		return sin((0.12 + progresso_chicotada * 0.88) * PI) * 9.0
+	if _tempo_impacto_especial > 0.0 and _parte_impacto_especial in ["cauda", "tail"]:
+		var progresso_chicotada := _obter_progresso_impacto_especial()
+		return sin((0.12 + progresso_chicotada * 0.88) * PI) * 9.0 * _multiplicador_parte_visual(["cauda", "tail"])
 	if _tempo_ataque_autonomo <= 0.0 or _perfil_ataque_autonomo != "investida_reptil":
 		return 0.0
 	return sin(_obter_progresso_articulacao_ataque() * PI) * 5.0 * _direcao_ataque_autonomo
+
+## Fase normalizada da animação especial; usada apenas para apresentação corporal.
+func _obter_progresso_impacto_especial() -> float:
+	if _tempo_impacto_especial <= 0.0 or _duracao_impacto_especial <= 0.0:
+		return 0.0
+	return 1.0 - clampf(_tempo_impacto_especial / _duracao_impacto_especial, 0.0, 1.0)
+
+## Partes feridas continuam funcionais, mas com amplitude reduzida.
+## Partes comprometidas têm movimento limitado; destruídas/amputadas não animam.
+func _multiplicador_parte_visual(aliases: Array) -> float:
+	var multiplicador := 1.0
+	for id in estado_anatomico_partes:
+		var nome := str(id).to_lower()
+		var corresponde := false
+		for alias in aliases:
+			if nome == str(alias).to_lower() or nome.contains(str(alias).to_lower()):
+				corresponde = true
+				break
+		if not corresponde:
+			continue
+		var bruto: Variant = estado_anatomico_partes[id]
+		var dados: Dictionary = bruto if bruto is Dictionary else {}
+		match str(dados.get("estado", "integro")):
+			"amputado", "destruido":
+				return 0.0
+			"comprometido":
+				multiplicador = minf(multiplicador, 0.42)
+			"ferido":
+				multiplicador = minf(multiplicador, 0.72)
+	return multiplicador
 
 ## Fase normalizada usada para articular patas e asas durante o bote.
 func _obter_progresso_articulacao_ataque() -> float:
