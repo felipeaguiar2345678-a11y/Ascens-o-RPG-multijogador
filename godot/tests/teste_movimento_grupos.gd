@@ -59,6 +59,26 @@ func _initialize() -> void:
 		_falhar("O movimento do indivíduo não seguiu o alvo do jogador."); return
 	if not Movimento.posicao_dentro_do_territorio(cacada.get("grupo", {}), Vector2(float(posicao_cacador.get("x", -1.0)), float(posicao_cacador.get("y", -1.0)))):
 		_falhar("A perseguição permitiu que a criatura saísse do território."); return
+	var grupo_recuo := {
+		"territorio":{"centro":{"x":300.0,"y":240.0},"raio":90.0},
+		"liderAtual":{"individuoId":"traumatizado"},
+		"individuos":[{"individuoId":"traumatizado","vivo":true,"posicaoMundo":{"x":300.0,"y":240.0},"cacaJogador":{"estado":"recuando","posicaoAlvo":{"x":360.0,"y":240.0},"severidadeTrauma":3,"expiraUnix":int(Time.get_unix_time_from_system()) + 30}}]
+	}
+	var movimento_recuo := Movimento.avancar(grupo_recuo, 1.0, 4321)
+	var individuo_recuando: Dictionary = movimento_recuo.get("grupo", {}).get("individuos", [])[0]
+	var posicao_recuando: Dictionary = individuo_recuando.get("posicaoMundo", {})
+	if str(individuo_recuando.get("estadoMundo", "")) != "evitando_ameaca_memorizada" or float(posicao_recuando.get("x", 300.0)) >= 300.0:
+		_falhar("A criatura não recuou fisicamente do jogador que reconheceu como ameaça traumática."); return
+	var grupo_local_trauma := {
+		"territorio":{"centro":{"x":300.0,"y":240.0},"raio":90.0},
+		"liderAtual":{"individuoId":"evitador"},
+		"individuos":[{"individuoId":"evitador","vivo":true,"posicaoMundo":{"x":320.0,"y":240.0},"memoriasTraumaExploracao":[{"expiraUnix":int(Time.get_unix_time_from_system()) + 3600,"centroEvitacao":{"x":300.0,"y":240.0},"raioEvitacao":180.0}]}]
+	}
+	var evitacao_local := Movimento.avancar(grupo_local_trauma, 1.0, 4321)
+	var individuo_evitando: Dictionary = evitacao_local.get("grupo", {}).get("individuos", [])[0]
+	var posicao_evitando: Dictionary = individuo_evitando.get("posicaoMundo", {})
+	if str(individuo_evitando.get("estadoMundo", "")) != "evitando_local_traumatico" or float(posicao_evitando.get("x", 320.0)) <= 320.0:
+		_falhar("A criatura não evitou o local onde sobreviveu a um encontro grave."); return
 	var grupo_caca_expirada := grupo_cacador.duplicate(true)
 	grupo_caca_expirada["individuos"][0]["cacaJogador"]["expiraUnix"] = 1
 	var caca_expirada := Movimento.avancar(grupo_caca_expirada, 1.0, 4321)
