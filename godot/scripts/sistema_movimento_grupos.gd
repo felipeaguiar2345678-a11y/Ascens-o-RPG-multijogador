@@ -166,8 +166,35 @@ static func avancar(grupo: Dictionary, delta_segundos: float, semente: int, perm
 				"flanqueador":
 					alvo = alvo_grupo_caca + lateral_caca * 34.0
 					comportamento = "flanqueando_presa"
+				"emboscador":
+					alvo = alvo_grupo_caca + lateral_caca * 42.0 - direcao_caca * 22.0
+					comportamento = "aproximando_ponto_cego"
+				"bloqueador_de_rota":
+					alvo = alvo_grupo_caca + direcao_caca * 38.0
+					comportamento = "bloqueando_rota_de_fuga"
+				"tecedor_de_rota":
+					alvo = alvo_grupo_caca + lateral_caca * (48.0 if indice_vivo % 2 == 0 else -48.0)
+					comportamento = "tecendo_cerco_aracnideo"
+				"apoio_de_emboscada":
+					alvo = alvo_grupo_caca + lateral_caca * (28.0 if indice_vivo % 2 == 0 else -28.0)
+					comportamento = "cobrindo_emboscada"
+				"observador_aereo":
+					alvo = alvo_grupo_caca - direcao_caca * 52.0
+					comportamento = "observando_trajetoria_aerea"
+				"mergulhador":
+					alvo = alvo_grupo_caca + direcao_caca * 20.0
+					comportamento = "posicionando_para_mergulho"
+				"perseguidor_aereo":
+					alvo = alvo_grupo_caca + lateral_caca * 30.0
+					comportamento = "acompanhando_presa_pelo_ar"
+				"cacador_solitario":
+					alvo = alvo_grupo_caca - direcao_caca * 14.0
+					comportamento = "perseguicao_solitária"
+				"acompanhar_sem_cercar":
+					alvo = alvo_grupo_caca - direcao_caca * 42.0
+					comportamento = "acompanhando_sem_cercar"
 				_:
-					alvo = alvo_grupo_caca - direcao_caca * 36.0 + lateral_caca * (18.0 if indice_vivo % 2 == 0 else -18.0)
+					alvo = alvo_grupo_caca - direcao_caca * 36.0
 					comportamento = "pressionando_presa"
 		elif caca_ativa and not formacao_ativa and estado_caca == "recuando" and alvo_caca_valido:
 			var direcao_recuo := (posicao - alvo_caca).normalized()
