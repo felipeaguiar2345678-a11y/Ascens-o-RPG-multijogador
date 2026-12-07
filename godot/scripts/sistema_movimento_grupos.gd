@@ -148,7 +148,47 @@ static func avancar(grupo: Dictionary, delta_segundos: float, semente: int, perm
 			alvo_caca_valido = is_finite(alvo_x) and is_finite(alvo_y) and alvo_x >= 0.0 and alvo_y >= 0.0
 			if alvo_caca_valido:
 				alvo_caca = Vector2(alvo_x, alvo_y)
-		if formacao_ativa and tipo_formacao == "caca_coordenada":
+		if formacao_ativa and tipo_formacao == "evasao_tatica_presa":
+			var dados_predador: Dictionary = formacao.get("centroPredador", formacao.get("centroAmeaca", {}))
+			var ponto_predador := Vector2(float(dados_predador.get("x", centro_grupo.x + 1.0)), float(dados_predador.get("y", centro_grupo.y)))
+			var direcao_ameaca_presa := (ponto_predador - centro_grupo).normalized()
+			if direcao_ameaca_presa.length_squared() < 0.001:
+				direcao_ameaca_presa = Vector2.RIGHT
+			var lateral_presa := Vector2(-direcao_ameaca_presa.y, direcao_ameaca_presa.x)
+			var contratativa := str(formacao.get("contratativa", ""))
+			var indice_apto := maxi(0, indice_vivo)
+			match contratativa:
+				"romper_cerco":
+					var lado_saida := -1.0 if indice_apto % 2 == 0 else 1.0
+					alvo = centro_grupo - direcao_ameaca_presa * 52.0 + lateral_presa * lado_saida * (12.0 + float(indice_apto / 2) * 8.0)
+					comportamento = "rompendo_cerco_em_grupo"
+				"mudar_trajeto":
+					var desvio := -1.0 if indice_apto % 2 == 0 else 1.0
+					alvo = centro_grupo - direcao_ameaca_presa * 68.0 + lateral_presa * desvio * 42.0
+					comportamento = "quebrando_interceptacao"
+				"vigilia_antecipada":
+					if indice_apto == 0:
+						alvo = centro_grupo + direcao_ameaca_presa * 18.0
+						comportamento = "vigia_antecipada"
+					else:
+						alvo = centro_grupo - direcao_ameaca_presa * 18.0 + lateral_presa * (float(indice_apto) - float(quantidade_vivos - 1) * 0.5) * 18.0
+						comportamento = "reagrupando_apos_alerta"
+				"manter_coesao":
+					var angulo_coesao := TAU * float(indice_apto) / float(maxi(1, quantidade_vivos))
+					alvo = centro_grupo + Vector2.RIGHT.rotated(angulo_coesao) * clampf(posicao.distance_to(centro_grupo) * 0.45, 8.0, 24.0)
+					comportamento = "mantendo_coesao"
+				"proteger_individuos_isolados":
+					var membro_isolado := posicao.distance_to(centro_grupo) > 28.0
+					if membro_isolado:
+						alvo = centro_grupo.lerp(posicao, 0.35)
+						comportamento = "retornando_ao_grupo"
+					else:
+						alvo = centro_grupo - direcao_ameaca_presa * 24.0
+						comportamento = "protegendo_membros_isolados"
+				_:
+					alvo = centro_grupo - direcao_ameaca_presa * 24.0
+					comportamento = "recuando_em_formacao"
+		elif formacao_ativa and tipo_formacao == "caca_coordenada":
 			var alvo_caca_dados: Dictionary = formacao.get("centroAlvo", {})
 			var alvo_grupo_caca := Vector2(float(alvo_caca_dados.get("x", centro_grupo.x)), float(alvo_caca_dados.get("y", centro_grupo.y)))
 			var direcao_caca := (alvo_grupo_caca - centro_grupo).normalized()
