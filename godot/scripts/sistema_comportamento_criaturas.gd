@@ -364,3 +364,65 @@ static func _atributos_mutacoes(lista: Array) -> Dictionary:
 
 static func _resultado(estado: String, motivo: String, multiplicador_velocidade: float) -> Dictionary:
 	return {"estado":estado,"motivo":motivo,"multiplicadorVelocidade":clampf(multiplicador_velocidade, 0.75, 1.25)}
+
+
+## Percepção de jogadores: a criatura só reage a sinais que sua espécie consegue perceber.
+## A função não inicia combate; ela devolve uma decisão para o controlador autoritativo do mundo.
+static func avaliar_percepcao_jogador(criatura: Dictionary, jogador: Dictionary, contexto: Dictionary) -> Dictionary:
+	if criatura.is_empty() or jogador.is_empty():
+		return {"detectou":false,"estado":"vagando","motivo":"alvo_ou_criatura_invalido"}
+	if bool(contexto.get("zonaSegura", false)) or bool(contexto.get("jogadorEmCombate", false)) or bool(contexto.get("criaturaEmCombate", false)) or bool(contexto.get("interior", false)):
+		return {"detectou":false,"estado":"vagando","podeIniciarCombate":false,"motivo":"combate_bloqueado_pelo_contexto"}
+	var ecologia: Dictionary = criatura.get("ecologia", {}) if criatura.get("ecologia", {}) is Dictionary else {}
+	var percepcao: Dictionary = ecologia.get("percepcaoJogador", criatura.get("percepcaoJogador", {})) if ecologia.get("percepcaoJogador", criatura.get("percepcaoJogador", {})) is Dictionary else {}
+	var distancia := maxf(0.0, float(contexto.get("distancia", INF)))
+	var linha_visao := bool(contexto.get("linhaVisao", false))
+	var detectou := false
+	var sentido := ""
+	var alcance_visao := clampf(float(percepcao.get("visao", 110.0)), 0.0, 1200.0)
+	var alcance_audicao := clampf(float(percepcao.get("audicao", 0.0)), 0.0, 1200.0)
+	var alcance_olfato := clampf(float(percepcao.get("olfato", 0.0)), 0.0, 1200.0)
+	if linha_visao and distancia <= alcance_visao:
+		detectou = true
+		sentido = "visao"
+	elif bool(contexto.get("jogadorFazRuido", false)) and distancia <= alcance_audicao:
+		detectou = true
+		sentido = "audicao"
+	elif bool(contexto.get("rastroDetectavel", false)) and distancia <= alcance_olfato:
+		detectou = true
+		sentido = "olfato"
+	if not detectou:
+		return {"detectou":false,"estado":"vagando","podeIniciarCombate":false,"motivo":"fora_do_alcance_sensorial"}
+	var uid := str(jogador.get("uid", ""))
+	var memoria: Array = criatura.get("memoriaAmeacasJogadores", []) if criatura.get("memoriaAmeacasJogadores", []) is Array else []
+	var ameaca_conhecida := false
+	for registro in memoria:
+		if registro is Dictionary and not uid.is_empty() and str(registro.get("uid", "")) == uid:
+			ameaca_conhecida = true
+			break
+	var raiva := clampf(float(criatura.get("raivaContraJogadores", 0.0)), 0.0, 1.0)
+	var agressividade := clampf(float(criatura.get("personalidadeIndividual", {}).get("agressividade", ecologia.get("agressividade", 1.0))), 0.0, 1.5)
+	var papel := str(percepcao.get("reacao", ecologia.get("reacaoJogador", "neutro"))).to_lower()
+	var hostil := (ameaca_conhecida and raiva > 0.05) or (papel == "predador" and agressividade >= 0.85) or (papel == "territorial" and bool(contexto.get("jogadorNoTerritorio", false)) and agressividade >= 0.75)
+	if bool(criatura.get("sobreviveuACombateJogadores", false)) and ameaca_conhecida and raiva > 0.05:
+		hostil = true
+	if not hostil:
+		return {"detectou":true,"estado":"observando","sentido":sentido,"ameacaConhecida":ameaca_conhecida,"podeIniciarCombate":false,"motivo":"criatura_detectou_mas_nao_e_hostil"}
+	var caca: Dictionary = ecologia.get("cacaJogadores", {}) if ecologia.get("cacaJogadores", {}) is Dictionary else {}
+	var pode_emboscar := bool(caca.get("emboscada", false)) and bool(caca.get("habitatsEmboscada", []).has(str(contexto.get("habitat", ""))))
+	var distancia_engajamento := clampf(float(caca.get("distanciaEngajamento", 34.0)), 12.0, 80.0)
+	var telegrapho_concluido := bool(contexto.get("avisoAtaqueConcluido", false))
+	var estado := "perseguindo"
+	if pode_emboscar and distancia > distancia_engajamento and not telegrapho_concluido:
+		estado = "emboscando"
+	elif distancia <= distancia_engajamento and telegrapho_concluido:
+		estado = "atacando"
+	return {
+		"detectou":true,
+		"estado":estado,
+		"sentido":sentido,
+		"ameacaConhecida":ameaca_conhecida,
+		"estrategia":"emboscada" if estado == "emboscando" else "perseguicao",
+		"podeIniciarCombate":estado == "atacando",
+		"motivo":"ameaca_memorizada" if ameaca_conhecida else "comportamento_hostil_da_especie"
+	}
