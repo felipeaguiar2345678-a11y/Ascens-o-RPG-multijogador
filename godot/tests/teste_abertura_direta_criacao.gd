@@ -26,7 +26,7 @@ func _executar() -> void:
 		return
 	print("CRIACAO_DIRETA_DIAG 02: cena montada")
 
-	for propriedade in ["campo_nome", "escolha_sexo", "escolha_aparencia", "escolha_raca", "escolha_classe", "texto_estado", "botao_criar"]:
+	for propriedade in ["campo_nome", "escolha_sexo", "escolha_aparencia", "escolha_raca", "escolha_classe", "texto_estado", "botao_criar", "preview_avatar"]:
 		if tela.get(propriedade) == null:
 			_falhar("A interface direta não criou o controle: " + propriedade)
 			return
@@ -42,7 +42,16 @@ func _executar() -> void:
 		_falhar("A tela direta não ficou visível após a primeira renderização.")
 		return
 
-	print("CRIACAO_DIRETA_DIAG 03: controles e primeiro quadro validados")
+	var avatar_previa := tela.get("preview_avatar") as Node2D
+	if avatar_previa == null or avatar_previa.get_child_count() == 0:
+		_falhar("A prévia visual do personagem não foi montada.")
+		return
+	var opcoes_aparencia := tela.get("escolha_aparencia") as OptionButton
+	for indice in range(opcoes_aparencia.item_count):
+		if "elmo" in str(opcoes_aparencia.get_item_metadata(indice)):
+			_falhar("A criação ainda oferece elmo como aparência inicial.")
+			return
+	print("CRIACAO_DIRETA_DIAG 03: controles, prévia visual e primeiro quadro validados")
 	print("ABERTURA DIRETA OK: criação de personagem abriu sem depender do login.")
 	quit(0)
 
