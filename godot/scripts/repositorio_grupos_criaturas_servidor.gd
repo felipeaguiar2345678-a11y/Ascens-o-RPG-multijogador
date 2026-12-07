@@ -1560,16 +1560,6 @@ func registrar_sobrevivencia_combate(grupo_id: String, individuo_id: String, enc
 		personalidade, proporcao_vida, partes_feridas_observaveis.size(), historico.size()
 	)
 	alvo["personalidadeIndividual"] = personalidade
-	# O temperamento de caça é separado da reação hostil aos jogadores.
-	# O encontro só evolui uma vez, usando o mesmo ID idempotente já validado acima.
-	var personalidade_caca: Dictionary = alvo.get("personalidadeCaca", personalidade).duplicate(true) if alvo.get("personalidadeCaca", personalidade) is Dictionary else personalidade.duplicate(true)
-	var historico_caca: Array = alvo.get("historicoExperienciasCaca", []).duplicate(true) if alvo.get("historicoExperienciasCaca", []) is Array else []
-	var evolucao_caca: Dictionary = SISTEMA_COMPORTAMENTO.evoluir_personalidade_caca_individual(
-		personalidade_caca, "sobreviveu_quase_morte" if proporcao_vida <= 0.55 or not partes_feridas_observaveis.is_empty() else "sobreviveu_sem_ferimentos",
-		proporcao_vida, partes_feridas_observaveis.size(), encontro_id, historico_caca, instante
-	)
-	alvo["personalidadeCaca"] = evolucao_caca.get("personalidade", personalidade_caca)
-	alvo["historicoExperienciasCaca"] = evolucao_caca.get("historico", historico_caca)
 	alvo["estadoEmocional"] = "furioso" if possui_ferimento else "hostil"
 	alvo["raivaContraJogadores"] = clampf(float(alvo.get("raivaContraJogadores", 0.0)) + 0.25, 0.0, 1.0)
 	alvo["raivaExpiraUnix"] = instante + 1800
@@ -1727,6 +1717,71 @@ func registrar_derrota_em_combate(grupo_id: String, individuo_id: String, uid_ve
 		return {"ok":false,"erro":"Não foi possível salvar a criatura derrotada."}
 	return {"ok":true,"grupo":grupo.duplicate(true),"individuo":alvo.duplicate(true)}
 
+
+## Aplica aprendizado de caça somente quando uma presa morre após confronto ecológico válido.
+## A confirmação é ligada ao alvo e ao encontro recente; cada caçador evolui com seu próprio estado físico.
+func _registrar_resultado_cacada_ecologica(grupos: Dictionary, grupo_presa_id: String, individuo_presa_id: String, agora_unix: int) -> bool:
+	if not grupos.has(grupo_presa_id):
+		return false
+	var presa: Dictionary = grupos[grupo_presa_id]
+	var confronto: Dictionary = presa.get("ultimoConfrontoEcologico", {})
+	var grupo_predador_id := str(confronto.get("grupoPredadorId", ""))
+	var instante_confronto := int(confronto.get("horarioUnix", 0))
+	if grupo_predador_id.is_empty() or grupo_predador_id == grupo_presa_id or not grupos.has(grupo_predador_id):
+		return false
+	if str(confronto.get("individuoAlvoId", "")) != individuo_presa_id or instante_confronto <= 0 or instante_confronto > agora_unix or agora_unix - instante_confronto > 1800:
+		return false
+	var predador: Dictionary = grupos[grupo_predador_id].duplicate(true)
+	var perseguicao: Dictionary = predador.get("perseguicaoAtual", {})
+	if str(perseguicao.get("grupoAlvoId", "")) != grupo_presa_id or str(perseguicao.get("estado", "")) != "confronto_iniciado" or str(perseguicao.get("ultimoAlvoIndividuoId", "")) != individuo_presa_id:
+		return false
+	var membros: Array = predador.get("individuos", []).duplicate(true)
+	var participantes := 0
+	for indice in range(membros.size()):
+		var membro: Dictionary = membros[indice].duplicate(true)
+		if not bool(membro.get("vivo", false)) or bool(membro.get("domesticado", false)):
+			continue
+		var participou := str(membro.get("alvoCacaGrupoId", "")) == grupo_presa_id or str(membro.get("estadoMundo", "")) == "perseguindo_presa" or not str(membro.get("papelCacaAtual", "")).is_empty()
+		if not participou:
+			continue
+		var atributos: Dictionary = membro.get("atributos", {})
+		var vida_maxima := maxi(1, int(atributos.get("vidaMaxima", 1)))
+		var vida_atual := clampi(int(membro.get("vidaAtual", vida_maxima)), 0, vida_maxima)
+		var proporcao_vida := float(vida_atual) / float(vida_maxima)
+		var partes_feridas := 0
+		var anatomia: Variant = membro.get("estadoAnatomicoPartes", {})
+		if anatomia is Dictionary:
+			for parte in anatomia.values():
+				if parte is Dictionary and str(parte.get("estado", "")) in ["ferido", "destruido", "amputado"]:
+					partes_feridas += 1
+		var resultado := "cacada_limpa"
+		if proporcao_vida <= 0.25:
+			resultado = "cacada_quase_falha"
+		elif proporcao_vida < 0.80 or partes_feridas > 0:
+			resultado = "cacada_com_ferimentos"
+		var personalidade_base: Variant = membro.get("personalidadeCaca", membro.get("personalidadeIndividual", {}))
+		var personalidade: Dictionary = personalidade_base.duplicate(true) if personalidade_base is Dictionary else {}
+		var historico_base: Variant = membro.get("historicoExperienciasCaca", [])
+		var historico: Array = historico_base.duplicate(true) if historico_base is Array else []
+		var evento_id := grupo_predador_id + ":" + grupo_presa_id + ":" + individuo_presa_id + ":" + str(agora_unix) + ":" + str(membro.get("individuoId", indice))
+		var evolucao := SISTEMA_COMPORTAMENTO.evoluir_personalidade_caca_individual(personalidade, resultado, proporcao_vida, partes_feridas, evento_id, historico, agora_unix)
+		membro["personalidadeCaca"] = evolucao.get("personalidade", personalidade)
+		membro["historicoExperienciasCaca"] = evolucao.get("historico", historico)
+		membro["ultimaExperienciaCaca"] = {"resultado":resultado,"grupoPresaId":grupo_presa_id,"especiePresaId":str(presa.get("especieId", "")),"horarioUnix":agora_unix}
+		membros[indice] = membro
+		participantes += 1
+	if participantes <= 0:
+		return false
+	predador["individuos"] = membros
+	perseguicao["estado"] = "presa_derrotada"
+	perseguicao["resultadoCacada"] = "sucesso"
+	perseguicao["encerradaUnix"] = agora_unix
+	predador["perseguicaoAtual"] = perseguicao
+	predador["ultimaCacadaEcologica"] = {"grupoPresaId":grupo_presa_id,"individuoPresaId":individuo_presa_id,"horarioUnix":agora_unix,"participantes":participantes}
+	predador["atualizadoUnix"] = agora_unix
+	grupos[grupo_predador_id] = predador
+	return true
+
 ## Aplica dano calculado pelo servidor; morte ecológica reduz a população e pode trocar o líder.
 func aplicar_dano_ecologico(grupo_id: String, individuo_id: String, dano: int, agora_unix: int = -1) -> Dictionary:
 	if dano <= 0 or dano > 100000000:
@@ -1778,6 +1833,7 @@ func aplicar_dano_ecologico(grupo_id: String, individuo_id: String, dano: int, a
 	if vida_restante <= 0:
 		_registrar_luto_em_grupos(grupos, grupo_id, individuo_id, int(alvo["morteUnix"]), "combate_ecologico")
 		grupo = grupos[grupo_id]
+		_registrar_resultado_cacada_ecologica(grupos, grupo_id, individuo_id, int(alvo["morteUnix"]))
 	banco["grupos"] = grupos
 	if not _gravar_banco(banco):
 		return {"ok":false,"erro":"Falha ao persistir dano ecológico."}
