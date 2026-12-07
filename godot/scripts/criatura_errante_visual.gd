@@ -455,7 +455,7 @@ func _draw() -> void:
 		impulso_investida = sin(progresso_corporal * PI)
 	var deslocamento_investida := Vector2(-_direcao_impacto_especial * impulso_investida * 4.5, impulso_investida * 1.6)
 	var rotacao_aerea := 0.0
-	if _tempo_impacto_especial > 0.0 and _perfil_contem_termos(_animacao_impacto_especial, ["rasante_aereo", "retorno_fogo_aereo", "mergulho_aereo"]):
+	if _tempo_impacto_especial > 0.0 and _perfil_contem_termos(_animacao_impacto_especial, ["rasante_aereo", "rasante_ave", "retorno_fogo_aereo", "mergulho_aereo", "mergulho_dragao", "mergulho_planador", "impacto_descendente"]):
 		var fase_mergulho := sin(progresso_corporal * PI)
 		deslocamento_investida += Vector2(-_direcao_impacto_especial * fase_mergulho * 10.0, fase_mergulho * 8.0)
 		rotacao_aerea = _direcao_impacto_especial * fase_mergulho * 0.24
