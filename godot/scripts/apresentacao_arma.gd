@@ -10,9 +10,9 @@ const CatalogoArmas = preload("res://scripts/catalogo_armas_one_piece.gd")
 const CATALOGO_VISUAL := {
 	"kikoku": {"inventario":"res://assets/armas/inventario/kikoku.png","equipada":"res://assets/armas/equipadas/kikoku.png","escala":1.45},
 	"gryphon": {"inventario":"res://assets/armas/inventario/gryphon.png","equipada":"res://assets/armas/equipadas/gryphon.png","escala":1.2},
-	"wado_ichimonji": {"inventario":"res://assets/armas/inventario/wado_ichimonji.png","equipada":"res://assets/armas/equipadas/wado_ichimonji.png","escala":1.0},
-	"sandai_kitetsu": {"inventario":"res://assets/armas/inventario/sandai_kitetsu.png","equipada":"res://assets/armas/equipadas/sandai_kitetsu.png","escala":1.0},
-	"enma": {"inventario":"res://assets/armas/inventario/enma.png","equipada":"res://assets/armas/equipadas/enma.png","escala":1.0},
+	"wado_ichimonji": {"inventario":"res://assets/equipamentos/wado_ichimonji.svg","equipada":"res://assets/equipamentos/wado_ichimonji.svg","escala":0.38},
+	"sandai_kitetsu": {"inventario":"res://assets/equipamentos/sandai_kitetsu.svg","equipada":"res://assets/equipamentos/sandai_kitetsu.svg","escala":0.38},
+	"enma": {"inventario":"res://assets/equipamentos/enma.svg","equipada":"res://assets/equipamentos/enma.svg","escala":0.38},
 	"murakumogiri": {"inventario":"res://assets/armas/inventario/murakumogiri.png","equipada":"res://assets/armas/equipadas/murakumogiri.png","escala":2.25},
 	"tripla_katana": {"inventario":"res://assets/armas/inventario/tripla_katana.png","equipada":"res://assets/armas/equipadas/tripla_katana.png","escala":1.3}
 }
