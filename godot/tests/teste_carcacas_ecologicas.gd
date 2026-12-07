@@ -51,6 +51,7 @@ func _initialize() -> void:
 		membro["papelCacaAtual"] = "pressionador"
 		membros_predadores[indice_membro] = membro
 	predadores_teste["individuos"] = membros_predadores
+	predadores_teste["liderAtual"] = {"individuoId":str(membros_predadores[0].get("individuoId", ""))}
 	predadores_teste["perseguicaoAtual"] = {"grupoAlvoId":"grupo_presa_carcaca","estado":"confronto_iniciado","ultimoAlvoIndividuoId":str(individuo_presa["individuoId"]),"estrategia":"perseguir"}
 	var predador_falha_teste: Dictionary = predadores_teste.duplicate(true)
 	grupos._registrar_aprendizado_cacada(predador_falha_teste, presa_teste, "perdeu_rastro", 990)
