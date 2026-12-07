@@ -1641,16 +1641,32 @@ static func obter_pose_membros_batalha(tempo: float, tempo_ataque: float, tempo_
 	braco_direito += recuo * 0.34
 	return {"braco_esquerdo":braco_esquerdo, "braco_direito":braco_direito, "perna_esquerda":perna_esquerda, "perna_direita":perna_direita}
 
-static func _desenhar_membro_articulado(canvas: CanvasItem, raiz: Vector2, angulo: float, comprimento: float, largura: float, cor: Color) -> void:
+static func obter_geometria_membro_articulado(raiz: Vector2, angulo: float, comprimento: float) -> Dictionary:
 	var direcao := Vector2(0.0, 1.0).rotated(angulo)
 	var cotovelo := raiz + direcao * comprimento * 0.53 + Vector2(0.0, 1.0).rotated(angulo + 0.48) * comprimento * 0.12
-	var mao_ou_pe := raiz + direcao * comprimento
+	return {
+		"raiz":raiz,
+		"cotovelo":cotovelo,
+		"pulso":raiz + direcao * comprimento * 0.78,
+		"extremidade":raiz + direcao * comprimento
+	}
+
+static func _desenhar_membro_articulado(canvas: CanvasItem, raiz: Vector2, angulo: float, comprimento: float, largura: float, cor: Color) -> void:
+	var geometria := obter_geometria_membro_articulado(raiz, angulo, comprimento)
+	var cotovelo: Vector2 = geometria["cotovelo"]
+	var mao_ou_pe: Vector2 = geometria["extremidade"]
 	canvas.draw_line(raiz, cotovelo, cor.darkened(0.30), largura + 2.0, true)
 	canvas.draw_line(cotovelo, mao_ou_pe, cor.darkened(0.30), largura + 2.0, true)
 	canvas.draw_line(raiz, cotovelo, cor, largura, true)
 	canvas.draw_line(cotovelo, mao_ou_pe, cor.lightened(0.06), largura * 0.88, true)
 	canvas.draw_circle(cotovelo, largura * 0.48, cor)
 	canvas.draw_circle(mao_ou_pe, largura * 0.43, cor.lightened(0.04))
+
+static func _desenhar_pulseira_articulada(canvas: CanvasItem, geometria: Dictionary, angulo: float, cor: Color, largura: float = 2.0) -> void:
+	var centro: Vector2 = geometria["pulso"]
+	var transversal := Vector2(1.0, 0.0).rotated(angulo) * 2.7
+	canvas.draw_line(centro - transversal, centro + transversal, cor.darkened(0.2), largura + 0.8, true)
+	canvas.draw_line(centro - transversal * 0.72, centro + transversal * 0.72, cor.lightened(0.24), 0.8, true)
 
 ## Pose de espera e reação do herói na arena. A animação é puramente visual:
 ## não altera posição lógica, seleção de alvo, alcance ou resolução de dano.
@@ -1764,8 +1780,24 @@ func _desenhar_heroi(p: Vector2) -> void:
 	# Braços e pernas articulam a partir dos ombros e quadris, em vez de
 	# permanecerem como silhuetas rígidas durante golpes e esquivas.
 	var membros := obter_pose_membros_batalha(_tempo, _tempo_arma_normal, _tempo_suprema, _impacto if _lado_efeito == "heroi" else 0.0, _tipo_efeito if _lado_efeito == "heroi" else "neutro")
-	_desenhar_membro_articulado(self, Vector2(-8, -7), float(membros.get("braco_esquerdo", -0.12)), 17.0, 4.1, pele)
-	_desenhar_membro_articulado(self, Vector2(8, -7), float(membros.get("braco_direito", 0.12)), 17.0, 4.1, pele)
+	var raiz_braco_esquerdo := Vector2(-8, -7)
+	var raiz_braco_direito := Vector2(8, -7)
+	var angulo_braco_esquerdo := float(membros.get("braco_esquerdo", -0.12))
+	var angulo_braco_direito := float(membros.get("braco_direito", 0.12))
+	var geometria_braco_esquerdo := obter_geometria_membro_articulado(raiz_braco_esquerdo, angulo_braco_esquerdo, 17.0)
+	var geometria_braco_direito := obter_geometria_membro_articulado(raiz_braco_direito, angulo_braco_direito, 17.0)
+	_desenhar_membro_articulado(self, raiz_braco_esquerdo, angulo_braco_esquerdo, 17.0, 4.1, pele)
+	_desenhar_membro_articulado(self, raiz_braco_direito, angulo_braco_direito, 17.0, 4.1, pele)
+	var maos_id := str(equipamentos_visuais_jogador.get("maos", ""))
+	if not maos_id.is_empty():
+		var cor_maos := _cor_equipamento_batalha(maos_id)
+		draw_circle(geometria_braco_esquerdo["extremidade"], 3.1, cor_maos)
+		draw_circle(geometria_braco_direito["extremidade"], 3.1, cor_maos.lightened(0.08))
+	var bracelete_id := str(equipamentos_visuais_jogador.get("bracelete", ""))
+	if not bracelete_id.is_empty():
+		var cor_bracelete := Color("#d7b65f")
+		_desenhar_pulseira_articulada(self, geometria_braco_esquerdo, angulo_braco_esquerdo, cor_bracelete)
+		_desenhar_pulseira_articulada(self, geometria_braco_direito, angulo_braco_direito, cor_bracelete)
 	# Pernas sem calças continuam sendo pele; não há calça ou bota genérica.
 	_desenhar_membro_articulado(self, Vector2(-3, 10), float(membros.get("perna_esquerda", 0.0)), 18.0, 4.8, pele)
 	_desenhar_membro_articulado(self, Vector2(3, 10), float(membros.get("perna_direita", 0.0)), 18.0, 4.8, pele)
@@ -1926,15 +1958,6 @@ func _desenhar_heroi(p: Vector2) -> void:
 				draw_line(Vector2(-5, y), Vector2(5, y), Color("#b0bac1", 0.72), 1.0)
 		else:
 			draw_line(Vector2(-6, -4), Vector2(6, 5), cor_torso.lightened(0.2), 1.2)
-	var maos_id := str(equipamentos_visuais_jogador.get("maos", ""))
-	if not maos_id.is_empty():
-		var cor_maos := _cor_equipamento_batalha(maos_id)
-		draw_colored_polygon(PackedVector2Array([
-			Vector2(-14, 4), Vector2(-8, 5), Vector2(-8, 11), Vector2(-13, 12)
-		]), cor_maos)
-		draw_colored_polygon(PackedVector2Array([
-			Vector2(8, 5), Vector2(14, 4), Vector2(13, 12), Vector2(8, 11)
-		]), cor_maos)
 	var cabeca_id := str(equipamentos_visuais_jogador.get("cabeca", ""))
 	if not cabeca_id.is_empty():
 		var cor_cabeca := _cor_equipamento_batalha(cabeca_id)
@@ -1958,10 +1981,6 @@ func _desenhar_heroi(p: Vector2) -> void:
 	if not colar_id.is_empty():
 		draw_line(Vector2(-3, -9), Vector2(0, -4), Color("#e4c66d"), 1.7)
 		draw_circle(Vector2(0, -3), 2.0, Color("#e4c66d"))
-	var bracelete_id := str(equipamentos_visuais_jogador.get("bracelete", ""))
-	if not bracelete_id.is_empty():
-		draw_line(Vector2(-13, 6), Vector2(-9, 7), Color("#d7b65f"), 2.0)
-		draw_line(Vector2(9, 7), Vector2(13, 6), Color("#d7b65f"), 2.0)
 	var anel_id := str(equipamentos_visuais_jogador.get("anel", ""))
 	if not anel_id.is_empty():
 		draw_circle(Vector2(12, 10), 1.5, Color("#e7d17a"))
