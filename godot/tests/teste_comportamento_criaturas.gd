@@ -320,6 +320,24 @@ func _initialize() -> void:
 	var presa_estatica := Comportamento.calcular_ponto_interceptacao(Vector2(300.0, 300.0), Vector2(300.0, 300.0), 2.0, 4.0, 36.0)
 	if bool(presa_estatica.get("valido", true)):
 		_falhar("O predador previu uma trajetória quando não havia deslocamento observado."); return
+	var memoria_tatica_predador := [
+		{"especiePredadoraId":"lobo_sombrio","ecossistemaId":"floresta_arcana","bioma":"mata","estrategiaObservada":"cercar","horarioUnix":9000},
+		{"especiePredadoraId":"lobo_sombrio","ecossistemaId":"floresta_arcana","bioma":"mata","estrategiaObservada":"cercar","horarioUnix":9010},
+		{"especiePredadoraId":"aranha_gigante","ecossistemaId":"floresta_arcana","bioma":"mata","estrategiaObservada":"emboscar","horarioUnix":9020},
+		{"especiePredadoraId":"lobo_sombrio","ecossistemaId":"floresta_arcana","bioma":"deserto","estrategiaObservada":"interceptar","horarioUnix":9030}
+	]
+	var contratativa_cerco: Dictionary = Comportamento.avaliar_contratativa_predador(memoria_tatica_predador, "lobo_sombrio", "floresta_arcana", "mata", 9040)
+	if not bool(contratativa_cerco.get("aprendeu", false)) or str(contratativa_cerco.get("contratativa", "")) != "romper_cerco" or int(contratativa_cerco.get("experiencias", 0)) != 2:
+		_falhar("A presa não reconheceu o cerco repetido da mesma espécie no mesmo bioma."); return
+	var contratativa_aranha: Dictionary = Comportamento.avaliar_contratativa_predador(memoria_tatica_predador, "aranha_gigante", "floresta_arcana", "mata", 9040)
+	if str(contratativa_aranha.get("contratativa", "")) != "vigilia_antecipada":
+		_falhar("A presa não diferenciou a emboscada da aranha em relação ao cerco do lobo."); return
+	var contratativa_outro_bioma: Dictionary = Comportamento.avaliar_contratativa_predador(memoria_tatica_predador, "lobo_sombrio", "floresta_arcana", "deserto", 9040)
+	if str(contratativa_outro_bioma.get("contratativa", "")) != "mudar_trajeto":
+		_falhar("A memória tática não respeitou a especificidade do bioma."); return
+	var contratativa_expirada: Dictionary = Comportamento.avaliar_contratativa_predador(memoria_tatica_predador, "lobo_sombrio", "floresta_arcana", "mata", 700000)
+	if bool(contratativa_expirada.get("aprendeu", false)):
+		_falhar("A presa manteve uma tática predatória memorizada além do prazo de validade."); return
 	print("TESTE DE COMPORTAMENTO DE CRIATURAS: aprovado.")
 	quit(0)
 func _falhar(mensagem: String) -> void:
