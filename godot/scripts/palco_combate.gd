@@ -1767,12 +1767,15 @@ func _desenhar_heroi(p: Vector2) -> void:
 		var longo := "cabelo_longo" in aparencia or "cabelo_ondulado" in aparencia
 		var trancado := "trancas" in aparencia
 		var rabo := "rabo_cavalo" in aparencia
-		var quantidade_mechas := 5 if (longo or trancado or rabo) else 3
+		var quantidade_mechas := 4 if (longo or trancado or rabo) else 2
 		for indice_mecha in range(quantidade_mechas):
 			var fracao_mecha := float(indice_mecha) / maxf(1.0, float(quantidade_mechas - 1))
-			var raiz_mecha := Vector2(lerpf(-5.0, 5.0, fracao_mecha), -21.0)
+			var x_mecha := -8.0 if indice_mecha % 2 == 0 else 8.0
+			if indice_mecha >= 2:
+				x_mecha = -5.0 if indice_mecha % 2 == 0 else 5.0
+			var raiz_mecha := Vector2(x_mecha, -23.0)
 			if rabo:
-				raiz_mecha = Vector2(lerpf(3.0, 7.0, fracao_mecha), -23.0)
+				raiz_mecha = Vector2(lerpf(5.0, 8.0, fracao_mecha), -25.0)
 			var comprimento_mecha := 7.0
 			if longo:
 				comprimento_mecha = 12.0 + float(indice_mecha % 2) * 2.0
