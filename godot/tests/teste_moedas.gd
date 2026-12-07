@@ -74,7 +74,7 @@ func _executar() -> void:
 		return
 	var recarregado: Dictionary = repositorio.carregar_ou_criar(uid)
 	var saldo_salvo: Dictionary = recarregado.get("moedas", {})
-	if int(saldo_salvo.get("bronze", -1)) != 50 or int(saldo_salvo.get("ferro", -1)) != 2:
+	if int(saldo_salvo.get("bronze", -1)) != 50 or int(saldo_salvo.get("ferro", -1)) != 2 or int(saldo_salvo.get("ankhar", -1)) != 7:
 		_falhar("O saldo convertido não foi persistido.")
 		return
 
