@@ -449,6 +449,25 @@ func _initialize() -> void:
 	var desconhecido := reaberto.transmitir_alerta_perigo("alcateia_teste", "grupo_desconhecido", "predador", agora_alerta + 2)
 	if bool(desconhecido.get("ok", false)):
 		_falhar("Aceitou destinatário inexistente."); return
+	var banco_distancia: Dictionary = reaberto._ler_banco()
+	var grupos_distancia: Dictionary = banco_distancia.get("grupos", {}).duplicate(true)
+	var aliado_distancia: Dictionary = grupos_distancia["alcateia_aliada_teste"].duplicate(true)
+	var membros_distancia: Array = aliado_distancia.get("individuos", []).duplicate(true)
+	for indice_distancia in range(membros_distancia.size()):
+		var membro_distancia: Dictionary = membros_distancia[indice_distancia].duplicate(true)
+		var posicao_distancia: Dictionary = membro_distancia.get("posicaoMundo", {}).duplicate(true)
+		posicao_distancia["x"] = 1400.0 + float(indice_distancia) * 5.0
+		posicao_distancia["y"] = 1000.0 + float(indice_distancia) * 5.0
+		membro_distancia["posicaoMundo"] = posicao_distancia
+		membros_distancia[indice_distancia] = membro_distancia
+	aliado_distancia["individuos"] = membros_distancia
+	var territorio_distancia: Dictionary = aliado_distancia.get("territorio", {}).duplicate(true)
+	territorio_distancia["centro"] = {"x":1407.5,"y":1007.5}
+	aliado_distancia["territorio"] = territorio_distancia
+	grupos_distancia["alcateia_aliada_teste"] = aliado_distancia
+	banco_distancia["grupos"] = grupos_distancia
+	if not reaberto._gravar_banco(banco_distancia):
+		_falhar("Não preparou posições distintas para testar o limite de alcance."); return
 	var fora_alcance := reaberto.transmitir_alerta_perigo("alcateia_teste", "alcateia_aliada_teste", "incendio", agora_alerta + 3, 10.0)
 	if bool(fora_alcance.get("entregue", false)) or str(fora_alcance.get("motivo", "")) != "fora_do_alcance":
 		_falhar("Enviou alerta além do alcance permitido."); return
