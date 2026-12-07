@@ -173,6 +173,19 @@ func _executar() -> void:
 		_falhar("A serpente marinha precisa manter anatomia e bote aquáticos, não terrestres.")
 		return
 	serpente_marinha.free()
+	var cauda_dragao := VisualCriaturaMapa.new()
+	cauda_dragao.configurar_visual_combate({"id":"dragao_cauda_teste","especieId":"dragao_ancestral","tipoCorpo":"reptil","estadoAnatomicoPartes":{"cauda":{"estado":"integro"}}}, 1.0)
+	cauda_dragao.set("_perfil_ataque_autonomo", "investida_reptil")
+	cauda_dragao.set("_duracao_ataque_autonomo", 0.42)
+	cauda_dragao.set("_tempo_ataque_autonomo", 0.21)
+	if float(cauda_dragao.call("obter_impulso_cauda_visual")) <= 0.0:
+		_falhar("A cauda íntegra deve articular-se durante a investida reptiliana.")
+		return
+	cauda_dragao.configurar_visual_combate({"id":"dragao_cauda_teste","especieId":"dragao_ancestral","tipoCorpo":"reptil","estadoAnatomicoPartes":{"cauda":{"estado":"amputado"}}}, 1.0)
+	if not is_zero_approx(float(cauda_dragao.call("obter_impulso_cauda_visual"))):
+		_falhar("Uma cauda amputada não pode receber movimento nem executar a chicotada.")
+		return
+	cauda_dragao.free()
 	var visual_mapa := VisualCriaturaMapa.new()
 	visual_mapa.configurar({"id":"aranha_teste","nome":"Aranha Arcana","especieId":"especie_001","tipoCorpo":"inseto","habitat":"copa_arvores","bioma":"bosque_nevoento","identidadeVisual":{"corBase":"#9b65bd"},"mutacoes":[{"id":"olhos_arcanos"}]})
 	var visual_anatomico := VisualCriaturaMapa.new()
