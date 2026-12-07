@@ -248,11 +248,15 @@ func _initialize() -> void:
 		return
 	palco_voo.registrar_ataques_especiais_executados([{
 		"origemId":"dragao_visual_voo","eventoId":"dragao-fogo-visual-01",
-		"id":"rajada_fogo","ataqueAereo":true,"parteAtaque":"asas",
+		"ataqueId":"rajada_fogo","ataqueAereo":true,"parteAtaque":"asas",
+		"estadoVooVisual":voo.MERGULHANDO,"altitudeVisual":0.25,
 		"animacaoId":"retorno_fogo_aereo"
 	}])
 	if palco_voo._efeitos_aereos_visuais.size() != 1 or str(palco_voo._efeitos_aereos_visuais[0].get("tipo", "")) != "fogo":
 		_falhar("O evento aéreo confirmado precisa gerar o efeito visual de fogo na arena.")
+		return
+	if str(ator_voo.get("_estado_voo_visual")) != voo.MERGULHANDO or not is_equal_approx(float(ator_voo.get("_altitude_voo_visual")), 0.25):
+		_falhar("O impacto aéreo deve animar o corpo ainda em mergulho, mesmo após a resolução mecânica.")
 		return
 	palco_voo.queue_free()
 	print("ANIMACOES_CORPORAIS_OK: anatomia, apoio, voo, alcance aéreo e queda.")
