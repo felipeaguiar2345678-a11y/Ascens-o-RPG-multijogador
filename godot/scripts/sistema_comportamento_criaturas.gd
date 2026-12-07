@@ -826,6 +826,51 @@ static func ajustar_estrategia_por_personalidade_caca(estrategia_base: String, p
 	return estrategia_base
 
 
+## Traduz temperamento e papel tático em distância, observação e persistência física.
+## Não concede habilidades: apenas regula como o indivíduo se posiciona durante a caça.
+static func avaliar_postura_caca_individual(personalidade: Dictionary, papel: String, falhas_seguidas: int, quantidade_aptos: int) -> Dictionary:
+	var prudencia := clampf(float(personalidade.get("prudencia", 1.0)), 0.70, 1.50)
+	var agressividade := clampf(float(personalidade.get("agressividade", 1.0)), 0.70, 1.50)
+	var coragem := clampf(float(personalidade.get("coragem", 1.0)), 0.70, 1.50)
+	var distancia_base := 54.0
+	var deslocamento_lateral := 0.0
+	match papel:
+		"rastreador":
+			distancia_base = 92.0
+		"flanqueador":
+			distancia_base = 58.0
+			deslocamento_lateral = 46.0
+		"bloqueador_de_rota":
+			distancia_base = 42.0
+			deslocamento_lateral = 62.0
+		"pressionador", "cacador_solitario":
+			distancia_base = 32.0
+		"emboscador", "mergulhador":
+			distancia_base = 24.0
+		"observador_aereo", "tecedor_de_rota":
+			distancia_base = 78.0
+		"acompanhar_sem_cercar":
+			distancia_base = 68.0
+	var distancia := clampf(distancia_base + (prudencia - 1.0) * 92.0 - (agressividade - 1.0) * 28.0 - (coragem - 1.0) * 18.0, 18.0, 118.0)
+	var observacao := clampf((prudencia - 0.85) * 18.0 + (1.0 - coragem) * 8.0, 0.0, 12.0)
+	var limite_falhas := 3
+	if prudencia >= 1.28 and coragem <= 0.90:
+		limite_falhas = 2
+	var persistencia := clampf(1.0 + (coragem - 1.0) * 0.55 + (agressividade - 1.0) * 0.25 - (prudencia - 1.0) * 0.60, 0.65, 1.35)
+	if quantidade_aptos < 2:
+		deslocamento_lateral = 0.0
+		if papel in ["flanqueador", "bloqueador_de_rota"]:
+			distancia = maxf(distancia, 72.0)
+	return {
+		"distanciaAproximacao":distancia,
+		"tempoObservacao":observacao,
+		"deslocamentoLateral":deslocamento_lateral,
+		"limiteFalhasIndividual":limite_falhas,
+		"persistencia":persistencia,
+		"deveAbandonar":falhas_seguidas >= limite_falhas
+	}
+
+
 static func herdar_tendencias_temperamentais(personalidade_base: Dictionary, individuos: Array, historico: Array, agora_unix: int) -> Dictionary:
 	var recente := false
 	for evento in historico:
