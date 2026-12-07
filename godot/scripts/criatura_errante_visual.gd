@@ -216,8 +216,12 @@ func _draw() -> void:
 	else:
 		draw_line(Vector2(-4, -4), Vector2(4, 4), Color("#d8c5b7"), 2.0)
 		draw_line(Vector2(4, -4), Vector2(-4, 4), Color("#d8c5b7"), 2.0)
-	if not esta_morta and comportamento == "perseguindo_jogador" and not _modo_combate_visual:
+	if deve_exibir_alerta_perseguicao():
 		_desenhar_alerta_perseguicao()
+
+
+func deve_exibir_alerta_perseguicao() -> bool:
+	return not esta_morta and comportamento == "perseguindo_jogador" and not _modo_combate_visual
 
 
 ## Aviso exclusivo de perseguição aberta. Emboscadas e aproximações furtivas
