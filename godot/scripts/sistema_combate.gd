@@ -1132,6 +1132,8 @@ static func _registrar_ataque_especial_executado(estado: Dictionary, inimigo: Di
 		"perfilImpacto": str(especial.get("perfilImpacto", "")),
 		"estadoVoo": str(inimigo.get("estadoVoo", SistemaVooCombate.SOLO)),
 		"altitudeCombate": float(inimigo.get("altitudeCombate", 0.0)),
+		"estadoVooVisual": str(especial.get("estadoVooVisual", inimigo.get("estadoVoo", SistemaVooCombate.SOLO))),
+		"altitudeVisual": float(especial.get("altitudeVisual", inimigo.get("altitudeCombate", 0.0))),
 		"especieId": str(inimigo.get("especieId", "")),
 		"tipoCorpo": str(inimigo.get("tipoCorpo", "")),
 		"porte": str(inimigo.get("porte", "medio"))
