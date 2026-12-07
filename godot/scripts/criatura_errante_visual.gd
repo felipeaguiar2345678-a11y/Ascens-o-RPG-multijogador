@@ -206,7 +206,7 @@ func executar_ataque_especial(dados: Dictionary) -> bool:
 
 func executar_ataque_autonomo(tipo: String, evento_id: String, direcao: float = 1.0, duracao: float = 0.42) -> bool:
 	var id := evento_id.strip_edges()
-	if id.is_empty() or _eventos_ataque_autonomo.has(id) or esta_morta or _modo_combate_visual:
+	if id.is_empty() or _eventos_ataque_autonomo.has(id) or esta_morta:
 		return false
 	_eventos_ataque_autonomo[id] = true
 	if _eventos_ataque_autonomo.size() > 64:
