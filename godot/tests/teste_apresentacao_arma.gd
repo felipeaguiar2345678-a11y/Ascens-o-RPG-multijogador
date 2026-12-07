@@ -95,8 +95,11 @@ func _executar() -> void:
 	if arma.position.distance_to(ponto_mao) > 0.001:
 		_falhar("O nó da arma não foi posicionado exatamente na mão.")
 		return
-	if arma.sprite_arma.position.distance_to(Vector2.ZERO) > 0.001:
-		_falhar("O deslocamento antigo da direção foi reaplicado após a ancoragem.")
+	var pivo_katana := Apresentacao.obter_pivo_empunhadura(arma.arma_id)
+	var deslocamento_pivo_katana := (pivo_katana - Vector2(0.5, 0.5)) * Vector2(arma.sprite_arma.texture.get_size()) * arma.sprite_arma.scale
+	var deslocamento_ancora_esperado := -deslocamento_pivo_katana.rotated(arma.sprite_arma.rotation)
+	if arma.sprite_arma.position.distance_to(deslocamento_ancora_esperado) > 0.001:
+		_falhar("A correção do pivô afastou a empunhadura do ponto correto da mão.")
 		return
 	var rotacao_esperada := float(Apresentacao.ROTACOES["esquerda"]) + (0.72 - 0.12)
 	if not is_equal_approx(arma.sprite_arma.rotation, rotacao_esperada):
@@ -106,8 +109,9 @@ func _executar() -> void:
 	if arma.position.distance_to(Vector2(42.0, 58.0)) > 0.001:
 		_falhar("A arma não acompanhou a segunda posição da mão.")
 		return
-	if arma.sprite_arma.position.distance_to(Vector2.ZERO) > 0.001:
-		_falhar("O sprite voltou a se afastar da mão durante a animação.")
+	var deslocamento_ancora_segundo := -deslocamento_pivo_katana.rotated(arma.sprite_arma.rotation)
+	if arma.sprite_arma.position.distance_to(deslocamento_ancora_segundo) > 0.001:
+		_falhar("A correção do pivô mudou indevidamente durante o movimento da mão.")
 		return
 
 	# Uma textura de teste permite verificar o pivô real sem depender de arte
