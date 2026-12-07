@@ -99,6 +99,7 @@ var painel_indicador_lunar: PanelContainer
 var texto_indicador_lunar: Label
 var animacao_evento_celeste: Tween
 var jogadores_remotos: Dictionary = {}
+var vidas_visuais_remotas: Dictionary = {}
 var _malhas_geograficas: Dictionary = {}
 var interface_interacao_jogador: CanvasLayer
 var criaturas_persistentes: Dictionary = {}
@@ -3036,6 +3037,7 @@ func _adicionar_jogador_remoto(id_jogador: int, posicao: Vector2, perfil_visual:
 	var avatar = avatar_script.new()
 	avatar.name = "AvatarPersonagem"
 	avatar.configurar(perfil_visual)
+	vidas_visuais_remotas[id_jogador] = int(perfil_visual.get("vida", -1))
 	remoto.add_child(avatar)
 	var identificacao := Label.new()
 	identificacao.name = "IdentificacaoSocial"
@@ -3085,8 +3087,14 @@ func _atualizar_perfil_visual_remoto(id_jogador: int, perfil_visual: Dictionary)
 		return
 	var remoto: Node2D = jogadores_remotos[id_jogador]
 	var avatar := remoto.get_node_or_null("AvatarPersonagem")
+	var vida_anterior := int(vidas_visuais_remotas.get(id_jogador, perfil_visual.get("vida", -1)))
+	var vida_atual := int(perfil_visual.get("vida", vida_anterior))
 	if avatar != null:
 		avatar.configurar(perfil_visual)
+		if vida_anterior >= 0 and vida_atual < vida_anterior and avatar.has_method("reagir_a_dano"):
+			var intensidade := clampf(float(vida_anterior - vida_atual) / 18.0, 0.35, 3.0)
+			avatar.call("reagir_a_dano", intensidade, Vector2(-1.0, -0.35))
+	vidas_visuais_remotas[id_jogador] = vida_atual
 	if is_instance_valid(apresentacao_mundo_25d) and apresentacao_mundo_25d.has_method("atualizar_perfil_jogador_remoto_2d"):
 		apresentacao_mundo_25d.call("atualizar_perfil_jogador_remoto_2d", str(id_jogador), perfil_visual)
 
@@ -3097,7 +3105,12 @@ func _atualizar_posicao_jogador_remoto(id_jogador: int, posicao: Vector2) -> voi
 		return
 	if jogadores_remotos.has(id_jogador):
 		var remoto: Node2D = jogadores_remotos[id_jogador]
+		var deslocamento := posicao - remoto.position
 		remoto.position = posicao
+		var avatar := remoto.get_node_or_null("AvatarPersonagem")
+		if avatar != null and avatar.has_method("definir_movimento"):
+			var intensidade := clampf(deslocamento.length() / 18.0, 0.0, 1.0)
+			avatar.call("definir_movimento", intensidade, deslocamento)
 	else:
 		_adicionar_jogador_remoto(id_jogador, posicao)
 
@@ -3106,6 +3119,7 @@ func _remover_jogador_remoto(id_jogador: int) -> void:
 		return
 	var remoto: Node = jogadores_remotos[id_jogador]
 	jogadores_remotos.erase(id_jogador)
+	vidas_visuais_remotas.erase(id_jogador)
 	if is_instance_valid(apresentacao_mundo_25d) and apresentacao_mundo_25d.has_method("remover_jogador_remoto_2d"):
 		apresentacao_mundo_25d.call("remover_jogador_remoto_2d", str(id_jogador))
 	if is_instance_valid(remoto):
