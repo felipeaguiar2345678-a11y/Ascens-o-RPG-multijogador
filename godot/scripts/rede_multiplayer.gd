@@ -8313,6 +8313,11 @@ func _atualizar_criaturas_persistentes(agora_ms: int) -> void:
 			var angulo := rng.randf_range(0.0, TAU)
 			var distancia := rng.randf_range(35.0, RAIO_VAGAR_CRIATURA)
 			alvo = origem + Vector2(cos(angulo), sin(angulo)) * distancia
+		var ajuste_lesao := SISTEMA_COMPORTAMENTO_CRIATURAS.ajustar_alvo_por_lesao(criatura, posicao, jogador_alvo, bool(contexto.get("ameacaPresente", false)))
+		var estado_tatico_lesao := str(ajuste_lesao.get("estado", ""))
+		if not estado_tatico_lesao.is_empty():
+			alvo = ajuste_lesao.get("alvo", alvo)
+			comportamento = estado_tatico_lesao
 		alvo.x = clampf(alvo.x, 8.0, 2392.0)
 		alvo.y = clampf(alvo.y, 8.0, 1592.0)
 		var deslocamento := alvo - posicao
