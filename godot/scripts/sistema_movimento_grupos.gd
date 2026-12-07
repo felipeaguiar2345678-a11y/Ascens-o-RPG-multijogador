@@ -141,7 +141,7 @@ static func avancar(grupo: Dictionary, delta_segundos: float, semente: int, perm
 		var caca_ativa := not caca_jogador.is_empty()
 		var alvo_caca_valido := false
 		var alvo_caca := Vector2.ZERO
-		if caca_ativa and estado_caca == "perseguindo":
+		if caca_ativa and estado_caca in ["perseguindo", "recuando"]:
 			var alvo_dados: Dictionary = caca_jogador.get("posicaoAlvo", {}) if caca_jogador.get("posicaoAlvo", {}) is Dictionary else {}
 			var alvo_x := float(alvo_dados.get("x", -10000.0))
 			var alvo_y := float(alvo_dados.get("y", -10000.0))
