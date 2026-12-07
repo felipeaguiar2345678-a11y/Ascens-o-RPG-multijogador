@@ -155,6 +155,8 @@ static func criar_estado(perfil: Dictionary, criatura: Dictionary, contexto_cicl
 			"padroesAtaque": (criatura.get("padroesAtaque", []) if criatura.get("padroesAtaque", []) is Array else []).duplicate(true),
 			"turnoAtaqueEspecial": 0,
 			"podeVoar": SistemaVooCombate.criatura_tem_voo(criatura),
+			"temperamento": str(criatura.get("temperamento", criatura.get("comportamento", ""))),
+			"distanciaJogador": str(criatura.get("distanciaJogador", "media")),
 			"estadoVoo": str(criatura.get("estadoVoo", SistemaVooCombate.SOLO)),
 			"altitudeCombate": clampf(float(criatura.get("altitudeCombate", 0.0)), 0.0, 1.0),
 			"estadoAnatomicoPartes": (criatura.get("estadoAnatomicoPartes", criatura.get("anatomiaPartes", {})) if criatura.get("estadoAnatomicoPartes", criatura.get("anatomiaPartes", {})) is Dictionary else {}).duplicate(true),
@@ -202,7 +204,7 @@ static func criar_estado_grupo(perfil: Dictionary, criaturas: Array, contexto_ci
 		inimigo_estado["grupoId"] = str(criatura.get("grupoId", ""))
 		inimigo_estado["especieId"] = str(criatura.get("especieId", criatura.get("id", "")))
 		inimigo_estado["vida"] = clampi(int(criatura.get("vida", inimigo_estado.get("vidaMaxima", 1))), 1, int(inimigo_estado.get("vidaMaxima", 1)))
-		for campo_individual in ["dadosIndividuo", "mutacoes", "formaAtualId", "historicoIndividuo", "identidadeVisual", "anatomia", "partesCorporais", "padroesAtaque", "tipoCorpo", "porte", "elemento", "podeVoar", "estadoVoo", "altitudeCombate", "estadoAnatomicoPartes", "anatomiaPartes"]:
+		for campo_individual in ["dadosIndividuo", "mutacoes", "formaAtualId", "historicoIndividuo", "identidadeVisual", "anatomia", "partesCorporais", "padroesAtaque", "tipoCorpo", "porte", "elemento", "podeVoar", "temperamento", "comportamento", "distanciaJogador", "estadoVoo", "altitudeCombate", "estadoAnatomicoPartes", "anatomiaPartes"]:
 			if criatura.has(campo_individual):
 				var valor_individual: Variant = criatura[campo_individual]
 				inimigo_estado[campo_individual] = valor_individual.duplicate(true) if valor_individual is Dictionary or valor_individual is Array else valor_individual
@@ -1161,6 +1163,8 @@ static func _obter_ataque_especial_para_impacto(inimigo: Dictionary, historico: 
 			]
 		}
 	# Criaturas aladas alternam voo e ataques aéreos conforme sua espécie e condição física.
+	if str(inimigo.get("estadoVoo", SistemaVooCombate.SOLO)) == SistemaVooCombate.SOLO:
+		inimigo["turnoAereo"] = int(inimigo.get("turnoAereo", 0)) + 1
 	var comando_aereo := SistemaVooCombate.decidir_comportamento(inimigo)
 	if not comando_aereo.is_empty():
 		var estado_aereo_anterior := str(inimigo.get("estadoVoo", SistemaVooCombate.SOLO))
