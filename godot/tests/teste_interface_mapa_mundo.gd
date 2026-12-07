@@ -23,6 +23,17 @@ func _executar() -> void:
 	root.add_child(mapa)
 	await process_frame
 
+	# HUD compacto: relógio independente à esquerda, minimapa reduzido e botão abaixo.
+	var centro_minimapa: Vector2 = mapa.call("_centro_minimapa")
+	var raio_minimapa: float = float(mapa.call("_raio_minimapa"))
+	var caixa_relogio: Rect2 = mapa.call("_caixa_relogio_compacto")
+	var caixa_botao: Rect2 = mapa.call("_caixa_botao_mapa")
+	if raio_minimapa > 34.0 or centro_minimapa.x <= caixa_relogio.end.x or caixa_botao.position.y <= centro_minimapa.y + raio_minimapa:
+		push_error("O HUD deve manter o relógio compacto à esquerda e o minimapa reduzido com o botão abaixo.")
+		mapa.queue_free()
+		quit(1)
+		return
+
 	# O mostrador e os ponteiros precisam acompanhar todas as fases do ciclo acelerado.
 	var casos_horario := [
 		{"segundos": 0, "hora": "06:00", "minutos": 360.0},
