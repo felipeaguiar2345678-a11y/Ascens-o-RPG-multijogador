@@ -99,10 +99,13 @@ static func avancar(grupo: Dictionary, delta_segundos: float, semente: int, perm
 			if direcao_ameaca.length_squared() < 0.001:
 				direcao_ameaca = Vector2.RIGHT
 			var raio_defesa := clampf(float(formacao.get("raio", 24.0)), 12.0, 55.0)
-			if str(individuo.get("individuoId", "")) == individuo_protegido_id:
+			if str(individuo.get("individuoId", "")) == individuo_protegido_id and not individuo_protegido_id.is_empty():
 				var protegido_dados: Dictionary = formacao.get("centroProtegido", {}) if formacao.get("centroProtegido", {}) is Dictionary else {}
 				alvo = Vector2(float(protegido_dados.get("x", centro_grupo.x)), float(protegido_dados.get("y", centro_grupo.y)))
 				comportamento = "protegido_no_centro"
+			elif e_lider and individuo_protegido_id.is_empty():
+				alvo = centro_grupo
+				comportamento = "protegendo_formacao"
 			elif papel_defensivo == "vigia_ameaca_memorizada":
 				alvo = centro_grupo + direcao_ameaca * raio_defesa
 				comportamento = "observando_ameaca"
