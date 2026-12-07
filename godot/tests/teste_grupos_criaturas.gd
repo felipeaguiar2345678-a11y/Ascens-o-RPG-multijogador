@@ -73,6 +73,13 @@ func _initialize() -> void:
 	if not bool(sobrevivencia.get("ok", false)):
 		_falhar("Não persistiu a sobrevivência ferida: " + str(sobrevivencia.get("erro", ""))); return
 	var individuo_salvo: Dictionary = grupos.obter_grupo("alcateia_teste").get("individuos", [])[0]
+	var memoria_anatomica_individual: Array = individuo_salvo.get("aprendizadoAnatomicoIndividual", [])
+	var aprendeu_cauda_diretamente := false
+	for memoria_individual in memoria_anatomica_individual:
+		if str(memoria_individual.get("parteId", "")) == "cauda":
+			aprendeu_cauda_diretamente = str(memoria_individual.get("origemAprendizado", "")) == "experiencia_direta" and is_equal_approx(float(memoria_individual.get("confianca", 0.0)), 1.0)
+	if not aprendeu_cauda_diretamente:
+		_falhar("O sobrevivente não conservou a própria experiência anatômica direta."); return
 	if not bool(individuo_salvo.get("vivo", false)) or not bool(individuo_salvo.get("feridoAposCombate", false)) or str(individuo_salvo.get("estadoAnatomicoPartes", {}).get("cauda", {}).get("estado", "")) != "amputado":
 		_falhar("Ferimento anatômico não permaneceu no mesmo indivíduo sobrevivente."); return
 	if str(individuo_salvo.get("estadoEmocional", "")) != "furioso" or individuo_salvo.get("memoriaAmeacasJogadores", []).size() != 2:
@@ -88,6 +95,12 @@ func _initialize() -> void:
 		_falhar("O grupo não aprendeu coletivamente qual parte foi ferida pelo invasor."); return
 	var grupo_teste_filhote: Dictionary = grupo_com_aprendizado.duplicate(true)
 	var filhote_aprendizado := grupos._criar_individuo(grupo_teste_filhote, criatura, RandomNumberGenerator.new(), true)
+ 	var heranca_individual_encontrada := false
+	for memoria_herdada_individual in filhote_aprendizado.get("aprendizadoAnatomicoHerdado", []):
+		if str(memoria_herdada_individual.get("parteId", "")) == "cauda":
+			heranca_individual_encontrada = str(memoria_herdada_individual.get("origemAprendizado", "")) == "heranca_familiar" and float(memoria_herdada_individual.get("confianca", 1.0)) < 1.0
+	if not heranca_individual_encontrada:
+		_falhar("O filhote não recebeu uma versão indireta e menos confiável da experiência individual."); return
 	var heranca_ferimento_encontrada := false
 	for lembranca_herdada in filhote_aprendizado.get("aprendizadoDefensivoHerdado", []):
 		if str(lembranca_herdada.get("perigo", "")) == "invasor":
