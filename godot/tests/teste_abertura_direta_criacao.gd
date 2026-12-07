@@ -95,6 +95,15 @@ func _executar() -> void:
 		_falhar("Os traços faciais não reapareceram ao voltar para a frente.")
 	if costas.visible:
 		_falhar("A silhueta traseira permaneceu visível na vista frontal.")
+	avatar_teste.call("definir_movimento", 1.0, Vector2.RIGHT)
+	var perfil_lateral := avatar_teste.get_node_or_null("CamadaPerfilLateral") as Node2D
+	if perfil_lateral == null or not perfil_lateral.visible:
+		_falhar("A vista lateral não ativou sua apresentação facial de perfil.")
+	if rosto.visible:
+		_falhar("A vista lateral manteve os dois olhos frontais.")
+	avatar_teste.call("definir_movimento", 1.0, Vector2.DOWN)
+	if not rosto.visible or perfil_lateral.visible or costas.visible:
+		_falhar("As camadas direcionais não retornaram corretamente à vista frontal.")
 	avatar_teste.queue_free()
 	print("CRIACAO_DIRETA_DIAG 03: controles, prévia, nove raças, dois sexos e orientação cardinal validados")
 	print("ABERTURA DIRETA OK: criação de personagem abriu sem depender do login.")
