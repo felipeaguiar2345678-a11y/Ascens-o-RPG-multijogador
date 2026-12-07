@@ -249,7 +249,7 @@ func _desenhar_silhueta_especie(cor: Color) -> void:
 		draw_circle(Vector2.ZERO, corpo * 0.72, contorno)
 		draw_circle(Vector2.ZERO, corpo * 0.58, cor)
 	elif familia == "ave":
-		if not _parte_indisponivel(["asa_esquerda", "asa", "wing_left"]):
+		if not _parte_indisponivel(["asa_esquerda", "wing_left"]):
 			draw_colored_polygon(PackedVector2Array([Vector2(-4, -2), Vector2(-15, -9), Vector2(-12, 1), Vector2(-5, 5)]), cor.darkened(0.2))
 		else:
 			draw_line(Vector2(-5, -2), Vector2(-10, 1), Color("#8f5147"), 2.4)
