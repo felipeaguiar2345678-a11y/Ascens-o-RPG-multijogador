@@ -256,8 +256,33 @@ static func avancar(grupo: Dictionary, delta_segundos: float, semente: int, perm
 							direcao_fuga = Vector2.RIGHT.rotated(float(hash(str(individuo.get("individuoId", ""))) % 628) / 100.0)
 						vetor_afastamento += direcao_fuga * (raio_trauma - distancia_trauma)
 				if vetor_afastamento.length_squared() > 1.0:
-					alvo = posicao + vetor_afastamento.normalized() * 65.0
-					comportamento = "evitando_local_traumatico"
+					var alvo_fuga := posicao + vetor_afastamento.normalized() * 65.0
+					# Um indivíduo assustado procura um adulto protetor próximo em vez de se isolar.
+					var melhor_protetor := Vector2.ZERO
+					var menor_distancia_protetor := 75.0
+					for companheiro in membros:
+						if not (companheiro is Dictionary) or str(companheiro.get("individuoId", "")) == str(individuo.get("individuoId", "")) or not bool(companheiro.get("vivo", true)) or bool(companheiro.get("domesticado", false)):
+							continue
+						if str(companheiro.get("faseVida", "adulto")) == "filhote" or bool(companheiro.get("incapacitado", false)) or bool(companheiro.get("desmaiado", false)):
+							continue
+						var temperamento_companheiro: Dictionary = companheiro.get("personalidadeIndividual", {}) if companheiro.get("personalidadeIndividual", {}) is Dictionary else {}
+						var papel_companheiro := str(companheiro.get("papelDefensivoAtual", ""))
+						if float(temperamento_companheiro.get("protecaoSocial", 1.0)) < 1.05 and papel_companheiro not in ["guardiao_dos_vulneraveis", "retaguarda", "linha_defensiva"]:
+							continue
+						var dados_protetor: Dictionary = companheiro.get("posicaoMundo", {}) if companheiro.get("posicaoMundo", {}) is Dictionary else {}
+						var posicao_protetor := Vector2(float(dados_protetor.get("x", -1.0)), float(dados_protetor.get("y", -1.0)))
+						if posicao_protetor.x < 0.0 or posicao_protetor.y < 0.0 or posicao_protetor.x > 2400.0 or posicao_protetor.y > 1600.0:
+							continue
+						var distancia_protetor := posicao.distance_to(posicao_protetor)
+						if distancia_protetor < menor_distancia_protetor:
+							menor_distancia_protetor = distancia_protetor
+							melhor_protetor = posicao_protetor
+					if menor_distancia_protetor < 75.0:
+						alvo = alvo_fuga.lerp(melhor_protetor, 0.25)
+						comportamento = "evitando_local_traumatico_com_protetor"
+					else:
+						alvo = alvo_fuga
+						comportamento = "evitando_local_traumatico"
 		var limite := maxf(8.0, raio - 5.0)
 		var do_centro := alvo - centro
 		if do_centro.length() > limite:
