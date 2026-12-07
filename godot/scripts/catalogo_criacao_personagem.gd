@@ -3,7 +3,7 @@ class_name CatalogoCriacaoPersonagem
 
 ## Opções iniciais validadas pelo servidor. Os modificadores são aplicados uma única vez.
 const APARENCIAS := {
-	"masculino": ["masc_cabelo_curto", "masc_cabelo_longo", "masc_trancas", "masc_careca", "masc_cabelo_prateado", "masc_cabelo_ruivo", "masc_cicatriz", "masc_elmo_leve"],
+	"masculino": ["masc_cabelo_curto", "masc_cabelo_longo", "masc_trancas", "masc_careca", "masc_cabelo_prateado", "masc_cabelo_ruivo", "masc_cicatriz", "masc_cabelo_ondulado"],
 	"feminino": ["fem_cabelo_longo", "fem_cabelo_curto", "fem_trancas", "fem_rabo_cavalo", "fem_cabelo_prateado", "fem_cabelo_ruivo", "fem_cicatriz", "fem_cor_de_lua"]
 }
 const RACAS := {
