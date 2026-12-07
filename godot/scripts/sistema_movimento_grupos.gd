@@ -67,10 +67,10 @@ static func avancar(grupo: Dictionary, delta_segundos: float, semente: int, perm
 			alvo_caca_valido = is_finite(alvo_x) and is_finite(alvo_y) and alvo_x >= 0.0 and alvo_y >= 0.0
 			if alvo_caca_valido:
 				alvo_caca = Vector2(alvo_x, alvo_y)
-		if caca_ativa and estado_caca == "perseguindo" and alvo_caca_valido:
+		if caca_ativa and not formacao_ativa and estado_caca == "perseguindo" and alvo_caca_valido:
 			alvo = alvo_caca
 			comportamento = "perseguindo_jogador"
-		elif caca_ativa and estado_caca == "emboscando":
+		elif caca_ativa and not formacao_ativa and estado_caca == "emboscando":
 			alvo = posicao
 			comportamento = "preparando_emboscada"
 		elif formacao_ativa and tipo_formacao in ["cerco", "aproximacao_furtiva"]:
@@ -129,7 +129,7 @@ static func avancar(grupo: Dictionary, delta_segundos: float, semente: int, perm
 		if formacao_ativa and deslocamento.length() > 6.0:
 			formacao_concluida = false
 		var velocidade_formacao := 18.0
-		if caca_ativa and estado_caca == "perseguindo":
+		if caca_ativa and not formacao_ativa and estado_caca == "perseguindo":
 			velocidade_formacao = clampf(float(caca_jogador.get("velocidade", 30.0)), 12.0, 55.0)
 		elif formacao_ativa:
 			velocidade_formacao = 8.0 if tipo_formacao == "aproximacao_furtiva" else 24.0
