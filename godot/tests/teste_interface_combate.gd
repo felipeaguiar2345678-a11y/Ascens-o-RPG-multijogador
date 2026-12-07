@@ -113,6 +113,25 @@ func _executar() -> void:
 	if PalcoCombate.obter_familia_visual_inimigo(inimigo_visual) != "inseto":
 		_falhar("O renderizador de combate precisa reconhecer a mesma família visual da criatura do mapa.")
 		return
+	var visual_alerta := VisualCriaturaMapa.new()
+	visual_alerta.comportamento = "perseguindo_jogador"
+	if not bool(visual_alerta.call("deve_exibir_alerta_perseguicao")):
+		_falhar("A perseguição aberta deve exibir a pequena exclamação vermelha.")
+		return
+	visual_alerta.comportamento = "preparando_emboscada"
+	if bool(visual_alerta.call("deve_exibir_alerta_perseguicao")):
+		_falhar("Uma criatura preparando emboscada nunca pode emitir o alerta de perseguição.")
+		return
+	visual_alerta.comportamento = "aproximando_furtivamente"
+	if bool(visual_alerta.call("deve_exibir_alerta_perseguicao")):
+		_falhar("A aproximação furtiva não pode revelar a criatura com uma exclamação.")
+		return
+	visual_alerta.comportamento = "perseguindo_jogador"
+	visual_alerta.set("_modo_combate_visual", true)
+	if bool(visual_alerta.call("deve_exibir_alerta_perseguicao")):
+		_falhar("O alerta de mundo não deve aparecer dentro da arena de combate.")
+		return
+	visual_alerta.free()
 	var visual_mapa := VisualCriaturaMapa.new()
 	visual_mapa.configurar({"id":"aranha_teste","nome":"Aranha Arcana","especieId":"especie_001","tipoCorpo":"inseto","habitat":"copa_arvores","bioma":"bosque_nevoento","identidadeVisual":{"corBase":"#9b65bd"},"mutacoes":[{"id":"olhos_arcanos"}]})
 	var visual_anatomico := VisualCriaturaMapa.new()
