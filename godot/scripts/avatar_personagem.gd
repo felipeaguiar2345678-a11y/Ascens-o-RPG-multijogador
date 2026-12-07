@@ -11,6 +11,7 @@ var _intensidade_movimento := 0.0
 ## Orientação cardinal persistente do ator no mapa.
 var direcao_atual := "frente"
 var _camada_rosto: Node2D
+var _usar_camada_rosto := false
 var _camada_costas: Node2D
 var _camada_perfil_lateral: Node2D
 var _cabelo_fisico: Node2D
@@ -65,6 +66,7 @@ func configurar(perfil: Dictionary) -> void:
 		remove_child(filho)
 		filho.free()
 	_camada_rosto = null
+	_usar_camada_rosto = false
 	_camada_costas = null
 	_camada_perfil_lateral = null
 	_cabelo_fisico = null
@@ -208,7 +210,8 @@ func _desenhar_detalhes_pixel() -> void:
 	_camada_rosto = Node2D.new()
 	_camada_rosto.name = "CamadaRostoFrontal"
 	add_child(_camada_rosto)
-	_camada_rosto.visible = direcao_atual != "costas"
+	_camada_rosto.visible = direcao_atual == "frente"
+	_usar_camada_rosto = true
 	# Olhos, sobrancelhas e nariz permanecem visíveis sem elmo fechado.
 	if not "elmo_fechado" in aparencia_id:
 		var cor_olho := Color("#302c2b")
@@ -221,7 +224,9 @@ func _desenhar_detalhes_pixel() -> void:
 		_poligono([Vector2(-3, -7), Vector2(-1, -8), Vector2(-1, -7)], Color("#4a3730"))
 		_poligono([Vector2(1, -7), Vector2(3, -8), Vector2(3, -7)], Color("#4a3730"))
 		_poligono([Vector2(0, -5), Vector2(1, -4), Vector2(0, -3)], sombra_pele)
-	_camada_rosto = null
+	_usar_camada_rosto = false
+	# Mantemos a referência à camada para alternar frente/costas/perfil
+	# durante a movimentação; somente a inserção de novos polígonos é desligada.
 	# Detalhes discretos de costura da roupa íntima, sem cinto ou ornamentos.
 	_poligono([Vector2(-4, 9), Vector2(4, 9), Vector2(4, 10), Vector2(-4, 10)], Color("#b8a9c0") if sexo == "feminino" else Color("#9eabb7"))
 
@@ -278,7 +283,7 @@ func _poligono(pontos: Array, cor: Color) -> void:
 	var forma := Polygon2D.new()
 	forma.polygon = PackedVector2Array(pontos)
 	forma.color = cor
-	if is_instance_valid(_camada_rosto):
+	if _usar_camada_rosto and is_instance_valid(_camada_rosto):
 		_camada_rosto.add_child(forma)
 	else:
 		add_child(forma)
