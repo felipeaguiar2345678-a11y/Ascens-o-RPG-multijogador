@@ -108,4 +108,7 @@ func _atualizar_apresentacao() -> void:
 func ancorar_na_mao(posicao_mao: Vector2, angulo_braco: float, angulo_base: float = 0.12) -> void:
 	position = posicao_mao
 	if is_instance_valid(sprite_arma):
+		# POSICOES_MAO era um deslocamento absoluto do corpo. Com o nó pai
+		# ancorado diretamente na mão, manter esse offset afastaria a empunhadura.
+		sprite_arma.position = Vector2.ZERO
 		sprite_arma.rotation = float(ROTACOES.get(direcao, ROTACOES["costas"])) + (angulo_braco - angulo_base)
