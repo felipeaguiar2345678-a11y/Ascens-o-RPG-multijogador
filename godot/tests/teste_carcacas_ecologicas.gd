@@ -139,13 +139,11 @@ func _initialize() -> void:
 	var membros_rival_disputa: Array = rival_disputa.get("individuos", []).duplicate(true)
 	if membros_rival_disputa.is_empty():
 		_falhar("O grupo rival não possui indivíduos para disputar alimento."); return
-	var modelo_rival: Dictionary = membros_rival_disputa[0].duplicate(true)
 	var presa_disputa: Dictionary = grupos_disputa["grupo_presa_carcaca"]
 	var carcaca_disputa: Dictionary = presa_disputa["individuos"][0].get("carcaca", {})
 	var posicao_disputa: Dictionary = carcaca_disputa.get("posicaoMundo", {})
-	for indice_rival in range(4):
-		var membro_rival: Dictionary = modelo_rival.duplicate(true)
-		membro_rival["individuoId"] = "rival_carcarca_" + str(indice_rival)
+	for indice_rival in range(membros_rival_disputa.size()):
+		var membro_rival: Dictionary = membros_rival_disputa[indice_rival].duplicate(true)
 		membro_rival["vivo"] = true
 		membro_rival["domesticado"] = false
 		membro_rival["faseVida"] = "adulto"
@@ -154,7 +152,7 @@ func _initialize() -> void:
 		membro_rival["posicaoMundo"] = posicao_disputa.duplicate(true)
 		membro_rival["personalidadeIndividual"] = {"prudencia":0.70}
 		membro_rival["personalidadeCaca"] = {"coragem":1.50,"agressividade":1.50}
-		membros_rival_disputa.append(membro_rival)
+		membros_rival_disputa[indice_rival] = membro_rival
 	rival_disputa["individuos"] = membros_rival_disputa
 	grupos_disputa["grupo_necro_carcaca"] = rival_disputa
 	var dono_disputa: Dictionary = grupos_disputa["grupo_predador_carcaca"].duplicate(true)
@@ -169,7 +167,8 @@ func _initialize() -> void:
 	dono_disputa["individuos"] = membros_dono_disputa
 	grupos_disputa["grupo_predador_carcaca"] = dono_disputa
 	grupos_disputa["grupo_presa_carcaca"] = presa_disputa
-	if not grupos._gravar_banco({"grupos":grupos_disputa}):
+	banco_disputa["grupos"] = grupos_disputa
+	if not grupos._gravar_banco(banco_disputa):
 		_falhar("Não preparou a disputa persistente por carcaça."); return
 	var disputa := grupos.processar_carcacas_ecologicas(1001)
 	if not bool(disputa.get("ok", false)):
