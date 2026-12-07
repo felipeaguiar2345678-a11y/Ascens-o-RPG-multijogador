@@ -562,7 +562,7 @@ func _desenhar_silhueta_especie(cor: Color) -> void:
 		if _tempo_ataque_autonomo > 0.0 and _perfil_ataque_autonomo == "investida_reptil":
 			extensao_pescoco = sin(_obter_progresso_articulacao_ataque() * PI) * 3.0
 		elif animacao_mordida and _tempo_impacto_especial > 0.0:
-			extensao_pescoco = pulso_especial * 8.0 * _multiplicador_parte_visual(["cabeca", "mandibula", "maxilar"])
+			extensao_pescoco = _obter_curva_corporal_ataque(fase_especial) * 8.0 * _multiplicador_parte_visual(["cabeca", "mandibula", "maxilar"])
 		elif _parte_preparacao_ataque == "cabeca":
 			extensao_pescoco = 4.0
 		var recuo_mordida := _direcao_impacto_especial * extensao_pescoco
@@ -669,9 +669,9 @@ func _desenhar_silhueta_especie(cor: Color) -> void:
 		var abaixar_cabeca := 3.0 if _parte_preparacao_ataque == "chifres" else 0.0
 		var avancar_cabeca := 0.0
 		if animacao_mordida and _tempo_impacto_especial > 0.0:
-			avancar_cabeca = pulso_especial * 7.5 * _multiplicador_parte_visual(["cabeca", "mandibula", "maxilar"])
+			avancar_cabeca = _obter_curva_corporal_ataque(fase_especial) * 7.5 * _multiplicador_parte_visual(["cabeca", "mandibula", "maxilar"])
 		elif animacao_investida and _tempo_impacto_especial > 0.0:
-			avancar_cabeca = pulso_especial * 4.0 * _multiplicador_parte_visual(["cabeca", "chifres", "mandibula"])
+			avancar_cabeca = _obter_envelope_corporal_ataque(fase_especial) * 4.0 * _multiplicador_parte_visual(["cabeca", "chifres", "mandibula"])
 		var cabeca := Vector2(7.0 + avancar_cabeca, -5.0 + abaixar_cabeca)
 		draw_line(Vector2(2, -2), cabeca + Vector2(-1, 1), contorno, 3.2)
 		draw_line(Vector2(2, -2), cabeca + Vector2(-1, 1), cor.darkened(0.14), 2.0)
@@ -703,6 +703,20 @@ func _obter_progresso_impacto_especial() -> float:
 	if _tempo_impacto_especial <= 0.0 or _duracao_impacto_especial <= 0.0:
 		return 0.0
 	return 1.0 - clampf(_tempo_impacto_especial / _duracao_impacto_especial, 0.0, 1.0)
+
+## Curva corporal em três atos: recolhimento, golpe e recuperação.
+## Retorna deslocamento assinado para que cada articulação tenha trajetória própria.
+func _obter_curva_corporal_ataque(progresso: float) -> float:
+	var p := clampf(progresso, 0.0, 1.0)
+	if p < 0.24:
+		return -smoothstep(0.0, 0.24, p)
+	if p < 0.58:
+		return lerpf(-1.0, 1.0, smoothstep(0.24, 0.58, p))
+	return lerpf(1.0, 0.0, smoothstep(0.58, 1.0, p))
+
+## Envelope positivo para compressão/expansão do tronco, separado da direção do golpe.
+func _obter_envelope_corporal_ataque(progresso: float) -> float:
+	return absf(_obter_curva_corporal_ataque(progresso))
 
 ## Partes feridas continuam funcionais, mas com amplitude reduzida.
 ## Partes comprometidas têm movimento limitado; destruídas/amputadas não animam.
