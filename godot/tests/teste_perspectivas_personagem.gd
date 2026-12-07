@@ -55,6 +55,21 @@ func _executar() -> void:
 		_falhar("O impacto crítico não produz reação visual mais intensa.")
 		return
 
+	# Golpes e esquivas precisam produzir poses distintas nos quatro membros.
+	var pose_neutra: Dictionary = PALCO_COMBATE.obter_pose_membros_batalha(0.0, 99.0, 99.0, 0.0, "neutro")
+	var pose_golpe: Dictionary = PALCO_COMBATE.obter_pose_membros_batalha(0.0, 0.24, 99.0, 0.0, "neutro")
+	var pose_suprema: Dictionary = PALCO_COMBATE.obter_pose_membros_batalha(0.0, 99.0, 0.42, 0.0, "neutro")
+	var pose_esquiva: Dictionary = PALCO_COMBATE.obter_pose_membros_batalha(0.0, 99.0, 99.0, 0.0, "esquiva")
+	if is_equal_approx(float(pose_neutra.get("braco_direito", 0.0)), float(pose_golpe.get("braco_direito", 0.0))):
+		_falhar("O golpe não articula o braço de ataque.")
+		return
+	if is_equal_approx(float(pose_neutra.get("perna_esquerda", 0.0)), float(pose_esquiva.get("perna_esquerda", 0.0))):
+		_falhar("A esquiva não altera a postura das pernas.")
+		return
+	if is_equal_approx(float(pose_neutra.get("braco_esquerdo", 0.0)), float(pose_suprema.get("braco_esquerdo", 0.0))):
+		_falhar("A Suprema não produz uma pose corporal própria.")
+		return
+
 	var combinacoes := 0
 	for raca_id in CATALOGO.RACAS.keys():
 		for sexo_id in ["masculino", "feminino"]:
