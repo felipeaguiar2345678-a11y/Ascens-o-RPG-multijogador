@@ -267,10 +267,6 @@ func _desenhar_geografia(centro: Vector2, raio: float, escala: float, pan: Vecto
 		var textura := _obter_textura_terreno_continente(id_continente)
 		_desenhar_poligono_geografico(pontos_mundo, centro, escala, pan, textura, continente["cor"], 0.94, "continente_" + id_continente)
 
-	for regiao in Geometria.obter_regioes_bioma():
-		var pontos_regiao: PackedVector2Array = regiao.get("pontos", PackedVector2Array())
-		var id_regiao := str(regiao.get("id", "bioma"))
-		_desenhar_poligono_geografico(pontos_regiao, centro, escala, pan, TEXTURA_DESERTO_ANCESTRAL, Color("#b18a55"), 0.96, "bioma_" + id_regiao)
 
 	# Contorno cartográfico em camadas: rocha, areia, água rasa e espuma.
 	for continente in continentes:
@@ -296,54 +292,15 @@ func _desenhar_geografia(centro: Vector2, raio: float, escala: float, pan: Vecto
 	])
 	_desenhar_rio_mapeado(rio, centro, escala, pan, raio, maxf(1.1, escala * 15.0))
 
-	# Cada trilha termina dentro do próprio continente; nenhuma estrada cruza o Mar Eterno.
-	var estrada_principal := PackedVector2Array([
-		Vector2(1190, 1520), Vector2(1130, 1380), Vector2(1050, 1250),
-		Vector2(1110, 1120), Vector2(1260, 1010)
-	])
-	var estrada_oeste := PackedVector2Array([
-		Vector2(900, 1340), Vector2(790, 1380), Vector2(700, 1430)
-	])
-	var estrada_norte := PackedVector2Array([
-		Vector2(1400, 710), Vector2(1435, 695), Vector2(1470, 680)
-	])
-	var estrada_leste_imperio := PackedVector2Array([
-		Vector2(1260, 1010), Vector2(1450, 1050), Vector2(1600, 1190), Vector2(1685, 1350)
-	])
-	var estrada_leste_sombras := PackedVector2Array([
-		Vector2(1785, 1350), Vector2(1900, 1450), Vector2(2030, 1600)
-	])
-	var estrada_sul_imperio := PackedVector2Array([
-		Vector2(1190, 1520), Vector2(1260, 1660), Vector2(1320, 1800)
-	])
-	var estrada_sul_central := PackedVector2Array([
-		Vector2(1400, 1950), Vector2(1480, 2040)
-	])
-	_desenhar_caminho_mapeado(estrada_principal, centro, escala, pan, raio, COR_ESTRADA, maxf(1.0, escala * 10.0))
-	_desenhar_caminho_mapeado(estrada_oeste, centro, escala, pan, raio, COR_ESTRADA, maxf(0.9, escala * 8.0))
-	_desenhar_caminho_mapeado(estrada_norte, centro, escala, pan, raio, COR_ESTRADA, maxf(0.9, escala * 7.0))
-	_desenhar_caminho_mapeado(estrada_leste_imperio, centro, escala, pan, raio, COR_ESTRADA, maxf(1.0, escala * 18.0))
-	_desenhar_caminho_mapeado(estrada_leste_sombras, centro, escala, pan, raio, COR_ESTRADA, maxf(1.0, escala * 18.0))
-	_desenhar_caminho_mapeado(estrada_sul_imperio, centro, escala, pan, raio, COR_ESTRADA, maxf(1.0, escala * 18.0))
-	_desenhar_caminho_mapeado(estrada_sul_central, centro, escala, pan, raio, COR_ESTRADA, maxf(1.0, escala * 18.0))
 
 	_desenhar_ponto_mapa(Vector2(1260, 1010), centro, escala, pan, raio, Color("#e8c47c"), 6.0, "")
 	_desenhar_ponto_mapa(Vector2(1190, 1520), centro, escala, pan, raio, Color("#b5d78d"), 5.0, "")
 	_desenhar_ponto_mapa(Vector2(1370, 1510), centro, escala, pan, raio, Color("#80c8d7"), 4.0, "")
 	if completo:
-		_desenhar_ponto_mapa(Vector2(1600, 350), centro, escala, pan, raio, Color("#d96b55"), 5.5, "")
-		_desenhar_ponto_mapa(Vector2(1200, 270), centro, escala, pan, raio, Color("#d7c58f"), 4.5, "")
-		_desenhar_ponto_mapa(Vector2(1530, 820), centro, escala, pan, raio, Color("#6db4a9"), 4.0, "")
-		_rotulo_mapa("MONTANHAS GÉLIDAS", Vector2(1380, 565), centro, escala, pan, raio, Color("#e3edf0"))
 		_rotulo_mapa("FLORESTA ARCANA", Vector2(550, 1120), centro, escala, pan, raio, Color("#e0e8c7"))
-		_rotulo_mapa("DESERTO ANCESTRAL", Vector2(680, 1570), centro, escala, pan, raio, Color("#f0d09b"))
-		_rotulo_mapa("IMPÉRIO", Vector2(1510, 1500), centro, escala, pan, raio, Color("#f8e4b7"))
-		_rotulo_mapa("REGIÃO DAS SOMBRAS", Vector2(1870, 1300), centro, escala, pan, raio, Color("#e1d8ec"))
-		_rotulo_mapa("REGIÃO CENTRAL", Vector2(1310, 2035), centro, escala, pan, raio, Color("#e0e8c7"))
-		_rotulo_mapa("ARENA", Vector2(1200, 270), centro, escala, pan, raio, Color("#f1dfa9"))
-		_rotulo_mapa("LAGO AURÉLIA", Vector2(1540, 920), centro, escala, pan, raio, Color("#d2edf0"))
 		_rotulo_mapa("AURÉLIA", Vector2(1180, 1080), centro, escala, pan, raio, Color("#f8e4b7"))
 		_rotulo_mapa("CLAREIRA INICIAL", Vector2(1100, 1730), centro, escala, pan, raio, Color("#e5efc9"))
+		_rotulo_mapa("LAGO AURÉLIA", Vector2(1540, 920), centro, escala, pan, raio, Color("#d2edf0"))
 
 	if is_instance_valid(jogador):
 		var pos := _projetar(jogador.global_position, centro, escala, pan)
@@ -374,31 +331,7 @@ func _desenhar_marcas_cartograficas(centro: Vector2, raio: float) -> void:
 
 
 func _desenhar_motivos_biomas(centro: Vector2, escala: float, pan: Vector2, raio: float) -> void:
-	# Cordilheira principal: uma espinha de rocha contínua une picos e contrafortes.
-	var espinha_montanhas := PackedVector2Array([
-		Vector2(990, 600), Vector2(1090, 540), Vector2(1195, 500),
-		Vector2(1305, 535), Vector2(1415, 470), Vector2(1515, 505),
-		Vector2(1610, 550), Vector2(1715, 600)
-	])
-	_desenhar_linha_geografica(espinha_montanhas, centro, escala, pan, Color("#536d75", 0.78), maxf(2.2, escala * 42.0))
-	_desenhar_linha_geografica(espinha_montanhas, centro, escala, pan, Color("#a8bdba", 0.52), maxf(1.0, escala * 15.0))
-	for mundo in [
-		Vector2(1010, 575), Vector2(1100, 520), Vector2(1205, 430),
-		Vector2(1305, 500), Vector2(1410, 410), Vector2(1510, 460),
-		Vector2(1610, 520), Vector2(1700, 565)
-	]:
-		_desenhar_montanha_cartografica(mundo, centro, escala, pan, raio)
-
-	# Floresta Arcana: três bosques irregulares, em vez de árvores igualmente espaçadas.
-	for mundo in [
-		Vector2(315, 930), Vector2(365, 885), Vector2(420, 955), Vector2(350, 1015), Vector2(445, 1045),
-		Vector2(525, 900), Vector2(585, 950), Vector2(645, 910), Vector2(620, 1005), Vector2(700, 1050),
-		Vector2(735, 1150), Vector2(795, 1205), Vector2(745, 1280), Vector2(660, 1245), Vector2(575, 1310),
-		Vector2(1080, 1120), Vector2(1550, 1190), Vector2(1540, 1570)
-	]:
-		_desenhar_arvore_cartografica(mundo, centro, escala, pan, raio, false)
-
-	# Cursos de água interiores alimentam a floresta e os vales do Império.
+	# Apenas marcos naturais da região inicial são exibidos no mapa.
 	var riacho_floresta := PackedVector2Array([
 		Vector2(300, 850), Vector2(350, 925), Vector2(330, 1000),
 		Vector2(385, 1080), Vector2(375, 1160), Vector2(425, 1235),
@@ -410,50 +343,16 @@ func _desenhar_motivos_biomas(centro: Vector2, escala: float, pan: Vector2, raio
 	])
 	_desenhar_rio_mapeado(riacho_floresta, centro, escala, pan, raio, maxf(0.8, escala * 6.0))
 	_desenhar_rio_mapeado(riacho_imperial, centro, escala, pan, raio, maxf(0.8, escala * 6.0))
-
-	# Um braço curto liga o Lago Aurélia ao vale principal, como nascente natural.
 	var saida_lago := PackedVector2Array([
 		Vector2(1530, 820), Vector2(1545, 900), Vector2(1530, 970), Vector2(1510, 1090)
 	])
 	_desenhar_rio_mapeado(saida_lago, centro, escala, pan, raio, maxf(0.8, escala * 5.5))
-
-	# Colinas suaves: curvas de nível discretas dão volume sem poluir o mapa.
-	var colinas_ocidente := PackedVector2Array([
+	var colinas_floresta := PackedVector2Array([
 		Vector2(250, 1360), Vector2(355, 1325), Vector2(465, 1345), Vector2(575, 1318), Vector2(675, 1350)
 	])
-	var colinas_centrais := PackedVector2Array([
-		Vector2(980, 1990), Vector2(1100, 1950), Vector2(1230, 1965), Vector2(1360, 1940), Vector2(1510, 1975)
-	])
-	_desenhar_linha_geografica(colinas_ocidente, centro, escala, pan, Color("#b5c28a", 0.42), maxf(0.7, escala * 3.2))
-	_desenhar_linha_geografica(colinas_centrais, centro, escala, pan, Color("#c6c48a", 0.38), maxf(0.7, escala * 3.0))
-
-	# Dunas seguem a faixa sul-oeste do continente, sem atravessar a costa.
-	var duna_1 := PackedVector2Array([Vector2(300, 1620), Vector2(420, 1592), Vector2(550, 1610), Vector2(690, 1582), Vector2(820, 1604)])
-	var duna_2 := PackedVector2Array([Vector2(280, 1690), Vector2(410, 1665), Vector2(540, 1684), Vector2(690, 1658), Vector2(820, 1675)])
-	var duna_3 := PackedVector2Array([Vector2(365, 1760), Vector2(500, 1738), Vector2(640, 1754), Vector2(760, 1735)])
-	for duna in [duna_1, duna_2, duna_3]:
-		var pontos_tela := PackedVector2Array()
-		for ponto in duna:
-			pontos_tela.append(_projetar(ponto, centro, escala, pan))
-		draw_polyline(pontos_tela, Color("#f0d39a", 0.52), maxf(0.8, escala * 4.0), true)
-		draw_polyline(pontos_tela, Color("#72553c", 0.26), maxf(0.5, escala * 1.4), true)
-
-	# Cactos e dunas identificam o Deserto Ancestral sem invadir as praias.
-	for mundo in [Vector2(370, 1650), Vector2(560, 1800), Vector2(790, 1635)]:
-		_desenhar_cacto_cartografico(mundo, centro, escala, pan, raio)
-
-	# Cristais e rochas de obsidiana marcam a Região das Sombras.
-	for mundo in [Vector2(1900, 1030), Vector2(2070, 1190), Vector2(1980, 1480), Vector2(1855, 1640), Vector2(2140, 1360)]:
-		_desenhar_cristal_cartografico(mundo, centro, escala, pan, raio)
-
-	# Aurélia: castelo central, aldeias e campos de cultivo.
+	_desenhar_linha_geografica(colinas_floresta, centro, escala, pan, Color("#b5c28a", 0.42), maxf(0.7, escala * 3.2))
 	for mundo in [Vector2(1085, 1370), Vector2(1530, 1500), Vector2(1460, 1120)]:
 		_desenhar_arvore_cartografica(mundo, centro, escala, pan, raio, true)
-
-	# Região Central: três bosques e um vulcão, mantendo o relevo distante da clareira.
-	for mundo in [Vector2(955, 2010), Vector2(1110, 2120), Vector2(1580, 2070)]:
-		_desenhar_arvore_cartografica(mundo, centro, escala, pan, raio, false)
-	_desenhar_vulcao_cartografico(Vector2(1430, 2045), centro, escala, pan, raio)
 
 
 func _desenhar_montanha_cartografica(mundo: Vector2, centro: Vector2, escala: float, pan: Vector2, raio: float) -> void:
