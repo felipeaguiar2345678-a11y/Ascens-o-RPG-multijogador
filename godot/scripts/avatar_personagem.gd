@@ -8,16 +8,29 @@ var aparencia_id := ""
 var equipamentos: Dictionary = {}
 var _tempo_animacao := 0.0
 var _intensidade_movimento := 0.0
+## Orientação cardinal persistente do ator no mapa.
+var direcao_atual := "frente"
 const APRESENTACAO_ARMA = preload("res://scripts/apresentacao_arma.gd")
 var _apresentacao_arma: Node2D
 
 func definir_movimento(intensidade: float, direcao: Vector2 = Vector2.ZERO) -> void:
 	_intensidade_movimento = clampf(intensidade, 0.0, 1.0)
-	if direcao.x != 0.0:
-		scale.x = absf(scale.x) * (-1.0 if direcao.x < 0.0 else 1.0)
-	if is_instance_valid(_apresentacao_arma) and direcao.length_squared() > 0.0:
-		var orientacao := "frente" if direcao.y > 0.25 else "costas" if direcao.y < -0.25 else "esquerda" if direcao.x < 0.0 else "direita"
-		_apresentacao_arma.definir_direcao(orientacao)
+	if direcao.length_squared() > 0.0001:
+		# O eixo dominante evita alternância instável nas diagonais.
+		if absf(direcao.x) > absf(direcao.y):
+			direcao_atual = "esquerda" if direcao.x < 0.0 else "direita"
+		else:
+			direcao_atual = "costas" if direcao.y < 0.0 else "frente"
+	if direcao_atual == "esquerda":
+		scale.x = -absf(scale.x)
+	elif direcao_atual == "direita":
+		scale.x = absf(scale.x)
+	if is_instance_valid(_apresentacao_arma):
+		_apresentacao_arma.definir_direcao(direcao_atual)
+
+
+func obter_direcao_atual() -> String:
+	return direcao_atual
 
 
 func _process(delta: float) -> void:
