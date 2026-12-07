@@ -346,7 +346,30 @@ func _initialize() -> void:
 	if str(decisao_lado.get("estado", "")) != "protegendo_ferimento":
 		_falhar("Um dragão com asa ferida deve reposicionar-se para proteger o lado comprometido.")
 		return
-	print("ANIMACOES_CORPORAIS_OK: anatomia, apoio, voo, alcance aéreo, quedas e tática de ferimentos.")
+	# A marcha visual denuncia o lado lesionado e perde ritmo conforme os apoios desaparecem.
+	var ator_marcha := VisualCriatura.new()
+	ator_marcha.configurar({
+		"id":"fera_marcha_teste","especieId":"fera","tipoCorpo":"quadrupede",
+		"estadoAnatomicoPartes":{"perna_traseira_esquerda":{"estado":"ferido"}}
+	})
+	var marcha_ferida: Dictionary = ator_marcha.call("_obter_perfil_locomocao_visual")
+	if float(marcha_ferida.get("frequencia", 9.0)) >= 9.0 or float(marcha_ferida.get("mancar", 0.0)) <= 0.0 or str(marcha_ferida.get("ladoFerido", "")) != "esquerdo":
+		_falhar("A marcha deve desacelerar e mancar do lado da perna ferida.")
+		return
+	ator_marcha.configurar({
+		"id":"fera_marcha_teste","especieId":"fera","tipoCorpo":"quadrupede",
+		"comportamento":"recuando_ferido",
+		"estadoAnatomicoPartes":{
+			"perna_traseira_esquerda":{"estado":"amputado"},
+			"perna_dianteira_direita":{"estado":"destruido"}
+		}
+	})
+	var marcha_grave: Dictionary = ator_marcha.call("_obter_perfil_locomocao_visual")
+	if float(marcha_grave.get("frequencia", 9.0)) >= float(marcha_ferida.get("frequencia", 9.0)) or int(marcha_grave.get("pernasInutilizadas", 0)) != 2:
+		_falhar("Perder dois apoios deve produzir uma marcha ainda mais lenta e instável.")
+		return
+	ator_marcha.free()
+	print("ANIMACOES_CORPORAIS_OK: anatomia, apoio, voo, alcance aéreo, quedas, tática e marcha ferida.")
 
 	quit(0)
 
