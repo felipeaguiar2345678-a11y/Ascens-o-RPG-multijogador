@@ -60,7 +60,7 @@ func _process(delta: float) -> void:
 	var passo := sin(_tempo_animacao * 13.0)
 	position.y = -absf(passo) * 1.7 * _intensidade_movimento + sin(_tempo_animacao * 2.4) * 0.35 * (1.0 - _intensidade_movimento)
 	rotation = sin(_tempo_animacao * 13.0) * 0.035 * _intensidade_movimento
-	_animar_membros_articulados()
+	_animar_membros_articulados(delta)
 	_atualizar_fisica_cabelo(delta)
 
 
@@ -97,10 +97,10 @@ func _criar_membro_articulado(nome: String, origem: Vector2, formas: Array, core
 		parte.polygon = PackedVector2Array(formas[indice])
 		parte.color = cores[indice]
 		junta.add_child(parte)
-	_membros_articulados.append({"no": junta, "fase": fase, "nome": nome})
+	_membros_articulados.append({"no": junta, "fase": fase, "nome": nome, "recuo": 0.0, "velocidade_recuo": 0.0})
 
 
-func _animar_membros_articulados() -> void:
+func _animar_membros_articulados(delta: float) -> void:
 	# Pernas alternam a passada; braços acompanham em oposição, com amplitude
 	# reduzida para manter a leitura da silhueta na câmera superior.
 	var ritmo := 13.0
@@ -123,7 +123,14 @@ func _animar_membros_articulados() -> void:
 		var fase := float(membro.get("fase", 1.0))
 		var nome := str(membro.get("nome", ""))
 		var amplitude := 0.34 if nome.begins_with("Perna") else 0.19
-		junta.rotation = ciclo * fase * amplitude * amplitude_raca
+		var recuo := float(membro.get("recuo", 0.0))
+		var velocidade_recuo := float(membro.get("velocidade_recuo", 0.0))
+		var aceleracao_recuo := -recuo * 24.0 - velocidade_recuo * 8.5
+		velocidade_recuo += aceleracao_recuo * minf(delta, 0.05)
+		recuo += velocidade_recuo * minf(delta, 0.05)
+		membro["recuo"] = recuo
+		membro["velocidade_recuo"] = velocidade_recuo
+		junta.rotation = ciclo * fase * amplitude * amplitude_raca + recuo
 
 func configurar(perfil: Dictionary) -> void:
 	# A configuração pode ser refeita muitas vezes durante a criação (troca de
@@ -541,6 +548,16 @@ func reagir_a_dano(intensidade: float = 1.0, direcao_impacto: Vector2 = Vector2.
 		direcao = Vector2(0.0, 1.0)
 	_impulso_cabelo += direcao * (2.8 + forca * 4.2)
 	_velocidade_cabelo += direcao * (1.5 + forca * 2.5)
+	# O impacto também desloca braços e pernas com respostas diferentes;
+	# a mola amortecida evita que o corpo pareça rígido ao receber dano.
+	for indice in range(_membros_articulados.size()):
+		var membro: Dictionary = _membros_articulados[indice]
+		var nome := str(membro.get("nome", ""))
+		var lado := -1.0 if nome.ends_with("Esquerda") else 1.0
+		var peso := 0.72 if nome.begins_with("Braco") else 0.38
+		var sentido := direcao.x * lado + direcao.y * (1.0 if nome.begins_with("Perna") else -0.55)
+		membro["velocidade_recuo"] = float(membro.get("velocidade_recuo", 0.0)) + clampf(sentido, -1.5, 1.5) * peso * (1.8 + forca * 1.2)
+		_membros_articulados[indice] = membro
 
 
 func _criar_fisica_cabelo() -> void:
