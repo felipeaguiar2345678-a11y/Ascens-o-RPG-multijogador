@@ -11,9 +11,9 @@ const IdentidadeOnePiece = preload("res://scripts/sistema_identidade_armas_one_p
 const CATALOGO_VISUAL := {
 	"kikoku": {"inventario":"res://assets/armas_one_piece/kikoku.svg","equipada":"res://assets/armas_one_piece/kikoku.svg","escala":1.45},
 	"gryphon": {"inventario":"res://assets/armas_one_piece/gryphon.svg","equipada":"res://assets/armas_one_piece/gryphon.svg","escala":1.2},
-	"wado_ichimonji": {"inventario":"res://assets/equipamentos/wado_ichimonji.svg","equipada":"res://assets/equipamentos/wado_ichimonji.svg","escala":0.23},
-	"sandai_kitetsu": {"inventario":"res://assets/equipamentos/sandai_kitetsu.svg","equipada":"res://assets/equipamentos/sandai_kitetsu.svg","escala":0.23},
-	"enma": {"inventario":"res://assets/equipamentos/enma.svg","equipada":"res://assets/equipamentos/enma.svg","escala":0.23},
+	"wado_ichimonji": {"inventario":"res://assets/armas_one_piece/wado_ichimonji.svg","equipada":"res://assets/armas_one_piece/wado_ichimonji.svg","escala":0.23},
+	"sandai_kitetsu": {"inventario":"res://assets/armas_one_piece/sandai_kitetsu.svg","equipada":"res://assets/armas_one_piece/sandai_kitetsu.svg","escala":0.23},
+	"enma": {"inventario":"res://assets/armas_one_piece/enma.svg","equipada":"res://assets/armas_one_piece/enma.svg","escala":0.23},
 	"murakumogiri": {"inventario":"res://assets/armas_one_piece/murakumogiri.svg","equipada":"res://assets/armas_one_piece/murakumogiri.svg","escala":2.25},
 	"tripla_katana": {"inventario":"res://assets/armas_one_piece/tripla_katana.svg","equipada":"res://assets/armas_one_piece/tripla_katana.svg","escala":1.3}
 }
