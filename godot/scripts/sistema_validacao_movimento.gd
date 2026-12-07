@@ -54,7 +54,7 @@ static func _dentro_dos_limites(posicao: Vector2, limites: Vector2, limite_circu
 		and posicao.x <= limites.x
 		and posicao.y <= limites.y
 	)
-	return dentro_retangulo and (not limite_circular or Geometria.dentro_do_limite_circular(posicao)) and (not exigir_terra or Geometria.dentro_do_continente(posicao, 8.0))
+	return dentro_retangulo and (not limite_circular or Geometria.dentro_do_limite_circular(posicao)) and (not exigir_terra or Geometria.posicao_na_mini_versao(posicao, 8.0))
 
 static func _vetor_finito(valor: Vector2) -> bool:
 	return is_finite(valor.x) and is_finite(valor.y)
