@@ -1968,13 +1968,14 @@ class FragmentoAnatomicoVisual extends Node2D:
 func _desenhar_mecha_batalha(origem: Vector2, raiz: Vector2, comprimento: float, angulo: float, cor: Color, escala: float) -> void:
 	var eixo := Vector2(0.0, comprimento).rotated(angulo)
 	var perpendicular := Vector2(1.35, 0.0).rotated(angulo)
-	var pontos := PackedVector2Array([
+	var locais := [
 		raiz - perpendicular,
 		raiz + eixo * 0.52 - perpendicular * 0.72,
 		raiz + eixo,
 		raiz + eixo * 0.52 + perpendicular * 0.72,
 		raiz + perpendicular
-	])
-	draw_set_transform(origem, 0.0, Vector2.ONE * escala)
+	]
+	var pontos := PackedVector2Array()
+	for ponto in locais:
+		pontos.append(origem + ponto * escala)
 	draw_colored_polygon(pontos, cor)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
