@@ -1152,8 +1152,37 @@ func registrar_sobrevivencia_combate(grupo_id: String, individuo_id: String, enc
 				memoria_membro.append(novo_relato)
 		membro["memoriaAmeacasJogadores"] = memoria_membro.slice(maxi(0, memoria_membro.size() - 20))
 		individuos[indice_membro] = membro
+	# O próprio sobrevivente registra as regiões feridas como experiência direta.
+	# A memória persiste mesmo depois da recuperação física, mas não altera anatomia nem HP.
+	if not partes_feridas_observaveis.is_empty():
+		var aprendizado_individual: Array = alvo.get("aprendizadoAnatomicoIndividual", []).duplicate(true) if alvo.get("aprendizadoAnatomicoIndividual", []) is Array else []
+		for parte_observada in partes_feridas_observaveis:
+			var indice_memoria := -1
+			for i in range(aprendizado_individual.size()):
+				if str(aprendizado_individual[i].get("parteId", "")) == parte_observada:
+					indice_memoria = i
+					break
+			var memoria_parte := {
+				"parteId":parte_observada,
+				"encontros":1,
+				"ultimaExperienciaUnix":instante,
+				"origemAprendizado":"experiencia_direta",
+				"confianca":1.0
+			}
+			if indice_memoria >= 0:
+				var memoria_anterior: Dictionary = aprendizado_individual[indice_memoria]
+				memoria_parte["encontros"] = mini(99, int(memoria_anterior.get("encontros", 0)) + 1)
+				memoria_parte["primeiraExperienciaUnix"] = int(memoria_anterior.get("primeiraExperienciaUnix", memoria_anterior.get("ultimaExperienciaUnix", instante)))
+			else:
+				memoria_parte["primeiraExperienciaUnix"] = instante
+				aprendizado_individual.append(memoria_parte)
+			if indice_memoria >= 0:
+				aprendizado_individual[indice_memoria] = memoria_parte
+		alvo["aprendizadoAnatomicoIndividual"] = aprendizado_individual.slice(maxi(0, aprendizado_individual.size() - 12))
 	var personalidade: Dictionary = alvo.get("personalidadeIndividual", {}).duplicate(true) if alvo.get("personalidadeIndividual", {}) is Dictionary else {}
 	personalidade["agressividade"] = clampf(float(personalidade.get("agressividade", 1.0)) + 0.08, 0.70, 1.50)
+	if not partes_feridas_observaveis.is_empty():
+		personalidade["prudencia"] = clampf(float(personalidade.get("prudencia", 1.0)) + 0.04, 0.70, 1.50)
 	alvo["personalidadeIndividual"] = personalidade
 	alvo["estadoEmocional"] = "furioso" if possui_ferimento else "hostil"
 	alvo["raivaContraJogadores"] = clampf(float(alvo.get("raivaContraJogadores", 0.0)) + 0.25, 0.0, 1.0)
@@ -3178,7 +3207,10 @@ func _criar_individuo(grupo: Dictionary, criatura: Dictionary, rng: RandomNumber
 	) if filhote else []
 	var aprendizado_defensivo_herdado := SISTEMA_COMPORTAMENTO.selecionar_aprendizado_defensivo_herdado(
 		grupo.get("memoriaEcologica", []), agora_heranca
+	)	var aprendizado_anatomico_herdado := SISTEMA_COMPORTAMENTO.selecionar_aprendizado_anatomico_herdado(
+		grupo.get("individuos", []), agora_heranca
 	) if filhote else []
+ if filhote else []
 	var individuo_id := str(grupo.get("grupoId", "grupo")) + "_ind_" + str(numero)
 	var rituais_preferidos := ["dança_de_aproximacao", "oferta_de_alimento", "canto_de_pareamento", "exibicao_de_territorio"]
 	var semente_ritual := absi(hash(individuo_id + ":ritual:" + str(grupo.get("culturaGrupo", {}).get("perfilEspecie", {}).get("especieId", ""))))
@@ -3208,6 +3240,7 @@ func _criar_individuo(grupo: Dictionary, criatura: Dictionary, rng: RandomNumber
 		"faseVida":"filhote" if filhote else "adulto",
 		"aprendizadoHerdado":aprendizado_herdado,
 		"aprendizadoDefensivoHerdado":aprendizado_defensivo_herdado,
+		"aprendizadoAnatomicoHerdado":aprendizado_anatomico_herdado,
 		"tradicoesCulturaisHerdadas":grupo.get("culturaGrupo", {}).get("tradicoes", []).duplicate(true),
 		"rivalidadesHerdadas":grupo.get("culturaGrupo", {}).get("rivalidadesHereditarias", []).duplicate(true),
 		"perfilCulturalHerdado":grupo.get("culturaGrupo", {}).get("perfilEspecie", {}).duplicate(true),
