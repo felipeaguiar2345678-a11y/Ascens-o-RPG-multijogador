@@ -7637,6 +7637,9 @@ func _lista_visual_individuos_grupos() -> Array:
 func _atualizar_intencoes_caca_jogadores(grupo: Dictionary, agora_unix: int) -> Dictionary:
 	if grupo.is_empty() or _jogadores_no_mundo.is_empty():
 		return grupo
+	var formacao_ativa: Dictionary = grupo.get("formacaoTatica", {}) if grupo.get("formacaoTatica", {}) is Dictionary else {}
+	if not formacao_ativa.is_empty() and int(formacao_ativa.get("expiraUnix", 0)) >= agora_unix:
+		return grupo
 	var especie_id := str(grupo.get("especieId", ""))
 	var especie := _repositorio_criaturas.obter_criatura(especie_id)
 	if especie.is_empty():
@@ -7656,6 +7659,15 @@ func _atualizar_intencoes_caca_jogadores(grupo: Dictionary, agora_unix: int) -> 
 		var posicao_criatura := Vector2(float(posicao_dados.get("x", -10000.0)), float(posicao_dados.get("y", -10000.0)))
 		if posicao_criatura.x < 0.0 or posicao_criatura.y < 0.0:
 			continue
+		var caca_anterior: Dictionary = individuo.get("cacaJogador", {}) if individuo.get("cacaJogador", {}) is Dictionary else {}
+		var configuracao_caca: Dictionary = ecologia.get("cacaJogadores", {}) if ecologia.get("cacaJogadores", {}) is Dictionary else {}
+		var duracao_maxima_caca := clampi(int(configuracao_caca.get("duracaoMaximaPerseguicao", 45)), 10, 120)
+		if not caca_anterior.is_empty() and agora_unix - int(caca_anterior.get("iniciadoUnix", agora_unix)) >= duracao_maxima_caca:
+			individuo["bloqueioCacaUid"] = str(caca_anterior.get("uidAlvo", ""))
+			individuo["bloqueioCacaAteUnix"] = agora_unix + 30
+			individuo.erase("cacaJogador")
+			caca_anterior.clear()
+			mudou = true
 		var melhor_decisao: Dictionary = {}
 		var melhor_uid := ""
 		var melhor_posicao := Vector2.ZERO
@@ -7668,6 +7680,8 @@ func _atualizar_intencoes_caca_jogadores(grupo: Dictionary, agora_unix: int) -> 
 			if not _uid_por_peer.has(peer_id) or not _perfil_por_peer.has(peer_id) or _peer_em_combate_ativo(peer_id) or _peer_esta_em_interior(peer_id):
 				continue
 			var uid := str(_uid_por_peer.get(peer_id, ""))
+			if str(individuo.get("bloqueioCacaUid", "")) == uid and int(individuo.get("bloqueioCacaAteUnix", 0)) > agora_unix:
+				continue
 			var geracao := int(_geracao_sessao_por_peer.get(peer_id, -1))
 			if uid.is_empty() or not _sessao_peer_ativa(peer_id, uid, geracao):
 				continue
@@ -7707,8 +7721,6 @@ func _atualizar_intencoes_caca_jogadores(grupo: Dictionary, agora_unix: int) -> 
 			melhor_posicao = posicao_jogador
 		if not melhor_decisao.is_empty():
 			var estado_caca := str(melhor_decisao.get("estado", "perseguindo"))
-			var caca_anterior: Dictionary = individuo.get("cacaJogador", {}) if individuo.get("cacaJogador", {}) is Dictionary else {}
-			var configuracao_caca: Dictionary = ecologia.get("cacaJogadores", {}) if ecologia.get("cacaJogadores", {}) is Dictionary else {}
 			var novo_estado := {
 				"estado":estado_caca,
 				"uidAlvo":melhor_uid,
