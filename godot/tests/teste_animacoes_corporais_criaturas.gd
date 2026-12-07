@@ -252,6 +252,9 @@ func _initialize() -> void:
 	if not is_instance_valid(ator_voo) or ator_voo.visible:
 		_falhar("Criatura fora da arena não pode continuar desenhada como alvo visível.")
 		return
+	if str(ator_voo.get("_perfil_voo_visual", "")) != "dragao":
+		_falhar("O ator compartilhado deve reconhecer o perfil de dragão para articular suas asas.")
+		return
 	dragao_fora["estadoVoo"] = voo.RETORNANDO
 	palco_voo.configurar_grupo({"nome":"Herói"}, [dragao_fora])
 	if not ator_voo.visible or not is_equal_approx(float(ator_voo.get("_altitude_voo_visual")), 1.0):
