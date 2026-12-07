@@ -667,7 +667,7 @@ func avancar_perseguicoes(delta_segundos: float, agora_unix: int, recuperar_offl
 			houve_mudanca = true
 			continue
 		var presa: Dictionary = grupos[alvo_id]
-		predador = _adaptar_predador_a_resposta_presa(predador, presa, agora_unix)
+		predador = _adaptar_predador_a_resposta_presa(predador, presa, agora_unix, predador_id)
 		predador = _reorganizar_papeis_caca(predador, alvo_id, agora_unix)
 		var delta_perseguicao := delta_segundos
 		if recuperar_offline:
@@ -1064,14 +1064,11 @@ func reagir_ameaca_ecologica(grupo_presa_id: String, grupo_predador_id: String, 
 
 ## O predador registra uma contra-tática observada e muda a formação sem repetir a mesma reação.
 ## Cada reação da presa só é processada uma vez, mesmo com vários ticks de perseguição.
-func _adaptar_predador_a_resposta_presa(predador_original: Dictionary, presa: Dictionary, agora_unix: int) -> Dictionary:
+func _adaptar_predador_a_resposta_presa(predador_original: Dictionary, presa: Dictionary, agora_unix: int, grupo_predador_id: String) -> Dictionary:
 	var predador: Dictionary = predador_original.duplicate(true)
 	var reacao: Dictionary = presa.get("reacaoAmeacaAtual", {})
-	if str(reacao.get("grupoPredadorId", "")) != str(predador.get("grupoId", predador.get("id", ""))) and str(reacao.get("grupoPredadorId", "")) != str(predador.get("grupoAlvoPredadorId", "")):
-		# O vínculo definitivo é validado pelo identificador do grupo no registro da perseguição.
-		var perseguicao_vinculo: Dictionary = predador.get("perseguicaoAtual", {})
-		if str(reacao.get("grupoPredadorId", "")) != str(perseguicao_vinculo.get("grupoPredadorId", "")):
-			return predador
+	if str(reacao.get("grupoPredadorId", "")) != grupo_predador_id:
+		return predador
 	var contra_tatica := str(reacao.get("contratativaAprendida", ""))
 	var horario_reacao := int(reacao.get("horarioUnix", 0))
 	var perseguicao: Dictionary = predador.get("perseguicaoAtual", {})
