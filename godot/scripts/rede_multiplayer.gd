@@ -7750,6 +7750,9 @@ func _atualizar_intencoes_caca_jogadores(grupo: Dictionary, agora_unix: int) -> 
 	if percepcao.is_empty():
 		return grupo
 	var individuos: Array = grupo.get("individuos", []).duplicate(true)
+	var resposta_alerta := _avaliar_alerta_tatico_grupo(grupo, especie, individuos, agora_unix)
+	if not resposta_alerta.is_empty():
+		return resposta_alerta.get("grupo", grupo)
 	var mudou := false
 	var marcas_ativas := SISTEMA_SERPENTE_MUNDO.obter_marcas_destruicao_ativas(_estado_serpente_mundo, agora_unix)
 	for indice in range(individuos.size()):
@@ -7844,6 +7847,110 @@ func _atualizar_intencoes_caca_jogadores(grupo: Dictionary, agora_unix: int) -> 
 	if mudou:
 		grupo["individuos"] = individuos
 	return grupo
+
+
+
+## Um alerta indireto observado por um membro vira formação defensiva no servidor.
+## Não cria perseguição: a decisão usa percepção real, sessão autenticada e região válida.
+func _avaliar_alerta_tatico_grupo(grupo: Dictionary, especie: Dictionary, individuos: Array, agora_unix: int) -> Dictionary:
+	if grupo.is_empty() or especie.is_empty() or individuos.is_empty():
+		return {}
+	var ecologia: Dictionary = especie.get("ecologia", {}) if especie.get("ecologia", {}) is Dictionary else {}
+	var percepcao: Dictionary = ecologia.get("percepcaoJogador", {}) if ecologia.get("percepcaoJogador", {}) is Dictionary else {}
+	if percepcao.is_empty():
+		return {}
+	var melhor_uid := ""
+	var melhor_posicao := Vector2.ZERO
+	var menor_distancia := INF
+	var marcas_ativas := SISTEMA_SERPENTE_MUNDO.obter_marcas_destruicao_ativas(_estado_serpente_mundo, agora_unix)
+	for peer_var in _jogadores_no_mundo.keys():
+		var peer_id := int(peer_var)
+		if not _uid_por_peer.has(peer_id) or not _perfil_por_peer.has(peer_id) or _peer_em_combate_ativo(peer_id) or _peer_esta_em_interior(peer_id):
+			continue
+		var uid := str(_uid_por_peer.get(peer_id, ""))
+		var geracao := int(_geracao_sessao_por_peer.get(peer_id, -1))
+		if uid.is_empty() or not _sessao_peer_ativa(peer_id, uid, geracao):
+			continue
+		var posicao_jogador: Vector2 = _jogadores_no_mundo[peer_id]
+		var contexto_jogador := SISTEMA_AMBIENTES_MUNDO.obter_contexto(posicao_jogador)
+		if contexto_jogador.is_empty():
+			continue
+		var habitat := str(contexto_jogador.get("habitat", ""))
+		if habitat == "urbano" or posicao_jogador.distance_to(Vector2(1260.0, 1010.0)) <= 230.0 or posicao_jogador.distance_to(Vector2(1190.0, 1543.0)) <= 120.0:
+			continue
+		var encontrou_alerta := false
+		for individuo in individuos:
+			if not (individuo is Dictionary) or not bool(individuo.get("vivo", false)) or bool(individuo.get("domesticado", false)):
+				continue
+			var dados_posicao: Dictionary = individuo.get("posicaoMundo", {}) if individuo.get("posicaoMundo", {}) is Dictionary else {}
+			var posicao_criatura := Vector2(float(dados_posicao.get("x", -10000.0)), float(dados_posicao.get("y", -10000.0)))
+			if posicao_criatura.x < 0.0 or posicao_criatura.y < 0.0:
+				continue
+			var contexto_criatura := SISTEMA_AMBIENTES_MUNDO.obter_contexto(posicao_criatura)
+			if contexto_criatura.is_empty() or str(contexto_criatura.get("ecossistemaId", "")) != str(contexto_jogador.get("ecossistemaId", "")) or str(contexto_criatura.get("bioma", "")) != str(contexto_jogador.get("bioma", "")) or str(contexto_criatura.get("habitat", "")) != habitat:
+				continue
+			var distancia := posicao_criatura.distance_to(posicao_jogador)
+			if distancia >= menor_distancia:
+				continue
+			var exigir_terra := str(contexto_criatura.get("terreno", "terrestre")) != "aquatico"
+			var linha_visao := SISTEMA_COLISOES_MUNDO.trajeto_valido(posicao_criatura, posicao_jogador, true, _estado_serpente_mundo.get("zonaDevastada", {}), marcas_ativas, exigir_terra)
+			var ultimo_movimento_ms := int(_ultimo_pacote_posicao_ms.get(peer_id, 0))
+			var idade_movimento_ms := Time.get_ticks_msec() - ultimo_movimento_ms if ultimo_movimento_ms > 0 else 2147483647
+			var dados_criatura: Dictionary = individuo.duplicate(true)
+			dados_criatura["ecologia"] = ecologia
+			var decisao := SISTEMA_COMPORTAMENTO_CRIATURAS.avaliar_percepcao_jogador(
+				dados_criatura, {"uid":uid},
+				{"distancia":distancia,"linhaVisao":linha_visao,"jogadorFazRuido":idade_movimento_ms <= 1200,"rastroDetectavel":idade_movimento_ms <= 5000,"jogadorNoTerritorio":SISTEMA_MOVIMENTO_GRUPOS.posicao_dentro_do_territorio(grupo, posicao_jogador),"habitat":habitat,"agoraUnix":agora_unix}
+			)
+			if bool(decisao.get("alertaGrupo", false)):
+				encontrou_alerta = true
+				break
+		if encontrou_alerta:
+			melhor_uid = uid
+			melhor_posicao = posicao_jogador
+			menor_distancia = 0.0
+			break
+	if melhor_uid.is_empty():
+		return {}
+	var protegido_id := ""
+	var menor_vitalidade := INF
+	for individuo in individuos:
+		if not (individuo is Dictionary) or not bool(individuo.get("vivo", false)) or bool(individuo.get("domesticado", false)):
+			continue
+		var id_individuo := str(individuo.get("individuoId", ""))
+		if id_individuo.is_empty():
+			continue
+		if str(individuo.get("faseVida", "adulto")) == "filhote":
+			protegido_id = id_individuo
+			break
+		var vida_maxima := maxf(1.0, float(individuo.get("vidaMaxima", individuo.get("atributos", {}).get("vidaMaxima", 1.0))))
+		var vitalidade := clampf(float(individuo.get("vida", vida_maxima)) / vida_maxima, 0.0, 1.0)
+		if vitalidade < menor_vitalidade:
+			menor_vitalidade = vitalidade
+			protegido_id = id_individuo
+	var resposta := SISTEMA_COMPORTAMENTO_CRIATURAS.avaliar_resposta_alerta_grupo(individuos, protegido_id, melhor_posicao, melhor_uid, agora_unix)
+	if not bool(resposta.get("alerta", false)):
+		return {}
+	var territorio: Dictionary = grupo.get("territorio", {}) if grupo.get("territorio", {}) is Dictionary else {}
+	var centro_dados: Dictionary = territorio.get("centro", {}) if territorio.get("centro", {}) is Dictionary else {}
+	var centro_protegido := Vector2(float(centro_dados.get("x", melhor_posicao.x)), float(centro_dados.get("y", melhor_posicao.y)))
+	var raio := clampf(float(territorio.get("raio", 45.0)) * 0.35, 14.0, 48.0)
+	var resultado_grupo := grupo.duplicate(true)
+	resultado_grupo["individuos"] = resposta.get("individuos", individuos)
+	resultado_grupo["formacaoTatica"] = {
+		"tipo":"defesa",
+		"centroAmeaca":{"x":melhor_posicao.x,"y":melhor_posicao.y},
+		"centroProtegido":{"x":centro_protegido.x,"y":centro_protegido.y},
+		"individuoProtegidoId":protegido_id,
+		"vigiaIndividuoId":str(resposta.get("vigiaIndividuoId", "")),
+		"uidAlvo":melhor_uid,
+		"origemAlerta":str(resposta.get("origemAlerta", "relato_grupo")),
+		"raio":raio,
+		"expiraUnix":agora_unix + 8,
+		"concluida":false
+	}
+	resultado_grupo["estadoAlertaAtual"] = "vigilancia_coordenada"
+	return {"grupo":resultado_grupo,"uidAlvo":melhor_uid,"origemAlerta":str(resposta.get("origemAlerta", "relato_grupo"))}
 
 func _atualizar_grupos_selvagens(agora_ms: int) -> void:
 	if agora_ms - _ultima_atualizacao_grupos_ms < INTERVALO_GRUPOS_SELVAJENS_MS:
