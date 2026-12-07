@@ -90,6 +90,28 @@ func _initialize() -> void:
 		_falhar("A transição não pode animar uma chicotada se a cauda já foi amputada.")
 		return
 	emboscada_sem_cauda.queue_free()
+	# A perda de uma pata aracnídea não pode ocultar nem paralisar as demais.
+	var aranha_dados := {
+		"id":"aranha_patas_teste",
+		"especieId":"aranha_teste",
+		"tipoCorpo":"inseto",
+		"estadoAnatomicoPartes":{
+			"pata_1_esquerda":{"estado":"amputado"},
+			"pata_2_esquerda":{"estado":"ferido"}
+		}
+	}
+	var aranha := VisualCriatura.new()
+	aranha.configurar_visual_combate(aranha_dados, 1.0)
+	if not aranha.call("_parte_indisponivel", ["pata_1_esquerda", "perna_1_esquerda"]):
+		_falhar("A pata aracnídea amputada precisa ser reconhecida como indisponível.")
+		return
+	if aranha.call("_parte_indisponivel", ["pata_2_esquerda", "perna_2_esquerda"]):
+		_falhar("A amputação de uma pata não pode bloquear a pata vizinha.")
+		return
+	if aranha.call("_parte_indisponivel", ["pata_3_direita", "perna_3_direita"]):
+		_falhar("As demais patas da aranha devem continuar funcionais.")
+		return
+	aranha.queue_free()
 	print("ANIMACOES_CORPORAIS_OK: mordida, chicotada, emboscada, ferimentos e amputação.")
 	quit(0)
 
