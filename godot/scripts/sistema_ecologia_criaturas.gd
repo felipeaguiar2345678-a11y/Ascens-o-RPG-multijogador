@@ -262,6 +262,17 @@ static func validar_ecologia(ecologia: Variant, especie_id: String = "") -> bool
 	for id_relacionado in vistos_presas:
 		if vistos_predadores.has(id_relacionado):
 			return false
+	var formacao_combate: Variant = ecologia.get("formacaoCombate", null)
+	if formacao_combate != null:
+		if not (formacao_combate is Dictionary):
+			return false
+		var tipo_formacao := str(formacao_combate.get("tipo", "")).strip_edges().to_lower()
+		var minimo_formacao := int(formacao_combate.get("minimo", 0))
+		var maximo_formacao := int(formacao_combate.get("maximo", 0))
+		if tipo_formacao not in ["dupla", "matilha", "bando", "patrulha", "colonia", "enxame", "cardume", "manada", "tropa", "alcateia"]:
+			return false
+		if minimo_formacao < 2 or maximo_formacao < minimo_formacao or maximo_formacao > 10:
+			return false
 	if not SISTEMA_POPULACAO.validar_configuracao(ecologia.get("populacao", null)):
 		return false
 	var recursos = ecologia.get("recursosAmbientais", [])
