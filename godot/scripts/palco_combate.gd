@@ -135,9 +135,9 @@ func configurar_ataques_telegrafados(avisos: Array) -> void:
 			ator.call("definir_ataque_telegrafado", aviso)
 	for origem_id in _visuais_criaturas_compartilhados:
 		if not atores_com_aviso.has(str(origem_id)):
-			var ator := _visuais_criaturas_compartilhados[origem_id] as Node
-			if is_instance_valid(ator) and ator.has_method("definir_ataque_telegrafado"):
-				ator.call("definir_ataque_telegrafado", {})
+			var ator_sem_aviso := _visuais_criaturas_compartilhados[origem_id] as Node
+			if is_instance_valid(ator_sem_aviso) and ator_sem_aviso.has_method("definir_ataque_telegrafado"):
+				ator_sem_aviso.call("definir_ataque_telegrafado", {})
 	queue_redraw()
 
 func _atualizar_visuais_compartilhados() -> void:
