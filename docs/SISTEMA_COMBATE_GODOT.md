@@ -85,7 +85,7 @@ Antes de abrir o encontro, o servidor aguarda uma janela curta de reação: padr
 - O evento autoritativo do bote inclui o peer-alvo além do ID do indivíduo, tipo, direção e duração.
 - Todos os clientes próximos continuam vendo a criatura executar o bote no mapa; somente o jogador efetivamente atacado entrega o evento à sua interface de combate.
 - A interface guarda o evento se o estado inicial do combate ainda não chegou. Quando o palco cria o mesmo indivíduo visual, reproduz o bote na perspectiva da arena, em vez de iniciar a criatura numa pose neutra.
-- A composição da arena direciona o movimento para o aventureiro no quadrante inferior esquerdo e apresenta uma reação visual inicial do personagem. Isso é somente apresentação: dano, esquiva e resultado continuam sendo calculados uma única vez pelo servidor.
+- A composição da arena direciona o movimento para o aventureiro no quadrante inferior esquerdo. O impacto é orientado para o herói (não como se ele atacasse a criatura), com recuo corporal do jogador e avanço do inimigo. Isso é somente apresentação: dano, esquiva e resultado continuam sendo calculados uma única vez pelo servidor.
 - O ator de combate aceita a mesma animação curta de bote sem criar uma segunda identidade ou evento. A deduplicação por ID impede que a atualização do estado reinicie o movimento.
 - O teste `teste_transicao_emboscada.gd` verifica a reprodução do bote na arena, a reação visual e o bloqueio de repetição do mesmo evento.
 - Limite atual: a continuidade cobre o bote procedural 2D e a reação inicial. Ainda não é uma captura contínua de câmera/pose 2.5D entre as duas cenas, nem uma animação final de rig; isso exige a integração da apresentação 2.5D e das animações finais por espécie.
