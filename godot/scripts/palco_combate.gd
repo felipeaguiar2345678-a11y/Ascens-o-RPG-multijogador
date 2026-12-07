@@ -1606,6 +1606,29 @@ func _cor_equipamento_batalha(item_id: String) -> Color:
 		return Color("#66517e")
 	return Color("#78634c")
 
+## Proporções da arena acompanham a silhueta racial usada na exploração.
+## A escala é visual e não interfere em hitboxes, alcance ou atributos.
+static func obter_escala_corporal_batalha(raca_id: String) -> Vector2:
+	match raca_id:
+		"elfo":
+			return Vector2(0.94, 1.10)
+		"anao":
+			return Vector2(0.98, 0.88)
+		"orc":
+			return Vector2(1.14, 1.04)
+		"fera":
+			return Vector2(1.02, 1.08)
+		"draconiano":
+			return Vector2(1.08, 1.06)
+		"silvestre":
+			return Vector2(0.94, 1.04)
+		"umbral":
+			return Vector2(0.98, 1.02)
+		"gigante":
+			return Vector2(1.28, 1.35)
+	return Vector2.ONE
+
+
 func _desenhar_heroi(p: Vector2) -> void:
 	# Corpo-base sem roupas: cada peça aparece somente se o slot correspondente estiver equipado.
 	var raca := str(dados_visuais_jogador.get("racaId", "humano"))
@@ -1615,15 +1638,8 @@ func _desenhar_heroi(p: Vector2) -> void:
 	var pele := _obter_cor_pele_batalha()
 	var sombra_pele := pele.darkened(0.24)
 	var luz_pele := pele.lightened(0.16)
-	var escala := 1.0
-	match raca:
-		"anao":
-			escala = 0.88
-		"gigante":
-			escala = 1.28
-		"draconiano":
-			escala = 1.08
-	draw_set_transform(p, 0.0, Vector2.ONE * escala)
+	var escala := obter_escala_corporal_batalha(raca)
+	draw_set_transform(p, 0.0, escala)
 	draw_circle(Vector2(0, 18), 18.0, Color("#070b10", 0.52))
 
 	# Asas e cauda vêm da anatomia racial salva, não são equipamento cosmético genérico.
