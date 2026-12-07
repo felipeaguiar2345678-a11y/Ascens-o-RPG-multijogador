@@ -59,6 +59,9 @@ var _tem_alvo_posicao_visual := false
 var _velocidade_visual := Vector2.ZERO
 var _tempo_sem_alvo_visual := 0.0
 var _direcao_visual := 0.0
+var _impulso_arranque_visual := 0.0
+var _forca_frenagem_visual := 0.0
+var _inclinacao_curva_visual := 0.0
 
 ## Reutiliza o mesmo desenho do mapa no palco de combate, sem nome ou hitbox.
 func configurar_visual_combate(dados: Dictionary, escala: float = 1.7) -> void:
@@ -350,7 +353,13 @@ func _atualizar_inercia_visual(delta: float) -> void:
 		velocidade_desejada = velocidade_desejada.normalized() * velocidade_maxima
 	var mudando_sentido := _velocidade_visual.length() > 8.0 and velocidade_desejada.length() > 8.0 and _velocidade_visual.normalized().dot(velocidade_desejada.normalized()) < 0.35
 	var taxa: float = float(perfil.get("frenagem", 760.0)) if mudando_sentido or velocidade_desejada.length() < _velocidade_visual.length() else float(perfil.get("aceleracao", 520.0))
+	var velocidade_anterior := _velocidade_visual
+	var rotacao_anterior := rotation
 	_velocidade_visual = _velocidade_visual.move_toward(velocidade_desejada, taxa * delta)
+	var aceleracao_local := ((_velocidade_visual - velocidade_anterior) / delta).rotated(-rotation)
+	var aceleracao_maxima: float = maxf(float(perfil.get("aceleracao", 520.0)), 1.0)
+	_impulso_arranque_visual = clampf(maxf(0.0, -aceleracao_local.x) / aceleracao_maxima, 0.0, 1.0)
+	_forca_frenagem_visual = clampf(maxf(0.0, aceleracao_local.x) / aceleracao_maxima, 0.0, 1.0)
 	var passo := _velocidade_visual * delta
 	if passo.length() >= distancia:
 		global_position = _alvo_posicao_visual
@@ -360,6 +369,12 @@ func _atualizar_inercia_visual(delta: float) -> void:
 	if _velocidade_visual.length() > 12.0:
 		var direcao_alvo := _velocidade_visual.angle() + PI
 		rotation = lerp_angle(rotation, direcao_alvo, 1.0 - exp(-delta * (3.2 / sqrt(massa))))
+	var giro_realizado := wrapf(rotation - rotacao_anterior, -PI, PI)
+	_inclinacao_curva_visual = clampf(giro_realizado / delta * 0.18, -1.0, 1.0)
+	var amortecimento := 1.0 - exp(-delta * (2.4 / sqrt(massa)))
+	_impulso_arranque_visual = lerpf(_impulso_arranque_visual, 0.0, amortecimento * 0.28)
+	_forca_frenagem_visual = lerpf(_forca_frenagem_visual, 0.0, amortecimento * 0.28)
+	_inclinacao_curva_visual = lerpf(_inclinacao_curva_visual, 0.0, amortecimento * 0.18)
 
 
 func definir_comportamento(novo_comportamento: String) -> void:
@@ -667,6 +682,12 @@ static func _perfil_contem_termos(perfil: String, termos: Array) -> bool:
 
 
 func _desenhar_silhueta_especie(cor: Color) -> void:
+	var perfil_postura := _obter_perfil_postura_inercial_visual()
+	var impulso_arranque: float = float(perfil_postura.get("arranque", 0.0))
+	var forca_frenagem: float = float(perfil_postura.get("frenagem", 0.0))
+	var inclinacao_curva: float = float(perfil_postura.get("curva", 0.0))
+	# O tronco inclina discretamente: projeta-se ao arrancar, comprime ao frear e contrabalança curvas.
+	draw_set_transform(Vector2(forca_frenagem * 1.2 - impulso_arranque * 1.8, forca_frenagem * 0.5), clampf((forca_frenagem - impulso_arranque) * 0.055 + inclinacao_curva * 0.11, -0.14, 0.14), Vector2.ONE)
 	var perfil_locomocao: Dictionary = _obter_perfil_locomocao_visual()
 	var frequencia_passo: float = float(perfil_locomocao.get("frequencia", 9.0))
 	var intensidade_mancar: float = float(perfil_locomocao.get("mancar", 0.0))
@@ -856,7 +877,7 @@ func _desenhar_silhueta_especie(cor: Color) -> void:
 		# Quadrúpedes redistribuem o peso quando perdem um membro; cada pata é independente.
 		var fase_arrancada := _obter_progresso_corporal_ataque()
 		var desvio_apoio := _obter_desvio_apoio_quadrupede()
-		var compressao_tronco := absf(desvio_apoio) * 0.65
+		var compressao_tronco := absf(desvio_apoio) * 0.65 + forca_frenagem * 1.25 + impulso_arranque * 0.45
 		for lado in [-1.0, 1.0]:
 			var lado_nome: String = "esquerda" if lado < 0.0 else "direita"
 			var passo_idle: float = sin(_tempo_animacao * frequencia_passo + lado * PI + (0.35 if lado_nome == str(perfil_locomocao.get("ladoFerido", "")) else 0.0)) * (2.0 - intensidade_mancar * 0.55)
@@ -870,7 +891,8 @@ func _desenhar_silhueta_especie(cor: Color) -> void:
 				var compensacao: float = absf(desvio_apoio) * (1.8 if dianteira else 2.4)
 				var extensao: float = passo + compensacao
 				var raiz := Vector2(lado * (5.0 if dianteira else 5.5), -2.0 if dianteira else 2.0)
-				var ponta := Vector2(lado * (8.0 if dianteira else 7.0) + extensao, 4.0 if dianteira else 11.0)
+				var impulso_pata := -forca_frenagem * 2.0 if dianteira else impulso_arranque * 2.8
+				var ponta := Vector2(lado * (8.0 if dianteira else 7.0) + extensao + impulso_pata, (5.0 if dianteira else 10.0) + forca_frenagem * (1.4 if dianteira else 0.4))
 				draw_line(raiz, ponta, contorno, 3.8 if not dianteira else 3.0)
 				draw_line(raiz, ponta, cor.darkened(0.18), 2.0 if not dianteira else 1.8)
 		var deslocamento_tronco := Vector2(desvio_apoio * 1.5, compressao_tronco)
@@ -901,7 +923,16 @@ func _desenhar_silhueta_especie(cor: Color) -> void:
 	draw_circle(Vector2(8, -6), 1.5 * escala, Color("#f5dfaa"))
 	if eh_chefe:
 		draw_arc(Vector2.ZERO, 15.0 * escala, PI, TAU, 20, Color("#e7b66a", 0.9), 1.6, true)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
+
+## Estado normalizado usado para animar o esforço de arrancada, frenagem e curva.
+func _obter_perfil_postura_inercial_visual() -> Dictionary:
+	return {
+		"arranque":clampf(_impulso_arranque_visual, 0.0, 1.0),
+		"frenagem":clampf(_forca_frenagem_visual, 0.0, 1.0),
+		"curva":clampf(_inclinacao_curva_visual, -1.0, 1.0)
+	}
 
 ## Converte a anatomia persistida em ritmo e desequilíbrio de marcha.
 ## A amplitude reduzida representa cautela; a oscilação lateral representa carga desigual.
