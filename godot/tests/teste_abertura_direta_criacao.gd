@@ -51,7 +51,24 @@ func _executar() -> void:
 		if "elmo" in str(opcoes_aparencia.get_item_metadata(indice)):
 			_falhar("A criação ainda oferece elmo como aparência inicial.")
 			return
-	print("CRIACAO_DIRETA_DIAG 03: controles, prévia visual e primeiro quadro validados")
+	var avatar_teste := AVATAR.new() as Node2D
+	root.add_child(avatar_teste)
+	for raca_id in CATALOGO.RACAS.keys():
+		for sexo_id in ["masculino", "feminino"]:
+			var aparencias: Array = CATALOGO.opcoes_aparencia(sexo_id)
+			var perfil: Dictionary = CATALOGO.montar_perfil(sexo_id, str(aparencias[0]), str(raca_id), "espadachim")
+			perfil["equipamentos"] = {}
+			avatar_teste.call("configurar", perfil)
+			await process_frame
+			if not avatar_teste.equipamentos.is_empty():
+				_falhar("Um personagem novo recebeu equipamento inicial: " + str(raca_id))
+				return
+			var apresentacao := avatar_teste.get_node_or_null("ApresentacaoArmaEquipada")
+			if apresentacao == null or apresentacao.get_node("SpriteArmaEquipada").visible:
+				_falhar("A prévia mostrou uma arma sem ela estar equipada: " + str(raca_id))
+				return
+	avatar_teste.queue_free()
+	print("CRIACAO_DIRETA_DIAG 03: controles, prévia e nove raças nos dois sexos validados")
 	print("ABERTURA DIRETA OK: criação de personagem abriu sem depender do login.")
 	quit(0)
 
