@@ -89,3 +89,27 @@ O piloto 2.5D atual é uma amostra isolada e não está integrado à cena jogáv
 - O piloto 2.5D passou de 80 para 120 unidades de extensão, com subdivisão proporcional do terreno para preservar o relevo.
 - Uma nova camada de árvores é distribuída deterministicamente em manchas orgânicas além do núcleo da clareira. A densidade varia com ruído; os intervalos não formam estradas, trilhas ou linhas artificiais.
 - O teste regional verifica a extensão do terreno e a continuidade da mata distante. A mudança amplia o cenário visual do piloto, mas ainda não representa integração à cena principal nem substitui a composição completa da Floresta Arcana e de Aurélia.
+
+## Decisão de escopo — mapa único da mini versão (2026-12-07)
+
+A mini versão terá **um único mapa grande, contínuo e jogável**, limitado às seguintes áreas conectadas:
+
+1. **Aurélia**, incluindo a parte acessível da cidade, muralhas, portões, estabelecimentos e arredores.
+2. **Floresta Arcana**, incluindo a Clareira Inicial, bosques, rios, clareiras secundárias, habitats e pontos de exploração.
+
+A Clareira Inicial não será tratada como um mapa separado: ela integra a mesma massa territorial e o mesmo espaço explorável da Floresta Arcana/Aurélia. Não haverá seleção de mapas, troca de continente, viagem marítima, barcos, redemoinho ou carregamento de outros mares na mini versão.
+
+Montanhas Gélidas, Deserto Ancestral, Região das Sombras, Região Central austral, outros continentes e suas artes podem permanecer no repositório como conteúdo reservado à versão final, mas **não podem aparecer como destinos, áreas jogáveis, pontos de mapa ou regiões acessíveis da mini versão**. Não apagar assets ou sistemas reaproveitáveis apenas para ocultá-los do escopo atual.
+
+A geometria e os contratos de persistência já existentes devem ser preservados durante a integração. A implementação deverá separar explicitamente a geografia mundial planejada da geografia ativa da mini versão, para não destruir o planejamento da expansão futura nem permitir que o personagem entre em áreas ainda não entregues.
+
+### Critérios específicos para a integração do mapa único
+
+- A cena efetivamente usada por `mundo_principal.tscn` deve apresentar a área 2.5D regional integrada, não apenas manter o piloto oculto ou uma captura isolada.
+- O streaming de terreno deve acompanhar o jogador continuamente entre a Clareira Inicial, a Floresta Arcana e Aurélia, mantendo a mesma posição autoritativa 2D, colisões, atores, criaturas e sincronização multiplayer.
+- A borda do espaço jogável deve ser natural e coerente; regiões reservadas não podem ser acessadas por caminhada, teleporte, movimento inválido ou alteração de coordenadas enviada pelo cliente.
+- O mapa e o minimapa da mini versão devem mostrar somente Aurélia, Floresta Arcana, Clareira Inicial e elementos naturais pertencentes a essa área.
+- Não remover o Mar Eterno como conceito futuro nem implementar navegação agora. A travessia pelo redemoinho colossal fica exclusivamente para a versão final.
+- A integração só será considerada concluída depois de testes de entrada no mundo, deslocamento contínuo, colisões, streaming, sincronização de atores/criaturas, reconexão e desempenho Android.
+
+Esta decisão substitui qualquer interpretação anterior de que os cinco continentes seriam parte da entrega jogável da mini versão. O mapa panorâmico de cinco continentes permanece apenas como material de planejamento e não é o mapa ativo da mini versão.
