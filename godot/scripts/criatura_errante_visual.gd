@@ -35,6 +35,7 @@ var _direcao_reacao_anatomica := 1.0
 var _tempo_ataque_autonomo := 0.0
 var _duracao_ataque_autonomo := 0.0
 var _tipo_ataque_autonomo := "perseguicao"
+var _perfil_ataque_autonomo := "bote_quadrupede"
 var _direcao_ataque_autonomo := 1.0
 var _eventos_ataque_autonomo: Dictionary = {}
 
@@ -103,6 +104,24 @@ func reagir_a_amputacao(parte_id: String, configuracao: Dictionary = {}) -> void
 
 ## Bote curto recebido por evento confiável do servidor. A animação é local,
 ## mas só começa quando a autoridade confirma o início do ataque.
+## Escolhe uma silhueta de movimento pela anatomia/ecologia da espécie.
+## A escolha é determinística e não depende do cliente que recebeu o evento.
+func obter_perfil_ataque_autonomo() -> String:
+	var especie := especie_id.to_lower()
+	if _perfil_contem_termos(especie, ["aranha", "arac", "spider", "escorp", "inseto_saltador"]):
+		return "salto_aracnideo"
+	if _perfil_contem_termos(especie, ["dragao", "drake", "serpente", "wyvern", "basilisco"]):
+		return "investida_reptil"
+	if _perfil_contem_termos(especie, ["ave", "fenix", "grif", "harpia", "corvo", "aguia"]):
+		return "mergulho_aereo"
+	match obter_familia_visual():
+		"ave": return "mergulho_aereo"
+		"aquatico": return "bote_aquatico"
+		"inseto": return "salto_aracnideo"
+		"mineral": return "impacto_pesado"
+		"reptil": return "investida_reptil"
+		_: return "bote_quadrupede"
+
 func executar_ataque_autonomo(tipo: String, evento_id: String, direcao: float = 1.0, duracao: float = 0.42) -> bool:
 	var id := evento_id.strip_edges()
 	if id.is_empty() or _eventos_ataque_autonomo.has(id) or esta_morta or _modo_combate_visual:
@@ -111,6 +130,7 @@ func executar_ataque_autonomo(tipo: String, evento_id: String, direcao: float = 
 	if _eventos_ataque_autonomo.size() > 64:
 		_eventos_ataque_autonomo.erase(_eventos_ataque_autonomo.keys()[0])
 	_tipo_ataque_autonomo = "emboscada" if tipo == "emboscada" else "perseguicao"
+	_perfil_ataque_autonomo = obter_perfil_ataque_autonomo()
 	_direcao_ataque_autonomo = -1.0 if direcao < 0.0 else 1.0
 	_duracao_ataque_autonomo = clampf(duracao, 0.18, 0.8)
 	_tempo_ataque_autonomo = _duracao_ataque_autonomo
@@ -228,16 +248,41 @@ func _draw() -> void:
 	if _tempo_ataque_autonomo > 0.0 and _duracao_ataque_autonomo > 0.0:
 		progresso_bote = 1.0 - clampf(_tempo_ataque_autonomo / _duracao_ataque_autonomo, 0.0, 1.0)
 	var envelope_bote := sin(progresso_bote * PI) if progresso_bote > 0.0 else 0.0
+	var antecipacao_bote := sin(clampf(progresso_bote / 0.28, 0.0, 1.0) * PI) if progresso_bote < 0.28 else 0.0
 	var deslocamento_bote := Vector2.ZERO
 	var rotacao_bote := 0.0
 	var escala_bote := 1.0
+	match _perfil_ataque_autonomo:
+		"salto_aracnideo":
+			# Aracnídeos comprimem as patas e saltam em arco curto.
+			deslocamento_bote = Vector2(_direcao_ataque_autonomo * envelope_bote * 5.0, -antecipacao_bote * 2.0 - envelope_bote * 7.0)
+			escala_bote = 1.0 - antecipacao_bote * 0.12 + envelope_bote * 0.08
+			rotacao_bote = _direcao_ataque_autonomo * envelope_bote * 0.06
+		"investida_reptil":
+			# Répteis alongam o corpo e projetam a cabeça para a frente.
+			deslocamento_bote = Vector2(_direcao_ataque_autonomo * (antecipacao_bote * -2.0 + envelope_bote * 11.0), envelope_bote * 0.8)
+			escala_bote = 1.0 + envelope_bote * 0.16
+		"mergulho_aereo":
+			# Aves inclinam o corpo e descem em diagonal no mergulho.
+			deslocamento_bote = Vector2(_direcao_ataque_autonomo * envelope_bote * 7.0, envelope_bote * 6.0 - antecipacao_bote * 1.5)
+			rotacao_bote = _direcao_ataque_autonomo * envelope_bote * 0.22
+			escala_bote = 1.0 + envelope_bote * 0.05
+		"bote_aquatico":
+			# Nadadores ondulam o corpo em vez de saltar verticalmente.
+			deslocamento_bote = Vector2(_direcao_ataque_autonomo * envelope_bote * 8.0, sin(progresso_bote * PI * 2.0) * 2.2)
+			rotacao_bote = sin(progresso_bote * PI * 2.0) * 0.08
+		"impacto_pesado":
+			# Constructos/minerais recuam e avançam com massa, sem salto leve.
+			deslocamento_bote = Vector2(_direcao_ataque_autonomo * (antecipacao_bote * -2.0 + envelope_bote * 5.0), envelope_bote * 1.5)
+			escala_bote = 1.0 + envelope_bote * 0.18
+			rotacao_bote = -_direcao_ataque_autonomo * envelope_bote * 0.04
+		_:
+			# Quadrúpedes abaixam o centro de massa e disparam em linha.
+			deslocamento_bote = Vector2(_direcao_ataque_autonomo * (antecipacao_bote * -1.5 + envelope_bote * 8.0), envelope_bote * 1.5)
+			escala_bote = 1.0 - antecipacao_bote * 0.08 + envelope_bote * 0.06
 	if _tipo_ataque_autonomo == "emboscada":
-		deslocamento_bote = Vector2(_direcao_ataque_autonomo * envelope_bote * 9.0, -envelope_bote * 2.5)
-		rotacao_bote = -_direcao_ataque_autonomo * envelope_bote * 0.12
-		escala_bote = 1.0 + envelope_bote * 0.12
-	else:
-		deslocamento_bote = Vector2(_direcao_ataque_autonomo * envelope_bote * 6.0, envelope_bote * 1.0)
-		escala_bote = 1.0 + envelope_bote * 0.07
+		deslocamento_bote.x += _direcao_ataque_autonomo * envelope_bote * 2.0
+		rotacao_bote -= _direcao_ataque_autonomo * envelope_bote * 0.04
 	var oscilacao_idle := sin(_tempo_animacao * 3.0) * 0.025
 	draw_set_transform(Vector2(0.0, sin(_tempo_animacao * 5.0) * 1.4) + deslocamento_reacao * _intensidade_reacao_anatomica + deslocamento_bote, oscilacao_idle + rotacao_reacao * _intensidade_reacao_anatomica + rotacao_bote, Vector2(pulsacao * escala_bote, pulsacao * (2.0 - escala_bote)))
 	_desenhar_silhueta_especie(cor)
