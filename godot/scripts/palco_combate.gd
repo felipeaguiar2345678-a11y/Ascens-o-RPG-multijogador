@@ -31,6 +31,7 @@ var equipamentos_visuais_jogador: Dictionary = {}
 var _apresentacao_arma_batalha: Node2D
 var _visuais_criaturas_compartilhados: Dictionary = {}
 var _eventos_anatomicos_processados: Dictionary = {}
+var _efeitos_aereos_visuais: Array[Dictionary] = []
 const MAX_EVENTOS_ANATOMICOS_MEMORIA := 128
 const MAX_FRAGMENTOS_ANATOMICOS := 12
 const APRESENTACAO_ARMA = preload("res://scripts/apresentacao_arma.gd")
@@ -133,6 +134,15 @@ func registrar_ataques_especiais_executados(eventos: Array) -> void:
 		var ator := _visuais_criaturas_compartilhados.get(origem_id) as Node
 		if is_instance_valid(ator) and ator.has_method("executar_ataque_especial"):
 			ator.call("executar_ataque_especial", evento)
+		if bool(evento.get("ataqueAereo", false)) or str(evento.get("id", "")) == "rajada_fogo":
+			var efeito_id := evento_id + ":visual_aereo"
+			var ja_registrado := false
+			for efeito in _efeitos_aereos_visuais:
+				if str(efeito.get("id", "")) == efeito_id:
+					ja_registrado = true
+					break
+			if not ja_registrado:
+				_efeitos_aereos_visuais.append({"id":efeito_id,"origemId":origem_id,"tipo":"fogo" if str(evento.get("id", "")) == "rajada_fogo" else "rasante","idade":0.0})
 
 ## Reproduz no palco o mesmo bote que iniciou a batalha no mapa.
 ## O evento já foi validado pelo servidor e é consumido uma única vez por indivíduo.
@@ -223,12 +233,14 @@ func _atualizar_visuais_compartilhados() -> void:
 		var posicao: Vector2 = posicoes[indice]
 		var escala_base := 1.58 if inimigos.size() <= 3 else (1.24 if inimigos.size() <= 6 else 0.98)
 		var escala_ator := 1.72 if bool(dados.get("chefe", false)) else (1.35 if bool(dados.get("lider", false)) else escala_base)
+		var estado_voo := str(dados.get("estadoVoo", "solo")).to_lower()
 		visual.scale = Vector2.ONE * escala_ator
 		if _impacto > 0.05 and _lado_efeito == "heroi" and id == alvo_selecionado_id and _tipo_efeito in ["fisico", "critico"]:
 			var progresso := clampf(_tempo_efeito / 0.48, 0.0, 1.0)
 			posicao += Vector2(-sin(progresso * PI) * _impacto * 12.0, 0.0)
 		visual.position = posicao
-		visual.visible = true
+		visual.visible = estado_voo != "fora_da_arena"
+		visual.modulate.a = 0.78 if estado_voo == "retornando" else 1.0
 		registrar_eventos_anatomicos(id, dados.get("eventosAnatomicos", []), visual.position, escala_ator)
 	for id_antigo in _visuais_criaturas_compartilhados.keys():
 		if not ids_ativos.has(str(id_antigo)):
@@ -385,6 +397,10 @@ func _process(delta: float) -> void:
 		if float(_marcas_destruicao_cenario[indice]["idade"]) >= 18.0:
 			_marcas_destruicao_cenario.remove_at(indice)
 	_impacto = move_toward(_impacto, 0.0, delta * 2.6)
+	for indice in range(_efeitos_aereos_visuais.size() - 1, -1, -1):
+		_efeitos_aereos_visuais[indice]["idade"] = float(_efeitos_aereos_visuais[indice].get("idade", 0.0)) + delta
+		if float(_efeitos_aereos_visuais[indice]["idade"]) >= 0.95:
+			_efeitos_aereos_visuais.remove_at(indice)
 	queue_redraw()
 
 func _draw() -> void:
@@ -429,6 +445,11 @@ func _draw() -> void:
 	for indice in range(mini(10, mini(inimigos.size(), posicoes.size()))):
 		var inimigo: Dictionary = inimigos[indice]
 		var posicao: Vector2 = posicoes[indice]
+		var estado_voo := str(inimigo.get("estadoVoo", "solo")).to_lower()
+		if estado_voo == "fora_da_arena":
+			_desenhar_sinal_voo_fora_da_arena(posicao, indice)
+		elif estado_voo in ["retornando", "mergulhando"]:
+			_desenhar_rastro_aereo(posicao, indice, estado_voo)
 		if str(inimigo.get("id", "")) == alvo_selecionado_id:
 			posicao_alvo = posicao
 		if _impacto > 0.05 and _lado_efeito == "heroi" and str(inimigo.get("id", "")) == alvo_selecionado_id and _tipo_efeito in ["fisico", "critico"]:
@@ -438,6 +459,7 @@ func _draw() -> void:
 				draw_arc(posicao + Vector2(0, 2), 31.0, 0.0, TAU, 32, Color("#f4d16b"), 2.5)
 			_desenhar_indicadores_status(posicao, inimigo.get("efeitosStatus", []))
 	_desenhar_avisos_especiais(heroi, posicoes)
+	_desenhar_efeitos_aereos(posicoes, heroi)
 	if not _efeito_arma_normal.is_empty() and _tempo_arma_normal < 0.72:
 		_desenhar_efeito_arma_normal()
 	if not _suprema_efeito.is_empty() and _tempo_suprema < 3.2:
@@ -455,6 +477,58 @@ func _draw() -> void:
 				draw_string(fonte, posicao_nome, str(inimigos[indice].get("nome", "Criatura")), HORIZONTAL_ALIGNMENT_CENTER, 110, 9, Color("#f0b3a0"))
 
 
+
+## Indica que o monstro está acima da arena, sem revelar sua posição exata como alvo atingível.
+func _desenhar_sinal_voo_fora_da_arena(posicao: Vector2, indice: int) -> void:
+	var x := clampf(posicao.x + sin(_tempo * 1.7 + indice) * 18.0, size.x * 0.60, size.x * 0.94)
+	var y := size.y * 0.16 + sin(_tempo * 2.1 + indice * 0.7) * 3.0
+	var centro := Vector2(x, y)
+	var pulso := 0.75 + sin(_tempo * 3.2 + indice) * 0.12
+	draw_arc(centro, 8.0 * pulso, PI * 0.12, PI * 0.88, 18, Color("#d6dce4", 0.62), 1.5)
+	draw_arc(centro, 8.0 * pulso, PI * 1.12, PI * 1.88, 18, Color("#d6dce4", 0.62), 1.5)
+	draw_circle(centro + Vector2(0, 1), 1.5, Color("#f2d9a0", 0.7))
+
+## O retorno ganha velocidade visual e trilhas diagonais; o dano continua no servidor.
+func _desenhar_rastro_aereo(posicao: Vector2, indice: int, estado: String) -> void:
+	var direcao := -1.0
+	var intensidade := 1.0 if estado == "mergulhando" else 0.55
+	for linha in range(3):
+		var deslocamento := Vector2(10.0 + linha * 4.0, -5.0 + linha * 3.0)
+		var inicio := posicao + deslocamento * direcao
+		var fim := inicio + Vector2(10.0, -8.0) * intensidade
+		draw_line(inicio, fim, Color(0.82, 0.88, 0.94, 0.30 - linha * 0.06), 1.2)
+
+## Rajada de fogo e rasante são desenhados a partir dos eventos confirmados.
+func _desenhar_efeitos_aereos(posicoes: Array, heroi: Vector2) -> void:
+	for efeito in _efeitos_aereos_visuais:
+		var origem := Vector2(size.x * 0.75, size.y * 0.45)
+		var origem_id := str(efeito.get("origemId", ""))
+		for indice in range(mini(inimigos.size(), posicoes.size())):
+			if str(inimigos[indice].get("id", "")) == origem_id:
+				origem = posicoes[indice] + Vector2(0, -8)
+				break
+		var progresso := clampf(float(efeito.get("idade", 0.0)) / 0.95, 0.0, 1.0)
+		if str(efeito.get("tipo", "")) == "fogo":
+			var ponta := heroi + Vector2(-5, -5)
+			var vetor := ponta - origem
+			var perpendicular := Vector2(-vetor.y, vetor.x).normalized()
+			var pontos: PackedVector2Array = []
+			for passo in range(9):
+				var t := float(passo) / 8.0
+				var ondulacao := sin(_tempo * 19.0 + float(passo) * 1.7) * (2.0 + 5.0 * t)
+				pontos.append(origem + vetor * t + perpendicular * ondulacao)
+			for passo in range(pontos.size() - 1):
+				var largura := lerpf(10.0, 2.0, float(passo) / 8.0) * (1.0 - progresso * 0.35)
+				draw_line(pontos[passo], pontos[passo + 1], Color(0.88, 0.24, 0.08, 0.78 * (1.0 - progresso)), largura)
+				draw_line(pontos[passo], pontos[passo + 1], Color(1.0, 0.76, 0.28, 0.88 * (1.0 - progresso)), maxf(1.0, largura * 0.38))
+			for centelha in range(7):
+				var t := fmod(float(centelha) * 0.137 + progresso * 0.7, 1.0)
+				var ponto := origem + vetor * t + perpendicular * sin(_tempo * 13.0 + centelha) * 6.0
+				draw_circle(ponto, 1.0 + (centelha % 3), Color(1.0, 0.48, 0.12, 0.75 * (1.0 - progresso)))
+		else:
+			var meio := origem.lerp(heroi, progresso)
+			draw_line(origem, meio, Color("#e7edf5", 0.48 * (1.0 - progresso)), 3.0)
+			draw_arc(meio, 9.0 + progresso * 8.0, 0.0, TAU, 24, Color("#f3d49a", 0.55 * (1.0 - progresso)), 1.5)
 
 func _desenhar_cenario_arena(area: Rect2) -> void:
 	var dados_cenario: Dictionary = inimigos[0] if not inimigos.is_empty() and inimigos[0] is Dictionary else {}
