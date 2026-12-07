@@ -67,8 +67,8 @@ func _executar() -> void:
 				_falhar("Um personagem novo recebeu equipamento inicial: " + str(raca_id))
 				return
 			var apresentacao := avatar_teste.get_node_or_null("ApresentacaoArmaEquipada")
-			if apresentacao == null or apresentacao.get_node("SpriteArmaEquipada").visible:
-				_falhar("A prévia mostrou uma arma sem ela estar equipada: " + str(raca_id))
+			if apresentacao != null:
+				_falhar("A prévia criou uma arma sem ela estar equipada: " + str(raca_id))
 				return
 	avatar_teste.queue_free()
 	print("CRIACAO_DIRETA_DIAG 03: controles, prévia e nove raças nos dois sexos validados")
