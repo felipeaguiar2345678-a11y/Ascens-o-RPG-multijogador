@@ -187,6 +187,11 @@ func executar_ataque_especial(dados: Dictionary) -> bool:
 		return false
 	var parte := str(dados.get("parteAtaque", dados.get("parteCorporal", ""))).to_lower()
 	var animacao := str(dados.get("animacaoId", dados.get("ataqueId", ""))).to_lower()
+	match parte:
+		"tail": parte = "cauda"
+		"head", "mandibula", "maxilar", "mordida", "bite": parte = "cabeca"
+		"chifre", "horn", "horns": parte = "chifres"
+		"asa", "wing": parte = "asas"
 	if parte.is_empty():
 		if _perfil_contem_termos(animacao, ["cauda", "tail", "chicotada"]):
 			parte = "cauda"
@@ -248,7 +253,10 @@ func executar_ataque_autonomo(tipo: String, evento_id: String, direcao: float = 
 		"cabeca": aliases_parte.append_array(["head", "mandibula", "maxilar"])
 		"chifres": aliases_parte.append_array(["chifre", "horn", "horns"])
 		"asas": aliases_parte.append_array(["asa", "wing", "wing_left", "wing_right"])
-	if not parte.is_empty() and not _parte_indisponivel(aliases_parte):
+	if not parte.is_empty():
+		if _parte_indisponivel(aliases_parte):
+			# Não reproduz um ataque cuja parte já está amputada/destruída.
+			return false
 		_parte_impacto_especial = parte
 		_animacao_impacto_especial = animacao_id.to_lower() if not animacao_id.is_empty() else perfil
 		_direcao_impacto_especial = _direcao_ataque_autonomo
