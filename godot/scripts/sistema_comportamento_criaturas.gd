@@ -234,14 +234,73 @@ static func ajustar_reacao_com_memoria(decisao_atual: Dictionary, tem_rota_segur
 		"motivo":"O grupo reconheceu uma ameaça encontrada anteriormente e mudou sua resposta com base na experiência."
 	}
 
+## Aprende com tentativas reais de caça, limitando o conhecimento ao mesmo alvo ecológico.
+## Perda de rastro favorece rastreamento; fuga migratória favorece interceptação apenas com bando suficiente.
+## Memórias herdadas têm peso menor e nunca são tratadas como experiência direta.
+static func avaliar_aprendizado_cacada(memoria: Array, especie_presa_id: String, ecossistema_id: String, bioma: String, agora_unix: int) -> Dictionary:
+	if especie_presa_id.is_empty() or ecossistema_id.is_empty() or bioma.is_empty() or agora_unix <= 0:
+		return {"temAprendizado":false,"estrategiaPreferida":"","confianca":0.0,"experiencias":0}
+	var peso_rastreamento := 0.0
+	var peso_interceptacao := 0.0
+	var evitar := {}
+	var experiencias := 0
+	var diretas := 0
+	var indiretas := 0
+	for registro in memoria:
+		if not (registro is Dictionary):
+			continue
+		if str(registro.get("especiePresaId", "")) != especie_presa_id or str(registro.get("ecossistemaId", "")) != ecossistema_id or str(registro.get("bioma", "")) != bioma:
+			continue
+		var horario := int(registro.get("horarioUnix", 0))
+		if horario <= 0 or horario > agora_unix or agora_unix - horario > 604800:
+			continue
+		var resultado := str(registro.get("resultado", ""))
+		if resultado not in ["perdeu_rastro", "presa_escapou_de_ecossistema"]:
+			continue
+		var herdado := str(registro.get("origemAprendizado", "")) == "herdado"
+		var peso := 0.35 if herdado else 1.0
+		if herdado:
+			indiretas += 1
+		else:
+			diretas += 1
+		experiencias += 1
+		var estrategia_anterior := str(registro.get("estrategiaAnterior", "perseguir"))
+		if not estrategia_anterior.is_empty():
+			evitar[estrategia_anterior] = true
+		if resultado == "perdeu_rastro":
+			peso_rastreamento += peso
+		else:
+			peso_interceptacao += peso
+	var preferida := ""
+	var maior_peso := maxf(peso_rastreamento, peso_interceptacao)
+	if maior_peso > 0.0:
+		preferida = "rastrear" if peso_rastreamento >= peso_interceptacao else "interceptar"
+	return {
+		"temAprendizado":experiencias > 0,
+		"estrategiaPreferida":preferida,
+		"confianca":snappedf(clampf(maior_peso * 0.18, 0.0, 0.72), 0.01),
+		"experiencias":experiencias,
+		"experienciasDiretas":diretas,
+		"experienciasIndiretas":indiretas,
+		"evitarEstrategias":evitar.keys()
+	}
+
+
 ## Escolhe uma tática de caça usando força real, personalidade e sinais espaciais.
 ## Emboscada só é permitida quando a espécie declarou essa capacidade e o habitat é compatível.
-static func decidir_estrategia_caca(razao_forca: float, agressividade: float, coragem: float, alvo_isolado: bool, distancia_isolamento: float, pode_emboscar: bool, habitat_compativel: bool, falhas_seguidas: int, perseguicao_segundos: float, quantidade_predadores: int = 1) -> Dictionary:
+static func decidir_estrategia_caca(razao_forca: float, agressividade: float, coragem: float, alvo_isolado: bool, distancia_isolamento: float, pode_emboscar: bool, habitat_compativel: bool, falhas_seguidas: int, perseguicao_segundos: float, quantidade_predadores: int = 1, memoria_cacada: Array = [], especie_presa_id: String = "", ecossistema_id: String = "", bioma: String = "", agora_unix: int = 0) -> Dictionary:
 	var razao := maxf(0.0, razao_forca)
 	var agressividade_valor := clampf(agressividade, 0.70, 1.30)
 	var coragem_valor := clampf(coragem, 0.70, 1.30)
 	if falhas_seguidas >= 3 or perseguicao_segundos >= 1800.0 or razao < 0.45:
 		return {"estrategia":"desistir","motivo":"O custo e o risco da caça superaram a capacidade do grupo."}
+	var aprendizado := avaliar_aprendizado_cacada(memoria_cacada, especie_presa_id, ecossistema_id, bioma, agora_unix)
+	if bool(aprendizado.get("temAprendizado", false)):
+		var preferida := str(aprendizado.get("estrategiaPreferida", ""))
+		if preferida == "interceptar" and quantidade_predadores >= 2 and razao >= 0.65:
+			return {"estrategia":"interceptar","motivo":"O grupo aprendeu que a presa escapou pela migração e tenta antecipar sua rota.","confiancaAprendizado":float(aprendizado.get("confianca", 0.0)),"origemAprendizado":"experiencia_direta" if int(aprendizado.get("experienciasDiretas", 0)) > 0 else "herdado"}
+		if preferida in ["rastrear", "interceptar"]:
+			return {"estrategia":"rastrear","motivo":"O histórico de caça ensinou o grupo a seguir sinais da presa em vez de repetir a perseguição anterior.","confiancaAprendizado":float(aprendizado.get("confianca", 0.0)),"origemAprendizado":"experiencia_direta" if int(aprendizado.get("experienciasDiretas", 0)) > 0 else "herdado"}
 	if alvo_isolado and distancia_isolamento >= 45.0 and (agressividade_valor >= 0.90 or razao >= 0.85):
 		return {"estrategia":"atacar_isolado","motivo":"Um indivíduo está suficientemente afastado dos seus aliados."}
 	if pode_emboscar and habitat_compativel and coragem_valor >= 0.85:
