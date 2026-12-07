@@ -9,8 +9,10 @@ const AMPUTADO := "amputado"
 static func preparar(criatura: Dictionary) -> Dictionary:
 	var r := criatura.duplicate(true)
 	var anatomia: Dictionary = r.get("anatomia", {}) if r.get("anatomia", {}) is Dictionary else {}
-	var partes: Array = r.get("partesCorporais", anatomia.get("partesCorporais", []))
-	var configs: Dictionary = anatomia.get("configuracaoPartes", {})
+	var partes_bruto: Variant = r.get("partesCorporais", anatomia.get("partesCorporais", []))
+	var partes: Array = partes_bruto if partes_bruto is Array else []
+	var configs_bruto: Variant = anatomia.get("configuracaoPartes", {})
+	var configs: Dictionary = configs_bruto if configs_bruto is Dictionary else {}
 	var estados: Dictionary = r.get("estadoAnatomicoPartes", {}).duplicate(true)
 	var base := maxi(1, int(ceil(float(maxi(1, int(r.get("vidaMaxima", 1)))) / float(maxi(1, partes.size())) * 0.60)))
 	var ids: Array[String] = []
@@ -19,7 +21,8 @@ static func preparar(criatura: Dictionary) -> Dictionary:
 		if id.is_empty() or ids.has(id):
 			continue
 		ids.append(id)
-		var cfg: Dictionary = configs.get(id, {})
+		var cfg_bruto: Variant = configs.get(id, {})
+		var cfg: Dictionary = cfg_bruto if cfg_bruto is Dictionary else {}
 		if not estados.has(id):
 			estados[id] = {"dano":0, "estado":INTEGRO, "resistencia":maxi(1, int(cfg.get("resistencia", base)))}
 	r["partesCorporais"] = ids
