@@ -432,4 +432,16 @@ test("rejeita catálogo de drops repetidos ou pouco diverso", async () => {
   assert.equal(validGeneratedCreature({ ...creature, drops: [{ ...mat("couro_garras", "couro"), parteCorporal: "garras" }, mat("osso", "osso"), mat("toxina", "veneno")] }, ctx), false);
   assert.equal(validGeneratedCreature({ ...creature, drops: [mat("pele", "couro"), mat("osso", "osso"), { ...mat("toxina", "veneno"), parteCorporal: "asa_inexistente" }] }, ctx), false);
   assert.equal(validGeneratedCreature({ ...creature, drops: [mat("pele", "couro"), mat("osso", "osso"), { ...mat("toxina", "veneno"), parteCorporal: "glandulas" }] }, ctx), true);
+  assert.equal(validGeneratedCreature({
+    ...creature,
+    ecologia: { ...creature.ecologia, formacaoCombate: { tipo: "matilha", minimo: 2, maximo: 6 } }
+  }, ctx), true);
+  assert.equal(validGeneratedCreature({
+    ...creature,
+    ecologia: { ...creature.ecologia, formacaoCombate: { minimo: 2, maximo: 6 } }
+  }, ctx), false);
+  assert.equal(validGeneratedCreature({
+    ...creature,
+    ecologia: { ...creature.ecologia, formacaoCombate: { tipo: "enxame", minimo: 2, maximo: 11 } }
+  }, ctx), false);
 });
