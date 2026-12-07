@@ -148,7 +148,14 @@ static func avancar(grupo: Dictionary, delta_segundos: float, semente: int, perm
 			alvo_caca_valido = is_finite(alvo_x) and is_finite(alvo_y) and alvo_x >= 0.0 and alvo_y >= 0.0
 			if alvo_caca_valido:
 				alvo_caca = Vector2(alvo_x, alvo_y)
-		if caca_ativa and not formacao_ativa and estado_caca == "perseguindo" and alvo_caca_valido:
+		if caca_ativa and not formacao_ativa and estado_caca == "recuando" and alvo_caca_valido:
+			var direcao_recuo := (posicao - alvo_caca).normalized()
+			if direcao_recuo.length_squared() < 0.001:
+				direcao_recuo = Vector2.RIGHT
+			var distancia_recuo := 85.0 + float(caca_jogador.get("severidadeTrauma", 1)) * 20.0
+			alvo = posicao + direcao_recuo * distancia_recuo
+			comportamento = "evitando_ameaca_memorizada"
+		elif caca_ativa and not formacao_ativa and estado_caca == "perseguindo" and alvo_caca_valido:
 			alvo = alvo_caca
 			comportamento = "perseguindo_jogador"
 		elif caca_ativa and not formacao_ativa and estado_caca == "emboscando":
@@ -225,6 +232,32 @@ static func avancar(grupo: Dictionary, delta_segundos: float, semente: int, perm
 			alvo = centro_grupo + Vector2.RIGHT.rotated(rng.randf_range(0.0, TAU)) * rng.randf_range(0.0, 24.0)
 		elif rng.randf() < 0.12:
 			alvo = posicao + Vector2.RIGHT.rotated(rng.randf_range(0.0, TAU)) * rng.randf_range(8.0, 28.0)
+		# Fora de perseguições e formações, a criatura evita temporariamente o local
+		# onde sobreviveu a um encontro grave. Memórias antigas são ignoradas.
+		if not caca_ativa and not formacao_ativa:
+			var memorias_trauma: Variant = individuo.get("memoriasTraumaExploracao", [])
+			if memorias_trauma is Array:
+				var vetor_afastamento := Vector2.ZERO
+				var agora_movimento := int(Time.get_unix_time_from_system())
+				for memoria_trauma in memorias_trauma:
+					if not (memoria_trauma is Dictionary) or int(memoria_trauma.get("expiraUnix", 0)) <= agora_movimento:
+						continue
+					var centro_trauma_dados: Variant = memoria_trauma.get("centroEvitacao", {})
+					if not (centro_trauma_dados is Dictionary):
+						continue
+					var centro_trauma := Vector2(float(centro_trauma_dados.get("x", -1.0)), float(centro_trauma_dados.get("y", -1.0)))
+					if centro_trauma.x < 0.0 or centro_trauma.y < 0.0 or centro_trauma.x > 2400.0 or centro_trauma.y > 1600.0:
+						continue
+					var distancia_trauma := posicao.distance_to(centro_trauma)
+					var raio_trauma := clampf(float(memoria_trauma.get("raioEvitacao", 120.0)), 40.0, 240.0)
+					if distancia_trauma < raio_trauma:
+						var direcao_fuga := (posicao - centro_trauma).normalized()
+						if direcao_fuga.length_squared() < 0.001:
+							direcao_fuga = Vector2.RIGHT.rotated(float(hash(str(individuo.get("individuoId", ""))) % 628) / 100.0)
+						vetor_afastamento += direcao_fuga * (raio_trauma - distancia_trauma)
+				if vetor_afastamento.length_squared() > 1.0:
+					alvo = posicao + vetor_afastamento.normalized() * 65.0
+					comportamento = "evitando_local_traumatico"
 		var limite := maxf(8.0, raio - 5.0)
 		var do_centro := alvo - centro
 		if do_centro.length() > limite:
@@ -235,6 +268,8 @@ static func avancar(grupo: Dictionary, delta_segundos: float, semente: int, perm
 		var velocidade_formacao := 18.0
 		if caca_ativa and not formacao_ativa and estado_caca == "perseguindo":
 			velocidade_formacao = clampf(float(caca_jogador.get("velocidade", 30.0)), 12.0, 55.0)
+		elif caca_ativa and not formacao_ativa and estado_caca == "recuando":
+			velocidade_formacao = clampf(22.0 + float(caca_jogador.get("severidadeTrauma", 1)) * 5.0, 22.0, 38.0)
 		elif formacao_ativa:
 			velocidade_formacao = 8.0 if tipo_formacao == "aproximacao_furtiva" else 24.0
 		var passo := velocidade_formacao * delta_segundos
