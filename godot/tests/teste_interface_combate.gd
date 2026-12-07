@@ -140,7 +140,7 @@ func _executar() -> void:
 	identidade_atualizada["identidadeVisual"] = {"corBase":"#b86a43","auraAtiva":true,"corLider":"#e7c46a"}
 	palco.inimigos[0] = identidade_atualizada
 	palco.call("_atualizar_visuais_compartilhados")
-	if not bool(visual_batalha.get("eh_lider")) or not bool(visual_batalha.get("esta_morta")) or visual_batalha.get("mutacoes", []).size() != 1:
+	if not bool(visual_batalha.get("eh_lider")) or not bool(visual_batalha.get("esta_morta")) or visual_batalha.get("mutacoes").size() != 1:
 		_falhar("O mesmo visual de combate precisa atualizar liderança, morte e mutações sem recriar a criatura.")
 		return
 	if visual_batalha.get_script() != VisualCriaturaMapa or visual_batalha.get_node_or_null("AreaInteracao") != null:
