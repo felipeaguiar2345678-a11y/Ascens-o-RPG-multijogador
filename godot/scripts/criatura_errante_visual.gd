@@ -324,7 +324,9 @@ func _desenhar_silhueta_especie(cor: Color) -> void:
 func _parte_indisponivel(aliases: Array) -> bool:
 	for id in estado_anatomico_partes:
 		var nome := str(id).to_lower()
-		var estado := str(estado_anatomico_partes[id].get("estado", "integro"))
+		var estado_bruto: Variant = estado_anatomico_partes[id]
+		var estado_dados: Dictionary = estado_bruto if estado_bruto is Dictionary else {}
+		var estado := str(estado_dados.get("estado", "integro"))
 		if estado not in ["destruido", "amputado"]:
 			continue
 		for alias in aliases:
@@ -334,7 +336,8 @@ func _parte_indisponivel(aliases: Array) -> bool:
 
 func _desenhar_danos_anatomicos() -> void:
 	for id in estado_anatomico_partes:
-		var dados: Dictionary = estado_anatomico_partes[id]
+		var dados_brutos: Variant = estado_anatomico_partes[id]
+		var dados: Dictionary = dados_brutos if dados_brutos is Dictionary else {}
 		var estado := str(dados.get("estado", "integro"))
 		if estado == "integro" or estado in ["destruido", "amputado"]:
 			continue
