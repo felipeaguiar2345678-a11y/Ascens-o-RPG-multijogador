@@ -1,15 +1,15 @@
 extends RefCounted
 class_name SistemaMoedas
 
-## Economia em cinco denominações. Cada nível vale 100 unidades do nível anterior.
-const DENOMINACOES := ["bronze", "ferro", "ouro", "diamante", "jade"]
+## Economia em seis denominações. Cada nível vale 100 unidades do nível anterior.
+const DENOMINACOES := ["bronze", "ferro", "ouro", "diamante", "jade", "ankhar"]
 const NOMES_EXIBICAO := {
 	"bronze":"Bronzhar", "ferro":"Ferrak", "ouro":"Auréon",
-	"diamante":"Diamyr", "jade":"Jaderys"
+	"diamante":"Diamyr", "jade":"Jaderys", "ankhar":"Ankhar"
 }
 const SIMBOLOS := {
 	"bronze":"⛨", "ferro":"⚒", "ouro":"☼",
-	"diamante":"◈", "jade":"❖"
+	"diamante":"◈", "jade":"❖", "ankhar":"✦"
 }
 
 static func nome_exibicao(denominacao: String) -> String:
@@ -22,17 +22,19 @@ static func nome_com_simbolo(denominacao: String) -> String:
 	var nome := nome_exibicao(denominacao)
 	var marca := simbolo(denominacao)
 	return nome + (" " + marca if not marca.is_empty() else "")
-const LIMITE_SALDO := 2_000_000_000
+## Mantém o valor máximo agregado dentro do inteiro assinado de 64 bits.
+const LIMITE_SALDO := 900_000_000
 const VALOR_EM_BRONZE := {
 	"bronze": 1,
 	"ferro": 100,
 	"ouro": 10000,
 	"diamante": 1000000,
-	"jade": 100000000
+	"jade": 100000000,
+	"ankhar": 10000000000
 }
 
 static func criar_saldo_vazio() -> Dictionary:
-	return {"bronze":0,"ferro":0,"ouro":0,"diamante":0,"jade":0}
+	return {"bronze":0,"ferro":0,"ouro":0,"diamante":0,"jade":0,"ankhar":0}
 
 static func normalizar(saldo_recebido) -> Dictionary:
 	var saldo := criar_saldo_vazio()
