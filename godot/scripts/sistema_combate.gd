@@ -3,6 +3,7 @@ class_name SistemaCombate
 
 ## Regras puras do combate. A instância autoritativa deve existir no servidor.
 const IntegridadeAnatomica = preload("res://scripts/sistema_integridade_anatomica.gd")
+const SistemaVooCombate = preload("res://scripts/sistema_voo_combate.gd")
 const Equipamentos = preload("res://scripts/sistema_equipamentos.gd")
 const CatalogoArmasOnePiece = preload("res://scripts/catalogo_armas_one_piece.gd")
 const SistemaMaestriaArmas = preload("res://scripts/sistema_maestria_armas.gd")
@@ -153,6 +154,10 @@ static func criar_estado(perfil: Dictionary, criatura: Dictionary, contexto_cicl
 			"anatomia": (criatura.get("anatomia", {}) if criatura.get("anatomia", {}) is Dictionary else {}).duplicate(true),
 			"padroesAtaque": (criatura.get("padroesAtaque", []) if criatura.get("padroesAtaque", []) is Array else []).duplicate(true),
 			"turnoAtaqueEspecial": 0,
+			"podeVoar": SistemaVooCombate.criatura_tem_voo(criatura),
+			"estadoVoo": str(criatura.get("estadoVoo", SistemaVooCombate.SOLO)),
+			"altitudeCombate": clampf(float(criatura.get("altitudeCombate", 0.0)), 0.0, 1.0),
+			"estadoAnatomicoPartes": (criatura.get("estadoAnatomicoPartes", criatura.get("anatomiaPartes", {})) if criatura.get("estadoAnatomicoPartes", criatura.get("anatomiaPartes", {})) is Dictionary else {}).duplicate(true),
 			"defendendo": false, "esquivando": false
 		},
 		"invocacao": invocacao_estado,
@@ -492,6 +497,8 @@ static func executar_rodada(estado_original: Dictionary, acao: String, semente_s
 	var conceder_acao_extra := acao == ACAO_HABILIDADE and bool(habilidade_usada.get("concedeAcaoExtra", false)) and not bool(estado.get("acaoExtraJaConcedida", false))
 	var jogador: Dictionary = estado["jogador"]
 	var inimigo: Dictionary = estado["inimigo"]
+	if not SistemaVooCombate.pode_ser_atingida_por_acao(inimigo, acao, habilidade_usada):
+		return {"ok":false,"erro":"A criatura ganhou altitude ou saiu da arena. Use um ataque à distância ou aguarde seu retorno."}
 	estado.erase("efeitoAtaqueArma")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = absi(semente_servidor) + 1
@@ -802,6 +809,8 @@ static func _executar_rodada_grupo(estado_original: Dictionary, acao: String, se
 	if indice_alvo < 0:
 		return {"ok":false,"erro":"Não há inimigos vivos neste combate."}
 	estado["alvoSelecionadoId"] = str(inimigos[indice_alvo].get("id", ""))
+	if not SistemaVooCombate.pode_ser_atingida_por_acao(inimigos[indice_alvo], acao, habilidade_usada):
+		return {"ok":false,"erro":"A criatura ganhou altitude ou saiu da arena. Use um ataque à distância ou aguarde seu retorno."}
 	if acao == ACAO_FUGIR and _tentar_fuga(jogador, inimigos, rng, historico):
 		estado["status"] = STATUS_FUGA
 		estado["retornoGrupo"] = "aventura_compartilhada"
