@@ -202,7 +202,7 @@ static func criar_estado_grupo(perfil: Dictionary, criaturas: Array, contexto_ci
 		inimigo_estado["grupoId"] = str(criatura.get("grupoId", ""))
 		inimigo_estado["especieId"] = str(criatura.get("especieId", criatura.get("id", "")))
 		inimigo_estado["vida"] = clampi(int(criatura.get("vida", inimigo_estado.get("vidaMaxima", 1))), 1, int(inimigo_estado.get("vidaMaxima", 1)))
-		for campo_individual in ["dadosIndividuo", "mutacoes", "formaAtualId", "historicoIndividuo", "identidadeVisual", "anatomia", "partesCorporais", "padroesAtaque", "tipoCorpo", "porte", "elemento"]:
+		for campo_individual in ["dadosIndividuo", "mutacoes", "formaAtualId", "historicoIndividuo", "identidadeVisual", "anatomia", "partesCorporais", "padroesAtaque", "tipoCorpo", "porte", "elemento", "podeVoar", "estadoVoo", "altitudeCombate", "estadoAnatomicoPartes", "anatomiaPartes"]:
 			if criatura.has(campo_individual):
 				var valor_individual: Variant = criatura[campo_individual]
 				inimigo_estado[campo_individual] = valor_individual.duplicate(true) if valor_individual is Dictionary or valor_individual is Array else valor_individual
