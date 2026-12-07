@@ -56,6 +56,27 @@ static func deve_falhar_voo(criatura: Dictionary) -> bool:
 	var turno := int(criatura.get("turnoAereo", 0))
 	return posmod(turno, 4) == 0
 
+## Perfis distintos impedem que toda criatura alada use o mesmo ciclo de voo.
+## O perfil é derivado dos dados da espécie e pode ser sobrescrito no bestiário.
+static func obter_perfil_voo(criatura: Dictionary) -> Dictionary:
+	var especie := str(criatura.get("especieId", criatura.get("id", ""))).to_lower()
+	var corpo := str(criatura.get("tipoCorpo", criatura.get("categoriaCorpo", ""))).to_lower()
+	var porte := str(criatura.get("porte", "medio")).to_lower()
+	var elemento := str(criatura.get("elemento", "")).to_lower()
+	var perfil_explicito := str(criatura.get("perfilVoo", "")).to_lower()
+	if perfil_explicito in ["dragao", "wyvern", "ave", "planador", "colossal"]:
+		especie = perfil_explicito
+	if especie.contains("dragao") or especie.contains("dragon") or especie.contains("wyvern") or corpo == "dragao_alado":
+		var fogo := elemento in ["fogo", "chama", "chamas", "lava", "fire", "flame"]
+		return {"id":"dragao","frequencia":4,"ataque":"rajada_fogo" if fogo else "mergulho_dragao","animacao":"retorno_fogo_aereo" if fogo else "mergulho_dragao","perfilImpacto":"mergulho_aereo"}
+	if especie.contains("ave") or especie.contains("bird") or corpo == "ave":
+		return {"id":"ave","frequencia":3,"ataque":"rasante_ave","animacao":"rasante_ave","perfilImpacto":"mergulho_aereo"}
+	if especie.contains("planador") or especie.contains("glider") or corpo == "planador":
+		return {"id":"planador","frequencia":6,"ataque":"mergulho_planador","animacao":"mergulho_planador","perfilImpacto":"mergulho_aereo"}
+	if porte in ["colossal", "gigante", "enorme"]:
+		return {"id":"colossal","frequencia":7,"ataque":"impacto_descendente","animacao":"impacto_descendente","perfilImpacto":"impacto_pesado"}
+	return {"id":"alado","frequencia":5,"ataque":"rasante_alado","animacao":"rasante_aereo","perfilImpacto":"mergulho_aereo"}
+
 ## Escolha tática determinística: estado atual, espécie, vida, asas e pressão corpo a corpo.
 ## O servidor chama isto durante a resposta da criatura; o cliente não escolhe comandos.
 static func decidir_comportamento(inimigo: Dictionary) -> String:
@@ -78,12 +99,13 @@ static func decidir_comportamento(inimigo: Dictionary) -> String:
 	var vida_maxima := maxi(1, int(inimigo.get("vidaMaxima", inimigo.get("vida", 1))))
 	var vida_ratio := float(inimigo.get("vida", vida_maxima)) / float(vida_maxima)
 	var turno := int(inimigo.get("turnoAereo", inimigo.get("turnoAtaqueEspecial", 0)))
+	var perfil := obter_perfil_voo(inimigo)
 	var especie := str(inimigo.get("especieId", inimigo.get("id", ""))).to_lower()
 	var temperamento := str(inimigo.get("temperamento", "")).to_lower()
 	var distancia := str(inimigo.get("distanciaJogador", "media")).to_lower()
 	var pressao_corpo_a_corpo := bool(inimigo.get("jogadorUsaCorpoACorpo", distancia == "perto"))
 	var agressivo := temperamento in ["agressivo", "territorial", "predador"] or especie.contains("dragao") or especie.contains("wyvern")
-	var frequencia := 4 if agressivo else 6
+	var frequencia := int(perfil.get("frequencia", 5))
 	if pressao_corpo_a_corpo:
 		frequencia -= 1
 	if vida_ratio <= 0.35:
