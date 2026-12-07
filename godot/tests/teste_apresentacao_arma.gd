@@ -60,6 +60,18 @@ func _executar() -> void:
 	if arma.sprite_arma.position.distance_to(Vector2.ZERO) > 0.001:
 		_falhar("O sprite voltou a se afastar da mão durante a animação.")
 		return
+
+	# Uma textura de teste permite verificar o pivô real sem depender de arte
+	# externa: a empunhadura da espada de madeira deve coincidir com a mão.
+	var imagem_teste := Image.create(96, 96, false, Image.FORMAT_RGBA8)
+	arma.configurar("espada_madeira", "frente")
+	arma.sprite_arma.texture = ImageTexture.create_from_image(imagem_teste)
+	arma.ancorar_na_mao(Vector2(20.0, 30.0), 0.12)
+	var pivo_espada: Vector2 = Apresentacao.PIVOS_EMPUNHADURA_NORMALIZADOS["espada_madeira"]
+	var deslocamento_esperado := -((pivo_espada - Vector2(0.5, 0.5)) * Vector2(96, 96) * arma.sprite_arma.scale).rotated(arma.sprite_arma.rotation)
+	if arma.sprite_arma.position.distance_to(deslocamento_esperado) > 0.001:
+		_falhar("A empunhadura da espada de madeira não foi alinhada ao ponto de mão.")
+		return
 	arma.configurar("arma_sem_arte", "costas")
 	if arma.sprite_arma.visible:
 		_falhar("Uma arma sem textura final não pode exibir um placeholder.")
