@@ -105,6 +105,17 @@ func _initialize() -> void:
 	if papeis.get("morto","") != "":
 		_falhar("Indivíduo morto recebeu papel tático."); return
 
+	var taticos_alertados: Array = taticos.duplicate(true)
+	taticos_alertados[1]["memoriaAmeacasJogadores"] = [{"uid":"uid_invasor","origemAprendizado":"relato_grupo","expiraUnix":5000,"confianca":0.55}]
+	var resposta_alerta := Comportamento.avaliar_resposta_alerta_grupo(taticos_alertados, "filhote", Vector2(200.0,100.0), "uid_invasor", 4000)
+	if not bool(resposta_alerta.get("alerta", false)) or str(resposta_alerta.get("estado", "")) != "vigilancia_coordenada" or bool(resposta_alerta.get("podeIniciarCombate", true)):
+		_falhar("Relato de ameaça não coordenou vigilância sem iniciar combate."); return
+	if str(resposta_alerta.get("vigiaIndividuoId", "")) != "adulto_3":
+		_falhar("O membro adulto mais próximo da ameaça não foi escolhido como vigia."); return
+	var alerta_expirado_grupo := Comportamento.avaliar_resposta_alerta_grupo(taticos_alertados, "filhote", Vector2(200.0,100.0), "uid_invasor", 5001)
+	if bool(alerta_expirado_grupo.get("alerta", true)) or str(alerta_expirado_grupo.get("estado", "")) != "normal":
+		_falhar("Grupo manteve vigilância após expiração do alerta."); return
+
 	var predador_jogador := {"ecologia":{"reacaoJogador":"predador","percepcaoJogador":{"visao":120.0,"audicao":40.0,"olfato":0.0}}}
 	var alvo_jogador := {"uid":"uid_aventureiro"}
 	var percepcao := Comportamento.avaliar_percepcao_jogador(predador_jogador, alvo_jogador, {"distancia":80.0,"linhaVisao":true,"habitat":"bosque"})
