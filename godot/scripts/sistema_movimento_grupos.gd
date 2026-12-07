@@ -148,7 +148,28 @@ static func avancar(grupo: Dictionary, delta_segundos: float, semente: int, perm
 			alvo_caca_valido = is_finite(alvo_x) and is_finite(alvo_y) and alvo_x >= 0.0 and alvo_y >= 0.0
 			if alvo_caca_valido:
 				alvo_caca = Vector2(alvo_x, alvo_y)
-		if caca_ativa and not formacao_ativa and estado_caca == "recuando" and alvo_caca_valido:
+		if formacao_ativa and tipo_formacao == "caca_coordenada":
+			var alvo_caca_dados: Dictionary = formacao.get("centroAlvo", {})
+			var alvo_grupo_caca := Vector2(float(alvo_caca_dados.get("x", centro_grupo.x)), float(alvo_caca_dados.get("y", centro_grupo.y)))
+			var direcao_caca := (alvo_grupo_caca - centro_grupo).normalized()
+			if direcao_caca.length_squared() < 0.001:
+				direcao_caca = Vector2.RIGHT
+			var lateral_caca := Vector2(-direcao_caca.y, direcao_caca.x)
+			var papel_caca := str(individuo.get("papelCacaAtual", "pressionador"))
+			match papel_caca:
+				"rastreador":
+					alvo = alvo_grupo_caca - direcao_caca * 18.0
+					comportamento = "rastreando_presa"
+				"interceptador":
+					alvo = alvo_grupo_caca + direcao_caca * 24.0
+					comportamento = "interceptando_presa"
+				"flanqueador":
+					alvo = alvo_grupo_caca + lateral_caca * 34.0
+					comportamento = "flanqueando_presa"
+				_:
+					alvo = alvo_grupo_caca - direcao_caca * 36.0 + lateral_caca * (18.0 if indice_vivo % 2 == 0 else -18.0)
+					comportamento = "pressionando_presa"
+		elif caca_ativa and not formacao_ativa and estado_caca == "recuando" and alvo_caca_valido:
 			var direcao_recuo := (posicao - alvo_caca).normalized()
 			if direcao_recuo.length_squared() < 0.001:
 				direcao_recuo = Vector2.RIGHT
