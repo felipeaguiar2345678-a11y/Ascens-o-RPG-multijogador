@@ -95,7 +95,7 @@ func _initialize() -> void:
 		_falhar("O grupo não aprendeu coletivamente qual parte foi ferida pelo invasor."); return
 	var grupo_teste_filhote: Dictionary = grupo_com_aprendizado.duplicate(true)
 	var filhote_aprendizado := grupos._criar_individuo(grupo_teste_filhote, criatura, RandomNumberGenerator.new(), true)
- 	var heranca_individual_encontrada := false
+	var heranca_individual_encontrada := false
 	for memoria_herdada_individual in filhote_aprendizado.get("aprendizadoAnatomicoHerdado", []):
 		if str(memoria_herdada_individual.get("parteId", "")) == "cauda":
 			heranca_individual_encontrada = str(memoria_herdada_individual.get("origemAprendizado", "")) == "heranca_familiar" and float(memoria_herdada_individual.get("confianca", 1.0)) < 1.0
