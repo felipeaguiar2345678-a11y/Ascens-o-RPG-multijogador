@@ -109,6 +109,26 @@ func _initialize() -> void:
 	var retaguarda_atual: Dictionary = membros_vigilancia[3]
 	if str(retaguarda_atual.get("estadoMundo", "")) != "protegendo_retaguarda":
 		_falhar("A retaguarda não ocupou o lado oposto à ameaça."); return
+
+	# O protegido pode ser deslocado durante a perseguição; a defesa deve acompanhá-lo.
+	var grupo_protegido_deslocado: Dictionary = vigilancia.get("grupo", {}).duplicate(true)
+	grupo_protegido_deslocado["individuos"][1]["posicaoMundo"] = {"x":355.0,"y":265.0}
+	var defesa_reposicionada := Movimento.avancar(grupo_protegido_deslocado, 5.0, 7654)
+	if not bool(defesa_reposicionada.get("ok", false)):
+		_falhar("A formação não aceitou atualizar a posição do indivíduo protegido."); return
+	var grupo_reposicionado: Dictionary = defesa_reposicionada.get("grupo", {})
+	var centro_reposicionado: Dictionary = grupo_reposicionado.get("formacaoTatica", {}).get("centroProtegido", {})
+	if not is_equal_approx(float(centro_reposicionado.get("x", -1.0)), 355.0) or not is_equal_approx(float(centro_reposicionado.get("y", -1.0)), 265.0):
+		_falhar("O centro defensivo permaneceu preso à posição antiga do indivíduo protegido."); return
+	var guardiao_reposicionado: Dictionary = grupo_reposicionado.get("individuos", [])[2]
+	var posicao_guardiao_reposicionado: Dictionary = guardiao_reposicionado.get("posicaoMundo", {})
+	var distancia_guardiao_novo_centro := Vector2(float(posicao_guardiao_reposicionado.get("x", -1.0)), float(posicao_guardiao_reposicionado.get("y", -1.0))).distance_to(Vector2(355.0, 265.0))
+	if distancia_guardiao_novo_centro > 30.0:
+		_falhar("O guardião não acompanhou o indivíduo vulnerável após seu deslocamento."); return
+	var filhote_reposicionado: Dictionary = grupo_reposicionado.get("individuos", [])[1]
+	var posicao_filhote_reposicionado: Dictionary = filhote_reposicionado.get("posicaoMundo", {})
+	if not is_equal_approx(float(posicao_filhote_reposicionado.get("x", -1.0)), 355.0) or not is_equal_approx(float(posicao_filhote_reposicionado.get("y", -1.0)), 265.0):
+		_falhar("O movimento defensivo tentou puxar o protegido de volta para uma posição desatualizada."); return
 	print("TESTE DE MOVIMENTO DE GRUPOS: aprovado.")
 	quit(0)
 
