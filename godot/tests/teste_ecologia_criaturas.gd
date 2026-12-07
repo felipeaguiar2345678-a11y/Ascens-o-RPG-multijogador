@@ -58,6 +58,18 @@ func _initialize() -> void:
 	var habitats_invalidos := {"habitatsAlternativos":["rio", "rio"]}
 	if Ecologia.validar_ecologia(habitats_invalidos):
 		_falhar("A ecologia aceitou habitats alternativos duplicados."); return
+	var formacao_social := {"formacaoCombate":{"tipo":"matilha","minimo":2,"maximo":6}}
+	if not Ecologia.validar_ecologia(formacao_social):
+		_falhar("Formação social válida não foi aceita."); return
+	var formacao_sem_tipo := {"formacaoCombate":{"minimo":2,"maximo":6}}
+	if Ecologia.validar_ecologia(formacao_sem_tipo):
+		_falhar("Formação de combate sem tipo declarado foi aceita."); return
+	var formacao_acima_limite := {"formacaoCombate":{"tipo":"enxame","minimo":2,"maximo":11}}
+	if Ecologia.validar_ecologia(formacao_acima_limite):
+		_falhar("Formação de combate acima de dez indivíduos foi aceita."); return
+	var formacao_solitaria_forcada := {"formacaoCombate":{"tipo":"solitario","minimo":1,"maximo":1}}
+	if Ecologia.validar_ecologia(formacao_solitaria_forcada):
+		_falhar("Espécie não pode declarar formação social como solitária; ausência do campo já significa indivíduo."); return
 	print("TESTE DE ECOLOGIA DE CRIATURAS: aprovado.")
 	quit(0)
 func _falhar(mensagem: String) -> void:
