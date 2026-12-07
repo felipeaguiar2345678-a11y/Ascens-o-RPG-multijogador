@@ -265,6 +265,33 @@ func _initialize() -> void:
 	var perna_ferida := Comportamento.avaliar_adaptacao_anatomica({"especieId":"lobo","estadoAnatomicoPartes":{"perna_traseira":{"estado":"amputado"}}})
 	if float(perna_ferida.get("multiplicadorMovimento", 1.0)) >= 1.0:
 		_falhar("Perda de membro locomotor não reduziu a velocidade no mundo."); return
+	# Aprendizado de caça: o contexto ecológico precisa coincidir exatamente.
+	var memoria_caca_teste := [
+		{"especiePresaId":"cervo_arcano","ecossistemaId":"floresta_arcana","bioma":"bosque_nevoento","estrategiaAnterior":"perseguir","resultado":"perdeu_rastro","horarioUnix":5000},
+		{"especiePresaId":"cervo_arcano","ecossistemaId":"floresta_arcana","bioma":"bosque_nevoento","estrategiaAnterior":"perseguir","resultado":"presa_escapou_de_ecossistema","horarioUnix":5010},
+		{"especiePresaId":"presa_desconhecida","ecossistemaId":"floresta_arcana","bioma":"bosque_nevoento","resultado":"perdeu_rastro","horarioUnix":5010},
+		{"especiePresaId":"cervo_arcano","ecossistemaId":"outro_ecossistema","bioma":"bosque_nevoento","resultado":"perdeu_rastro","horarioUnix":5010},
+		{"especiePresaId":"cervo_arcano","ecossistemaId":"floresta_arcana","bioma":"outro_bioma","resultado":"perdeu_rastro","horarioUnix":5010},
+		{"especiePresaId":"cervo_arcano","ecossistemaId":"floresta_arcana","bioma":"bosque_nevoento","estrategiaAnterior":"emboscar","resultado":"perdeu_rastro","horarioUnix":5011,"origemAprendizado":"herdado"}
+	]
+	var aprendizado_caca := Comportamento.avaliar_aprendizado_cacada(memoria_caca_teste, "cervo_arcano", "floresta_arcana", "bosque_nevoento", 5020)
+	if not bool(aprendizado_caca.get("temAprendizado", false)) or str(aprendizado_caca.get("estrategiaPreferida", "")) != "rastrear" or int(aprendizado_caca.get("experienciasDiretas", 0)) != 2 or int(aprendizado_caca.get("experienciasIndiretas", 0)) != 1:
+		_falhar("O predador não aprendeu a rastrear após perder a presa de vista, distinguindo experiência direta e herdada."); return
+	var decisao_caca_aprendida := Comportamento.decidir_estrategia_caca(1.0, 1.0, 1.0, false, 0.0, false, false, 0, 10.0, 1, memoria_caca_teste, "cervo_arcano", "floresta_arcana", "bosque_nevoento", 5020)
+	if str(decisao_caca_aprendida.get("estrategia", "")) != "rastrear" or str(decisao_caca_aprendida.get("origemAprendizado", "")) != "experiencia_direta":
+		_falhar("A estratégia de caça não mudou após experiências de perda de rastro."); return
+	var decisao_interceptacao := Comportamento.decidir_estrategia_caca(1.0, 1.0, 1.0, false, 0.0, false, false, 0, 10.0, 3, memoria_caca_teste, "cervo_arcano", "floresta_arcana", "bosque_nevoento", 5020)
+	if str(decisao_interceptacao.get("estrategia", "")) != "interceptar":
+		_falhar("Um bando com força suficiente não aprendeu a antecipar a rota após fugas migratórias."); return
+	var bando_insuficiente := Comportamento.decidir_estrategia_caca(0.50, 1.0, 1.0, false, 0.0, false, false, 0, 10.0, 1, memoria_caca_teste, "cervo_arcano", "floresta_arcana", "bosque_nevoento", 5020)
+	if str(bando_insuficiente.get("estrategia", "")) != "rastrear":
+		_falhar("Predador solitário tentou interceptação que exigia coordenação e força de bando."); return
+	var memoria_caca_expirada := Comportamento.avaliar_aprendizado_cacada(memoria_caca_teste, "cervo_arcano", "floresta_arcana", "bosque_nevoento", 5011 + 604801)
+	if bool(memoria_caca_expirada.get("temAprendizado", true)):
+		_falhar("O predador continuou usando experiências de caça expiradas."); return
+	var memoria_caca_outro_bioma := Comportamento.avaliar_aprendizado_cacada(memoria_caca_teste, "cervo_arcano", "floresta_arcana", "campo_aberto", 5020)
+	if bool(memoria_caca_outro_bioma.get("temAprendizado", true)):
+		_falhar("O predador generalizou uma experiência de caça para um bioma que não conhece."); return
 	print("TESTE DE COMPORTAMENTO DE CRIATURAS: aprovado.")
 	quit(0)
 func _falhar(mensagem: String) -> void:
