@@ -369,7 +369,19 @@ func _initialize() -> void:
 		_falhar("Perder dois apoios deve produzir uma marcha ainda mais lenta e instável.")
 		return
 	ator_marcha.free()
-	print("ANIMACOES_CORPORAIS_OK: anatomia, apoio, voo, alcance aéreo, quedas, tática e marcha ferida.")
+	# Colossais têm mais massa: aceleram, freiam e giram com resposta mais lenta.
+	var ator_leve := VisualCriatura.new()
+	ator_leve.configurar({"id":"fera_leve","especieId":"fera","porte":"pequeno"})
+	var perfil_leve: Dictionary = ator_leve.call("_obter_perfil_inercia_visual")
+	var ator_colossal := VisualCriatura.new()
+	ator_colossal.configurar({"id":"colosso_teste","especieId":"golem","porte":"colossal"})
+	var perfil_colossal: Dictionary = ator_colossal.call("_obter_perfil_inercia_visual")
+	if float(perfil_colossal.get("massa", 0.0)) <= float(perfil_leve.get("massa", 0.0)) or float(perfil_colossal.get("aceleracao", 999.0)) >= float(perfil_leve.get("aceleracao", 0.0)) or float(perfil_colossal.get("frenagem", 999.0)) >= float(perfil_leve.get("frenagem", 0.0)) or float(perfil_colossal.get("tempoResposta", 0.0)) <= float(perfil_leve.get("tempoResposta", 0.0)):
+		_falhar("Criaturas colossais precisam de mais inércia e menor resposta de aceleração/frenagem.")
+		return
+	ator_leve.free()
+	ator_colossal.free()
+	print("ANIMACOES_CORPORAIS_OK: anatomia, apoio, voo, quedas, tática, marcha e inércia por porte.")
 
 	quit(0)
 
