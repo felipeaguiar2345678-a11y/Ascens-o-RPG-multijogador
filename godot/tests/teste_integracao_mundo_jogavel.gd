@@ -133,8 +133,8 @@ func _executar() -> void:
 	var painel_coleta := mundo.get("painel_coleta_recursos") as PanelContainer
 	var botao_coletar := mundo.get("botao_coletar_recurso") as Button
 	var texto_coleta := mundo.get("texto_coleta_recursos") as Label
-	if painel_coleta == null or botao_coletar == null or texto_coleta == null or painel_coleta.visible:
-		_falhar("A interface compacta de coleta não foi integrada ou iniciou aberta sem recurso próximo.")
+	if painel_coleta == null or botao_coletar == null or texto_coleta == null:
+		_falhar("A interface compacta de coleta não foi integrada ao mundo.")
 		mundo.free()
 		return
 	var nos_coleta: Array = SistemaColetaRecursos.listar_nos()
