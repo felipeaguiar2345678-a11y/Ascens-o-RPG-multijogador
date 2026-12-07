@@ -13,7 +13,8 @@ static func preparar(criatura: Dictionary) -> Dictionary:
 	var partes: Array = partes_bruto if partes_bruto is Array else []
 	var configs_bruto: Variant = anatomia.get("configuracaoPartes", {})
 	var configs: Dictionary = configs_bruto if configs_bruto is Dictionary else {}
-	var estados: Dictionary = r.get("estadoAnatomicoPartes", {}).duplicate(true)
+	var estados_bruto: Variant = r.get("estadoAnatomicoPartes", {})
+	var estados: Dictionary = estados_bruto.duplicate(true) if estados_bruto is Dictionary else {}
 	var base := maxi(1, int(ceil(float(maxi(1, int(r.get("vidaMaxima", 1)))) / float(maxi(1, partes.size())) * 0.60)))
 	var ids: Array[String] = []
 	for item in partes:
@@ -23,8 +24,15 @@ static func preparar(criatura: Dictionary) -> Dictionary:
 		ids.append(id)
 		var cfg_bruto: Variant = configs.get(id, {})
 		var cfg: Dictionary = cfg_bruto if cfg_bruto is Dictionary else {}
-		if not estados.has(id):
-			estados[id] = {"dano":0, "estado":INTEGRO, "resistencia":maxi(1, int(cfg.get("resistencia", base)))}
+		var estado_bruto: Variant = estados.get(id, {})
+		var estado: Dictionary = estado_bruto.duplicate(true) if estado_bruto is Dictionary else {}
+		if estado.is_empty():
+			estado = {"dano":0, "estado":INTEGRO, "resistencia":maxi(1, int(cfg.get("resistencia", base)))}
+		else:
+			estado["dano"] = maxi(0, int(estado.get("dano", 0)))
+			estado["estado"] = str(estado.get("estado", INTEGRO))
+			estado["resistencia"] = maxi(1, int(estado.get("resistencia", cfg.get("resistencia", base))))
+		estados[id] = estado
 	r["partesCorporais"] = ids
 	r["estadoAnatomicoPartes"] = estados
 	_atualizar_resumo(r)
@@ -41,9 +49,12 @@ static func aplicar_impacto(criatura: Dictionary, dano: int, rng: RandomNumberGe
 	var anterior := str(estado.get("estado", INTEGRO))
 	var total := int(estado.get("dano", 0)) + dano
 	var resistencia := maxi(1, int(estado.get("resistencia", 1)))
-	var anatomia: Dictionary = r.get("anatomia", {})
-	var configs: Dictionary = anatomia.get("configuracaoPartes", {})
-	var cfg: Dictionary = configs.get(id, {})
+	var anatomia_bruta: Variant = r.get("anatomia", {})
+	var anatomia: Dictionary = anatomia_bruta if anatomia_bruta is Dictionary else {}
+	var configs_bruto: Variant = anatomia.get("configuracaoPartes", {})
+	var configs: Dictionary = configs_bruto if configs_bruto is Dictionary else {}
+	var cfg_bruto: Variant = configs.get(id, {})
+	var cfg: Dictionary = cfg_bruto if cfg_bruto is Dictionary else {}
 	var novo := INTEGRO
 	if total >= resistencia:
 		novo = AMPUTADO if bool(cfg.get("podeSerAmputada", false)) and total >= int(ceil(float(resistencia) * 1.25)) else DESTRUIDO
@@ -67,7 +78,8 @@ static func ataque_disponivel(criatura: Dictionary, ataque: Dictionary) -> bool:
 	var requisito := str(ataque.get("parteNecessaria", ""))
 	if requisito.is_empty():
 		requisito = _inferir_parte_ataque(criatura, ataque)
-	var requisitos: Array = ataque.get("partesNecessarias", [])
+	var requisitos_bruto: Variant = ataque.get("partesNecessarias", [])
+	var requisitos: Array = requisitos_bruto if requisitos_bruto is Array else []
 	if not requisito.is_empty() and parte_inutilizada(criatura, requisito):
 		return false
 	for id in requisitos:
@@ -96,8 +108,10 @@ static func _inferir_parte_ataque(criatura: Dictionary, ataque: Dictionary) -> S
 	return ""
 
 static func parte_inutilizada(criatura: Dictionary, id: String) -> bool:
-	var estados: Dictionary = criatura.get("estadoAnatomicoPartes", {})
-	var estado: Dictionary = estados.get(id, {})
+	var estados_bruto: Variant = criatura.get("estadoAnatomicoPartes", {})
+	var estados: Dictionary = estados_bruto if estados_bruto is Dictionary else {}
+	var estado_bruto: Variant = estados.get(id, {})
+	var estado: Dictionary = estado_bruto if estado_bruto is Dictionary else {}
 	return str(estado.get("estado", INTEGRO)) in [DESTRUIDO, AMPUTADO]
 
 static func multiplicador_ataque(criatura: Dictionary) -> float:
@@ -119,12 +133,14 @@ static func multiplicador_agilidade(criatura: Dictionary) -> float:
 	return 0.55 if locomocao >= 2 else 0.78 if locomocao == 1 else 1.0
 
 static func _atualizar_resumo(criatura: Dictionary) -> void:
-	var estados: Dictionary = criatura.get("estadoAnatomicoPartes", {})
+	var estados_bruto: Variant = criatura.get("estadoAnatomicoPartes", {})
+	var estados: Dictionary = estados_bruto if estados_bruto is Dictionary else {}
 	var danificadas: Array[String] = []
 	var intactas: Array[String] = []
 	var destruidas: Array[String] = []
 	for id in criatura.get("partesCorporais", []):
-		var situacao: Dictionary = estados.get(str(id), {})
+		var situacao_bruta: Variant = estados.get(str(id), {})
+		var situacao: Dictionary = situacao_bruta if situacao_bruta is Dictionary else {}
 		var estado := str(situacao.get("estado", INTEGRO))
 		if estado == INTEGRO:
 			intactas.append(str(id))
@@ -137,7 +153,9 @@ static func _atualizar_resumo(criatura: Dictionary) -> void:
 	criatura["partesDestruidas"] = destruidas
 	var dano_por_parte: Dictionary = {}
 	for id in estados:
-		dano_por_parte[str(id)] = maxi(0, int(estados[id].get("dano", 0)))
+		var situacao_bruta: Variant = estados[id]
+		var situacao: Dictionary = situacao_bruta if situacao_bruta is Dictionary else {}
+		dano_por_parte[str(id)] = maxi(0, int(situacao.get("dano", 0)))
 	criatura["danoPorParte"] = dano_por_parte
 
 static func _mensagem_estado(nome: String, parte: String, estado: String) -> String:
