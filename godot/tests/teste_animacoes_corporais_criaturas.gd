@@ -111,6 +111,9 @@ func _initialize() -> void:
 	if aranha.call("_parte_indisponivel", ["pata_3_direita", "perna_3_direita"]):
 		_falhar("As demais patas da aranha devem continuar funcionais.")
 		return
+	if int(aranha.call("_contar_patas_inseto_ativas", "esquerda")) != 2 or int(aranha.call("_contar_patas_inseto_ativas", "direita")) != 3:
+		_falhar("A aranha precisa contabilizar os apoios restantes de cada lado.")
+		return
 	aranha.queue_free()
 	# Quadrúpedes compensam uma pata perdida sem ocultar os outros apoios.
 	var quadrupede_dados := {
