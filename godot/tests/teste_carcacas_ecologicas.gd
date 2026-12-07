@@ -20,6 +20,7 @@ func _initialize() -> void:
 		"perfilCaca":"bando_terrestre",
 		"consumoCarcacaPorIndividuoDia":3.0
 	})
+	predador["ecologia"]["populacaoMinimaParaLider"] = 2
 	var necrófago := _criar_especie("necro_carcaca", "grupo_necro_carcaca", {
 		"especiesNecrófagas":["presa_carcaca"],
 		"consumoCarcacaPorIndividuoDia":3.0
