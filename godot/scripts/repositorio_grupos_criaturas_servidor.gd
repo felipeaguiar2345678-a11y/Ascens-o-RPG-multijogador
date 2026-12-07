@@ -690,7 +690,8 @@ func avancar_perseguicoes(delta_segundos: float, agora_unix: int, recuperar_offl
 				if bool(previsao.get("valido", false)):
 					ponto_movimento = previsao.get("ponto", centro_alvo)
 					interceptacao_valida = true
-					perseguicao["velocidadeAlvoEstimado"] = {"x":previsao.get("velocidade", Vector2.ZERO).x,"y":previsao.get("velocidade", Vector2.ZERO).y}
+					var velocidade_alvo_estimada: Vector2 = previsao.get("velocidade", Vector2.ZERO)
+					perseguicao["velocidadeAlvoEstimado"] = {"x":velocidade_alvo_estimada.x,"y":velocidade_alvo_estimada.y}
 					perseguicao["pontoInterceptacao"] = {"x":ponto_movimento.x,"y":ponto_movimento.y}
 			perseguicao["ultimaPosicaoAlvo"] = {"x":centro_alvo.x,"y":centro_alvo.y}
 			perseguicao["ultimaAmostraAlvoUnix"] = agora_unix
