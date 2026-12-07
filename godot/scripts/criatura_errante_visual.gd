@@ -232,12 +232,23 @@ func executar_ataque_autonomo(tipo: String, evento_id: String, direcao: float = 
 	# Assim a arena continua o mesmo ataque, em vez de inventar um bote genérico.
 	var parte := parte_ataque.to_lower()
 	var perfil := perfil_impacto.to_lower()
+	match parte:
+		"tail": parte = "cauda"
+		"head", "mandibula", "maxilar", "mordida", "bite": parte = "cabeca"
+		"chifre", "horn", "horns": parte = "chifres"
+		"asa", "wing": parte = "asas"
 	if parte.is_empty():
 		if perfil in ["mordida", "bote_mordida", "ataque_mordida"]:
 			parte = "cabeca"
 		elif perfil in ["golpe_cauda", "chicotada_cauda"]:
 			parte = "cauda"
-	if not parte.is_empty() and not _parte_indisponivel([parte, "tail" if parte == "cauda" else parte, "head" if parte == "cabeca" else parte]):
+	var aliases_parte := [parte]
+	match parte:
+		"cauda": aliases_parte.append("tail")
+		"cabeca": aliases_parte.append_array(["head", "mandibula", "maxilar"])
+		"chifres": aliases_parte.append_array(["chifre", "horn", "horns"])
+		"asas": aliases_parte.append_array(["asa", "wing", "wing_left", "wing_right"])
+	if not parte.is_empty() and not _parte_indisponivel(aliases_parte):
 		_parte_impacto_especial = parte
 		_animacao_impacto_especial = animacao_id.to_lower() if not animacao_id.is_empty() else perfil
 		_direcao_impacto_especial = _direcao_ataque_autonomo
@@ -414,7 +425,14 @@ func _draw() -> void:
 		deslocamento_bote.x += _direcao_ataque_autonomo * envelope_bote * 2.0
 		rotacao_bote -= _direcao_ataque_autonomo * envelope_bote * 0.04
 	var oscilacao_idle := sin(_tempo_animacao * 3.0) * 0.025
-	draw_set_transform(Vector2(0.0, sin(_tempo_animacao * 5.0) * 1.4) + deslocamento_reacao * _intensidade_reacao_anatomica + deslocamento_bote + deslocamento_impacto, oscilacao_idle + rotacao_reacao * _intensidade_reacao_anatomica + rotacao_bote + rotacao_impacto, Vector2(pulsacao * escala_bote * escala_impacto, pulsacao * (2.0 - escala_bote) * escala_impacto))
+	var progresso_corporal := _obter_progresso_corporal_ataque()
+	var impulso_investida := 0.0
+	if _tempo_impacto_especial > 0.0 and _perfil_contem_termos(_animacao_impacto_especial, ["investida", "charge", "atropelamento", "impacto_pesado"]):
+		impulso_investida = sin(progresso_corporal * PI)
+	var deslocamento_investida := Vector2(-_direcao_impacto_especial * impulso_investida * 4.5, impulso_investida * 1.6)
+	var escala_compressao := 1.0 + impulso_investida * 0.12
+	var rotacao_investida := _direcao_impacto_especial * impulso_investida * 0.035
+	draw_set_transform(Vector2(0.0, sin(_tempo_animacao * 5.0) * 1.4) + deslocamento_reacao * _intensidade_reacao_anatomica + deslocamento_bote + deslocamento_impacto + deslocamento_investida, oscilacao_idle + rotacao_reacao * _intensidade_reacao_anatomica + rotacao_bote + rotacao_impacto + rotacao_investida, Vector2(pulsacao * escala_bote * escala_impacto * escala_compressao, pulsacao * (2.0 - escala_bote) * escala_impacto))
 	_desenhar_silhueta_especie(cor)
 	_desenhar_danos_anatomicos()
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -549,7 +567,7 @@ func _desenhar_silhueta_especie(cor: Color) -> void:
 			draw_line(ponta_focinho, ponta_focinho + Vector2(-4, 2.0 + pulso_especial * 3.0), contorno, 2.0)
 			draw_line(ponta_focinho + Vector2(-1, 1), ponta_focinho + Vector2(-4, 2.0 + pulso_especial * 3.0), Color("#d8b5a2"), 1.0)
 	elif familia == "inseto":
-		var fase_patas := _obter_progresso_articulacao_ataque()
+		var fase_patas := _obter_progresso_corporal_ataque()
 		for lado in [-1.0, 1.0]:
 			for i in range(3):
 				var fase_perna := fase_patas * TAU + float(i) * 1.35 + (PI if lado < 0.0 else 0.0)
@@ -567,7 +585,7 @@ func _desenhar_silhueta_especie(cor: Color) -> void:
 	elif familia == "ave":
 		var abertura_asa := 0.0
 		if _tempo_ataque_autonomo > 0.0 and _perfil_ataque_autonomo == "mergulho_aereo":
-			var progresso_asa := _obter_progresso_articulacao_ataque()
+			var progresso_asa := _obter_progresso_corporal_ataque()
 			abertura_asa = sin(progresso_asa * PI) * 0.38
 		elif _parte_preparacao_ataque == "asas":
 			abertura_asa = 0.42
@@ -624,7 +642,7 @@ func _desenhar_silhueta_especie(cor: Color) -> void:
 		draw_circle(Vector2(5, -7), 3.0, cor.lightened(0.25))
 	else:
 		# Quadrúpedes e espécies não classificadas recebem corpo, cabeça e quatro patas.
-		var fase_arrancada := _obter_progresso_articulacao_ataque()
+		var fase_arrancada := _obter_progresso_corporal_ataque()
 		for lado in [-1.0, 1.0]:
 			var passo_idle := sin(_tempo_animacao * 9.0 + lado * PI) * 2.0
 			var passo_ataque := sin(fase_arrancada * TAU + (PI if lado < 0.0 else 0.0)) * 4.2
@@ -707,6 +725,12 @@ func _obter_progresso_articulacao_ataque() -> float:
 	if _tempo_ataque_autonomo <= 0.0 or _duracao_ataque_autonomo <= 0.0:
 		return 0.0
 	return 1.0 - clampf(_tempo_ataque_autonomo / _duracao_ataque_autonomo, 0.0, 1.0)
+
+## Unifica a fase da animação autônoma e da habilidade especial confirmada.
+func _obter_progresso_corporal_ataque() -> float:
+	if _tempo_impacto_especial > 0.0:
+		return _obter_progresso_impacto_especial()
+	return _obter_progresso_articulacao_ataque()
 
 ## Ferimentos são comunicados pela silhueta e por marcas, nunca por números.
 func _parte_indisponivel(aliases: Array) -> bool:
