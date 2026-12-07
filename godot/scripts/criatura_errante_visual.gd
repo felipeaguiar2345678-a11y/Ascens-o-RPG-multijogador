@@ -700,6 +700,10 @@ func _desenhar_silhueta_especie(cor: Color) -> void:
 		if _estado_voo_visual in ["decolando", "fora_da_arena", "retornando", "mergulhando"]:
 			var ritmo_asa := 10.5 if _perfil_voo_visual == "ave" else (3.8 if _perfil_voo_visual == "planador" else 7.0)
 			abertura_asa = sin(_tempo_animacao * ritmo_asa) * (0.22 if _perfil_voo_visual == "planador" else 0.42)
+		elif _estado_voo_visual == "atordoado" and _estilo_queda_visual == "pouso_forcado":
+			abertura_asa = 0.58 + sin(_tempo_animacao * 8.0) * 0.08
+		elif _estado_voo_visual == "atordoado" and _estilo_queda_visual == "planeio_emergencial":
+			abertura_asa = 0.30 + sin(_tempo_animacao * 2.6) * 0.04
 		if _tempo_ataque_autonomo > 0.0 and _perfil_ataque_autonomo == "mergulho_aereo":
 			var progresso_asa := _obter_progresso_corporal_ataque()
 			abertura_asa += sin(progresso_asa * PI) * 0.38
