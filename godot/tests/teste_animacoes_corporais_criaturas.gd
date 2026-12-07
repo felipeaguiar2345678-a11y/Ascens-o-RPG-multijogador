@@ -405,7 +405,15 @@ func _initialize() -> void:
 	ator_rocha.free()
 	ator_leve.free()
 	ator_colossal.free()
-	print("ANIMACOES_CORPORAIS_OK: anatomia, apoio, voo, quedas, tática, marcha, inércia, postura e terreno.")
+	# Rastros preservam a identidade anatômica: serpentes não recebem patas, aves deixam dedos e aracnídeos vários apoios.
+	var rastro_dragao := VisualCriatura.obter_forma_rastro_visual_dados({"especieId":"dragao_ancestral","tipoCorpo":"reptil"})
+	var rastro_ave := VisualCriatura.obter_forma_rastro_visual_dados({"especieId":"harpia","tipoCorpo":"ave"})
+	var rastro_aracnideo := VisualCriatura.obter_forma_rastro_visual_dados({"especieId":"aranha_gigante","tipoCorpo":"aracnideo"})
+	var rastro_serpente := VisualCriatura.obter_forma_rastro_visual_dados({"especieId":"serpente_fantasma","tipoCorpo":"serpente"})
+	if [rastro_dragao, rastro_ave, rastro_aracnideo, rastro_serpente] != ["garra", "ave", "aracnideo", "serpente"]:
+		_falhar("Dragões, aves, aracnídeos e serpentes precisam gerar rastros anatômicos distintos.")
+		return
+	print("ANIMACOES_CORPORAIS_OK: anatomia, apoio, voo, quedas, tática, marcha, inércia, postura, terreno e rastros anatômicos.")
 
 	quit(0)
 
