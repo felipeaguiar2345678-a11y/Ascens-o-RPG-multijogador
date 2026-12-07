@@ -1180,7 +1180,7 @@ func _adaptar_predador_a_resposta_presa(predador_original: Dictionary, presa: Di
 		var quantidade_aptos := 0
 		for membro in predador.get("individuos", []):
 			var estado := str(membro.get("estadoFisico", membro.get("estadoMundo", ""))).to_lower()
-			if bool(membro.get("vivo", true)) and not bool(membro.get("domesticado", false)) and not bool(membro.get("incapacitado", false)) and not bool(membro.get("desmaiado", false)) and estado not in ["incapacitado", "desmaiado"] and str(membro.get("faseVida", "adulto")) != "filhote" and str(membro.get("desistiuCacaAlvoId", "")) != grupo_alvo_id:
+			if bool(membro.get("vivo", true)) and not bool(membro.get("domesticado", false)) and not bool(membro.get("incapacitado", false)) and not bool(membro.get("desmaiado", false)) and estado not in ["incapacitado", "desmaiado"] and str(membro.get("faseVida", "adulto")) != "filhote" and str(membro.get("desistiuCacaAlvoId", "")) != str(predador.get("perseguicaoAtual", {}).get("grupoAlvoId", "")):
 				quantidade_aptos += 1
 		if estrategia_nova == "interceptar" and (quantidade_aptos < 2 or perfil == "individual"):
 			estrategia_nova = "rastrear"
