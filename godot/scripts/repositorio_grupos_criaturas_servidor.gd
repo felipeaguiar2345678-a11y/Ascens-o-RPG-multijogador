@@ -1976,6 +1976,9 @@ func _registrar_alimentacao_pos_cacada(grupos: Dictionary, grupo_presa_id: Strin
 		return false
 	carcaca["quantidade"] = quantidade
 	carcaca["ultimaAtualizacaoUnix"] = agora_unix
+	if total_consumido > 0.0:
+		carcaca["grupoDominanteId"] = grupo_predador_id
+		carcaca["ultimaRefeicaoGrupoUnix"] = agora_unix
 	refeicoes[chave_refeicao] = true
 	carcaca["gruposQueSeAlimentaram"] = refeicoes
 	alvo_presa["carcaca"] = carcaca
@@ -3836,14 +3839,158 @@ func processar_carcacas_ecologicas(agora_unix: int) -> Dictionary:
 	for id_consumidor in disponibilidade.keys():
 		if not bool(encontrou_carcaca.get(id_consumidor, false)):
 			disponibilidade[id_consumidor] = 0.0
+	# Grupos com dieta compatível podem disputar carcaças já reclamadas por outra matilha.
+	# A avaliação é feita no ciclo ecológico do servidor, não depende de uma chamada visual.
+	if _processar_disputas_carcacas_ecologicas(grupos, especies, agora_unix):
+		alterou = true
 	if alterou:
 		banco["grupos"] = grupos
 		if not _gravar_banco(banco):
-			return {"ok":false,"erro":"Não foi possível salvar a decomposição e o consumo das carcaças."}
+			return {"ok":false,"erro":"Não foi possível salvar a decomposição, as disputas e o consumo das carcaças."}
 	var lista: Array = []
 	for grupo in grupos.values():
 		lista.append(grupo.duplicate(true))
 	return {"ok":true,"disponibilidadePorEspecie":disponibilidade,"grupos":lista}
+
+
+## Resolve disputas de posse no ciclo ecológico. A decisão considera dieta, distância,
+## saúde, idade e temperamento; a carcaça continua sendo uma única reserva persistente.
+func _processar_disputas_carcacas_ecologicas(grupos: Dictionary, especies: Dictionary, agora_unix: int) -> bool:
+	var alterou := false
+	for grupo_presa_id in grupos.keys():
+		var grupo_presa: Dictionary = grupos[grupo_presa_id].duplicate(true)
+		var individuos_presa: Array = grupo_presa.get("individuos", []).duplicate(true)
+		for indice_presa in range(individuos_presa.size()):
+			var individuo_presa: Dictionary = individuos_presa[indice_presa].duplicate(true)
+			var carcaca: Dictionary = individuo_presa.get("carcaca", {}).duplicate(true)
+			if carcaca.is_empty() or float(carcaca.get("quantidade", 0.0)) <= 0.0:
+				continue
+			var dominante_id := str(carcaca.get("grupoDominanteId", ""))
+			if dominante_id.is_empty() or not grupos.has(dominante_id):
+				continue
+			if agora_unix - int(carcaca.get("ultimaDisputaUnix", 0)) < 60:
+				continue
+			var posicao_dados: Dictionary = carcaca.get("posicaoMundo", individuo_presa.get("posicaoMundo", {}))
+			var ponto_carcaca := Vector2(float(posicao_dados.get("x", -1.0)), float(posicao_dados.get("y", -1.0)))
+			if ponto_carcaca.x < 0.0 or ponto_carcaca.y < 0.0 or ponto_carcaca.x > 2400.0 or ponto_carcaca.y > 2400.0:
+				continue
+			var dono: Dictionary = grupos[dominante_id].duplicate(true)
+			var especie_dono: Dictionary = especies.get(str(dono.get("especieId", "")), {})
+			var dieta_dono: Array = especie_dono.get("ecologia", {}).get("especiesPresas", []) + especie_dono.get("ecologia", {}).get("especiesNecrófagas", [])
+			var forca_dono := _avaliar_forca_disputa_carcaca(dono, ponto_carcaca, dieta_dono, str(carcaca.get("especieId", "")))
+			var melhor_rival_id := ""
+			var melhor_forca := 0.0
+			var melhor_avaliacao: Dictionary = {}
+			for rival_id in grupos.keys():
+				if str(rival_id) == dominante_id:
+					continue
+				var rival: Dictionary = grupos[rival_id]
+				if str(rival.get("ecossistemaId", "")) != str(grupo_presa.get("ecossistemaId", "")):
+					continue
+				var especie_rival: Dictionary = especies.get(str(rival.get("especieId", "")), {})
+				var ecologia_rival: Dictionary = especie_rival.get("ecologia", {})
+				var dieta_rival: Array = ecologia_rival.get("especiesPresas", []) + ecologia_rival.get("especiesNecrófagas", [])
+				if not dieta_rival.has(str(carcaca.get("especieId", ""))):
+					continue
+				var avaliacao := _avaliar_forca_disputa_carcaca(rival, ponto_carcaca, dieta_rival, str(carcaca.get("especieId", "")))
+				if float(avaliacao.get("forca", 0.0)) > melhor_forca:
+					melhor_forca = float(avaliacao.get("forca", 0.0))
+					melhor_rival_id = str(rival_id)
+					melhor_avaliacao = avaliacao
+			if melhor_rival_id.is_empty():
+				continue
+			var rival: Dictionary = grupos[melhor_rival_id].duplicate(true)
+			var forca_atual := float(forca_dono.get("forca", 0.0))
+			var forca_rival := float(melhor_avaliacao.get("forca", 0.0))
+			var agressividade_rival := float(melhor_avaliacao.get("agressividade", 1.0))
+			var coragem_rival := float(melhor_avaliacao.get("coragem", 1.0))
+			var prudencia_rival := float(melhor_avaliacao.get("prudencia", 1.0))
+			var tenta_roubar := forca_rival >= maxf(0.5, forca_atual * 1.15) and agressividade_rival >= 1.05 and coragem_rival >= 1.0 and prudencia_rival <= 1.25
+			var resultado := "rival_recuou"
+			if tenta_roubar:
+				resultado = "carcaca_roubada"
+				carcaca["grupoDominanteId"] = melhor_rival_id
+				carcaca["ultimaRefeicaoGrupoUnix"] = agora_unix
+				var membros_dono: Array = dono.get("individuos", []).duplicate(true)
+				for i in range(membros_dono.size()):
+					var membro_dono: Dictionary = membros_dono[i].duplicate(true)
+					if not bool(membro_dono.get("vivo", false)):
+						continue
+					if str(membro_dono.get("estadoAlimentacao", "")) in ["alimentando", "defendendo_carcaca", "observando_carcaca"]:
+						membro_dono["estadoAlimentacao"] = "refeicao_interrompida_recuando"
+						membro_dono["estadoMundo"] = "recuando_de_perigo"
+						membro_dono["ultimaDisputaCarcaca"] = {"resultado":"perdeu_recurso","grupoRivalId":melhor_rival_id,"horarioUnix":agora_unix}
+					membros_dono[i] = membro_dono
+				dono["individuos"] = membros_dono
+				var membros_rival: Array = rival.get("individuos", []).duplicate(true)
+				for i in range(membros_rival.size()):
+					var membro_rival: Dictionary = membros_rival[i].duplicate(true)
+					if bool(membro_rival.get("vivo", false)) and not bool(membro_rival.get("domesticado", false)) and float(membro_rival.get("vidaAtual", 1.0)) > float(membro_rival.get("atributos", {}).get("vidaMaxima", 1.0)) * 0.55 and str(membro_rival.get("faseVida", "adulto")) != "filhote":
+						membro_rival["estadoAlimentacao"] = "alimentando"
+						membro_rival["estadoMundo"] = "alimentando_carcaca"
+						membro_rival["ultimaDisputaCarcaca"] = {"resultado":"obteve_recurso","grupoRivalId":dominante_id,"horarioUnix":agora_unix}
+					membros_rival[i] = membro_rival
+				rival["individuos"] = membros_rival
+			else:
+				var membros_rival: Array = rival.get("individuos", []).duplicate(true)
+				for i in range(membros_rival.size()):
+					var membro_rival: Dictionary = membros_rival[i].duplicate(true)
+					if bool(membro_rival.get("vivo", false)):
+						membro_rival["estadoAlimentacao"] = "evitando_disputa"
+						membro_rival["estadoMundo"] = "observando_carcaca"
+						membro_rival["ultimaDisputaCarcaca"] = {"resultado":"recuou_sem_confronto","grupoRivalId":dominante_id,"horarioUnix":agora_unix}
+					membros_rival[i] = membro_rival
+				rival["individuos"] = membros_rival
+			carcaca["ultimaDisputaUnix"] = agora_unix
+			carcaca["ultimaDisputa"] = {"grupoDefensorId":dominante_id,"grupoRivalId":melhor_rival_id,"resultado":resultado,"forcaDefensor":forca_atual,"forcaRival":forca_rival,"horarioUnix":agora_unix}
+			var historico: Array = carcaca.get("historicoDisputas", [])
+			historico.append(carcaca["ultimaDisputa"].duplicate(true))
+			carcaca["historicoDisputas"] = historico.slice(maxi(0, historico.size() - 12))
+			individuo_presa["carcaca"] = carcaca
+			individuos_presa[indice_presa] = individuo_presa
+			grupos[dominante_id] = dono
+			grupos[melhor_rival_id] = rival
+			alterou = true
+		grupo_presa["individuos"] = individuos_presa
+		grupos[grupo_presa_id] = grupo_presa
+	return alterou
+
+## Mede somente indivíduos vivos e próximos da carcaça; filhotes e feridos
+## pesam menos, enquanto coragem/agressividade e prudência alteram a disposição.
+func _avaliar_forca_disputa_carcaca(grupo: Dictionary, ponto_carcaca: Vector2, dieta: Array, especie_presa_id: String) -> Dictionary:
+	var especie_id := str(grupo.get("especieId", ""))
+	if especie_id.is_empty() or not dieta.has(especie_presa_id):
+		return {"forca":0.0,"agressividade":1.0,"coragem":1.0,"prudencia":1.0}
+	var total := 0.0
+	var agressividade_total := 0.0
+	var coragem_total := 0.0
+	var prudencia_total := 0.0
+	var quantidade := 0
+	for membro in grupo.get("individuos", []):
+		if not bool(membro.get("vivo", false)) or bool(membro.get("domesticado", false)):
+			continue
+		var posicao: Dictionary = membro.get("posicaoMundo", {})
+		var ponto := Vector2(float(posicao.get("x", -10000.0)), float(posicao.get("y", -10000.0)))
+		if ponto.distance_to(ponto_carcaca) > 180.0:
+			continue
+		var atributos: Dictionary = membro.get("atributos", {})
+		var vida_maxima := maxf(1.0, float(atributos.get("vidaMaxima", 1.0)))
+		var vida := clampf(float(membro.get("vidaAtual", vida_maxima)) / vida_maxima, 0.0, 1.0)
+		var personalidade_individual: Dictionary = membro.get("personalidadeIndividual", {})
+		var personalidade_caca: Dictionary = membro.get("personalidadeCaca", {})
+		var agressividade := clampf(float(personalidade_caca.get("agressividade", personalidade_individual.get("agressividade", 1.0))), 0.70, 1.50)
+		var coragem := clampf(float(personalidade_caca.get("coragem", personalidade_individual.get("coragem", 1.0))), 0.70, 1.50)
+		var prudencia := clampf(float(personalidade_individual.get("prudencia", 1.0)), 0.70, 1.50)
+		var fator_idade := 0.45 if str(membro.get("faseVida", "adulto")) == "filhote" else 1.0
+		var fator_saude := 0.35 if vida <= 0.25 else (0.65 if vida <= 0.55 else 1.0)
+		total += fator_idade * fator_saude * (0.65 + agressividade * 0.20 + coragem * 0.15)
+		agressividade_total += agressividade
+		coragem_total += coragem
+		prudencia_total += prudencia
+		quantidade += 1
+	if quantidade == 0:
+		return {"forca":0.0,"agressividade":1.0,"coragem":1.0,"prudencia":1.0}
+	return {"forca":total,"quantidade":quantidade,"agressividade":agressividade_total / float(quantidade),"coragem":coragem_total / float(quantidade),"prudencia":prudencia_total / float(quantidade)}
 
 func _criar_carcarca(individuo: Dictionary, criatura: Dictionary, agora_unix: int) -> Dictionary:
 	if criatura.is_empty():
