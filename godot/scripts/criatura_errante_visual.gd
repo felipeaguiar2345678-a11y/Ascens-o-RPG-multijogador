@@ -62,6 +62,8 @@ var _direcao_visual := 0.0
 var _impulso_arranque_visual := 0.0
 var _forca_frenagem_visual := 0.0
 var _inclinacao_curva_visual := 0.0
+var _deslizamento_visual := 0.0
+var _impacto_solo_visual := 0.0
 
 ## Reutiliza o mesmo desenho do mapa no palco de combate, sem nome ou hitbox.
 func configurar_visual_combate(dados: Dictionary, escala: float = 1.7) -> void:
@@ -313,6 +315,40 @@ func definir_posicao_mundo(posicao: Vector2) -> void:
 	_tempo_sem_alvo_visual = 0.0
 
 
+## Atrito e irregularidade são estimados pelo bioma/habitat recebido; não substituem colisão do mundo.
+func _obter_perfil_terreno_visual() -> Dictionary:
+	var terreno := (bioma + " " + habitat + " " + ecossistema_id).to_lower()
+	var atrito := 1.0
+	var irregularidade := 0.08
+	var maciez := 0.0
+	var particulas := "poeira"
+	if _perfil_contem_termos(terreno, ["gelo", "glacial", "congelado", "neve_compacta"]):
+		atrito = 0.34
+		irregularidade = 0.12
+		particulas = "neve"
+	elif _perfil_contem_termos(terreno, ["chuva", "alagado", "brejo", "pantano", "pântano", "lamac", "lama", "mangue"]):
+		atrito = 0.56
+		irregularidade = 0.24
+		maciez = 0.72
+		particulas = "lama"
+	elif _perfil_contem_termos(terreno, ["praia", "areia", "duna", "deserto"]):
+		atrito = 0.72
+		irregularidade = 0.18
+		maciez = 0.42
+		particulas = "areia"
+	elif _perfil_contem_termos(terreno, ["montanha", "rocha", "pedreg", "caverna", "vulcan"]):
+		atrito = 0.82
+		irregularidade = 0.62
+		particulas = "pedra"
+	elif _perfil_contem_termos(terreno, ["floresta", "bosque", "selva", "raiz"]):
+		atrito = 0.88
+		irregularidade = 0.34
+	elif _perfil_contem_termos(terreno, ["rio", "lago", "aquatico", "aquático"]):
+		atrito = 0.64
+		irregularidade = 0.16
+		particulas = "agua"
+	return {"atrito":atrito, "irregularidade":irregularidade, "maciez":maciez, "particulas":particulas}
+
 ## Porte e anatomia determinam a inércia visual: massas grandes arrancam e freiam mais devagar.
 func _obter_perfil_inercia_visual() -> Dictionary:
 	var porte := porte_visual
@@ -339,7 +375,9 @@ func _atualizar_inercia_visual(delta: float) -> void:
 	if not _tem_alvo_posicao_visual or _modo_combate_visual or delta <= 0.0:
 		return
 	var perfil: Dictionary = _obter_perfil_inercia_visual()
+	var terreno: Dictionary = _obter_perfil_terreno_visual()
 	var massa: float = float(perfil.get("massa", 1.0))
+	var atrito: float = float(terreno.get("atrito", 1.0))
 	var deslocamento := _alvo_posicao_visual - global_position
 	var distancia := deslocamento.length()
 	if distancia < 0.35:
@@ -348,11 +386,12 @@ func _atualizar_inercia_visual(delta: float) -> void:
 		return
 	var tempo_resposta: float = float(perfil.get("tempoResposta", 0.16))
 	var velocidade_desejada := deslocamento / maxf(tempo_resposta, 0.08)
-	var velocidade_maxima: float = float(perfil.get("velocidadeMaxima", 300.0))
+	var velocidade_maxima: float = float(perfil.get("velocidadeMaxima", 300.0)) * lerpf(0.82, 1.0, atrito)
 	if velocidade_desejada.length() > velocidade_maxima:
 		velocidade_desejada = velocidade_desejada.normalized() * velocidade_maxima
 	var mudando_sentido := _velocidade_visual.length() > 8.0 and velocidade_desejada.length() > 8.0 and _velocidade_visual.normalized().dot(velocidade_desejada.normalized()) < 0.35
-	var taxa: float = float(perfil.get("frenagem", 760.0)) if mudando_sentido or velocidade_desejada.length() < _velocidade_visual.length() else float(perfil.get("aceleracao", 520.0))
+	var taxa_base: float = float(perfil.get("frenagem", 760.0)) if mudando_sentido or velocidade_desejada.length() < _velocidade_visual.length() else float(perfil.get("aceleracao", 520.0))
+	var taxa: float = taxa_base * lerpf(0.72, 1.0, atrito)
 	var velocidade_anterior := _velocidade_visual
 	var rotacao_anterior := rotation
 	_velocidade_visual = _velocidade_visual.move_toward(velocidade_desejada, taxa * delta)
@@ -361,6 +400,18 @@ func _atualizar_inercia_visual(delta: float) -> void:
 	_impulso_arranque_visual = clampf(maxf(0.0, -aceleracao_local.x) / aceleracao_maxima, 0.0, 1.0)
 	_forca_frenagem_visual = clampf(maxf(0.0, aceleracao_local.x) / aceleracao_maxima, 0.0, 1.0)
 	var passo := _velocidade_visual * delta
+	var curva_sinal := 0.0
+	var intensidade_curva := 0.0
+	if velocidade_anterior.length() > 8.0 and velocidade_desejada.length() > 8.0:
+		var direcao_anterior := velocidade_anterior.normalized()
+		var direcao_desejada := velocidade_desejada.normalized()
+		curva_sinal = signf(direcao_anterior.cross(direcao_desejada))
+		intensidade_curva = absf(direcao_anterior.cross(direcao_desejada))
+	var fator_derrapagem := (1.0 - atrito) * intensidade_curva * clampf(_velocidade_visual.length() / 150.0, 0.0, 1.0)
+	_deslizamento_visual = lerpf(_deslizamento_visual, fator_derrapagem, 1.0 - exp(-delta * 5.0))
+	if fator_derrapagem > 0.015:
+		passo += _velocidade_visual.rotated(PI * 0.5) * curva_sinal * fator_derrapagem * delta * 0.8
+	_impacto_solo_visual = lerpf(_impacto_solo_visual, clampf(_velocidade_visual.length() / 240.0, 0.0, 1.0) * float(terreno.get("maciez", 0.0)), 1.0 - exp(-delta * 4.0))
 	if passo.length() >= distancia:
 		global_position = _alvo_posicao_visual
 		_velocidade_visual = Vector2.ZERO
@@ -683,11 +734,35 @@ static func _perfil_contem_termos(perfil: String, termos: Array) -> bool:
 
 func _desenhar_silhueta_especie(cor: Color) -> void:
 	var perfil_postura := _obter_perfil_postura_inercial_visual()
+	var perfil_terreno := _obter_perfil_terreno_visual()
+	var tipo_particula := str(perfil_terreno.get("particulas", "poeira"))
+	var intensidade_solo: float = float(perfil_postura.get("impactoSolo", 0.0))
+	# Efeitos ficam no chão e acompanham o esforço; são leves e não criam nós por pata.
+	if intensidade_solo > 0.08 and _velocidade_visual.length() > 24.0:
+		var cor_solo := Color("#8b7959", 0.42)
+		if tipo_particula == "lama":
+			cor_solo = Color("#59412f", 0.55)
+		elif tipo_particula == "neve":
+			cor_solo = Color("#d9e8ef", 0.62)
+		elif tipo_particula == "agua":
+			cor_solo = Color("#8fc9d8", 0.5)
+		elif tipo_particula == "areia":
+			cor_solo = Color("#c9a66d", 0.48)
+		elif tipo_particula == "pedra":
+			cor_solo = Color("#8b8b82", 0.45)
+		for lado_solo in [-1.0, 1.0]:
+			var desloc_solo := Vector2(lado_solo * (5.0 + intensidade_solo * 3.0), 8.0)
+			draw_circle(desloc_solo, 1.2 + intensidade_solo * 2.2, cor_solo)
+			draw_arc(desloc_solo, 2.0 + intensidade_solo * 2.8, PI, TAU, 8, cor_solo.lightened(0.18), 0.8, true)
 	var impulso_arranque: float = float(perfil_postura.get("arranque", 0.0))
 	var forca_frenagem: float = float(perfil_postura.get("frenagem", 0.0))
 	var inclinacao_curva: float = float(perfil_postura.get("curva", 0.0))
+	var derrapagem: float = float(perfil_postura.get("derrapagem", 0.0))
+	var irregularidade: float = float(perfil_terreno.get("irregularidade", 0.0))
+	# Piso irregular gera oscilação pequena; baixa aderência amplia a inclinação da curva.
+	var oscilacao_terreno := sin(_tempo_animacao * (7.0 + irregularidade * 5.0)) * irregularidade * 0.7
 	# O tronco inclina discretamente: projeta-se ao arrancar, comprime ao frear e contrabalança curvas.
-	draw_set_transform(Vector2(forca_frenagem * 1.2 - impulso_arranque * 1.8, forca_frenagem * 0.5), clampf((forca_frenagem - impulso_arranque) * 0.055 + inclinacao_curva * 0.11, -0.14, 0.14), Vector2.ONE)
+	draw_set_transform(Vector2(forca_frenagem * 1.2 - impulso_arranque * 1.8 + derrapagem * 1.8, forca_frenagem * 0.5 + oscilacao_terreno), clampf((forca_frenagem - impulso_arranque) * 0.055 + inclinacao_curva * 0.11 + derrapagem * 0.08, -0.18, 0.18), Vector2.ONE)
 	var perfil_locomocao: Dictionary = _obter_perfil_locomocao_visual()
 	var frequencia_passo: float = float(perfil_locomocao.get("frequencia", 9.0))
 	var intensidade_mancar: float = float(perfil_locomocao.get("mancar", 0.0))
@@ -931,7 +1006,9 @@ func _obter_perfil_postura_inercial_visual() -> Dictionary:
 	return {
 		"arranque":clampf(_impulso_arranque_visual, 0.0, 1.0),
 		"frenagem":clampf(_forca_frenagem_visual, 0.0, 1.0),
-		"curva":clampf(_inclinacao_curva_visual, -1.0, 1.0)
+		"curva":clampf(_inclinacao_curva_visual, -1.0, 1.0),
+		"derrapagem":clampf(_deslizamento_visual, 0.0, 1.0),
+		"impactoSolo":clampf(_impacto_solo_visual, 0.0, 1.0)
 	}
 
 ## Converte a anatomia persistida em ritmo e desequilíbrio de marcha.
