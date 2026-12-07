@@ -44,7 +44,7 @@ static func aplicar_impacto(criatura: Dictionary, dano: int, rng: RandomNumberGe
 	var novo := INTEGRO
 	if total >= resistencia:
 		novo = AMPUTADO if bool(cfg.get("podeSerAmputada", false)) and total >= int(ceil(float(resistencia) * 1.25)) else DESTRUIDO
-	elif total >= int(ceil(float(resistencia) * 0.65):
+	elif total >= int(ceil(float(resistencia) * 0.65)):
 		novo = COMPROMETIDO
 	elif total >= int(ceil(float(resistencia) * 0.30)):
 		novo = FERIDO
@@ -107,6 +107,10 @@ static func _atualizar_resumo(criatura: Dictionary) -> void:
 	criatura["partesDanificadas"] = danificadas
 	criatura["partesIntactas"] = intactas
 	criatura["partesDestruidas"] = destruidas
+	var dano_por_parte: Dictionary = {}
+	for id in estados:
+		dano_por_parte[str(id)] = maxi(0, int(estados[id].get("dano", 0)))
+	criatura["danoPorParte"] = dano_por_parte
 
 static func _mensagem_estado(nome: String, parte: String, estado: String) -> String:
 	var mensagens := {FERIDO:"foi ferida", COMPROMETIDO:"ficou comprometida", DESTRUIDO:"foi destruída", AMPUTADO:"foi amputada"}
