@@ -588,6 +588,7 @@ func _atualizar_marcas_pisadas_visuais(delta: float) -> void:
 			"peso":clampf(float(_obter_perfil_inercia_visual().get("massa", 1.0)) / 2.8, 0.25, 1.0) + float(detalhes.get("peso", 0.0)),
 			"forma":str(detalhes.get("forma", "pata")),
 			"irregularidade":float(detalhes.get("irregularidade", 0.0)),
+			"apoios_ausentes":int(detalhes.get("apoios_ausentes", 0)),
 			"terreno":particulas,
 			"direcao":_velocidade_visual.angle() - rotation
 		})
