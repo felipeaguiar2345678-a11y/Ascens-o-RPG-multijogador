@@ -423,8 +423,8 @@ func _initialize() -> void:
 		_falhar("Temperamentos diferentes não produziram preferências táticas distintas."); return
 	if Comportamento.ajustar_estrategia_por_personalidade_caca("interceptar", {"prudencia":1.30,"coragem":0.70}, "solitario", 1) != "rastrear":
 		_falhar("Predador solitário prudente recebeu uma tática coordenada."); return
-	var postura_cautelosa := Comportamento.avaliar_postura_caca_individual({"prudencia":1.40,"coragem":0.78,"agressividade":0.82}, "rastreador", 1, 4)
-	var postura_ousada := Comportamento.avaliar_postura_caca_individual({"prudencia":0.78,"coragem":1.35,"agressividade":1.35}, "pressionador", 1, 4)
+	var postura_cautelosa := Comportamento.avaliar_postura_caca_individual({"prudencia":1.40,"coragem":0.78,"agressividade":0.82}, "rastreador", 2, 4)
+	var postura_ousada := Comportamento.avaliar_postura_caca_individual({"prudencia":0.78,"coragem":1.35,"agressividade":1.35}, "pressionador", 2, 4)
 	if float(postura_cautelosa.get("distanciaAproximacao", 0.0)) <= float(postura_ousada.get("distanciaAproximacao", 0.0)):
 		_falhar("O predador cauteloso não manteve maior distância de aproximação que o ousado."); return
 	if float(postura_cautelosa.get("tempoObservacao", 0.0)) <= float(postura_ousada.get("tempoObservacao", 0.0)):
