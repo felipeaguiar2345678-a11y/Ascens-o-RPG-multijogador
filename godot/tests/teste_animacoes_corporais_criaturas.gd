@@ -1,0 +1,74 @@
+extends SceneTree
+
+const VisualCriatura = preload("res://scripts/criatura_errante_visual.gd")
+
+func _initialize() -> void:
+	var base := {
+		"id":"dragao_articulado_teste",
+		"especieId":"dragao_teste",
+		"tipoCorpo":"reptil",
+		"estadoAnatomicoPartes":{
+			"cabeca":{"estado":"ferido"},
+			"cauda":{"estado":"ferido"},
+			"pata_dianteira_esquerda":{"estado":"comprometido"}
+		}
+	}
+	var visual := VisualCriatura.new()
+	visual.configurar_visual_combate(base, 1.0)
+	if not visual.executar_ataque_especial({
+		"eventoId":"mordida-articulada-01",
+		"parteAtaque":"cabeca",
+		"animacaoId":"mordida_avanco",
+		"duracaoAnimacao":0.8
+	}):
+		_falhar("A mordida deveria iniciar quando a cabeça está ferida, mas funcional.")
+		return
+	visual._process(0.22)
+	if float(visual.call("_obter_progresso_impacto_especial")) <= 0.0:
+		_falhar("A animação de mordida precisa avançar por uma fase corporal mensurável.")
+		return
+	if float(visual.call("_multiplicador_parte_visual", ["cabeca", "mandibula"])) >= 1.0:
+		_falhar("Uma cabeça ferida deve executar a mordida com amplitude reduzida.")
+		return
+	visual.queue_free()
+
+	var cauda := VisualCriatura.new()
+	cauda.configurar_visual_combate(base, 1.0)
+	if not cauda.executar_ataque_especial({
+		"eventoId":"cauda-articulada-01",
+		"parteAtaque":"cauda",
+		"animacaoId":"chicotada_cauda",
+		"duracaoAnimacao":0.9
+	}):
+		_falhar("A cauda ferida deve continuar utilizável.")
+		return
+	cauda._process(0.25)
+	if absf(float(cauda.call("obter_impulso_cauda_visual"))) <= 0.1:
+		_falhar("A cauda funcional precisa produzir uma trajetória animada.")
+		return
+	if float(cauda.call("_multiplicador_parte_visual", ["cauda", "tail"])) >= 1.0:
+		_falhar("A cauda ferida deve ter amplitude de chicotada reduzida.")
+		return
+	cauda.queue_free()
+
+	var amputada := base.duplicate(true)
+	amputada["estadoAnatomicoPartes"]["cauda"]["estado"] = "amputado"
+	var visual_sem_cauda := VisualCriatura.new()
+	visual_sem_cauda.configurar_visual_combate(amputada, 1.0)
+	if visual_sem_cauda.executar_ataque_especial({
+		"eventoId":"cauda-amputada-01",
+		"parteAtaque":"cauda",
+		"animacaoId":"chicotada_cauda"
+	}):
+		_falhar("Uma criatura sem cauda não pode iniciar uma chicotada.")
+		return
+	if absf(float(visual_sem_cauda.call("obter_impulso_cauda_visual"))) > 0.001:
+		_falhar("A cauda amputada não pode receber impulso visual.")
+		return
+	visual_sem_cauda.queue_free()
+	print("ANIMACOES_CORPORAIS_OK: mordida, chicotada, ferimentos e amputação.")
+	quit(0)
+
+func _falhar(mensagem: String) -> void:
+	push_error(mensagem)
+	quit(1)
