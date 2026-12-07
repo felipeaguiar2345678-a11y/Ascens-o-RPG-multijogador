@@ -19,6 +19,7 @@ var especie_id := "criatura"
 var habitat := ""
 var bioma := ""
 var tipo_corpo := ""
+var porte_visual := ""
 var ecossistema_id := ""
 var estado_anatomico_partes: Dictionary = {}
 var _tempo_animacao := 0.0
@@ -103,6 +104,7 @@ func configurar(dados: Dictionary) -> void:
 			_perfil_voo_visual = "colossal"
 	comportamento = str(dados.get("comportamento", "vagando"))
 	identidade_visual = dados.get("identidadeVisual", {}).duplicate(true)
+	porte_visual = str(dados.get("porte", dados.get("tamanho", identidade_visual.get("porte", "")))).to_lower()
 	aura_lider = bool(dados.get("auraLider", eh_lider))
 	titulo_lider = str(dados.get("titulo", ""))
 	queue_redraw()
@@ -310,7 +312,7 @@ func definir_posicao_mundo(posicao: Vector2) -> void:
 
 ## Porte e anatomia determinam a inércia visual: massas grandes arrancam e freiam mais devagar.
 func _obter_perfil_inercia_visual() -> Dictionary:
-	var porte := str(identidade_visual.get("porte", "")).to_lower()
+	var porte := porte_visual
 	var massa := 1.0
 	if eh_chefe or porte in ["colossal", "gigante", "enorme"]:
 		massa = 2.8
