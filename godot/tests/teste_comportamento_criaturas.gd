@@ -406,6 +406,17 @@ func _initialize() -> void:
 	var personalidade_vitoriosa: Dictionary = caca_limpa.get("personalidade", {})
 	if float(personalidade_vitoriosa.get("coragem", 1.0)) <= 1.0 or float(personalidade_vitoriosa.get("agressividade", 1.0)) <= 1.0:
 		_falhar("Uma caçada limpa não fortaleceu gradualmente a iniciativa individual."); return
+	var cacada_ferida := Comportamento.evoluir_personalidade_caca_individual(temperamento_inicial, "cacada_com_ferimentos", 0.62, 1, "cacada|9003")
+	var personalidade_ferida: Dictionary = cacada_ferida.get("personalidade", {})
+	if float(personalidade_ferida.get("prudencia", 1.0)) <= 1.0 or float(personalidade_ferida.get("coragem", 1.0)) >= 1.0:
+		_falhar("Uma caçada bem-sucedida com ferimentos não ensinou cautela ao predador."); return
+	var quase_falha_caca := Comportamento.evoluir_personalidade_caca_individual(temperamento_inicial, "cacada_quase_falha", 0.20, 2, "cacada|9004")
+	if float(quase_falha_caca.get("personalidade", {}).get("prudencia", 1.0)) <= 1.0:
+		_falhar("Uma caçada quase fatal não elevou a prudência individual."); return
+	var memoria_alvo := [{"especiePresaId":"cervo_arcano","ecossistemaId":"floresta_arcana","bioma":"bosque_nevoento","resultado":"perdeu_rastro","horarioUnix":8000}]
+	var memoria_outro_bioma := Comportamento.avaliar_aprendizado_cacada(memoria_alvo, "cervo_arcano", "floresta_arcana", "campo_aberto", 9000)
+	if bool(memoria_outro_bioma.get("temAprendizado", false)):
+		_falhar("A memória ecológica da caça foi aplicada fora do bioma registrado."); return
 	var cauteloso := Comportamento.ajustar_estrategia_por_personalidade_caca("cercar", {"prudencia":1.30,"coragem":0.78,"agressividade":0.90}, "bando_terrestre", 4)
 	var ousado := Comportamento.ajustar_estrategia_por_personalidade_caca("perseguir", {"prudencia":0.90,"coragem":1.25,"agressividade":1.30}, "bando_terrestre", 4)
 	if cauteloso != "rastrear" or ousado != "perseguir":
