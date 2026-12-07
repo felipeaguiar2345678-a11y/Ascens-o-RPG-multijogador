@@ -1424,6 +1424,32 @@ static func _pontuar_ataque_adaptado(criatura: Dictionary, ataque: Dictionary) -
 		elif situacao == "ferido":
 			pontuacao = minf(pontuacao, 0.75)
 	pontuacao += _obter_bonus_tatico_ataque(criatura, ataque)
+	var memoria_direta_bruta: Variant = criatura.get("aprendizadoAnatomicoIndividual", [])
+	var memoria_herdada_bruta: Variant = criatura.get("aprendizadoAnatomicoHerdado", [])
+	var memorias_anatomicas: Array = []
+	if memoria_direta_bruta is Array:
+		memorias_anatomicas.append_array(memoria_direta_bruta)
+	if memoria_herdada_bruta is Array:
+		memorias_anatomicas.append_array(memoria_herdada_bruta)
+	var confianca_lesao := 0.0
+	var partes_conhecidas: Array[String] = []
+	for memoria in memorias_anatomicas:
+		if not (memoria is Dictionary):
+			continue
+		var parte_memorizada := str(memoria.get("parteId", ""))
+		if parte_memorizada.is_empty():
+			continue
+		var confianca_memoria := clampf(float(memoria.get("confianca", 1.0)), 0.0, 1.0)
+		confianca_lesao = maxf(confianca_lesao, confianca_memoria)
+		if partes_brutas.has(parte_memorizada) and not partes_conhecidas.has(parte_memorizada):
+			partes_conhecidas.append(parte_memorizada)
+	if not partes_conhecidas.is_empty():
+		pontuacao -= minf(0.18, 0.10 * confianca_lesao * float(partes_conhecidas.size()))
+	var perfil_aprendizado := str(ataque.get("perfilTatico", "")).to_lower()
+	var tags_aprendizado_brutas: Variant = ataque.get("tagsTaticas", [])
+	var tags_aprendizado: Array = tags_aprendizado_brutas if tags_aprendizado_brutas is Array else []
+	if confianca_lesao > 0.0 and (perfil_aprendizado in ["distancia", "controle", "interrupcao"] or tags_aprendizado.has("manter_distancia") or tags_aprendizado.has("recuo_seguro")):
+		pontuacao += minf(0.16, 0.10 * confianca_lesao)
 	pontuacao += _obter_bonus_temperamento_ataque(criatura, ataque)
 	return pontuacao
 
