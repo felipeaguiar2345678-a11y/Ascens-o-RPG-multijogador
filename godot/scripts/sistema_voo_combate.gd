@@ -172,11 +172,23 @@ static func aplicar_falha_aerea(criatura_original: Dictionary, altura: float) ->
 	if not asa_danificada or str(criatura.get("estadoVoo", SOLO)) not in [DECOLANDO, FORA_DA_ARENA, RETORNANDO, MERGULHANDO]:
 		return criatura
 	var altura_segura := clampf(altura, 0.0, 1.0)
-	var dano := maxi(1, int(round(float(criatura.get("vidaMaxima", criatura.get("vida", 1))) * (0.06 + altura_segura * 0.12) * (1.35 if asa_amputada else 1.0))))
+	var perfil := obter_perfil_voo(criatura)
+	var tipo_perfil := str(perfil.get("id", "alado"))
+	var multiplicador_impacto := 1.18 if tipo_perfil == "colossal" else (1.08 if tipo_perfil == "dragao" else 1.0)
+	var dano := maxi(1, int(round(float(criatura.get("vidaMaxima", criatura.get("vida", 1))) * (0.06 + altura_segura * 0.12) * (1.35 if asa_amputada else 1.0) * multiplicador_impacto)))
 	criatura["vida"] = maxi(0, int(criatura.get("vida", 1)) - dano)
 	criatura["estadoVoo"] = ATORDOADO
 	criatura["altitudeCombate"] = 0.0
 	criatura["turnosAtordoado"] = 1 if not asa_amputada else 2
 	criatura["danoQueda"] = dano
-	criatura["quedaViolenta"] = asa_amputada or altura_segura >= 0.7
+	criatura["quedaViolenta"] = asa_amputada or altura_segura >= 0.7 or tipo_perfil == "colossal"
+	var estilo_queda := "queda_lateral" if tipo_perfil == "dragao" else ("pouso_forcado" if tipo_perfil == "ave" else ("planeio_emergencial" if tipo_perfil == "planador" else ("impacto_terreno" if tipo_perfil == "colossal" else "queda_descontrolada")))
+	criatura["quedaVisual"] = {
+		"perfil":tipo_perfil,
+		"estilo":estilo_queda,
+		"alturaInicial":altura_segura,
+		"asaAmputada":asa_amputada,
+		"impactoCenario":tipo_perfil in ["dragao", "colossal"] and (asa_amputada or altura_segura >= 0.7),
+		"ondaImpacto":tipo_perfil == "colossal" or (tipo_perfil == "dragao" and altura_segura >= 0.8)
+	}
 	return criatura
