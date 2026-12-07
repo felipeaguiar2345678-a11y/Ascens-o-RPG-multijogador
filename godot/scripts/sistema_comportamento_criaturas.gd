@@ -72,6 +72,35 @@ static func avaliar_adaptacao_anatomica(criatura: Dictionary) -> Dictionary:
 		"manterNoSolo":asa_perdida or asas_danificadas >= 2
 	}
 
+
+## Ajusta o posicionamento de caça às limitações físicas, sem alterar a anatomia.
+## Com uma perna perdida, a criatura tenta flanquear; com duas, evita confronto frontal.
+static func ajustar_alvo_por_lesao(criatura: Dictionary, posicao: Vector2, alvo: Vector2, ameaca_presente: bool) -> Dictionary:
+	var adaptacao := avaliar_adaptacao_anatomica(criatura)
+	if not ameaca_presente:
+		return {"alvo":alvo,"estado":"vagando","distanciaPreferida":0.0}
+	var pernas := int(adaptacao.get("pernasInutilizadas", 0))
+	var vetor := alvo - posicao
+	if vetor.length_squared() < 0.01:
+		vetor = Vector2.RIGHT
+	var direcao := vetor.normalized()
+	if pernas >= 2:
+		var recuo := posicao - alvo
+		if recuo.length_squared() < 0.01:
+			recuo = -direcao
+		return {"alvo":posicao + recuo.normalized() * 105.0,"estado":"recuando_ferido","distanciaPreferida":105.0}
+	if pernas == 1:
+		var lado := -1.0 if str(adaptacao.get("ladoFerido", "")) == "esquerdo" else 1.0
+		var lateral := Vector2(-direcao.y, direcao.x) * lado
+		return {"alvo":alvo - direcao * 52.0 + lateral * 42.0,"estado":"flanqueando_ferido","distanciaPreferida":65.0}
+	if bool(adaptacao.get("protegerLadoFerido", false)):
+		var lado_ferido := str(adaptacao.get("ladoFerido", ""))
+		var lado_seguro := -1.0 if lado_ferido == "esquerdo" else 1.0
+		var lateral_segura := Vector2(-direcao.y, direcao.x) * lado_seguro
+		return {"alvo":alvo - direcao * 44.0 + lateral_segura * 30.0,"estado":"protegendo_ferimento","distanciaPreferida":55.0}
+	return {"alvo":alvo,"estado":"","distanciaPreferida":0.0}
+
+
 static func decidir(criatura: Dictionary, contexto: Dictionary) -> Dictionary:
 	var mutacoes := _atributos_mutacoes(criatura.get("evolucao", {}).get("mutacoes", []))
 	var distancia := maxf(0.0, float(contexto.get("distanciaAmeaca", INF)))
