@@ -85,11 +85,16 @@ func _executar() -> void:
 	if str(avatar_teste.call("obter_direcao_atual")) != "costas":
 		_falhar("O avatar perdeu a última orientação ao parar de andar.")
 	var rosto := avatar_teste.get_node_or_null("CamadaRostoFrontal") as Node2D
+	var costas := avatar_teste.get_node_or_null("CamadaCostas") as Node2D
 	if rosto == null or rosto.visible:
 		_falhar("Os traços frontais não foram ocultados quando o personagem está de costas.")
+	if costas == null or not costas.visible or costas.get_node_or_null("MassaCabeloTraseiro") == null:
+		_falhar("A vista traseira não recebeu sua própria silhueta de cabelo/nuca.")
 	avatar_teste.call("definir_movimento", 1.0, Vector2.DOWN)
 	if not rosto.visible:
 		_falhar("Os traços faciais não reapareceram ao voltar para a frente.")
+	if costas.visible:
+		_falhar("A silhueta traseira permaneceu visível na vista frontal.")
 	avatar_teste.queue_free()
 	print("CRIACAO_DIRETA_DIAG 03: controles, prévia, nove raças, dois sexos e orientação cardinal validados")
 	print("ABERTURA DIRETA OK: criação de personagem abriu sem depender do login.")
