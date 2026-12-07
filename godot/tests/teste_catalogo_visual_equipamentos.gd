@@ -2,8 +2,16 @@ extends SceneTree
 
 const Catalogo = preload("res://scripts/catalogo_visual_equipamentos.gd")
 const Sistema = preload("res://scripts/sistema_equipamentos.gd")
+const InterfaceInventario = preload("res://scripts/interface_inventario_equipamentos.gd")
 
 func _initialize() -> void:
+	var cor_mitica: Color = InterfaceInventario.cor_moldura_raridade("mitica")
+	if cor_mitica.r < 0.75 or cor_mitica.g > 0.45 or cor_mitica.b > 0.5:
+		_falhar("A moldura Mítica deve ser vermelha.")
+		return
+	if InterfaceInventario.cor_moldura_raridade("lendaria").r < 0.65:
+		_falhar("A moldura Lendária perdeu sua identidade dourada.")
+		return
 	var ids: Array = Catalogo.listar_ids()
 	if ids.size() < 80:
 		_falhar("O catálogo visual não cobre todos os itens cadastrados. Encontrados: %d" % ids.size())
