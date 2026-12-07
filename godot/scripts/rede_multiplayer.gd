@@ -7844,6 +7844,35 @@ func _atualizar_intencoes_caca_jogadores(grupo: Dictionary, agora_unix: int) -> 
 			individuo.erase("cacaJogador")
 			mudou = true
 		individuos[indice] = individuo
+		# Uma criatura que detecta e decide perseguir/emboscar pode avisar o grupo.
+		# O intervalo evita repetir o mesmo chamado em cada tick de movimento.
+		if not melhor_decisao.is_empty() and agora_unix - int(individuo.get("ultimoSinalCulturalUnix", 0)) >= 20:
+			var sinal_cultural: Dictionary = {}
+			match str(melhor_decisao.get("sentido", "")):
+				"visao":
+				sinal_cultural = {"som":"chamado_curto_de_alarme","gesto":"postura_de_alerta"}
+				"audicao":
+				sinal_cultural = {"som":"chamado_de_alarme"}
+				"olfato":
+				sinal_cultural = {"rastro":"trilha_de_perigo"}
+			if not sinal_cultural.is_empty():
+				var alcance_sinal := clampf(float(ecologia.get("alcanceSinalCultural", percepcao.get("audicao", 90.0))), 24.0, 180.0)
+				var propagacao := SISTEMA_COMPORTAMENTO_CRIATURAS.propagar_sinal_cultural(
+					individuos,
+					str(individuo.get("individuoId", "")),
+					especie_id,
+					sinal_cultural,
+					"jogador_hostil",
+					posicao_criatura,
+					alcance_sinal,
+					agora_unix
+				)
+				if bool(propagacao.get("ok", false)) and int(propagacao.get("quantidadeReceptores", 0)) > 0:
+					individuos = propagacao.get("individuos", individuos)
+					individuo = individuos[indice]
+					individuo["ultimoSinalCulturalUnix"] = agora_unix
+					individuos[indice] = individuo
+					mudou = true
 	if mudou:
 		grupo["individuos"] = individuos
 	return grupo
