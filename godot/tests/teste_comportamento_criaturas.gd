@@ -152,6 +152,23 @@ func _initialize() -> void:
 		_falhar("As janelas de reação padrão não distinguem perseguição e emboscada."); return
 	if Comportamento.obter_tempo_preparacao_ataque("perseguindo", {"tempoPreparacaoPerseguicao": 9.0}) > 2.5 or Comportamento.obter_tempo_preparacao_ataque("emboscando", {"tempoRevelacaoEmboscada": 0.01}) < 0.15:
 		_falhar("O tempo de reação por espécie não respeitou os limites seguros."); return
+	var dragao_ferido := Comportamento.avaliar_adaptacao_anatomica({"especieId":"dragao_escarlate","tipoCorpo":"dragao_alado","estadoAnatomicoPartes":{"asa_esquerda":{"estado":"amputado"}}})
+	if str(dragao_ferido.get("perfil", "")) != "dragao" or bool(dragao_ferido.get("vooDisponivel", true)) or not bool(dragao_ferido.get("protegerLadoFerido", false)) or not bool(dragao_ferido.get("manterNoSolo", false)):
+		_falhar("Dragão com asa amputada não abandonou o voo nem protegeu o lado ferido."); return
+	if str(dragao_ferido.get("ladoFerido", "")) != "esquerdo":
+		_falhar("O lado da asa ferida não foi identificado."); return
+	var ave_ferida := Comportamento.avaliar_adaptacao_anatomica({"especieId":"ave_cacadora","tipoCorpo":"ave","estadoAnatomicoPartes":{"asa_direita":{"estado":"destruido"}}})
+	if not bool(ave_ferida.get("saltosCurtos", false)) or bool(ave_ferida.get("vooDisponivel", true)):
+		_falhar("Ave com asa inutilizada não adotou fuga por saltos curtos."); return
+	var planador_ferido := Comportamento.avaliar_adaptacao_anatomica({"especieId":"planador_nevoa","tipoCorpo":"planador","estadoAnatomicoPartes":{"asa_esquerda":{"estado":"amputado"}}})
+	if not bool(planador_ferido.get("buscarPontoAlto", false)) or bool(planador_ferido.get("vooDisponivel", true)):
+		_falhar("Planador ferido não passou a procurar um ponto elevado sem fingir voo."); return
+	var asa_comprometida := Comportamento.avaliar_adaptacao_anatomica({"especieId":"dragao","estadoAnatomicoPartes":{"asa_direita":{"estado":"ferido"}}})
+	if not bool(asa_comprometida.get("vooDisponivel", false)) or bool(asa_comprometida.get("vooEstavel", true)):
+		_falhar("Uma asa ferida deveria permitir voo arriscado, mas não estável."); return
+	var perna_ferida := Comportamento.avaliar_adaptacao_anatomica({"especieId":"lobo","estadoAnatomicoPartes":{"perna_traseira":{"estado":"amputado"}}})
+	if float(perna_ferida.get("multiplicadorMovimento", 1.0)) >= 1.0:
+		_falhar("Perda de membro locomotor não reduziu a velocidade no mundo."); return
 	print("TESTE DE COMPORTAMENTO DE CRIATURAS: aprovado.")
 	quit(0)
 func _falhar(mensagem: String) -> void:
