@@ -50,6 +50,47 @@ static func avancar(grupo: Dictionary, delta_segundos: float, semente: int, perm
 		float(centro_protegido_inicial.get("y", centro_grupo.y))
 	)
 	var protegido_encontrado := false
+	# Se o vigia cair, morrer ou ficar incapacitado, outro adulto assume a observação.
+	# A troca acontece antes de calcular os destinos para não deixar a defesa sem cobertura.
+	if formacao_ativa and tipo_formacao == "defesa":
+		var vigia_atual_valido := false
+		for candidato_vigia in membros:
+			if not (candidato_vigia is Dictionary) or str(candidato_vigia.get("individuoId", "")) != vigia_formacao_id:
+				continue
+			var estado_vigia := str(candidato_vigia.get("estadoFisico", candidato_vigia.get("estadoMundo", ""))).to_lower()
+			vigia_atual_valido = bool(candidato_vigia.get("vivo", true)) and not bool(candidato_vigia.get("incapacitado", false)) and not bool(candidato_vigia.get("desmaiado", false)) and estado_vigia not in ["incapacitado", "desmaiado"] and str(candidato_vigia.get("faseVida", "adulto")) != "filhote"
+			break
+		if not vigia_atual_valido:
+			var melhor_vigia_id := ""
+			var menor_distancia_vigia := INF
+			for indice_candidato in range(membros.size()):
+				var candidato: Dictionary = membros[indice_candidato]
+				var id_candidato := str(candidato.get("individuoId", ""))
+				if id_candidato.is_empty() or id_candidato == individuo_protegido_formacao_id or not bool(candidato.get("vivo", true)) or bool(candidato.get("domesticado", false)) or bool(candidato.get("incapacitado", false)) or bool(candidato.get("desmaiado", false)) or str(candidato.get("faseVida", "adulto")) == "filhote":
+					continue
+				var estado_candidato := str(candidato.get("estadoFisico", candidato.get("estadoMundo", ""))).to_lower()
+				if estado_candidato in ["incapacitado", "desmaiado"]:
+					continue
+				var dados_candidato: Dictionary = candidato.get("posicaoMundo", {}) if candidato.get("posicaoMundo", {}) is Dictionary else {}
+				var ponto_candidato := Vector2(float(dados_candidato.get("x", -1.0)), float(dados_candidato.get("y", -1.0)))
+				if not is_finite(ponto_candidato.x) or not is_finite(ponto_candidato.y) or ponto_candidato.x < 0.0 or ponto_candidato.y < 0.0 or ponto_candidato.x > 2400.0 or ponto_candidato.y > 1600.0:
+					continue
+				var distancia_vigia := ponto_candidato.distance_to(centro_ameaca)
+				if distancia_vigia < menor_distancia_vigia:
+					menor_distancia_vigia = distancia_vigia
+					melhor_vigia_id = id_candidato
+			if not melhor_vigia_id.is_empty():
+				for indice_atualizar_vigia in range(membros.size()):
+					var membro_vigia: Dictionary = membros[indice_atualizar_vigia]
+					var id_membro_vigia := str(membro_vigia.get("individuoId", ""))
+					if id_membro_vigia == vigia_formacao_id and str(membro_vigia.get("papelDefensivoAtual", "")) == "vigia_ameaca_memorizada":
+						membro_vigia["papelDefensivoAtual"] = "linha_defensiva"
+					if id_membro_vigia == melhor_vigia_id:
+						membro_vigia["papelDefensivoAtual"] = "vigia_ameaca_memorizada"
+					membros[indice_atualizar_vigia] = membro_vigia
+				vigia_formacao_id = melhor_vigia_id
+				formacao["vigiaIndividuoId"] = melhor_vigia_id
+				copia["formacaoTatica"] = formacao
 	if formacao_ativa and tipo_formacao == "defesa" and not individuo_protegido_formacao_id.is_empty():
 		for membro_protegido in membros:
 			if not (membro_protegido is Dictionary) or not bool(membro_protegido.get("vivo", true)):
