@@ -50,6 +50,24 @@ static func avancar(grupo: Dictionary, delta_segundos: float, semente: int, perm
 		var e_lider := str(individuo.get("individuoId", "")) == lider_id
 		var alvo := posicao
 		var comportamento := "acompanhando_grupo"
+		var caca_jogador: Dictionary = individuo.get("cacaJogador", {}) if individuo.get("cacaJogador", {}) is Dictionary else {}
+		if not caca_jogador.is_empty():
+			var expira_caca := int(caca_jogador.get("expiraUnix", 0))
+			if expira_caca > 0 and expira_caca < int(Time.get_unix_time_from_system()):
+				individuo.erase("cacaJogador")
+				caca_jogador.clear()
+			else:
+				var estado_caca := str(caca_jogador.get("estado", "perseguindo"))
+				if estado_caca == "perseguindo":
+					var alvo_dados: Dictionary = caca_jogador.get("posicaoAlvo", {}) if caca_jogador.get("posicaoAlvo", {}) is Dictionary else {}
+					var alvo_x := float(alvo_dados.get("x", -10000.0))
+					var alvo_y := float(alvo_dados.get("y", -10000.0))
+					if is_finite(alvo_x) and is_finite(alvo_y) and alvo_x >= 0.0 and alvo_y >= 0.0:
+						alvo = Vector2(alvo_x, alvo_y)
+						comportamento = "perseguindo_jogador"
+				elif estado_caca == "emboscando":
+					alvo = posicao
+					comportamento = "preparando_emboscada"
 		if formacao_ativa and tipo_formacao in ["cerco", "aproximacao_furtiva"]:
 			var angulo := TAU * float(indice_vivo) / float(maxi(1, quantidade_vivos))
 			var raio_formacao := clampf(float(formacao.get("raio", 34.0)), 18.0, 90.0)
