@@ -394,6 +394,24 @@ func _initialize() -> void:
 	var adaptacao_expirada: Dictionary = Comportamento.avaliar_adaptacao_predador_contra_presa(memoria_resposta_presa, "cervo_arcano", "floresta_arcana", "mata", 700100)
 	if bool(adaptacao_expirada.get("aprendeu", false)):
 		_falhar("O predador manteve uma adaptação vencida."); return
+	var temperamento_inicial := {"prudencia":1.0,"agressividade":1.0,"coragem":1.0}
+	var quase_morte := Comportamento.evoluir_personalidade_caca_individual(temperamento_inicial, "sobreviveu_quase_morte", 0.18, 2, "encontro|9001")
+	var personalidade_quase_morte: Dictionary = quase_morte.get("personalidade", {})
+	if float(personalidade_quase_morte.get("prudencia", 1.0)) <= 1.0 or float(personalidade_quase_morte.get("coragem", 1.0)) >= 1.0 or float(personalidade_quase_morte.get("agressividade", 1.0)) >= 1.0:
+		_falhar("Sobreviver por pouco não tornou o temperamento de caça mais prudente."); return
+	var repeticao_quase_morte := Comportamento.evoluir_personalidade_caca_individual(personalidade_quase_morte, "sobreviveu_quase_morte", 0.18, 2, "encontro|9001", quase_morte.get("historico", []))
+	if not bool(repeticao_quase_morte.get("duplicado", false)) or repeticao_quase_morte.get("personalidade") != personalidade_quase_morte:
+		_falhar("O mesmo encontro alterou duas vezes a personalidade individual."); return
+	var caca_limpa := Comportamento.evoluir_personalidade_caca_individual(temperamento_inicial, "cacada_limpa", 0.95, 0, "cacada|9002")
+	var personalidade_vitoriosa: Dictionary = caca_limpa.get("personalidade", {})
+	if float(personalidade_vitoriosa.get("coragem", 1.0)) <= 1.0 or float(personalidade_vitoriosa.get("agressividade", 1.0)) <= 1.0:
+		_falhar("Uma caçada limpa não fortaleceu gradualmente a iniciativa individual."); return
+	var cauteloso := Comportamento.ajustar_estrategia_por_personalidade_caca("cercar", {"prudencia":1.30,"coragem":0.78,"agressividade":0.90}, "bando_terrestre", 4)
+	var ousado := Comportamento.ajustar_estrategia_por_personalidade_caca("perseguir", {"prudencia":0.90,"coragem":1.25,"agressividade":1.30}, "bando_terrestre", 4)
+	if cauteloso != "rastrear" or ousado != "perseguir":
+		_falhar("Temperamentos diferentes não produziram preferências táticas distintas."); return
+	if Comportamento.ajustar_estrategia_por_personalidade_caca("interceptar", {"prudencia":1.30,"coragem":0.70}, "solitario", 1) != "rastrear":
+		_falhar("Predador solitário prudente recebeu uma tática coordenada."); return
 	print("TESTE DE COMPORTAMENTO DE CRIATURAS: aprovado.")
 	quit(0)
 func _falhar(mensagem: String) -> void:
