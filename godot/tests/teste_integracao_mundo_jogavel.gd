@@ -129,6 +129,36 @@ func _executar() -> void:
 		_falhar("O atalho da mochila voltou a ocupar o centro ou a cobrir a área de exploração.")
 		mundo.free()
 		return
+	var painel_coleta := mundo.get("painel_coleta_recursos") as PanelContainer
+	var botao_coletar := mundo.get("botao_coletar_recurso") as Button
+	var texto_coleta := mundo.get("texto_coleta_recursos") as Label
+	if painel_coleta == null or botao_coletar == null or texto_coleta == null or painel_coleta.visible:
+		_falhar("A interface compacta de coleta não foi integrada ou iniciou aberta sem recurso próximo.")
+		mundo.free()
+		return
+	var nos_coleta: Array = preload("res://scripts/sistema_coleta_recursos.gd").listar_nos()
+	if nos_coleta.is_empty():
+		_falhar("O mundo jogável não possui recursos visuais disponíveis para coleta.")
+		mundo.free()
+		return
+	var posicao_original_coleta := jogador.global_position
+	var primeiro_recurso: Dictionary = nos_coleta[0]
+	jogador.global_position = Vector2(float(primeiro_recurso["x"]), float(primeiro_recurso["y"]))
+	mundo.call("_atualizar_interface_coleta_recursos")
+	if not painel_coleta.visible or botao_coletar.disabled or not texto_coleta.text.contains(str(primeiro_recurso["nome"])):
+		_falhar("A aproximação de um recurso não abriu o aviso contextual de coleta.")
+		mundo.free()
+		return
+	jogador.global_position = posicao_original_coleta
+	mundo.call("_atualizar_interface_coleta_recursos")
+
+	var painel_iren := mundo.get("painel_viajante_clareira") as PanelContainer
+	var botao_missoes := mundo.get("botao_missoes_viajante") as Button
+	var lista_missoes := mundo.get("lista_missoes_viajante") as VBoxContainer
+	if painel_iren == null or botao_missoes == null or lista_missoes == null:
+		_falhar("A interface de ofertas opcionais de Iren não foi integrada ao mundo.")
+		mundo.free()
+		return
 
 	var mercador := mundo.get_node_or_null("MercadorAurelia") as Node2D
 	if mercador == null or mercador.get_node_or_null("AvatarMercador") == null or mercador.visible:
