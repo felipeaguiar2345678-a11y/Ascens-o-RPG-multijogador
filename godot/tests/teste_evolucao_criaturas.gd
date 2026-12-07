@@ -86,12 +86,12 @@ func _initialize() -> void:
 		return
 	var casulo_turno_um := Evolucao.avancar_transformacao_batalha(aranha_casulo)
 	aranha_casulo = casulo_turno_um["criatura"]
-	if str(casulo_turno_um.get("evento", "")) != "casulo_continua" or int(casulo_turno_um.get("turnosRestantes", 0)) != 1 or bool(casulo_turno_um.get("criaturaPodeAtacar", true)):
+	if str(casulo_turno_um.get("evento", "")) != "aranha_se_recolhe_no_casulo" or int(casulo_turno_um.get("turnosRestantes", 0)) != 1 or bool(casulo_turno_um.get("criaturaPodeAtacar", true)):
 		_falhar("A criatura precisa permanecer protegida e sem atacar durante o primeiro turno do casulo.")
 		return
 	var casulo_turno_dois := Evolucao.avancar_transformacao_batalha(aranha_casulo)
 	var aranha_abissal: Dictionary = casulo_turno_dois.get("criatura", {})
-	if str(casulo_turno_dois.get("evento", "")) != "ruptura_casulo" or not bool(casulo_turno_dois.get("criaturaPodeAtacar", false)):
+	if str(casulo_turno_dois.get("evento", "")) != "casulo_se_rompe_aranha_abissal_emerge" or not bool(casulo_turno_dois.get("criaturaPodeAtacar", false)):
 		_falhar("A ruptura deve acontecer somente ao terminar o segundo turno.")
 		return
 	if str(aranha_abissal.get("formaAtualId", "")) != "aranha_abissal" or str(aranha_abissal.get("nome", "")) != "Aranha Abissal" or int(aranha_abissal.get("ataque", 0)) != 145 or aranha_abissal.get("padroesAtaque", []).size() != 3:
