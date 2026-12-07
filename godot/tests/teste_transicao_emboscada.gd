@@ -11,6 +11,17 @@ func _executar() -> void:
 	root.add_child(palco)
 	await process_frame
 	var jogador := {"nome":"Aventureiro de teste","vida":100,"vidaMaxima":100,"mana":30,"manaMaxima":30}
+	var presa_mais_proxima := {
+		"id":"javali_primeiro_teste",
+		"nome":"Javali da Clareira",
+		"vida":90,
+		"vidaMaxima":90,
+		"ataque":10,
+		"defesa":3,
+		"agilidade":8,
+		"especieId":"javali",
+		"tipoCorpo":"quadrupede"
+	}
 	var inimigo := {
 		"id":"lobo_emboscador_teste",
 		"nome":"Lobo Sombrio",
@@ -22,7 +33,7 @@ func _executar() -> void:
 		"especieId":"lobo_sombrio",
 		"tipoCorpo":"quadrupede"
 	}
-	palco.configurar_grupo(jogador, [inimigo], "lobo_emboscador_teste")
+	palco.configurar_grupo(jogador, [presa_mais_proxima, inimigo], "javali_primeiro_teste")
 	var evento := {
 		"eventoId":"teste:emboscada:001",
 		"individuoId":"lobo_emboscador_teste",
@@ -41,6 +52,9 @@ func _executar() -> void:
 		return
 	if float(palco.get("_impacto")) < 0.7:
 		_falhar("A entrada precisa apresentar a reação visual do aventureiro ao ataque.")
+		return
+	if str(palco.get("alvo_selecionado_id")) != "lobo_emboscador_teste":
+		_falhar("A criatura que emboscou precisa receber foco, mesmo não sendo o primeiro inimigo do grupo.")
 		return
 	if str(palco.get("_lado_efeito")) != "heroi" or str(palco.get("_tipo_efeito")) != "fisico":
 		_falhar("O impacto da emboscada deve atingir visualmente o aventureiro, não parecer um golpe dele.")
