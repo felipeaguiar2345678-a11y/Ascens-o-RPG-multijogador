@@ -12,6 +12,7 @@ var _intensidade_movimento := 0.0
 var direcao_atual := "frente"
 var _camada_rosto: Node2D
 var _camada_costas: Node2D
+var _camada_perfil_lateral: Node2D
 const APRESENTACAO_ARMA = preload("res://scripts/apresentacao_arma.gd")
 var _apresentacao_arma: Node2D
 
@@ -28,9 +29,11 @@ func definir_movimento(intensidade: float, direcao: Vector2 = Vector2.ZERO) -> v
 	elif direcao_atual == "direita":
 		scale.x = absf(scale.x)
 	if is_instance_valid(_camada_rosto):
-		_camada_rosto.visible = direcao_atual != "costas"
+		_camada_rosto.visible = direcao_atual == "frente"
 	if is_instance_valid(_camada_costas):
 		_camada_costas.visible = direcao_atual == "costas"
+	if is_instance_valid(_camada_perfil_lateral):
+		_camada_perfil_lateral.visible = direcao_atual in ["esquerda", "direita"]
 	if is_instance_valid(_apresentacao_arma):
 		_apresentacao_arma.definir_direcao(direcao_atual)
 
@@ -55,6 +58,7 @@ func configurar(perfil: Dictionary) -> void:
 		filho.free()
 	_camada_rosto = null
 	_camada_costas = null
+	_camada_perfil_lateral = null
 	_apresentacao_arma = null
 	raca_id = str(perfil.get("racaId", "humano"))
 	sexo = str(perfil.get("sexo", "masculino"))
@@ -387,6 +391,28 @@ func _criar_camada_costas() -> void:
 	])
 	cabelo_traseiro.color = cor_cabelo
 	_camada_costas.add_child(cabelo_traseiro)
+
+	# O perfil lateral usa um único olho e nariz deslocado; não reutiliza o
+	# conjunto frontal de dois olhos. A escala horizontal espelha o lado oposto.
+	_camada_perfil_lateral = Node2D.new()
+	_camada_perfil_lateral.name = "CamadaPerfilLateral"
+	_camada_perfil_lateral.z_index = 4
+	_camada_perfil_lateral.visible = direcao_atual in ["esquerda", "direita"]
+	add_child(_camada_perfil_lateral)
+	var olho_perfil := Polygon2D.new()
+	olho_perfil.name = "OlhoPerfil"
+	olho_perfil.polygon = PackedVector2Array([
+		Vector2(2, -6), Vector2(4, -6), Vector2(4, -5), Vector2(2, -5)
+	])
+	olho_perfil.color = Color("#302c2b")
+	_camada_perfil_lateral.add_child(olho_perfil)
+	var nariz_perfil := Polygon2D.new()
+	nariz_perfil.name = "NarizPerfil"
+	nariz_perfil.polygon = PackedVector2Array([
+		Vector2(4, -4), Vector2(7, -3), Vector2(4, -2)
+	])
+	nariz_perfil.color = Color("#b98572")
+	_camada_perfil_lateral.add_child(nariz_perfil)
 	if "cabelo_longo" in aparencia_id or "cabelo_ondulado" in aparencia_id or "trancas" in aparencia_id:
 		var mecha := Polygon2D.new()
 		mecha.name = "MechaTraseira"
