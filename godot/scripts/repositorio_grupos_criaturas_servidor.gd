@@ -983,6 +983,23 @@ func reagir_ameaca_ecologica(grupo_presa_id: String, grupo_predador_id: String, 
 			if bool(membro.get("vivo", false)):
 				membro["estadoMundo"] = "defendendo_com_aliados" if acao == "defender_com_aliados" else "defendendo_grupo"
 			presa["individuos"][i] = membro
+	var contratativa_aplicavel := str(contratativa_predador.get("contratativa", ""))
+	if contratativa_aplicavel in ["romper_cerco", "mudar_trajeto", "vigilia_antecipada", "manter_coesao", "proteger_individuos_isolados"] and acao != "fugir":
+		var centro_predador_evasao: Dictionary = predador.get("territorio", {}).get("centro", {})
+		var centro_presa_evasao: Dictionary = presa.get("territorio", {}).get("centro", {})
+		presa["formacaoTatica"] = {
+			"tipo":"evasao_tatica_presa",
+			"contratativa":contratativa_aplicavel,
+			"centroPredador":{"x":float(centro_predador_evasao.get("x", -1.0)),"y":float(centro_predador_evasao.get("y", -1.0))},
+			"centroAlvo":{"x":float(centro_presa_evasao.get("x", -1.0)),"y":float(centro_presa_evasao.get("y", -1.0))},
+			"expiraUnix":agora_unix + 30
+		}
+		acao = "evasao_tatica"
+		for i in range(presa.get("individuos", []).size()):
+			var membro_evasao: Dictionary = presa["individuos"][i].duplicate(true)
+			if bool(membro_evasao.get("vivo", false)):
+				membro_evasao["estadoMundo"] = "executando_contratativa_ecologica"
+			presa["individuos"][i] = membro_evasao
 	if acao in ["defender", "defender_com_aliados"]:
 		var centro_predador_dados: Dictionary = predador.get("territorio", {}).get("centro", {})
 		var individuo_vulneravel: Dictionary = {}
