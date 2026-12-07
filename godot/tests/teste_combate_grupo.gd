@@ -45,8 +45,17 @@ func _initialize() -> void:
 	if dois.is_empty() or dois.get("inimigos", []).size() != 2:
 		_falhar("Não criou batalha com dois inimigos.")
 		return
-	if not Combate.criar_estado_grupo(perfil, criaturas + [criaturas[0]], {}).is_empty():
-		_falhar("Aceitou mais de três inimigos.")
+	var dez_criaturas: Array = []
+	for indice in range(10):
+		var membro: Dictionary = criaturas[indice % criaturas.size()].duplicate(true)
+		membro["individuoId"] = "grupo_%d" % indice
+		dez_criaturas.append(membro)
+	var estado_dez := Combate.criar_estado_grupo(perfil, dez_criaturas, {"periodo":"dia"})
+	if estado_dez.is_empty() or estado_dez.get("inimigos", []).size() != 10:
+		_falhar("Não criou um encontro com dez indivíduos distintos.")
+		return
+	if not Combate.criar_estado_grupo(perfil, dez_criaturas + [criaturas[0]], {}).is_empty():
+		_falhar("Aceitou mais de dez inimigos.")
 		return
 	print("TESTE DE COMBATE EM GRUPO: aprovado.")
 	quit(0)
