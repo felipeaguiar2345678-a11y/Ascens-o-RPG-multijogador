@@ -25,6 +25,8 @@ func _initialize() -> void:
 	})
 	if not bool(criaturas.registrar_criatura_gerada(presa).get("ok", false)):
 		_falhar("Não registrou a espécie que gera carcaças."); return
+	if not bool(criaturas.registrar_criatura_gerada(predador).get("ok", false)):
+		_falhar("Não registrou a espécie predadora do teste."); return
 	if not bool(criaturas.registrar_criatura_gerada(necrófago).get("ok", false)):
 		_falhar("Não registrou a dieta necrófaga."); return
 	var grupo_presa := grupos.criar_grupo_para_criatura("presa_carcaca", 1000)
