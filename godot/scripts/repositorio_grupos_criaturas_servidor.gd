@@ -757,7 +757,6 @@ func avancar_perseguicoes(delta_segundos: float, agora_unix: int, recuperar_offl
 		var individuos: Array = predador.get("individuos", []).duplicate(true)
 		var soma_posicoes := Vector2.ZERO
 		var total_posicoes := 0
-		var falhas_caca := int(perseguicao.get("falhasSeguidas", 0))
 		for indice in range(individuos.size()):
 			var individuo: Dictionary = individuos[indice].duplicate(true)
 			if not bool(individuo.get("vivo", true)):
@@ -767,7 +766,8 @@ func avancar_perseguicoes(delta_segundos: float, agora_unix: int, recuperar_offl
 			var personalidade_bruta: Variant = individuo.get("personalidadeCaca", {})
 			var personalidade: Dictionary = personalidade_bruta if personalidade_bruta is Dictionary else {}
 			var papel := str(individuo.get("papelCacaAtual", "acompanhar_sem_cercar"))
-			var postura: Dictionary = SISTEMA_COMPORTAMENTO.avaliar_postura_caca_individual(personalidade, papel, falhas_caca, int(formacao_caca.get("papeisAtribuidos", individuos.size())))
+			var falhas_individuais := int(individuo.get("falhasCacaConsecutivas", perseguicao.get("falhasSeguidas", 0)))
+			var postura: Dictionary = SISTEMA_COMPORTAMENTO.avaliar_postura_caca_individual(personalidade, papel, falhas_individuais, int(formacao_caca.get("papeisAtribuidos", individuos.size())))
 			var alvo_individual_id := alvo_id
 			var observacao_alvo := str(individuo.get("observacaoCacaAlvoId", ""))
 			var observacao_ate := int(individuo.get("observacaoCacaAteUnix", 0))
@@ -1348,6 +1348,18 @@ func _registrar_aprendizado_cacada(predador: Dictionary, presa: Dictionary, resu
 	while memoria.size() > 10:
 		memoria.pop_front()
 	predador["memoriaCacada"] = memoria
+	var perseguicao: Dictionary = predador.get("perseguicaoAtual", {}).duplicate(true)
+	var grupo_alvo_id := str(perseguicao.get("grupoAlvoId", ""))
+	if resultado in ["perdeu_rastro", "presa_escapou_de_ecossistema"] and not grupo_alvo_id.is_empty():
+		var membros: Array = predador.get("individuos", []).duplicate(true)
+		for indice_membro in range(membros.size()):
+			var membro: Dictionary = membros[indice_membro].duplicate(true)
+			if str(membro.get("alvoCacaGrupoId", "")) != grupo_alvo_id or not bool(membro.get("vivo", true)):
+				continue
+			membro["falhasCacaConsecutivas"] = mini(3, int(membro.get("falhasCacaConsecutivas", 0)) + 1)
+			membro["ultimaFalhaCacaUnix"] = agora_unix
+			membros[indice_membro] = membro
+		predador["individuos"] = membros
 
 ## Mantém apenas lembranças recentes e válidas; o grupo não conhece ameaças que nunca encontrou.
 func _limpar_memoria_ecologica(memoria: Array, agora_unix: int) -> Array:
@@ -1846,6 +1858,8 @@ func _registrar_resultado_cacada_ecologica(grupos: Dictionary, grupo_presa_id: S
 		var evolucao := SISTEMA_COMPORTAMENTO.evoluir_personalidade_caca_individual(personalidade, resultado, proporcao_vida, partes_feridas, evento_id, historico, agora_unix)
 		membro["personalidadeCaca"] = evolucao.get("personalidade", personalidade)
 		membro["historicoExperienciasCaca"] = evolucao.get("historico", historico)
+		membro["falhasCacaConsecutivas"] = 0
+		membro.erase("ultimaFalhaCacaUnix")
 		membro["ultimaExperienciaCaca"] = {"resultado":resultado,"grupoPresaId":grupo_presa_id,"especiePresaId":str(presa.get("especieId", "")),"horarioUnix":agora_unix}
 		membros[indice] = membro
 		participantes += 1
