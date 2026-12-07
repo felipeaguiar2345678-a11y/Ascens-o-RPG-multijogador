@@ -86,81 +86,85 @@ func _draw() -> void:
 	else:
 		_desenhar_minimapa()
 
+func _centro_minimapa() -> Vector2:
+	return Vector2(_viewport_tamanho.x - 44.0, 52.0)
+
+
+func _raio_minimapa() -> float:
+	return 31.0
+
+
+func _caixa_relogio_compacto() -> Rect2:
+	return Rect2(_viewport_tamanho.x - 151.0, 40.0, 70.0, 24.0)
+
+
+func _caixa_botao_mapa() -> Rect2:
+	return Rect2(_viewport_tamanho.x - 92.0, 91.0, 80.0, 22.0)
+
+
 func _desenhar_minimapa() -> void:
-	var centro := Vector2(_viewport_tamanho.x - 72.0, 76.0)
-	var raio := 43.0
-	var raio_anel := 51.0
-	# A moldura do minimapa também funciona como relógio circular.
-	draw_circle(centro + Vector2(0, 3), raio_anel + 4.0, Color("#080f0e", 0.62))
-	draw_circle(centro, raio_anel, Color("#171d19"))
-	draw_arc(centro, raio_anel, 0.0, TAU, 96, Color("#9a8050", 0.95), 3.0, true)
-	draw_circle(centro, raio + 3.0, Color("#c2a56d"))
+	var centro := _centro_minimapa()
+	var raio := _raio_minimapa()
+	# O mapa fica menor e independente do relógio, liberando espaço para a cena.
+	draw_circle(centro + Vector2(0.0, 2.0), raio + 4.0, Color("#080f0e", 0.58))
+	draw_circle(centro, raio + 2.0, Color("#c2a56d"))
 	draw_circle(centro, raio, COR_OCEANO)
 	_desenhar_oceano_texturizado(centro, raio)
 	_desenhar_geografia(centro, raio, raio / Geometria.RAIO_TERRA, Vector2.ZERO, false)
-	draw_arc(centro, raio - 1.0, 0.0, TAU, 80, Color("#e1cf9e", 0.95), 2.0, true)
+	draw_arc(centro, raio - 1.0, 0.0, TAU, 72, Color("#e1cf9e", 0.92), 1.5, true)
 	if is_instance_valid(jogador):
 		var pos := _projetar(jogador.global_position, centro, raio / Geometria.RAIO_TERRA, Vector2.ZERO)
-		draw_circle(pos, 5.5, Color("#fff2c5"))
-		draw_circle(pos, 3.0, Color("#d64c42"))
+		draw_circle(pos, 4.0, Color("#fff2c5"))
+		draw_circle(pos, 2.2, Color("#d64c42"))
 		var direcao := _direcao_jogador()
-		var ponta := pos + direcao * 10.0
-		var base := pos - direcao * 4.0
-		draw_colored_polygon(PackedVector2Array([ponta, base + direcao.rotated(0.72) * 5.0, base + direcao.rotated(-0.72) * 5.0]), Color("#fff2c5"))
+		var ponta := pos + direcao * 7.0
+		var base := pos - direcao * 3.0
+		draw_colored_polygon(PackedVector2Array([ponta, base + direcao.rotated(0.72) * 3.5, base + direcao.rotated(-0.72) * 3.5]), Color("#fff2c5"))
 	for id in jogadores_remotos:
 		var remoto: Node2D = jogadores_remotos[id]
 		if is_instance_valid(remoto):
 			var ponto := _projetar(remoto.global_position, centro, raio / Geometria.RAIO_TERRA, Vector2.ZERO)
-			if ponto.distance_to(centro) <= raio - 4.0:
-				draw_circle(ponto, 3.0, Color("#78d7ee"))
-	# O aro e a hora ficam por cima da geografia e dos marcadores do mapa.
-	_desenhar_anel_relogio(centro, raio_anel)
+			if ponto.distance_to(centro) <= raio - 3.0:
+				draw_circle(ponto, 2.2, Color("#78d7ee"))
+	_desenhar_relogio_compacto()
 	_desenhar_botao_mapa()
 
-func _desenhar_anel_relogio(centro: Vector2, raio: float) -> void:
-	var periodo := str(_contexto_celeste.get("periodo", "dia"))
+
+func _desenhar_relogio_compacto() -> void:
+	var caixa := _caixa_relogio_compacto()
+	var estilo := StyleBoxFlat.new()
+	estilo.bg_color = Color("#18231f", 0.94)
+	estilo.border_color = Color("#9a8050", 0.88)
+	estilo.set_border_width_all(1)
+	estilo.set_corner_radius_all(8)
+	draw_style_box(estilo, caixa)
+	var centro := caixa.position + Vector2(12.0, caixa.size.y * 0.5)
 	var cor := Color("#d9bd7c")
+	var periodo := str(_contexto_celeste.get("periodo", "dia"))
 	if periodo == "crepusculo":
 		cor = Color("#d58b68")
 	elif periodo == "noite" or periodo == "madrugada":
 		cor = Color("#86a9c8")
+	draw_arc(centro, 6.0, 0.0, TAU, 24, cor, 1.2, true)
+	draw_line(centro, centro + Vector2(0.0, -4.0), Color("#f0dfb8"), 1.2, true)
+	draw_line(centro, centro + Vector2(3.5, 1.5), Color("#f0dfb8"), 1.2, true)
+	var fonte := ThemeDB.fallback_font
+	if fonte:
+		draw_string(fonte, caixa.position + Vector2(23.0, 16.0), _hora_mostrador, HORIZONTAL_ALIGNMENT_LEFT, 43.0, 9, Color("#f0dfb8"))
 
-	# Mostrador integrado ao aro do minimapa, com doze horas e marcas de minutos.
-	for marca in range(60):
-		var angulo := -PI * 0.5 + TAU * float(marca) / 60.0
-		var principal := marca % 5 == 0
-		var comprimento := 5.0 if principal else 2.0
-		var inicio := centro + Vector2(cos(angulo), sin(angulo)) * (raio - comprimento)
-		var fim := centro + Vector2(cos(angulo), sin(angulo)) * (raio - 1.0)
-		draw_line(inicio, fim, Color("#e2d0a7", 0.95 if principal else 0.62), 1.25 if principal else 0.7)
 
-	# Números cardeais para leitura rápida do relógio.
-	var fonte: Font = ThemeDB.fallback_font
-	for item in [{"n": "12", "a": -PI * 0.5}, {"n": "3", "a": 0.0}, {"n": "6", "a": PI * 0.5}, {"n": "9", "a": PI}]:
-		var pos_numero := centro + Vector2(cos(item.a), sin(item.a)) * (raio - 9.0)
-		var largura := fonte.get_string_size(item.n, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x
-		draw_string(fonte, pos_numero + Vector2(-largura * 0.5, 2.5), item.n, HORIZONTAL_ALIGNMENT_LEFT, -1, 7, Color("#f0dfb8"))
+func _desenhar_botao_mapa() -> void:
+	var caixa := _caixa_botao_mapa()
+	var estilo := StyleBoxFlat.new()
+	estilo.bg_color = Color("#192923", 0.94)
+	estilo.border_color = Color("#b99a5b", 0.86)
+	estilo.set_border_width_all(1)
+	estilo.set_corner_radius_all(7)
+	draw_style_box(estilo, caixa)
+	var fonte := ThemeDB.fallback_font
+	if fonte:
+		draw_string(fonte, caixa.position + Vector2(21.0, 15.0), "MAPA", HORIZONTAL_ALIGNMENT_LEFT, 42.0, 9, Color("#f1dfb6"))
 
-	# Os ponteiros acompanham o horário calculado do tempo decorrido no mundo.
-	var minutos_dia := _minutos_desde_meia_noite(_contexto_celeste)
-	var minuto := fposmod(minutos_dia, 60.0)
-	var hora := fposmod(minutos_dia / 60.0, 12.0)
-	var angulo_minuto := -PI * 0.5 + TAU * minuto / 60.0
-	var angulo_hora := -PI * 0.5 + TAU * hora / 12.0
-	var ponta_hora := centro + Vector2(cos(angulo_hora), sin(angulo_hora)) * 19.0
-	var ponta_minuto := centro + Vector2(cos(angulo_minuto), sin(angulo_minuto)) * 29.0
-	# Sombra discreta para destacar os ponteiros sobre a geografia.
-	draw_line(centro + Vector2(1, 1), ponta_minuto + Vector2(1, 1), Color("#101713", 0.8), 3.8, true)
-	draw_line(centro + Vector2(1, 1), ponta_hora + Vector2(1, 1), Color("#101713", 0.85), 4.8, true)
-	draw_line(centro, ponta_hora, Color("#f0dfb8"), 3.0, true)
-	draw_line(centro, ponta_minuto, cor, 1.8, true)
-	draw_circle(centro, 3.2, Color("#d8bd83"))
-	draw_circle(centro, 1.4, Color("#fff0c9"))
-
-	# A hora digital permanece no disco, abaixo do eixo dos ponteiros.
-	var pos_hora := Vector2(centro.x, centro.y + 36.0)
-	draw_string(fonte, pos_hora + Vector2(0.0, 1.0), _hora_mostrador, HORIZONTAL_ALIGNMENT_CENTER, 30.0, 8, Color("#101712", 0.9))
-	draw_string(fonte, pos_hora, _hora_mostrador, HORIZONTAL_ALIGNMENT_CENTER, 30.0, 8, Color("#f0dfb8"))
 
 func _minutos_desde_meia_noite(contexto: Dictionary) -> float:
 	var duracao := maxi(1, int(contexto.get("duracaoCicloSegundos", 12600)))
@@ -578,7 +582,7 @@ func _input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 				return
 		elif event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-			if Rect2(_viewport_tamanho.x - 134.0, 126.0, 120.0, 27.0).has_point(pos) or pos.distance_to(Vector2(_viewport_tamanho.x - 72.0, 76.0)) <= 54.0:
+			if _caixa_botao_mapa().has_point(pos) or pos.distance_to(_centro_minimapa()) <= _raio_minimapa() + 4.0:
 				_abrir_mapa()
 				get_viewport().set_input_as_handled()
 				return
