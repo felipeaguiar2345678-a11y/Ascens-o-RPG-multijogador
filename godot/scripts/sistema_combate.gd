@@ -1096,7 +1096,14 @@ static func _obter_ataque_especial_para_impacto(inimigo: Dictionary, historico: 
 		var pendente: Dictionary = inimigo.get("ataqueEspecialPreparando", {}).duplicate(true)
 		inimigo.erase("ataqueEspecialPreparando")
 		historico.append("%s executa %s!" % [inimigo.get("nome", "A criatura"), pendente.get("nome", "o ataque especial")])
-		return {"preparando": false, "multiplicador": float(pendente.get("multiplicador", 1.0)), "nome": str(pendente.get("nome", "ataque especial"))}
+		return {
+			"preparando": false,
+			"multiplicador": float(pendente.get("multiplicador", 1.0)),
+			"nome": str(pendente.get("nome", "ataque especial")),
+			"id": str(pendente.get("id", "")),
+			"parteAtaque": str(pendente.get("parteAtaque", pendente.get("parteCorporal", ""))),
+			"animacaoId": str(pendente.get("animacaoId", ""))
+		}
 	var padroes: Array = inimigo.get("padroesAtaque", []) if inimigo.get("padroesAtaque", []) is Array else []
 	if padroes.is_empty():
 		return {"preparando": false, "multiplicador": 1.0}
@@ -1119,7 +1126,15 @@ static func _obter_ataque_especial_para_impacto(inimigo: Dictionary, historico: 
 	var aviso := str(padrao.get("aviso", ""))
 	if not aviso.is_empty():
 		historico.append(aviso)
-	return {"preparando": true, "multiplicador": multiplicador, "nome": str(padrao.get("nome", "ataque especial")), "aviso": aviso, "id": str(padrao.get("id", ""))}
+	return {
+		"preparando": true,
+		"multiplicador": multiplicador,
+		"nome": str(padrao.get("nome", "ataque especial")),
+		"aviso": aviso,
+		"id": str(padrao.get("id", "")),
+		"parteAtaque": str(padrao.get("parteAtaque", padrao.get("parteCorporal", ""))),
+		"animacaoId": str(padrao.get("animacaoId", ""))
+	}
 
 ## Teste de fuga por D20: agilidade do aventureiro contra a criatura mais rápida.
 ## Uma fuga bem-sucedida encerra o encontro sem vitória, derrota ou recompensas.
