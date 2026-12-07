@@ -61,7 +61,19 @@ func _initialize() -> void:
 			"tipoCorpo":"inseto", "porte":"colossal",
 			"identidadeVisual":{"corBase":"#51243f","mutacao":"espinhos_abissais"},
 			"anatomia":{"partesCorporais":["queliceras","patas_abissais","abdomen_cristalino"]},
-			"padroesAtaque":[{"id":"teia_abissal"},{"id":"chuva_de_espinhos"},{"id":"mergulho_predatorio"}]
+			"padroesAtaque":[{"id":"teia_abissal"},{"id":"chuva_de_espinhos"},{"id":"mergulho_predatorio"}],
+			"sequenciaTransformacao":{
+				"id":"casulo_aranha_abissal",
+				"estadoInicial":"tecendo_casulo",
+				"eventoInicio":"aranha_tece_casulo",
+				"eventoContinua":"aranha_se_recolhe_no_casulo",
+				"eventoFinal":"casulo_se_rompe_aranha_abissal_emerge",
+				"animacaoId":"aranha_casulo_abissal",
+				"bloqueiaAcao":true,
+				"faseBloqueante":"tecendo_casulo",
+				"turnos":2,
+				"efeitosVisuais":["fios_de_teia","casulo_pulsante","ruptura_de_teia"]
+			}
 		}]
 	}
 	var inicio_casulo := Evolucao.iniciar_transformacao_batalha(aranha_boss, "aranha_abissal", 2)
