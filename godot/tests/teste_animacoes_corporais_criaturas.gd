@@ -66,7 +66,18 @@ func _initialize() -> void:
 		_falhar("A cauda amputada não pode receber impulso visual.")
 		return
 	visual_sem_cauda.queue_free()
-	print("ANIMACOES_CORPORAIS_OK: mordida, chicotada, ferimentos e amputação.")
+
+	# A abertura de emboscada precisa transportar a mesma parte e animação do mapa.
+	var abertura := VisualCriatura.new()
+	abertura.configurar_visual_combate(base, 1.0)
+	if not abertura.executar_ataque_autonomo("emboscada", "emboscada-mordida-01", -1.0, 0.62, "cabeca", "mordida", "mordida_avanco"):
+		_falhar("A abertura da emboscada deveria aceitar metadados corporais.")
+		return
+	if str(abertura.get("_parte_impacto_especial")) != "cabeca" or str(abertura.get("_animacao_impacto_especial")) != "mordida_avanco":
+		_falhar("A transição para a arena perdeu a parte corporal ou a animação da emboscada.")
+		return
+	abertura.queue_free()
+	print("ANIMACOES_CORPORAIS_OK: mordida, chicotada, emboscada, ferimentos e amputação.")
 	quit(0)
 
 func _falhar(mensagem: String) -> void:
