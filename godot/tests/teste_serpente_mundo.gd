@@ -34,6 +34,18 @@ func _initialize() -> void:
 	assert(float(impacto.multiplicador) > 1.0, "O ataque especial precisa aplicar o multiplicador do golpe e do rank.")
 	assert(not inimigo_com_padroes.has("ataqueEspecialPreparando"), "O aviso pendente deve ser consumido no impacto.")
 	assert(historico_ataques.size() >= 2, "O histórico deve anunciar e registrar o ataque especial.")
+	var inimigo_com_cauda := {
+		"nome":"Dragão de Teste",
+		"rank":"C",
+		"turnoAtaqueEspecial":1,
+		"padroesAtaque":[{"id":"chicotada_cauda","nome":"Chicotada de Cauda","parteAtaque":"cauda","animacaoId":"dragao_chicotada_cauda","danoMultiplicador":1.4}]
+	}
+	var historico_cauda: Array = []
+	var aviso_cauda := Combate._obter_ataque_especial_para_impacto(inimigo_com_cauda, historico_cauda)
+	assert(bool(aviso_cauda.preparando) and str(aviso_cauda.parteAtaque) == "cauda" and str(aviso_cauda.animacaoId) == "dragao_chicotada_cauda", "O aviso especial precisa preservar a parte corporal e o ID da animação para o palco.")
+	inimigo_com_cauda["ataqueEspecialPreparando"] = aviso_cauda.duplicate(true)
+	var impacto_cauda := Combate._obter_ataque_especial_para_impacto(inimigo_com_cauda, historico_cauda)
+	assert(str(impacto_cauda.parteAtaque) == "cauda" and str(impacto_cauda.id) == "chicotada_cauda", "O impacto deve conservar a identidade do golpe e da parte anatômica.")
 	var estado := Sistema.criar_estado(1000)
 	var entrada_aviso := Sistema.entrar(estado, "uid_aviso", 4, Vector2(10, 10), Vector2.ZERO)
 	var aviso := Sistema.iniciar_ataque_telegrafado(entrada_aviso.estado, 0)
