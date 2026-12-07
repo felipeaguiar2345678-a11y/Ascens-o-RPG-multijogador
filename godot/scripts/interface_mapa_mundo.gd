@@ -148,7 +148,7 @@ func _desenhar_relogio_compacto() -> void:
 	draw_arc(centro, 6.0, 0.0, TAU, 24, cor, 1.2, true)
 	draw_line(centro, centro + Vector2(0.0, -4.0), Color("#f0dfb8"), 1.2, true)
 	draw_line(centro, centro + Vector2(3.5, 1.5), Color("#f0dfb8"), 1.2, true)
-	var fonte := ThemeDB.fallback_font
+	var fonte: Font = ThemeDB.fallback_font
 	if fonte:
 		draw_string(fonte, caixa.position + Vector2(23.0, 16.0), _hora_mostrador, HORIZONTAL_ALIGNMENT_LEFT, 43.0, 9, Color("#f0dfb8"))
 
@@ -161,7 +161,7 @@ func _desenhar_botao_mapa() -> void:
 	estilo.set_border_width_all(1)
 	estilo.set_corner_radius_all(7)
 	draw_style_box(estilo, caixa)
-	var fonte := ThemeDB.fallback_font
+	var fonte: Font = ThemeDB.fallback_font
 	if fonte:
 		draw_string(fonte, caixa.position + Vector2(21.0, 15.0), "MAPA", HORIZONTAL_ALIGNMENT_LEFT, 42.0, 9, Color("#f1dfb6"))
 
@@ -192,7 +192,7 @@ func _desenhar_mapa_completo() -> void:
 	_desenhar_geografia(centro, raio, escala, deslocamento_mapa, true)
 	draw_arc(centro, raio, 0.0, TAU, 144, Color("#e4d2a4"), 2.0, true)
 	_desenhar_marcas_cartograficas(centro, raio)
-	var fonte := ThemeDB.fallback_font
+	var fonte: Font = ThemeDB.fallback_font
 	if fonte:
 		# O título fica na margem superior esquerda, sem cobrir as regiões do norte.
 		var titulo := Rect2(12.0, 17.0, 136.0, 28.0)
@@ -320,7 +320,7 @@ func _desenhar_marcas_cartograficas(centro: Vector2, raio: float) -> void:
 		var inicio := centro + Vector2(cos(angulo), sin(angulo)) * (raio + 3.0)
 		var fim := centro + Vector2(cos(angulo), sin(angulo)) * (raio + 3.0 + comprimento)
 		draw_line(inicio, fim, Color("#d7c18e", 0.86 if principal else 0.46), 1.4 if principal else 0.8, true)
-	var fonte := ThemeDB.fallback_font
+	var fonte: Font = ThemeDB.fallback_font
 	if fonte:
 		draw_string(fonte, centro + Vector2(-3.0, -raio + 22.0), "N", HORIZONTAL_ALIGNMENT_CENTER, 8.0, 9, Color("#ead9b2"))
 
@@ -439,13 +439,13 @@ func _desenhar_ponto_mapa(mundo: Vector2, centro: Vector2, escala: float, pan: V
 	draw_circle(ponto, tamanho + 2.0, Color("#17221a", 0.8))
 	draw_circle(ponto, tamanho, cor)
 	if letra != "":
-		var fonte := ThemeDB.fallback_font
+		var fonte: Font = ThemeDB.fallback_font
 		if fonte:
 			draw_string(fonte, ponto + Vector2(-4, 4), letra, HORIZONTAL_ALIGNMENT_CENTER, 8, 8, Color("#20251c"))
 
 func _rotulo_mapa(rotulo: String, mundo: Vector2, centro: Vector2, escala: float, pan: Vector2, raio: float, cor: Color) -> void:
 	var ancora := _projetar(mundo, centro, escala, pan)
-	var fonte := ThemeDB.fallback_font
+	var fonte: Font = ThemeDB.fallback_font
 	if fonte == null:
 		return
 	var tamanho := 8 if rotulo.length() <= 13 else 7
@@ -529,7 +529,7 @@ func _desenhar_trecho_rio(trecho: PackedVector2Array, largura: float) -> void:
 	draw_polyline(trecho, Color("#c6e3d8", 0.62), maxf(0.55, largura * 0.18), true)
 
 func _desenhar_controles_mapa() -> void:
-	var fonte := ThemeDB.fallback_font
+	var fonte: Font = ThemeDB.fallback_font
 	var x := _viewport_tamanho.x - 118.0
 	for i in range(3):
 		var caixa := Rect2(x, 24.0 + float(i) * 48.0, 42.0, 38.0)
