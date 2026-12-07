@@ -34,10 +34,16 @@ func _executar() -> void:
 		_falhar("A ativação 2.5D precisa impedir a cobertura de interiores.")
 		return
 	var inicio_falha_regional := texto_script_mundo.find("if not bool(apresentacao_mundo_25d.call(\"definir_mapa_regional_25d\", true)):")
+	if inicio_falha_regional < 0:
+		_falhar("A ativação regional precisa ter um caminho de falha verificável.")
+		return
 	var reversao_regional := texto_script_mundo.find("call(\"definir_mapa_regional_25d\", false)", inicio_falha_regional)
+	if reversao_regional < inicio_falha_regional:
+		_falhar("Uma falha regional precisa reverter o terreno parcialmente ativado.")
+		return
 	var ocultacao_segura := texto_script_mundo.find("call(\"definir_apresentacao_ativa\", false)", reversao_regional)
-	if inicio_falha_regional < 0 or reversao_regional < inicio_falha_regional or ocultacao_segura < reversao_regional:
-		_falhar("Uma falha ao ativar o mapa regional precisa reverter o terreno antes de ocultar o 2.5D.")
+	if ocultacao_segura < reversao_regional:
+		_falhar("O 2.5D só deve ser ocultado depois de reverter o mapa regional.")
 		return
 
 	var apresentacao := APRESENTACAO.instantiate()
