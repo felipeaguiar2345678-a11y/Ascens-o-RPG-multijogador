@@ -395,10 +395,11 @@ func _initialize() -> void:
 	var ator_rocha := VisualCriatura.new()
 	ator_rocha.configurar({"id":"fera_rocha","especieId":"fera","bioma":"montanha_pedregosa"})
 	var perfil_rocha: Dictionary = ator_rocha.call("_obter_perfil_terreno_visual")
-	if float(perfil_gelo.get("atrito", 1.0)) >= float(perfil_rocha.get("atrito", 1.0)) or float(perfil_lama.get("maciez", 0.0)) <= 0.0 or float(perfil_rocha.get("irregularidade", 0.0)) <= float(perfil_lama.get("irregularidade", 0.0)):
+	var marcha_gelo: Dictionary = ator_gelo.call("_obter_perfil_locomocao_visual")
+	var marcha_rocha: Dictionary = ator_rocha.call("_obter_perfil_locomocao_visual")
+	if float(perfil_gelo.get("atrito", 1.0)) >= float(perfil_rocha.get("atrito", 1.0)) or float(perfil_lama.get("maciez", 0.0)) <= 0.0 or float(perfil_rocha.get("irregularidade", 0.0)) <= float(perfil_lama.get("irregularidade", 0.0)) or float(marcha_gelo.get("frequencia", 9.0)) >= float(marcha_rocha.get("frequencia", 0.0)):
 		_falhar("Gelo deve reduzir aderência, lama deve absorver impacto e terreno rochoso deve alterar a passada.")
 		return
-	var postura_terreno: Dictionary = ator_colossal.call("_obter_perfil_postura_inercial_visual")
 	ator_gelo.free()
 	ator_lama.free()
 	ator_rocha.free()
