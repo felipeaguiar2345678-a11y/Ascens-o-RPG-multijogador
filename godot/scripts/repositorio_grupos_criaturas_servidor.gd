@@ -745,6 +745,11 @@ func avancar_perseguicoes(delta_segundos: float, agora_unix: int, recuperar_offl
 		var novo_centro := centro_atual + deslocamento
 		territorio["centro"] = {"x":novo_centro.x,"y":novo_centro.y}
 		predador["territorio"] = territorio
+		var formacao_caca: Dictionary = predador.get("formacaoTatica", {})
+		if str(formacao_caca.get("tipo", "")) == "caca_coordenada":
+			formacao_caca["centroAlvo"] = {"x":ponto_movimento.x,"y":ponto_movimento.y}
+			formacao_caca["expiraUnix"] = agora_unix + 30
+			predador["formacaoTatica"] = formacao_caca
 		var individuos: Array = predador.get("individuos", [])
 		for indice in range(individuos.size()):
 			var individuo: Dictionary = individuos[indice].duplicate(true)
