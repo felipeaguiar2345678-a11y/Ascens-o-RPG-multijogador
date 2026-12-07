@@ -152,7 +152,7 @@ func _initialize() -> void:
 	var dragao := {
 		"id":"dragao_teste", "nome":"Dragão de Teste", "vida":100, "vidaMaxima":100,
 		"partesCorporais":["cauda"],
-		"anatomia":{"configuracaoPartes":{"cauda":{"resistencia":10,"podeSerAmputada":true}}}
+		"anatomia":{"configuracaoPartes":{"cauda":{"resistencia":10,"podeSerAmputada":true,"visualFragmento":{"tipo":"cauda_dragao","pontoOrigem":Vector2(8,4),"forma":"alongada"}}}}
 	}
 	var rng_dragao := RandomNumberGenerator.new()
 	rng_dragao.seed = 12
@@ -160,6 +160,10 @@ func _initialize() -> void:
 	var cauda_danificada := IntegridadeAnatomica.aplicar_impacto(dragao, 13, rng_dragao, log_anatomico)
 	if not IntegridadeAnatomica.parte_inutilizada(cauda_danificada, "cauda"):
 		_falhar("Uma cauda amputada precisa ficar inutilizada no estado autoritativo.")
+		return
+	var eventos_cauda: Array = cauda_danificada.get("eventosAnatomicos", [])
+	if eventos_cauda.is_empty() or eventos_cauda[-1].get("visualFragmento", {}).get("tipo", "") != "cauda_dragao":
+		_falhar("A amputação deve carregar a configuração visual específica da parte e da espécie no evento.")
 		return
 	if IntegridadeAnatomica.ataque_disponivel(cauda_danificada, {"id":"chicotada","parteNecessaria":"cauda"}) or IntegridadeAnatomica.ataque_disponivel(cauda_danificada, {"id":"chicotada_de_cauda"}):
 		_falhar("O dragão não pode continuar usando ataques que dependem da cauda amputada.")
