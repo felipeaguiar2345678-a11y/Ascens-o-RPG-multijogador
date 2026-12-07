@@ -6064,7 +6064,7 @@ func _executar_ataque_autonomo_criatura(peer_id: int, uid_alvo: String, geracao:
 		return
 	var evento_id := "%s:%s:%d" % [individuo_id, uid_alvo, agora_ms]
 	var direcao := signf(posicao_alvo.x - posicao_atual.x)
-	var evento_ataque := {"eventoId":evento_id,"individuoId":individuo_id,"tipo":"emboscada" if estado_esperado == "emboscando" else "perseguicao","direcao":direcao,"duracao":0.42}
+	var evento_ataque := {"eventoId":evento_id,"individuoId":individuo_id,"peerAlvo":peer_id,"tipo":"emboscada" if estado_esperado == "emboscando" else "perseguicao","direcao":direcao,"duracao":0.42}
 	# A revelação/bote é enviada em RPC confiável para não depender dos pacotes
 	# de posição não confiáveis e chegar igual a todos que observam o indivíduo.
 	rpc("_receber_evento_ataque_autonomo", evento_ataque)
