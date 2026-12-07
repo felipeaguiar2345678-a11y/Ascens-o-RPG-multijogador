@@ -48,7 +48,7 @@ static func transicionar(estado_original: Dictionary, comando: String, elemento:
 		"pousar":
 			estado["estadoVoo"] = SOLO
 			estado["altitudeCombate"] = 0.0
-				estado["ataqueAereoPendente"] = ""
+			estado["ataqueAereoPendente"] = ""
 	return estado
 
 ## Golpes físicos de curto alcance não alcançam alvos fora da arena ou em altitude elevada.
