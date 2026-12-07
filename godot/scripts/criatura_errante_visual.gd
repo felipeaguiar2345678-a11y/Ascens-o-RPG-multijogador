@@ -20,6 +20,7 @@ var habitat := ""
 var bioma := ""
 var tipo_corpo := ""
 var ecossistema_id := ""
+var estado_anatomico_partes: Dictionary = {}
 var _tempo_animacao := 0.0
 var _modo_combate_visual := false
 var _mostrar_rotulo := true
@@ -49,6 +50,8 @@ func configurar(dados: Dictionary) -> void:
 	eh_lider = bool(dados.get("lider", false))
 	esta_morta = bool(dados.get("morto", false))
 	mutacoes = dados.get("mutacoes", []).duplicate(true)
+	var anatomia_bruta: Variant = dados.get("estadoAnatomicoPartes", {})
+	estado_anatomico_partes = anatomia_bruta.duplicate(true) if anatomia_bruta is Dictionary else {}
 	comportamento = str(dados.get("comportamento", "vagando"))
 	identidade_visual = dados.get("identidadeVisual", {}).duplicate(true)
 	aura_lider = bool(dados.get("auraLider", eh_lider))
@@ -156,6 +159,7 @@ func _draw() -> void:
 	# Silhuetas variam conforme a espécie/ecologia, em vez de usar um círculo genérico.
 	draw_set_transform(Vector2(0.0, sin(_tempo_animacao * 5.0) * 1.4), sin(_tempo_animacao * 3.0) * 0.025, Vector2(pulsacao, pulsacao))
 	_desenhar_silhueta_especie(cor)
+	_desenhar_danos_anatomicos()
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if eh_lider and not esta_morta:
 		_desenhar_marcas_lider(cor)
@@ -228,8 +232,12 @@ func _desenhar_silhueta_especie(cor: Color) -> void:
 	var corpo := 10.0 * escala
 	# Cauda e membros ajudam a distinguir famílias sem depender de nomes específicos.
 	if familia == "reptil":
-		draw_colored_polygon(PackedVector2Array([Vector2(5, 2), Vector2(13, 5), Vector2(19, 2), Vector2(14, 9), Vector2(5, 7)]), contorno)
-		draw_colored_polygon(PackedVector2Array([Vector2(5, 1), Vector2(13, 4), Vector2(17, 2), Vector2(13, 7), Vector2(5, 6)]), cor.darkened(0.12))
+		if not _parte_indisponivel(["cauda", "tail"]):
+			draw_colored_polygon(PackedVector2Array([Vector2(5, 2), Vector2(13, 5), Vector2(19, 2), Vector2(14, 9), Vector2(5, 7)]), contorno)
+			draw_colored_polygon(PackedVector2Array([Vector2(5, 1), Vector2(13, 4), Vector2(17, 2), Vector2(13, 7), Vector2(5, 6)]), cor.darkened(0.12))
+		else:
+			draw_line(Vector2(5, 3), Vector2(10, 5), Color("#5a2928"), 3.0)
+			draw_line(Vector2(5, 3), Vector2(10, 5), Color("#c36b5d"), 1.2)
 		draw_colored_polygon(PackedVector2Array([Vector2(-7, -4), Vector2(-13, -12), Vector2(-2, -9)]), cor.darkened(0.2))
 		draw_colored_polygon(PackedVector2Array([Vector2(7, -4), Vector2(13, -12), Vector2(2, -9)]), cor.darkened(0.2))
 	elif familia == "inseto":
@@ -241,8 +249,14 @@ func _desenhar_silhueta_especie(cor: Color) -> void:
 		draw_circle(Vector2.ZERO, corpo * 0.72, contorno)
 		draw_circle(Vector2.ZERO, corpo * 0.58, cor)
 	elif familia == "ave":
-		draw_colored_polygon(PackedVector2Array([Vector2(-4, -2), Vector2(-15, -9), Vector2(-12, 1), Vector2(-5, 5)]), cor.darkened(0.2))
-		draw_colored_polygon(PackedVector2Array([Vector2(4, -2), Vector2(15, -9), Vector2(12, 1), Vector2(5, 5)]), cor.darkened(0.2))
+		if not _parte_indisponivel(["asa_esquerda", "asa", "wing_left"]):
+			draw_colored_polygon(PackedVector2Array([Vector2(-4, -2), Vector2(-15, -9), Vector2(-12, 1), Vector2(-5, 5)]), cor.darkened(0.2))
+		else:
+			draw_line(Vector2(-5, -2), Vector2(-10, 1), Color("#8f5147"), 2.4)
+		if not _parte_indisponivel(["asa_direita", "wing_right"]):
+			draw_colored_polygon(PackedVector2Array([Vector2(4, -2), Vector2(15, -9), Vector2(12, 1), Vector2(5, 5)]), cor.darkened(0.2))
+		else:
+			draw_line(Vector2(5, -2), Vector2(10, 1), Color("#8f5147"), 2.4)
 		draw_colored_polygon(PackedVector2Array([Vector2(-5, 4), Vector2(0, 12), Vector2(5, 4)]), contorno)
 		draw_circle(Vector2.ZERO, corpo * 0.72, contorno)
 		draw_circle(Vector2.ZERO, corpo * 0.58, cor)
@@ -288,8 +302,15 @@ func _desenhar_silhueta_especie(cor: Color) -> void:
 		# Quadrúpedes e espécies não classificadas recebem corpo, cabeça e quatro patas.
 		for lado in [-1.0, 1.0]:
 			var passo := sin(_tempo_animacao * 9.0 + lado * PI) * 2.0
-			draw_line(Vector2(lado * 5, 2), Vector2(lado * 7 + passo, 11), contorno, 4.0)
-			draw_line(Vector2(lado * 5, 2), Vector2(lado * 7 + passo, 11), cor.darkened(0.18), 2.0)
+			var lado_nome := "esquerda" if lado < 0.0 else "direita"
+			var membro_dianteiro := _parte_indisponivel(["perna_dianteira_" + lado_nome, "pata_dianteira_" + lado_nome])
+			var membro_traseiro := _parte_indisponivel(["perna_traseira_" + lado_nome, "pata_traseira_" + lado_nome])
+			if not membro_dianteiro:
+				draw_line(Vector2(lado * 5, -2), Vector2(lado * 8 + passo, 4), contorno, 3.0)
+				draw_line(Vector2(lado * 5, -2), Vector2(lado * 8 + passo, 4), cor.darkened(0.18), 1.8)
+			if not membro_traseiro:
+				draw_line(Vector2(lado * 5, 2), Vector2(lado * 7 + passo, 11), contorno, 4.0)
+				draw_line(Vector2(lado * 5, 2), Vector2(lado * 7 + passo, 11), cor.darkened(0.18), 2.0)
 		draw_colored_polygon(PackedVector2Array([Vector2(-8, -3), Vector2(-5, -8), Vector2(5, -8), Vector2(9, -2), Vector2(7, 6), Vector2(-6, 6)]), contorno)
 		draw_colored_polygon(PackedVector2Array([Vector2(-6, -3), Vector2(-4, -6), Vector2(5, -6), Vector2(7, -2), Vector2(5, 4), Vector2(-5, 4)]), cor)
 		draw_circle(Vector2(7, -5), 4.0 * escala, contorno)
@@ -299,6 +320,37 @@ func _desenhar_silhueta_especie(cor: Color) -> void:
 	if eh_chefe:
 		draw_arc(Vector2.ZERO, 15.0 * escala, PI, TAU, 20, Color("#e7b66a", 0.9), 1.6, true)
 
+## Ferimentos são comunicados pela silhueta e por marcas, nunca por números.
+func _parte_indisponivel(aliases: Array) -> bool:
+	for id in estado_anatomico_partes:
+		var nome := str(id).to_lower()
+		var estado := str(estado_anatomico_partes[id].get("estado", "integro"))
+		if estado not in ["destruido", "amputado"]:
+			continue
+		for alias in aliases:
+			if nome == str(alias) or nome.contains(str(alias)):
+				return true
+	return false
+
+func _desenhar_danos_anatomicos() -> void:
+	for id in estado_anatomico_partes:
+		var dados: Dictionary = estado_anatomico_partes[id]
+		var estado := str(dados.get("estado", "integro"))
+		if estado == "integro" or estado in ["destruido", "amputado"]:
+			continue
+		var nome := str(id).to_lower()
+		var cor_ferida := Color("#a94e45", 0.92)
+		if nome.contains("cauda") or nome.contains("tail"):
+			draw_line(Vector2(7, 4), Vector2(12, 7), cor_ferida, 1.8)
+		elif nome.contains("asa") or nome.contains("wing"):
+			draw_line(Vector2(-5, -2), Vector2(5, 2), cor_ferida, 1.5)
+		elif nome.contains("perna") or nome.contains("pata"):
+			draw_line(Vector2(-4, 2), Vector2(4, 5), cor_ferida, 1.7)
+		elif nome.contains("cabeca") or nome.contains("chifre"):
+			draw_line(Vector2(-3, -6), Vector2(3, -3), cor_ferida, 1.5)
+		else:
+			draw_line(Vector2(-4, -1), Vector2(3, 3), cor_ferida, 1.5)
+			draw_line(Vector2(1, -4), Vector2(5, 0), cor_ferida, 1.2)
 func _desenhar_aura_lider(pulsacao: float) -> void:
 	if not aura_lider:
 		return
