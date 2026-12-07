@@ -181,9 +181,15 @@ func _executar() -> void:
 	if float(cauda_dragao.call("obter_impulso_cauda_visual")) <= 0.0:
 		_falhar("A cauda íntegra deve articular-se durante a investida reptiliana.")
 		return
+	if not bool(cauda_dragao.call("definir_ataque_telegrafado", {"id":"chicotada_de_cauda","nome":"Chicotada de Cauda","parteAtaque":"cauda","origemId":"dragao_cauda_teste"})) or str(cauda_dragao.get("_parte_preparacao_ataque")) != "cauda":
+		_falhar("O aviso de chicotada deve preparar visualmente a cauda íntegra do dragão.")
+		return
 	cauda_dragao.configurar_visual_combate({"id":"dragao_cauda_teste","especieId":"dragao_ancestral","tipoCorpo":"reptil","estadoAnatomicoPartes":{"cauda":{"estado":"amputado"}}}, 1.0)
 	if not is_zero_approx(float(cauda_dragao.call("obter_impulso_cauda_visual"))):
 		_falhar("Uma cauda amputada não pode receber movimento nem executar a chicotada.")
+		return
+	if bool(cauda_dragao.call("definir_ataque_telegrafado", {"id":"chicotada_de_cauda","nome":"Chicotada de Cauda","parteAtaque":"cauda","origemId":"dragao_cauda_teste"})) or not str(cauda_dragao.get("_parte_preparacao_ataque")).is_empty():
+		_falhar("Um dragão sem cauda não pode preparar nem anunciar visualmente uma chicotada.")
 		return
 	cauda_dragao.free()
 	var visual_mapa := VisualCriaturaMapa.new()
