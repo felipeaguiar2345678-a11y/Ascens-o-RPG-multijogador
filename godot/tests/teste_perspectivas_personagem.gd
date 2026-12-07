@@ -1,0 +1,61 @@
+extends SceneTree
+## Verifica que a identidade escolhida na criação chega intacta às duas apresentações:
+## exploração (avatar do mundo) e combate (palco com enquadramento próprio).
+
+const CATALOGO = preload("res://scripts/catalogo_criacao_personagem.gd")
+const AVATAR = preload("res://scripts/avatar_personagem.gd")
+const PALCO_COMBATE = preload("res://scripts/palco_combate.gd")
+
+func _initialize() -> void:
+	call_deferred("_executar")
+
+func _executar() -> void:
+	var avatar := AVATAR.new() as Node2D
+	root.add_child(avatar)
+	var palco := PALCO_COMBATE.new() as Control
+	root.add_child(palco)
+	await process_frame
+
+	var combinacoes := 0
+	for raca_id in CATALOGO.RACAS.keys():
+		for sexo_id in ["masculino", "feminino"]:
+			var aparencias: Array = CATALOGO.opcoes_aparencia(sexo_id)
+			var perfil: Dictionary = CATALOGO.montar_perfil(sexo_id, str(aparencias[0]), str(raca_id), "espadachim")
+			perfil["nome"] = "Teste"
+			perfil["personagemCriado"] = true
+			perfil["equipamentos"] = {}
+			avatar.call("configurar", perfil)
+			if str(avatar.raca_id) != raca_id or str(avatar.sexo) != sexo_id:
+				_falhar("A exploração perdeu a identidade racial/sexual de %s (%s)." % [raca_id, sexo_id])
+				return
+			if not avatar.equipamentos.is_empty():
+				_falhar("A exploração adicionou equipamento inicial a %s." % raca_id)
+				return
+
+			var inimigo := {
+				"id":"alvo_teste", "nome":"Alvo de teste", "vida":30, "vidaMaxima":30,
+				"chefe":false, "porte":"medio", "anatomia":{}, "eventosAnatomicos":[]
+			}
+			palco.configurar(perfil, inimigo)
+			if str(palco.dados_visuais_jogador.get("racaId", "")) != raca_id:
+				_falhar("O combate perdeu a raça %s." % raca_id)
+				return
+			if str(palco.dados_visuais_jogador.get("sexo", "")) != sexo_id:
+				_falhar("O combate perdeu o sexo visual de %s." % raca_id)
+				return
+			if str(palco.dados_visuais_jogador.get("aparenciaId", "")) != str(aparencias[0]):
+				_falhar("O combate perdeu a aparência selecionada de %s." % raca_id)
+				return
+			if not palco.equipamentos_visuais_jogador.is_empty():
+				_falhar("O combate inventou equipamento inicial para %s." % raca_id)
+				return
+			combinacoes += 1
+
+	avatar.queue_free()
+	palco.queue_free()
+	print("PERSPECTIVAS OK: %d combinações de raça/sexo preservadas na exploração e no combate." % combinacoes)
+	quit(0)
+
+func _falhar(mensagem: String) -> void:
+	push_error("TESTE PERSPECTIVAS: " + mensagem)
+	quit(1)
