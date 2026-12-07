@@ -54,7 +54,10 @@ static func aplicar_impacto(criatura: Dictionary, dano: int, rng: RandomNumberGe
 	r["estadoAnatomicoPartes"] = estados
 	_atualizar_resumo(r)
 	if novo != anterior:
-		historico.append(_mensagem_estado(str(r.get("nome", "A criatura")), id, novo))
+		var eventos: Array = r.get("eventosAnatomicos", []).duplicate(true)
+		var individuo_id := str(r.get("individuoId", r.get("id", "criatura")))
+		eventos.append({"eventoId":"%s:%s:%d" % [individuo_id, id, total], "parteId":id, "estadoAnterior":anterior, "estadoNovo":novo})
+		r["eventosAnatomicos"] = eventos.slice(maxi(0, eventos.size() - 20))
 	return r
 
 static func ataque_disponivel(criatura: Dictionary, ataque: Dictionary) -> bool:
