@@ -726,8 +726,16 @@ func _membro_quadrupede_indisponivel(segmento: String, lado: String) -> bool:
 	]
 	if _parte_indisponivel(aliases):
 		return true
-	# IDs genéricos só valem quando o estado anatômico realmente foi salvo como genérico.
-	return _parte_indisponivel(["perna", "pata"])
+	# IDs genéricos só valem quando a chave é exatamente "perna" ou "pata".
+	for id in estado_anatomico_partes:
+		var nome := str(id).to_lower()
+		if nome not in ["perna", "pata"]:
+			continue
+		var bruto: Variant = estado_anatomico_partes[id]
+		var dados: Dictionary = bruto if bruto is Dictionary else {}
+		if str(dados.get("estado", "integro")) in ["destruido", "amputado"]:
+			return true
+	return false
 
 ## Valor assinado: desloca o tronco para o lado com maior capacidade de apoio.
 func _obter_desvio_apoio_quadrupede() -> float:
