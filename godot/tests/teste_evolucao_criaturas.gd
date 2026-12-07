@@ -92,6 +92,49 @@ func _initialize() -> void:
 	if bool(repeticao_transformacao.get("ok", true)):
 		_falhar("A mesma transformação não pode ser iniciada novamente.")
 		return
+	var dragao := {
+		"id":"dragao_ancestral", "individuoId":"dragao_individuo_007",
+		"vida":600, "vidaMaxima":1000, "ataque":120,
+		"formasCombate":[{
+			"id":"dragao_desperto", "nome":"Dragão do Núcleo Desperto",
+			"vidaMaxima":1500, "ataque":190, "tipoCorpo":"draconico",
+			"padroesAtaque":[{"id":"sopro_estelar"},{"id":"asa_incandescente"}],
+			"sequenciaTransformacao":{
+				"id":"despertar_elemental",
+				"estadoInicial":"concentrando_energia",
+				"eventoInicio":"nucleo_comeca_a_brilhar",
+				"eventoContinua":"energia_elemental_expande",
+				"eventoFinal":"despertar_do_dragao",
+				"animacaoId":"dragao_nucleo_elemental",
+				"bloqueiaAcao":true,
+				"faseBloqueante":"concentrando_energia",
+				"turnos":2,
+				"efeitosVisuais":["luz_no_peito","ondas_de_calor"]
+			}
+		}]
+	}
+	var inicio_despertar := Evolucao.iniciar_transformacao_batalha(dragao, "dragao_desperto")
+	if not bool(inicio_despertar.get("ok", false)):
+		_falhar("O dragão não iniciou sua sequência elemental própria.")
+		return
+	var dragao_em_despertar: Dictionary = inicio_despertar["criatura"]
+	if str(dragao_em_despertar["transformacaoBatalha"].get("estado", "")) != "concentrando_energia" or str(inicio_despertar.get("animacaoId", "")) != "dragao_nucleo_elemental":
+		_falhar("A sequência do dragão não preservou seu estado e animação específicos.")
+		return
+	var despertar_intermediario := Evolucao.avancar_transformacao_batalha(dragao_em_despertar)
+	dragao_em_despertar = despertar_intermediario["criatura"]
+	if str(despertar_intermediario.get("evento", "")) != "energia_elemental_expande" or Evolucao.criatura_pode_agir_na_batalha(dragao_em_despertar):
+		_falhar("O dragão deve seguir sua própria etapa e ficar impedido de agir durante a concentração.")
+		return
+	var despertar_final := Evolucao.avancar_transformacao_batalha(dragao_em_despertar)
+	var dragao_desperto: Dictionary = despertar_final.get("criatura", {})
+	if str(despertar_final.get("evento", "")) != "despertar_do_dragao" or str(dragao_desperto.get("formaAtualId", "")) != "dragao_desperto" or int(dragao_desperto.get("ataque", 0)) != 190:
+		_falhar("A conclusão deve aplicar a forma e os atributos registrados para o dragão.")
+		return
+	var criatura_sem_evolucao := {"id":"besouro_comum","nome":"Besouro"}
+	if bool(Evolucao.iniciar_transformacao_batalha(criatura_sem_evolucao, "forma_inexistente").get("ok", false)):
+		_falhar("Uma criatura sem formas registradas não pode receber evolução inventada.")
+		return
 	print("TESTE DE EVOLUÇÃO PERSISTENTE DE CRIATURAS: aprovado.")
 	quit(0)
 
