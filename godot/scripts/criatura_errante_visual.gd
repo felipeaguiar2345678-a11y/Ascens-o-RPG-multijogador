@@ -615,7 +615,7 @@ func obter_impulso_cauda_visual() -> float:
 		return 0.0
 	if _tempo_impacto_especial > 0.0 and _parte_impacto_especial == "cauda":
 		var progresso_chicotada := 1.0 - clampf(_tempo_impacto_especial / _duracao_impacto_especial, 0.0, 1.0)
-		return sin(progresso_chicotada * TAU) * 9.0
+		return sin((0.12 + progresso_chicotada * 0.88) * PI) * 9.0
 	if _tempo_ataque_autonomo <= 0.0 or _perfil_ataque_autonomo != "investida_reptil":
 		return 0.0
 	return sin(_obter_progresso_articulacao_ataque() * PI) * 5.0 * _direcao_ataque_autonomo
