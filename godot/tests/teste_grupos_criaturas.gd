@@ -360,7 +360,8 @@ func _initialize() -> void:
 	if filhote_rival.get("rivalidadesHerdadas", []).is_empty():
 		_falhar("Filhote não herdou memória cultural de rivalidades."); return
 	var agora_alerta := int(Time.get_unix_time_from_system())
-	var alerta := reaberto.transmitir_alerta_perigo("alcateia_teste", "alcateia_aliada_teste", "predador", agora_alerta, 350.0)
+	var sinal_intergrupos := {"som":"chamado_curto_de_alarme","gesto":"postura_de_alerta"}
+	var alerta := reaberto.transmitir_alerta_perigo("alcateia_teste", "alcateia_aliada_teste", "predador", agora_alerta, 350.0, sinal_intergrupos)
 	if not bool(alerta.get("entregue", false)):
 		_falhar("Não entregou alerta a grupo conhecido e próximo: " + str(alerta.get("motivo", ""))); return
 	var grupo_alertado := reaberto.obter_grupo("alcateia_aliada_teste")
@@ -370,6 +371,9 @@ func _initialize() -> void:
 	if not bool(reacao.get("ok", false)) or not bool(reacao.get("reagiu", false)) or str(reacao.get("acao", "")) != "fugir":
 		_falhar("Grupo não reagiu fugindo ao alerta de predador."); return
 	var grupo_em_fuga: Dictionary = reacao["grupo"]
+	var interpretacao_intergrupos: Dictionary = grupo_em_fuga.get("ultimoSinalCulturalRecebido", {}).get("interpretacao", {})
+	if str(interpretacao_intergrupos.get("compreensao", "")) != "basica" or str(interpretacao_intergrupos.get("mensagem", "")) != "alerta_de_perigo":
+		_falhar("Grupo de outra espécie não interpretou o chamado como alerta básico."); return
 	var movimento_fuga := MovimentoGrupos.avancar(grupo_em_fuga, 1.0, 123456)
 	if not bool(movimento_fuga.get("ok", false)):
 		_falhar("Movimento de fuga do alerta falhou."); return
