@@ -274,6 +274,7 @@ func _ready() -> void:
 	_receber_estado_serpente(RedeMultiplayer.obter_estado_serpente_mundo_publico())
 	RedeMultiplayer.grupos_selvagens_recebidos.connect(_carregar_individuos_grupos)
 	RedeMultiplayer.posicoes_grupos_selvagens_atualizadas.connect(_atualizar_posicoes_grupos)
+	RedeMultiplayer.ataque_autonomo_criatura_recebido.connect(_ao_receber_ataque_autonomo_criatura)
 	# A resposta inicial pode chegar antes desta cena conectar os sinais.
 	# Reaplica os últimos snapshots em cache para não entrar num mundo sem fauna.
 	_carregar_criaturas_persistentes(RedeMultiplayer.obter_criaturas_persistentes_publicas())
@@ -3208,6 +3209,16 @@ func _atualizar_posicoes_grupos(atualizacoes: Array) -> void:
 		entidade.call("definir_lider", bool(dados.get("lider", false)), dados.get("identidadeVisual", {}))
 		if is_instance_valid(apresentacao_mundo_25d):
 			apresentacao_mundo_25d.call("atualizar_criatura_persistente_2d", id)
+
+func _ao_receber_ataque_autonomo_criatura(evento: Dictionary) -> void:
+	var individuo_id := str(evento.get("individuoId", "")).strip_edges()
+	var evento_id := str(evento.get("eventoId", "")).strip_edges()
+	if individuo_id.is_empty() or evento_id.is_empty():
+		return
+	var entidade: Node = criaturas_persistentes.get("grupo:" + individuo_id)
+	if not is_instance_valid(entidade) or not entidade.has_method("executar_ataque_autonomo"):
+		return
+	entidade.call("executar_ataque_autonomo", str(evento.get("tipo", "perseguicao")), evento_id, float(evento.get("direcao", 1.0)), float(evento.get("duracao", 0.42)))
 
 func _ao_interagir_criatura(criatura_id: String) -> void:
 	var id := criatura_id.strip_edges()
