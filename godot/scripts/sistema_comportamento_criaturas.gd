@@ -769,6 +769,59 @@ static func evoluir_personalidade_apos_sobrevivencia(personalidade_base: Diction
 	return resultado
 
 
+## A personalidade de caça evolui por experiências individuais identificadas, sem duplicar eventos.
+## Quase morte ou ferimentos elevam prudência; uma vitória limpa fortalece coragem e iniciativa.
+static func evoluir_personalidade_caca_individual(base: Dictionary, resultado: String, proporcao_vida: float, quantidade_ferimentos: int, evento_id: String, historico_base: Array = []) -> Dictionary:
+	var personalidade := base.duplicate(true)
+	var historico: Array = historico_base.duplicate(true)
+	if evento_id.strip_edges().is_empty() or resultado not in ["sobreviveu_quase_morte", "cacada_limpa"]:
+		return {"personalidade":personalidade,"historico":historico,"duplicado":false}
+	for evento in historico:
+		if evento is Dictionary and str(evento.get("eventoId", "")) == evento_id:
+			return {"personalidade":personalidade,"historico":historico,"duplicado":true}
+	var prudencia := clampf(float(personalidade.get("prudencia", 1.0)), 0.70, 1.50)
+	var agressividade := clampf(float(personalidade.get("agressividade", 1.0)), 0.70, 1.50)
+	var coragem := clampf(float(personalidade.get("coragem", 1.0)), 0.70, 1.50)
+	var vida := clampf(proporcao_vida, 0.0, 1.0)
+	var ferimentos := maxi(0, quantidade_ferimentos)
+	if resultado == "sobreviveu_quase_morte":
+		prudencia += 0.10 if vida <= 0.25 else 0.06
+		coragem -= 0.06
+		agressividade -= 0.035
+		if ferimentos > 0:
+			prudencia += minf(0.04, float(ferimentos) * 0.01)
+	elif resultado == "cacada_limpa" and vida >= 0.80 and ferimentos == 0:
+		coragem += 0.035
+		agressividade += 0.025
+		prudencia -= 0.01
+	personalidade["prudencia"] = snappedf(clampf(prudencia, 0.70, 1.50), 0.001)
+	personalidade["agressividade"] = snappedf(clampf(agressividade, 0.70, 1.50), 0.001)
+	personalidade["coragem"] = snappedf(clampf(coragem, 0.70, 1.50), 0.001)
+	historico.append({"eventoId":evento_id,"resultado":resultado,"horarioUnix":int(evento_id.get_slice("|", 0)) if evento_id.is_valid_int() else 0,"proporcaoVida":vida,"ferimentos":ferimentos})
+	while historico.size() > 12:
+		historico.pop_front()
+	return {"personalidade":personalidade,"historico":historico,"duplicado":false}
+
+
+## Converte temperamento persistido em uma preferência tática individual.
+## Prudência alta evita cercos arriscados; coragem e agressividade altas favorecem pressão.
+static func ajustar_estrategia_por_personalidade_caca(estrategia_base: String, personalidade: Dictionary, perfil: String, quantidade_aptos: int) -> String:
+	var prudencia := clampf(float(personalidade.get("prudencia", 1.0)), 0.70, 1.50)
+	var agressividade := clampf(float(personalidade.get("agressividade", 1.0)), 0.70, 1.50)
+	var coragem := clampf(float(personalidade.get("coragem", 1.0)), 0.70, 1.50)
+	if perfil in ["individual", "solitario"] or quantidade_aptos < 2:
+		if prudencia >= 1.18 or coragem <= 0.82:
+			return "rastrear"
+		return "perseguir" if agressividade >= 1.18 and coragem >= 1.05 else estrategia_base
+	if prudencia >= 1.22 or coragem <= 0.80:
+		return "rastrear"
+	if estrategia_base in ["rastrear", "perseguir"] and agressividade >= 1.20 and coragem >= 1.12:
+		return "perseguir"
+	if estrategia_base in ["cercar", "interceptar"] and prudencia >= 1.12:
+		return "flanquear" if quantidade_aptos >= 2 else "rastrear"
+	return estrategia_base
+
+
 static func herdar_tendencias_temperamentais(personalidade_base: Dictionary, individuos: Array, historico: Array, agora_unix: int) -> Dictionary:
 	var recente := false
 	for evento in historico:
