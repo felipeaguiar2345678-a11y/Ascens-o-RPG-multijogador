@@ -192,8 +192,8 @@ func _initialize() -> void:
 	var perfil_dragao := voo.obter_perfil_voo({"especieId":"dragao_cinzento","tipoCorpo":"alado","elemento":"fogo"})
 	var perfil_ave := voo.obter_perfil_voo({"especieId":"ave_predadora","tipoCorpo":"ave"})
 	var perfil_planador := voo.obter_perfil_voo({"especieId":"planador_arcano","tipoCorpo":"planador"})
-	var perfil_inercia_colossal := voo.obter_perfil_voo({"especieId":"roc_antigo","tipoCorpo":"alado","porte":"colossal"})
-	if str(perfil_dragao.get("ataque", "")) != "rajada_fogo" or str(perfil_ave.get("ataque", "")) != "rasante_ave" or str(perfil_planador.get("ataque", "")) != "mergulho_planador" or str(perfil_inercia_colossal.get("ataque", "")) != "impacto_descendente":
+	var perfil_massa_colossal := voo.obter_perfil_voo({"especieId":"roc_antigo","tipoCorpo":"alado","porte":"colossal"})
+	if str(perfil_dragao.get("ataque", "")) != "rajada_fogo" or str(perfil_ave.get("ataque", "")) != "rasante_ave" or str(perfil_planador.get("ataque", "")) != "mergulho_planador" or str(perfil_massa_colossal.get("ataque", "")) != "impacto_descendente":
 		_falhar("Dragões, aves, planadores e alados colossais precisam de assinaturas de ataque diferentes.")
 		return
 	var perfil_dragao_sem_fogo := voo.obter_perfil_voo({"especieId":"dragao_cinzento","tipoCorpo":"alado","elemento":"gelo"})
@@ -375,8 +375,8 @@ func _initialize() -> void:
 	var perfil_leve: Dictionary = ator_leve.call("_obter_perfil_inercia_visual")
 	var ator_colossal := VisualCriatura.new()
 	ator_colossal.configurar({"id":"colosso_teste","especieId":"golem","porte":"colossal"})
-	var perfil_inercia_colossal: Dictionary = ator_colossal.call("_obter_perfil_inercia_visual")
-	if float(perfil_inercia_colossal.get("massa", 0.0)) <= float(perfil_leve.get("massa", 0.0)) or float(perfil_inercia_colossal.get("aceleracao", 999.0)) >= float(perfil_leve.get("aceleracao", 0.0)) or float(perfil_inercia_colossal.get("frenagem", 999.0)) >= float(perfil_leve.get("frenagem", 0.0)) or float(perfil_inercia_colossal.get("tempoResposta", 0.0)) <= float(perfil_leve.get("tempoResposta", 0.0)):
+	var perfil_massa_colossal: Dictionary = ator_colossal.call("_obter_perfil_inercia_visual")
+	if float(perfil_massa_colossal.get("massa", 0.0)) <= float(perfil_leve.get("massa", 0.0)) or float(perfil_massa_colossal.get("aceleracao", 999.0)) >= float(perfil_leve.get("aceleracao", 0.0)) or float(perfil_massa_colossal.get("frenagem", 999.0)) >= float(perfil_leve.get("frenagem", 0.0)) or float(perfil_massa_colossal.get("tempoResposta", 0.0)) <= float(perfil_leve.get("tempoResposta", 0.0)):
 		_falhar("Criaturas colossais precisam de mais inércia e menor resposta de aceleração/frenagem.")
 		return
 	ator_colossal.set("_impulso_arranque_visual", 0.82)
