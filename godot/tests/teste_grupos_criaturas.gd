@@ -77,6 +77,14 @@ func _initialize() -> void:
 		_falhar("Ferimento anatômico não permaneceu no mesmo indivíduo sobrevivente."); return
 	if str(individuo_salvo.get("estadoEmocional", "")) != "furioso" or individuo_salvo.get("memoriaAmeacasJogadores", []).size() != 2:
 		_falhar("Memória hostil contra os jogadores não foi registrada."); return
+	var aliado_com_alerta: Dictionary = grupos.obter_grupo("alcateia_teste").get("individuos", [])[1]
+	var alerta_indireto_encontrado := false
+	for alerta in aliado_com_alerta.get("memoriaAmeacasJogadores", []):
+		if str(alerta.get("uid", "")) == "uid_jogador_a" and str(alerta.get("origemAprendizado", "")) == "relato_grupo":
+			alerta_indireto_encontrado = int(alerta.get("expiraUnix", 0)) == 87400
+			break
+	if not alerta_indireto_encontrado or float(aliado_com_alerta.get("raivaContraJogadores", 0.0)) > 0.05:
+		_falhar("O grupo não compartilhou um alerta indireto limitado sem transferir a raiva do sobrevivente."); return
 	var repeticao_sobrevivencia := grupos.registrar_sobrevivencia_combate("alcateia_teste", individuo_ferido_id, "encontro_ferimento_teste", ["uid_jogador_a","uid_jogador_b"], estado_ferido, 1001)
 	if not bool(repeticao_sobrevivencia.get("ok", false)) or not bool(repeticao_sobrevivencia.get("duplicado", false)):
 		_falhar("Sobrevivência repetida não foi tratada de forma idempotente."); return
