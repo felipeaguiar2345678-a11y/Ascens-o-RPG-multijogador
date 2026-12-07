@@ -1040,7 +1040,7 @@ func _adicionar_valor_moedas(saldo_original: Dictionary, valor_adicionar: int) -
 	for indice in range(SistemaMoedas.DENOMINACOES_CONVERSIVEIS.size() - 1, -1, -1):
 		if restante <= 0:
 			break
-		var denominacao: String = SistemaMoedas.DENOMINACOES[indice]
+		var denominacao: String = SistemaMoedas.DENOMINACOES_CONVERSIVEIS[indice]
 		var valor_unidade := int(SistemaMoedas.VALOR_EM_BRONZE[denominacao])
 		var espaco := SistemaMoedas.LIMITE_SALDO - int(saldo.get(denominacao, 0))
 		var unidades := mini(espaco, int(restante / valor_unidade))
@@ -1059,7 +1059,7 @@ func _deduzir_valor_moedas(saldo_original: Dictionary, valor_perda: int) -> Dict
 	for indice in range(SistemaMoedas.DENOMINACOES_CONVERSIVEIS.size() - 1, -1, -1):
 		if restante <= 0:
 			break
-		var denominacao: String = SistemaMoedas.DENOMINACOES[indice]
+		var denominacao: String = SistemaMoedas.DENOMINACOES_CONVERSIVEIS[indice]
 		var valor_unidade := int(SistemaMoedas.VALOR_EM_BRONZE[denominacao])
 		var quantidade := int(saldo.get(denominacao, 0))
 		if quantidade <= 0:
@@ -1076,7 +1076,7 @@ func _deduzir_valor_moedas(saldo_original: Dictionary, valor_perda: int) -> Dict
 			if indice <= 0:
 				return {}
 			saldo[denominacao] = int(saldo[denominacao]) - 1
-			var inferior: String = SistemaMoedas.DENOMINACOES[indice - 1]
+			var inferior: String = SistemaMoedas.DENOMINACOES_CONVERSIVEIS[indice - 1]
 			var saldo_inferior := int(saldo.get(inferior, 0)) + 100
 			if saldo_inferior > SistemaMoedas.LIMITE_SALDO:
 				return {}
