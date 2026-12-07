@@ -521,7 +521,7 @@ func _atualizar_marcas_pisadas_visuais(delta: float) -> void:
 			"peso":clampf(float(_obter_perfil_inercia_visual().get("massa", 1.0)) / 2.8, 0.25, 1.0),
 			"forma":rastro,
 			"terreno":particulas,
-			"direcao":_velocidade_visual.angle()
+			"direcao":_velocidade_visual.angle() - rotation
 		})
 		if _marcas_pisadas_visuais.size() > 10:
 			_marcas_pisadas_visuais.pop_front()
@@ -573,7 +573,9 @@ func _desenhar_marcas_pisadas_visuais() -> void:
 				draw_circle(Vector2(0, lado_pata * (3.8 + peso)), 0.8 + peso * 0.25, cor)
 		elif forma == "garra":
 			# Almofada larga com três marcas de garras na direção do avanço.
-			draw_ellipse(Vector2(-0.5, 0), Vector2(2.2 + peso, 1.7 + peso * 0.5), cor)
+			draw_set_transform(Vector2(-0.5, 0), 0.0, Vector2(2.2 + peso, 1.7 + peso * 0.5))
+			draw_circle(Vector2.ZERO, 1.0, cor)
+			draw_set_transform(centro, angulo, Vector2.ONE)
 			for garra in [-1.0, 0.0, 1.0]:
 				draw_line(Vector2(0.8, garra * 1.25), Vector2(4.0 + peso, garra * 1.9), cor, 1.0 + peso * 0.3, true)
 		else:
