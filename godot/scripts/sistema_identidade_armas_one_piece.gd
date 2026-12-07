@@ -1,6 +1,8 @@
 extends RefCounted
 class_name SistemaIdentidadeArmasOnePiece
 
+const CatalogoArmas = preload("res://scripts/catalogo_armas_one_piece.gd")
+
 ## Identidade visual e de combate das armas do catálogo One Piece.
 ## Técnicas e efeitos são adaptações de jogo; não alteram a história original.
 const PERFIS := {
@@ -71,8 +73,6 @@ static func obter_perfil(arma_id: String) -> Dictionary:
 	perfil["raridade"] = str(CatalogoArmas.obter(id).get("raridade", "comum"))
 	perfil["especial"] = perfil["raridade"] in ["lendaria", "mitica", "suprema"]
 	return perfil
-
-const CatalogoArmas = preload("res://scripts/catalogo_armas_one_piece.gd")
 
 static func obter_tecnica_suprema(arma_id: String) -> Dictionary:
 	var perfil := obter_perfil(arma_id)
