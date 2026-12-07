@@ -358,7 +358,7 @@ func _atualizar_inercia_visual(delta: float) -> void:
 	else:
 		global_position += passo
 	if _velocidade_visual.length() > 12.0:
-		var direcao_alvo := _velocidade_visual.angle()
+		var direcao_alvo := _velocidade_visual.angle() + PI
 		rotation = lerp_angle(rotation, direcao_alvo, 1.0 - exp(-delta * (3.2 / sqrt(massa))))
 
 
