@@ -103,6 +103,66 @@ static func selecionar(catalogo: Array, ecossistema_id: String, bioma: String, p
 			return candidata["criatura"].duplicate(true)
 	return {}
 
+
+## Monta a formação de combate a partir de indivíduos persistidos do grupo.
+## A espécie precisa declarar ecologia.formacaoCombate; sem essa declaração,
+## o encontro permanece individual. Nenhuma mutação ou evolução é inventada aqui.
+static func montar_encontro_grupo(grupo: Dictionary, especie: Dictionary, semente: int, limite_tecnico: int = 10) -> Dictionary:
+	if grupo.is_empty() or especie.is_empty() or limite_tecnico < 1:
+		return {"ok":false,"erro":"grupo_ou_especie_invalido"}
+	var grupo_id := str(grupo.get("grupoId", "")).strip_edges()
+	var especie_id := str(especie.get("id", "")).strip_edges()
+	if grupo_id.is_empty() or especie_id.is_empty() or str(grupo.get("especieId", "")) != especie_id:
+		return {"ok":false,"erro":"identidade_do_grupo_nao_corresponde"}
+	var ecologia: Dictionary = especie.get("ecologia", {}) if especie.get("ecologia", {}) is Dictionary else {}
+	var formacao: Dictionary = ecologia.get("formacaoCombate", {}) if ecologia.get("formacaoCombate", {}) is Dictionary else {}
+	var minimo := int(formacao.get("minimo", 1))
+	var maximo := int(formacao.get("maximo", 1))
+	if minimo < 1 or maximo < minimo or maximo > 10:
+		return {"ok":false,"erro":"formacao_combate_nao_declarada_ou_invalida"}
+	var vivos: Array = []
+	var ids := {}
+	for item in grupo.get("individuos", []):
+		if not (item is Dictionary) or not bool(item.get("vivo", true)):
+			continue
+		var individuo_id := str(item.get("individuoId", "")).strip_edges()
+		if individuo_id.is_empty() or ids.has(individuo_id):
+			return {"ok":false,"erro":"identidade_individual_duplicada_ou_vazia"}
+		ids[individuo_id] = true
+		vivos.append(item.duplicate(true))
+	if vivos.is_empty():
+		return {"ok":false,"erro":"grupo_sem_individuos_vivos"}
+	var quantidade_maxima := mini(mini(maximo, limite_tecnico), vivos.size())
+	var quantidade_minima := mini(minimo, quantidade_maxima)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = semente
+	var quantidade := rng.randi_range(quantidade_minima, quantidade_maxima)
+	var lider_id := str(grupo.get("liderAtual", {}).get("individuoId", ""))
+	vivos.shuffle()
+	var selecionados: Array = []
+	if not lider_id.is_empty():
+		for indice in range(vivos.size()):
+			if str(vivos[indice].get("individuoId", "")) == lider_id:
+				selecionados.append(vivos[indice])
+				vivos.remove_at(indice)
+				break
+	while selecionados.size() < quantidade and not vivos.is_empty():
+		selecionados.append(vivos.pop_back())
+	var resultado: Array = []
+	for individuo in selecionados:
+		var combatente: Dictionary = especie.duplicate(true)
+		combatente["individuoId"] = str(individuo.get("individuoId", ""))
+		combatente["grupoId"] = grupo_id
+		combatente["dadosIndividuo"] = individuo.duplicate(true)
+		combatente["atributos"] = individuo.get("atributos", especie.get("atributos", {})).duplicate(true)
+		combatente["mutacoes"] = individuo.get("mutacoes", []).duplicate(true) if individuo.get("mutacoes", []) is Array else []
+		combatente["formaAtualId"] = str(individuo.get("formaAtualId", ""))
+		combatente["historicoIndividuo"] = individuo.get("historico", []).duplicate(true) if individuo.get("historico", []) is Array else []
+		combatente["liderDoGrupo"] = str(individuo.get("individuoId", "")) == lider_id
+		combatente["_grupo"] = {"grupoId":grupo_id,"liderAtual":grupo.get("liderAtual", {}).duplicate(true),"personalidade":grupo.get("personalidade", {}).duplicate(true)}
+		resultado.append(combatente)
+	return {"ok":true,"grupoId":grupo_id,"especieId":especie_id,"quantidade":resultado.size(),"individuos":resultado,"semente":semente}
+
 ## Uma espécie só aparece em habitats alternativos que declarou explicitamente.
 static func _habitat_compativel(criatura: Dictionary, habitat_desejado: String) -> bool:
 	if str(criatura.get("habitat", "")) == habitat_desejado:
