@@ -404,7 +404,8 @@ static func avaliar_percepcao_jogador(criatura: Dictionary, jogador: Dictionary,
 	var agora_unix := int(contexto.get("agoraUnix", Time.get_unix_time_from_system()))
 	var expira_raiva := int(criatura.get("raivaExpiraUnix", 0))
 	var raiva_ativa := raiva > 0.05 and (expira_raiva <= 0 or agora_unix <= expira_raiva)
-	var personalidade: Dictionary = criatura.get("personalidadeIndividual", {}) if criatura.get("personalidadeIndividual", {}) is Dictionary else {}\n\tvar agressividade := clampf(float(personalidade.get("agressividade", ecologia.get("agressividade", 1.0))), 0.0, 1.5)
+	var personalidade: Dictionary = criatura.get("personalidadeIndividual", {}) if criatura.get("personalidadeIndividual", {}) is Dictionary else {}
+	var agressividade := clampf(float(personalidade.get("agressividade", ecologia.get("agressividade", 1.0))), 0.0, 1.5)
 	var papel := str(percepcao.get("reacao", ecologia.get("reacaoJogador", "neutro"))).to_lower()
 	var hostil := (ameaca_conhecida and raiva_ativa) or (papel == "predador" and agressividade >= 0.85) or (papel == "territorial" and bool(contexto.get("jogadorNoTerritorio", false)) and agressividade >= 0.75)
 	if bool(criatura.get("sobreviveuACombateJogadores", false)) and ameaca_conhecida and raiva_ativa:
@@ -412,7 +413,8 @@ static func avaliar_percepcao_jogador(criatura: Dictionary, jogador: Dictionary,
 	if not hostil:
 		return {"detectou":true,"estado":"observando","sentido":sentido,"ameacaConhecida":ameaca_conhecida,"podeIniciarCombate":false,"motivo":"criatura_detectou_mas_nao_e_hostil"}
 	var caca: Dictionary = ecologia.get("cacaJogadores", {}) if ecologia.get("cacaJogadores", {}) is Dictionary else {}
-	var habitats_emboscada: Array = caca.get("habitatsEmboscada", []) if caca.get("habitatsEmboscada", []) is Array else []\n\tvar pode_emboscar := bool(caca.get("emboscada", false)) and habitats_emboscada.has(str(contexto.get("habitat", "")))
+	var habitats_emboscada: Array = caca.get("habitatsEmboscada", []) if caca.get("habitatsEmboscada", []) is Array else []
+	var pode_emboscar := bool(caca.get("emboscada", false)) and habitats_emboscada.has(str(contexto.get("habitat", "")))
 	var distancia_engajamento := clampf(float(caca.get("distanciaEngajamento", 34.0)), 12.0, 80.0)
 	var telegrapho_concluido := bool(contexto.get("avisoAtaqueConcluido", false))
 	var estado := "perseguindo"
