@@ -113,3 +113,17 @@ A geometria e os contratos de persistência já existentes devem ser preservados
 - A integração só será considerada concluída depois de testes de entrada no mundo, deslocamento contínuo, colisões, streaming, sincronização de atores/criaturas, reconexão e desempenho Android.
 
 Esta decisão substitui qualquer interpretação anterior de que os cinco continentes seriam parte da entrega jogável da mini versão. O mapa panorâmico de cinco continentes permanece apenas como material de planejamento e não é o mapa ativo da mini versão.
+
+### Implementação da área ativa — 2026-12-07
+
+A primeira camada de integração do escopo foi aplicada no código:
+
+- A cena regional 2.5D instancia somente as massas de terra de **Floresta Arcana** e **Aurélia**.
+- Um **istmo natural** foi adicionado entre as duas costas para formar uma passagem terrestre contínua; ele é terreno, não estrada.
+- Clareira Inicial continua dentro do território imperial de Aurélia.
+- Montanhas Gélidas, Região das Sombras, Região Central, Deserto Ancestral, arena setentrional e vilas reservadas não são instanciados na apresentação regional da mini versão.
+- O mapa principal e a interface de mapa usam a lista de geografia ativa da mini versão.
+- A validação autoritativa de movimento terrestre e a verificação de trajetos do servidor passaram a usar a área ativa; personagens com posição persistida em regiões reservadas retornam ao ponto seguro de início ao entrar.
+- A geometria completa de cinco continentes permanece preservada para a versão final.
+
+**Validação ainda pendente:** os workflows Godot 4.7.2 e captura visual precisam terminar no commit mais recente. A implementação só será considerada aprovada após o teste de geometria/istmo, movimento terrestre, cena regional e captura real confirmarem que a área é contínua e que nenhum território reservado aparece.
