@@ -469,33 +469,47 @@ func _criar_fisica_cabelo() -> void:
 		return
 	_cabelo_fisico = Node2D.new()
 	_cabelo_fisico.name = "FisicaCabelo"
-	_cabelo_fisico.z_index = 6
+	_cabelo_fisico.z_index = 5
 	add_child(_cabelo_fisico)
 	var cor := _obter_cor_cabelo()
-	var quantidade := 3 if ("cabelo_longo" in aparencia_id or "cabelo_ondulado" in aparencia_id or "trancas" in aparencia_id) else 2
+	var longo := "cabelo_longo" in aparencia_id or "cabelo_ondulado" in aparencia_id
+	var trancado := "trancas" in aparencia_id
+	var rabo := "rabo_cavalo" in aparencia_id
+	var quantidade := 5 if (longo or trancado or rabo) else 3
 	for indice in range(quantidade):
 		var raiz := Node2D.new()
 		raiz.name = "MechaFisica_%d" % indice
-		raiz.position = Vector2(-4.0 + indice * 4.0, -5.0)
+		var fracao := float(indice) / maxf(1.0, float(quantidade - 1))
+		var pos_x := lerpf(-5.0, 5.0, fracao)
+		var pos_y := -5.0 if indice % 2 == 0 else -3.5
+		if rabo:
+			pos_x = lerpf(3.0, 7.0, fracao)
+			pos_y = -7.0
+		raiz.position = Vector2(pos_x, pos_y)
 		_cabelo_fisico.add_child(raiz)
 		var mecha := Polygon2D.new()
 		mecha.name = "GeometriaMecha"
-		var comprimento := 7.0 if quantidade == 3 else 5.0
-		if "cabelo_longo" in aparencia_id or "cabelo_ondulado" in aparencia_id:
-			comprimento += 3.0
+		var comprimento := 6.0
+		if longo:
+			comprimento = 13.0 + float(indice % 2) * 2.0
+		elif trancado:
+			comprimento = 15.0 + float(indice % 2) * 1.5
+		elif rabo:
+			comprimento = 16.0
 		mecha.polygon = PackedVector2Array([
-			Vector2(-1.5, 0), Vector2(-1.0, comprimento * 0.55),
-			Vector2(0.0, comprimento), Vector2(1.5, comprimento * 0.55),
-			Vector2(1.2, 0)
+			Vector2(-1.25, 0), Vector2(-1.05, comprimento * 0.48),
+			Vector2(-0.35, comprimento * 0.82), Vector2(0.0, comprimento),
+			Vector2(1.25, comprimento * 0.58), Vector2(1.0, 0)
 		])
-		mecha.color = cor.darkened(0.04 * indice)
+		mecha.color = cor.darkened(0.035 * indice)
 		raiz.add_child(mecha)
 		_mechas_fisicas.append({
 			"no": raiz,
-			"base": raiz.position,
-			"fase": float(indice) * 1.7,
-			"peso": 0.8 + float(indice) * 0.22,
-			"comprimento": comprimento
+			"fase": float(indice) * 1.37,
+			"peso": 0.75 + float(indice) * 0.16,
+			"comprimento": comprimento,
+			"velocidade_angular": 0.0,
+			"angulo": 0.0
 		})
 
 
@@ -503,22 +517,36 @@ func _atualizar_fisica_cabelo(delta: float) -> void:
 	if _mechas_fisicas.is_empty():
 		return
 	var dt := minf(delta, 0.05)
-	var movimento := Vector2(-_intensidade_movimento * 1.8, _intensidade_movimento * 0.7)
-	var vento := Vector2(sin(_tempo_animacao * 1.35) * 0.32, cos(_tempo_animacao * 1.1) * 0.12)
+	var movimento := Vector2(-_intensidade_movimento * 2.4, _intensidade_movimento * 0.85)
+	var vento := Vector2(sin(_tempo_animacao * 1.35) * 0.48, cos(_tempo_animacao * 1.1) * 0.18)
 	var alvo := movimento + vento + _impulso_cabelo
 	var aceleracao := (alvo - _alvo_cabelo) * 15.0 - _velocidade_cabelo * 7.5
 	_velocidade_cabelo += aceleracao * dt
 	_alvo_cabelo += _velocidade_cabelo * dt
 	_impulso_cabelo = _impulso_cabelo.lerp(Vector2.ZERO, clampf(dt * 4.0, 0.0, 1.0))
-	for registro in _mechas_fisicas:
+	for indice in range(_mechas_fisicas.size()):
+		var registro: Dictionary = _mechas_fisicas[indice]
 		var no := registro.get("no") as Node2D
 		if not is_instance_valid(no):
 			continue
 		var fase := float(registro.get("fase", 0.0))
 		var peso := float(registro.get("peso", 1.0))
-		var oscilacao := sin(_tempo_animacao * (5.0 + peso) + fase) * 0.035 * _intensidade_movimento
-		var angulo := clampf((_alvo_cabelo.x * 0.045 + _alvo_cabelo.y * 0.035) * peso + oscilacao, -0.72, 0.72)
-		no.rotation = lerpf(no.rotation, angulo, clampf(dt * 12.0, 0.0, 1.0))
+		var comprimento := float(registro.get("comprimento", 6.0))
+		var oscilacao := sin(_tempo_animacao * (4.8 + peso) + fase) * 0.055 * _intensidade_movimento
+		var direcao_inercia := _alvo_cabelo.x * 0.052 + _alvo_cabelo.y * 0.042
+		var alvo_angular := clampf(direcao_inercia * peso + oscilacao, -0.82, 0.82)
+		# Cada mecha tem massa e amortecimento próprios: as pontas longas
+		# atrasam mais e continuam oscilando depois que o corpo para.
+		var massa := 1.0 + comprimento * 0.075
+		var vel_angular := float(registro.get("velocidade_angular", 0.0))
+		var angulo := float(registro.get("angulo", 0.0))
+		var aceleracao_angular := (alvo_angular - angulo) * (17.0 / massa) - vel_angular * (6.8 / sqrt(massa))
+		vel_angular += aceleracao_angular * dt
+		angulo = clampf(angulo + vel_angular * dt, -0.9, 0.9)
+		registro["velocidade_angular"] = vel_angular
+		registro["angulo"] = angulo
+		_mechas_fisicas[indice] = registro
+		no.rotation = angulo
 
 
 func _obter_cor_cabelo() -> Color:
