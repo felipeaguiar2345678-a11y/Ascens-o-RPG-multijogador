@@ -2,6 +2,7 @@ extends RefCounted
 class_name SistemaCombate
 
 ## Regras puras do combate. A instância autoritativa deve existir no servidor.
+const IntegridadeAnatomica = preload("res://scripts/sistema_integridade_anatomica.gd")
 const Equipamentos = preload("res://scripts/sistema_equipamentos.gd")
 const CatalogoArmasOnePiece = preload("res://scripts/catalogo_armas_one_piece.gd")
 const SistemaMaestriaArmas = preload("res://scripts/sistema_maestria_armas.gd")
@@ -44,30 +45,7 @@ static func _aplicar_pocao_ao_jogador(jogador: Dictionary, efeito: String, perce
 ## Registra no servidor a parte atingida e acumula dano anatômico por região.
 ## A parte é sorteada com o RNG da rodada; nunca é informada pelo cliente.
 static func registrar_impacto_anatomico(inimigo: Dictionary, dano: int, rng: RandomNumberGenerator, historico: Array = []) -> Dictionary:
-	var partes: Array = inimigo.get("partesCorporais", [])
-	if partes.is_empty() or dano <= 0:
-		return inimigo
-	var parte := str(partes[rng.randi_range(0, partes.size() - 1)])
-	var dano_por_parte: Dictionary = inimigo.get("danoPorParte", {}).duplicate(true)
-	var acumulado := maxi(0, int(dano_por_parte.get(parte, 0))) + dano
-	dano_por_parte[parte] = acumulado
-	var vida_maxima := maxi(1, int(inimigo.get("vidaMaxima", inimigo.get("vida", 1))))
-	var limite_dano := maxi(1, int(ceil(float(vida_maxima) / float(partes.size()) * 0.60)))
-	var danificadas: Array = inimigo.get("partesDanificadas", []).duplicate()
-	if acumulado >= limite_dano and not danificadas.has(parte):
-		danificadas.append(parte)
-		historico.append("A parte %s de %s foi danificada gravemente." % [parte, inimigo.get("nome", "a criatura")])
-	var intactas: Array = []
-	for parte_corporal in partes:
-		var parte_id := str(parte_corporal)
-		if not danificadas.has(parte_id):
-			intactas.append(parte_id)
-	inimigo["danoPorParte"] = dano_por_parte
-	inimigo["partesDanificadas"] = danificadas
-	inimigo["partesIntactas"] = intactas
-	inimigo["ultimaParteAtingida"] = parte
-	return inimigo
-
+	return IntegridadeAnatomica.aplicar_impacto(inimigo, dano, rng, historico)
 
 
 ## Distribui os danos informados pelos módulos de Suprema às partes corporais de cada alvo.
@@ -726,6 +704,8 @@ static func executar_rodada(estado_original: Dictionary, acao: String, semente_s
 		return {"ok":true,"estado":estado}
 	var inimigo_magico := int(inimigo["poderMagico"]) > int(inimigo["ataque"]) and int(inimigo["mana"]) >= 5
 	var ataque_inimigo := int(inimigo["poderMagico"]) if inimigo_magico else int(inimigo["ataque"])
+	ataque_inimigo = maxi(1, int(round(float(ataque_inimigo) * IntegridadeAnatomica.multiplicador_ataque(inimigo))))
+	var agilidade_inimigo_efetiva := maxi(0, int(round(float(inimigo.get("agilidade", 0)) * IntegridadeAnatomica.multiplicador_agilidade(inimigo))))
 	var especial := _obter_ataque_especial_para_impacto(inimigo, historico)
 	if inimigo_perdeu_acao:
 		historico.append("%s perdeu a vez, atordoado pelo combo!" % inimigo.get("nome", "O inimigo"))
@@ -737,7 +717,7 @@ static func executar_rodada(estado_original: Dictionary, acao: String, semente_s
 		var protecao_pet := bool(estado.get("invocacao", {}).get("protegendoMestre", false))
 		var defesa_alvo := int(round(float(jogador["defesa"]) * (0.5 if bool(jogador["defendendo"]) else 1.0)))
 		var esquiva_bonus := 0.35 if bool(jogador["esquivando"]) else 0.0
-		var resultado_inimigo := _calcular_dano(ataque_inimigo, defesa_alvo, int(jogador["agilidade"]), int(inimigo["agilidade"]), rng, esquiva_bonus)
+		var resultado_inimigo := _calcular_dano(ataque_inimigo, defesa_alvo, int(jogador["agilidade"]), agilidade_inimigo_efetiva, rng, esquiva_bonus)
 		if protecao_pet:
 			resultado_inimigo["dano"] = int(round(float(resultado_inimigo["dano"]) * 0.70))
 			var invocacao_protetora: Dictionary = estado.get("invocacao", {})
@@ -1124,7 +1104,7 @@ static func _obter_ataque_especial_para_impacto(inimigo: Dictionary, historico: 
 		return {"preparando": false, "multiplicador": 1.0}
 	var validos: Array = []
 	for padrao in padroes:
-		if padrao is Dictionary and not str(padrao.get("id", "")).is_empty():
+		if padrao is Dictionary and not str(padrao.get("id", "")).is_empty() and IntegridadeAnatomica.ataque_disponivel(inimigo, padrao):
 			validos.append(padrao)
 	if validos.is_empty():
 		return {"preparando": false, "multiplicador": 1.0}
