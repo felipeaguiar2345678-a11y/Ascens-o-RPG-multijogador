@@ -23,6 +23,62 @@ static func criar_estado(criatura: Dictionary) -> Dictionary:
 		"ataqueAereoPendente": ""
 	}
 
+## Lê anatomia e determina se a criatura ainda consegue sustentar voo controlado.
+static func condicao_das_asas(criatura: Dictionary) -> Dictionary:
+	var partes: Dictionary = criatura.get("estadoAnatomicoPartes", criatura.get("anatomiaPartes", {}))
+	var asas := 0
+	var danificadas := 0
+	var amputadas := 0
+	for id in partes:
+		var nome := str(id).to_lower()
+		if not (nome.contains("asa") or nome.contains("wing")):
+			continue
+		asas += 1
+		var bruto: Variant = partes[id]
+		var dados: Dictionary = bruto if bruto is Dictionary else {}
+		var condicao := str(dados.get("estado", "integro")).to_lower()
+		if condicao in ["ferido", "comprometido", "fraturado", "destruido", "amputado"]:
+			danificadas += 1
+		if condicao in ["destruido", "amputado"]:
+			amputadas += 1
+	return {"total":asas,"danificadas":danificadas,"amputadas":amputadas,"vooEstavel":amputadas == 0 and danificadas == 0,"vooPossivel":amputadas == 0 and danificadas < 2}
+
+## Escolha tática determinística: estado atual, espécie, vida, asas e pressão corpo a corpo.
+## O servidor chama isto durante a resposta da criatura; o cliente não escolhe comandos.
+static func decidir_comportamento(inimigo: Dictionary) -> String:
+	if not criatura_tem_voo(inimigo):
+		return ""
+	var estado := str(inimigo.get("estadoVoo", SOLO))
+	if estado == FORA_DA_ARENA:
+		return "retornar"
+	if estado == DECOLANDO:
+		return "sumir"
+	if estado == RETORNANDO:
+		return "mergulhar"
+	if estado == MERGULHANDO:
+		return "pousar"
+	if estado != SOLO or int(inimigo.get("vida", 1)) <= 0:
+		return ""
+	var asas := condicao_das_asas(inimigo)
+	if not bool(asas.get("vooPossivel", true)):
+		return ""
+	var vida_maxima := maxi(1, int(inimigo.get("vidaMaxima", inimigo.get("vida", 1))))
+	var vida_ratio := float(inimigo.get("vida", vida_maxima)) / float(vida_maxima)
+	var turno := int(inimigo.get("turnoAtaqueEspecial", 0))
+	var especie := str(inimigo.get("especieId", inimigo.get("id", ""))).to_lower()
+	var temperamento := str(inimigo.get("temperamento", "")).to_lower()
+	var distancia := str(inimigo.get("distanciaJogador", "media")).to_lower()
+	var pressao_corpo_a_corpo := bool(inimigo.get("jogadorUsaCorpoACorpo", distancia == "perto"))
+	var agressivo := temperamento in ["agressivo", "territorial", "predador"] or especie.contains("dragao") or especie.contains("wyvern")
+	var frequencia := 4 if agressivo else 6
+	if pressao_corpo_a_corpo:
+		frequencia -= 1
+	if vida_ratio <= 0.35:
+		frequencia += 2
+	if not bool(asas.get("vooEstavel", true)):
+		frequencia += 3
+	return "decolar" if posmod(turno, maxi(3, frequencia)) == 0 else ""
+
 ## Comandos representam decisões da IA do monstro; o servidor valida e grava o resultado.
 static func transicionar(estado_original: Dictionary, comando: String, elemento: String = "") -> Dictionary:
 	var estado := estado_original.duplicate(true)
