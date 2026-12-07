@@ -165,6 +165,20 @@ func _initialize() -> void:
 	if str(estado_voo.get("ataqueAereoPendente", "")) != "rajada_fogo":
 		_falhar("Dragão de fogo deve retornar com ataque de chamas.")
 		return
+	# A IA não repete voo em sequência: respeita cadência, espécie e integridade das asas.
+	var dragao_tatico := {"tipoCorpo":"alado","podeVoar":true,"especieId":"dragao_cinzento","temperamento":"territorial","vida":100,"vidaMaxima":100,"estadoVoo":voo.SOLO,"turnoAereo":4,"estadoAnatomicoPartes":{"asa_esquerda":{"estado":"integro"},"asa_direita":{"estado":"integro"}}}
+	if voo.decidir_comportamento(dragao_tatico) != "decolar":
+		_falhar("Dragão territorial com asas intactas deve escolher decolar na janela tática.")
+		return
+	dragao_tatico["estadoAnatomicoPartes"]["asa_esquerda"]["estado"] = "amputado"
+	dragao_tatico["turnoAereo"] = 4
+	if voo.decidir_comportamento(dragao_tatico) == "decolar":
+		_falhar("Criatura com asa amputada não pode iniciar voo controlado.")
+		return
+	var em_voo := {"tipoCorpo":"alado","podeVoar":true,"estadoVoo":voo.FORA_DA_ARENA,"elemento":"fogo"}
+	if voo.decidir_comportamento(em_voo) != "retornar":
+		_falhar("Criatura fora da arena deve priorizar o retorno.")
+		return
 	var asa_ferida := {
 		"vida":120,"vidaMaxima":120,"estadoVoo":voo.RETORNANDO,
 		"estadoAnatomicoPartes":{"asa_esquerda":{"estado":"ferido"}}
