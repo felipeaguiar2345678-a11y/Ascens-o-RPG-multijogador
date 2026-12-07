@@ -7867,12 +7867,31 @@ func _atualizar_intencoes_caca_jogadores(grupo: Dictionary, agora_unix: int) -> 
 					alcance_sinal,
 					agora_unix
 				)
-				if bool(propagacao.get("ok", false)) and int(propagacao.get("quantidadeReceptores", 0)) > 0:
+				if bool(propagacao.get("ok", false)):
 					individuos = propagacao.get("individuos", individuos)
 					individuo = individuos[indice]
 					individuo["ultimoSinalCulturalUnix"] = agora_unix
 					individuos[indice] = individuo
 					mudou = true
+					# O mesmo chamado pode atravessar a fronteira do grupo.
+					# O repositório só entrega a grupos conhecidos, próximos e do mesmo ecossistema.
+					var grupo_origem_id := str(grupo.get("grupoId", ""))
+					var alcance_grupos := clampf(float(ecologia.get("alcanceSinalCulturalGrupos", 180.0)), 60.0, 350.0)
+					for destino_id_var in _grupos_mundo_cache.keys():
+						var destino_id := str(destino_id_var)
+						if destino_id.is_empty() or destino_id == grupo_origem_id:
+							continue
+						var grupo_destino: Dictionary = _grupos_mundo_cache[destino_id_var]
+						if str(grupo_destino.get("ecossistemaId", "")) != str(grupo.get("ecossistemaId", "")):
+							continue
+						_repositorio_grupos.transmitir_alerta_perigo(
+							grupo_origem_id,
+							destino_id,
+							"predador",
+							agora_unix,
+							alcance_grupos,
+							sinal_cultural
+						)
 	if mudou:
 		grupo["individuos"] = individuos
 	return grupo
