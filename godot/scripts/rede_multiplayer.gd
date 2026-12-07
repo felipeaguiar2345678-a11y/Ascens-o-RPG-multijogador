@@ -7934,6 +7934,15 @@ func _avaliar_alerta_tatico_grupo(grupo: Dictionary, especie: Dictionary, indivi
 	var territorio: Dictionary = grupo.get("territorio", {}) if grupo.get("territorio", {}) is Dictionary else {}
 	var centro_dados: Dictionary = territorio.get("centro", {}) if territorio.get("centro", {}) is Dictionary else {}
 	var centro_protegido := Vector2(float(centro_dados.get("x", melhor_posicao.x)), float(centro_dados.get("y", melhor_posicao.y)))
+	for membro in individuos:
+		if not (membro is Dictionary) or str(membro.get("individuoId", "")) != protegido_id:
+			continue
+		var posicao_protegido: Dictionary = membro.get("posicaoMundo", {}) if membro.get("posicaoMundo", {}) is Dictionary else {}
+		var x_protegido := float(posicao_protegido.get("x", centro_protegido.x))
+		var y_protegido := float(posicao_protegido.get("y", centro_protegido.y))
+		if is_finite(x_protegido) and is_finite(y_protegido) and x_protegido >= 0.0 and y_protegido >= 0.0:
+			centro_protegido = Vector2(x_protegido, y_protegido)
+		break
 	var raio := clampf(float(territorio.get("raio", 45.0)) * 0.35, 14.0, 48.0)
 	var resultado_grupo := grupo.duplicate(true)
 	resultado_grupo["individuos"] = resposta.get("individuos", individuos)
