@@ -1,6 +1,8 @@
 extends SceneTree
 
 const VisualCriatura = preload("res://scripts/criatura_errante_visual.gd")
+const SistemaCombate = preload("res://scripts/sistema_combate.gd")
+const SistemaVoo = preload("res://scripts/sistema_voo_combate.gd")
 
 func _initialize() -> void:
 	var recolhimento := float(VisualCriatura.new().call("_obter_curva_corporal_ataque", 0.12))
@@ -141,7 +143,7 @@ func _initialize() -> void:
 		return
 	quadrupede.queue_free()
 	# Máquina aérea: saída da arena, retorno elemental e limite real de alcance.
-	var voo := preload("res://scripts/sistema_voo_combate.gd")
+	var voo = SistemaVoo
 	var dragao_voador := {"tipoCorpo":"alado","podeVoar":true,"vida":120,"vidaMaxima":120,"estadoAnatomicoPartes":{}}
 	var estado_voo: Dictionary = voo.criar_estado(dragao_voador)
 	estado_voo = voo.transicionar(estado_voo, "decolar")
@@ -174,6 +176,34 @@ func _initialize() -> void:
 	dragao_tatico["turnoAereo"] = 4
 	if voo.decidir_comportamento(dragao_tatico) == "decolar":
 		_falhar("Criatura com asa amputada não pode iniciar voo controlado.")
+		return
+	# Exercita a mesma decisão chamada pelo processamento real da resposta inimiga.
+	var inimigo_ia := {
+		"id":"dragao_ia_teste","nome":"Dragão de teste","tipoCorpo":"alado","podeVoar":true,
+		"especieId":"dragao_ia_teste","temperamento":"territorial","elemento":"fogo",
+		"vida":100,"vidaMaxima":100,"ataque":10,"poderMagico":0,"mana":0,"agilidade":5,
+		"estadoVoo":voo.SOLO,"altitudeCombate":0.0,"turnoAereo":3,"turnoAtaqueEspecial":0,
+		"estadoAnatomicoPartes":{"asa_esquerda":{"estado":"integro"},"asa_direita":{"estado":"integro"}},
+		"padroesAtaque":[]
+	}
+	var historico_ia: Array = []
+	inimigo_ia["turnoAereo"] = 4
+	var manobra_decolagem: Dictionary = SistemaCombate._obter_ataque_especial_para_impacto(inimigo_ia, historico_ia)
+	if str(manobra_decolagem.get("acaoAerea", "")) != "decolar" or str(inimigo_ia.get("estadoVoo", "")) != voo.DECOLANDO:
+		_falhar("O processamento de combate precisa executar a decolagem escolhida pela IA.")
+		return
+	var manobra_saida: Dictionary = SistemaCombate._obter_ataque_especial_para_impacto(inimigo_ia, historico_ia)
+	if str(manobra_saida.get("acaoAerea", "")) != "sumir" or str(inimigo_ia.get("estadoVoo", "")) != voo.FORA_DA_ARENA:
+		_falhar("A criatura deve sair do campo de visão após ganhar altitude.")
+		return
+	var manobra_retorno: Dictionary = SistemaCombate._obter_ataque_especial_para_impacto(inimigo_ia, historico_ia)
+	if not bool(manobra_retorno.get("preparando", false)) or not bool(manobra_retorno.get("ataqueAereo", false)) or str(manobra_retorno.get("id", "")) != "rajada_fogo":
+		_falhar("O dragão deve anunciar uma rajada de fogo ao retornar.")
+		return
+	inimigo_ia["ataqueEspecialPreparando"] = manobra_retorno.duplicate(true)
+	var impacto_retorno: Dictionary = SistemaCombate._obter_ataque_especial_para_impacto(inimigo_ia, historico_ia)
+	if not bool(impacto_retorno.get("ataqueAereo", false)) or str(inimigo_ia.get("estadoVoo", "")) != voo.SOLO:
+		_falhar("O ataque anunciado deve executar o rasante e devolver a criatura à arena.")
 		return
 	var em_voo := {"tipoCorpo":"alado","podeVoar":true,"estadoVoo":voo.FORA_DA_ARENA,"elemento":"fogo"}
 	if voo.decidir_comportamento(em_voo) != "retornar":
