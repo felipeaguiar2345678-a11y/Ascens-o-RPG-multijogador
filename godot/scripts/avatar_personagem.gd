@@ -482,21 +482,23 @@ func _criar_fisica_cabelo() -> void:
 	var longo := "cabelo_longo" in aparencia_id or "cabelo_ondulado" in aparencia_id
 	var trancado := "trancas" in aparencia_id
 	var rabo := "rabo_cavalo" in aparencia_id
-	var quantidade := 5 if (longo or trancado or rabo) else 3
+	var quantidade := 4 if (longo or trancado or rabo) else 2
 	for indice in range(quantidade):
 		var raiz := Node2D.new()
 		raiz.name = "MechaFisica_%d" % indice
 		var fracao := float(indice) / maxf(1.0, float(quantidade - 1))
-		var pos_x := lerpf(-5.0, 5.0, fracao)
+		var pos_x := -6.5 if indice % 2 == 0 else 6.5
+		if indice >= 2:
+			pos_x = -4.5 if indice % 2 == 0 else 4.5
 		var pos_y := -5.0 if indice % 2 == 0 else -3.5
 		if rabo:
-			pos_x = lerpf(3.0, 7.0, fracao)
+			pos_x = lerpf(4.0, 7.0, fracao)
 			pos_y = -7.0
 		raiz.position = Vector2(pos_x, pos_y)
 		_cabelo_fisico.add_child(raiz)
 		var mecha := Polygon2D.new()
 		mecha.name = "GeometriaMecha"
-		var comprimento := 6.0
+		var comprimento := 5.0
 		if longo:
 			comprimento = 13.0 + float(indice % 2) * 2.0
 		elif trancado:
