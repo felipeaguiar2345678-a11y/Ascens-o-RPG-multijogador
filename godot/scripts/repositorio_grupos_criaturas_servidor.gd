@@ -1180,9 +1180,11 @@ func registrar_sobrevivencia_combate(grupo_id: String, individuo_id: String, enc
 				aprendizado_individual[indice_memoria] = memoria_parte
 		alvo["aprendizadoAnatomicoIndividual"] = aprendizado_individual.slice(maxi(0, aprendizado_individual.size() - 12))
 	var personalidade: Dictionary = alvo.get("personalidadeIndividual", {}).duplicate(true) if alvo.get("personalidadeIndividual", {}) is Dictionary else {}
-	personalidade["agressividade"] = clampf(float(personalidade.get("agressividade", 1.0)) + 0.08, 0.70, 1.50)
-	if not partes_feridas_observaveis.is_empty():
-		personalidade["prudencia"] = clampf(float(personalidade.get("prudencia", 1.0)) + 0.04, 0.70, 1.50)
+	var proporcao_vida := float(vida_restante) / float(vida_maxima)
+	# Usa apenas vitórias anteriores já registradas; a atual é acrescentada ao histórico depois.
+	personalidade = SISTEMA_COMPORTAMENTO.evoluir_personalidade_apos_sobrevivencia(
+		personalidade, proporcao_vida, partes_feridas_observaveis.size(), historico.size()
+	)
 	alvo["personalidadeIndividual"] = personalidade
 	alvo["estadoEmocional"] = "furioso" if possui_ferimento else "hostil"
 	alvo["raivaContraJogadores"] = clampf(float(alvo.get("raivaContraJogadores", 0.0)) + 0.25, 0.0, 1.0)
