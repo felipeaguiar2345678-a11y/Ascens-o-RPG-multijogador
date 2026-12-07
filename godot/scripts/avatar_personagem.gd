@@ -208,16 +208,7 @@ func _desenhar_corpo() -> void:
 	# calcinha e sutiã discretos para o feminino. Não há armadura nem acessórios.
 	var roupa_intima := Color("#344b62") if sexo == "masculino" else Color("#493c5b")
 	_poligono([Vector2(-5, 1), Vector2(5, 1), Vector2(6, 10), Vector2(-6, 10)], pele)
-	if sexo == "feminino":
-		_poligono([Vector2(-4, 0), Vector2(-3, -1), Vector2(-1, 1), Vector2(-1, 4), Vector2(-5, 4)], roupa_intima)
-		_poligono([Vector2(4, 0), Vector2(3, -1), Vector2(1, 1), Vector2(1, 4), Vector2(5, 4)], roupa_intima)
-		_poligono([Vector2(-5, 0), Vector2(-4, -2), Vector2(-2, -1), Vector2(-1, 1)], roupa_intima.lightened(0.12))
-		_poligono([Vector2(5, 0), Vector2(4, -2), Vector2(2, -1), Vector2(1, 1)], roupa_intima.lightened(0.12))
-		_poligono([Vector2(-4, -1), Vector2(-3, -3), Vector2(-2, -2), Vector2(-2, 1)], roupa_intima)
-		_poligono([Vector2(4, -1), Vector2(3, -3), Vector2(2, -2), Vector2(2, 1)], roupa_intima)
-	else:
-		_poligono([Vector2(-4, 1), Vector2(4, 1), Vector2(4, 7), Vector2(-4, 7)], pele.lightened(0.08))
-	_poligono([Vector2(-5, 8), Vector2(5, 8), Vector2(4, 13), Vector2(-4, 13)], roupa_intima)
+	_desenhar_roupa_intima(roupa_intima)
 	_criar_membro_articulado("PernaEsquerda", Vector2(-3, 9), [
 		[Vector2(-2, 0), Vector2(2, 0), Vector2(2, 5), Vector2(-2, 5)],
 		[Vector2(-3, 4), Vector2(2, 4), Vector2(2, 7), Vector2(-3, 7)]
@@ -238,6 +229,28 @@ func _desenhar_corpo() -> void:
 		_poligono([Vector2(1, -6), Vector2(2, -6), Vector2(-1, -2), Vector2(-2, -2)], Color("#8e4d48"))
 
 
+
+
+func _desenhar_roupa_intima(cor: Color) -> void:
+	if sexo == "feminino":
+		# Sutiã com duas taças, alças e faixa inferior claramente separadas.
+		_poligono([Vector2(-4, -2), Vector2(-3, -6), Vector2(-2, -6), Vector2(-2, -1)], cor.darkened(0.04))
+		_poligono([Vector2(4, -2), Vector2(3, -6), Vector2(2, -6), Vector2(2, -1)], cor.darkened(0.04))
+		_poligono([Vector2(-5, -2), Vector2(-3, -3), Vector2(-1, -2), Vector2(-1, 2), Vector2(-5, 2)], cor)
+		_poligono([Vector2(5, -2), Vector2(3, -3), Vector2(1, -2), Vector2(1, 2), Vector2(5, 2)], cor)
+		_poligono([Vector2(-5, 1), Vector2(5, 1), Vector2(5, 3), Vector2(-5, 3)], cor.darkened(0.12))
+		_poligono([Vector2(-1, -1), Vector2(1, -1), Vector2(1, 2), Vector2(-1, 2)], cor.lightened(0.10))
+		_poligono([Vector2(-5, 8), Vector2(5, 8), Vector2(4, 10), Vector2(2, 13), Vector2(-2, 13), Vector2(-4, 10)], cor)
+		_poligono([Vector2(-5, 8), Vector2(5, 8), Vector2(5, 9), Vector2(-5, 9)], cor.lightened(0.13))
+		_poligono([Vector2(-1, 10), Vector2(1, 10), Vector2(2, 12), Vector2(-2, 12)], cor.darkened(0.10))
+	else:
+		# Cueca de corte simples, com cós e pernas definidos sem parecer uma calça.
+		_poligono([Vector2(-5, 8), Vector2(5, 8), Vector2(5, 10), Vector2(3, 13), Vector2(-3, 13), Vector2(-5, 10)], cor)
+		_poligono([Vector2(-5, 8), Vector2(5, 8), Vector2(5, 9), Vector2(-5, 9)], cor.lightened(0.14))
+		_poligono([Vector2(-1, 9), Vector2(1, 9), Vector2(2, 12), Vector2(-2, 12)], cor.darkened(0.10))
+	# Costuras laterais discretas ajudam a roupa a continuar legível em escala pequena.
+	_poligono([Vector2(-5, 9), Vector2(-4, 9), Vector2(-4, 10), Vector2(-5, 10)], cor.lightened(0.08))
+	_poligono([Vector2(5, 9), Vector2(4, 9), Vector2(4, 10), Vector2(5, 10)], cor.lightened(0.08))
 
 
 func _desenhar_cabelo(cor: Color) -> void:
