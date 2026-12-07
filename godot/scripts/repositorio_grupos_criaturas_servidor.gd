@@ -3850,7 +3850,7 @@ func processar_carcacas_ecologicas(agora_unix: int) -> Dictionary:
 	var lista: Array = []
 	for grupo in grupos.values():
 		lista.append(grupo.duplicate(true))
-	return {"ok":true,"disponibilidadePorEspecie":disponibilidade,"grupos":lista}
+	return {"ok":true,"alterou":alterou,"disponibilidadePorEspecie":disponibilidade,"grupos":lista}
 
 
 ## Resolve disputas de posse no ciclo ecológico. A decisão considera dieta, distância,
