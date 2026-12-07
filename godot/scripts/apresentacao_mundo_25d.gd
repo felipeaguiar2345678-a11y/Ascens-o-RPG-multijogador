@@ -33,22 +33,32 @@ func _ready() -> void:
 	viewport_mundo.render_target_update_mode = SubViewport.UPDATE_ALWAYS if visible else SubViewport.UPDATE_DISABLED
 	container.add_child(viewport_mundo)
 
-	if visible:
-		_criar_piloto()
+	if visible and not _criar_piloto():
+		visible = false
+		_aplicar_estado_visual(false)
 
 
-func _criar_piloto() -> void:
-	if is_instance_valid(piloto) or not is_instance_valid(viewport_mundo):
-		return
+func _criar_piloto() -> bool:
+	if is_instance_valid(piloto):
+		return true
+	if not is_instance_valid(viewport_mundo):
+		return false
 	var cena_piloto := load(CAMINHO_PILOTO_25D) as PackedScene
 	if cena_piloto == null:
 		push_error("A cena do piloto 2.5D não pôde ser carregada.")
-		return
-	piloto = cena_piloto.instantiate() as Node3D
-	if piloto == null:
+		return false
+	var nova_instancia := cena_piloto.instantiate() as Node3D
+	if nova_instancia == null:
 		push_error("A apresentação 2.5D não conseguiu instanciar o piloto Node3D.")
-		return
-	viewport_mundo.add_child(piloto)
+		return false
+	viewport_mundo.add_child(nova_instancia)
+	# Não permitir que uma camada opaca cubra o mapa 2D se a cena não
+	# disponibilizar sua câmera. A ativação só é confirmada após validar renderização.
+	if viewport_mundo.get_camera_3d() == null:
+		nova_instancia.queue_free()
+		push_error("A apresentação 2.5D não possui câmera ativa; mantendo o mapa 2D.")
+		return false
+	piloto = nova_instancia
 	if _tem_contexto_visual_pendente:
 		piloto.call("atualizar_contexto_visual", _contexto_visual_pendente)
 	_aplicar_estado_visual(visible)
@@ -64,7 +74,7 @@ func _criar_piloto() -> void:
 		var origem := _criaturas_persistentes_pendentes[id] as Node2D
 		if is_instance_valid(origem):
 			piloto.call("registrar_criatura_persistente_2d", str(id), origem)
-
+	return true
 
 func conectar_ator_jogador_2d(ator: Node2D) -> bool:
 	if not is_instance_valid(ator):
@@ -143,10 +153,18 @@ func desconectar_ator_jogador_2d() -> void:
 
 
 func definir_apresentacao_ativa(ativa: bool) -> void:
-	visible = ativa
 	if ativa:
-		_criar_piloto()
-	_aplicar_estado_visual(ativa)
+		# Primeiro valida a cena e a câmera; só depois revela a camada.
+		# Em caso de falha, o mapa 2D permanece visível e funcional.
+		if not _criar_piloto():
+			visible = false
+			_aplicar_estado_visual(false)
+			return
+		visible = true
+		_aplicar_estado_visual(true)
+	else:
+		visible = false
+		_aplicar_estado_visual(false)
 
 
 func _aplicar_estado_visual(ativa: bool) -> void:
