@@ -486,6 +486,10 @@ func _process(delta: float) -> void:
 
 ## Registra pegadas temporárias em coordenadas do mundo para que permaneçam no chão enquanto a criatura anda.
 func _atualizar_marcas_pisadas_visuais(delta: float) -> void:
+	for i in range(_marcas_pisadas_visuais.size() - 1, -1, -1):
+		_marcas_pisadas_visuais[i]["tempo"] = float(_marcas_pisadas_visuais[i].get("tempo", 0.0)) + delta
+		if float(_marcas_pisadas_visuais[i]["tempo"]) > 4.0:
+			_marcas_pisadas_visuais.remove_at(i)
 	var velocidade: float = _velocidade_visual.length()
 	var terreno: Dictionary = _obter_perfil_terreno_visual()
 	var particulas := str(terreno.get("particulas", "poeira"))
@@ -507,10 +511,6 @@ func _atualizar_marcas_pisadas_visuais(delta: float) -> void:
 		})
 		if _marcas_pisadas_visuais.size() > 10:
 			_marcas_pisadas_visuais.pop_front()
-	for i in range(_marcas_pisadas_visuais.size() - 1, -1, -1):
-		_marcas_pisadas_visuais[i]["tempo"] = float(_marcas_pisadas_visuais[i].get("tempo", 0.0)) + delta
-		if float(_marcas_pisadas_visuais[i]["tempo"]) > 4.0:
-			_marcas_pisadas_visuais.remove_at(i)
 
 
 func _desenhar_marcas_pisadas_visuais() -> void:
@@ -533,8 +533,8 @@ func _desenhar_marcas_pisadas_visuais() -> void:
 		var largura := 2.0 + peso * 1.8
 		var altura := 1.2 + peso * 1.0
 		var cor := Color(cor_marca, cor_marca.a * intensidade)
-		draw_set_transform(centro, rotation * -1.0, Vector2.ONE)
-		draw_ellipse(Vector2.ZERO, Vector2(largura, altura), cor)
+		draw_set_transform(centro, 0.0, Vector2(largura, altura))
+		draw_circle(Vector2.ZERO, 1.0, cor)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
