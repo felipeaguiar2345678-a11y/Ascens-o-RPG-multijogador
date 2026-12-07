@@ -471,6 +471,24 @@ func _initialize() -> void:
 	if float(SistemaCombate._obter_bonus_tatico_ataque(memoria_tatica, golpe_quebra_guarda)) <= 0.0:
 		_falhar("A defesa repetida deve incentivar golpes declarados para quebrar guarda.")
 		return
+	var personalidade_agressiva := {"personalidadeIndividual":{"agressividade":1.25},"vida":90,"vidaMaxima":100}
+	var perfil_investida := {"id":"investida","perfilTatico":"investida"}
+	var perfil_recuo := {"id":"recuo","perfilTatico":"distancia"}
+	if float(SistemaCombate._obter_bonus_temperamento_ataque(personalidade_agressiva, perfil_investida)) <= float(SistemaCombate._obter_bonus_temperamento_ataque(personalidade_agressiva, perfil_recuo)):
+		_falhar("Temperamento agressivo não favoreceu uma investida declarada.")
+		return
+	var criatura_prudente_ferida := {"personalidadeIndividual":{"prudencia":1.25},"vida":35,"vidaMaxima":100}
+	if float(SistemaCombate._obter_bonus_temperamento_ataque(criatura_prudente_ferida, perfil_recuo)) <= 0.0:
+		_falhar("Criatura prudente e ferida não favoreceu manter distância.")
+		return
+	var criatura_corajosa := {"personalidadeIndividual":{"coragem":1.25},"vida":80,"vidaMaxima":100}
+	if float(SistemaCombate._obter_bonus_temperamento_ataque(criatura_corajosa, perfil_investida)) <= 0.0:
+		_falhar("Criatura corajosa e saudável não favoreceu confronto direto.")
+		return
+	var criatura_territorial := {"personalidadeGrupo":{"territorialidade":1.25}}
+	if float(SistemaCombate._obter_bonus_temperamento_ataque(criatura_territorial, {"perfilTatico":"defesa_territorial"})) <= 0.0:
+		_falhar("Personalidade territorial do grupo não influenciou a defesa do território.")
+		return
 	var registro_tendencia := {"id":"predador_memoria"}
 	for acao_teste in ["esquivar","ataque","defender","magia","habilidade","esquivar","defender","ataque"]:
 		SistemaCombate.registrar_tendencia_jogador(registro_tendencia, acao_teste)
