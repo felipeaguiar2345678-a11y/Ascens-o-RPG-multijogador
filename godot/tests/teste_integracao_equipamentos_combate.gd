@@ -3,6 +3,7 @@ extends SceneTree
 const Equipamentos = preload("res://scripts/sistema_equipamentos.gd")
 const SistemaCombate = preload("res://scripts/sistema_combate.gd")
 const Avatar = preload("res://scripts/avatar_personagem.gd")
+const Repositorio = preload("res://scripts/repositorio_personagem_servidor.gd")
 
 func _initialize() -> void:
 	call_deferred("_executar")
@@ -80,7 +81,56 @@ func _executar() -> void:
 		return
 	avatar.queue_free()
 	await process_frame
-	print("TESTE DE INTEGRAÇÃO DE EQUIPAMENTOS: atributos, combate, afinidade de arma e aparência sincronizados.")
+
+	# O ciclo de persistência deve preservar os mesmos slots após recarga e snapshot global.
+	var repositorio = Repositorio.new()
+	var uid := "ci_equipamentos_%s" % str(Time.get_ticks_usec())
+	var perfil_persistente: Dictionary = repositorio.criar_personagem(
+		uid, "Equipamento Teste", "masculino", "masc_cabelo_curto", "humano", "guerreiro"
+	)
+	if perfil_persistente.is_empty():
+		_falhar("Não criou personagem para validar a persistência dos equipamentos.")
+		return
+	var itens_teste := [
+		{"itemId":"espada_madeira","nome":"Espada de Madeira","categoria":"arma","raridade":"comum","quantidade":1},
+		{"itemId":"peitoral_placas","nome":"Peitoral de Placas","categoria":"armadura","raridade":"raro","quantidade":1},
+		{"itemId":"colar_mana","nome":"Colar de Mana","categoria":"acessorio","raridade":"epico","quantidade":1},
+		{"itemId":"cinto_viajante","nome":"Cinto de Viajante","categoria":"acessorio","raridade":"comum","quantidade":1}
+	]
+	if not repositorio.conceder_drops(uid, itens_teste):
+		_falhar("Não preparou os equipamentos no inventário do personagem.")
+		return
+	for item_id in ["espada_madeira", "peitoral_placas", "colar_mana", "cinto_viajante"]:
+		var resultado_equipar: Dictionary = repositorio.equipar_item(uid, item_id)
+		if not bool(resultado_equipar.get("ok", false)):
+			_falhar("Não equipou o item antes do teste de persistência: " + item_id)
+			return
+	var perfil_recarregado: Dictionary = repositorio.carregar_ou_criar(uid)
+	var slots_esperados := {
+		"mao_principal":"espada_madeira",
+		"torso":"peitoral_placas",
+		"colar":"colar_mana",
+		"cinto":"cinto_viajante"
+	}
+	if perfil_recarregado.get("equipamentos", {}) != slots_esperados:
+		_falhar("Os slots equipados não sobreviveram ao salvamento e recarregamento do perfil.")
+		return
+	var snapshot_global: Dictionary = repositorio.exportar_perfil_persistente(uid)
+	if snapshot_global.is_empty():
+		_falhar("Não exportou o snapshot global do personagem equipado.")
+		return
+	var equipamentos_snapshot: Dictionary = snapshot_global.get("perfil", {}).get("equipamentos", {})
+	if equipamentos_snapshot != slots_esperados:
+		_falhar("O snapshot global perdeu ou alterou os equipamentos.")
+		return
+	if not repositorio.importar_perfil_persistente(uid, snapshot_global):
+		_falhar("Não importou o snapshot global íntegro do personagem equipado.")
+		return
+	var perfil_round_trip: Dictionary = repositorio.carregar_ou_criar(uid)
+	if perfil_round_trip.get("equipamentos", {}) != slots_esperados:
+		_falhar("Os equipamentos não sobreviveram ao ciclo exportação/importação.")
+		return
+	print("TESTE DE INTEGRAÇÃO DE EQUIPAMENTOS: atributos, combate, afinidade, avatar, salvamento e snapshot global sincronizados.")
 	quit(0)
 
 func _falhar(mensagem: String) -> void:
