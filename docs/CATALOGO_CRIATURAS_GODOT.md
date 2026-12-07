@@ -247,7 +247,9 @@ A transferência redistribui o índice alimentar já calculado para aquele ciclo
 - A liderança do grupo define a primeira prioridade; agressividade e coragem ordenam os demais em caso de disputa. Indivíduos com vida igual ou inferior a 55% e filhotes evitam a disputa e não consomem nessa primeira refeição.
 - A refeição é idempotente por grupo predador e indivíduo abatido: repetir o mesmo evento não desconta a carcaça duas vezes. Quantidade restante e estado de alimentação individual são persistidos junto dos grupos.
 
-**Limites atuais:** esta etapa registra estados e consumo no servidor, mas ainda não anima a aproximação, a disputa ou a mastigação. A interrupção física da refeição por uma nova ameaça também será integrada em etapa posterior. A carcaça é um recurso ecológico persistido e processado no servidor; a persistência continua local ao servidor de desenvolvimento, não distribuída em nuvem.
+- Se o grupo receber um alerta ecológico válido enquanto indivíduos estiverem comendo, a refeição é interrompida individualmente. Filhotes e feridos recuam; indivíduos adultos com coragem e agressividade elevadas podem assumir postura de defesa; os demais permanecem vigilantes.
+- A reação registra grupo de ameaça, tipo, horário e postura por indivíduo, e o estado de recuo usa o mesmo identificador de movimento já consumido pela formação de fuga do grupo.
+**Limites atuais:** o alerta precisa ser transmitido e processado pelo sistema ecológico; ainda não há detecção autônoma de um grupo rival que se aproxime da carcaça, disputa de posse, retomada automática da refeição após o perigo ou animação de aproximação/defesa/mastigação. A primeira refeição também ainda não altera o índice alimentar populacional do predador. A carcaça é um recurso ecológico persistido no servidor de desenvolvimento; não é persistência distribuída em nuvem.
 
 ## Migração de grupos por escassez alimentar
 
