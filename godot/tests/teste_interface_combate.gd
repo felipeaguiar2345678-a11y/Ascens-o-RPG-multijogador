@@ -173,6 +173,31 @@ func _executar() -> void:
 		if no_visual == null:
 			_falhar("Todos os indivíduos do grupo precisam receber seu próprio visual compartilhado.")
 			return
+
+	var evento_amputacao := {
+		"eventoId":"dragao_teste:cauda:13",
+		"individuoId":"dragao_teste",
+		"parteId":"cauda",
+		"estadoAnterior":"integro",
+		"estadoNovo":"amputado",
+		"visualFragmento":{"tipo":"cauda_dragao","forma":"alongada","cor":"#8f493c","pontoOrigem":Vector2(8,4)}
+	}
+	palco.call("registrar_eventos_anatomicos", "dragao_teste", [evento_amputacao], Vector2(300,100), 1.4)
+	palco.call("registrar_eventos_anatomicos", "dragao_teste", [evento_amputacao], Vector2(300,100), 1.4)
+	var fragmentos_encontrados := 0
+	var fragmento_teste: Node2D
+	for filho in palco.get_children():
+		if filho.name.begins_with("FragmentoAnatomico_"):
+			fragmentos_encontrados += 1
+			fragmento_teste = filho as Node2D
+	if fragmentos_encontrados != 1 or fragmento_teste == null:
+		_falhar("O mesmo evento de amputação recebido duas vezes deve criar exatamente um fragmento visual.")
+		return
+	var y_fragmento_inicial := fragmento_teste.position.y
+	await create_timer(0.85).timeout
+	if not is_instance_valid(fragmento_teste) or fragmento_teste.position.y <= y_fragmento_inicial:
+		_falhar("A peça amputada precisa cair no palco após se desprender da criatura.")
+		return
 	var jogador_criatura: Dictionary = estado_criatura.get("jogador", {})
 	if jogador_criatura.get("equipamentos", {}) != perfil_visual["equipamentos"] or str(jogador_criatura.get("racaId", "")) != "elfo" or str(jogador_criatura.get("sexo", "")) != "feminino":
 		_falhar("A batalha contra criaturas precisa receber raça, sexo e equipamentos do perfil persistido.")
