@@ -382,10 +382,7 @@ func _desenhar_silhueta_especie(cor: Color) -> void:
 	var corpo := 10.0 * escala
 	# Cauda e membros ajudam a distinguir famílias sem depender de nomes específicos.
 	if familia == "reptil":
-		var impulso_cauda := 0.0
-		if _tempo_ataque_autonomo > 0.0 and _perfil_ataque_autonomo == "investida_reptil":
-			var fase_cauda := _obter_progresso_articulacao_ataque()
-			impulso_cauda = sin(fase_cauda * PI) * 5.0 * _direcao_ataque_autonomo
+		var impulso_cauda := obter_impulso_cauda_visual()
 		if not _parte_indisponivel(["cauda", "tail"]):
 			# A cauda é desenhada em dois segmentos articulados; a ponta acompanha o impulso.
 			var base_cauda := Vector2(5, 4)
@@ -502,6 +499,14 @@ func _desenhar_silhueta_especie(cor: Color) -> void:
 	draw_circle(Vector2(8, -6), 1.5 * escala, Color("#f5dfaa"))
 	if eh_chefe:
 		draw_arc(Vector2.ZERO, 15.0 * escala, PI, TAU, 20, Color("#e7b66a", 0.9), 1.6, true)
+
+## Cauda amputada não recebe impulso, mesmo que o indivíduo ainda tenha um evento de investida ativo.
+func obter_impulso_cauda_visual() -> float:
+	if _parte_indisponivel(["cauda", "tail"]):
+		return 0.0
+	if _tempo_ataque_autonomo <= 0.0 or _perfil_ataque_autonomo != "investida_reptil":
+		return 0.0
+	return sin(_obter_progresso_articulacao_ataque() * PI) * 5.0 * _direcao_ataque_autonomo
 
 ## Fase normalizada usada para articular patas e asas durante o bote.
 func _obter_progresso_articulacao_ataque() -> float:
