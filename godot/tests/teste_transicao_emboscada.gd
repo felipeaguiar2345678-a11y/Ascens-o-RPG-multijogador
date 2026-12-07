@@ -40,7 +40,8 @@ func _executar() -> void:
 		"peerAlvo":2,
 		"tipo":"emboscada",
 		"direcao":-1.0,
-		"duracao":0.42
+		"duracao":0.42,
+		"perfilImpacto":"investida_reptil"
 	}
 	if not palco.reproduzir_abertura_ataque(evento):
 		_falhar("A arena não reproduziu o bote que iniciou a emboscada.")
@@ -52,6 +53,9 @@ func _executar() -> void:
 		return
 	if float(palco.get("_impacto")) < 0.7:
 		_falhar("A entrada precisa apresentar a reação visual do aventureiro ao ataque.")
+		return
+	if str(palco.get("_perfil_impacto_abertura")) != "investida_reptil":
+		_falhar("A reação do aventureiro deve respeitar o perfil de impacto recebido.")
 		return
 	if str(palco.get("alvo_selecionado_id")) != "lobo_emboscador_teste":
 		_falhar("A criatura que emboscou precisa receber foco, mesmo não sendo o primeiro inimigo do grupo.")
