@@ -135,6 +135,20 @@ static func obter_continentes_mini_versao() -> Array:
 	return ativos
 
 
+## Istmo natural que une a costa da Floresta Arcana ao território de Aurélia.
+## Não é estrada: é terreno contínuo com vegetação e relevo próprio.
+static func obter_corredor_terrestre_mini_versao() -> PackedVector2Array:
+	return PackedVector2Array([
+		Vector2(900, 1080), Vector2(930, 1090), Vector2(958, 1120),
+		Vector2(980, 1160), Vector2(995, 1200), Vector2(1000, 1240),
+		Vector2(992, 1280), Vector2(990, 1320), Vector2(995, 1360),
+		Vector2(985, 1400), Vector2(960, 1440), Vector2(925, 1460),
+		Vector2(900, 1435), Vector2(925, 1400), Vector2(935, 1360),
+		Vector2(930, 1320), Vector2(930, 1280), Vector2(935, 1240),
+		Vector2(930, 1200), Vector2(920, 1160), Vector2(905, 1120)
+	])
+
+
 static func posicao_na_mini_versao(posicao: Vector2, margem: float = 0.0) -> bool:
 	if not _vetor_finito(posicao) or not is_finite(margem) or margem < 0.0:
 		return false
@@ -150,7 +164,10 @@ static func posicao_na_mini_versao(posicao: Vector2, margem: float = 0.0) -> boo
 			if Geometry2D.is_point_in_polygon(posicao, pontos_reservados):
 				return false
 		return true
-	# A Clareira Inicial está dentro do território imperial de Aurélia.
+	# O istmo natural é parte do mesmo território explorável.
+	var corredor := obter_corredor_terrestre_mini_versao()
+	if Geometry2D.is_point_in_polygon(posicao, corredor) and _respeita_margem(posicao, corredor, margem):
+		return true
 	return false
 
 
