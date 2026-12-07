@@ -590,6 +590,8 @@ func _ao_atualizar_combate(estado: Dictionary) -> void:
 			ataque_com_origem["origemId"] = str(inimigo_aviso.get("id", ""))
 			ataques_visuais.append(ataque_com_origem)
 	palco.configurar_ataques_telegrafados(ataques_visuais)
+	var impactos_especiais: Array = estado.get("ataquesEspeciaisExecutados", []) if estado.get("ataquesEspeciaisExecutados", []) is Array else []
+	palco.registrar_ataques_especiais_executados(impactos_especiais)
 	_atualizar_botao_habilidade(jogador)
 	var efeito_arma_normal: Dictionary = estado.get("efeitoAtaqueArma", {})
 	if not efeito_arma_normal.is_empty():
