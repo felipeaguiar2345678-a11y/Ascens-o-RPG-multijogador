@@ -41,6 +41,20 @@ static func avancar(grupo: Dictionary, delta_segundos: float, semente: int, perm
 	var quantidade_vivos := posicoes_vivas.size()
 	var indice_vivo := 0
 	var formacao_concluida := true
+	var individuo_protegido_formacao_id := str(formacao.get("individuoProtegidoId", ""))
+	var vigia_formacao_id := str(formacao.get("vigiaIndividuoId", ""))
+	var ids_defensores_arco: Array[String] = []
+	if formacao_ativa and tipo_formacao == "defesa":
+		for membro_formacao in membros:
+			if not (membro_formacao is Dictionary) or not bool(membro_formacao.get("vivo", true)):
+				continue
+			var id_formacao := str(membro_formacao.get("individuoId", ""))
+			var papel_formacao := str(membro_formacao.get("papelDefensivoAtual", ""))
+			if id_formacao.is_empty() or id_formacao == individuo_protegido_formacao_id or id_formacao == vigia_formacao_id:
+				continue
+			if papel_formacao in ["vigia_ameaca_memorizada", "retaguarda"]:
+				continue
+			ids_defensores_arco.append(id_formacao)
 	for i in range(membros.size()):
 		var individuo: Dictionary = membros[i]
 		if not bool(individuo.get("vivo", true)):
@@ -93,31 +107,34 @@ static func avancar(grupo: Dictionary, delta_segundos: float, semente: int, perm
 				alvo = centro_protegido + Vector2.RIGHT.rotated(angulo_guardia) * clampf(float(formacao.get("raio", 24.0)), 14.0, 40.0)
 				comportamento = "guardando_individuo_vulneravel"
 		elif formacao_ativa and tipo_formacao == "defesa":
-			var individuo_protegido_defesa_id := str(formacao.get("individuoProtegidoId", ""))
 			var papel_defensivo := str(individuo.get("papelDefensivoAtual", ""))
-			var direcao_ameaca := (centro_ameaca - centro_grupo).normalized()
+			var centro_defesa_dados: Dictionary = formacao.get("centroProtegido", {}) if formacao.get("centroProtegido", {}) is Dictionary else {}
+			var centro_defesa := Vector2(float(centro_defesa_dados.get("x", centro_grupo.x)), float(centro_defesa_dados.get("y", centro_grupo.y)))
+			var direcao_ameaca := (centro_ameaca - centro_defesa).normalized()
 			if direcao_ameaca.length_squared() < 0.001:
 				direcao_ameaca = Vector2.RIGHT
 			var raio_defesa := clampf(float(formacao.get("raio", 24.0)), 12.0, 55.0)
-			if str(individuo.get("individuoId", "")) == individuo_protegido_defesa_id and not individuo_protegido_defesa_id.is_empty():
-				var protegido_dados: Dictionary = formacao.get("centroProtegido", {}) if formacao.get("centroProtegido", {}) is Dictionary else {}
-				alvo = Vector2(float(protegido_dados.get("x", centro_grupo.x)), float(protegido_dados.get("y", centro_grupo.y)))
+			var id_individuo_defesa := str(individuo.get("individuoId", ""))
+			if id_individuo_defesa == individuo_protegido_formacao_id and not individuo_protegido_formacao_id.is_empty():
+				alvo = centro_defesa
 				comportamento = "protegido_no_centro"
-			elif e_lider and individuo_protegido_defesa_id.is_empty():
-				alvo = centro_grupo
-				comportamento = "protegendo_formacao"
-			elif papel_defensivo == "vigia_ameaca_memorizada":
-				alvo = centro_grupo + direcao_ameaca * raio_defesa
+			elif id_individuo_defesa == vigia_formacao_id or papel_defensivo == "vigia_ameaca_memorizada":
+				alvo = centro_defesa + direcao_ameaca * raio_defesa
 				comportamento = "observando_ameaca"
 			elif papel_defensivo == "retaguarda":
-				alvo = centro_grupo - direcao_ameaca * raio_defesa
+				alvo = centro_defesa - direcao_ameaca * raio_defesa
 				comportamento = "protegendo_retaguarda"
+			elif e_lider and individuo_protegido_formacao_id.is_empty() and vigia_formacao_id.is_empty():
+				alvo = centro_defesa
+				comportamento = "protegendo_formacao"
 			else:
-				var quantidade_na_formacao := maxi(1, quantidade_vivos - (1 if not lider_id.is_empty() else 0))
-				var indice_defensor_defesa := maxi(0, indice_vivo - (1 if not lider_id.is_empty() else 0))
-				var fracao_arco := 0.5 if quantidade_na_formacao == 1 else float(indice_defensor_defesa) / float(quantidade_na_formacao - 1)
+				var indice_defensor_defesa := ids_defensores_arco.find(id_individuo_defesa)
+				if indice_defensor_defesa < 0:
+					indice_defensor_defesa = maxi(0, indice_vivo - 1)
+				var total_defensores_arco := maxi(1, ids_defensores_arco.size())
+				var fracao_arco := 0.5 if total_defensores_arco == 1 else float(indice_defensor_defesa) / float(total_defensores_arco - 1)
 				var angulo_defesa := direcao_ameaca.angle() + (fracao_arco - 0.5) * PI
-				alvo = centro_grupo + Vector2.RIGHT.rotated(angulo_defesa) * raio_defesa
+				alvo = centro_defesa + Vector2.RIGHT.rotated(angulo_defesa) * raio_defesa
 				comportamento = "protegendo_formacao"
 		elif formacao_ativa and tipo_formacao in ["alerta_fuga", "alerta_defesa"]:
 			var destino_dados: Dictionary = formacao.get("centroDestino", {})
