@@ -44,9 +44,14 @@ func _process(delta: float) -> void:
 
 
 func configurar(perfil: Dictionary) -> void:
+	# A configuração pode ser refeita muitas vezes durante a criação (troca de
+	# raça, sexo ou aparência). Remover imediatamente evita colisões de nomes
+	# com nós que ainda aguardam queue_free() e mantém referências previsíveis.
 	for filho in get_children():
-		filho.queue_free()
+		remove_child(filho)
+		filho.free()
 	_camada_rosto = null
+	_apresentacao_arma = null
 	raca_id = str(perfil.get("racaId", "humano"))
 	sexo = str(perfil.get("sexo", "masculino"))
 	aparencia_id = str(perfil.get("aparenciaId", ""))
