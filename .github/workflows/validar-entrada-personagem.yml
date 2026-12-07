@@ -10,6 +10,7 @@ on:
       - "godot/scripts/**"
       - "godot/tests/teste_fluxo_entrada_miniversao.gd"
       - "godot/tests/teste_abertura_direta_criacao.gd"
+      - "godot/tests/teste_perspectivas_personagem.gd"
       - ".github/workflows/validar-entrada-personagem.yml"
 
 permissions:
@@ -49,6 +50,14 @@ jobs:
           timeout --signal=TERM --kill-after=15s 120s \
             godot --headless --path godot --script res://tests/teste_abertura_direta_criacao.gd \
             2>&1 | tee /tmp/ascensao-diagnostico/criacao-direta.log
+
+      - name: Testar identidade visual nas perspectivas de exploração e combate
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout --signal=TERM --kill-after=15s 120s \
+            godot --headless --path godot --script res://tests/teste_perspectivas_personagem.gd \
+            2>&1 | tee /tmp/ascensao-diagnostico/perspectivas-personagem.log
 
       - name: Testar login até entrada no mundo
         shell: bash
