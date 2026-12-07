@@ -80,6 +80,13 @@ func _initialize() -> void:
 			aprendeu_cauda_diretamente = str(memoria_individual.get("origemAprendizado", "")) == "experiencia_direta" and is_equal_approx(float(memoria_individual.get("confianca", 0.0)), 1.0)
 	if not aprendeu_cauda_diretamente:
 		_falhar("O sobrevivente não conservou a própria experiência anatômica direta."); return
+	var memorias_trauma_individuais: Array = individuo_salvo.get("memoriasTraumaExploracao", [])
+	if memorias_trauma_individuais.size() != 1:
+		_falhar("A sobrevivência com 40% de vida não registrou uma memória traumática espacial."); return
+	var trauma_persistido: Dictionary = memorias_trauma_individuais[0]
+	if not trauma_persistido.get("jogadoresUids", []).has("uid_jogador_a") or int(trauma_persistido.get("expiraUnix", 0)) != 605800 or int(trauma_persistido.get("severidade", 0)) != 2:
+		_falhar("A memória traumática não preservou ameaça, duração e severidade esperadas."); return
+
 	if not bool(individuo_salvo.get("vivo", false)) or not bool(individuo_salvo.get("feridoAposCombate", false)) or str(individuo_salvo.get("estadoAnatomicoPartes", {}).get("cauda", {}).get("estado", "")) != "amputado":
 		_falhar("Ferimento anatômico não permaneceu no mesmo indivíduo sobrevivente."); return
 	if str(individuo_salvo.get("estadoEmocional", "")) != "furioso" or individuo_salvo.get("memoriaAmeacasJogadores", []).size() != 2:
