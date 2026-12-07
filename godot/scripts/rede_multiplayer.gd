@@ -4156,6 +4156,39 @@ func _processar_derrota_total_encontro_cooperativo(codigo_sala: String, encontro
 	var encontro_id := str(encontro.get("idRecompensa", "")).strip_edges()
 	if encontro_id.is_empty():
 		return false
+	# Antes de restaurar os jogadores, persiste cada inimigo que sobreviveu
+	# ao grupo selvagem original, incluindo anatomia e memória dos participantes.
+	var inimigos_sobreviventes: Array = combate.get("inimigos", []) if combate.get("inimigos", []) is Array else []
+	var dados_sobreviventes: Dictionary = encontro.get("dadosRecompensa", {})
+	var criaturas_sobreviventes: Array = dados_sobreviventes.get("inimigos", []) if dados_sobreviventes.get("inimigos", []) is Array else []
+	var uids_ameaca: Array = []
+	for participante in participantes:
+		var uid_participante := str(participante.get("uid", "")).strip_edges()
+		if not uid_participante.is_empty() and not uids_ameaca.has(uid_participante):
+			uids_ameaca.append(uid_participante)
+	var grupos_sobreviventes_alterados: Dictionary = {}
+	if inimigos_sobreviventes.size() == criaturas_sobreviventes.size():
+		for indice_sobrevivente in range(inimigos_sobreviventes.size()):
+			var estado_sobrevivente: Dictionary = inimigos_sobreviventes[indice_sobrevivente]
+			if int(estado_sobrevivente.get("vida", 0)) <= 0:
+				continue
+			var dados_criatura_sobrevivente: Dictionary = criaturas_sobreviventes[indice_sobrevivente]
+			var grupo_sobrevivente_id := str(dados_criatura_sobrevivente.get("grupoId", ""))
+			var individuo_sobrevivente_id := str(dados_criatura_sobrevivente.get("individuoId", ""))
+			if grupo_sobrevivente_id.is_empty() or individuo_sobrevivente_id.is_empty():
+				continue
+			var persistencia_sobrevivente := _repositorio_grupos.registrar_sobrevivencia_combate(
+				grupo_sobrevivente_id, individuo_sobrevivente_id, encontro_id,
+				uids_ameaca, estado_sobrevivente, int(Time.get_unix_time_from_system())
+			)
+			if not bool(persistencia_sobrevivente.get("ok", false)):
+				push_error("Não foi possível persistir a criatura sobrevivente ferida: " + str(persistencia_sobrevivente.get("erro", "")))
+				return false
+			grupos_sobreviventes_alterados[grupo_sobrevivente_id] = persistencia_sobrevivente.get("grupo", {})
+	for grupo_sobrevivente_id in grupos_sobreviventes_alterados:
+		_grupos_mundo_cache[str(grupo_sobrevivente_id)] = grupos_sobreviventes_alterados[grupo_sobrevivente_id]
+	if not grupos_sobreviventes_alterados.is_empty():
+		rpc("_receber_grupos_selvagens", _lista_visual_individuos_grupos())
 	for membro in participantes:
 		var uid := str(membro.get("uid", "")).strip_edges()
 		if uid.is_empty():
@@ -7115,6 +7148,20 @@ func _processar_acao_pve_peer(peer_id: int, acao: String, alvo_selecionado_id: S
 			if indice < inimigos_finais.size() and int(inimigos_finais[indice].get("vida", 0)) <= 0:
 				continue
 			var criatura_sobrevivente: Dictionary = criaturas_da_batalha[indice]
+			var inimigo_sobrevivente_estado: Dictionary = inimigos_finais[indice] if indice < inimigos_finais.size() else {}
+			var grupo_sobrevivente_id := str(criatura_sobrevivente.get("grupoId", ""))
+			var individuo_sobrevivente_id := str(criatura_sobrevivente.get("individuoId", ""))
+			if not grupo_sobrevivente_id.is_empty() and not individuo_sobrevivente_id.is_empty():
+				var memoria_sobrevivencia := _repositorio_grupos.registrar_sobrevivencia_combate(
+					grupo_sobrevivente_id, individuo_sobrevivente_id,
+					"pve_%s_%d" % [str(sessao.get("id", peer_id)), int(Time.get_ticks_usec())],
+					[uid], inimigo_sobrevivente_estado, int(Time.get_unix_time_from_system())
+				)
+				if not bool(memoria_sobrevivencia.get("ok", false)):
+					push_error("Não foi possível persistir ferimentos da criatura que venceu o jogador: " + str(memoria_sobrevivencia.get("erro", "")))
+				else:
+					_grupos_mundo_cache[grupo_sobrevivente_id] = memoria_sobrevivencia.get("grupo", {})
+					rpc("_receber_grupos_selvagens", _lista_visual_individuos_grupos())
 			var evolucao_sobrevivente := _repositorio_criaturas.registrar_vitoria_sobre_jogador(uid, str(criatura_sobrevivente.get("id", "")), posicao_derrota)
 			if not bool(evolucao_sobrevivente.get("ok", false)):
 				push_error("Não foi possível salvar a vitória e a evolução da criatura sobrevivente.")
