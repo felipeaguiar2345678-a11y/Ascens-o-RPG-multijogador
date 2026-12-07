@@ -128,18 +128,15 @@ static func iniciar_transformacao_batalha(criatura: Dictionary, forma_id: String
 		return {"ok":false,"erro":"Esta criatura já está transformando."}
 	var sequencia: Dictionary = forma_encontrada.get("sequenciaTransformacao", resultado.get("sequenciaTransformacao", {})).duplicate(true)
 	if sequencia.is_empty():
-		# Compatibilidade para registros antigos. Novas espécies devem declarar sua sequência.
-		sequencia = {
-			"id":"transicao_padrao",
-			"estadoInicial":"casulo",
-			"eventoInicio":"inicio_casulo",
-			"eventoContinua":"casulo_continua",
-			"eventoFinal":"ruptura_casulo",
-			"animacaoId":"transformacao_padrao",
-			"bloqueiaAcao":true,
-			"faseBloqueante":"casulo",
-			"turnos":2
-		}
+		return {"ok":false,"erro":"A forma precisa declarar sua própria sequência de transformação; não existe animação genérica obrigatória."}
+	for campo_obrigatorio in ["id", "estadoInicial", "eventoInicio", "eventoContinua", "eventoFinal", "animacaoId", "bloqueiaAcao", "faseBloqueante", "turnos"]:
+		if not sequencia.has(campo_obrigatorio):
+			return {"ok":false,"erro":"A sequência específica não declarou o campo obrigatório: " + campo_obrigatorio}
+	for campo_texto in ["id", "estadoInicial", "eventoInicio", "eventoContinua", "eventoFinal", "animacaoId", "faseBloqueante"]:
+		if str(sequencia.get(campo_texto, "")).strip_edges().is_empty():
+			return {"ok":false,"erro":"A sequência específica contém um identificador ou estado vazio: " + campo_texto}
+	if not (sequencia.get("bloqueiaAcao") is bool) or int(sequencia.get("turnos", 0)) < 1 or int(sequencia.get("turnos", 0)) > 4:
+		return {"ok":false,"erro":"A sequência específica possui bloqueio ou duração inválidos."}
 	var estado_inicial := str(sequencia.get("estadoInicial", "preparando"))
 	var duracao_configurada := int(sequencia.get("turnos", 1))
 	var turnos := clampi(turnos_sequencia if turnos_sequencia > 0 else duracao_configurada, 1, 4)
