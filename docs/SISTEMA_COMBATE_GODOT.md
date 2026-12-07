@@ -17,6 +17,14 @@
 
 O cliente envia somente a intenção de interação e a ação de combate permitida. O servidor consulta o perfil autenticado e os catálogos persistidos; calcula dano, vida, vitória, XP, moedas e itens. Nenhum desses resultados é aceito como dado confiável vindo do cliente.
 
+## Sobrevivência de criaturas após derrotar jogadores
+
+- Quando todos os participantes de um encontro cooperativo são derrotados, o servidor grava primeiro cada inimigo sobrevivente no mesmo indivíduo do grupo selvagem, antes de restaurar os personagens.
+- A gravação preserva a anatomia recebida do estado de batalha, a vida restante, os eventos anatômicos recentes e a identidade persistente do indivíduo.
+- O sobrevivente registra o encontro e os jogadores que representaram ameaça, aumenta sua agressividade individual e recebe um estado emocional hostil/furioso com duração de raiva definida pelo servidor.
+- A operação é idempotente por ID do encontro, evitando duplicar memória ou agressividade em tentativas de recuperação.
+- Isso registra as consequências da batalha, mas ainda não implementa a caça automática a jogadores: percepção, seleção de alvo, perseguição de personagens e gatilho de emboscada continuam sendo uma etapa própria.
+
 ## Limites que ainda precisam ser fechados para a mini versão
 
 - O encontro começa por interação explícita com a criatura; ainda não há um gatilho automático de encontro por exploração/entrada em zona.
