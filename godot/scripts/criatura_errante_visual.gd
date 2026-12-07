@@ -110,7 +110,9 @@ func obter_perfil_ataque_autonomo() -> String:
 	var especie := especie_id.to_lower()
 	if _perfil_contem_termos(especie, ["aranha", "arac", "spider", "escorp", "inseto_saltador"]):
 		return "salto_aracnideo"
-	if especie.contains("serpente_marinha") or especie.contains("serpente_aquatica") or especie.contains("serpente_oceanica") or especie.contains("serpente_abissal_aquatica"):
+	# A família anatômica resolvida considera espécie e tipo de corpo juntos.
+	# Isso evita que o token genérico "serpente" force uma criatura marinha a investir em terra.
+	if obter_familia_visual() == "aquatico":
 		return "bote_aquatico"
 	if _perfil_contem_termos(especie, ["dragao", "drake", "serpente", "wyvern", "basilisco"]):
 		return "investida_reptil"
@@ -380,13 +382,29 @@ func _desenhar_silhueta_especie(cor: Color) -> void:
 	var corpo := 10.0 * escala
 	# Cauda e membros ajudam a distinguir famílias sem depender de nomes específicos.
 	if familia == "reptil":
+		var impulso_cauda := 0.0
+		if _tempo_ataque_autonomo > 0.0 and _perfil_ataque_autonomo == "investida_reptil":
+			var fase_cauda := _obter_progresso_articulacao_ataque()
+			impulso_cauda = sin(fase_cauda * PI) * 5.0 * _direcao_ataque_autonomo
 		if not _parte_indisponivel(["cauda", "tail"]):
-			draw_colored_polygon(PackedVector2Array([Vector2(5, 2), Vector2(13, 5), Vector2(19, 2), Vector2(14, 9), Vector2(5, 7)]), contorno)
-			draw_colored_polygon(PackedVector2Array([Vector2(5, 1), Vector2(13, 4), Vector2(17, 2), Vector2(13, 7), Vector2(5, 6)]), cor.darkened(0.12))
+			# A cauda é desenhada em dois segmentos articulados; a ponta acompanha o impulso.
+			var base_cauda := Vector2(5, 4)
+			var junta_cauda := Vector2(12, 5 + impulso_cauda * 0.35)
+			var ponta_cauda := Vector2(19, 2 + impulso_cauda)
+			draw_line(base_cauda, junta_cauda, contorno, 5.0)
+			draw_line(base_cauda, junta_cauda, cor.darkened(0.12), 3.2)
+			draw_line(junta_cauda, ponta_cauda, contorno, 3.8)
+			draw_line(junta_cauda, ponta_cauda, cor.darkened(0.08), 2.2)
 		else:
+			# O coto permanece visível, mas nunca recebe a animação da cauda perdida.
 			draw_line(Vector2(5, 3), Vector2(10, 5), Color("#5a2928"), 3.0)
 			draw_line(Vector2(5, 3), Vector2(10, 5), Color("#c36b5d"), 1.2)
-		draw_colored_polygon(PackedVector2Array([Vector2(-7, -4), Vector2(-13, -12), Vector2(-2, -9)]), cor.darkened(0.2))
+		var extensao_pescoco := 0.0
+		if _tempo_ataque_autonomo > 0.0 and _perfil_ataque_autonomo == "investida_reptil":
+			extensao_pescoco = sin(_obter_progresso_articulacao_ataque() * PI) * 3.0
+		draw_line(Vector2(-2, -2), Vector2(-8 - extensao_pescoco, -5), contorno, 5.0)
+		draw_line(Vector2(-2, -2), Vector2(-8 - extensao_pescoco, -5), cor.darkened(0.12), 3.0)
+		draw_colored_polygon(PackedVector2Array([Vector2(-7 - extensao_pescoco, -4), Vector2(-13 - extensao_pescoco, -12), Vector2(-2, -9)]), cor.darkened(0.2))
 		draw_colored_polygon(PackedVector2Array([Vector2(7, -4), Vector2(13, -12), Vector2(2, -9)]), cor.darkened(0.2))
 	elif familia == "inseto":
 		var fase_patas := _obter_progresso_articulacao_ataque()
