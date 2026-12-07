@@ -236,6 +236,48 @@ static func ajustar_reacao_com_memoria(decisao_atual: Dictionary, tem_rota_segur
 
 ## Reconhece táticas recorrentes de uma espécie predadora no mesmo ecossistema e bioma.
 ## A memória expira após sete dias e nunca generaliza a estratégia para outras espécies.
+## Escolhe uma adaptação do predador depois de observar uma resposta real da presa.
+## O ajuste é específico da espécie de presa, ecossistema e bioma, sem conceder capacidades novas.
+static func avaliar_adaptacao_predador_contra_presa(memoria: Array, especie_presa_id: String, ecossistema_id: String, bioma: String, agora_unix: int) -> Dictionary:
+	if especie_presa_id.is_empty() or ecossistema_id.is_empty() or bioma.is_empty() or agora_unix <= 0:
+		return {"aprendeu":false,"estrategia":"perseguir","respostaMaisComum":"","experiencias":0}
+	var respostas := {}
+	var total := 0
+	for registro in memoria:
+		if not (registro is Dictionary):
+			continue
+		if str(registro.get("especiePresaId", "")) != especie_presa_id or str(registro.get("ecossistemaId", "")) != ecossistema_id or str(registro.get("bioma", "")) != bioma:
+			continue
+		var horario := int(registro.get("horarioUnix", 0))
+		if horario <= 0 or horario > agora_unix or agora_unix - horario > 604800:
+			continue
+		var resposta := str(registro.get("contraTatica", ""))
+		if resposta not in ["romper_cerco", "mudar_trajeto", "vigilia_antecipada", "manter_coesao", "proteger_individuos_isolados"]:
+			continue
+		respostas[resposta] = int(respostas.get(resposta, 0)) + 1
+		total += 1
+	if total == 0:
+		return {"aprendeu":false,"estrategia":"perseguir","respostaMaisComum":"","experiencias":0}
+	var resposta_escolhida := ""
+	var maior := 0
+	for resposta in respostas:
+		if int(respostas[resposta]) > maior:
+			maior = int(respostas[resposta])
+			resposta_escolhida = str(resposta)
+	var estrategia := "perseguir"
+	match resposta_escolhida:
+		"romper_cerco":
+			estrategia = "rastrear"
+		"mudar_trajeto":
+			estrategia = "rastrear"
+		"vigilia_antecipada":
+			estrategia = "flanquear"
+		"manter_coesao":
+			estrategia = "interceptar"
+		"proteger_individuos_isolados":
+			estrategia = "cercar"
+	return {"aprendeu":true,"estrategia":estrategia,"respostaMaisComum":resposta_escolhida,"experiencias":total,"confianca":snappedf(clampf(float(maior) * 0.2, 0.0, 0.8), 0.01)}
+
 static func avaliar_contratativa_predador(memoria: Array, especie_predadora_id: String, ecossistema_id: String, bioma: String, agora_unix: int) -> Dictionary:
 	if especie_predadora_id.is_empty() or ecossistema_id.is_empty() or bioma.is_empty() or agora_unix <= 0:
 		return {"aprendeu":false,"taticaPredador":"","contratativa":"","experiencias":0}
