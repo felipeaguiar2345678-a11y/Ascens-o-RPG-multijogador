@@ -41,6 +41,21 @@ func _executar() -> void:
 		_falhar("A mão esquerda não participa do corte coordenado da Santoryu.")
 		return
 
+	var tracos_santoryu := PalcoCombate.obter_geometria_tracos_santoryu(Vector2(120.0, 90.0), 0.5, 1.0)
+	if tracos_santoryu.size() != 3:
+		_falhar("A Santoryu precisa desenhar três rastros de lâmina independentes.")
+		return
+	var fins_unicos: Array[Vector2] = []
+	for traco in tracos_santoryu:
+		var fim: Vector2 = traco["fim"]
+		if fins_unicos.has(fim):
+			_falhar("Os três cortes da Santoryu não podem compartilhar a mesma trajetória.")
+			return
+		fins_unicos.append(fim)
+	if float(tracos_santoryu[0]["espessura"]) <= float(tracos_santoryu[2]["espessura"]):
+		_falhar("Os rastros precisam ter hierarquia visual entre as três lâminas.")
+		return
+
 	# As três lâminas precisam carregar artes próprias, não caminhos PNG ausentes.
 	for id_katana in ["enma", "sandai_kitetsu", "wado_ichimonji"]:
 		if not arma.possui_arte_equipada(id_katana):
