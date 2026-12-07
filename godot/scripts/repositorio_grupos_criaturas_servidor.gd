@@ -1056,17 +1056,11 @@ func _reorganizar_papeis_caca(predador: Dictionary, grupo_alvo_id: String, agora
 		if str(membro.get("alvoCacaGrupoId", "")) == grupo_alvo_id:
 			membro.erase("alvoCacaGrupoId")
 		membros[i] = membro
+	var papeis_recalculados: Array[String] = SISTEMA_COMPORTAMENTO.selecionar_papeis_caca(str(formacao.get("perfilCaca", "individual")), str(perseguicao.get("estrategia", "perseguir")), aptos.size())
 	for ordem in range(aptos.size()):
 		var indice := aptos[ordem]
 		var membro: Dictionary = membros[indice]
-		var papel := "pressionador"
-		if ordem == 0:
-			papel = "rastreador"
-		elif str(perseguicao.get("estrategia", "perseguir")) == "interceptar" and ordem == 1 and aptos.size() >= 2:
-			papel = "interceptador"
-		elif aptos.size() >= 3 and ordem == 1:
-			papel = "flanqueador"
-		membro["papelCacaAtual"] = papel
+		membro["papelCacaAtual"] = papeis_recalculados[ordem] if ordem < papeis_recalculados.size() else "acompanhar_sem_cercar"
 		membro["alvoCacaGrupoId"] = grupo_alvo_id
 		membros[indice] = membro
 	predador["individuos"] = membros
