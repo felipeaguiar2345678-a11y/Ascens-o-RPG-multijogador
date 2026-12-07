@@ -6340,12 +6340,11 @@ func tentar_iniciar_encontro_grupo_servidor(
 		var distancia_grupo := float(candidatos_grupo[0].get("distancia", INF))
 		if distancia_grupo < menor_distancia:
 			menor_distancia = distancia_grupo
-			melhor_grupo = {"grupo":grupo.duplicate(true),"centro":candidatos_grupo[0].get("individuo", {}).get("posicaoMundo", {}).duplicate(true)}
+			melhor_grupo = {"grupo":grupo.duplicate(true),"centro":posicao_jogador}
 	if melhor_grupo.is_empty():
 		return false
 	var grupo_encontrado: Dictionary = melhor_grupo.get("grupo", {})
-	var centro_dados: Dictionary = melhor_grupo.get("centro", {})
-	var centro_encontro := Vector2(float(centro_dados.get("x", -10000.0)), float(centro_dados.get("y", -10000.0)))
+	var centro_encontro: Vector2 = melhor_grupo.get("centro", posicao_jogador)
 	var encontros := _montar_encontro_individuos_grupo(grupo_encontrado, centro_encontro, contexto_jogador)
 	return iniciar_combate_grupo_servidor(peer_id, encontros)
 
