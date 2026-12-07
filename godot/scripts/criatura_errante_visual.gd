@@ -27,6 +27,11 @@ var _mostrar_rotulo := true
 var _habilitar_interacao := true
 var _hash_dados_visuais := 0
 var _tem_hash_dados_visuais := false
+var _tempo_reacao_anatomica := 0.0
+var _duracao_reacao_anatomica := 0.0
+var _tipo_reacao_anatomica := "recuo"
+var _intensidade_reacao_anatomica := 1.0
+var _direcao_reacao_anatomica := 1.0
 
 ## Reutiliza o mesmo desenho do mapa no palco de combate, sem nome ou hitbox.
 func configurar_visual_combate(dados: Dictionary, escala: float = 1.7) -> void:
@@ -70,6 +75,26 @@ func atualizar_visual_combate(dados: Dictionary) -> bool:
 	configurar(dados)
 	return true
 
+
+## Reação visual local disparada por um evento anatômico autoritativo.
+## Não altera vida, física real ou estado persistido da criatura.
+func reagir_a_amputacao(parte_id: String, configuracao: Dictionary = {}) -> void:
+	var parte := parte_id.to_lower()
+	_tipo_reacao_anatomica = str(configuracao.get("tipo", "")).to_lower()
+	if _tipo_reacao_anatomica.is_empty():
+		if "perna" in parte or "pata" in parte:
+			_tipo_reacao_anatomica = "desequilibrio"
+		elif "asa" in parte or "wing" in parte:
+			_tipo_reacao_anatomica = "cambaleio"
+		elif "cauda" in parte or "tail" in parte:
+			_tipo_reacao_anatomica = "recuo"
+		else:
+			_tipo_reacao_anatomica = "impacto"
+	_duracao_reacao_anatomica = clampf(float(configuracao.get("duracao", 0.72)), 0.25, 1.5)
+	_intensidade_reacao_anatomica = clampf(float(configuracao.get("intensidade", 1.0)), 0.35, 1.6)
+	_direcao_reacao_anatomica = -1.0 if float(configuracao.get("direcao", 1.0)) < 0.0 else 1.0
+	_tempo_reacao_anatomica = _duracao_reacao_anatomica
+	queue_redraw()
 
 func definir_posicao_mundo(posicao: Vector2) -> void:
 	global_position = posicao
@@ -120,6 +145,7 @@ func _ao_receber_input_area(_viewport: Viewport, evento: InputEvent, _indice_for
 
 func _process(delta: float) -> void:
 	_tempo_animacao += delta
+	_tempo_reacao_anatomica = maxf(0.0, _tempo_reacao_anatomica - delta)
 	queue_redraw()
 
 func _atualizar_nome() -> void:
@@ -157,7 +183,27 @@ func _draw() -> void:
 	if eh_lider and not esta_morta:
 		_desenhar_aura_lider(pulsacao)
 	# Silhuetas variam conforme a espécie/ecologia, em vez de usar um círculo genérico.
-	draw_set_transform(Vector2(0.0, sin(_tempo_animacao * 5.0) * 1.4), sin(_tempo_animacao * 3.0) * 0.025, Vector2(pulsacao, pulsacao))
+	var progresso_reacao := 0.0
+	if _tempo_reacao_anatomica > 0.0 and _duracao_reacao_anatomica > 0.0:
+		progresso_reacao = clampf(_tempo_reacao_anatomica / _duracao_reacao_anatomica, 0.0, 1.0)
+	var envelope_reacao := sin((1.0 - progresso_reacao) * PI) if progresso_reacao > 0.0 else 0.0
+	var deslocamento_reacao := Vector2.ZERO
+	var rotacao_reacao := 0.0
+	match _tipo_reacao_anatomica:
+		"desequilibrio":
+			deslocamento_reacao = Vector2(_direcao_reacao_anatomica * envelope_reacao * 4.0, envelope_reacao * 1.8)
+			rotacao_reacao = _direcao_reacao_anatomica * envelope_reacao * 0.20
+		"cambaleio":
+			deslocamento_reacao = Vector2(sin(_tempo_animacao * 24.0) * envelope_reacao * 2.5, envelope_reacao * 1.0)
+			rotacao_reacao = sin(_tempo_animacao * 20.0) * envelope_reacao * 0.11
+		"recuo":
+			deslocamento_reacao = Vector2(-_direcao_reacao_anatomica * envelope_reacao * 5.0, 0.0)
+			rotacao_reacao = -_direcao_reacao_anatomica * envelope_reacao * 0.07
+		_:
+			deslocamento_reacao = Vector2(-_direcao_reacao_anatomica * envelope_reacao * 2.5, envelope_reacao * 1.2)
+			rotacao_reacao = -_direcao_reacao_anatomica * envelope_reacao * 0.10
+	var oscilacao_idle := sin(_tempo_animacao * 3.0) * 0.025
+	draw_set_transform(Vector2(0.0, sin(_tempo_animacao * 5.0) * 1.4) + deslocamento_reacao * _intensidade_reacao_anatomica, oscilacao_idle + rotacao_reacao * _intensidade_reacao_anatomica, Vector2(pulsacao, pulsacao))
 	_desenhar_silhueta_especie(cor)
 	_desenhar_danos_anatomicos()
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
