@@ -36,8 +36,8 @@ func _executar() -> void:
 		_falhar("O botão principal de criação não está disponível.")
 		return
 
-	await process_frame
-	await RenderingServer.frame_post_draw
+	# Em --headless não há garantia de frame_post_draw; a primeira process_frame
+	# já confirmou a entrada em SceneTree. Validamos a visibilidade sem aguardar GPU.
 	if not tela.is_visible_in_tree() or tela.get_viewport().get_visible_rect().size.x <= 0.0:
 		_falhar("A tela direta não ficou visível após a primeira renderização.")
 		return
