@@ -1562,16 +1562,13 @@ func _atualizar_posicao_arma_batalha() -> void:
 	if not _apresentacao_arma_batalha.visible:
 		return
 	var posicao_heroi := Vector2(size.x * 0.25, size.y * 0.66 + sin(_tempo * 3.0) * 1.5)
-	var escala_corpo := 1.0
-	match str(dados_visuais_jogador.get("racaId", "humano")):
-		"anao":
-			escala_corpo = 0.88
-		"gigante":
-			escala_corpo = 1.28
-		"draconiano":
-			escala_corpo = 1.08
-	_apresentacao_arma_batalha.position = posicao_heroi
+	var escala_corpo := obter_escala_corporal_batalha(str(dados_visuais_jogador.get("racaId", "humano"))).x
+	var membros := obter_pose_membros_batalha(_tempo, _tempo_arma_normal, _tempo_suprema, _impacto, _tipo_efeito)
+	var angulo_braco_direito := float(membros.get("braco_direito", 0.12))
+	var geometria_mao := obter_geometria_membro_articulado(Vector2(8, -7), angulo_braco_direito, 17.0)
+	var posicao_mao: Vector2 = geometria_mao["extremidade"]
 	_apresentacao_arma_batalha.scale = Vector2.ONE * escala_corpo
+	_apresentacao_arma_batalha.ancorar_na_mao(posicao_heroi + posicao_mao * escala_corpo, angulo_braco_direito)
 
 func _obter_cor_pele_batalha() -> Color:
 	match str(dados_visuais_jogador.get("racaId", "humano")):
