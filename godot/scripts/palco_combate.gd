@@ -1162,11 +1162,95 @@ static func obter_geometria_tracos_santoryu(centro: Vector2, progresso: float, e
 		}
 	]
 
+## Efeitos curtos com silhueta própria para as armas One Piece.
+## Retorna true quando o efeito foi tratado aqui.
+func _desenhar_efeito_assinatura_arma(centro: Vector2, progresso: float, tipo: String, opacidade: float) -> bool:
+	var fade := 1.0 - progresso
+	var azul := Color("#72d9e8", opacidade * fade)
+	var prata := Color("#e8f0f5", opacidade * fade)
+	var rubi := Color("#e34e62", opacidade * fade)
+	var ouro := Color("#f0d18a", opacidade * fade)
+	var violeta := Color("#ad83e8", opacidade * fade)
+	match tipo:
+		"corte_aquatico", "corte_chuva":
+			for i in range(3):
+				var raio := 12.0 + float(i) * 10.0 + progresso * 16.0
+				draw_arc(centro + Vector2(0, float(i) * 2.0), raio, -0.95, 0.85, 28, Color(azul, azul.a * (1.0 - float(i) * 0.18)), 2.0)
+			return true
+		"corte_duplo", "corte_giratorio":
+			for i in range(2):
+				var deslocamento := float(i) * 9.0 - 4.5
+				draw_line(centro + Vector2(-25, 14 + deslocamento), centro + Vector2(26, -16 + deslocamento), Color(prata, prata.a * (1.0 - float(i) * 0.15)), 2.5)
+			return true
+		"corte_rapido", "corte_fino", "corte_puro":
+			for i in range(4):
+				var y := centro.y - 17.0 + float(i) * 11.0
+				draw_line(Vector2(centro.x - 28.0, y + 5.0), Vector2(centro.x + 24.0, y - 5.0), Color(prata, prata.a * (1.0 - float(i) * 0.16)), 1.2 + float(i % 2) * 0.5)
+			return true
+		"corte_azul", "corte_onda", "vento_cortante":
+			for i in range(3):
+				var deslocamento := float(i) * 8.0
+				draw_arc(centro + Vector2(-4.0, deslocamento), 18.0 + progresso * 15.0, -0.7, 1.5, 32, azul, 2.0)
+			return true
+		"corte_pesado", "impacto_pesado", "impacto_metalico", "impacto_mecanico":
+			for i in range(3):
+				draw_arc(centro, 9.0 + float(i) * 11.0 + progresso * 12.0, 0.0, TAU, 32, Color(ouro, ouro.a * (1.0 - float(i) * 0.18)), 2.2)
+			for i in range(5):
+				var angulo := float(i) * TAU / 5.0
+				var fim := centro + Vector2(cos(angulo), sin(angulo)) * (18.0 + progresso * 18.0)
+				draw_line(centro, fim, ouro, 1.4)
+			return true
+		"corte_sombrio", "corte_sangrento":
+			var cor := violeta if tipo == "corte_sombrio" else rubi
+			draw_line(centro + Vector2(-29, 20), centro + Vector2(28, -20), Color(cor, cor.a * 0.45), 6.0)
+			draw_line(centro + Vector2(-27, 18), centro + Vector2(26, -18), cor, 2.0)
+			return true
+		"corte_celestial", "corte_luminoso", "corte_forjado":
+			draw_line(centro + Vector2(-26, 18), centro + Vector2(27, -18), ouro, 3.0)
+			draw_arc(centro, 22.0 + progresso * 12.0, -0.9, 0.9, 24, Color(ouro, ouro.a * 0.7), 1.5)
+			return true
+		"raio_dourado", "raio_sombrio":
+			for i in range(4):
+				var x := centro.x - 18.0 + float(i) * 12.0
+				var cor_raio := ouro if tipo == "raio_dourado" else violeta
+				draw_line(Vector2(x, centro.y - 23), Vector2(x + 5, centro.y - 7), cor_raio, 2.0)
+				draw_line(Vector2(x + 5, centro.y - 7), Vector2(x - 2, centro.y + 10), cor_raio, 1.5)
+			return true
+		"corte_petalas", "corte_crocante":
+			for i in range(7):
+				var angulo := float(i) * TAU / 7.0 + progresso * 2.0
+				var ponto := centro + Vector2(cos(angulo), sin(angulo)) * (12.0 + progresso * 20.0)
+				draw_colored_polygon(PackedVector2Array([ponto, ponto + Vector2(3, -6), ponto + Vector2(7, 1)]), Color(violeta if tipo == "corte_petalas" else ouro, opacidade * fade))
+			return true
+		"geada_espiritual", "impacto_gelado":
+			for i in range(6):
+				var angulo := float(i) * TAU / 6.0
+				var fim := centro + Vector2(cos(angulo), sin(angulo)) * (20.0 + progresso * 16.0)
+				draw_line(centro, fim, azul, 1.8)
+				draw_circle(fim, 2.0, prata)
+			return true
+		"corte_aereo":
+			for i in range(3):
+				var deslocamento := Vector2(-20.0 + float(i) * 7.0, 12.0 - float(i) * 8.0)
+				draw_line(centro + deslocamento, centro + deslocamento + Vector2(43, -27), violeta, 2.0)
+			return true
+		"onda_mochi", "chicote_energia", "aura_homonculus":
+			for i in range(3):
+				draw_arc(centro + Vector2(0, 4), 11.0 + float(i) * 9.0 + progresso * 16.0, -0.4, PI + 0.4, 32, Color(violeta, violeta.a * (1.0 - float(i) * 0.18)), 2.0)
+			return true
+		"impacto_zou":
+			for i in range(3):
+				draw_arc(centro, 10.0 + float(i) * 12.0 + progresso * 15.0, -0.5, PI + 0.5, 32, ouro, 2.4)
+			return true
+	return false
+
 func _desenhar_efeito_arma_normal() -> void:
 	var progresso := clampf(_tempo_arma_normal / 0.72, 0.0, 1.0)
 	var opacidade := 0.78 * (1.0 - progresso) * clampf(float(_efeito_arma_normal.get("intensidadeVisual", 0.14)), 0.05, 1.15)
 	var centro := Vector2(size.x * 0.66, size.y * 0.55)
 	var tipo := str(_efeito_arma_normal.get("efeito", "corte"))
+	if _desenhar_efeito_assinatura_arma(centro, progresso, tipo, opacidade):
+		return
 	match tipo:
 		"haki_do_rei":
 			for i in range(3):
