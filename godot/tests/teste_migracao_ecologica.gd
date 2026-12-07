@@ -384,11 +384,21 @@ func _initialize() -> void:
 	grupo_com_membro_incapacitado["individuos"][0]["incapacitado"] = true
 	var reorganizado_caca: Dictionary = grupos._reorganizar_papeis_caca(grupo_com_membro_incapacitado, "grupo_fuga_devastacao_teste", 2201)
 	var papeis_reorganizados: Array = []
+	var quantidade_aptos_esperada := 0
+	var incapacitado_sem_papel := false
 	for membro_reorganizado in reorganizado_caca.get("individuos", []):
-		if bool(membro_reorganizado.get("vivo", true)) and not bool(membro_reorganizado.get("incapacitado", false)):
-			papeis_reorganizados.append(str(membro_reorganizado.get("papelCacaAtual", "")))
-	if papeis_reorganizados.size() != 1 or papeis_reorganizados[0] != "rastreador":
-		_falhar("O bando não reorganizou os papéis após perder um caçador apto."); return
+		var apto_reorganizado := bool(membro_reorganizado.get("vivo", true)) and not bool(membro_reorganizado.get("incapacitado", false)) and not bool(membro_reorganizado.get("desmaiado", false)) and str(membro_reorganizado.get("faseVida", "adulto")) != "filhote" and not bool(membro_reorganizado.get("domesticado", false))
+		if apto_reorganizado:
+			quantidade_aptos_esperada += 1
+			var papel_reorganizado := str(membro_reorganizado.get("papelCacaAtual", ""))
+			if papel_reorganizado.is_empty():
+				_falhar("Um caçador apto ficou sem função após a reorganização."); return
+			papeis_reorganizados.append(papel_reorganizado)
+		elif bool(membro_reorganizado.get("incapacitado", false)) or bool(membro_reorganizado.get("desmaiado", false)):
+			incapacitado_sem_papel = incapacitado_sem_papel or not membro_reorganizado.has("papelCacaAtual")
+	var formacao_reorganizada: Dictionary = reorganizado_caca.get("formacaoTatica", {})
+	if quantidade_aptos_esperada <= 0 or papeis_reorganizados.size() != quantidade_aptos_esperada or int(formacao_reorganizada.get("papeisAtribuidos", -1)) != quantidade_aptos_esperada or not incapacitado_sem_papel:
+		_falhar("O bando não redistribuiu as funções exclusivamente entre os caçadores aptos."); return
 	if str(perseguicao.get("grupoAlvoId", "")) != "grupo_fuga_devastacao_teste" or str(perseguicao.get("estado", "")) != "rastreando":
 		_falhar("O estado persistente de perseguição não aponta para o grupo deslocado."); return
 	var antes_perseguicao: Dictionary = grupos.obter_grupo("grupo_predador_rastreador_teste")
