@@ -7,6 +7,7 @@ const SistemaMoedas = preload("res://scripts/sistema_moedas.gd")
 const TEMA_VISUAL = preload("res://scripts/tema_visual.gd")
 const ApresentacaoArma = preload("res://scripts/apresentacao_arma.gd")
 const SistemaOficina = preload("res://scripts/sistema_oficina.gd")
+const MolduraRaridade = preload("res://scripts/moldura_raridade_equipamento.gd")
 
 var painel: PanelContainer
 var lista_inventario: VBoxContainer
@@ -654,21 +655,7 @@ func _limpar(container: Node) -> void:
 
 ## Paleta de raridade aplicada à moldura da miniatura, sem tingir a arte do item.
 static func cor_moldura_raridade(raridade: String) -> Color:
-	match raridade.strip_edges().to_lower():
-		"incomum":
-			return Color("#45a86b")
-		"rara":
-			return Color("#3988dc")
-		"epica", "épica":
-			return Color("#a45bd4")
-		"lendaria", "lendária":
-			return Color("#d5a33c")
-		"mitica", "mítica":
-			return Color("#d9414b")
-		"mundial":
-			return Color("#e7e2c8")
-		_:
-			return Color("#9a9a9a")
+	return MolduraRaridade.cor_base(raridade)
 
 func _obter_raridade_item(item_id: String) -> String:
 	for item in _perfil.get("inventario", []):
@@ -682,19 +669,8 @@ func _criar_miniatura_com_moldura(item_id: String, tamanho: Vector2, raridade: S
 	var miniatura := _criar_miniatura_arma(item_id, tamanho)
 	if miniatura == null:
 		return null
-	var moldura := PanelContainer.new()
-	moldura.custom_minimum_size = tamanho + Vector2(8, 8)
-	var estilo := StyleBoxFlat.new()
-	estilo.bg_color = Color("#171b22")
-	estilo.border_color = cor_moldura_raridade(raridade)
-	estilo.set_border_width_all(2)
-	estilo.set_corner_radius_all(5)
-	estilo.content_margin_left = 2
-	estilo.content_margin_right = 2
-	estilo.content_margin_top = 2
-	estilo.content_margin_bottom = 2
-	moldura.add_theme_stylebox_override("panel", estilo)
-	moldura.tooltip_text = "Raridade: " + raridade.capitalize()
+	var moldura := MolduraRaridade.new()
+	moldura.configurar(raridade, tamanho)
 	moldura.add_child(miniatura)
 	return moldura
 
