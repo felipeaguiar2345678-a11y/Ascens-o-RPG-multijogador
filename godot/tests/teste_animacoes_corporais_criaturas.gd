@@ -240,6 +240,17 @@ func _initialize() -> void:
 	if str(queda.get("estadoVoo", "")) != voo.ATORDOADO or int(queda.get("vida", 120)) >= 120 or int(queda.get("turnosAtordoado", 0)) != 1:
 		_falhar("Asa ferida durante voo deve provocar queda, dano e atordoamento.")
 		return
+	var queda_dragao := voo.aplicar_falha_aerea({"perfilVoo":"dragao","tipoCorpo":"alado","vida":120,"vidaMaxima":120,"estadoVoo":voo.RETORNANDO,"estadoAnatomicoPartes":{"asa_esquerda":{"estado":"ferido"}}}, 0.9)
+	var queda_ave := voo.aplicar_falha_aerea({"perfilVoo":"ave","tipoCorpo":"ave","vida":120,"vidaMaxima":120,"estadoVoo":voo.RETORNANDO,"estadoAnatomicoPartes":{"asa_esquerda":{"estado":"ferido"}}}, 0.7)
+	var queda_planador := voo.aplicar_falha_aerea({"perfilVoo":"planador","tipoCorpo":"planador","vida":120,"vidaMaxima":120,"estadoVoo":voo.RETORNANDO,"estadoAnatomicoPartes":{"asa_esquerda":{"estado":"ferido"}}}, 0.5)
+	var queda_colossal := voo.aplicar_falha_aerea({"perfilVoo":"colossal","tipoCorpo":"alado","porte":"colossal","vida":120,"vidaMaxima":120,"estadoVoo":voo.RETORNANDO,"estadoAnatomicoPartes":{"asa_esquerda":{"estado":"ferido"}}}, 0.9)
+	var estilos_queda := [queda_dragao.get("quedaVisual", {}).get("estilo", ""), queda_ave.get("quedaVisual", {}).get("estilo", ""), queda_planador.get("quedaVisual", {}).get("estilo", ""), queda_colossal.get("quedaVisual", {}).get("estilo", "")]
+	if estilos_queda != ["queda_lateral", "pouso_forcado", "planeio_emergencial", "impacto_terreno"]:
+		_falhar("Cada perfil aéreo precisa de uma reação de queda própria, sem animação genérica.")
+		return
+	if not bool(queda_colossal.get("quedaVisual", {}).get("ondaImpacto", false)) or not bool(queda_dragao.get("quedaVisual", {}).get("impactoCenario", false)):
+		_falhar("Quedas de criaturas pesadas precisam registrar impacto ambiental quando a altura justifica.") 
+		return
 	# Verifica o mesmo estado aéreo no ator compartilhado e na composição da arena.
 	var palco_voo := PalcoCombate.new()
 	palco_voo.size = Vector2(480, 240)
@@ -258,6 +269,14 @@ func _initialize() -> void:
 	if str(ator_voo.get("_perfil_voo_visual", "")) != "dragao":
 		_falhar("O ator compartilhado deve reconhecer o perfil de dragão para articular suas asas.")
 		return
+	dragao_fora["estadoVoo"] = voo.ATORDOADO
+	dragao_fora["quedaVisual"] = queda_dragao.get("quedaVisual", {}).duplicate(true)
+	palco_voo.configurar_grupo({"nome":"Herói"}, [dragao_fora])
+	if str(ator_voo.get("_estilo_queda_visual", "")) != "queda_lateral" or not bool(ator_voo.get("_queda_impacto_cenario")):
+		_falhar("A queda confirmada pelo servidor deve chegar ao ator visual com a reação lateral e o impacto.")
+		return
+	dragao_fora["estadoVoo"] = voo.FORA_DA_ARENA
+	dragao_fora["quedaVisual"] = {}
 	dragao_fora["estadoVoo"] = voo.RETORNANDO
 	palco_voo.configurar_grupo({"nome":"Herói"}, [dragao_fora])
 	if not ator_voo.visible or not is_equal_approx(float(ator_voo.get("_altitude_voo_visual")), 1.0):
