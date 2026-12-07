@@ -122,6 +122,22 @@ func registrar_eventos_anatomicos(individuo_id: String, eventos: Array, origem: 
 ## Recebe apenas os ataques já anunciados pelo estado de combate do servidor.
 func configurar_ataques_telegrafados(avisos: Array) -> void:
 	ataques_telegrafados = avisos.duplicate(true).slice(0, 10)
+	var atores_com_aviso: Dictionary = {}
+	for aviso in ataques_telegrafados:
+		if not aviso is Dictionary:
+			continue
+		var origem_id := str(aviso.get("origemId", ""))
+		if origem_id.is_empty():
+			continue
+		atores_com_aviso[origem_id] = true
+		var ator := _visuais_criaturas_compartilhados.get(origem_id) as Node
+		if is_instance_valid(ator) and ator.has_method("definir_ataque_telegrafado"):
+			ator.call("definir_ataque_telegrafado", aviso)
+	for origem_id in _visuais_criaturas_compartilhados:
+		if not atores_com_aviso.has(str(origem_id)):
+			var ator := _visuais_criaturas_compartilhados[origem_id] as Node
+			if is_instance_valid(ator) and ator.has_method("definir_ataque_telegrafado"):
+				ator.call("definir_ataque_telegrafado", {})
 	queue_redraw()
 
 func _atualizar_visuais_compartilhados() -> void:
