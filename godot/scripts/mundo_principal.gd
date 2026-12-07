@@ -3009,7 +3009,7 @@ func _desenhar_rotulos() -> void:
 	draw_string(fonte, Vector2(1160, 365), "LAGO DE AURÉLIA", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("#e5e7d0"))
 	draw_string(fonte, Vector2(1175, 865), "AURÉLIA", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color("#fff0cf"))
 	draw_string(fonte, Vector2(250, 360), "FLORESTA ARCANA", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("#d4e0bd"))
-	draw_string(fonte, Vector2(1080, 1620), "CLAREIRA INICIAL", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#e5efc9"))
+	draw_string(fonte, Vector2(1080, 1120), "CLAREIRA INICIAL", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#e5efc9"))
 
 
 func _carregar_jogadores_remotos(lista: Array) -> void:
