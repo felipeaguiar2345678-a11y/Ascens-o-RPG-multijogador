@@ -8,6 +8,7 @@ var aparencia_id := ""
 var equipamentos: Dictionary = {}
 var _tempo_animacao := 0.0
 var _intensidade_movimento := 0.0
+var _direcao_movimento := Vector2.ZERO
 ## Orientação cardinal persistente do ator no mapa.
 var direcao_atual := "frente"
 var _camada_rosto: Node2D
@@ -25,11 +26,16 @@ var _apresentacao_arma: Node2D
 func definir_movimento(intensidade: float, direcao: Vector2 = Vector2.ZERO) -> void:
 	_intensidade_movimento = clampf(intensidade, 0.0, 1.0)
 	if direcao.length_squared() > 0.0001:
+		_direcao_movimento = direcao.normalized()
 		# O eixo dominante evita alternância instável nas diagonais.
 		if absf(direcao.x) > absf(direcao.y):
 			direcao_atual = "esquerda" if direcao.x < 0.0 else "direita"
 		else:
 			direcao_atual = "costas" if direcao.y < 0.0 else "frente"
+		if direcao_atual == "esquerda":
+			_direcao_movimento.x = -_direcao_movimento.x
+	elif _intensidade_movimento <= 0.01:
+		_direcao_movimento = Vector2.ZERO
 	if direcao_atual == "esquerda":
 		scale.x = -absf(scale.x)
 	elif direcao_atual == "direita":
@@ -74,6 +80,7 @@ func configurar(perfil: Dictionary) -> void:
 	_impulso_cabelo = Vector2.ZERO
 	_velocidade_cabelo = Vector2.ZERO
 	_alvo_cabelo = Vector2.ZERO
+	_direcao_movimento = Vector2.ZERO
 	_apresentacao_arma = null
 	raca_id = str(perfil.get("racaId", "humano"))
 	sexo = str(perfil.get("sexo", "masculino"))
@@ -458,6 +465,8 @@ func _criar_camada_costas() -> void:
 func reagir_a_dano(intensidade: float = 1.0, direcao_impacto: Vector2 = Vector2.ZERO) -> void:
 	var forca := clampf(intensidade, 0.0, 3.0)
 	var direcao := direcao_impacto.normalized()
+	if direcao_atual == "esquerda":
+		direcao.x = -direcao.x
 	if direcao.length_squared() < 0.001:
 		direcao = Vector2(0.0, 1.0)
 	_impulso_cabelo += direcao * (2.8 + forca * 4.2)
@@ -517,7 +526,7 @@ func _atualizar_fisica_cabelo(delta: float) -> void:
 	if _mechas_fisicas.is_empty():
 		return
 	var dt := minf(delta, 0.05)
-	var movimento := Vector2(-_intensidade_movimento * 2.4, _intensidade_movimento * 0.85)
+	var movimento := -_direcao_movimento * _intensidade_movimento * 2.4
 	var vento := Vector2(sin(_tempo_animacao * 1.35) * 0.48, cos(_tempo_animacao * 1.1) * 0.18)
 	var alvo := movimento + vento + _impulso_cabelo
 	var aceleracao := (alvo - _alvo_cabelo) * 15.0 - _velocidade_cabelo * 7.5
