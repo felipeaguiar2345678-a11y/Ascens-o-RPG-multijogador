@@ -151,7 +151,7 @@ func _obter_posicoes_inimigos() -> Array:
 	var quantidade := mini(10, inimigos.size())
 	if quantidade <= 0:
 		return posicoes
-	var colunas := mini(5, quantidade)
+	var colunas := quantidade if quantidade <= 3 else (3 if quantidade <= 6 else 5)
 	var linhas := int(ceil(float(quantidade) / float(colunas)))
 	for indice in range(quantidade):
 		var coluna := indice % colunas
