@@ -771,10 +771,10 @@ static func evoluir_personalidade_apos_sobrevivencia(personalidade_base: Diction
 
 ## A personalidade de caça evolui por experiências individuais identificadas, sem duplicar eventos.
 ## Quase morte ou ferimentos elevam prudência; uma vitória limpa fortalece coragem e iniciativa.
-static func evoluir_personalidade_caca_individual(base: Dictionary, resultado: String, proporcao_vida: float, quantidade_ferimentos: int, evento_id: String, historico_base: Array = []) -> Dictionary:
+static func evoluir_personalidade_caca_individual(base: Dictionary, resultado: String, proporcao_vida: float, quantidade_ferimentos: int, evento_id: String, historico_base: Array = [], horario_unix: int = 0) -> Dictionary:
 	var personalidade := base.duplicate(true)
 	var historico: Array = historico_base.duplicate(true)
-	if evento_id.strip_edges().is_empty() or resultado not in ["sobreviveu_quase_morte", "cacada_limpa"]:
+	if evento_id.strip_edges().is_empty() or resultado not in ["sobreviveu_quase_morte", "sobreviveu_sem_ferimentos", "cacada_limpa"]:
 		return {"personalidade":personalidade,"historico":historico,"duplicado":false}
 	for evento in historico:
 		if evento is Dictionary and str(evento.get("eventoId", "")) == evento_id:
@@ -790,14 +790,14 @@ static func evoluir_personalidade_caca_individual(base: Dictionary, resultado: S
 		agressividade -= 0.035
 		if ferimentos > 0:
 			prudencia += minf(0.04, float(ferimentos) * 0.01)
-	elif resultado == "cacada_limpa" and vida >= 0.80 and ferimentos == 0:
+	elif resultado in ["sobreviveu_sem_ferimentos", "cacada_limpa"] and vida >= 0.80 and ferimentos == 0:
 		coragem += 0.035
 		agressividade += 0.025
 		prudencia -= 0.01
 	personalidade["prudencia"] = snappedf(clampf(prudencia, 0.70, 1.50), 0.001)
 	personalidade["agressividade"] = snappedf(clampf(agressividade, 0.70, 1.50), 0.001)
 	personalidade["coragem"] = snappedf(clampf(coragem, 0.70, 1.50), 0.001)
-	historico.append({"eventoId":evento_id,"resultado":resultado,"horarioUnix":int(evento_id.get_slice("|", 0)) if evento_id.is_valid_int() else 0,"proporcaoVida":vida,"ferimentos":ferimentos})
+	historico.append({"eventoId":evento_id,"resultado":resultado,"horarioUnix":maxi(0, horario_unix),"proporcaoVida":vida,"ferimentos":ferimentos})
 	while historico.size() > 12:
 		historico.pop_front()
 	return {"personalidade":personalidade,"historico":historico,"duplicado":false}
