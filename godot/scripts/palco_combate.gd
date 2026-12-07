@@ -1579,7 +1579,7 @@ func _carregar_arma_batalha() -> void:
 	if _santoryu_ativo:
 		_apresentacao_arma_batalha.configurar(str(configuracao_santoryu.mao_principal), "direita")
 		_arma_mao_secundaria_batalha.configurar(str(configuracao_santoryu.mao_secundaria), "esquerda")
-		_arma_boca_santoryu.configurar(str(configuracao_santoryu.boca), "frente")
+		_arma_boca_santoryu.configurar(str(configuracao_santoryu.boca), "direita")
 		_arma_mao_secundaria_batalha.visible = true
 		_arma_boca_santoryu.visible = true
 	else:
@@ -1622,7 +1622,7 @@ func _atualizar_posicao_arma_batalha() -> void:
 		var ponto_boca := posicao_heroi + Vector2(7, -22) * escala_corpo
 		var bainha_boca := posicao_heroi + Vector2(3, -7) * escala_corpo
 		_arma_boca_santoryu.scale = Vector2.ONE * escala_corpo
-		_arma_boca_santoryu.ancorar_na_mao(ponto_boca, 0.12, 0.12, progresso_saque)
+		_arma_boca_santoryu.ancorar_na_mao(ponto_boca, 1.0, 0.12, progresso_saque)
 		if _saque_arma_ativo:
 			_arma_boca_santoryu.position = bainha_boca.lerp(ponto_boca, curva_saque)
 
