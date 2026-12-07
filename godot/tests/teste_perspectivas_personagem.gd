@@ -70,6 +70,20 @@ func _executar() -> void:
 		_falhar("A Suprema não produz uma pose corporal própria.")
 		return
 
+	# A geometria compartilhada mantém luvas e braceletes presos ao membro,
+	# inclusive quando o braço gira durante a animação.
+	var raiz_braco := Vector2(8, -7)
+	var geometria_repouso: Dictionary = PALCO_COMBATE.obter_geometria_membro_articulado(raiz_braco, 0.12, 17.0)
+	var geometria_golpe: Dictionary = PALCO_COMBATE.obter_geometria_membro_articulado(raiz_braco, float(pose_golpe.get("braco_direito", 0.12)), 17.0)
+	if geometria_repouso.get("extremidade", Vector2.ZERO).distance_to(geometria_golpe.get("extremidade", Vector2.ZERO)) < 1.0:
+		_falhar("A mão não acompanha a rotação do braço durante o golpe.")
+		return
+	var distancia_pulso := (geometria_golpe.get("pulso", Vector2.ZERO) as Vector2).distance_to(raiz_braco)
+	var distancia_mao := (geometria_golpe.get("extremidade", Vector2.ZERO) as Vector2).distance_to(raiz_braco)
+	if distancia_pulso <= 0.0 or distancia_pulso >= distancia_mao:
+		_falhar("O ponto de fixação do bracelete saiu do segmento do antebraço.")
+		return
+
 	var combinacoes := 0
 	for raca_id in CATALOGO.RACAS.keys():
 		for sexo_id in ["masculino", "feminino"]:
