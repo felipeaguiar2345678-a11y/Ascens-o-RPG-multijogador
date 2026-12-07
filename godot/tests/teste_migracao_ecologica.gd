@@ -341,11 +341,28 @@ func _initialize() -> void:
 	for individuo_fugido in grupo_fugido.get("individuos", []):
 		if bool(individuo_fugido.get("vivo", true)) and str(individuo_fugido.get("estadoMundo", "")) != "fugindo_da_devastacao":
 			_falhar("Os indivíduos vivos não receberam o estado de fuga."); return
+	var banco_aprendizado_caca: Dictionary = grupos._ler_banco()
+	var grupos_aprendizado_caca: Dictionary = banco_aprendizado_caca.get("grupos", {})
+	var predador_com_memoria: Dictionary = grupos_aprendizado_caca["grupo_predador_rastreador_teste"].duplicate(true)
+	predador_com_memoria["memoriaCacada"] = [{
+		"especiePresaId":str(grupo_fugido.get("especieId", "")),
+		"ecossistemaId":str(predador_com_memoria.get("ecossistemaId", "")),
+		"bioma":str(predador_com_memoria.get("bioma", "")),
+		"estrategiaAnterior":"perseguir",
+		"resultado":"perdeu_rastro",
+		"horarioUnix":2140
+	}]
+	grupos_aprendizado_caca["grupo_predador_rastreador_teste"] = predador_com_memoria
+	banco_aprendizado_caca["grupos"] = grupos_aprendizado_caca
+	if not grupos._gravar_banco(banco_aprendizado_caca):
+		_falhar("Não preparou a memória de caça do predador."); return
 	var rastreamento := grupos.registrar_perseguicao_de_fauna_migrante("grupo_fuga_devastacao_teste", 2150)
 	if not bool(rastreamento.get("ok", false)) or rastreamento.get("perseguidores", []).size() != 1:
 		_falhar("O predador com dieta declarada não iniciou o rastreamento da presa deslocada."); return
 	var predador_atualizado: Dictionary = grupos.obter_grupo("grupo_predador_rastreador_teste")
 	var perseguicao: Dictionary = predador_atualizado.get("perseguicaoAtual", {})
+	if str(perseguicao.get("estrategia", "")) != "rastrear" or str(predador_atualizado.get("estrategiaCacaAtual", {}).get("estrategia", "")) != "rastrear":
+		_falhar("O predador ignorou sua memória de perda de rastro ao escolher a nova perseguição."); return
 	if str(perseguicao.get("grupoAlvoId", "")) != "grupo_fuga_devastacao_teste" or str(perseguicao.get("estado", "")) != "rastreando":
 		_falhar("O estado persistente de perseguição não aponta para o grupo deslocado."); return
 	var antes_perseguicao: Dictionary = grupos.obter_grupo("grupo_predador_rastreador_teste")
