@@ -132,6 +132,67 @@ func _initialize() -> void:
 		_falhar("O indivíduo ferido não evitou a disputa enquanto o caçador saudável se alimentava."); return
 	if grupos._registrar_alimentacao_pos_cacada(grupos_refeicao_teste, "grupo_presa_carcaca", str(individuo_presa["individuoId"]), 1001):
 		_falhar("A mesma matilha consumiu duas vezes a mesma refeição."); return
+	# Um grupo necrófago próximo tenta tomar a carcaça de uma matilha que já comeu.
+	var banco_disputa: Dictionary = grupos._ler_banco()
+	var grupos_disputa: Dictionary = banco_disputa.get("grupos", {}).duplicate(true)
+	var rival_disputa: Dictionary = grupos_disputa["grupo_necro_carcaca"].duplicate(true)
+	var membros_rival_disputa: Array = rival_disputa.get("individuos", []).duplicate(true)
+	if membros_rival_disputa.is_empty():
+		_falhar("O grupo rival não possui indivíduos para disputar alimento."); return
+	var modelo_rival: Dictionary = membros_rival_disputa[0].duplicate(true)
+	var presa_disputa: Dictionary = grupos_disputa["grupo_presa_carcaca"]
+	var carcaca_disputa: Dictionary = presa_disputa["individuos"][0].get("carcaca", {})
+	var posicao_disputa: Dictionary = carcaca_disputa.get("posicaoMundo", {})
+	for indice_rival in range(4):
+		var membro_rival: Dictionary = modelo_rival.duplicate(true)
+		membro_rival["individuoId"] = "rival_carcarca_" + str(indice_rival)
+		membro_rival["vivo"] = true
+		membro_rival["domesticado"] = false
+		membro_rival["faseVida"] = "adulto"
+		membro_rival["vidaAtual"] = 20
+		membro_rival["atributos"] = {"vidaMaxima":20}
+		membro_rival["posicaoMundo"] = posicao_disputa.duplicate(true)
+		membro_rival["personalidadeIndividual"] = {"prudencia":0.70}
+		membro_rival["personalidadeCaca"] = {"coragem":1.50,"agressividade":1.50}
+		membros_rival_disputa.append(membro_rival)
+	rival_disputa["individuos"] = membros_rival_disputa
+	grupos_disputa["grupo_necro_carcaca"] = rival_disputa
+	var dono_disputa: Dictionary = grupos_disputa["grupo_predador_carcaca"].duplicate(true)
+	var membros_dono_disputa: Array = dono_disputa.get("individuos", []).duplicate(true)
+	for indice_dono in range(membros_dono_disputa.size()):
+		var membro_dono: Dictionary = membros_dono_disputa[indice_dono].duplicate(true)
+		membro_dono["posicaoMundo"] = posicao_disputa.duplicate(true)
+		membro_dono["estadoAlimentacao"] = "alimentando"
+		membro_dono["vidaAtual"] = 10
+		membro_dono["atributos"] = {"vidaMaxima":20}
+		membros_dono_disputa[indice_dono] = membro_dono
+	dono_disputa["individuos"] = membros_dono_disputa
+	grupos_disputa["grupo_predador_carcaca"] = dono_disputa
+	grupos_disputa["grupo_presa_carcaca"] = presa_disputa
+	if not grupos._gravar_banco({"grupos":grupos_disputa}):
+		_falhar("Não preparou a disputa persistente por carcaça."); return
+	var disputa := grupos.processar_carcacas_ecologicas(1001)
+	if not bool(disputa.get("ok", false)):
+		_falhar("O ciclo ecológico falhou ao avaliar a disputa por carcaça."); return
+	var presa_apos_disputa: Dictionary = grupos.obter_grupo("grupo_presa_carcaca")
+	var carcaca_apos_disputa: Dictionary = presa_apos_disputa["individuos"][0].get("carcaca", {})
+	if str(carcaca_apos_disputa.get("grupoDominanteId", "")) != "grupo_necro_carcaca" or str(carcaca_apos_disputa.get("ultimaDisputa", {}).get("resultado", "")) != "carcaca_roubada":
+		_falhar("O grupo rival mais forte não conseguiu tomar a carcaça."); return
+	var dono_apos_disputa: Dictionary = grupos.obter_grupo("grupo_predador_carcaca")
+	var rival_apos_disputa: Dictionary = grupos.obter_grupo("grupo_necro_carcaca")
+	var dono_recuou := false
+	var rival_alimentando := false
+	for membro_dono_final in dono_apos_disputa.get("individuos", []):
+		if str(membro_dono_final.get("estadoAlimentacao", "")) == "refeicao_interrompida_recuando":
+			dono_recuou = true
+	for membro_rival_final in rival_apos_disputa.get("individuos", []):
+		if str(membro_rival_final.get("estadoAlimentacao", "")) == "alimentando":
+			rival_alimentando = true
+	if not dono_recuou or not rival_alimentando:
+		_falhar("A disputa não transferiu a posse e os estados alimentares dos dois grupos."); return
+	var disputa_repetida := grupos.processar_carcacas_ecologicas(1030)
+	if not bool(disputa_repetida.get("ok", false)) or str(grupos.obter_grupo("grupo_presa_carcaca")["individuos"][0]["carcaca"].get("grupoDominanteId", "")) != "grupo_necro_carcaca":
+		_falhar("A posse da carcaça oscilou indevidamente durante o intervalo de segurança."); return
 	var ciclo := grupos.processar_carcacas_ecologicas(87400)
 	if not bool(ciclo.get("ok", false)):
 		_falhar("Falhou ao processar decomposição e consumo."); return
