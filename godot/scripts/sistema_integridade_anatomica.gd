@@ -65,6 +65,8 @@ static func aplicar_impacto(criatura: Dictionary, dano: int, rng: RandomNumberGe
 
 static func ataque_disponivel(criatura: Dictionary, ataque: Dictionary) -> bool:
 	var requisito := str(ataque.get("parteNecessaria", ""))
+	if requisito.is_empty():
+		requisito = _inferir_parte_ataque(criatura, ataque)
 	var requisitos: Array = ataque.get("partesNecessarias", [])
 	if not requisito.is_empty() and parte_inutilizada(criatura, requisito):
 		return false
@@ -72,6 +74,26 @@ static func ataque_disponivel(criatura: Dictionary, ataque: Dictionary) -> bool:
 		if parte_inutilizada(criatura, str(id)):
 			return false
 	return true
+
+static func _inferir_parte_ataque(criatura: Dictionary, ataque: Dictionary) -> String:
+	var texto := (str(ataque.get("id", "")) + " " + str(ataque.get("nome", ""))).to_lower()
+	var familias: Array = []
+	if texto.contains("cauda") or texto.contains("tail"):
+		familias = ["cauda", "tail"]
+	elif texto.contains("asa") or texto.contains("wing") or texto.contains("voo"):
+		familias = ["asa", "wing"]
+	elif texto.contains("mordida") or texto.contains("bite"):
+		familias = ["mandibula", "maxilar", "jaw"]
+	elif texto.contains("chifre") or texto.contains("horn") or texto.contains("investida"):
+		familias = ["chifre", "horn"]
+	elif texto.contains("garra") or texto.contains("claw"):
+		familias = ["garra", "claw"]
+	for parte in criatura.get("partesCorporais", []):
+		var id := str(parte).to_lower()
+		for familia in familias:
+			if id.contains(familia):
+				return str(parte)
+	return ""
 
 static func parte_inutilizada(criatura: Dictionary, id: String) -> bool:
 	var estados: Dictionary = criatura.get("estadoAnatomicoPartes", {})
