@@ -28,6 +28,12 @@ func _executar() -> void:
 	if not GEOMETRIA.posicao_na_mini_versao(Vector2(1190, 1520)):
 		_falhar("A Clareira Inicial precisa permanecer dentro da área ativa.")
 		return
+	if not GEOMETRIA.posicao_na_mini_versao(Vector2(955, 1250)):
+		_falhar("O istmo natural precisa conectar a Floresta Arcana a Aurélia.")
+		return
+	if GEOMETRIA.posicao_na_mini_versao(Vector2(955, 1050)):
+		_falhar("O istmo não pode transformar o mar ao norte em terreno.")
+		return
 	if GEOMETRIA.posicao_na_mini_versao(Vector2(1950, 1400)):
 		_falhar("A Região das Sombras não pode estar acessível na mini versão.")
 		return
@@ -52,6 +58,10 @@ func _executar() -> void:
 
 	if mapa.get_node_or_null("Mar_Eterno") == null:
 		_falhar("O oceano precisa contornar naturalmente a região inicial.")
+		return
+	var istmo := mapa.get_node_or_null("Istmo_Natural_Floresta_Aurelia") as MeshInstance3D
+	if istmo == null or istmo.mesh == null or istmo.mesh.get_surface_count() == 0:
+		_falhar("A conexão terrestre contínua entre floresta e Aurélia está ausente.")
 		return
 	for continente in ativos:
 		var id := str(continente.get("id", ""))
@@ -126,7 +136,7 @@ func _executar() -> void:
 		_falhar("A visualização regional não pode alterar as coordenadas compartilhadas.")
 		return
 
-	print("MAPA_REGIONAL_AURELIA_25D_OK: mapa ativo restrito a Aurélia, Floresta Arcana e Clareira Inicial; regiões futuras preservadas.")
+	print("MAPA_REGIONAL_AURELIA_25D_OK: mapa contínuo com Aurélia, Floresta Arcana e Clareira Inicial; regiões futuras preservadas.")
 	quit(0)
 
 
