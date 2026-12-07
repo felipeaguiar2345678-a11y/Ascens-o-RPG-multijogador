@@ -1846,11 +1846,6 @@ func _desenhar_continentes() -> void:
 		var id := str(continente.get("id", ""))
 		_desenhar_poligono_com_textura(pontos, _obter_textura_terreno_continente(id), cor, 0.86, "continente_" + id)
 
-	# O Deserto Ancestral ocupa o sul das Terras Ocidentais; não é outro continente.
-	for regiao in Geometria.obter_regioes_bioma():
-		var pontos_regiao: PackedVector2Array = regiao.get("pontos", PackedVector2Array())
-		var id_regiao := str(regiao.get("id", "bioma"))
-		_desenhar_poligono_com_textura(pontos_regiao, TEXTURA_DESERTO_ANCESTRAL, Color("#b18a55"), 0.91, "bioma_" + id_regiao)
 
 	# Camadas de areia, água rasa e espuma acompanham a costa validada pelo servidor.
 	for continente in continentes:
