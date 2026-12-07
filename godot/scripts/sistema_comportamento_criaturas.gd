@@ -422,6 +422,26 @@ static func selecionar_papeis_caca(perfil: String, estrategia: String, quantidad
 	return papeis
 
 
+## Converte a estratégia que cada caçador aprendeu em um papel físico permitido pelo tamanho do grupo.
+## A memória individual pode mudar o papel, mas nunca cria coordenação quando o indivíduo caça sozinho.
+static func selecionar_papel_caca_individual(estrategia: String, perfil: String, quantidade_aptos: int) -> String:
+	var total := maxi(1, quantidade_aptos)
+	match estrategia:
+		"rastrear":
+			return "rastreador"
+		"flanquear":
+			return "flanqueador" if total >= 2 and perfil != "individual" and perfil != "solitario" else "cacador_solitario"
+		"interceptar":
+			return "interceptador" if total >= 2 and perfil not in ["individual", "solitario"] else "rastreador"
+		"cercar":
+			if total >= 3 and perfil not in ["individual", "solitario"]:
+				return "bloqueador_de_rota"
+			return "flanqueador" if total >= 2 and perfil not in ["individual", "solitario"] else "cacador_solitario"
+		"perseguir":
+			return "pressionador" if total >= 2 and perfil not in ["individual", "solitario"] else "cacador_solitario"
+	return "cacador_solitario" if perfil in ["individual", "solitario"] else "acompanhar_sem_cercar"
+
+
 static func avaliar_aprendizado_cacada(memoria: Array, especie_presa_id: String, ecossistema_id: String, bioma: String, agora_unix: int) -> Dictionary:
 	if especie_presa_id.is_empty() or ecossistema_id.is_empty() or bioma.is_empty() or agora_unix <= 0:
 		return {"temAprendizado":false,"estrategiaPreferida":"","confianca":0.0,"experiencias":0}
