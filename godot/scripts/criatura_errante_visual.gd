@@ -145,7 +145,7 @@ func definir_ataque_telegrafado(dados: Dictionary) -> bool:
 			parte = "chifres"
 		elif _perfil_contem_termos(identificador, ["asa", "wing", "mergulho"]):
 			parte = "asas"
-		elif _perfil_contem_termos(identificador, ["mordida", "bite", "cabeca", "cabeca"]):
+		elif _perfil_contem_termos(identificador, ["mordida", "bite", "cabeca", "head"]):
 			parte = "cabeca"
 		elif _perfil_contem_termos(identificador, ["garra", "claw", "pata", "perna"]):
 			parte = "patas"
