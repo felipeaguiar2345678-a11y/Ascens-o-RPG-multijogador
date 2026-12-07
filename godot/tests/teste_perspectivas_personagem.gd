@@ -16,6 +16,26 @@ func _executar() -> void:
 	root.add_child(palco)
 	await process_frame
 
+	# A escala do corpo na arena precisa preservar as diferenças raciais
+	# percebidas na exploração: elfo alto/esguio, anão compacto e orc robusto.
+	var escala_elfo: Vector2 = PALCO_COMBATE.obter_escala_corporal_batalha("elfo")
+	var escala_anao: Vector2 = PALCO_COMBATE.obter_escala_corporal_batalha("anao")
+	var escala_orc: Vector2 = PALCO_COMBATE.obter_escala_corporal_batalha("orc")
+	var escala_humano: Vector2 = PALCO_COMBATE.obter_escala_corporal_batalha("humano")
+	var escala_gigante: Vector2 = PALCO_COMBATE.obter_escala_corporal_batalha("gigante")
+	if escala_elfo.y <= escala_humano.y or escala_elfo.x >= escala_humano.x:
+		_falhar("A arena não preservou a silhueta alta e esguia do elfo.")
+		return
+	if escala_anao.y >= escala_humano.y or escala_anao.x <= escala_elfo.x:
+		_falhar("A arena não preservou a silhueta compacta do anão.")
+		return
+	if escala_orc.x <= escala_humano.x or escala_gigante.y <= escala_orc.y:
+		_falhar("A arena não preservou as proporções robustas de orc e gigante.")
+		return
+	if escala_humano != Vector2.ONE:
+		_falhar("A escala neutra do humano foi alterada.")
+		return
+
 	var combinacoes := 0
 	for raca_id in CATALOGO.RACAS.keys():
 		for sexo_id in ["masculino", "feminino"]:
