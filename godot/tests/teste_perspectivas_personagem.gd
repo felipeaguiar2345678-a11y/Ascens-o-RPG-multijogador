@@ -86,6 +86,21 @@ func _executar() -> void:
 		_falhar("O ponto de fixação do bracelete saiu do segmento do antebraço.")
 		return
 
+	# Grevas e calçados reutilizam os mesmos pontos do joelho e do pé:
+	# uma esquiva deve deslocar a canela e a extremidade sem soltar o acessório.
+	var raiz_perna := Vector2(3, 10)
+	var geometria_perna_neutra: Dictionary = PALCO_COMBATE.obter_geometria_membro_articulado(raiz_perna, 0.0, 18.0)
+	var geometria_perna_esquiva: Dictionary = PALCO_COMBATE.obter_geometria_membro_articulado(raiz_perna, float(pose_esquiva.get("perna_direita", 0.0)), 18.0)
+	var joelho: Vector2 = geometria_perna_esquiva.get("cotovelo", Vector2.ZERO)
+	var pe: Vector2 = geometria_perna_esquiva.get("extremidade", Vector2.ZERO)
+	var centro_caneleira := joelho.lerp(pe, 0.54)
+	if geometria_perna_neutra.get("extremidade", Vector2.ZERO).distance_to(pe) < 1.0:
+		_falhar("A perna não acompanha a postura de esquiva.")
+		return
+	if centro_caneleira.distance_to(joelho) >= centro_caneleira.distance_to(pe):
+		_falhar("A greva não permanece posicionada sobre a canela.")
+		return
+
 	var combinacoes := 0
 	for raca_id in CATALOGO.RACAS.keys():
 		for sexo_id in ["masculino", "feminino"]:
