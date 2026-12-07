@@ -22,6 +22,13 @@ func _executar() -> void:
 	if Apresentacao.obter_escala_visual("murakumogiri") <= Apresentacao.obter_escala_visual("wado_ichimonji"):
 		_falhar("A Murakumogiri precisa ter escala visual maior que uma espada comum.")
 		return
+	var santoryu := Apresentacao.obter_configuracao_santoryu("tripla_katana")
+	if santoryu != {"mao_principal":"enma","mao_secundaria":"sandai_kitetsu","boca":"wado_ichimonji"}:
+		_falhar("Santoryu precisa distribuir Enma, Sandai Kitetsu e Wado Ichimonji entre as duas mãos e a boca.")
+		return
+	if not Apresentacao.obter_configuracao_santoryu("wado_ichimonji").is_empty():
+		_falhar("Uma katana comum não pode ativar a apresentação Santoryu.")
+		return
 	if not is_equal_approx(Apresentacao.obter_escala_visual("tripla_katana"), 1.3):
 		_falhar("A Tripla Katana perdeu sua escala visual própria.")
 		return
