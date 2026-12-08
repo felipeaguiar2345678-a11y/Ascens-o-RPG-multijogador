@@ -790,6 +790,30 @@ func _atualizar_painel_inimigos(inimigos: Array) -> void:
 		vida.custom_minimum_size.x = 58
 		vida.text = "%d/%d" % [int(inimigo.get("vida", 0)), int(inimigo.get("vidaMaxima", 1))]
 		linha.add_child(vida)
+		var ataque_pendente: Dictionary = inimigo.get("ataqueEspecialPreparando", {}) if inimigo.get("ataqueEspecialPreparando", {}) is Dictionary else {}
+		if not ataque_pendente.is_empty():
+			var linha_quebra := HBoxContainer.new()
+			linha_quebra.add_theme_constant_override("separation", 5)
+			grupo_inimigo.add_child(linha_quebra)
+			var nome_carga := Label.new()
+			var turnos_restantes := maxi(1, int(ataque_pendente.get("turnosCargaRestantes", ataque_pendente.get("turnosCarga", 1))))
+			nome_carga.text = "⚡ %s · %dT" % [str(ataque_pendente.get("nome", "Golpe carregado")), turnos_restantes]
+			nome_carga.custom_minimum_size.x = 112
+			nome_carga.add_theme_font_size_override("font_size", 10)
+			nome_carga.add_theme_color_override("font_color", Color("#f0c36e"))
+			linha_quebra.add_child(nome_carga)
+			var quebra_maxima := maxi(0, int(ataque_pendente.get("barraQuebraMaxima", 0)))
+			if quebra_maxima > 0:
+				var barra_quebra := _criar_barra(Color("#d59a4c"))
+				barra_quebra.max_value = quebra_maxima
+				barra_quebra.value = clampi(int(ataque_pendente.get("barraQuebraAtual", quebra_maxima)), 0, quebra_maxima)
+				linha_quebra.add_child(barra_quebra)
+			else:
+				var inevitavel := Label.new()
+				inevitavel.text = "INEVITÁVEL"
+				inevitavel.add_theme_font_size_override("font_size", 9)
+				inevitavel.add_theme_color_override("font_color", Color("#d98b83"))
+				linha_quebra.add_child(inevitavel)
 		var efeitos_status: Array = inimigo.get("efeitosStatus", []) if inimigo.get("efeitosStatus", []) is Array else []
 		var efeitos_texto := formatar_efeitos_status(efeitos_status)
 		if not efeitos_texto.is_empty():
