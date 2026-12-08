@@ -29,6 +29,16 @@ func _validar_familias_completas() -> void:
 		if not ECOLOGIA.ATRIBUTOS_POR_GRUPO.has(grupo) or not ECOLOGIA.DROPS_POR_GRUPO.has(grupo) or not ECOLOGIA.PARTES_POR_GRUPO.has(grupo):
 			_falhar("Perfil incompleto para a família: " + familia)
 			return
+		var aparece_em_habitat := false
+		for habitat_id in ECOLOGIA.GRUPOS_POR_HABITAT:
+			if habitat_id == "qualquer":
+				continue
+			if (ECOLOGIA.GRUPOS_POR_HABITAT[habitat_id] as Array).has(grupo):
+				aparece_em_habitat = true
+				break
+		if not aparece_em_habitat:
+			_falhar("Família sem habitat com chance de aparição: " + familia)
+			return
 
 
 func _validar_chances_por_habitat() -> void:
