@@ -81,6 +81,20 @@ static func obter_chefe_lunar(evento_id: String) -> Dictionary:
 static func obter_ataques_lunares(evento_id: String) -> Array:
  return ATAQUES_LUNARES.get(evento_id, []).duplicate(true)
 
+## Contrato de arena dos chefes: sinais, perigos e contrajogo são próprios de cada fenômeno.
+static func obter_perfil_arena_lunar(evento_id: String) -> Dictionary:
+ var perfis := {
+  "lua_cheia":{"id":"arena_cacada_prateada","tema":"clareira_de_rastros","perigo":"trilhas_de_perseguicao","sinal":"marcas_prateadas_acendem_antes_da_investida","contrajogo":"romper_linha_de_visao_entre_rochas_e_arvores","duracaoAvisoTurnos":1,"alvo":"faixa_de_perseguicao"},
+  "superlua":{"id":"arena_falha_tectonica","tema":"planalto_fraturado","perigo":"fendas_tectonicas","sinal":"rachaduras_luminosas_delimitam_o_impacto","contrajogo":"sair_das_faixas_marcadas_antes_do_abalo","duracaoAvisoTurnos":1,"alvo":"corredor_linear"},
+  "lua_azul":{"id":"arena_mare_invertida","tema":"santuario_de_cristal_azul","perigo":"pulso_de_mare_arcana","sinal":"runas_azuis_convergem_para_a_zona_que_sera_atingida","contrajogo":"interromper_o_foco_ou_abandonar_a_zona_rúnica","duracaoAvisoTurnos":1,"alvo":"zona_r unica"},
+  "aurora_arcana":{"id":"arena_labirinto_auroral","tema":"bosque_de_luzes_vivas","perigo":"corredores_de_ilusao","sinal":"faixas_cromaticas_mostram_o_caminho_falso","contrajogo":"seguir_a_sombra_real_e_evitar_imagens_duplicadas","duracaoAvisoTurnos":1,"alvo":"corredor_enganoso"},
+  "lua_negra":{"id":"arena_veu_sem_luz","tema":"ruinas_de_sombra","perigo":"bolso_de_escuridao","sinal":"a_luz_recu a_da_area_que_sera_selada","contrajogo":"sair_da_area_escura_ou_usar_luz_arcana","duracaoAvisoTurnos":1,"alvo":"zona_de_silencio"},
+  "lua_de_sangue":{"id":"arena_cacada_rubra","tema":"vale_da_vegetacao_carmesi","perigo":"marca_de_cacada","sinal":"veios_vermelhos_pulsam_sob_o_alvo_marcado","contrajogo":"quebrar_a_linha_de_carga_e_alternar_agressor","duracaoAvisoTurnos":1,"alvo":"alvo_marcado"},
+  "eclipse":{"id":"arena_firmamento_partido","tema":"cratera_sob_o_eclipse","perigo":"distorcao_de_gravidade_e_luz","sinal":"anel_de_sombra_se_fecha_na_regiao_ameacada","contrajogo":"atravessar_a_abertura_do_anel_antes_do_colapso","duracaoAvisoTurnos":1,"alvo":"anel_de_colapso"},
+  "chuva_de_estrelas":{"id":"arena_campo_de_fragmentos","tema":"planicie_de_impactos_celestes","perigo":"fragmentos_meteoricos","sinal":"pontos_incandescentes_marcam_as_crateras_iminentes","contrajogo":"mover_se_para_areas_sem_marcadores","duracaoAvisoTurnos":1,"alvo":"multiplas_zonas"}
+ }
+ return perfis.get(evento_id, {}).duplicate(true)
+
 ## Revela sinais graduais; nunca inclui coordenadas nem ID do ponto de surgimento.
 static func gerar_pista_ambiental(evento_id: String, estagio: int, semente: int) -> Dictionary:
  var pistas: Array = PISTAS_AMBIENTAIS.get(evento_id, [])
@@ -328,6 +342,7 @@ static func listar_criaturas_lunares(ecossistema_id: String, bioma: String, cont
    chefe["eventoCelesteExclusivo"] = id_evento
    chefe["habilidadeAssinatura"] = str(chefe_def.habilidade)
    chefe["sinalAmbiental"] = str(chefe_def.sinal)
+   chefe["perfilArenaLunar"] = obter_perfil_arena_lunar(id_evento)
    chefe["estadoChefeGlobalId"] = str(chefe_def.id)
    chefe["recompensaLunarExclusiva"] = str(chefe_def.id)+"_reliquia"
    chefe["tabelaDrops"] = chefe.get("tabelaDrops", []).duplicate(true)
