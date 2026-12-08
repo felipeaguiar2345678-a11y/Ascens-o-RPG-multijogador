@@ -1006,7 +1006,7 @@ func _desenhar_membros_em_quebra() -> void:
 				draw_line(Vector2(lado * 9.0, 5.0 + flexao), Vector2(lado * 12.0, 3.0 - flexao * 0.4), detalhe, 1.4)
 		_:
 			for lado in [-1.0, 1.0]:
-				var tremor_lado := agitacao * lado * 2.8
+				var tremor_lado: float = agitacao * float(lado) * 2.8
 				draw_line(Vector2(-3.0 * lado, 1.0), Vector2(-8.0 * lado, 5.0 + tremor_lado), detalhe, 1.7)
 				draw_line(Vector2(2.0 * lado, 1.0), Vector2(7.0 * lado, 5.0 - tremor_lado), detalhe, 1.7)
 
