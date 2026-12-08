@@ -274,6 +274,9 @@ func _executar() -> void:
 	criatura_estado.set("_tempo_quebra_visual", 0.8)
 	criatura_estado.set("_duracao_quebra_visual", 1.0)
 	criatura_estado.set("_direcao_quebra_visual", -1.0)
+	criatura_estado.set("_eventos_quebra_visual", {"queda_001": true, "queda_002": {"instante": 123}})
+	criatura_estado.set("_eventos_ataque_autonomo", {"ataque_001": true})
+	criatura_estado.set("_eventos_impacto_especial", {"impacto_001": {"parte": "cauda"}})
 	criatura_estado.set("_velocidade_visual", Vector2(72.0, 18.0))
 	criatura_estado.set("_tem_alvo_posicao_visual", true)
 	criatura_estado.set("_alvo_posicao_visual", Vector2(1600.0, 1620.0))
@@ -295,6 +298,17 @@ func _executar() -> void:
 	if float(proxy_estado.get("_duracao_quebra_visual")) != 1.0 or float(proxy_estado.get("_direcao_quebra_visual")) != -1.0:
 		_falhar("Os parâmetros de duração e direção da queda não foram sincronizados.")
 		return
+	for propriedade_eventos in ["_eventos_quebra_visual", "_eventos_ataque_autonomo", "_eventos_impacto_especial"]:
+		var eventos_origem: Dictionary = criatura_estado.get(propriedade_eventos)
+		var eventos_proxy: Dictionary = proxy_estado.get(propriedade_eventos)
+		if eventos_proxy != eventos_origem:
+			_falhar("O histórico de deduplicação não foi sincronizado: " + propriedade_eventos)
+			return
+		eventos_proxy["mutacao_teste"] = true
+		proxy_estado.set(propriedade_eventos, eventos_proxy)
+		if criatura_estado.get(propriedade_eventos).has("mutacao_teste"):
+			_falhar("O histórico de eventos autoritativo foi compartilhado com o proxy: " + propriedade_eventos)
+			return
 	if proxy_estado.get("_velocidade_visual") != Vector2(72.0, 18.0) or not bool(proxy_estado.get("_tem_alvo_posicao_visual")):
 		_falhar("A sincronização periódica não copiou os vetores de locomoção e alvo visual.")
 		return
