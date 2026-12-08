@@ -15,6 +15,7 @@ signal interior_estabelecimento_atualizado(estado: Dictionary)
 signal resultado_transicao_estabelecimento(sucesso: bool, mensagem: String, estabelecimento_id: String, posicao_retorno: Vector2)
 
 signal jogador_atualizou_posicao(id_jogador: int, posicao: Vector2)
+signal jogador_atualizou_posicao_3d(id_jogador: int, snapshot: Dictionary)
 signal jogador_saiu_do_mundo(id_jogador: int)
 signal autenticacao_concluida(uid: String, email: String)
 signal autenticacao_falhou(mensagem: String)
@@ -115,6 +116,9 @@ const SISTEMA_TRANSICOES_ESTABELECIMENTOS = preload("res://scripts/sistema_trans
 const SISTEMA_ESTADO_ESPACIAL_INTERIORES = preload("res://scripts/sistema_estado_espacial_interiores.gd")
 
 const SISTEMA_VALIDACAO_MOVIMENTO = preload("res://scripts/sistema_validacao_movimento.gd")
+const VALIDADOR_MOVIMENTO_3D = preload("res://scripts/validador_movimento_autoritativo_3d.gd")
+const CONTRATO_COORDENADAS_3D = preload("res://scripts/contrato_coordenadas_mundo_25d.gd")
+const PONTE_COORDENADAS_3D = preload("res://scripts/ponte_coordenadas_25d.gd")
 const SISTEMA_COLISOES_MUNDO = preload("res://scripts/sistema_colisoes_mundo.gd")
 const REPOSITORIO_RECURSOS_ECOLOGICOS = preload("res://scripts/repositorio_recursos_ecologicos_servidor.gd")
 const SISTEMA_ALOCACAO_TERRITORIOS_ECOLOGICOS = preload("res://scripts/sistema_alocacao_territorios_ecologicos.gd")
@@ -192,6 +196,8 @@ var _estado_espacial_interiores = SISTEMA_ESTADO_ESPACIAL_INTERIORES.new()
 
 var _jogadores_no_mundo: Dictionary = {}
 var _ultimo_pacote_posicao_ms: Dictionary = {}
+var _jogadores_no_mundo_3d: Dictionary = {}
+var _ultimo_pacote_posicao_3d_ms: Dictionary = {}
 var _local_visitado_atual_por_peer: Dictionary = {}
 var _ultimo_evento_visita_por_peer: Dictionary = {}
 var _perfil_por_peer: Dictionary = {}
