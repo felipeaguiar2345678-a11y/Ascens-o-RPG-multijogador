@@ -182,6 +182,7 @@ func _desenhar_mapa_completo() -> void:
 	draw_rect(Rect2(Vector2.ZERO, _viewport_tamanho), Color("#091512", 1.0), true)
 	var centro := _viewport_tamanho * 0.5 + Vector2(0.0, 10.0)
 	var raio := minf(_viewport_tamanho.x, _viewport_tamanho.y) * 0.435
+	_desenhar_relogio_astronomico_integrado(centro, raio)
 	draw_circle(centro + Vector2(0, 6), raio + 11.0, Color("#050a09", 0.82))
 	draw_circle(centro, raio + 7.0, Color("#142b2d"))
 	draw_circle(centro, raio + 5.0, Color("#c4a66a"))
@@ -204,6 +205,81 @@ func _desenhar_mapa_completo() -> void:
 		draw_style_box(placa, titulo)
 		draw_string(fonte, Vector2(20.0, 36.0), "MAPA-MÚNDI", HORIZONTAL_ALIGNMENT_CENTER, 120.0, 14, Color("#f0dfb7"))
 	_desenhar_controles_mapa()
+
+
+func _desenhar_relogio_astronomico_integrado(centro_mapa: Vector2, raio_mapa: float) -> void:
+	# O painel nasce atrás da borda circular: o próprio aro do mapa recorta
+	# visualmente seu lado interno, como uma peça única da moldura.
+	var escala_ui := clampf(minf(_viewport_tamanho.x / 1280.0, _viewport_tamanho.y / 720.0), 0.62, 1.0)
+	var largura := 342.0 * escala_ui
+	var altura := 526.0 * escala_ui
+	var origem := Vector2(centro_mapa.x - raio_mapa * 1.52, centro_mapa.y - altura * 0.50)
+	var painel := Rect2(origem, Vector2(largura, altura))
+	var sombra := StyleBoxFlat.new()
+	sombra.bg_color = Color("#050b0c", 0.96)
+	sombra.border_color = Color("#4a351e")
+	sombra.set_border_width_all(7)
+	sombra.set_corner_radius_all(34)
+	draw_style_box(sombra, painel.grow(5.0 * escala_ui))
+	var moldura := StyleBoxFlat.new()
+	moldura.bg_color = Color("#102b37", 0.98)
+	moldura.border_color = Color("#c59a50")
+	moldura.set_border_width_all(5)
+	moldura.set_corner_radius_all(30)
+	draw_style_box(moldura, painel)
+	var interior := StyleBoxFlat.new()
+	interior.bg_color = Color("#123e59", 0.98)
+	interior.border_color = Color("#e4c47b", 0.88)
+	interior.set_border_width_all(2)
+	interior.set_corner_radius_all(24)
+	draw_style_box(interior, painel.grow(-12.0 * escala_ui))
+	# Arcos concêntricos evocam um astrolábio e acompanham a curva do mapa.
+	var centro_astral := Vector2(origem.x + largura * 0.49, origem.y + altura * 0.39)
+	var raio_astral := minf(largura * 0.43, altura * 0.32)
+	draw_circle(centro_astral, raio_astral + 10.0 * escala_ui, Color("#081b2b", 0.96))
+	draw_circle(centro_astral, raio_astral + 6.0 * escala_ui, Color("#d2ad68"))
+	draw_circle(centro_astral, raio_astral + 3.0 * escala_ui, Color("#1b4260"))
+	draw_circle(centro_astral, raio_astral, Color("#102d49"))
+	for indice in range(36):
+		var angulo := TAU * float(indice) / 36.0
+		var interno := centro_astral + Vector2(cos(angulo), sin(angulo)) * (raio_astral - 2.0 * escala_ui)
+		var externo := centro_astral + Vector2(cos(angulo), sin(angulo)) * (raio_astral + (5.0 if indice % 3 == 0 else 2.0) * escala_ui)
+		draw_line(interno, externo, Color("#e6c77e", 0.82), 1.3 * escala_ui, true)
+	var periodo := str(_contexto_celeste.get("periodo", "dia"))
+	var minutos := _minutos_desde_meia_noite(_contexto_celeste)
+	var noite := periodo == "noite" or periodo == "madrugada" or minutos >= 20.0 * 60.0 or minutos < 5.0 * 60.0
+	var sol := centro_astral + Vector2(-raio_astral * 0.34, raio_astral * 0.22)
+	var lua := centro_astral + Vector2(raio_astral * 0.34, -raio_astral * 0.22)
+	# Os dois astros permanecem no mostrador; o astro do período recebe o brilho.
+	var cor_sol := Color("#fff0a0") if not noite else Color("#a88b53")
+	var cor_lua := Color("#e8f1ff") if noite else Color("#8398ae")
+	draw_circle(sol, 18.0 * escala_ui, Color("#ffbf45", 0.20 if noite else 0.42))
+	draw_circle(sol, 11.0 * escala_ui, cor_sol)
+	draw_circle(sol + Vector2(-3.0, -4.0) * escala_ui, 4.0 * escala_ui, Color("#fff8d0", 0.9))
+	draw_circle(lua, 15.0 * escala_ui, Color("#a9c9ed", 0.18 if not noite else 0.38))
+	draw_circle(lua, 10.0 * escala_ui, cor_lua)
+	draw_circle(lua + Vector2(4.0, -2.0) * escala_ui, 8.0 * escala_ui, Color("#102d49"))
+	for estrela in [Vector2(-0.58, -0.20), Vector2(0.04, -0.66), Vector2(0.62, 0.42), Vector2(-0.12, 0.64)]:
+		var p := centro_astral + Vector2(estrela.x * raio_astral, estrela.y * raio_astral)
+		draw_line(p - Vector2(2.5, 0.0) * escala_ui, p + Vector2(2.5, 0.0) * escala_ui, Color("#f4dfaa", 0.8), 1.0 * escala_ui)
+		draw_line(p - Vector2(0.0, 2.5) * escala_ui, p + Vector2(0.0, 2.5) * escala_ui, Color("#f4dfaa", 0.8), 1.0 * escala_ui)
+	# Placa inferior: somente o horário, sem dia, data ou moeda.
+	var placa_hora := Rect2(origem.x + 24.0 * escala_ui, origem.y + altura - 92.0 * escala_ui, largura - 48.0 * escala_ui, 62.0 * escala_ui)
+	var estilo_hora := StyleBoxFlat.new()
+	estilo_hora.bg_color = Color("#d9b875")
+	estilo_hora.border_color = Color("#70451f")
+	estilo_hora.set_border_width_all(3)
+	estilo_hora.set_corner_radius_all(9)
+	draw_style_box(estilo_hora, placa_hora)
+	var brilho := StyleBoxFlat.new()
+	brilho.bg_color = Color(0, 0, 0, 0)
+	brilho.border_color = Color("#f5dfa4", 0.9)
+	brilho.set_border_width_all(1)
+	brilho.set_corner_radius_all(6)
+	draw_style_box(brilho, placa_hora.grow(-5.0 * escala_ui))
+	var fonte: Font = ThemeDB.fallback_font
+	if fonte:
+		draw_string(fonte, placa_hora.position + Vector2(0.0, 42.0 * escala_ui), _hora_mostrador, HORIZONTAL_ALIGNMENT_CENTER, placa_hora.size.x, int(30.0 * escala_ui), Color("#392315"))
 
 func _obter_textura_terreno_continente(id: String) -> Texture2D:
 	match id:
