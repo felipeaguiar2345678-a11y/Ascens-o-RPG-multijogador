@@ -17,7 +17,7 @@ func _executar() -> void:
 	if not bool(gerenciador.call("aplicar_perfil_visual", 42, {"nome": "Aventureiro Teste", "nivel": 12, "racaId": "humano", "classeId": "espadachim"})):
 		_falhar("O perfil visual público não foi aceito antes do primeiro snapshot.")
 		return
-	var primeiro := CONTRATO.criar_snapshot(Vector3(2.0, 1.5, 3.0), 0.2)
+	var primeiro := CONTRATO.criar_snapshot(Vector3(2.0, 1.5, 3.0), 0.2, Vector3(1.0, 0.5, 2.0))
 	if not bool(gerenciador.call("receber_snapshot", 42, primeiro)):
 		_falhar("O primeiro snapshot 3D válido foi rejeitado.")
 		return
@@ -25,7 +25,7 @@ func _executar() -> void:
 		_falhar("O ator remoto não foi criado.")
 		return
 	await process_frame
-	var segundo := CONTRATO.criar_snapshot(Vector3(4.0, 2.0, 5.0), 0.8)
+	var segundo := CONTRATO.criar_snapshot(Vector3(4.0, 2.0, 5.0), 0.8, Vector3(2.0, 0.25, 1.0))
 	if not bool(gerenciador.call("receber_snapshot", 42, segundo)):
 		_falhar("O segundo snapshot 3D válido foi rejeitado.")
 		return
@@ -34,6 +34,29 @@ func _executar() -> void:
 	var amostras: Array = buffer_registro.get("amostras", [])
 	if amostras.size() < 2:
 		_falhar("O buffer não preservou duas amostras em instantes distintos.")
+		return
+	var primeira_amostra: Dictionary = amostras[0]
+	var segunda_amostra: Dictionary = amostras[1]
+	if not primeira_amostra.has("velocidade") or not segunda_amostra.has("velocidade"):
+		_falhar("O buffer remoto descartou a velocidade 3D dos snapshots.")
+		return
+	if (primeira_amostra["velocidade"] as Vector3).distance_to(Vector3(1.0, 0.5, 2.0)) > 0.0001:
+		_falhar("A velocidade vertical do primeiro snapshot foi perdida.")
+		return
+	if absf(float(primeira_amostra["rotacao"]) - 0.2) > 0.0001 or absf(float(segunda_amostra["rotacao"]) - 0.8) > 0.0001:
+		_falhar("A orientação dos snapshots não foi preservada.")
+		return
+	var meio := gerenciador.call(
+		"_interpolar_posicao_hermite",
+		Vector3(0.0, 1.0, 0.0),
+		Vector3(2.0, 3.0, 0.0),
+		Vector3(0.0, 1.0, 0.0),
+		Vector3(0.0, 1.0, 0.0),
+		1.0,
+		0.5
+	) as Vector3
+	if absf(meio.y - 2.0) > 0.0001 or absf(meio.x - 1.0) > 0.0001:
+		_falhar("A interpolação Hermite não preservou a trajetória espacial intermediária.")
 		return
 	if bool(gerenciador.call("receber_snapshot", 43, {"coordVersion": 2, "x": 1.0, "y": 2.0})):
 		_falhar("Um snapshot legado foi aceito como movimento remoto 3D.")
