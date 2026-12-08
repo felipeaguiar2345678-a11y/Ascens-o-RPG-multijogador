@@ -298,6 +298,18 @@ func _desenhar_relogio_astronomico_integrado(centro_mapa: Vector2, raio_mapa: fl
 	interior.set_border_width_all(2)
 	interior.set_corner_radius_all(24)
 	draw_style_box(interior, painel.grow(-12.0 * escala_ui))
+	# Filetes e gemas de canto fazem o painel parecer uma peça de ourivesaria.
+	var canto_superior := origem + Vector2(largura * 0.5, 13.0 * escala_ui)
+	var canto_inferior := origem + Vector2(largura * 0.5, altura - 13.0 * escala_ui)
+	for ponto_ornamento in [canto_superior, canto_inferior, origem + Vector2(15.0 * escala_ui, altura * 0.5), origem + Vector2(largura - 15.0 * escala_ui, altura * 0.5)]:
+		draw_circle(ponto_ornamento, 7.0 * escala_ui, Color("#56391f"))
+		draw_circle(ponto_ornamento, 4.5 * escala_ui, Color("#e1b965"))
+		draw_circle(ponto_ornamento, 2.0 * escala_ui, Color("#fff0bd"))
+	for lado in [-1.0, 1.0]:
+		var inicio_floral := origem + Vector2(largura * (0.5 + lado * 0.31), altura * 0.79)
+		var fim_floral := inicio_floral + Vector2(lado * 27.0 * escala_ui, -18.0 * escala_ui)
+		draw_line(inicio_floral, fim_floral, Color("#d4aa60", 0.88), 2.0 * escala_ui, true)
+		draw_arc(fim_floral, 8.0 * escala_ui, 0.0, TAU, 20, Color("#e6c47c", 0.88), 1.5 * escala_ui, true)
 	# Arcos concêntricos evocam um astrolábio e acompanham a curva do mapa.
 	var centro_astral := Vector2(origem.x + largura * 0.49, origem.y + altura * 0.39)
 	var raio_astral := minf(largura * 0.43, altura * 0.32)
@@ -321,6 +333,12 @@ func _desenhar_relogio_astronomico_integrado(centro_mapa: Vector2, raio_mapa: fl
 	draw_circle(sol, 18.0 * escala_ui, Color("#ffbf45", 0.20 if noite else 0.42))
 	draw_circle(sol, 11.0 * escala_ui, cor_sol)
 	draw_circle(sol + Vector2(-3.0, -4.0) * escala_ui, 4.0 * escala_ui, Color("#fff8d0", 0.9))
+	# Raios finos em duas camadas para o sol ter o mesmo destaque da referência.
+	for indice_raio in range(16):
+		var angulo_raio := TAU * float(indice_raio) / 16.0
+		var raio_interno := sol + Vector2(cos(angulo_raio), sin(angulo_raio)) * 14.0 * escala_ui
+		var raio_externo := sol + Vector2(cos(angulo_raio), sin(angulo_raio)) * (24.0 if indice_raio % 2 == 0 else 20.0) * escala_ui
+		draw_line(raio_interno, raio_externo, Color("#ffd46f", 0.9 if not noite else 0.48), 2.0 * escala_ui, true)
 	draw_circle(lua, 15.0 * escala_ui, Color("#a9c9ed", 0.18 if not noite else 0.38))
 	draw_circle(lua, 10.0 * escala_ui, cor_lua)
 	draw_circle(lua + Vector2(4.0, -2.0) * escala_ui, 8.0 * escala_ui, Color("#102d49"))
