@@ -218,7 +218,7 @@ static func selecionar_familia(contexto: Dictionary) -> Dictionary:
 		peso_total += peso
 	if candidatos.is_empty() or peso_total <= 0.0:
 		return {}
-	var semente_texto := "%s|%s|%s|%s|%s" % [
+	var semente_texto := "%s|%s|%s|%s|%s|%s" % [
 		str(contexto.get("ecossistemaId", contexto.get("ecosystemId", ""))),
 		str(contexto.get("bioma", contexto.get("biome", ""))),
 		str(contexto.get("habitat", "")),
