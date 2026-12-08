@@ -1,0 +1,93 @@
+extends SceneTree
+## Integra o ator 2D real ao terreno regional: o streaming deve acompanhar
+## deslocamentos do personagem sem alterar sua posição autoritativa.
+
+const PILOTO = preload("res://scenes/prototipo_clareira_25d.tscn")
+const PONTE = preload("res://scripts/ponte_coordenadas_25d.gd")
+
+
+func _initialize() -> void:
+	call_deferred("_executar")
+
+
+func _executar() -> void:
+	var piloto := PILOTO.instantiate()
+	root.add_child(piloto)
+	await process_frame
+	await process_frame
+
+	var ator := Node2D.new()
+	ator.name = "AtorAutoritativoStreamingTeste"
+	ator.global_position = Vector2(1190.0, 1520.0)
+	root.add_child(ator)
+	if not piloto.conectar_ator_jogador_2d(ator):
+		_falhar("Não foi possível conectar o ator autoritativo.", piloto, ator)
+		return
+
+	if not piloto.ativar_mapa_regional_25d(true):
+		_falhar("O terreno regional não foi ativado.", piloto, ator)
+		return
+	await process_frame
+	await process_frame
+
+	var gerenciador := piloto.get_node_or_null("GerenciadorRegioesTerreno25D")
+	if not is_instance_valid(gerenciador):
+		_falhar("A apresentação não criou o gerenciador regional.", piloto, ator)
+		return
+	var regioes: Dictionary = gerenciador.get("_regioes_carregadas")
+	if regioes.size() != 9:
+		_falhar("A janela inicial não carregou as nove regiões esperadas.", piloto, ator)
+		return
+
+	var posicao_inicial := ator.global_position
+	var chave_inicial := _chave_regiao(gerenciador, posicao_inicial)
+	if not regioes.has(chave_inicial):
+		_falhar("A região do personagem não foi carregada.", piloto, ator)
+		return
+
+	# 520 pixels equivalem a mais de uma região no eixo X e forçam
+	# a atualização real do streaming após o personagem cruzar a fronteira.
+	ator.global_position += Vector2(520.0, 0.0)
+	await process_frame
+	await process_frame
+	await process_frame
+
+	regioes = gerenciador.get("_regioes_carregadas")
+	var chave_nova := _chave_regiao(gerenciador, ator.global_position)
+	if regioes.size() != 9 or not regioes.has(chave_nova):
+		_falhar("O streaming não acompanhou o personagem após cruzar a fronteira.", piloto, ator)
+		return
+	if piloto.obter_posicao_mundo_2d_do_avatar().distance_to(ator.global_position) > 0.001:
+		_falhar("A integração alterou ou perdeu a posição 2D autoritativa.", piloto, ator)
+		return
+	if ator.global_position == posicao_inicial:
+		_falhar("O ator de teste não percorreu a distância prevista.", piloto, ator)
+		return
+
+	piloto.ativar_mapa_regional_25d(false)
+	ator.queue_free()
+	piloto.queue_free()
+	await process_frame
+	print("OK: ator autoritativo integrado ao streaming regional 2.5D, nove regiões mantidas e posição 2D preservada.")
+	quit(0)
+
+
+func _chave_regiao(gerenciador: Node, posicao: Vector2) -> Vector2i:
+	var local: Vector3 = PONTE.mundo_2d_para_local_3d(
+		posicao,
+		gerenciador.get("origem_mundo_2d"),
+		gerenciador.get("pixels_por_unidade")
+	)
+	return Vector2i(
+		floori(local.x / float(gerenciador.get("tamanho_regiao_3d"))),
+		floori(local.z / float(gerenciador.get("tamanho_regiao_3d")))
+	)
+
+
+func _falhar(mensagem: String, piloto: Node, ator: Node) -> void:
+	push_error("TESTE STREAMING + ATOR 2.5D: " + mensagem)
+	if is_instance_valid(piloto):
+		piloto.queue_free()
+	if is_instance_valid(ator):
+		ator.queue_free()
+	quit(1)
