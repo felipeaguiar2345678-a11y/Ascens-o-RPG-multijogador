@@ -25,7 +25,7 @@ func _ready() -> void:
 	add_child(jogador)
 	jogador.position = Vector3(0.0, altura + 0.18, 0.0)
 	interacoes.call("definir_jogador", jogador)
-	jogador.interacao_solicitada.connect(interacoes.call.bind("solicitar_interacao"))
+	jogador.interacao_solicitada.connect(_solicitar_interacao)
 	interacoes.connect("pedido_interacao_autoritativo", _repassar_pedido_interacao)
 	camera.current = true
 	_atualizar_camera(1.0)
@@ -36,6 +36,10 @@ func _process(delta: float) -> void:
 		return
 	terreno.call("atualizar_regioes_3d", jogador.global_position)
 	_atualizar_camera(delta)
+
+
+func _solicitar_interacao() -> void:
+	interacoes.call("solicitar_interacao")
 
 
 func _repassar_pedido_interacao(payload: Dictionary) -> void:
