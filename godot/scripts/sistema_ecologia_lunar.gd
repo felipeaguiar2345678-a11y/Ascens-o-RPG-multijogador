@@ -141,6 +141,20 @@ static func _combinar_habilidades_lunares(habilidades_base: Array, evento_id: St
   if not combinadas.has(ataque): combinadas.append(ataque)
  return combinadas
 
+## Efeito secundário exclusivo do golpe-assinatura de cada chefe lunar.
+static func _efeito_impacto_chefe_lunar(evento_id: String) -> String:
+ var efeitos := {
+  "lua_cheia":"sangramento",
+  "superlua":"impacto_tectonico",
+  "lua_azul":"drenar_mana",
+  "aurora_arcana":"desorientacao",
+  "lua_negra":"drenar_mana",
+  "lua_de_sangue":"sangramento",
+  "eclipse":"vulnerabilidade_umbral",
+  "chuva_de_estrelas":"queimadura"
+ }
+ return str(efeitos.get(evento_id, ""))
+
 ## Cada fenômeno ensina o chefe a pressionar uma resposta recorrente do aventureiro.
 static func _perfil_tatico_lunar(evento_id: String, habilidade: String, chefe: bool) -> Dictionary:
  var perfis := {
@@ -201,7 +215,8 @@ static func _criar_padroes_ataque_lunar(habilidades: Array, evento_id: String, c
    "ataqueChefe": chefe,
    "perfilTatico": str(tatico.get("perfilTatico", "pressao")),
    "tagsTaticas": tatico.get("tagsTaticas", []),
-   "estiloChefe": str(tatico.get("estiloChefe", ""))
+   "estiloChefe": str(tatico.get("estiloChefe", "")),
+   "efeitoImpacto": _efeito_impacto_chefe_lunar(evento_id) if chefe and indice == 0 else ""
   })
  return resultado
 
