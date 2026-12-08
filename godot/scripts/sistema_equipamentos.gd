@@ -3,6 +3,7 @@ class_name SistemaEquipamentos
 
 const CatalogoArmasOnePiece = preload("res://scripts/catalogo_armas_one_piece.gd")
 const CatalogoGerados = preload("res://scripts/catalogo_equipamentos_gerados.gd")
+const Durabilidade = preload("res://scripts/sistema_durabilidade_equipamentos.gd")
 
 ## Catálogo inicial de equipamento. IDs são estáveis para persistência e drops.
 ## Nenhum equipamento altera a anatomia racial do avatar.
@@ -191,7 +192,7 @@ static func desequipar(equipamentos: Dictionary, slot: String) -> Dictionary:
 
 ## Calcula atributos derivados sem alterar os atributos-base persistidos.
 ## O servidor deve executar este cálculo antes de aplicar efeitos em combate.
-static func calcular_atributos_efetivos(atributos_base: Dictionary, equipamentos: Dictionary, classe_id: String = "") -> Dictionary:
+static func calcular_atributos_efetivos(atributos_base: Dictionary, equipamentos: Dictionary, classe_id: String = "", durabilidades: Dictionary = {}) -> Dictionary:
 	var efetivos := {
 		"forca": maxi(0, int(atributos_base.get("forca", 5))),
 		"inteligencia": maxi(0, int(atributos_base.get("inteligencia", 5))),
@@ -216,7 +217,7 @@ static func calcular_atributos_efetivos(atributos_base: Dictionary, equipamentos
 				var valor_bonus := int(round(float(bonus[atributo]) * fator_bonus)) if str(item.get("tipo", "")) == "arma" else int(bonus[atributo])
 				efetivos[atributo] = maxi(0, int(efetivos[atributo]) + valor_bonus)
 		defesa_acessorios += int(item.get("bonus", {}).get("defesa", 0))
-	var penalidades := calcular_penalidades(equipamentos, efetivos)
+	var penalidades := calcular_penalidades(equipamentos, efetivos, durabilidades)
 	efetivos["agilidade"] = int(penalidades["agilidade_efetiva"])
 	efetivos["defesaEquipamento"] = int(penalidades["defesa"]) + defesa_acessorios
 	efetivos["pesoEquipamento"] = int(penalidades["peso_total"])
@@ -224,7 +225,7 @@ static func calcular_atributos_efetivos(atributos_base: Dictionary, equipamentos
 	efetivos["velocidadePercentual"] = int(penalidades["velocidade_percentual"])
 	return efetivos
 
-static func calcular_penalidades(equipamentos: Dictionary, atributos: Dictionary) -> Dictionary:
+static func calcular_penalidades(equipamentos: Dictionary, atributos: Dictionary, durabilidades: Dictionary = {}) -> Dictionary:
 	var defesa := 0
 	var peso := 0
 	var forca := int(atributos.get("forca", 5))
@@ -234,7 +235,9 @@ static func calcular_penalidades(equipamentos: Dictionary, atributos: Dictionary
 		var item := obter(str(equipamentos.get(slot, "")))
 		if item.is_empty():
 			continue
-		defesa += int(item.get("defesa", 0))
+		var estado_durabilidade := Durabilidade.obter_estado(durabilidades, slot, str(equipamentos.get(slot, "")))
+		var fator_defesa := Durabilidade.multiplicador_defesa(durabilidades, slot, str(equipamentos.get(slot, "")))
+		defesa += int(floor(float(item.get("defesa", 0)) * fator_defesa))
 		peso += int(item.get("peso", 0))
 		if item.get("tipo") == "armadura":
 			match str(item.get("categoria", "")):
