@@ -42,7 +42,7 @@ func _executar() -> void:
 	if not jogador.has_method("definir_posicao_autoritativa_3d") or not jogador.has_method("criar_snapshot_espacial_3d") or not jogador.has_method("aplicar_snapshot_espacial_3d"):
 		_falhar("O controlador não oferece a API espacial nativa para sincronização 3D.")
 		return
-if not jogador.has_method("configurar_por_perfil") or not jogador.has_method("definir_camera_movimento"):
+	if not jogador.has_method("configurar_por_perfil") or not jogador.has_method("definir_camera_movimento"):
 		_falhar("O personagem 3D não integra atributos do perfil e direção relativa à câmera.")
 		return
 	if not jogador.has_signal("interacao_solicitada") or mundo.get_node_or_null("GerenciadorInteracoes3D") == null:
