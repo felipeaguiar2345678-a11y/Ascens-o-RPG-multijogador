@@ -80,6 +80,25 @@ func _executar() -> void:
 		_falhar("A esquiva não muda a inclinação do tronco.")
 		return
 
+	# A arma altera a biomecânica: armas pesadas exigem arco maior e
+	# deslocamento de pernas; armas rápidas preservam uma guarda compacta.
+	var familia_bisento := PALCO_COMBATE.obter_familia_arma_batalha("murakumogiri")
+	var familia_machado := PALCO_COMBATE.obter_familia_arma_batalha("bruiser_axe")
+	var familia_katana := PALCO_COMBATE.obter_familia_arma_batalha("enma")
+	var familia_arco := PALCO_COMBATE.obter_familia_arma_batalha("arco_teixo")
+	if familia_bisento != "bisento" or familia_machado != "machado" or familia_katana != "espada" or familia_arco != "arco":
+		_falhar("O identificador da arma não foi convertido para sua família biomecânica.")
+		return
+	var pose_peso := PALCO_COMBATE.obter_pose_membros_batalha(1.0, 0.24, 99.0, 0.0, "fisico", false, "bisento")
+	var pose_katana := PALCO_COMBATE.obter_pose_membros_batalha(1.0, 0.24, 99.0, 0.0, "fisico", false, "espada")
+	var pose_arco := PALCO_COMBATE.obter_pose_membros_batalha(1.0, 0.24, 99.0, 0.0, "fisico", false, "arco")
+	if absf(float(pose_peso.get("braco_direito", 0.0))) <= absf(float(pose_katana.get("braco_direito", 0.0))):
+		_falhar("O bisento não exige um arco de golpe mais amplo que a katana.")
+		return
+	if absf(float(pose_arco.get("braco_direito", 0.0))) >= absf(float(pose_katana.get("braco_direito", 0.0))):
+		_falhar("A postura do arco não preserva uma amplitude própria de disparo.")
+		return
+
 	# Golpes e esquivas precisam produzir poses distintas nos quatro membros.
 	var pose_neutra: Dictionary = PALCO_COMBATE.obter_pose_membros_batalha(0.0, 99.0, 99.0, 0.0, "neutro")
 	var pose_golpe: Dictionary = PALCO_COMBATE.obter_pose_membros_batalha(0.0, 0.24, 99.0, 0.0, "neutro")
