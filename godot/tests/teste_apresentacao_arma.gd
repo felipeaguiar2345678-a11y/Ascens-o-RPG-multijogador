@@ -172,7 +172,7 @@ func _executar() -> void:
 	if int((arma.sprite_arma.material as ShaderMaterial).get_shader_parameter("perfil_dano_especial")) != 1:
 		_falhar("A Enma não recebeu suas fissuras de energia próprias.")
 		return
-	arma.configurar("bisento_gura_gura", "frente")
+	arma.configurar("murakumogiri", "frente")
 	if int((arma.sprite_arma.material as ShaderMaterial).get_shader_parameter("perfil_dano_especial")) != 3:
 		_falhar("A Bisento não recebeu suas fissuras de impacto próprias.")
 		return
