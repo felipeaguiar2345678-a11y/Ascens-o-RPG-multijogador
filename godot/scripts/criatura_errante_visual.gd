@@ -47,6 +47,10 @@ var _parte_impacto_especial := ""
 var _animacao_impacto_especial := ""
 var _direcao_impacto_especial := 1.0
 var _eventos_impacto_especial: Dictionary = {}
+var _eventos_quebra_visual: Dictionary = {}
+var _tempo_quebra_visual := 0.0
+var _duracao_quebra_visual := 0.0
+var _direcao_quebra_visual := 1.0
 var _estado_voo_visual := "solo"
 var _altitude_voo_visual := 0.0
 var _ataque_aereo_visual := ""
@@ -217,6 +221,23 @@ func definir_ataque_telegrafado(dados: Dictionary) -> bool:
 		return true
 	_evento_preparacao_ataque = evento
 	_parte_preparacao_ataque = parte
+	queue_redraw()
+	return true
+
+## A queda por ruptura é reproduzida uma vez por evento recebido do estado autoritativo.
+func reagir_a_quebra(configuracao: Dictionary) -> bool:
+	var evento_id := str(configuracao.get("eventoId", "")).strip_edges()
+	if evento_id.is_empty() or _eventos_quebra_visual.has(evento_id) or esta_morta or not _modo_combate_visual:
+		return false
+	_eventos_quebra_visual[evento_id] = true
+	if _eventos_quebra_visual.size() > 64:
+		_eventos_quebra_visual.erase(_eventos_quebra_visual.keys()[0])
+	_duracao_quebra_visual = clampf(float(configuracao.get("duracao", 2.4)), 1.6, 3.6)
+	_tempo_quebra_visual = _duracao_quebra_visual
+	_direcao_quebra_visual = -1.0 if float(configuracao.get("direcao", 1.0)) < 0.0 else 1.0
+	_estado_voo_visual = "atordoado"
+	_estilo_queda_visual = "debatendo_chao"
+	_altitude_voo_visual = 0.0
 	queue_redraw()
 	return true
 
@@ -482,6 +503,7 @@ func _process(delta: float) -> void:
 	_tempo_reacao_anatomica = maxf(0.0, _tempo_reacao_anatomica - delta)
 	_tempo_ataque_autonomo = maxf(0.0, _tempo_ataque_autonomo - delta)
 	_tempo_impacto_especial = maxf(0.0, _tempo_impacto_especial - delta)
+	_tempo_quebra_visual = maxf(0.0, _tempo_quebra_visual - delta)
 	queue_redraw()
 
 ## Registra pegadas temporárias em coordenadas do mundo para que permaneçam no chão enquanto a criatura anda.
@@ -821,6 +843,13 @@ func _draw() -> void:
 		elevacao_voo = 0.0
 	var opacidade_sombra := 0.30 - _altitude_voo_visual * 0.18
 	draw_colored_polygon(PackedVector2Array([Vector2(-8.0 - _altitude_voo_visual * 3.0, 7.0), Vector2(-4.0, 4.0), Vector2(7.0 + _altitude_voo_visual * 3.0, 7.0), Vector2(4.0, 10.0)]), Color(0.02, 0.02, 0.02, opacidade_sombra))
+	if _tempo_quebra_visual > 0.0:
+		var progresso_debate := 1.0 - _tempo_quebra_visual / maxf(0.1, _duracao_quebra_visual)
+		var poeira := clampf(1.0 - progresso_debate / 0.24, 0.0, 1.0)
+		for indice_poeira in range(5):
+			var angulo_poeira := TAU * float(indice_poeira) / 5.0 + _tempo_animacao * 0.6
+			var raio_poeira := 12.0 + sin(_tempo_animacao * 8.0 + float(indice_poeira)) * 2.5
+			draw_circle(Vector2(cos(angulo_poeira) * raio_poeira, 5.0 + sin(angulo_poeira) * 2.0), 1.2 + poeira * 1.8, Color("#b8a17a", 0.42 * poeira))
 	if _estado_voo_visual == "atordoado" and _queda_onda_impacto:
 		var pulso_queda := fposmod(_tempo_animacao * 1.4, 1.0)
 		draw_arc(Vector2.ZERO, 12.0 + pulso_queda * 18.0, 0.0, TAU, 32, Color(0.78, 0.66, 0.48, (1.0 - pulso_queda) * 0.42), 1.6)
@@ -842,7 +871,35 @@ func _draw() -> void:
 		rotacao_aerea = _direcao_impacto_especial * fase_mergulho * 0.24
 	var escala_compressao := 1.0 + impulso_investida * 0.12
 	var rotacao_investida := _direcao_impacto_especial * impulso_investida * 0.035
-	draw_set_transform(Vector2(0.0, -elevacao_voo + sin(_tempo_animacao * 5.0) * 1.4 + oscilacao_passo * 0.55) + Vector2(apoio_assimetrico * 1.1, absf(oscilacao_passo) * 0.35) + deslocamento_reacao * _intensidade_reacao_anatomica + deslocamento_bote + deslocamento_impacto + deslocamento_investida, oscilacao_idle + rotacao_reacao * _intensidade_reacao_anatomica + rotacao_bote + rotacao_impacto + rotacao_investida + rotacao_aerea + apoio_assimetrico * 0.035 + oscilacao_passo * 0.008, Vector2(pulsacao * escala_bote * escala_impacto * escala_compressao * (1.0 + _altitude_voo_visual * 0.10), pulsacao * (2.0 - escala_bote) * escala_impacto))
+	var deslocamento_quebra := Vector2.ZERO
+	var rotacao_quebra := 0.0
+	var escala_x_quebra := 1.0
+	var escala_y_quebra := 1.0
+	if _tempo_quebra_visual > 0.0 and _duracao_quebra_visual > 0.0:
+		var progresso_quebra := 1.0 - _tempo_quebra_visual / _duracao_quebra_visual
+		var fase_queda := clampf(progresso_quebra / 0.20, 0.0, 1.0)
+		var fase_recuperacao := clampf((progresso_quebra - 0.76) / 0.24, 0.0, 1.0)
+		var debate := sin(_tempo_animacao * 15.0) * 0.11 * (1.0 - fase_recuperacao)
+		var familia_quebra := obter_familia_visual()
+		match familia_quebra:
+			"reptil", "aquatico":
+				rotacao_quebra = _direcao_quebra_visual * (0.82 * sin(fase_queda * PI * 0.5) * (1.0 - fase_recuperacao) + debate * 1.4)
+				deslocamento_quebra = Vector2(sin(_tempo_animacao * 13.0) * 2.4, 4.0 * (1.0 - fase_recuperacao))
+			"ave":
+				rotacao_quebra = _direcao_quebra_visual * (0.72 * sin(fase_queda * PI * 0.5) * (1.0 - fase_recuperacao) + debate)
+				deslocamento_quebra = Vector2(sin(_tempo_animacao * 19.0) * 3.0, 4.5 * (1.0 - fase_recuperacao))
+			"inseto":
+				rotacao_quebra = _direcao_quebra_visual * (1.05 * sin(fase_queda * PI * 0.5) * (1.0 - fase_recuperacao) + debate * 1.8)
+				deslocamento_quebra = Vector2(sin(_tempo_animacao * 21.0) * 2.0, 5.0 * (1.0 - fase_recuperacao))
+			"mineral":
+				rotacao_quebra = _direcao_quebra_visual * (0.55 * sin(fase_queda * PI * 0.5) * (1.0 - fase_recuperacao))
+				deslocamento_quebra = Vector2(sin(_tempo_animacao * 8.0) * 1.0, 3.0 * (1.0 - fase_recuperacao))
+			_:
+				rotacao_quebra = _direcao_quebra_visual * (0.92 * sin(fase_queda * PI * 0.5) * (1.0 - fase_recuperacao) + debate)
+				deslocamento_quebra = Vector2(sin(_tempo_animacao * 16.0) * 2.2, 4.8 * (1.0 - fase_recuperacao))
+		escala_x_quebra = 1.0 + 0.09 * (1.0 - fase_recuperacao)
+		escala_y_quebra = 1.0 - 0.24 * (1.0 - fase_recuperacao)
+	draw_set_transform(Vector2(0.0, -elevacao_voo + sin(_tempo_animacao * 5.0) * 1.4 + oscilacao_passo * 0.55) + Vector2(apoio_assimetrico * 1.1, absf(oscilacao_passo) * 0.35) + deslocamento_reacao * _intensidade_reacao_anatomica + deslocamento_bote + deslocamento_impacto + deslocamento_investida + deslocamento_quebra, oscilacao_idle + rotacao_reacao * _intensidade_reacao_anatomica + rotacao_bote + rotacao_impacto + rotacao_investida + rotacao_aerea + apoio_assimetrico * 0.035 + oscilacao_passo * 0.008 + rotacao_quebra, Vector2(pulsacao * escala_bote * escala_impacto * escala_compressao * escala_x_quebra * (1.0 + _altitude_voo_visual * 0.10), pulsacao * (2.0 - escala_bote) * escala_impacto * escala_y_quebra))
 	_desenhar_silhueta_especie(cor)
 	_desenhar_danos_anatomicos()
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
