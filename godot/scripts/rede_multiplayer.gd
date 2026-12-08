@@ -7875,13 +7875,15 @@ func _carregar_grupos_selvagens() -> void:
 			continue
 		_grupos_mundo_cache[id_existente] = grupo_existente
 		total_individuos += vivos_grupo
-	var ecossistemas := REPOSITORIO_CRIATURAS.ECOSSISTEMAS
-	for ecossistema_id in ecossistemas:
+	# Itera o catálogo completo, não apenas a lista histórica de ecossistemas.
+	# Assim, uma espécie de um ecossistema novo não fica invisível ao povoamento.
+	var catalogo_completo := _repositorio_criaturas.listar_todas_as_criaturas_catalogadas()
+	catalogo_completo.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return str(a.get("id", "")) < str(b.get("id", ""))
+	)
+	for criatura in catalogo_completo:
 		if _grupos_mundo_cache.size() >= LIMITE_GRUPOS_MUNDO or total_individuos >= LIMITE_INDIVIDUOS_MUNDO:
 			break
-		for criatura in _repositorio_criaturas.listar_criaturas_do_ecossistema(str(ecossistema_id)):
-			if _grupos_mundo_cache.size() >= LIMITE_GRUPOS_MUNDO or total_individuos >= LIMITE_INDIVIDUOS_MUNDO:
-				break
 			var ecologia: Dictionary = criatura.get("ecologia", {})
 			var populacao: Dictionary = ecologia.get("populacao", {})
 			var territorio: Dictionary = ecologia.get("territorio", {})
@@ -7914,6 +7916,26 @@ func _carregar_grupos_selvagens() -> void:
 					vivos_criados += 1
 			_grupos_mundo_cache[grupo_id] = grupo
 			total_individuos += vivos_criados
+	# A auditoria é deliberadamente após a tentativa de povoamento: distingue
+	# espécies apenas catalogadas das que já têm grupo e indivíduos vivos.
+	var auditoria_fauna := SISTEMA_ALOCACAO_TERRITORIOS_ECOLOGICOS.auditar_cobertura(_repositorio_criaturas, _repositorio_grupos)
+	if bool(auditoria_fauna.get("ok", false)) and not bool(auditoria_fauna.get("completo", false)):
+		push_warning("AUDITORIA FAUNA: catálogo=%d; grupos com indivíduos=%d; vivos=%d; sem configuração=%s; sem território=%s; território inválido=%s; sem grupo=%s; sem indivíduos vivos=%s." % [
+			int(auditoria_fauna.get("especiesCatalogadas", 0)),
+			int(auditoria_fauna.get("especiesComGrupoPopulado", 0)),
+			int(auditoria_fauna.get("individuosVivos", 0)),
+			str(auditoria_fauna.get("semConfiguracaoPopulacional", [])),
+			str(auditoria_fauna.get("semTerritorio", [])),
+			str(auditoria_fauna.get("territorioInvalido", [])),
+			str(auditoria_fauna.get("semGrupoPersistido", [])),
+			str(auditoria_fauna.get("semIndividuosVivos", []))
+		])
+	elif bool(auditoria_fauna.get("ok", false)):
+		print("AUDITORIA FAUNA COMPLETA: %d espécies com grupo populado, %d grupos e %d indivíduos vivos." % [
+			int(auditoria_fauna.get("especiesComGrupoPopulado", 0)),
+			int(auditoria_fauna.get("gruposPersistidos", 0)),
+			int(auditoria_fauna.get("individuosVivos", 0))
+		])
 	_ultima_atualizacao_grupos_ms = Time.get_ticks_msec()
 	_ultima_gravacao_grupos_ms = _ultima_atualizacao_grupos_ms
 
