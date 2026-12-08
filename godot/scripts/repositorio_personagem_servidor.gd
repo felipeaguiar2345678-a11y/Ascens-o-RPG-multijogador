@@ -1575,6 +1575,24 @@ func _snapshot_valido(d: Dictionary) -> bool:
 		var durabilidade_maxima := int(estado_durabilidade.get("maxima", -1))
 		if item_equipado.is_empty() or str(estado_durabilidade.get("itemId", "")) != item_equipado or durabilidade_maxima < 1 or durabilidade_maxima > Durabilidade.DURABILIDADE_MAXIMA or durabilidade_atual < 0 or durabilidade_atual > durabilidade_maxima:
 			return false
+	var instancias_equipadas: Variant = d.get("instanciasEquipamento", {})
+	var historico_instancias: Variant = d.get("durabilidadeInstancias", {})
+	if not (instancias_equipadas is Dictionary) or instancias_equipadas.size() > Durabilidade.SLOTS_DURAVEIS.size() or not (historico_instancias is Dictionary) or historico_instancias.size() > 2000:
+		return false
+	var ids_instancias_ativas: Dictionary = {}
+	for slot_instancia in instancias_equipadas:
+		var instancia_id := str(instancias_equipadas[slot_instancia])
+		if not Durabilidade.SLOTS_DURAVEIS.has(str(slot_instancia)) or str(equipamentos.get(slot_instancia, "")).is_empty() or instancia_id.length() < 8 or instancia_id.length() > 64 or ids_instancias_ativas.has(instancia_id):
+			return false
+		ids_instancias_ativas[instancia_id] = true
+	for instancia_id in historico_instancias:
+		var registro_instancia: Variant = historico_instancias[instancia_id]
+		if not (registro_instancia is Dictionary) or str(registro_instancia.get("instanciaId", "")) != str(instancia_id):
+			return false
+		var atual_instancia := int(registro_instancia.get("atual", -1))
+		var maxima_instancia := int(registro_instancia.get("maxima", -1))
+		if str(registro_instancia.get("itemId", "")).is_empty() or maxima_instancia < 1 or maxima_instancia > Durabilidade.DURABILIDADE_MAXIMA or atual_instancia < 0 or atual_instancia > maxima_instancia:
+			return false
 	if not equipamentos.is_empty():
 		for slot in equipamentos:
 			if not SistemaEquipamentos.SLOTS.has(str(slot)):
