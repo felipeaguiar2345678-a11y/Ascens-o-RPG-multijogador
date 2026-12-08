@@ -69,24 +69,24 @@ func _validar_peso_por_ecossistema() -> void:
 		_falhar("Criatura lunar recebeu peso durante o dia.")
 
 func _validar_populacao_lunar() -> void:
- var populacao = preload("res://scripts/sistema_populacao_criaturas.gd")
- var criatura := {
-  "id":"eclipse_unico",
-  "familiaVisualId":"cosmico",
-  "eventoCelesteExclusivo":"eclipse",
-  "capacidadePopulacionalLunar":0.005,
-  "intervaloRespawnHorasLunar":720.0,
-  "limiteGrupoLunar":1,
-  "ecologiaLunar":{"densidadeMaxima":0.005}
- }
- var config := {"quantidadeInicial":20,"minima":5,"maxima":80,"nascimentosPorDia":4.0,"mortesPorDia":1.0}
- var ajustada: Dictionary = populacao.configurar_por_criatura(config, criatura)
- if ajustada.is_empty() or int(ajustada.maxima) != 1 or int(ajustada.quantidadeInicial) != 1:
-  _falhar("Espécie de Eclipse não recebeu população singular.")
-  return
- var morte := 300000
- if populacao.calcular_proximo_respawn(criatura, morte) != morte + 720 * 3600:
-  _falhar("Respawn lunar não respeitou o ciclo de 30 dias.")
+	var populacao = preload("res://scripts/sistema_populacao_criaturas.gd")
+	var criatura := {
+		"id":"eclipse_unico",
+		"familiaVisualId":"cosmico",
+		"eventoCelesteExclusivo":"eclipse",
+		"capacidadePopulacionalLunar":0.005,
+		"intervaloRespawnHorasLunar":720.0,
+		"limiteGrupoLunar":1,
+		"ecologiaLunar":{"densidadeMaxima":0.005}
+	}
+	var config := {"quantidadeInicial":20,"minima":5,"maxima":80,"nascimentosPorDia":4.0,"mortesPorDia":1.0}
+	var ajustada: Dictionary = populacao.configurar_por_criatura(config, criatura)
+	if ajustada.is_empty() or int(ajustada.maxima) != 1 or int(ajustada.quantidadeInicial) != 1:
+		_falhar("Espécie de Eclipse não recebeu população singular.")
+		return
+	var morte := 300000
+	if populacao.calcular_proximo_respawn(criatura, morte) != morte + 720 * 3600:
+		_falhar("Respawn lunar não respeitou o ciclo de 30 dias.")
 
 func _validar_sorteio_por_noite() -> void:
 	var soma := 0.0
