@@ -105,15 +105,20 @@ func _caixa_botao_mapa() -> Rect2:
 func _desenhar_minimapa() -> void:
 	var centro := _centro_minimapa()
 	var raio := _raio_minimapa()
-	# O mapa fica menor e independente do relógio, liberando espaço para a cena.
-	draw_circle(centro + Vector2(0.0, 2.0), raio + 4.0, Color("#080f0e", 0.58))
-	draw_circle(centro, raio + 2.0, Color("#c2a56d"))
-	draw_circle(centro, raio, COR_OCEANO)
-	_desenhar_oceano_texturizado(centro, raio)
-	_desenhar_geografia(centro, raio, raio / Geometria.RAIO_TERRA, Vector2.ZERO, false)
-	draw_arc(centro, raio - 1.0, 0.0, TAU, 72, Color("#e1cf9e", 0.92), 1.5, true)
+	# Aro em camadas: metal escurecido, latão polido e filete interno de luz.
+	draw_circle(centro + Vector2(0.0, 2.5), raio + 5.5, Color("#050b0c", 0.72))
+	draw_circle(centro, raio + 4.2, Color("#172323"))
+	draw_circle(centro, raio + 3.2, Color("#654b2b"))
+	draw_circle(centro, raio + 2.0, Color("#d4b875"))
+	draw_circle(centro, raio + 0.6, Color("#6d5735"))
+	draw_circle(centro, raio - 0.4, Color("#102b35"))
+	_desenhar_oceano_texturizado(centro, raio - 0.8)
+	_desenhar_geografia(centro, raio - 0.8, (raio - 0.8) / Geometria.RAIO_TERRA, Vector2.ZERO, false)
+	# O aro ornamental e o astro ativo fazem parte da mesma peça cartográfica.
+	_desenhar_aro_minimapa(centro, raio)
+	_desenhar_astro_minimapa(centro, raio)
 	if is_instance_valid(jogador):
-		var pos := _projetar(jogador.global_position, centro, raio / Geometria.RAIO_TERRA, Vector2.ZERO)
+		var pos := _projetar(jogador.global_position, centro, (raio - 0.8) / Geometria.RAIO_TERRA, Vector2.ZERO)
 		draw_circle(pos, 4.0, Color("#fff2c5"))
 		draw_circle(pos, 2.2, Color("#d64c42"))
 		var direcao := _direcao_jogador()
@@ -123,21 +128,72 @@ func _desenhar_minimapa() -> void:
 	for id in jogadores_remotos:
 		var remoto: Node2D = jogadores_remotos[id]
 		if is_instance_valid(remoto):
-			var ponto := _projetar(remoto.global_position, centro, raio / Geometria.RAIO_TERRA, Vector2.ZERO)
+			var ponto := _projetar(remoto.global_position, centro, (raio - 0.8) / Geometria.RAIO_TERRA, Vector2.ZERO)
 			if ponto.distance_to(centro) <= raio - 3.0:
 				draw_circle(ponto, 2.2, Color("#78d7ee"))
 	_desenhar_relogio_compacto()
 	_desenhar_botao_mapa()
 
 
+func _desenhar_aro_minimapa(centro: Vector2, raio: float) -> void:
+	# Filetes concêntricos simulam uma borda metálica chanfrada sem ampliar o HUD.
+	draw_arc(centro, raio + 2.5, 0.0, TAU, 96, Color("#f0d99c", 0.88), 0.8, true)
+	draw_arc(centro, raio - 1.8, 0.0, TAU, 96, Color("#e7d6a8", 0.78), 0.9, true)
+	draw_arc(centro, raio - 3.0, PI * 0.08, PI * 0.92, 48, Color("#5f9b9a", 0.58), 0.8, true)
+	for marca in range(48):
+		var angulo := -PI * 0.5 + TAU * float(marca) / 48.0
+		var principal := marca % 6 == 0
+		var inicio := centro + Vector2(cos(angulo), sin(angulo)) * (raio + 0.8)
+		var fim := centro + Vector2(cos(angulo), sin(angulo)) * (raio + (3.0 if principal else 1.8))
+		draw_line(inicio, fim, Color("#f3dfaa", 0.9 if principal else 0.48), 0.9 if principal else 0.55, true)
+	# Rebites discretos prendem visualmente o aro à moldura.
+	for angulo in [PI * 0.25, PI * 0.75, PI * 1.25, PI * 1.75]:
+		var p := centro + Vector2(cos(angulo), sin(angulo)) * (raio + 1.2)
+		draw_circle(p, 1.35, Color("#5a4025"))
+		draw_circle(p + Vector2(-0.25, -0.25), 0.62, Color("#f4d99a", 0.95))
+
+
+func _desenhar_astro_minimapa(centro: Vector2, raio: float) -> void:
+	# O sol ou a lua fica encaixado no aro superior, como um medalhão funcional.
+	var pos := centro + Vector2(0.0, -raio + 0.4)
+	var periodo := str(_contexto_celeste.get("periodo", "dia"))
+	var minutos := _minutos_desde_meia_noite(_contexto_celeste)
+	var noite := periodo == "noite" or periodo == "madrugada" or minutos >= 20.0 * 60.0 or minutos < 5.0 * 60.0
+	draw_circle(pos, 5.6, Color("#49351f"))
+	draw_circle(pos, 4.8, Color("#d7b978"))
+	draw_circle(pos, 3.9, Color("#152c35"))
+	if noite:
+		draw_circle(pos + Vector2(-0.15, 0.1), 2.55, Color("#e5efff"))
+		draw_circle(pos + Vector2(1.15, -0.8), 2.35, Color("#152c35"))
+	else:
+		draw_circle(pos, 1.9, Color("#ffe08a"))
+		for indice in range(8):
+			var angulo := TAU * float(indice) / 8.0
+			var a := pos + Vector2(cos(angulo), sin(angulo)) * 2.65
+			var b := pos + Vector2(cos(angulo), sin(angulo)) * 3.45
+			draw_line(a, b, Color("#ffe6a0"), 0.7, true)
+
+
 func _desenhar_relogio_compacto() -> void:
 	var caixa := _caixa_relogio_compacto()
+	var sombra := StyleBoxFlat.new()
+	sombra.bg_color = Color("#080f0e", 0.72)
+	sombra.border_color = Color("#4b3821")
+	sombra.set_border_width_all(2)
+	sombra.set_corner_radius_all(9)
+	draw_style_box(sombra, caixa.grow(1.5))
 	var estilo := StyleBoxFlat.new()
-	estilo.bg_color = Color("#18231f", 0.94)
-	estilo.border_color = Color("#9a8050", 0.88)
+	estilo.bg_color = Color("#182b2a", 0.97)
+	estilo.border_color = Color("#c5a568", 0.96)
 	estilo.set_border_width_all(1)
 	estilo.set_corner_radius_all(8)
 	draw_style_box(estilo, caixa)
+	var filete := StyleBoxFlat.new()
+	filete.bg_color = Color(0, 0, 0, 0)
+	filete.border_color = Color("#f0dba8", 0.42)
+	filete.set_border_width_all(1)
+	filete.set_corner_radius_all(6)
+	draw_style_box(filete, caixa.grow(-3.0))
 	var centro := caixa.position + Vector2(12.0, caixa.size.y * 0.5)
 	var cor := Color("#d9bd7c")
 	var periodo := str(_contexto_celeste.get("periodo", "dia"))
