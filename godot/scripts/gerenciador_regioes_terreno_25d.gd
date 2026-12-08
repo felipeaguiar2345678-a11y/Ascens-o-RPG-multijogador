@@ -76,8 +76,15 @@ func _atualizar_vento_regional() -> void:
 	# Registros de regiões descarregadas são descartados sem manter referências órfãs.
 	for indice in range(_vegetacao_vento.size() - 1, -1, -1):
 		var registro: Dictionary = _vegetacao_vento[indice]
-		var pivo := registro.get("pivo") as Node3D
-		if not is_instance_valid(pivo):
+		# Verifica a referência Variant antes do cast: regiões descarregadas
+		# podem liberar o pivô entre dois frames, e converter um objeto liberado
+		# para Node3D já gera erro no Godot.
+		var pivo_bruto: Variant = registro.get("pivo")
+		if not is_instance_valid(pivo_bruto):
+			_vegetacao_vento.remove_at(indice)
+			continue
+		var pivo := pivo_bruto as Node3D
+		if pivo == null:
 			_vegetacao_vento.remove_at(indice)
 			continue
 		var x := float(registro.get("x", 0.0))
