@@ -69,8 +69,23 @@ func _solicitar_interacao() -> void:
 
 
 func _repassar_pedido_interacao(payload: Dictionary) -> void:
-	# A cena encaminha o pedido ao adaptador de rede; não concede recompensa local.
-	pedido_interacao_autoritativo.emit(payload)
+	# Encaminha apenas IDs persistentes para os validadores que já existem no servidor.
+	# Nenhum diálogo, item, dano ou recompensa é concedido pelo cliente.
+	var entidade: Dictionary = payload.get("entity", {})
+	var id := str(entidade.get("entityId", ""))
+	if id.is_empty():
+		return
+	match str(entidade.get("entityType", "")):
+		"recurso":
+			RedeMultiplayer.solicitar_coleta_recurso(id)
+		"criatura":
+			RedeMultiplayer.solicitar_interacao_criatura(id)
+		"npc":
+			RedeMultiplayer.solicitar_dados_missoes_npc(id)
+		"estabelecimento":
+			RedeMultiplayer.solicitar_entrar_estabelecimento(id)
+		_:
+			pedido_interacao_autoritativo.emit(payload)
 
 
 func _atualizar_camera(delta: float) -> void:
