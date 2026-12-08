@@ -55,6 +55,31 @@ func _executar() -> void:
 		_falhar("O impacto crítico não produz reação visual mais intensa.")
 		return
 
+	# A leitura traseira usa coluna, ombros e cabeça como linguagem principal:
+	# impactos críticos precisam comprimir/inclinar mais; ataques e Supremas
+	# preparam o eixo corporal, e esquivas deslocam o centro de equilíbrio.
+	var costas_neutras: Dictionary = PALCO_COMBATE.obter_pose_costas_batalha(1.0, 0.0, "inimigo", "fisico")
+	var costas_impacto: Dictionary = PALCO_COMBATE.obter_pose_costas_batalha(1.0, 0.8, "heroi", "fisico")
+	var costas_critico: Dictionary = PALCO_COMBATE.obter_pose_costas_batalha(1.0, 0.8, "heroi", "critico")
+	var costas_ataque: Dictionary = PALCO_COMBATE.obter_pose_costas_batalha(1.0, 0.0, "inimigo", "fisico", 0.24)
+	var costas_suprema: Dictionary = PALCO_COMBATE.obter_pose_costas_batalha(1.0, 0.0, "inimigo", "fisico", 99.0, 0.42)
+	var costas_esquiva: Dictionary = PALCO_COMBATE.obter_pose_costas_batalha(1.0, 0.0, "heroi", "esquiva")
+	if is_equal_approx(float(costas_neutras.get("inclinacao_tronco", 0.0)), float(costas_impacto.get("inclinacao_tronco", 0.0))):
+		_falhar("O tronco traseiro não inclina ao receber dano.")
+		return
+	if float(costas_critico.get("recuo", 0.0)) <= float(costas_impacto.get("recuo", 0.0)):
+		_falhar("O impacto crítico não amplia o recuo corporal traseiro.")
+		return
+	if costas_neutras.get("ombros", Vector2.ZERO) == costas_ataque.get("ombros", Vector2.ZERO):
+		_falhar("A preparação do golpe não altera a linha dos ombros.")
+		return
+	if costas_neutras.get("cabeca", Vector2.ZERO) == costas_suprema.get("cabeca", Vector2.ZERO):
+		_falhar("A Suprema não prepara a cabeça e o eixo superior do personagem.")
+		return
+	if is_equal_approx(float(costas_neutras.get("inclinacao_tronco", 0.0)), float(costas_esquiva.get("inclinacao_tronco", 0.0))):
+		_falhar("A esquiva não muda a inclinação do tronco.")
+		return
+
 	# Golpes e esquivas precisam produzir poses distintas nos quatro membros.
 	var pose_neutra: Dictionary = PALCO_COMBATE.obter_pose_membros_batalha(0.0, 99.0, 99.0, 0.0, "neutro")
 	var pose_golpe: Dictionary = PALCO_COMBATE.obter_pose_membros_batalha(0.0, 0.24, 99.0, 0.0, "neutro")
