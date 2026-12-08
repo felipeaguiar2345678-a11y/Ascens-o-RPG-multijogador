@@ -108,10 +108,31 @@ func registrar_jogador_remoto_2d(id_jogador: String, ator: Node2D, perfil: Dicti
 	var id := id_jogador.strip_edges()
 	if id.is_empty() or not is_instance_valid(ator):
 		return false
-	_jogadores_remotos_pendentes[id] = {"origem_id": ator.get_instance_id(), "perfil": perfil.duplicate(true)}
+	var origem_id := ator.get_instance_id()
+	_jogadores_remotos_pendentes[id] = {"origem_id": origem_id, "perfil": perfil.duplicate(true)}
+	# A remoção é acionada pela própria origem; o ID evita que a saída de
+	# uma conexão antiga apague o registro de uma reconexão mais recente.
+	ator.tree_exiting.connect(_ao_sair_origem_jogador_remoto.bind(id, origem_id), CONNECT_ONE_SHOT)
 	if not is_instance_valid(piloto):
 		return true
 	return bool(piloto.call("registrar_jogador_remoto_2d", id, ator, perfil))
+
+
+func _ao_sair_origem_jogador_remoto(id_jogador: String, origem_id: int) -> void:
+	var registro: Dictionary = _jogadores_remotos_pendentes.get(id_jogador, {})
+	if int(registro.get("origem_id", 0)) != origem_id:
+		return
+	_jogadores_remotos_pendentes.erase(id_jogador)
+	if is_instance_valid(piloto):
+		piloto.call("remover_jogador_remoto_2d", id_jogador)
+
+
+func _ao_sair_origem_criatura(id_criatura: String, origem_id: int) -> void:
+	if int(_criaturas_persistentes_pendentes.get(id_criatura, 0)) != origem_id:
+		return
+	_criaturas_persistentes_pendentes.erase(id_criatura)
+	if is_instance_valid(piloto):
+		piloto.call("remover_criatura_persistente_2d", id_criatura)
 
 
 func atualizar_perfil_jogador_remoto_2d(id_jogador: String, perfil: Dictionary) -> bool:
@@ -139,7 +160,9 @@ func registrar_criatura_persistente_2d(id_criatura: String, origem: Node2D) -> b
 	var id := id_criatura.strip_edges()
 	if id.is_empty() or not is_instance_valid(origem):
 		return false
-	_criaturas_persistentes_pendentes[id] = origem.get_instance_id()
+	var origem_id := origem.get_instance_id()
+	_criaturas_persistentes_pendentes[id] = origem_id
+	origem.tree_exiting.connect(_ao_sair_origem_criatura.bind(id, origem_id), CONNECT_ONE_SHOT)
 	if not is_instance_valid(piloto):
 		return true
 	return bool(piloto.call("registrar_criatura_persistente_2d", id, origem))
