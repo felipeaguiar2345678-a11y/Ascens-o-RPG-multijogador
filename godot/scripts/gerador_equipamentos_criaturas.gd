@@ -18,7 +18,7 @@ const ESTILOS_FAMILIA := {
 	"golem":{"material":"placas pétreas e cristais","prefixo":"Titânico","silhueta":"pedra_articulada","detalhes":["lajes minerais","veios cristalinos","núcleo exposto"]},
 	"vegetal":{"material":"madeira viva e fibras vegetais","prefixo":"Silvestre","silhueta":"organica","detalhes":["raízes trançadas","folhas reforçadas","espinhos"]},
 	"abissal":{"material":"quitina abissal e pérolas","prefixo":"Abissal","silhueta":"organica_marinha","detalhes":["barbatanas","pérolas","tentáculos"]},
-	"ossuario":{"material":"osso ancestral e essência nec ró tica","prefixo":"Ossuário","silhueta":"ossatura","detalhes":["ossos encaixados","marfim escurecido","runas funerárias"]}
+	"ossuario":{"material":"osso ancestral e essência necrótica","prefixo":"Ossuário","silhueta":"ossatura","detalhes":["ossos encaixados","marfim escurecido","runas funerárias"]}
 }
 
 const ELEMENTOS := {
