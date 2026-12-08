@@ -2417,6 +2417,7 @@ func _enviar_estado_global_inicial(peer_id: int) -> void:
 	var agora_eventos_unix := int(Time.get_unix_time_from_system())
 	var eventos_ativos_iniciais := SISTEMA_EVENTOS_MUNDO.criar_snapshot_inicial(_eventos_mundo_payload, agora_eventos_unix)
 	rpc_id(peer_id, "_receber_eventos_mundo", eventos_ativos_iniciais)
+	rpc_id(peer_id, "_receber_ecologia_lunar_global", _estado_descobertas_lunares.duplicate(true))
 	if _estado_serpente_mundo.is_empty():
 		_estado_serpente_mundo = SISTEMA_SERPENTE_MUNDO.criar_estado()
 	# O primeiro snapshot também precisa cumprir o contrato de revisão do cliente.
@@ -9290,12 +9291,17 @@ func concluir_combate_e_conceder_drops(peer_id: int, criatura: Dictionary, conte
 		var ovo := SistemaDrops.criar_entrada_ovo(criatura)
 		if not ovo.is_empty():
 			tabela.append(ovo)
-	return await concluir_atividade_e_conceder_recompensas(
+	var resultados: Array = await concluir_atividade_e_conceder_recompensas(
 		peer_id,
 		str(criatura.get("id", "")),
 		tabela,
 		contexto
 	)
+	if not resultados.is_empty() and str(criatura.get("categoria", "")) in ["criatura_lunar", "chefe_mundial"]:
+		await registrar_descoberta_lunar(peer_id, str(criatura.get("id", "")), int(_contexto_celeste_atual.get("dia", 1)))
+		if bool(criatura.get("chefeMundial", false)):
+			await atualizar_chefe_lunar_global(str(criatura.get("estadoChefeGlobalId", criatura.get("id", ""))), "derrotado", peer_id)
+	return resultados
 
 
 ## Deriva os atributos de movimento no servidor a partir do perfil e do equipamento salvo.
