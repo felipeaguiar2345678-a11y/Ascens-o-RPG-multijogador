@@ -141,7 +141,9 @@ func _processar_snapshot_autoritativo_pendente() -> void:
 	var rotacao_autoritativa := float(leitura.get("rotacao_y", rotation.y))
 	rotation.y = lerp_angle(rotation.y, rotacao_autoritativa, clampf(fator_correcao_rotacao, 0.01, 1.0))
 	var velocidade_autoritativa: Vector3 = leitura.get("velocidade", velocity)
-	velocity = velocity.lerp(velocidade_autoritativa, clampf(fator_correcao_velocidade, 0.01, 1.0))
+	# X/Z continuam sob o controlador de movimento local; só reconciliamos a componente vertical.
+	# Isso evita que um eco de rede antigo anule a entrada atual do joystick.
+	velocity.y = lerpf(velocity.y, velocidade_autoritativa.y, clampf(fator_correcao_velocidade, 0.01, 1.0))
 
 
 func desconectar_rede_multiplayer() -> void:
