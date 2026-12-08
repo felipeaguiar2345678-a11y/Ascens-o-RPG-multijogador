@@ -183,6 +183,22 @@ func _validar_barra_de_quebra() -> void:
 	var impossivel := COMBATE._iniciar_barra_quebra({"id":"suprema_inevitavel","naoInterrompivel":true}, chefe)
 	if int(impossivel.get("barraQuebraMaxima", -1)) != 0:
 		_falhar("Ataque marcado como não interrompível recebeu barra de ruptura.")
+	var chefe_multiturno := chefe.duplicate(true)
+	chefe_multiturno.erase("ataqueEspecialPreparando")
+	var especial_longo := {"id":"suprema_lunar","nome":"Suprema Lunar","multiplicador":2.5,"preparando":true,"resistenciaQuebra":150,"turnosCarga":2}
+	chefe_multiturno["ataqueEspecialPreparando"] = COMBATE._iniciar_barra_quebra(especial_longo, chefe_multiturno)
+	var primeiro_avanco: Dictionary = COMBATE._obter_ataque_especial_para_impacto(chefe_multiturno, historico)
+	if not bool(primeiro_avanco.get("preparando", false)) or int(chefe_multiturno["ataqueEspecialPreparando"].get("turnosCargaRestantes", 0)) != 1:
+		_falhar("Ataque de dois turnos não manteve a preparação durante a primeira rodada.")
+		return
+	var barra_preservada := int(chefe_multiturno["ataqueEspecialPreparando"].get("barraQuebraAtual", 0))
+	if barra_preservada != int(chefe_multiturno["ataqueEspecialPreparando"].get("barraQuebraMaxima", -1)):
+		_falhar("A barra de ruptura foi reiniciada durante a carga prolongada.")
+		return
+	var segunda_resolucao: Dictionary = COMBATE._obter_ataque_especial_para_impacto(chefe_multiturno, historico)
+	if bool(segunda_resolucao.get("preparando", false)) or str(segunda_resolucao.get("id", "")) != "suprema_lunar" or chefe_multiturno.has("ataqueEspecialPreparando"):
+		_falhar("Ataque de dois turnos não foi liberado ao fim da carga.")
+		return
 
 func _falhar(mensagem: String) -> void:
 	push_error("TESTE DE COMBATE LUNAR: "+mensagem)
