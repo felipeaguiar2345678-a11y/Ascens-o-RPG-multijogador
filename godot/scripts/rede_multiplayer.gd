@@ -257,6 +257,9 @@ var _ultimo_dia_celeste: int = -1
 var _ultimo_envio_relogio_ms := 0
 var _contexto_celeste_atual: Dictionary = {}
 var _contexto_celeste_publico_cache: Dictionary = {}
+## Âncora de tempo do servidor convertida para o relógio monotônico local.
+var _relogio_servidor_unix_ms_referencia: int = 0
+var _relogio_servidor_ticks_ms_referencia: int = 0
 var _estado_serpente_mundo: Dictionary = {}
 var _eventos_mundo_payload: Dictionary = SISTEMA_EVENTOS_MUNDO.criar_documento()
 var _revisao_eventos_mundo_remota := 0
@@ -8867,6 +8870,9 @@ func _atualizar_ciclo_celeste_autoritativo() -> void:
 	var agora_ms := Time.get_ticks_msec()
 	if agora_ms - _ultimo_envio_relogio_ms >= 1000:
 		_ultimo_envio_relogio_ms = agora_ms
+		contexto["servidorUnixMs"] = int(Time.get_unix_time_from_system() * 1000.0)
+		_contexto_celeste_atual = contexto.duplicate(true)
+		_contexto_celeste_publico_cache = contexto.duplicate(true)
 		rpc("_receber_relogio_mundo", contexto)
 		relogio_mundo_atualizado.emit(contexto.duplicate(true))
 
@@ -9145,6 +9151,7 @@ func _obter_contexto_celeste_servidor() -> Dictionary:
 	var contexto := SISTEMA_CICLO_NOTURNO.criar_contexto_por_tempo_unix(agora_unix, _semente_mundo_celeste)
 	contexto["mundoId"] = SISTEMA_SALAS.ID_MUNDO_COMPARTILHADO
 	contexto["escopo"] = "global"
+	contexto["servidorUnixMs"] = int(Time.get_unix_time_from_system() * 1000.0)
 	return contexto
 
 ## A semente não muda quando o processo reinicia: os fenômenos previstos para cada dia permanecem iguais.
@@ -9294,8 +9301,31 @@ func _contexto_relogio_global_valido(contexto: Dictionary) -> bool:
 func _receber_relogio_mundo(contexto: Dictionary) -> void:
 	if not _contexto_relogio_global_valido(contexto):
 		return
+	var referencia_servidor := int(contexto.get("servidorUnixMs", 0))
+	if referencia_servidor > 0:
+		_relogio_servidor_unix_ms_referencia = referencia_servidor
+		_relogio_servidor_ticks_ms_referencia = Time.get_ticks_msec()
 	_contexto_celeste_publico_cache = contexto.duplicate(true)
 	relogio_mundo_atualizado.emit(_contexto_celeste_publico_cache.duplicate(true))
+
+## Retorna o horário estimado do servidor usando tempo monotônico após a sincronização.
+## Não depende de ajustes manuais no relógio civil do aparelho cliente.
+func obter_tempo_servidor_unix_ms() -> int:
+	if multiplayer.multiplayer_peer != null and multiplayer.is_server():
+		return int(Time.get_unix_time_from_system() * 1000.0)
+	if _relogio_servidor_unix_ms_referencia <= 0:
+		return 0
+	var decorrido_monotonico := maxi(0, Time.get_ticks_msec() - _relogio_servidor_ticks_ms_referencia)
+	return _relogio_servidor_unix_ms_referencia + decorrido_monotonico
+
+## -1 indica que ainda não existe uma âncora válida; zero significa evento recém-criado.
+func calcular_tempo_decorrido_evento_servidor_ms(instante_evento_unix_ms: int) -> int:
+	if instante_evento_unix_ms <= 0:
+		return -1
+	var agora_servidor := obter_tempo_servidor_unix_ms()
+	if agora_servidor <= 0:
+		return -1
+	return maxi(0, agora_servidor - instante_evento_unix_ms)
 
 func obter_contexto_celeste_publico() -> Dictionary:
 	if not _contexto_celeste_publico_cache.is_empty():
