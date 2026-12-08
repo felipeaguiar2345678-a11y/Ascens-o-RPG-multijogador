@@ -5,6 +5,7 @@ extends Node3D
 const CENA_JOGADOR: PackedScene = preload("res://scenes/jogador_exploracao_25d.tscn")
 
 signal pedido_interacao_autoritativo(payload: Dictionary)
+signal snapshot_jogador_3d_pronto(snapshot: Dictionary)
 
 @onready var terreno: Node3D = $GerenciadorRegioesTerreno25D
 @onready var camera: Camera3D = $Camera3D
@@ -24,6 +25,11 @@ func _ready() -> void:
 	jogador.name = "Jogador3D"
 	add_child(jogador)
 	jogador.position = Vector3(0.0, altura + 0.18, 0.0)
+	jogador.call("definir_camera_movimento", camera)
+	if not RedeMultiplayer.perfil_personagem_atual.is_empty():
+		jogador.call("configurar_por_perfil", RedeMultiplayer.perfil_personagem_atual)
+	RedeMultiplayer.perfil_personagem_recebido.connect(_configurar_perfil_jogador)
+	jogador.connect("snapshot_espacial_produzido", _repassar_snapshot_jogador)
 	interacoes.call("definir_jogador", jogador)
 	jogador.interacao_solicitada.connect(_solicitar_interacao)
 	interacoes.connect("pedido_interacao_autoritativo", _repassar_pedido_interacao)
@@ -36,6 +42,15 @@ func _process(delta: float) -> void:
 		return
 	terreno.call("atualizar_regioes_3d", jogador.global_position)
 	_atualizar_camera(delta)
+
+
+func _configurar_perfil_jogador(perfil: Dictionary) -> void:
+	if is_instance_valid(jogador):
+		jogador.call("configurar_por_perfil", perfil)
+
+
+func _repassar_snapshot_jogador(snapshot: Dictionary) -> void:
+	snapshot_jogador_3d_pronto.emit(snapshot)
 
 
 func _solicitar_interacao() -> void:
