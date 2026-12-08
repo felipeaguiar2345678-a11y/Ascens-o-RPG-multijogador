@@ -16,6 +16,92 @@ const SistemaMoedas = preload("res://scripts/sistema_moedas.gd")
 const SistemaOficina = preload("res://scripts/sistema_oficina.gd")
 const SistemaLojaAurelia = preload("res://scripts/sistema_loja_aurelia.gd")
 
+## IDs de instância são opacos, únicos por cópia física e nunca derivados apenas do itemId.
+func _gerar_id_instancia_equipamento(uid: String, item_id: String) -> String:
+	var hash := HashingContext.new()
+	hash.start(HashingContext.HASH_SHA256)
+	hash.update(("%s|%s|%s|%s" % [uid, item_id, str(Time.get_ticks_usec()), str(randi())]).to_utf8_buffer())
+	return "eq_" + hash.finish().hex_encode().substr(0, 24)
+
+## Migra pilhas antigas de equipamentos para cópias físicas independentes.
+func _normalizar_instancias_inventario(uid: String, inventario_recebido: Array) -> Array:
+	var resultado: Array = []
+	var ids_usados: Dictionary = {}
+	for bruto in inventario_recebido:
+		if not (bruto is Dictionary):
+			continue
+		var item: Dictionary = bruto.duplicate(true)
+		var item_id := str(item.get("itemId", ""))
+		var definicao := SistemaEquipamentos.obter(item_id)
+		if definicao.is_empty():
+			resultado.append(item)
+			continue
+		var quantidade := clampi(int(item.get("quantidade", 1)), 1, 999)
+		for indice in range(quantidade):
+			var copia := item.duplicate(true)
+			var instancia_id := str(copia.get("instanciaId", ""))
+			if instancia_id.is_empty() or ids_usados.has(instancia_id):
+				instancia_id = _gerar_id_instancia_equipamento(uid, item_id)
+			ids_usados[instancia_id] = true
+			copia["instanciaId"] = instancia_id
+			copia["quantidade"] = 1
+			resultado.append(copia)
+	return resultado
+
+## Garante que cada slot ativo aponta para uma cópia física distinta.
+func _normalizar_instancias_equipadas(uid: String, perfil: Dictionary) -> void:
+	var inventario := _normalizar_instancias_inventario(uid, perfil.get("inventario", []))
+	var equipamentos: Dictionary = perfil.get("equipamentos", {})
+	var instancias: Dictionary = perfil.get("instanciasEquipamento", {}).duplicate(true)
+	var usadas: Dictionary = {}
+	for slot in Durabilidade.SLOTS_DURAVEIS:
+		var item_id := str(equipamentos.get(slot, ""))
+		if item_id.is_empty():
+			instancias.erase(slot)
+			continue
+		var atual_id := str(instancias.get(slot, ""))
+		var encontrada := false
+		if not atual_id.is_empty():
+			for item in inventario:
+				if str(item.get("instanciaId", "")) == atual_id and str(item.get("itemId", "")) == item_id and not usadas.has(atual_id):
+					encontrada = true
+					break
+		if not encontrada:
+			atual_id = ""
+			for item in inventario:
+				var candidato := str(item.get("instanciaId", ""))
+				if str(item.get("itemId", "")) == item_id and not usadas.has(candidato):
+					atual_id = candidato
+					encontrada = true
+					break
+		if not encontrada:
+			atual_id = _gerar_id_instancia_equipamento(uid, item_id)
+			inventario.append({"itemId":item_id,"nome":str(SistemaEquipamentos.obter(item_id).get("nome", item_id)),"categoria":"equipamento","raridade":"comum","quantidade":1,"instanciaId":atual_id})
+		instancias[slot] = atual_id
+		usadas[atual_id] = true
+	var historico: Dictionary = perfil.get("durabilidadeInstancias", {}).duplicate(true)
+	for slot in Durabilidade.SLOTS_DURAVEIS:
+		var item_id := str(equipamentos.get(slot, ""))
+		var instancia_id := str(instancias.get(slot, ""))
+		if item_id.is_empty() or instancia_id.is_empty():
+			continue
+		if not historico.has(instancia_id):
+			var legado := perfil.get("durabilidadeEquipamentos", {}).get(slot, {})
+			var durabilidade := int(legado.get("atual", 100)) if legado is Dictionary and str(legado.get("itemId", "")) == item_id else 100
+			historico[instancia_id] = {"instanciaId":instancia_id,"itemId":item_id,"atual":clampi(durabilidade, 0, 100),"maxima":100}
+		var registro: Dictionary = historico[instancia_id].duplicate(true)
+		registro["instanciaId"] = instancia_id
+		registro["itemId"] = item_id
+		historico[instancia_id] = registro
+	perfil["inventario"] = inventario
+	perfil["instanciasEquipamento"] = instancias
+	perfil["durabilidadeInstancias"] = historico
+	perfil["durabilidadeEquipamentos"] = Durabilidade.normalizar(perfil.get("durabilidadeEquipamentos", {}), equipamentos, instancias)
+	for slot in Durabilidade.SLOTS_DURAVEIS:
+		var instancia_id := str(instancias.get(slot, ""))
+		if not instancia_id.is_empty() and historico.has(instancia_id):
+			perfil["durabilidadeEquipamentos"][slot] = historico[instancia_id].duplicate(true)
+
 ## Chave opaca e estável por conta. O UID nunca aparece no nome do documento D1.
 static func chave_documento_global(uid: String) -> String:
 	if uid.is_empty() or uid.length() > 128 or not uid.is_valid_filename():
@@ -105,6 +191,8 @@ func carregar_ou_criar(uid: String) -> Dictionary:
 		"derrotasCooperativasProcessadas": [],
 		"maestriaArmas": {},
 		"durabilidadeEquipamentos": {},
+		"instanciasEquipamento": {},
+		"durabilidadeInstancias": {},
 		"equipamentos": {"mao_principal":"","mao_secundaria":"","cabeca":"","torso":"","pernas":"","maos":"","pes":"","costas":"","anel":"","colar":"","bracelete":"","cinto":""},
 		"sexo": "", "racaId": "", "classeId": "", "afinidadesFisicas": [], "afinidadesMagicas": [], "anatomiaRacial": {},
 		"revisaoServidor": 1
@@ -248,7 +336,7 @@ func salvar(uid: String, snapshot: Dictionary) -> bool:
 	# Somente campos conhecidos são persistidos; a revisão é controlada aqui.
 	var revisao := revisao_atual + 1
 	var salvo := atual.duplicate(true)
-	for chave in ["nome", "personagemCriado", "sexo", "racaId", "racaNome", "classeId", "classeNome", "descricaoRaca", "descricaoClasse", "afinidadesFisicas", "afinidadesMagicas", "anatomiaRacial", "nivel", "experiencia", "vida", "vidaMaxima", "mana", "manaMaxima", "forca", "inteligencia", "agilidade", "vitalidade", "espirito", "pontoMundoId", "x", "y", "pontoRenascimentoId", "xRenascimento", "yRenascimento", "aparenciaId", "inventario", "coletaRecursos", "moedas", "missoes", "missoesConcluidas", "equipamentos", "durabilidadeEquipamentos", "habilidades", "habilidadeInicialId", "habilidadesIniciaisGeradas", "invocacoes", "invocacaoInicialId", "invocacaoAtivaId", "invocacaoInicialGerada", "tentativasDomesticacao", "encontrosRecompensados", "derrotasCooperativasProcessadas", "maestriaArmas"]:
+	for chave in ["nome", "personagemCriado", "sexo", "racaId", "racaNome", "classeId", "classeNome", "descricaoRaca", "descricaoClasse", "afinidadesFisicas", "afinidadesMagicas", "anatomiaRacial", "nivel", "experiencia", "vida", "vidaMaxima", "mana", "manaMaxima", "forca", "inteligencia", "agilidade", "vitalidade", "espirito", "pontoMundoId", "x", "y", "pontoRenascimentoId", "xRenascimento", "yRenascimento", "aparenciaId", "inventario", "coletaRecursos", "moedas", "missoes", "missoesConcluidas", "equipamentos", "durabilidadeEquipamentos", "instanciasEquipamento", "durabilidadeInstancias", "habilidades", "habilidadeInicialId", "habilidadesIniciaisGeradas", "invocacoes", "invocacaoInicialId", "invocacaoAtivaId", "invocacaoInicialGerada", "tentativasDomesticacao", "encontrosRecompensados", "derrotasCooperativasProcessadas", "maestriaArmas"]:
 		if snapshot.has(chave):
 			salvo[chave] = snapshot[chave]
 	salvo["uid"] = uid
@@ -868,22 +956,35 @@ func equipar_item(uid: String, item_id: String) -> Dictionary:
 	var perfil := carregar_ou_criar(uid)
 	if perfil.is_empty() or not bool(perfil.get("personagemCriado", false)):
 		return {"ok":false,"erro":"Personagem não encontrado."}
-	var possui := false
-	for item in perfil.get("inventario", []):
-		if str(item.get("itemId", "")) == item_id and int(item.get("quantidade", 0)) > 0:
-			possui = true
-			break
-	if not possui:
-		return {"ok":false,"erro":"Esse item não está no inventário."}
+	_normalizar_instancias_equipadas(uid, perfil)
 	var equipamentos: Dictionary = perfil.get("equipamentos", {})
 	var resultado := SistemaEquipamentos.equipar(equipamentos, item_id, str(perfil.get("classeId", "")))
 	if not bool(resultado.get("ok", false)):
 		return resultado
+	var slot := str(resultado.get("slot", ""))
+	var instancias: Dictionary = perfil.get("instanciasEquipamento", {}).duplicate(true)
+	var usadas: Dictionary = {}
+	for slot_existente in instancias:
+		if str(slot_existente) != slot:
+			usadas[str(instancias[slot_existente])] = true
+	var instancia_escolhida := ""
+	var inventario: Array = perfil.get("inventario", [])
+	for item in inventario:
+		var candidato := str(item.get("instanciaId", ""))
+		if str(item.get("itemId", "")) == item_id and not usadas.has(candidato):
+			instancia_escolhida = candidato
+			break
+	if instancia_escolhida.is_empty():
+		return {"ok":false,"erro":"Não há uma cópia física livre desse equipamento no inventário."}
+	instancias[slot] = instancia_escolhida
+	if slot == "mao_principal" and int(SistemaEquipamentos.obter(item_id).get("maos", 1)) == 2:
+		instancias.erase("mao_secundaria")
 	perfil["equipamentos"] = resultado["equipamentos"]
-	perfil["durabilidadeEquipamentos"] = Durabilidade.normalizar(perfil.get("durabilidadeEquipamentos", {}), perfil["equipamentos"])
+	perfil["instanciasEquipamento"] = instancias
+	_normalizar_instancias_equipadas(uid, perfil)
 	if not salvar(uid, perfil):
 		return {"ok":false,"erro":"Não foi possível salvar o equipamento."}
-	return {"ok":true,"equipamentos":resultado["equipamentos"]}
+	return {"ok":true,"equipamentos":resultado["equipamentos"],"instanciasEquipamento":instancias}
 
 ## Grava desgaste recebido do estado de combate validado pelo servidor.
 ## O cliente nunca pode aumentar durabilidade por esta operação.
@@ -893,8 +994,11 @@ func registrar_durabilidade_combate(uid: String, durabilidades_recebidas: Dictio
 	var perfil := carregar_ou_criar(uid)
 	if perfil.is_empty() or not bool(perfil.get("personagemCriado", false)):
 		return {"ok":false,"erro":"Personagem não encontrado."}
+	_normalizar_instancias_equipadas(uid, perfil)
 	var equipamentos: Dictionary = perfil.get("equipamentos", {})
-	var atuais := Durabilidade.normalizar(perfil.get("durabilidadeEquipamentos", {}), equipamentos)
+	var instancias: Dictionary = perfil.get("instanciasEquipamento", {})
+	var historico: Dictionary = perfil.get("durabilidadeInstancias", {}).duplicate(true)
+	var atuais := Durabilidade.normalizar(perfil.get("durabilidadeEquipamentos", {}), equipamentos, instancias)
 	for slot in durabilidades_recebidas:
 		if not Durabilidade.SLOTS_DURAVEIS.has(str(slot)) or not equipamentos.has(slot):
 			return {"ok":false,"erro":"O combate tentou alterar um espaço inválido."}
@@ -902,11 +1006,15 @@ func registrar_durabilidade_combate(uid: String, durabilidades_recebidas: Dictio
 		if not (recebido is Dictionary):
 			return {"ok":false,"erro":"Registro de durabilidade malformado."}
 		var item_id := str(equipamentos.get(slot, ""))
+		var instancia_id := str(instancias.get(slot, ""))
 		var anterior: Dictionary = atuais.get(slot, {})
 		var valor_novo := int(recebido.get("atual", -1))
-		if item_id.is_empty() or str(recebido.get("itemId", "")) != item_id or valor_novo < 0 or valor_novo > int(anterior.get("atual", 100)):
-			return {"ok":false,"erro":"Desgaste não corresponde ao item equipado ou tentou reparar sem ferreiro."}
+		if item_id.is_empty() or instancia_id.is_empty() or str(recebido.get("itemId", "")) != item_id or str(recebido.get("instanciaId", "")) != instancia_id or valor_novo < 0 or valor_novo > int(anterior.get("atual", 100)):
+			return {"ok":false,"erro":"Desgaste não corresponde à cópia equipada ou tentou reparar sem ferreiro."}
 		atuais[slot]["atual"] = valor_novo
+		atuais[slot]["instanciaId"] = instancia_id
+		historico[instancia_id] = atuais[slot].duplicate(true)
+	perfil["durabilidadeInstancias"] = historico
 	perfil["durabilidadeEquipamentos"] = atuais
 	if not salvar(uid, perfil):
 		return {"ok":false,"erro":"Não foi possível persistir o desgaste do combate."}
@@ -990,7 +1098,10 @@ func desequipar_slot(uid: String, slot: String) -> Dictionary:
 	if not bool(resultado.get("ok", false)):
 		return resultado
 	perfil["equipamentos"] = resultado["equipamentos"]
-	perfil["durabilidadeEquipamentos"] = Durabilidade.normalizar(perfil.get("durabilidadeEquipamentos", {}), perfil["equipamentos"])
+	var instancias: Dictionary = perfil.get("instanciasEquipamento", {}).duplicate(true)
+	instancias.erase(slot)
+	perfil["instanciasEquipamento"] = instancias
+	_normalizar_instancias_equipadas(uid, perfil)
 	if not salvar(uid, perfil):
 		return {"ok":false,"erro":"Não foi possível salvar a alteração."}
 	return {"ok":true,"equipamentos":resultado["equipamentos"]}
