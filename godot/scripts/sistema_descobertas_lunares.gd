@@ -40,7 +40,8 @@ static func registrar_pista(d: Dictionary, chefe_id: String, pista: Dictionary, 
   return r
  pistas.append(id_pista)
  estado["pistas"] = pistas.slice(-8)
- estado["estado"] = "sinalizado"
+ if str(estado.get("estado","desconhecido")) not in ["vivo","derrotado"]:
+  estado["estado"] = "sinalizado"
  estado["ultimaPistaUnix"] = agora_unix
  estado["localizacaoRevelada"] = false
  r.chefes[chefe_id] = estado
