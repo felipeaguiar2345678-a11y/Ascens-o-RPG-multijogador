@@ -38,12 +38,46 @@ static func obter_contexto(posicao: Vector2) -> Dictionary:
 	if terreno.distance_to(CENTRO_AURELIA) <= RAIO_AURELIA:
 		return _contexto("imperio", "aurelia", "urbano", 0, "urbano", 10)
 	if terreno.x >= 250.0 and terreno.x <= 900.0 and terreno.y >= 100.0 and terreno.y <= 1235.0:
-		return _contexto("floresta_arcana", "bosque", "floresta", 0, "terrestre", 20)
+		return _com_zona_visual(_contexto("floresta_arcana", "bosque", "floresta", 0, "terrestre", 20), terreno)
 	if terreno.x >= 300.0 and terreno.x <= 900.0 and terreno.y >= 1240.0 and terreno.y <= 1395.0:
 		return _contexto("deserto_ancestral", "dunas", "areia", 0, "terrestre", 25)
 	if terreno.x >= 1690.0 and terreno.y >= 980.0 and terreno.y <= 1390.0:
 		return _contexto("sombras", "pantano", "lama", 0, "terrestre", 25)
-	return _contexto("central", "planicie", "planicie", 0, "terrestre", 5)
+	return _com_zona_visual(_contexto("central", "planicie", "planicie", 0, "terrestre", 5), terreno)
+
+
+## Identidade visual regional sem alterar a ecologia autoritativa.
+## ecossistemaId/bioma/habitat continuam iguais; zonaVisual orienta apenas
+## materiais, relevo secundário e composição de vegetação no cliente.
+static func _com_zona_visual(contexto: Dictionary, terreno: Vector2) -> Dictionary:
+	var resultado := contexto.duplicate(true)
+	var zona := "pradaria_aberta"
+	var densidade := 0.22
+	if terreno.x < 330.0:
+		zona = "campos_costeiros"
+		densidade = 0.16
+	elif terreno.x >= 330.0 and terreno.x < 560.0:
+		zona = "clareiras_ocidentais"
+		densidade = 0.38
+	elif terreno.x >= 560.0 and terreno.x <= 900.0:
+		zona = "bosques_altos"
+		densidade = 0.62
+	elif terreno.x > 900.0 and terreno.x < 1120.0:
+		zona = "colinas_do_istmo"
+		densidade = 0.34
+	elif terreno.x >= 1120.0 and terreno.x < 1660.0 and terreno.y >= 900.0:
+		zona = "campos_imperiais"
+		densidade = 0.18
+	elif terreno.x >= 1120.0 and terreno.x < 1660.0:
+		zona = "vale_imperial"
+		densidade = 0.28
+	if _distancia_ao_rio(terreno) > LARGURA_UTIL_RIO and _distancia_ao_rio(terreno) <= 92.0:
+		zona = "vale_ribeirinho"
+		densidade = maxf(densidade, 0.42)
+	resultado["zonaVisual"] = zona
+	resultado["densidadeVegetacaoVisual"] = densidade
+	return resultado
+
 
 ## Confere se uma ficha pode aparecer no ponto. Habitats alternativos precisam
 ## ser declarados pela própria espécie em ecologia.habitatsAlternativos.
