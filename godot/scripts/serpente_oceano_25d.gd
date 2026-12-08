@@ -12,8 +12,8 @@ const RAIO_CORPO_Z := GEOMETRIA.RAIO_CORPO_SERPENTE * ESCALA_Z
 const LARGURA_CORPO := 2.15
 const SEGMENTOS_CORPO := 256
 const LADOS_CORPO := 10
-const POSICAO_CABeca := Vector3(0.0, 1.45, -37.0)
-const POSICAO_ARENA := Vector3(0.0, -0.18, -28.8)
+const POSICAO_CABeca := Vector3(0.0, 1.45, -38.0)
+const POSICAO_ARENA := Vector3(0.0, -0.18, -33.2)
 const RAIO_ARENA := 7.1
 
 var _cabeca: Node3D
@@ -42,7 +42,7 @@ func _process(delta: float) -> void:
 
 
 func obter_posicao_arena_mundo() -> Vector2:
-	return GEOMETRIA.CENTRO_MUNDO + Vector2(0.0, -GEOMETRIA.RAIO_CORPO_SERPENTE + 220.0)
+	return GEOMETRIA.CENTRO_MUNDO + Vector2(0.0, -GEOMETRIA.RAIO_CORPO_SERPENTE + 80.0)
 
 
 func obter_raio_arena_visual() -> float:
@@ -114,7 +114,7 @@ func _criar_pescoco_e_cabeca() -> void:
 	material_pescoco.roughness = 0.62
 	cilindro.material = material_pescoco
 	pescoco.mesh = cilindro
-	pescoco.position = Vector3(0.0, 0.45, -33.2)
+	pescoco.position = Vector3(0.0, 0.45, -35.4)
 	pescoco.rotation.x = deg_to_rad(-18.0)
 	add_child(pescoco)
 
@@ -233,5 +233,5 @@ func _criar_espuma_da_aproximacao() -> void:
 	material.roughness = 0.28
 	anel.material = material
 	espuma.mesh = anel
-	espuma.position = Vector3(0.0, NIVEL_MAR + 0.18, -29.0)
+	espuma.position = Vector3(0.0, NIVEL_MAR + 0.18, -33.2)
 	add_child(espuma)
