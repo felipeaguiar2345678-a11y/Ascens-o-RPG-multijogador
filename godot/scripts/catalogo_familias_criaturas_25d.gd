@@ -318,13 +318,13 @@ const FAMILIAS := {
 		"apendices": ["chifres", "presas", "bracos_maciços", "cauda_opcional"],
 		"rig": "humanoide_oni",
 		"escala": 1.9,
-		"paleta": ["pele", "chifres", "tinta_r ritual", "osso"]
+		"paleta": ["pele", "chifres", "tinta_ritual", "osso"]
 	},
 	"construto_arcano": {
 		"nome": "Construto arcano",
 		"plano_corporal": "geometria_artificial_sustentada_por_sigilos",
 		"locomocao": ["levitar", "reconfigurar", "deslizar", "teleporte_curto"],
-		"apendices": ["aneis_r unicos", "sigilos", "modulos_flutuantes", "nucleo"],
+		"apendices": ["aneis_runicos", "sigilos", "modulos_flutuantes", "nucleo"],
 		"rig": "geometrico_arcano",
 		"escala": 1.6,
 		"paleta": ["pedra", "metal", "runa", "energia"]
@@ -343,7 +343,7 @@ const FAMILIAS := {
 		"plano_corporal": "anatomia_hibrida_de_tecido_e_engrenagens",
 		"locomocao": ["marcha_mecanica", "impulso", "sobrecarga", "reconfigurar_membros"],
 		"apendices": ["pistoes", "cabos", "membros_articulados", "valvulas"],
-		"rig": "bio mecanico_hibrido",
+		"rig": "biomecanico_hibrido",
 		"escala": 1.35,
 		"paleta": ["metal", "tecido", "oleo", "energia"]
 	},
@@ -369,7 +369,7 @@ const PALAVRAS_CHAVE := {
 	"dragao": "draconico", "dracon": "draconico", "wyvern": "draconico",
 	"vegetal": "vegetal", "arvore": "vegetal", "floral": "vegetal", "raiz": "vegetal",
 	"espectral": "espectral", "espirito": "espectral", "fantasma": "espectral",
-	"cosmico": "cosmico", "eldritch": "cosmico", "celestial": "cosmico",
+	"cosmico": "cosmico", "eldritch": "cosmico",
 	"anfibio": "anfibio", "sapo": "anfibio", "salamandra": "anfibio",
 	"ave": "aviano", "passaro": "aviano", "griff": "aviano", "harpia": "aviano",
 	"serpente": "serpentino", "cobra": "serpentino", "naga": "serpentino",
@@ -393,7 +393,7 @@ const PALAVRAS_CHAVE := {
 	"armadura_viva": "armadura_viva", "armadura animada": "armadura_viva",
 	"umbral": "umbral", "sombra_viva": "umbral", "sombrio": "umbral",
 	"oni": "oni", "ogro_ancestral": "oni",
-	"construto_arcano": "construto_arcano", "golem_r unico": "construto_arcano",
+	"construto_arcano": "construto_arcano", "golem_runico": "construto_arcano",
 	"relicario": "relicario_vivo", "santuario_vivo": "relicario_vivo",
 	"mecanico_organico": "mecanico_organico", "bio mecanico": "mecanico_organico",
 	"colmeia": "colmeia", "rainha_da_colonia": "colmeia"
