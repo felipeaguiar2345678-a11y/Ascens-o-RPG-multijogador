@@ -4833,6 +4833,108 @@ func _receber_snapshot_interior(estabelecimento_id: String, jogadores: Array) ->
 
 
 
+## Endpoint novo e opt-in. O RPC 2D continua intacto até a troca completa da cena.
+func enviar_snapshot_posicao_3d(snapshot: Dictionary) -> void:
+	if estado == EstadoConexao.SERVIDOR:
+		_processar_atualizacao_posicao_3d(multiplayer.get_unique_id(), snapshot)
+	elif estado == EstadoConexao.CONECTADO:
+		solicitar_atualizacao_posicao_3d.rpc_id(1, snapshot)
+
+
+@rpc("any_peer", "call_remote", "unreliable_ordered")
+func solicitar_atualizacao_posicao_3d(snapshot: Dictionary) -> void:
+	if _encerrando_persistencia_global or not multiplayer.is_server():
+		return
+	_processar_atualizacao_posicao_3d(multiplayer.get_remote_sender_id(), snapshot)
+
+
+func _processar_atualizacao_posicao_3d(peer_id: int, snapshot: Dictionary) -> void:
+	if peer_id <= 0 or not _uid_por_peer.has(peer_id) or not _geracao_sessao_por_peer.has(peer_id):
+		return
+	var uid_sessao := str(_uid_por_peer[peer_id])
+	var geracao_sessao := int(_geracao_sessao_por_peer[peer_id])
+	if not _sessao_autenticacao_ativa(peer_id, uid_sessao, geracao_sessao):
+		return
+	if not _jogadores_no_mundo.has(peer_id) or _peer_esta_em_interior(peer_id) or _peer_em_combate_ativo(peer_id):
+		return
+	var agora_ms := Time.get_ticks_msec()
+	var ultimo_ms := int(_ultimo_pacote_posicao_3d_ms.get(peer_id, agora_ms))
+	var decorrido_ms := agora_ms - ultimo_ms
+	if decorrido_ms < 35:
+		return
+	var posicao_legada: Vector2 = _jogadores_no_mundo[peer_id]
+	var anterior: Vector3
+	if _jogadores_no_mundo_3d.has(peer_id):
+		var leitura_anterior: Dictionary = CONTRATO_COORDENADAS_3D.decodificar_posicao(_jogadores_no_mundo_3d[peer_id])
+		if not bool(leitura_anterior.get("ok", false)):
+			return
+		anterior = leitura_anterior.get("posicao", Vector3.ZERO)
+	else:
+		anterior = PONTE_COORDENADAS_3D.mundo_2d_para_local_3d(posicao_legada, PONTE_COORDENADAS_3D.ORIGEM_MUNDO_CLAREIRA, PONTE_COORDENADAS_3D.PIXELS_POR_UNIDADE_PADRAO, 0.0)
+		var perfil_salvo: Dictionary = _perfil_por_peer.get(peer_id, {})
+		if int(perfil_salvo.get("coordVersion", 0)) == 3:
+			var leitura_salva: Dictionary = CONTRATO_COORDENADAS_3D.decodificar_posicao(perfil_salvo)
+			if bool(leitura_salva.get("ok", false)):
+				anterior = leitura_salva.get("posicao", anterior)
+	var perfil: Dictionary = _perfil_por_peer.get(peer_id, {})
+	var atributos := _atributos_efetivos_perfil(perfil)
+	var velocidade_m_s := (VELOCIDADE_BASE_JOGADOR / PONTE_COORDENADAS_3D.PIXELS_POR_UNIDADE_PADRAO) * (float(atributos.get("velocidadePercentual", 100)) / 100.0)
+	var validacao: Dictionary = VALIDADOR_MOVIMENTO_3D.validar_movimento(anterior, snapshot, decorrido_ms, velocidade_m_s, PONTE_COORDENADAS_3D.ORIGEM_MUNDO_CLAREIRA, PONTE_COORDENADAS_3D.PIXELS_POR_UNIDADE_PADRAO, Vector2(2400.0, 2400.0), false, true)
+	if not bool(validacao.get("ok", false)):
+		_enviar_correcao_posicao_3d(peer_id, anterior)
+		return
+	var posicao_3d: Vector3 = validacao.get("posicao", anterior)
+	var posicao_2d := PONTE_COORDENADAS_3D.local_3d_para_mundo_2d(posicao_3d)
+	var zona_devastada: Dictionary = _estado_serpente_mundo.get("zonaDevastada", {})
+	var marcas: Array = SISTEMA_SERPENTE_MUNDO.obter_marcas_destruicao_ativas(_estado_serpente_mundo, int(Time.get_unix_time_from_system()))
+	if not SISTEMA_COLISOES_MUNDO.trajeto_valido(posicao_legada, posicao_2d, false, zona_devastada, marcas, true):
+		_enviar_correcao_posicao_3d(peer_id, anterior)
+		return
+	var velocidade_calculada: Vector3 = validacao.get("velocidade_calculada", Vector3.ZERO)
+	var confirmado := CONTRATO_COORDENADAS_3D.criar_snapshot(posicao_3d, float(validacao.get("rotacao_y", 0.0)), velocidade_calculada)
+	if confirmado.is_empty():
+		_enviar_correcao_posicao_3d(peer_id, anterior)
+		return
+	_ultimo_pacote_posicao_3d_ms[peer_id] = agora_ms
+	_jogadores_no_mundo[peer_id] = posicao_2d
+	_jogadores_no_mundo_3d[peer_id] = confirmado
+	perfil["x"] = posicao_2d.x
+	perfil["y"] = posicao_2d.y
+	perfil["coordVersion"] = 3
+	perfil["worldX"] = posicao_3d.x
+	perfil["worldY"] = posicao_3d.y
+	perfil["worldZ"] = posicao_3d.z
+	perfil["rotationY"] = float(validacao.get("rotacao_y", 0.0))
+	_perfil_por_peer[peer_id] = perfil
+	if peer_id == multiplayer.get_unique_id():
+		_receber_posicao_jogador_3d(peer_id, confirmado)
+	rpc("_receber_posicao_jogador_3d", peer_id, confirmado)
+
+
+func _enviar_correcao_posicao_3d(peer_id: int, posicao: Vector3) -> void:
+	var snapshot := CONTRATO_COORDENADAS_3D.criar_snapshot(posicao)
+	if peer_id == multiplayer.get_unique_id():
+		_receber_posicao_jogador_3d(peer_id, snapshot)
+	else:
+		rpc_id(peer_id, "_receber_posicao_jogador_3d", peer_id, snapshot)
+
+
+@rpc("authority", "call_remote", "unreliable_ordered")
+func _receber_posicao_jogador_3d(id_jogador: int, snapshot: Dictionary) -> void:
+	var leitura: Dictionary = CONTRATO_COORDENADAS_3D.decodificar_posicao(snapshot)
+	if not bool(leitura.get("ok", false)) or bool(leitura.get("migrado", false)):
+		return
+	if id_jogador == multiplayer.get_unique_id():
+		var posicao: Vector3 = leitura.get("posicao", Vector3.ZERO)
+		atualizar_posicao_local_cache(PONTE_COORDENADAS_3D.local_3d_para_mundo_2d(posicao))
+		perfil_personagem_atual["coordVersion"] = 3
+		perfil_personagem_atual["worldX"] = posicao.x
+		perfil_personagem_atual["worldY"] = posicao.y
+		perfil_personagem_atual["worldZ"] = posicao.z
+		perfil_personagem_atual["rotationY"] = float(leitura.get("rotacao_y", 0.0))
+	jogador_atualizou_posicao_3d.emit(id_jogador, snapshot.duplicate(true))
+
+
 @rpc("any_peer", "call_remote", "unreliable_ordered")
 func solicitar_atualizacao_posicao(posicao_solicitada: Vector2) -> void:
 	if _encerrando_persistencia_global:
