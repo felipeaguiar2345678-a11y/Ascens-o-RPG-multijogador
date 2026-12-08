@@ -9339,6 +9339,11 @@ func _receber_relogio_mundo(contexto: Dictionary) -> void:
 func _atualizar_solicitacao_amostra_relogio_cliente() -> void:
 	if estado != EstadoConexao.CONECTADO:
 		return
+	# O estado lógico pode permanecer CONECTADO por um breve intervalo após
+	# o transporte ENet cair. Não acumule amostras nem envie RPC sem peer ativo.
+	var peer: MultiplayerPeer = multiplayer.multiplayer_peer
+	if peer == null or peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
+		return
 	var agora_ticks := Time.get_ticks_msec()
 	if agora_ticks < _proxima_amostra_relogio_cliente_ticks_ms:
 		return
