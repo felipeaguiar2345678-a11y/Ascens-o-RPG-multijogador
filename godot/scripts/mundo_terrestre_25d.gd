@@ -5,6 +5,7 @@ extends Node3D
 const CENA_JOGADOR: PackedScene = preload("res://scenes/jogador_exploracao_25d.tscn")
 const SCRIPT_ATORES_REMOTOS = preload("res://scripts/gerenciador_atores_remotos_25d.gd")
 const SCRIPT_GERENCIADOR_CRIATURAS = preload("res://scripts/gerenciador_criaturas_25d.gd")
+const SCRIPT_GERENCIADOR_NPCS = preload("res://scripts/gerenciador_npcs_25d.gd")
 
 signal pedido_interacao_autoritativo(payload: Dictionary)
 signal snapshot_jogador_3d_pronto(snapshot: Dictionary)
@@ -18,6 +19,7 @@ var jogador: CharacterBody3D
 var rede_multiplayer: Node
 var atores_remotos: Node3D
 var criaturas_3d: Node3D
+var npcs_3d: Node3D
 
 
 func _ready() -> void:
@@ -32,6 +34,11 @@ func _ready() -> void:
 	criaturas_3d.set_script(SCRIPT_GERENCIADOR_CRIATURAS)
 	add_child(criaturas_3d)
 	criaturas_3d.call("configurar_terreno", terreno)
+	npcs_3d = Node3D.new()
+	npcs_3d.name = "GerenciadorNPCs25D"
+	npcs_3d.set_script(SCRIPT_GERENCIADOR_NPCS)
+	npcs_3d.call("configurar_terreno", terreno)
+	add_child(npcs_3d)
 	# Carrega primeiro o piso ao redor do ponto de entrada 3D.
 	terreno.call("atualizar_regioes_3d", Vector3.ZERO)
 	var altura: float = float(terreno.call("obter_altura_mundo_3d", Vector3.ZERO))
