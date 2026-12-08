@@ -6,6 +6,7 @@ const CONTRATO_TESTE = preload("res://scripts/contrato_coordenadas_mundo_25d.gd"
 
 
 class RedeMultiplayerTeste extends Node:
+	signal jogador_atualizou_posicao_3d(id_jogador: int, snapshot: Dictionary)
 	var snapshots_recebidos: Array[Dictionary] = []
 
 	func enviar_snapshot_posicao_3d(snapshot: Dictionary) -> void:
@@ -119,6 +120,20 @@ func _executar() -> void:
 	var snapshot_recebido: Dictionary = rede_teste.snapshots_recebidos[0]
 	if int(snapshot_recebido.get("coordVersion", -1)) != 3 or absf(float(snapshot_recebido.get("worldY", NAN)) - 0.35) > 0.001:
 		_falhar("A ponte de transporte alterou o contrato ou a altura do snapshot.")
+		return
+	var posicao_antes_snapshot_remoto := jogador.global_position
+	var snapshot_remoto := CONTRATO_TESTE.criar_snapshot(Vector3(30.0, 4.0, 30.0))
+	rede_teste.jogador_atualizou_posicao_3d.emit(2, snapshot_remoto)
+	if jogador.global_position.distance_to(posicao_antes_snapshot_remoto) > 0.001:
+		_falhar("O controlador local aplicou indevidamente a posição de outro jogador.")
+		return
+	var snapshot_autoritativo := CONTRATO_TESTE.criar_snapshot(Vector3(8.0, 0.35, -5.0), 0.7, Vector3(1.0, 0.0, 0.0))
+	rede_teste.jogador_atualizou_posicao_3d.emit(multiplayer.get_unique_id(), snapshot_autoritativo)
+	if jogador.global_position.distance_to(Vector3(8.0, 0.35, -5.0)) > 0.001:
+		_falhar("O controlador não reconciliou a confirmação espacial do próprio peer.")
+		return
+	if absf(wrapf(jogador.rotation.y - 0.7, -PI, PI)) > 0.001:
+		_falhar("A reconciliação autoritativa perdeu a orientação do personagem.")
 		return
 	jogador.desconectar_rede_multiplayer()
 	jogador.snapshot_espacial_produzido.emit(snapshot_transporte)
@@ -242,7 +257,7 @@ func _executar() -> void:
 	jogador.queue_free()
 	mundo.queue_free()
 	await process_frame
-	print("TESTE CONTROLADOR 25D: CharacterBody3D, joystick móvel, botão de interação, bloqueio de controle, transporte multiplayer opt-in, desconexão, queda, aterrissagem, bloqueio por parede, movimento, altura, snapshots 3D, orientação, velocidade e contrato aprovados.")
+	print("TESTE CONTROLADOR 25D: CharacterBody3D, joystick móvel, botão de interação, bloqueio de controle, transporte multiplayer opt-in, filtro de snapshots remotos, reconciliação autoritativa, desconexão, queda, aterrissagem, bloqueio por parede, movimento, altura, snapshots 3D, orientação, velocidade e contrato aprovados.")
 	quit(0)
 
 
