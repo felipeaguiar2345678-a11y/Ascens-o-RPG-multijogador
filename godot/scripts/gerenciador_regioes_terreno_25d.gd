@@ -164,12 +164,21 @@ func _criar_regiao(chave: Vector2i) -> void:
 	# ecológicas repetidas durante a geração das nove regiões ao redor do ator.
 	var largura_grade := subdivisoes + 1
 	var alturas := PackedFloat32Array()
+	var contextos_grade: Array[Dictionary] = []
 	alturas.resize(largura_grade * largura_grade)
+	contextos_grade.resize(largura_grade * largura_grade)
 	for z_grade in range(largura_grade):
 		for x_grade in range(largura_grade):
 			var x_grade_local := float(x_grade) * passo
 			var z_grade_local := float(z_grade) * passo
-			alturas[z_grade * largura_grade + x_grade] = _altura(chave, x_grade_local, z_grade_local)
+			var indice_grade := z_grade * largura_grade + x_grade
+			alturas[indice_grade] = _altura(chave, x_grade_local, z_grade_local)
+			# A classificação ecológica pertence ao vértice, não ao centro da
+			# célula. Isso evita que uma célula inteira herde a cor de um bioma
+			# vizinho e reduz os degraus visuais nas transições de habitat.
+			contextos_grade[indice_grade] = AMBIENTES.obter_contexto(
+				_posicao_mundo(chave, x_grade_local, z_grade_local)
+			)
 	for z in range(subdivisoes):
 		for x in range(subdivisoes):
 			var x0 := float(x) * passo
@@ -180,14 +189,13 @@ func _criar_regiao(chave: Vector2i) -> void:
 			var p10 := Vector3(x1, alturas[z * largura_grade + x + 1], z0)
 			var p01 := Vector3(x0, alturas[(z + 1) * largura_grade + x], z1)
 			var p11 := Vector3(x1, alturas[(z + 1) * largura_grade + x + 1], z1)
-			var mundo_centro := _posicao_mundo(chave, (x0 + x1) * 0.5, (z0 + z1) * 0.5)
-			var contexto := AMBIENTES.obter_contexto(mundo_centro)
-			# Cores por vértice interpolam a variação do solo dentro de cada
-			# quadrícula, evitando o aspecto de tabuleiro da malha anterior.
-			var cor00 := _cor_bioma(contexto, _posicao_mundo(chave, x0, z0))
-			var cor10 := _cor_bioma(contexto, _posicao_mundo(chave, x1, z0))
-			var cor01 := _cor_bioma(contexto, _posicao_mundo(chave, x0, z1))
-			var cor11 := _cor_bioma(contexto, _posicao_mundo(chave, x1, z1))
+			# As cores de cada canto usam seu próprio contexto ecológico.
+			# A interpolação da malha faz a transição entre habitats atravessar
+			# as quadrículas sem blocos inteiros pintados pelo bioma central.
+			var cor00 := _cor_bioma(contextos_grade[z * largura_grade + x], _posicao_mundo(chave, x0, z0))
+			var cor10 := _cor_bioma(contextos_grade[z * largura_grade + x + 1], _posicao_mundo(chave, x1, z0))
+			var cor01 := _cor_bioma(contextos_grade[(z + 1) * largura_grade + x], _posicao_mundo(chave, x0, z1))
+			var cor11 := _cor_bioma(contextos_grade[(z + 1) * largura_grade + x + 1], _posicao_mundo(chave, x1, z1))
 			_adicionar_triangulo_colorido(superficie, p00, p01, p10, cor00, cor01, cor10)
 			_adicionar_triangulo_colorido(superficie, p10, p01, p11, cor10, cor01, cor11)
 	superficie.generate_normals()
