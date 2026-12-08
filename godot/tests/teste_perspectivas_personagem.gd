@@ -155,7 +155,8 @@ func _executar() -> void:
 		_falhar("O cabelo longo não criou cadeias físicas de mechas na exploração.")
 		return
 	avatar.call("reagir_a_dano", 1.0, Vector2(1.0, 0.0))
-	if (avatar.get("_impulso_cabelo") as Vector2).length() <= 0.0:
+	var impulso_cabelo: Vector2 = avatar.get("_impulso_cabelo")
+	if impulso_cabelo.length() <= 0.0:
 		_falhar("O cabelo não recebeu impulso ao sofrer dano.")
 		return
 
