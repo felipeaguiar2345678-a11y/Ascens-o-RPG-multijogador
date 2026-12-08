@@ -63,6 +63,21 @@ func _executar() -> void:
 	if recuperada.distance_to(Vector2(1290.0, 1300.0)) > 0.001:
 		_falhar("A conversão inversa do jogador local perdeu coordenadas.")
 
+	# Correção autoritativa/teleporte reposiciona o visual sem disparar corrida.
+	origem_local.global_position = Vector2(2000.0, 1500.0)
+	if not ponte.sincronizar_ator("jogador_local", 0.1):
+		_falhar("A ponte não aplicou o teleporte autoritativo.")
+		return
+	var altura_teleporte := gerenciador.obter_altura_local_3d(Vector2(40.5, 5.0))
+	if visual_local.global_position.distance_to(ponte.to_global(Vector3(40.5, altura_teleporte, 5.0))) > 0.001:
+		_falhar("O teleporte não reposicionou imediatamente o visual 3D.")
+		return
+	if float(avatar.get("_intensidade_movimento")) > 0.001:
+		_falhar("O teleporte foi interpretado como corrida pelo avatar 2D.")
+		return
+	origem_local.global_position = Vector2(1290.0, 1300.0)
+	ponte.sincronizar_ator("jogador_local", 0.1)
+
 	# Atravessa uma fronteira de região (24 unidades) sem salto de altura.
 	# O mundo 2D continua autoritativo; a amostra de altura deve permanecer contínua.
 	origem_local.global_position = Vector2(1669.8, 1500.0)
