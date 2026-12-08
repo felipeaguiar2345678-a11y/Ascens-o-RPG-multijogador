@@ -144,12 +144,13 @@ static func _combinar_habilidades_lunares(habilidades_base: Array, evento_id: St
 ## Converte as assinaturas da espécie em padrões que o motor de combate consegue anunciar e resolver.
 static func _criar_padroes_ataque_lunar(habilidades: Array, evento_id: String, chefe: bool = false) -> Array:
  var resultado: Array = []
- var escala := [1.55, 1.85, 2.15] if chefe else [1.20, 1.35, 1.50]
+ var escala: Array = [1.55, 1.85, 2.15] if chefe else [1.20, 1.35, 1.50]
  for indice in range(habilidades.size()):
-  var habilidade := str(habilidades[indice])
-  if habilidade.is_empty(): continue
-  var nome := habilidade.replace("_", " ").capitalize()
-  var aviso := "A criatura lunar reúne energia para %s! Prepare sua defesa ou esquiva." % nome
+  var habilidade: String = str(habilidades[indice])
+  if habilidade.is_empty():
+   continue
+  var nome: String = habilidade.replace("_", " ").capitalize()
+  var aviso: String = "A criatura lunar reúne energia para %s! Prepare sua defesa ou esquiva." % nome
   if habilidade.contains("investida") or habilidade.contains("galope") or habilidade.contains("mergulho") or habilidade.contains("impacto"):
    aviso = "O corpo de %s se inclina para um avanço devastador: %s!" % ["o chefe" if chefe else "a criatura", nome]
   elif habilidade.contains("teia") or habilidade.contains("silencio") or habilidade.contains("sombra"):
