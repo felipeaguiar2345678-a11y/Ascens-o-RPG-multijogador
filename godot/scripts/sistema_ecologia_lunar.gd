@@ -95,7 +95,15 @@ static func gerar_pista_ambiental(evento_id: String, estagio: int, semente: int)
 const ESPECIES := {
  "lua_cheia":[
   ["lunar_lobo_prateado","Lobo do Luar Prateado","mamiferoide","arcano","A","raro",460,74,38,92,42,["pelagem_lunar","presas","garras","cauda"],["uivo_prateado","investida_lunar"],"presa_do_luar"],
-  ["lunar_cervo_reflexos","Cervo dos Sete Reflexos","celestial","arcano","S","epico",720,92,64,110,88,["galhadas_prismaticas","cascos_luminosos","pelagem_lunar"],["salto_entre_luzes","galhada_refletora"],"galhada_prismatica"]
+  ["lunar_cervo_reflexos","Cervo dos Sete Reflexos","celestial","arcano","S","epico",720,92,64,110,88,["galhadas_prismaticas","cascos_luminosos","pelagem_lunar"],["salto_entre_luzes","galhada_refletora"],"galhada_prismatica"],
+  ["lunar_lince_prateado","Lince das Sombras Prateadas","mamiferoide","arcano","S","epico",980,138,82,188,105,["pelagem_lunar","presas","garras","orelhas_lunares"],["salto_prateado","rasgo_da_matilha"],"garra_do_lince_lunar"],
+  ["lunar_basilisco_tectonico","Basilisco das Falhas Celestes","draconico","terra","SS","lendario",5600,385,360,52,230,["escamas_ancestrais","chifres_dourados","garras_draconicas","crista_petrea"],["tremor_de_crista","sopro_de_magma_lunar"],"escama_do_basilisco"],
+  ["lunar_raia_oracular","Raia Oracular das Águas Suspensas","abissal","agua","SS","mitico",3150,225,195,175,470,["membranas_azuis","barbatanas_luminosas","nucleo_etereo","olhos_azuis"],["pulso_de_mare","lanca_de_agua_celeste"],"membrana_oracular"],
+  ["lunar_grifo_iridescente","Grifo das Sete Cores","aviano","arcano","SS","mitico",3650,295,235,205,420,["penas_aurorais","bico_cristalino","garras","asas_iridescentes"],["mergulho_cromatico","rajada_de_espectro"],"pena_do_grifo_auroral"],
+  ["lunar_viuva_do_veu","Viúva do Véu Sem Estrelas","aracnideo","sombra","SSS","mitico",4200,340,280,190,390,["quitina_negra","glandula_umbral","fiandeiras_sombrias","oito_patas"],["teia_de_gravidade","mordida_silenciosa"],"glandula_da_viuva"],
+  ["lunar_javali_carmim","Javali Carmesim da Guerra Antiga","sanguineo","sombra","SS","lendario",3900,375,250,125,210,["presas_carmesins","coracao_pulsante","couro_rubro","casco_rubro"],["investida_coagulada","frenesi_de_sangue"],"presa_do_javali_carmim"],
+  ["lunar_serafim_eclipsado","Serafim Eclipsado","umbral","sombra","SSS","unico",16200,880,840,145,1250,["armadura_umbral","asas_de_sombra","olhos","nucleo_sombrio"],["asa_do_apagamento","juizo_do_vazio"],"pena_do_serafim_eclipsado"],
+  ["lunar_quimera_cometaria","Quimera Cometária","cristalino","fogo","SS","epico",3450,315,290,110,270,["placas_meteoricas","cristais_de_impacto","nucleo_estelar","garras"],["impacto_cometario","estouro_de_fragmentos"],"cristal_da_quimera"]
  ],
  "superlua":[
   ["lunar_tita_ancestral","Titã da Superlua","gigante","terra","SS","lendario",4800,310,290,35,180,["pele_petrea","ossos_colossais","nucleo_ancestral"],["passo_tectonico","punho_da_superlua"],"fragmento_titanico"],
