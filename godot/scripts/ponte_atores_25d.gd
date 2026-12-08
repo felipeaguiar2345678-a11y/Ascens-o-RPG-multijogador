@@ -4,6 +4,7 @@ extends Node3D
 
 const COORDENADAS_25D = preload("res://scripts/ponte_coordenadas_25d.gd")
 const VELOCIDADE_REFERENCIA := 165.0
+const LIMIAR_TELEPORTE_PIXELS := 180.0
 
 @export var origem_mundo_2d := Vector2(1190.0, 1400.0)
 @export_range(1.0, 100.0, 0.5) var pixels_por_unidade := 20.0
@@ -89,9 +90,18 @@ func sincronizar_ator(id: String, delta: float = 1.0 / 60.0) -> bool:
 	var intensidade_animacao := float(registro.get("intensidade_animacao", 0.0))
 	var direcao_animacao: Vector2 = registro.get("direcao_animacao", Vector2.ZERO)
 	var tempo_sem_movimento := float(registro.get("tempo_sem_movimento", 1.0))
-	if deslocamento.length_squared() > 0.0001:
+	var distancia_movimento := deslocamento.length()
+	# Teleporte, troca de região instantânea e correção autoritativa não devem
+	# ser interpretados como corrida. A posição visual continua sendo aplicada
+	# imediatamente acima; apenas a animação locomotora é reiniciada.
+	var limite_teleporte := maxf(LIMIAR_TELEPORTE_PIXELS, VELOCIDADE_REFERENCIA * maxf(delta, 0.001) * 3.0)
+	if distancia_movimento > limite_teleporte:
+		intensidade_animacao = 0.0
+		direcao_animacao = Vector2.ZERO
+		tempo_sem_movimento = 1.0
+	elif deslocamento.length_squared() > 0.0001:
 		intensidade_animacao = clampf(
-			deslocamento.length() / maxf(delta, 0.001) / VELOCIDADE_REFERENCIA,
+			distancia_movimento / maxf(delta, 0.001) / VELOCIDADE_REFERENCIA,
 			0.25,
 			1.0
 		)
