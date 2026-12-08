@@ -456,6 +456,8 @@ static func executar_acao(estado_original: Dictionary, uid: String, acao: String
 			var chance := clampf(float(membro.get("agilidade", 0)) / 100.0, 0.05, 0.65)
 			if rng.randf() < chance:
 				dano_inimigo = 0
+		if resposta_sem_dano:
+			dano_inimigo = 0
 		var escudo_membro := maxi(0, int(membro.get("escudoSuprema", 0)))
 		if escudo_membro > 0:
 			var absorvido_membro := mini(escudo_membro, dano_inimigo)
@@ -690,6 +692,8 @@ static func _executar_acao_grupo(estado_original: Dictionary, uid: String, acao:
 				var chance := clampf(float(membro.get("agilidade", 0)) / 100.0, 0.05, 0.65)
 				if rng.randf() < chance:
 					dano_inimigo = 0
+			if resposta_sem_dano_grupo:
+				dano_inimigo = 0
 			dano_total_recebido += dano_inimigo
 			if dano_inimigo > 0:
 				historico.append("%s atingiu %s causando %d de dano." % [inimigo.get("nome", "A criatura"), membro.get("nome", "Aventureiro"), dano_inimigo])
