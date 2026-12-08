@@ -38,6 +38,10 @@ static func alocar_territorios(repositorio_criaturas: Object, repositorio_grupos
 		if especie_id.is_empty():
 			continue
 		var ecologia: Dictionary = especie.get("ecologia", {})
+		var populacao = ecologia.get("populacao", null)
+		if not (populacao is Dictionary) or not SISTEMA_POPULACAO.validar_configuracao(populacao):
+			sem_configuracao_populacional.append(especie_id)
+			continue
 		var territorio_existente: Dictionary = ecologia.get("territorio", {})
 		if not territorio_existente.is_empty():
 			var centro_existente: Dictionary = territorio_existente.get("centro", {})
@@ -47,10 +51,6 @@ static func alocar_territorios(repositorio_criaturas: Object, repositorio_grupos
 				com_territorio += 1
 			else:
 				territorios_existentes_invalidos.append(especie_id)
-			continue
-		var populacao = ecologia.get("populacao", null)
-		if not (populacao is Dictionary) or not SISTEMA_POPULACAO.validar_configuracao(populacao):
-			sem_configuracao_populacional.append(especie_id)
 			continue
 		elegiveis += 1
 		if atribuidos >= limite_novos:
