@@ -2479,7 +2479,6 @@ func _desenhar_heroi(p: Vector2) -> void:
 			draw_line(Vector2(-6, -7), Vector2(6, -7), Color("#d4dce1"), 1.5)
 			draw_line(Vector2(0, -10), Vector2(0, 8), Color("#c2cbd1"), 1.2)
 			var impacto_placa := _impacto if _lado_efeito == "heroi" else 0.0
-			var impacto_placa := _impacto if _lado_efeito == "heroi" else 0.0
 			var evento_placa := _tipo_efeito if _lado_efeito == "heroi" else "neutro"
 			var placa_esquerda := obter_resposta_armadura_rigida_batalha(_tempo, impacto_placa, "ombro", evento_placa, familia_arma)
 			var placa_direita := obter_resposta_armadura_rigida_batalha(_tempo + 0.12, impacto_placa, "ombro", evento_placa, familia_arma)
