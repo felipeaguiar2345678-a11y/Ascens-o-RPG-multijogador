@@ -15,6 +15,7 @@ const PERFIS_AQUATICOS := {
 	"mar_eternal":["pelagico","recifal","predador_aquatico","abissal","noturno_aquatico","necrofago_aquatico","elite_aquatico"]
 }
 const MAXIMO_PERFIS := 7
+const SISTEMA_ECOLOGIA_FAMILIAS = preload("res://scripts/sistema_ecologia_familias_criaturas.gd")
 
 static func criar_plano(contexto: Dictionary, quantidade: int = MAXIMO_PERFIS) -> Dictionary:
 	var ecossistema := str(contexto.get("ecosystemId", contexto.get("ecossistemaId", ""))).strip_edges()
@@ -42,6 +43,16 @@ static func criar_plano(contexto: Dictionary, quantidade: int = MAXIMO_PERFIS) -
 	for indice in range(limite):
 		var papel := str(perfis[indice])
 		var slot := "fauna_" + papel + "_" + ("%02d" % indice)
+		var contexto_familia := contexto.duplicate(true)
+		contexto_familia["ecossistemaId"] = ecossistema
+		contexto_familia["bioma"] = bioma
+		contexto_familia["habitat"] = habitat
+		contexto_familia["variationSlot"] = slot
+		contexto_familia["agua"] = agua
+		contexto_familia["noturno"] = bool(contexto.get("noturno", str(contexto.get("periodo", "dia")) in ["noite", "madrugada"]))
+		var perfil_familia: Dictionary = SISTEMA_ECOLOGIA_FAMILIAS.selecionar_familia(contexto_familia)
+		if perfil_familia.is_empty():
+			return {"ok":false,"erro":"Nenhuma família anatômica é compatível com o habitat deste slot."}
 		plano.append({
 			"ecosystemId":ecossistema,
 			"biome":bioma,
@@ -51,7 +62,13 @@ static func criar_plano(contexto: Dictionary, quantidade: int = MAXIMO_PERFIS) -
 			"danger":perigo,
 			"isBoss":false,
 			"bossChance":0.0,
-			"papelEcologicoSolicitado":papel
+			"papelEcologicoSolicitado":papel,
+			"familiaVisualPreferida":str(perfil_familia.get("familiaVisualId", "")),
+			"chanceAparicaoPercentual":float(perfil_familia.get("chanceAparicaoPercentual", 0.0)),
+			"grupoAnatomicoSolicitado":str(perfil_familia.get("grupoAnatomico", "")),
+			"modificadoresAtributosFamilia":perfil_familia.get("modificadoresAtributos", {}).duplicate(true),
+			"partesCorporaisEsperadas":perfil_familia.get("partesCorporais", []).duplicate(true),
+			"materiaisAnatomicosEsperados":perfil_familia.get("materiaisEsperados", []).duplicate(true)
 		})
 	return {"ok":true,"ecossistemaId":ecossistema,"bioma":bioma,"habitat":habitat,"terreno":terreno,"agua":agua,"plano":plano}
 
