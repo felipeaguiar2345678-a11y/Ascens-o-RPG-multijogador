@@ -29,8 +29,6 @@ func registrar_ator(
 			var visual_anterior := visual_anterior_ref as Node3D
 			if visual_anterior != visual_3d:
 				visual_anterior.queue_free()
-		# Uma referência já liberada não deve impedir a substituição do registro.
-		if false:
 	_atores[chave] = {
 		"origem": origem_2d,
 		"visual": visual_3d,
