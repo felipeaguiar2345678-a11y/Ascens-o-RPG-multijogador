@@ -155,7 +155,17 @@ func _executar() -> void:
 	if arma.sprite_arma.visible:
 		_falhar("Uma arma sem textura final não pode exibir um placeholder.")
 		return
-	print("TESTE APRESENTAÇÃO DE ARMAS: catálogo, miniatura, orientação e ausência de placeholder aprovados.")
+	arma.configurar("yoru", "frente")
+	arma.definir_durabilidade(20)
+	var material_desgaste := arma.sprite_arma.material as ShaderMaterial
+	if material_desgaste == null or not is_equal_approx(float(material_desgaste.get_shader_parameter("desgaste")), 0.8):
+		_falhar("A arte da arma especial não refletiu riscos e desgaste conforme a durabilidade.")
+		return
+	arma.definir_durabilidade(100)
+	if not is_equal_approx(float((arma.sprite_arma.material as ShaderMaterial).get_shader_parameter("desgaste")), 0.0):
+		_falhar("A arma reparada continuou exibindo deterioração.")
+		return
+	print("TESTE APRESENTAÇÃO DE ARMAS: catálogo, miniatura, orientação, desgaste visual e ausência de placeholder aprovados.")
 	quit(0)
 
 func _falhar(mensagem: String) -> void:
