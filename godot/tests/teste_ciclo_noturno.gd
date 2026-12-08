@@ -61,17 +61,25 @@ func _initialize() -> void:
 	if mesmo_sorteio_a != mesmo_sorteio_b:
 		_falhar("O mesmo mundo e dia precisam compartilhar o mesmo sorteio.")
 		return
-	var encontrou_combinacao := false
-	var encontrou_sangue := false
+	var encontrou_evento := false
+	var soma_chances := 0.0
+	for evento_id in Ciclo.SISTEMA_ECOLOGIA_LUNAR.CHANCES_POR_NOITE:
+		var chance := Ciclo.SISTEMA_ECOLOGIA_LUNAR.probabilidade_noite(str(evento_id))
+		if chance <= 0.0 or chance > 100.0:
+			_falhar("Uma lua recebeu probabilidade inválida por noite.")
+			return
+		soma_chances += chance
 	for semente in range(1, 20000):
 		var evento := Ciclo.evento_celeste_por_dia(42, semente)
-		if bool(evento.get("combinado", false)):
-			encontrou_combinacao = true
-			if evento.get("quantidadeFenomenos", 0) >= 2 and evento.get("multiplicadorXP", 1.0) <= 2.5:
-				encontrou_sangue = true
-				break
-	if not encontrou_combinacao or not encontrou_sangue:
-		_falhar("O sistema não produziu combinações celestes ou respeitou os limites.")
+		var ids: Array = evento.get("eventos", [])
+		if ids.size() > 1:
+			_falhar("Mais de um fenômeno foi sorteado para a mesma noite.")
+			return
+		if ids.size() == 1:
+			encontrou_evento = true
+			break
+	if not encontrou_evento or soma_chances >= 100.0:
+		_falhar("O sorteio por noite não respeitou as chances percentuais ou as noites comuns.")
 		return
 	var vazio := Ciclo.evento_celeste_por_dia(42, 0)
 	if not vazio.has("eventos") or float(vazio.get("multiplicadorDrop", 0.0)) < 1.0:
