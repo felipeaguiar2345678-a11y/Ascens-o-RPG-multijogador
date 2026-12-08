@@ -1,54 +1,98 @@
 extends RefCounted
-## Regras independentes para cada fenômeno lunar. Exclusivos só existem durante a noite do evento correspondente.
+## Ecologia independente dos oito fenômenos celestes; espécies virtuais e imutáveis para encontros noturnos.
 const PERFIS_LUNARES := {
-	"lua_cheia":{"familia":"lunar","raridade":"rara","multiplicador":0.18,"biomas":["floresta_umida","clareira","montanha"]},
-	"superlua":{"familia":"ancestral","raridade":"lendaria","multiplicador":0.035,"biomas":["montanha_gelida","ruinas_ancestrais"]},
-	"lua_azul":{"familia":"arcana_lunar","raridade":"mitica","multiplicador":0.012,"biomas":["floresta_arcana","ruinas_arcanas"]},
-	"aurora_arcana":{"familia":"aurora","raridade":"mitica","multiplicador":0.01,"biomas":["floresta_arcana","montanha_gelida"]},
-	"lua_negra":{"familia":"umbral_lunar","raridade":"mitica","multiplicador":0.008,"biomas":["caverna_subterranea","ruinas_sombrias"]},
-	"lua_de_sangue":{"familia":"sanguinaria","raridade":"lendaria","multiplicador":0.012,"biomas":["floresta_sombria","clareira"]},
-	"eclipse":{"familia":"eclipse","raridade":"unico","multiplicador":0.002,"biomas":["ruinas_ancestrais","caverna_subterranea"]},
-	"chuva_de_estrelas":{"familia":"estelar","raridade":"rara","multiplicador":0.025,"biomas":["montanha","clareira","ruinas_arcanas"]}
+ "lua_cheia":{"raridade":"rara","multiplicador":0.18,"biomas":["bosque","planicie","cordilheira"],"ecossistemas":["floresta_arcana","central","montanhas_geladas"],"perigo":28},
+ "superlua":{"raridade":"lendaria","multiplicador":0.035,"biomas":["cordilheira","dunas"],"ecossistemas":["montanhas_geladas","deserto_ancestral"],"perigo":48},
+ "lua_azul":{"raridade":"mitico","multiplicador":0.012,"biomas":["bosque","aurelia"],"ecossistemas":["floresta_arcana","imperio"],"perigo":52},
+ "aurora_arcana":{"raridade":"mitico","multiplicador":0.01,"biomas":["bosque","cordilheira"],"ecossistemas":["floresta_arcana","montanhas_gelidas"],"perigo":58},
+ "lua_negra":{"raridade":"mitico","multiplicador":0.008,"biomas":["pantano","dunas"],"ecossistemas":["sombras","deserto_ancestral"],"perigo":62},
+ "lua_de_sangue":{"raridade":"lendario","multiplicador":0.012,"biomas":["pantano","planicie"],"ecossistemas":["sombras","central"],"perigo":56},
+ "eclipse":{"raridade":"unico","multiplicador":0.002,"biomas":["cordilheira","pantano"],"ecossistemas":["montanhas_gelidas","sombras"],"perigo":85},
+ "chuva_de_estrelas":{"raridade":"rara","multiplicador":0.025,"biomas":["cordilheira","planicie","aurelia"],"ecossistemas":["montanhas_gelidas","central","imperio"],"perigo":38}
+}
+## id, nome, família visual, elemento, rank, raridade, vida, ataque, defesa, agilidade, magia, partes, habilidades, recompensa
+const ESPECIES := {
+ "lua_cheia":[
+  ["lunar_lobo_prateado","Lobo do Luar Prateado","mamiferoide","arcano","A","rara",460,74,38,92,42,["pelagem_lunar","presas","garras","cauda"],["uivo_prateado","investida_lunar"],"presa_do_luar"],
+  ["lunar_cervo_reflexos","Cervo dos Sete Reflexos","celestial","arcano","S","epico",720,92,64,110,88,["galhadas_prismaticas","cascos_luminosos","pelagem_lunar"],["salto_entre_luzes","galhada_refletora"],"galhada_prismatica"]
+ ],
+ "superlua":[
+  ["lunar_tita_ancestral","Titã da Superlua","gigante","terra","SS","lendario",4800,310,290,35,180,["pele_petrea","ossos_colossais","nucleo_ancestral"],["passo_tectonico","punho_da_superlua"],"fragmento_titanico"],
+  ["lunar_draco_alvorada","Draco da Alvorada Antiga","draconico","fogo","SS","lendario",3900,345,220,78,260,["escamas_ancestrais","chifres_dourados","garras_draconicas","membranas_alares"],["sopro_primordial","mergulho_das_montanhas"],"escama_da_superlua"]
+ ],
+ "lua_azul":[
+  ["lunar_oraculo_azul","Oráculo da Lua Azul","celestial","arcano","SS","mitico",2600,210,155,105,430,["olhos_azuis","aneis_runicos","manto_estelar"],["oraculo_de_mare","lanca_azul"],"cristal_da_lua_azul"],
+  ["lunar_serpente_azul","Serpente das Marés Celestes","serpentino","agua","S","mitico",1900,175,130,150,310,["escamas_azuladas","crista_celeste","presas_de_mare"],["espiral_celeste","jato_azul"],"escama_celeste"]
+ ],
+ "aurora_arcana":[
+  ["lunar_raposa_aurora","Raposa das Nove Auroras","mamiferoide","arcano","SS","mitico",2200,190,145,220,390,["pelagem_aurora","nove_caudas","presas_arcanas"],["rastro_cromatico","labareda_auroral"],"pelo_da_aurora"],
+  ["lunar_manta_aurora","Manta Celeste da Aurora","abissal","agua","SS","mitico",2800,205,180,130,360,["membranas_aurorais","barbatanas_luminosas","nucleo_etereo"],["onda_de_cores","mergulho_auroral"],"membrana_auroral"]
+ ],
+ "lua_negra":[
+  ["lunar_aracnideo_umbra","Aracnídeo do Véu Negro","aracnideo","sombra","SS","mitico",3100,275,205,165,320,["quitina_negra","glandula_umbral","fiandeiras_sombrias","oito_patas"],["teia_sem_luz","passo_entre_sombras"],"quitina_do_veu"],
+  ["lunar_cavaleiro_vazio","Cavaleiro do Vazio Lunar","armadura_viva","sombra","SSS","mitico",5200,350,410,70,290,["placas_do_vazio","elmo_sem_rosto","nucleo_negro"],["corte_silencioso","muralha_noturna"],"placa_do_vazio"]
+ ],
+ "lua_de_sangue":[
+  ["lunar_cervo_rubro","Cervo Rubro da Caçada","sanguineo","sombra","SS","lendario",3500,330,190,185,245,["galhadas_coaguladas","coracao_pulsante","casco_rubro"],["galope_sanguineo","chifres_coagulados"],"coracao_rubro"],
+  ["lunar_morcego_carmesim","Morcego Carmesim","aviano","sombra","S","lendario",2400,255,130,210,220,["asas_carmesim","presas_sanguineas","olhos_vermelhos"],["eco_sanguineo","mergulho_carmesim"],"asa_carmesim"]
+ ],
+ "eclipse":[
+  ["lunar_leviata_eclipse","Leviatã do Eclipse","cosmico","sombra","SSS","unico",18000,920,760,95,1100,["escamas_do_eclipse","olho_singular","aneis_orbitais","nucleo_do_vazio"],["devorar_luz","ruptura_do_firmamento","pulso_do_vazio"],"fragmento_do_eclipse"],
+  ["lunar_guardiao_umbra","Guardião da Última Sombra","umbral","sombra","SSS","unico",14500,810,900,60,980,["armadura_umbral","chifres_do_eclipse","nucleo_sombrio"],["sentenca_da_escuridao","manto_terminal"],"nucleo_da_ultima_sombra"]
+ ],
+ "chuva_de_estrelas":[
+  ["lunar_fenix_estelar","Fênix dos Fragmentos Estelares","aviano","arcano","S","rara",1150,145,95,170,210,["penas_estelares","bico_cristalino","nucleo_de_estrela"],["chuva_de_faiscas","renascer_estelar"],"pena_estelar"],
+  ["lunar_golem_meteorico","Golem Meteórico","cristalino","terra","SS","epico",2900,245,350,42,190,["placas_meteoricas","cristais_de_impacto","nucleo_estelar"],["queda_de_meteorito","onda_de_crateras"],"cristal_meteorico"]
+ ]
 }
 
 static func criar_contexto_lunar(periodo: String, evento: Dictionary, dia_mundo: int) -> Dictionary:
-	var ids: Array = evento.get("eventos", []) if evento.get("eventos", []) is Array else []
-	if ids.is_empty() and str(evento.get("id", "nenhum")) != "nenhum":
-		ids = str(evento.get("id", "")).split("+", false)
-	var ativos: Array = []
-	for id in ids:
-		if PERFIS_LUNARES.has(str(id)):
-			ativos.append(str(id))
-	return {"diaMundo":dia_mundo,"periodo":periodo,"noturno":periodo in ["crepusculo","noite","madrugada"],"eventosAtivos":ativos,"perfis":PERFIS_LUNARES}
+ var ids: Array = evento.get("eventos", []) if evento.get("eventos", []) is Array else []
+ if ids.is_empty() and str(evento.get("id","nenhum")) != "nenhum": ids = str(evento.get("id","")).split("+", false)
+ var ativos: Array = []
+ for id in ids:
+  if PERFIS_LUNARES.has(str(id)): ativos.append(str(id))
+ return {"diaMundo":dia_mundo,"periodo":periodo,"noturno":periodo in ["crepusculo","noite","madrugada"],"eventosAtivos":ativos,"perfis":PERFIS_LUNARES}
 
 static func criatura_disponivel_no_evento(criatura: Dictionary, periodo: String, contexto: Dictionary = {}) -> bool:
-	var exclusivo := str(criatura.get("eventoCelesteExclusivo", "")).strip_edges()
-	var somente_lua := bool(criatura.get("somenteDuranteEventoLunar", false)) or not exclusivo.is_empty()
-	if not somente_lua:
-		return true
-	if periodo not in ["crepusculo","noite","madrugada"]:
-		return false
-	var eventos: Array = contexto.get("eventosAtivos", []) if contexto.get("eventosAtivos", []) is Array else []
-	return not exclusivo.is_empty() and eventos.has(exclusivo)
+ var exclusivo := str(criatura.get("eventoCelesteExclusivo","")).strip_edges()
+ var somente := bool(criatura.get("somenteDuranteEventoLunar",false)) or not exclusivo.is_empty()
+ if not somente: return true
+ if periodo not in ["crepusculo","noite","madrugada"]: return false
+ var ativos: Array = contexto.get("eventosAtivos",[]) if contexto.get("eventosAtivos",[]) is Array else []
+ return not exclusivo.is_empty() and ativos.has(exclusivo)
 
 static func calcular_peso_aparicao(criatura: Dictionary, contexto: Dictionary, bioma: String) -> float:
-	if not criatura_disponivel_no_evento(criatura, str(contexto.get("periodo", "dia")), contexto):
-		return 0.0
-	var exclusivo := str(criatura.get("eventoCelesteExclusivo", ""))
-	if exclusivo.is_empty():
-		return 1.0
-	var perfil: Dictionary = PERFIS_LUNARES.get(exclusivo, {})
-	if perfil.is_empty():
-		return 0.0
-	var biomas: Array = perfil.get("biomas", [])
-	if not biomas.is_empty() and not biomas.has(bioma):
-		return 0.0
-	return float(perfil.get("multiplicador", 0.0))
+ if not criatura_disponivel_no_evento(criatura,str(contexto.get("periodo","dia")),contexto): return 0.0
+ var exclusivo := str(criatura.get("eventoCelesteExclusivo",""))
+ if exclusivo.is_empty(): return 1.0
+ var perfil: Dictionary = PERFIS_LUNARES.get(exclusivo,{})
+ if perfil.is_empty() or not perfil.biomas.has(bioma): return 0.0
+ return float(perfil.multiplicador)
+
+static func listar_criaturas_lunares(ecossistema_id: String, bioma: String, contexto: Dictionary) -> Array:
+ var resultado: Array = []
+ if not bool(contexto.get("noturno",false)): return resultado
+ var ativos: Array = contexto.get("eventosAtivos",[]) if contexto.get("eventosAtivos",[]) is Array else []
+ for evento_id in ativos:
+  var id_evento := str(evento_id)
+  var perfil: Dictionary = PERFIS_LUNARES.get(id_evento,{})
+  if perfil.is_empty() or not perfil.ecossistemas.has(ecossistema_id) or not perfil.biomas.has(bioma): continue
+  for d in ESPECIES.get(id_evento,[]):
+   resultado.append({
+    "id":str(d[0]),"nome":str(d[1]),"descricao":"Espécie exclusiva de "+id_evento.replace("_"," ")+". Só deixa seu esconderijo durante este fenômeno celeste.",
+    "ecossistemaId":ecossistema_id,"bioma":bioma,"habitat":"terrestre","perigo":int(perfil.perigo),
+    "rank":str(d[4]),"raridade":str(d[5]),"familiaVisualId":str(d[2]),"elemento":str(d[3]),
+    "categoria":"criatura_lunar","eventoCelesteExclusivo":id_evento,"somenteDuranteEventoLunar":true,
+    "periodoAtividade":"noturna","exclusivaNoturna":true,"vidaMaxima":int(d[6]),"vida":int(d[6]),
+    "ataque":int(d[7]),"defesa":int(d[8]),"agilidade":int(d[9]),"poderMagico":int(d[10]),
+    "anatomia":{"partesCorporais":d[11].duplicate(true),"rig":str(d[2])},
+    "habilidades":d[12].duplicate(true),"recompensaLunarExclusiva":str(d[13]),
+    "chanceAparicaoPercentual":float(perfil.multiplicador)*100.0
+   })
+ return resultado
 
 static func validar_catalogo_lunar(criatura: Dictionary) -> bool:
-	var exclusivo := str(criatura.get("eventoCelesteExclusivo", ""))
-	if exclusivo.is_empty():
-		return not bool(criatura.get("somenteDuranteEventoLunar", false))
-	if not PERFIS_LUNARES.has(exclusivo):
-		return false
-	return bool(criatura.get("somenteDuranteEventoLunar", false)) and str(criatura.get("periodoAtividade", "")) == "noturna"
+ var exclusivo := str(criatura.get("eventoCelesteExclusivo",""))
+ if exclusivo.is_empty(): return not bool(criatura.get("somenteDuranteEventoLunar",false))
+ return PERFIS_LUNARES.has(exclusivo) and bool(criatura.get("somenteDuranteEventoLunar",false)) and str(criatura.get("periodoAtividade","")) == "noturna"
