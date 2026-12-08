@@ -74,6 +74,16 @@ func desconectar_joystick_virtual() -> void:
 	definir_direcao_virtual(Vector2.ZERO)
 
 
+## Liga o botão de toque à mesma ação de interação usada pelo teclado.
+func conectar_botao_interacao(botao: BaseButton) -> bool:
+	if not is_instance_valid(botao):
+		return false
+	var callback := Callable(self, "solicitar_interacao")
+	if not botao.pressed.is_connected(callback):
+		botao.pressed.connect(callback)
+	return true
+
+
 func _receber_direcao_joystick(direcao: Vector2) -> void:
 	if not controle_ativo:
 		definir_direcao_virtual(Vector2.ZERO)
