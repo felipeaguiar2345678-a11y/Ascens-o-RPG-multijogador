@@ -12,14 +12,14 @@ func _validar_catalogo() -> void:
  var total := 0
  for evento in LUNAR.PERFIS_LUNARES.keys():
   var especies: Array = LUNAR.ESPECIES.get(evento,[])
-  if especies.size() != 2:
+  if especies.size() != 3:
    _falhar("Cada fenômeno precisa de duas espécies exclusivas: "+str(evento))
   total += especies.size()
   var contexto := {"noturno":true,"periodo":"noite","eventosAtivos":[str(evento)]}
   var perfil: Dictionary = LUNAR.PERFIS_LUNARES[evento]
   var geradas := LUNAR.listar_criaturas_lunares(str(perfil.ecossistemas[0]),str(perfil.biomas[0]),contexto)
-  if geradas.size() != 2:
-   _falhar("Fenômeno não gerou as duas espécies no habitat próprio: "+str(evento))
+  if geradas.size() != 3:
+   _falhar("Fenômeno não gerou duas espécies e um chefe no habitat próprio: "+str(evento))
   for criatura in geradas:
    if not DROPS.validar_tabela_criatura(criatura.get("tabelaDrops",[])):
     _falhar("Drops anatômicos inválidos em "+str(criatura.get("id","")))
@@ -35,7 +35,7 @@ func _validar_janela_noturna() -> void:
  var contexto := {"noturno":true,"periodo":"noite","eventosAtivos":["lua_negra"]}
  var especies := LUNAR.listar_criaturas_lunares("sombras","pantano",contexto)
  if especies.size() != 2:
-  _falhar("Lua Negra não disponibilizou as duas espécies no Pântano.")
+  _falhar("Lua Negra não disponibilizou duas espécies e seu chefe no Pântano.")
  for criatura in especies:
   if not LUNAR.validar_catalogo_lunar(criatura):
    _falhar("Ficha lunar inválida: "+str(criatura.get("id","")))
@@ -43,6 +43,8 @@ func _validar_janela_noturna() -> void:
   if not DROPS.validar_tabela_criatura(tabela):
    _falhar("Tabela de drops anatômicos inválida: "+str(criatura.get("id","")))
   for entrada in tabela:
+   if str(entrada.get("categoria","material")) != "material":
+    continue
    if not criatura.anatomia.partesCorporais.has(str(entrada.parteCorporal)):
     _falhar("Drop lunar sem parte anatômica compatível.")
   if LUNAR.criatura_disponivel_no_evento(criatura,"dia",contexto):
