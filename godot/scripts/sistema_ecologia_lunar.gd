@@ -183,7 +183,7 @@ static func _perfil_tatico_lunar(evento_id: String, habilidade: String, chefe: b
 ## Converte as assinaturas da espécie em padrões que o motor de combate consegue anunciar e resolver.
 static func _criar_padroes_ataque_lunar(habilidades: Array, evento_id: String, chefe: bool = false) -> Array:
  var resultado: Array = []
- var escala: Array = [1.55, 1.85, 2.15] if chefe else [1.20, 1.35, 1.50]
+ var escala: Array = [2.15, 1.85, 1.55] if chefe else [1.20, 1.35, 1.50]
  for indice in range(habilidades.size()):
   var habilidade: String = str(habilidades[indice])
   if habilidade.is_empty():
