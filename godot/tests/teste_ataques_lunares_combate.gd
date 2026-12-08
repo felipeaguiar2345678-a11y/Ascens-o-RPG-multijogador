@@ -240,7 +240,7 @@ func _validar_quebra_seletiva_por_poder() -> void:
 		"padroesAtaque":[
 			{"id":"mordida_comum","nome":"Mordida","danoMultiplicador":1.1,"aviso":"A criatura prepara uma mordida."},
 			{"id":"garra_forte","nome":"Garra Forte","danoMultiplicador":1.4,"aviso":"A criatura prepara um golpe de garra."},
-			{"id":"impacto_devastador","nome":"Impacto Devastador","danoMultiplicador":2.2,"turnosCarga":2,"resistenciaQuebra":130,"aviso":"A criatura reúne força para um impacto devastador."}
+			{"id":"impacto_devastador","nome":"Impacto Devastador","multiplicadorDano":2.2,"turnosCarga":2,"resistenciaQuebra":130,"aviso":"A criatura reúne força para um impacto devastador."}
 		]
 	}
 	var historico: Array = []
@@ -253,6 +253,9 @@ func _validar_quebra_seletiva_por_poder() -> void:
 	var ataque_forte: Dictionary = COMBATE._obter_ataque_especial_para_impacto(criatura, historico)
 	if not bool(ataque_forte.get("preparando", false)) or not bool(ataque_forte.get("permiteQuebra", false)):
 		_falhar("O ataque mais forte da criatura não recebeu a barra de quebra.")
+		return
+	if float(ataque_forte.get("multiplicador", 0.0)) <= 2.2:
+		_falhar("O multiplicador alternativo dos padrões de monstros não foi aplicado ao golpe forte.")
 		return
 	var barra_comum := COMBATE._iniciar_barra_quebra(ataque_comum, criatura)
 	var barra_forte := COMBATE._iniciar_barra_quebra(ataque_forte, criatura)
