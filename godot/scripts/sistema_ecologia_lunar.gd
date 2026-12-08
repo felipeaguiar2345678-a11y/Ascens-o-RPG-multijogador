@@ -201,7 +201,9 @@ static func _criar_padroes_ataque_lunar(habilidades: Array, evento_id: String, c
   var tatico := _perfil_tatico_lunar(evento_id, habilidade, chefe)
   # Um único golpe-assinatura pune o hábito repetido; os demais preservam opções de leitura.
   if indice > 0:
-   tatico["perfilTatico"] = "pressao"
+   # Os padrões secundários não devem punir hábitos do jogador; "pressao"
+   # também é um perfil anti-defesa e, portanto, não é neutro.
+   tatico["perfilTatico"] = ""
    tatico["tagsTaticas"] = []
   var permite_quebra := (chefe and indice == 0) or (not chefe and indice == habilidades.size() - 1)
   var turnos_carga := 1
