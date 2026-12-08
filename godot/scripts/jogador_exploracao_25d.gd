@@ -24,6 +24,7 @@ var controle_ativo := true
 var gravidade_ativa := true
 var camera_movimento: Camera3D
 var _joystick_virtual: Node
+var _rede_multiplayer: Node
 var _tempo_snapshot := 0.0
 const INTERVALO_SNAPSHOT_ESPACIAL := 0.1
 
@@ -82,6 +83,32 @@ func conectar_botao_interacao(botao: BaseButton) -> bool:
 	if not botao.pressed.is_connected(callback):
 		botao.pressed.connect(callback)
 	return true
+
+
+## Conecta o fluxo de snapshots ao transporte existente sem ativar a migração por padrão.
+## A chamada é opt-in: a cena de produção 2D permanece intacta até a troca completa.
+func conectar_rede_multiplayer(rede: Node) -> bool:
+	if not is_instance_valid(rede) or not rede.has_method("enviar_snapshot_posicao_3d"):
+		return false
+	desconectar_rede_multiplayer()
+	_rede_multiplayer = rede
+	var callback := Callable(rede, "enviar_snapshot_posicao_3d")
+	if not snapshot_espacial_produzido.is_connected(callback):
+		snapshot_espacial_produzido.connect(callback)
+	return true
+
+
+func desconectar_rede_multiplayer() -> void:
+	if is_instance_valid(_rede_multiplayer):
+		var callback := Callable(_rede_multiplayer, "enviar_snapshot_posicao_3d")
+		if snapshot_espacial_produzido.is_connected(callback):
+			snapshot_espacial_produzido.disconnect(callback)
+	_rede_multiplayer = null
+
+
+func _exit_tree() -> void:
+	desconectar_rede_multiplayer()
+	desconectar_joystick_virtual()
 
 
 func _receber_direcao_joystick(direcao: Vector2) -> void:
