@@ -3,6 +3,8 @@ extends SceneTree
 const COMBATE = preload("res://scripts/sistema_combate.gd")
 const LUNAR = preload("res://scripts/sistema_ecologia_lunar.gd")
 
+var _falhou := false
+
 func _initialize() -> void:
 	_validar_catalogo_por_fenomeno()
 	_validar_telegrago_e_resolucao()
@@ -11,6 +13,9 @@ func _initialize() -> void:
 	_validar_perfis_de_arena()
 	_validar_barra_de_quebra()
 	_validar_quebra_seletiva_por_poder()
+	if _falhou:
+		quit(1)
+		return
 	print("OK: padrões lunares, telegráficos, fases e ruptura seletiva.")
 	quit(0)
 
@@ -264,5 +269,5 @@ func _validar_quebra_seletiva_por_poder() -> void:
 		return
 
 func _falhar(mensagem: String) -> void:
+	_falhou = true
 	push_error("TESTE DE COMBATE LUNAR: "+mensagem)
-	quit(1)
