@@ -8991,6 +8991,64 @@ func _carregar_descobertas_lunares_global() -> bool:
 	_revisao_descobertas_lunares = revisao
 	return revisao > 0
 
+func _salvar_descobertas_lunares_global(novo_estado: Dictionary) -> bool:
+	if _gravacao_descobertas_lunares_em_andamento or not _repositorio_mundo_remoto.lease_ativa:
+		return false
+	if not SISTEMA_DESCobERTAS_LUNARES.documento_valido(novo_estado):
+		return false
+	_gravacao_descobertas_lunares_em_andamento = true
+	var revisao_anterior := _revisao_descobertas_lunares
+	var salvo: Dictionary = await _repositorio_mundo_remoto.salvar_documento("world_lunar_ecology", novo_estado, revisao_anterior)
+	_gravacao_descobertas_lunares_em_andamento = false
+	if not _repositorio_mundo_remoto.lease_ativa or not bool(salvo.get("ok", false)):
+		encerrar_servidor_por_falha_persistencia_global("Falha ao persistir estado de descobertas lunares.")
+		return false
+	var nova_revisao := int(salvo.get("revisao", -1))
+	if nova_revisao <= revisao_anterior:
+		encerrar_servidor_por_falha_persistencia_global("Revisão inválida no estado lunar.")
+		return false
+	_revisao_descobertas_lunares = nova_revisao
+	_estado_descobertas_lunares = novo_estado.duplicate(true)
+	rpc("_receber_ecologia_lunar_global", _estado_descobertas_lunares)
+	ecologia_lunar_global_atualizada.emit(_estado_descobertas_lunares.duplicate(true))
+	return true
+
+func registrar_descoberta_lunar(peer_id: int, criatura_id: String, dia_mundo: int) -> bool:
+	if not multiplayer.is_server() or not _uid_por_peer.has(peer_id):
+		return false
+	var uid := str(_uid_por_peer[peer_id])
+	var novo := SISTEMA_DESCobERTAS_LUNARES.registrar_descoberta(_estado_descobertas_lunares, criatura_id, uid, dia_mundo, int(Time.get_unix_time_from_system()))
+	if novo.is_empty():
+		return false
+	return await _salvar_descobertas_lunares_global(novo)
+
+func atualizar_chefe_lunar_global(chefe_id: String, estado_novo: String, peer_id: int = 0) -> bool:
+	if not multiplayer.is_server():
+		return false
+	var uid := str(_uid_por_peer.get(peer_id, "")) if peer_id > 0 else ""
+	var novo := SISTEMA_DESCobERTAS_LUNARES.atualizar_chefe(_estado_descobertas_lunares, chefe_id, estado_novo, int(Time.get_unix_time_from_system()), uid)
+	if novo.is_empty():
+		return false
+	return await _salvar_descobertas_lunares_global(novo)
+
+func registrar_pista_chefe_lunar(chefe_id: String, pista: Dictionary) -> bool:
+	if not multiplayer.is_server():
+		return false
+	var novo := SISTEMA_DESCobERTAS_LUNARES.registrar_pista(_estado_descobertas_lunares, chefe_id, pista, int(Time.get_unix_time_from_system()))
+	if novo.is_empty():
+		return false
+	return await _salvar_descobertas_lunares_global(novo)
+
+@rpc("authority", "call_remote", "reliable")
+func _receber_ecologia_lunar_global(estado_global: Dictionary) -> void:
+	if not SISTEMA_DESCobERTAS_LUNARES.documento_valido(estado_global):
+		return
+	_estado_descobertas_lunares = estado_global.duplicate(true)
+	ecologia_lunar_global_atualizada.emit(_estado_descobertas_lunares.duplicate(true))
+
+func obter_ecologia_lunar_global() -> Dictionary:
+	return _estado_descobertas_lunares.duplicate(true)
+
 ## Calcula o contexto usando a mesma semente persistida durante toda a vida do mundo.
 func _obter_contexto_celeste_servidor() -> Dictionary:
 	var agora_unix := int(Time.get_unix_time_from_system())
