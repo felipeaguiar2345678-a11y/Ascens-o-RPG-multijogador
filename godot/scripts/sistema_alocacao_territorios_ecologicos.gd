@@ -91,11 +91,13 @@ static func alocar_territorios(repositorio_criaturas: Object, repositorio_grupos
 
 ## Auditoria de ponta a ponta: catálogo -> território válido -> grupo persistido -> indivíduos vivos.
 ## Espécies sem população configurada são explicitadas, nunca contadas como cobertas.
-static func auditar_cobertura(repositorio_criaturas: Object, repositorio_grupos: Object) -> Dictionary:
+static func auditar_cobertura(repositorio_criaturas: Object, repositorio_grupos: Object, grupos_ativos: Variant = null) -> Dictionary:
 	if repositorio_criaturas == null or repositorio_grupos == null:
 		return {"ok":false,"completo":false,"erro":"Dependências da auditoria indisponíveis."}
 	var especies: Array = repositorio_criaturas.listar_todas_as_criaturas_catalogadas()
-	var grupos: Array = repositorio_grupos.listar_todos_grupos()
+	var grupos_persistidos: Array = repositorio_grupos.listar_todos_grupos()
+	# Quando fornecido, audita somente os grupos realmente carregados no mundo.
+	var grupos: Array = grupos_ativos if grupos_ativos is Array else grupos_persistidos
 	var grupos_por_especie: Dictionary = {}
 	for grupo in grupos:
 		var especie_id := str(grupo.get("especieId", ""))
@@ -150,7 +152,8 @@ static func auditar_cobertura(repositorio_criaturas: Object, repositorio_grupos:
 		"especiesCatalogadas":especies.size(),
 		"especiesComPopulacaoConfigurada":especies.size() - sem_configuracao.size(),
 		"especiesComGrupoPopulado":cobertas.size(),
-		"gruposPersistidos":grupos.size(),
+		"gruposPersistidos":grupos_persistidos.size(),
+		"gruposAtivos":grupos.size(),
 		"individuosVivos":total_individuos_vivos,
 		"semConfiguracaoPopulacional":sem_configuracao,
 		"semTerritorio":sem_territorio,
