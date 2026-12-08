@@ -1,6 +1,7 @@
 extends Node3D
-## Panorama regional 2.5D: primeira composição completa com Aurélia no centro.
-## É uma visualização de desenvolvimento; não substitui a simulação 2D autoritativa.
+## Base terrestre regional 2.5D: Aurélia, Floresta Arcana e Clareira Inicial.
+## Oceano e Jormungandr serão integrados em fases posteriores; não são instanciados aqui.
+## A simulação 2D continua autoritativa até a migração completa.
 
 const GEOMETRIA = preload("res://scripts/sistema_geometria_mundo.gd")
 const ESCALA_X := 0.038
@@ -63,7 +64,6 @@ func _ready() -> void:
 	_ruido.noise_type = FastNoiseLite.TYPE_SIMPLEX
 	_ruido.fractal_octaves = 3
 	_criar_ambiente()
-	_criar_oceano()
 	_criar_continentes()
 	_criar_corredor_terrestre_inicial()
 	_criar_regioes_visuais()
