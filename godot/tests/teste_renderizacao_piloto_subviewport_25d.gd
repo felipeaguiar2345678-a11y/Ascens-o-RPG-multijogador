@@ -42,6 +42,45 @@ func _executar() -> void:
 	if viewport.get_camera_3d() == null:
 		_falhar("O SubViewport não recebeu a câmera 3D do piloto.")
 		return
+
+	# Histerese: uma entidade ativa permanece renderizada até 144 px;
+	# uma inativa só reativa quando entra na margem menor de 96 px.
+	var retangulo_base := Rect2(Vector2.ZERO, Vector2(1280.0, 720.0))
+	var manter_na_margem_externa := bool(piloto.call(
+		"_deve_atualizar_viewport_por_visibilidade",
+		Vector2(1400.0, 360.0), false, true, retangulo_base
+	))
+	if not manter_na_margem_externa:
+		_falhar("A histerese desligou um SubViewport ativo dentro da margem de 144 px.")
+		return
+	var nao_reativar_cedo := bool(piloto.call(
+		"_deve_atualizar_viewport_por_visibilidade",
+		Vector2(1400.0, 360.0), false, false, retangulo_base
+	))
+	if nao_reativar_cedo:
+		_falhar("Um SubViewport inativo reativou antes de entrar na margem de 96 px.")
+		return
+	var reativar_na_margem_interna := bool(piloto.call(
+		"_deve_atualizar_viewport_por_visibilidade",
+		Vector2(1370.0, 360.0), false, false, retangulo_base
+	))
+	if not reativar_na_margem_interna:
+		_falhar("Um SubViewport não reativou ao entrar na margem de 96 px.")
+		return
+	var suspender_apos_margem_externa := bool(piloto.call(
+		"_deve_atualizar_viewport_por_visibilidade",
+		Vector2(1430.0, 360.0), false, true, retangulo_base
+	))
+	if suspender_apos_margem_externa:
+		_falhar("Um SubViewport permaneceu ativo depois de sair da margem de 144 px.")
+		return
+	var atras_camera_nao_renderiza := bool(piloto.call(
+		"_deve_atualizar_viewport_por_visibilidade",
+		Vector2(640.0, 360.0), true, true, retangulo_base
+	))
+	if atras_camera_nao_renderiza:
+		_falhar("A histerese reativou um avatar que está atrás da câmera.")
+		return
 	if viewport.get_texture() == null:
 		_falhar("O SubViewport não forneceu textura de apresentação.")
 		return
