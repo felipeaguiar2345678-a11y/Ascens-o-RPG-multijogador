@@ -1813,7 +1813,12 @@ static func obter_trajetoria_santoryu_visual(tempo: float, lamina: String) -> Di
 	}
 
 func _atualizar_posicao_arma_batalha() -> void:
-	if not is_instance_valid(_apresentacao_arma_batalha) or not _apresentacao_arma_batalha.visible:
+	if not is_instance_valid(_apresentacao_arma_batalha):
+		return
+	var secundaria_id_presente := str(equipamentos_visuais_jogador.get("mao_secundaria", "")).strip_edges()
+	var secundaria_eh_arma := not secundaria_id_presente.is_empty() and not secundaria_id_presente.begins_with("escudo_")
+	var principal_visivel := _apresentacao_arma_batalha.visible
+	if not principal_visivel and not secundaria_eh_arma:
 		return
 	var posicao_heroi := Vector2(size.x * 0.25, size.y * 0.66 + sin(_tempo * 3.0) * 1.5)
 	var escala_corpo := obter_escala_corporal_batalha(str(dados_visuais_jogador.get("racaId", "humano"))).x
@@ -1822,20 +1827,21 @@ func _atualizar_posicao_arma_batalha() -> void:
 	var arma_id := str(equipamentos_visuais_jogador.get("mao_principal", ""))
 	var familia := obter_familia_arma_batalha(arma_id)
 	var membros := obter_pose_membros_batalha(_tempo, _tempo_arma_normal, _tempo_suprema, _impacto, _tipo_efeito, _santoryu_ativo, familia)
-	var angulo_base_direito := float(membros.get("braco_direito", 0.12))
 	var impulso_saque := sin(progresso_saque * PI)
-	var angulo_braco_direito := angulo_base_direito - impulso_saque * 0.92
-	var geometria_mao_direita := obter_geometria_membro_articulado(Vector2(8, -7), angulo_braco_direito, 17.0)
-	var posicao_mao_direita: Vector2 = geometria_mao_direita["extremidade"]
-	var ponto_mao_direita := posicao_heroi + posicao_mao_direita * escala_corpo
-	var bainha_costas := posicao_heroi + Vector2(-9, -17) * escala_corpo
-	var trajetoria := obter_trajetoria_arma_visual(_tempo_arma_normal, familia)
-	var deslocamento_lamina: Vector2 = trajetoria.get("deslocamento", Vector2.ZERO) * escala_corpo
-	var rotacao_lamina := float(trajetoria.get("rotacao", 0.0))
-	_apresentacao_arma_batalha.scale = Vector2.ONE * escala_corpo
-	_apresentacao_arma_batalha.ancorar_na_mao(ponto_mao_direita + deslocamento_lamina, angulo_braco_direito + rotacao_lamina, 0.12, progresso_saque)
-	if _saque_arma_ativo:
-		_apresentacao_arma_batalha.position = bainha_costas.lerp(ponto_mao_direita, curva_saque)
+	if principal_visivel:
+		var angulo_base_direito := float(membros.get("braco_direito", 0.12))
+		var angulo_braco_direito := angulo_base_direito - impulso_saque * 0.92
+		var geometria_mao_direita := obter_geometria_membro_articulado(Vector2(8, -7), angulo_braco_direito, 17.0)
+		var posicao_mao_direita: Vector2 = geometria_mao_direita["extremidade"]
+		var ponto_mao_direita := posicao_heroi + posicao_mao_direita * escala_corpo
+		var bainha_costas := posicao_heroi + Vector2(-9, -17) * escala_corpo
+		var trajetoria := obter_trajetoria_arma_visual(_tempo_arma_normal, familia)
+		var deslocamento_lamina: Vector2 = trajetoria.get("deslocamento", Vector2.ZERO) * escala_corpo
+		var rotacao_lamina := float(trajetoria.get("rotacao", 0.0))
+		_apresentacao_arma_batalha.scale = Vector2.ONE * escala_corpo
+		_apresentacao_arma_batalha.ancorar_na_mao(ponto_mao_direita + deslocamento_lamina, angulo_braco_direito + rotacao_lamina, 0.12, progresso_saque)
+		if _saque_arma_ativo:
+			_apresentacao_arma_batalha.position = bainha_costas.lerp(ponto_mao_direita, curva_saque)
 	if _santoryu_ativo and is_instance_valid(_arma_mao_secundaria_batalha) and is_instance_valid(_arma_boca_santoryu):
 		var angulo_base_esquerdo := float(membros.get("braco_esquerdo", -0.12))
 		var angulo_braco_esquerdo := angulo_base_esquerdo + impulso_saque * 0.86
