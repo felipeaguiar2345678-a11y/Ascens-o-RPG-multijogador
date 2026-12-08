@@ -1,7 +1,6 @@
 extends SceneTree
 ## Confirma que o joystick usado pelo mundo principal alimenta o jogador autoritativo 2D.
 
-const JOGADOR = preload("res://scenes/jogador.tscn")
 const JOYSTICK = preload("res://scenes/controle_joystick.tscn")
 
 
@@ -10,7 +9,16 @@ func _initialize() -> void:
 
 
 func _executar() -> void:
-	var jogador := JOGADOR.instantiate() as CharacterBody2D
+	# Carrega a cena depois da inicialização do projeto para resolver o autoload RedeMultiplayer.
+	await process_frame
+	var cena_jogador := load("res://scenes/jogador.tscn") as PackedScene
+	if cena_jogador == null:
+		_falhar("A cena autoritativa do jogador não pôde ser carregada.")
+		return
+	var jogador := cena_jogador.instantiate() as CharacterBody2D
+	if jogador == null or not jogador.has_method("definir_direcao_virtual"):
+		_falhar("A cena carregada não expôs o controlador real de movimento.")
+		return
 	var camada := CanvasLayer.new()
 	var joystick := JOYSTICK.instantiate() as Control
 	root.add_child(camada)
