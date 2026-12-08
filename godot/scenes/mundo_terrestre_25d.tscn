@@ -1,7 +1,8 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/mundo_terrestre_25d.gd" id="1_world"]
 [ext_resource type="Script" path="res://scripts/gerenciador_regioes_terreno_25d.gd" id="2_terrain"]
+[ext_resource type="Script" path="res://scripts/gerenciador_interacoes_3d.gd" id="3_interactions"]
 
 [sub_resource type="Environment" id="Environment_land"]
 background_mode = 1
@@ -28,3 +29,6 @@ shadow_enabled = true
 position = Vector3(0, 16, 20)
 rotation_degrees = Vector3(-35, 0, 0)
 current = true
+
+[node name="GerenciadorInteracoes3D" type="Node3D" parent="."]
+script = ExtResource("3_interactions")
