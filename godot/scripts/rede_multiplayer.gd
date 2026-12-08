@@ -276,6 +276,7 @@ var _ultima_limpeza_marcas_destruicao_unix := 0
 var _ultimo_ataque_serpente_ms: int = 0
 var _ultimo_descanso_clareira_ms: Dictionary = {}
 const SISTEMA_SALAS = preload("res://scripts/sistema_salas_multiplayer.gd")
+const SISTEMA_RELOGIO_SERVIDOR = preload("res://scripts/sistema_relogio_servidor.gd")
 const REPOSITORIO_SALAS = preload("res://scripts/repositorio_salas_multiplayer_servidor.gd")
 var _salas_publicas = SISTEMA_SALAS.new()
 var _repositorio_salas = REPOSITORIO_SALAS.new()
@@ -9315,17 +9316,22 @@ func obter_tempo_servidor_unix_ms() -> int:
 		return int(Time.get_unix_time_from_system() * 1000.0)
 	if _relogio_servidor_unix_ms_referencia <= 0:
 		return 0
-	var decorrido_monotonico := maxi(0, Time.get_ticks_msec() - _relogio_servidor_ticks_ms_referencia)
-	return _relogio_servidor_unix_ms_referencia + decorrido_monotonico
+	return SISTEMA_RELOGIO_SERVIDOR.estimar_agora_unix_ms(
+		_relogio_servidor_unix_ms_referencia,
+		_relogio_servidor_ticks_ms_referencia,
+		Time.get_ticks_msec()
+	)
 
 ## -1 indica que ainda não existe uma âncora válida; zero significa evento recém-criado.
 func calcular_tempo_decorrido_evento_servidor_ms(instante_evento_unix_ms: int) -> int:
 	if instante_evento_unix_ms <= 0:
 		return -1
-	var agora_servidor := obter_tempo_servidor_unix_ms()
-	if agora_servidor <= 0:
-		return -1
-	return maxi(0, agora_servidor - instante_evento_unix_ms)
+	return SISTEMA_RELOGIO_SERVIDOR.calcular_decorrido_evento_ms(
+		instante_evento_unix_ms,
+		_relogio_servidor_unix_ms_referencia,
+		_relogio_servidor_ticks_ms_referencia,
+		Time.get_ticks_msec()
+	)
 
 func obter_contexto_celeste_publico() -> Dictionary:
 	if not _contexto_celeste_publico_cache.is_empty():
