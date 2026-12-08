@@ -5,6 +5,7 @@ const CAMINHO_PADRAO := "user://dados/criaturas_online.json"
 const LIMITE_ARQUIVO := 32 * 1024 * 1024
 const SISTEMA_EVOLUCAO = preload("res://scripts/sistema_evolucao_criaturas.gd")
 const SISTEMA_ECOLOGIA = preload("res://scripts/sistema_ecologia_criaturas.gd")
+const SISTEMA_ECOLOGIA_FAMILIAS = preload("res://scripts/sistema_ecologia_familias_criaturas.gd")
 const SISTEMA_MIGRACAO = preload("res://scripts/sistema_migracao_coordenadas.gd")
 const SISTEMA_SERPENTE_MUNDO = preload("res://scripts/sistema_serpente_mundo.gd")
 const SISTEMA_AMBIENTES_MUNDO = preload("res://scripts/sistema_ambientes_mundo.gd")
@@ -188,6 +189,10 @@ func validar_criatura(d: Dictionary) -> bool:
 	if d.has("chefe") and not (d["chefe"] is bool):
 		return false
 	if not SISTEMA_ECOLOGIA.validar_ecologia(d.get("ecologia", null), id):
+		return false
+	# Espécies novas precisam validar também o vínculo família -> anatomia -> materiais.
+	# Registros legados sem famíliaVisualId continuam compatíveis.
+	if d.has("familiaVisualId") and not SISTEMA_ECOLOGIA_FAMILIAS.validar_perfil_familia(d):
 		return false
 	return true
 
