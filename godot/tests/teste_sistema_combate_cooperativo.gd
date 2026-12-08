@@ -109,6 +109,32 @@ func _initialize() -> void:
 	if not texto_quebra.contains("se debate no chão"):
 		_falhar("A interrupção cooperativa não registrou a reação de queda e debate da criatura.")
 		return
+	# Em encontros com vários indivíduos, cada criatura carrega e pode ser interrompida de forma independente.
+	var criaturas_carregadas: Array = []
+	for indice_carregado in range(2):
+		var criatura_grupo := criatura_carregada.duplicate(true)
+		criatura_grupo["id"] = "guardiao_%d" % indice_carregado
+		criatura_grupo["individuoId"] = "guardiao_%d" % indice_carregado
+		criaturas_carregadas.append(criatura_grupo)
+	var estado_grupo_carregado: Dictionary = Combate.criar_estado_grupo(criaturas_carregadas, equipe_quebra)
+	var inicio_cargas_grupo: Dictionary = Combate.executar_acao(estado_grupo_carregado, "uid-a", Combate.ACAO_DEFENDER, 2011)
+	if not bool(inicio_cargas_grupo.get("ok", false)):
+		_falhar("O grupo não conseguiu iniciar as preparações independentes.")
+		return
+	var inimigos_carregando: Array = inicio_cargas_grupo.get("estado", {}).get("inimigos", [])
+	if inimigos_carregando.size() != 2 or inimigos_carregando.any(func(inimigo): return int(inimigo.get("ataqueEspecialPreparando", {}).get("barraQuebraMaxima", 0)) <= 0):
+		_falhar("Cada indivíduo do grupo deveria possuir sua própria barra de ruptura.")
+		return
+	var ruptura_alvo_grupo: Dictionary = Combate.executar_acao(inicio_cargas_grupo.get("estado", {}), "uid-b", Combate.ACAO_ATAQUE, 2012, "guardiao_0")
+	if not bool(ruptura_alvo_grupo.get("ok", false)):
+		_falhar("A equipe não conseguiu atacar um indivíduo durante a preparação do grupo.")
+		return
+	var inimigos_apos_ruptura: Array = ruptura_alvo_grupo.get("estado", {}).get("inimigos", [])
+	var primeiro_rompido: Dictionary = inimigos_apos_ruptura[0] if inimigos_apos_ruptura.size() > 0 else {}
+	var segundo_independente: Dictionary = inimigos_apos_ruptura[1] if inimigos_apos_ruptura.size() > 1 else {}
+	if not primeiro_rompido.has("eventoQuebraVisual") or not segundo_independente.get("ataqueEspecialPreparando", {}).is_empty():
+		_falhar("A ruptura de um indivíduo não foi isolada do ataque carregado do outro.")
+		return
 	var criatura_fraca := criatura.duplicate(true)
 	criatura_fraca["vidaMaxima"] = 1
 	var estado_vitoria: Dictionary = Combate.criar_estado(criatura_fraca, equipe)
