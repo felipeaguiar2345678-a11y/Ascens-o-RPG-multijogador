@@ -994,6 +994,8 @@ func atualizar_criatura_persistente_2d(id_criatura: String) -> bool:
 	return true
 
 
+func _obter_propriedades_visuais_compativeis(origem: Node2D, proxy: Node2D) -> Array[String]:
+	# A lista é validada uma vez por registro, não em cada ciclo de 100 ms.
 	var propriedades_visuais: Array[String] = [
 		"nome_criatura", "eh_chefe", "eh_lider", "esta_morta", "mutacoes",
 		"comportamento", "identidade_visual", "aura_lider", "titulo_lider",
@@ -1014,14 +1016,11 @@ func atualizar_criatura_persistente_2d(id_criatura: String) -> bool:
 		"_impacto_solo_visual", "_marcas_pisadas_visuais", "_distancia_passo_visual",
 		"_indice_pata_passo_visual"
 	]
-	]
-	var propriedades_origem := origem.get_property_list()
-	var propriedades_destino := proxy.get_property_list()
 	var nomes_origem: Dictionary = {}
 	var nomes_destino: Dictionary = {}
-	for item in propriedades_origem:
+	for item in origem.get_property_list():
 		nomes_origem[str(item.get("name", ""))] = true
-	for item in propriedades_destino:
+	for item in proxy.get_property_list():
 		nomes_destino[str(item.get("name", ""))] = true
 	var compativeis: Array[String] = []
 	for propriedade in propriedades_visuais:
@@ -1032,7 +1031,7 @@ func atualizar_criatura_persistente_2d(id_criatura: String) -> bool:
 
 func _sincronizar_dados_visuais_criatura(origem: Node2D, proxy: Node2D, propriedades_visuais: Array) -> void:
 	# A lista de propriedades já foi validada no registro da criatura. Assim,
-	# o ciclo de 100 ms não precisa consultar property_list nem reconstruir mapas.
+	# o ciclo periódico não reconstrói property_list nem mapas de nomes.
 	for propriedade in propriedades_visuais:
 		var valor: Variant = origem.get(propriedade)
 		# Arrays e dicionários do ator autoritativo nunca são compartilhados com
