@@ -90,6 +90,8 @@ const ESCALAS_ID := {
 var arma_id := ""
 var direcao := "frente"
 var sprite_arma: Sprite2D
+var durabilidade_atual := 100
+var durabilidade_maxima := 100
 
 func _ready() -> void:
 	sprite_arma = Sprite2D.new()
