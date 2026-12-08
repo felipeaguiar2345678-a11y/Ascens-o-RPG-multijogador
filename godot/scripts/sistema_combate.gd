@@ -87,7 +87,7 @@ static func criar_estado(perfil: Dictionary, criatura: Dictionary, contexto_cicl
 	}
 	var classe_id := str(perfil.get("classeId", ""))
 	var equipamentos_visuais: Dictionary = perfil.get("equipamentos", {}).duplicate(true) if perfil.get("equipamentos", {}) is Dictionary else {}
-	var durabilidades := Durabilidade.normalizar(perfil.get("durabilidadeEquipamentos", {}), equipamentos_visuais)
+	var durabilidades := Durabilidade.normalizar(perfil.get("durabilidadeEquipamentos", {}), equipamentos_visuais, perfil.get("instanciasEquipamento", {}))
 	var efetivos := Equipamentos.calcular_atributos_efetivos(base, equipamentos_visuais, classe_id, durabilidades)
 	var vida_jogador := clampi(int(perfil.get("vida", efetivos["vidaMaxima"])), 0, int(efetivos["vidaMaxima"]))
 	var mana_jogador := clampi(int(perfil.get("mana", efetivos["manaMaxima"])), 0, int(efetivos["manaMaxima"]))
