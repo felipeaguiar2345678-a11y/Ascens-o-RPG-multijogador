@@ -101,6 +101,22 @@ jobs:
                   quit(1)
                   return
 
+              # Captura também o mapa-múndi aberto, para revisar a interface
+              # cartográfica real em vez de avaliar apenas o HUD durante o jogo.
+              var interface_mapa := mundo.get_node_or_null("InterfaceMapaMundo/MapaCircular")
+              if interface_mapa == null or not interface_mapa.has_method("_abrir_mapa"):
+                  push_error("A interface cartográfica real não foi encontrada para captura.")
+                  quit(1)
+                  return
+              interface_mapa.call("_abrir_mapa")
+              for _i in range(3):
+                  await process_frame
+              if not _salvar_captura("ascensao-mapa-mundi.png"):
+                  quit(1)
+                  return
+              interface_mapa.call("_fechar_mapa")
+              await process_frame
+
               if mundo.has_method("_capturar_contexto_visual"):
                   mundo.call("_capturar_contexto_visual", contexto_noite)
               # Aguarda o fade atmosférico completo (o jogo usa transição de ~7 s).
