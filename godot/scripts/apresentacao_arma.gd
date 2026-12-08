@@ -238,6 +238,15 @@ func _aplicar_acabamento_one_piece() -> void:
 	material.set_shader_parameter("intensidade", intensidade_base)
 	material.set_shader_parameter("raridade_especial", bool(perfil.get("especial", false)))
 	material.set_shader_parameter("nivel_raridade", float(nivel_raridade))
+	var perfil_dano_especial := 0
+	match arma_id:
+		"enma":
+			perfil_dano_especial = 1
+		"yoru":
+			perfil_dano_especial = 2
+		"bisento_gura_gura", "bisento":
+			perfil_dano_especial = 3
+	material.set_shader_parameter("perfil_dano_especial", perfil_dano_especial)
 	var desgaste := 1.0 - float(durabilidade_atual) / float(maxi(1, durabilidade_maxima))
 	material.set_shader_parameter("desgaste", clampf(desgaste, 0.0, 1.0))
 	material.set_shader_parameter("sujeira", clampf(desgaste * 0.85, 0.0, 1.0))
