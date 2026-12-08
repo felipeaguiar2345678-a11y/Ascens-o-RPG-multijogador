@@ -263,7 +263,7 @@ static func criar_estado_grupo(criaturas: Array, participantes: Array) -> Dictio
 			"partesDanificadas": [],
 			"partesIntactas": []
 		}
-		for campo_visual in ["mutacoes", "identidadeVisual", "anatomia", "formaAtualId", "tipoCorpo", "porte", "elemento", "padroesAtaque", "dadosIndividuo", "lider"]:
+		for campo_visual in ["mutacoes", "identidadeVisual", "anatomia", "formaAtualId", "tipoCorpo", "porte", "elemento", "padroesAtaque", "dadosIndividuo", "lider", "chefeMundial", "eventoCelesteExclusivo", "faseLunarChefe", "indicePadraoAtaque", "turnoAtaqueEspecial", "contadorQuedasQuebra", "resistenciaAoImpacto"]:
 			if criatura.has(campo_visual):
 				var valor_visual: Variant = criatura[campo_visual]
 				inimigo_estado[campo_visual] = valor_visual.duplicate(true) if valor_visual is Dictionary or valor_visual is Array else valor_visual
