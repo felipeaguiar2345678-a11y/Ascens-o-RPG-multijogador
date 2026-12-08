@@ -3,14 +3,14 @@ extends RefCounted
 const GERADOR_EQUIPAMENTOS = preload("res://scripts/gerador_equipamentos_criaturas.gd")
 ## Ecologia independente dos oito fenômenos celestes; espécies virtuais e imutáveis para encontros noturnos.
 const PERFIS_LUNARES := {
- "lua_cheia":{"raridade":"rara","multiplicador":0.18,"biomas":["bosque","planicie","cordilheira"],"ecossistemas":["floresta_arcana","central","montanhas_geladas"],"perigo":28},
+ "lua_cheia":{"raridade":"raro","multiplicador":0.18,"biomas":["bosque","planicie","cordilheira"],"ecossistemas":["floresta_arcana","central","montanhas_geladas"],"perigo":28},
  "superlua":{"raridade":"lendaria","multiplicador":0.035,"biomas":["cordilheira","dunas"],"ecossistemas":["montanhas_geladas","deserto_ancestral"],"perigo":48},
  "lua_azul":{"raridade":"mitico","multiplicador":0.012,"biomas":["bosque","aurelia"],"ecossistemas":["floresta_arcana","imperio"],"perigo":52},
  "aurora_arcana":{"raridade":"mitico","multiplicador":0.01,"biomas":["bosque","cordilheira"],"ecossistemas":["floresta_arcana","montanhas_gelidas"],"perigo":58},
  "lua_negra":{"raridade":"mitico","multiplicador":0.008,"biomas":["pantano","dunas"],"ecossistemas":["sombras","deserto_ancestral"],"perigo":62},
  "lua_de_sangue":{"raridade":"lendario","multiplicador":0.012,"biomas":["pantano","planicie"],"ecossistemas":["sombras","central"],"perigo":56},
  "eclipse":{"raridade":"unico","multiplicador":0.002,"biomas":["cordilheira","pantano"],"ecossistemas":["montanhas_gelidas","sombras"],"perigo":85},
- "chuva_de_estrelas":{"raridade":"rara","multiplicador":0.025,"biomas":["cordilheira","planicie","aurelia"],"ecossistemas":["montanhas_gelidas","central","imperio"],"perigo":38}
+ "chuva_de_estrelas":{"raridade":"raro","multiplicador":0.025,"biomas":["cordilheira","planicie","aurelia"],"ecossistemas":["montanhas_gelidas","central","imperio"],"perigo":38}
 }
 ## Sorteio no começo de cada noite. Percentuais independentes do respawn dos exemplares.
 ## A soma fica abaixo de 100%; o restante representa uma noite sem fenômeno especial.
@@ -94,7 +94,7 @@ static func gerar_pista_ambiental(evento_id: String, estagio: int, semente: int)
 ## id, nome, família visual, elemento, rank, raridade, vida, ataque, defesa, agilidade, magia, partes, habilidades, recompensa
 const ESPECIES := {
  "lua_cheia":[
-  ["lunar_lobo_prateado","Lobo do Luar Prateado","mamiferoide","arcano","A","rara",460,74,38,92,42,["pelagem_lunar","presas","garras","cauda"],["uivo_prateado","investida_lunar"],"presa_do_luar"],
+  ["lunar_lobo_prateado","Lobo do Luar Prateado","mamiferoide","arcano","A","raro",460,74,38,92,42,["pelagem_lunar","presas","garras","cauda"],["uivo_prateado","investida_lunar"],"presa_do_luar"],
   ["lunar_cervo_reflexos","Cervo dos Sete Reflexos","celestial","arcano","S","epico",720,92,64,110,88,["galhadas_prismaticas","cascos_luminosos","pelagem_lunar"],["salto_entre_luzes","galhada_refletora"],"galhada_prismatica"]
  ],
  "superlua":[
@@ -122,7 +122,7 @@ const ESPECIES := {
   ["lunar_guardiao_umbra","Guardião da Última Sombra","umbral","sombra","SSS","unico",14500,810,900,60,980,["armadura_umbral","chifres_do_eclipse","nucleo_sombrio"],["sentenca_da_escuridao","manto_terminal"],"nucleo_da_ultima_sombra"]
  ],
  "chuva_de_estrelas":[
-  ["lunar_fenix_estelar","Fênix dos Fragmentos Estelares","aviano","arcano","S","rara",1150,145,95,170,210,["penas_estelares","bico_cristalino","nucleo_de_estrela"],["chuva_de_faiscas","renascer_estelar"],"pena_estelar"],
+  ["lunar_fenix_estelar","Fênix dos Fragmentos Estelares","aviano","arcano","S","raro",1150,145,95,170,210,["penas_estelares","bico_cristalino","nucleo_de_estrela"],["chuva_de_faiscas","renascer_estelar"],"pena_estelar"],
   ["lunar_golem_meteorico","Golem Meteórico","cristalino","terra","SS","epico",2900,245,350,42,190,["placas_meteoricas","cristais_de_impacto","nucleo_estelar"],["queda_de_meteorito","onda_de_crateras"],"cristal_meteorico"]
  ]
 }
@@ -251,6 +251,7 @@ static func listar_criaturas_lunares(ecossistema_id: String, bioma: String, cont
    chefe["estadoChefeGlobalId"] = str(chefe_def.id)
    chefe["recompensaLunarExclusiva"] = str(chefe_def.id)+"_reliquia"
    chefe["tabelaDrops"] = chefe.get("tabelaDrops", []).duplicate(true)
+   chefe["tabelaDrops"].append({"itemId":str(chefe_def.id)+"_reliquia","nome":"Relíquia de "+str(chefe_def.nome),"categoria":"material","familiaMaterialId":"essencia_arcana","parteCorporal":"nucleo","raridade":"unico" if id_evento == "eclipse" else "mitico","chance":0.08,"quantidadeMinima":1,"quantidadeMaxima":1})
    var projeto_armadura := GERADOR_EQUIPAMENTOS.criar_entrada_drop(chefe, 1, int(hash(str(chefe_def.id))), "armadura")
    if not projeto_armadura.is_empty():
     projeto_armadura["categoria"] = "equipamento"
