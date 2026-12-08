@@ -74,8 +74,8 @@ func _executar() -> void:
 	for individuo in dados_grupo.get("individuos", []):
 		var posicao_individuo: Dictionary = individuo.get("posicaoMundo", {})
 		var ponto_individuo := Vector2(float(posicao_individuo.get("x", -1.0)), float(posicao_individuo.get("y", -1.0)))
-		if not Ambientes.contexto_corresponde_a_especie(Ambientes.obter_contexto(ponto_individuo), depois):
-			_falhar("Um indivíduo inicial nasceu fora do ecossistema/bioma/habitat declarado.")
+		if not Alocador.validar_ponto_habitat(depois, ponto_individuo):
+			_falhar("Um indivíduo inicial nasceu fora da geografia ativa ou do ecossistema/bioma/habitat declarado.")
 			return
 	print("OK: espécie gerada após a exploração recebeu território ativo, grupo selvagem e indivíduos posicionados em habitat compatível.")
 	for caminho: String in ["user://teste_fauna_territorio_especies_" + sufixo + ".json", caminho_grupos]:
