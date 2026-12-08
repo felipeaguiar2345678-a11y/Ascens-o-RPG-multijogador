@@ -7,6 +7,7 @@ func _initialize() -> void:
 	_validar_catalogo_por_fenomeno()
 	_validar_telegrago_e_resolucao()
 	_validar_fases_do_chefe()
+	_validar_identidade_tatica_por_fenomeno()
 	print("OK: padrões lunares, telegráficos e fases de chefes.")
 	quit(0)
 
@@ -88,6 +89,40 @@ func _validar_fases_do_chefe() -> void:
 	if not historico.any(func(item): return str(item).contains("Apogeu")):
 		_falhar("Transição para a fase final não foi anunciada.")
 		return
+
+func _validar_identidade_tatica_por_fenomeno() -> void:
+ var perfis_esperados := {
+  "lua_cheia":["rastreador","anti_esquiva"],
+  "superlua":["impacto","anti_defesa"],
+  "lua_azul":["interrupcao","anti_magia"],
+  "aurora_arcana":["perseguicao","anti_esquiva"],
+  "lua_negra":["area","anti_esquiva"],
+  "lua_de_sangue":["quebra_guarda","anti_defesa"],
+  "eclipse":["anti_magia","anti_magia"],
+  "chuva_de_estrelas":["impacto","anti_defesa"]
+ }
+ for evento_id in perfis_esperados:
+  var perfil: Dictionary = LUNAR.PERFIS_LUNARES[evento_id]
+  var contexto := {"noturno":true,"periodo":"noite","eventosAtivos":[evento_id]}
+  var criaturas: Array = LUNAR.listar_criaturas_lunares(str(perfil.ecossistemas[0]),str(perfil.biomas[0]),contexto)
+  var chefe: Dictionary = criaturas.back()
+  var padroes: Array = chefe.get("padroesAtaque",[])
+  if padroes.is_empty():
+   _falhar("Chefe lunar sem padrões táticos: "+evento_id)
+   return
+  var padrao: Dictionary = padroes[0]
+  if str(padrao.get("perfilTatico","")) != str(perfis_esperados[evento_id][0]):
+   _falhar("Perfil tático incorreto para "+evento_id)
+   return
+  var tags: Array = padrao.get("tagsTaticas",[])
+  if not tags.has(str(perfis_esperados[evento_id][1])):
+   _falhar("Chefe não recebeu a resposta tática esperada: "+evento_id)
+   return
+  var acao_contrariada := COMBATE.ACAO_ESQUIVAR if str(perfis_esperados[evento_id][1]) == "anti_esquiva" else (COMBATE.ACAO_DEFENDER if str(perfis_esperados[evento_id][1]) == "anti_defesa" else COMBATE.ACAO_MAGIA)
+  var criatura_memoria := {"memoriaTaticaJogador":{"acoesRecentes":[acao_contrariada,acao_contrariada,acao_contrariada]}}
+  if float(COMBATE._obter_bonus_tatico_ataque(criatura_memoria,padrao)) <= 0.0:
+   _falhar("O chefe não reconheceu o hábito repetido do jogador: "+evento_id)
+   return
 
 func _falhar(mensagem: String) -> void:
 	push_error("TESTE DE COMBATE LUNAR: "+mensagem)
