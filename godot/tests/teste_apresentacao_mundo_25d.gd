@@ -217,6 +217,20 @@ func _executar() -> void:
 	if marcas_pisadas.size() != 1 or str(marcas_pisadas[0].get("forma", "")) != "pata" or not is_equal_approx(float(proxy_criatura.get("_distancia_passo_visual")), 12.5) or int(proxy_criatura.get("_indice_pata_passo_visual")) != 2:
 		_falhar("A representação 2.5D perdeu os rastros e o ciclo de passos da criatura.")
 		return
+	# O proxy é apenas visual: alterações locais em coleções não podem vazar
+	# de volta para a entidade que continua sendo autoridade do mundo.
+	var anatomia_proxy: Dictionary = proxy_criatura.get("estado_anatomico_partes")
+	anatomia_proxy["pata_dianteira_esquerda"] = "amputada"
+	proxy_criatura.set("estado_anatomico_partes", anatomia_proxy)
+	marcas_pisadas.append({"tempo": 1.0, "forma": "teste"})
+	proxy_criatura.set("_marcas_pisadas_visuais", marcas_pisadas)
+	if str(criatura.get("estado_anatomico_partes").get("pata_dianteira_esquerda", "")) != "ferida":
+		_falhar("O proxy visual modificou a anatomia da criatura autoritativa.")
+		return
+	var marcas_origem: Array = criatura.get("_marcas_pisadas_visuais")
+	if marcas_origem.size() != 1:
+		_falhar("O proxy visual compartilhou e alterou o histórico de pegadas autoritativo.")
+		return
 	var remotos: Dictionary = piloto.get("_jogadores_remotos_25d")
 	var registro_remoto: Dictionary = remotos.get("42", {})
 	var viewport_remoto := registro_remoto.get("viewport") as SubViewport
