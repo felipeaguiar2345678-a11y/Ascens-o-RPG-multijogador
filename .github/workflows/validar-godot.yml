@@ -60,7 +60,7 @@ jobs:
           godot --headless --editor --path godot --quit
           godot --headless --path godot --quit-after 5
       - name: Validar ancoragem e pivôs de empunhadura das armas
-        run: godot --headless --path godot --script res://tests/teste_apresentacao_arma.gd
+        run: timeout --signal=TERM --kill-after=10s 60s godot --headless --path godot --script res://tests/teste_apresentacao_arma.gd
 
       - name: Verificar compilação dos scripts críticos
         run: |
