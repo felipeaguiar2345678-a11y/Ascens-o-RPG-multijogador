@@ -1192,9 +1192,9 @@ static func _aplicar_efeito_lunar_no_jogador(jogador: Dictionary, especial: Dict
    jogador["vida"] = maxi(0, int(jogador.get("vida", 0)) - adicional)
    historico.append("A ruptura do vazio atravessou as defesas: %d de dano adicional." % adicional)
   "desorientacao":
-   var drenagem := mini(maxi(0, int(jogador.get("mana", 0))), maxi(1, int(round(float(jogador.get("manaMaxima", 0)) * 0.04))))
-   jogador["mana"] = maxi(0, int(jogador.get("mana", 0)) - drenagem)
-   historico.append("O labirinto cromático desorientou o aventureiro e consumiu %d de mana." % drenagem)
+   var mana_perdida := mini(maxi(0, int(jogador.get("mana", 0))), maxi(1, int(round(float(jogador.get("manaMaxima", 0)) * 0.04))))
+   jogador["mana"] = maxi(0, int(jogador.get("mana", 0)) - mana_perdida)
+   historico.append("O labirinto cromático desorientou o aventureiro e consumiu %d de mana." % mana_perdida)
 
 ## Executa um padrão especial de criaturas geradas a cada segundo turno de resposta.
 ## O dano combina o multiplicador do golpe com a escala do rank, sem alterar a vida do chefe.
