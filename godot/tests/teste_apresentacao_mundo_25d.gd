@@ -161,6 +161,29 @@ func _executar() -> void:
 	if viewport_criatura.render_target_update_mode != SubViewport.UPDATE_ALWAYS:
 		_falhar("O SubViewport da criatura deve renderizar enquanto a apresentação está ativa.")
 		return
+
+	# A ponte deve transportar a identidade anatômica completa, não só nome e espécie.
+	criatura.set("tipo_corpo", "quadrupede")
+	criatura.set("porte_visual", "grande")
+	criatura.set("ecossistema_id", "floresta_arcana")
+	criatura.set("estado_anatomico_partes", {"pata_dianteira_esquerda": "ferida"})
+	criatura.set("_estado_voo_visual", "solo")
+	criatura.set("_velocidade_visual", Vector2(32.0, -14.0))
+	if not piloto.atualizar_criatura_persistente_2d("teste-lobo"):
+		_falhar("A atualização visual da criatura persistente falhou.")
+		return
+	if proxy_criatura.get("tipo_corpo") != "quadrupede" or proxy_criatura.get("porte_visual") != "grande":
+		_falhar("A representação 2.5D perdeu tipo corporal ou porte da criatura.")
+		return
+	if proxy_criatura.get("ecossistema_id") != "floresta_arcana":
+		_falhar("A representação 2.5D perdeu o ecossistema de origem.")
+		return
+	if proxy_criatura.get("estado_anatomico_partes") != {"pata_dianteira_esquerda": "ferida"}:
+		_falhar("A representação 2.5D perdeu o estado anatômico persistente.")
+		return
+	if proxy_criatura.get("_velocidade_visual") != Vector2(32.0, -14.0):
+		_falhar("A representação 2.5D perdeu o vetor de movimento visual da criatura.")
+		return
 	var remotos: Dictionary = piloto.get("_jogadores_remotos_25d")
 	var registro_remoto: Dictionary = remotos.get("42", {})
 	var viewport_remoto := registro_remoto.get("viewport") as SubViewport
