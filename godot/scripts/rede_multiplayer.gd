@@ -40,6 +40,7 @@ signal ataque_autonomo_criatura_recebido(evento: Dictionary)
 signal anuncio_celeste_recebido(anuncio: Dictionary)
 signal relogio_mundo_atualizado(contexto: Dictionary)
 signal eventos_mundo_atualizados(eventos: Array)
+signal ecologia_lunar_global_atualizada(estado: Dictionary)
 signal estado_serpente_mundo_atualizado(estado: Dictionary)
 signal resultado_filhote_serpente(sucesso: bool, mensagem: String, invocacao: Dictionary)
 signal sala_atualizada(dados: Dictionary)
@@ -96,6 +97,7 @@ const SistemaCombateCooperativo = preload("res://scripts/sistema_combate_coopera
 const SISTEMA_INVOCACOES = preload("res://scripts/sistema_invocacoes.gd")
 const SISTEMA_CICLO_NOTURNO = preload("res://scripts/sistema_ciclo_noturno.gd")
 const SISTEMA_EVENTOS_MUNDO = preload("res://scripts/sistema_eventos_mundo.gd")
+const SISTEMA_DESCobERTAS_LUNARES = preload("res://scripts/sistema_descobertas_lunares.gd")
 const REPOSITORIO_CRIATURAS = preload("res://scripts/repositorio_criaturas_servidor.gd")
 const SISTEMA_SELECAO_ENCONTROS = preload("res://scripts/sistema_selecao_encontros.gd")
 
@@ -259,6 +261,9 @@ var _eventos_mundo_payload: Dictionary = SISTEMA_EVENTOS_MUNDO.criar_documento()
 var _revisao_eventos_mundo_remota := 0
 var _ultima_verificacao_eventos_ms := 0
 var _eventos_mundo_gravacao_em_andamento := false
+var _estado_descobertas_lunares: Dictionary = SISTEMA_DESCobERTAS_LUNARES.criar_documento()
+var _revisao_descobertas_lunares := 0
+var _gravacao_descobertas_lunares_em_andamento := false
 const INTERVALO_VERIFICACAO_EVENTOS_MS := 10000
 var _estado_serpente_mundo_publico: Dictionary = {}
 var _ultima_revisao_estado_serpente_recebida: int = -1
