@@ -388,6 +388,11 @@ func _executar() -> void:
 	if Vector2(ancora.get("posicao", Vector2.ZERO)).distance_to(mao_guarda) > 5.0:
 		_falhar("O escudo se desprende visualmente do antebraço.")
 		return
+	var placa_lateral := PALCO_COMBATE.obter_resposta_armadura_rigida_batalha(1.0, 0.8, "ombro", "impacto_lateral", "bisento")
+	var placa_defesa := PALCO_COMBATE.obter_resposta_armadura_rigida_batalha(1.0, 0.8, "ombro", "defesa", "espada")
+	if placa_lateral == placa_defesa:
+		_falhar("As placas rígidas ignoram a direção do impacto e a postura defensiva.")
+		return
 	if float(ancora.get("folga", 0.0)) < 2.9:
 		_falhar("O escudo não mantém folga física mínima da mão.")
 		return
@@ -398,11 +403,6 @@ func _executar() -> void:
 		return
 	if Vector2(ombreira_esquerda.get("posicao", Vector2.ZERO)).distance_to(Vector2(-8, -7)) < 1.0:
 		_falhar("A ombreira esquerda deixou de acompanhar a raiz do braço.")
-		return
-	var placa_lateral := PALCO_COMBATE.obter_resposta_armadura_rigida_batalha(1.0, 0.8, "ombro", "impacto_lateral", "bisento")
-	var placa_defesa := PALCO_COMBATE.obter_resposta_armadura_rigida_batalha(1.0, 0.8, "ombro", "defesa", "espada")
-	if placa_lateral == placa_defesa:
-		_falhar("As placas rígidas ignoram a direção do impacto e a postura defensiva.")
 		return
 	var pose_bloqueio := PALCO_COMBATE.obter_pose_membros_batalha(1.0, 99.0, 99.0, 0.0, "defesa")
 	var pose_neutra_bloqueio := PALCO_COMBATE.obter_pose_membros_batalha(1.0, 99.0, 99.0, 0.0, "neutro")
