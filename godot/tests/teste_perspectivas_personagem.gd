@@ -368,6 +368,37 @@ func _executar() -> void:
 		_falhar("A arma secundária pesada não apresenta atraso/inércia maior que a leve.")
 		return
 
+	# Bloqueio, impacto lateral e golpe pesado transferem forças diferentes
+	# para o escudo e para as placas, sem quebrar a ligação às articulações.
+	var escudo_bloqueio := PALCO_COMBATE.obter_resposta_escudo_batalha(1.0, 99.0, 0.45, 2.0, "defesa", "espada")
+	var escudo_lateral := PALCO_COMBATE.obter_resposta_escudo_batalha(1.0, 99.0, 0.45, 2.0, "impacto_lateral", "espada")
+	var escudo_golpe_pesado := PALCO_COMBATE.obter_resposta_escudo_batalha(1.0, 99.0, 0.45, 2.0, "impacto_lateral", "bisento")
+	if escudo_bloqueio == escudo_lateral or escudo_lateral == escudo_golpe_pesado:
+		_falhar("O escudo não diferencia bloqueio, impacto lateral e golpe pesado.")
+		return
+	if not bool(escudo_bloqueio.get("bloqueio", false)) or float(escudo_bloqueio.get("travamento", 0.0)) <= 0.72:
+		_falhar("A postura de bloqueio não mantém o escudo firme.")
+		return
+	var braco_guarda := PALCO_COMBATE.obter_geometria_membro_articulado(Vector2(-8, -7), -0.48, 17.0)
+	var ancora := PALCO_COMBATE.obter_ancora_escudo_batalha(braco_guarda, -0.48, escudo_bloqueio)
+	var mao_guarda: Vector2 = braco_guarda["extremidade"]
+	if Vector2(ancora.get("mao", Vector2.ZERO)).distance_to(mao_guarda) > 0.001:
+		_falhar("O escudo perdeu a referência da mão durante o bloqueio.")
+		return
+	if Vector2(ancora.get("posicao", Vector2.ZERO)).distance_to(mao_guarda) > 5.0:
+		_falhar("O escudo se desprende visualmente do antebraço.")
+		return
+	var placa_lateral := PALCO_COMBATE.obter_resposta_armadura_rigida_batalha(1.0, 0.8, "ombro", "impacto_lateral", "bisento")
+	var placa_defesa := PALCO_COMBATE.obter_resposta_armadura_rigida_batalha(1.0, 0.8, "ombro", "defesa", "espada")
+	if placa_lateral == placa_defesa:
+		_falhar("As placas rígidas ignoram a direção do impacto e a postura defensiva.")
+		return
+	var pose_bloqueio := PALCO_COMBATE.obter_pose_membros_batalha(1.0, 99.0, 99.0, 0.0, "defesa")
+	var pose_neutra := PALCO_COMBATE.obter_pose_membros_batalha(1.0, 99.0, 99.0, 0.0, "neutro")
+	if is_equal_approx(float(pose_bloqueio.get("braco_esquerdo", 0.0)), float(pose_neutra.get("braco_esquerdo", 0.0))):
+		_falhar("O braço esquerdo não assume postura própria de bloqueio.")
+		return
+
 	# A lâmina deve descrever um arco com atraso de massa, e não apenas
 	# girar de forma uniforme junto do braço.
 	var lamina_antecipacao := PALCO_COMBATE.obter_trajetoria_arma_visual(0.06, "espada")
