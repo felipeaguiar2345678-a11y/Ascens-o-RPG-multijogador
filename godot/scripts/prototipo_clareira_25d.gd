@@ -274,7 +274,7 @@ func _process(delta: float) -> void:
 	# descarte também o avatar e o SubViewport para não acumular recursos.
 	for id_remoto in _jogadores_remotos_25d.keys():
 		var registro_remoto: Dictionary = _jogadores_remotos_25d[id_remoto]
-		var origem_remota := registro_remoto.get("origem") as Node2D
+		var origem_remota: Variant = registro_remoto.get("origem")
 		if not is_instance_valid(origem_remota):
 			remover_jogador_remoto_2d(str(id_remoto))
 	# Mantém o visual 3D acompanhando o ator autoritativo mesmo quando a
@@ -315,10 +315,12 @@ func _atualizar_renderizacao_avatares_remotos() -> void:
 
 
 func _atualizar_viewport_por_visibilidade(registro: Dictionary, retangulo_base: Rect2) -> void:
-	var visual := registro.get("visual") as Node3D
-	var viewport := registro.get("viewport") as SubViewport
-	if not is_instance_valid(visual) or not is_instance_valid(viewport):
+	var visual_ref: Variant = registro.get("visual")
+	var viewport_ref: Variant = registro.get("viewport")
+	if not is_instance_valid(visual_ref) or not is_instance_valid(viewport_ref):
 		return
+	var visual := visual_ref as Node3D
+	var viewport := viewport_ref as SubViewport
 	var atras_camera := _camera_25d.is_position_behind(visual.global_position)
 	var ponto_tela := Vector2.ZERO
 	if not atras_camera:
