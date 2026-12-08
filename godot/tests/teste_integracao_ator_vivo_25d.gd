@@ -253,11 +253,22 @@ func _executar() -> void:
 	if not bool(proxy_estado.get("_estado_visual_controlado_externamente")):
 		_falhar("O proxy não foi colocado em modo de apresentação controlada pela origem.")
 		return
-	proxy_estado.set("_tempo_quebra_visual", 0.7)
+	# Todos os temporizadores visuais pertencem à origem: o proxy pode
+	# redesenhar, mas não pode encurtar ataques, impactos, reações ou quedas.
+	var temporizadores_controlados := {
+		"_tempo_reacao_anatomica": 0.61,
+		"_tempo_ataque_autonomo": 0.52,
+		"_tempo_impacto_especial": 0.43,
+		"_tempo_quebra_visual": 0.7
+	}
+	for propriedade_tempo in temporizadores_controlados:
+		proxy_estado.set(propriedade_tempo, float(temporizadores_controlados[propriedade_tempo]))
 	proxy_estado.call("_process", 0.2)
-	if absf(float(proxy_estado.get("_tempo_quebra_visual")) - 0.7) > 0.001:
-		_falhar("O proxy avançou localmente um temporizador que pertence à origem autoritativa.")
-		return
+	for propriedade_tempo in temporizadores_controlados:
+		var esperado_tempo := float(temporizadores_controlados[propriedade_tempo])
+		if absf(float(proxy_estado.get(propriedade_tempo)) - esperado_tempo) > 0.001:
+			_falhar("O proxy avançou localmente um temporizador autoritativo: " + propriedade_tempo)
+			return
 	# A ponte deve transportar apenas propriedades de apresentação. Atributos
 	# de combate, progressão e decisões da IA permanecem no ator autoritativo.
 	var propriedades_visuais_proxy: Array = registro_estado.get("propriedades_visuais", [])
