@@ -11,6 +11,7 @@ const CONTRATO_ESPACIAL = preload("res://scripts/contrato_coordenadas_mundo_25d.
 
 var _atores: Dictionary = {}
 var _tempo_local := 0.0
+var _perfis_visuais_pendentes: Dictionary = {}
 
 
 func _process(delta: float) -> void:
@@ -55,6 +56,8 @@ func receber_snapshot(id_jogador: int, snapshot: Dictionary) -> bool:
 	var registro: Dictionary = _atores.get(id_jogador, {})
 	if registro.is_empty():
 		registro = {"ator": _criar_apresentacao(id_jogador), "amostras": []}
+		if _perfis_visuais_pendentes.has(id_jogador):
+			_aplicar_perfil_no_registro(registro, _perfis_visuais_pendentes[id_jogador])
 	var amostras: Array = registro["amostras"]
 	var amostra := {
 		"tempo": _tempo_local,
