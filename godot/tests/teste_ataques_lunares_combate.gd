@@ -3,6 +3,7 @@ extends SceneTree
 const COMBATE = preload("res://scripts/sistema_combate.gd")
 const LUNAR = preload("res://scripts/sistema_ecologia_lunar.gd")
 const VisualCriatura = preload("res://scripts/criatura_errante_visual.gd")
+const PalcoCombate = preload("res://scripts/palco_combate.gd")
 
 var _falhou := false
 
@@ -14,6 +15,7 @@ func _initialize() -> void:
 	_validar_perfis_de_arena()
 	_validar_barra_de_quebra()
 	_validar_quebra_seletiva_por_poder()
+	_validar_integracao_palco_quebra()
 	if _falhou:
 		quit(1)
 		return
@@ -299,6 +301,42 @@ func _validar_quebra_seletiva_por_poder() -> void:
 	if int(barra_comum.get("barraQuebraMaxima", -1)) != 0 or int(barra_forte.get("barraQuebraMaxima", 0)) <= 0:
 		_falhar("A barra de quebra não respeitou a seleção do golpe mais forte.")
 		return
+
+
+func _validar_integracao_palco_quebra() -> void:
+	var evento := {"eventoId":"teste_palco_quebra:1","estilo":"debatendo_chao","duracao":2.6,"direcao":-1.0}
+	var criatura := {"id":"criatura_palco_quebra","nome":"Predador de Integração","rank":"SS","vida":900,"vidaMaxima":1000,"chefe":false,"eventoQuebraVisual":evento}
+	var palco = PalcoCombate.new()
+	palco.name = "PalcoTesteIntegracaoQuebra"
+	palco.size = Vector2(800, 600)
+	root.add_child(palco)
+	palco.inimigos = [criatura]
+	palco.call("_atualizar_visuais_compartilhados")
+	var visuais: Dictionary = palco.get("_visuais_criaturas_compartilhados")
+	var ator := visuais.get("criatura_palco_quebra") as Node
+	if not is_instance_valid(ator):
+		_falhar("O palco não criou o ator visual da criatura ativa.")
+		palco.free()
+		return
+	if str(ator.get("_estilo_queda_visual")) != "debatendo_chao" or float(ator.get("_tempo_quebra_visual")) <= 0.0:
+		_falhar("O palco não encaminhou a ruptura autoritativa ao ator visual.")
+		palco.free()
+		return
+	var tempo_inicial := float(ator.get("_tempo_quebra_visual"))
+	criatura["vida"] = 850
+	palco.inimigos = [criatura]
+	palco.call("_atualizar_visuais_compartilhados")
+	if not is_equal_approx(float(ator.get("_tempo_quebra_visual")), tempo_inicial):
+		_falhar("Uma atualização repetida do palco reiniciou o debate no chão.")
+		palco.free()
+		return
+	criatura["vida"] = 0
+	palco.inimigos = [criatura]
+	palco.call("_atualizar_visuais_compartilhados")
+	visuais = palco.get("_visuais_criaturas_compartilhados")
+	if visuais.has("criatura_palco_quebra"):
+		_falhar("O palco manteve uma criatura morta no conjunto de atores ativos.")
+	palco.free()
 
 func _falhar(mensagem: String) -> void:
 	_falhou = true
