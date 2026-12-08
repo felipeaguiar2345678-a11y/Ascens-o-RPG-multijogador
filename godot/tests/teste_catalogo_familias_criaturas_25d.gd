@@ -10,7 +10,7 @@ func _initialize() -> void:
 
 func _validar() -> void:
 	var familias: Array = CATALOGO.listar_familias()
-	if familias.size() < 27:
+	if familias.size() < 39:
 		_falhar("O catálogo perdeu famílias de criaturas.")
 		return
 	var planos: Dictionary = {}
@@ -47,12 +47,24 @@ func _validar() -> void:
 		[{"nome":"Quimera de Três Faces"}, "quimerico"],
 		[{"especieId":"lich_antigo"}, "morto_vivo"],
 		[{"nome":"Escorpião das Dunas"}, "aracnideo"],
-		[{"nome":"Polvo de Marfim"}, "moluscoide"]
+		[{"nome":"Polvo de Marfim"}, "cefalopode"],
+		[{"nome":"Caranguejo de Ferro"}, "crustaceo"],
+		[{"nome":"Estrela-do-mar Rubra"}, "equinodermo"],
+		[{"nome":"Minhoca Colossal"}, "vermiforme"],
+		[{"nome":"Baú Mímico"}, "mimetico"],
+		[{"nome":"Armadura Viva"}, "armadura_viva"],
+		[{"nome":"Sombra Umbral"}, "umbral"],
+		[{"nome":"Oni das Montanhas"}, "oni"],
+		[{"nome":"Construto Arcano"}, "construto_arcano"],
+		[{"nome":"Relicário Vivo"}, "relicario_vivo"],
+		[{"nome":"Autômato Bio Mecânico"}, "mecanico_organico"],
+		[{"nome":"Colmeia Ancestral"}, "colmeia"],
+		[{"nome":"Aranha de Seda"}, "aracnideo"]
 	]:
 		if CATALOGO.resolver_familia(caso[0]) != str(caso[1]):
 			_falhar("A família %s não foi identificada." % caso[1])
 			return
-	print("OK: 27 famílias com anatomias, rigs, locomoções e apêndices distintos.")
+	print("OK: 39 famílias com anatomias, rigs, locomoções e apêndices distintos.")
 	quit(0)
 
 
