@@ -77,6 +77,8 @@ static func criatura_disponivel(criatura: Dictionary, periodo: String, contexto_
 		return false
 	if atividade in ["crepuscular", "crepusculo"] and not ["crepusculo", "madrugada"].has(periodo):
 		return false
+	if not SISTEMA_ECOLOGIA_LUNAR.criatura_disponivel_no_evento(criatura, periodo, contexto_celeste):
+		return false
 	return true
 
 ## Retorna uma cópia para que os atributos catalogados nunca sejam alterados.
