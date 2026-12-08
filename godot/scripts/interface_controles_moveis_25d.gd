@@ -100,13 +100,13 @@ func conectar_controlador(novo_controlador: CharacterBody3D, camera_movimento: C
 	controlador = novo_controlador
 	if is_instance_valid(camera_movimento) and controlador.has_method("definir_camera_movimento"):
 		controlador.definir_camera_movimento(camera_movimento)
-	if not controlador.conectar_joystick_virtual(joystick):
+	if not bool(controlador.call("conectar_joystick_virtual", joystick)):
 		controlador = null
 		return false
-	if not controlador.conectar_botao_interacao(botao_interacao):
+	if not bool(controlador.call("conectar_botao_interacao", botao_interacao)):
 		desconectar_controlador()
 		return false
-	controlador.definir_controle_ativo(_controles_habilitados)
+	controlador.call("definir_controle_ativo", _controles_habilitados)
 	return true
 
 
@@ -115,14 +115,14 @@ func desconectar_controlador() -> void:
 		if controlador.has_method("desconectar_joystick_virtual"):
 			controlador.desconectar_joystick_virtual()
 		if controlador.has_method("definir_controle_ativo"):
-			controlador.definir_controle_ativo(false)
+			controlador.call("definir_controle_ativo", false)
 	controlador = null
 
 
 func definir_controles_habilitados(habilitados: bool) -> void:
 	_controles_habilitados = habilitados
 	if is_instance_valid(controlador):
-		controlador.definir_controle_ativo(habilitados)
+		controlador.call("definir_controle_ativo", habilitados)
 	if is_instance_valid(joystick):
 		joystick.mouse_filter = Control.MOUSE_FILTER_STOP if habilitados else Control.MOUSE_FILTER_IGNORE
 	if is_instance_valid(botao_interacao):
