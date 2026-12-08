@@ -83,6 +83,8 @@ static func atualizar_chefe(d: Dictionary, chefe_id: String, estado_novo: String
   estado["proximoRespawnUnix"] = agora_unix + roundi(horas_respawn * 3600.0)
  elif estado_novo == "vivo":
   estado["exemplarVivo"] = true
+ elif estado_novo in ["sinalizado","descoberto"]:
+  estado["exemplarVivo"] = false
  r.chefes[chefe_id] = estado
  return r
 
