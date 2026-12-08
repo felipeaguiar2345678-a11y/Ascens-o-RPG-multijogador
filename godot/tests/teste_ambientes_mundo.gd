@@ -68,6 +68,25 @@ func _initialize() -> void:
 	if str(campos_imperiais.get("zonaVisual", "")) != "campos_imperiais":
 		_falhar("Os campos imperiais não foram identificados visualmente.")
 		return
+	# Cada nova zona visual precisa continuar ligada a um conjunto ecológico
+	# válido. A aparência não libera espécies de outro bioma.
+	var especie_floresta := {"ecossistemaId":"floresta_arcana","bioma":"bosque","habitat":"floresta"}
+	var especie_planicie := {"ecossistemaId":"central","bioma":"planicie","habitat":"planicie"}
+	for amostra in [Vector2(400, 900), Vector2(700, 900)]:
+		var contexto_visual: Dictionary = Ambientes.obter_contexto(amostra)
+		if not Ambientes.contexto_corresponde_a_especie(contexto_visual, especie_floresta):
+			_falhar("Uma sub-região visual da floresta perdeu a compatibilidade com sua fauna.")
+			return
+		if Ambientes.contexto_corresponde_a_especie(contexto_visual, especie_planicie):
+			_falhar("Uma criatura de planície foi autorizada a nascer na floresta.")
+			return
+	var contexto_campo_imperial: Dictionary = Ambientes.obter_contexto(Vector2(1200, 1520))
+	if not Ambientes.contexto_corresponde_a_especie(contexto_campo_imperial, especie_planicie):
+		_falhar("Os campos imperiais não mantiveram a fauna de planície correspondente.")
+		return
+	if Ambientes.contexto_corresponde_a_especie(contexto_campo_imperial, especie_floresta):
+		_falhar("Uma criatura exclusiva da floresta foi autorizada a nascer nos campos imperiais.")
+		return
 	var planicie := Ambientes.obter_contexto(Vector2(1200, 1520))
 	if str(planicie.get("ecossistemaId", "")) != "central":
 		_falhar("A região central/sul não foi classificada como planície.")
