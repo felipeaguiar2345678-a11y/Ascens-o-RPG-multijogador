@@ -46,6 +46,25 @@ func _executar() -> void:
 		_falhar("O piloto não restaurou o modo isolado após desconectar o ator.")
 		return
 
+	# A desconexão também precisa limpar a apresentação mesmo quando o
+	# nó de origem é liberado sem chamar remover_jogador_remoto_2d.
+	var origem_remota := Node2D.new()
+	origem_remota.name = "OrigemRemotaDescartavel"
+	origem_remota.global_position = Vector2(1360.0, 1490.0)
+	root.add_child(origem_remota)
+	if not piloto.registrar_jogador_remoto_2d("peer_descartavel", origem_remota, {"nome": "Remoto Teste", "classeId": "espadachim"}):
+		_falhar("O piloto recusou registrar um avatar remoto válido.")
+		return
+	if piloto.obter_quantidade_jogadores_remotos_25d() != 1:
+		_falhar("O avatar remoto não foi contabilizado após o registro.")
+		return
+	origem_remota.queue_free()
+	await process_frame
+	await process_frame
+	if piloto.obter_quantidade_jogadores_remotos_25d() != 0:
+		_falhar("O avatar remoto ou seu SubViewport permaneceu registrado após a origem ser liberada.")
+		return
+
 	ator_real.queue_free()
 	piloto.queue_free()
 	await process_frame
