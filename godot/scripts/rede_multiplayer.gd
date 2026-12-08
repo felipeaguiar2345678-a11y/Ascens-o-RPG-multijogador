@@ -82,6 +82,7 @@ const CATALOGO_ARMAS_ONE_PIECE = preload("res://scripts/catalogo_armas_one_piece
 const SERVICO_MISSOES_MUNDO = preload("res://scripts/servico_missoes_mundo_servidor.gd")
 const ValidacaoSessao = preload("res://scripts/sistema_validacao_sessao.gd")
 const SistemaDrops = preload("res://scripts/sistema_drops.gd")
+const GERADOR_EQUIPAMENTOS_CRIATURAS = preload("res://scripts/gerador_equipamentos_criaturas.gd")
 const SistemaOficina = preload("res://scripts/sistema_oficina.gd")
 const SISTEMA_ACESSO_OFICINA_INTERIOR = preload("res://scripts/sistema_acesso_oficina_estabelecimento.gd")
 const SistemaLojaAurelia = preload("res://scripts/sistema_loja_aurelia.gd")
@@ -4103,6 +4104,11 @@ func _conceder_recompensas_encontro_cooperativo(encontro: Dictionary) -> bool:
 				var identidade_individuo := str(criatura_recompensa.get("individuoId", criatura_recompensa.get("id", "")))
 				contexto["semente"] = (encontro_id.hash() ^ identidade_individuo.hash() ^ uid.hash()) & 0x7fffffff
 				var tabela: Array = criatura_recompensa.get("tabelaDrops", []).duplicate(true) if criatura_recompensa.get("tabelaDrops", []) is Array else []
+				var formas_equipamento := ["arma", "armadura", "escudo", "acessorio"]
+				var forma_equipamento := str(formas_equipamento[posmod(int(contexto["semente"]), formas_equipamento.size())])
+				var equipamento_drop := GERADOR_EQUIPAMENTOS_CRIATURAS.criar_entrada_drop(criatura_recompensa, maxi(1, int(perfil.get("nivel", 1))), int(contexto["semente"]), forma_equipamento)
+				if not equipamento_drop.is_empty():
+					tabela.append(equipamento_drop)
 				var moeda := SistemaDrops.criar_entrada_moeda_criatura(criatura_recompensa, contexto)
 				if not moeda.is_empty():
 					tabela.append(moeda)
