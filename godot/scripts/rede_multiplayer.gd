@@ -8964,6 +8964,29 @@ func registrar_evento_mundo(evento: Dictionary) -> Dictionary:
 func _receber_eventos_mundo(eventos: Array) -> void:
 	eventos_mundo_atualizados.emit(eventos.duplicate(true))
 
+func _carregar_descobertas_lunares_global() -> bool:
+	if _repositorio_mundo_remoto == null or not _repositorio_mundo_remoto.lease_ativa:
+		return false
+	var remoto: Dictionary = await _repositorio_mundo_remoto.carregar_documento("world_lunar_ecology")
+	if not _repositorio_mundo_remoto.lease_ativa or not bool(remoto.get("ok", false)):
+		return false
+	var revisao := int(remoto.get("revisao", -1))
+	if revisao < 0:
+		return false
+	if revisao == 0:
+		_estado_descobertas_lunares = SISTEMA_DESCobERTAS_LUNARES.criar_documento()
+		var salvo: Dictionary = await _repositorio_mundo_remoto.salvar_documento("world_lunar_ecology", _estado_descobertas_lunares, 0)
+		if not _repositorio_mundo_remoto.lease_ativa or not bool(salvo.get("ok", false)):
+			return false
+		revisao = int(salvo.get("revisao", -1))
+	else:
+		var payload = remoto.get("payload", null)
+		if not SISTEMA_DESCobERTAS_LUNARES.documento_valido(payload):
+			return false
+		_estado_descobertas_lunares = payload.duplicate(true)
+	_revisao_descobertas_lunares = revisao
+	return revisao > 0
+
 ## Calcula o contexto usando a mesma semente persistida durante toda a vida do mundo.
 func _obter_contexto_celeste_servidor() -> Dictionary:
 	var agora_unix := int(Time.get_unix_time_from_system())
