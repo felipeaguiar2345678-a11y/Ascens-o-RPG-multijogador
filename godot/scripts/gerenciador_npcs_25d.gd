@@ -76,7 +76,7 @@ func receber_posicoes_npcs(atualizacoes: Array) -> void:
 		var npc := obter_npc(id)
 		if not is_instance_valid(npc):
 			continue
-		var posicao_3d := _ler_posicao_3d(dados)
+		var posicao_3d: Variant = _ler_posicao_3d(dados)
 		if posicao_3d is Vector3:
 			npc.position = posicao_3d
 			continue
