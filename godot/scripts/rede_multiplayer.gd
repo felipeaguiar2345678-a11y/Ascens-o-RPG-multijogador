@@ -119,6 +119,7 @@ const SISTEMA_VALIDACAO_MOVIMENTO = preload("res://scripts/sistema_validacao_mov
 const VALIDADOR_MOVIMENTO_3D = preload("res://scripts/validador_movimento_autoritativo_3d.gd")
 const CONTRATO_COORDENADAS_3D = preload("res://scripts/contrato_coordenadas_mundo_25d.gd")
 const PONTE_COORDENADAS_3D = preload("res://scripts/ponte_coordenadas_25d.gd")
+const SISTEMA_ALTURA_TERRENO_3D = preload("res://scripts/sistema_altura_terreno_25d.gd")
 const SISTEMA_COLISOES_MUNDO = preload("res://scripts/sistema_colisoes_mundo.gd")
 const REPOSITORIO_RECURSOS_ECOLOGICOS = preload("res://scripts/repositorio_recursos_ecologicos_servidor.gd")
 const SISTEMA_ALOCACAO_TERRITORIOS_ECOLOGICOS = preload("res://scripts/sistema_alocacao_territorios_ecologicos.gd")
@@ -198,6 +199,7 @@ var _jogadores_no_mundo: Dictionary = {}
 var _ultimo_pacote_posicao_ms: Dictionary = {}
 var _jogadores_no_mundo_3d: Dictionary = {}
 var _ultimo_pacote_posicao_3d_ms: Dictionary = {}
+var _amostrador_altura_3d = SISTEMA_ALTURA_TERRENO_3D.new()
 var _local_visitado_atual_por_peer: Dictionary = {}
 var _ultimo_evento_visita_por_peer: Dictionary = {}
 var _perfil_por_peer: Dictionary = {}
@@ -4877,6 +4879,7 @@ func _processar_atualizacao_posicao_3d(peer_id: int, snapshot: Dictionary) -> vo
 		anterior = leitura_anterior.get("posicao", Vector3.ZERO)
 	else:
 		anterior = PONTE_COORDENADAS_3D.mundo_2d_para_local_3d(posicao_legada, PONTE_COORDENADAS_3D.ORIGEM_MUNDO_CLAREIRA, PONTE_COORDENADAS_3D.PIXELS_POR_UNIDADE_PADRAO, 0.0)
+		anterior.y = float(_amostrador_altura_3d.obter_altura(anterior)) + 0.18
 		var perfil_salvo: Dictionary = _perfil_por_peer.get(peer_id, {})
 		if int(perfil_salvo.get("coordVersion", 0)) == 3:
 			var leitura_salva: Dictionary = CONTRATO_COORDENADAS_3D.decodificar_posicao(perfil_salvo)
@@ -4885,6 +4888,16 @@ func _processar_atualizacao_posicao_3d(peer_id: int, snapshot: Dictionary) -> vo
 				var projecao_salva := PONTE_COORDENADAS_3D.local_3d_para_mundo_2d(posicao_salva)
 				if projecao_salva.distance_to(posicao_legada) <= 5.0:
 					anterior = posicao_salva
+	var leitura_solicitada: Dictionary = CONTRATO_COORDENADAS_3D.decodificar_posicao(snapshot)
+	if not bool(leitura_solicitada.get("ok", false)) or bool(leitura_solicitada.get("migrado", false)):
+		_enviar_correcao_posicao_3d(peer_id, anterior)
+		return
+	var posicao_solicitada_3d: Vector3 = leitura_solicitada.get("posicao", anterior)
+	var altura_terreno_autorizada := float(_amostrador_altura_3d.obter_altura(posicao_solicitada_3d))
+	# Sem salto autorizado nesta etapa: a origem do personagem deve permanecer próxima ao piso amostrado pelo servidor.
+	if absf(posicao_solicitada_3d.y - (altura_terreno_autorizada + 0.18)) > 0.85:
+		_enviar_correcao_posicao_3d(peer_id, anterior)
+		return
 	var perfil: Dictionary = _perfil_por_peer.get(peer_id, {})
 	var atributos := _atributos_efetivos_perfil(perfil)
 	var velocidade_m_s := (VELOCIDADE_BASE_JOGADOR / PONTE_COORDENADAS_3D.PIXELS_POR_UNIDADE_PADRAO) * (float(atributos.get("velocidadePercentual", 100)) / 100.0)
