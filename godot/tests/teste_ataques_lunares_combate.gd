@@ -2,6 +2,7 @@ extends SceneTree
 
 const COMBATE = preload("res://scripts/sistema_combate.gd")
 const LUNAR = preload("res://scripts/sistema_ecologia_lunar.gd")
+const VisualCriatura = preload("res://scripts/criatura_errante_visual.gd")
 
 var _falhou := false
 
@@ -200,6 +201,32 @@ func _validar_barra_de_quebra() -> void:
 	if not historico.any(func(item): return str(item).contains("interrompido")):
 		_falhar("Interrupção não foi comunicada no histórico de combate.")
 		return
+	var evento_gerado: Variant = resolucao.get("eventoQuebraVisual", null)
+	if not evento_gerado is Dictionary or evento_gerado.is_empty():
+		_falhar("A interrupção não gerou o evento visual autoritativo de ruptura.")
+		return
+	if str(evento_gerado.get("eventoId", "")).is_empty() or str(evento_gerado.get("estilo", "")) != "debatendo_chao" or float(evento_gerado.get("duracao", 0.0)) <= 0.0:
+		_falhar("O evento de ruptura precisa transportar ID único, estilo de queda e duração válida.")
+		return
+	if chefe.get("eventoQuebraVisual", {}) != evento_gerado:
+		_falhar("O evento retornado pelo combate divergiu do evento persistido na criatura.")
+		return
+	var visual_quebra := VisualCriatura.new()
+	visual_quebra.configurar_visual_combate(chefe, 1.0)
+	if not visual_quebra.reagir_a_quebra(evento_gerado):
+		_falhar("A criatura visual não aceitou o evento produzido pelo combate.")
+		visual_quebra.free()
+		return
+	if str(visual_quebra.get("_estilo_queda_visual")) != "debatendo_chao" or float(visual_quebra.get("_tempo_quebra_visual")) <= 0.0:
+		_falhar("O evento real do combate não iniciou a reação de queda e debate.")
+		visual_quebra.free()
+		return
+	var tempo_evento_recebido := float(visual_quebra.get("_tempo_quebra_visual"))
+	if visual_quebra.reagir_a_quebra(evento_gerado) or not is_equal_approx(float(visual_quebra.get("_tempo_quebra_visual")), tempo_evento_recebido):
+		_falhar("A repetição do evento autoritativo reiniciou a animação de ruptura.")
+		visual_quebra.free()
+		return
+	visual_quebra.free()
 	var impossivel := COMBATE._iniciar_barra_quebra({"id":"suprema_inevitavel","naoInterrompivel":true}, chefe)
 	if int(impossivel.get("barraQuebraMaxima", -1)) != 0:
 		_falhar("Ataque marcado como não interrompível recebeu barra de ruptura.")
