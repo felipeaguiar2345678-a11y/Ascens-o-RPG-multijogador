@@ -272,6 +272,9 @@ func _atualizar_visuais_compartilhados() -> void:
 			# O estado do combate pode alterar líder, mutações, cor e condição
 			# de morte sem trocar o ID. Atualiza o mesmo ator visual do mapa.
 			visual.call("atualizar_visual_combate", dados)
+		var quebra_bruta: Variant = dados.get("eventoQuebraVisual", {})
+		if quebra_bruta is Dictionary and not quebra_bruta.is_empty() and visual.has_method("reagir_a_quebra"):
+			visual.call("reagir_a_quebra", quebra_bruta)
 		var posicao: Vector2 = posicoes[indice]
 		var escala_base := 1.58 if inimigos.size() <= 3 else (1.24 if inimigos.size() <= 6 else 0.98)
 		var escala_ator := 1.72 if bool(dados.get("chefe", false)) else (1.35 if bool(dados.get("lider", false)) else escala_base)
