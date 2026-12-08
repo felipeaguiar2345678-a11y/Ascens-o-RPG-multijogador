@@ -28,6 +28,7 @@ var contexto_celeste: Dictionary = {"periodo":"dia","faseLunar":"lua_crescente",
 var _marcas_destruicao_cenario: Array[Dictionary] = []
 var dados_visuais_jogador: Dictionary = {}
 var equipamentos_visuais_jogador: Dictionary = {}
+var durabilidades_visuais_jogador: Dictionary = {}
 var _apresentacao_arma_batalha: Node2D
 var _arma_mao_secundaria_batalha: Node2D
 var _arma_boca_santoryu: Node2D
@@ -95,6 +96,7 @@ func configurar_grupo(jogador: Dictionary, lista_inimigos: Array, alvo_id: Strin
 	nome_heroi = str(jogador.get("nome", "Aventureiro"))
 	dados_visuais_jogador = jogador.duplicate(true)
 	equipamentos_visuais_jogador = obter_camadas_equipadas(jogador)
+	durabilidades_visuais_jogador = jogador.get("durabilidadeEquipamentos", {}).duplicate(true)
 	_carregar_arma_batalha()
 	invocacao_aliada = invocacao.duplicate(true) if bool(invocacao.get("ativa", false)) else {}
 	inimigos = lista_inimigos.duplicate(true).slice(0, 10)
@@ -1757,6 +1759,8 @@ func _carregar_arma_batalha() -> void:
 		return
 	var arma_id := str(equipamentos_visuais_jogador.get("mao_principal", ""))
 	var configuracao_santoryu := APRESENTACAO_ARMA.obter_configuracao_santoryu(arma_id)
+	var estado_durabilidade_principal: Dictionary = durabilidades_visuais_jogador.get("mao_principal", {})
+	_apresentacao_arma_batalha.definir_durabilidade(int(estado_durabilidade_principal.get("atual", 100)), int(estado_durabilidade_principal.get("maxima", 100)))
 	_santoryu_ativo = not configuracao_santoryu.is_empty()
 	if _santoryu_ativo:
 		_apresentacao_arma_batalha.configurar(str(configuracao_santoryu.mao_principal), "direita")
@@ -1770,6 +1774,8 @@ func _carregar_arma_batalha() -> void:
 		var secundaria_eh_arma := not secundaria_id.is_empty() and not secundaria_id.begins_with("escudo_")
 		if secundaria_eh_arma:
 			_arma_mao_secundaria_batalha.configurar(secundaria_id, "esquerda")
+			var estado_durabilidade_secundaria: Dictionary = durabilidades_visuais_jogador.get("mao_secundaria", {})
+			_arma_mao_secundaria_batalha.definir_durabilidade(int(estado_durabilidade_secundaria.get("atual", 100)), int(estado_durabilidade_secundaria.get("maxima", 100)))
 			_arma_mao_secundaria_batalha.visible = true
 		else:
 			_arma_mao_secundaria_batalha.visible = false
