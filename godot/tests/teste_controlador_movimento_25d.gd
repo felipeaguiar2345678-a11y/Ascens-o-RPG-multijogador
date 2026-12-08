@@ -45,6 +45,30 @@ func _executar() -> void:
 	await process_frame
 	await physics_frame
 
+	# Botão de interação móvel e tecla devem chegar ao mesmo sinal de gameplay.
+	var total_interacoes := [0]
+	jogador.interacao_solicitada.connect(func(): total_interacoes[0] += 1)
+	var botao_interacao := Button.new()
+	mundo.add_child(botao_interacao)
+	if not jogador.conectar_botao_interacao(botao_interacao):
+		_falhar("O controlador recusou o botão móvel de interação.")
+		return
+	botao_interacao.pressed.emit()
+	if total_interacoes[0] != 1:
+		_falhar("O botão móvel não acionou a interação compartilhada.")
+		return
+	jogador.definir_controle_ativo(false)
+	botao_interacao.pressed.emit()
+	if total_interacoes[0] != 1:
+		_falhar("O botão de interação funcionou durante bloqueio de diálogo/combate.")
+		return
+	jogador.definir_controle_ativo(true)
+	botao_interacao.pressed.emit()
+	if total_interacoes[0] != 2:
+		_falhar("A interação não foi retomada após liberar os controles.")
+		return
+	botao_interacao.queue_free()
+
 	# O joystick móvel alimenta a mesma entrada virtual do personagem.
 	var joystick := Control.new()
 	joystick.set_script(load("res://scripts/controle_joystick.gd"))
@@ -185,7 +209,7 @@ func _executar() -> void:
 	jogador.queue_free()
 	mundo.queue_free()
 	await process_frame
-	print("TESTE CONTROLADOR 25D: CharacterBody3D, joystick móvel, bloqueio de controle, queda, aterrissagem, bloqueio por parede, movimento, altura, snapshots 3D, orientação, velocidade e contrato aprovados.")
+	print("TESTE CONTROLADOR 25D: CharacterBody3D, joystick móvel, botão de interação, bloqueio de controle, queda, aterrissagem, bloqueio por parede, movimento, altura, snapshots 3D, orientação, velocidade e contrato aprovados.")
 	quit(0)
 
 
