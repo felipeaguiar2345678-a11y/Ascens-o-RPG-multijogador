@@ -58,6 +58,29 @@ func _executar() -> void:
 		_falhar("O estado público de comportamento não foi atualizado.")
 		return
 
+	# Uma atualização espacial nativa deve preservar a altura recebida, sem
+	# reprojetar X/Z a partir do mapa legado nem achatar o ator no terreno.
+	gerenciador.call("receber_posicoes_criaturas", [{
+		"id":"criatura_teste_001",
+		"posicao3D":Vector3(7.5, 3.25, -4.0),
+		"comportamento":"saltando"
+	}])
+	if ator.position.distance_to(Vector3(7.5, 3.25, -4.0)) > 0.0001:
+		_falhar("A posição 3D autoritativa perdeu sua altura ou suas coordenadas X/Z.")
+		return
+	if str(ator.get("dados_publicos").get("comportamento", "")) != "saltando":
+		_falhar("O comportamento não acompanhou a atualização espacial 3D.")
+		return
+
+	gerenciador.call("receber_posicoes_criaturas", [{
+		"id":"criatura_teste_001",
+		"posicao3D":{"worldX":8.0,"worldY":4.5,"worldZ":-2.0},
+		"comportamento":"voando"
+	}])
+	if ator.position.distance_to(Vector3(8.0, 4.5, -2.0)) > 0.0001:
+		_falhar("O formato de coordenadas espaciais worldX/worldY/worldZ não foi preservado.")
+		return
+
 	var individuo := {
 		"id":"individuo_teste_002",
 		"especieId":"aranha_arcana",
