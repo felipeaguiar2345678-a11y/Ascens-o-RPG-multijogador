@@ -118,7 +118,8 @@ static func criar_estado(perfil: Dictionary, criatura: Dictionary, contexto_cicl
 			"vidaMaxima": int(efetivos["vidaMaxima"]), "mana": mana_jogador,
 			"manaMaxima": int(efetivos["manaMaxima"]), "forca": int(efetivos["forca"]),
 			"inteligencia": int(efetivos["inteligencia"]), "agilidade": int(efetivos["agilidade"]),
-			"espirito": int(efetivos["espirito"]),
+			"vitalidade": int(efetivos["vitalidade"]), "espirito": int(efetivos["espirito"]),
+			"defesaPercentual": float(perfil.get("defesaPercentual", 100)),
 			"habilidades": perfil.get("habilidades", []).duplicate(true),
 			"defesa": int(round((int(efetivos["defesaEquipamento"]) + int(efetivos["vitalidade"]) / 3.0) * float(perfil.get("defesaPercentual", 100)) / 100.0)),
 			"classeId": classe_id, "racaId": str(perfil.get("racaId", "humano")),
@@ -512,6 +513,8 @@ static func executar_rodada(estado_original: Dictionary, acao: String, semente_s
 	var rng := RandomNumberGenerator.new()
 	rng.seed = absi(semente_servidor) + 1
 	var historico: Array = estado.get("historico", [])
+	var vida_inicio_rodada := int(jogador.get("vida", 0))
+	_aplicar_desgaste_arma_acao(jogador, acao, semente_servidor, historico)
 	if acao == ACAO_FUGIR and _tentar_fuga(jogador, [inimigo], rng, historico):
 		estado["status"] = STATUS_FUGA
 		estado["retornoGrupo"] = "aventura_compartilhada"
@@ -780,6 +783,7 @@ static func executar_rodada(estado_original: Dictionary, acao: String, semente_s
 	estado["turno"] = "jogador"
 	if acao_extra_em_uso:
 		estado["acaoExtraJaConcedida"] = false
+	_aplicar_desgaste_defesa_recebido(jogador, acao, maxi(0, vida_inicio_rodada - int(jogador.get("vida", 0))), semente_servidor, historico)
 	estado["jogador"] = jogador
 	estado["inimigo"] = inimigo
 	estado["historico"] = historico.slice(maxi(0, historico.size() - 30))
@@ -807,6 +811,8 @@ static func _executar_rodada_grupo(estado_original: Dictionary, acao: String, se
 	var rng := RandomNumberGenerator.new()
 	rng.seed = absi(semente_servidor) + 1
 	var historico: Array = estado.get("historico", []).duplicate()
+	var vida_inicio_rodada := int(jogador.get("vida", 0))
+	_aplicar_desgaste_arma_acao(jogador, acao, semente_servidor, historico)
 	var alvo_id := alvo_solicitado_id if not alvo_solicitado_id.is_empty() else str(estado.get("alvoSelecionadoId", ""))
 	var indice_alvo := -1
 	for i in range(inimigos.size()):
@@ -1112,6 +1118,7 @@ static func _executar_rodada_grupo(estado_original: Dictionary, acao: String, se
 			break
 	if not estado.has("inimigo") or vivos == 0:
 		estado["inimigo"] = inimigos[0].duplicate(true)
+	_aplicar_desgaste_defesa_recebido(jogador, acao, maxi(0, vida_inicio_rodada - int(jogador.get("vida", 0))), semente_servidor, historico)
 	estado["jogador"] = jogador
 	if acao_extra_em_uso:
 		estado["acaoExtraJaConcedida"] = false
@@ -1547,6 +1554,80 @@ static func _obter_efeito_ataque_arma(arma_id: String, maestria: Dictionary = {}
 	var teto_visual := 0.44 if raridade == "comum" else 0.58 if raridade == "rara" else 0.72 if raridade == "lendaria" else 0.92 if raridade == "mitica" else 1.0
 	var intensidade_final := clampf(maxf(intensidade, float(perfil_one_piece.get("intensidade", 0.0))), 0.14, teto_visual)
 	return {"armaId":arma_id,"nome":str(arma.get("nome", "Arma")),"efeito":efeito,"raridade":raridade,"acabamento":str(perfil_one_piece.get("acabamento", "")),"material":str(perfil_one_piece.get("material", "")),"corAssinatura":str(perfil_one_piece.get("cor", "#d8e4ee")),"passiva":str(perfil_one_piece.get("passiva", "")),"tecnica":str(perfil_one_piece.get("tecnica", "")),"intensidadeVisual":intensidade_final,"nivelMaestria":nivel_maestria,"bonusDanoPercentual":int(round((SistemaMaestriaArmas.multiplicador_dano(nivel_maestria) - 1.0) * 100.0)),"marcoMaestria":SistemaMaestriaArmas.obter_marco(nivel_maestria)}
+static func _aplicar_desgaste_arma_acao(jogador: Dictionary, acao: String, semente: int, historico: Array) -> void:
+	var acoes_com_desgaste := [ACAO_ATAQUE, ACAO_MAGIA, ACAO_HABILIDADE, ACAO_SUPREMA, ACAO_SUPREMA_CLASSE, ACAO_SUPREMA_AVANCADA, ACAO_SUPREMA_COMBINADA]
+	jogador["armaFalhouNestaAcao"] = false
+	if not acoes_com_desgaste.has(acao):
+		return
+	var equipamentos: Dictionary = jogador.get("equipamentos", {})
+	var durabilidades: Dictionary = jogador.get("durabilidadeEquipamentos", {}).duplicate(true)
+	var arma_id := str(equipamentos.get("mao_principal", ""))
+	var arma := Equipamentos.obter(arma_id)
+	if not arma_id.is_empty() and str(arma.get("tipo", "")) == "arma":
+		var familia := str(arma.get("familiaArma", arma.get("categoria", "espada")))
+		var pontos := 2 if familia in ["bisento", "machado", "kanabo"] else (2 if acao in [ACAO_SUPREMA, ACAO_SUPREMA_CLASSE, ACAO_SUPREMA_AVANCADA, ACAO_SUPREMA_COMBINADA] else 1)
+		var desgaste := Durabilidade.aplicar_desgaste(durabilidades, "mao_principal", arma_id, pontos, semente + 17, familia)
+		durabilidades = desgaste["registros"]
+		var estado_arma: Dictionary = desgaste["estado"]
+		var fator := Durabilidade.multiplicador_dano(durabilidades, "mao_principal", arma_id)
+		var dano_base := float(jogador.get("armaDanoBase", arma.get("dano", 5)))
+		var compatibilidade := float(jogador.get("armaCompatibilidade", 1.0))
+		jogador["armaDano"] = maxi(1, int(round(dano_base * compatibilidade * fator)))
+		jogador["armaDurabilidade"] = int(estado_arma.get("atual", 100))
+		if bool(desgaste.get("falhou", false)):
+			jogador["armaDano"] = maxi(1, int(round(float(jogador["armaDano"]) * 0.25)))
+			jogador["armaFalhouNestaAcao"] = true
+			historico.append("A arma falhou no momento do golpe por causa do desgaste! O impacto perdeu grande parte da força.")
+		if int(estado_arma.get("atual", 100)) <= 0:
+			historico.append("A arma principal está quebrada e precisa ser reparada pelo ferreiro.")
+	var arma_secundaria_id := str(equipamentos.get("mao_secundaria", ""))
+	var secundaria := Equipamentos.obter(arma_secundaria_id)
+	if not arma_secundaria_id.is_empty() and str(secundaria.get("tipo", "")) == "arma":
+		var familia_secundaria := str(secundaria.get("familiaArma", secundaria.get("categoria", "espada")))
+		var desgaste_secundario := Durabilidade.aplicar_desgaste(durabilidades, "mao_secundaria", arma_secundaria_id, 1, semente + 31, familia_secundaria)
+		durabilidades = desgaste_secundario["registros"]
+		if bool(desgaste_secundario.get("falhou", false)):
+			historico.append("A arma secundária emperrou devido ao desgaste.")
+	jogador["durabilidadeEquipamentos"] = durabilidades
+
+static func _aplicar_desgaste_defesa_recebido(jogador: Dictionary, acao: String, dano_recebido: int, semente: int, historico: Array) -> void:
+	var equipamentos: Dictionary = jogador.get("equipamentos", {})
+	var durabilidades: Dictionary = jogador.get("durabilidadeEquipamentos", {}).duplicate(true)
+	var slots_defesa := ["mao_secundaria", "cabeca", "torso", "pernas", "maos", "pes", "costas"]
+	if dano_recebido <= 0 and acao != ACAO_DEFENDER:
+		return
+	var pontos_base := maxi(1, int(ceil(float(dano_recebido) / 18.0))) if dano_recebido > 0 else 0
+	for indice in range(slots_defesa.size()):
+		var slot: String = slots_defesa[indice]
+		var item_id := str(equipamentos.get(slot, ""))
+		if item_id.is_empty():
+			continue
+		var item := Equipamentos.obter(item_id)
+		if str(item.get("tipo", "")) not in ["armadura", "escudo"]:
+			continue
+		var pontos := pontos_base
+		if str(item.get("tipo", "")) == "escudo" and acao == ACAO_DEFENDER:
+			pontos += 1
+		if pontos <= 0:
+			continue
+		var desgaste := Durabilidade.aplicar_desgaste(durabilidades, slot, item_id, pontos, semente + 101 + indice)
+		durabilidades = desgaste["registros"]
+		var estado: Dictionary = desgaste["estado"]
+		if int(estado.get("atual", 100)) <= 0:
+			historico.append("%s quebrou sob a pressão do combate; sua proteção está severamente comprometida." % str(item.get("nome", "Uma peça de armadura")))
+	jogador["durabilidadeEquipamentos"] = durabilidades
+	var base := {
+		"forca":int(jogador.get("forca", 5)),
+		"inteligencia":int(jogador.get("inteligencia", 5)),
+		"agilidade":int(jogador.get("agilidade", 5)),
+		"vitalidade":int(jogador.get("vitalidade", 5)),
+		"espirito":int(jogador.get("espirito", 5)),
+		"vidaMaxima":int(jogador.get("vidaMaxima", 100)),
+		"manaMaxima":int(jogador.get("manaMaxima", 50))
+	}
+	var efetivos := Equipamentos.calcular_atributos_efetivos(base, equipamentos, str(jogador.get("classeId", "")), durabilidades)
+	jogador["defesa"] = maxi(0, int(round((int(efetivos.get("defesaEquipamento", 0)) + float(efetivos.get("vitalidade", 5)) / 3.0) * float(jogador.get("defesaPercentual", 100)) / 100.0)))
+
 static func _buscar_habilidade(jogador: Dictionary, habilidade_id: String) -> Dictionary:
 	if habilidade_id.is_empty():
 		return {}
