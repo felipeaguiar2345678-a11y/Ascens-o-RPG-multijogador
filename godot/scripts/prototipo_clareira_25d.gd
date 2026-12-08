@@ -967,6 +967,9 @@ func registrar_criatura_persistente_2d(id_criatura: String, origem: Node2D) -> b
 	raiz.add_child(proxy)
 	var propriedades_visuais := _obter_propriedades_visuais_compativeis(origem, proxy)
 	_sincronizar_dados_visuais_criatura(origem, proxy, propriedades_visuais)
+	# O viewport nasce desativado para evitar renderização contínua. Solicita
+	# um quadro inicial após receber a identidade e o estado visual da origem.
+	viewport_criatura.render_target_update_mode = SubViewport.UPDATE_ONCE
 	if not _ponte_atores_25d.registrar_ator("criatura:" + id, origem, visual, proxy, Callable(self, "_altura_terreno")):
 		visual.queue_free()
 		viewport_criatura.queue_free()
@@ -996,6 +999,11 @@ func atualizar_criatura_persistente_2d(id_criatura: String) -> bool:
 		propriedades_visuais = _obter_propriedades_visuais_compativeis(origem, proxy)
 		registro["propriedades_visuais"] = propriedades_visuais
 	_sincronizar_dados_visuais_criatura(origem, proxy, propriedades_visuais)
+	var viewport := registro.get("viewport") as SubViewport
+	if is_instance_valid(viewport):
+		# UPDATE_ONCE atualiza a textura sem manter dezenas de viewports em
+		# UPDATE_ALWAYS; a próxima sincronização solicita o próximo quadro.
+		viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	return true
 
 
