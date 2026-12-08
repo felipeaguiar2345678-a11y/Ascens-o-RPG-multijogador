@@ -454,7 +454,7 @@ const PALAVRAS_CHAVE := {
 	"golem": "golem", "construct": "golem", "construto": "golem", "colosso": "golem",
 	"humanoid": "humanoide", "humanoide": "humanoide", "orc": "humanoide", "troll": "humanoide",
 	"alien": "alien", "extraterrestre": "alien", "biomecanico": "alien",
-	"abissal": "abissal", "tentaculo": "abissal", "kraken": "abissal", "leviata": "abissal",
+	"abissal": "abissal", "profundezas": "abissal", "tentaculo": "abissal", "kraken": "abissal", "leviata": "abissal",
 	"gigante": "gigante", "tita": "gigante", "titan": "gigante",
 	"inseto": "insetoide", "besouro": "insetoide", "insetoide": "insetoide", "aranha": "aracnideo",
 	"dragao": "draconico", "dracon": "draconico", "wyvern": "draconico",
@@ -540,7 +540,9 @@ static func resolver_familia(dados: Dictionary) -> String:
 		str(dados.get("tipoCorpo", "")),
 		str(dados.get("anatomia", ""))
 	]))
-	for palavra in PALAVRAS_CHAVE:
+	var palavras := PALAVRAS_CHAVE.keys()
+	palavras.sort_custom(func(a, b): return str(a).length() > str(b).length())
+	for palavra in palavras:
 		if texto.contains(_normalizar_texto(str(palavra))):
 			return str(PALAVRAS_CHAVE[palavra])
 	return "bestial"
