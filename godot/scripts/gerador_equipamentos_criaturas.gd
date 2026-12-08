@@ -18,7 +18,16 @@ const ESTILOS_FAMILIA := {
 	"golem":{"material":"placas pétreas e cristais","prefixo":"Titânico","silhueta":"pedra_articulada","detalhes":["lajes minerais","veios cristalinos","núcleo exposto"]},
 	"vegetal":{"material":"madeira viva e fibras vegetais","prefixo":"Silvestre","silhueta":"organica","detalhes":["raízes trançadas","folhas reforçadas","espinhos"]},
 	"abissal":{"material":"quitina abissal e pérolas","prefixo":"Abissal","silhueta":"organica_marinha","detalhes":["barbatanas","pérolas","tentáculos"]},
-	"ossuario":{"material":"osso ancestral e essência necrótica","prefixo":"Ossuário","silhueta":"ossatura","detalhes":["ossos encaixados","marfim escurecido","runas funerárias"]}
+	"ossuario":{"material":"osso ancestral e essência necrótica","prefixo":"Ossuário","silhueta":"ossatura","detalhes":["ossos encaixados","marfim escurecido","runas funerárias"]},
+	"mamiferoide":{"material":"pelagem lunar e presas","prefixo":"Lunar","silhueta":"pelagem_estratificada","detalhes":["pelagem","presas","garras"]},
+	"celestial":{"material":"prisma celeste e luz condensada","prefixo":"Celestial","silhueta":"ornamentos_orbitais","detalhes":["aneis luminosos","prismas","filamentos de luz"]},
+	"serpentino":{"material":"escamas celestes e crista","prefixo":"Serpentino","silhueta":"escamas_articuladas","detalhes":["escamas sobrepostas","cristas","presas"]},
+	"umbral":{"material":"essência umbral e placas de sombra","prefixo":"Umbral","silhueta":"manto_sombrio","detalhes":["placas negras","fumaça densa","olhos espectrais"]},
+	"sanguineo":{"material":"coágulos rubros e tecido vital","prefixo":"Rubro","silhueta":"coagulada","detalhes":["veios pulsantes","lâminas coaguladas","núcleo vital"]},
+	"cosmico":{"material":"fragmentos do vazio e matéria estelar","prefixo":"Cósmico","silhueta":"geometria_orbital","detalhes":["anéis orbitais","fragmentos flutuantes","núcleo estelar"]},
+	"aviano":{"material":"penas estelares e ossos aéreos","prefixo":"Estelar","silhueta":"aerodinamica","detalhes":["penas rígidas","penas de voo","ossos leves"]},
+	"cristalino":{"material":"cristais meteóricos e placas minerais","prefixo":"Meteórico","silhueta":"facetas_cristalinas","detalhes":["facetas","placas minerais","núcleo cristalino"]},
+	"armadura_viva":{"material":"placas vivas e núcleo do vazio","prefixo":"Vazio","silhueta":"armadura_articulada","detalhes":["placas móveis","elmo orgânico","núcleo exposto"]}
 }
 
 const ELEMENTOS := {
