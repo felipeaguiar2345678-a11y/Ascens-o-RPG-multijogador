@@ -352,8 +352,33 @@ func _validar_quebra_seletiva_por_poder() -> void:
 
 
 func _validar_integracao_palco_quebra() -> void:
-	var evento := {"eventoId":"teste_palco_quebra:1","estilo":"debatendo_chao","duracao":2.6,"direcao":-1.0}
+	var agora_unix_ms := int(Time.get_unix_time_from_system() * 1000.0)
+	var evento := {"eventoId":"teste_palco_quebra:1","estilo":"debatendo_chao","duracao":2.6,"direcao":-1.0,"criadoEmUnixMs":agora_unix_ms}
 	var criatura := {"id":"criatura_palco_quebra","nome":"Predador de Integração","rank":"SS","vida":900,"vidaMaxima":1000,"chefe":false,"eventoQuebraVisual":evento}
+
+	# Um cliente atrasado entra na fase atual; não recebe a duração integral novamente.
+	var visual_atrasado := VisualCriatura.new()
+	root.add_child(visual_atrasado)
+	visual_atrasado.configurar_visual_combate({"id":"criatura_atrasada","vida":100,"vidaMaxima":100})
+	var evento_atrasado := evento.duplicate(true)
+	evento_atrasado["eventoId"] = "teste_palco_quebra:atrasado"
+	evento_atrasado["criadoEmUnixMs"] = agora_unix_ms - 600
+	if not visual_atrasado.reagir_a_quebra(evento_atrasado):
+		_falhar("O ator atrasado rejeitou uma ruptura ainda dentro da duração.")
+	elif float(visual_atrasado.get("_tempo_quebra_visual")) >= 2.6 or float(visual_atrasado.get("_tempo_quebra_visual")) <= 1.5:
+		_falhar("O ator atrasado não recebeu somente o tempo restante da ruptura.")
+	visual_atrasado.free()
+
+	# Snapshots antigos não podem ressuscitar uma queda já encerrada.
+	var visual_expirado := VisualCriatura.new()
+	root.add_child(visual_expirado)
+	visual_expirado.configurar_visual_combate({"id":"criatura_expirada","vida":100,"vidaMaxima":100})
+	var evento_expirado := evento.duplicate(true)
+	evento_expirado["eventoId"] = "teste_palco_quebra:expirado"
+	evento_expirado["criadoEmUnixMs"] = agora_unix_ms - 4000
+	if visual_expirado.reagir_a_quebra(evento_expirado) or float(visual_expirado.get("_tempo_quebra_visual")) > 0.0:
+		_falhar("Uma ruptura expirada foi reproduzida após o recebimento do snapshot.")
+	visual_expirado.free()
 	var palco = PalcoCombate.new()
 	palco.name = "PalcoTesteIntegracaoQuebra"
 	palco.size = Vector2(800, 600)
