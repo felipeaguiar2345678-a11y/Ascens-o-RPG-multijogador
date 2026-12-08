@@ -6,6 +6,8 @@ extends CharacterBody3D
 const COORDENADAS_25D = preload("res://scripts/ponte_coordenadas_25d.gd")
 const CONTRATO_ESPACIAL = preload("res://scripts/contrato_coordenadas_mundo_25d.gd")
 
+signal interacao_solicitada
+
 @export var velocidade_metros_por_segundo := 8.25
 @export var gravidade := 24.0
 @export var altura_capsula := 1.65
@@ -21,12 +23,26 @@ var gravidade_ativa := true
 
 
 func _ready() -> void:
+	_configurar_acao_interacao()
 	motion_mode = CharacterBody3D.MOTION_MODE_GROUNDED
 	floor_snap_length = 0.28
 	safe_margin = 0.04
 	collision_layer = camada_colisao
 	collision_mask = mascara_colisao
 	_criar_colisor_capsula()
+
+
+func _configurar_acao_interacao() -> void:
+	# A mesma ação pode ser chamada pela tecla, pelo controle ou pelo botão de interação móvel.
+	if not InputMap.has_action("interagir_mundo"):
+		InputMap.add_action("interagir_mundo")
+		var tecla := InputEventKey.new()
+		tecla.physical_keycode = KEY_F
+		InputMap.action_add_event("interagir_mundo", tecla)
+
+
+func solicitar_interacao() -> void:
+	interacao_solicitada.emit()
 
 
 func _criar_colisor_capsula() -> void:
@@ -129,6 +145,8 @@ func _global_para_local_mapa(posicao_global: Vector3) -> Vector3:
 
 
 func _physics_process(delta: float) -> void:
+	if controle_ativo and Input.is_action_just_pressed("interagir_mundo"):
+		solicitar_interacao()
 	var direcao := Vector2.ZERO
 	if controle_ativo:
 		var teclado := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
