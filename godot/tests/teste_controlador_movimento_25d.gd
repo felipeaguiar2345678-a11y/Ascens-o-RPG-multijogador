@@ -121,19 +121,43 @@ func _executar() -> void:
 	if int(snapshot_recebido.get("coordVersion", -1)) != 3 or absf(float(snapshot_recebido.get("worldY", NAN)) - 0.35) > 0.001:
 		_falhar("A ponte de transporte alterou o contrato ou a altura do snapshot.")
 		return
+	jogador.definir_controle_ativo(false)
+	jogador.gravidade_ativa = false
+	jogador.global_position = Vector3.ZERO
+	jogador.velocity = Vector3.ZERO
+	jogador.rotation.y = 0.0
 	var posicao_antes_snapshot_remoto := jogador.global_position
 	var snapshot_remoto := CONTRATO_TESTE.criar_snapshot(Vector3(30.0, 4.0, 30.0))
 	rede_teste.jogador_atualizou_posicao_3d.emit(2, snapshot_remoto)
 	if jogador.global_position.distance_to(posicao_antes_snapshot_remoto) > 0.001:
 		_falhar("O controlador local aplicou indevidamente a posição de outro jogador.")
 		return
-	var snapshot_autoritativo := CONTRATO_TESTE.criar_snapshot(Vector3(8.0, 0.35, -5.0), 0.7, Vector3(1.0, 0.0, 0.0))
+	var destino_autoritativo := Vector3(8.0, 0.35, -5.0)
+	var snapshot_autoritativo := CONTRATO_TESTE.criar_snapshot(destino_autoritativo, 0.7, Vector3.ZERO)
 	rede_teste.jogador_atualizou_posicao_3d.emit(multiplayer.get_unique_id(), snapshot_autoritativo)
-	if jogador.global_position.distance_to(Vector3(8.0, 0.35, -5.0)) > 0.001:
-		_falhar("O controlador não reconciliou a confirmação espacial do próprio peer.")
+	if jogador.global_position.distance_to(posicao_antes_snapshot_remoto) > 0.001:
+		_falhar("A confirmação de rede alterou a física fora do tick de física.")
 		return
-	if absf(wrapf(jogador.rotation.y - 0.7, -PI, PI)) > 0.001:
-		_falhar("A reconciliação autoritativa perdeu a orientação do personagem.")
+	await physics_frame
+	var primeira_correcao := jogador.global_position.distance_to(posicao_antes_snapshot_remoto)
+	if primeira_correcao <= 0.01 or jogador.global_position.distance_to(destino_autoritativo) <= 0.1:
+		_falhar("Uma divergência pequena não foi corrigida gradualmente no tick de física.")
+		return
+	for _i in range(12):
+		rede_teste.jogador_atualizou_posicao_3d.emit(multiplayer.get_unique_id(), snapshot_autoritativo)
+		await physics_frame
+	if jogador.global_position.distance_to(destino_autoritativo) > 0.03:
+		_falhar("A correção gradual não convergiu para a posição confirmada.")
+		return
+	if absf(wrapf(jogador.rotation.y - 0.7, -PI, PI)) > 0.01:
+		_falhar("A correção gradual não convergiu para a orientação confirmada.")
+		return
+	var destino_correcao_imediata := Vector3(20.0, 0.35, 20.0)
+	var snapshot_correcao_imediata := CONTRATO_TESTE.criar_snapshot(destino_correcao_imediata, 1.1, Vector3.ZERO)
+	rede_teste.jogador_atualizou_posicao_3d.emit(multiplayer.get_unique_id(), snapshot_correcao_imediata)
+	await physics_frame
+	if jogador.global_position.distance_to(destino_correcao_imediata) > 0.001:
+		_falhar("Uma divergência grande não recebeu correção autoritativa imediata.")
 		return
 	jogador.desconectar_rede_multiplayer()
 	jogador.snapshot_espacial_produzido.emit(snapshot_transporte)
@@ -257,7 +281,7 @@ func _executar() -> void:
 	jogador.queue_free()
 	mundo.queue_free()
 	await process_frame
-	print("TESTE CONTROLADOR 25D: CharacterBody3D, joystick móvel, botão de interação, bloqueio de controle, transporte multiplayer opt-in, filtro de snapshots remotos, reconciliação autoritativa, desconexão, queda, aterrissagem, bloqueio por parede, movimento, altura, snapshots 3D, orientação, velocidade e contrato aprovados.")
+	print("TESTE CONTROLADOR 25D: CharacterBody3D, joystick móvel, botão de interação, bloqueio de controle, transporte multiplayer opt-in, filtro de snapshots remotos, reconciliação gradual e imediata, tick de física, desconexão, queda, aterrissagem, bloqueio por parede, movimento, altura, snapshots 3D, orientação, velocidade e contrato aprovados.")
 	quit(0)
 
 
