@@ -330,7 +330,7 @@ func _ready() -> void:
 
 ## Ativação explícita e segura da apresentação 2.5D.
 ## O mundo 2D permanece como autoridade; falhas mantêm a apresentação atual.
-func definir_apresentacao_25d_ativa(ativa: bool, usar_mapa_regional: bool = false) -> bool:
+func definir_apresentacao_25d_ativa(ativa: bool, usar_mapa_regional: bool = true) -> bool:
 	if not is_instance_valid(apresentacao_mundo_25d):
 		return false
 	if ativa:
