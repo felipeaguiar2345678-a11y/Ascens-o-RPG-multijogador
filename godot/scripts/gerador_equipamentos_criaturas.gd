@@ -84,6 +84,8 @@ static func criar_projeto(criatura: Dictionary, nivel_jogador: int, semente: int
 	item["silhuetaVisual"] = str(estilo.get("silhueta", "elemental"))
 	item["detalhesVisuais"] = estilo.get("detalhes", [str(traco["material"])]).duplicate(true)
 	item["identidadeVisualCriatura"] = {"familia":familia_visual,"elemento":elemento,"anatomia":criatura.get("anatomia", {}).duplicate(true) if criatura.get("anatomia", {}) is Dictionary else {}}
+	item["eventoCelesteOrigem"] = str(criatura.get("eventoCelesteExclusivo", ""))
+	item["assinaturaLunarOrigem"] = str(criatura.get("habilidadeAssinatura", ""))
 	item["atributoPrincipal"] = atributo
 	item["efeitoEspecial"] = str(traco["efeito"])
 	item["sementeProjeto"] = semente
