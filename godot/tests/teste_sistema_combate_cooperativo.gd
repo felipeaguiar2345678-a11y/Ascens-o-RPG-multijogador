@@ -68,6 +68,47 @@ func _initialize() -> void:
 	if int(membro_defendido.get("vida", 0)) >= 90:
 		_falhar("A criatura não respondeu ao turno de defesa.")
 		return
+	# Ataque carregado forte: a barra é aberta no turno inimigo e pode ser rompida pelo próximo aliado.
+	var criatura_carregada := criatura.duplicate(true)
+	criatura_carregada["vidaMaxima"] = 10000
+	criatura_carregada["vida"] = 10000
+	criatura_carregada["turnoAtaqueEspecial"] = 1
+	criatura_carregada["padroesAtaque"] = [{
+		"id":"impacto_colossal",
+		"nome":"Impacto Colossal",
+		"danoMultiplicador":2.6,
+		"preparando":true,
+		"turnosCarga":1,
+		"permiteQuebra":true,
+		"resistenciaQuebra":25
+	}]
+	var equipe_quebra := [
+		{"uid":"uid-a","nome":"Aventureiro","vida":100,"vidaMaxima":100,"ataque":10,"defesa":0,"agilidade":0},
+		{"uid":"uid-b","nome":"Aliada","vida":100,"vidaMaxima":100,"ataque":600,"defesa":0,"agilidade":0}
+	]
+	var estado_carregado: Dictionary = Combate.criar_estado(criatura_carregada, equipe_quebra)
+	var inicio_carga: Dictionary = Combate.executar_acao(estado_carregado, "uid-a", Combate.ACAO_DEFENDER, 2001)
+	if not bool(inicio_carga.get("ok", false)):
+		_falhar("A equipe não conseguiu iniciar a sequência de ataque carregado.")
+		return
+	var criatura_em_carga: Dictionary = inicio_carga.get("estado", {}).get("criatura", {})
+	var ataque_pendente: Dictionary = criatura_em_carga.get("ataqueEspecialPreparando", {})
+	if str(ataque_pendente.get("id", "")) != "impacto_colossal" or int(ataque_pendente.get("barraQuebraMaxima", 0)) <= 0:
+		_falhar("O combate cooperativo não abriu a barra de ruptura do ataque forte.")
+		return
+	var ruptura_coop: Dictionary = Combate.executar_acao(inicio_carga.get("estado", {}), "uid-b", Combate.ACAO_ATAQUE, 2002)
+	if not bool(ruptura_coop.get("ok", false)):
+		_falhar("O segundo aliado não conseguiu atacar durante o carregamento.")
+		return
+	var estado_rompido: Dictionary = ruptura_coop.get("estado", {})
+	var criatura_rompida: Dictionary = estado_rompido.get("criatura", {})
+	if not criatura_rompida.has("eventoQuebraVisual") or not criatura_rompida.get("ataqueEspecialPreparando", {}).is_empty():
+		_falhar("A equipe não interrompeu o ataque carregado nem registrou a queda visual.")
+		return
+	var texto_quebra := " ".join(estado_rompido.get("historico", []).map(func(item): return str(item)))
+	if not texto_quebra.contains("se debate no chão"):
+		_falhar("A interrupção cooperativa não registrou a reação de queda e debate da criatura.")
+		return
 	var criatura_fraca := criatura.duplicate(true)
 	criatura_fraca["vidaMaxima"] = 1
 	var estado_vitoria: Dictionary = Combate.criar_estado(criatura_fraca, equipe)
