@@ -75,12 +75,12 @@ func _executar() -> void:
 	if lider == null or not bool(lider.get("dados_publicos").get("lider", false)):
 		_falhar("A identidade de liderança do indivíduo não foi preservada.")
 		return
-	if str(lider.get_meta("familia_visual_id", "")) != "insetoide":
-		_falhar("A espécie aracnídea não recebeu sua família anatômica insetoide.")
+	if str(lider.get_meta("familia_visual_id", "")) != "aracnideo":
+		_falhar("A espécie aracnídea não recebeu sua família anatômica aracnídea.")
 		return
-	var perfil_insetoide: Dictionary = lider.get_meta("perfil_visual_criatura", {})
-	if str(perfil_insetoide.get("rig", "")) != "insetoide_segmentado":
-		_falhar("O contrato visual da espécie não preservou o rig segmentado.")
+	var perfil_aracnideo: Dictionary = lider.get_meta("perfil_visual_criatura", {})
+	if str(perfil_aracnideo.get("rig", "")) != "aracnideo_oito_membros":
+		_falhar("O contrato visual da espécie não preservou o rig de oito membros.")
 		return
 
 	gerenciador.call("receber_criaturas_persistentes", [])
