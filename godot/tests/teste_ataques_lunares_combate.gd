@@ -8,6 +8,7 @@ func _initialize() -> void:
 	_validar_telegrago_e_resolucao()
 	_validar_fases_do_chefe()
 	_validar_identidade_tatica_por_fenomeno()
+	_validar_perfis_de_arena()
 	print("OK: padrões lunares, telegráficos e fases de chefes.")
 	quit(0)
 
@@ -126,6 +127,30 @@ func _validar_identidade_tatica_por_fenomeno() -> void:
 		if padroes.size() > 1 and float(COMBATE._obter_bonus_tatico_ataque(criatura_memoria,padroes[1])) != 0.0:
 			_falhar("O contra-ataque deve ser exclusivo do golpe-assinatura: "+evento_id)
 			return
+
+
+func _validar_perfis_de_arena() -> void:
+	var ids_arena: Array = []
+	for evento_id in LUNAR.PERFIS_LUNARES.keys():
+		var arena: Dictionary = LUNAR.obter_perfil_arena_lunar(str(evento_id))
+		for campo in ["id", "tema", "perigo", "sinal", "contrajogo", "alvo"]:
+			if str(arena.get(campo, "")).is_empty():
+				_falhar("Arena lunar sem campo obrigatório " + campo + ": " + str(evento_id))
+				return
+		if int(arena.get("duracaoAvisoTurnos", 0)) < 1:
+			_falhar("Perigo de arena precisa de aviso prévio: " + str(evento_id))
+			return
+		if ids_arena.has(str(arena.id)):
+			_falhar("Duas luas compartilham a mesma identidade de arena: " + str(evento_id))
+			return
+		ids_arena.append(str(arena.id))
+		var perfil: Dictionary = LUNAR.PERFIS_LUNARES[evento_id]
+		var contexto := {"noturno": true, "periodo": "noite", "eventosAtivos": [str(evento_id)]}
+		var criaturas: Array = LUNAR.listar_criaturas_lunares(str(perfil.ecossistemas[0]), str(perfil.biomas[0]), contexto)
+		if criaturas.is_empty() or criaturas.back().get("perfilArenaLunar", {}).get("id", "") != arena.id:
+			_falhar("Chefe não recebeu o contrato da arena correspondente: " + str(evento_id))
+			return
+
 
 func _falhar(mensagem: String) -> void:
 	push_error("TESTE DE COMBATE LUNAR: "+mensagem)
