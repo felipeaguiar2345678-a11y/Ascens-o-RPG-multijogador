@@ -15,7 +15,7 @@ func _initialize() -> void:
 
 func _validar_amostra_com_latencia() -> void:
 	# RTT cliente=40ms; processamento servidor=10ms; offset estimado=495ms.
-	var amostra := AMOSTRA.avaliar_amostra(1000, 1510, 1520, 1040)
+	var amostra := AMOSTRA.avaliar_amostra(1000, 1510, 1520, 1040, 40)
 	if not bool(amostra.get("valida", false)):
 		_falhar("Amostra válida deveria ser aceita.")
 		return
@@ -27,13 +27,13 @@ func _validar_amostra_com_latencia() -> void:
 		_falhar("Incerteza deve ser metade do RTT estimado.")
 
 func _validar_rejeicao_de_amostras() -> void:
-	var regressiva := AMOSTRA.avaliar_amostra(100, 500, 510, 99)
+	var regressiva := AMOSTRA.avaliar_amostra(100, 500, 510, 99, 40)
 	if bool(regressiva.get("valida", true)):
 		_falhar("Amostra com relógio cliente regressivo deve ser rejeitada.")
-	var servidor_invertido := AMOSTRA.avaliar_amostra(100, 510, 500, 140)
+	var servidor_invertido := AMOSTRA.avaliar_amostra(100, 510, 500, 140, 40)
 	if bool(servidor_invertido.get("valida", true)):
 		_falhar("Amostra com processamento servidor negativo deve ser rejeitada.")
-	var latencia := AMOSTRA.avaliar_amostra(100, 500, 510, 3100)
+	var latencia := AMOSTRA.avaliar_amostra(100, 500, 510, 3100, 2600)
 	if bool(latencia.get("valida", true)) or str(latencia.get("motivo", "")) != "latencia_excessiva":
 		_falhar("Amostra com RTT acima do limite deve ser rejeitada.")
 
