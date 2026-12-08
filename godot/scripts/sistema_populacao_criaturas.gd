@@ -42,6 +42,37 @@ static func fator_frequencia_encontro(criatura: Dictionary, estado_populacional:
 		fator_familia *= clampf(0.25 + ocupacao * 0.75, 0.15, 1.0)
 	return clampf(fator_familia, 0.025, 2.0)
 
+## Espécies lunares recebem população muito menor e retorno controlado pelo fenômeno.
+## A capacidade não é uma rolagem: é o teto persistente do habitat para aquela espécie.
+static func configurar_por_criatura(config: Dictionary, criatura: Dictionary) -> Dictionary:
+ var familia := str(criatura.get("familiaVisualId", ""))
+ var resultado := configurar_por_familia(config, familia) if not familia.is_empty() else config.duplicate(true)
+ if resultado.is_empty():
+  return {}
+ var ecologia: Dictionary = criatura.get("ecologiaLunar", {}) if criatura.get("ecologiaLunar", {}) is Dictionary else {}
+ if ecologia.is_empty():
+  return resultado
+ var densidade := clampf(float(criatura.get("capacidadePopulacionalLunar", ecologia.get("densidadeMaxima", 0.01))), 0.001, 1.0)
+ var maximo_base := maxi(1, int(config.get("maxima", 1)))
+ var maximo_lunar := maxi(1, roundi(float(maximo_base) * densidade))
+ resultado["maxima"] = maximo_lunar
+ resultado["minima"] = 1
+ resultado["quantidadeInicial"] = 1
+ resultado["nascimentosPorDia"] = minf(float(resultado.get("nascimentosPorDia", 0.0)), 0.01)
+ resultado["mortesPorDia"] = maxf(float(resultado.get("mortesPorDia", 0.0)), 0.001)
+ resultado["eventoCelesteExclusivo"] = str(criatura.get("eventoCelesteExclusivo", ""))
+ resultado["intervaloRespawnHorasLunar"] = clampf(float(criatura.get("intervaloRespawnHorasLunar", 168.0)), 1.0, 8760.0)
+ resultado["limiteGrupoLunar"] = clampi(int(criatura.get("limiteGrupoLunar", 1)), 1, 5)
+ resultado["exclusivaNoturna"] = true
+ return resultado
+
+## Agenda o retorno usando o ciclo próprio da lua, sem respawn instantâneo.
+static func calcular_proximo_respawn(criatura: Dictionary, morte_unix: int) -> int:
+ var horas := clampf(float(criatura.get("intervaloRespawnHorasLunar", 0.0)), 0.0, 8760.0)
+ if horas <= 0.0 or morte_unix <= 0:
+  return 0
+ return morte_unix + roundi(horas * 3600.0)
+
 static func validar_configuracao(config: Variant) -> bool:
 	if config == null:
 		return true
