@@ -5,6 +5,7 @@ extends Node3D
 
 const ENTIDADE_INTERAGIVEL = preload("res://scripts/entidade_interagivel_3d.gd")
 const PONTE_COORDENADAS = preload("res://scripts/ponte_coordenadas_25d.gd")
+const CATALOGO_FAMILIAS = preload("res://scripts/catalogo_familias_criaturas_25d.gd")
 
 @export var pixels_por_unidade := 20.0
 @export var origem_mundo := Vector2(1190.0, 1400.0)
@@ -124,8 +125,12 @@ func _atualizar_entidade(id: String, dados: Dictionary, origem: String) -> void:
 		"origem": origem,
 		"especieId": str(dados.get("especieId", id)),
 		"comportamento": str(dados.get("comportamento", "vagando")),
-		"lider": bool(dados.get("lider", false))
+		"lider": bool(dados.get("lider", false)),
+		"familiaVisualId": CATALOGO_FAMILIAS.resolver_familia(dados)
 	})
+	var familia_id := CATALOGO_FAMILIAS.resolver_familia(dados)
+	entidade.set_meta("familia_visual_id", familia_id)
+	entidade.set_meta("perfil_visual_criatura", CATALOGO_FAMILIAS.obter_perfil(familia_id))
 	var local := PONTE_COORDENADAS.mundo_2d_para_local_3d(posicao_mundo, origem_mundo, pixels_por_unidade)
 	if is_instance_valid(terreno) and terreno.has_method("obter_altura_mundo_3d"):
 		local.y = float(terreno.call("obter_altura_mundo_3d", local)) + 0.08
