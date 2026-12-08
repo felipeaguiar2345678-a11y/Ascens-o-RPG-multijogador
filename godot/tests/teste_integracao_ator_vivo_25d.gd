@@ -390,6 +390,10 @@ func _executar() -> void:
 		_falhar("O proxy compartilhou o array de pegadas com a criatura autoritativa.")
 		return
 	var ponte_criaturas: Node = piloto_transferido.get("_ponte_atores_25d")
+	# O teste retoma após um timer, no mesmo frame em que a origem pode ter
+	# avançado. Sincroniza explicitamente antes de comparar as duas posições,
+	# isolando a conversão 2D/3D da ordem de processamento dos nós.
+	ponte_criaturas.call("sincronizar_ator", "criatura:criatura_estado_sync", 1.0 / 60.0)
 	if ponte_criaturas.call("obter_posicao_mundo_2d", "criatura:criatura_estado_sync").distance_to(criatura_estado.global_position) > 0.001:
 		_falhar("A posição 2.5D da criatura não acompanhou a origem autoritativa.")
 		return
