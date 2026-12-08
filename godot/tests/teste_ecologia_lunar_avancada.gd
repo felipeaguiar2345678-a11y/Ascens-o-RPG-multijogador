@@ -1,12 +1,16 @@
 extends SceneTree
 
 const LUNAR = preload("res://scripts/sistema_ecologia_lunar.gd")
+const CICLO = preload("res://scripts/sistema_ciclo_noturno.gd")
+const DESCOBERTAS = preload("res://scripts/sistema_descobertas_lunares.gd")
 
 func _initialize() -> void:
 	_validar_mecanicas_independentes()
 	_validar_catalogo_e_respawn()
 	_validar_peso_por_ecossistema()
 	_validar_populacao_lunar()
+	_validar_sorteio_por_noite()
+	_validar_chefe_pistas_e_persistencia()
 	print("OK: oito ecologias lunares independentes, exclusividade, densidade e respawn.")
 	quit(0)
 
@@ -31,8 +35,8 @@ func _validar_mecanicas_independentes() -> void:
 func _validar_catalogo_e_respawn() -> void:
 	var contexto := LUNAR.criar_contexto_lunar("noite", {"eventos":["lua_cheia"]}, 12)
 	var criaturas: Array = LUNAR.listar_criaturas_lunares("floresta_arcana", "bosque", contexto)
-	if criaturas.size() != 2:
-		_falhar("Catálogo da Lua Cheia não retornou suas duas espécies.")
+	if criaturas.size() != 3:
+		_falhar("Catálogo da Lua Cheia deve retornar duas espécies e um chefe.")
 		return
 	for criatura in criaturas:
 		if not criatura.has("ecologiaLunar") or not bool(criatura.get("exclusivaNoturna", false)):
@@ -83,6 +87,47 @@ func _validar_populacao_lunar() -> void:
  var morte := 300000
  if populacao.calcular_proximo_respawn(criatura, morte) != morte + 720 * 3600:
   _falhar("Respawn lunar não respeitou o ciclo de 30 dias.")
+
+func _validar_sorteio_por_noite() -> void:
+	var soma := 0.0
+	for evento_id in LUNAR.CHANCES_POR_NOITE:
+		var chance := LUNAR.probabilidade_noite(str(evento_id))
+		if chance <= 0.0 or chance > 100.0:
+			_falhar("Probabilidade noturna inválida: " + str(evento_id))
+			return
+		soma += chance
+	if soma >= 100.0:
+		_falhar("As chances lunares precisam reservar espaço para noites comuns.")
+		return
+	var a: Array = LUNAR.sortear_eventos_inicio_noite(987654, 42)
+	var b: Array = LUNAR.sortear_eventos_inicio_noite(987654, 42)
+	if a != b or a.size() > 1:
+		_falhar("Sorteio lunar não é determinístico ou selecionou vários fenômenos.")
+		return
+	var contexto := CICLO.criar_contexto_por_tempo_unix(987654321, 987654)
+	if contexto.is_empty() or not contexto.has("eventoCeleste"):
+		_falhar("Relógio não integrou o sorteio lunar noturno.")
+
+func _validar_chefe_pistas_e_persistencia() -> void:
+	for evento_id in LUNAR.PERFIS_LUNARES:
+		var chefe := LUNAR.obter_chefe_lunar(str(evento_id))
+		if chefe.is_empty() or str(chefe.get("habilidade", "")).is_empty():
+			_falhar("Fenômeno sem chefe ou habilidade assinatura: " + str(evento_id))
+			return
+		var pista := LUNAR.gerar_pista_ambiental(str(evento_id), 0, 77)
+		if pista.is_empty() or bool(pista.get("localizacaoRevelada", true)):
+			_falhar("Pista ambiental revelou localização ou não foi gerada.")
+			return
+	var estado := DESCOBERTAS.criar_documento()
+	estado = DESCOBERTAS.registrar_pista(estado, "chefe_teste", {"pista":"uivos_distantes","estagio":1}, 500000)
+	estado = DESCOBERTAS.atualizar_chefe(estado, "chefe_teste", "vivo", 500100)
+	estado = DESCOBERTAS.atualizar_chefe(estado, "chefe_teste", "derrotado", 500200)
+	if not DESCOBERTAS.documento_valido(estado) or str(estado.chefes.chefe_teste.estado) != "derrotado":
+		_falhar("Descoberta e derrota do chefe não foram preservadas no documento compartilhado.")
+		return
+	estado = DESCOBERTAS.registrar_descoberta(estado, "lunar_leviata_eclipse", "uid_teste", 99, 500300)
+	if DESCOBERTAS.obter_descoberta(estado, "lunar_leviata_eclipse").is_empty():
+		_falhar("Descoberta da criatura não foi persistida.")
 
 func _falhar(mensagem: String) -> void:
 	push_error("TESTE ECOLOGIA LUNAR AVANÇADA: " + mensagem)
