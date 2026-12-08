@@ -1388,6 +1388,7 @@ static func _obter_ataque_especial_para_impacto(inimigo: Dictionary, historico: 
 		return {"preparando": false, "multiplicador": 1.0}
 	## A criatura favorece movimentos que ainda consegue executar com eficiência.
 	## A seleção continua limitada aos padrões originais da espécie; não inventa golpes.
+	## Somente o maior multiplicador entre os ataques ainda disponíveis recebe ruptura.
 	var pontuacoes: Array[float] = []
 	var maior_pontuacao := -INF
 	for candidato in validos:
