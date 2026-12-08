@@ -8,6 +8,7 @@ const CONTRATO_ESPACIAL = preload("res://scripts/contrato_coordenadas_mundo_25d.
 @export_range(0.02, 0.5, 0.01) var atraso_interpolacao := 0.12
 @export_range(2, 16, 1) var maximo_amostras_por_jogador := 8
 @export_range(1.0, 30.0, 0.5) var velocidade_correcao := 12.0
+@export_range(2.0, 100.0, 1.0) var distancia_reinicio_trajetoria := 14.0
 
 var _atores: Dictionary = {}
 var _tempo_local := 0.0
@@ -63,7 +64,8 @@ func receber_snapshot(id_jogador: int, snapshot: Dictionary) -> bool:
 	if not bool(decodificado.get("ok", false)) or bool(decodificado.get("migrado", false)):
 		return false
 	var registro: Dictionary = _atores.get(id_jogador, {})
-	if registro.is_empty():
+	var primeiro_snapshot := registro.is_empty()
+	if primeiro_snapshot:
 		registro = {"ator": _criar_apresentacao(id_jogador), "amostras": []}
 		if _perfis_visuais_pendentes.has(id_jogador):
 			_aplicar_perfil_no_registro(registro, _perfis_visuais_pendentes[id_jogador])
@@ -74,6 +76,18 @@ func receber_snapshot(id_jogador: int, snapshot: Dictionary) -> bool:
 		"rotacao": float(decodificado.get("rotacao_y", 0.0)),
 		"velocidade": decodificado.get("velocidade", Vector3.ZERO)
 	}
+	var ator: Node3D = registro.get("ator")
+	var reiniciar_trajetoria := primeiro_snapshot
+	if not amostras.is_empty():
+		var ultima_posicao: Vector3 = amostras.back().get("posicao", Vector3.ZERO)
+		reiniciar_trajetoria = ultima_posicao.distance_to(amostra["posicao"]) > distancia_reinicio_trajetoria
+	if reiniciar_trajetoria:
+		# Primeiro estado e teleporte/reentrada não devem interpolar desde a origem
+		# nem desenhar uma trajetória fictícia atravessando o mapa.
+		amostras.clear()
+		if is_instance_valid(ator):
+			ator.position = amostra["posicao"]
+			ator.rotation.y = amostra["rotacao"]
 	if not amostras.is_empty() and _tempo_local <= float(amostras.back()["tempo"]):
 		amostras[amostras.size() - 1] = amostra
 	else:
