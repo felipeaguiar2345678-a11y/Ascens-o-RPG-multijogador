@@ -1,0 +1,115 @@
+extends CharacterBody3D
+## Primeiro controlador físico de exploração 2.5D.
+## Ainda não substitui o jogador de produção: a rede e os sistemas do mundo
+## continuam usando coordenadas persistidas Vector2 até a migração do protocolo.
+
+const COORDENADAS_25D = preload("res://scripts/ponte_coordenadas_25d.gd")
+
+@export var velocidade_metros_por_segundo := 8.25
+@export var gravidade := 24.0
+@export var altura_capsula := 1.65
+@export var raio_capsula := 0.34
+@export var origem_mundo_2d := Vector2(1190.0, 1400.0)
+@export_range(1.0, 100.0, 0.5) var pixels_por_unidade := 20.0
+@export_flags_3d_physics var camada_colisao := 1
+@export_flags_3d_physics var mascara_colisao := 2
+
+var direcao_virtual := Vector2.ZERO
+var controle_ativo := true
+var gravidade_ativa := true
+
+
+func _ready() -> void:
+	motion_mode = CharacterBody3D.MOTION_MODE_GROUNDED
+	floor_snap_length = 0.28
+	safe_margin = 0.04
+	collision_layer = camada_colisao
+	collision_mask = mascara_colisao
+	_criar_colisor_capsula()
+
+
+func _criar_colisor_capsula() -> void:
+	if get_node_or_null("ColisaoCorpo25D") != null:
+		return
+	var forma := CapsuleShape3D.new()
+	forma.radius = maxf(0.12, raio_capsula)
+	forma.height = maxf(forma.radius * 2.0, altura_capsula)
+	var colisao := CollisionShape3D.new()
+	colisao.name = "ColisaoCorpo25D"
+	colisao.position.y = forma.height * 0.5
+	colisao.shape = forma
+	add_child(colisao)
+
+
+func definir_direcao_virtual(direcao: Vector2) -> void:
+	if not is_finite(direcao.x) or not is_finite(direcao.y):
+		direcao_virtual = Vector2.ZERO
+		return
+	direcao_virtual = direcao.limit_length(1.0)
+
+
+func definir_controle_ativo(ativo: bool) -> void:
+	controle_ativo = ativo
+	if not ativo:
+		direcao_virtual = Vector2.ZERO
+		velocity.x = 0.0
+		velocity.z = 0.0
+
+
+func definir_velocidade_por_pixels(velocidade_pixels_segundo: float) -> void:
+	if not is_finite(velocidade_pixels_segundo):
+		return
+	velocidade_metros_por_segundo = maxf(0.0, velocidade_pixels_segundo) / maxf(pixels_por_unidade, 0.001)
+
+
+func definir_posicao_mundo_2d(posicao_mundo: Vector2, altura_terreno: float = 0.0) -> bool:
+	if not is_finite(posicao_mundo.x) or not is_finite(posicao_mundo.y) or not is_finite(altura_terreno):
+		return false
+	var local := COORDENADAS_25D.mundo_2d_para_local_3d(
+		posicao_mundo,
+		origem_mundo_2d,
+		pixels_por_unidade,
+		altura_terreno
+	)
+	global_position = _local_mapa_para_global(local)
+	velocity = Vector3.ZERO
+	return true
+
+
+func obter_posicao_mundo_2d() -> Vector2:
+	var local := _global_para_local_mapa(global_position)
+	return COORDENADAS_25D.local_3d_para_mundo_2d(local, origem_mundo_2d, pixels_por_unidade)
+
+
+func definir_altura_terreno(altura_terreno: float) -> bool:
+	if not is_finite(altura_terreno):
+		return false
+	var local := _global_para_local_mapa(global_position)
+	local.y = altura_terreno
+	global_position = _local_mapa_para_global(local)
+	return true
+
+
+func _local_mapa_para_global(posicao_local: Vector3) -> Vector3:
+	var pai := get_parent_node_3d()
+	return pai.to_global(posicao_local) if is_instance_valid(pai) else posicao_local
+
+
+func _global_para_local_mapa(posicao_global: Vector3) -> Vector3:
+	var pai := get_parent_node_3d()
+	return pai.to_local(posicao_global) if is_instance_valid(pai) else posicao_global
+
+
+func _physics_process(delta: float) -> void:
+	var direcao := Vector2.ZERO
+	if controle_ativo:
+		var teclado := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
+		direcao = teclado if teclado.length_squared() > 0.0001 else direcao_virtual
+	direcao = direcao.limit_length(1.0)
+	velocity.x = direcao.x * velocidade_metros_por_segundo
+	velocity.z = direcao.y * velocidade_metros_por_segundo
+	if gravidade_ativa and not is_on_floor():
+		velocity.y -= gravidade * delta
+	elif is_on_floor() and velocity.y < 0.0:
+		velocity.y = 0.0
+	move_and_slide()
