@@ -99,20 +99,44 @@ func _executar() -> void:
 	if not bool(repositorio.conceder_moedas(uid, "bronze", 10000).get("ok", false)):
 		_falhar("Não concedeu moedas de teste ao ferreiro.")
 		return
-	if not bool(repositorio.comprar_item_loja(uid, "espada_madeira", 1).get("ok", false)):
+	if not bool(repositorio.comprar_item_loja(uid, "espada_madeira", 2).get("ok", false)):
 		_falhar("Não comprou arma para testar a instância persistida.")
 		return
 	if not bool(repositorio.equipar_item(uid, "espada_madeira").get("ok", false)):
 		_falhar("Não equipou arma para testar a persistência.")
 		return
+	var perfil_com_arma: Dictionary = repositorio.carregar_ou_criar(uid)
+	var copias_arma: Array = []
+	for item_inventario in perfil_com_arma.get("inventario", []):
+		if str(item_inventario.get("itemId", "")) == "espada_madeira":
+			copias_arma.append(str(item_inventario.get("instanciaId", "")))
+	if copias_arma.size() != 2 or copias_arma[0].is_empty() or copias_arma[1].is_empty() or copias_arma[0] == copias_arma[1]:
+		_falhar("Duas cópias da mesma espada não receberam identidades físicas distintas.")
+		return
+	var instancia_original := str(perfil_com_arma.get("instanciasEquipamento", {}).get("mao_principal", ""))
+	if instancia_original.is_empty():
+		_falhar("A arma equipada não recebeu identidade de instância.")
+		return
 	var desgaste_persistido := repositorio.registrar_durabilidade_combate(uid, {
-		"mao_principal":{"itemId":"espada_madeira","atual":40,"maxima":100}
+		"mao_principal":{"itemId":"espada_madeira","instanciaId":instancia_original,"atual":40,"maxima":100}
 	})
 	if not bool(desgaste_persistido.get("ok", false)):
 		_falhar("O servidor não persistiu o desgaste do combate.")
 		return
+	var apos_desgaste: Dictionary = repositorio.carregar_ou_criar(uid)
+	if not bool(repositorio.desequipar_slot(uid, "mao_principal").get("ok", false)):
+		_falhar("Não conseguiu desequipar a cópia desgastada.")
+		return
+	if not bool(repositorio.equipar_item(uid, "espada_madeira").get("ok", false)):
+		_falhar("Não conseguiu reequipar a cópia física.")
+		return
+	var reequipada: Dictionary = repositorio.carregar_ou_criar(uid)
+	var instancia_reequipada := str(reequipada.get("instanciasEquipamento", {}).get("mao_principal", ""))
+	if instancia_reequipada != instancia_original or int(reequipada.get("durabilidadeInstancias", {}).get(instancia_original, {}).get("atual", 100)) != 40:
+		_falhar("A cópia física perdeu seu histórico de desgaste ao ser desequipada.")
+		return
 	var tentativa_reparo_cliente := repositorio.registrar_durabilidade_combate(uid, {
-		"mao_principal":{"itemId":"espada_madeira","atual":100,"maxima":100}
+		"mao_principal":{"itemId":"espada_madeira","instanciaId":instancia_original,"atual":100,"maxima":100}
 	})
 	if bool(tentativa_reparo_cliente.get("ok", false)):
 		_falhar("O cliente conseguiu restaurar durabilidade sem pagar ao ferreiro.")
