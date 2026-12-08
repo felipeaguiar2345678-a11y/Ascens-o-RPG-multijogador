@@ -2,10 +2,14 @@ extends SceneTree
 const LUNAR = preload("res://scripts/sistema_ecologia_lunar.gd")
 const SELECAO = preload("res://scripts/sistema_selecao_encontros.gd")
 const DROPS = preload("res://scripts/sistema_drops.gd")
+var _falhou := false
 func _initialize() -> void:
  _validar_catalogo()
  _validar_janela_noturna()
  _validar_selecao_real()
+ if _falhou:
+  quit(1)
+  return
  print("OK: 24 espécies lunares, exclusividade por evento e seleção integrada.")
  quit(0)
 func _validar_catalogo() -> void:
@@ -60,5 +64,5 @@ func _validar_selecao_real() -> void:
  if not dia.is_empty():
   _falhar("A seleção de encontros permitiu criatura lunar durante o dia.")
 func _falhar(mensagem: String) -> void:
+ _falhou = true
  push_error("TESTE ECOLOGIA LUNAR: "+mensagem)
- quit(1)
