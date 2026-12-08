@@ -123,6 +123,9 @@ func _validar_identidade_tatica_por_fenomeno() -> void:
   if float(COMBATE._obter_bonus_tatico_ataque(criatura_memoria,padrao)) <= 0.0:
    _falhar("O chefe não reconheceu o hábito repetido do jogador: "+evento_id)
    return
+  if padroes.size() > 1 and float(COMBATE._obter_bonus_tatico_ataque(criatura_memoria,padroes[1])) != 0.0:
+   _falhar("O contra-ataque deve ser exclusivo do golpe-assinatura: "+evento_id)
+   return
 
 func _falhar(mensagem: String) -> void:
 	push_error("TESTE DE COMBATE LUNAR: "+mensagem)
