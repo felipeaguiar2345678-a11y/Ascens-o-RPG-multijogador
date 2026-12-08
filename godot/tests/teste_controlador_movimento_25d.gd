@@ -5,6 +5,13 @@ const CONTROLADOR = preload("res://scripts/jogador_exploracao_25d.gd")
 const CONTRATO_TESTE = preload("res://scripts/contrato_coordenadas_mundo_25d.gd")
 
 
+class RedeMultiplayerTeste extends Node:
+	var snapshots_recebidos: Array[Dictionary] = []
+
+	func enviar_snapshot_posicao_3d(snapshot: Dictionary) -> void:
+		snapshots_recebidos.append(snapshot.duplicate(true))
+
+
 func _initialize() -> void:
 	call_deferred("_executar")
 
@@ -96,6 +103,32 @@ func _executar() -> void:
 		_falhar("Desconectar o joystick não zerou a entrada virtual.")
 		return
 	joystick.queue_free()
+
+	# A ponte de rede é opt-in e encaminha snapshots sem substituir a autoridade.
+	var rede_teste := RedeMultiplayerTeste.new()
+	rede_teste.name = "RedeMultiplayerTeste"
+	mundo.add_child(rede_teste)
+	if not jogador.conectar_rede_multiplayer(rede_teste):
+		_falhar("O controlador recusou o transporte multiplayer compatível.")
+		return
+	var snapshot_transporte := CONTRATO_TESTE.criar_snapshot(Vector3(4.0, 0.35, -7.0), 0.4, Vector3(1.0, 0.0, 0.0))
+	jogador.snapshot_espacial_produzido.emit(snapshot_transporte)
+	if rede_teste.snapshots_recebidos.size() != 1:
+		_falhar("O snapshot 3D não chegou ao transporte multiplayer conectado.")
+		return
+	var snapshot_recebido: Dictionary = rede_teste.snapshots_recebidos[0]
+	if int(snapshot_recebido.get("coordVersion", -1)) != 3 or absf(float(snapshot_recebido.get("worldY", NAN)) - 0.35) > 0.001:
+		_falhar("A ponte de transporte alterou o contrato ou a altura do snapshot.")
+		return
+	jogador.desconectar_rede_multiplayer()
+	jogador.snapshot_espacial_produzido.emit(snapshot_transporte)
+	if rede_teste.snapshots_recebidos.size() != 1:
+		_falhar("O transporte continuou recebendo snapshots após desconexão explícita.")
+		return
+	if jogador.conectar_rede_multiplayer(Node.new()):
+		_falhar("O controlador aceitou um nó sem a API de transporte 3D.")
+		return
+	rede_teste.queue_free()
 
 	if not jogador is CharacterBody3D:
 		_falhar("O controlador novo não instancia como CharacterBody3D.")
@@ -209,7 +242,7 @@ func _executar() -> void:
 	jogador.queue_free()
 	mundo.queue_free()
 	await process_frame
-	print("TESTE CONTROLADOR 25D: CharacterBody3D, joystick móvel, botão de interação, bloqueio de controle, queda, aterrissagem, bloqueio por parede, movimento, altura, snapshots 3D, orientação, velocidade e contrato aprovados.")
+	print("TESTE CONTROLADOR 25D: CharacterBody3D, joystick móvel, botão de interação, bloqueio de controle, transporte multiplayer opt-in, desconexão, queda, aterrissagem, bloqueio por parede, movimento, altura, snapshots 3D, orientação, velocidade e contrato aprovados.")
 	quit(0)
 
 
