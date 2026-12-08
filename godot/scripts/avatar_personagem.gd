@@ -22,6 +22,7 @@ var _olhos_expressao: Array[Polygon2D] = []
 var _sobrancelhas_expressao: Array[Polygon2D] = []
 var _boca_expressao: Polygon2D
 var _expressao_atual := "neutra"
+var _duracao_expressao := 0.0
 var _impulso_cabelo := Vector2.ZERO
 var _velocidade_cabelo := Vector2.ZERO
 var _alvo_cabelo := Vector2.ZERO
@@ -369,9 +370,29 @@ func _criar_tracos_faciais_animados(sombra_pele: Color) -> void:
 ## Pode ser chamada por reações do mundo, diálogos e eventos de combate.
 ## A expressão é cosmética e nunca altera atributos ou decisões do servidor.
 func definir_expressao(expressao: String) -> void:
-	var permitidas := ["neutra", "feliz", "raiva", "surpresa", "dor"]
+	var permitidas := ["neutra", "feliz", "raiva", "surpresa", "dor", "esforco"]
 	_expressao_atual = expressao if expressao in permitidas else "neutra"
+	_duracao_expressao = 0.0
 	_aplicar_expressao_atual()
+
+
+## Reações curtas são disparadas por eventos já confirmados pelo jogo.
+## A duração é local e não altera dano, animação autoritativa ou rede.
+func reagir_a_evento(evento: String, intensidade: float = 1.0) -> void:
+	var nome := evento.to_lower()
+	if "dano" in nome or "ating" in nome or "golpe" in nome or "impacto" in nome:
+		reagir_a_dano(intensidade)
+	elif "surpresa" in nome or "descoberta" in nome or "apareceu" in nome:
+		_definir_expressao_temporaria("surpresa", 0.85)
+	elif "habilidade" in nome or "suprema" in nome or "esforco" in nome or "esforço" in nome:
+		_definir_expressao_temporaria("esforco", 0.7)
+	elif "vitoria" in nome or "vitória" in nome or "alegria" in nome:
+		_definir_expressao_temporaria("feliz", 1.1)
+
+
+func _definir_expressao_temporaria(expressao: String, duracao: float) -> void:
+	definir_expressao(expressao)
+	_duracao_expressao = maxf(0.1, duracao)
 
 
 func _aplicar_expressao_atual() -> void:
@@ -387,6 +408,12 @@ func _aplicar_expressao_atual() -> void:
 			_sobrancelhas_expressao[0].rotation = -0.10
 			_sobrancelhas_expressao[1].rotation = 0.10
 			_boca_expressao.polygon = PackedVector2Array([Vector2(-1.4, -0.1), Vector2(1.4, -0.1), Vector2(1.0, 0.8), Vector2(-1.0, 0.8)])
+		"esforco":
+			_sobrancelhas_expressao[0].rotation = 0.26
+			_sobrancelhas_expressao[1].rotation = -0.26
+			for olho in _olhos_expressao:
+				olho.scale.y = 0.72
+			_boca_expressao.polygon = PackedVector2Array([Vector2(-1.3, 0.05), Vector2(1.3, 0.05), Vector2(0.9, 0.65), Vector2(-0.9, 0.65)])
 		"raiva":
 			_sobrancelhas_expressao[0].rotation = 0.48
 			_sobrancelhas_expressao[1].rotation = -0.48
@@ -405,7 +432,12 @@ func _aplicar_expressao_atual() -> void:
 			_boca_expressao.polygon = PackedVector2Array([Vector2(-1.2, 0.0), Vector2(1.2, 0.0), Vector2(1.0, 0.45), Vector2(-1.0, 0.45)])
 
 
-func _atualizar_expressao(_delta: float) -> void:
+func _atualizar_expressao(delta: float) -> void:
+	if _duracao_expressao > 0.0:
+		_duracao_expressao = maxf(0.0, _duracao_expressao - delta)
+		if _duracao_expressao <= 0.0:
+			_expressao_atual = "neutra"
+			_aplicar_expressao_atual()
 	if _olhos_expressao.size() != 2 or _expressao_atual in ["dor", "surpresa"]:
 		return
 	# Piscada breve e desencontrada em ciclos longos, sem depender de timers.
@@ -691,6 +723,7 @@ func _criar_camada_costas() -> void:
 ## não altera hitboxes, dano ou estado autoritativo do servidor.
 func reagir_a_dano(intensidade: float = 1.0, direcao_impacto: Vector2 = Vector2.ZERO) -> void:
 	var forca := clampf(intensidade, 0.0, 3.0)
+	_definir_expressao_temporaria("dor", clampf(0.48 + forca * 0.12, 0.5, 0.9))
 	var direcao := direcao_impacto.normalized()
 	if direcao_atual == "esquerda":
 		direcao.x = -direcao.x
