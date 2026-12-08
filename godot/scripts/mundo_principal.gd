@@ -1891,11 +1891,6 @@ func _draw() -> void:
 	_desenhar_sopro_e_devastacao_serpente()
 	_desenhar_marcas_destruicao_mundo()
 	_desenhar_luzes_locais_noturnas()
-	# Ondas costeiras discretas dão leitura de escala ao Mar Eterno.
-	for i in range(48):
-		var angulo := TAU * float(i) / 48.0
-		var centro := Geometria.CENTRO_MUNDO + Vector2(cos(angulo), sin(angulo)) * (Geometria.RAIO_TERRA + 34.0)
-		draw_arc(centro, 12.0, angulo - 0.8, angulo + 0.8, 8, Color("#8bb8b0", 0.5), 2.0, true)
 
 
 
@@ -2298,7 +2293,8 @@ func _desenhar_rios_regiao_inicial() -> void:
 			draw_line(ponto_reflexo - normal_reflexo * largura_reflexo, ponto_reflexo + normal_reflexo * largura_reflexo, cor_reflexo, 1.5, true)
 
 func _desenhar_margem_oceano() -> void:
-	# Máscara em setores cobre qualquer detalhe antigo que ultrapasse a costa circular.
+	# A máscara circular continua apenas como limite de segurança para apagar
+	# resíduos do terreno legado; ela não deve parecer a costa do continente.
 	var centro := Geometria.CENTRO_MUNDO
 	var raio_interno := Geometria.RAIO_TERRA + 2.0
 	var raio_externo := 1800.0
@@ -2311,12 +2307,41 @@ func _desenhar_margem_oceano() -> void:
 			centro + Vector2(cos(a1), sin(a1)) * raio_externo,
 			centro + Vector2(cos(a1), sin(a1)) * raio_interno
 		]), Color("#173b49"))
-	var costa := PackedVector2Array()
-	for i in range(97):
-		var angulo := TAU * float(i) / 96.0
-		costa.append(centro + Vector2(cos(angulo), sin(angulo)) * Geometria.RAIO_TERRA)
-	draw_polyline(costa, Color("#c2b47e"), 13.0, true)
-	draw_polyline(costa, Color("#6f9b91"), 5.0, true)
+
+	# Recoloca as costas reais por cima da máscara: areia, água rasa e espuma
+	# acompanham cada enseada e cada promontório, em vez de formar um círculo.
+	for continente in Geometria.obter_continentes_mini_versao():
+		var pontos: PackedVector2Array = continente.get("pontos", PackedVector2Array())
+		if pontos.size() < 4:
+			continue
+		var contorno := pontos.duplicate()
+		contorno.append(pontos[0])
+		draw_polyline(contorno, Color("#0b2934", 0.94), 38.0, true)
+		draw_polyline(contorno, Color("#b99a6b", 0.98), 27.0, true)
+		draw_polyline(contorno, Color("#6fa9a3", 0.86), 17.0, true)
+		draw_polyline(contorno, Color("#e6d8b1", 0.76), 5.0, true)
+
+		# Pequenas cristas de onda ficam sempre no lado marítimo da costa.
+		var centro_massa := Vector2.ZERO
+		for ponto in pontos:
+			centro_massa += ponto
+		centro_massa /= float(pontos.size())
+		for indice in range(0, pontos.size(), 8):
+			var a := pontos[indice]
+			var b := pontos[(indice + 1) % pontos.size()]
+			var tangente := (b - a).normalized()
+			if tangente.length_squared() < 0.001:
+				continue
+			var normal := Vector2(-tangente.y, tangente.x)
+			var meio := (a + b) * 0.5
+			if normal.dot(meio - centro_massa) < 0.0:
+				normal = -normal
+			var fase := 0.5 + 0.5 * sin(tempo_animacao_agua * 1.35 + float(indice) * 0.73)
+			var origem_onda := meio + normal * (27.0 + fase * 5.0)
+			var comprimento := 8.0 + float(indice % 4) * 2.0
+			var crista := tangente * comprimento
+			draw_line(origem_onda - crista, origem_onda + crista, Color(0.72, 0.88, 0.86, 0.22 + fase * 0.20), 2.0, true)
+			draw_line(origem_onda + normal * 5.0 - crista * 0.55, origem_onda + normal * 5.0 + crista * 0.55, Color(0.78, 0.91, 0.88, 0.12 + fase * 0.12), 1.0, true)
 
 
 func _desenhar_marcos_visuais_biomas() -> void:
