@@ -228,7 +228,7 @@ func _executar() -> void:
 		_falhar("Ocultar e reativar a apresentação perdeu entidades já sincronizadas.")
 		return
 	jogador_transferido.queue_free()
-	criatura_transferida.queue_free()
+	criatura_transferida_reconectada.queue_free()
 	await process_frame
 	if int(piloto_transferido.call("obter_quantidade_jogadores_remotos_25d")) != 0 or int(piloto_transferido.call("obter_quantidade_criaturas_persistentes_25d")) != 0:
 		_falhar("A saída de entidades transferidas não limpou os registros do piloto.")
