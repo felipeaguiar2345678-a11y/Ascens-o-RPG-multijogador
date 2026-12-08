@@ -40,10 +40,10 @@ func _process(delta: float) -> void:
 			var posicao_anterior: Vector3 = anterior["posicao"]
 			var posicao_seguinte: Vector3 = seguinte["posicao"]
 			posicao_alvo = posicao_anterior.lerp(posicao_seguinte, fator)
-			rotacao_alvo = ler_angle(float(anterior["rotacao"]), float(seguinte["rotacao"]), fator)
+			rotacao_alvo = _interpolar_angulo(float(anterior["rotacao"]), float(seguinte["rotacao"]), fator)
 		var suavizacao := 1.0 - exp(-velocidade_correcao * delta)
 		ator.position = ator.position.lerp(posicao_alvo, suavizacao)
-		ator.rotation.y = ler_angle(ator.rotation.y, rotacao_alvo, suavizacao)
+		ator.rotation.y = _interpolar_angulo(ator.rotation.y, rotacao_alvo, suavizacao)
 
 
 func receber_snapshot(id_jogador: int, snapshot: Dictionary) -> bool:
@@ -102,3 +102,7 @@ func _criar_apresentacao(id_jogador: int) -> Node3D:
 	ator.add_child(corpo)
 	add_child(ator)
 	return ator
+
+
+func _interpolar_angulo(inicial: float, final: float, peso: float) -> float:
+	return inicial + wrapf(final - inicial, -PI, PI) * clampf(peso, 0.0, 1.0)
