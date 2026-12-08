@@ -37,7 +37,9 @@ func _process(delta: float) -> void:
 				seguinte = amostras[1]
 			var duracao := maxf(0.0001, float(seguinte["tempo"]) - float(anterior["tempo"]))
 			var fator := clampf((alvo_tempo - float(anterior["tempo"])) / duracao, 0.0, 1.0)
-			posicao_alvo = (anterior["posicao"] as Vector3).lerp(seguinte["posicao"], fator)
+			var posicao_anterior: Vector3 = anterior["posicao"]
+			var posicao_seguinte: Vector3 = seguinte["posicao"]
+			posicao_alvo = posicao_anterior.lerp(posicao_seguinte, fator)
 			rotacao_alvo = ler_angle(float(anterior["rotacao"]), float(seguinte["rotacao"]), fator)
 		var suavizacao := 1.0 - exp(-velocidade_correcao * delta)
 		ator.position = ator.position.lerp(posicao_alvo, suavizacao)
