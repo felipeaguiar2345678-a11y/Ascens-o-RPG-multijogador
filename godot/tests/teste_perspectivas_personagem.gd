@@ -388,6 +388,17 @@ func _executar() -> void:
 	if Vector2(ancora.get("posicao", Vector2.ZERO)).distance_to(mao_guarda) > 5.0:
 		_falhar("O escudo se desprende visualmente do antebraço.")
 		return
+	if float(ancora.get("folga", 0.0)) < 2.9:
+		_falhar("O escudo não mantém folga física mínima da mão.")
+		return
+	var ombreira_esquerda := PALCO_COMBATE.obter_ancora_placa_ombro_batalha(Vector2(-8, -7), -0.48, placa_defesa, "esquerdo")
+	var ombreira_direita := PALCO_COMBATE.obter_ancora_placa_ombro_batalha(Vector2(8, -7), 0.48, placa_lateral, "direito")
+	if float(ombreira_esquerda.get("folga_pescoco", 0.0)) < 7.49 or float(ombreira_direita.get("folga_pescoco", 0.0)) < 7.49:
+		_falhar("Uma ombreira invade a zona de folga do pescoço.")
+		return
+	if Vector2(ombreira_esquerda.get("posicao", Vector2.ZERO)).distance_to(Vector2(-8, -7)) < 1.0:
+		_falhar("A ombreira esquerda deixou de acompanhar a raiz do braço.")
+		return
 	var placa_lateral := PALCO_COMBATE.obter_resposta_armadura_rigida_batalha(1.0, 0.8, "ombro", "impacto_lateral", "bisento")
 	var placa_defesa := PALCO_COMBATE.obter_resposta_armadura_rigida_batalha(1.0, 0.8, "ombro", "defesa", "espada")
 	if placa_lateral == placa_defesa:
