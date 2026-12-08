@@ -1766,6 +1766,8 @@ func _carregar_arma_batalha() -> void:
 		_apresentacao_arma_batalha.configurar(str(configuracao_santoryu.mao_principal), "direita")
 		_arma_mao_secundaria_batalha.configurar(str(configuracao_santoryu.mao_secundaria), "esquerda")
 		_arma_boca_santoryu.configurar(str(configuracao_santoryu.boca), "direita")
+		_arma_mao_secundaria_batalha.definir_durabilidade(int(estado_durabilidade_principal.get("atual", 100)), int(estado_durabilidade_principal.get("maxima", 100)))
+		_arma_boca_santoryu.definir_durabilidade(int(estado_durabilidade_principal.get("atual", 100)), int(estado_durabilidade_principal.get("maxima", 100)))
 		_arma_mao_secundaria_batalha.visible = true
 		_arma_boca_santoryu.visible = true
 	else:
