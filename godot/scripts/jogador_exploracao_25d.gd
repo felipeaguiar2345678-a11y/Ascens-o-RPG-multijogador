@@ -23,6 +23,7 @@ var direcao_virtual := Vector2.ZERO
 var controle_ativo := true
 var gravidade_ativa := true
 var camera_movimento: Camera3D
+var _joystick_virtual: Node
 var _tempo_snapshot := 0.0
 const INTERVALO_SNAPSHOT_ESPACIAL := 0.1
 
@@ -47,7 +48,37 @@ func _configurar_acao_interacao() -> void:
 
 
 func solicitar_interacao() -> void:
-	interacao_solicitada.emit()
+	if controle_ativo:
+		interacao_solicitada.emit()
+
+
+## Liga o joystick de toque ao mesmo vetor de movimento usado pelo controlador.
+## O joystick não possui física própria: ele apenas alimenta a entrada virtual.
+func conectar_joystick_virtual(joystick: Node) -> bool:
+	if not is_instance_valid(joystick) or not joystick.has_signal("direcao_alterada"):
+		return false
+	desconectar_joystick_virtual()
+	_joystick_virtual = joystick
+	var callback := Callable(self, "_receber_direcao_joystick")
+	if not joystick.is_connected("direcao_alterada", callback):
+		joystick.connect("direcao_alterada", callback)
+	return true
+
+
+func desconectar_joystick_virtual() -> void:
+	if is_instance_valid(_joystick_virtual):
+		var callback := Callable(self, "_receber_direcao_joystick")
+		if _joystick_virtual.is_connected("direcao_alterada", callback):
+			_joystick_virtual.disconnect("direcao_alterada", callback)
+	_joystick_virtual = null
+	definir_direcao_virtual(Vector2.ZERO)
+
+
+func _receber_direcao_joystick(direcao: Vector2) -> void:
+	if not controle_ativo:
+		definir_direcao_virtual(Vector2.ZERO)
+		return
+	definir_direcao_virtual(direcao)
 
 
 func _criar_colisor_capsula() -> void:
