@@ -957,7 +957,7 @@ func usar_consumivel(uid: String, item_id: String) -> Dictionary:
 	return {"ok":true,"perfil":perfil.duplicate(true),"restaurado":restaurado,"efeito":efeito}
 
 ## Operações chamadas pela lógica autoritativa do servidor; nunca expostas como RPC de cliente.
-func equipar_item(uid: String, item_id: String) -> Dictionary:
+func equipar_item(uid: String, item_id: String, instancia_solicitada: String = "") -> Dictionary:
 	if not _uid_valido(uid):
 		return {"ok":false,"erro":"Conta inválida."}
 	var perfil := carregar_ou_criar(uid)
@@ -978,7 +978,7 @@ func equipar_item(uid: String, item_id: String) -> Dictionary:
 	var inventario: Array = perfil.get("inventario", [])
 	for item in inventario:
 		var candidato := str(item.get("instanciaId", ""))
-		if str(item.get("itemId", "")) == item_id and not usadas.has(candidato):
+		if str(item.get("itemId", "")) == item_id and not usadas.has(candidato) and (instancia_solicitada.is_empty() or candidato == instancia_solicitada):
 			instancia_escolhida = candidato
 			break
 	if instancia_escolhida.is_empty():
