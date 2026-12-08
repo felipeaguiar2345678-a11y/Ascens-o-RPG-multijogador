@@ -1403,8 +1403,8 @@ static func _obter_ataque_especial_para_impacto(inimigo: Dictionary, historico: 
 	var padrao: Dictionary = validos[indice].duplicate(true)
 	var id_ataque_mais_forte := ""
 	var maior_poder_ataque := -INF
-	for indice_poder in range(padroes.size()):
-		var candidato_poder: Variant = padroes[indice_poder]
+	for indice_poder in range(validos.size()):
+		var candidato_poder: Variant = validos[indice_poder]
 		if not candidato_poder is Dictionary or bool(candidato_poder.get("naoInterrompivel", false)):
 			continue
 		var poder_candidato := maxf(float(candidato_poder.get("danoMultiplicador", candidato_poder.get("multiplicadorDano", 1.0))), float(candidato_poder.get("multiplicador", 1.0)))
