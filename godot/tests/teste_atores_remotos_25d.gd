@@ -1,5 +1,5 @@
 extends SceneTree
-## Verifica criação, validação, interpolação e remoção de apresentações remotas.
+## Verifica snapshots, interpolação, perfis visuais públicos e remoção de atores remotos.
 
 const SCRIPT_GERENCIADOR = preload("res://scripts/gerenciador_atores_remotos_25d.gd")
 const CONTRATO = preload("res://scripts/contrato_coordenadas_mundo_25d.gd")
@@ -14,6 +14,9 @@ func _executar() -> void:
 	gerenciador.set_script(SCRIPT_GERENCIADOR)
 	root.add_child(gerenciador)
 	await process_frame
+	if not bool(gerenciador.call("aplicar_perfil_visual", 42, {"nome": "Aventureiro Teste", "nivel": 12, "racaId": "humano", "classeId": "espadachim"})):
+		_falhar("O perfil visual público não foi aceito antes do primeiro snapshot.")
+		return
 	var primeiro := CONTRATO.criar_snapshot(Vector3(2.0, 1.5, 3.0), 0.2)
 	if not bool(gerenciador.call("receber_snapshot", 42, primeiro)):
 		_falhar("O primeiro snapshot 3D válido foi rejeitado.")
@@ -42,12 +45,23 @@ func _executar() -> void:
 	if not ator.has_meta("visual_provisorio"):
 		_falhar("A apresentação temporária não foi identificada como provisória.")
 		return
-	if not bool(gerenciador.call("aplicar_perfil_visual", 42, {"nome":"Nome Atualizado","nivel":13})):\n\t\t_falhar("A atualização do perfil visual foi rejeitada.")\n\t\treturn\n\tif str(ator.get_node("Identificacao").text) != "Nome Atualizado":\n\t\t_falhar("A etiqueta não refletiu a atualização do nome.")\n\t\treturn\n\tgerenciador.call("remover_jogador", 42)
+	var perfil_aplicado: Dictionary = ator.get_meta("perfil_visual_publico", {})
+	if str(perfil_aplicado.get("nome", "")) != "Aventureiro Teste" or ator.get_node_or_null("Identificacao") == null:
+		_falhar("O perfil recebido antes do ator não foi aplicado corretamente.")
+		return
+	if not bool(gerenciador.call("aplicar_perfil_visual", 42, {"nome": "Nome Atualizado", "nivel": 13})):
+		_falhar("A atualização do perfil visual foi rejeitada.")
+		return
+	var etiqueta := ator.get_node("Identificacao") as Label3D
+	if etiqueta == null or etiqueta.text != "Nome Atualizado":
+		_falhar("A etiqueta não refletiu a atualização do nome.")
+		return
+	gerenciador.call("remover_jogador", 42)
 	if int(gerenciador.call("obter_quantidade_atores")) != 0:
 		_falhar("O ator desconectado permaneceu no mundo.")
 		return
 	gerenciador.queue_free()
-	print("OK: atores remotos 3D, buffer de snapshots, validação espacial e remoção.")
+	print("OK: atores remotos 3D, snapshots, perfis públicos, etiqueta e remoção.")
 	quit(0)
 
 
