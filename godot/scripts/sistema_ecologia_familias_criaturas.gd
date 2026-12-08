@@ -13,7 +13,7 @@ const GRUPO_POR_FAMILIA := {
 	"crustaceo":"carapaca", "equinodermo":"radial", "insetoide":"carapaca", "aracnideo":"aracnideo",
 	"draconico":"draconico", "aviano":"aviano", "predador_planador":"aviano", "serpentino":"serpentino",
 	"vegetal":"vegetal", "fungoide":"fungo", "coralino":"colonia", "colmeia":"colonia",
-	"espectral":"sombrio", "morto_vivo":"ossuario", "demonico":"sombrio", "celestial":"arcano",
+	"espectral":"sombrio", "ossuario":"ossuario", "morto_vivo":"ossuario", "demonico":"sombrio", "celestial":"arcano",
 	"cosmico":"cosmico", "elemental":"elemental", "umbral":"sombrio", "onirico":"onirico",
 	"gelatinoso":"gelatina", "sanguineo":"gelatina", "vermiforme":"vermiforme", "subterraneo":"escavador",
 	"enxame":"enxame", "mimetico":"mimetico", "armadura_viva":"construto",
