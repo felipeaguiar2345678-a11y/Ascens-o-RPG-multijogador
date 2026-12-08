@@ -8,6 +8,7 @@ const LIMITE_ARQUIVO := 16 * 1024 * 1024
 const CATALOGO = preload("res://scripts/catalogo_criacao_personagem.gd")
 const SistemaDrops = preload("res://scripts/sistema_drops.gd")
 const SistemaEquipamentos = preload("res://scripts/sistema_equipamentos.gd")
+const Durabilidade = preload("res://scripts/sistema_durabilidade_equipamentos.gd")
 const SistemaMigracao = preload("res://scripts/sistema_migracao_coordenadas.gd")
 const SistemaHabilidadeInicial = preload("res://scripts/sistema_habilidade_inicial.gd")
 const SistemaInvocacoes = preload("res://scripts/sistema_invocacoes.gd")
@@ -103,6 +104,7 @@ func carregar_ou_criar(uid: String) -> Dictionary:
 		"encontrosRecompensados": [],
 		"derrotasCooperativasProcessadas": [],
 		"maestriaArmas": {},
+		"durabilidadeEquipamentos": {},
 		"equipamentos": {"mao_principal":"","mao_secundaria":"","cabeca":"","torso":"","pernas":"","maos":"","pes":"","costas":"","anel":"","colar":"","bracelete":"","cinto":""},
 		"sexo": "", "racaId": "", "classeId": "", "afinidadesFisicas": [], "afinidadesMagicas": [], "anatomiaRacial": {},
 		"revisaoServidor": 1
@@ -246,7 +248,7 @@ func salvar(uid: String, snapshot: Dictionary) -> bool:
 	# Somente campos conhecidos são persistidos; a revisão é controlada aqui.
 	var revisao := revisao_atual + 1
 	var salvo := atual.duplicate(true)
-	for chave in ["nome", "personagemCriado", "sexo", "racaId", "racaNome", "classeId", "classeNome", "descricaoRaca", "descricaoClasse", "afinidadesFisicas", "afinidadesMagicas", "anatomiaRacial", "nivel", "experiencia", "vida", "vidaMaxima", "mana", "manaMaxima", "forca", "inteligencia", "agilidade", "vitalidade", "espirito", "pontoMundoId", "x", "y", "pontoRenascimentoId", "xRenascimento", "yRenascimento", "aparenciaId", "inventario", "coletaRecursos", "moedas", "missoes", "missoesConcluidas", "equipamentos", "habilidades", "habilidadeInicialId", "habilidadesIniciaisGeradas", "invocacoes", "invocacaoInicialId", "invocacaoAtivaId", "invocacaoInicialGerada", "tentativasDomesticacao", "encontrosRecompensados", "derrotasCooperativasProcessadas", "maestriaArmas"]:
+	for chave in ["nome", "personagemCriado", "sexo", "racaId", "racaNome", "classeId", "classeNome", "descricaoRaca", "descricaoClasse", "afinidadesFisicas", "afinidadesMagicas", "anatomiaRacial", "nivel", "experiencia", "vida", "vidaMaxima", "mana", "manaMaxima", "forca", "inteligencia", "agilidade", "vitalidade", "espirito", "pontoMundoId", "x", "y", "pontoRenascimentoId", "xRenascimento", "yRenascimento", "aparenciaId", "inventario", "coletaRecursos", "moedas", "missoes", "missoesConcluidas", "equipamentos", "durabilidadeEquipamentos", "habilidades", "habilidadeInicialId", "habilidadesIniciaisGeradas", "invocacoes", "invocacaoInicialId", "invocacaoAtivaId", "invocacaoInicialGerada", "tentativasDomesticacao", "encontrosRecompensados", "derrotasCooperativasProcessadas", "maestriaArmas"]:
 		if snapshot.has(chave):
 			salvo[chave] = snapshot[chave]
 	salvo["uid"] = uid
@@ -878,6 +880,7 @@ func equipar_item(uid: String, item_id: String) -> Dictionary:
 	if not bool(resultado.get("ok", false)):
 		return resultado
 	perfil["equipamentos"] = resultado["equipamentos"]
+	perfil["durabilidadeEquipamentos"] = Durabilidade.normalizar(perfil.get("durabilidadeEquipamentos", {}), perfil["equipamentos"])
 	if not salvar(uid, perfil):
 		return {"ok":false,"erro":"Não foi possível salvar o equipamento."}
 	return {"ok":true,"equipamentos":resultado["equipamentos"]}
@@ -892,6 +895,7 @@ func desequipar_slot(uid: String, slot: String) -> Dictionary:
 	if not bool(resultado.get("ok", false)):
 		return resultado
 	perfil["equipamentos"] = resultado["equipamentos"]
+	perfil["durabilidadeEquipamentos"] = Durabilidade.normalizar(perfil.get("durabilidadeEquipamentos", {}), perfil["equipamentos"])
 	if not salvar(uid, perfil):
 		return {"ok":false,"erro":"Não foi possível salvar a alteração."}
 	return {"ok":true,"equipamentos":resultado["equipamentos"]}
@@ -1327,6 +1331,20 @@ func _snapshot_valido(d: Dictionary) -> bool:
 	if bool(d.get("personagemCriado", false)) and not CATALOGO.validar(str(d.get("sexo","")), str(d.get("aparenciaId","")), str(d.get("racaId","")), str(d.get("classeId",""))):
 		return false
 	var equipamentos: Dictionary = d.get("equipamentos", {})
+	var durabilidades: Variant = d.get("durabilidadeEquipamentos", {})
+	if not (durabilidades is Dictionary) or durabilidades.size() > Durabilidade.SLOTS_DURAVEIS.size():
+		return false
+	for slot_durabilidade in durabilidades:
+		if not Durabilidade.SLOTS_DURAVEIS.has(str(slot_durabilidade)) or not equipamentos.has(slot_durabilidade):
+			return false
+		var estado_durabilidade: Variant = durabilidades[slot_durabilidade]
+		if not (estado_durabilidade is Dictionary):
+			return false
+		var item_equipado := str(equipamentos.get(slot_durabilidade, ""))
+		var durabilidade_atual := int(estado_durabilidade.get("atual", -1))
+		var durabilidade_maxima := int(estado_durabilidade.get("maxima", -1))
+		if item_equipado.is_empty() or str(estado_durabilidade.get("itemId", "")) != item_equipado or durabilidade_maxima < 1 or durabilidade_maxima > Durabilidade.DURABILIDADE_MAXIMA or durabilidade_atual < 0 or durabilidade_atual > durabilidade_maxima:
+			return false
 	if not equipamentos.is_empty():
 		for slot in equipamentos:
 			if not SistemaEquipamentos.SLOTS.has(str(slot)):
