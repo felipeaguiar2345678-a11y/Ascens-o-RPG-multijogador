@@ -4,6 +4,7 @@ extends RefCounted
 const CATALOGO_ESTABELECIMENTOS = preload("res://scripts/sistema_estabelecimentos_aurelia.gd")
 const CENTRO_MUNDO_2D := CATALOGO_ESTABELECIMENTOS.CENTRO_CIDADE_MUNDO_2D
 const IDS_ESTABELECIMENTOS := CATALOGO_ESTABELECIMENTOS.ORDEM_ANGULAR_ESTABELECIMENTOS
+const ENTIDADE_INTERAGIVEL_3D = preload("res://scripts/entidade_interagivel_3d.gd")
 
 static func construir(pai: Node3D, posicao: Vector3) -> Node3D:
 	if not is_instance_valid(pai):
@@ -140,6 +141,11 @@ static func _criar_estabelecimento(id: String, cor_parede: Color, cor_telhado: C
 	area_porta.monitoring = true
 	area_porta.set_meta("estabelecimento_id", id)
 	area_porta.set_meta("tipo_interacao", "entrar_estabelecimento")
+	area_porta.set_script(ENTIDADE_INTERAGIVEL_3D)
+	area_porta.set("identificador_persistente", id)
+	area_porta.set("tipo_interacao", "estabelecimento")
+	area_porta.set("raio_interacao", 2.2)
+	area_porta.set("dados_publicos", {"estabelecimentoId": id})
 	var alcance := CollisionShape3D.new()
 	var volume := BoxShape3D.new()
 	volume.size = Vector3(1.35, 2.0, 1.5)
