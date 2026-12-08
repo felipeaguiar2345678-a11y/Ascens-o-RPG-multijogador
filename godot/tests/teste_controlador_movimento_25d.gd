@@ -126,7 +126,9 @@ func _executar() -> void:
 	# Isola a reconciliação gradual do limite de teleporte imediato.
 	# O teste seguinte valida separadamente a divergência grande.
 	jogador.distancia_correcao_imediata = 20.0
-	jogador.global_position = Vector3.ZERO
+	# O piso termina em Y=0; manter o corpo a 0.35 evita que a resolução
+	# física do chão anule a altura autoritativa que este bloco precisa testar.
+	jogador.global_position = Vector3(0.0, 0.35, 0.0)
 	jogador.velocity = Vector3.ZERO
 	jogador.rotation.y = 0.0
 	var posicao_antes_snapshot_remoto: Vector3 = jogador.global_position
