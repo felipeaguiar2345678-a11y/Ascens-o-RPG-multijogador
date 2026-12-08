@@ -171,6 +171,35 @@ static func posicao_na_mini_versao(posicao: Vector2, margem: float = 0.0) -> boo
 	return false
 
 
+
+## Classificação explícita do espaço marítimo da primeira versão.
+## O mar navegável ocupa apenas o limite circular e nunca invade massas terrestres
+## reservadas para expansões futuras. Ilhas pequenas serão subtraídas desta área
+## quando seus polígonos forem incorporados ao catálogo de geografia ativa.
+static func posicao_no_mar_navegavel_mini_versao(posicao: Vector2, margem: float = 0.0) -> bool:
+	if not dentro_do_limite_circular(posicao, margem):
+		return false
+	if dentro_do_continente(posicao, margem):
+		return false
+	return true
+
+
+## Ponto válido para desembarque: precisa pertencer ao território terrestre
+## ativo e respeitar a margem da costa para evitar desembarque sobre água.
+static func posicao_desembarque_valida_mini_versao(posicao: Vector2, margem_costa: float = 0.0) -> bool:
+	if not is_finite(margem_costa) or margem_costa < 0.0:
+		return false
+	return posicao_na_mini_versao(posicao, margem_costa)
+
+
+## Distingue terra ativa de terra reservada. Um cliente não pode converter
+## coordenadas de continentes futuros em posições marítimas válidas.
+static func posicao_em_terra_reservada(posicao: Vector2) -> bool:
+	if not dentro_do_continente(posicao):
+		return false
+	return not posicao_na_mini_versao(posicao)
+
+
 static func obter_regioes_bioma() -> Array:
 	## Sub-regiões visuais não criam novas massas de terra nem alteram colisões.
 	if _regioes_bioma_cache.is_empty():
