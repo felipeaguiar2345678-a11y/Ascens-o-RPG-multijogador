@@ -7,6 +7,7 @@ const SistemaMoedas = preload("res://scripts/sistema_moedas.gd")
 const TEMA_VISUAL = preload("res://scripts/tema_visual.gd")
 const ApresentacaoArma = preload("res://scripts/apresentacao_arma.gd")
 const SistemaOficina = preload("res://scripts/sistema_oficina.gd")
+const Durabilidade = preload("res://scripts/sistema_durabilidade_equipamentos.gd")
 const MolduraRaridade = preload("res://scripts/moldura_raridade_equipamento.gd")
 
 var painel: PanelContainer
@@ -245,6 +246,8 @@ func _ao_receber_perfil(dados: Dictionary) -> void:
 	_atualizar_carteira()
 	if is_instance_valid(painel) and painel.visible:
 		_atualizar_tela()
+	elif is_instance_valid(painel_oficina) and painel_oficina.visible:
+		_atualizar_oficina()
 
 func definir_oficina_disponivel(disponivel: bool) -> void:
 	if _oficina_disponivel == disponivel:
@@ -266,6 +269,50 @@ func _atualizar_oficina() -> void:
 		aviso.add_theme_font_size_override("font_size", 10)
 		lista_oficina.add_child(aviso)
 		return
+	# Integridade e reparos: custos calculados a partir das peças reais equipadas.
+	var equipamentos: Dictionary = _perfil.get("equipamentos", {})
+	var durabilidades: Dictionary = Durabilidade.normalizar(_perfil.get("durabilidadeEquipamentos", {}), equipamentos)
+	var titulo_integridade := Label.new()
+	titulo_integridade.text = "Integridade do equipamento"
+	titulo_integridade.add_theme_font_size_override("font_size", 12)
+	lista_oficina.add_child(titulo_integridade)
+	var custo_total_reparo := 0
+	for slot in Durabilidade.SLOTS_DURAVEIS:
+		var item_id := str(equipamentos.get(slot, ""))
+		if item_id.is_empty():
+			continue
+		var item := SistemaEquipamentos.obter(item_id)
+		if item.is_empty():
+			continue
+		var estado := Durabilidade.obter_estado(durabilidades, slot, item_id)
+		var atual := int(estado.get("atual", 100))
+		var custo_item := Durabilidade.calcular_custo_reparo(item, atual)
+		custo_total_reparo += custo_item
+		var linha_reparo := HBoxContainer.new()
+		var detalhe_reparo := Label.new()
+		detalhe_reparo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		detalhe_reparo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		detalhe_reparo.add_theme_font_size_override("font_size", 9)
+		detalhe_reparo.text = "%s • %d%% • %s" % [str(item.get("nome", item_id)), atual, Durabilidade.classificar_estado(atual).replace("_", " ").capitalize()]
+		linha_reparo.add_child(detalhe_reparo)
+		var reparar := Button.new()
+		reparar.text = "Reparar %d" % custo_item if custo_item > 0 else "Íntegro"
+		reparar.disabled = custo_item <= 0
+		reparar.add_theme_font_size_override("font_size", 9)
+		reparar.pressed.connect(_solicitar_reparo_item.bind(slot, custo_item))
+		linha_reparo.add_child(reparar)
+		lista_oficina.add_child(linha_reparo)
+	var reparar_tudo := Button.new()
+	reparar_tudo.text = "Reparar conjunto • %d Bronzhar" % custo_total_reparo
+	reparar_tudo.disabled = custo_total_reparo <= 0
+	reparar_tudo.pressed.connect(_solicitar_reparo_completo.bind(custo_total_reparo))
+	lista_oficina.add_child(reparar_tudo)
+	var aviso_reparo := Label.new()
+	aviso_reparo.text = "A durabilidade reduz dano e defesa; peças críticas podem falhar. Reparos são cobrados em Bronzhar."
+	aviso_reparo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	aviso_reparo.add_theme_font_size_override("font_size", 9)
+	lista_oficina.add_child(aviso_reparo)
+
 	var inventario: Array = _perfil.get("inventario", [])
 	for receita in SistemaOficina.listar_receitas():
 		var validacao := SistemaOficina.validar_inventario(inventario, str(receita["id"]))
@@ -332,6 +379,20 @@ func _atualizar_oficina() -> void:
 		fabricar.pressed.connect(_solicitar_fabricacao.bind(str(receita["id"])))
 		linha.add_child(fabricar)
 		lista_oficina.add_child(linha)
+
+func _solicitar_reparo_item(slot: String, custo: int) -> void:
+	if not _oficina_disponivel or not is_instance_valid(_rede_multiplayer):
+		mensagem.text = "Aproxime-se da bancada do ferreiro."
+		return
+	mensagem.text = "Solicitando reparo de %s por %d Bronzhar..." % [slot.replace("_", " "), custo]
+	_rede_multiplayer.solicitar_reparo_equipamento(slot)
+
+func _solicitar_reparo_completo(custo: int) -> void:
+	if not _oficina_disponivel or not is_instance_valid(_rede_multiplayer):
+		mensagem.text = "Aproxime-se da bancada do ferreiro."
+		return
+	mensagem.text = "Solicitando reparo completo por %d Bronzhar..." % custo
+	_rede_multiplayer.solicitar_reparo_todos_equipamentos()
 
 func _solicitar_fabricacao(receita_id: String) -> void:
 	if not is_instance_valid(_rede_multiplayer):
