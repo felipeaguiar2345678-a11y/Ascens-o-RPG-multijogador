@@ -184,6 +184,11 @@ static func _criar_padroes_ataque_lunar(habilidades: Array, evento_id: String, c
    aviso = "A água ao redor se ergue e se concentra: %s está chegando!" % nome
   elif habilidade.contains("eclipse") or habilidade.contains("vazio") or habilidade.contains("firmamento") or habilidade.contains("luz"):
    aviso = "A luz da arena vacila. %s prepara %s!" % ["o chefe" if chefe else "a criatura", nome]
+  var tatico := _perfil_tatico_lunar(evento_id, habilidade, chefe)
+  # Um único golpe-assinatura pune o hábito repetido; os demais preservam opções de leitura.
+  if indice > 0:
+   tatico["perfilTatico"] = "pressao"
+   tatico["tagsTaticas"] = []
   resultado.append({
    "id": habilidade,
    "nome": nome,
@@ -194,9 +199,9 @@ static func _criar_padroes_ataque_lunar(habilidades: Array, evento_id: String, c
    "perfilImpacto": "impacto_lunar",
    "eventoCeleste": evento_id,
    "ataqueChefe": chefe,
-   "perfilTatico": _perfil_tatico_lunar(evento_id, habilidade, chefe).get("perfilTatico", "pressao"),
-   "tagsTaticas": _perfil_tatico_lunar(evento_id, habilidade, chefe).get("tagsTaticas", []),
-   "estiloChefe": _perfil_tatico_lunar(evento_id, habilidade, chefe).get("estiloChefe", "")
+   "perfilTatico": str(tatico.get("perfilTatico", "pressao")),
+   "tagsTaticas": tatico.get("tagsTaticas", []),
+   "estiloChefe": str(tatico.get("estiloChefe", ""))
   })
  return resultado
 
