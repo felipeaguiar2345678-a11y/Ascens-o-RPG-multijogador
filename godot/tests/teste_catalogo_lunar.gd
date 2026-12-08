@@ -12,7 +12,7 @@ func _validar_catalogo() -> void:
  var total := 0
  for evento in LUNAR.PERFIS_LUNARES.keys():
   var especies: Array = LUNAR.ESPECIES.get(evento,[])
-  if especies.size() != 3:
+  if especies.size() != 2:
    _falhar("Cada fenômeno precisa de duas espécies exclusivas: "+str(evento))
   total += especies.size()
   var contexto := {"noturno":true,"periodo":"noite","eventosAtivos":[str(evento)]}
@@ -34,7 +34,7 @@ func _validar_catalogo() -> void:
 func _validar_janela_noturna() -> void:
  var contexto := {"noturno":true,"periodo":"noite","eventosAtivos":["lua_negra"]}
  var especies := LUNAR.listar_criaturas_lunares("sombras","pantano",contexto)
- if especies.size() != 2:
+ if especies.size() != 3:
   _falhar("Lua Negra não disponibilizou duas espécies e seu chefe no Pântano.")
  for criatura in especies:
   if not LUNAR.validar_catalogo_lunar(criatura):
