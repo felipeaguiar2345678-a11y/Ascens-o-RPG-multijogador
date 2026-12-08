@@ -124,7 +124,7 @@ func _executar() -> void:
 	jogador.definir_direcao_virtual(Vector2.RIGHT)
 	for _i in range(60):
 		await physics_frame
-	var x_antes_parede := jogador.global_position.x
+	var x_antes_parede: float = float(jogador.global_position.x)
 	if x_antes_parede < 1.0 or x_antes_parede >= 3.2:
 		_falhar("O personagem não avançou corretamente ou atravessou a parede física.")
 		return
