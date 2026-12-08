@@ -901,6 +901,8 @@ func _draw() -> void:
 	draw_set_transform(Vector2(0.0, -elevacao_voo + sin(_tempo_animacao * 5.0) * 1.4 + oscilacao_passo * 0.55) + Vector2(apoio_assimetrico * 1.1, absf(oscilacao_passo) * 0.35) + deslocamento_reacao * _intensidade_reacao_anatomica + deslocamento_bote + deslocamento_impacto + deslocamento_investida + deslocamento_quebra, oscilacao_idle + rotacao_reacao * _intensidade_reacao_anatomica + rotacao_bote + rotacao_impacto + rotacao_investida + rotacao_aerea + apoio_assimetrico * 0.035 + oscilacao_passo * 0.008 + rotacao_quebra, Vector2(pulsacao * escala_bote * escala_impacto * escala_compressao * escala_x_quebra * (1.0 + _altitude_voo_visual * 0.10), pulsacao * (2.0 - escala_bote) * escala_impacto * escala_y_quebra))
 	_desenhar_silhueta_especie(cor)
 	_desenhar_danos_anatomicos()
+	if _tempo_quebra_visual > 0.0:
+		_desenhar_membros_em_quebra()
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if eh_lider and not esta_morta:
 		_desenhar_marcas_lider(cor)
@@ -913,6 +915,40 @@ func _draw() -> void:
 		draw_line(Vector2(4, -4), Vector2(-4, 4), Color("#d8c5b7"), 2.0)
 	if deve_exibir_alerta_perseguicao():
 		_desenhar_alerta_perseguicao()
+
+
+## Pequenos movimentos de patas, asas e cauda deixam a queda legível por família anatômica.
+## A animação é procedural nesta camada visual; os atores 3D receberão rigs próprios na migração completa.
+func _desenhar_membros_em_quebra() -> void:
+	var agitacao := sin(_tempo_animacao * 18.0)
+	var detalhe := Color("#d7c4a2", 0.86)
+	match obter_familia_visual():
+		"inseto":
+			for perna in range(3):
+				var y_perna := -2.0 + float(perna) * 3.0
+				var tremor := agitacao * (2.0 + float(perna))
+				draw_line(Vector2(-3.0, y_perna), Vector2(-10.0 - absf(tremor), y_perna + tremor), detalhe, 1.25)
+				draw_line(Vector2(3.0, y_perna), Vector2(10.0 + absf(tremor), y_perna - tremor), detalhe, 1.25)
+		"ave":
+			for pena in range(3):
+				var abertura := float(pena) * 2.5
+				draw_line(Vector2(-3.0, -1.0), Vector2(-10.0 - abertura, 2.0 + agitacao * 3.0 - abertura), detalhe, 1.5)
+				draw_line(Vector2(3.0, -1.0), Vector2(10.0 + abertura, 2.0 - agitacao * 3.0 - abertura), detalhe, 1.5)
+		"reptil", "aquatico":
+			var ondulacao := agitacao * 3.5
+			draw_line(Vector2(-4.0, 1.0), Vector2(-9.0, 2.0 + ondulacao), detalhe, 2.0)
+			draw_line(Vector2(-9.0, 2.0 + ondulacao), Vector2(-14.0, 1.0 - ondulacao), detalhe, 1.6)
+			draw_line(Vector2(2.0, 3.0), Vector2(7.0, 5.0 + ondulacao * 0.6), detalhe, 1.3)
+			if obter_familia_visual() == "aquatico":
+				draw_arc(Vector2(-12.0, 2.0), 5.0 + absf(ondulacao), -0.5, 0.8, 12, Color("#9bd5df", 0.55), 1.0)
+		"mineral":
+			draw_line(Vector2(-4.0, 2.0), Vector2(-9.0, 5.0), detalhe, 2.0)
+			draw_line(Vector2(4.0, 2.0), Vector2(9.0, 5.0), detalhe, 2.0)
+		_:
+			for lado in [-1, 1]:
+				var tremor_lado := agitacao * float(lado) * 2.8
+				draw_line(Vector2(-3.0 * float(lado), 1.0), Vector2(-8.0 * float(lado), 5.0 + tremor_lado), detalhe, 1.7)
+				draw_line(Vector2(2.0 * float(lado), 1.0), Vector2(7.0 * float(lado), 5.0 - tremor_lado), detalhe, 1.7)
 
 
 func deve_exibir_alerta_perseguicao() -> bool:
