@@ -6592,7 +6592,8 @@ func tentar_iniciar_encontro_servidor(
 	var marcas_ativas := SISTEMA_SERPENTE_MUNDO.obter_marcas_destruicao_ativas(_estado_serpente_mundo, int(Time.get_unix_time_from_system()))
 	var criatura := SISTEMA_SELECAO_ENCONTROS.selecionar(
 		catalogo, ecossistema_id, bioma, perigo_autoritativo, permitir_chefe, semente, periodo,
-		posicao_encontro, marcas_ativas, int(Time.get_unix_time_from_system()), str(contexto_ambiente.get("habitat", ""))
+		posicao_encontro, marcas_ativas, int(Time.get_unix_time_from_system()), str(contexto_ambiente.get("habitat", "")),
+		SISTEMA_CICLO_NOTURNO.criar_contexto_por_tempo_unix(int(Time.get_unix_time_from_system()), _semente_mundo_celeste).get("ecologiaLunar", {})
 	)
 	if criatura.is_empty():
 		return false
