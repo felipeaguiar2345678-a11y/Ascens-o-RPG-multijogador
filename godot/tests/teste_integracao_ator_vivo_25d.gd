@@ -1,6 +1,7 @@
 extends SceneTree
 
 const PILOTO = preload("res://scenes/prototipo_clareira_25d.tscn")
+const APRESENTACAO_SCRIPT = preload("res://scripts/apresentacao_mundo_25d.gd")
 
 
 func _initialize() -> void:
@@ -106,6 +107,29 @@ func _executar() -> void:
 	if piloto.obter_quantidade_jogadores_remotos_25d() != 0:
 		_falhar("O avatar remoto ou seu SubViewport permaneceu registrado após a origem ser liberada.")
 		return
+
+	# A camada oculta mantém peers pendentes até o piloto ser ativado.
+	# Se a origem desaparecer nesse intervalo, a referência também deve sair.
+	var camada := APRESENTACAO_SCRIPT.new() as CanvasLayer
+	root.add_child(camada)
+	await process_frame
+	var origem_pendente := Node2D.new()
+	origem_pendente.name = "OrigemPendente"
+	root.add_child(origem_pendente)
+	if not camada.registrar_jogador_remoto_2d("pending_peer", origem_pendente, {"racaId": "humano"}):
+		_falhar("A apresentação oculta recusou registrar um jogador pendente válido.")
+		return
+	if not camada.atualizar_perfil_jogador_remoto_2d(" pending_peer ", {"racaId": "anao"}):
+		_falhar("A apresentação oculta não normalizou o ID ao atualizar o perfil pendente.")
+		return
+	origem_pendente.queue_free()
+	await process_frame
+	var pendentes: Dictionary = camada.get("_jogadores_remotos_pendentes")
+	if not pendentes.is_empty():
+		_falhar("A apresentação oculta manteve referência de jogador pendente já liberado.")
+		return
+	camada.queue_free()
+	await process_frame
 
 	ator_real.queue_free()
 	piloto.queue_free()
