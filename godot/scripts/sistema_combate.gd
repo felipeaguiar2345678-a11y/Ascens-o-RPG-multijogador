@@ -427,6 +427,7 @@ static func _ataque_automatico_invocacao(estado: Dictionary, alvo: Dictionary, h
 				var dano_habilidade := maxi(1, int(round(dano_bruto)))
 				alvo["vida"] = maxi(0, int(alvo.get("vida", 0)) - dano_habilidade)
 				alvo = registrar_impacto_anatomico(alvo, dano_habilidade, rng, historico)
+				_aplicar_dano_barra_quebra(alvo, dano_habilidade, historico)
 				estado["efeitoHabilidade"] = habilidade_escolhida.duplicate(true)
 				estado["efeitoHabilidade"]["tipoEfeito"] = "combo_companheiro" if combo_pronto else "invocacao"
 				if combo_pronto:
@@ -446,6 +447,7 @@ static func _ataque_automatico_invocacao(estado: Dictionary, alvo: Dictionary, h
 			var dano := maxi(1, int(round(float(dano_base) * (1.6 if combo_pronto else 1.0))))
 			alvo["vida"] = maxi(0, int(alvo.get("vida", 0)) - dano)
 			alvo = registrar_impacto_anatomico(alvo, dano, rng, historico)
+			_aplicar_dano_barra_quebra(alvo, dano, historico)
 			if combo_pronto:
 				estado["cargaCombo"] = 0
 				estado["combosExecutados"] = int(estado.get("combosExecutados", 0)) + 1
@@ -542,6 +544,9 @@ static func executar_rodada(estado_original: Dictionary, acao: String, semente_s
 			return resultado_suprema
 		var inimigos_suprema: Array = registrar_danos_anatomicos(resultado_suprema["inimigos"], resultado_suprema.get("danos", []), rng, historico)
 		inimigo = inimigos_suprema[0]
+		for dano_suprema in resultado_suprema.get("danos", []):
+			if int(dano_suprema.get("dano", 0)) > 0:
+				_aplicar_dano_barra_quebra(inimigo, int(dano_suprema.get("dano", 0)), historico)
 		estado["suprema"] = resultado_suprema["estadoSuprema"]
 		estado["supremaExecutada"] = resultado_suprema["efeitoVisual"].duplicate(true)
 		historico.append("%s liberou %s!" % [jogador.get("nome", "Aventureiro"), resultado_suprema["efeitoVisual"].get("nome", "a Suprema")])
@@ -563,6 +568,9 @@ static func executar_rodada(estado_original: Dictionary, acao: String, semente_s
 			return resultado_classe
 		var inimigos_suprema_classe: Array = registrar_danos_anatomicos(resultado_classe["inimigos"], resultado_classe.get("danos", []), rng, historico)
 		inimigo = inimigos_suprema_classe[0]
+		for dano_classe in resultado_classe.get("danos", []):
+			if int(dano_classe.get("dano", 0)) > 0:
+				_aplicar_dano_barra_quebra(inimigo, int(dano_classe.get("dano", 0)), historico)
 		estado["supremasClasse"] = resultado_classe["estadoSupremasClasse"]
 		var cura_suprema := int(round(float(jogador.get("vidaMaxima", 1)) * float(resultado_classe.get("curaJogador", 0)) / 100.0))
 		jogador["vida"] = mini(int(jogador["vidaMaxima"]), int(jogador["vida"]) + cura_suprema)
@@ -859,6 +867,15 @@ static func _executar_rodada_grupo(estado_original: Dictionary, acao: String, se
 		if not bool(resultado_suprema_grupo.get("ok", false)):
 			return resultado_suprema_grupo
 		inimigos = registrar_danos_anatomicos(resultado_suprema_grupo["inimigos"], resultado_suprema_grupo.get("danos", []), rng, historico)
+		for dano_suprema_grupo in resultado_suprema_grupo.get("danos", []):
+			if int(dano_suprema_grupo.get("dano", 0)) <= 0:
+				continue
+			for indice_quebra in range(inimigos.size()):
+				if str(inimigos[indice_quebra].get("id", "")) == str(dano_suprema_grupo.get("id", "")):
+					var alvo_quebra: Dictionary = inimigos[indice_quebra]
+					_aplicar_dano_barra_quebra(alvo_quebra, int(dano_suprema_grupo.get("dano", 0)), historico)
+					inimigos[indice_quebra] = alvo_quebra
+					break
 		estado["suprema"] = resultado_suprema_grupo["estadoSuprema"]
 		estado["supremaExecutada"] = resultado_suprema_grupo["efeitoVisual"].duplicate(true)
 		historico.append("%s liberou %s!" % [jogador.get("nome", "Aventureiro"), resultado_suprema_grupo["efeitoVisual"].get("nome", "a Suprema")])
@@ -874,6 +891,15 @@ static func _executar_rodada_grupo(estado_original: Dictionary, acao: String, se
 		if not bool(resultado_classe_grupo.get("ok", false)):
 			return resultado_classe_grupo
 		inimigos = registrar_danos_anatomicos(resultado_classe_grupo["inimigos"], resultado_classe_grupo.get("danos", []), rng, historico)
+		for dano_classe_grupo in resultado_classe_grupo.get("danos", []):
+			if int(dano_classe_grupo.get("dano", 0)) <= 0:
+				continue
+			for indice_quebra_classe in range(inimigos.size()):
+				if str(inimigos[indice_quebra_classe].get("id", "")) == str(dano_classe_grupo.get("id", "")):
+					var alvo_quebra_classe: Dictionary = inimigos[indice_quebra_classe]
+					_aplicar_dano_barra_quebra(alvo_quebra_classe, int(dano_classe_grupo.get("dano", 0)), historico)
+					inimigos[indice_quebra_classe] = alvo_quebra_classe
+					break
 		estado["supremasClasse"] = resultado_classe_grupo["estadoSupremasClasse"]
 		var cura_suprema_grupo := int(round(float(jogador.get("vidaMaxima", 1)) * float(resultado_classe_grupo.get("curaJogador", 0)) / 100.0))
 		jogador["vida"] = mini(int(jogador["vidaMaxima"]), int(jogador["vida"]) + cura_suprema_grupo)
