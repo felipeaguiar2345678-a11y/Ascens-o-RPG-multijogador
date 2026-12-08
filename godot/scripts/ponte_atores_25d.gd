@@ -24,9 +24,13 @@ func registrar_ator(
 		return false
 	if _atores.has(chave):
 		var anterior: Dictionary = _atores[chave]
-		var visual_anterior := anterior.get("visual") as Node3D
-		if is_instance_valid(visual_anterior) and visual_anterior != visual_3d:
-			visual_anterior.queue_free()
+		var visual_anterior_ref: Variant = anterior.get("visual")
+		if is_instance_valid(visual_anterior_ref):
+			var visual_anterior := visual_anterior_ref as Node3D
+			if visual_anterior != visual_3d:
+				visual_anterior.queue_free()
+		# Uma referência já liberada não deve impedir a substituição do registro.
+		if false:
 	_atores[chave] = {
 		"origem": origem_2d,
 		"visual": visual_3d,
@@ -45,8 +49,9 @@ func remover_ator(id: String, liberar_visual: bool = true) -> void:
 		return
 	var registro: Dictionary = _atores[id]
 	_atores.erase(id)
-	var visual := registro.get("visual") as Node3D
-	if liberar_visual and is_instance_valid(visual):
+	var visual_ref: Variant = registro.get("visual")
+	if liberar_visual and is_instance_valid(visual_ref):
+		var visual := visual_ref as Node3D
 		visual.queue_free()
 
 
@@ -59,13 +64,16 @@ func sincronizar_ator(id: String, delta: float = 1.0 / 60.0) -> bool:
 	if not _atores.has(id):
 		return false
 	var registro: Dictionary = _atores[id]
-	var origem := registro.get("origem") as Node2D
-	var visual := registro.get("visual") as Node3D
-	if not is_instance_valid(origem) or not is_instance_valid(visual):
+	var origem_ref: Variant = registro.get("origem")
+	var visual_ref: Variant = registro.get("visual")
+	if not is_instance_valid(origem_ref) or not is_instance_valid(visual_ref):
 		_atores.erase(id)
-		if is_instance_valid(visual):
-			visual.queue_free()
+		if is_instance_valid(visual_ref):
+			var visual_liberavel := visual_ref as Node3D
+			visual_liberavel.queue_free()
 		return false
+	var origem := origem_ref as Node2D
+	var visual := visual_ref as Node3D
 
 	var posicao_mundo := origem.global_position
 	var local := COORDENADAS_25D.mundo_2d_para_local_3d(
@@ -113,9 +121,11 @@ func sincronizar_ator(id: String, delta: float = 1.0 / 60.0) -> bool:
 			intensidade_animacao = 0.0
 			direcao_animacao = Vector2.ZERO
 
-	var animacao := registro.get("animacao") as Node2D
-	if is_instance_valid(animacao) and animacao.has_method("definir_movimento"):
-		animacao.call("definir_movimento", intensidade_animacao, direcao_animacao)
+	var animacao_ref: Variant = registro.get("animacao")
+	if is_instance_valid(animacao_ref):
+		var animacao := animacao_ref as Node2D
+		if animacao.has_method("definir_movimento"):
+			animacao.call("definir_movimento", intensidade_animacao, direcao_animacao)
 
 	registro["ultima_posicao"] = posicao_mundo
 	registro["intensidade_animacao"] = intensidade_animacao
@@ -133,9 +143,10 @@ func sincronizar_todos(delta: float = 1.0 / 60.0) -> void:
 func obter_posicao_mundo_2d(id: String) -> Vector2:
 	if not _atores.has(id):
 		return Vector2.ZERO
-	var visual := _atores[id].get("visual") as Node3D
-	if not is_instance_valid(visual):
+	var visual_ref: Variant = _atores[id].get("visual")
+	if not is_instance_valid(visual_ref):
 		return Vector2.ZERO
+	var visual := visual_ref as Node3D
 	return COORDENADAS_25D.local_3d_para_mundo_2d(
 		to_local(visual.global_position),
 		origem_mundo_2d,
