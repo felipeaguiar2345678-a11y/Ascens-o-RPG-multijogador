@@ -546,6 +546,7 @@ func _cor_bioma(contexto: Dictionary, mundo: Vector2) -> Color:
 		return Color("#263f49")
 	var ecossistema := str(contexto.get("ecossistemaId", ""))
 	var habitat := str(contexto.get("habitat", ""))
+	var zona_visual := str(contexto.get("zonaVisual", ""))
 	var base := Color("#63734b")
 	match ecossistema:
 		"floresta_arcana":
@@ -562,6 +563,21 @@ func _cor_bioma(contexto: Dictionary, mundo: Vector2) -> Color:
 			base = Color("#294e60")
 		"central":
 			base = Color("#718052") if habitat != "rio" and habitat != "agua_doce" else Color("#477c83")
+	match zona_visual:
+		"campos_costeiros":
+			base = Color("#78845a")
+		"clareiras_ocidentais":
+			base = Color("#687d4c")
+		"bosques_altos":
+			base = Color("#526c43")
+		"colinas_do_istmo":
+			base = Color("#7b8050")
+		"campos_imperiais":
+			base = Color("#89845f")
+		"vale_imperial":
+			base = Color("#718b60")
+		"vale_ribeirinho":
+			base = Color("#66836a")
 	var variacao := _ruido.get_noise_2d(mundo.x * 1.7 + 83.0, mundo.y * 1.7 - 41.0) * 0.075
 	return Color(
 		clampf(base.r + variacao, 0.0, 1.0),
@@ -635,6 +651,10 @@ func _criar_vegetacao_regiao(regiao: Node3D, chave: Vector2i) -> void:
 			continue
 		var ecossistema := str(contexto.get("ecossistemaId", ""))
 		var habitat := str(contexto.get("habitat", ""))
+		var densidade_visual := float(contexto.get("densidadeVegetacaoVisual", 0.22))
+		var limite_arvores := 2
+		if ecossistema == "central":
+			limite_arvores = 2 + roundi(densidade_visual * 6.0)
 		if ecossistema.is_empty():
 			continue
 		var sorte := rng.randf()
@@ -643,7 +663,7 @@ func _criar_vegetacao_regiao(regiao: Node3D, chave: Vector2i) -> void:
 			modelo = MODELOS_ARVORES[rng.randi_range(0, MODELOS_ARVORES.size() - 1)]
 			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.78, 1.18), rng.randf_range(0.0, TAU), "arvore")
 			arvores += 1
-		elif ecossistema == "central" and arvores < 2 and sorte < 0.09:
+		elif ecossistema == "central" and arvores < limite_arvores and sorte < (0.06 + densidade_visual * 0.18):
 			modelo = MODELOS_ARVORES[rng.randi_range(0, 4)]
 			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.72, 0.96), rng.randf_range(0.0, TAU), "arvore")
 			arvores += 1
@@ -663,7 +683,7 @@ func _criar_vegetacao_regiao(regiao: Node3D, chave: Vector2i) -> void:
 			modelo = MODELOS_PEDRAS[rng.randi_range(1, MODELOS_PEDRAS.size() - 1)]
 			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.55, 1.2), rng.randf_range(0.0, TAU), "pedra")
 			pedras += 1
-		elif contexto_permite_cobertura_verde(contexto) and cobertura < 12 and sorte < (0.72 if ecossistema == "floresta_arcana" else 0.28):
+		elif contexto_permite_cobertura_verde(contexto) and cobertura < 12 and sorte < (0.72 if ecossistema == "floresta_arcana" else 0.16 + densidade_visual * 0.42):
 			modelo = MODELOS_COBERTURA[rng.randi_range(0, MODELOS_COBERTURA.size() - 1)]
 			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.42, 0.72), rng.randf_range(0.0, TAU), "cobertura_verde")
 			cobertura += 1
