@@ -71,7 +71,13 @@ func _executar() -> void:
 	if str(dados_grupo.get("grupoId", "")) != str(territorio.get("grupoId", "")) or dados_grupo.get("individuos", []).size() != 4:
 		_falhar("O grupo não preservou ID, território ou população inicial da espécie.")
 		return
-	print("OK: espécie gerada após a exploração recebeu território compatível e grupo selvagem persistido.")
+	for individuo in dados_grupo.get("individuos", []):
+		var posicao_individuo: Dictionary = individuo.get("posicaoMundo", {})
+		var ponto_individuo := Vector2(float(posicao_individuo.get("x", -1.0)), float(posicao_individuo.get("y", -1.0)))
+		if not Ambientes.contexto_corresponde_a_especie(Ambientes.obter_contexto(ponto_individuo), depois):
+			_falhar("Um indivíduo inicial nasceu fora do ecossistema/bioma/habitat declarado.")
+			return
+	print("OK: espécie gerada após a exploração recebeu território ativo, grupo selvagem e indivíduos posicionados em habitat compatível.")
 	for caminho: String in ["user://teste_fauna_territorio_especies_" + sufixo + ".json", caminho_grupos]:
 		for extensao: String in ["", ".bak", ".tmp"]:
 			var arquivo: String = caminho + extensao
