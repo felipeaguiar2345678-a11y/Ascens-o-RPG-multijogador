@@ -5358,7 +5358,7 @@ func _processar_pedido_reparo_equipamento(peer_id: int, slot: String, todos: boo
 	var geracao := int(_geracao_sessao_por_peer.get(peer_id, -1))
 	if not _sessao_autenticacao_ativa(peer_id, uid, geracao):
 		return
-	if not SISTEMA_OFICINA.esta_perto_da_bancada(_jogadores_no_mundo[peer_id]):
+	if not SistemaOficina.esta_perto_da_bancada(_jogadores_no_mundo[peer_id]):
 		rpc_id(peer_id, "_receber_resultado_equipamento", false, "Aproxime-se da bancada do ferreiro para reparar.", {})
 		return
 	var resultado: Dictionary = _repositorio_perfis.reparar_todos_equipamentos(uid) if todos else _repositorio_perfis.reparar_equipamento(uid, slot)
