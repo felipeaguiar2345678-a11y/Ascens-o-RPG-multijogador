@@ -9,6 +9,8 @@ class_name SistemaAmostraRelogioServidor
 static func avaliar_amostra(t1_cliente_unix_ms: int, t2_servidor_unix_ms: int, t3_servidor_unix_ms: int, t4_cliente_unix_ms: int, duracao_cliente_ms: int, rtt_maximo_ms: int = 2000) -> Dictionary:
 	if t1_cliente_unix_ms <= 0 or t2_servidor_unix_ms <= 0 or t3_servidor_unix_ms <= 0 or t4_cliente_unix_ms <= 0 or duracao_cliente_ms < 0:
 		return {"valida": false, "motivo": "timestamps_invalidos"}
+	if t4_cliente_unix_ms < t1_cliente_unix_ms:
+		return {"valida": false, "motivo": "relogio_cliente_regressivo"}
 	if t3_servidor_unix_ms < t2_servidor_unix_ms or rtt_maximo_ms < 0:
 		return {"valida": false, "motivo": "ordem_temporal_invalida"}
 	var processamento_servidor := t3_servidor_unix_ms - t2_servidor_unix_ms
