@@ -125,8 +125,13 @@ func _validar_chefe_pistas_e_persistencia() -> void:
 	estado = DESCOBERTAS.registrar_pista(estado, "chefe_teste", {"pista":"uivos_distantes","estagio":1}, 500000)
 	estado = DESCOBERTAS.atualizar_chefe(estado, "chefe_teste", "vivo", 500100)
 	estado = DESCOBERTAS.atualizar_chefe(estado, "chefe_teste", "derrotado", 500200)
+	estado = DESCOBERTAS.registrar_pista(estado, "chefe_teste", {"pista":"pegadas_prateadas","estagio":2}, 500300)
+	estado = DESCOBERTAS.registrar_pista(estado, "chefe_teste", {"pista":"ramos_arranhados","estagio":3}, 500400)
 	if not DESCOBERTAS.documento_valido(estado) or str(estado.chefes.chefe_teste.estado) != "derrotado":
-		_falhar("Descoberta e derrota do chefe não foram preservadas no documento compartilhado.")
+		_falhar("Novas pistas não podem apagar o estado de derrota do chefe.")
+		return
+	if int(estado.pistas.chefe_teste.estagio) != 3 or estado.chefes.chefe_teste.pistas.size() != 3:
+		_falhar("As três etapas de pistas ambientais não foram preservadas.")
 		return
 	estado = DESCOBERTAS.registrar_descoberta(estado, "lunar_leviata_eclipse", "uid_teste", 99, 500300)
 	if DESCOBERTAS.obter_descoberta(estado, "lunar_leviata_eclipse").is_empty():
