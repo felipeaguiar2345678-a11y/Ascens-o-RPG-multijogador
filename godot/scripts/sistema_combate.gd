@@ -750,6 +750,8 @@ static func executar_rodada(estado_original: Dictionary, acao: String, semente_s
 	elif bool(especial.get("preparando", false)):
 		inimigo["ataqueEspecialPreparando"] = especial.duplicate(true) if especial.has("barraQuebraMaxima") else _iniciar_barra_quebra(especial, inimigo)
 		historico.append("%s prepara %s! A barra de ruptura ficará disponível enquanto o golpe carrega." % [inimigo["nome"], especial.get("nome", "um ataque especial")])
+	elif bool(especial.get("interrompido", false)):
+		pass # A ruptura já consumiu a ação da criatura neste turno.
 	elif especial.has("acaoAerea"):
 		# Decolagem e reposicionamento aéreo consomem a ação da criatura, sem golpe gratuito.
 		historico.append("%s altera sua posição no ar." % inimigo.get("nome", "A criatura"))
@@ -1094,6 +1096,9 @@ static func _executar_rodada_grupo(estado_original: Dictionary, acao: String, se
 				historico.append("%s prepara %s! A barra de ruptura ficará disponível enquanto o golpe carrega." % [inimigo["nome"], especial_grupo.get("nome", "um ataque especial")])
 				inimigos[i] = inimigo
 				continue
+			if bool(especial_grupo.get("interrompido", false)):
+				inimigos[i] = inimigo
+				continue
 			if especial_grupo.has("acaoAerea"):
 				inimigos[i] = inimigo
 				continue
@@ -1268,11 +1273,7 @@ static func _obter_ataque_especial_para_impacto(inimigo: Dictionary, historico: 
 		var barra_maxima := int(pendente.get("barraQuebraMaxima", 0))
 		if barra_maxima > 0 and barra_atual <= 0:
 			inimigo.erase("ataqueEspecialPreparando")
-			inimigo["turnosAtordoado"] = maxi(1, int(pendente.get("turnosAtordoadoAoInterromper", 1)))
-			var efeitos_interrupcao: Array = inimigo.get("efeitosStatus", []) if inimigo.get("efeitosStatus", []) is Array else []
-			efeitos_interrupcao.append({"id":"atordoamento","nome":"ruptura da carga","turnos":1,"danoPorTurno":0})
-			inimigo["efeitosStatus"] = efeitos_interrupcao
-			historico.append("%s cambaleia após ter seu ataque interrompido!" % inimigo.get("nome", "O chefe"))
+			historico.append("%s foi interrompido e perdeu a ação deste turno!" % inimigo.get("nome", "O chefe"))
 			return {"preparando":false,"multiplicador":1.0,"interrompido":true,"id":str(pendente.get("id",""))}
 		var carga_restante := maxi(1, int(pendente.get("turnosCargaRestantes", pendente.get("turnosCarga", 1))))
 		if carga_restante > 1:
