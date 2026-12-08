@@ -1,0 +1,30 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/mundo_terrestre_25d.gd" id="1_world"]
+[ext_resource type="Script" path="res://scripts/gerenciador_regioes_terreno_25d.gd" id="2_terrain"]
+
+[sub_resource type="Environment" id="Environment_land"]
+background_mode = 1
+background_color = Color(0.43, 0.59, 0.68, 1)
+ambient_light_source = 3
+ambient_light_color = Color(0.78, 0.84, 0.88, 1)
+ambient_light_energy = 0.7
+
+[node name="MundoTerrestre25D" type="Node3D"]
+script = ExtResource("1_world")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_land")
+
+[node name="GerenciadorRegioesTerreno25D" type="Node3D" parent="."]
+script = ExtResource("2_terrain")
+
+[node name="LuzSolar" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-48, -32, 0)
+light_energy = 1.15
+shadow_enabled = true
+
+[node name="Camera3D" type="Camera3D" parent="."]
+position = Vector3(0, 16, 20)
+rotation_degrees = Vector3(-35, 0, 0)
+current = true
