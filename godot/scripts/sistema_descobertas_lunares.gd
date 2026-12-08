@@ -1,6 +1,7 @@
 extends RefCounted
 ## Estado compartilhado de descobertas e chefes lunares. Persistido pelo host em D1.
 const VERSAO := 1
+const SISTEMA_ECOLOGIA_LUNAR = preload("res://scripts/sistema_ecologia_lunar.gd")
 const LIMITE_DESCobERTAS := 2000
 const EVENTOS := ["lua_cheia","superlua","lua_azul","aurora_arcana","lua_negra","lua_de_sangue","eclipse","chuva_de_estrelas"]
 
@@ -73,6 +74,13 @@ static func atualizar_chefe(d: Dictionary, chefe_id: String, estado_novo: String
  if estado_novo == "derrotado":
   estado["derrotadoUnix"] = agora_unix
   estado["exemplarVivo"] = false
+  var horas_respawn := 24.0
+  for evento_id in SISTEMA_ECOLOGIA_LUNAR.PERFIS_LUNARES:
+   var chefe_def: Dictionary = SISTEMA_ECOLOGIA_LUNAR.obter_chefe_lunar(str(evento_id))
+   if str(chefe_def.get("id","")) == chefe_id:
+    horas_respawn = 72.0 if str(evento_id) == "eclipse" else 24.0
+    break
+  estado["proximoRespawnUnix"] = agora_unix + roundi(horas_respawn * 3600.0)
  elif estado_novo == "vivo":
   estado["exemplarVivo"] = true
  r.chefes[chefe_id] = estado
