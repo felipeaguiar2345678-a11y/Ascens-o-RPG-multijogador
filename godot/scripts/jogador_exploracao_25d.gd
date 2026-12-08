@@ -88,21 +88,36 @@ func conectar_botao_interacao(botao: BaseButton) -> bool:
 ## Conecta o fluxo de snapshots ao transporte existente sem ativar a migração por padrão.
 ## A chamada é opt-in: a cena de produção 2D permanece intacta até a troca completa.
 func conectar_rede_multiplayer(rede: Node) -> bool:
-	if not is_instance_valid(rede) or not rede.has_method("enviar_snapshot_posicao_3d"):
+	if not is_instance_valid(rede) or not rede.has_method("enviar_snapshot_posicao_3d") or not rede.has_signal("jogador_atualizou_posicao_3d"):
 		return false
 	desconectar_rede_multiplayer()
 	_rede_multiplayer = rede
-	var callback := Callable(rede, "enviar_snapshot_posicao_3d")
-	if not snapshot_espacial_produzido.is_connected(callback):
-		snapshot_espacial_produzido.connect(callback)
+	var callback_envio := Callable(rede, "enviar_snapshot_posicao_3d")
+	var callback_retorno := Callable(self, "_receber_snapshot_autoritativo_rede")
+	if not snapshot_espacial_produzido.is_connected(callback_envio):
+		snapshot_espacial_produzido.connect(callback_envio)
+	if not rede.is_connected("jogador_atualizou_posicao_3d", callback_retorno):
+		rede.connect("jogador_atualizou_posicao_3d", callback_retorno)
 	return true
+
+
+## Só aplica a confirmação/correção do próprio peer; snapshots remotos pertencem aos avatares remotos.
+func _receber_snapshot_autoritativo_rede(id_jogador: int, snapshot: Dictionary) -> void:
+	if not is_instance_valid(_rede_multiplayer) or _rede_multiplayer.multiplayer == null:
+		return
+	if id_jogador != _rede_multiplayer.multiplayer.get_unique_id():
+		return
+	aplicar_snapshot_espacial_3d(snapshot)
 
 
 func desconectar_rede_multiplayer() -> void:
 	if is_instance_valid(_rede_multiplayer):
-		var callback := Callable(_rede_multiplayer, "enviar_snapshot_posicao_3d")
-		if snapshot_espacial_produzido.is_connected(callback):
-			snapshot_espacial_produzido.disconnect(callback)
+		var callback_envio := Callable(_rede_multiplayer, "enviar_snapshot_posicao_3d")
+		if snapshot_espacial_produzido.is_connected(callback_envio):
+			snapshot_espacial_produzido.disconnect(callback_envio)
+		var callback_retorno := Callable(self, "_receber_snapshot_autoritativo_rede")
+		if _rede_multiplayer.is_connected("jogador_atualizou_posicao_3d", callback_retorno):
+			_rede_multiplayer.disconnect("jogador_atualizou_posicao_3d", callback_retorno)
 	_rede_multiplayer = null
 
 
