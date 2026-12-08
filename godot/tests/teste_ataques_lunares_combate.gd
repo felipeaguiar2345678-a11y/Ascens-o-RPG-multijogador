@@ -184,6 +184,11 @@ func _validar_barra_de_quebra() -> void:
 		return
 	chefe["ataqueEspecialPreparando"] = barra
 	var historico: Array = []
+	var barra_antes_dano_zero := int(chefe["ataqueEspecialPreparando"].get("barraQuebraAtual", 0))
+	COMBATE._aplicar_dano_barra_quebra(chefe, 0, historico)
+	if int(chefe["ataqueEspecialPreparando"].get("barraQuebraAtual", -1)) != barra_antes_dano_zero or not historico.is_empty():
+		_falhar("Dano zero não pode reduzir a barra nem gerar evento de ruptura.")
+		return
 	COMBATE._aplicar_dano_barra_quebra(chefe, 1000, historico)
 	if int(chefe["ataqueEspecialPreparando"].get("barraQuebraAtual", 1)) != 0:
 		_falhar("Dano suficiente não quebrou a barra de preparação.")

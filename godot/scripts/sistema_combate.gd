@@ -1191,6 +1191,8 @@ static func _iniciar_barra_quebra(especial: Dictionary, inimigo: Dictionary) -> 
 	return perfil
 
 static func _aplicar_dano_barra_quebra(alvo: Dictionary, dano: int, historico: Array) -> void:
+	if dano <= 0:
+		return
 	var pendente: Variant = alvo.get("ataqueEspecialPreparando", {})
 	if not pendente is Dictionary or pendente.is_empty():
 		return
