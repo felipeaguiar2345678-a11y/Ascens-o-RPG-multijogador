@@ -86,6 +86,8 @@ var _origem_jogador_2d_25d: Node2D
 var _ator_jogador_2d_externo: Node2D
 var _jogadores_remotos_25d: Dictionary = {}
 var _criaturas_persistentes_25d: Dictionary = {}
+var _acumulador_sync_criaturas_25d := 0.0
+const INTERVALO_SYNC_CRIATURAS_25D := 0.10
 var _gerenciador_regioes_25d: Node3D
 var _alvo_cor_fundo := Color("#344b39")
 var _alvo_cor_ambiente := Color("#d4dfc8")
@@ -283,6 +285,13 @@ func _process(delta: float) -> void:
 		_ponte_atores_25d.sincronizar_ator("jogador_local", maxf(delta, 1.0 / 120.0))
 	_atualizar_camera_25d()
 	_atualizar_renderizacao_avatares_remotos()
+	# Estados de anatomia, ataques e locomoção são copiados em frequência
+	# controlada; a simulação continua no ator autoritativo e não é duplicada.
+	_acumulador_sync_criaturas_25d += delta
+	if _acumulador_sync_criaturas_25d >= INTERVALO_SYNC_CRIATURAS_25D:
+		_acumulador_sync_criaturas_25d = fmod(_acumulador_sync_criaturas_25d, INTERVALO_SYNC_CRIATURAS_25D)
+		for id_criatura in _criaturas_persistentes_25d.keys():
+			atualizar_criatura_persistente_2d(str(id_criatura))
 	if is_instance_valid(_gerenciador_regioes_25d) and is_instance_valid(_ator_jogador_2d_externo):
 		_gerenciador_regioes_25d.call("atualizar_regioes", _ator_jogador_2d_externo.global_position)
 	if _ambiente_visual == null or _luz_principal_visual == null:
