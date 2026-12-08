@@ -5369,16 +5369,16 @@ func _processar_pedido_reparo_equipamento(peer_id: int, slot: String, todos: boo
 	await _processar_resultado_equipamento(peer_id, uid, geracao, resultado)
 
 ## Pedido de equipamento: o servidor identifica a conta pelo peer autenticado.
-func solicitar_equipar_item(item_id: String) -> void:
+func solicitar_equipar_item(item_id: String, instancia_id: String = "") -> void:
 	if estado == EstadoConexao.CONECTADO:
-		_enviar_pedido_equipar_item.rpc_id(1, item_id)
+		_enviar_pedido_equipar_item.rpc_id(1, item_id, instancia_id)
 
 func solicitar_desequipar_slot(slot: String) -> void:
 	if estado == EstadoConexao.CONECTADO:
 		_enviar_pedido_desequipar_slot.rpc_id(1, slot)
 
 @rpc("any_peer", "call_remote", "reliable")
-func _enviar_pedido_equipar_item(item_id: String) -> void:
+func _enviar_pedido_equipar_item(item_id: String, instancia_id: String = "") -> void:
 	if _encerrando_persistencia_global:
 		return
 	if not multiplayer.is_server():
@@ -5390,7 +5390,7 @@ func _enviar_pedido_equipar_item(item_id: String) -> void:
 	var geracao_sessao := int(_geracao_sessao_por_peer[peer_id])
 	if not _sessao_autenticacao_ativa(peer_id, uid, geracao_sessao):
 		return
-	var resultado: Dictionary = _repositorio_perfis.equipar_item(uid, item_id)
+	var resultado: Dictionary = _repositorio_perfis.equipar_item(uid, item_id, instancia_id)
 	await _processar_resultado_equipamento(peer_id, uid, geracao_sessao, resultado)
 
 @rpc("any_peer", "call_remote", "reliable")
