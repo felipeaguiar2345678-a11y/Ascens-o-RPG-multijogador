@@ -251,7 +251,7 @@ func _criar_recursos_coletaveis_regiao(regiao: Node3D, chave: Vector2i) -> void:
 				escala *= 0.62
 			_:
 				modelo = MODELOS_COBERTURA[4]
-			escala *= 0.82
+				escala *= 0.82
 		var visual := modelo.instantiate() as Node3D
 		if visual != null:
 			visual.scale = Vector3.ONE * escala
