@@ -5,6 +5,7 @@ class_name SistemaCombate
 ## Ataques carregados preservam barra e contador até execução ou ruptura.
 ## Chefes lunares recebem duração e resistência específicas propagadas pelo padrão anunciado.
 ## A ruptura é aplicada a acertos diretos, habilidades, companheiros e Supremas, inclusive em grupo.
+## Ao romper a carga, o chefe perde a ação corrente sem ataque substituto nem atordoamento duplicado.
 const IntegridadeAnatomica = preload("res://scripts/sistema_integridade_anatomica.gd")
 const SistemaVooCombate = preload("res://scripts/sistema_voo_combate.gd")
 const SistemaComportamentoCriaturas = preload("res://scripts/sistema_comportamento_criaturas.gd")
