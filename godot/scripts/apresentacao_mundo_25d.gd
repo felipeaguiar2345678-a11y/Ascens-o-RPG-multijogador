@@ -47,8 +47,8 @@ func _process(_delta: float) -> void:
 		if not is_instance_valid(origem):
 			_jogadores_remotos_pendentes.erase(id_remoto)
 	for id_criatura in _criaturas_persistentes_pendentes.keys():
-		var origem := _criaturas_persistentes_pendentes[id_criatura] as Node2D
-		if not is_instance_valid(origem):
+		var origem_criatura := _criaturas_persistentes_pendentes[id_criatura] as Node2D
+		if not is_instance_valid(origem_criatura):
 			_criaturas_persistentes_pendentes.erase(id_criatura)
 
 
