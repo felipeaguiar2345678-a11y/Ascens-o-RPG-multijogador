@@ -10,7 +10,7 @@ func _initialize() -> void:
 
 func _validar() -> void:
 	var familias: Array = CATALOGO.listar_familias()
-	if familias.size() < 10:
+	if familias.size() < 27:
 		_falhar("O catálogo perdeu famílias de criaturas.")
 		return
 	var planos: Dictionary = {}
@@ -38,7 +38,21 @@ func _validar() -> void:
 	if CATALOGO.resolver_familia({"familiaVisualId":"cosmico","especieId":"lobo"}) != "cosmico":
 		_falhar("A família visual declarada não teve prioridade.")
 		return
-	print("OK: 10 famílias com anatomias, rigs, locomoções e apêndices distintos.")
+	for caso in [
+		[{"nome":"Sapo das Cinzas"}, "anfibio"],
+		[{"especieId":"ave_tempestade"}, "aviano"],
+		[{"nome":"Slime de Cristal"}, "gelatinoso"],
+		[{"especieId":"fungo_ancestral"}, "fungoide"],
+		[{"nome":"Verme Escavador"}, "subterraneo"],
+		[{"nome":"Quimera de Três Faces"}, "quimerico"],
+		[{"especieId":"lich_antigo"}, "morto_vivo"],
+		[{"nome":"Escorpião Abissal"}, "aracnideo"],
+		[{"nome":"Polvo de Marfim"}, "moluscoide"]
+	]:
+		if CATALOGO.resolver_familia(caso[0]) != str(caso[1]):
+			_falhar("A família %s não foi identificada." % caso[1])
+			return
+	print("OK: 27 famílias com anatomias, rigs, locomoções e apêndices distintos.")
 	quit(0)
 
 
