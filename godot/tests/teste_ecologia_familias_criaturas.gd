@@ -11,6 +11,7 @@ func _initialize() -> void:
 	_validar_chances_por_habitat()
 	_validar_plano_sem_familias_repetidas()
 	_validar_anatomia_atributos_e_drops()
+	_validar_atributos_alteram_rendimento()
 	print("OK: 49 famílias com chance ecológica, atributos próprios e drops anatômicos válidos.")
 	quit(0)
 
@@ -145,6 +146,39 @@ func _validar_anatomia_atributos_e_drops() -> void:
 		if float(preparada.get("chanceAparicaoPercentual", 0.0)) != 2.5:
 			_falhar("A chance de aparição não foi persistida em " + familia)
 			return
+
+
+func _validar_atributos_alteram_rendimento() -> void:
+	var base := {
+		"id":"teste_atributos",
+		"nome":"Criatura de teste",
+		"rank":"E",
+		"vida":100,
+		"vidaMaxima":100,
+		"ataque":100,
+		"defesa":100,
+		"agilidade":100,
+		"poderMagico":100,
+		"manaMaxima":100,
+		"tabelaDrops":[],
+		"anatomia":{}
+	}
+	var gigante: Dictionary = ECOLOGIA.aplicar_perfil(base, {"familiaVisualPreferida":"gigante"})
+	var aviano: Dictionary = ECOLOGIA.aplicar_perfil(base, {"familiaVisualPreferida":"aviano"})
+	if int(gigante.get("vida", 0)) <= int(aviano.get("vida", 0)):
+		_falhar("O perfil gigante não recebeu sua resistência superior.")
+		return
+	if int(aviano.get("agilidade", 0)) <= int(gigante.get("agilidade", 0)):
+		_falhar("O perfil aviano não recebeu sua agilidade superior.")
+		return
+	var drops_gigante: Array = gigante.get("tabelaDrops", [])
+	var drops_aviano: Array = aviano.get("tabelaDrops", [])
+	if int(drops_gigante[0].get("quantidadeMaxima", 0)) <= int(drops_aviano[0].get("quantidadeMaxima", 0)):
+		_falhar("O rendimento do material não refletiu os atributos de resistência.")
+		return
+	if float(drops_gigante[0].get("chance", 0.0)) <= float(drops_aviano[0].get("chance", 0.0)):
+		_falhar("A chance de obtenção do material não refletiu a robustez anatômica.")
+		return
 
 
 func _falhar(mensagem: String) -> void:
