@@ -4,6 +4,7 @@ extends Node3D
 
 const CENA_JOGADOR: PackedScene = preload("res://scenes/jogador_exploracao_25d.tscn")
 const SCRIPT_ATORES_REMOTOS = preload("res://scripts/gerenciador_atores_remotos_25d.gd")
+const SCRIPT_GERENCIADOR_CRIATURAS = preload("res://scripts/gerenciador_criaturas_25d.gd")
 
 signal pedido_interacao_autoritativo(payload: Dictionary)
 signal snapshot_jogador_3d_pronto(snapshot: Dictionary)
@@ -16,6 +17,7 @@ signal jogador_remoto_atualizado_3d(id_jogador: int, snapshot: Dictionary)
 var jogador: CharacterBody3D
 var rede_multiplayer: Node
 var atores_remotos: Node3D
+var criaturas_3d: Node3D
 
 
 func _ready() -> void:
@@ -25,6 +27,11 @@ func _ready() -> void:
 	atores_remotos.name = "GerenciadorAtoresRemotos25D"
 	atores_remotos.set_script(SCRIPT_ATORES_REMOTOS)
 	add_child(atores_remotos)
+	criaturas_3d = Node3D.new()
+	criaturas_3d.name = "GerenciadorCriaturas25D"
+	criaturas_3d.set_script(SCRIPT_GERENCIADOR_CRIATURAS)
+	add_child(criaturas_3d)
+	criaturas_3d.call("configurar_terreno", terreno)
 	# Carrega primeiro o piso ao redor do ponto de entrada 3D.
 	terreno.call("atualizar_regioes_3d", Vector3.ZERO)
 	var altura: float = float(terreno.call("obter_altura_mundo_3d", Vector3.ZERO))
@@ -55,6 +62,18 @@ func _ready() -> void:
 			rede_multiplayer.connect("jogador_entrou_com_perfil_visual", _receber_perfil_visual_remoto)
 		if rede_multiplayer.has_signal("jogador_atualizou_perfil_visual"):
 			rede_multiplayer.connect("jogador_atualizou_perfil_visual", _receber_perfil_visual_remoto)
+		if rede_multiplayer.has_signal("criaturas_persistentes_recebidas"):
+			rede_multiplayer.connect("criaturas_persistentes_recebidas", criaturas_3d.receber_criaturas_persistentes)
+		if rede_multiplayer.has_signal("posicoes_criaturas_atualizadas"):
+			rede_multiplayer.connect("posicoes_criaturas_atualizadas", criaturas_3d.receber_posicoes_criaturas)
+		if rede_multiplayer.has_signal("grupos_selvagens_recebidos"):
+			rede_multiplayer.connect("grupos_selvagens_recebidos", criaturas_3d.receber_grupos_selvagens)
+		if rede_multiplayer.has_signal("posicoes_grupos_selvagens_atualizadas"):
+			rede_multiplayer.connect("posicoes_grupos_selvagens_atualizadas", criaturas_3d.receber_posicoes_grupos_selvagens)
+		if rede_multiplayer.has_method("obter_criaturas_persistentes_publicas"):
+			criaturas_3d.call("receber_criaturas_persistentes", rede_multiplayer.call("obter_criaturas_persistentes_publicas"))
+		if rede_multiplayer.has_method("obter_grupos_selvagens_publicos"):
+			criaturas_3d.call("receber_grupos_selvagens", rede_multiplayer.call("obter_grupos_selvagens_publicos"))
 	interacoes.call("definir_jogador", jogador)
 	jogador.interacao_solicitada.connect(_solicitar_interacao)
 	interacoes.connect("pedido_interacao_autoritativo", _repassar_pedido_interacao)
