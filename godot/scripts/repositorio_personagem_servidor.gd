@@ -983,7 +983,13 @@ func equipar_item(uid: String, item_id: String, instancia_solicitada: String = "
 			break
 	if instancia_escolhida.is_empty():
 		return {"ok":false,"erro":"Não há uma cópia física livre desse equipamento no inventário."}
-	instancias[slot] = instancia_escolhida
+	# Apenas peças com desgaste físico mantêm vínculo em instanciasEquipamento.
+	# Acessórios (colar, cinto etc.) continuam equipados normalmente, mas não
+	# podem entrar no mapa de durabilidade por instância, que aceita só slots duráveis.
+	if Durabilidade.SLOTS_DURAVEIS.has(slot):
+		instancias[slot] = instancia_escolhida
+	else:
+		instancias.erase(slot)
 	if slot == "mao_principal" and int(SistemaEquipamentos.obter(item_id).get("maos", 1)) == 2:
 		instancias.erase("mao_secundaria")
 	perfil["equipamentos"] = resultado["equipamentos"]
