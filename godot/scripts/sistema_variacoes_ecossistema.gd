@@ -40,6 +40,7 @@ static func criar_plano(contexto: Dictionary, quantidade: int = MAXIMO_PERFIS) -
 		return {"ok":false,"erro":"Não há perfis compatíveis com este terreno."}
 	var limite := clampi(quantidade, 1, mini(MAXIMO_PERFIS, perfis.size()))
 	var plano: Array = []
+	var familias_escolhidas := {}
 	for indice in range(limite):
 		var papel := str(perfis[indice])
 		var slot := "fauna_" + papel + "_" + ("%02d" % indice)
@@ -50,9 +51,11 @@ static func criar_plano(contexto: Dictionary, quantidade: int = MAXIMO_PERFIS) -
 		contexto_familia["variationSlot"] = slot
 		contexto_familia["agua"] = agua
 		contexto_familia["noturno"] = bool(contexto.get("noturno", str(contexto.get("periodo", "dia")) in ["noite", "madrugada"]))
+		contexto_familia["familiasExcluidas"] = familias_escolhidas.keys()
 		var perfil_familia: Dictionary = SISTEMA_ECOLOGIA_FAMILIAS.selecionar_familia(contexto_familia)
 		if perfil_familia.is_empty():
-			return {"ok":false,"erro":"Nenhuma família anatômica é compatível com o habitat deste slot."}
+			return {"ok":false,"erro":"Nenhuma família anatômica distinta é compatível com o habitat deste slot."}
+		familias_escolhidas[str(perfil_familia.get("familiaVisualId", ""))] = true
 		plano.append({
 			"ecosystemId":ecossistema,
 			"biome":bioma,
