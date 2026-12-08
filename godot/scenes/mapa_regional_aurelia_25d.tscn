@@ -1,6 +1,10 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/mapa_regional_aurelia_25d.gd" id="1_mapa"]
+[ext_resource type="Script" path="res://scripts/serpente_oceano_25d.gd" id="2_serpente"]
 
 [node name="MapaRegionalAurelia25D" type="Node3D"]
 script = ExtResource("1_mapa")
+
+[node name="Jormungandr_Oceano_25D" type="Node3D" parent="."]
+script = ExtResource("2_serpente")
