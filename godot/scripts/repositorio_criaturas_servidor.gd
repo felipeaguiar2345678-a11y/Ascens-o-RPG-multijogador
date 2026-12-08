@@ -9,6 +9,7 @@ const SISTEMA_ECOLOGIA_FAMILIAS = preload("res://scripts/sistema_ecologia_famili
 const SISTEMA_MIGRACAO = preload("res://scripts/sistema_migracao_coordenadas.gd")
 const SISTEMA_SERPENTE_MUNDO = preload("res://scripts/sistema_serpente_mundo.gd")
 const SISTEMA_AMBIENTES_MUNDO = preload("res://scripts/sistema_ambientes_mundo.gd")
+const GEOMETRIA_MUNDO = preload("res://scripts/sistema_geometria_mundo.gd")
 const RANKS := ["E", "D", "C", "B", "A", "S", "SS", "SSS"]
 const RARIDADES := ["comum", "incomum", "raro", "epico", "lendario", "mitico", "divino", "transcendente", "unico"]
 const ECOSSISTEMAS := ["montanhas_gelidas", "floresta_arcana", "imperio", "central", "sombras", "deserto_ancestral", "mar_eternal"]
@@ -261,6 +262,32 @@ func _validar_habilidades_criatura(criatura: Dictionary, habilidades: Array) -> 
 					return false
 	return true
 
+## Valida o centro e o perímetro do território contra a geografia jogável atual.
+## Água pode ocupar lago/rio dentro de terra ativa ou mar navegável; terra exige continente ativo.
+## A amostragem evita aprovar territórios cujo centro é correto, mas cuja borda invade outro bioma.
+static func validar_territorio_ecologico_no_mundo(centro: Vector2, raio: float, especie: Dictionary) -> bool:
+	if not is_finite(raio) or raio < 20.0 or raio > 180.0 or especie.is_empty():
+		return false
+	var amostras: Array[Vector2] = [centro]
+	for indice in range(16):
+		var angulo := TAU * float(indice) / 16.0
+		amostras.append(centro + Vector2(cos(angulo), sin(angulo)) * raio)
+	for ponto in amostras:
+		var contexto: Dictionary = SISTEMA_AMBIENTES_MUNDO.obter_contexto(ponto)
+		if contexto.is_empty() or GEOMETRIA_MUNDO.posicao_em_terra_reservada(ponto):
+			return false
+		var agua := bool(contexto.get("agua", false))
+		var em_terra_ativa := GEOMETRIA_MUNDO.posicao_na_mini_versao(ponto)
+		var no_mar_navegavel := GEOMETRIA_MUNDO.posicao_no_mar_navegavel_mini_versao(ponto)
+		if agua:
+			if not em_terra_ativa and not no_mar_navegavel:
+				return false
+		elif not em_terra_ativa:
+			return false
+		if not SISTEMA_AMBIENTES_MUNDO.contexto_corresponde_a_especie(contexto, especie):
+			return false
+	return true
+
 ## Atualiza apenas o território atribuído pelo servidor; a IA nunca escolhe coordenadas.
 func atribuir_territorio_ecologico(id: String, territorio: Dictionary) -> Dictionary:
 	var banco := _ler_banco()
@@ -285,8 +312,8 @@ func atribuir_territorio_ecologico(id: String, territorio: Dictionary) -> Dictio
 	var raio := float(novo.get("raio", 0.0))
 	if not is_finite(x) or not is_finite(y) or not is_finite(raio) or x < 0.0 or x > 2400.0 or y < 0.0 or y > 2400.0 or raio < 20.0 or raio > 180.0:
 		return {"ok":false,"erro":"Território fora dos limites permitidos."}
-	if not SISTEMA_AMBIENTES_MUNDO.contexto_corresponde_a_especie(SISTEMA_AMBIENTES_MUNDO.obter_contexto(Vector2(x, y)), criatura):
-		return {"ok":false,"erro":"O território não corresponde ao ecossistema, bioma e habitat da espécie."}
+	if not validar_territorio_ecologico_no_mundo(Vector2(x, y), raio, criatura):
+		return {"ok":false,"erro":"O território não corresponde à ecologia ou atravessa área reservada/inacessível do mundo."}
 	novo["grupoId"] = str(novo.get("grupoId", "fauna_" + id)).strip_edges()
 	if novo["grupoId"].is_empty() or novo["grupoId"].length() > 160:
 		return {"ok":false,"erro":"ID do grupo inválido."}
