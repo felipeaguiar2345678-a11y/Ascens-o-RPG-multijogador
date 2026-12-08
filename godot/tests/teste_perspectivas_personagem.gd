@@ -76,6 +76,19 @@ func _executar() -> void:
 	if costas_neutras.get("cabeca", Vector2.ZERO) == costas_suprema.get("cabeca", Vector2.ZERO):
 		_falhar("A Suprema não prepara a cabeça e o eixo superior do personagem.")
 		return
+	var pose_tronco_repouso: Dictionary = PALCO_COMBATE.obter_pose_corporal_batalha(1.0, 0.0, "heroi", "fisico")
+	var pose_tronco_santoryu: Dictionary = PALCO_COMBATE.obter_pose_corporal_batalha(1.0, 0.0, "heroi", "fisico", 0.19, 99.0, "espada")
+	if is_equal_approx(float(pose_tronco_repouso.get("rotacao", 0.0)), float(pose_tronco_santoryu.get("rotacao", 0.0))):
+		_falhar("O tronco não transfere o peso durante a execução da katana.")
+		return
+	var ombros_altura_repouso: Vector2 = costas_neutras.get("altura_ombros", Vector2.ZERO)
+	var ombros_altura_ataque: Vector2 = costas_ataque.get("altura_ombros", Vector2.ZERO)
+	if ombros_altura_repouso == ombros_altura_ataque:
+		_falhar("Os ombros não acompanham a antecipação do golpe.")
+		return
+	if is_zero_approx(float(costas_ataque.get("rotacao_cabeca", 0.0))):
+		_falhar("A nuca não compensa discretamente a inclinação do golpe.")
+		return
 	if is_equal_approx(float(costas_neutras.get("inclinacao_tronco", 0.0)), float(costas_esquiva.get("inclinacao_tronco", 0.0))):
 		_falhar("A esquiva não muda a inclinação do tronco.")
 		return
