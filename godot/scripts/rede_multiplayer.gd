@@ -9270,6 +9270,12 @@ func _contexto_relogio_global_valido(contexto: Dictionary) -> bool:
 		return false
 	if not (contexto.get("hora", null) is int) or not (contexto.get("dia", null) is int):
 		return false
+	# O timestamp é opcional para compatibilidade com snapshots antigos,
+	# mas, quando enviado, precisa ser um Unix ms positivo e inteiro.
+	if contexto.has("servidorUnixMs"):
+		var timestamp_servidor = contexto.get("servidorUnixMs")
+		if not (timestamp_servidor is int) or int(timestamp_servidor) <= 0:
+			return false
 	var hora := int(contexto["hora"])
 	var dia := int(contexto["dia"])
 	if hora < 0 or hora > 23 or dia < 1:
