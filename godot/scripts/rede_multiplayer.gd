@@ -1969,6 +1969,8 @@ func _ao_jogador_desconectado(id_jogador: int) -> void:
 	_ultimo_encontro_ms.erase(id_jogador)
 	_jogadores_no_mundo.erase(id_jogador)
 	_ultimo_pacote_posicao_ms.erase(id_jogador)
+	_jogadores_no_mundo_3d.erase(id_jogador)
+	_ultimo_pacote_posicao_3d_ms.erase(id_jogador)
 	_local_visitado_atual_por_peer.erase(id_jogador)
 	_ultimo_habitat_descoberto_por_peer.erase(id_jogador)
 	_ultima_verificacao_encontro_grupo_ms.erase(id_jogador)
