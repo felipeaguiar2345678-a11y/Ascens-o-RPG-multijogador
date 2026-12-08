@@ -1772,6 +1772,40 @@ func _carregar_arma_batalha() -> void:
 	_tempo_saque_arma = 0.0
 	_saque_arma_ativo = not arma_id.is_empty()
 
+static func obter_trajetoria_santoryu_visual(tempo: float, lamina: String) -> Dictionary:
+	# As três lâminas compartilham o mesmo pulso de ataque, mas não o mesmo arco.
+	# Enma conduz, Sandai cruza em apoio e Wado faz um movimento curto junto à cabeça.
+	var deslocamento_tempo := 0.0
+	var fator_rotacao := 1.0
+	var fator_deslocamento := 1.0
+	var inclinacao_base := 0.0
+	match lamina:
+		"sandai":
+			deslocamento_tempo = 0.035
+			fator_rotacao = -0.72
+			fator_deslocamento = 0.78
+			inclinacao_base = -0.10
+		"wado":
+			deslocamento_tempo = -0.025
+			fator_rotacao = 0.34
+			fator_deslocamento = 0.30
+			inclinacao_base = 0.16
+	var base := obter_trajetoria_arma_visual(tempo + deslocamento_tempo, "espada")
+	var deslocamento: Vector2 = base.get("deslocamento", Vector2.ZERO)
+	if lamina == "sandai":
+		deslocamento = Vector2(-deslocamento.x * 0.78, deslocamento.y * 0.52)
+	elif lamina == "wado":
+		deslocamento = Vector2(1.8, -1.2) * float(base.get("intensidade", 0.0)) + deslocamento * fator_deslocamento
+	else:
+		deslocamento *= fator_deslocamento
+	return {
+		"fase":str(base.get("fase", "repouso")),
+		"intensidade":float(base.get("intensidade", 0.0)),
+		"rotacao":float(base.get("rotacao", 0.0)) * fator_rotacao + inclinacao_base * float(base.get("intensidade", 0.0)),
+		"deslocamento":deslocamento,
+		"arrasto":float(base.get("arrasto", 0.0)) * absf(fator_rotacao)
+	}
+
 func _atualizar_posicao_arma_batalha() -> void:
 	if not is_instance_valid(_apresentacao_arma_batalha) or not _apresentacao_arma_batalha.visible:
 		return
@@ -1803,15 +1837,21 @@ func _atualizar_posicao_arma_batalha() -> void:
 		var extremidade_mao_esquerda: Vector2 = geometria_mao_esquerda["extremidade"]
 		var ponto_mao_esquerda := posicao_heroi + extremidade_mao_esquerda * escala_corpo
 		_arma_mao_secundaria_batalha.scale = Vector2.ONE * escala_corpo
-		var rotacao_apoio := -rotacao_lamina * 0.58 if str(trajetoria.get("fase", "repouso")) != "repouso" else 0.0
-		var deslocamento_apoio := Vector2(-deslocamento_lamina.x * 0.48, deslocamento_lamina.y * 0.38)
+		var trajetoria_sandai := obter_trajetoria_santoryu_visual(_tempo_arma_normal, "sandai")
+		var rotacao_apoio := float(trajetoria_sandai.get("rotacao", 0.0))
+		var deslocamento_apoio: Vector2 = trajetoria_sandai.get("deslocamento", Vector2.ZERO) * escala_corpo
 		_arma_mao_secundaria_batalha.ancorar_na_mao(ponto_mao_esquerda + deslocamento_apoio, angulo_braco_esquerdo + rotacao_apoio, -0.12, progresso_saque)
 		if _saque_arma_ativo:
 			_arma_mao_secundaria_batalha.position = (posicao_heroi + Vector2(-7, -17) * escala_corpo).lerp(ponto_mao_esquerda, curva_saque)
-		var ponto_boca := obter_ponto_boca_santoryu(posicao_heroi, escala_corpo)
+		var pose_costas_santoryu := obter_pose_costas_batalha(_tempo, _impacto, _lado_efeito, _tipo_efeito, _tempo_arma_normal, _tempo_suprema, familia)
+		var deslocamento_cabeca: Vector2 = pose_costas_santoryu.get("cabeca", Vector2.ZERO)
+		var ponto_boca := obter_ponto_boca_santoryu(posicao_heroi, escala_corpo) + deslocamento_cabeca * escala_corpo
 		var bainha_boca := posicao_heroi + Vector2(3, -7) * escala_corpo
+		var trajetoria_wado := obter_trajetoria_santoryu_visual(_tempo_arma_normal, "wado")
+		var deslocamento_wado: Vector2 = trajetoria_wado.get("deslocamento", Vector2.ZERO) * escala_corpo
+		var rotacao_wado := float(trajetoria_wado.get("rotacao", 0.0))
 		_arma_boca_santoryu.scale = Vector2.ONE * escala_corpo
-		_arma_boca_santoryu.ancorar_na_mao(ponto_boca, 1.0, 0.12, progresso_saque)
+		_arma_boca_santoryu.ancorar_na_mao(ponto_boca + deslocamento_wado, 1.0 + rotacao_wado * 0.22, 0.12, progresso_saque)
 		if _saque_arma_ativo:
 			_arma_boca_santoryu.position = bainha_boca.lerp(ponto_boca, curva_saque)
 
