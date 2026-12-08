@@ -6,6 +6,7 @@ uniform bool raridade_especial = false;
 uniform float nivel_raridade : hint_range(0.0, 4.0) = 0.0;
 uniform float desgaste : hint_range(0.0, 1.0) = 0.0;
 uniform float sujeira : hint_range(0.0, 1.0) = 0.0;
+uniform int perfil_dano_especial = 0; // 1 Enma, 2 Yoru, 3 Bisento
 
 void fragment() {
 	vec4 base = texture(TEXTURE, UV) * COLOR;
@@ -19,7 +20,7 @@ void fragment() {
 	float reflexo = pow(max(0.0, 1.0 - abs(UV.y - reflexo_pos) * 15.0), 9.0);
 	float cintilancia = pow(max(0.0, 1.0 - abs(UV.x - (0.22 + UV.y * 0.52 + sin(TIME * 1.8) * 0.025)) * 22.0), 8.0);
 	float forca = intensidade * (raridade_especial ? 0.48 : 0.24);
-	float aura_raridade = (nivel / 4.0) * (0.12 + pulso * 0.16);
+	float aura_raridade = (nivel / 4.0) * (0.12 + pulso * 0.16) * (1.0 - desgaste * 0.78);
 	vec3 cor = mix(base.rgb, cor_assinatura.rgb, brilho_lamina * forca);
 	cor += cor_assinatura.rgb * reflexo * forca * (0.20 + nivel * 0.12);
 	cor += cor_assinatura.rgb * cintilancia * aura_raridade;
@@ -39,5 +40,20 @@ void fragment() {
 		float lasca = step(0.94, fract(sin(dot(floor(UV * vec2(23.0, 47.0)), vec2(31.7, 19.3))) * 24634.634));
 		float danos_criticos = lasca * step(0.75, desgaste) * smoothstep(0.18, 0.38, UV.y);
 		cor = mix(cor, vec3(0.09, 0.08, 0.08), danos_criticos * 0.75);
+		// Cada arma lendária conserva uma assinatura de dano própria.
+		if (perfil_dano_especial == 1) {
+			float veia_enma = 1.0 - smoothstep(0.0, 0.018 + desgaste * 0.012, abs(UV.x - (0.24 + sin(UV.y * 17.0) * 0.07)));
+			float energia_enma = veia_enma * smoothstep(0.38, 0.72, desgaste) * (0.35 + pulso * 0.25);
+			cor = mix(cor, vec3(0.30, 0.08, 0.48), energia_enma);
+		} else if (perfil_dano_especial == 2) {
+			float borda_escura = smoothstep(0.12, 0.30, UV.x) * (1.0 - smoothstep(0.70, 0.88, UV.x));
+			float oxido_sombrio = borda_escura * desgaste * 0.38;
+			cor = mix(cor, vec3(0.055, 0.045, 0.065), oxido_sombrio);
+		} else if (perfil_dano_especial == 3) {
+			float fissura_a = 1.0 - smoothstep(0.0, 0.014 + desgaste * 0.018, abs(UV.x - (0.38 + UV.y * 0.24)));
+			float fissura_b = 1.0 - smoothstep(0.0, 0.012 + desgaste * 0.016, abs(UV.x - (0.62 - UV.y * 0.20)));
+			float tremor_quebra = max(fissura_a, fissura_b) * smoothstep(0.30, 0.72, desgaste);
+			cor = mix(cor, vec3(0.18, 0.72, 0.88), tremor_quebra * (0.30 + pulso * 0.24));
+		}
 		COLOR = vec4(cor, mascara);
 }
