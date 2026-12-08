@@ -962,12 +962,19 @@ func registrar_criatura_persistente_2d(id_criatura: String, origem: Node2D) -> b
 	var proxy := proxy_script.new() as Node2D
 	proxy.name = "ProxyCriatura25D"
 	raiz.add_child(proxy)
-	_sincronizar_dados_visuais_criatura(origem, proxy)
+	var propriedades_visuais := _obter_propriedades_visuais_compativeis(origem, proxy)
+	_sincronizar_dados_visuais_criatura(origem, proxy, propriedades_visuais)
 	if not _ponte_atores_25d.registrar_ator("criatura:" + id, origem, visual, proxy, Callable(self, "_altura_terreno")):
 		visual.queue_free()
 		viewport_criatura.queue_free()
 		return false
-	_criaturas_persistentes_25d[id] = {"origem": origem, "visual": visual, "viewport": viewport_criatura, "proxy": proxy}
+	_criaturas_persistentes_25d[id] = {
+		"origem": origem,
+		"visual": visual,
+		"viewport": viewport_criatura,
+		"proxy": proxy,
+		"propriedades_visuais": propriedades_visuais
+	}
 	return true
 
 
@@ -979,16 +986,15 @@ func atualizar_criatura_persistente_2d(id_criatura: String) -> bool:
 	var proxy := registro.get("proxy") as Node2D
 	if not is_instance_valid(origem) or not is_instance_valid(proxy):
 		return false
-	_sincronizar_dados_visuais_criatura(origem, proxy)
+	var propriedades_visuais: Array = registro.get("propriedades_visuais", [])
+	if propriedades_visuais.is_empty():
+		propriedades_visuais = _obter_propriedades_visuais_compativeis(origem, proxy)
+		registro["propriedades_visuais"] = propriedades_visuais
+	_sincronizar_dados_visuais_criatura(origem, proxy, propriedades_visuais)
 	return true
 
 
-func _sincronizar_dados_visuais_criatura(origem: Node2D, proxy: Node2D) -> void:
-	# O 2.5D reutiliza a mesma identidade e anatomia da criatura autoritativa.
-	# A lista inclui estados de anatomia, telegráficos, ataques, reações, locomoção
-	# e rastros. O tempo de animação puramente local continua independente;
-	# nenhum dado copiado cria entidade ou altera a autoridade do servidor.
-	var propriedades_visuais := [
+	var propriedades_visuais: Array[String] = [
 		"nome_criatura", "eh_chefe", "eh_lider", "esta_morta", "mutacoes",
 		"comportamento", "identidade_visual", "aura_lider", "titulo_lider",
 		"especie_id", "habitat", "bioma", "tipo_corpo", "porte_visual",
@@ -1008,6 +1014,7 @@ func _sincronizar_dados_visuais_criatura(origem: Node2D, proxy: Node2D) -> void:
 		"_impacto_solo_visual", "_marcas_pisadas_visuais", "_distancia_passo_visual",
 		"_indice_pata_passo_visual"
 	]
+	]
 	var propriedades_origem := origem.get_property_list()
 	var propriedades_destino := proxy.get_property_list()
 	var nomes_origem: Dictionary = {}
@@ -1016,9 +1023,17 @@ func _sincronizar_dados_visuais_criatura(origem: Node2D, proxy: Node2D) -> void:
 		nomes_origem[str(item.get("name", ""))] = true
 	for item in propriedades_destino:
 		nomes_destino[str(item.get("name", ""))] = true
+	var compativeis: Array[String] = []
 	for propriedade in propriedades_visuais:
-		if not nomes_origem.has(propriedade) or not nomes_destino.has(propriedade):
-			continue
+		if nomes_origem.has(propriedade) and nomes_destino.has(propriedade):
+			compativeis.append(propriedade)
+	return compativeis
+
+
+func _sincronizar_dados_visuais_criatura(origem: Node2D, proxy: Node2D, propriedades_visuais: Array) -> void:
+	# A lista de propriedades já foi validada no registro da criatura. Assim,
+	# o ciclo de 100 ms não precisa consultar property_list nem reconstruir mapas.
+	for propriedade in propriedades_visuais:
 		var valor: Variant = origem.get(propriedade)
 		# Arrays e dicionários do ator autoritativo nunca são compartilhados com
 		# o proxy: o desenho atualiza pegadas e históricos temporários localmente.
@@ -1026,7 +1041,6 @@ func _sincronizar_dados_visuais_criatura(origem: Node2D, proxy: Node2D) -> void:
 			valor = valor.duplicate(true)
 		proxy.set(propriedade, valor)
 	proxy.queue_redraw()
-
 
 func remover_criatura_persistente_2d(id_criatura: String) -> void:
 	if not _criaturas_persistentes_25d.has(id_criatura):
