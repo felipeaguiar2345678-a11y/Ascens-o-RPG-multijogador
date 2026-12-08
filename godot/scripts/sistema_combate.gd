@@ -1370,6 +1370,11 @@ static func _obter_ataque_especial_para_impacto(inimigo: Dictionary, historico: 
 	return {
 		"preparando": true,
 		"multiplicador": multiplicador,
+		"turnosCarga": maxi(1, int(padrao.get("turnosCarga", 1))),
+		"resistenciaQuebra": maxi(0, int(padrao.get("resistenciaQuebra", 100))),
+		"resistenciaAoImpacto": maxf(0.25, float(padrao.get("resistenciaAoImpacto", 1.0))),
+		"naoInterrompivel": bool(padrao.get("naoInterrompivel", false)),
+		"turnosAtordoadoAoInterromper": maxi(1, int(padrao.get("turnosAtordoadoAoInterromper", 1))),
 		"nome": str(padrao.get("nome", "ataque especial")),
 		"aviso": aviso,
 		"id": str(padrao.get("id", "")),
