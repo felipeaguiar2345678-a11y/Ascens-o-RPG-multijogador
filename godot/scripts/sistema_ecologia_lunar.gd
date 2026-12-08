@@ -81,12 +81,14 @@ static func listar_criaturas_lunares(ecossistema_id: String, bioma: String, cont
   for d in ESPECIES.get(id_evento,[]):
    var partes_visuais: Array = d[11].duplicate(true)
    var materiais := _materiais_anatomicos(str(d[2]))
+   if not partes_visuais.has("nucleo"): partes_visuais.append("nucleo")
    var tabela_drops: Array = []
    for indice in range(materiais.size()):
     var material: Dictionary = materiais[indice]
     var parte := str(material.parte)
     if not partes_visuais.has(parte): partes_visuais.append(parte)
     tabela_drops.append({"itemId":"drop_"+str(d[0])+"_"+str(indice),"nome":str(material.nome),"categoria":"material","familiaMaterialId":str(material.familia),"parteCorporal":parte,"raridade":str(d[5]),"chance":[0.58,0.42,0.30][indice],"quantidadeMinima":1,"quantidadeMaxima":1})
+   tabela_drops.append({"itemId":str(d[13]),"nome":str(d[13]).replace("_"," ").capitalize(),"categoria":"material","familiaMaterialId":"essencia_arcana","parteCorporal":"nucleo","raridade":str(d[5]),"chance":0.12,"quantidadeMinima":1,"quantidadeMaxima":1})
    resultado.append({
     "id":str(d[0]),"nome":str(d[1]),"descricao":"Espécie exclusiva de "+id_evento.replace("_"," ")+". Só deixa seu esconderijo durante este fenômeno celeste.",
     "ecossistemaId":ecossistema_id,"bioma":bioma,"habitat":_habitat_por_bioma(bioma),"perigo":int(perfil.perigo),
