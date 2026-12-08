@@ -73,14 +73,13 @@ func _executar() -> void:
 
 
 func _chave_regiao(gerenciador: Node, posicao: Vector2) -> Vector2i:
-	var local: Vector3 = PONTE.mundo_2d_para_local_3d(
-		posicao,
-		gerenciador.get("origem_mundo_2d"),
-		gerenciador.get("pixels_por_unidade")
-	)
+	var origem: Vector2 = gerenciador.get("origem_mundo_2d")
+	var pixels_por_unidade: float = float(gerenciador.get("pixels_por_unidade"))
+	var tamanho_regiao: float = float(gerenciador.get("tamanho_regiao_3d"))
+	var local: Vector3 = PONTE.mundo_2d_para_local_3d(posicao, origem, pixels_por_unidade)
 	return Vector2i(
-		floori(local.x / float(gerenciador.get("tamanho_regiao_3d"))),
-		floori(local.z / float(gerenciador.get("tamanho_regiao_3d")))
+		floori(local.x / tamanho_regiao),
+		floori(local.z / tamanho_regiao)
 	)
 
 
