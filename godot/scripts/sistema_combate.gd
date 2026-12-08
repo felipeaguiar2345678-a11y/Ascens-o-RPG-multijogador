@@ -2,6 +2,7 @@ extends RefCounted
 class_name SistemaCombate
 
 ## Regras puras do combate. A instância autoritativa deve existir no servidor.
+## Ataques carregados preservam barra e contador até execução ou ruptura.
 const IntegridadeAnatomica = preload("res://scripts/sistema_integridade_anatomica.gd")
 const SistemaVooCombate = preload("res://scripts/sistema_voo_combate.gd")
 const SistemaComportamentoCriaturas = preload("res://scripts/sistema_comportamento_criaturas.gd")
