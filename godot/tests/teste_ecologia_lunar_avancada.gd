@@ -75,7 +75,7 @@ func _validar_populacao_lunar() -> void:
 		"familiaVisualId":"cosmico",
 		"eventoCelesteExclusivo":"eclipse",
 		"capacidadePopulacionalLunar":0.005,
-		"intervaloRespawnHorasLunar":720.0,
+		"intervaloRespawnHorasLunar":72.0,
 		"limiteGrupoLunar":1,
 		"ecologiaLunar":{"densidadeMaxima":0.005}
 	}
@@ -85,8 +85,8 @@ func _validar_populacao_lunar() -> void:
 		_falhar("Espécie de Eclipse não recebeu população singular.")
 		return
 	var morte := 300000
-	if populacao.calcular_proximo_respawn(criatura, morte) != morte + 720 * 3600:
-		_falhar("Respawn lunar não respeitou o ciclo de 30 dias.")
+	if populacao.calcular_proximo_respawn(criatura, morte) != morte + 72 * 3600:
+		_falhar("Respawn lunar não respeitou o ciclo de 3 dias.")
 
 func _validar_sorteio_por_noite() -> void:
 	var soma := 0.0
