@@ -2,6 +2,7 @@ extends SceneTree
 ## Valida o controlador físico 3D isoladamente, sem substituir o jogador de produção.
 
 const CONTROLADOR = preload("res://scripts/jogador_exploracao_25d.gd")
+const CONTRATO_TESTE = preload("res://scripts/contrato_coordenadas_mundo_25d.gd")
 
 
 func _initialize() -> void:
@@ -78,10 +79,49 @@ func _executar() -> void:
 		_falhar("O controlador não aceitou uma amostra válida de altura do terreno.")
 		return
 
+	# O caminho nativo deve preservar altura, orientação e velocidade sem projeção 2D.
+	var posicao_nativa := Vector3(14.5, 6.25, -9.75)
+	if not jogador.definir_posicao_autoritativa_3d(posicao_nativa):
+		_falhar("O controlador recusou uma posição 3D autoritativa válida.")
+		return
+	if jogador.global_position.distance_to(posicao_nativa) > 0.001:
+		_falhar("A posição autoritativa perdeu altura ou profundidade.")
+		return
+	if jogador.definir_posicao_autoritativa_3d(Vector3(0.0, NAN, 0.0)):
+		_falhar("O controlador aceitou altura não finita.")
+		return
+	var snapshot := CONTRATO_TESTE.criar_snapshot(
+		Vector3(21.0, 8.5, -12.0),
+		1.15,
+		Vector3(2.0, -0.75, 3.0)
+	)
+	if not jogador.aplicar_snapshot_espacial_3d(snapshot):
+		_falhar("O controlador recusou um snapshot espacial válido.")
+		return
+	if jogador.global_position.distance_to(Vector3(21.0, 8.5, -12.0)) > 0.001:
+		_falhar("A aplicação do snapshot não preservou a posição 3D.")
+		return
+	if absf(wrapf(jogador.rotation.y - 1.15, -PI, PI)) > 0.001:
+		_falhar("A aplicação do snapshot perdeu a orientação.")
+		return
+	if jogador.velocity.distance_to(Vector3(2.0, -0.75, 3.0)) > 0.001:
+		_falhar("A aplicação do snapshot perdeu a velocidade tridimensional.")
+		return
+	var snapshot_emitido: Dictionary = jogador.criar_snapshot_espacial_3d()
+	if int(snapshot_emitido.get("coordVersion", -1)) != 3:
+		_falhar("O controlador não produziu o contrato espacial versão 3.")
+		return
+	if absf(float(snapshot_emitido.get("worldY", NAN)) - 8.5) > 0.001:
+		_falhar("O snapshot emitido não preservou a altura real.")
+		return
+	if jogador.aplicar_snapshot_espacial_3d({"coordVersion":3,"worldX":1.0,"worldZ":2.0}):
+		_falhar("O controlador aceitou snapshot 3D incompleto.")
+		return
+
 	jogador.queue_free()
 	mundo.queue_free()
 	await process_frame
-	print("TESTE CONTROLADOR 25D: CharacterBody3D, cápsula, camadas de colisão, conversão de coordenadas, velocidade, movimento físico, bloqueio de controle e altura aprovados.")
+	print("TESTE CONTROLADOR 25D: CharacterBody3D, colisão, movimento físico, bloqueio, altura, snapshots 3D, orientação, velocidade e validação do contrato aprovados.")
 	quit(0)
 
 
