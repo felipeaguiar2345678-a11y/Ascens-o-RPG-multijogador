@@ -1368,6 +1368,20 @@ func conceder_recompensa_encontro(uid: String, encontro_id: String, experiencia:
 				return {"ok":false,"erro":"O limite de saldo seria ultrapassado."}
 			moedas[denominacao] = novo_total
 			continue
+		if str(drop.get("categoria", "")) == "equipamento_gerado":
+			var equipamento_gerado: Dictionary = drop.get("equipamentoGerado", {}) if drop.get("equipamentoGerado", {}) is Dictionary else {}
+			if equipamento_gerado.is_empty() or str(equipamento_gerado.get("id", "")) != item_id:
+				return {"ok":false,"erro":"Equipamento gerado sem projeto visual e atributos íntegros."}
+			inventario.append({
+				"itemId":item_id,"nome":str(drop.get("nome", equipamento_gerado.get("nome", item_id))),
+				"categoria":"equipamento_gerado","raridade":raridade,"quantidade":1,
+				"origemCriaturaId":str(drop.get("origemCriaturaId", "")),
+				"familiaVisualOrigem":str(equipamento_gerado.get("familiaVisualOrigem", "")),
+				"silhuetaVisual":str(equipamento_gerado.get("silhuetaVisual", "")),
+				"detalhesVisuais":equipamento_gerado.get("detalhesVisuais", []).duplicate(true),
+				"equipamentoGerado":equipamento_gerado.duplicate(true)
+			})
+			continue
 		var encontrado := false
 		for item_existente in inventario:
 			var mesma_origem := str(item_existente.get("origemCriaturaId", "")) == str(drop.get("origemCriaturaId", ""))
