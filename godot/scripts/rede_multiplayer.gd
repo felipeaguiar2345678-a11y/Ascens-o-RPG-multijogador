@@ -157,9 +157,6 @@ const CUSTO_MAGIA_SERPENTE := 10
 
 var estado: EstadoConexao = EstadoConexao.DESCONECTADO
 
-
-func esta_conectado() -> bool:
-	return estado == EstadoConexao.CONECTADO or estado == EstadoConexao.SERVIDOR
 var endereco_servidor: String = ""
 var token_firebase: String = ""
 ## Credencial de renovação mantida somente em memória; nunca persistir ou registrar.
