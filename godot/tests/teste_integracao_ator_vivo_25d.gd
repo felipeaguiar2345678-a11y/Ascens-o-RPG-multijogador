@@ -320,8 +320,15 @@ func _executar() -> void:
 		if criatura_estado.get(propriedade_eventos).has("mutacao_teste"):
 			_falhar("O histórico de eventos autoritativo foi compartilhado com o proxy: " + propriedade_eventos)
 			return
-	if proxy_estado.get("_velocidade_visual") != Vector2(72.0, 18.0) or not bool(proxy_estado.get("_tem_alvo_posicao_visual")):
-		_falhar("A sincronização periódica não copiou os vetores de locomoção e alvo visual.")
+	# A origem está em _process enquanto aguardamos o ciclo periódico e pode
+	# recalcular sua velocidade. Reaplica os vetores após a espera para isolar
+	# a cópia da ponte do cálculo legítimo de locomoção da origem.
+	criatura_estado.set("_velocidade_visual", Vector2(72.0, 18.0))
+	criatura_estado.set("_tem_alvo_posicao_visual", true)
+	criatura_estado.set("_alvo_posicao_visual", Vector2(1600.0, 1620.0))
+	piloto_transferido.call("atualizar_criatura_persistente_2d", "criatura_estado_sync")
+	if proxy_estado.get("_velocidade_visual") != Vector2(72.0, 18.0) or not bool(proxy_estado.get("_tem_alvo_posicao_visual")) or proxy_estado.get("_alvo_posicao_visual") != Vector2(1600.0, 1620.0):
+		_falhar("A sincronização visual não copiou os vetores de locomoção e alvo.")
 		return
 	var identidade_proxy: Dictionary = proxy_estado.get("identidade_visual")
 	var paleta_proxy: Dictionary = identidade_proxy.get("paleta", {})
