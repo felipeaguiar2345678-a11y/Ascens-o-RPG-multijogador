@@ -58,6 +58,24 @@ func _executar() -> void:
 	if piloto.obter_quantidade_jogadores_remotos_25d() != 1:
 		_falhar("O avatar remoto não foi contabilizado após o registro.")
 		return
+	# Atualizações repetidas do mesmo peer devem alterar o perfil sem duplicar
+	# o visual, inclusive quando o identificador chega com espaços externos.
+	var perfil_atualizado := {"racaId": "orc", "sexo": "feminino", "aparenciaId": "ruivo", "equipamentos": {"arma": "espada_teste"}}
+	if not piloto.registrar_jogador_remoto_2d(" peer_descartavel ", origem_remota, perfil_atualizado):
+		_falhar("A atualização do perfil do mesmo peer foi recusada.")
+		return
+	if piloto.obter_quantidade_jogadores_remotos_25d() != 1:
+		_falhar("A atualização de perfil duplicou a representação do mesmo peer.")
+		return
+	var viewport_remoto := piloto.get_node_or_null("ViewportAvatarRemoto_peer_descartavel") as SubViewport
+	if not is_instance_valid(viewport_remoto):
+		_falhar("O SubViewport do avatar remoto desapareceu durante a atualização.")
+		return
+	var avatar_raiz := viewport_remoto.get_child(0) if viewport_remoto.get_child_count() > 0 else null
+	var avatar_remoto := avatar_raiz.get_child(0) if is_instance_valid(avatar_raiz) and avatar_raiz.get_child_count() > 0 else null
+	if not is_instance_valid(avatar_remoto) or str(avatar_remoto.get("raca_id")) != "orc":
+		_falhar("A aparência do avatar remoto não refletiu o perfil atualizado.")
+		return
 	origem_remota.queue_free()
 	await process_frame
 	await process_frame
