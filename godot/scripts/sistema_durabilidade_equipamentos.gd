@@ -5,7 +5,7 @@ class_name SistemaDurabilidadeEquipamentos
 const DURABILIDADE_MAXIMA := 100
 const SLOTS_DURAVEIS := ["mao_principal", "mao_secundaria", "cabeca", "torso", "pernas", "maos", "pes", "costas"]
 
-static func normalizar(registros: Dictionary, equipamentos: Dictionary) -> Dictionary:
+static func normalizar(registros: Dictionary, equipamentos: Dictionary, instancias_por_slot: Dictionary = {}) -> Dictionary:
 	var resultado: Dictionary = {}
 	for slot in SLOTS_DURAVEIS:
 		var item_id := str(equipamentos.get(slot, "")).strip_edges()
@@ -13,20 +13,22 @@ static func normalizar(registros: Dictionary, equipamentos: Dictionary) -> Dicti
 			continue
 		var bruto: Variant = registros.get(slot, {})
 		var registro: Dictionary = bruto if bruto is Dictionary else {}
-		if str(registro.get("itemId", "")) != item_id:
-			resultado[slot] = {"itemId":item_id,"atual":DURABILIDADE_MAXIMA,"maxima":DURABILIDADE_MAXIMA}
+		var instancia_id := str(instancias_por_slot.get(slot, registro.get("instanciaId", "")))
+		var mesma_instancia := str(registro.get("itemId", "")) == item_id and (instancia_id.is_empty() or str(registro.get("instanciaId", instancia_id)) == instancia_id)
+		if not mesma_instancia:
+			resultado[slot] = {"itemId":item_id,"instanciaId":instancia_id,"atual":DURABILIDADE_MAXIMA,"maxima":DURABILIDADE_MAXIMA}
 		else:
 			var maxima := clampi(int(registro.get("maxima", DURABILIDADE_MAXIMA)), 1, DURABILIDADE_MAXIMA)
-			resultado[slot] = {"itemId":item_id,"atual":clampi(int(registro.get("atual", maxima)), 0, maxima),"maxima":maxima}
+			resultado[slot] = {"itemId":item_id,"instanciaId":instancia_id,"atual":clampi(int(registro.get("atual", maxima)), 0, maxima),"maxima":maxima}
 	return resultado
 
-static func obter_estado(registros: Dictionary, slot: String, item_id: String) -> Dictionary:
+static func obter_estado(registros: Dictionary, slot: String, item_id: String, instancia_id: String = "") -> Dictionary:
 	var bruto: Variant = registros.get(slot, {})
 	var registro: Dictionary = bruto if bruto is Dictionary else {}
-	if item_id.is_empty() or str(registro.get("itemId", "")) != item_id:
-		return {"itemId":item_id,"atual":DURABILIDADE_MAXIMA,"maxima":DURABILIDADE_MAXIMA}
+	if item_id.is_empty() or str(registro.get("itemId", "")) != item_id or (not instancia_id.is_empty() and str(registro.get("instanciaId", "")) != instancia_id):
+		return {"itemId":item_id,"instanciaId":instancia_id,"atual":DURABILIDADE_MAXIMA,"maxima":DURABILIDADE_MAXIMA}
 	var maxima := clampi(int(registro.get("maxima", DURABILIDADE_MAXIMA)), 1, DURABILIDADE_MAXIMA)
-	return {"itemId":item_id,"atual":clampi(int(registro.get("atual", maxima)), 0, maxima),"maxima":maxima}
+	return {"itemId":item_id,"instanciaId":str(registro.get("instanciaId", instancia_id)),"atual":clampi(int(registro.get("atual", maxima)), 0, maxima),"maxima":maxima}
 
 static func multiplicador_eficiencia(durabilidade: int) -> float:
 	var valor := clampi(durabilidade, 0, DURABILIDADE_MAXIMA)
