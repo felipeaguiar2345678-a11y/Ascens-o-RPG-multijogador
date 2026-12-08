@@ -260,6 +260,15 @@ var _contexto_celeste_publico_cache: Dictionary = {}
 ## Âncora de tempo do servidor convertida para o relógio monotônico local.
 var _relogio_servidor_unix_ms_referencia: int = 0
 var _relogio_servidor_ticks_ms_referencia: int = 0
+var _relogio_ntp_sincronizado := false
+var _proxima_amostra_relogio_cliente_ticks_ms := 0
+var _id_amostra_relogio_cliente := 0
+var _amostras_relogio_pendentes: Dictionary = {}
+var _amostras_relogio_ntp: Array[Dictionary] = []
+var _ultima_amostra_relogio_peer_ms: Dictionary = {}
+const INTERVALO_AMOSTRA_RELOGIO_CLIENTE_MS := 3000
+const INTERVALO_MINIMO_AMOSTRA_RELOGIO_PEER_MS := 500
+const SISTEMA_AMOSTRA_RELOGIO = preload("res://scripts/sistema_amostra_relogio_servidor.gd")
 var _estado_serpente_mundo: Dictionary = {}
 var _eventos_mundo_payload: Dictionary = SISTEMA_EVENTOS_MUNDO.criar_documento()
 var _revisao_eventos_mundo_remota := 0
@@ -331,7 +340,12 @@ const INTERVALO_TENTATIVA_FAUNA_HABITAT_MS := 900000
 const INTERVALO_RETENTATIVA_LEASE_FAUNA_MS := 30000
 
 func _process(_delta: float) -> void:
-	if multiplayer.multiplayer_peer == null or not multiplayer.is_server() or not _inicializacao_servidor_concluida or _ciclo_servidor_em_andamento or _encerrando_persistencia_global:
+	if multiplayer.multiplayer_peer == null:
+		return
+	if not multiplayer.is_server():
+		_atualizar_solicitacao_amostra_relogio_cliente()
+		return
+	if not _inicializacao_servidor_concluida or _ciclo_servidor_em_andamento or _encerrando_persistencia_global:
 		return
 	_ciclo_servidor_em_andamento = true
 	if _alocacao_fauna_pendente:
@@ -1871,6 +1885,10 @@ func e_servidor() -> bool:
 
 func _ao_conectar() -> void:
 	_mudar_estado(EstadoConexao.CONECTADO)
+	_relogio_ntp_sincronizado = false
+	_proxima_amostra_relogio_cliente_ticks_ms = 0
+	_amostras_relogio_pendentes.clear()
+	_amostras_relogio_ntp.clear()
 	if token_firebase.is_empty():
 		autenticacao_falhou.emit("Entre com sua conta antes de conectar ao mundo.")
 		desconectar()
@@ -1905,6 +1923,7 @@ func _ids_convites_ally_para_cancelar_por_uid(uid: String) -> Array:
 	return ids
 
 func _ao_jogador_desconectado(id_jogador: int) -> void:
+	_ultima_amostra_relogio_peer_ms.erase(id_jogador)
 	var renovacao_pendente = _validacoes_renovacao_em_andamento.get(id_jogador)
 	if renovacao_pendente is HTTPRequest:
 		renovacao_pendente.cancel_request()
@@ -9309,11 +9328,95 @@ func _receber_relogio_mundo(contexto: Dictionary) -> void:
 	if not _contexto_relogio_global_valido(contexto):
 		return
 	var referencia_servidor := int(contexto.get("servidorUnixMs", 0))
-	if referencia_servidor > 0:
+	if referencia_servidor > 0 and not _relogio_ntp_sincronizado:
 		_relogio_servidor_unix_ms_referencia = referencia_servidor
 		_relogio_servidor_ticks_ms_referencia = Time.get_ticks_msec()
 	_contexto_celeste_publico_cache = contexto.duplicate(true)
 	relogio_mundo_atualizado.emit(_contexto_celeste_publico_cache.duplicate(true))
+
+## Solicita amostras periódicas na mesma conexão ENet usada pelo jogo.
+## O relógio civil fornece t1/t4; o tempo monotônico mede a duração real.
+func _atualizar_solicitacao_amostra_relogio_cliente() -> void:
+	if estado != EstadoConexao.CONECTADO:
+		return
+	var agora_ticks := Time.get_ticks_msec()
+	if agora_ticks < _proxima_amostra_relogio_cliente_ticks_ms:
+		return
+	_proxima_amostra_relogio_cliente_ticks_ms = agora_ticks + INTERVALO_AMOSTRA_RELOGIO_CLIENTE_MS
+	_id_amostra_relogio_cliente += 1
+	var instante_cliente_unix := int(Time.get_unix_time_from_system() * 1000.0)
+	_amostras_relogio_pendentes[_id_amostra_relogio_cliente] = {"t1UnixMs": instante_cliente_unix, "ticksEnvioMs": agora_ticks}
+	var ids_pendentes: Array = _amostras_relogio_pendentes.keys()
+	ids_pendentes.sort()
+	while ids_pendentes.size() > 8:
+		_amostras_relogio_pendentes.erase(ids_pendentes.pop_front())
+	_solicitar_amostra_relogio.rpc_id(1, _id_amostra_relogio_cliente, instante_cliente_unix)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _solicitar_amostra_relogio(id_amostra: int, t1_cliente_unix_ms: int) -> void:
+	if not multiplayer.is_server() or id_amostra <= 0 or t1_cliente_unix_ms <= 0:
+		return
+	var peer_id := multiplayer.get_remote_sender_id()
+	if peer_id <= 1:
+		return
+	var agora_ticks := Time.get_ticks_msec()
+	var ultima_amostra := int(_ultima_amostra_relogio_peer_ms.get(peer_id, -INTERVALO_MINIMO_AMOSTRA_RELOGIO_PEER_MS))
+	if agora_ticks - ultima_amostra < INTERVALO_MINIMO_AMOSTRA_RELOGIO_PEER_MS:
+		return
+	_ultima_amostra_relogio_peer_ms[peer_id] = agora_ticks
+	var t2_servidor_unix_ms := int(Time.get_unix_time_from_system() * 1000.0)
+	var t3_servidor_unix_ms := int(Time.get_unix_time_from_system() * 1000.0)
+	_responder_amostra_relogio.rpc_id(peer_id, id_amostra, t1_cliente_unix_ms, t2_servidor_unix_ms, t3_servidor_unix_ms)
+
+@rpc("authority", "call_remote", "reliable")
+func _responder_amostra_relogio(id_amostra: int, t1_cliente_unix_ms: int, t2_servidor_unix_ms: int, t3_servidor_unix_ms: int) -> void:
+	if multiplayer.is_server() or not _amostras_relogio_pendentes.has(id_amostra):
+		return
+	var pendente: Dictionary = _amostras_relogio_pendentes[id_amostra]
+	_amostras_relogio_pendentes.erase(id_amostra)
+	if int(pendente.get("t1UnixMs", 0)) != t1_cliente_unix_ms:
+		return
+	var t4_cliente_unix_ms := int(Time.get_unix_time_from_system() * 1000.0)
+	var t4_cliente_ticks_ms := Time.get_ticks_msec()
+	var duracao_monotonica := t4_cliente_ticks_ms - int(pendente.get("ticksEnvioMs", t4_cliente_ticks_ms))
+	var amostra := SISTEMA_AMOSTRA_RELOGIO.avaliar_amostra(t1_cliente_unix_ms, t2_servidor_unix_ms, t3_servidor_unix_ms, t4_cliente_unix_ms, duracao_monotonica)
+	if not bool(amostra.get("valida", false)):
+		return
+	amostra["t4ClienteUnixMs"] = t4_cliente_unix_ms
+	amostra["t4ClienteTicksMs"] = t4_cliente_ticks_ms
+	amostra["idAmostra"] = id_amostra
+	_amostras_relogio_ntp.append(amostra)
+	while _amostras_relogio_ntp.size() > 8:
+		_amostras_relogio_ntp.pop_front()
+	var melhor := SISTEMA_AMOSTRA_RELOGIO.escolher_melhor_amostra(_amostras_relogio_ntp)
+	if not melhor.is_empty():
+		_aplicar_amostra_relogio_ntp(melhor)
+
+## A primeira amostra NTP substitui a âncora aproximada do snapshot.
+## Correções seguintes são limitadas para não provocar saltos no relógio do jogo.
+func _aplicar_amostra_relogio_ntp(amostra: Dictionary) -> void:
+	var ticks_amostra := int(amostra.get("t4ClienteTicksMs", -1))
+	var unix_cliente_amostra := int(amostra.get("t4ClienteUnixMs", 0))
+	var deslocamento := int(amostra.get("deslocamentoServidorMs", 0))
+	if ticks_amostra < 0 or unix_cliente_amostra <= 0:
+		return
+	var alvo_servidor_na_amostra := unix_cliente_amostra + deslocamento
+	if not _relogio_ntp_sincronizado or _relogio_servidor_unix_ms_referencia <= 0:
+		_relogio_servidor_unix_ms_referencia = alvo_servidor_na_amostra
+		_relogio_servidor_ticks_ms_referencia = ticks_amostra
+		_relogio_ntp_sincronizado = true
+		return
+	var estimativa_atual_na_amostra := SISTEMA_RELOGIO_SERVIDOR.estimar_agora_unix_ms(_relogio_servidor_unix_ms_referencia, _relogio_servidor_ticks_ms_referencia, ticks_amostra)
+	if estimativa_atual_na_amostra <= 0:
+		return
+	var diferenca := alvo_servidor_na_amostra - estimativa_atual_na_amostra
+	var correcao := clampi(diferenca, -50, 50)
+	var agora_ticks := Time.get_ticks_msec()
+	var agora_estimado := SISTEMA_RELOGIO_SERVIDOR.estimar_agora_unix_ms(_relogio_servidor_unix_ms_referencia, _relogio_servidor_ticks_ms_referencia, agora_ticks)
+	if agora_estimado <= 0:
+		return
+	_relogio_servidor_unix_ms_referencia = agora_estimado + correcao
+	_relogio_servidor_ticks_ms_referencia = agora_ticks
 
 ## Retorna o horário estimado do servidor usando tempo monotônico após a sincronização.
 ## Não depende de ajustes manuais no relógio civil do aparelho cliente.
