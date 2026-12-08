@@ -58,6 +58,8 @@ func receber_snapshot(id_jogador: int, snapshot: Dictionary) -> bool:
 		registro = {"ator": _criar_apresentacao(id_jogador), "amostras": []}
 		if _perfis_visuais_pendentes.has(id_jogador):
 			_aplicar_perfil_no_registro(registro, _perfis_visuais_pendentes[id_jogador])
+		if _perfis_visuais_pendentes.has(id_jogador):
+			_aplicar_perfil_no_registro(registro, _perfis_visuais_pendentes[id_jogador])
 	var amostras: Array = registro["amostras"]
 	var amostra := {
 		"tempo": _tempo_local,
@@ -75,7 +77,46 @@ func receber_snapshot(id_jogador: int, snapshot: Dictionary) -> bool:
 	return true
 
 
+func aplicar_perfil_visual(id_jogador: int, perfil: Dictionary) -> bool:
+	if id_jogador <= 0 or perfil.is_empty():
+		return false
+	var publico := {}
+	for campo in ["nome", "nivel", "vida", "vidaMaxima", "mana", "manaMaxima", "aparenciaId", "sexo", "racaId", "classeId", "anatomiaRacial", "equipamentos"]:
+		if perfil.has(campo):
+			publico[campo] = perfil[campo]
+	if publico.is_empty():
+		return false
+	_perfis_visuais_pendentes[id_jogador] = publico.duplicate(true)
+	var registro: Dictionary = _atores.get(id_jogador, {})
+	if not registro.is_empty():
+		_aplicar_perfil_no_registro(registro, publico)
+		_atores[id_jogador] = registro
+	return true
+
+
+func _aplicar_perfil_no_registro(registro: Dictionary, perfil: Dictionary) -> void:
+	var ator: Node3D = registro.get("ator")
+	if not is_instance_valid(ator):
+		return
+	ator.set_meta("perfil_visual_publico", perfil.duplicate(true))
+	var nome := str(perfil.get("nome", "Aventureiro")).strip_edges()
+	if nome.is_empty():
+		nome = "Aventureiro"
+	var etiqueta: Label3D = ator.get_node_or_null("Identificacao") as Label3D
+	if etiqueta == null:
+		etiqueta = Label3D.new()
+		etiqueta.name = "Identificacao"
+		etiqueta.position = Vector3(0.0, 2.05, 0.0)
+		etiqueta.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		etiqueta.font_size = 28
+		etiqueta.pixel_size = 0.004
+		etiqueta.outline_size = 5
+		ator.add_child(etiqueta)
+	etiqueta.text = nome.substr(0, 40)
+
+
 func remover_jogador(id_jogador: int) -> void:
+	_perfis_visuais_pendentes.erase(id_jogador)
 	var registro: Dictionary = _atores.get(id_jogador, {})
 	var ator: Node3D = registro.get("ator")
 	if is_instance_valid(ator):
