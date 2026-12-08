@@ -81,3 +81,29 @@ Não abrir agora Montanhas Gélidas, Deserto Ancestral, Região das Sombras, Reg
 ## Regra de avanço
 
 **Só depois de todos os critérios visuais e técnicos acima serem aprovados o jogador decidirá qual será a próxima frente.** Até lá, as atualizações devem concentrar-se exclusivamente no mapa 2.5D de Aurélia e Clareira Inicial.
+
+## Decisão arquitetural definitiva — substituição integral do mundo antigo
+
+Esta decisão foi confirmada pelo jogador em 8 de dezembro de 2026 e complementa os critérios acima:
+
+- O cenário explorável 2.5D de Aurélia será o **único mundo visual e jogável**. Não será uma camada de apresentação, um modo opcional, uma cena de demonstração ou um panorama sobreposto.
+- O cenário antigo não poderá permanecer visível, nem parcialmente, nem como fundo, sombra, mapa alternativo ou fallback visual. Não haverá mistura de estilos ou duplicação dos cenários.
+- A cena de entrada/autenticação multiplayer permanece como fluxo de acesso; depois da entrada no mundo, a cena principal jogável deverá ser a cena 2.5D.
+- A simulação autoritativa, a persistência D1 e as coordenadas compartilhadas do servidor continuam sendo a fonte de verdade durante a migração. Isso não autoriza manter o cenário antigo como representação visual.
+- Pontes temporárias de dados podem existir apenas durante a migração, sem renderizar o mundo antigo. Cada sistema visual (personagem, jogadores remotos, criaturas, NPCs, construções, recursos, água e vegetação) deve ser representado no cenário 2.5D.
+- O movimento e a câmera do jogador devem operar no cenário 2.5D. A conversão de coordenadas deve ser explícita, consistente e reversível, sem criar uma segunda geografia ou deslocar o mundo persistente.
+- A retirada do cenário antigo só será considerada concluída quando nenhuma cena, CanvasLayer, viewport, sprite, TileMap ou fallback do antigo mundo participar da renderização do mundo jogável e quando os testes de entrada, movimento, colisão, interação, multiplayer e persistência passarem.
+- Em caso de falha na inicialização do mundo 2.5D, apresentar uma tela de erro/retentativa apropriada; **nunca revelar o cenário antigo como fallback**.
+- Não excluir código de sistemas autoritativos em lote. Primeiro migrar e validar cada responsabilidade; depois remover os componentes exclusivamente visuais antigos e suas dependências obsoletas.
+
+### Ordem obrigatória da migração
+
+1. Formalizar o mapeamento de coordenadas 2D autoritativas para o espaço 3D e validar origem, escala, eixo vertical, altura do terreno e retorno de coordenadas.
+2. Tornar o personagem 2.5D o ator visual e controlável principal, com câmera própria, colisão e sincronização de movimento com o servidor.
+3. Migrar jogadores remotos e criaturas persistentes para a mesma representação e transformação espacial.
+4. Migrar NPCs, edifícios, recursos, objetos interativos, água, vegetação e limites navegáveis, preservando IDs e regras autoritativas.
+5. Tornar a cena regional 2.5D o mundo principal carregado após a autenticação multiplayer.
+6. Desconectar e remover a renderização antiga por completo; remover também os fallbacks que a reexibiriam.
+7. Executar testes automatizados e percurso real no Godot; revisar capturas do cenário 2.5D em movimento antes de declarar a substituição concluída.
+
+**Regra de aceite:** não chamar a integração de concluída enquanto o jogador ainda estiver vendo qualquer parte do mundo antigo ou enquanto algum sistema essencial depender dele para aparecer ou funcionar no mundo 2.5D.
