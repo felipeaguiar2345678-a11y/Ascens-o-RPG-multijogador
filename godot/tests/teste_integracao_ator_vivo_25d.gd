@@ -250,6 +250,17 @@ func _executar() -> void:
 	if not is_instance_valid(proxy_estado):
 		_falhar("O proxy visual da criatura não foi criado.")
 		return
+	# A ponte deve transportar apenas propriedades de apresentação. Atributos
+	# de combate, progressão e decisões da IA permanecem no ator autoritativo.
+	var propriedades_visuais_proxy: Array = registro_estado.get("propriedades_visuais", [])
+	for propriedade_visual in ["identidade_visual", "estado_anatomico_partes", "_velocidade_visual", "_estado_voo_visual"]:
+		if propriedade_visual not in propriedades_visuais_proxy:
+			_falhar("A lista de sincronização deixou de incluir uma propriedade visual essencial: " + propriedade_visual)
+			return
+	for propriedade_autoritativa in ["vida", "vida_atual", "hp", "dano", "experiencia", "inventario", "decisao_ia", "alvo_ia"]:
+		if propriedade_autoritativa in propriedades_visuais_proxy:
+			_falhar("A lista visual passou a transportar estado autoritativo de jogo: " + propriedade_autoritativa)
+			return
 	criatura_estado.set("estado_anatomico_partes", {"pata_dianteira": "fraturada", "cauda": "ausente"})
 	criatura_estado.set("_tipo_reacao_anatomica", "desequilibrio")
 	criatura_estado.set("_velocidade_visual", Vector2(72.0, 18.0))
