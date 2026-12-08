@@ -150,7 +150,9 @@ func definir_simulacao_visual_ativa(ativa: bool) -> void:
 	for registro in _jogadores_remotos_25d.values():
 		var viewport := registro.get("viewport") as SubViewport
 		if is_instance_valid(viewport):
-			viewport.render_target_update_mode = modo_atualizacao
+			# A atualização individual é decidida pela visibilidade na câmera.
+			# O avatar local mantém o ciclo completo de animação.
+			viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	for registro in _criaturas_persistentes_25d.values():
 		var viewport := registro.get("viewport") as SubViewport
 		if is_instance_valid(viewport):
@@ -279,6 +281,7 @@ func _process(delta: float) -> void:
 	if is_instance_valid(_ator_jogador_2d_externo) and is_instance_valid(_ponte_atores_25d):
 		_ponte_atores_25d.sincronizar_ator("jogador_local", maxf(delta, 1.0 / 120.0))
 	_atualizar_camera_25d()
+	_atualizar_renderizacao_avatares_remotos()
 	if is_instance_valid(_gerenciador_regioes_25d) and is_instance_valid(_ator_jogador_2d_externo):
 		_gerenciador_regioes_25d.call("atualizar_regioes", _ator_jogador_2d_externo.global_position)
 	if _ambiente_visual == null or _luz_principal_visual == null:
@@ -296,6 +299,27 @@ func _process(delta: float) -> void:
 	_luz_principal_visual.light_energy = lerpf(_luz_principal_visual.light_energy, _alvo_energia_luz, peso)
 	_luz_principal_visual.shadow_opacity = lerpf(_luz_principal_visual.shadow_opacity, _alvo_opacidade_sombra, peso)
 	_luz_principal_visual.rotation_degrees = _luz_principal_visual.rotation_degrees.lerp(_alvo_rotacao_luz, peso)
+
+
+func _atualizar_renderizacao_avatares_remotos() -> void:
+	# Cada peer possui um SubViewport animado. Renderizar todos os 40 a cada
+	# frame desperdiça GPU quando estão fora da câmera; atualize apenas os que
+	# podem aparecer na tela, mantendo uma margem para entradas suaves.
+	if not is_instance_valid(_camera_25d):
+		return
+	var retangulo := get_viewport().get_visible_rect().grow(96.0)
+	for registro in _jogadores_remotos_25d.values():
+		var visual := registro.get("visual") as Node3D
+		var viewport := registro.get("viewport") as SubViewport
+		if not is_instance_valid(visual) or not is_instance_valid(viewport):
+			continue
+		var visivel := not _camera_25d.is_position_behind(visual.global_position)
+		if visivel:
+			var ponto_tela := _camera_25d.unproject_position(visual.global_position)
+			visivel = retangulo.has_point(ponto_tela)
+		var modo := SubViewport.UPDATE_ALWAYS if visivel else SubViewport.UPDATE_DISABLED
+		if viewport.render_target_update_mode != modo:
+			viewport.render_target_update_mode = modo
 
 
 func _atualizar_vento_arvores() -> void:
