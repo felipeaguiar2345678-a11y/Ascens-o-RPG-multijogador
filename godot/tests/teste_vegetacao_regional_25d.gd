@@ -95,6 +95,11 @@ func _initialize() -> void:
 		_falhar("Lago ou pântano não habilitou a superfície de água.")
 		gerenciador.free()
 		return
+	var densidade_visual := gerenciador.gerar_pontos_candidatos(Vector2i(12, -4), 44)
+	if densidade_visual.size() != 44:
+		_falhar("A amostragem ampliada da composição 2.5D não gerou a quantidade solicitada.")
+		gerenciador.free()
+		return
 	var a := gerenciador.gerar_pontos_candidatos(Vector2i(12, -4), 24)
 	var b := gerenciador.gerar_pontos_candidatos(Vector2i(12, -4), 24)
 	var c := gerenciador.gerar_pontos_candidatos(Vector2i(13, -4), 24)
