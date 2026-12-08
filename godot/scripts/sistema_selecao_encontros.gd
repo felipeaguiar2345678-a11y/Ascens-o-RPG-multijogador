@@ -58,7 +58,7 @@ static func calcular_direcao_fuga_cicatriz(marcas: Array, posicao: Vector2, agor
 static func selecionar(catalogo: Array, ecossistema_id: String, bioma: String, perigo: int, permitir_chefe: bool, semente: int, periodo: String = "dia", posicao_encontro: Vector2 = Vector2(-1.0, -1.0), marcas_destruicao: Array = [], agora_unix: int = -1, habitat_desejado: String = "", contexto_celeste: Dictionary = {}) -> Dictionary:
 	if ecossistema_id.strip_edges().is_empty() or bioma.strip_edges().is_empty():
 		return {}
-	if perigo < 0 or perigo > 100 or catalogo.is_empty():
+	if perigo < 0 or perigo > 100:
 		return {}
 	var agora := agora_unix if agora_unix >= 0 else int(Time.get_unix_time_from_system())
 	var influencia := 0.0
