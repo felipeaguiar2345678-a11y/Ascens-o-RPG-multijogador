@@ -2229,11 +2229,9 @@ func _desenhar_heroi(p: Vector2) -> void:
 	var costas_id := str(equipamentos_visuais_jogador.get("costas", ""))
 	if not costas_id.is_empty():
 		var cor_capa := _cor_equipamento_batalha(costas_id)
-		var movimento_capa := obter_trajetoria_arma_visual(_tempo_arma_normal, familia_arma)
-		var arrasto_capa := float(movimento_capa.get("arrasto", 0.0))
-		var impulso_capa := float(movimento_capa.get("intensidade", 0.0))
-		var onda_capa := sin(_tempo * 4.2) * 0.8 + arrasto_capa * 2.8
-		var deslocamento_capa := -signf(float(movimento_capa.get("rotacao", 0.0))) * impulso_capa * 2.2
+		var movimento_capa := obter_movimento_capa_batalha(_tempo, _tempo_arma_normal, familia_arma)
+		var onda_capa := float(movimento_capa.get("onda", 0.0))
+		var deslocamento_capa := float(movimento_capa.get("deslocamento", 0.0))
 		draw_colored_polygon(PackedVector2Array([
 			Vector2(-9, -7), Vector2(-13, -3), Vector2(-12 + onda_capa * 0.45, 16),
 			Vector2(-6 + deslocamento_capa * 0.55, 23 + onda_capa),
@@ -2546,6 +2544,14 @@ class FragmentoAnatomicoVisual extends Node2D:
 
 ## Cada mecha é composta por três trechos com atraso angular: a raiz acompanha
 ## o crânio, o meio absorve o movimento e a ponta reage por último ao impacto.
+static func obter_movimento_capa_batalha(tempo: float, tempo_ataque: float, familia_arma: String = "espada") -> Dictionary:
+	var movimento := obter_trajetoria_arma_visual(tempo_ataque, familia_arma)
+	var arrasto := float(movimento.get("arrasto", 0.0))
+	var intensidade := float(movimento.get("intensidade", 0.0))
+	var onda := sin(tempo * 4.2) * 0.8 + arrasto * 2.8
+	var deslocamento := -signf(float(movimento.get("rotacao", 0.0))) * intensidade * 2.2
+	return {"onda":onda,"deslocamento":deslocamento,"arrasto":arrasto,"fase":str(movimento.get("fase","repouso"))}
+
 static func obter_angulos_mecha_batalha(tempo: float, intensidade_impacto: float, tipo: String, perfil: String, indice: int, trancado: bool = false, tempo_ataque: float = 99.0, familia_arma: String = "espada") -> Array[float]:
 	var fase := float(indice) * 1.25
 	var oscilacao := sin(tempo * 5.8 + fase) * 0.07
