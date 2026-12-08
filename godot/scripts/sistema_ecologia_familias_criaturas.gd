@@ -187,7 +187,10 @@ static func selecionar_familia(contexto: Dictionary) -> Dictionary:
 	var grupos: Array = GRUPOS_POR_HABITAT.get(categoria, GRUPOS_POR_HABITAT["floresta"])
 	var candidatos: Array = []
 	var peso_total := 0.0
+	var familias_excluidas: Array = contexto.get("familiasExcluidas", []) if contexto.get("familiasExcluidas", []) is Array else []
 	for familia in PESO_BASE:
+		if familias_excluidas.has(str(familia)):
+			continue
 		var grupo := str(GRUPO_POR_FAMILIA.get(familia, ""))
 		if grupo.is_empty() or not grupos.has(grupo):
 			continue
@@ -219,7 +222,8 @@ static func selecionar_familia(contexto: Dictionary) -> Dictionary:
 		str(contexto.get("bioma", contexto.get("biome", ""))),
 		str(contexto.get("habitat", "")),
 		str(contexto.get("variationSlot", "")),
-		str(contexto.get("sementeEcologia", 0))
+		str(contexto.get("sementeEcologia", 0)),
+		str(contexto.get("noturno", false))
 	]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = absi(semente_texto.hash())
