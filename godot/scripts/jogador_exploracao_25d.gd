@@ -25,8 +25,14 @@ var gravidade_ativa := true
 var camera_movimento: Camera3D
 var _joystick_virtual: Node
 var _rede_multiplayer: Node
+var _snapshot_autoritativo_pendente: Dictionary = {}
+var _ha_snapshot_autoritativo_pendente := false
 var _tempo_snapshot := 0.0
 const INTERVALO_SNAPSHOT_ESPACIAL := 0.1
+@export_range(0.01, 1.0, 0.01) var fator_correcao_posicao := 0.35
+@export_range(0.01, 1.0, 0.01) var fator_correcao_rotacao := 0.3
+@export_range(0.01, 1.0, 0.01) var fator_correcao_velocidade := 0.2
+@export_range(0.5, 20.0, 0.5) var distancia_correcao_imediata := 2.5
 
 
 func _ready() -> void:
@@ -107,7 +113,35 @@ func _receber_snapshot_autoritativo_rede(id_jogador: int, snapshot: Dictionary) 
 		return
 	if id_jogador != _rede_multiplayer.multiplayer.get_unique_id():
 		return
-	aplicar_snapshot_espacial_3d(snapshot)
+	var leitura: Dictionary = CONTRATO_ESPACIAL.decodificar_posicao(snapshot)
+	if not bool(leitura.get("ok", false)) or bool(leitura.get("migrado", false)):
+		return
+	# Mantém apenas a confirmação mais recente; a correção física ocorre no tick de física.
+	_snapshot_autoritativo_pendente = snapshot.duplicate(true)
+	_ha_snapshot_autoritativo_pendente = true
+
+
+func _processar_snapshot_autoritativo_pendente() -> void:
+	if not _ha_snapshot_autoritativo_pendente:
+		return
+	var leitura: Dictionary = CONTRATO_ESPACIAL.decodificar_posicao(_snapshot_autoritativo_pendente)
+	_snapshot_autoritativo_pendente.clear()
+	_ha_snapshot_autoritativo_pendente = false
+	if not bool(leitura.get("ok", false)) or bool(leitura.get("migrado", false)):
+		return
+	var posicao_local: Vector3 = leitura.get("posicao", Vector3.ZERO)
+	var posicao_global := _local_mapa_para_global(posicao_local)
+	var erro := global_position.distance_to(posicao_global)
+	if erro > distancia_correcao_imediata:
+		# Divergência grande: prioriza a autoridade do servidor sem arrastar o jogador.
+		global_position = posicao_global
+	else:
+		# Divergência pequena: converge gradualmente para evitar trancos a cada pacote.
+		global_position = global_position.lerp(posicao_global, clampf(fator_correcao_posicao, 0.01, 1.0))
+	var rotacao_autoritativa := float(leitura.get("rotacao_y", rotation.y))
+	rotation.y = lerp_angle(rotation.y, rotacao_autoritativa, clampf(fator_correcao_rotacao, 0.01, 1.0))
+	var velocidade_autoritativa: Vector3 = leitura.get("velocidade", velocity)
+	velocity = velocity.lerp(velocidade_autoritativa, clampf(fator_correcao_velocidade, 0.01, 1.0))
 
 
 func desconectar_rede_multiplayer() -> void:
@@ -256,6 +290,7 @@ func _global_para_local_mapa(posicao_global: Vector3) -> Vector3:
 
 
 func _physics_process(delta: float) -> void:
+	_processar_snapshot_autoritativo_pendente()
 	if controle_ativo and Input.is_action_just_pressed("interagir_mundo"):
 		solicitar_interacao()
 	var direcao := Vector2.ZERO
