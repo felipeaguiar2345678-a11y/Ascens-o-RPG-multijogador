@@ -248,8 +248,14 @@ func reagir_a_quebra(configuracao: Dictionary) -> bool:
 	if criado_em_unix_ms <= 0:
 		return false
 	var duracao_total := clampf(float(configuracao.get("duracao", 2.4)), 1.6, 3.6)
-	var agora_unix_ms := int(Time.get_unix_time_from_system() * 1000.0)
-	var decorrido_s := maxf(0.0, float(agora_unix_ms - criado_em_unix_ms) / 1000.0)
+	var decorrido_ms := -1
+	if is_instance_valid(RedeMultiplayer) and RedeMultiplayer.has_method("calcular_tempo_decorrido_evento_servidor_ms"):
+		decorrido_ms = RedeMultiplayer.calcular_tempo_decorrido_evento_servidor_ms(criado_em_unix_ms)
+	# Compatibilidade segura enquanto o cliente ainda não recebeu a primeira âncora.
+	if decorrido_ms < 0:
+		var agora_unix_ms := int(Time.get_unix_time_from_system() * 1000.0)
+		decorrido_ms = maxi(0, agora_unix_ms - criado_em_unix_ms)
+	var decorrido_s := float(decorrido_ms) / 1000.0
 	_eventos_quebra_visual[evento_id] = true
 	if _eventos_quebra_visual.size() > 64:
 		_eventos_quebra_visual.erase(_eventos_quebra_visual.keys()[0])
