@@ -17,6 +17,30 @@ func _executar() -> void:
 		_falhar("A cena do piloto 2.5D não carregou seus métodos de integração.")
 		return
 
+	# A política de visibilidade deve funcionar também para viewports de
+	# criaturas, sem depender do tipo de entidade que os registrou.
+	var camera_teste := piloto.get("_camera_25d") as Camera3D
+	if not is_instance_valid(camera_teste):
+		_falhar("A câmera 2.5D não foi inicializada para testar visibilidade.")
+		return
+	var visual_teste := Node3D.new()
+	piloto.add_child(visual_teste)
+	var viewport_teste := SubViewport.new()
+	piloto.add_child(viewport_teste)
+	var registro_visual := {"visual": visual_teste, "viewport": viewport_teste}
+	visual_teste.global_position = camera_teste.project_position(get_viewport().get_visible_rect().size * 0.5, 5.0)
+	piloto.call("_atualizar_viewport_por_visibilidade", registro_visual, get_viewport().get_visible_rect().grow(96.0))
+	if viewport_teste.render_target_update_mode != SubViewport.UPDATE_ALWAYS:
+		_falhar("O SubViewport de uma entidade visível não foi reativado.")
+		return
+	visual_teste.global_position = camera_teste.global_position + camera_teste.global_basis.z * 5.0
+	piloto.call("_atualizar_viewport_por_visibilidade", registro_visual, get_viewport().get_visible_rect().grow(96.0))
+	if viewport_teste.render_target_update_mode != SubViewport.UPDATE_DISABLED:
+		_falhar("O SubViewport de uma entidade atrás da câmera não foi suspenso.")
+		return
+	visual_teste.queue_free()
+	viewport_teste.queue_free()
+
 	var ator_real := Node2D.new()
 	ator_real.name = "AtorAutoritativoTeste"
 	ator_real.global_position = Vector2(1320.0, 1460.0)
