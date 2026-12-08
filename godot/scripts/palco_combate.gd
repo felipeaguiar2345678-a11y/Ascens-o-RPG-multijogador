@@ -41,6 +41,29 @@ var _efeitos_aereos_visuais: Array[Dictionary] = []
 const MAX_EVENTOS_ANATOMICOS_MEMORIA := 128
 const MAX_FRAGMENTOS_ANATOMICOS := 12
 const APRESENTACAO_ARMA = preload("res://scripts/apresentacao_arma.gd")
+const CatalogoArmasOnePiece = preload("res://scripts/catalogo_armas_one_piece.gd")
+static func obter_familia_arma_batalha(arma_id: String) -> String:
+	var chave := arma_id.strip_edges().to_lower()
+	if chave in ["tripla_katana", "wado_ichimonji", "sandai_kitetsu", "enma", "yoru", "shusui", "gryphon", "kikoku"]:
+		return "espada"
+	var dados := CatalogoArmasOnePiece.obter(chave)
+	if not dados.is_empty():
+		return str(dados.get("categoria", "espada"))
+	match chave:
+		"machado_carvalho", "bruiser_axe":
+			return "machado"
+		"lanca_freixo":
+			return "lanca"
+		"cajado_raiz", "bastao_lunar", "bastao_monge", "cetro_brotos":
+			return "cajado"
+		"adagas_galho":
+			return "adaga"
+		"arco_teixo":
+			return "arco"
+		"espada_madeira":
+			return "espada"
+	return "espada"
+
 const VISUAL_CRIATURA_COMPARTILHADO = preload("res://scripts/criatura_errante_visual.gd")
 
 func _ready() -> void:
@@ -1834,7 +1857,7 @@ func _cor_equipamento_batalha(item_id: String) -> Color:
 static func obter_ponto_boca_santoryu(posicao_heroi: Vector2, escala_corpo: float) -> Vector2:
 	return posicao_heroi + Vector2(7.0, -22.0) * escala_corpo
 
-static func obter_pose_membros_batalha(tempo: float, tempo_ataque: float, tempo_suprema: float, impacto: float, tipo: String, santoryu: bool = false) -> Dictionary:
+static func obter_pose_membros_batalha(tempo: float, tempo_ataque: float, tempo_suprema: float, impacto: float, tipo: String, santoryu: bool = false, familia_arma: String = "espada") -> Dictionary:
 	var passada := sin(tempo * 2.4) * 0.055
 	var braco_esquerdo := -0.12 + sin(tempo * 2.1) * 0.035
 	var braco_direito := 0.12 - sin(tempo * 2.1) * 0.035
@@ -1846,16 +1869,30 @@ static func obter_pose_membros_batalha(tempo: float, tempo_ataque: float, tempo_
 	var progresso_suprema := clampf(tempo_suprema / 0.84, 0.0, 1.0)
 	var ataque := sin(progresso_ataque * PI)
 	var suprema := sin(progresso_suprema * PI)
+	var amplitude_golpe := 1.0
+	var abertura_guarda := 1.0
+	match familia_arma:
+		"bisento", "machado", "kanabo":
+			amplitude_golpe = 1.42
+			abertura_guarda = 1.28
+		"bastao", "tridente", "lanca":
+			amplitude_golpe = 1.18
+		"arco", "cajado", "orbe":
+			amplitude_golpe = 0.72
+		"garras", "adaga", "foices":
+			amplitude_golpe = 0.84
+		"chicote":
+			amplitude_golpe = 1.12
 	if tempo_ataque >= 0.0 and tempo_ataque < 0.48:
-		braco_direito -= ataque * 1.08
-		braco_esquerdo += ataque * 0.28
-		perna_esquerda -= ataque * 0.13
+		braco_direito -= ataque * 1.08 * amplitude_golpe
+		braco_esquerdo += ataque * 0.28 * abertura_guarda
+		perna_esquerda -= ataque * (0.13 if familia_arma not in ["bisento", "machado", "kanabo"] else 0.22)
 		if santoryu:
 			# A Sandai acompanha o golpe com um corte de apoio da mão esquerda.
 			braco_esquerdo -= ataque * 0.82
 	if tempo_suprema >= 0.0 and tempo_suprema < 0.84:
-		braco_esquerdo -= suprema * 0.82
-		braco_direito += suprema * 0.82
+		braco_esquerdo -= suprema * 0.82 * amplitude_golpe
+		braco_direito += suprema * 0.82 * amplitude_golpe
 		perna_esquerda -= suprema * 0.18
 		perna_direita += suprema * 0.18
 	if tipo == "esquiva":
@@ -2059,7 +2096,9 @@ func _desenhar_heroi(p: Vector2) -> void:
 	]), pele)
 	# Braços e pernas articulam a partir dos ombros e quadris, em vez de
 	# permanecerem como silhuetas rígidas durante golpes e esquivas.
-	var membros := obter_pose_membros_batalha(_tempo, _tempo_arma_normal, _tempo_suprema, _impacto if _lado_efeito == "heroi" else 0.0, _tipo_efeito if _lado_efeito == "heroi" else "neutro", _santoryu_ativo)
+	var arma_equipada_id := str(equipamentos_visuais_jogador.get("mao_principal", ""))
+	var familia_arma := obter_familia_arma_batalha(arma_equipada_id)
+	var membros := obter_pose_membros_batalha(_tempo, _tempo_arma_normal, _tempo_suprema, _impacto if _lado_efeito == "heroi" else 0.0, _tipo_efeito if _lado_efeito == "heroi" else "neutro", _santoryu_ativo, familia_arma)
 	var pose_costas := obter_pose_costas_batalha(_tempo, _impacto, _lado_efeito, _tipo_efeito, _tempo_arma_normal, _tempo_suprema)
 	var deslocamento_ombros: Vector2 = pose_costas.get("ombros", Vector2.ZERO)
 	var raiz_braco_esquerdo := Vector2(-8, -7) + Vector2(deslocamento_ombros.x, 0.0)
