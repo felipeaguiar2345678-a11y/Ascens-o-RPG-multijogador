@@ -218,6 +218,7 @@ static func criar_anuncio_inicio_noite(contexto: Dictionary, periodo_anterior: S
 		"mensagem":str(evento.get("mensagemInicio", "Algo mudou no céu. Esta noite não será comum.")),
 		"raridade":str(evento.get("raridade", "incomum")),
 		"eventoId":str(evento.get("id", "nenhum")),
+		"pistaAmbiental":SISTEMA_ECOLOGIA_LUNAR.gerar_pista_ambiental(str(evento.get("id", "nenhum")).split("+", false)[0], 0, int(contexto.get("dia", 1))),
 		"multiplicadorAparicao":float(evento.get("multiplicadorAparicao", 1.0)),
 		"multiplicadorXP":float(evento.get("multiplicadorXP", 1.0)),
 		"multiplicadorDrop":float(evento.get("multiplicadorDrop", 1.0))
