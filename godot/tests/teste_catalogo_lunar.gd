@@ -6,20 +6,20 @@ func _initialize() -> void:
  _validar_catalogo()
  _validar_janela_noturna()
  _validar_selecao_real()
- print("OK: 16 espécies lunares, exclusividade por evento e seleção integrada.")
+ print("OK: 24 espécies lunares, exclusividade por evento e seleção integrada.")
  quit(0)
 func _validar_catalogo() -> void:
  var total := 0
  for evento in LUNAR.PERFIS_LUNARES.keys():
   var especies: Array = LUNAR.ESPECIES.get(evento,[])
-  if especies.size() != 2:
+  if especies.size() != 3:
    _falhar("Cada fenômeno precisa de duas espécies exclusivas: "+str(evento))
   total += especies.size()
   var contexto := {"noturno":true,"periodo":"noite","eventosAtivos":[str(evento)]}
   var perfil: Dictionary = LUNAR.PERFIS_LUNARES[evento]
   var geradas := LUNAR.listar_criaturas_lunares(str(perfil.ecossistemas[0]),str(perfil.biomas[0]),contexto)
-  if geradas.size() != 3:
-   _falhar("Fenômeno não gerou duas espécies e um chefe no habitat próprio: "+str(evento))
+  if geradas.size() != 4:
+   _falhar("Fenômeno não gerou três espécies e um chefe no habitat próprio: "+str(evento))
   for criatura in geradas:
    if not DROPS.validar_tabela_criatura(criatura.get("tabelaDrops",[])):
     _falhar("Drops anatômicos inválidos em "+str(criatura.get("id","")))
@@ -29,7 +29,7 @@ func _validar_catalogo() -> void:
     if str(drop.get("itemId","")) == recompensa: possui_recompensa = true
    if not possui_recompensa:
     _falhar("A espécie não possui sua recompensa lunar exclusiva.")
- if total != 16:
+ if total != 24:
   _falhar("O catálogo lunar precisa conter 16 espécies.")
 func _validar_janela_noturna() -> void:
  var contexto := {"noturno":true,"periodo":"noite","eventosAtivos":["lua_negra"]}
