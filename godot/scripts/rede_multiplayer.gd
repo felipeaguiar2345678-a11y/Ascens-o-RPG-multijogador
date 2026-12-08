@@ -4860,6 +4860,9 @@ func _processar_atualizacao_posicao_3d(peer_id: int, snapshot: Dictionary) -> vo
 	if not _jogadores_no_mundo.has(peer_id) or _peer_esta_em_interior(peer_id) or _peer_em_combate_ativo(peer_id):
 		return
 	var agora_ms := Time.get_ticks_msec()
+	if not _ultimo_pacote_posicao_3d_ms.has(peer_id):
+		# A primeira amostra recebe apenas a janela máxima de crédito do validador.
+		_ultimo_pacote_posicao_3d_ms[peer_id] = agora_ms - VALIDADOR_MOVIMENTO_3D.TEMPO_MAXIMO_CREDITADO_MS
 	var ultimo_ms := int(_ultimo_pacote_posicao_3d_ms.get(peer_id, agora_ms))
 	var decorrido_ms := agora_ms - ultimo_ms
 	if decorrido_ms < 35:
