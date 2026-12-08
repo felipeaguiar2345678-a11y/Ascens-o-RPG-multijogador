@@ -307,25 +307,43 @@ func _atualizar_renderizacao_avatares_remotos() -> void:
 	# fora da câmera desperdiça GPU; a simulação autoritativa continua ativa.
 	if not is_instance_valid(_camera_25d):
 		return
-	var retangulo := get_viewport().get_visible_rect().grow(96.0)
+	var retangulo_base := get_viewport().get_visible_rect()
 	for registro in _jogadores_remotos_25d.values():
-		_atualizar_viewport_por_visibilidade(registro, retangulo)
+		_atualizar_viewport_por_visibilidade(registro, retangulo_base)
 	for registro in _criaturas_persistentes_25d.values():
-		_atualizar_viewport_por_visibilidade(registro, retangulo)
+		_atualizar_viewport_por_visibilidade(registro, retangulo_base)
 
 
-func _atualizar_viewport_por_visibilidade(registro: Dictionary, retangulo: Rect2) -> void:
+func _atualizar_viewport_por_visibilidade(registro: Dictionary, retangulo_base: Rect2) -> void:
 	var visual := registro.get("visual") as Node3D
 	var viewport := registro.get("viewport") as SubViewport
 	if not is_instance_valid(visual) or not is_instance_valid(viewport):
 		return
-	var visivel := not _camera_25d.is_position_behind(visual.global_position)
-	if visivel:
-		var ponto_tela := _camera_25d.unproject_position(visual.global_position)
-		visivel = retangulo.has_point(ponto_tela)
+	var atras_camera := _camera_25d.is_position_behind(visual.global_position)
+	var ponto_tela := Vector2.ZERO
+	if not atras_camera:
+		ponto_tela = _camera_25d.unproject_position(visual.global_position)
+	var atualmente_ativo := viewport.render_target_update_mode == SubViewport.UPDATE_ALWAYS
+	var visivel := _deve_atualizar_viewport_por_visibilidade(
+		ponto_tela, atras_camera, atualmente_ativo, retangulo_base
+	)
 	var modo := SubViewport.UPDATE_ALWAYS if visivel else SubViewport.UPDATE_DISABLED
 	if viewport.render_target_update_mode != modo:
 		viewport.render_target_update_mode = modo
+
+
+func _deve_atualizar_viewport_por_visibilidade(
+	ponto_tela: Vector2,
+	atras_camera: bool,
+	atualmente_ativo: bool,
+	retangulo_base: Rect2
+) -> bool:
+	# Histerese evita alternância de renderização quando a entidade oscila
+	# junto à borda: desligar exige sair de 144 px; reativar exige entrar em 96 px.
+	if atras_camera:
+		return false
+	var margem := 144.0 if atualmente_ativo else 96.0
+	return retangulo_base.grow(margem).has_point(ponto_tela)
 
 
 func _atualizar_vento_arvores() -> void:
