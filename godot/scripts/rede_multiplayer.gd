@@ -8851,6 +8851,7 @@ func _atualizar_ciclo_celeste_autoritativo() -> void:
 			anuncio["mundoId"] = SISTEMA_SALAS.ID_MUNDO_COMPARTILHADO
 			anuncio["escopo"] = "global"
 			rpc("_receber_anuncio_celeste", anuncio)
+			call_deferred("_persistir_pistas_anuncio_lunar", anuncio)
 	# Publica o relógio uma vez por segundo para que todos vejam o mesmo horário e céu.
 	var agora_ms := Time.get_ticks_msec()
 	if agora_ms - _ultimo_envio_relogio_ms >= 1000:
@@ -8968,6 +8969,14 @@ func registrar_evento_mundo(evento: Dictionary) -> Dictionary:
 @rpc("authority", "call_remote", "reliable")
 func _receber_eventos_mundo(eventos: Array) -> void:
 	eventos_mundo_atualizados.emit(eventos.duplicate(true))
+
+func _persistir_pistas_anuncio_lunar(anuncio: Dictionary) -> void:
+	var evento_id := str(anuncio.get("eventoId", "")).split("+", false)[0]
+	var chefe: Dictionary = SISTEMA_ECOLOGIA_LUNAR.obter_chefe_lunar(evento_id)
+	var pista: Dictionary = anuncio.get("pistaAmbiental", {}) if anuncio.get("pistaAmbiental", {}) is Dictionary else {}
+	if chefe.is_empty() or pista.is_empty():
+		return
+	await registrar_pista_chefe_lunar(str(chefe.get("id", "")), pista)
 
 func _carregar_descobertas_lunares_global() -> bool:
 	if _repositorio_mundo_remoto == null or not _repositorio_mundo_remoto.lease_ativa:
