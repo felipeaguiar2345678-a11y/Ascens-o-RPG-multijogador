@@ -1353,6 +1353,8 @@ static func _obter_ataque_especial_para_impacto(inimigo: Dictionary, historico: 
 				"parteAtaque":"asas",
 				"animacaoId":str(perfil_retorno.get("animacao", "rasante_aereo")),
 				"ataqueAereo":true,
+				"permiteQuebra":true,
+				"resistenciaQuebra":110,
 				"perfilImpacto":str(perfil_retorno.get("perfilImpacto", "mergulho_aereo"))
 			}
 		if comando_aereo == "mergulhar":
@@ -1399,7 +1401,7 @@ static func _obter_ataque_especial_para_impacto(inimigo: Dictionary, historico: 
 	var indice_ciclo := posmod(int(inimigo.get("indicePadraoAtaque", 0)), melhores.size())
 	var indice := melhores[indice_ciclo]
 	var padrao: Dictionary = validos[indice].duplicate(true)
-	var indice_ataque_mais_forte := -1
+	var id_ataque_mais_forte := ""
 	var maior_poder_ataque := -INF
 	for indice_poder in range(padroes.size()):
 		var candidato_poder: Variant = padroes[indice_poder]
@@ -1408,10 +1410,8 @@ static func _obter_ataque_especial_para_impacto(inimigo: Dictionary, historico: 
 		var poder_candidato := maxf(float(candidato_poder.get("danoMultiplicador", candidato_poder.get("multiplicadorDano", 1.0))), float(candidato_poder.get("multiplicador", 1.0)))
 		if poder_candidato > maior_poder_ataque:
 			maior_poder_ataque = poder_candidato
-			indice_ataque_mais_forte = indice_poder
-	var ataque_forte_vulneravel := false
-	if indice_ataque_mais_forte >= 0:
-		ataque_forte_vulneravel = str(padrao.get("id", "")) == str(padroes[indice_ataque_mais_forte].get("id", ""))
+			id_ataque_mais_forte = str(candidato_poder.get("id", ""))
+	var ataque_forte_vulneravel := not id_ataque_mais_forte.is_empty() and str(padrao.get("id", "")) == id_ataque_mais_forte
 	padrao["permiteQuebra"] = ataque_forte_vulneravel and bool(padrao.get("preparando", true))
 	inimigo["indicePadraoAtaque"] = indice_ciclo + 1
 	var escala_rank := {"E":0.85,"D":0.95,"C":1.0,"B":1.08,"A":1.18,"S":1.32,"SS":1.5,"SSS":1.75}
