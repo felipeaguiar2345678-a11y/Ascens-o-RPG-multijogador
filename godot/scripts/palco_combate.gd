@@ -2062,6 +2062,14 @@ static func obter_pose_membros_batalha(tempo: float, tempo_ataque: float, tempo_
 		perna_direita += 0.62
 		braco_esquerdo -= 0.38
 		braco_direito += 0.38
+	elif tipo == "defesa":
+		braco_esquerdo -= 0.48
+		braco_direito += 0.16
+	elif tipo == "impacto_lateral":
+		braco_esquerdo += 0.28
+		braco_direito -= 0.18
+		perna_esquerda += 0.12
+		perna_direita -= 0.08
 	var recuo := clampf(impacto, 0.0, 1.0) * (1.22 if tipo == "critico" else 0.82)
 	# No impacto, os cotovelos abrem para proteger o tronco; o crítico
 	# amplia a guarda e desloca o peso para trás de forma assimétrica.
@@ -2319,8 +2327,10 @@ func _desenhar_heroi(p: Vector2) -> void:
 	var pernas_id := str(equipamentos_visuais_jogador.get("pernas", ""))
 	if not pernas_id.is_empty():
 		var cor_pernas := _cor_equipamento_batalha(pernas_id)
-		var rigidez_esquerda := obter_resposta_armadura_rigida_batalha(_tempo, _impacto if _lado_efeito == "heroi" else 0.0, "greva")
-		var rigidez_direita := obter_resposta_armadura_rigida_batalha(_tempo + 0.16, _impacto if _lado_efeito == "heroi" else 0.0, "greva")
+		var impacto_greva := _impacto if _lado_efeito == "heroi" else 0.0
+		var evento_greva := _tipo_efeito if _lado_efeito == "heroi" else "neutro"
+		var rigidez_esquerda := obter_resposta_armadura_rigida_batalha(_tempo, impacto_greva, "greva", evento_greva, familia_arma)
+		var rigidez_direita := obter_resposta_armadura_rigida_batalha(_tempo + 0.16, impacto_greva, "greva", evento_greva, familia_arma)
 		_desenhar_caneleira_articulada(self, geometria_perna_esquerda, cor_pernas, 4.8, rigidez_esquerda)
 		_desenhar_caneleira_articulada(self, geometria_perna_direita, cor_pernas.darkened(0.08), 4.8, rigidez_direita)
 	var pes_id := str(equipamentos_visuais_jogador.get("pes", ""))
@@ -2463,12 +2473,16 @@ func _desenhar_heroi(p: Vector2) -> void:
 			draw_line(Vector2(-6, -7), Vector2(6, -7), Color("#d4dce1"), 1.5)
 			draw_line(Vector2(0, -10), Vector2(0, 8), Color("#c2cbd1"), 1.2)
 			var impacto_placa := _impacto if _lado_efeito == "heroi" else 0.0
-			var placa_esquerda := obter_resposta_armadura_rigida_batalha(_tempo, impacto_placa, "ombro")
-			var placa_direita := obter_resposta_armadura_rigida_batalha(_tempo + 0.12, impacto_placa, "ombro")
+			var impacto_placa := _impacto if _lado_efeito == "heroi" else 0.0
+			var evento_placa := _tipo_efeito if _lado_efeito == "heroi" else "neutro"
+			var placa_esquerda := obter_resposta_armadura_rigida_batalha(_tempo, impacto_placa, "ombro", evento_placa, familia_arma)
+			var placa_direita := obter_resposta_armadura_rigida_batalha(_tempo + 0.12, impacto_placa, "ombro", evento_placa, familia_arma)
 			var deslocamento_placa_esquerda: Vector2 = placa_esquerda.get("deslocamento", Vector2.ZERO)
 			var deslocamento_placa_direita: Vector2 = placa_direita.get("deslocamento", Vector2.ZERO)
-			_desenhar_placa_rigida(self, Vector2(-8.5, -8.5) + deslocamento_placa_esquerda, Vector2(6.0, 4.0), cor_torso.lightened(0.24), float(placa_esquerda.get("angulo", 0.0)))
-			_desenhar_placa_rigida(self, Vector2(8.5, -8.5) + deslocamento_placa_direita, Vector2(6.0, 4.0), cor_torso.lightened(0.12), float(placa_direita.get("angulo", 0.0)))
+			var angulo_ombro_esquerdo := angulo_braco_esquerdo * 0.34 + float(placa_esquerda.get("angulo", 0.0))
+			var angulo_ombro_direito := angulo_braco_direito * 0.34 + float(placa_direita.get("angulo", 0.0))
+			_desenhar_placa_rigida(self, raiz_braco_esquerdo + Vector2(0, -0.8) + deslocamento_placa_esquerda, Vector2(6.0, 4.0), cor_torso.lightened(0.24), angulo_ombro_esquerdo)
+			_desenhar_placa_rigida(self, raiz_braco_direito + Vector2(0, -0.8) + deslocamento_placa_direita, Vector2(6.0, 4.0), cor_torso.lightened(0.12), angulo_ombro_direito)
 		elif "malha" in torso_id:
 			for y in range(-7, 7, 3):
 				draw_line(Vector2(-5, y), Vector2(5, y), Color("#b0bac1", 0.72), 1.0)
@@ -2518,10 +2532,12 @@ func _desenhar_heroi(p: Vector2) -> void:
 	var secundaria_id := str(equipamentos_visuais_jogador.get("mao_secundaria", ""))
 	if secundaria_id.begins_with("escudo_"):
 		var cor_escudo := _cor_equipamento_batalha(secundaria_id)
-		var rigidez_escudo := obter_resposta_escudo_batalha(_tempo, _tempo_arma_normal, _impacto if _lado_efeito == "heroi" else 0.0, 2.0)
-		var deslocamento_escudo: Vector2 = rigidez_escudo.get("deslocamento", Vector2.ZERO)
-		var centro_escudo := Vector2(-13, 3) + deslocamento_escudo
-		var transformacao_escudo := Transform2D(float(rigidez_escudo.get("angulo", 0.0)), centro_escudo)
+		var impacto_escudo := _impacto if _lado_efeito == "heroi" else 0.0
+		var evento_escudo := _tipo_efeito if _lado_efeito == "heroi" else "neutro"
+		var rigidez_escudo := obter_resposta_escudo_batalha(_tempo, _tempo_arma_normal, impacto_escudo, 2.0, evento_escudo, familia_arma)
+		var ancora_escudo := obter_ancora_escudo_batalha(geometria_braco_esquerdo, angulo_braco_esquerdo, rigidez_escudo)
+		var centro_escudo: Vector2 = ancora_escudo.get("posicao", Vector2(-13, 3))
+		var transformacao_escudo := Transform2D(float(ancora_escudo.get("rotacao", 0.0)), centro_escudo)
 		var contorno_escudo := PackedVector2Array([Vector2(-4,-8),Vector2(3,-11),Vector2(6,-6),Vector2(5,8),Vector2(0,12),Vector2(-5,6)])
 		var pontos_escudo := PackedVector2Array()
 		for ponto in contorno_escudo:
@@ -2596,18 +2612,30 @@ class FragmentoAnatomicoVisual extends Node2D:
 		draw_circle(Vector2(-5, -1), 1.2, Color("#d58b78", 0.85))
 
 
-static func obter_resposta_escudo_batalha(tempo: float, tempo_ataque: float, impacto: float, massa: float = 1.8) -> Dictionary:
-	# Escudo rígido: pequena rotação, guarda firme e recuo curto ao absorver impacto.
-	var movimento := obter_trajetoria_arma_visual(tempo_ataque, "espada")
+static func obter_resposta_escudo_batalha(tempo: float, tempo_ataque: float, impacto: float, massa: float = 1.8, tipo_acao: String = "neutro", familia_arma: String = "espada") -> Dictionary:
+	# Bloqueio trava o antebraço; impacto lateral torce a borda; golpes pesados
+	# transferem mais impulso sem transformar a peça rígida em tecido.
+	var movimento := obter_trajetoria_arma_visual(tempo_ataque, familia_arma)
 	var peso := clampf(massa, 1.0, 3.0)
 	var intensidade := float(movimento.get("intensidade", 0.0))
 	var recuo := clampf(impacto, 0.0, 1.0)
+	var bloqueio := 1.0 if tipo_acao == "defesa" else 0.0
+	var lateral := 1.0 if tipo_acao == "impacto_lateral" else 0.0
+	var peso_golpe := 1.25 if familia_arma in ["bisento", "machado", "kanabo"] else 1.0
 	var oscilacao := sin(tempo * 2.1) * 0.006 / peso
-	var angulo := clampf(-intensidade * 0.035 / peso + recuo * 0.075 + oscilacao, -0.12, 0.12)
-	var deslocamento := Vector2(-intensidade * 0.32 / peso, recuo * 1.15 / peso)
-	return {"angulo":angulo,"deslocamento":deslocamento,"travamento":clampf(1.0 - recuo * 0.18,0.72,1.0),"fase":str(movimento.get("fase","repouso")),"massa":peso}
+	var angulo := clampf(-intensidade * 0.035 / peso + recuo * (0.075 + lateral * 0.055) * peso_golpe + oscilacao - bloqueio * 0.025, -0.16, 0.16)
+	var deslocamento := Vector2(-intensidade * 0.32 / peso - lateral * recuo * 0.7, recuo * (1.15 + lateral * 0.8) / peso - bloqueio * 0.35)
+	var travamento := clampf(1.0 - recuo * 0.18 * peso_golpe + bloqueio * 0.16, 0.72, 1.0)
+	return {"angulo":angulo,"deslocamento":deslocamento,"travamento":travamento,"fase":str(movimento.get("fase","repouso")),"massa":peso,"bloqueio":bloqueio > 0.0,"impactoLateral":lateral > 0.0,"transferencia":recuo * peso_golpe}
 
-static func obter_resposta_armadura_rigida_batalha(tempo: float, impacto: float, tipo_peca: String = "placa") -> Dictionary:
+static func obter_ancora_escudo_batalha(geometria_braco: Dictionary, angulo_braco: float, resposta: Dictionary = {}) -> Dictionary:
+	# O centro do escudo parte da extremidade real do antebraço.
+	var mao: Vector2 = geometria_braco.get("extremidade", Vector2.ZERO)
+	var direcao := Vector2(-1.0, 0.0).rotated(angulo_braco)
+	var deslocamento: Vector2 = resposta.get("deslocamento", Vector2.ZERO)
+	return {"posicao":mao + direcao * 2.2 + deslocamento,"rotacao":angulo_braco + float(resposta.get("angulo", 0.0)),"mao":mao}
+
+static func obter_resposta_armadura_rigida_batalha(tempo: float, impacto: float, tipo_peca: String = "placa", tipo_evento: String = "neutro", familia_arma: String = "espada") -> Dictionary:
 	# Metal e couro reforçado não ondulam: só vibração mínima e folga de correias.
 	var massa := 1.0
 	var amplitude := 0.012
@@ -2622,10 +2650,13 @@ static func obter_resposta_armadura_rigida_batalha(tempo: float, impacto: float,
 			massa = 2.2
 			amplitude = 0.004
 	var forca := clampf(impacto, 0.0, 1.0)
+	var lateral := 1.0 if tipo_evento == "impacto_lateral" else 0.0
+	var bloqueio := 1.0 if tipo_evento == "defesa" else 0.0
+	var multiplicador_golpe := 1.3 if familia_arma in ["bisento", "machado", "kanabo"] else 1.0
 	var vibracao := sin(tempo * (8.0 / massa)) * amplitude
-	var angulo := clampf(vibracao + forca * 0.018 / massa, -0.035, 0.035)
-	var deslocamento := Vector2(sin(tempo * 5.0 / massa) * amplitude * 0.35, forca * 0.22 / massa)
-	return {"angulo":angulo,"deslocamento":deslocamento,"compressao":1.0 - forca * 0.012 / massa,"massa":massa}
+	var angulo := clampf(vibracao + forca * (0.018 + lateral * 0.025) * multiplicador_golpe / massa - bloqueio * 0.006, -0.045, 0.045)
+	var deslocamento := Vector2(sin(tempo * 5.0 / massa) * amplitude * 0.35 + lateral * forca * 0.12, forca * (0.22 + lateral * 0.16) / massa)
+	return {"angulo":angulo,"deslocamento":deslocamento,"compressao":1.0 - forca * 0.012 / massa,"massa":massa,"impactoLateral":lateral > 0.0,"bloqueio":bloqueio > 0.0}
 
 static func obter_trajetoria_arma_secundaria_batalha(tempo: float, familia_arma: String, arma_id: String = "") -> Dictionary:
 	# A arma de apoio tem atraso e arco próprios; armas leves respondem mais rápido.
