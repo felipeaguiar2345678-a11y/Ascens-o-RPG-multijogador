@@ -35,8 +35,8 @@ func _validar_mecanicas_independentes() -> void:
 func _validar_catalogo_e_respawn() -> void:
 	var contexto := LUNAR.criar_contexto_lunar("noite", {"eventos":["lua_cheia"]}, 12)
 	var criaturas: Array = LUNAR.listar_criaturas_lunares("floresta_arcana", "bosque", contexto)
-	if criaturas.size() != 3:
-		_falhar("Catálogo da Lua Cheia deve retornar duas espécies e um chefe.")
+	if criaturas.size() != 4:
+		_falhar("Catálogo da Lua Cheia deve retornar três espécies e um chefe.")
 		return
 	for criatura in criaturas:
 		if not criatura.has("ecologiaLunar") or not bool(criatura.get("exclusivaNoturna", false)):
@@ -90,6 +90,9 @@ func _validar_populacao_lunar() -> void:
 
 func _validar_sorteio_por_noite() -> void:
 	var soma := 0.0
+	if not is_equal_approx(LUNAR.probabilidade_noite("eclipse"), 0.30):
+		_falhar("A chance do Eclipse deve ser 0,30% por noite.")
+		return
 	for evento_id in LUNAR.CHANCES_POR_NOITE:
 		var chance := LUNAR.probabilidade_noite(str(evento_id))
 		if chance <= 0.0 or chance > 100.0:
