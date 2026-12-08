@@ -60,36 +60,15 @@ func _executar() -> void:
 	await process_frame
 	await process_frame
 
-	if mapa.get_node_or_null("Mar_Eterno") == null:
-		_falhar("O oceano precisa contornar naturalmente a região inicial.")
+	# Esta suíte valida exclusivamente a etapa terrestre. O oceano e a serpente
+	# não devem ser instanciados antes de concluir o mapa principal.
+	if mapa.get_node_or_null("Mar_Eterno") != null:
+		_falhar("O oceano deve permanecer fora da cena durante a finalização terrestre.")
+		return
+	if mapa.get_node_or_null("Jormungandr_Oceano_25D") != null:
+		_falhar("A Jormungandr será integrada somente depois da etapa marítima.")
 		return
 
-	var serpente := mapa.get_node_or_null("Jormungandr_Oceano_25D")
-	if serpente == null:
-		_falhar("A Jormungandr precisa estar integrada ao panorama marítimo 2.5D.")
-		return
-	for nome_serpente in ["Corpo_Colossal_Anel_Oceanico", "Pescoco_Emergindo_Do_Oceano", "Cabeca_Jormungandr", "Arena_Mundial_Ancorada_A_Cabeca"]:
-		if serpente.find_child(nome_serpente, true, false) == null:
-			_falhar("Falta uma parte essencial da serpente/arena: " + nome_serpente)
-			return
-	if not serpente.has_method("obter_posicao_arena_mundo"):
-		_falhar("A arena precisa expor sua coordenada mundial para integração com o chefe.")
-		return
-	var posicao_arena: Vector2 = serpente.call("obter_posicao_arena_mundo")
-	if not GEOMETRIA.posicao_no_mar_navegavel_mini_versao(posicao_arena):
-		_falhar("A arena da cabeça precisa estar ancorada no oceano navegável.")
-		return
-	if not GEOMETRIA.dentro_do_limite_circular(posicao_arena):
-		_falhar("A arena da cabeça não pode ultrapassar o limite do primeiro mundo.")
-		return
-	var fila: Array[Node] = [serpente]
-	while not fila.is_empty():
-		var atual: Node = fila.pop_back()
-		if atual is CollisionObject3D:
-			_falhar("O corpo visual da serpente não pode bloquear a navegação marítima.")
-			return
-		for filho in atual.get_children():
-			fila.append(filho)
 	var istmo := mapa.get_node_or_null("Istmo_Natural_Floresta_Aurelia") as MeshInstance3D
 	if istmo == null or istmo.mesh == null or istmo.mesh.get_surface_count() == 0:
 		_falhar("A conexão terrestre contínua entre floresta e Aurélia está ausente.")
