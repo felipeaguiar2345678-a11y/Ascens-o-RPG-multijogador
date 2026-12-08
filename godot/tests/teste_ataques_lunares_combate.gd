@@ -113,6 +113,12 @@ func _validar_identidade_tatica_por_fenomeno() -> void:
 			_falhar("Chefe lunar sem padrões táticos: "+evento_id)
 			return
 		var padrao: Dictionary = padroes[0]
+		if int(padrao.get("turnosCarga", 0)) < (3 if evento_id == "eclipse" else 2):
+			_falhar("Chefe lunar não recebeu uma janela de ruptura prolongada: "+evento_id)
+			return
+		if int(padrao.get("resistenciaQuebra", 0)) <= 0:
+			_falhar("Chefe lunar sem resistência configurada para a barra de ruptura: "+evento_id)
+			return
 		if str(padrao.get("perfilTatico","")) != str(perfis_esperados[evento_id][0]):
 			_falhar("Perfil tático incorreto para "+evento_id)
 			return
