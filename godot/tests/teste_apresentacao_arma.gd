@@ -158,6 +158,9 @@ func _executar() -> void:
 	arma.configurar("yoru", "frente")
 	arma.definir_durabilidade(20)
 	var material_desgaste := arma.sprite_arma.material as ShaderMaterial
+	if material_desgaste == null or int(material_desgaste.get_shader_parameter("perfil_dano_especial")) != 2:
+		_falhar("A Yoru não recebeu sua assinatura de desgaste sombrio.")
+		return
 	if material_desgaste == null or not is_equal_approx(float(material_desgaste.get_shader_parameter("desgaste")), 0.8):
 		_falhar("A arte da arma especial não refletiu riscos e desgaste conforme a durabilidade.")
 		return
@@ -165,7 +168,15 @@ func _executar() -> void:
 	if not is_equal_approx(float((arma.sprite_arma.material as ShaderMaterial).get_shader_parameter("desgaste")), 0.0):
 		_falhar("A arma reparada continuou exibindo deterioração.")
 		return
-	print("TESTE APRESENTAÇÃO DE ARMAS: catálogo, miniatura, orientação, desgaste visual e ausência de placeholder aprovados.")
+	arma.configurar("enma", "frente")
+	if int((arma.sprite_arma.material as ShaderMaterial).get_shader_parameter("perfil_dano_especial")) != 1:
+		_falhar("A Enma não recebeu suas fissuras de energia próprias.")
+		return
+	arma.configurar("bisento_gura_gura", "frente")
+	if int((arma.sprite_arma.material as ShaderMaterial).get_shader_parameter("perfil_dano_especial")) != 3:
+		_falhar("A Bisento não recebeu suas fissuras de impacto próprias.")
+		return
+	print("TESTE APRESENTAÇÃO DE ARMAS: catálogo, miniatura, orientação, desgaste visual individual, assinaturas especiais e ausência de placeholder aprovados.")
 	quit(0)
 
 func _falhar(mensagem: String) -> void:
