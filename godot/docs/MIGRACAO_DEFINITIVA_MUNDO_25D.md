@@ -129,3 +129,26 @@ Somente depois das etapas anteriores:
 ## Próxima fatia técnica
 
 A próxima implementação deve ser a fundação de movimento 3D autoritativo e a conversão de coordenadas de rede. Antes de conectar o controle ao novo ator, mapear todas as chamadas de `enviar_posicao_jogador`, recebimento de snapshots, validação de movimento e teleporte. Essa fatia deve incluir testes próprios e não deve simplesmente fazer o `CharacterBody2D` continuar andando fora da tela.
+
+
+## Registro de implementação — primeira fatia do controlador 3D
+
+Foi criado `godot/scripts/jogador_exploracao_25d.gd` como controlador físico isolado, sem substituir ainda o personagem conectado ao servidor.
+
+O novo controlador:
+- estende `CharacterBody3D` e usa `move_and_slide()` para deslocamento físico no plano X/Z;
+- cria uma cápsula física no próprio corpo;
+- usa camada 1 para o personagem e máscara 2 para consultar o piso regional;
+- recebe direção virtual `Vector2`, compatível com a forma de entrada usada pelo joystick atual;
+- converte a velocidade de referência de pixels por segundo para unidades 3D usando a escala configurada;
+- converte a posição persistida `Vector2` para a posição local/global 3D e oferece a conversão inversa;
+- aceita atualização da altura do terreno sem alterar as coordenadas persistidas X/Y;
+- permite bloquear o controle sem destruir o estado físico.
+
+Foi criado `godot/tests/teste_controlador_movimento_25d.gd` para verificar o tipo físico, cápsula, camadas de colisão, conversão de coordenadas, velocidade, deslocamento no plano, bloqueio de controle e atualização de altura.
+
+### Limite deliberado desta fatia
+
+O novo controlador ainda não foi conectado à cena principal nem à RPC de movimento. O servidor continua recebendo `Vector2`, validando a velocidade e os obstáculos pela geometria autoritativa existente. Não seria seguro enviar coordenadas 3D ao protocolo atual sem migrar também as validações, teletransportes, snapshots e estados de interior.
+
+O teste foi adicionado à suíte automática do workflow, mas o resultado do GitHub Actions ainda precisa ser consultado após o commit. Portanto, esta implementação está registrada como código criado, não como teste aprovado nem como substituição de produção.
