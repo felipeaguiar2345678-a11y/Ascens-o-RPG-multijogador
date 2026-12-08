@@ -186,14 +186,10 @@ static func criar_estado(criatura: Dictionary, participantes: Array) -> Dictiona
 		})
 	if membros.size() < 2:
 		return {}
-	for campo_combate in ["padroesAtaque", "tipoCorpo", "porte", "elemento", "chefeMundial", "eventoCelesteExclusivo", "faseLunarChefe", "indicePadraoAtaque", "turnoAtaqueEspecial", "contadorQuedasQuebra", "resistenciaAoImpacto"]:
-		if criatura.has(campo_combate):
-			var valor_combate: Variant = criatura[campo_combate]
-			estado["criatura"][campo_combate] = valor_combate.duplicate(true) if valor_combate is Dictionary or valor_combate is Array else valor_combate
 	var primeiro := _proximo_vivo(membros, -1)
 	if primeiro < 0:
 		return {}
-	return {
+	var resultado := {
 		"status": EM_ANDAMENTO,
 		"supremaEventoId": "",
 		"criatura": {
@@ -219,6 +215,12 @@ static func criar_estado(criatura: Dictionary, participantes: Array) -> Dictiona
 		"rodada": 1,
 		"historico": ["A equipe encontrou %s." % str(criatura.get("nome", "uma criatura"))]
 	}
+
+	for campo_combate in ["padroesAtaque", "tipoCorpo", "porte", "elemento", "chefeMundial", "eventoCelesteExclusivo", "faseLunarChefe", "indicePadraoAtaque", "turnoAtaqueEspecial", "contadorQuedasQuebra", "resistenciaAoImpacto"]:
+		if criatura.has(campo_combate):
+			var valor_combate: Variant = criatura[campo_combate]
+			resultado["criatura"][campo_combate] = valor_combate.duplicate(true) if valor_combate is Dictionary or valor_combate is Array else valor_combate
+	return resultado
 
 
 ## Cria encontro cooperativo contra até dez indivíduos reais.
