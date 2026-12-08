@@ -885,6 +885,101 @@ func equipar_item(uid: String, item_id: String) -> Dictionary:
 		return {"ok":false,"erro":"Não foi possível salvar o equipamento."}
 	return {"ok":true,"equipamentos":resultado["equipamentos"]}
 
+## Grava desgaste recebido do estado de combate validado pelo servidor.
+## O cliente nunca pode aumentar durabilidade por esta operação.
+func registrar_durabilidade_combate(uid: String, durabilidades_recebidas: Dictionary) -> Dictionary:
+	if not _uid_valido(uid) or durabilidades_recebidas.size() > Durabilidade.SLOTS_DURAVEIS.size():
+		return {"ok":false,"erro":"Registro de desgaste inválido."}
+	var perfil := carregar_ou_criar(uid)
+	if perfil.is_empty() or not bool(perfil.get("personagemCriado", false)):
+		return {"ok":false,"erro":"Personagem não encontrado."}
+	var equipamentos: Dictionary = perfil.get("equipamentos", {})
+	var atuais := Durabilidade.normalizar(perfil.get("durabilidadeEquipamentos", {}), equipamentos)
+	for slot in durabilidades_recebidas:
+		if not Durabilidade.SLOTS_DURAVEIS.has(str(slot)) or not equipamentos.has(slot):
+			return {"ok":false,"erro":"O combate tentou alterar um espaço inválido."}
+		var recebido: Variant = durabilidades_recebidas[slot]
+		if not (recebido is Dictionary):
+			return {"ok":false,"erro":"Registro de durabilidade malformado."}
+		var item_id := str(equipamentos.get(slot, ""))
+		var anterior: Dictionary = atuais.get(slot, {})
+		var valor_novo := int(recebido.get("atual", -1))
+		if item_id.is_empty() or str(recebido.get("itemId", "")) != item_id or valor_novo < 0 or valor_novo > int(anterior.get("atual", 100)):
+			return {"ok":false,"erro":"Desgaste não corresponde ao item equipado ou tentou reparar sem ferreiro."}
+		atuais[slot]["atual"] = valor_novo
+	perfil["durabilidadeEquipamentos"] = atuais
+	if not salvar(uid, perfil):
+		return {"ok":false,"erro":"Não foi possível persistir o desgaste do combate."}
+	return {"ok":true,"durabilidadeEquipamentos":atuais.duplicate(true),"perfil":perfil.duplicate(true)}
+
+## O ferreiro repara um item equipado cobrando moedas oficiais em Bronzhar.
+func reparar_equipamento(uid: String, slot: String) -> Dictionary:
+	if not _uid_valido(uid) or not Durabilidade.SLOTS_DURAVEIS.has(slot):
+		return {"ok":false,"erro":"Espaço de reparo inválido."}
+	var perfil := carregar_ou_criar(uid)
+	if perfil.is_empty() or not bool(perfil.get("personagemCriado", false)):
+		return {"ok":false,"erro":"Personagem não encontrado."}
+	var equipamentos: Dictionary = perfil.get("equipamentos", {})
+	var item_id := str(equipamentos.get(slot, ""))
+	var item := SistemaEquipamentos.obter(item_id)
+	if item_id.is_empty() or item.is_empty():
+		return {"ok":false,"erro":"Não há equipamento nesse espaço."}
+	var durabilidades := Durabilidade.normalizar(perfil.get("durabilidadeEquipamentos", {}), equipamentos)
+	var estado := Durabilidade.obter_estado(durabilidades, slot, item_id)
+	var custo := Durabilidade.calcular_custo_reparo(item, int(estado.get("atual", 100)))
+	if custo <= 0:
+		return {"ok":true,"reparado":false,"custoBronze":0,"durabilidadeEquipamentos":durabilidades}
+	var saldo := SistemaMoedas.normalizar(perfil.get("moedas", {}))
+	if SistemaMoedas.valor_total_em_bronze(saldo) < custo:
+		return {"ok":false,"erro":"Moedas insuficientes para reparar este equipamento.","custoBronze":custo}
+	var novo_saldo := _deduzir_valor_moedas(saldo, custo)
+	if novo_saldo.is_empty():
+		return {"ok":false,"erro":"Não foi possível calcular o pagamento do reparo."}
+	var reparo := Durabilidade.reparar_item(durabilidades, slot, item_id)
+	perfil["moedas"] = novo_saldo
+	perfil["durabilidadeEquipamentos"] = reparo["registros"]
+	if not salvar(uid, perfil):
+		return {"ok":false,"erro":"O reparo não foi confirmado; nenhuma moeda deve ser considerada gasta."}
+	return {"ok":true,"reparado":true,"itemId":item_id,"custoBronze":custo,"moedas":novo_saldo,"durabilidadeEquipamentos":reparo["registros"],"perfil":perfil.duplicate(true)}
+
+## Repara todos os itens equipados em uma única transação de moedas + perfil.
+func reparar_todos_equipamentos(uid: String) -> Dictionary:
+	if not _uid_valido(uid):
+		return {"ok":false,"erro":"Conta inválida."}
+	var perfil := carregar_ou_criar(uid)
+	if perfil.is_empty() or not bool(perfil.get("personagemCriado", false)):
+		return {"ok":false,"erro":"Personagem não encontrado."}
+	var equipamentos: Dictionary = perfil.get("equipamentos", {})
+	var durabilidades := Durabilidade.normalizar(perfil.get("durabilidadeEquipamentos", {}), equipamentos)
+	var total := 0
+	var reparados: Array[String] = []
+	var atualizado := durabilidades.duplicate(true)
+	for slot in Durabilidade.SLOTS_DURAVEIS:
+		var item_id := str(equipamentos.get(slot, ""))
+		if item_id.is_empty():
+			continue
+		var item := SistemaEquipamentos.obter(item_id)
+		var estado := Durabilidade.obter_estado(atualizado, slot, item_id)
+		var custo := Durabilidade.calcular_custo_reparo(item, int(estado.get("atual", 100)))
+		if custo > 0:
+			total += custo
+			var reparo := Durabilidade.reparar_item(atualizado, slot, item_id)
+			atualizado = reparo["registros"]
+			reparados.append(slot)
+	if total <= 0:
+		return {"ok":true,"reparados":[],"custoBronze":0,"durabilidadeEquipamentos":atualizado}
+	var saldo := SistemaMoedas.normalizar(perfil.get("moedas", {}))
+	if SistemaMoedas.valor_total_em_bronze(saldo) < total:
+		return {"ok":false,"erro":"Moedas insuficientes para reparar todo o equipamento.","custoBronze":total}
+	var novo_saldo := _deduzir_valor_moedas(saldo, total)
+	if novo_saldo.is_empty():
+		return {"ok":false,"erro":"Não foi possível calcular o pagamento do reparo completo."}
+	perfil["moedas"] = novo_saldo
+	perfil["durabilidadeEquipamentos"] = atualizado
+	if not salvar(uid, perfil):
+		return {"ok":false,"erro":"O reparo completo não foi confirmado."}
+	return {"ok":true,"reparados":reparados,"custoBronze":total,"moedas":novo_saldo,"durabilidadeEquipamentos":atualizado,"perfil":perfil.duplicate(true)}
+
 func desequipar_slot(uid: String, slot: String) -> Dictionary:
 	if not _uid_valido(uid):
 		return {"ok":false,"erro":"Conta inválida."}
