@@ -235,7 +235,6 @@ func reagir_a_quebra(configuracao: Dictionary) -> bool:
 	_duracao_quebra_visual = clampf(float(configuracao.get("duracao", 2.4)), 1.6, 3.6)
 	_tempo_quebra_visual = _duracao_quebra_visual
 	_direcao_quebra_visual = -1.0 if float(configuracao.get("direcao", 1.0)) < 0.0 else 1.0
-	_estado_voo_visual = "atordoado"
 	_estilo_queda_visual = "debatendo_chao"
 	_altitude_voo_visual = 0.0
 	queue_redraw()
