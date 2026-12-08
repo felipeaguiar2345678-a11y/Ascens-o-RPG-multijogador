@@ -987,7 +987,9 @@ func atualizar_criatura_persistente_2d(id_criatura: String) -> bool:
 	if not is_instance_valid(origem) or not is_instance_valid(proxy):
 		return false
 	var propriedades_visuais: Array = registro.get("propriedades_visuais", [])
-	if propriedades_visuais.is_empty():
+	# Uma lista vazia também é um resultado válido: atores sem propriedades
+	# visuais próprias não devem reconstruir property_list a cada ciclo de 100 ms.
+	if not registro.has("propriedades_visuais"):
 		propriedades_visuais = _obter_propriedades_visuais_compativeis(origem, proxy)
 		registro["propriedades_visuais"] = propriedades_visuais
 	_sincronizar_dados_visuais_criatura(origem, proxy, propriedades_visuais)
