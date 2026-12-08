@@ -43,12 +43,12 @@ func _process(_delta: float) -> void:
 	# inválidas mesmo nesse período, antes de tentar registrar os atores.
 	for id_remoto in _jogadores_remotos_pendentes.keys():
 		var registro: Dictionary = _jogadores_remotos_pendentes[id_remoto]
-		var origem := registro.get("origem") as Node2D
-		if not is_instance_valid(origem):
+		var origem_bruta: Variant = registro.get("origem")
+		if not is_instance_valid(origem_bruta) or not (origem_bruta is Node2D):
 			_jogadores_remotos_pendentes.erase(id_remoto)
 	for id_criatura in _criaturas_persistentes_pendentes.keys():
-		var origem_criatura := _criaturas_persistentes_pendentes[id_criatura] as Node2D
-		if not is_instance_valid(origem_criatura):
+		var origem_criatura_bruta: Variant = _criaturas_persistentes_pendentes[id_criatura]
+		if not is_instance_valid(origem_criatura_bruta) or not (origem_criatura_bruta is Node2D):
 			_criaturas_persistentes_pendentes.erase(id_criatura)
 
 
@@ -81,13 +81,17 @@ func _criar_piloto() -> bool:
 			push_error("Não foi possível conectar o personagem autoritativo à apresentação 2.5D.")
 	for id in _jogadores_remotos_pendentes.keys():
 		var registro: Dictionary = _jogadores_remotos_pendentes[id]
-		var origem := registro.get("origem") as Node2D
-		if is_instance_valid(origem):
-			piloto.call("registrar_jogador_remoto_2d", str(id), origem, registro.get("perfil", {}))
+		var origem_bruta: Variant = registro.get("origem")
+		if is_instance_valid(origem_bruta) and origem_bruta is Node2D:
+			piloto.call("registrar_jogador_remoto_2d", str(id), origem_bruta, registro.get("perfil", {}))
+		else:
+			_jogadores_remotos_pendentes.erase(id)
 	for id in _criaturas_persistentes_pendentes.keys():
-		var origem := _criaturas_persistentes_pendentes[id] as Node2D
-		if is_instance_valid(origem):
-			piloto.call("registrar_criatura_persistente_2d", str(id), origem)
+		var origem_bruta: Variant = _criaturas_persistentes_pendentes[id]
+		if is_instance_valid(origem_bruta) and origem_bruta is Node2D:
+			piloto.call("registrar_criatura_persistente_2d", str(id), origem_bruta)
+		else:
+			_criaturas_persistentes_pendentes.erase(id)
 	return true
 
 func conectar_ator_jogador_2d(ator: Node2D) -> bool:
