@@ -484,7 +484,7 @@ const PALAVRAS_CHAVE := {
 	"armadura_viva": "armadura_viva", "armadura viva": "armadura_viva", "armadura animada": "armadura_viva",
 	"umbral": "umbral", "sombra_viva": "umbral", "sombrio": "umbral",
 	"oni": "oni", "ogro_ancestral": "oni",
-	"construto_arcano": "construto_arcano", "golem_runico": "construto_arcano",
+	"construto_arcano": "construto_arcano", "construto arcano": "construto_arcano", "golem_runico": "construto_arcano", "golem runico": "construto_arcano",
 	"relicario": "relicario_vivo", "santuario_vivo": "relicario_vivo",
 	"mecanico_organico": "mecanico_organico", "bio mecanico": "mecanico_organico",
 	"colmeia": "colmeia", "rainha_da_colonia": "colmeia",
