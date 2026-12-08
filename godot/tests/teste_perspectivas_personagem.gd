@@ -336,6 +336,38 @@ func _executar() -> void:
 		_falhar("A inércia de um acessório ultrapassou o limite visual seguro.")
 		return
 
+	# Escudos, placas rígidas e arma secundária têm respostas próprias,
+	# diferentes da inércia flexível de cabelo/capa/acessórios.
+	var escudo_neutro := PALCO_COMBATE.obter_resposta_escudo_batalha(1.0, 99.0, 0.0, 2.0)
+	var escudo_impacto := PALCO_COMBATE.obter_resposta_escudo_batalha(1.0, 99.0, 0.9, 2.0)
+	var escudo_leve := PALCO_COMBATE.obter_resposta_escudo_batalha(1.0, 0.19, 0.0, 1.0)
+	var escudo_pesado := PALCO_COMBATE.obter_resposta_escudo_batalha(1.0, 0.19, 0.0, 3.0)
+	if escudo_neutro == escudo_impacto or escudo_leve == escudo_pesado:
+		_falhar("O escudo não distingue absorção de impacto e massa.")
+		return
+	if absf(float(escudo_impacto.get("angulo", 0.0))) > 0.12 or float(escudo_impacto.get("travamento", 0.0)) < 0.72:
+		_falhar("O escudo perde a linha de guarda ou gira como tecido.")
+		return
+	var placa_ombro := PALCO_COMBATE.obter_resposta_armadura_rigida_batalha(1.0, 0.8, "ombro")
+	var placa_peitoral := PALCO_COMBATE.obter_resposta_armadura_rigida_batalha(1.0, 0.8, "peitoral")
+	var placa_greva := PALCO_COMBATE.obter_resposta_armadura_rigida_batalha(1.0, 0.8, "greva")
+	if placa_ombro == placa_peitoral or placa_greva == placa_peitoral:
+		_falhar("Ombreiras, peitoral e grevas não preservam massas próprias.")
+		return
+	for placa in [placa_ombro, placa_peitoral, placa_greva]:
+		if absf(float(placa.get("angulo", 1.0))) > 0.035 or Vector2(placa.get("deslocamento", Vector2.ZERO)).length() > 0.3:
+			_falhar("Uma peça rígida de armadura está oscilando além da folga física permitida.")
+			return
+	var arma_secundaria_leve := PALCO_COMBATE.obter_trajetoria_arma_secundaria_batalha(0.19, "adaga", "adagas_galho")
+	var arma_secundaria_pesada := PALCO_COMBATE.obter_trajetoria_arma_secundaria_batalha(0.19, "bisento", "murakumogiri")
+	var arma_principal := PALCO_COMBATE.obter_trajetoria_arma_visual(0.19, "espada")
+	if arma_secundaria_leve == arma_secundaria_pesada or arma_secundaria_leve == arma_principal:
+		_falhar("A arma secundária está copiando o arco principal ou ignorando sua própria massa.")
+		return
+	if float(arma_secundaria_pesada.get("massa", 0.0)) <= float(arma_secundaria_leve.get("massa", 0.0)):
+		_falhar("A arma secundária pesada não apresenta atraso/inércia maior que a leve.")
+		return
+
 	# A lâmina deve descrever um arco com atraso de massa, e não apenas
 	# girar de forma uniforme junto do braço.
 	var lamina_antecipacao := PALCO_COMBATE.obter_trajetoria_arma_visual(0.06, "espada")
