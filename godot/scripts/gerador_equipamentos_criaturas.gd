@@ -25,7 +25,6 @@ const ESTILOS_FAMILIA := {
 	"umbral":{"material":"essência umbral e placas de sombra","prefixo":"Umbral","silhueta":"manto_sombrio","detalhes":["placas negras","fumaça densa","olhos espectrais"]},
 	"sanguineo":{"material":"coágulos rubros e tecido vital","prefixo":"Rubro","silhueta":"coagulada","detalhes":["veios pulsantes","lâminas coaguladas","núcleo vital"]},
 	"cosmico":{"material":"fragmentos do vazio e matéria estelar","prefixo":"Cósmico","silhueta":"geometria_orbital","detalhes":["anéis orbitais","fragmentos flutuantes","núcleo estelar"]},
-	"aviano":{"material":"penas estelares e ossos aéreos","prefixo":"Estelar","silhueta":"aerodinamica","detalhes":["penas rígidas","penas de voo","ossos leves"]},
 	"cristalino":{"material":"cristais meteóricos e placas minerais","prefixo":"Meteórico","silhueta":"facetas_cristalinas","detalhes":["facetas","placas minerais","núcleo cristalino"]},
 	"armadura_viva":{"material":"placas vivas e núcleo do vazio","prefixo":"Vazio","silhueta":"armadura_articulada","detalhes":["placas móveis","elmo orgânico","núcleo exposto"]}
 }
@@ -107,24 +106,31 @@ static func criar_projeto(criatura: Dictionary, nivel_jogador: int, semente: int
 ## Converte um projeto visualmente temático em uma entrada de rolagem do loot.
 ## O item completo é preservado no recibo do inventário, sem virar material empilhável.
 static func criar_entrada_drop(criatura: Dictionary, nivel_jogador: int, semente: int, forma: String = "armadura") -> Dictionary:
- var projeto := criar_projeto(criatura,nivel_jogador,semente,forma)
- if projeto.is_empty(): return {}
- var rank := str(criatura.get("rank","E")).to_upper()
- var chance := 0.12
- match rank:
-  "SSS": chance = 0.02
-  "SS": chance = 0.03
-  "S": chance = 0.05
-  "A", "B": chance = 0.07
-  "C", "D": chance = 0.09
- return {
-  "itemId":str(projeto.get("id","")),"nome":str(projeto.get("nome","Equipamento de criatura")),
-  "categoria":"equipamento_gerado","raridade":str(projeto.get("raridade","comum")),
-  "chance":chance,"ignorarMultiplicadorRaridade":true,"quantidadeMinima":1,"quantidadeMaxima":1,
-  "equipamentoGerado":projeto.duplicate(true),"familiaVisualOrigem":str(projeto.get("familiaVisualOrigem","")),
-  "silhuetaVisual":str(projeto.get("silhuetaVisual","")),"detalhesVisuais":projeto.get("detalhesVisuais",[]).duplicate(true)
-}
-
+	var projeto := criar_projeto(criatura, nivel_jogador, semente, forma)
+	if projeto.is_empty():
+		return {}
+	var rank := str(criatura.get("rank", "E")).to_upper()
+	var chance := 0.12
+	match rank:
+		"SSS": chance = 0.02
+		"SS": chance = 0.03
+		"S": chance = 0.05
+		"A", "B": chance = 0.07
+		"C", "D": chance = 0.09
+	return {
+		"itemId":str(projeto.get("id", "")),
+		"nome":str(projeto.get("nome", "Equipamento de criatura")),
+		"categoria":"equipamento_gerado",
+		"raridade":str(projeto.get("raridade", "comum")),
+		"chance":chance,
+		"ignorarMultiplicadorRaridade":true,
+		"quantidadeMinima":1,
+		"quantidadeMaxima":1,
+		"equipamentoGerado":projeto.duplicate(true),
+		"familiaVisualOrigem":str(projeto.get("familiaVisualOrigem", "")),
+		"silhuetaVisual":str(projeto.get("silhuetaVisual", "")),
+		"detalhesVisuais":projeto.get("detalhesVisuais", []).duplicate(true)
+	}
 
 static func limpar_cache_sessao() -> void:
 	CACHE.clear()
