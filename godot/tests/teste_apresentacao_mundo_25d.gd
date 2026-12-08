@@ -167,8 +167,7 @@ func _executar() -> void:
 	if not is_instance_valid(visual_criatura) or not is_instance_valid(viewport_criatura) or not is_instance_valid(proxy_criatura):
 		_falhar("A criatura persistente precisa possuir visual 3D, SubViewport e proxy de desenho.")
 		return
-	if viewport_criatura.render_target_update_mode != SubViewport.UPDATE_ALWAYS:
-		_falhar("O SubViewport da criatura deve renderizar enquanto a apresentação está ativa.")
+	if not _validar_modo_viewport_por_visibilidade(piloto, visual_criatura, viewport_criatura, "criatura"):
 		return
 
 	# A ponte deve transportar a identidade anatômica completa, não só nome e espécie.
@@ -235,8 +234,10 @@ func _executar() -> void:
 	var remotos: Dictionary = piloto.get("_jogadores_remotos_25d")
 	var registro_remoto: Dictionary = remotos.get("42", {})
 	var viewport_remoto := registro_remoto.get("viewport") as SubViewport
-	if viewport_remoto == null or viewport_remoto.render_target_update_mode != SubViewport.UPDATE_ALWAYS:
-		_falhar("O SubViewport do jogador remoto deve renderizar enquanto a apresentação está ativa.")
+	if viewport_remoto == null:
+		_falhar("O SubViewport do jogador remoto não foi criado.")
+		return
+	if not _validar_modo_viewport_por_visibilidade(piloto, registro_remoto.get("visual") as Node3D, viewport_remoto, "jogador remoto"):
 		return
 	var sprite_criatura := visual_criatura.get_node_or_null("CriaturaPersistente3D") as Sprite3D
 	if sprite_criatura == null or sprite_criatura.texture == null or sprite_criatura.texture != viewport_criatura.get_texture():
@@ -281,8 +282,10 @@ func _executar() -> void:
 		_falhar("Os SubViewports dos jogadores remotos e das criaturas devem pausar ao ocultar.")
 		return
 	apresentacao.definir_apresentacao_ativa(true)
-	if viewport_remoto.render_target_update_mode != SubViewport.UPDATE_ALWAYS or viewport_criatura.render_target_update_mode != SubViewport.UPDATE_ALWAYS:
-		_falhar("Os SubViewports dos jogadores remotos e das criaturas não retomaram ao reativar.")
+	await process_frame
+	if not _validar_modo_viewport_por_visibilidade(piloto, registro_remoto.get("visual") as Node3D, viewport_remoto, "jogador remoto após reativação"):
+		return
+	if not _validar_modo_viewport_por_visibilidade(piloto, visual_criatura, viewport_criatura, "criatura após reativação"):
 		return
 	apresentacao.definir_apresentacao_ativa(false)
 	apresentacao.remover_jogador_remoto_2d("42")
@@ -328,6 +331,25 @@ func _executar() -> void:
 	print("TESTE APRESENTACAO 2.5D: carregamento sob demanda, jogadores, criaturas persistentes, movimento, aparência, remoção, SubViewport e suspensão aprovados.")
 	quit(0)
 
+
+
+func _validar_modo_viewport_por_visibilidade(piloto: Node3D, visual: Node3D, viewport: SubViewport, descricao: String) -> bool:
+	if not is_instance_valid(visual) or not is_instance_valid(viewport):
+		_falhar("O visual ou SubViewport da entidade (" + descricao + ") foi invalidado.")
+		return false
+	var camera := piloto.get("_camera_25d") as Camera3D
+	if not is_instance_valid(camera):
+		_falhar("A câmera 2.5D não está disponível para validar " + descricao + ".")
+		return false
+	var retangulo := piloto.get_viewport().get_visible_rect().grow(96.0)
+	var visivel := not camera.is_position_behind(visual.global_position)
+	if visivel:
+		visivel = retangulo.has_point(camera.unproject_position(visual.global_position))
+	var modo_esperado := SubViewport.UPDATE_ALWAYS if visivel else SubViewport.UPDATE_DISABLED
+	if viewport.render_target_update_mode != modo_esperado:
+		_falhar("O SubViewport de " + descricao + " não corresponde à visibilidade real na câmera.")
+		return false
+	return true
 
 func _falhar(mensagem: String) -> void:
 	push_error("TESTE APRESENTACAO 2.5D: " + mensagem)
