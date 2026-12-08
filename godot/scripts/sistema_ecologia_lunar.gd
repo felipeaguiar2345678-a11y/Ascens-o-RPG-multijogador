@@ -81,7 +81,7 @@ static func listar_criaturas_lunares(ecossistema_id: String, bioma: String, cont
   for d in ESPECIES.get(id_evento,[]):
    resultado.append({
     "id":str(d[0]),"nome":str(d[1]),"descricao":"Espécie exclusiva de "+id_evento.replace("_"," ")+". Só deixa seu esconderijo durante este fenômeno celeste.",
-    "ecossistemaId":ecossistema_id,"bioma":bioma,"habitat":"terrestre","perigo":int(perfil.perigo),
+    "ecossistemaId":ecossistema_id,"bioma":bioma,"habitat":_habitat_por_bioma(bioma),"perigo":int(perfil.perigo),
     "rank":str(d[4]),"raridade":str(d[5]),"familiaVisualId":str(d[2]),"elemento":str(d[3]),
     "categoria":"criatura_lunar","eventoCelesteExclusivo":id_evento,"somenteDuranteEventoLunar":true,
     "periodoAtividade":"noturna","exclusivaNoturna":true,"vidaMaxima":int(d[6]),"vida":int(d[6]),
@@ -96,3 +96,13 @@ static func validar_catalogo_lunar(criatura: Dictionary) -> bool:
  var exclusivo := str(criatura.get("eventoCelesteExclusivo",""))
  if exclusivo.is_empty(): return not bool(criatura.get("somenteDuranteEventoLunar",false))
  return PERFIS_LUNARES.has(exclusivo) and bool(criatura.get("somenteDuranteEventoLunar",false)) and str(criatura.get("periodoAtividade","")) == "noturna"
+
+static func _habitat_por_bioma(bioma: String) -> String:
+ match bioma:
+  "bosque": return "floresta"
+  "cordilheira": return "altitude"
+  "pantano": return "lama"
+  "dunas": return "areia"
+  "aurelia": return "urbano"
+  "rio", "lago_agua_doce", "oceano": return "aquatico"
+  _: return bioma
