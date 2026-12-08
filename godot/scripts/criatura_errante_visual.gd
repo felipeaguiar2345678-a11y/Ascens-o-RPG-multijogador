@@ -23,6 +23,7 @@ var porte_visual := ""
 var ecossistema_id := ""
 var estado_anatomico_partes: Dictionary = {}
 var _tempo_animacao := 0.0
+var _estado_visual_controlado_externamente := false
 var _modo_combate_visual := false
 var _mostrar_rotulo := true
 var _habilitar_interacao := true
@@ -533,13 +534,22 @@ func _ao_receber_input_area(_viewport: Viewport, evento: InputEvent, _indice_for
 
 func _process(delta: float) -> void:
 	_tempo_animacao += delta
-	_atualizar_inercia_visual(delta)
-	_atualizar_marcas_pisadas_visuais(delta)
-	_tempo_reacao_anatomica = maxf(0.0, _tempo_reacao_anatomica - delta)
-	_tempo_ataque_autonomo = maxf(0.0, _tempo_ataque_autonomo - delta)
-	_tempo_impacto_especial = maxf(0.0, _tempo_impacto_especial - delta)
-	_tempo_quebra_visual = maxf(0.0, _tempo_quebra_visual - delta)
+	# O proxy 2.5D recebe esses estados da origem autoritativa. Não pode
+	# avançar os mesmos temporizadores nem consumir pegadas em paralelo.
+	if not _estado_visual_controlado_externamente:
+		_atualizar_inercia_visual(delta)
+		_atualizar_marcas_pisadas_visuais(delta)
+		_tempo_reacao_anatomica = maxf(0.0, _tempo_reacao_anatomica - delta)
+		_tempo_ataque_autonomo = maxf(0.0, _tempo_ataque_autonomo - delta)
+		_tempo_impacto_especial = maxf(0.0, _tempo_impacto_especial - delta)
+		_tempo_quebra_visual = maxf(0.0, _tempo_quebra_visual - delta)
 	queue_redraw()
+
+
+## Ativa quando este desenho é um proxy de uma criatura simulada em outro nó.
+## A origem continua sendo a única responsável por temporizadores e pegadas.
+func definir_controle_visual_externo(ativo: bool) -> void:
+	_estado_visual_controlado_externamente = ativo
 
 ## Registra pegadas temporárias em coordenadas do mundo para que permaneçam no chão enquanto a criatura anda.
 ## Seleciona a marca pelo corpo da espécie; serpentes não deixam pegadas falsas.
