@@ -119,6 +119,8 @@ func _executar() -> void:
 	avatar_teste.call("definir_movimento", 1.0, Vector2.DOWN)
 	var rotacao_perna_inicial := (avatar_teste.get_node("PernaEsquerda") as Node2D).rotation
 	for quadro in range(8):
+		avatar_teste.call("_process", 0.1)
+		avatar_teste.call("_animar_membros_articulados", 0.1)
 		await process_frame
 	var rotacao_perna_final := (avatar_teste.get_node("PernaEsquerda") as Node2D).rotation
 	if absf(rotacao_perna_final - rotacao_perna_inicial) <= 0.0001:
