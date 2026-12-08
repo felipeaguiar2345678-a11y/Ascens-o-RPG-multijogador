@@ -203,6 +203,24 @@ func _executar() -> void:
 	if int(piloto_transferido.call("obter_quantidade_criaturas_persistentes_25d")) != 1:
 		_falhar("A criatura persistente pendente não foi transferida ao piloto 2.5D.")
 		return
+	# Reconectar a criatura com o mesmo ID deve trocar a origem no piloto,
+	# não apenas atualizar o proxy antigo.
+	var criatura_transferida_reconectada := Node2D.new()
+	criatura_transferida_reconectada.name = "CriaturaTransferidaReconectada"
+	root.add_child(criatura_transferida_reconectada)
+	if not bool(camada.call("registrar_criatura_persistente_2d", "creature_transferida", criatura_transferida_reconectada)):
+		_falhar("A apresentação recusou a reconexão de criatura persistente com o mesmo ID.")
+		return
+	var registros_criatura: Dictionary = piloto_transferido.get("_criaturas_persistentes_25d")
+	var registro_criatura: Dictionary = registros_criatura.get("creature_transferida", {})
+	if registro_criatura.get("origem") != criatura_transferida_reconectada:
+		_falhar("O piloto manteve a origem antiga após reconectar uma criatura persistente.")
+		return
+	criatura_transferida.queue_free()
+	await process_frame
+	if int(piloto_transferido.call("obter_quantidade_criaturas_persistentes_25d")) != 1:
+		_falhar("A saída da criatura antiga removeu a representação da criatura reconectada.")
+		return
 	camada.call("definir_apresentacao_ativa", false)
 	camada.call("definir_apresentacao_ativa", true)
 	await process_frame
