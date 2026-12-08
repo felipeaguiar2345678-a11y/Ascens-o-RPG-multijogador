@@ -4,8 +4,11 @@ extends Node3D
 
 const CENA_JOGADOR: PackedScene = preload("res://scenes/jogador_exploracao_25d.tscn")
 
+signal pedido_interacao_autoritativo(payload: Dictionary)
+
 @onready var terreno: Node3D = $GerenciadorRegioesTerreno25D
 @onready var camera: Camera3D = $Camera3D
+@onready var interacoes: Node3D = $GerenciadorInteracoes3D
 
 var jogador: CharacterBody3D
 
@@ -21,6 +24,9 @@ func _ready() -> void:
 	jogador.name = "Jogador3D"
 	add_child(jogador)
 	jogador.position = Vector3(0.0, altura + 0.18, 0.0)
+	interacoes.call("definir_jogador", jogador)
+	jogador.interacao_solicitada.connect(interacoes.call.bind("solicitar_interacao"))
+	interacoes.connect("pedido_interacao_autoritativo", _repassar_pedido_interacao)
 	camera.current = true
 	_atualizar_camera(1.0)
 
@@ -30,6 +36,11 @@ func _process(delta: float) -> void:
 		return
 	terreno.call("atualizar_regioes_3d", jogador.global_position)
 	_atualizar_camera(delta)
+
+
+func _repassar_pedido_interacao(payload: Dictionary) -> void:
+	# A cena encaminha o pedido ao adaptador de rede; não concede recompensa local.
+	pedido_interacao_autoritativo.emit(payload)
 
 
 func _atualizar_camera(delta: float) -> void:
