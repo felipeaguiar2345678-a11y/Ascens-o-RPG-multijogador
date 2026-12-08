@@ -51,10 +51,17 @@ func _executar() -> void:
 	if not mundo.has_signal("snapshot_jogador_3d_pronto") or not mundo.has_signal("jogador_remoto_atualizado_3d"):
 		_falhar("O mundo não publica os canais de snapshots multiplayer 3D.")
 		return
-	if not RedeMultiplayer.has_method("enviar_snapshot_posicao_3d") or not RedeMultiplayer.has_signal("jogador_atualizou_posicao_3d"):
-		_falhar("A camada multiplayer não expõe o novo canal espacial sem remover o RPC legado.")
+	# A cena deve funcionar sem autoload no teste isolado; a configuração do
+	# projeto ainda precisa declarar a rede e preservar os dois canais.
+	var autoload_rede := str(ProjectSettings.get_setting("autoload/RedeMultiplayer", ""))
+	if autoload_rede != "*res://scripts/rede_multiplayer.gd":
+		_falhar("O autoload multiplayer do projeto não está configurado.")
 		return
-	if not RedeMultiplayer.has_method("enviar_posicao_jogador"):
+	var script_rede := FileAccess.get_file_as_string("res://scripts/rede_multiplayer.gd")
+	if not script_rede.contains("enviar_snapshot_posicao_3d") or not script_rede.contains("jogador_atualizou_posicao_3d"):
+		_falhar("A camada multiplayer não declara o novo canal espacial 3D.")
+		return
+	if not script_rede.contains("enviar_posicao_jogador"):
 		_falhar("A compatibilidade com o movimento legado foi removida antes da migração completa.")
 		return
 	var posicao_teste := Vector3(3.25, 2.75, -4.5)
