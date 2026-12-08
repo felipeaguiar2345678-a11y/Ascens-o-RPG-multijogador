@@ -90,7 +90,9 @@ func _atualizar_visuais_criaturas(combate: Dictionary) -> void:
 			_visuais_criaturas[id] = visual
 		else:
 			visual.call("atualizar_visual_combate", dados)
-			visual.scale = Vector2.ONE * escala
+		# configurar_visual_combate aplica um piso de escala para o palco individual;
+		# a formação da Ally define novamente o tamanho conforme a quantidade de inimigos.
+		visual.scale = Vector2.ONE * escala
 		var quebra_bruta: Variant = dados.get("eventoQuebraVisual", {})
 		if quebra_bruta is Dictionary and not quebra_bruta.is_empty() and visual.has_method("reagir_a_quebra"):
 			visual.call("reagir_a_quebra", quebra_bruta)
