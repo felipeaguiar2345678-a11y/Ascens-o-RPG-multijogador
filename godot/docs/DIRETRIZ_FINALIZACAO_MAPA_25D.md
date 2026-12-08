@@ -8,7 +8,7 @@ Esta diretriz registra a decisão mais recente do jogador e prevalece sobre a or
 
 **Não avançar em combate, missões, economia, novos sistemas de criaturas, multiplayer adicional, menus ou expansão dos outros continentes enquanto o mapa da primeira região não estiver visualmente completo e aprovado.**
 
-A tarefa ativa é produzir o mapa explorável da região de Aurélia com qualidade visual final em 2.5D, incluindo a Clareira Inicial que já está definida como referência central do trabalho.
+A tarefa ativa é produzir um território inicial amplo, contínuo e realmente explorável em 2.5D, tendo Aurélia, a Clareira Inicial e a Floresta Arcana como núcleos importantes — nunca como limites de um mapa pequeno. A entrega inclui as extensões naturais das Terras Ocidentais e do Império de Aurélia que pertencem à geografia ativa da mini versão.
 
 Não confundir:
 - Mapa-múndi: apresentação geográfica dos continentes; não é a entrega ativa.
@@ -18,7 +18,7 @@ Não confundir:
 
 ## Escopo geográfico desta entrega
 
-Construir e finalizar a área regional que já existe no projeto, sem expandir agora para outros continentes:
+Construir e finalizar uma grande área jogável contínua dentro da geografia inicial existente, aproveitando a extensão territorial já definida para as Terras Ocidentais e o Império de Aurélia, sem abrir agora os continentes separados pelo Mar Eterno:
 1. Clareira Inicial completa, incluindo seu terreno, acampamento, abrigo, fogueira, margens, bosques e detalhes naturais.
 2. Floresta Arcana conectada à clareira, com profundidade, áreas densas, clareiras secundárias, passagens naturais e pontos visuais de interesse.
 3. Transição natural entre floresta, campos, vegetação de borda e arredores de Aurélia.
@@ -107,3 +107,39 @@ Esta decisão foi confirmada pelo jogador em 8 de dezembro de 2026 e complementa
 7. Executar testes automatizados e percurso real no Godot; revisar capturas do cenário 2.5D em movimento antes de declarar a substituição concluída.
 
 **Regra de aceite:** não chamar a integração de concluída enquanto o jogador ainda estiver vendo qualquer parte do mundo antigo ou enquanto algum sistema essencial depender dele para aparecer ou funcionar no mundo 2.5D.
+
+
+## Requisito obrigatório de escala e exploração — atualização de 8 de dezembro de 2026
+
+A região inicial **não pode ser reduzida à Clareira Inicial, a um pequeno trecho da Floresta Arcana ou a um conjunto de arenas/cenas próximas**. A clareira é apenas um ponto de partida. A mini versão precisa oferecer um território extenso, com distâncias perceptíveis entre marcos, áreas intermediárias e descobertas que recompensem caminhar e explorar.
+
+### Escopo de mundo ativo
+
+- Usar a extensão terrestre disponível das Terras Ocidentais e do Império de Aurélia como base do território inicial, respeitando os limites costeiros e o Mar Eterno.
+- Manter os outros grandes continentes separados e reservados para a progressão marítima futura; não criar pontes artificiais nem misturar massas terrestres.
+- Não confundir o raio de streaming carregado ao redor do jogador com o tamanho total do mundo. O streaming deve permitir percorrer o território inteiro progressivamente, sem telas de carregamento e sem limites invisíveis arbitrários dentro da área ativa.
+- Aumentar a variedade geográfica dentro da área ativa: floresta profunda, bosques de transição, campos, planícies, vales, margens de rios, lagos, elevações, formações rochosas, zonas úmidas e litoral. Cada setor deve ter identidade ambiental e transições graduais.
+- Distribuir pontos de interesse em diferentes distâncias e direções: ruínas, cavernas, clareiras escondidas, acampamentos abandonados, formações naturais e construções. Não concentrar todo o conteúdo em torno do spawn.
+- A escala deve ser verificável no jogo: o jogador precisa realizar percursos longos entre setores, reconhecer mudanças de ecossistema e descobrir locais sem teleporte ou troca de cena.
+
+### Regras técnicas para expansão segura
+
+- Não alterar o sistema de coordenadas persistentes, o tamanho oficial do mundo, o centro, os raios de limite ou a geografia autoritativa do servidor apenas para aparentar expansão.
+- Não desbloquear terra reservada nem transformar continentes futuros em território inicial por acidente.
+- Antes de ampliar limites de caminhada, validar em conjunto: polígonos terrestres ativos, margem costeira, água, rios, colisões, spawn, sincronização multiplayer e classificação ecológica.
+- O gerenciador de regiões deve carregar o terreno sob demanda ao longo de toda a área válida; a janela de regiões carregadas é uma otimização de memória, não um limite de exploração.
+- Implementar carregamento antecipado e descarregamento seguro quando necessário, mantendo amostras de altura, materiais, vegetação e colisões determinísticas nas bordas compartilhadas entre regiões.
+- Não aumentar indiscriminadamente a quantidade de malhas e objetos simultâneos. Usar níveis de detalhe, densidade por distância e orçamento de objetos para preservar desempenho em Android sem reduzir a extensão do mundo.
+- A classificação ambiental precisa acompanhar a geografia real. Grandes áreas terrestres não podem receber o mesmo bioma genérico apenas porque ainda não receberam conteúdo visual.
+
+### Critérios adicionais de aceite da escala
+
+- [ ] O território inicial cobre uma extensão ampla e contínua das massas terrestres ativas, não apenas o entorno do spawn.
+- [ ] Há vários setores ambientais distintos, conectados por transições naturais e sem costuras de terreno.
+- [ ] Existem destinos e descobertas distribuídos em longas distâncias, não apenas objetos decorativos aleatórios.
+- [ ] É possível caminhar por longos percursos entre Clareira Inicial, Floresta Arcana, arredores de Aurélia e os setores externos ativos sem tela de carregamento.
+- [ ] O streaming mantém terreno, altura, água, vegetação e colisões coerentes ao atravessar qualquer borda de região.
+- [ ] O percurso completo é testado em movimento, incluindo retorno ao ponto de origem, e não aprovado apenas por capturas estáticas.
+- [ ] O desempenho é medido em Android em áreas densas e abertas, com o mundo continuando amplo.
+
+**Aprovação:** a mini versão só pode chamar o mapa de extenso quando houver evidência de percurso jogável contínuo entre setores distantes. Uma imagem bonita, um mapa-múndi ilustrado ou a existência de polígonos no código não comprovam, por si só, que o território está construído e explorável.
