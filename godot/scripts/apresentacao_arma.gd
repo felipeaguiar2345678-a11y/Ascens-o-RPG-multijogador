@@ -244,7 +244,7 @@ func _aplicar_acabamento_one_piece() -> void:
 			perfil_dano_especial = 1
 		"yoru":
 			perfil_dano_especial = 2
-		"bisento_gura_gura", "bisento":
+		"murakumogiri", "bisento_gura_gura", "bisento":
 			perfil_dano_especial = 3
 	material.set_shader_parameter("perfil_dano_especial", perfil_dano_especial)
 	var desgaste := 1.0 - float(durabilidade_atual) / float(maxi(1, durabilidade_maxima))
