@@ -1261,6 +1261,13 @@ func iniciar_servidor(porta: int = PORTA_PADRAO, maximo_jogadores: int = MAXIMO_
 		_limpar_peer()
 		_mudar_estado(EstadoConexao.FALHA)
 		return ERR_FILE_CANT_WRITE
+	if not bool(alocacao_territorios.get("completo", true)):
+		push_warning("COBERTURA ECOLÓGICA INCOMPLETA NA INICIALIZAÇÃO: sem espaço=%s; limite=%s; sem população=%s; territórios antigos inválidos=%s." % [
+			str(alocacao_territorios.get("semEspaco", [])),
+			str(alocacao_territorios.get("pendentesLimite", [])),
+			str(alocacao_territorios.get("semConfiguracaoPopulacional", [])),
+			str(alocacao_territorios.get("territoriosExistentesInvalidos", []))
+		])
 	if int(alocacao_territorios.get("atribuídos", 0)) > 0:
 		print("Territórios ecológicos atribuídos pelo servidor: ", int(alocacao_territorios.get("atribuídos", 0)))
 		if not await _sincronizar_catalogo_criaturas_global():
@@ -5902,6 +5909,13 @@ func _atribuir_territorios_pendentes_fauna() -> void:
 	if not bool(alocacao.get("ok", false)):
 		push_warning("FAUNA DINÂMICA: território não alocado nesta tentativa: " + str(alocacao.get("erro", "erro sem detalhe")))
 		return
+	if not bool(alocacao.get("completo", true)):
+		push_warning("FAUNA DINÂMICA: cobertura ainda pendente; sem espaço=%s; limite=%s; sem população=%s; territórios antigos inválidos=%s." % [
+			str(alocacao.get("semEspaco", [])),
+			str(alocacao.get("pendentesLimite", [])),
+			str(alocacao.get("semConfiguracaoPopulacional", [])),
+			str(alocacao.get("territoriosExistentesInvalidos", []))
+		])
 	# O catálogo com território precisa ser confirmado globalmente antes de os
 	# grupos correspondentes entrarem no ciclo de sincronização dos fragmentos.
 	if int(alocacao.get("atribuídos", 0)) > 0 and not await _sincronizar_catalogo_criaturas_global():
