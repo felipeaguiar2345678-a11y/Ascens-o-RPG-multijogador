@@ -33,6 +33,21 @@ func _executar() -> void:
 	if painel == null:
 		_falhar("O painel principal de combate não foi criado.")
 		return
+	var painel_inimigos := interface.get("painel_inimigos") as VBoxContainer
+	var inimigo_carregando := {"id":"chefe_teste","nome":"Chefe de Teste","vida":800,"vidaMaxima":1000,"ataqueEspecialPreparando":{"nome":"Ruptura do Eclipse","barraQuebraMaxima":180,"barraQuebraAtual":90,"turnosCargaRestantes":2}}
+	interface.call("_atualizar_painel_inimigos", [inimigo_carregando])
+	if painel_inimigos == null or painel_inimigos.get_child_count() != 1:
+		_falhar("O painel de inimigos não foi atualizado com o chefe carregando.")
+		return
+	var grupo_chefe := painel_inimigos.get_child(0) as VBoxContainer
+	if grupo_chefe == null or grupo_chefe.get_child_count() < 2:
+		_falhar("O chefe precisa exibir uma segunda linha para o golpe carregado.")
+		return
+	var linha_quebra := grupo_chefe.get_child(1) as HBoxContainer
+	var barras_quebra := linha_quebra.find_children("*", "ProgressBar", true, false)
+	if barras_quebra.is_empty() or int((barras_quebra[0] as ProgressBar).max_value) != 180 or int((barras_quebra[0] as ProgressBar).value) != 90:
+		_falhar("A barra visual precisa refletir resistência máxima e ruptura atual do chefe.")
+		return
 	var palco := painel.find_child("PalcoVisualCombate", true, false) as Control
 	if palco == null or palco.custom_minimum_size.y < 160.0:
 		_falhar("A arena precisa reservar altura suficiente para a perspectiva cinematográfica.")
