@@ -411,7 +411,9 @@ func _desenhar_oceano_texturizado(centro: Vector2, raio: float) -> void:
 
 
 func _desenhar_geografia(centro: Vector2, raio: float, escala: float, pan: Vector2, completo: bool) -> void:
-	var continentes: Array = Geometria.obter_continentes_mini_versao()
+	# O mapa-múndi aberto mostra a geografia global; o minimapa continua
+	# restrito às terras iniciais efetivamente liberadas para exploração.
+	var continentes: Array = Geometria.obter_continentes() if completo else Geometria.obter_continentes_mini_versao()
 	for continente in continentes:
 		var pontos_mundo: PackedVector2Array = continente["pontos"]
 		var id_continente := str(continente.get("id", "continente"))
@@ -436,6 +438,7 @@ func _desenhar_geografia(centro: Vector2, raio: float, escala: float, pan: Vecto
 
 	if completo:
 		_desenhar_motivos_biomas(centro, escala, pan, raio)
+		_desenhar_relevo_cartografico(centro, escala, pan, raio)
 
 
 	# Rio principal: meandros suaves seguem o vale central sem parecerem cortes retos.
@@ -455,6 +458,9 @@ func _desenhar_geografia(centro: Vector2, raio: float, escala: float, pan: Vecto
 		_rotulo_mapa("AURÉLIA", Vector2(1180, 1080), centro, escala, pan, raio, Color("#f8e4b7"))
 		_rotulo_mapa("CLAREIRA INICIAL", Vector2(1100, 1730), centro, escala, pan, raio, Color("#e5efc9"))
 		_rotulo_mapa("LAGO AURÉLIA", Vector2(1540, 920), centro, escala, pan, raio, Color("#d2edf0"))
+		_rotulo_mapa("MONTANHAS GÉLIDAS", Vector2(1330, 430), centro, escala, pan, raio, Color("#e8f2f2"))
+		_rotulo_mapa("REGIÃO DAS SOMBRAS", Vector2(1980, 1330), centro, escala, pan, raio, Color("#e3d8ee"))
+		_rotulo_mapa("TERRAS DO SUL", Vector2(1280, 2050), centro, escala, pan, raio, Color("#e4e8bd"))
 
 	if is_instance_valid(jogador):
 		var pos := _projetar(jogador.global_position, centro, escala, pan)
@@ -482,6 +488,68 @@ func _desenhar_marcas_cartograficas(centro: Vector2, raio: float) -> void:
 	var fonte: Font = ThemeDB.fallback_font
 	if fonte:
 		draw_string(fonte, centro + Vector2(-3.0, -raio + 22.0), "N", HORIZONTAL_ALIGNMENT_CENTER, 8.0, 9, Color("#ead9b2"))
+
+
+func _desenhar_relevo_cartografico(centro: Vector2, escala: float, pan: Vector2, raio: float) -> void:
+	# Bosques em manchas sobrepostas: copa, sombra e luz dão leitura de floresta.
+	var arvores_floresta := [
+		Vector2(300, 900), Vector2(390, 840), Vector2(500, 790), Vector2(620, 820),
+		Vector2(740, 875), Vector2(820, 960), Vector2(760, 1040), Vector2(650, 990),
+		Vector2(520, 1080), Vector2(390, 1120), Vector2(300, 1230), Vector2(430, 1320),
+		Vector2(570, 1390), Vector2(720, 1450), Vector2(800, 1570), Vector2(680, 1690)
+	]
+	for indice in range(arvores_floresta.size()):
+		_desenhar_arvore_cartografica(arvores_floresta[indice], centro, escala, pan, raio, indice % 4 == 0)
+	# Picos nevados, com faces claras e sombras frias voltadas para o sul.
+	var picos := [
+		Vector2(1050, 500), Vector2(1150, 390), Vector2(1260, 470), Vector2(1370, 340),
+		Vector2(1490, 450), Vector2(1600, 520), Vector2(1690, 570), Vector2(1430, 590)
+	]
+	for indice in range(picos.size()):
+		var p := _projetar(picos[indice], centro, escala, pan)
+		if p.distance_to(centro) > raio - 14.0:
+			continue
+		var altura_pico := clampf(escala * 58.0, 11.0, 24.0) * (1.0 if indice % 3 != 0 else 1.25)
+		var largura_pico := altura_pico * 0.78
+		draw_colored_polygon(PackedVector2Array([
+			p + Vector2(-largura_pico, altura_pico * 0.48),
+			p + Vector2(0.0, -altura_pico),
+			p + Vector2(largura_pico, altura_pico * 0.48)
+		]), Color("#dce8e8"))
+		draw_colored_polygon(PackedVector2Array([
+			p + Vector2(0.0, -altura_pico),
+			p + Vector2(largura_pico, altura_pico * 0.48),
+			p + Vector2(largura_pico * 0.12, altura_pico * 0.25)
+		]), Color("#8fa9b1", 0.92))
+		draw_line(p + Vector2(-largura_pico * 0.55, altura_pico * 0.22), p + Vector2(largura_pico * 0.55, altura_pico * 0.22), Color("#fff8e7", 0.9), 1.2, true)
+	# Escarpas e pedras escuras na costa oriental.
+	var rochas := [
+		Vector2(1830, 1050), Vector2(1920, 980), Vector2(2070, 1030), Vector2(2150, 1180),
+		Vector2(2110, 1330), Vector2(2040, 1470), Vector2(1950, 1590), Vector2(1840, 1510),
+		Vector2(1900, 1710), Vector2(2110, 1640)
+	]
+	for indice in range(rochas.size()):
+		var p := _projetar(rochas[indice], centro, escala, pan)
+		if p.distance_to(centro) > raio - 10.0:
+			continue
+		var tamanho := clampf(escala * 27.0, 5.0, 12.0)
+		draw_colored_polygon(PackedVector2Array([
+			p + Vector2(-tamanho, tamanho * 0.35),
+			p + Vector2(-tamanho * 0.25, -tamanho),
+			p + Vector2(tamanho, -tamanho * 0.1),
+			p + Vector2(tamanho * 0.55, tamanho * 0.8)
+		]), Color("#343344", 0.9))
+		draw_line(p + Vector2(-tamanho * 0.2, -tamanho * 0.55), p + Vector2(tamanho * 0.45, -tamanho * 0.1), Color("#aaa0b4", 0.48), 1.0, true)
+	# Sul com ondulações de campo, clareiras e pequenas moitas espaçadas.
+	for indice in range(9):
+		var y := 1940.0 + float(indice) * 22.0
+		var x := 1040.0 + float((indice * 73) % 260)
+		var linha := PackedVector2Array([
+			Vector2(x, y), Vector2(x + 48.0, y - 8.0), Vector2(x + 96.0, y + 2.0)
+		])
+		_desenhar_linha_geografica(linha, centro, escala, pan, Color("#d0d39a", 0.42), maxf(0.7, escala * 2.0))
+	for mundo in [Vector2(1080, 1980), Vector2(1190, 2070), Vector2(1450, 2010), Vector2(1540, 2110)]:
+		_desenhar_arvore_cartografica(mundo, centro, escala, pan, raio, true)
 
 
 func _desenhar_motivos_biomas(centro: Vector2, escala: float, pan: Vector2, raio: float) -> void:
