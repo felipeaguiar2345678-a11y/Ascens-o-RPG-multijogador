@@ -685,6 +685,8 @@ func _apresentar_arma_equipada() -> void:
 	_apresentacao_arma.name = "ApresentacaoArmaEquipada"
 	add_child(_apresentacao_arma)
 	_apresentacao_arma.configurar(arma_id, "frente")
+	var estado_arma: Dictionary = durabilidades_equipamentos.get("mao_principal", {})
+	_apresentacao_arma.definir_durabilidade(int(estado_arma.get("atual", 100)), int(estado_arma.get("maxima", 100)))
 
 
 func _criar_camada_costas() -> void:
