@@ -578,7 +578,7 @@ func _atualizar_tela() -> void:
 				var instancia_id := str(item.get("instanciaId", ""))
 				var historico_instancias: Dictionary = _perfil.get("durabilidadeInstancias", {})
 				var estado_instancia: Dictionary = historico_instancias.get(instancia_id, {"atual":100})
-				descricao.text += " • %d%% integridade" % int(estado_instancia.get("atual", 100))
+				descricao.text += " • %d%% integridade • Cópia %s" % [int(estado_instancia.get("atual", 100)), instancia_id.substr(maxi(0, instancia_id.length() - 6))]
 		descricao.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		descricao.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		descricao.add_theme_font_size_override("font_size", 11)
