@@ -146,9 +146,38 @@ func _executar() -> void:
 				return
 			combinacoes += 1
 
+	# O cabelo longo precisa ter mechas simuladas na exploração e reagir
+	# ao dano sem tocar na vida ou no estado autoritativo do personagem.
+	var perfil_cabelo: Dictionary = CATALOGO.montar_perfil("masculino", "masc_cabelo_longo", "humano", "espadachim")
+	perfil_cabelo["equipamentos"] = {}
+	avatar.call("configurar", perfil_cabelo)
+	if avatar.get_node_or_null("FisicaCabelo") == null or avatar.get("_mechas_fisicas").is_empty():
+		_falhar("O cabelo longo não criou cadeias físicas de mechas na exploração.")
+		return
+	avatar.call("reagir_a_dano", 1.0, Vector2(1.0, 0.0))
+	if (avatar.get("_impulso_cabelo") as Vector2).length() <= 0.0:
+		_falhar("O cabelo não recebeu impulso ao sofrer dano.")
+		return
+
+	# Na arena, cada mecha tem três segmentos com atraso. Um crítico deve
+	# produzir reação maior que um impacto comum; tranças amortecem o balanço.
+	var cabelo_neutro: Array = PALCO_COMBATE.obter_angulos_mecha_batalha(1.0, 0.0, "fisico", "", 0)
+	var cabelo_impacto: Array = PALCO_COMBATE.obter_angulos_mecha_batalha(1.0, 0.8, "fisico", "impacto_pesado", 0)
+	var cabelo_critico: Array = PALCO_COMBATE.obter_angulos_mecha_batalha(1.0, 0.8, "critico", "impacto_pesado", 0)
+	var cabelo_trancas: Array = PALCO_COMBATE.obter_angulos_mecha_batalha(1.0, 0.8, "fisico", "impacto_pesado", 0, true)
+	if cabelo_impacto.size() != 3 or cabelo_neutro == cabelo_impacto:
+		_falhar("As mechas da arena não têm movimento segmentado ou resposta ao impacto.")
+		return
+	if absf(float(cabelo_critico[2])) <= absf(float(cabelo_impacto[2])):
+		_falhar("O cabelo não reage com mais força a um golpe crítico.")
+		return
+	if absf(float(cabelo_trancas[2])) >= absf(float(cabelo_impacto[2])):
+		_falhar("As tranças não têm balanço amortecido próprio.")
+		return
+
 	avatar.queue_free()
 	palco.queue_free()
-	print("PERSPECTIVAS OK: %d combinações de raça/sexo preservadas na exploração e no combate." % combinacoes)
+	print("PERSPECTIVAS E CABELO OK: %d combinações raciais preservadas; física de mechas reage a movimento e dano na exploração e na arena." % combinacoes)
 	quit(0)
 
 func _falhar(mensagem: String) -> void:
