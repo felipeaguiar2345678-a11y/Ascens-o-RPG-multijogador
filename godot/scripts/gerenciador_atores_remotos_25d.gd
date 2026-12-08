@@ -1,0 +1,102 @@
+extends Node3D
+## Apresentação dos jogadores remotos no espaço 3D.
+## Recebe somente snapshots já validados pela autoridade multiplayer.
+## A interpolação usa o relógio monotônico local de chegada, sem confiar no relógio do cliente remoto.
+
+const CONTRATO_ESPACIAL = preload("res://scripts/contrato_coordenadas_mundo_25d.gd")
+
+@export_range(0.02, 0.5, 0.01) var atraso_interpolacao := 0.12
+@export_range(2, 16, 1) var maximo_amostras_por_jogador := 8
+@export_range(1.0, 30.0, 0.5) var velocidade_correcao := 12.0
+
+var _atores: Dictionary = {}
+var _tempo_local := 0.0
+
+
+func _process(delta: float) -> void:
+	_tempo_local += delta
+	for id_variant in _atores.keys():
+		var registro: Dictionary = _atores[id_variant]
+		var ator: Node3D = registro.get("ator")
+		if not is_instance_valid(ator):
+			_atores.erase(id_variant)
+			continue
+		var amostras: Array = registro.get("amostras", [])
+		if amostras.is_empty():
+			continue
+		var alvo_tempo := _tempo_local - atraso_interpolacao
+		var posicao_alvo: Vector3 = amostras[0]["posicao"]
+		var rotacao_alvo := float(amostras[0]["rotacao"])
+		if amostras.size() >= 2:
+			var anterior: Dictionary = amostras[0]
+			var seguinte: Dictionary = amostras[1]
+			if alvo_tempo >= float(seguinte["tempo"]):
+				while amostras.size() > 2 and alvo_tempo >= float(amostras[1]["tempo"]):
+					amostras.pop_front()
+				anterior = amostras[0]
+				seguinte = amostras[1]
+			var duracao := maxf(0.0001, float(seguinte["tempo"]) - float(anterior["tempo"]))
+			var fator := clampf((alvo_tempo - float(anterior["tempo"])) / duracao, 0.0, 1.0)
+			posicao_alvo = (anterior["posicao"] as Vector3).lerp(seguinte["posicao"], fator)
+			rotacao_alvo = ler_angle(float(anterior["rotacao"]), float(seguinte["rotacao"]), fator)
+		var suavizacao := 1.0 - exp(-velocidade_correcao * delta)
+		ator.position = ator.position.lerp(posicao_alvo, suavizacao)
+		ator.rotation.y = ler_angle(ator.rotation.y, rotacao_alvo, suavizacao)
+
+
+func receber_snapshot(id_jogador: int, snapshot: Dictionary) -> bool:
+	if id_jogador <= 0 or not CONTRATO_ESPACIAL.snapshot_valido(snapshot):
+		return false
+	var decodificado: Dictionary = CONTRATO_ESPACIAL.decodificar_posicao(snapshot)
+	if not bool(decodificado.get("ok", false)) or bool(decodificado.get("migrado", false)):
+		return false
+	var registro: Dictionary = _atores.get(id_jogador, {})
+	if registro.is_empty():
+		registro = {"ator": _criar_apresentacao(id_jogador), "amostras": []}
+	var amostras: Array = registro["amostras"]
+	var amostra := {
+		"tempo": _tempo_local,
+		"posicao": decodificado["posicao"],
+		"rotacao": float(decodificado.get("rotacao_y", 0.0))
+	}
+	if not amostras.is_empty() and _tempo_local <= float(amostras.back()["tempo"]):
+		amostras[amostras.size() - 1] = amostra
+	else:
+		amostras.append(amostra)
+	while amostras.size() > maximo_amostras_por_jogador:
+		amostras.pop_front()
+	registro["amostras"] = amostras
+	_atores[id_jogador] = registro
+	return true
+
+
+func remover_jogador(id_jogador: int) -> void:
+	var registro: Dictionary = _atores.get(id_jogador, {})
+	var ator: Node3D = registro.get("ator")
+	if is_instance_valid(ator):
+		ator.queue_free()
+	_atores.erase(id_jogador)
+
+
+func obter_quantidade_atores() -> int:
+	return _atores.size()
+
+
+func _criar_apresentacao(id_jogador: int) -> Node3D:
+	var ator := Node3D.new()
+	ator.name = "JogadorRemoto_%d" % id_jogador
+	ator.set_meta("visual_provisorio", true)
+	var corpo := MeshInstance3D.new()
+	corpo.name = "VisualTemporario"
+	var malha := CapsuleMesh.new()
+	malha.radius = 0.34
+	malha.height = 1.65
+	corpo.mesh = malha
+	corpo.position.y = 0.82
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color.from_hsv(fposmod(float(id_jogador) * 0.6180339, 1.0), 0.48, 0.88)
+	material.roughness = 0.82
+	corpo.material_override = material
+	ator.add_child(corpo)
+	add_child(ator)
+	return ator
