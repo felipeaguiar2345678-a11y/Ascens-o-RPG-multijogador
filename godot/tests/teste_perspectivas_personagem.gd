@@ -115,6 +115,11 @@ func _executar() -> void:
 	if float(fase_contato.get("intensidade", 0.0)) < float(fase_execucao.get("intensidade", 0.0)):
 		_falhar("O contato não mantém a pose de impacto do golpe.")
 		return
+	var costas_bisento_em_movimento := PALCO_COMBATE.obter_pose_costas_batalha(0.0, 0.0, "inimigo", "fisico", 0.20, 99.0, "bisento")
+	var costas_adaga_em_movimento := PALCO_COMBATE.obter_pose_costas_batalha(0.0, 0.0, "inimigo", "fisico", 0.20, 99.0, "adaga")
+	if costas_bisento_em_movimento.get("ombros", Vector2.ZERO) == costas_adaga_em_movimento.get("ombros", Vector2.ZERO):
+		_falhar("O tronco e os ombros ignoram a duração própria de cada família de arma.")
+		return
 	var pose_peso := PALCO_COMBATE.obter_pose_membros_batalha(1.0, 0.24, 99.0, 0.0, "fisico", false, "bisento")
 	var pose_katana := PALCO_COMBATE.obter_pose_membros_batalha(1.0, 0.24, 99.0, 0.0, "fisico", false, "espada")
 	var pose_arco := PALCO_COMBATE.obter_pose_membros_batalha(1.0, 0.24, 99.0, 0.0, "fisico", false, "arco")
