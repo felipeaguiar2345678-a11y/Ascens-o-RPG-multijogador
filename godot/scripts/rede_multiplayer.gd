@@ -7918,7 +7918,7 @@ func _carregar_grupos_selvagens() -> void:
 			total_individuos += vivos_criados
 	# A auditoria é deliberadamente após a tentativa de povoamento: distingue
 	# espécies apenas catalogadas das que já têm grupo e indivíduos vivos.
-	var auditoria_fauna := SISTEMA_ALOCACAO_TERRITORIOS_ECOLOGICOS.auditar_cobertura(_repositorio_criaturas, _repositorio_grupos)
+	var auditoria_fauna := SISTEMA_ALOCACAO_TERRITORIOS_ECOLOGICOS.auditar_cobertura(_repositorio_criaturas, _repositorio_grupos, _grupos_mundo_cache.values())
 	if bool(auditoria_fauna.get("ok", false)) and not bool(auditoria_fauna.get("completo", false)):
 		push_warning("AUDITORIA FAUNA: catálogo=%d; grupos com indivíduos=%d; vivos=%d; sem configuração=%s; sem território=%s; território inválido=%s; sem grupo=%s; sem indivíduos vivos=%s." % [
 			int(auditoria_fauna.get("especiesCatalogadas", 0)),
@@ -7931,8 +7931,9 @@ func _carregar_grupos_selvagens() -> void:
 			str(auditoria_fauna.get("semIndividuosVivos", []))
 		])
 	elif bool(auditoria_fauna.get("ok", false)):
-		print("AUDITORIA FAUNA COMPLETA: %d espécies com grupo populado, %d grupos e %d indivíduos vivos." % [
+		print("AUDITORIA FAUNA COMPLETA: %d espécies com grupo ativo, %d grupos ativos (%d persistidos) e %d indivíduos vivos." % [
 			int(auditoria_fauna.get("especiesComGrupoPopulado", 0)),
+			int(auditoria_fauna.get("gruposAtivos", 0)),
 			int(auditoria_fauna.get("gruposPersistidos", 0)),
 			int(auditoria_fauna.get("individuosVivos", 0))
 		])
