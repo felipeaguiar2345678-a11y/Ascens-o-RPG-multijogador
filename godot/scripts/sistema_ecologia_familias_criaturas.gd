@@ -43,7 +43,7 @@ const GRUPOS_POR_HABITAT := {
 	"ruinas":["humanoide","construto","arcano","mecanico","ossuario","sombrio","mimetico","alien","parasita","quimera","gigante","enxame"],
 	"deserto":["quadrupede","reptiliano","humanoide","carapaca","aracnideo","serpentino","elemental","escavador","vermiforme","parasita","draconico","aviano","gigante"],
 	"aquatico":["aquatico","tentaculo","carapaca","radial","anfibio","gelatina","abissal","colonia","serpentino"],
-	"qualquer":["quadrupede","reptiliano","humanoide","construto","cristal","alien","gigante","carapaca","aracnideo","draconico","aviano","serpentino","vegetal","fungo","sombrio","cosmico","anfibio","gelatina","parasita","enxame","quimera","ossuario","elemental","arcano","vermiforme","escavador","mimetico","mecanico","colonia","aquatico","tentaculo","radial","onirico","metamorfico","mim etico"]
+	"qualquer":["quadrupede","reptiliano","humanoide","construto","cristal","alien","gigante","carapaca","aracnideo","draconico","aviano","serpentino","vegetal","fungo","sombrio","cosmico","anfibio","gelatina","parasita","enxame","quimera","ossuario","elemental","arcano","vermiforme","escavador","mimetico","mecanico","colonia","aquatico","tentaculo","radial","onirico","metamorfico","mimetico"]
 }
 
 const ATRIBUTOS_POR_GRUPO := {
@@ -134,10 +134,10 @@ const PARTES_POR_GRUPO := {
 	"tentaculo":["tecido_muscular","tentaculos","olhos","glandulas","veneno"],
 	"aquatico":["escamas","tecido_muscular","glandulas","barbatanas","branquias"],
 	"carapaca":["carapaca","glandulas","tecido_muscular","antenas","garras"],
-	"radial":["carapaca","nucleo","tecido_muscular","espinhos","olhos"],
+	"radial":["carapaca","nucleo","tecido_muscular","olhos"],
 	"aracnideo":["carapaca","glandulas","tecido_muscular","garras","veneno"],
 	"draconico":["escamas","chifres","garras","asas","cauda"],
-	"aviano":["penas","ossos","garras","asas","bico"],
+	"aviano":["penas","ossos","garras","asas"],
 	"serpentino":["escamas","glandulas","pele","dentes","cauda"],
 	"vegetal":["pele","nucleo","glandulas","tecido_muscular","crista"],
 	"fungo":["pele","nucleo","glandulas","tecido_muscular","olhos"],
@@ -145,7 +145,7 @@ const PARTES_POR_GRUPO := {
 	"cosmico":["nucleo","cristais","olhos","sangue","tentaculos"],
 	"elemental":["nucleo","cristais","olhos","sangue"],
 	"gelatina":["tecido_muscular","nucleo","glandulas","pele","olhos"],
-	"vermiforme":["tecido_muscular","carapaca","glandulas","pele","mandibulas"],
+	"vermiforme":["tecido_muscular","carapaca","glandulas","pele","dentes"],
 	"escavador":["carapaca","glandulas","garras","antenas","tecido_muscular"],
 	"enxame":["carapaca","tecido_muscular","glandulas","asas","antenas"],
 	"ossuario":["ossos","nucleo","pele","garras","dentes"],
@@ -248,14 +248,6 @@ static func aplicar_perfil(criatura: Dictionary, contexto: Dictionary = {}) -> D
 	if not CATALOGO_FAMILIAS.FAMILIAS.has(familia):
 		return {}
 	var grupo := str(GRUPO_POR_FAMILIA.get(familia, "quadrupede"))
-	var perfil := selecionar_familia({
-		"ecossistemaId":dados.get("ecossistemaId", ""),
-		"bioma":dados.get("bioma", ""),
-		"habitat":dados.get("habitat", ""),
-		"variationSlot":dados.get("variationSlot", ""),
-		"familiaVisualPreferida":familia,
-		"sementeEcologia":familia.hash()
-	})
 	var atributos: Dictionary = ATRIBUTOS_POR_GRUPO.get(grupo, {}).duplicate(true)
 	if not bool(dados.get("atributosFamiliaAplicados", false)):
 		for atributo in atributos:
@@ -266,7 +258,7 @@ static func aplicar_perfil(criatura: Dictionary, contexto: Dictionary = {}) -> D
 	dados["modificadoresAtributosFamilia"] = atributos.duplicate(true)
 	dados["familiaVisualId"] = familia
 	dados["grupoAnatomico"] = grupo
-	dados["chanceAparicaoPercentual"] = float(contexto.get("chanceAparicaoPercentual", perfil.get("chanceAparicaoPercentual", 0.0)))
+	dados["chanceAparicaoPercentual"] = float(contexto.get("chanceAparicaoPercentual", dados.get("chanceAparicaoPercentual", 0.0)))
 	var anatomia: Dictionary = dados.get("anatomia", {}).duplicate(true) if dados.get("anatomia", {}) is Dictionary else {}
 	var partes: Array = anatomia.get("partesCorporais", []).duplicate(true) if anatomia.get("partesCorporais", []) is Array else []
 	for parte in PARTES_POR_GRUPO.get(grupo, []):
@@ -278,7 +270,11 @@ static func aplicar_perfil(criatura: Dictionary, contexto: Dictionary = {}) -> D
 	var tabela: Array = dados.get("tabelaDrops", []).duplicate(true) if dados.get("tabelaDrops", []) is Array else []
 	var raridade_por_rank := {"E":"comum","D":"incomum","C":"raro","B":"epico","A":"lendario","S":"mitico","SS":"divino","SSS":"divino"}
 	var raridade_material := str(raridade_por_rank.get(str(dados.get("rank","E")).to_upper(), "comum"))
-	for modelo_drop in DROPS_POR_GRUPO.get(grupo, []):
+	var modelos_drop: Array = DROPS_POR_GRUPO.get(grupo, [])
+	while tabela.size() > 197:
+		tabela.pop_back()
+	for indice_drop in range(modelos_drop.size()):
+		var modelo_drop: Array = modelos_drop[indice_drop]
 		var familia_material := str(modelo_drop[0])
 		var parte := str(modelo_drop[1])
 		var sufixo := str(modelo_drop[2])
@@ -297,7 +293,7 @@ static func aplicar_perfil(criatura: Dictionary, contexto: Dictionary = {}) -> D
 			"familiaMaterialId":familia_material,
 			"parteCorporal":parte,
 			"raridade":raridade_material,
-			"chance":0.42 if tabela.size() == 0 else (0.28 if tabela.size() == 1 else 0.16),
+			"chance":[0.42,0.28,0.16][indice_drop],
 			"quantidadeMinima":1,
 			"quantidadeMaxima":2
 		})
