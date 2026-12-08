@@ -15,6 +15,14 @@ func _validar_catalogo() -> void:
   if especies.size() != 2:
    _falhar("Cada fenômeno precisa de duas espécies exclusivas: "+str(evento))
   total += especies.size()
+  var contexto := {"noturno":true,"periodo":"noite","eventosAtivos":[str(evento)]}
+  var perfil: Dictionary = LUNAR.PERFIS_LUNARES[evento]
+  var geradas := LUNAR.listar_criaturas_lunares(str(perfil.ecossistemas[0]),str(perfil.biomas[0]),contexto)
+  if geradas.size() != 2:
+   _falhar("Fenômeno não gerou as duas espécies no habitat próprio: "+str(evento))
+  for criatura in geradas:
+   if not DROPS.validar_tabela_criatura(criatura.get("tabelaDrops",[])):
+    _falhar("Drops anatômicos inválidos em "+str(criatura.get("id","")))
  if total != 16:
   _falhar("O catálogo lunar precisa conter 16 espécies.")
 func _validar_janela_noturna() -> void:
