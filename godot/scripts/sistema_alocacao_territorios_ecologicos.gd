@@ -30,6 +30,7 @@ static func alocar_territorios(repositorio_criaturas: Object, repositorio_grupos
 	var sem_espaco: Array = []
 	var pendentes_limite: Array = []
 	var sem_configuracao_populacional: Array = []
+	var territorios_existentes_invalidos: Array = []
 	var com_territorio := 0
 	var elegiveis := 0
 	for especie in especies:
@@ -37,8 +38,15 @@ static func alocar_territorios(repositorio_criaturas: Object, repositorio_grupos
 		if especie_id.is_empty():
 			continue
 		var ecologia: Dictionary = especie.get("ecologia", {})
-		if not ecologia.get("territorio", {}).is_empty():
-			com_territorio += 1
+		var territorio_existente: Dictionary = ecologia.get("territorio", {})
+		if not territorio_existente.is_empty():
+			var centro_existente: Dictionary = territorio_existente.get("centro", {})
+			var ponto_existente := Vector2(float(centro_existente.get("x", -1.0)), float(centro_existente.get("y", -1.0)))
+			var raio_existente := float(territorio_existente.get("raio", 0.0))
+			if validar_candidato(especie, ponto_existente, raio_existente):
+				com_territorio += 1
+			else:
+				territorios_existentes_invalidos.append(especie_id)
 			continue
 		var populacao = ecologia.get("populacao", null)
 		if not SISTEMA_POPULACAO.validar_configuracao(populacao):
@@ -59,8 +67,17 @@ static func alocar_territorios(repositorio_criaturas: Object, repositorio_grupos
 		if not criatura_atualizada.is_empty():
 			ocupados.append(territorio.duplicate(true))
 			atribuidos += 1
+	var completo := (
+		sem_espaco.is_empty()
+		and pendentes_limite.is_empty()
+		and sem_configuracao_populacional.is_empty()
+		and territorios_existentes_invalidos.is_empty()
+	)
 	return {
-		"ok":sem_espaco.is_empty() and sem_configuracao_populacional.is_empty(),
+		# "ok" indica que a operação terminou sem falha de persistência.
+		# "completo" indica cobertura ecológica integral do catálogo elegível.
+		"ok":true,
+		"completo":completo,
 		"atribuídos":atribuidos,
 		"comTerritorio":com_territorio + atribuidos,
 		"catalogadas":especies.size(),
@@ -68,6 +85,7 @@ static func alocar_territorios(repositorio_criaturas: Object, repositorio_grupos
 		"semEspaco":sem_espaco,
 		"pendentesLimite":pendentes_limite,
 		"semConfiguracaoPopulacional":sem_configuracao_populacional,
+		"territoriosExistentesInvalidos":territorios_existentes_invalidos,
 		"territoriosReservados":ocupados.size()
 	}
 
