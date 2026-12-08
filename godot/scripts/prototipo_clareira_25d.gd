@@ -999,11 +999,9 @@ func atualizar_criatura_persistente_2d(id_criatura: String) -> bool:
 		propriedades_visuais = _obter_propriedades_visuais_compativeis(origem, proxy)
 		registro["propriedades_visuais"] = propriedades_visuais
 	_sincronizar_dados_visuais_criatura(origem, proxy, propriedades_visuais)
-	var viewport := registro.get("viewport") as SubViewport
-	if is_instance_valid(viewport):
-		# UPDATE_ONCE atualiza a textura sem manter dezenas de viewports em
-		# UPDATE_ALWAYS; a próxima sincronização solicita o próximo quadro.
-		viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+	# A política de visibilidade é a única responsável pelo modo de
+	# renderização. Forçar UPDATE_ONCE aqui reativava quadros de criaturas
+	# fora da câmera e interrompia a animação contínua das que estavam visíveis.
 	return true
 
 
