@@ -69,7 +69,8 @@ func _validar() -> void:
 		[{"nome":"Coral Vivo"}, "coralino"],
 		[{"nome":"Autômato de Guerra"}, "maquina"],
 		[{"nome":"Ossuário Errante"}, "ossuario"],
-		[{"nome":"Morcego Planador"}, "predador_planador"]
+		[{"nome":"Morcego Planador"}, "predador_planador"],
+		[{"nome":"Guardião Celestial"}, "celestial"]
 	]:
 		if CATALOGO.resolver_familia(caso[0]) != str(caso[1]):
 			_falhar("A família %s não foi identificada." % caso[1])
