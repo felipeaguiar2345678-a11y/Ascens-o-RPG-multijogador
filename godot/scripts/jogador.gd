@@ -8,20 +8,27 @@ const AVATAR = preload("res://scripts/avatar_personagem.gd")
 const SistemaEquipamentos = preload("res://scripts/sistema_equipamentos.gd")
 const SistemaColisoes = preload("res://scripts/sistema_colisoes_mundo.gd")
 var _avatar_personagem: Node2D
+var _rede_multiplayer: Node
 var _vida_visual_anterior := -1
 var modo_interior := false
 
 func _ready() -> void:
+	_rede_multiplayer = get_node_or_null("/root/RedeMultiplayer")
 	var provisoria := get_node_or_null("FormaProvisoria")
 	if provisoria != null:
 		provisoria.visible = false
 	_avatar_personagem = AVATAR.new()
 	_avatar_personagem.name = "AvatarPersonagem"
 	add_child(_avatar_personagem)
-	if not RedeMultiplayer.perfil_personagem_atual.is_empty():
-		_avatar_personagem.configurar(RedeMultiplayer.perfil_personagem_atual)
-		_vida_visual_anterior = int(RedeMultiplayer.perfil_personagem_atual.get("vida", -1))
-		_aplicar_velocidade_por_equipamento(RedeMultiplayer.perfil_personagem_atual)
+	var perfil_atual: Dictionary = {}
+	if is_instance_valid(_rede_multiplayer):
+		var perfil_bruto: Variant = _rede_multiplayer.get("perfil_personagem_atual")
+		if perfil_bruto is Dictionary:
+			perfil_atual = perfil_bruto
+	if not perfil_atual.is_empty():
+		_avatar_personagem.configurar(perfil_atual)
+		_vida_visual_anterior = int(perfil_atual.get("vida", -1))
+		_aplicar_velocidade_por_equipamento(perfil_atual)
 	else:
 		# O fallback visual mantém o personagem visível durante a conexão inicial.
 		_avatar_personagem.configurar({
@@ -31,7 +38,8 @@ func _ready() -> void:
 			"anatomiaRacial":{"altura":1.0,"porte":"medio","orelhas":"humanas"},
 			"equipamentos":{}
 		})
-	RedeMultiplayer.perfil_personagem_recebido.connect(_atualizar_perfil_visual)
+	if is_instance_valid(_rede_multiplayer) and _rede_multiplayer.has_signal("perfil_personagem_recebido"):
+		_rede_multiplayer.connect("perfil_personagem_recebido", _atualizar_perfil_visual)
 
 func _atualizar_perfil_visual(perfil: Dictionary) -> void:
 	var vida_atual := int(perfil.get("vida", _vida_visual_anterior))
@@ -80,8 +88,10 @@ func _physics_process(_delta: float) -> void:
 	move_and_slide()
 	if is_instance_valid(_avatar_personagem):
 		_avatar_personagem.definir_movimento(velocity.length() / maxf(velocidade, 1.0), direcao)
-	if RedeMultiplayer.estado == RedeMultiplayer.EstadoConexao.CONECTADO:
+	# EstadoConexao.CONECTADO mantém o valor 1 na enumeração do autoload.
+	# A busca dinâmica permite carregar a cena isoladamente em testes e ferramentas.
+	if is_instance_valid(_rede_multiplayer) and int(_rede_multiplayer.get("estado")) == 1:
 		_tempo_sincronizacao += _delta
 		if _tempo_sincronizacao >= INTERVALO_SINCRONIZACAO:
 			_tempo_sincronizacao = 0.0
-			RedeMultiplayer.enviar_posicao_jogador(global_position)
+			_rede_multiplayer.call("enviar_posicao_jogador", global_position)
