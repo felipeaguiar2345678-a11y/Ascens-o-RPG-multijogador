@@ -2145,7 +2145,16 @@ func _desenhar_heroi(p: Vector2) -> void:
 				comprimento_mecha = 14.0
 			var fase_mecha := float(indice_mecha) * 1.25
 			var angulo_mecha := sin(_tempo * (5.0 + float(indice_mecha) * 0.35) + fase_mecha) * 0.055
-			angulo_mecha += arrasto_cabelo * (0.7 + fracao_mecha * 0.18)
+			var direcao_impacto_cabelo := -1.0
+			if _perfil_impacto_abertura in ["mergulho_aereo", "salto_aracnideo"]:
+				direcao_impacto_cabelo = 0.72
+			elif _perfil_impacto_abertura in ["golpe_cauda", "impacto_pesado"]:
+				direcao_impacto_cabelo = -1.25
+			var onda_cabelo := sin(_tempo * 8.0 + fase_mecha) * 0.035
+			var resposta_impacto := arrasto_cabelo * direcao_impacto_cabelo * (0.62 + fracao_mecha * 0.26)
+			angulo_mecha += onda_cabelo + resposta_impacto
+			if trancado:
+				angulo_mecha *= 0.72
 			_desenhar_mecha_batalha(raiz_mecha, comprimento_mecha, angulo_mecha, cor_mecha.darkened(0.025 * indice_mecha))
 
 	# A Santoryu exige uma leitura de três quartos: o rosto vira para a lâmina
@@ -2299,17 +2308,47 @@ class FragmentoAnatomicoVisual extends Node2D:
 		draw_circle(Vector2(-5, -1), 1.2, Color("#d58b78", 0.85))
 
 
+## Cada mecha é composta por três trechos com atraso angular: a raiz acompanha
+## o crânio, o meio absorve o movimento e a ponta reage por último ao impacto.
+static func obter_angulos_mecha_batalha(tempo: float, intensidade_impacto: float, tipo: String, perfil: String, indice: int, trancado: bool = false) -> Array[float]:
+	var fase := float(indice) * 1.25
+	var oscilacao := sin(tempo * 5.8 + fase) * 0.07
+	var forca := clampf(intensidade_impacto, 0.0, 1.0)
+	var direcao := -1.0
+	if perfil in ["mergulho_aereo", "salto_aracnideo"]:
+		direcao = 0.72
+	elif perfil in ["golpe_cauda", "impacto_pesado"]:
+		direcao = -1.25
+	var escala_critico := 1.35 if tipo == "critico" else 1.0
+	var resultado: Array[float] = []
+	for segmento in range(3):
+		var fracao := float(segmento + 1) / 3.0
+		var atraso := sin(tempo * (5.0 - float(segmento) * 0.8) + fase + float(segmento) * 0.72) * 0.035
+		var reacao := forca * direcao * escala_critico * (0.18 + fracao * 0.42)
+		var angulo := (oscilacao + atraso + reacao) * (0.72 if trancado else 1.0)
+		resultado.append(clampf(angulo, -0.68, 0.68))
+	return resultado
+
 func _desenhar_mecha_batalha(raiz: Vector2, comprimento: float, angulo: float, cor: Color) -> void:
-	var eixo := Vector2(0.0, comprimento).rotated(angulo)
-	var perpendicular := Vector2(1.35, 0.0).rotated(angulo)
-	var locais := [
-		raiz - perpendicular,
-		raiz + eixo * 0.52 - perpendicular * 0.72,
-		raiz + eixo,
-		raiz + eixo * 0.52 + perpendicular * 0.72,
-		raiz + perpendicular
-	]
-	var pontos := PackedVector2Array()
-	for ponto in locais:
-		pontos.append(ponto)
-	draw_colored_polygon(pontos, cor)
+	var segmentos := 3
+	var passo := comprimento / float(segmentos)
+	var ponto := raiz
+	var angulo_acumulado := 0.0
+	for indice in range(segmentos):
+		var atraso := float(indice) / float(segmentos)
+		var angulo_local := angulo * (0.48 + atraso * 0.78)
+		angulo_acumulado += angulo_local
+		var eixo := Vector2(0.0, passo).rotated(angulo_acumulado)
+		var perpendicular := Vector2(1.28 - float(indice) * 0.22, 0.0).rotated(angulo_acumulado)
+		var meio := ponto + eixo * 0.52
+		var ponta := ponto + eixo
+		var forma := PackedVector2Array([
+			ponto - perpendicular,
+			meio - perpendicular * 0.72,
+			ponta,
+			meio + perpendicular * 0.72,
+			ponto + perpendicular
+		])
+		draw_colored_polygon(forma, cor.darkened(float(indice) * 0.035))
+		draw_line(ponto - perpendicular * 0.42, meio - perpendicular * 0.24, cor.lightened(0.24), 0.7, true)
+		ponto = ponta
