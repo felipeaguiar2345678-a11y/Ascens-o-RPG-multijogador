@@ -130,7 +130,20 @@ func atualizar_visual_combate(dados: Dictionary) -> bool:
 	var novo_hash := hash(dados)
 	if _tem_hash_dados_visuais and novo_hash == _hash_dados_visuais:
 		return false
+	# Atualizar HP/anatomia não pode apagar uma reação local já iniciada por
+	# evento autoritativo. O ID continua deduplicado, então a animação não reinicia.
+	var queda_ativa := _tempo_quebra_visual > 0.0
+	var estilo_queda := _estilo_queda_visual
+	var tempo_queda := _tempo_quebra_visual
+	var duracao_queda := _duracao_quebra_visual
+	var direcao_queda := _direcao_quebra_visual
 	configurar(dados)
+	if queda_ativa and not esta_morta:
+		_estilo_queda_visual = estilo_queda
+		_tempo_quebra_visual = tempo_queda
+		_duracao_quebra_visual = duracao_queda
+		_direcao_quebra_visual = direcao_queda
+		queue_redraw()
 	return true
 
 
