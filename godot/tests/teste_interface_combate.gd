@@ -48,6 +48,13 @@ func _executar() -> void:
 	if barras_quebra.is_empty() or int((barras_quebra[0] as ProgressBar).max_value) != 180 or int((barras_quebra[0] as ProgressBar).value) != 90:
 		_falhar("A barra visual precisa refletir resistência máxima e ruptura atual do chefe.")
 		return
+	var inimigo_sem_quebra := {"id":"criatura_comum","nome":"Criatura Comum","vida":100,"vidaMaxima":100,"ataqueEspecialPreparando":{"nome":"Mordida comum","barraQuebraMaxima":0,"barraQuebraAtual":0,"barraQuebraHabilitada":false}}
+	interface.call("_atualizar_painel_inimigos", [inimigo_sem_quebra])
+	var grupo_comum := painel_inimigos.get_child(0) as VBoxContainer
+	var linha_ataque_comum := grupo_comum.get_child(1) as HBoxContainer
+	if not linha_ataque_comum.find_children("*", "ProgressBar", true, false).is_empty() or grupo_comum.find_children("*", "Label", true, false).any(func(label): return str((label as Label).text) == "INEVITÁVEL"):
+		_falhar("Ataques carregados comuns não podem exibir barra nem rótulo de inevitabilidade.")
+		return
 	var palco := painel.find_child("PalcoVisualCombate", true, false) as Control
 	if palco == null or palco.custom_minimum_size.y < 160.0:
 		_falhar("A arena precisa reservar altura suficiente para a perspectiva cinematográfica.")
