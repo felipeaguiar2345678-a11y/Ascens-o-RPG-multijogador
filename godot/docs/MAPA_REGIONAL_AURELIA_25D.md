@@ -97,7 +97,7 @@ A mini versão terá **um único mapa grande, contínuo e jogável**, limitado �
 1. **Aurélia**, incluindo a parte acessível da cidade, muralhas, portões, estabelecimentos e arredores.
 2. **Floresta Arcana**, incluindo a Clareira Inicial, bosques, rios, clareiras secundárias, habitats e pontos de exploração.
 
-A Clareira Inicial não será tratada como um mapa separado: ela integra a mesma massa territorial e o mesmo espaço explorável da Floresta Arcana/Aurélia. Não haverá seleção de mapas, troca de continente, viagem marítima, barcos, redemoinho ou carregamento de outros mares na mini versão.
+A Clareira Inicial não será tratada como um mapa separado: ela integra a mesma massa territorial e o mesmo espaço explorável da Floresta Arcana/Aurélia. O primeiro mundo terá somente essas duas grandes regiões terrestres, mas será extenso e incluirá oceano navegável, pequenas ilhas e pontos marítimos de exploração. Ilhas pequenas não contam como novos continentes nem liberam os biomas reservados.
 
 Montanhas Gélidas, Deserto Ancestral, Região das Sombras, Região Central austral, outros continentes e suas artes podem permanecer no repositório como conteúdo reservado à versão final, mas **não podem aparecer como destinos, áreas jogáveis, pontos de mapa ou regiões acessíveis da mini versão**. Não apagar assets ou sistemas reaproveitáveis apenas para ocultá-los do escopo atual.
 
@@ -109,7 +109,7 @@ A geometria e os contratos de persistência já existentes devem ser preservados
 - O streaming de terreno deve acompanhar o jogador continuamente entre a Clareira Inicial, a Floresta Arcana e Aurélia, mantendo a mesma posição autoritativa 2D, colisões, atores, criaturas e sincronização multiplayer.
 - A borda do espaço jogável deve ser natural e coerente; regiões reservadas não podem ser acessadas por caminhada, teleporte, movimento inválido ou alteração de coordenadas enviada pelo cliente.
 - O mapa e o minimapa da mini versão devem mostrar somente Aurélia, Floresta Arcana, Clareira Inicial e elementos naturais pertencentes a essa área.
-- Não remover o Mar Eterno como conceito futuro nem implementar navegação agora. A travessia pelo redemoinho colossal fica exclusivamente para a versão final.
+- O Mar Eterno faz parte do primeiro mundo e deve ser explorável por barcos, com ilhas pequenas, naufrágios, embarcações abandonadas, tesouros e criaturas marinhas. A navegação deve respeitar limites e persistência próprios, sem permitir desembarque em regiões reservadas.
 - A integração só será considerada concluída depois de testes de entrada no mundo, deslocamento contínuo, colisões, streaming, sincronização de atores/criaturas, reconexão e desempenho Android.
 
 Esta decisão substitui qualquer interpretação anterior de que os cinco continentes seriam parte da entrega jogável da mini versão. O mapa panorâmico de cinco continentes permanece apenas como material de planejamento e não é o mapa ativo da mini versão.
@@ -127,3 +127,53 @@ A primeira camada de integração do escopo foi aplicada no código:
 - A geometria completa de cinco continentes permanece preservada para a versão final.
 
 **Validação ainda pendente:** os workflows Godot 4.7.2 e captura visual precisam terminar no commit mais recente. A implementação só será considerada aprovada após o teste de geometria/istmo, movimento terrestre, cena regional e captura real confirmarem que a área é contínua e que nenhum território reservado aparece.
+
+
+## Decisão geográfica atualizada — primeiro mundo terrestre e marítimo (2026-12-08)
+
+Esta decisão substitui qualquer trecho anterior que adiava toda a navegação marítima para depois da mini versão.
+
+### Limite de regiões terrestres
+
+O primeiro mundo jogável contém exclusivamente duas grandes regiões terrestres conectadas:
+
+- **Clareira Inicial e Floresta Arcana**, formando a grande massa florestal explorável.
+- **Aurélia e seus arredores**, formando a segunda grande área terrestre integrada à primeira por terreno natural.
+
+A extensão do primeiro mundo não deve ser reduzida para caber na mini versão. A escala deve permitir exploração prolongada, com variações de relevo, rios, lagos, cavernas, ruínas, bosques densos, clareiras escondidas e pontos de interesse distribuídos organicamente. Extensão não pode significar terreno vazio ou repetição procedural sem identidade.
+
+### Oceano como terceira camada de exploração
+
+O Mar Eterno pertence ao primeiro mundo desde o início, como espaço marítimo explorável e não apenas como borda visual. O escopo marítimo inclui:
+
+- Pequenas ilhas e ilhotas naturais, afastadas em diferentes distâncias da costa; algumas comuns e outras raras.
+- Praias, enseadas, recifes, rochedos, cavernas costeiras e ruínas em ilhas.
+- Barcos abandonados, navios encalhados, destroços e naufrágios parcialmente submersos.
+- Baús, tesouros, recursos e equipamentos escondidos, com recompensas proporcionais ao risco e à raridade do local.
+- Criaturas marinhas e encontros perigosos durante a navegação, perto de naufrágios e em áreas marítimas especiais.
+- Condições de mar, tempestades, neblina, vento e visibilidade que tornem a viagem diferente em cada ocasião.
+- Barcos como meio de deslocamento; o sistema deve permitir descobrir locais sem revelar todos os pontos de interesse antecipadamente.
+
+As ilhas do primeiro mundo são pontos menores de exploração ligados ao Mar Eterno. Não podem ser usadas para introduzir Montanhas Gélidas, Deserto Ancestral, Região das Sombras ou outros biomas continentais reservados.
+
+### Redemoinho e mundos futuros
+
+O grande redemoinho oceânico será uma passagem especial para expansões futuras. Ele não deve ser confundido com uma ilha comum nem com um simples ponto de teleporte exposto desde o início. Sua travessia dará acesso a outros mundos, incluindo Montanhas Gélidas e demais regiões reservadas, somente quando esses conteúdos forem liberados.
+
+Até lá:
+- As regiões futuras não aparecem como destinos acessíveis no mapa ou minimapa.
+- Não é possível alcançá-las navegando ao redor dos limites do primeiro mundo.
+- O oceano do primeiro mundo continua explorável sem abrir passagem para os continentes futuros.
+- A geometria mundial reservada e os contratos de coordenadas/persistência permanecem preservados.
+
+### Requisitos técnicos antes de considerar a navegação pronta
+
+1. Separar explicitamente posição terrestre caminhável, posição navegável e desembarque válido; não reutilizar a validação de caminhada como se fosse navegação.
+2. Manter barcos, ocupantes, velocidade, estado de navegação e localização persistidos e sincronizados no mundo multiplayer.
+3. Garantir que todos os jogadores vejam o mesmo barco, naufrágio, ilha, criatura e evento marítimo.
+4. Validar colisão/contorno de ilhas, aproximação da costa, embarque e desembarque sem teleporte ou atravessamento de terra.
+5. Fazer streaming regional marítimo para não carregar o oceano inteiro de uma vez, mantendo a escala ampla do mundo.
+6. Criar testes para ilhas ativas, áreas de desembarque, bloqueio de continentes futuros, persistência de embarcações e sincronização multiplayer.
+7. Confirmar a experiência com capturas reais e teste de navegação dentro do Godot; documentação e testes isolados não equivalem a gameplay concluído.
+
+**Regra final:** o primeiro mundo é grande e contínuo na sua exploração terrestre e marítima, mas contém somente Clareira Inicial/Floresta Arcana e Aurélia como grandes regiões terrestres. Ilhas, naufrágios e oceano enriquecem esse mundo; o redemoinho reserva os outros mundos para o futuro.
