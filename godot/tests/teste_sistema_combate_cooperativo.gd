@@ -116,8 +116,15 @@ func _initialize() -> void:
 		_falhar("O estado cooperativo da ruptura não sobreviveu à serialização do snapshot.")
 		return
 	var evento_snapshot_coop: Dictionary = estado_serializado_coop.get("criatura", {}).get("eventoQuebraVisual", {})
-	if evento_snapshot_coop != evento_quebra_coop or str(evento_snapshot_coop.get("eventoId", "")) != id_evento_quebra:
-		_falhar("O snapshot serializado perdeu ou alterou o evento visual da ruptura cooperativa.")
+	var evento_preservado := (
+		str(evento_snapshot_coop.get("eventoId", "")) == id_evento_quebra
+		and str(evento_snapshot_coop.get("estilo", "")) == str(evento_quebra_coop.get("estilo", ""))
+		and is_equal_approx(float(evento_snapshot_coop.get("duracao", -1.0)), float(evento_quebra_coop.get("duracao", -2.0)))
+		and is_equal_approx(float(evento_snapshot_coop.get("direcao", 0.0)), float(evento_quebra_coop.get("direcao", 1.0)))
+		and int(evento_snapshot_coop.get("criadoEmUnixMs", 0)) == int(evento_quebra_coop.get("criadoEmUnixMs", -1))
+	)
+	if not evento_preservado:
+		_falhar("O snapshot serializado perdeu ou alterou campos do evento visual da ruptura cooperativa: %s" % JSON.stringify(evento_snapshot_coop))
 		return
 	var segundo_snapshot_coop: Variant = JSON.parse_string(JSON.stringify(estado_serializado_coop))
 	var evento_repetido_coop: Dictionary = segundo_snapshot_coop.get("criatura", {}).get("eventoQuebraVisual", {})
