@@ -68,7 +68,54 @@ static func calcular_peso_aparicao(criatura: Dictionary, contexto: Dictionary, b
  if exclusivo.is_empty(): return 1.0
  var perfil: Dictionary = PERFIS_LUNARES.get(exclusivo,{})
  if perfil.is_empty() or not perfil.biomas.has(bioma): return 0.0
- return float(perfil.multiplicador)
+ var mecanica := obter_mecanica_evento(exclusivo)
+ var peso := float(perfil.multiplicador) * float(mecanica.get("multiplicadorEncontro", 1.0))
+ var ecossistemas: Array = perfil.get("ecossistemas", [])
+ if not ecossistemas.has(str(contexto.get("ecossistemaId", contexto.get("ecosistemaId", "")))):
+  return 0.0
+ return clampf(peso, 0.00001, 1.0)
+
+## Cada fenômeno tem uma regra ecológica distinta; não são apenas skins ou bônus genéricos.
+static func obter_mecanica_evento(evento_id: String) -> Dictionary:
+ var mecanicas := {
+  "lua_cheia":{"tipo":"cacada_em_matilha","multiplicadorEncontro":1.25,"limiteGrupo":5,"densidadeMaxima":0.42,"respawnHoras":18.0,"agressividade":1.15,"modificadorAtaque":1.08,"modificadorAgilidade":1.12,"dropEspecial":1.15,"rastro":"pegadas_prateadas"},
+  "superlua":{"tipo":"despertar_titanico","multiplicadorEncontro":0.72,"limiteGrupo":1,"densidadeMaxima":0.06,"respawnHoras":120.0,"agressividade":1.25,"modificadorAtaque":1.2,"modificadorDefesa":1.25,"dropEspecial":1.5,"rastro":"fraturas_tectonicas"},
+  "lua_azul":{"tipo":"ressonancia_arcana","multiplicadorEncontro":0.88,"limiteGrupo":2,"densidadeMaxima":0.08,"respawnHoras":96.0,"agressividade":0.9,"modificadorMagia":1.35,"modificadorMana":1.4,"dropEspecial":1.45,"rastro":"cristais_azuis"},
+  "aurora_arcana":{"tipo":"migracao_auroral","multiplicadorEncontro":1.05,"limiteGrupo":3,"densidadeMaxima":0.12,"respawnHoras":72.0,"agressividade":0.85,"modificadorAgilidade":1.3,"modificadorMagia":1.2,"dropEspecial":1.35,"rastro":"poeira_cromatica"},
+  "lua_negra":{"tipo":"emboscada_umbral","multiplicadorEncontro":0.68,"limiteGrupo":2,"densidadeMaxima":0.04,"respawnHoras":168.0,"agressividade":1.4,"modificadorAtaque":1.25,"modificadorAgilidade":1.2,"dropEspecial":1.6,"rastro":"zonas_sem_luz"},
+  "lua_de_sangue":{"tipo":"cacada_sanguinaria","multiplicadorEncontro":0.92,"limiteGrupo":3,"densidadeMaxima":0.07,"respawnHoras":144.0,"agressividade":1.55,"modificadorAtaque":1.3,"modificadorDefesa":0.9,"dropEspecial":1.7,"rastro":"vegetacao_carmesi"},
+  "eclipse":{"tipo":"manifestacao_unica","multiplicadorEncontro":0.22,"limiteGrupo":1,"densidadeMaxima":0.005,"respawnHoras":720.0,"agressividade":1.8,"modificadorAtaque":1.45,"modificadorDefesa":1.4,"modificadorMagia":1.5,"dropEspecial":2.0,"rastro":"cicatriz_do_firmamento"},
+  "chuva_de_estrelas":{"tipo":"queda_meteorica","multiplicadorEncontro":1.1,"limiteGrupo":2,"densidadeMaxima":0.1,"respawnHoras":48.0,"agressividade":1.0,"modificadorAtaque":1.12,"modificadorDefesa":1.18,"dropEspecial":1.55,"rastro":"fragmentos_estelares"}
+ }
+ return mecanicas.get(evento_id, {}).duplicate(true)
+
+## Anexa regras do evento à ficha gerada para o servidor e para os snapshots persistentes.
+static func aplicar_mecanica_lunar(criatura: Dictionary) -> Dictionary:
+ var resultado := criatura.duplicate(true)
+ var evento_id := str(resultado.get("eventoCelesteExclusivo", ""))
+ if evento_id.is_empty():
+  return resultado
+ var mecanica := obter_mecanica_evento(evento_id)
+ if mecanica.is_empty() or not validar_catalogo_lunar(resultado):
+  return {}
+ resultado["ecologiaLunar"] = mecanica
+ resultado["periodoAtividade"] = "noturna"
+ resultado["exclusivaNoturna"] = true
+ resultado["somenteDuranteEventoLunar"] = true
+ resultado["capacidadePopulacionalLunar"] = float(mecanica.get("densidadeMaxima", 0.01))
+ resultado["intervaloRespawnHorasLunar"] = float(mecanica.get("respawnHoras", 168.0))
+ resultado["limiteGrupoLunar"] = int(mecanica.get("limiteGrupo", 1))
+ resultado["multiplicadorDropLunar"] = float(mecanica.get("dropEspecial", 1.0))
+ return resultado
+
+## Evita que o mesmo exemplar único reapareça enquanto seu ciclo de retorno não terminou.
+static func pode_reaparecer(estado: Dictionary, agora_unix: int, evento_id: String) -> bool:
+ var mecanica := obter_mecanica_evento(evento_id)
+ if mecanica.is_empty(): return false
+ var proximo := int(estado.get("proximoRespawnUnix", 0))
+ if proximo > agora_unix: return false
+ if evento_id == "eclipse" and bool(estado.get("exemplarVivo", false)): return false
+ return true
 
 static func listar_criaturas_lunares(ecossistema_id: String, bioma: String, contexto: Dictionary) -> Array:
  var resultado: Array = []
