@@ -3256,6 +3256,11 @@ func _ao_receber_ataque_autonomo_criatura(evento: Dictionary) -> void:
 	if not is_instance_valid(entidade) or not entidade.has_method("executar_ataque_autonomo"):
 		return
 	entidade.call("executar_ataque_autonomo", str(evento.get("tipo", "perseguicao")), evento_id, float(evento.get("direcao", 1.0)), float(evento.get("duracao", 0.42)))
+	# O evento chega fora do ciclo de snapshots de posição. Atualiza o proxy
+	# imediatamente para que a representação 2.5D receba o mesmo telegráfico/
+	# bote confirmado pelo servidor, sem esperar a próxima atualização de rede.
+	if is_instance_valid(apresentacao_mundo_25d):
+		apresentacao_mundo_25d.call("atualizar_criatura_persistente_2d", "grupo:" + individuo_id)
 
 func _ao_interagir_criatura(criatura_id: String) -> void:
 	var id := criatura_id.strip_edges()
