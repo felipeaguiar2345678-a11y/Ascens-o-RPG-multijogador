@@ -2229,14 +2229,23 @@ func _desenhar_heroi(p: Vector2) -> void:
 	var costas_id := str(equipamentos_visuais_jogador.get("costas", ""))
 	if not costas_id.is_empty():
 		var cor_capa := _cor_equipamento_batalha(costas_id)
+		var movimento_capa := obter_trajetoria_arma_visual(_tempo_arma_normal, familia_arma)
+		var arrasto_capa := float(movimento_capa.get("arrasto", 0.0))
+		var impulso_capa := float(movimento_capa.get("intensidade", 0.0))
+		var onda_capa := sin(_tempo * 4.2) * 0.8 + arrasto_capa * 2.8
+		var deslocamento_capa := -signf(float(movimento_capa.get("rotacao", 0.0))) * impulso_capa * 2.2
 		draw_colored_polygon(PackedVector2Array([
-			Vector2(-9, -7), Vector2(-13, -3), Vector2(-12, 16),
-			Vector2(-6, 23), Vector2(0, 18), Vector2(7, 23),
-			Vector2(13, 16), Vector2(12, -3), Vector2(8, -7)
+			Vector2(-9, -7), Vector2(-13, -3), Vector2(-12 + onda_capa * 0.45, 16),
+			Vector2(-6 + deslocamento_capa * 0.55, 23 + onda_capa),
+			Vector2(0, 18 + onda_capa * 0.65),
+			Vector2(7 + deslocamento_capa, 23 - onda_capa * 0.7),
+			Vector2(13 + onda_capa * 0.4, 16), Vector2(12, -3), Vector2(8, -7)
 		]), cor_capa)
 		draw_colored_polygon(PackedVector2Array([
 			Vector2(-7, -3), Vector2(0, 1), Vector2(7, -3),
-			Vector2(7, 17), Vector2(0, 20), Vector2(-7, 17)
+			Vector2(7 + deslocamento_capa * 0.45, 17 + onda_capa * 0.5),
+			Vector2(0, 20 + onda_capa * 0.6),
+			Vector2(-7 + deslocamento_capa * 0.35, 17 - onda_capa * 0.35)
 		]), cor_capa.lightened(0.16))
 
 	# Anatomia racial e corporal é sempre desenhada, independente de armadura.
@@ -2378,7 +2387,7 @@ func _desenhar_heroi(p: Vector2) -> void:
 			# desenhados: raiz, meio e ponta têm inércia e resposta próprias.
 			var angulos_segmentos: Array[float] = obter_angulos_mecha_batalha(
 				_tempo, intensidade_impacto_cabelo, tipo_impacto_cabelo,
-				perfil_cabelo, indice_mecha, trancado
+				perfil_cabelo, indice_mecha, trancado, _tempo_arma_normal, familia_arma
 			)
 			_desenhar_mecha_batalha(raiz_mecha, comprimento_mecha, angulos_segmentos, cor_mecha.darkened(0.025 * indice_mecha))
 
@@ -2537,7 +2546,7 @@ class FragmentoAnatomicoVisual extends Node2D:
 
 ## Cada mecha é composta por três trechos com atraso angular: a raiz acompanha
 ## o crânio, o meio absorve o movimento e a ponta reage por último ao impacto.
-static func obter_angulos_mecha_batalha(tempo: float, intensidade_impacto: float, tipo: String, perfil: String, indice: int, trancado: bool = false) -> Array[float]:
+static func obter_angulos_mecha_batalha(tempo: float, intensidade_impacto: float, tipo: String, perfil: String, indice: int, trancado: bool = false, tempo_ataque: float = 99.0, familia_arma: String = "espada") -> Array[float]:
 	var fase := float(indice) * 1.25
 	var oscilacao := sin(tempo * 5.8 + fase) * 0.07
 	var forca := clampf(intensidade_impacto, 0.0, 1.0)
@@ -2547,12 +2556,19 @@ static func obter_angulos_mecha_batalha(tempo: float, intensidade_impacto: float
 	elif perfil in ["golpe_cauda", "impacto_pesado"]:
 		direcao = -1.25
 	var escala_critico := 1.35 if tipo == "critico" else 1.0
+	var trajetoria_golpe := obter_trajetoria_arma_visual(tempo_ataque, familia_arma)
+	var impulso_ataque := float(trajetoria_golpe.get("intensidade", 0.0))
+	var arrasto_ataque := float(trajetoria_golpe.get("arrasto", 0.0))
+	var sinal_golpe := signf(float(trajetoria_golpe.get("rotacao", 0.0)))
 	var resultado: Array[float] = []
 	for segmento in range(3):
 		var fracao := float(segmento + 1) / 3.0
 		var atraso := sin(tempo * (5.0 - float(segmento) * 0.8) + fase + float(segmento) * 0.72) * 0.035
 		var reacao := forca * direcao * escala_critico * (0.18 + fracao * 0.42)
-		var angulo := (oscilacao + atraso + reacao) * (0.72 if trancado else 1.0)
+		# A ponta do cabelo responde por último ao arrasto do golpe; tranças
+		# conservam massa maior e amortecem a aceleração sem ficarem rígidas.
+		var inercia_golpe := -sinal_golpe * impulso_ataque * (0.035 + fracao * 0.12) - arrasto_ataque * fracao * 0.045
+		var angulo := (oscilacao + atraso + reacao + inercia_golpe) * (0.72 if trancado else 1.0)
 		resultado.append(clampf(angulo, -0.68, 0.68))
 	return resultado
 
