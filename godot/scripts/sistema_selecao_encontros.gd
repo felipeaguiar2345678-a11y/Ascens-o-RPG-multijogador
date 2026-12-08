@@ -64,12 +64,14 @@ static func selecionar(catalogo: Array, ecossistema_id: String, bioma: String, p
 	var influencia := 0.0
 	if posicao_encontro.x >= 0.0 and posicao_encontro.y >= 0.0 and not marcas_destruicao.is_empty():
 		influencia = calcular_influencia_destruicao(marcas_destruicao, posicao_encontro, agora)
+	var catalogo_encontros := catalogo.duplicate(true)
+	catalogo_encontros.append_array(SISTEMA_LUNAR.listar_criaturas_lunares(ecossistema_id, bioma, contexto_celeste))
 	var candidatas: Array = []
 	var peso_total := 0
-	for criatura in catalogo:
+	for criatura in catalogo_encontros:
 		if not (criatura is Dictionary):
 			continue
-		if not preload("res://scripts/sistema_ciclo_noturno.gd").criatura_disponivel(criatura, periodo):
+		if not preload("res://scripts/sistema_ciclo_noturno.gd").criatura_disponivel(criatura, periodo, contexto_celeste):
 			continue
 		if not SISTEMA_LUNAR.criatura_disponivel_no_evento(criatura, periodo, contexto_celeste):
 			continue
