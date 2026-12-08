@@ -1,0 +1,173 @@
+extends Node3D
+## Projeção 3D de criaturas persistentes e indivíduos de grupos selvagens.
+## A identidade, posição, vida e comportamento continuam vindo do servidor.
+## Os modelos geométricos deste adaptador são marcadores temporários, não arte final.
+
+const ENTIDADE_INTERAGIVEL = preload("res://scripts/entidade_interagivel_3d.gd")
+const PONTE_COORDENADAS = preload("res://scripts/ponte_coordenadas_25d.gd")
+
+@export var pixels_por_unidade := 20.0
+@export var origem_mundo := Vector2(1190.0, 1400.0)
+
+var terreno: Node3D
+var entidades: Dictionary = {}
+var dados_por_id: Dictionary = {}
+
+
+func configurar_terreno(gerenciador: Node3D) -> void:
+	terreno = gerenciador
+
+
+func receber_criaturas_persistentes(lista: Array) -> void:
+	var presentes: Dictionary = {}
+	for bruto in lista:
+		if not bruto is Dictionary:
+			continue
+		var dados: Dictionary = bruto
+		var id := str(dados.get("id", "")).strip_edges()
+		if id.is_empty():
+			continue
+		presentes[id] = true
+		_atualizar_entidade(id, dados, "especie")
+	_remover_ausentes("especie", presentes)
+
+
+func receber_posicoes_criaturas(atualizacoes: Array) -> void:
+	for bruto in atualizacoes:
+		if not bruto is Dictionary:
+			continue
+		var atualizacao: Dictionary = bruto
+		var id := str(atualizacao.get("id", atualizacao.get("criaturaId", ""))).strip_edges()
+		if id.is_empty() or not entidades.has(id):
+			continue
+		var dados: Dictionary = dados_por_id.get(id, {}).duplicate(true)
+		var posicao: Variant = atualizacao.get("posicao", null)
+		if posicao is Vector2:
+			dados["posicao"] = posicao
+		elif posicao is Dictionary:
+			dados["posicao"] = Vector2(float(posicao.get("x", 0.0)), float(posicao.get("y", 0.0)))
+		if atualizacao.has("comportamento"):
+			dados["comportamento"] = str(atualizacao["comportamento"])
+		_atualizar_entidade(id, dados, "especie")
+
+
+func receber_grupos_selvagens(lista: Array) -> void:
+	var presentes: Dictionary = {}
+	for bruto in lista:
+		if not bruto is Dictionary:
+			continue
+		var dados: Dictionary = bruto
+		var id := str(dados.get("id", dados.get("individuoId", ""))).strip_edges()
+		if id.is_empty() or bool(dados.get("morto", false)):
+			continue
+		presentes[id] = true
+		_atualizar_entidade(id, dados, "individuo")
+	_remover_ausentes("individuo", presentes)
+
+
+func receber_posicoes_grupos_selvagens(atualizacoes: Array) -> void:
+	for bruto in atualizacoes:
+		if not bruto is Dictionary:
+			continue
+		var atualizacao: Dictionary = bruto
+		var id := str(atualizacao.get("individuoId", atualizacao.get("id", ""))).strip_edges()
+		if id.is_empty() or not entidades.has(id):
+			continue
+		var dados: Dictionary = dados_por_id.get(id, {}).duplicate(true)
+		var posicao: Variant = atualizacao.get("posicao", null)
+		if posicao is Vector2:
+			dados["posicao"] = posicao
+		elif posicao is Dictionary:
+			dados["posicao"] = Vector2(float(posicao.get("x", 0.0)), float(posicao.get("y", 0.0)))
+		if atualizacao.has("comportamento"):
+			dados["comportamento"] = str(atualizacao["comportamento"])
+		_atualizar_entidade(id, dados, "individuo")
+
+
+func obter_quantidade_entidades() -> int:
+	return entidades.size()
+
+
+func obter_entidade(id: String) -> Node3D:
+	return entidades.get(id) as Node3D
+
+
+func _atualizar_entidade(id: String, dados: Dictionary, origem: String) -> void:
+	var posicao_bruta: Variant = dados.get("posicao", null)
+	var posicao_mundo := Vector2.ZERO
+	if posicao_bruta is Vector2:
+		posicao_mundo = posicao_bruta
+	elif posicao_bruta is Dictionary:
+		posicao_mundo = Vector2(float(posicao_bruta.get("x", -1.0)), float(posicao_bruta.get("y", -1.0)))
+	else:
+		return
+	if not is_finite(posicao_mundo.x) or not is_finite(posicao_mundo.y):
+		return
+	if posicao_mundo.x < 0.0 or posicao_mundo.y < 0.0 or posicao_mundo.x > 2400.0 or posicao_mundo.y > 2400.0:
+		return
+	var entidade := entidades.get(id) as Area3D
+	if entidade == null:
+		entidade = Area3D.new()
+		entidade.name = "Criatura3D_" + id.validate_node_name()
+		entidade.set_script(ENTIDADE_INTERAGIVEL)
+		entidade.set("identificador_persistente", id)
+		entidade.set("tipo_interacao", "criatura")
+		entidade.set("raio_interacao", 2.1)
+		entidade.set("prioridade_interacao", 5 if bool(dados.get("chefe", false)) else 1)
+		entidade.set("dados_publicos", {"origem": origem})
+		entidade.set_meta("visual_provisorio", true)
+		_criar_marcador_visual(entidade, dados)
+		add_child(entidade)
+		entidades[id] = entidade
+	dados_por_id[id] = dados.duplicate(true)
+	entidade.set("dados_publicos", {
+		"origem": origem,
+		"especieId": str(dados.get("especieId", id)),
+		"comportamento": str(dados.get("comportamento", "vagando")),
+		"lider": bool(dados.get("lider", false))
+	})
+	var local := PONTE_COORDENADAS.mundo_2d_para_local_3d(posicao_mundo, origem_mundo, pixels_por_unidade)
+	if is_instance_valid(terreno) and terreno.has_method("obter_altura_mundo_3d"):
+		local.y = float(terreno.call("obter_altura_mundo_3d", local)) + 0.08
+	entidade.position = local
+	entidade.set_meta("origem_dados", origem)
+
+
+func _criar_marcador_visual(entidade: Area3D, dados: Dictionary) -> void:
+	var visual := MeshInstance3D.new()
+	visual.name = "VisualProvisorio3D"
+	var malha := CapsuleMesh.new()
+	var porte := str(dados.get("porte", "medio")).to_lower()
+	var escala := 1.0
+	if porte in ["pequeno", "minimo"]:
+		escala = 0.58
+	elif porte in ["grande", "enorme"]:
+		escala = 1.45
+	elif porte in ["colossal", "gigante"]:
+		escala = 2.0
+	malha.radius = 0.34 * escala
+	malha.height = 1.25 * escala
+	visual.mesh = malha
+	visual.position.y = 0.63 * escala
+	var material := StandardMaterial3D.new()
+	if bool(dados.get("chefe", false)):
+		material.albedo_color = Color("#8d3d35")
+	elif bool(dados.get("lider", false)):
+		material.albedo_color = Color("#c49a42")
+	else:
+		material.albedo_color = Color("#647c55")
+	material.roughness = 0.82
+	visual.material_override = material
+	visual.set_meta("visual_provisorio", true)
+	entidade.add_child(visual)
+
+
+func _remover_ausentes(origem: String, presentes: Dictionary) -> void:
+	for id in entidades.keys():
+		var entidade := entidades[id] as Area3D
+		if not is_instance_valid(entidade) or str(entidade.get_meta("origem_dados", "")) != origem:
+			continue
+		if not presentes.has(id):
+			entidades.erase(id)
+			dados_por_id.erase(id)
+			entidade.queue_free()
