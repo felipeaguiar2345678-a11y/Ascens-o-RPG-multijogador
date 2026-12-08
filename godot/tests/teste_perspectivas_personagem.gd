@@ -181,6 +181,29 @@ func _executar() -> void:
 		_falhar("O avatar não retorna à expressão neutra.")
 		return
 
+	# Eventos contextuais acionam expressões temporárias e retornam à neutralidade.
+	avatar.call("reagir_a_evento", "jogador sofre dano", 1.2)
+	if str(avatar.get("_expressao_atual")) != "dor" or float(avatar.get("_duracao_expressao")) <= 0.0:
+		_falhar("Receber dano não dispara uma expressão temporária de dor.")
+		return
+	avatar.call("_atualizar_expressao", 1.0)
+	if str(avatar.get("_expressao_atual")) != "neutra":
+		_falhar("A expressão de dor não termina após sua duração.")
+		return
+	avatar.call("reagir_a_evento", "ativou habilidade suprema")
+	if str(avatar.get("_expressao_atual")) != "esforco":
+		_falhar("Ativar uma habilidade não dispara a expressão de esforço.")
+		return
+	avatar.call("_atualizar_expressao", 1.0)
+	avatar.call("reagir_a_evento", "descoberta surpresa")
+	if str(avatar.get("_expressao_atual")) != "surpresa":
+		_falhar("Uma descoberta não dispara a expressão de surpresa.")
+		return
+	avatar.call("_atualizar_expressao", 1.0)
+	if str(avatar.get("_expressao_atual")) != "neutra":
+		_falhar("A expressão contextual de surpresa não retorna à neutralidade.")
+		return
+
 	# Na arena, cada mecha tem três segmentos com atraso. Um crítico deve
 	# produzir reação maior que um impacto comum; tranças amortecem o balanço.
 	var cabelo_neutro: Array = PALCO_COMBATE.obter_angulos_mecha_batalha(1.0, 0.0, "fisico", "", 0)
