@@ -55,19 +55,23 @@ static func decodificar_posicao(
 			float(dados.get("worldY", NAN)),
 			float(dados.get("worldZ", NAN))
 		)
+		var rotacao_3d := float(dados.get("rotationY", 0.0))
+		var velocidade_3d := Vector3(
+			float(dados.get("velocityX", 0.0)),
+			float(dados.get("velocityY", 0.0)),
+			float(dados.get("velocityZ", 0.0))
+		)
 		if not posicao_valida(posicao_3d):
 			return _resultado_invalido("coordenadas_3d_invalidas")
+		if not is_finite(rotacao_3d) or not posicao_valida(velocidade_3d):
+			return _resultado_invalido("orientacao_ou_velocidade_3d_invalidas")
 		return {
 			"ok": true,
 			"posicao": posicao_3d,
 			"versao_origem": VERSAO_ESQUEMA,
 			"migrado": false,
-			"rotacao_y": float(dados.get("rotationY", 0.0)),
-			"velocidade": Vector3(
-				float(dados.get("velocityX", 0.0)),
-				float(dados.get("velocityY", 0.0)),
-				float(dados.get("velocityZ", 0.0))
-			)
+			"rotacao_y": rotacao_3d,
+			"velocidade": velocidade_3d
 		}
 
 	if versao != VERSAO_LEGADA_2D and versao != 1:
