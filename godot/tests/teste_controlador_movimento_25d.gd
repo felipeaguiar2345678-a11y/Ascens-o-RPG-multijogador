@@ -143,6 +143,7 @@ func _executar() -> void:
 		return
 	await physics_frame
 	var primeira_correcao: float = jogador.global_position.distance_to(posicao_antes_snapshot_remoto)
+	print("DIAGNOSTICO RECONCILIACAO: posicao=", jogador.global_position, " antes=", posicao_antes_snapshot_remoto, " destino=", destino_autoritativo, " deslocamento=", primeira_correcao, " distancia_final=", jogador.global_position.distance_to(destino_autoritativo), " pendente=", jogador.get("_ha_snapshot_autoritativo_pendente"), " rede_valida=", is_instance_valid(jogador.get("_rede_multiplayer")))
 	if primeira_correcao <= 0.01 or jogador.global_position.distance_to(destino_autoritativo) <= 0.1:
 		_falhar("Uma divergência pequena não foi corrigida gradualmente no tick de física.")
 		return
