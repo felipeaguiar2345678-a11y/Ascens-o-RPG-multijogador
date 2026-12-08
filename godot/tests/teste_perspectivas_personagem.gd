@@ -89,6 +89,32 @@ func _executar() -> void:
 	if familia_bisento != "bisento" or familia_machado != "machado" or familia_katana != "espada" or familia_arco != "arco":
 		_falhar("O identificador da arma não foi convertido para sua família biomecânica.")
 		return
+
+	# O golpe tem quatro fases temporais reais no relógio visual, com
+	# recuperação mais longa para armas pesadas e retorno rápido para adagas.
+	var duracao_pesada := PALCO_COMBATE.obter_duracao_golpe_visual("bisento")
+	var duracao_katana := PALCO_COMBATE.obter_duracao_golpe_visual("espada")
+	var duracao_adaga := PALCO_COMBATE.obter_duracao_golpe_visual("adaga")
+	if not (duracao_pesada > duracao_katana and duracao_katana > duracao_adaga):
+		_falhar("A duração do golpe não respeita peso e velocidade da família de arma.")
+		return
+	var fase_antecipacao := PALCO_COMBATE.obter_fase_ataque_visual(duracao_katana * 0.10, "espada")
+	var fase_execucao := PALCO_COMBATE.obter_fase_ataque_visual(duracao_katana * 0.38, "espada")
+	var fase_contato := PALCO_COMBATE.obter_fase_ataque_visual(duracao_katana * 0.60, "espada")
+	var fase_recuperacao := PALCO_COMBATE.obter_fase_ataque_visual(duracao_katana * 0.84, "espada")
+	var fase_repouso := PALCO_COMBATE.obter_fase_ataque_visual(duracao_katana, "espada")
+	if str(fase_antecipacao.get("fase", "")) != "antecipacao" or str(fase_execucao.get("fase", "")) != "execucao":
+		_falhar("A preparação e a execução do golpe não têm janelas distintas.")
+		return
+	if str(fase_contato.get("fase", "")) != "contato" or str(fase_recuperacao.get("fase", "")) != "recuperacao":
+		_falhar("O contato e a recuperação do golpe não têm janelas distintas.")
+		return
+	if str(fase_repouso.get("fase", "")) != "repouso" or float(fase_repouso.get("intensidade", 1.0)) != 0.0:
+		_falhar("A animação não retorna à guarda depois do ciclo completo.")
+		return
+	if float(fase_contato.get("intensidade", 0.0)) < float(fase_execucao.get("intensidade", 0.0)):
+		_falhar("O contato não mantém a pose de impacto do golpe.")
+		return
 	var pose_peso := PALCO_COMBATE.obter_pose_membros_batalha(1.0, 0.24, 99.0, 0.0, "fisico", false, "bisento")
 	var pose_katana := PALCO_COMBATE.obter_pose_membros_batalha(1.0, 0.24, 99.0, 0.0, "fisico", false, "espada")
 	var pose_arco := PALCO_COMBATE.obter_pose_membros_batalha(1.0, 0.24, 99.0, 0.0, "fisico", false, "arco")
