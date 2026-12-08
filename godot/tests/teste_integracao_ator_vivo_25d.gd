@@ -255,6 +255,8 @@ func _executar() -> void:
 	criatura_estado.set("_velocidade_visual", Vector2(72.0, 18.0))
 	criatura_estado.set("_tem_alvo_posicao_visual", true)
 	criatura_estado.set("_alvo_posicao_visual", Vector2(1600.0, 1620.0))
+	criatura_estado.set("identidade_visual", {"paleta": {"cor_primaria": "#7b426d"}})
+	criatura_estado.set("mutacoes", [{"id": "cristalizacao", "dados": {"intensidade": 2}}])
 	criatura_estado.get("_marcas_pisadas_visuais").append({"x": 1492.0, "y": 1551.0})
 	criatura_estado.global_position = Vector2(1492.0, 1551.0)
 	await create_timer(0.16).timeout
@@ -268,9 +270,33 @@ func _executar() -> void:
 	if proxy_estado.get("_velocidade_visual") != Vector2(72.0, 18.0) or not bool(proxy_estado.get("_tem_alvo_posicao_visual")):
 		_falhar("A sincronização periódica não copiou os vetores de locomoção e alvo visual.")
 		return
+	var identidade_proxy: Dictionary = proxy_estado.get("identidade_visual")
+	var paleta_proxy: Dictionary = identidade_proxy.get("paleta", {})
+	if paleta_proxy.get("cor_primaria") != "#7b426d":
+		_falhar("A sincronização periódica não copiou a identidade visual aninhada da criatura.")
+		return
+	var mutacoes_proxy: Array = proxy_estado.get("mutacoes")
+	if mutacoes_proxy.size() != 1:
+		_falhar("A sincronização periódica não copiou a lista de mutações visuais.")
+		return
+	var mutacao_proxy: Dictionary = mutacoes_proxy[0]
+	var dados_mutacao_proxy: Dictionary = mutacao_proxy.get("dados", {})
+	dados_mutacao_proxy["intensidade"] = 9
+	mutacao_proxy["dados"] = dados_mutacao_proxy
+	mutacoes_proxy[0] = mutacao_proxy
+	proxy_estado.set("mutacoes", mutacoes_proxy)
+	identidade_proxy["paleta"] = {"cor_primaria": "#000000"}
+	proxy_estado.set("identidade_visual", identidade_proxy)
+	if criatura_estado.get("identidade_visual").get("paleta", {}).get("cor_primaria") != "#7b426d":
+		_falhar("O dicionário visual aninhado foi compartilhado entre proxy e origem autoritativa.")
+		return
+	if criatura_estado.get("mutacoes")[0].get("dados", {}).get("intensidade") != 2:
+		_falhar("O array de mutações ou seus dicionários internos foi compartilhado com o proxy.")
+		return
 	var marcas_proxy: Array = proxy_estado.get("_marcas_pisadas_visuais")
 	if marcas_proxy.size() != 1:
 		_falhar("A sincronização periódica não copiou o histórico visual de pegadas.")
+		return
 	marcas_proxy.append({"x": 1.0, "y": 1.0})
 	if criatura_estado.get("_marcas_pisadas_visuais").size() != 1:
 		_falhar("O proxy compartilhou o array de pegadas com a criatura autoritativa.")
