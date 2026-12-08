@@ -4106,7 +4106,7 @@ func _conceder_recompensas_encontro_cooperativo(encontro: Dictionary) -> bool:
 				var tabela: Array = criatura_recompensa.get("tabelaDrops", []).duplicate(true) if criatura_recompensa.get("tabelaDrops", []) is Array else []
 				var formas_equipamento := ["arma", "armadura", "escudo", "acessorio"]
 				var forma_equipamento := str(formas_equipamento[posmod(int(contexto["semente"]), formas_equipamento.size())])
-				var equipamento_drop := GERADOR_EQUIPAMENTOS_CRIATURAS.criar_entrada_drop(criatura_recompensa, maxi(1, int(perfil.get("nivel", 1))), int(contexto["semente"]), forma_equipamento)
+				var equipamento_drop: Dictionary = GERADOR_EQUIPAMENTOS_CRIATURAS.criar_entrada_drop(criatura_recompensa, maxi(1, int(perfil.get("nivel", 1))), int(contexto["semente"]), forma_equipamento)
 				if not equipamento_drop.is_empty():
 					tabela.append(equipamento_drop)
 				var moeda := SistemaDrops.criar_entrada_moeda_criatura(criatura_recompensa, contexto)
