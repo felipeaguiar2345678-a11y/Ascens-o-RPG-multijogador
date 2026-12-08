@@ -143,14 +143,38 @@ func _executar() -> void:
 	if not bool(camada.call("atualizar_perfil_jogador_remoto_2d", " pending_peer ", {"racaId": "anao"})):
 		_falhar("A apresentação oculta não normalizou o ID ao atualizar o perfil pendente.")
 		return
+	# A reconexão deve sobreviver à saída tardia da origem antiga.
+	var origem_pendente_reconectada := Node2D.new()
+	origem_pendente_reconectada.name = "OrigemPendenteReconectada"
+	root.add_child(origem_pendente_reconectada)
+	if not bool(camada.call("registrar_jogador_remoto_2d", "pending_peer", origem_pendente_reconectada, {"racaId": "elfo"})):
+		_falhar("A apresentação oculta recusou substituir a origem pendente após reconexão.")
+		return
 	origem_pendente.queue_free()
-	# queue_free() só efetiva a liberação no fim do quadro; aguarde o
-	# quadro seguinte para que _process() observe a instância já removida.
-	await process_frame
 	await process_frame
 	var pendentes: Dictionary = camada.get("_jogadores_remotos_pendentes")
+	if int(pendentes.get("pending_peer", {}).get("origem_id", 0)) != origem_pendente_reconectada.get_instance_id():
+		_falhar("A saída da origem pendente antiga apagou o registro da reconexão.")
+		return
+	origem_pendente_reconectada.queue_free()
+	await process_frame
+	pendentes = camada.get("_jogadores_remotos_pendentes")
 	if not pendentes.is_empty():
-		_falhar("A apresentação oculta manteve referência de jogador pendente já liberado.")
+		_falhar("O callback tree_exiting não removeu o jogador pendente liberado.")
+		return
+
+	# Criaturas persistentes também precisam limpar o registro oculto ao sair.
+	var criatura_pendente := Node2D.new()
+	criatura_pendente.name = "CriaturaPendente"
+	root.add_child(criatura_pendente)
+	if not bool(camada.call("registrar_criatura_persistente_2d", "creature_pending", criatura_pendente)):
+		_falhar("A apresentação oculta recusou registrar uma criatura persistente válida.")
+		return
+	criatura_pendente.queue_free()
+	await process_frame
+	var criaturas_pendentes: Dictionary = camada.get("_criaturas_persistentes_pendentes")
+	if not criaturas_pendentes.is_empty():
+		_falhar("O callback tree_exiting não removeu a criatura persistente pendente liberada.")
 		return
 	camada.queue_free()
 	await process_frame
