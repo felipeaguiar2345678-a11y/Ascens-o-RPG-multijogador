@@ -45,7 +45,7 @@ func _process(delta: float) -> void:
 
 
 func receber_snapshot(id_jogador: int, snapshot: Dictionary) -> bool:
-	if id_jogador <= 0 or not CONTRATO_ESPACIAL.snapshot_valido(snapshot):
+	if id_jogador <= 0:
 		return false
 	var decodificado: Dictionary = CONTRATO_ESPACIAL.decodificar_posicao(snapshot)
 	if not bool(decodificado.get("ok", false)) or bool(decodificado.get("migrado", false)):
