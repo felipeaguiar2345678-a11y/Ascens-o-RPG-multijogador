@@ -38,8 +38,8 @@ func _validar_catalogo() -> void:
 func _validar_janela_noturna() -> void:
  var contexto := {"noturno":true,"periodo":"noite","eventosAtivos":["lua_negra"]}
  var especies := LUNAR.listar_criaturas_lunares("sombras","pantano",contexto)
- if especies.size() != 3:
-  _falhar("Lua Negra não disponibilizou duas espécies e seu chefe no Pântano.")
+ if especies.size() != 4:
+  _falhar("Lua Negra não disponibilizou três espécies e seu chefe no Pântano.")
  for criatura in especies:
   if not LUNAR.validar_catalogo_lunar(criatura):
    _falhar("Ficha lunar inválida: "+str(criatura.get("id","")))
