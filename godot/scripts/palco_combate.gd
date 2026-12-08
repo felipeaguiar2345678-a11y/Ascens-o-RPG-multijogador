@@ -2123,8 +2123,8 @@ func _desenhar_heroi(p: Vector2) -> void:
 	# A opção careca não desenha cabelo nem recebe mechas artificiais.
 	if not "careca" in aparencia:
 		var intensidade_impacto_cabelo := _impacto if _lado_efeito == "heroi" else 0.0
-		var oscilacao_cabelo := sin(_tempo * 5.8) * 0.07
-		var arrasto_cabelo := intensidade_impacto_cabelo * (0.72 if _tipo_efeito == "critico" else 0.48)
+		var perfil_cabelo := _perfil_impacto_abertura if intensidade_impacto_cabelo > 0.0 else ""
+		var tipo_impacto_cabelo := _tipo_efeito if intensidade_impacto_cabelo > 0.0 else "neutro"
 		var cor_mecha := cabelo.darkened(0.08)
 		var longo := "cabelo_longo" in aparencia or "cabelo_ondulado" in aparencia
 		var trancado := "trancas" in aparencia
@@ -2143,19 +2143,13 @@ func _desenhar_heroi(p: Vector2) -> void:
 				comprimento_mecha = 12.0 + float(indice_mecha % 2) * 2.0
 			elif trancado or rabo:
 				comprimento_mecha = 14.0
-			var fase_mecha := float(indice_mecha) * 1.25
-			var angulo_mecha := sin(_tempo * (5.0 + float(indice_mecha) * 0.35) + fase_mecha) * 0.055
-			var direcao_impacto_cabelo := -1.0
-			if _perfil_impacto_abertura in ["mergulho_aereo", "salto_aracnideo"]:
-				direcao_impacto_cabelo = 0.72
-			elif _perfil_impacto_abertura in ["golpe_cauda", "impacto_pesado"]:
-				direcao_impacto_cabelo = -1.25
-			var onda_cabelo := sin(_tempo * 8.0 + fase_mecha) * 0.035
-			var resposta_impacto := arrasto_cabelo * direcao_impacto_cabelo * (0.62 + fracao_mecha * 0.26)
-			angulo_mecha += onda_cabelo + resposta_impacto
-			if trancado:
-				angulo_mecha *= 0.72
-			_desenhar_mecha_batalha(raiz_mecha, comprimento_mecha, angulo_mecha, cor_mecha.darkened(0.025 * indice_mecha))
+			# O mesmo cálculo testado alimenta diretamente os três segmentos
+			# desenhados: raiz, meio e ponta têm inércia e resposta próprias.
+			var angulos_segmentos: Array[float] = obter_angulos_mecha_batalha(
+				_tempo, intensidade_impacto_cabelo, tipo_impacto_cabelo,
+				perfil_cabelo, indice_mecha, trancado
+			)
+			_desenhar_mecha_batalha(raiz_mecha, comprimento_mecha, angulos_segmentos, cor_mecha.darkened(0.025 * indice_mecha))
 
 	# A Santoryu exige uma leitura de três quartos: o rosto vira para a lâmina
 	# presa entre os dentes, sem trocar a perspectiva geral da arena.
@@ -2329,14 +2323,13 @@ static func obter_angulos_mecha_batalha(tempo: float, intensidade_impacto: float
 		resultado.append(clampf(angulo, -0.68, 0.68))
 	return resultado
 
-func _desenhar_mecha_batalha(raiz: Vector2, comprimento: float, angulo: float, cor: Color) -> void:
+func _desenhar_mecha_batalha(raiz: Vector2, comprimento: float, angulos: Array[float], cor: Color) -> void:
 	var segmentos := 3
 	var passo := comprimento / float(segmentos)
 	var ponto := raiz
 	var angulo_acumulado := 0.0
 	for indice in range(segmentos):
-		var atraso := float(indice) / float(segmentos)
-		var angulo_local := angulo * (0.48 + atraso * 0.78)
+		var angulo_local := float(angulos[indice]) if indice < angulos.size() else 0.0
 		angulo_acumulado += angulo_local
 		var eixo := Vector2(0.0, passo).rotated(angulo_acumulado)
 		var perpendicular := Vector2(1.28 - float(indice) * 0.22, 0.0).rotated(angulo_acumulado)
