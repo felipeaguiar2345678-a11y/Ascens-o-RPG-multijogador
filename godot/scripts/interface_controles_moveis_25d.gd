@@ -91,13 +91,15 @@ func _criar_botao(nome: String, legenda: String, diametro: float) -> Button:
 	return botao
 
 
-func conectar_controlador(novo_controlador: CharacterBody3D) -> bool:
+func conectar_controlador(novo_controlador: CharacterBody3D, camera_movimento: Camera3D = null) -> bool:
 	if not is_instance_valid(novo_controlador):
 		return false
 	if not novo_controlador.has_method("conectar_joystick_virtual") or not novo_controlador.has_method("conectar_botao_interacao"):
 		return false
 	desconectar_controlador()
 	controlador = novo_controlador
+	if is_instance_valid(camera_movimento) and controlador.has_method("definir_camera_movimento"):
+		controlador.definir_camera_movimento(camera_movimento)
 	if not controlador.conectar_joystick_virtual(joystick):
 		controlador = null
 		return false
