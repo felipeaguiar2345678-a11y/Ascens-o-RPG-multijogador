@@ -782,7 +782,13 @@ func registrar_jogador_remoto_2d(id_jogador: String, ator: Node2D, perfil: Dicti
 	if id.is_empty() or not is_instance_valid(ator) or not is_instance_valid(_ponte_atores_25d):
 		return false
 	if _jogadores_remotos_25d.has(id):
-		return atualizar_perfil_jogador_remoto_2d(id, perfil)
+		var registro_existente: Dictionary = _jogadores_remotos_25d[id]
+		var origem_existente := registro_existente.get("origem") as Node2D
+		if is_instance_valid(origem_existente) and origem_existente == ator:
+			return atualizar_perfil_jogador_remoto_2d(id, perfil)
+		# Mesmo ID pode voltar após reconexão. Não reutilize um avatar ligado
+		# ao Node2D antigo: remova a representação anterior e crie uma nova.
+		remover_jogador_remoto_2d(id)
 	var viewport_avatar := SubViewport.new()
 	viewport_avatar.name = "ViewportAvatarRemoto_%s" % id
 	viewport_avatar.size = Vector2i(96, 96)
