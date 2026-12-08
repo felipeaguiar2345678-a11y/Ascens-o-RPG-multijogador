@@ -37,10 +37,10 @@ const PESO_BASE := {
 }
 
 const GRUPOS_POR_HABITAT := {
-	"floresta":["anfibio","quadrupede","reptiliano","humanoide","carapaca","aracnideo","draconico","aviano","serpentino","vegetal","fungo","parasita","quimera","sombrio","gelatina","vermiforme","enxame","metamorfico","aviano"],
-	"montanha":["quadrupede","reptiliano","humanoide","construto","cristal","gigante","draconico","aviano","serpentino","elemental","arcano","escavador","ossuario","mecanico"],
-	"caverna":["construto","cristal","alien","parasita","carapaca","aracnideo","vermiforme","escavador","sombrio","ossuario","gelatina","mimetico","mecanico","arcano","quimera"],
-	"ruinas":["humanoide","construto","arcano","mecanico","ossuario","sombrio","mimetico","alien","parasita","quimera","gigante","enxame"],
+	"floresta":["anfibio","onirico","quadrupede","reptiliano","humanoide","carapaca","aracnideo","draconico","aviano","serpentino","vegetal","fungo","parasita","quimera","sombrio","gelatina","vermiforme","enxame","metamorfico","aviano"],
+	"montanha":["cosmico","onirico","quadrupede","reptiliano","humanoide","construto","cristal","gigante","draconico","aviano","serpentino","elemental","arcano","escavador","ossuario","mecanico"],
+	"caverna":["onirico","construto","cristal","alien","parasita","carapaca","aracnideo","vermiforme","escavador","sombrio","ossuario","gelatina","mimetico","mecanico","arcano","quimera"],
+	"ruinas":["cosmico","onirico","humanoide","construto","arcano","mecanico","ossuario","sombrio","mimetico","alien","parasita","quimera","gigante","enxame"],
 	"deserto":["quadrupede","reptiliano","humanoide","carapaca","aracnideo","serpentino","elemental","escavador","vermiforme","parasita","draconico","aviano","gigante"],
 	"aquatico":["anfibio","aquatico","tentaculo","carapaca","radial","anfibio","gelatina","abissal","colonia","serpentino"],
 	"qualquer":["anfibio","quadrupede","reptiliano","humanoide","construto","cristal","alien","gigante","carapaca","aracnideo","draconico","aviano","serpentino","vegetal","fungo","sombrio","cosmico","anfibio","gelatina","parasita","enxame","quimera","ossuario","elemental","arcano","vermiforme","escavador","mimetico","mecanico","colonia","aquatico","tentaculo","radial","onirico","metamorfico","mimetico"]
