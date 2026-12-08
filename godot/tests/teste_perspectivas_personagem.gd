@@ -323,6 +323,18 @@ func _executar() -> void:
 	if float(capa_golpe.get("arrasto", 0.0)) <= 0.0:
 		_falhar("A capa não recebe inércia residual no contato da arma.")
 		return
+	var acessorio_leve: Dictionary = PALCO_COMBATE.obter_inercia_acessorio_batalha(1.0, 0.19, "espada", 0.35, "mao")
+	var acessorio_pesado: Dictionary = PALCO_COMBATE.obter_inercia_acessorio_batalha(1.0, 0.19, "espada", 1.8, "cintura")
+	var acessorio_reposto: Dictionary = PALCO_COMBATE.obter_inercia_acessorio_batalha(1.0, 99.0, "espada", 1.8, "cintura")
+	if acessorio_leve == acessorio_pesado:
+		_falhar("Acessórios leves e pesados estão usando a mesma resposta física.")
+		return
+	if acessorio_pesado == acessorio_reposto:
+		_falhar("Cinto e bolsa não reagem à aceleração e ao arrasto do golpe.")
+		return
+	if absf(float(acessorio_pesado.get("angulo", 0.0))) > 0.32:
+		_falhar("A inércia de um acessório ultrapassou o limite visual seguro.")
+		return
 
 	# A lâmina deve descrever um arco com atraso de massa, e não apenas
 	# girar de forma uniforme junto do braço.
