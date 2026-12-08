@@ -298,6 +298,37 @@ func _executar() -> void:
 		_falhar("As tranças não têm balanço amortecido próprio.")
 		return
 
+	# A lâmina deve descrever um arco com atraso de massa, e não apenas
+	# girar de forma uniforme junto do braço.
+	var lamina_antecipacao := PALCO_COMBATE.obter_trajetoria_arma_visual(0.06, "espada")
+	var lamina_execucao := PALCO_COMBATE.obter_trajetoria_arma_visual(0.19, "espada")
+	var lamina_contato := PALCO_COMBATE.obter_trajetoria_arma_visual(0.29, "espada")
+	var lamina_recuperacao := PALCO_COMBATE.obter_trajetoria_arma_visual(0.40, "espada")
+	var lamina_repouso := PALCO_COMBATE.obter_trajetoria_arma_visual(0.50, "espada")
+	if str(lamina_antecipacao.get("fase", "")) != "antecipacao" or float(lamina_antecipacao.get("rotacao", 0.0)) >= 0.0:
+		_falhar("A lâmina não recua na preparação do golpe.")
+		return
+	if str(lamina_execucao.get("fase", "")) != "execucao" or float(lamina_execucao.get("rotacao", 0.0)) <= 0.0:
+		_falhar("A lâmina não acelera pelo arco de execução.")
+		return
+	if str(lamina_contato.get("fase", "")) != "contato" or float(lamina_contato.get("arrasto", 0.0)) <= 0.0:
+		_falhar("O contato não preserva a inércia da arma.")
+		return
+	if str(lamina_recuperacao.get("fase", "")) != "recuperacao" or float(lamina_recuperacao.get("rotacao", 0.0)) <= 0.0:
+		_falhar("A arma não apresenta retorno amortecido.")
+		return
+	if str(lamina_repouso.get("fase", "")) != "repouso" or not is_zero_approx(float(lamina_repouso.get("rotacao", 1.0))):
+		_falhar("A lâmina não se estabiliza na guarda ao fim do golpe.")
+		return
+	var lamina_pesada := PALCO_COMBATE.obter_trajetoria_arma_visual(0.34, "bisento")
+	var lamina_leve := PALCO_COMBATE.obter_trajetoria_arma_visual(0.18, "adaga")
+	if absf(float(lamina_pesada.get("rotacao", 0.0))) <= absf(float(lamina_leve.get("rotacao", 0.0))):
+		_falhar("O arco da arma pesada não demonstra maior inércia que o da adaga.")
+		return
+	if Vector2(lamina_execucao.get("deslocamento", Vector2.ZERO)).distance_to(Vector2.ZERO) <= 0.0:
+		_falhar("A trajetória da lâmina não desloca a ponta durante a execução.")
+		return
+
 	avatar.queue_free()
 	palco.queue_free()
 	print("PERSPECTIVAS E CABELO OK: %d combinações raciais preservadas; física de mechas reage a movimento e dano na exploração e na arena." % combinacoes)
