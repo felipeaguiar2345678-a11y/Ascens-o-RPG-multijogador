@@ -202,6 +202,9 @@ func _executar() -> void:
 		return
 
 	# Movimento horizontal contra uma parede deve ser resolvido pelo motor físico.
+	# A etapa anterior valida bloqueio de controle; reabilitar explicitamente
+	# a entrada antes de medir a colisão para não testar movimento desativado.
+	jogador.definir_controle_ativo(true)
 	jogador.global_position = Vector3(0.0, 0.0, 0.0)
 	jogador.velocity = Vector3.ZERO
 	jogador.definir_direcao_virtual(Vector2.RIGHT)
