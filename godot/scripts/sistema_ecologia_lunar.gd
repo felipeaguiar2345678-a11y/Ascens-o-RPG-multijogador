@@ -10,6 +10,85 @@ const PERFIS_LUNARES := {
  "eclipse":{"raridade":"unico","multiplicador":0.002,"biomas":["cordilheira","pantano"],"ecossistemas":["montanhas_gelidas","sombras"],"perigo":85},
  "chuva_de_estrelas":{"raridade":"rara","multiplicador":0.025,"biomas":["cordilheira","planicie","aurelia"],"ecossistemas":["montanhas_gelidas","central","imperio"],"perigo":38}
 }
+## Sorteio no começo de cada noite. Percentuais independentes do respawn dos exemplares.
+## A soma fica abaixo de 100%; o restante representa uma noite sem fenômeno especial.
+const CHANCES_POR_NOITE := {
+ "lua_cheia":14.0,
+ "superlua":2.0,
+ "lua_azul":3.0,
+ "aurora_arcana":3.0,
+ "lua_negra":1.2,
+ "lua_de_sangue":2.0,
+ "eclipse":0.15,
+ "chuva_de_estrelas":2.5
+}
+
+const CHEFES_LUNARES := {
+ "lua_cheia":{"id":"chefe_alfa_luar","nome":"Alfa das Mil Pegadas","habilidade":"uivo_convocador","sinal":"uivos_distantes_em_coro"},
+ "superlua":{"id":"chefe_colosso_superlua","nome":"Colosso do Firmamento","habilidade":"ruptura_tectonica","sinal":"tremores_e_fendas_luminosas"},
+ "lua_azul":{"id":"chefe_oraculo_abissal","nome":"Oráculo das Marés Azuis","habilidade":"mare_invertida","sinal":"rios_fluindo_contra_a_corrente"},
+ "aurora_arcana":{"id":"chefe_raposa_coroa","nome":"Raposa Coroada das Auroras","habilidade":"labirinto_cromatico","sinal":"auroras_visiveis_entre_arvores"},
+ "lua_negra":{"id":"chefe_aracnideo_soberano","nome":"Soberano do Véu","habilidade":"teia_de_silencio","sinal":"insetos_e_aves_subitamente_silenciosos"},
+ "lua_de_sangue":{"id":"chefe_cervo_carmesim","nome":"Rei da Caçada Rubra","habilidade":"marca_sanguinea","sinal":"vegetacao_com_veios_carmesins"},
+ "eclipse":{"id":"lunar_leviata_eclipse","nome":"Leviatã do Eclipse","habilidade":"ruptura_do_firmamento","sinal":"sombras_apontando_para_o_ceu"},
+ "chuva_de_estrelas":{"id":"chefe_fenix_meteorica","nome":"Fênix do Primeiro Impacto","habilidade":"chuva_de_fragmentos","sinal":"pedras_aquecidas_caindo_do_ceu"}
+}
+
+const ATAQUES_LUNARES := {
+ "lua_cheia":["uivo_prateado","investida_lunar","cerco_da_matilha"],
+ "superlua":["passo_tectonico","punho_da_superlua","onda_de_falhas"],
+ "lua_azul":["oraculo_de_mare","lanca_azul","mare_invertida"],
+ "aurora_arcana":["rastro_cromatico","labareda_auroral","dobra_de_espectro"],
+ "lua_negra":["teia_sem_luz","passo_entre_sombras","silencio_predatorio"],
+ "lua_de_sangue":["galope_sanguineo","chifres_coagulados","marca_sanguinea"],
+ "eclipse":["devorar_luz","ruptura_do_firmamento","pulso_do_vazio"],
+ "chuva_de_estrelas":["chuva_de_faiscas","renascer_estelar","queda_de_fragmentos"]
+}
+
+const PISTAS_AMBIENTAIS := {
+ "lua_cheia":["uivos_distantes","pegadas_prateadas","ramos_arranhados"],
+ "superlua":["tremores_leves","pedras_fendidas","poeira_suspensa"],
+ "lua_azul":["agua_luminosa","cristais_azuis","ecos_sob_a_agua"],
+ "aurora_arcana":["poeira_cromatica","folhas_iridescentes","luzes_migratorias"],
+ "lua_negra":["silencio_da_fauna","teias_sem_reflexo","zonas_de_luz_ausente"],
+ "lua_de_sangue":["vegetacao_carmesi","rastros_vermelhos","animais_em_fuga"],
+ "eclipse":["sombras_distorcidas","queda_abrupta_de_temperatura","cicatriz_no_firmamento"],
+ "chuva_de_estrelas":["fragmentos_aquecidos","crateras_recent es","trilhas_de_faiscas"]
+}
+
+## Determinístico por dia global: todos os jogadores recebem o mesmo resultado.
+static func sortear_eventos_inicio_noite(semente_mundo: int, dia_mundo: int) -> Array:
+ if semente_mundo <= 0 or dia_mundo <= 0:
+  return []
+ var rng := RandomNumberGenerator.new()
+ rng.seed = int(hash("%d|%d|ecologia_lunar_noite" % [semente_mundo, dia_mundo]))
+ var rolagem := rng.randf() * 100.0
+ var acumulado := 0.0
+ for evento_id in CHANCES_POR_NOITE:
+  acumulado += float(CHANCES_POR_NOITE[evento_id])
+  if rolagem < acumulado:
+   return [str(evento_id)]
+ return []
+
+static func probabilidade_noite(evento_id: String) -> float:
+ return clampf(float(CHANCES_POR_NOITE.get(evento_id, 0.0)), 0.0, 100.0)
+
+static func obter_chefe_lunar(evento_id: String) -> Dictionary:
+ return CHEFES_LUNARES.get(evento_id, {}).duplicate(true)
+
+static func obter_ataques_lunares(evento_id: String) -> Array:
+ return ATAQUES_LUNARES.get(evento_id, []).duplicate(true)
+
+## Revela sinais graduais; nunca inclui coordenadas nem ID do ponto de surgimento.
+static func gerar_pista_ambiental(evento_id: String, estagio: int, semente: int) -> Dictionary:
+ var pistas: Array = PISTAS_AMBIENTAIS.get(evento_id, [])
+ if pistas.is_empty() or semente <= 0:
+  return {}
+ var indice := clampi(estagio, 0, pistas.size() - 1)
+ var rng := RandomNumberGenerator.new()
+ rng.seed = int(hash("%s|%d|%d|pista" % [evento_id, semente, indice]))
+ return {"eventoId":evento_id,"estagio":indice + 1,"pista":str(pistas[indice]),"intensidade":0.25 + 0.25 * float(indice),"localizacaoRevelada":false,"sementePista":rng.randi()}
+
 ## id, nome, família visual, elemento, rank, raridade, vida, ataque, defesa, agilidade, magia, partes, habilidades, recompensa
 const ESPECIES := {
  "lua_cheia":[
