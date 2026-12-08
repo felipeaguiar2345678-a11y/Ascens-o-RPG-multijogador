@@ -157,7 +157,14 @@ func carregar_ou_criar(uid: String) -> Dictionary:
 		var existente = registros[uid]
 		if not (existente is Dictionary) or str(existente.get("uid", "")) != uid:
 			return {}
-		return existente.duplicate(true)
+		var perfil_existente: Dictionary = existente.duplicate(true)
+		if bool(perfil_existente.get("personagemCriado", false)):
+			var antes_migracao := perfil_existente.duplicate(true)
+			_normalizar_instancias_equipadas(uid, perfil_existente)
+			if perfil_existente != antes_migracao and not salvar(uid, perfil_existente):
+				push_error("Não foi possível migrar as identidades individuais dos equipamentos.")
+				return {}
+		return perfil_existente.duplicate(true)
 
 	var novo := {
 		"uid": uid,
