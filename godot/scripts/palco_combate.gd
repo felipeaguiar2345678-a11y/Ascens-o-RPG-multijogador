@@ -2274,8 +2274,10 @@ func _desenhar_heroi(p: Vector2) -> void:
 	var bracelete_id := str(equipamentos_visuais_jogador.get("bracelete", ""))
 	if not bracelete_id.is_empty():
 		var cor_bracelete := Color("#d7b65f")
-		_desenhar_pulseira_articulada(self, geometria_braco_esquerdo, angulo_braco_esquerdo, cor_bracelete)
-		_desenhar_pulseira_articulada(self, geometria_braco_direito, angulo_braco_direito, cor_bracelete)
+		var inercia_pulso := obter_inercia_acessorio_batalha(_tempo, _tempo_arma_normal, familia_arma, 1.35, "pulso")
+		var angulo_pulso := float(inercia_pulso.get("angulo", 0.0))
+		_desenhar_pulseira_articulada(self, geometria_braco_esquerdo, angulo_braco_esquerdo + angulo_pulso, cor_bracelete)
+		_desenhar_pulseira_articulada(self, geometria_braco_direito, angulo_braco_direito - angulo_pulso * 0.72, cor_bracelete)
 	# Pernas usam a mesma geometria para pele, grevas e calçados.
 	var raiz_perna_esquerda := Vector2(-3, 10)
 	var raiz_perna_direita := Vector2(3, 10)
@@ -2455,18 +2457,24 @@ func _desenhar_heroi(p: Vector2) -> void:
 				draw_line(Vector2(-5, -25), Vector2(5, -25), Color("#d7dfe4"), 1.4)
 	var colar_id := str(equipamentos_visuais_jogador.get("colar", ""))
 	if not colar_id.is_empty():
-		draw_line(Vector2(-3, -9), Vector2(0, -4), Color("#e4c66d"), 1.7)
-		draw_circle(Vector2(0, -3), 2.0, Color("#e4c66d"))
+		var inercia_colar := obter_inercia_acessorio_batalha(_tempo, _tempo_arma_normal, familia_arma, 0.72, "pescoco")
+		var pingente: Vector2 = Vector2(0, -3) + inercia_colar.get("deslocamento", Vector2.ZERO)
+		draw_line(Vector2(-3, -9), pingente, Color("#e4c66d"), 1.7)
+		draw_circle(pingente, 2.0, Color("#e4c66d"))
 	var anel_id := str(equipamentos_visuais_jogador.get("anel", ""))
 	if not anel_id.is_empty():
-		draw_circle(Vector2(12, 10), 1.5, Color("#e7d17a"))
+		var inercia_anel := obter_inercia_acessorio_batalha(_tempo, _tempo_arma_normal, familia_arma, 0.35, "mao")
+		draw_circle(Vector2(12, 10) + inercia_anel.get("deslocamento", Vector2.ZERO) * 0.45, 1.5, Color("#e7d17a"))
 	var cinto_id := str(equipamentos_visuais_jogador.get("cinto", ""))
 	if not cinto_id.is_empty():
 		var cor_cinto := _cor_equipamento_batalha(cinto_id).darkened(0.12)
+		var inercia_cinto := obter_inercia_acessorio_batalha(_tempo, _tempo_arma_normal, familia_arma, 1.15, "cintura")
+		var deslocamento_cinto: Vector2 = inercia_cinto.get("deslocamento", Vector2.ZERO)
 		draw_line(Vector2(-6, 10), Vector2(6, 10), cor_cinto, 3.0)
-		draw_rect(Rect2(Vector2(-1.5, 8.5), Vector2(3, 3)), Color("#d9ba70"), true)
+		draw_rect(Rect2(Vector2(-1.5, 8.5) + deslocamento_cinto * 0.18, Vector2(3, 3)), Color("#d9ba70"), true)
 		if "viajante" in cinto_id:
-			draw_rect(Rect2(Vector2(6, 9), Vector2(3, 4)), cor_cinto.lightened(0.16), true)
+			var bolsa := Vector2(6, 9) + deslocamento_cinto
+			draw_rect(Rect2(bolsa, Vector2(3, 4)), cor_cinto.lightened(0.16), true)
 
 	# Escudo aparece somente se o slot secundário contiver um escudo real.
 	var secundaria_id := str(equipamentos_visuais_jogador.get("mao_secundaria", ""))
@@ -2544,6 +2552,28 @@ class FragmentoAnatomicoVisual extends Node2D:
 
 ## Cada mecha é composta por três trechos com atraso angular: a raiz acompanha
 ## o crânio, o meio absorve o movimento e a ponta reage por último ao impacto.
+static func obter_inercia_acessorio_batalha(tempo: float, tempo_ataque: float, familia_arma: String, massa: float, ponto: String = "corpo") -> Dictionary:
+	var movimento := obter_trajetoria_arma_visual(tempo_ataque, familia_arma)
+	var intensidade := float(movimento.get("intensidade", 0.0))
+	var arrasto := float(movimento.get("arrasto", 0.0))
+	var rotacao_golpe := float(movimento.get("rotacao", 0.0))
+	var atraso := clampf(massa, 0.25, 2.4)
+	var fator_ponto := 1.0
+	match ponto:
+		"pulso":
+			fator_ponto = 0.42
+		"cintura":
+			fator_ponto = 0.68
+		"pescoco":
+			fator_ponto = 0.30
+		"mao":
+			fator_ponto = 0.58
+	var direcao := -signf(rotacao_golpe)
+	var oscilacao := sin(tempo * (3.2 / atraso) + atraso) * 0.012 * atraso
+	var angulo := direcao * intensidade * (0.035 + atraso * 0.045) * fator_ponto + arrasto * 0.035 * atraso + oscilacao
+	var deslocamento := Vector2(direcao * intensidade * atraso * 0.72, arrasto * atraso * 0.28)
+	return {"angulo":clampf(angulo,-0.32,0.32),"deslocamento":deslocamento,"arrasto":arrasto,"fase":str(movimento.get("fase","repouso"))}
+
 static func obter_movimento_capa_batalha(tempo: float, tempo_ataque: float, familia_arma: String = "espada") -> Dictionary:
 	var movimento := obter_trajetoria_arma_visual(tempo_ataque, familia_arma)
 	var arrasto := float(movimento.get("arrasto", 0.0))
