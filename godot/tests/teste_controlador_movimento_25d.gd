@@ -45,6 +45,34 @@ func _executar() -> void:
 	await process_frame
 	await physics_frame
 
+	# O joystick móvel alimenta a mesma entrada virtual do personagem.
+	var joystick := Control.new()
+	joystick.set_script(load("res://scripts/controle_joystick.gd"))
+	mundo.add_child(joystick)
+	await process_frame
+	if not jogador.conectar_joystick_virtual(joystick):
+		_falhar("O controlador recusou o joystick móvel.")
+		return
+	joystick.direcao_alterada.emit(Vector2(0.6, -0.8))
+	if jogador.direcao_virtual.distance_to(Vector2(0.6, -0.8)) > 0.001:
+		_falhar("O joystick não alimentou a entrada compartilhada do personagem.")
+		return
+	jogador.definir_controle_ativo(false)
+	joystick.direcao_alterada.emit(Vector2.RIGHT)
+	if jogador.direcao_virtual.length_squared() > 0.0001:
+		_falhar("O joystick manteve movimento durante bloqueio de controle.")
+		return
+	jogador.definir_controle_ativo(true)
+	joystick.direcao_alterada.emit(Vector2.RIGHT)
+	if jogador.direcao_virtual.distance_to(Vector2.RIGHT) > 0.001:
+		_falhar("O joystick não retomou o controle após liberar diálogo/combate.")
+		return
+	jogador.desconectar_joystick_virtual()
+	if jogador.direcao_virtual.length_squared() > 0.0001:
+		_falhar("Desconectar o joystick não zerou a entrada virtual.")
+		return
+	joystick.queue_free()
+
 	if not jogador is CharacterBody3D:
 		_falhar("O controlador novo não instancia como CharacterBody3D.")
 		return
@@ -157,7 +185,7 @@ func _executar() -> void:
 	jogador.queue_free()
 	mundo.queue_free()
 	await process_frame
-	print("TESTE CONTROLADOR 25D: CharacterBody3D, queda, aterrissagem, bloqueio por parede, movimento, altura, snapshots 3D, orientação, velocidade e contrato aprovados.")
+	print("TESTE CONTROLADOR 25D: CharacterBody3D, joystick móvel, bloqueio de controle, queda, aterrissagem, bloqueio por parede, movimento, altura, snapshots 3D, orientação, velocidade e contrato aprovados.")
 	quit(0)
 
 
