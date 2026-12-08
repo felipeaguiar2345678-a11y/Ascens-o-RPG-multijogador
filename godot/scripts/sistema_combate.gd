@@ -737,8 +737,8 @@ static func executar_rodada(estado_original: Dictionary, acao: String, semente_s
 	if inimigo_perdeu_acao:
 		historico.append("%s perdeu a vez, atordoado pelo combo!" % inimigo.get("nome", "O inimigo"))
 	elif bool(especial.get("preparando", false)):
-		inimigo["ataqueEspecialPreparando"] = _iniciar_barra_quebra(especial, inimigo)
-		historico.append("%s prepara %s! Você terá uma ação para defender ou esquivar." % [inimigo["nome"], especial.get("nome", "um ataque especial")])
+		inimigo["ataqueEspecialPreparando"] = especial.duplicate(true) if especial.has("barraQuebraMaxima") else _iniciar_barra_quebra(especial, inimigo)
+		historico.append("%s prepara %s! A barra de ruptura ficará disponível enquanto o golpe carrega." % [inimigo["nome"], especial.get("nome", "um ataque especial")])
 	elif especial.has("acaoAerea"):
 		# Decolagem e reposicionamento aéreo consomem a ação da criatura, sem golpe gratuito.
 		historico.append("%s altera sua posição no ar." % inimigo.get("nome", "A criatura"))
@@ -1061,8 +1061,8 @@ static func _executar_rodada_grupo(estado_original: Dictionary, acao: String, se
 			var especial_grupo := _obter_ataque_especial_para_impacto(inimigo, historico)
 			_registrar_ataque_especial_executado(estado, inimigo, especial_grupo)
 			if bool(especial_grupo.get("preparando", false)):
-				inimigo["ataqueEspecialPreparando"] = _iniciar_barra_quebra(especial_grupo, inimigo)
-				historico.append("%s prepara %s! Prepare-se para defender ou esquivar." % [inimigo["nome"], especial_grupo.get("nome", "um ataque especial")])
+				inimigo["ataqueEspecialPreparando"] = especial_grupo.duplicate(true) if especial_grupo.has("barraQuebraMaxima") else _iniciar_barra_quebra(especial_grupo, inimigo)
+				historico.append("%s prepara %s! A barra de ruptura ficará disponível enquanto o golpe carrega." % [inimigo["nome"], especial_grupo.get("nome", "um ataque especial")])
 				inimigos[i] = inimigo
 				continue
 			if especial_grupo.has("acaoAerea"):
@@ -1162,7 +1162,7 @@ static func _aplicar_dano_barra_quebra(alvo: Dictionary, dano: int, historico: A
 	pendente["barraQuebraAtual"] = atual
 	alvo["ataqueEspecialPreparando"] = pendente
 	if atual == 0:
-		historico.append("%s QUEBROU a preparação de %s! O golpe foi interrompido." % [alvo.get("nome", "O aventureiro"), pendente.get("nome", "ataque especial")])
+		historico.append("A barra de ruptura de %s chegou a zero!" % pendente.get("nome", "ataque especial"))
 	else:
 		historico.append("A preparação de %s sofreu %d de ruptura (%d/%d)." % [pendente.get("nome", "o golpe"), reducao, atual, maxima])
 
@@ -1245,6 +1245,12 @@ static func _obter_ataque_especial_para_impacto(inimigo: Dictionary, historico: 
 			inimigo["efeitosStatus"] = efeitos_interrupcao
 			historico.append("%s cambaleia após ter seu ataque interrompido!" % inimigo.get("nome", "O chefe"))
 			return {"preparando":false,"multiplicador":1.0,"interrompido":true,"id":str(pendente.get("id",""))}
+		var carga_restante := maxi(1, int(pendente.get("turnosCargaRestantes", pendente.get("turnosCarga", 1))))
+		if carga_restante > 1:
+			pendente["turnosCargaRestantes"] = carga_restante - 1
+			pendente["preparando"] = true
+			historico.append("%s continua carregando %s (%d turno(s) de carga restante)." % [inimigo.get("nome", "A criatura"), pendente.get("nome", "o ataque especial"), carga_restante - 1])
+			return pendente
 		inimigo.erase("ataqueEspecialPreparando")
 		var ataque_aereo_pendente := bool(pendente.get("ataqueAereo", false))
 		var estado_visual_ataque := str(inimigo.get("estadoVoo", SistemaVooCombate.SOLO))
