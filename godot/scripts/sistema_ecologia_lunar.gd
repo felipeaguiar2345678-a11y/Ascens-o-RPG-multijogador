@@ -203,6 +203,7 @@ static func _criar_padroes_ataque_lunar(habilidades: Array, evento_id: String, c
   if indice > 0:
    tatico["perfilTatico"] = "pressao"
    tatico["tagsTaticas"] = []
+  var permite_quebra := (chefe and indice == 0) or (not chefe and indice == habilidades.size() - 1)
   var turnos_carga := 1
   var resistencia_quebra := 65
   if chefe and indice == 0:
@@ -217,6 +218,7 @@ static func _criar_padroes_ataque_lunar(habilidades: Array, evento_id: String, c
    "nome": nome,
    "danoMultiplicador": float(escala[mini(indice, escala.size() - 1)]),
    "turnosCarga": turnos_carga,
+   "permiteQuebra": permite_quebra,
    "resistenciaQuebra": resistencia_quebra,
    "aviso": aviso,
    "parteAtaque": "nucleo",
