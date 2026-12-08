@@ -210,7 +210,7 @@ func _validar_barra_de_quebra() -> void:
 	var alvo_habilidade_pet := {"id":"alvo_pet_habilidade","nome":"Alvo da Habilidade","vida":1000,"vidaMaxima":1000,"defesa":0,"rank":"SS","ataqueEspecialPreparando":COMBATE._iniciar_barra_quebra({"id":"golpe_carregado","nome":"Golpe Carregado","permiteQuebra":true,"resistenciaQuebra":120}, chefe)}
 	var estado_habilidade_pet := {"jogador":{"nome":"Invocador","vida":100,"vidaMaxima":100},"invocacao":{"id":"pet_habilidade","nome":"Lobo Arcano","ativa":true,"vida":200,"ataque":100,"poderMagico":60,"nivel":10,"mana":30,"habilidades":[{"id":"rasgo","nome":"Rasgo Arcano","categoria":"fisica","custoMana":0,"multiplicadorDano":1.5}]},"modoCompanheiro":"agressivo","ordemCompanheiro":"habilidade","contadorTurnosCompanheiro":0,"cargaCombo":0}
 	var barra_habilidade_antes := int(alvo_habilidade_pet["ataqueEspecialPreparando"]["barraQuebraAtual"])
-	COMBATE._ataque_automatico_invocacao(estado_habilidade_pet, alvo_habilidade_pet, historico, rng_pet)
+	alvo_habilidade_pet = COMBATE._ataque_automatico_invocacao(estado_habilidade_pet, alvo_habilidade_pet, historico, rng_pet)
 	if int(alvo_habilidade_pet["ataqueEspecialPreparando"].get("barraQuebraAtual", barra_habilidade_antes)) >= barra_habilidade_antes:
 		_falhar("Habilidade ofensiva do companheiro não contribuiu para romper a carga.")
 		return
