@@ -6762,7 +6762,7 @@ func iniciar_combate_servidor(peer_id: int, criatura_servidor: Dictionary) -> bo
 	var perfil: Dictionary = _perfil_por_peer[peer_id]
 	# O combate usa exatamente o mesmo relógio acelerado, dia e fenômeno do mundo compartilhado.
 	var contexto_ciclo := _obter_contexto_celeste_servidor()
-	if not SISTEMA_CICLO_NOTURNO.criatura_disponivel(criatura_combate, str(contexto_ciclo.get("periodo", "dia"))):
+	if not SISTEMA_CICLO_NOTURNO.criatura_disponivel(criatura_combate, str(contexto_ciclo.get("periodo", "dia")), contexto_ciclo.get("ecologiaLunar", {})):
 		return false
 	var estado_inicial := SistemaCombate.criar_estado(perfil, criatura_combate, contexto_ciclo)
 	if estado_inicial.is_empty():
