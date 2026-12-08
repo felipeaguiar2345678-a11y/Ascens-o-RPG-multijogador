@@ -46,7 +46,7 @@ func _validar() -> void:
 		[{"nome":"Verme Escavador"}, "subterraneo"],
 		[{"nome":"Quimera de Três Faces"}, "quimerico"],
 		[{"especieId":"lich_antigo"}, "morto_vivo"],
-		[{"nome":"Escorpião Abissal"}, "aracnideo"],
+		[{"nome":"Escorpião das Dunas"}, "aracnideo"],
 		[{"nome":"Polvo de Marfim"}, "moluscoide"]
 	]:
 		if CATALOGO.resolver_familia(caso[0]) != str(caso[1]):
