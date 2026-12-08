@@ -111,20 +111,24 @@ func registrar_jogador_remoto_2d(id_jogador: String, ator: Node2D, perfil: Dicti
 
 
 func atualizar_perfil_jogador_remoto_2d(id_jogador: String, perfil: Dictionary) -> bool:
-	if not _jogadores_remotos_pendentes.has(id_jogador):
+	var id := id_jogador.strip_edges()
+	if id.is_empty() or not _jogadores_remotos_pendentes.has(id):
 		return false
-	var registro: Dictionary = _jogadores_remotos_pendentes[id_jogador]
+	var registro: Dictionary = _jogadores_remotos_pendentes[id]
 	registro["perfil"] = perfil.duplicate(true)
-	_jogadores_remotos_pendentes[id_jogador] = registro
+	_jogadores_remotos_pendentes[id] = registro
 	if not is_instance_valid(piloto):
 		return true
-	return bool(piloto.call("atualizar_perfil_jogador_remoto_2d", id_jogador, perfil))
+	return bool(piloto.call("atualizar_perfil_jogador_remoto_2d", id, perfil))
 
 
 func remover_jogador_remoto_2d(id_jogador: String) -> void:
-	_jogadores_remotos_pendentes.erase(id_jogador)
+	var id := id_jogador.strip_edges()
+	if id.is_empty():
+		return
+	_jogadores_remotos_pendentes.erase(id)
 	if is_instance_valid(piloto):
-		piloto.call("remover_jogador_remoto_2d", id_jogador)
+		piloto.call("remover_jogador_remoto_2d", id)
 
 
 func registrar_criatura_persistente_2d(id_criatura: String, origem: Node2D) -> bool:
