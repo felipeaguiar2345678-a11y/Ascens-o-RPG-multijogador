@@ -23,6 +23,9 @@ func _executar() -> void:
 	if Alocador.validar_candidato(especie, centro_reservado, 72.0):
 		_falhar("Aceitou território em continente reservado para expansão futura.")
 		return
+	if Alocador.validar_ponto_habitat(especie, centro_reservado):
+		_falhar("Aceitou indivíduo em ponto de continente reservado.")
+		return
 	var ocupado := [{
 		"centro":{"x":centro_floresta.x,"y":centro_floresta.y},
 		"raio":72.0
