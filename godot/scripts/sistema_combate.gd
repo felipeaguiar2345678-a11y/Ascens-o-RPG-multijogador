@@ -751,7 +751,10 @@ static func executar_rodada(estado_original: Dictionary, acao: String, semente_s
 		historico.append("%s perdeu a vez, atordoado pelo combo!" % inimigo.get("nome", "O inimigo"))
 	elif bool(especial.get("preparando", false)):
 		inimigo["ataqueEspecialPreparando"] = especial.duplicate(true) if especial.has("barraQuebraMaxima") else _iniciar_barra_quebra(especial, inimigo)
-		historico.append("%s prepara %s! A barra de ruptura ficará disponível enquanto o golpe carrega." % [inimigo["nome"], especial.get("nome", "um ataque especial")])
+		if bool(especial.get("permiteQuebra", false)):
+			historico.append("%s prepara %s! Ataque enquanto a barra de ruptura estiver ativa." % [inimigo["nome"], especial.get("nome", "um ataque especial")])
+		else:
+			historico.append("%s prepara %s! Este golpe não possui barra de ruptura." % [inimigo["nome"], especial.get("nome", "um ataque especial")])
 	elif bool(especial.get("interrompido", false)):
 		pass # A ruptura já consumiu a ação da criatura neste turno.
 	elif especial.has("acaoAerea"):
@@ -1095,7 +1098,10 @@ static func _executar_rodada_grupo(estado_original: Dictionary, acao: String, se
 			_registrar_ataque_especial_executado(estado, inimigo, especial_grupo)
 			if bool(especial_grupo.get("preparando", false)):
 				inimigo["ataqueEspecialPreparando"] = especial_grupo.duplicate(true) if especial_grupo.has("barraQuebraMaxima") else _iniciar_barra_quebra(especial_grupo, inimigo)
-				historico.append("%s prepara %s! A barra de ruptura ficará disponível enquanto o golpe carrega." % [inimigo["nome"], especial_grupo.get("nome", "um ataque especial")])
+				if bool(especial_grupo.get("permiteQuebra", false)):
+					historico.append("%s prepara %s! Ataque enquanto a barra de ruptura estiver ativa." % [inimigo["nome"], especial_grupo.get("nome", "um ataque especial")])
+				else:
+					historico.append("%s prepara %s! Este golpe não possui barra de ruptura." % [inimigo["nome"], especial_grupo.get("nome", "um ataque especial")])
 				inimigos[i] = inimigo
 				continue
 			if bool(especial_grupo.get("interrompido", false)):
