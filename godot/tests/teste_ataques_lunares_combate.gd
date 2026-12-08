@@ -171,7 +171,7 @@ func _validar_perfis_de_arena() -> void:
 
 func _validar_barra_de_quebra() -> void:
 	var chefe := {"id":"chefe_barra","nome":"Chefe de Teste","rank":"SS","vida":1000,"vidaMaxima":1000,"ataque":100,"mana":0,"padroesAtaque":[]}
-	var especial := {"id":"impacto_carregado","nome":"Impacto Carregado","multiplicador":2.0,"preparando":true,"resistenciaQuebra":80,"turnosCarga":1}
+	var especial := {"id":"impacto_carregado","nome":"Impacto Carregado","multiplicador":2.0,"preparando":true,"permiteQuebra":true,"resistenciaQuebra":80,"turnosCarga":1}
 	var barra: Dictionary = COMBATE._iniciar_barra_quebra(especial, chefe)
 	if int(barra.get("barraQuebraMaxima", 0)) <= 0 or int(barra.get("barraQuebraAtual", 0)) != int(barra.get("barraQuebraMaxima", -1)):
 		_falhar("Ataque carregado não iniciou sua barra de ruptura.")
@@ -192,7 +192,7 @@ func _validar_barra_de_quebra() -> void:
 	var impossivel := COMBATE._iniciar_barra_quebra({"id":"suprema_inevitavel","naoInterrompivel":true}, chefe)
 	if int(impossivel.get("barraQuebraMaxima", -1)) != 0:
 		_falhar("Ataque marcado como não interrompível recebeu barra de ruptura.")
-	var alvo_pet := {"id":"alvo_pet","nome":"Alvo do Companheiro","vida":1000,"vidaMaxima":1000,"defesa":0,"rank":"SS","ataqueEspecialPreparando":COMBATE._iniciar_barra_quebra({"id":"golpe_carregado","nome":"Golpe Carregado","resistenciaQuebra":120}, chefe)}
+	var alvo_pet := {"id":"alvo_pet","nome":"Alvo do Companheiro","vida":1000,"vidaMaxima":1000,"defesa":0,"rank":"SS","ataqueEspecialPreparando":COMBATE._iniciar_barra_quebra({"id":"golpe_carregado","nome":"Golpe Carregado","permiteQuebra":true,"resistenciaQuebra":120}, chefe)}
 	var estado_pet := {"jogador":{"nome":"Invocador","vida":100,"vidaMaxima":100},"invocacao":{"id":"pet_teste","nome":"Lobo Companheiro","ativa":true,"vida":200,"ataque":100,"nivel":10,"mana":0,"habilidades":[]},"modoCompanheiro":"agressivo","ordemCompanheiro":"","contadorTurnosCompanheiro":0,"cargaCombo":0}
 	var barra_pet_antes := int(alvo_pet["ataqueEspecialPreparando"]["barraQuebraAtual"])
 	var rng_pet := RandomNumberGenerator.new()
@@ -210,7 +210,7 @@ func _validar_barra_de_quebra() -> void:
 		return
 	var chefe_multiturno := chefe.duplicate(true)
 	chefe_multiturno.erase("ataqueEspecialPreparando")
-	var especial_longo := {"id":"suprema_lunar","nome":"Suprema Lunar","multiplicador":2.5,"preparando":true,"resistenciaQuebra":150,"turnosCarga":2}
+	var especial_longo := {"id":"suprema_lunar","nome":"Suprema Lunar","multiplicador":2.5,"preparando":true,"permiteQuebra":true,"resistenciaQuebra":150,"turnosCarga":2}
 	chefe_multiturno["ataqueEspecialPreparando"] = COMBATE._iniciar_barra_quebra(especial_longo, chefe_multiturno)
 	var primeiro_avanco: Dictionary = COMBATE._obter_ataque_especial_para_impacto(chefe_multiturno, historico)
 	if not bool(primeiro_avanco.get("preparando", false)) or int(chefe_multiturno["ataqueEspecialPreparando"].get("turnosCargaRestantes", 0)) != 1:
