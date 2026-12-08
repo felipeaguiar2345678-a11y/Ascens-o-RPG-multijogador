@@ -126,7 +126,7 @@ func _executar() -> void:
 	jogador.global_position = Vector3.ZERO
 	jogador.velocity = Vector3.ZERO
 	jogador.rotation.y = 0.0
-	var posicao_antes_snapshot_remoto := jogador.global_position
+	var posicao_antes_snapshot_remoto: Vector3 = jogador.global_position
 	var snapshot_remoto := CONTRATO_TESTE.criar_snapshot(Vector3(30.0, 4.0, 30.0))
 	rede_teste.jogador_atualizou_posicao_3d.emit(2, snapshot_remoto)
 	if jogador.global_position.distance_to(posicao_antes_snapshot_remoto) > 0.001:
@@ -134,12 +134,12 @@ func _executar() -> void:
 		return
 	var destino_autoritativo := Vector3(8.0, 0.35, -5.0)
 	var snapshot_autoritativo := CONTRATO_TESTE.criar_snapshot(destino_autoritativo, 0.7, Vector3.ZERO)
-	rede_teste.jogador_atualizou_posicao_3d.emit(multiplayer.get_unique_id(), snapshot_autoritativo)
+	rede_teste.jogador_atualizou_posicao_3d.emit(rede_teste.multiplayer.get_unique_id(), snapshot_autoritativo)
 	if jogador.global_position.distance_to(posicao_antes_snapshot_remoto) > 0.001:
 		_falhar("A confirmação de rede alterou a física fora do tick de física.")
 		return
 	await physics_frame
-	var primeira_correcao := jogador.global_position.distance_to(posicao_antes_snapshot_remoto)
+	var primeira_correcao: float = jogador.global_position.distance_to(posicao_antes_snapshot_remoto)
 	if primeira_correcao <= 0.01 or jogador.global_position.distance_to(destino_autoritativo) <= 0.1:
 		_falhar("Uma divergência pequena não foi corrigida gradualmente no tick de física.")
 		return
