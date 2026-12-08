@@ -197,7 +197,10 @@ func _physics_process(delta: float) -> void:
 	elif is_on_floor() and velocity.y < 0.0:
 		velocity.y = 0.0
 	move_and_slide()
-	if RedeMultiplayer.estado == RedeMultiplayer.EstadoConexao.CONECTADO:
+	# O controlador também é instanciado isoladamente nos testes e em cenas de prévia.
+	# A rede é opcional nesse contexto; quando presente, a API pública decide o estado.
+	var rede := get_node_or_null("/root/RedeMultiplayer")
+	if is_instance_valid(rede) and rede.has_method("esta_conectado") and rede.esta_conectado():
 		_tempo_snapshot += delta
 		if _tempo_snapshot >= INTERVALO_SNAPSHOT_ESPACIAL:
 			_tempo_snapshot = 0.0
