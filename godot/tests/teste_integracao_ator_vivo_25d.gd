@@ -144,6 +144,9 @@ func _executar() -> void:
 		_falhar("A apresentação oculta não normalizou o ID ao atualizar o perfil pendente.")
 		return
 	origem_pendente.queue_free()
+	# queue_free() só efetiva a liberação no fim do quadro; aguarde o
+	# quadro seguinte para que _process() observe a instância já removida.
+	await process_frame
 	await process_frame
 	var pendentes: Dictionary = camada.get("_jogadores_remotos_pendentes")
 	if not pendentes.is_empty():
