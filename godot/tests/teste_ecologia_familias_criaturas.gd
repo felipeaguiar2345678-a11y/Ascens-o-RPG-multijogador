@@ -4,6 +4,7 @@ const CATALOGO = preload("res://scripts/catalogo_familias_criaturas_25d.gd")
 const ECOLOGIA = preload("res://scripts/sistema_ecologia_familias_criaturas.gd")
 const DROPS = preload("res://scripts/sistema_drops.gd")
 const VARIACOES = preload("res://scripts/sistema_variacoes_ecossistema.gd")
+const REPOSITORIO_CRIATURAS = preload("res://scripts/repositorio_criaturas_servidor.gd")
 
 
 func _initialize() -> void:
@@ -146,6 +147,32 @@ func _validar_anatomia_atributos_e_drops() -> void:
 				return
 		if float(preparada.get("chanceAparicaoPercentual", 0.0)) != 2.5:
 			_falhar("A chance de aparição não foi persistida em " + familia)
+			return
+		var ficha: Dictionary = preparada.duplicate(true)
+		ficha.merge({
+			"id":"teste_registro_" + familia,
+			"nome":"Criatura de teste " + familia,
+			"descricao":"Ficha de validação da família anatômica.",
+			"rank":"E",
+			"raridade":"comum",
+			"nivel":1,
+			"vidaMaxima":100,
+			"ataque":20,
+			"defesa":10,
+			"manaMaxima":20,
+			"agilidade":20,
+			"poderMagico":10,
+			"experienciaBase":1,
+			"perigo":1,
+			"ecossistemaId":"floresta_arcana",
+			"bioma":"floresta_umida",
+			"habitat":"bosque",
+			"habilidades":[],
+			"ecologia":null
+		}, true)
+		var repositorio = REPOSITORIO_CRIATURAS.new("user://teste_ecologia_familias.json")
+		if not repositorio.validar_criatura(ficha):
+			_falhar("O repositório do servidor rejeitou a ficha da família " + familia)
 			return
 
 
