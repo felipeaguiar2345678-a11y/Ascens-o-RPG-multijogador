@@ -26,6 +26,19 @@ func _executar() -> void:
 	piso.add_child(forma_piso)
 	mundo.add_child(piso)
 
+	# Parede física independente do piso: o personagem não pode atravessá-la.
+	var parede := StaticBody3D.new()
+	parede.name = "ParedeTeste"
+	parede.collision_layer = 2
+	parede.collision_mask = 0
+	var forma_parede := CollisionShape3D.new()
+	var caixa_parede := BoxShape3D.new()
+	caixa_parede.size = Vector3(0.5, 4.0, 8.0)
+	forma_parede.shape = caixa_parede
+	forma_parede.position = Vector3(3.5, 2.0, 0.0)
+	parede.add_child(forma_parede)
+	mundo.add_child(parede)
+
 	var jogador = CONTROLADOR.new()
 	jogador.name = "JogadorExploracao25D"
 	mundo.add_child(jogador)
@@ -41,6 +54,29 @@ func _executar() -> void:
 	if jogador.get_node_or_null("ColisaoCorpo25D") == null:
 		_falhar("O personagem 3D não criou sua cápsula física.")
 		return
+
+	# Queda real: gravidade e colisão devem estabilizar a cápsula sobre o piso.
+	jogador.global_position = Vector3(-8.0, 6.0, 0.0)
+	for _i in range(48):
+		await physics_frame
+	if not jogador.is_on_floor():
+		_falhar("O personagem não aterrissou sobre o piso físico após a queda.")
+		return
+	if jogador.global_position.y < -0.05 or jogador.global_position.y > 0.18:
+		_falhar("A cápsula não estabilizou na altura do piso.")
+		return
+
+	# Movimento horizontal contra uma parede deve ser resolvido pelo motor físico.
+	jogador.global_position = Vector3(0.0, 0.0, 0.0)
+	jogador.velocity = Vector3.ZERO
+	jogador.definir_direcao_virtual(Vector2.RIGHT)
+	for _i in range(60):
+		await physics_frame
+	var x_antes_parede := jogador.global_position.x
+	if x_antes_parede < 1.0 or x_antes_parede >= 3.2:
+		_falhar("O personagem não avançou corretamente ou atravessou a parede física.")
+		return
+	jogador.definir_direcao_virtual(Vector2.ZERO)
 
 	if not jogador.definir_posicao_mundo_2d(Vector2(1190.0, 1400.0), 0.0):
 		_falhar("O controlador recusou uma posição válida do mundo persistido.")
@@ -121,7 +157,7 @@ func _executar() -> void:
 	jogador.queue_free()
 	mundo.queue_free()
 	await process_frame
-	print("TESTE CONTROLADOR 25D: CharacterBody3D, colisão, movimento físico, bloqueio, altura, snapshots 3D, orientação, velocidade e validação do contrato aprovados.")
+	print("TESTE CONTROLADOR 25D: CharacterBody3D, queda, aterrissagem, bloqueio por parede, movimento, altura, snapshots 3D, orientação, velocidade e contrato aprovados.")
 	quit(0)
 
 
