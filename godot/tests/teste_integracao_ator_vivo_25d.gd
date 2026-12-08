@@ -269,6 +269,19 @@ func _executar() -> void:
 		if absf(float(proxy_estado.get(propriedade_tempo)) - esperado_tempo) > 0.001:
 			_falhar("O proxy avançou localmente um temporizador autoritativo: " + propriedade_tempo)
 			return
+	# O relógio de apresentação continua local para manter animações suaves,
+	# embora os temporizadores de combate permaneçam sob autoridade da origem.
+	if absf(float(proxy_estado.get("_tempo_animacao")) - 0.2) > 0.001:
+		_falhar("O proxy congelou o relógio de animação ao receber controle visual externo.")
+		return
+	# Fora do modo de proxy, o comportamento local normal precisa continuar disponível.
+	proxy_estado.call("definir_controle_visual_externo", false)
+	proxy_estado.set("_tempo_reacao_anatomica", 0.3)
+	proxy_estado.call("_process", 0.1)
+	if absf(float(proxy_estado.get("_tempo_reacao_anatomica")) - 0.2) > 0.001:
+		_falhar("A criatura não retomou o avanço local de temporizadores ao sair do modo externo.")
+		return
+	proxy_estado.call("definir_controle_visual_externo", true)
 	# A ponte deve transportar apenas propriedades de apresentação. Atributos
 	# de combate, progressão e decisões da IA permanecem no ator autoritativo.
 	var propriedades_visuais_proxy: Array = registro_estado.get("propriedades_visuais", [])
