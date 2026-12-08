@@ -574,6 +574,11 @@ func _atualizar_tela() -> void:
 				str(item.get("nome", _nome_item(item_id))), quantidade,
 				str(item.get("raridade", "comum")).capitalize()
 			]
+			if not SistemaEquipamentos.obter(item_id).is_empty():
+				var instancia_id := str(item.get("instanciaId", ""))
+				var historico_instancias: Dictionary = _perfil.get("durabilidadeInstancias", {})
+				var estado_instancia: Dictionary = historico_instancias.get(instancia_id, {"atual":100})
+				descricao.text += " • %d%% integridade" % int(estado_instancia.get("atual", 100))
 		descricao.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		descricao.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		descricao.add_theme_font_size_override("font_size", 11)
@@ -592,10 +597,14 @@ func _atualizar_tela() -> void:
 			chocar.pressed.connect(_solicitar_chocar_ovo.bind(item_id))
 			linha_item.add_child(chocar)
 		if not SistemaEquipamentos.obter(item_id).is_empty():
+			var instancia_id := str(item.get("instanciaId", ""))
+			var instancias_equipadas: Dictionary = _perfil.get("instanciasEquipamento", {})
+			var ja_equipada := not instancia_id.is_empty() and instancias_equipadas.values().has(instancia_id)
 			var equipar := Button.new()
-			equipar.text = "Usar"
-			equipar.custom_minimum_size = Vector2(58, 30)
-			equipar.pressed.connect(_solicitar_equipar.bind(item_id))
+			equipar.text = "Equipado" if ja_equipada else "Usar"
+			equipar.disabled = ja_equipada
+			equipar.custom_minimum_size = Vector2(68, 30)
+			equipar.pressed.connect(_solicitar_equipar.bind(item_id, instancia_id))
 			linha_item.add_child(equipar)
 		lista_inventario.add_child(linha_item)
 		if categoria_item == "material":
@@ -696,12 +705,12 @@ func _ao_resultado_selecao_invocacao(sucesso: bool, texto: String) -> void:
 		_perfil = _rede_multiplayer.perfil_personagem_atual.duplicate(true)
 		_atualizar_tela()
 
-func _solicitar_equipar(item_id: String) -> void:
+func _solicitar_equipar(item_id: String, instancia_id: String = "") -> void:
 	if _rede_multiplayer.estado != _rede_multiplayer.EstadoConexao.CONECTADO:
 		mensagem.text = "Conecte-se ao mundo para alterar equipamentos."
 		return
 	mensagem.text = "Enviando pedido ao servidor..."
-	_rede_multiplayer.solicitar_equipar_item(item_id)
+	_rede_multiplayer.solicitar_equipar_item(item_id, instancia_id)
 
 func _solicitar_desequipar(slot: String) -> void:
 	if _rede_multiplayer.estado != _rede_multiplayer.EstadoConexao.CONECTADO:
