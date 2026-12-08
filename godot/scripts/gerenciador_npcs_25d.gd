@@ -64,6 +64,48 @@ func obter_npc(id: String) -> Area3D:
 	return entidades.get(id) as Area3D
 
 
+## Aplica atualizações já validadas pela autoridade multiplayer.
+## Posições 3D são absolutas no espaço do mundo e preservam altura; o formato
+## 2D antigo continua aceito durante a migração.
+func receber_posicoes_npcs(atualizacoes: Array) -> void:
+	for bruto in atualizacoes:
+		if not bruto is Dictionary:
+			continue
+		var dados: Dictionary = bruto
+		var id := str(dados.get("id", dados.get("npcId", ""))).strip_edges()
+		var npc := obter_npc(id)
+		if not is_instance_valid(npc):
+			continue
+		var posicao_3d := _ler_posicao_3d(dados)
+		if posicao_3d is Vector3:
+			npc.position = posicao_3d
+			continue
+		var posicao_2d: Variant = dados.get("posicao", null)
+		if posicao_2d is Vector2:
+			_aplicar_posicao_legada(npc, posicao_2d)
+		elif posicao_2d is Dictionary:
+			_aplicar_posicao_legada(npc, Vector2(float(posicao_2d.get("x", NAN)), float(posicao_2d.get("y", NAN))))
+
+
+func _ler_posicao_3d(dados: Dictionary) -> Variant:
+	var bruta: Variant = dados.get("posicao3D", dados.get("position3D", null))
+	if bruta is Vector3:
+		return bruta if is_finite(bruta.x) and is_finite(bruta.y) and is_finite(bruta.z) else null
+	if bruta is Dictionary:
+		var x := float(bruta.get("worldX", bruta.get("x", NAN)))
+		var y := float(bruta.get("worldY", bruta.get("y", NAN)))
+		var z := float(bruta.get("worldZ", bruta.get("z", NAN)))
+		if is_finite(x) and is_finite(y) and is_finite(z):
+			return Vector3(x, y, z)
+	return null
+
+
+func _aplicar_posicao_legada(npc: Node3D, posicao_mundo: Vector2) -> void:
+	if not is_finite(posicao_mundo.x) or not is_finite(posicao_mundo.y):
+		return
+	_aplicar_posicao_legada(npc, posicao_mundo)
+
+
 func _criar_npc(id: String, nome: String, posicao_mundo: Vector2, tipo_interacao: String, funcao: String, cor: Color) -> void:
 	if id.is_empty() or entidades.has(id):
 		return
