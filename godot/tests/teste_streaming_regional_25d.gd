@@ -32,6 +32,20 @@ func _executar() -> void:
 		return
 	var regiao_preservada_id := (regioes_a[chave_a] as Node3D).get_instance_id()
 
+	# A API nativa 3D usa X/Z para streaming; variações de altura não
+	# devem recarregar a janela horizontal ao subir ou cair.
+	var local_a: Vector3 = PONTE.mundo_2d_para_local_3d(
+		posicao_a,
+		gerenciador.origem_mundo_2d,
+		gerenciador.pixels_por_unidade
+	)
+	gerenciador.atualizar_regioes_3d(Vector3(local_a.x, 18.0, local_a.z))
+	await process_frame
+	var regioes_altura: Dictionary = gerenciador.get("_regioes_carregadas")
+	if regioes_altura.size() != 9 or (regioes_altura[chave_a] as Node3D).get_instance_id() != regiao_preservada_id:
+		_falhar("A mudança de altura 3D reconstruiu indevidamente o streaming horizontal.", gerenciador)
+		return
+
 	# Uma atualização dentro da mesma região não deve reconstruir o cenário.
 	gerenciador.atualizar_regioes(posicao_a + Vector2(2.0, 0.0))
 	await process_frame
