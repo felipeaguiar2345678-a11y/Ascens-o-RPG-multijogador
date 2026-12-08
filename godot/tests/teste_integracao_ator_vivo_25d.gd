@@ -83,6 +83,11 @@ func _executar() -> void:
 	if piloto.obter_quantidade_jogadores_remotos_25d() != 1:
 		_falhar("O avatar remoto não foi contabilizado após o registro.")
 		return
+	var ponte_sincronizacao: Node = piloto.get("_ponte_atores_25d")	origem_remota.global_position = Vector2(1395.0, 1525.0)
+	await process_frame
+	if ponte_sincronizacao.call("obter_posicao_mundo_2d", "jogador_remoto:peer_descartavel").distance_to(origem_remota.global_position) > 0.001:
+		_falhar("A posição do avatar remoto não acompanhou o ator 2D autoritativo.")
+		return
 	# Atualizações repetidas do mesmo peer devem alterar o perfil sem duplicar
 	# o visual, inclusive quando o identificador chega com espaços externos.
 	var perfil_atualizado := {"racaId": "orc", "sexo": "feminino", "aparenciaId": "ruivo", "equipamentos": {"arma": "espada_teste"}}
