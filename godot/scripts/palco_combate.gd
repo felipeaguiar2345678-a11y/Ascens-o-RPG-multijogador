@@ -2484,10 +2484,10 @@ func _desenhar_heroi(p: Vector2) -> void:
 			var placa_direita := obter_resposta_armadura_rigida_batalha(_tempo + 0.12, impacto_placa, "ombro", evento_placa, familia_arma)
 			var deslocamento_placa_esquerda: Vector2 = placa_esquerda.get("deslocamento", Vector2.ZERO)
 			var deslocamento_placa_direita: Vector2 = placa_direita.get("deslocamento", Vector2.ZERO)
-			var angulo_ombro_esquerdo := angulo_braco_esquerdo * 0.34 + float(placa_esquerda.get("angulo", 0.0))
-			var angulo_ombro_direito := angulo_braco_direito * 0.34 + float(placa_direita.get("angulo", 0.0))
-			_desenhar_placa_rigida(self, raiz_braco_esquerdo + Vector2(0, -0.8) + deslocamento_placa_esquerda, Vector2(6.0, 4.0), cor_torso.lightened(0.24), angulo_ombro_esquerdo)
-			_desenhar_placa_rigida(self, raiz_braco_direito + Vector2(0, -0.8) + deslocamento_placa_direita, Vector2(6.0, 4.0), cor_torso.lightened(0.12), angulo_ombro_direito)
+			var ancora_ombro_esquerdo := obter_ancora_placa_ombro_batalha(raiz_braco_esquerdo, angulo_braco_esquerdo, placa_esquerda, "esquerdo")
+			var ancora_ombro_direito := obter_ancora_placa_ombro_batalha(raiz_braco_direito, angulo_braco_direito, placa_direita, "direito")
+			_desenhar_placa_rigida(self, ancora_ombro_esquerdo.get("posicao", raiz_braco_esquerdo), Vector2(6.0, 4.0), cor_torso.lightened(0.24), float(ancora_ombro_esquerdo.get("rotacao", 0.0)))
+			_desenhar_placa_rigida(self, ancora_ombro_direito.get("posicao", raiz_braco_direito), Vector2(6.0, 4.0), cor_torso.lightened(0.12), float(ancora_ombro_direito.get("rotacao", 0.0)))
 		elif "malha" in torso_id:
 			for y in range(-7, 7, 3):
 				draw_line(Vector2(-5, y), Vector2(5, y), Color("#b0bac1", 0.72), 1.0)
@@ -2634,11 +2634,26 @@ static func obter_resposta_escudo_batalha(tempo: float, tempo_ataque: float, imp
 	return {"angulo":angulo,"deslocamento":deslocamento,"travamento":travamento,"fase":str(movimento.get("fase","repouso")),"massa":peso,"bloqueio":bloqueio > 0.0,"impactoLateral":lateral > 0.0,"transferencia":recuo * peso_golpe}
 
 static func obter_ancora_escudo_batalha(geometria_braco: Dictionary, angulo_braco: float, resposta: Dictionary = {}) -> Dictionary:
-	# O centro do escudo parte da extremidade real do antebraço.
+	# O escudo permanece ligado à mão, mas recebe afastamento controlado do tronco.
 	var mao: Vector2 = geometria_braco.get("extremidade", Vector2.ZERO)
 	var direcao := Vector2(-1.0, 0.0).rotated(angulo_braco)
 	var deslocamento: Vector2 = resposta.get("deslocamento", Vector2.ZERO)
-	return {"posicao":mao + direcao * 2.2 + deslocamento,"rotacao":angulo_braco + float(resposta.get("angulo", 0.0)),"mao":mao}
+	var posicao := mao + direcao * 3.0 + deslocamento
+	return {"posicao":posicao,"rotacao":angulo_braco + float(resposta.get("angulo", 0.0)),"mao":mao,"folga":posicao.distance_to(mao)}
+
+static func obter_ancora_placa_ombro_batalha(raiz_braco: Vector2, angulo_braco: float, resposta: Dictionary = {}, lado: String = "esquerdo") -> Dictionary:
+	# Ombreira acompanha a raiz do braço, desloca-se para fora do pescoço
+	# e só vibra dentro da folga mínima das correias rígidas.
+	var sinal_lado := -1.0 if lado == "esquerdo" else 1.0
+	var folga_lateral := Vector2(sinal_lado * 2.0, -0.8).rotated(angulo_braco * 0.34)
+	var deslocamento: Vector2 = resposta.get("deslocamento", Vector2.ZERO)
+	var centro := raiz_braco + folga_lateral + deslocamento
+	var centro_pescoco := Vector2(0.0, -15.0)
+	var vetor_folga := centro - centro_pescoco
+	var distancia := vetor_folga.length()
+	if distancia < 7.5:
+		centro = centro_pescoco + vetor_folga.normalized() * 7.5 if distancia > 0.001 else centro_pescoco + Vector2(sinal_lado * 7.5, 0.0)
+	return {"posicao":centro,"rotacao":angulo_braco * 0.34 + float(resposta.get("angulo", 0.0)),"folga_pescoco":centro.distance_to(centro_pescoco),"lado":lado}
 
 static func obter_resposta_armadura_rigida_batalha(tempo: float, impacto: float, tipo_peca: String = "placa", tipo_evento: String = "neutro", familia_arma: String = "espada") -> Dictionary:
 	# Metal e couro reforçado não ondulam: só vibração mínima e folga de correias.
