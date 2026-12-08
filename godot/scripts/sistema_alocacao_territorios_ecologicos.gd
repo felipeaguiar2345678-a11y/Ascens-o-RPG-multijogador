@@ -64,7 +64,7 @@ static func alocar_territorios(repositorio_criaturas: Object, repositorio_grupos
 		"atribuídos":atribuidos,
 		"comTerritorio":com_territorio + atribuidos,
 		"catalogadas":especies.size(),
-		"elegiveisSemTerritorio":elegiveis - atribuidos - sem_espaco.size() - pendentes_limite.size(),
+		"elegiveisAindaSemTerritorio":elegiveis - atribuidos,
 		"semEspaco":sem_espaco,
 		"pendentesLimite":pendentes_limite,
 		"semConfiguracaoPopulacional":sem_configuracao_populacional,
