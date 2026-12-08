@@ -97,41 +97,41 @@ const ESPECIES := {
   ["lunar_lobo_prateado","Lobo do Luar Prateado","mamiferoide","arcano","A","raro",460,74,38,92,42,["pelagem_lunar","presas","garras","cauda"],["uivo_prateado","investida_lunar"],"presa_do_luar"],
   ["lunar_cervo_reflexos","Cervo dos Sete Reflexos","celestial","arcano","S","epico",720,92,64,110,88,["galhadas_prismaticas","cascos_luminosos","pelagem_lunar"],["salto_entre_luzes","galhada_refletora"],"galhada_prismatica"],
   ["lunar_lince_prateado","Lince das Sombras Prateadas","mamiferoide","arcano","S","epico",980,138,82,188,105,["pelagem_lunar","presas","garras","orelhas_lunares"],["salto_prateado","rasgo_da_matilha"],"garra_do_lince_lunar"],
-  ["lunar_basilisco_tectonico","Basilisco das Falhas Celestes","draconico","terra","SS","lendario",5600,385,360,52,230,["escamas_ancestrais","chifres_dourados","garras_draconicas","crista_petrea"],["tremor_de_crista","sopro_de_magma_lunar"],"escama_do_basilisco"],
-  ["lunar_raia_oracular","Raia Oracular das Águas Suspensas","abissal","agua","SS","mitico",3150,225,195,175,470,["membranas_azuis","barbatanas_luminosas","nucleo_etereo","olhos_azuis"],["pulso_de_mare","lanca_de_agua_celeste"],"membrana_oracular"],
-  ["lunar_grifo_iridescente","Grifo das Sete Cores","aviano","arcano","SS","mitico",3650,295,235,205,420,["penas_aurorais","bico_cristalino","garras","asas_iridescentes"],["mergulho_cromatico","rajada_de_espectro"],"pena_do_grifo_auroral"],
-  ["lunar_viuva_do_veu","Viúva do Véu Sem Estrelas","aracnideo","sombra","SSS","mitico",4200,340,280,190,390,["quitina_negra","glandula_umbral","fiandeiras_sombrias","oito_patas"],["teia_de_gravidade","mordida_silenciosa"],"glandula_da_viuva"],
-  ["lunar_javali_carmim","Javali Carmesim da Guerra Antiga","sanguineo","sombra","SS","lendario",3900,375,250,125,210,["presas_carmesins","coracao_pulsante","couro_rubro","casco_rubro"],["investida_coagulada","frenesi_de_sangue"],"presa_do_javali_carmim"],
-  ["lunar_serafim_eclipsado","Serafim Eclipsado","umbral","sombra","SSS","unico",16200,880,840,145,1250,["armadura_umbral","asas_de_sombra","olhos","nucleo_sombrio"],["asa_do_apagamento","juizo_do_vazio"],"pena_do_serafim_eclipsado"],
-  ["lunar_quimera_cometaria","Quimera Cometária","cristalino","fogo","SS","epico",3450,315,290,110,270,["placas_meteoricas","cristais_de_impacto","nucleo_estelar","garras"],["impacto_cometario","estouro_de_fragmentos"],"cristal_da_quimera"]
  ],
  "superlua":[
   ["lunar_tita_ancestral","Titã da Superlua","gigante","terra","SS","lendario",4800,310,290,35,180,["pele_petrea","ossos_colossais","nucleo_ancestral"],["passo_tectonico","punho_da_superlua"],"fragmento_titanico"],
   ["lunar_draco_alvorada","Draco da Alvorada Antiga","draconico","fogo","SS","lendario",3900,345,220,78,260,["escamas_ancestrais","chifres_dourados","garras_draconicas","membranas_alares"],["sopro_primordial","mergulho_das_montanhas"],"escama_da_superlua"]
+  ["lunar_basilisco_tectonico","Basilisco das Falhas Celestes","draconico","terra","SS","lendario",5600,385,360,52,230,["escamas_ancestrais","chifres_dourados","garras_draconicas","crista_petrea"],["tremor_de_crista","sopro_de_magma_lunar"],"escama_do_basilisco"],
  ],
  "lua_azul":[
   ["lunar_oraculo_azul","Oráculo da Lua Azul","celestial","arcano","SS","mitico",2600,210,155,105,430,["olhos_azuis","aneis_runicos","manto_estelar"],["oraculo_de_mare","lanca_azul"],"cristal_da_lua_azul"],
   ["lunar_serpente_azul","Serpente das Marés Celestes","serpentino","agua","S","mitico",1900,175,130,150,310,["escamas_azuladas","crista_celeste","presas_de_mare"],["espiral_celeste","jato_azul"],"escama_celeste"]
+  ["lunar_raia_oracular","Raia Oracular das Águas Suspensas","abissal","agua","SS","mitico",3150,225,195,175,470,["membranas_azuis","barbatanas_luminosas","nucleo_etereo","olhos_azuis"],["pulso_de_mare","lanca_de_agua_celeste"],"membrana_oracular"],
  ],
  "aurora_arcana":[
   ["lunar_raposa_aurora","Raposa das Nove Auroras","mamiferoide","arcano","SS","mitico",2200,190,145,220,390,["pelagem_aurora","nove_caudas","presas_arcanas"],["rastro_cromatico","labareda_auroral"],"pelo_da_aurora"],
   ["lunar_manta_aurora","Manta Celeste da Aurora","abissal","agua","SS","mitico",2800,205,180,130,360,["membranas_aurorais","barbatanas_luminosas","nucleo_etereo"],["onda_de_cores","mergulho_auroral"],"membrana_auroral"]
+  ["lunar_grifo_iridescente","Grifo das Sete Cores","aviano","arcano","SS","mitico",3650,295,235,205,420,["penas_aurorais","bico_cristalino","garras","asas_iridescentes"],["mergulho_cromatico","rajada_de_espectro"],"pena_do_grifo_auroral"],
  ],
  "lua_negra":[
   ["lunar_aracnideo_umbra","Aracnídeo do Véu Negro","aracnideo","sombra","SS","mitico",3100,275,205,165,320,["quitina_negra","glandula_umbral","fiandeiras_sombrias","oito_patas"],["teia_sem_luz","passo_entre_sombras"],"quitina_do_veu"],
   ["lunar_cavaleiro_vazio","Cavaleiro do Vazio Lunar","armadura_viva","sombra","SSS","mitico",5200,350,410,70,290,["placas_do_vazio","elmo_sem_rosto","nucleo_negro"],["corte_silencioso","muralha_noturna"],"placa_do_vazio"]
+  ["lunar_viuva_do_veu","Viúva do Véu Sem Estrelas","aracnideo","sombra","SSS","mitico",4200,340,280,190,390,["quitina_negra","glandula_umbral","fiandeiras_sombrias","oito_patas"],["teia_de_gravidade","mordida_silenciosa"],"glandula_da_viuva"],
  ],
  "lua_de_sangue":[
   ["lunar_cervo_rubro","Cervo Rubro da Caçada","sanguineo","sombra","SS","lendario",3500,330,190,185,245,["galhadas_coaguladas","coracao_pulsante","casco_rubro"],["galope_sanguineo","chifres_coagulados"],"coracao_rubro"],
   ["lunar_morcego_carmesim","Morcego Carmesim","aviano","sombra","S","lendario",2400,255,130,210,220,["asas_carmesim","presas_sanguineas","olhos_vermelhos"],["eco_sanguineo","mergulho_carmesim"],"asa_carmesim"]
+  ["lunar_javali_carmim","Javali Carmesim da Guerra Antiga","sanguineo","sombra","SS","lendario",3900,375,250,125,210,["presas_carmesins","coracao_pulsante","couro_rubro","casco_rubro"],["investida_coagulada","frenesi_de_sangue"],"presa_do_javali_carmim"],
  ],
  "eclipse":[
   ["lunar_leviata_eclipse","Leviatã do Eclipse","cosmico","sombra","SSS","unico",18000,920,760,95,1100,["escamas_do_eclipse","olho_singular","aneis_orbitais","nucleo_do_vazio"],["devorar_luz","ruptura_do_firmamento","pulso_do_vazio"],"fragmento_do_eclipse"],
   ["lunar_guardiao_umbra","Guardião da Última Sombra","umbral","sombra","SSS","unico",14500,810,900,60,980,["armadura_umbral","chifres_do_eclipse","nucleo_sombrio"],["sentenca_da_escuridao","manto_terminal"],"nucleo_da_ultima_sombra"]
+  ["lunar_serafim_eclipsado","Serafim Eclipsado","umbral","sombra","SSS","unico",16200,880,840,145,1250,["armadura_umbral","asas_de_sombra","olhos","nucleo_sombrio"],["asa_do_apagamento","juizo_do_vazio"],"pena_do_serafim_eclipsado"],
  ],
  "chuva_de_estrelas":[
   ["lunar_fenix_estelar","Fênix dos Fragmentos Estelares","aviano","arcano","S","raro",1150,145,95,170,210,["penas_estelares","bico_cristalino","nucleo_de_estrela"],["chuva_de_faiscas","renascer_estelar"],"pena_estelar"],
   ["lunar_golem_meteorico","Golem Meteórico","cristalino","terra","SS","epico",2900,245,350,42,190,["placas_meteoricas","cristais_de_impacto","nucleo_estelar"],["queda_de_meteorito","onda_de_crateras"],"cristal_meteorico"]
+  ["lunar_quimera_cometaria","Quimera Cometária","cristalino","fogo","SS","epico",3450,315,290,110,270,["placas_meteoricas","cristais_de_impacto","nucleo_estelar","garras"],["impacto_cometario","estouro_de_fragmentos"],"cristal_da_quimera"]
  ]
 }
 
