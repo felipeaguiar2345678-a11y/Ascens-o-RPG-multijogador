@@ -936,8 +936,14 @@ func _sincronizar_dados_visuais_criatura(origem: Node2D, proxy: Node2D) -> void:
 	for item in propriedades_destino:
 		nomes_destino[str(item.get("name", ""))] = true
 	for propriedade in propriedades_visuais:
-		if nomes_origem.has(propriedade) and nomes_destino.has(propriedade):
-			proxy.set(propriedade, origem.get(propriedade))
+		if not nomes_origem.has(propriedade) or not nomes_destino.has(propriedade):
+			continue
+		var valor: Variant = origem.get(propriedade)
+		# Arrays e dicionários do ator autoritativo nunca são compartilhados com
+		# o proxy: o desenho atualiza pegadas e históricos temporários localmente.
+		if valor is Dictionary or valor is Array:
+			valor = valor.duplicate(true)
+		proxy.set(propriedade, valor)
 	proxy.queue_redraw()
 
 
