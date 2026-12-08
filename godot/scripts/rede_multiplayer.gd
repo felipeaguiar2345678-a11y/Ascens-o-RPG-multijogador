@@ -5323,6 +5323,51 @@ func _enviar_pedido_consumivel(item_id: String) -> void:
 func _receber_resultado_consumivel(sucesso: bool, mensagem: String) -> void:
 	resultado_consumivel.emit(sucesso, mensagem)
 
+## Reparos só podem ser solicitados dentro da ferraria, junto à bancada.
+func solicitar_reparo_equipamento(slot: String) -> void:
+	if estado == EstadoConexao.CONECTADO:
+		_enviar_pedido_reparo_equipamento.rpc_id(1, slot)
+	elif estado == EstadoConexao.SERVIDOR and multiplayer.is_server():
+		_processar_pedido_reparo_equipamento(multiplayer.get_unique_id(), slot, false)
+
+func solicitar_reparo_todos_equipamentos() -> void:
+	if estado == EstadoConexao.CONECTADO:
+		_enviar_pedido_reparo_todos_equipamentos.rpc_id(1)
+	elif estado == EstadoConexao.SERVIDOR and multiplayer.is_server():
+		_processar_pedido_reparo_equipamento(multiplayer.get_unique_id(), "", true)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _enviar_pedido_reparo_equipamento(slot: String) -> void:
+	if _encerrando_persistencia_global or not multiplayer.is_server():
+		return
+	_processar_pedido_reparo_equipamento(multiplayer.get_remote_sender_id(), slot, false)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _enviar_pedido_reparo_todos_equipamentos() -> void:
+	if _encerrando_persistencia_global or not multiplayer.is_server():
+		return
+	_processar_pedido_reparo_equipamento(multiplayer.get_remote_sender_id(), "", true)
+
+func _processar_pedido_reparo_equipamento(peer_id: int, slot: String, todos: bool) -> void:
+	if not multiplayer.is_server() or not _uid_por_peer.has(peer_id) or not _geracao_sessao_por_peer.has(peer_id):
+		return
+	if not _jogadores_no_mundo.has(peer_id) or _peer_em_combate_ativo(peer_id):
+		rpc_id(peer_id, "_receber_resultado_equipamento", false, "Não é possível reparar durante o combate ou fora do mundo.", {})
+		return
+	var uid := str(_uid_por_peer.get(peer_id, ""))
+	var geracao := int(_geracao_sessao_por_peer.get(peer_id, -1))
+	if not _sessao_autenticacao_ativa(peer_id, uid, geracao):
+		return
+	if not SISTEMA_OFICINA.esta_perto_da_bancada(_jogadores_no_mundo[peer_id]):
+		rpc_id(peer_id, "_receber_resultado_equipamento", false, "Aproxime-se da bancada do ferreiro para reparar.", {})
+		return
+	var resultado: Dictionary = _repositorio_perfis.reparar_todos_equipamentos(uid) if todos else _repositorio_perfis.reparar_equipamento(uid, slot)
+	if not bool(resultado.get("ok", false)):
+		rpc_id(peer_id, "_receber_resultado_equipamento", false, str(resultado.get("erro", "Não foi possível reparar.")), {})
+		return
+	resultado["mensagem"] = "Todo o equipamento foi reparado por %d Bronzhar." % int(resultado.get("custoBronze", 0)) if todos and bool(resultado.get("reparados", []).size() > 0) else ("Equipamento reparado por %d Bronzhar." % int(resultado.get("custoBronze", 0)) if bool(resultado.get("reparado", false)) else "Este equipamento já está em perfeito estado.")
+	await _processar_resultado_equipamento(peer_id, uid, geracao, resultado)
+
 ## Pedido de equipamento: o servidor identifica a conta pelo peer autenticado.
 func solicitar_equipar_item(item_id: String) -> void:
 	if estado == EstadoConexao.CONECTADO:
@@ -5390,7 +5435,7 @@ func _processar_resultado_equipamento(peer_id: int, uid: String, geracao_sessao:
 	_perfil_por_peer[peer_id] = perfil
 	rpc_id(peer_id, "_receber_perfil_personagem", perfil)
 	rpc("_receber_visual_jogador_atualizado", peer_id, _perfil_visual_publico(perfil))
-	rpc_id(peer_id, "_receber_resultado_equipamento", true, "Equipamento atualizado.", resultado.get("equipamentos", {}))
+	rpc_id(peer_id, "_receber_resultado_equipamento", true, str(resultado.get("mensagem", "Equipamento atualizado.")), resultado.get("equipamentos", perfil.get("equipamentos", {})))
 
 @rpc("authority", "call_remote", "reliable")
 func _receber_resultado_equipamento(sucesso: bool, mensagem: String, equipamentos: Dictionary) -> void:
@@ -7206,6 +7251,28 @@ func _processar_acao_pve_peer(peer_id: int, acao: String, alvo_selecionado_id: S
 		_enviar_erro_combate_peer(peer_id, str(resultado.get("erro", "Não foi possível executar a ação.")))
 		return
 	var novo_estado: Dictionary = resultado["estado"]
+	# Durabilidade é persistida após CADA ação válida, não apenas no fim do combate.
+	# Assim, desconexões, fugas e encerramentos inesperados não apagam desgaste já sofrido.
+	var durabilidades_combate: Dictionary = novo_estado.get("jogador", {}).get("durabilidadeEquipamentos", {})
+	if not durabilidades_combate.is_empty():
+		var desgaste_salvo: Dictionary = _repositorio_perfis.registrar_durabilidade_combate(uid_sessao, durabilidades_combate)
+		if not bool(desgaste_salvo.get("ok", false)):
+			encerrar_servidor_por_falha_persistencia_global("Não foi possível persistir o desgaste do combate: " + uid_sessao)
+			_enviar_erro_combate_peer(peer_id, "O desgaste não foi confirmado no servidor. O combate foi interrompido por segurança.")
+			_liberar_reserva_encontro_combate(peer_id, sessao)
+			_combates_por_peer.erase(peer_id)
+			return
+		if not await _confirmar_perfil_global(uid_sessao):
+			encerrar_servidor_por_falha_persistencia_global("Durabilidade de equipamento não confirmada no estado global: " + uid_sessao)
+			return
+		if not _sessao_peer_ativa(peer_id, uid_sessao, geracao_sessao):
+			return
+		var perfil_com_durabilidade: Dictionary = _repositorio_perfis.carregar_ou_criar(uid_sessao)
+		if perfil_com_durabilidade.is_empty():
+			encerrar_servidor_por_falha_persistencia_global("Perfil indisponível após persistir durabilidade: " + uid_sessao)
+			return
+		_perfil_por_peer[peer_id] = perfil_com_durabilidade
+		_enviar_perfil_peer(peer_id, perfil_com_durabilidade)
 	var jogador_estado_maestria: Dictionary = novo_estado.get("jogador", {})
 	var arma_maestria_id := str(jogador_estado_maestria.get("armaId", ""))
 	if not arma_maestria_id.is_empty() and novo_estado.has("maestriaArmasAtualizada"):
