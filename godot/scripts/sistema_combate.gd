@@ -662,6 +662,7 @@ static func executar_rodada(estado_original: Dictionary, acao: String, semente_s
 			else:
 				inimigo["vida"] = maxi(0, int(inimigo["vida"]) - int(resultado_dano["dano"]))
 				inimigo = registrar_impacto_anatomico(inimigo, int(resultado_dano["dano"]), rng, historico)
+				_aplicar_dano_barra_quebra(inimigo, int(resultado_dano["dano"]), historico)
 				if acao == ACAO_ATAQUE:
 					var progresso_maestria := SistemaMaestriaArmas.registrar_acerto(jogador.get("maestriaArmas", {}), str(jogador.get("armaId", "")))
 					jogador["maestriaArmas"] = progresso_maestria["maestrias"]
@@ -736,7 +737,7 @@ static func executar_rodada(estado_original: Dictionary, acao: String, semente_s
 	if inimigo_perdeu_acao:
 		historico.append("%s perdeu a vez, atordoado pelo combo!" % inimigo.get("nome", "O inimigo"))
 	elif bool(especial.get("preparando", false)):
-		inimigo["ataqueEspecialPreparando"] = especial.duplicate(true)
+		inimigo["ataqueEspecialPreparando"] = _iniciar_barra_quebra(especial, inimigo)
 		historico.append("%s prepara %s! Você terá uma ação para defender ou esquivar." % [inimigo["nome"], especial.get("nome", "um ataque especial")])
 	elif especial.has("acaoAerea"):
 		# Decolagem e reposicionamento aéreo consomem a ação da criatura, sem golpe gratuito.
@@ -965,6 +966,7 @@ static func _executar_rodada_grupo(estado_original: Dictionary, acao: String, se
 			else:
 				alvo["vida"] = maxi(0, int(alvo["vida"]) - int(dano["dano"]))
 				alvo = registrar_impacto_anatomico(alvo, int(dano["dano"]), rng, historico)
+				_aplicar_dano_barra_quebra(alvo, int(dano["dano"]), historico)
 				if acao == ACAO_ATAQUE:
 					var progresso_maestria := SistemaMaestriaArmas.registrar_acerto(jogador.get("maestriaArmas", {}), str(jogador.get("armaId", "")))
 					jogador["maestriaArmas"] = progresso_maestria["maestrias"]
@@ -1059,7 +1061,7 @@ static func _executar_rodada_grupo(estado_original: Dictionary, acao: String, se
 			var especial_grupo := _obter_ataque_especial_para_impacto(inimigo, historico)
 			_registrar_ataque_especial_executado(estado, inimigo, especial_grupo)
 			if bool(especial_grupo.get("preparando", false)):
-				inimigo["ataqueEspecialPreparando"] = especial_grupo.duplicate(true)
+				inimigo["ataqueEspecialPreparando"] = _iniciar_barra_quebra(especial_grupo, inimigo)
 				historico.append("%s prepara %s! Prepare-se para defender ou esquivar." % [inimigo["nome"], especial_grupo.get("nome", "um ataque especial")])
 				inimigos[i] = inimigo
 				continue
@@ -1127,6 +1129,42 @@ static func _executar_rodada_grupo(estado_original: Dictionary, acao: String, se
 		estado["acaoExtraJaConcedida"] = false
 	estado["historico"] = historico.slice(maxi(0, historico.size() - 30))
 	return {"ok":true,"estado":estado}
+
+## A barra mede a estabilidade do golpe carregado. Dano à barra é adicional ao dano normal.
+static func _iniciar_barra_quebra(especial: Dictionary, inimigo: Dictionary) -> Dictionary:
+	var perfil := especial.duplicate(true)
+	if bool(perfil.get("naoInterrompivel", false)):
+		perfil["barraQuebraMaxima"] = 0
+		perfil["barraQuebraAtual"] = 0
+		return perfil
+	var rank := str(inimigo.get("rank", "E")).to_upper()
+	var escala := {"E":0.75,"D":0.85,"C":1.0,"B":1.1,"A":1.2,"S":1.35,"SS":1.5,"SSS":1.7}
+	var base := int(perfil.get("resistenciaQuebra", 100))
+	var resistencia := maxi(25, int(round(float(base) * float(escala.get(rank, 1.0)))))
+	perfil["barraQuebraMaxima"] = resistencia
+	perfil["barraQuebraAtual"] = resistencia
+	perfil["turnosCargaRestantes"] = maxi(1, int(perfil.get("turnosCarga", 1)))
+	return perfil
+
+static func _aplicar_dano_barra_quebra(alvo: Dictionary, dano: int, historico: Array) -> void:
+	var pendente: Variant = alvo.get("ataqueEspecialPreparando", {})
+	if not pendente is Dictionary or pendente.is_empty():
+		return
+	if bool(pendente.get("naoInterrompivel", false)):
+		return
+	var maxima := maxi(0, int(pendente.get("barraQuebraMaxima", 0)))
+	if maxima <= 0:
+		return
+	var atual := clampi(int(pendente.get("barraQuebraAtual", maxima)), 0, maxima)
+	var resistencia := maxf(0.25, float(pendente.get("resistenciaAoImpacto", 1.0)))
+	var reducao := maxi(1, int(round(float(maxi(0, dano)) * 0.25 / resistencia)))
+	atual = maxi(0, atual - reducao)
+	pendente["barraQuebraAtual"] = atual
+	alvo["ataqueEspecialPreparando"] = pendente
+	if atual == 0:
+		historico.append("%s QUEBROU a preparação de %s! O golpe foi interrompido." % [alvo.get("nome", "O aventureiro"), pendente.get("nome", "ataque especial")])
+	else:
+		historico.append("A preparação de %s sofreu %d de ruptura (%d/%d)." % [pendente.get("nome", "o golpe"), reducao, atual, maxima])
 
 ## Registra somente golpes especiais que passaram da preparação para a resolução.
 ## O evento é parte do estado retornado pelo servidor e pode ser reproduzido sem recalcular dano.
@@ -1197,6 +1235,16 @@ static func _obter_ataque_especial_para_impacto(inimigo: Dictionary, historico: 
 	## Um ataque anunciado na rodada anterior chega agora, após a ação defensiva do jogador.
 	if inimigo.has("ataqueEspecialPreparando"):
 		var pendente: Dictionary = inimigo.get("ataqueEspecialPreparando", {}).duplicate(true)
+		var barra_atual := int(pendente.get("barraQuebraAtual", -1))
+		var barra_maxima := int(pendente.get("barraQuebraMaxima", 0))
+		if barra_maxima > 0 and barra_atual <= 0:
+			inimigo.erase("ataqueEspecialPreparando")
+			inimigo["turnosAtordoado"] = maxi(1, int(pendente.get("turnosAtordoadoAoInterromper", 1)))
+			var efeitos_interrupcao: Array = inimigo.get("efeitosStatus", []) if inimigo.get("efeitosStatus", []) is Array else []
+			efeitos_interrupcao.append({"id":"atordoamento","nome":"ruptura da carga","turnos":1,"danoPorTurno":0})
+			inimigo["efeitosStatus"] = efeitos_interrupcao
+			historico.append("%s cambaleia após ter seu ataque interrompido!" % inimigo.get("nome", "O chefe"))
+			return {"preparando":false,"multiplicador":1.0,"interrompido":true,"id":str(pendente.get("id",""))}
 		inimigo.erase("ataqueEspecialPreparando")
 		var ataque_aereo_pendente := bool(pendente.get("ataqueAereo", false))
 		var estado_visual_ataque := str(inimigo.get("estadoVoo", SistemaVooCombate.SOLO))
