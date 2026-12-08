@@ -40,7 +40,7 @@ func _validar() -> void:
 		return
 	for caso in [
 		[{"nome":"Sapo das Cinzas"}, "anfibio"],
-		[{"especieId":"ave_tempestade"}, "aviano"],
+		[{"especieId":"ave_rapina"}, "aviano"],
 		[{"nome":"Slime de Cristal"}, "gelatinoso"],
 		[{"especieId":"fungo_ancestral"}, "fungoide"],
 		[{"nome":"Verme Escavador"}, "subterraneo"],
