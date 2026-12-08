@@ -72,16 +72,17 @@ static func alocar_territorios(repositorio_criaturas: Object, repositorio_grupos
 	}
 
 static func validar_candidato(especie: Dictionary, centro: Vector2, raio: float = RAIO_TERRITORIO) -> bool:
-	if not is_finite(centro.x) or not is_finite(centro.y) or raio < 20.0 or raio > 180.0:
-		return false
-	if not GEOMETRIA.dentro_do_limite_circular(centro):
+	if not is_finite(centro.x) or not is_finite(centro.y) or not is_finite(raio) or raio < 20.0 or raio > 180.0:
 		return false
 	if not _ponto_compativel(especie, centro):
 		return false
-	for indice in range(8):
-		var angulo := TAU * float(indice) / 8.0
-		var ponto := centro + Vector2(cos(angulo), sin(angulo)) * raio * 0.78
-		if not GEOMETRIA.dentro_do_limite_circular(ponto) or not _ponto_compativel(especie, ponto):
+	# O território inteiro precisa caber no mesmo habitat e na geografia ativa.
+	# Amostrar a circunferência completa evita aceitar bordas que invadem costa,
+	# água incompatível, outro bioma ou continente ainda reservado.
+	for indice in range(16):
+		var angulo := TAU * float(indice) / 16.0
+		var ponto := centro + Vector2(cos(angulo), sin(angulo)) * raio
+		if not _ponto_compativel(especie, ponto):
 			return false
 	return true
 
@@ -116,8 +117,17 @@ static func _encontrar_territorio(especie: Dictionary, ocupados: Array) -> Dicti
 	return {}
 
 static func _ponto_compativel(especie: Dictionary, ponto: Vector2) -> bool:
-	var contexto := AMBIENTES.obter_contexto(ponto)
-	return AMBIENTES.contexto_corresponde_a_especie(contexto, especie)
+	if not GEOMETRIA.dentro_do_limite_circular(ponto) or GEOMETRIA.posicao_em_terra_reservada(ponto):
+		return false
+	var contexto: Dictionary = AMBIENTES.obter_contexto(ponto)
+	if not AMBIENTES.contexto_corresponde_a_especie(contexto, especie):
+		return false
+	var agua := bool(contexto.get("agua", false))
+	var terra_ativa := GEOMETRIA.posicao_na_mini_versao(ponto)
+	var mar_navegavel := GEOMETRIA.posicao_no_mar_navegavel_mini_versao(ponto)
+	if agua:
+		return terra_ativa or mar_navegavel
+	return terra_ativa
 
 static func _territorio_basico_valido(territorio: Variant) -> bool:
 	if not (territorio is Dictionary):
