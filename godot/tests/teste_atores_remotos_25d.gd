@@ -24,9 +24,16 @@ func _executar() -> void:
 	if int(gerenciador.call("obter_quantidade_atores")) != 1:
 		_falhar("O ator remoto não foi criado.")
 		return
+	await process_frame
 	var segundo := CONTRATO.criar_snapshot(Vector3(4.0, 2.0, 5.0), 0.8)
 	if not bool(gerenciador.call("receber_snapshot", 42, segundo)):
 		_falhar("O segundo snapshot 3D válido foi rejeitado.")
+		return
+	var buffer: Dictionary = gerenciador.get("_atores")
+	var buffer_registro: Dictionary = buffer.get(42, {})
+	var amostras: Array = buffer_registro.get("amostras", [])
+	if amostras.size() < 2:
+		_falhar("O buffer não preservou duas amostras em instantes distintos.")
 		return
 	if bool(gerenciador.call("receber_snapshot", 43, {"coordVersion": 2, "x": 1.0, "y": 2.0})):
 		_falhar("Um snapshot legado foi aceito como movimento remoto 3D.")
@@ -41,6 +48,9 @@ func _executar() -> void:
 	var ator: Node3D = registro.get("ator")
 	if not is_instance_valid(ator):
 		_falhar("A apresentação remota deixou de existir durante a interpolação.")
+		return
+	if ator.position.x <= 0.0:
+		_falhar("A apresentação não avançou em direção à posição recebida.")
 		return
 	if not ator.has_meta("visual_provisorio"):
 		_falhar("A apresentação temporária não foi identificada como provisória.")
