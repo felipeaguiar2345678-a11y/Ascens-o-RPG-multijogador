@@ -4,6 +4,7 @@ extends CharacterBody3D
 ## continuam usando coordenadas persistidas Vector2 até a migração do protocolo.
 
 const COORDENADAS_25D = preload("res://scripts/ponte_coordenadas_25d.gd")
+const CONTRATO_ESPACIAL = preload("res://scripts/contrato_coordenadas_mundo_25d.gd")
 
 @export var velocidade_metros_por_segundo := 8.25
 @export var gravidade := 24.0
@@ -79,6 +80,33 @@ func definir_posicao_mundo_2d(posicao_mundo: Vector2, altura_terreno: float = 0.
 func obter_posicao_mundo_2d() -> Vector2:
 	var local := _global_para_local_mapa(global_position)
 	return COORDENADAS_25D.local_3d_para_mundo_2d(local, origem_mundo_2d, pixels_por_unidade)
+
+
+## API nativa da migração: aplica uma posição espacial sem projetá-la para 2D.
+func definir_posicao_autoritativa_3d(posicao: Vector3) -> bool:
+	if not CONTRATO_ESPACIAL.posicao_valida(posicao):
+		return false
+	global_position = _local_mapa_para_global(posicao)
+	velocity = Vector3.ZERO
+	return true
+
+
+func criar_snapshot_espacial_3d() -> Dictionary:
+	var posicao := _global_para_local_mapa(global_position)
+	var velocidade_local := velocity
+	return CONTRATO_ESPACIAL.criar_snapshot(posicao, rotation.y, velocidade_local)
+
+
+func aplicar_snapshot_espacial_3d(snapshot: Dictionary) -> bool:
+	var resultado: Dictionary = CONTRATO_ESPACIAL.decodificar_posicao(snapshot)
+	if not bool(resultado.get("ok", false)) or bool(resultado.get("migrado", false)):
+		return false
+	var posicao: Vector3 = resultado.get("posicao", Vector3.ZERO)
+	if not definir_posicao_autoritativa_3d(posicao):
+		return false
+	rotation.y = float(resultado.get("rotacao_y", 0.0))
+	velocity = resultado.get("velocidade", Vector3.ZERO)
+	return true
 
 
 func definir_altura_terreno(altura_terreno: float) -> bool:
