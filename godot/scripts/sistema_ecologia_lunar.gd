@@ -165,7 +165,7 @@ static func obter_mecanica_evento(evento_id: String) -> Dictionary:
   "aurora_arcana":{"tipo":"migracao_auroral","multiplicadorEncontro":1.05,"limiteGrupo":3,"densidadeMaxima":0.12,"respawnHoras":72.0,"agressividade":0.85,"modificadorAgilidade":1.3,"modificadorMagia":1.2,"dropEspecial":1.35,"rastro":"poeira_cromatica"},
   "lua_negra":{"tipo":"emboscada_umbral","multiplicadorEncontro":0.68,"limiteGrupo":2,"densidadeMaxima":0.04,"respawnHoras":168.0,"agressividade":1.4,"modificadorAtaque":1.25,"modificadorAgilidade":1.2,"dropEspecial":1.6,"rastro":"zonas_sem_luz"},
   "lua_de_sangue":{"tipo":"cacada_sanguinaria","multiplicadorEncontro":0.92,"limiteGrupo":3,"densidadeMaxima":0.07,"respawnHoras":144.0,"agressividade":1.55,"modificadorAtaque":1.3,"modificadorDefesa":0.9,"dropEspecial":1.7,"rastro":"vegetacao_carmesi"},
-  "eclipse":{"tipo":"manifestacao_unica","multiplicadorEncontro":0.22,"limiteGrupo":1,"densidadeMaxima":0.005,"respawnHoras":720.0,"agressividade":1.8,"modificadorAtaque":1.45,"modificadorDefesa":1.4,"modificadorMagia":1.5,"dropEspecial":2.0,"rastro":"cicatriz_do_firmamento"},
+  "eclipse":{"tipo":"manifestacao_unica","multiplicadorEncontro":0.22,"limiteGrupo":1,"densidadeMaxima":0.005,"respawnHoras":72.0,"agressividade":1.8,"modificadorAtaque":1.45,"modificadorDefesa":1.4,"modificadorMagia":1.5,"dropEspecial":2.0,"rastro":"cicatriz_do_firmamento"},
   "chuva_de_estrelas":{"tipo":"queda_meteorica","multiplicadorEncontro":1.1,"limiteGrupo":2,"densidadeMaxima":0.1,"respawnHoras":48.0,"agressividade":1.0,"modificadorAtaque":1.12,"modificadorDefesa":1.18,"dropEspecial":1.55,"rastro":"fragmentos_estelares"}
  }
  return mecanicas.get(evento_id, {}).duplicate(true)
