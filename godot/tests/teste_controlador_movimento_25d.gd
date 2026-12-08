@@ -142,6 +142,7 @@ func _executar() -> void:
 		_falhar("A confirmação de rede alterou a física fora do tick de física.")
 		return
 	await physics_frame
+	await process_frame # Aguarda o _physics_process do controlador após o sinal physics_frame.
 	var primeira_correcao: float = jogador.global_position.distance_to(posicao_antes_snapshot_remoto)
 	print("DIAGNOSTICO RECONCILIACAO: posicao=", jogador.global_position, " antes=", posicao_antes_snapshot_remoto, " destino=", destino_autoritativo, " deslocamento=", primeira_correcao, " distancia_final=", jogador.global_position.distance_to(destino_autoritativo), " pendente=", jogador.get("_ha_snapshot_autoritativo_pendente"), " rede_valida=", is_instance_valid(jogador.get("_rede_multiplayer")))
 	if primeira_correcao <= 0.01 or jogador.global_position.distance_to(destino_autoritativo) <= 0.1:
@@ -150,6 +151,7 @@ func _executar() -> void:
 	for _i in range(12):
 		rede_teste.jogador_atualizou_posicao_3d.emit(rede_teste.multiplayer.get_unique_id(), snapshot_autoritativo)
 		await physics_frame
+		await process_frame
 	if jogador.global_position.distance_to(destino_autoritativo) > 0.03:
 		_falhar("A correção gradual não convergiu para a posição confirmada.")
 		return
@@ -160,6 +162,7 @@ func _executar() -> void:
 	var snapshot_correcao_imediata := CONTRATO_TESTE.criar_snapshot(destino_correcao_imediata, 1.1, Vector3.ZERO)
 	rede_teste.jogador_atualizou_posicao_3d.emit(rede_teste.multiplayer.get_unique_id(), snapshot_correcao_imediata)
 	await physics_frame
+	await process_frame
 	if jogador.global_position.distance_to(destino_correcao_imediata) > 0.001:
 		_falhar("Uma divergência grande não recebeu correção autoritativa imediata.")
 		return
