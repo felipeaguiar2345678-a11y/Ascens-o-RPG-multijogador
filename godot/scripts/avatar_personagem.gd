@@ -6,6 +6,7 @@ var raca_id := "humano"
 var sexo := "masculino"
 var aparencia_id := ""
 var equipamentos: Dictionary = {}
+var durabilidades_equipamentos: Dictionary = {}
 var _tempo_animacao := 0.0
 var _intensidade_movimento := 0.0
 var _direcao_movimento := Vector2.ZERO
@@ -165,6 +166,7 @@ func configurar(perfil: Dictionary) -> void:
 	sexo = str(perfil.get("sexo", "masculino"))
 	aparencia_id = str(perfil.get("aparenciaId", ""))
 	equipamentos = perfil.get("equipamentos", {}).duplicate(true)
+	durabilidades_equipamentos = perfil.get("durabilidadeEquipamentos", {}).duplicate(true)
 	var anatomia: Dictionary = perfil.get("anatomiaRacial", {})
 	var altura := float(anatomia.get("altura", 1.0))
 	var porte := str(anatomia.get("porte", "medio"))
@@ -611,7 +613,46 @@ func _desenhar_equipamentos() -> void:
 			_poligono([Vector2(-10, 1), Vector2(-8, 0), Vector2(-6, 2), Vector2(-6, 3), Vector2(-9, 3)], Color("#dce5eb"))
 		elif secundaria == "escudo_arcano":
 			_poligono([Vector2(-9, 3), Vector2(-7, 3), Vector2(-7, 7), Vector2(-9, 7)], Color("#67cfe8"))
+	# Marcas discretas acompanham a durabilidade real, sem transformar o avatar
+	# em uma textura de tecido: placas recebem riscos/entalhes, couro recebe sujeira.
+	_aplicar_marcas_desgaste_equipamentos()
 	# Armas são renderizadas por ApresentacaoArma; não desenhar silhuetas genéricas.
+
+func _aplicar_marcas_desgaste_equipamentos() -> void:
+	var pontos_por_slot := {
+		"cabeca":Vector2(0, -10),
+		"torso":Vector2(0, 5),
+		"pernas":Vector2(0, 12),
+		"maos":Vector2(-7, 6),
+		"pes":Vector2(3, 14),
+		"costas":Vector2(0, 7),
+		"mao_secundaria":Vector2(-9, 5)
+	}
+	for slot in pontos_por_slot:
+		var item_id := str(equipamentos.get(slot, ""))
+		if item_id.is_empty():
+			continue
+		var estado_bruto: Variant = durabilidades_equipamentos.get(slot, {})
+		var estado: Dictionary = estado_bruto if estado_bruto is Dictionary else {}
+		if str(estado.get("itemId", "")) != item_id:
+			continue
+		var integridade := clampi(int(estado.get("atual", 100)), 0, 100)
+		if integridade > 75:
+			continue
+		var centro: Vector2 = pontos_por_slot[slot]
+		var intensidade := 1.0 - float(integridade) / 100.0
+		var cor_sujeira := Color(0.20, 0.16, 0.12, 0.22 + intensidade * 0.38)
+		var cor_risco := Color("#30363a") if slot in ["cabeca", "torso", "pernas", "maos", "pes", "mao_secundaria"] else Color("#4b3426")
+		_poligono([centro + Vector2(-3, -1), centro + Vector2(1, -2), centro + Vector2(3, 0), centro + Vector2(-1, 1)], cor_sujeira)
+		_poligono([centro + Vector2(-2, -2), centro + Vector2(1, 1), centro + Vector2(0, 2)], cor_risco)
+		if integridade <= 50:
+			_poligono([centro + Vector2(2, -3), centro + Vector2(3, -2), centro + Vector2(1, 1), centro + Vector2(0, 0)], cor_sujeira.darkened(0.12))
+			_poligono([centro + Vector2(3, 1), centro + Vector2(4, 2), centro + Vector2(1, 3)], cor_risco)
+		if integridade <= 25:
+			# Trinca/entalhe mais visível no estado crítico.
+			_poligono([centro + Vector2(-1, -3), centro + Vector2(0, -2), centro + Vector2(-2, 1), centro + Vector2(-3, 2)], Color("#211f20", 0.92))
+			_poligono([centro + Vector2(-2, 1), centro + Vector2(0, 2), centro + Vector2(1, 4)], Color("#d0a36c", 0.7))
+
 
 func _cor_peca(item_id: String) -> Color:
 	match item_id:
