@@ -176,6 +176,45 @@ func _executar() -> void:
 	if not criaturas_pendentes.is_empty():
 		_falhar("O callback tree_exiting não removeu a criatura persistente pendente liberada.")
 		return
+	# A ativação precisa transferir registros pendentes ao piloto real,
+	# sem perder entidades ao ocultar e reativar a apresentação.
+	var jogador_transferido := Node2D.new()
+	jogador_transferido.name = "JogadorTransferido"
+	root.add_child(jogador_transferido)
+	var criatura_transferida := Node2D.new()
+	criatura_transferida.name = "CriaturaTransferida"
+	root.add_child(criatura_transferida)
+	if not bool(camada.call("registrar_jogador_remoto_2d", "peer_transferido", jogador_transferido, {"racaId": "elfo"})):
+		_falhar("Não foi possível manter jogador pendente antes da ativação.")
+		return
+	if not bool(camada.call("registrar_criatura_persistente_2d", "creature_transferida", criatura_transferida)):
+		_falhar("Não foi possível manter criatura pendente antes da ativação.")
+		return
+	camada.call("definir_apresentacao_ativa", true)
+	await process_frame
+	await process_frame
+	var piloto_transferido: Node = camada.get("piloto")
+	if not is_instance_valid(piloto_transferido):
+		_falhar("A ativação não criou o piloto 2.5D para receber entidades pendentes.")
+		return
+	if int(piloto_transferido.call("obter_quantidade_jogadores_remotos_25d")) != 1:
+		_falhar("O jogador pendente não foi transferido ao piloto 2.5D.")
+		return
+	if int(piloto_transferido.call("obter_quantidade_criaturas_persistentes_25d")) != 1:
+		_falhar("A criatura persistente pendente não foi transferida ao piloto 2.5D.")
+		return
+	camada.call("definir_apresentacao_ativa", false)
+	camada.call("definir_apresentacao_ativa", true)
+	await process_frame
+	if int(piloto_transferido.call("obter_quantidade_jogadores_remotos_25d")) != 1 or int(piloto_transferido.call("obter_quantidade_criaturas_persistentes_25d")) != 1:
+		_falhar("Ocultar e reativar a apresentação perdeu entidades já sincronizadas.")
+		return
+	jogador_transferido.queue_free()
+	criatura_transferida.queue_free()
+	await process_frame
+	if int(piloto_transferido.call("obter_quantidade_jogadores_remotos_25d")) != 0 or int(piloto_transferido.call("obter_quantidade_criaturas_persistentes_25d")) != 0:
+		_falhar("A saída de entidades transferidas não limpou os registros do piloto.")
+		return
 	camada.queue_free()
 	await process_frame
 
