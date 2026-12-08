@@ -49,7 +49,7 @@ static func alocar_territorios(repositorio_criaturas: Object, repositorio_grupos
 				territorios_existentes_invalidos.append(especie_id)
 			continue
 		var populacao = ecologia.get("populacao", null)
-		if not SISTEMA_POPULACAO.validar_configuracao(populacao):
+		if not (populacao is Dictionary) or not SISTEMA_POPULACAO.validar_configuracao(populacao):
 			sem_configuracao_populacional.append(especie_id)
 			continue
 		elegiveis += 1
@@ -117,7 +117,7 @@ static func auditar_cobertura(repositorio_criaturas: Object, repositorio_grupos:
 			continue
 		var ecologia: Dictionary = especie.get("ecologia", {})
 		var populacao: Variant = ecologia.get("populacao", null)
-		if not SISTEMA_POPULACAO.validar_configuracao(populacao):
+		if not (populacao is Dictionary) or not SISTEMA_POPULACAO.validar_configuracao(populacao):
 			sem_configuracao.append(especie_id)
 			continue
 		var territorio: Dictionary = ecologia.get("territorio", {})
