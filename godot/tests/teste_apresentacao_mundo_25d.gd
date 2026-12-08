@@ -289,6 +289,28 @@ func _executar() -> void:
 	if ponte.obter_quantidade_atores() != 2:
 		_falhar("A saída do jogador remoto não removeu seu registro visual.")
 		return
+
+	# O mesmo ID pode retornar com um Node2D novo após reconexão.
+	var visual_remoto_antigo := registro_remoto.get("visual") as Node3D
+	var remoto_reconectado := Node2D.new()
+	remoto_reconectado.name = "JogadorRemotoReconectado"
+	remoto_reconectado.global_position = Vector2(980.0, 1460.0)
+	root.add_child(remoto_reconectado)
+	if not apresentacao.registrar_jogador_remoto_2d("42", remoto_reconectado, perfil_remoto):
+		_falhar("O jogador não conseguiu reconstruir sua representação após reconectar.")
+		return
+	await process_frame
+	if is_instance_valid(visual_remoto_antigo):
+		_falhar("A representação da sessão anterior permaneceu no cenário após reconectar.")
+		return
+	if ponte.obter_quantidade_atores() != 3 or ponte.obter_posicao_mundo_2d("jogador_remoto:42").distance_to(remoto_reconectado.global_position) > 0.001:
+		_falhar("A reconexão não registrou a nova origem e posição autoritativa do mesmo jogador.")
+		return
+	apresentacao.remover_jogador_remoto_2d("42")
+	await process_frame
+	if ponte.obter_quantidade_atores() != 2:
+		_falhar("A nova sessão remota não pôde ser removida corretamente.")
+		return
 	apresentacao.remover_criatura_persistente_2d("teste-lobo")
 	if ponte.obter_quantidade_atores() != 1:
 		_falhar("A remoção da criatura persistente não limpou sua representação 3D.")
@@ -299,6 +321,7 @@ func _executar() -> void:
 		return
 	ator.queue_free()
 	remoto.queue_free()
+	remoto_reconectado.queue_free()
 	criatura.queue_free()
 	apresentacao.queue_free()
 	await process_frame
