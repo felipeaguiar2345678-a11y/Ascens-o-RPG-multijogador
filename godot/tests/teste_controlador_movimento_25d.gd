@@ -188,7 +188,9 @@ func _executar() -> void:
 		_falhar("O personagem 3D não criou sua cápsula física.")
 		return
 
-	# Queda real: gravidade e colisão devem estabilizar a cápsula sobre o piso.
+	# Queda real: reativa a gravidade isolada para a reconciliação e valida a cápsula no piso.
+	jogador.gravidade_ativa = true
+	jogador.velocity = Vector3.ZERO
 	jogador.global_position = Vector3(-8.0, 6.0, 0.0)
 	for _i in range(48):
 		await physics_frame
