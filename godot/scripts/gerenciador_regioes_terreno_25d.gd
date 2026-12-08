@@ -52,6 +52,8 @@ const MODELOS_COGUMELOS: Array[PackedScene] = [
 var _regioes_carregadas: Dictionary = {}
 var _ultima_regiao_jogador := Vector2i(2147483647, 2147483647)
 var _ruido := FastNoiseLite.new()
+var _tempo_vento := 0.0
+var _vegetacao_vento: Array[Dictionary] = []
 
 
 func _ready() -> void:
@@ -61,6 +63,31 @@ func _ready() -> void:
 	_ruido.noise_type = FastNoiseLite.TYPE_SIMPLEX
 	_ruido.fractal_octaves = 3
 	_ruido.fractal_gain = 0.42
+	set_process(true)
+
+
+func _process(delta: float) -> void:
+	_tempo_vento += delta
+	_atualizar_vento_regional()
+
+
+func _atualizar_vento_regional() -> void:
+	# O vento acompanha o tempo da cena e atua apenas nos detalhes atualmente carregados.
+	# Registros de regiões descarregadas são descartados sem manter referências órfãs.
+	for indice in range(_vegetacao_vento.size() - 1, -1, -1):
+		var registro: Dictionary = _vegetacao_vento[indice]
+		var pivo := registro.get("pivo") as Node3D
+		if not is_instance_valid(pivo):
+			_vegetacao_vento.remove_at(indice)
+			continue
+		var x := float(registro.get("x", 0.0))
+		var z := float(registro.get("z", 0.0))
+		var intensidade := float(registro.get("intensidade", 0.01))
+		var fase := float(registro.get("fase", 0.0))
+		var rajada := _ruido.get_noise_2d(x * 0.19 + _tempo_vento * 0.12 + fase, z * 0.19 - _tempo_vento * 0.09)
+		var ondulacao := _ruido.get_noise_2d(x * 0.31 - _tempo_vento * 0.17, z * 0.31 + _tempo_vento * 0.13 + fase)
+		pivo.rotation.x = rajada * intensidade + ondulacao * intensidade * 0.24
+		pivo.rotation.z = rajada * intensidade * 0.72 - ondulacao * intensidade * 0.31
 
 
 ## Recebe a posição 2D autoritativa; só reconstrói ao cruzar uma região.
@@ -477,19 +504,19 @@ func _criar_vegetacao_regiao(regiao: Node3D, chave: Vector2i) -> void:
 		var modelo: PackedScene
 		if ecossistema == "floresta_arcana" and arvores < 6 and sorte < 0.34:
 			modelo = MODELOS_ARVORES[rng.randi_range(0, MODELOS_ARVORES.size() - 1)]
-			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.78, 1.18), rng.randf_range(0.0, TAU))
+			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.78, 1.18), rng.randf_range(0.0, TAU), "arvore")
 			arvores += 1
 		elif ecossistema == "central" and arvores < 2 and sorte < 0.09:
 			modelo = MODELOS_ARVORES[rng.randi_range(0, 4)]
-			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.72, 0.96), rng.randf_range(0.0, TAU))
+			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.72, 0.96), rng.randf_range(0.0, TAU), "arvore")
 			arvores += 1
 		elif ecossistema == "sombras" and habitat == "lama" and arvores < 3 and sorte < 0.17:
 			modelo = MODELOS_ARVORES[rng.randi_range(0, 4)]
-			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.68, 0.9), rng.randf_range(0.0, TAU))
+			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.68, 0.9), rng.randf_range(0.0, TAU), "arvore")
 			arvores += 1
 		elif ecossistema == "floresta_arcana" and arbustos < 4 and sorte < 0.56:
 			modelo = MODELOS_ARBUSTOS[rng.randi_range(0, MODELOS_ARBUSTOS.size() - 1)]
-			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.55, 0.9), rng.randf_range(0.0, TAU))
+			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.55, 0.9), rng.randf_range(0.0, TAU), "arbusto")
 			arbustos += 1
 		elif ecossistema == "deserto_ancestral" and pedras < 8 and sorte < 0.72:
 			modelo = MODELOS_PEDRAS[rng.randi_range(0, MODELOS_PEDRAS.size() - 1)]
@@ -505,7 +532,7 @@ func _criar_vegetacao_regiao(regiao: Node3D, chave: Vector2i) -> void:
 			cobertura += 1
 		elif ecossistema == "floresta_arcana" and cogumelos < 2 and sorte > 0.82:
 			modelo = MODELOS_COGUMELOS[rng.randi_range(0, MODELOS_COGUMELOS.size() - 1)]
-			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.38, 0.62), rng.randf_range(0.0, TAU))
+			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.38, 0.62), rng.randf_range(0.0, TAU), "fungo")
 			cogumelos += 1
 
 
@@ -515,16 +542,52 @@ func _instanciar_detalhe(regiao: Node3D, cena: PackedScene, ponto: Vector2, chav
 	var instancia := cena.instantiate() as Node3D
 	if instancia == null:
 		return
-	instancia.position = Vector3(ponto.x, _altura(chave, ponto.x, ponto.y), ponto.y)
-	instancia.rotation.y = rotacao
-	instancia.scale = Vector3.ONE * escala
+	var posicao := Vector3(ponto.x, _altura(chave, ponto.x, ponto.y), ponto.y)
+	var intensidade_vento := _intensidade_vento_categoria(categoria_visual)
+	if intensidade_vento > 0.0:
+		# Pivô na base para que a vegetação incline a partir do solo, em vez de
+		# orbitar o centro do modelo. A amplitude varia conforme o tipo de planta.
+		var raiz := Node3D.new()
+		raiz.position = posicao
+		raiz.rotation.y = rotacao
+		raiz.scale = Vector3.ONE * escala
+		var pivo := Node3D.new()
+		pivo.name = "Pivo_Vento"
+		pivo.add_child(instancia)
+		raiz.add_child(pivo)
+		_vegetacao_vento.append({
+			"pivo": pivo,
+			"x": posicao.x + float(chave.x) * tamanho_regiao_3d,
+			"z": posicao.z + float(chave.y) * tamanho_regiao_3d,
+			"intensidade": intensidade_vento,
+			"fase": float(posmod(int(posicao.x * 37.0 + posicao.z * 71.0), 997)) * 0.013
+		})
+		regiao.add_child(raiz)
+	else:
+		instancia.position = posicao
+		instancia.rotation.y = rotacao
+		instancia.scale = Vector3.ONE * escala
+		regiao.add_child(instancia)
 	instancia.add_to_group("vegetacao_25d")
 	if categoria_visual == "cobertura_verde":
 		instancia.add_to_group("cobertura_verde_25d")
 	elif categoria_visual == "pedra":
 		instancia.add_to_group("pedra_25d")
 	_desativar_sombras(instancia)
-	regiao.add_child(instancia)
+
+
+func _intensidade_vento_categoria(categoria_visual: String) -> float:
+	match categoria_visual:
+		"arvore":
+			return 0.009
+		"arbusto":
+			return 0.016
+		"cobertura_verde":
+			return 0.038
+		"fungo":
+			return 0.0
+		_:
+			return 0.012
 
 
 func _desativar_sombras(no: Node) -> void:
