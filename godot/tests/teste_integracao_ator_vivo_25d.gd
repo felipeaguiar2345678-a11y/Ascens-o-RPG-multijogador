@@ -101,9 +101,6 @@ func _executar() -> void:
 	origem_reconectada.queue_free()
 	await process_frame
 	await process_frame
-	origem_remota.queue_free()
-	await process_frame
-	await process_frame
 	if piloto.obter_quantidade_jogadores_remotos_25d() != 0:
 		_falhar("O avatar remoto ou seu SubViewport permaneceu registrado após a origem ser liberada.")
 		return
