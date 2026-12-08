@@ -16,11 +16,30 @@ func _initialize() -> void:
 	_validar_barra_de_quebra()
 	_validar_quebra_seletiva_por_poder()
 	_validar_integracao_palco_quebra()
+	_validar_familias_anatomicas_quebra()
 	if _falhou:
 		quit(1)
 		return
 	print("OK: padrões lunares, telegráficos, fases e ruptura seletiva.")
 	quit(0)
+
+
+func _validar_familias_anatomicas_quebra() -> void:
+	var perfis := [
+		{"dados":{"especieId":"aranha_gigante","tipoCorpo":"aracnideo"},"esperado":"inseto"},
+		{"dados":{"especieId":"wyvern","tipoCorpo":"reptiliano"},"esperado":"reptil"},
+		{"dados":{"especieId":"ave_lunar","tipoCorpo":"alado"},"esperado":"ave"},
+		{"dados":{"especieId":"golem_cristal","tipoCorpo":"mineral"},"esperado":"mineral"},
+		{"dados":{"especieId":"slime_ancestral","tipoCorpo":"gelatinoso"},"esperado":"gelatinoso"},
+		{"dados":{"especieId":"fungo_colossal","tipoCorpo":"vegetal"},"esperado":"vegetal_fungico"},
+		{"dados":{"especieId":"sapo_trovao","tipoCorpo":"anfibio"},"esperado":"anfibio"},
+		{"dados":{"especieId":"lobo_arcano","tipoCorpo":"quadrupede"},"esperado":"quadrupede"}
+	]
+	for perfil in perfis:
+		var familia := VisualCriatura.obter_familia_visual_dados(perfil.dados)
+		if familia != str(perfil.esperado):
+			_falhar("Família anatômica incorreta para a ruptura: esperado %s, recebido %s." % [perfil.esperado, familia])
+			return
 
 func _validar_catalogo_por_fenomeno() -> void:
 	for evento_id in LUNAR.PERFIS_LUNARES.keys():

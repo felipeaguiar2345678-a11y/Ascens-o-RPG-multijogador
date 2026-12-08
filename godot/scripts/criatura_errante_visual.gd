@@ -901,26 +901,48 @@ func _draw() -> void:
 		var progresso_quebra := 1.0 - _tempo_quebra_visual / _duracao_quebra_visual
 		var fase_queda := clampf(progresso_quebra / 0.20, 0.0, 1.0)
 		var fase_recuperacao := clampf((progresso_quebra - 0.76) / 0.24, 0.0, 1.0)
-		var debate := sin(_tempo_animacao * 15.0) * 0.11 * (1.0 - fase_recuperacao)
 		var familia_quebra := obter_familia_visual()
+		var massa_quebra := _obter_multiplicador_massa_quebra()
+		var intensidade_quebra := 1.0 - fase_recuperacao
+		var debate := sin(_tempo_animacao * (15.0 / sqrt(massa_quebra))) * 0.11 * intensidade_quebra
 		match familia_quebra:
 			"reptil", "aquatico":
-				rotacao_quebra = _direcao_quebra_visual * (0.82 * sin(fase_queda * PI * 0.5) * (1.0 - fase_recuperacao) + debate * 1.4)
-				deslocamento_quebra = Vector2(sin(_tempo_animacao * 13.0) * 2.4, 4.0 * (1.0 - fase_recuperacao))
+				# Répteis tombam sobre o flanco; aquáticos mantêm uma ondulação residual.
+				rotacao_quebra = _direcao_quebra_visual * (0.82 * sin(fase_queda * PI * 0.5) * intensidade_quebra + debate * 1.4)
+				deslocamento_quebra = Vector2(sin(_tempo_animacao * 13.0 / sqrt(massa_quebra)) * 2.4 * massa_quebra, 4.0 * intensidade_quebra)
 			"ave":
-				rotacao_quebra = _direcao_quebra_visual * (0.72 * sin(fase_queda * PI * 0.5) * (1.0 - fase_recuperacao) + debate)
-				deslocamento_quebra = Vector2(sin(_tempo_animacao * 19.0) * 3.0, 4.5 * (1.0 - fase_recuperacao))
+				# Aves tentam recuperar sustentação com o tronco e as asas.
+				rotacao_quebra = _direcao_quebra_visual * (0.72 * sin(fase_queda * PI * 0.5) * intensidade_quebra + debate)
+				deslocamento_quebra = Vector2(sin(_tempo_animacao * 19.0) * 3.0, 4.5 * intensidade_quebra)
 			"inseto":
-				rotacao_quebra = _direcao_quebra_visual * (1.05 * sin(fase_queda * PI * 0.5) * (1.0 - fase_recuperacao) + debate * 1.8)
-				deslocamento_quebra = Vector2(sin(_tempo_animacao * 21.0) * 2.0, 5.0 * (1.0 - fase_recuperacao))
+				# Aracnídeos e insetos perdem o apoio e agitam várias pernas.
+				rotacao_quebra = _direcao_quebra_visual * (1.05 * sin(fase_queda * PI * 0.5) * intensidade_quebra + debate * 1.8)
+				deslocamento_quebra = Vector2(sin(_tempo_animacao * 21.0) * 2.0, 5.0 * intensidade_quebra)
 			"mineral":
-				rotacao_quebra = _direcao_quebra_visual * (0.55 * sin(fase_queda * PI * 0.5) * (1.0 - fase_recuperacao))
-				deslocamento_quebra = Vector2(sin(_tempo_animacao * 8.0) * 1.0, 3.0 * (1.0 - fase_recuperacao))
+				# Constructos pesados quase não rolam; o impacto comprime a massa.
+				rotacao_quebra = _direcao_quebra_visual * (0.55 * sin(fase_queda * PI * 0.5) * intensidade_quebra)
+				deslocamento_quebra = Vector2(sin(_tempo_animacao * 8.0 / sqrt(massa_quebra)) * massa_quebra, 3.0 * intensidade_quebra)
+			"gelatinoso":
+				# Corpos gelatinosos não tombam como ossos: colapsam e oscilam.
+				rotacao_quebra = _direcao_quebra_visual * sin(_tempo_animacao * 9.0) * 0.16 * intensidade_quebra
+				escala_x_quebra = 1.0 + 0.18 * intensidade_quebra + sin(_tempo_animacao * 12.0) * 0.035 * intensidade_quebra
+				escala_y_quebra = 1.0 - 0.34 * intensidade_quebra
+				deslocamento_quebra = Vector2(sin(_tempo_animacao * 11.0) * 3.2, 4.0 * intensidade_quebra)
+			"vegetal_fungico":
+				# Troncos e fungos vergam, vibram e retornam lentamente ao eixo.
+				rotacao_quebra = _direcao_quebra_visual * (0.48 * sin(fase_queda * PI * 0.5) + sin(_tempo_animacao * 7.0) * 0.09) * intensidade_quebra
+				deslocamento_quebra = Vector2(sin(_tempo_animacao * 8.0) * 1.8, 3.2 * intensidade_quebra)
+			"anfibio":
+				# Anfíbios tombam com uma compressão e pequenos impulsos das patas.
+				rotacao_quebra = _direcao_quebra_visual * (0.66 * sin(fase_queda * PI * 0.5) * intensidade_quebra + debate)
+				deslocamento_quebra = Vector2(sin(_tempo_animacao * 17.0) * 2.8, (4.2 + absf(sin(_tempo_animacao * 13.0)) * 1.4) * intensidade_quebra)
 			_:
-				rotacao_quebra = _direcao_quebra_visual * (0.92 * sin(fase_queda * PI * 0.5) * (1.0 - fase_recuperacao) + debate)
-				deslocamento_quebra = Vector2(sin(_tempo_animacao * 16.0) * 2.2, 4.8 * (1.0 - fase_recuperacao))
-		escala_x_quebra = 1.0 + 0.09 * (1.0 - fase_recuperacao)
-		escala_y_quebra = 1.0 - 0.24 * (1.0 - fase_recuperacao)
+				# Quadrúpedes perdem primeiro os apoios dianteiros e rolam o ombro.
+				rotacao_quebra = _direcao_quebra_visual * (0.92 * sin(fase_queda * PI * 0.5) * intensidade_quebra + debate)
+				deslocamento_quebra = Vector2(sin(_tempo_animacao * 16.0 / sqrt(massa_quebra)) * 2.2 * massa_quebra, 4.8 * intensidade_quebra)
+		if familia_quebra not in ["gelatinoso"]:
+			escala_x_quebra = 1.0 + 0.09 * intensidade_quebra
+			escala_y_quebra = 1.0 - (0.24 + 0.025 * minf(massa_quebra - 1.0, 2.0)) * intensidade_quebra
 	draw_set_transform(Vector2(0.0, -elevacao_voo + sin(_tempo_animacao * 5.0) * 1.4 + oscilacao_passo * 0.55) + Vector2(apoio_assimetrico * 1.1, absf(oscilacao_passo) * 0.35) + deslocamento_reacao * _intensidade_reacao_anatomica + deslocamento_bote + deslocamento_impacto + deslocamento_investida + deslocamento_quebra, oscilacao_idle + rotacao_reacao * _intensidade_reacao_anatomica + rotacao_bote + rotacao_impacto + rotacao_investida + rotacao_aerea + apoio_assimetrico * 0.035 + oscilacao_passo * 0.008 + rotacao_quebra, Vector2(pulsacao * escala_bote * escala_impacto * escala_compressao * escala_x_quebra * (1.0 + _altitude_voo_visual * 0.10), pulsacao * (2.0 - escala_bote) * escala_impacto * escala_y_quebra))
 	_desenhar_silhueta_especie(cor)
 	_desenhar_danos_anatomicos()
@@ -940,7 +962,7 @@ func _draw() -> void:
 		_desenhar_alerta_perseguicao()
 
 
-## Pequenos movimentos de patas, asas e cauda deixam a queda legível por família anatômica.
+## Reações de membros variam por anatomia; não aplicam patas genéricas a todo monstro.
 ## A animação é procedural nesta camada visual; os atores 3D receberão rigs próprios na migração completa.
 func _desenhar_membros_em_quebra() -> void:
 	var agitacao := sin(_tempo_animacao * 18.0)
@@ -967,11 +989,37 @@ func _desenhar_membros_em_quebra() -> void:
 		"mineral":
 			draw_line(Vector2(-4.0, 2.0), Vector2(-9.0, 5.0), detalhe, 2.0)
 			draw_line(Vector2(4.0, 2.0), Vector2(9.0, 5.0), detalhe, 2.0)
+		"gelatinoso":
+			for pulso in range(3):
+				var raio := 5.0 + float(pulso) * 3.2 + absf(agitacao) * 1.8
+				draw_arc(Vector2(0.0, 4.0), raio, 0.1, PI - 0.1, 16, Color("#bcebdc", 0.48 - float(pulso) * 0.1), 1.1)
+		"vegetal_fungico":
+			for esporo in range(4):
+				var fase_esporo := _tempo_animacao * 2.2 + float(esporo) * PI * 0.5
+				var ponto_esporo := Vector2(cos(fase_esporo) * 11.0, sin(fase_esporo * 0.8) * 5.0 - 4.0)
+				draw_circle(ponto_esporo, 1.0 + 0.35 * sin(fase_esporo), Color("#c6d68a", 0.55))
+				draw_line(Vector2(0.0, 2.0), Vector2(cos(fase_esporo) * 7.0, 2.0 + sin(fase_esporo) * 4.0), detalhe, 1.2)
+		"anfibio":
+			for lado in [-1.0, 1.0]:
+				var flexao := sin(_tempo_animacao * 16.0 + lado) * 3.0
+				draw_line(Vector2(lado * 3.0, 1.0), Vector2(lado * 9.0, 5.0 + flexao), detalhe, 1.8)
+				draw_line(Vector2(lado * 9.0, 5.0 + flexao), Vector2(lado * 12.0, 3.0 - flexao * 0.4), detalhe, 1.4)
 		_:
-			for lado in [-1, 1]:
-				var tremor_lado := agitacao * float(lado) * 2.8
-				draw_line(Vector2(-3.0 * float(lado), 1.0), Vector2(-8.0 * float(lado), 5.0 + tremor_lado), detalhe, 1.7)
-				draw_line(Vector2(2.0 * float(lado), 1.0), Vector2(7.0 * float(lado), 5.0 - tremor_lado), detalhe, 1.7)
+			for lado in [-1.0, 1.0]:
+				var tremor_lado := agitacao * lado * 2.8
+				draw_line(Vector2(-3.0 * lado, 1.0), Vector2(-8.0 * lado, 5.0 + tremor_lado), detalhe, 1.7)
+				draw_line(Vector2(2.0 * lado, 1.0), Vector2(7.0 * lado, 5.0 - tremor_lado), detalhe, 1.7)
+
+
+## Porte altera inércia: criaturas enormes rolam mais devagar e comprimem mais o solo.
+func _obter_multiplicador_massa_quebra() -> float:
+	if eh_chefe or porte_visual in ["colossal", "gigante", "enorme"]:
+		return 1.85
+	if porte_visual in ["grande", "medio_grande"]:
+		return 1.35
+	if porte_visual in ["pequeno", "miudo", "minúsculo", "minusculo"]:
+		return 0.78
+	return 1.0
 
 
 func deve_exibir_alerta_perseguicao() -> bool:
