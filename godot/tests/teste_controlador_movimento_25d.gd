@@ -123,6 +123,9 @@ func _executar() -> void:
 		return
 	jogador.definir_controle_ativo(false)
 	jogador.gravidade_ativa = false
+	# Isola a reconciliação gradual do limite de teleporte imediato.
+	# O teste seguinte valida separadamente a divergência grande.
+	jogador.distancia_correcao_imediata = 20.0
 	jogador.global_position = Vector3.ZERO
 	jogador.velocity = Vector3.ZERO
 	jogador.rotation.y = 0.0
