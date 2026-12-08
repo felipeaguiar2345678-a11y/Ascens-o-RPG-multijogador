@@ -186,6 +186,10 @@ static func criar_estado(criatura: Dictionary, participantes: Array) -> Dictiona
 		})
 	if membros.size() < 2:
 		return {}
+	for campo_combate in ["padroesAtaque", "tipoCorpo", "porte", "elemento", "chefeMundial", "eventoCelesteExclusivo", "faseLunarChefe", "indicePadraoAtaque", "turnoAtaqueEspecial", "contadorQuedasQuebra", "resistenciaAoImpacto"]:
+		if criatura.has(campo_combate):
+			var valor_combate: Variant = criatura[campo_combate]
+			estado["criatura"][campo_combate] = valor_combate.duplicate(true) if valor_combate is Dictionary or valor_combate is Array else valor_combate
 	var primeiro := _proximo_vivo(membros, -1)
 	if primeiro < 0:
 		return {}
@@ -442,7 +446,10 @@ static func executar_acao(estado_original: Dictionary, uid: String, acao: String
 				participante_final["estadoCombate"] = "vivo"
 		historico.append("%s foi derrotada! Todos os participantes recebem direito às recompensas." % criatura.get("nome", "A criatura"))
 	else:
-		var dano_inimigo := maxi(1, int(criatura.get("ataque", 1)) + rng.randi_range(0, 4) - int(membro.get("defesa", 0)))
+		var resposta_especial := _resolver_resposta_especial_cooperativa(estado, criatura, rng, historico)
+		var multiplicador_inimigo := float(resposta_especial.get("multiplicador", 1.0))
+		var resposta_sem_dano := bool(resposta_especial.get("preparando", false)) or bool(resposta_especial.get("interrompido", false)) or not str(resposta_especial.get("acaoAerea", "")).is_empty()
+		var dano_inimigo := 0 if resposta_sem_dano else maxi(1, int(round((float(criatura.get("ataque", 1)) + rng.randi_range(0, 4)) * multiplicador_inimigo)) - int(membro.get("defesa", 0)))
 		if bool(membro.get("defendendo", false)):
 			dano_inimigo = maxi(1, int(ceil(float(dano_inimigo) * 0.5)))
 		elif bool(membro.get("esquivando", false)):
@@ -673,7 +680,10 @@ static func _executar_acao_grupo(estado_original: Dictionary, uid: String, acao:
 		for inimigo in inimigos:
 			if int(inimigo.get("vida", 0)) <= 0:
 				continue
-			var dano_inimigo := maxi(1, int(inimigo.get("ataque", 1)) + rng.randi_range(0, 4) - int(membro.get("defesa", 0)))
+			var resposta_especial_grupo := _resolver_resposta_especial_cooperativa(estado, inimigo, rng, historico)
+			var multiplicador_inimigo_grupo := float(resposta_especial_grupo.get("multiplicador", 1.0))
+			var resposta_sem_dano_grupo := bool(resposta_especial_grupo.get("preparando", false)) or bool(resposta_especial_grupo.get("interrompido", false)) or not str(resposta_especial_grupo.get("acaoAerea", "")).is_empty()
+			var dano_inimigo := 0 if resposta_sem_dano_grupo else maxi(1, int(round((float(inimigo.get("ataque", 1)) + rng.randi_range(0, 4)) * multiplicador_inimigo_grupo)) - int(membro.get("defesa", 0)))
 			if bool(membro.get("defendendo", false)):
 				dano_inimigo = maxi(1, int(ceil(float(dano_inimigo) * 0.5)))
 			elif bool(membro.get("esquivando", false)):
@@ -742,6 +752,29 @@ static func _executar_acao_grupo(estado_original: Dictionary, uid: String, acao:
 
 ## Divide a experiência entre todos os participantes originais e marca o maior dano
 ## como único destinatário dos drops. O desempate mantém a ordem original da equipe.
+## Executa o mesmo ciclo de golpes carregados do combate individual, mas dentro do estado cooperativo autoritativo.
+## Cada criatura mantém sua própria preparação, barra de ruptura e evento visual.
+static func _resolver_resposta_especial_cooperativa(estado: Dictionary, inimigo: Dictionary, rng: RandomNumberGenerator, historico: Array) -> Dictionary:
+	var especial := SistemaCombate._obter_ataque_especial_para_impacto(inimigo, historico)
+	if bool(especial.get("preparando", false)):
+		if not inimigo.has("ataqueEspecialPreparando"):
+			especial = SistemaCombate._iniciar_barra_quebra(especial, inimigo)
+		inimigo["ataqueEspecialPreparando"] = especial.duplicate(true)
+		var barra_maxima := int(especial.get("barraQuebraMaxima", 0))
+		if barra_maxima > 0:
+			historico.append("%s começa a carregar %s! Ataquem para romper a preparação (%d/%d)." % [inimigo.get("nome", "A criatura"), especial.get("nome", "um ataque poderoso"), int(especial.get("barraQuebraAtual", barra_maxima)), barra_maxima])
+		else:
+			historico.append("%s começa a carregar %s! Este golpe não possui barra de ruptura." % [inimigo.get("nome", "A criatura"), especial.get("nome", "um ataque poderoso")])
+		return {"preparando":true,"multiplicador":1.0}
+	if bool(especial.get("interrompido", false)):
+		return especial
+	if not especial.is_empty():
+		SistemaCombate._registrar_ataque_especial_executado(estado, inimigo, especial)
+		if not str(especial.get("nome", "")).is_empty():
+			historico.append("%s libera %s!" % [inimigo.get("nome", "A criatura"), especial.get("nome", "o ataque carregado")])
+	return especial
+
+
 ## Mapeia apenas armas One Piece; armas comuns não recebem efeitos especiais.
 static func _obter_efeito_ataque_arma(arma_id: String, maestria: Dictionary = {}) -> Dictionary:
 	var arma: Dictionary = CatalogoArmasOnePiece.obter(arma_id)
