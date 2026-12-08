@@ -214,6 +214,7 @@ func _executar() -> void:
 		_falhar("A representação 2.5D perdeu a animação corporal do impacto especial.")
 		return
 	var marcas_pisadas: Array = proxy_criatura.get("_marcas_pisadas_visuais")
+	print("DIAG PEGADAS origem=", criatura.get("_marcas_pisadas_visuais"), " proxy=", marcas_pisadas, " distancia=", proxy_criatura.get("_distancia_passo_visual"), " pata=", proxy_criatura.get("_indice_pata_passo_visual"))
 	if marcas_pisadas.size() != 1 or str(marcas_pisadas[0].get("forma", "")) != "pata" or not is_equal_approx(float(proxy_criatura.get("_distancia_passo_visual")), 12.5) or int(proxy_criatura.get("_indice_pata_passo_visual")) != 2:
 		_falhar("A representação 2.5D perdeu os rastros e o ciclo de passos da criatura.")
 		return
