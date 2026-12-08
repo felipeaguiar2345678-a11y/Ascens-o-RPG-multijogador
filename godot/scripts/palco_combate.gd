@@ -450,6 +450,7 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	var area := Rect2(Vector2.ZERO, size)
+	var familia_ataque_visual := obter_familia_arma_batalha(str(equipamentos_visuais_jogador.get("mao_principal", "")))
 	_desenhar_cenario_superior(area)
 	_desenhar_luz_celeste_superior(area)
 	_desenhar_marcas_destruicao_cenario()
@@ -507,7 +508,7 @@ func _draw() -> void:
 			_desenhar_indicadores_status(posicao, inimigo.get("efeitosStatus", []))
 	_desenhar_avisos_especiais(heroi, posicoes)
 	_desenhar_efeitos_aereos(posicoes, heroi)
-	if not _efeito_arma_normal.is_empty() and _tempo_arma_normal < 0.72:
+	if not _efeito_arma_normal.is_empty() and _tempo_arma_normal < obter_duracao_golpe_visual(familia_ataque_visual):
 		_desenhar_efeito_arma_normal()
 	if not _suprema_efeito.is_empty() and _tempo_suprema < 3.2:
 		_desenhar_efeito_suprema()
@@ -2004,18 +2005,20 @@ static func _desenhar_calcado_articulado(canvas: CanvasItem, geometria: Dictiona
 ## não altera posição lógica, seleção de alvo, alcance ou resolução de dano.
 ## Linguagem corporal traseira: o jogador lê o peso do golpe pelo eixo da coluna,
 ## inclinação dos ombros e recuo da cabeça, sem depender de expressões faciais.
-static func obter_pose_costas_batalha(tempo: float, impacto: float, lado: String, tipo: String, tempo_ataque: float = 99.0, tempo_suprema: float = 99.0) -> Dictionary:
+static func obter_pose_costas_batalha(tempo: float, impacto: float, lado: String, tipo: String, tempo_ataque: float = 99.0, tempo_suprema: float = 99.0, familia_arma: String = "espada") -> Dictionary:
 	var intensidade := clampf(impacto, 0.0, 1.0) if lado == "heroi" else 0.0
 	var critico := 1.35 if tipo == "critico" else 1.0
-	var ataque_ativo := tempo_ataque >= 0.0 and tempo_ataque < 0.48
+	var fase_golpe := obter_fase_ataque_visual(tempo_ataque, familia_arma)
+	var ataque_ativo := str(fase_golpe.get("fase", "repouso")) != "repouso"
 	var suprema_ativa := tempo_suprema >= 0.0 and tempo_suprema < 0.84
-	var fase_ataque := sin(clampf(tempo_ataque / 0.48, 0.0, 1.0) * PI) if ataque_ativo else 0.0
+	var fase_ataque := float(fase_golpe.get("intensidade", 0.0)) if ataque_ativo else 0.0
 	var fase_suprema := sin(clampf(tempo_suprema / 0.84, 0.0, 1.0) * PI) if suprema_ativa else 0.0
 	var esquiva := 1.0 if tipo == "esquiva" else 0.0
 	var respiracao := sin(tempo * 2.15)
 	var recuo := intensidade * critico
-	var inclinacao := -recuo * 0.19 + fase_ataque * 0.055 + fase_suprema * 0.12 + esquiva * 0.10
-	var ombros := Vector2(-recuo * 1.8 - fase_ataque * 0.6, recuo * 1.8 + fase_ataque * 0.6)
+	var antecipacao := 1.0 - clampf(float(fase_golpe.get("progresso", 0.0)) / 0.22, 0.0, 1.0) if str(fase_golpe.get("fase", "")) == "antecipacao" else 0.0
+	var inclinacao := -recuo * 0.19 + fase_ataque * 0.055 - antecipacao * 0.035 + fase_suprema * 0.12 + esquiva * 0.10
+	var ombros := Vector2(-recuo * 1.8 - fase_ataque * 0.6 + antecipacao * 0.9, recuo * 1.8 + fase_ataque * 0.6 - antecipacao * 0.9)
 	var cabeca := Vector2(-recuo * 1.1, recuo * 1.3 - fase_suprema * 1.0)
 	return {
 		"inclinacao_tronco":inclinacao,
@@ -2138,7 +2141,7 @@ func _desenhar_heroi(p: Vector2) -> void:
 	var arma_equipada_id := str(equipamentos_visuais_jogador.get("mao_principal", ""))
 	var familia_arma := obter_familia_arma_batalha(arma_equipada_id)
 	var membros := obter_pose_membros_batalha(_tempo, _tempo_arma_normal, _tempo_suprema, _impacto if _lado_efeito == "heroi" else 0.0, _tipo_efeito if _lado_efeito == "heroi" else "neutro", _santoryu_ativo, familia_arma)
-	var pose_costas := obter_pose_costas_batalha(_tempo, _impacto, _lado_efeito, _tipo_efeito, _tempo_arma_normal, _tempo_suprema)
+	var pose_costas := obter_pose_costas_batalha(_tempo, _impacto, _lado_efeito, _tipo_efeito, _tempo_arma_normal, _tempo_suprema, familia_arma)
 	var deslocamento_ombros: Vector2 = pose_costas.get("ombros", Vector2.ZERO)
 	var raiz_braco_esquerdo := Vector2(-8, -7) + Vector2(deslocamento_ombros.x, 0.0)
 	var raiz_braco_direito := Vector2(8, -7) + Vector2(deslocamento_ombros.y, 0.0)
