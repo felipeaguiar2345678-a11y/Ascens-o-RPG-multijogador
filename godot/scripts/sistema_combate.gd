@@ -1169,10 +1169,12 @@ static func _executar_rodada_grupo(estado_original: Dictionary, acao: String, se
 ## A barra mede a estabilidade do golpe carregado. Dano à barra é adicional ao dano normal.
 static func _iniciar_barra_quebra(especial: Dictionary, inimigo: Dictionary) -> Dictionary:
 	var perfil := especial.duplicate(true)
-	if bool(perfil.get("naoInterrompivel", false)):
+	if bool(perfil.get("naoInterrompivel", false)) or not bool(perfil.get("permiteQuebra", false)):
+		perfil["barraQuebraHabilitada"] = false
 		perfil["barraQuebraMaxima"] = 0
 		perfil["barraQuebraAtual"] = 0
 		return perfil
+	perfil["barraQuebraHabilitada"] = true
 	var rank := str(inimigo.get("rank", "E")).to_upper()
 	var escala := {"E":0.75,"D":0.85,"C":1.0,"B":1.1,"A":1.2,"S":1.35,"SS":1.5,"SSS":1.7}
 	var base := int(perfil.get("resistenciaQuebra", 100))
@@ -1275,8 +1277,14 @@ static func _obter_ataque_especial_para_impacto(inimigo: Dictionary, historico: 
 		var barra_maxima := int(pendente.get("barraQuebraMaxima", 0))
 		if barra_maxima > 0 and barra_atual <= 0:
 			inimigo.erase("ataqueEspecialPreparando")
-			historico.append("%s foi interrompido e perdeu a ação deste turno!" % inimigo.get("nome", "O chefe"))
-			return {"preparando":false,"multiplicador":1.0,"interrompido":true,"id":str(pendente.get("id",""))}
+			var contador_quedas := int(inimigo.get("contadorQuedasQuebra", 0)) + 1
+			inimigo["contadorQuedasQuebra"] = contador_quedas
+			var evento_quebra_id := "%s:quebra:%d" % [str(inimigo.get("individuoId", inimigo.get("id", "criatura"))), contador_quedas]
+			var porte_quebra := str(inimigo.get("porte", inimigo.get("porteVisual", "medio"))).to_lower()
+			var duracao_quebra := 2.9 if porte_quebra in ["colossal", "gigante", "enorme"] else (2.55 if porte_quebra in ["grande", "medio_grande"] else 2.2)
+			inimigo["eventoQuebraVisual"] = {"eventoId":evento_quebra_id,"estilo":"debatendo_chao","duracao":duracao_quebra,"direcao":-1.0 if absi(evento_quebra_id.hash()) % 2 == 0 else 1.0}
+			historico.append("%s foi derrubado! O ataque forte foi interrompido e a criatura se debate no chão!" % inimigo.get("nome", "A criatura"))
+			return {"preparando":false,"multiplicador":1.0,"interrompido":true,"id":str(pendente.get("id","")),"eventoQuebraVisual":inimigo["eventoQuebraVisual"]}
 		var carga_restante := maxi(1, int(pendente.get("turnosCargaRestantes", pendente.get("turnosCarga", 1))))
 		if carga_restante > 1:
 			pendente["turnosCargaRestantes"] = carga_restante - 1
@@ -1391,6 +1399,20 @@ static func _obter_ataque_especial_para_impacto(inimigo: Dictionary, historico: 
 	var indice_ciclo := posmod(int(inimigo.get("indicePadraoAtaque", 0)), melhores.size())
 	var indice := melhores[indice_ciclo]
 	var padrao: Dictionary = validos[indice].duplicate(true)
+	var indice_ataque_mais_forte := -1
+	var maior_poder_ataque := -INF
+	for indice_poder in range(padroes.size()):
+		var candidato_poder: Variant = padroes[indice_poder]
+		if not candidato_poder is Dictionary or bool(candidato_poder.get("naoInterrompivel", false)):
+			continue
+		var poder_candidato := maxf(float(candidato_poder.get("danoMultiplicador", candidato_poder.get("multiplicadorDano", 1.0))), float(candidato_poder.get("multiplicador", 1.0)))
+		if poder_candidato > maior_poder_ataque:
+			maior_poder_ataque = poder_candidato
+			indice_ataque_mais_forte = indice_poder
+	var ataque_forte_vulneravel := false
+	if indice_ataque_mais_forte >= 0:
+		ataque_forte_vulneravel = str(padrao.get("id", "")) == str(padroes[indice_ataque_mais_forte].get("id", ""))
+	padrao["permiteQuebra"] = ataque_forte_vulneravel and bool(padrao.get("preparando", true))
 	inimigo["indicePadraoAtaque"] = indice_ciclo + 1
 	var escala_rank := {"E":0.85,"D":0.95,"C":1.0,"B":1.08,"A":1.18,"S":1.32,"SS":1.5,"SSS":1.75}
 	var rank := str(inimigo.get("rank", "E")).to_upper()
@@ -1402,6 +1424,7 @@ static func _obter_ataque_especial_para_impacto(inimigo: Dictionary, historico: 
 		"preparando": true,
 		"multiplicador": multiplicador,
 		"turnosCarga": maxi(1, int(padrao.get("turnosCarga", 1))),
+		"permiteQuebra": bool(padrao.get("permiteQuebra", false)),
 		"resistenciaQuebra": maxi(0, int(padrao.get("resistenciaQuebra", 100))),
 		"resistenciaAoImpacto": maxf(0.25, float(padrao.get("resistenciaAoImpacto", 1.0))),
 		"naoInterrompivel": bool(padrao.get("naoInterrompivel", false)),
