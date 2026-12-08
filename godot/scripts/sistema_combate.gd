@@ -1423,7 +1423,8 @@ static func _obter_ataque_especial_para_impacto(inimigo: Dictionary, historico: 
 	inimigo["indicePadraoAtaque"] = indice_ciclo + 1
 	var escala_rank := {"E":0.85,"D":0.95,"C":1.0,"B":1.08,"A":1.18,"S":1.32,"SS":1.5,"SSS":1.75}
 	var rank := str(inimigo.get("rank", "E")).to_upper()
-	var multiplicador := maxf(1.0, float(padrao.get("danoMultiplicador", 1.0))) * float(escala_rank.get(rank, 1.0)) * (1.0 + 0.18 * float(fase_chefe - 1))
+	var multiplicador_padrao := maxf(1.0, float(padrao.get("danoMultiplicador", padrao.get("multiplicadorDano", 1.0))))
+	var multiplicador := multiplicador_padrao * float(escala_rank.get(rank, 1.0)) * (1.0 + 0.18 * float(fase_chefe - 1))
 	var aviso := str(padrao.get("aviso", ""))
 	if not aviso.is_empty():
 		historico.append(aviso)
