@@ -6699,7 +6699,7 @@ func iniciar_combate_grupo_servidor(peer_id: int, criaturas_servidor: Array) -> 
 				criatura_combate[campo_individual] = valor_individual.duplicate(true) if valor_individual is Dictionary or valor_individual is Array else valor_individual
 		if not criatura_combate["dadosIndividuo"].is_empty():
 			criatura_combate["lider"] = bool(criatura_servidor.get("liderDoGrupo", false))
-		if not SISTEMA_CICLO_NOTURNO.criatura_disponivel(criatura_combate, str(contexto_ciclo.get("periodo", "dia"))):
+		if not SISTEMA_CICLO_NOTURNO.criatura_disponivel(criatura_combate, str(contexto_ciclo.get("periodo", "dia")), contexto_ciclo.get("ecologiaLunar", {})):
 			return false
 		criaturas_catalogadas.append(criatura_combate)
 		if primeira_criatura.is_empty():
