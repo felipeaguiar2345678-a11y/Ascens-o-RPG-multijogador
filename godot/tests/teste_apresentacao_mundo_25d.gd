@@ -30,6 +30,15 @@ func _executar() -> void:
 	if not texto_script_mundo.contains("func definir_apresentacao_25d_ativa(ativa: bool, usar_mapa_regional: bool = false)"):
 		_falhar("O mundo principal precisa oferecer um ponto único de ativação controlada do 2.5D.")
 		return
+	var inicio_ataque_autonomo := texto_script_mundo.find("func _ao_receber_ataque_autonomo_criatura")
+	var fim_ataque_autonomo := texto_script_mundo.find("\nfunc ", inicio_ataque_autonomo + 1)
+	if inicio_ataque_autonomo < 0 or fim_ataque_autonomo < 0:
+		_falhar("O fluxo de eventos de ataque autônomo precisa continuar identificável no mundo principal.")
+		return
+	var bloco_ataque_autonomo := texto_script_mundo.substr(inicio_ataque_autonomo, fim_ataque_autonomo - inicio_ataque_autonomo)
+	if not bloco_ataque_autonomo.contains("executar_ataque_autonomo") or not bloco_ataque_autonomo.contains("atualizar_criatura_persistente_2d"):
+		_falhar("O ataque autônomo confirmado precisa ser propagado imediatamente à representação 2.5D.")
+		return
 	if not texto_script_mundo.contains("if not estabelecimento_atual_id.is_empty():"):
 		_falhar("A ativação 2.5D precisa impedir a cobertura de interiores.")
 		return
