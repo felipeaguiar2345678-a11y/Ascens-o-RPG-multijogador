@@ -394,8 +394,8 @@ func _executar() -> void:
 		_falhar("As placas rígidas ignoram a direção do impacto e a postura defensiva.")
 		return
 	var pose_bloqueio := PALCO_COMBATE.obter_pose_membros_batalha(1.0, 99.0, 99.0, 0.0, "defesa")
-	var pose_neutra := PALCO_COMBATE.obter_pose_membros_batalha(1.0, 99.0, 99.0, 0.0, "neutro")
-	if is_equal_approx(float(pose_bloqueio.get("braco_esquerdo", 0.0)), float(pose_neutra.get("braco_esquerdo", 0.0))):
+	var pose_neutra_bloqueio := PALCO_COMBATE.obter_pose_membros_batalha(1.0, 99.0, 99.0, 0.0, "neutro")
+	if is_equal_approx(float(pose_bloqueio.get("braco_esquerdo", 0.0)), float(pose_neutra_bloqueio.get("braco_esquerdo", 0.0))):
 		_falhar("O braço esquerdo não assume postura própria de bloqueio.")
 		return
 
