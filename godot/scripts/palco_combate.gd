@@ -2079,17 +2079,23 @@ static func _desenhar_pulseira_articulada(canvas: CanvasItem, geometria: Diction
 	canvas.draw_line(centro - transversal, centro + transversal, cor.darkened(0.2), largura + 0.8, true)
 	canvas.draw_line(centro - transversal * 0.72, centro + transversal * 0.72, cor.lightened(0.24), 0.8, true)
 
-static func _desenhar_caneleira_articulada(canvas: CanvasItem, geometria: Dictionary, cor: Color, largura: float = 4.8) -> void:
+static func _desenhar_caneleira_articulada(canvas: CanvasItem, geometria: Dictionary, cor: Color, largura: float = 4.8, resposta: Dictionary = {}) -> void:
 	var joelho: Vector2 = geometria["cotovelo"]
 	var pe: Vector2 = geometria["extremidade"]
 	var inicio := joelho.lerp(pe, 0.20)
 	var fim := joelho.lerp(pe, 0.88)
+	var centro := inicio.lerp(fim, 0.5)
+	var transformacao := Transform2D(float(resposta.get("angulo", 0.0)), Vector2(resposta.get("deslocamento", Vector2.ZERO)))
+	inicio = centro + transformacao * (inicio - centro)
+	fim = centro + transformacao * (fim - centro)
 	var lateral := (fim - inicio).normalized().orthogonal() * largura * 0.72
 	var pontos := PackedVector2Array([inicio - lateral, inicio + lateral, fim + lateral * 0.78, fim - lateral * 0.78])
 	canvas.draw_colored_polygon(pontos, cor)
 	for indice in range(pontos.size()):
 		canvas.draw_line(pontos[indice], pontos[(indice + 1) % pontos.size()], cor.darkened(0.38), 1.0, true)
 	canvas.draw_line(inicio - lateral * 0.78, inicio + lateral * 0.78, cor.lightened(0.3), 1.0, true)
+	canvas.draw_line(inicio - lateral * 0.62, inicio + lateral * 0.62, cor.lightened(0.42), 1.15, true)
+	canvas.draw_circle(centro + Vector2(resposta.get("deslocamento", Vector2.ZERO)) * 0.15, 0.8, cor.lightened(0.5))
 
 static func _desenhar_calcado_articulado(canvas: CanvasItem, geometria: Dictionary, angulo: float, cor: Color) -> void:
 	var pe: Vector2 = geometria["extremidade"]
@@ -2290,8 +2296,10 @@ func _desenhar_heroi(p: Vector2) -> void:
 	var pernas_id := str(equipamentos_visuais_jogador.get("pernas", ""))
 	if not pernas_id.is_empty():
 		var cor_pernas := _cor_equipamento_batalha(pernas_id)
-		_desenhar_caneleira_articulada(self, geometria_perna_esquerda, cor_pernas)
-		_desenhar_caneleira_articulada(self, geometria_perna_direita, cor_pernas.darkened(0.08))
+		var rigidez_esquerda := obter_resposta_armadura_rigida_batalha(_tempo, _impacto if _lado_efeito == "heroi" else 0.0, "greva")
+		var rigidez_direita := obter_resposta_armadura_rigida_batalha(_tempo + 0.16, _impacto if _lado_efeito == "heroi" else 0.0, "greva")
+		_desenhar_caneleira_articulada(self, geometria_perna_esquerda, cor_pernas, 4.8, rigidez_esquerda)
+		_desenhar_caneleira_articulada(self, geometria_perna_direita, cor_pernas.darkened(0.08), 4.8, rigidez_direita)
 	var pes_id := str(equipamentos_visuais_jogador.get("pes", ""))
 	if not pes_id.is_empty():
 		var cor_pes := _cor_equipamento_batalha(pes_id).darkened(0.16)
@@ -2431,6 +2439,11 @@ func _desenhar_heroi(p: Vector2) -> void:
 		if "placas" in torso_id or "aco" in torso_id:
 			draw_line(Vector2(-6, -7), Vector2(6, -7), Color("#d4dce1"), 1.5)
 			draw_line(Vector2(0, -10), Vector2(0, 8), Color("#c2cbd1"), 1.2)
+			var impacto_placa := _impacto if _lado_efeito == "heroi" else 0.0
+			var placa_esquerda := obter_resposta_armadura_rigida_batalha(_tempo, impacto_placa, "ombro")
+			var placa_direita := obter_resposta_armadura_rigida_batalha(_tempo + 0.12, impacto_placa, "ombro")
+			_desenhar_placa_rigida(self, Vector2(-8.5, -8.5) + Vector2(placa_esquerda.get("deslocamento", Vector2.ZERO)), Vector2(6.0, 4.0), cor_torso.lightened(0.24), float(placa_esquerda.get("angulo", 0.0)))
+			_desenhar_placa_rigida(self, Vector2(8.5, -8.5) + Vector2(placa_direita.get("deslocamento", Vector2.ZERO)), Vector2(6.0, 4.0), cor_torso.lightened(0.12), float(placa_direita.get("angulo", 0.0)))
 		elif "malha" in torso_id:
 			for y in range(-7, 7, 3):
 				draw_line(Vector2(-5, y), Vector2(5, y), Color("#b0bac1", 0.72), 1.0)
@@ -2480,11 +2493,18 @@ func _desenhar_heroi(p: Vector2) -> void:
 	var secundaria_id := str(equipamentos_visuais_jogador.get("mao_secundaria", ""))
 	if secundaria_id.begins_with("escudo_"):
 		var cor_escudo := _cor_equipamento_batalha(secundaria_id)
-		draw_colored_polygon(PackedVector2Array([
-			Vector2(-17, -5), Vector2(-10, -8), Vector2(-7, -3),
-			Vector2(-8, 11), Vector2(-13, 15), Vector2(-18, 9)
-		]), cor_escudo)
-		draw_line(Vector2(-13, -3), Vector2(-13, 10), Color("#e1c37c"), 1.4)
+		var rigidez_escudo := obter_resposta_escudo_batalha(_tempo, _tempo_arma_normal, _impacto if _lado_efeito == "heroi" else 0.0, 2.0)
+		var centro_escudo := Vector2(-13, 3) + Vector2(rigidez_escudo.get("deslocamento", Vector2.ZERO))
+		var transformacao_escudo := Transform2D(float(rigidez_escudo.get("angulo", 0.0)), centro_escudo)
+		var contorno_escudo := PackedVector2Array([Vector2(-4,-8),Vector2(3,-11),Vector2(6,-6),Vector2(5,8),Vector2(0,12),Vector2(-5,6)])
+		var pontos_escudo := PackedVector2Array()
+		for ponto in contorno_escudo:
+			pontos_escudo.append(transformacao_escudo * ponto)
+		draw_colored_polygon(pontos_escudo, cor_escudo)
+		for indice in range(pontos_escudo.size()):
+			draw_line(pontos_escudo[indice], pontos_escudo[(indice+1)%pontos_escudo.size()], cor_escudo.darkened(0.42), 1.1, true)
+		draw_line(transformacao_escudo * Vector2(0,-7), transformacao_escudo * Vector2(0,8), Color("#e1c37c"), 1.5, true)
+		draw_circle(transformacao_escudo * Vector2.ZERO, 1.5, Color("#f0d99b"))
 
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
