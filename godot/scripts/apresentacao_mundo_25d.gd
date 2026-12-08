@@ -43,12 +43,12 @@ func _process(_delta: float) -> void:
 	# inválidas mesmo nesse período, antes de tentar registrar os atores.
 	for id_remoto in _jogadores_remotos_pendentes.keys():
 		var registro: Dictionary = _jogadores_remotos_pendentes[id_remoto]
-		var origem_bruta: Variant = registro.get("origem")
-		if not is_instance_valid(origem_bruta) or not (origem_bruta is Node2D):
+		var origem_objeto: Object = instance_from_id(int(registro.get("origem_id", 0)))
+		if not is_instance_valid(origem_objeto) or not (origem_objeto is Node2D):
 			_jogadores_remotos_pendentes.erase(id_remoto)
 	for id_criatura in _criaturas_persistentes_pendentes.keys():
-		var origem_criatura_bruta: Variant = _criaturas_persistentes_pendentes[id_criatura]
-		if not is_instance_valid(origem_criatura_bruta) or not (origem_criatura_bruta is Node2D):
+		var origem_criatura: Object = instance_from_id(int(_criaturas_persistentes_pendentes[id_criatura]))
+		if not is_instance_valid(origem_criatura) or not (origem_criatura is Node2D):
 			_criaturas_persistentes_pendentes.erase(id_criatura)
 
 
@@ -81,15 +81,15 @@ func _criar_piloto() -> bool:
 			push_error("Não foi possível conectar o personagem autoritativo à apresentação 2.5D.")
 	for id in _jogadores_remotos_pendentes.keys():
 		var registro: Dictionary = _jogadores_remotos_pendentes[id]
-		var origem_bruta: Variant = registro.get("origem")
-		if is_instance_valid(origem_bruta) and origem_bruta is Node2D:
-			piloto.call("registrar_jogador_remoto_2d", str(id), origem_bruta, registro.get("perfil", {}))
+		var origem_objeto: Object = instance_from_id(int(registro.get("origem_id", 0)))
+		if is_instance_valid(origem_objeto) and origem_objeto is Node2D:
+			piloto.call("registrar_jogador_remoto_2d", str(id), origem_objeto, registro.get("perfil", {}))
 		else:
 			_jogadores_remotos_pendentes.erase(id)
 	for id in _criaturas_persistentes_pendentes.keys():
-		var origem_bruta: Variant = _criaturas_persistentes_pendentes[id]
-		if is_instance_valid(origem_bruta) and origem_bruta is Node2D:
-			piloto.call("registrar_criatura_persistente_2d", str(id), origem_bruta)
+		var origem_objeto: Object = instance_from_id(int(_criaturas_persistentes_pendentes[id]))
+		if is_instance_valid(origem_objeto) and origem_objeto is Node2D:
+			piloto.call("registrar_criatura_persistente_2d", str(id), origem_objeto)
 		else:
 			_criaturas_persistentes_pendentes.erase(id)
 	return true
@@ -108,7 +108,7 @@ func registrar_jogador_remoto_2d(id_jogador: String, ator: Node2D, perfil: Dicti
 	var id := id_jogador.strip_edges()
 	if id.is_empty() or not is_instance_valid(ator):
 		return false
-	_jogadores_remotos_pendentes[id] = {"origem": ator, "perfil": perfil.duplicate(true)}
+	_jogadores_remotos_pendentes[id] = {"origem_id": ator.get_instance_id(), "perfil": perfil.duplicate(true)}
 	if not is_instance_valid(piloto):
 		return true
 	return bool(piloto.call("registrar_jogador_remoto_2d", id, ator, perfil))
@@ -139,7 +139,7 @@ func registrar_criatura_persistente_2d(id_criatura: String, origem: Node2D) -> b
 	var id := id_criatura.strip_edges()
 	if id.is_empty() or not is_instance_valid(origem):
 		return false
-	_criaturas_persistentes_pendentes[id] = origem
+	_criaturas_persistentes_pendentes[id] = origem.get_instance_id()
 	if not is_instance_valid(piloto):
 		return true
 	return bool(piloto.call("registrar_criatura_persistente_2d", id, origem))
