@@ -155,6 +155,9 @@ static func criar_estado(perfil: Dictionary, criatura: Dictionary, contexto_cicl
 			"raridade": str(criatura.get("raridade", "comum")),
 			"nivel": maxi(1, int(criatura.get("nivel", 1))),
 			"chefe": bool(criatura.get("chefe", false)),
+			"chefeMundial": bool(criatura.get("chefeMundial", false)),
+			"eventoCelesteExclusivo": str(criatura.get("eventoCelesteExclusivo", "")),
+			"faseLunarChefe": 1,
 			"lider": bool(criatura.get("lider", false)),
 			"porte": str(criatura.get("porte", criatura.get("anatomia", {}).get("porte", "medio") if criatura.get("anatomia", {}) is Dictionary else "medio")),
 			"anatomia": (criatura.get("anatomia", {}) if criatura.get("anatomia", {}) is Dictionary else {}).duplicate(true),
@@ -212,7 +215,7 @@ static func criar_estado_grupo(perfil: Dictionary, criaturas: Array, contexto_ci
 		inimigo_estado["grupoId"] = str(criatura.get("grupoId", ""))
 		inimigo_estado["especieId"] = str(criatura.get("especieId", criatura.get("id", "")))
 		inimigo_estado["vida"] = clampi(int(criatura.get("vida", inimigo_estado.get("vidaMaxima", 1))), 1, int(inimigo_estado.get("vidaMaxima", 1)))
-		for campo_individual in ["dadosIndividuo", "mutacoes", "formaAtualId", "historicoIndividuo", "identidadeVisual", "anatomia", "partesCorporais", "padroesAtaque", "tipoCorpo", "porte", "elemento", "podeVoar", "perfilVoo", "temperamento", "comportamento", "distanciaJogador", "estadoVoo", "altitudeCombate", "estadoAnatomicoPartes", "anatomiaPartes", "quedaVisual"]:
+		for campo_individual in ["dadosIndividuo", "mutacoes", "formaAtualId", "historicoIndividuo", "identidadeVisual", "anatomia", "partesCorporais", "padroesAtaque", "chefeMundial", "eventoCelesteExclusivo", "faseLunarChefe", "tipoCorpo", "porte", "elemento", "podeVoar", "perfilVoo", "temperamento", "comportamento", "distanciaJogador", "estadoVoo", "altitudeCombate", "estadoAnatomicoPartes", "anatomiaPartes", "quedaVisual"]:
 			if criatura.has(campo_individual):
 				var valor_individual: Variant = criatura[campo_individual]
 				inimigo_estado[campo_individual] = valor_individual.duplicate(true) if valor_individual is Dictionary or valor_individual is Array else valor_individual
@@ -1262,12 +1265,24 @@ static func _obter_ataque_especial_para_impacto(inimigo: Dictionary, historico: 
 			return {"preparando":false,"multiplicador":1.0,"acaoAerea":"mergulhar"}
 		if comando_aereo == "pousar":
 			return {"preparando":false,"multiplicador":1.0,"acaoAerea":"pousar"}
+	## Chefes lunares mudam de fase conforme perdem vida; a fase é parte do estado autoritativo do combate.
+	if bool(inimigo.get("chefeMundial", false)) and not str(inimigo.get("eventoCelesteExclusivo", "")).is_empty():
+		var vida_maxima_chefe := maxi(1, int(inimigo.get("vidaMaxima", 1)))
+		var proporcao_vida_chefe := float(inimigo.get("vida", 0)) / float(vida_maxima_chefe)
+		var fase_anterior := maxi(1, int(inimigo.get("faseLunarChefe", 1)))
+		var nova_fase := 3 if proporcao_vida_chefe <= 0.35 else (2 if proporcao_vida_chefe <= 0.70 else 1)
+		if nova_fase > fase_anterior:
+			inimigo["faseLunarChefe"] = nova_fase
+			var nomes_fase := {2:"Despertar",3:"Apogeu"}
+			historico.append("%s entra na fase %d — %s! Seus ataques ficam mais agressivos." % [inimigo.get("nome", "O chefe lunar"), nova_fase, nomes_fase.get(nova_fase, "Forma final")])
 	var padroes: Array = inimigo.get("padroesAtaque", []) if inimigo.get("padroesAtaque", []) is Array else []
 	if padroes.is_empty():
 		return {"preparando": false, "multiplicador": 1.0}
 	var turno := int(inimigo.get("turnoAtaqueEspecial", 0)) + 1
 	inimigo["turnoAtaqueEspecial"] = turno
-	if turno % 2 != 0:
+	var fase_chefe := maxi(1, int(inimigo.get("faseLunarChefe", 1))) if bool(inimigo.get("chefeMundial", false)) else 1
+	var intervalo_especial := 1 if fase_chefe >= 3 else 2
+	if turno % intervalo_especial != 0:
 		return {"preparando": false, "multiplicador": 1.0}
 	var validos: Array = []
 	for padrao in padroes:
@@ -1293,7 +1308,7 @@ static func _obter_ataque_especial_para_impacto(inimigo: Dictionary, historico: 
 	inimigo["indicePadraoAtaque"] = indice_ciclo + 1
 	var escala_rank := {"E":0.85,"D":0.95,"C":1.0,"B":1.08,"A":1.18,"S":1.32,"SS":1.5,"SSS":1.75}
 	var rank := str(inimigo.get("rank", "E")).to_upper()
-	var multiplicador := maxf(1.0, float(padrao.get("danoMultiplicador", 1.0))) * float(escala_rank.get(rank, 1.0))
+	var multiplicador := maxf(1.0, float(padrao.get("danoMultiplicador", 1.0))) * float(escala_rank.get(rank, 1.0)) * (1.0 + 0.18 * float(fase_chefe - 1))
 	var aviso := str(padrao.get("aviso", ""))
 	if not aviso.is_empty():
 		historico.append(aviso)
