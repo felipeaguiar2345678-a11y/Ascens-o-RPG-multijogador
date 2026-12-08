@@ -150,6 +150,13 @@ func _validar_perfis_de_arena() -> void:
 		if criaturas.is_empty() or criaturas.back().get("perfilArenaLunar", {}).get("id", "") != arena.id:
 			_falhar("Chefe não recebeu o contrato da arena correspondente: " + str(evento_id))
 			return
+		var chefe: Dictionary = criaturas.back().duplicate(true)
+		chefe["turnoAtaqueEspecial"] = 1
+		var historico: Array = []
+		var telegrago: Dictionary = COMBATE._obter_ataque_especial_para_impacto(chefe, historico)
+		if not bool(telegrago.get("preparando", false)) or str(telegrago.get("perfilArenaLunar", {}).get("id", "")) != str(arena.id):
+			_falhar("O aviso de combate não transportou o perfil de arena: " + str(evento_id))
+			return
 
 
 func _falhar(mensagem: String) -> void:
