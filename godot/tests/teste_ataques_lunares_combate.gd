@@ -252,7 +252,7 @@ func _validar_barra_de_quebra() -> void:
 		return
 	visual_quebra.free()
 	var agora_quebra_ms := int(Time.get_unix_time_from_system() * 1000.0)
-	var evento_recente := evento_gerado.duplicate(true)
+	var evento_recente: Dictionary = evento_gerado.duplicate(true)
 	evento_recente["eventoId"] = "teste_palco_quebra_atrasada"
 	evento_recente["criadoEmUnixMs"] = agora_quebra_ms - 1000
 	var visual_atrasado := VisualCriatura.new()
@@ -267,7 +267,7 @@ func _validar_barra_de_quebra() -> void:
 		visual_atrasado.free()
 		return
 	visual_atrasado.free()
-	var evento_expirado := evento_gerado.duplicate(true)
+	var evento_expirado: Dictionary = evento_gerado.duplicate(true)
 	evento_expirado["eventoId"] = "teste_palco_quebra_expirada"
 	evento_expirado["criadoEmUnixMs"] = agora_quebra_ms - int(float(evento_expirado.get("duracao", 2.4)) * 1000.0) - 250
 	var visual_expirado := VisualCriatura.new()
