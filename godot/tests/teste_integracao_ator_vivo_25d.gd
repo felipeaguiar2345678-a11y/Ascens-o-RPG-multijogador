@@ -80,6 +80,26 @@ func _executar() -> void:
 	if not is_instance_valid(avatar_remoto) or str(avatar_remoto.get("raca_id")) != "orc":
 		_falhar("A aparência do avatar remoto não refletiu o perfil atualizado.")
 		return
+	# Uma reconexão com o mesmo ID, mas uma nova entidade de origem,
+	# deve substituir a apresentação anterior em vez de duplicá-la.
+	var origem_reconectada := Node2D.new()
+	origem_reconectada.name = "OrigemRemotaReconectada"
+	origem_reconectada.global_position = Vector2(1510.0, 1580.0)
+	root.add_child(origem_reconectada)
+	if not piloto.registrar_jogador_remoto_2d("peer_descartavel", origem_reconectada, {"racaId": "elfo", "sexo": "masculino"}):
+		_falhar("A reconexão do mesmo peer não substituiu a origem anterior.")
+		return
+	if piloto.obter_quantidade_jogadores_remotos_25d() != 1:
+		_falhar("A reconexão criou mais de uma representação para o mesmo peer.")
+		return
+	origem_remota.queue_free()
+	await process_frame
+	if piloto.obter_quantidade_jogadores_remotos_25d() != 1:
+		_falhar("A limpeza da origem antiga removeu indevidamente o avatar da reconexão.")
+		return
+	origem_reconectada.queue_free()
+	await process_frame
+	await process_frame
 	origem_remota.queue_free()
 	await process_frame
 	await process_frame
