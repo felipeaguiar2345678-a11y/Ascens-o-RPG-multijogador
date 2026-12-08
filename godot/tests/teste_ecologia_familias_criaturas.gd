@@ -36,7 +36,8 @@ func _validar_familias_completas() -> void:
 		for habitat_id in ECOLOGIA.GRUPOS_POR_HABITAT:
 			if habitat_id == "qualquer":
 				continue
-			if (ECOLOGIA.GRUPOS_POR_HABITAT[habitat_id] as Array).has(grupo):
+			var grupos_habitat: Array = ECOLOGIA.GRUPOS_POR_HABITAT[habitat_id]
+			if grupos_habitat.has(grupo):
 				aparece_em_habitat = true
 				break
 		if not aparece_em_habitat:
