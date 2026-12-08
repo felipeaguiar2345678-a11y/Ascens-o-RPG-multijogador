@@ -20,10 +20,12 @@ func _executar() -> void:
 	if not bool(leitura.get("ok", false)):
 		_falhar("O snapshot 3D válido não foi decodificado.")
 		return
-	if (leitura.get("posicao", Vector3.ZERO) as Vector3).distance_to(posicao_original) > 0.0001:
+	var posicao_lida: Vector3 = leitura.get("posicao", Vector3.ZERO)
+	if posicao_lida.distance_to(posicao_original) > 0.0001:
 		_falhar("O round-trip 3D alterou uma das três coordenadas.")
 		return
-	if (leitura.get("velocidade", Vector3.ZERO) as Vector3).distance_to(velocidade_original) > 0.0001:
+	var velocidade_lida: Vector3 = leitura.get("velocidade", Vector3.ZERO)
+	if velocidade_lida.distance_to(velocidade_original) > 0.0001:
 		_falhar("O round-trip 3D alterou a velocidade.")
 		return
 	if bool(leitura.get("migrado", true)):
@@ -49,7 +51,8 @@ func _executar() -> void:
 		return
 
 	var legado_sem_amostra := CONTRATO.decodificar_posicao(legado)
-	if not bool(legado_sem_amostra.get("ok", false)) or (legado_sem_amostra.get("posicao") as Vector3).y != 0.0:
+	var posicao_legada_sem_altura: Vector3 = legado_sem_amostra.get("posicao", Vector3.ZERO)
+	if not bool(legado_sem_amostra.get("ok", false)) or posicao_legada_sem_altura.y != 0.0:
 		_falhar("O fallback legado sem amostra de terreno não é determinístico.")
 		return
 
