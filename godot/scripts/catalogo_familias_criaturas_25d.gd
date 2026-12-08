@@ -357,6 +357,97 @@ const FAMILIAS := {
 		"paleta": ["cera", "quitina", "resina", "bioluminescencia"]
 	}
 
+	,"reptiliano": {
+		"nome": "Réptil ancestral",
+		"plano_corporal": "quadrupede_escamado_com_centro_de_massa_baixo",
+		"locomocao": ["rastejar", "correr_em_burst", "nadar", "aquecer"],
+		"apendices": ["cauda_musculosa", "escamas", "crista_dorsal", "garras"],
+		"rig": "reptiliano_quadrupede",
+		"escala": 1.2,
+		"paleta": ["escamas", "placas", "pigmento", "queratina"]
+	},
+	"mamiferoide": {
+		"nome": "Mamífero monstruoso",
+		"plano_corporal": "mamifero_com_massa_muscular_e_articulacoes_flexiveis",
+		"locomocao": ["quadrupede", "bipede", "salto", "escalada"],
+		"apendices": ["pelagem", "presas", "garras", "cauda"],
+		"rig": "mamifero_flexivel",
+		"escala": 1.15,
+		"paleta": ["pelagem", "pele", "chifres", "olhos"]
+	},
+	"sanguineo": {
+		"nome": "Entidade sanguínea",
+		"plano_corporal": "massa_hematica_coesa_com_estrutura_interna_variavel",
+		"locomocao": ["fluir", "coagular", "fragmentar", "recompor"],
+		"apendices": ["laminas_coaguladas", "tentaculos", "nucleo_pulsante"],
+		"rig": "fluido_coeso_procedural",
+		"escala": 1.1,
+		"paleta": ["hemoglobina", "coagulo", "brilho", "fluido"]
+	},
+	"onirico": {
+		"nome": "Entidade onírica",
+		"plano_corporal": "anatomia_de_sonho_com_proporcoes_instaveis",
+		"locomocao": ["flutuar", "dobrar_corpo", "surgir", "desvanecer"],
+		"apendices": ["membros_desproporcionais", "mascaras", "fitas_de_nevoa"],
+		"rig": "onirico_deformavel",
+		"escala": 1.3,
+		"paleta": ["nevoa", "prisma", "poeira_luminosa", "sombra"]
+	},
+	"metamorfico": {
+		"nome": "Metamórfico",
+		"plano_corporal": "corpo_em_estagios_de_transformacao_anatomica",
+		"locomocao": ["locomocao_larval", "encasular", "romper_casulo", "adaptar"],
+		"apendices": ["casulo", "membros_emergentes", "placas_em_formacao"],
+		"rig": "metamorfose_multifase",
+		"escala": 1.0,
+		"paleta": ["quitina", "tecido_novo", "secrecao", "pigmento"]
+	},
+	"aquatico": {
+		"nome": "Aquático nadador",
+		"plano_corporal": "corpo_hidrodinamico_com_eixo_de_nado",
+		"locomocao": ["nado_continuo", "jato_curto", "mergulho", "salto_dagua"],
+		"apendices": ["nadadeiras", "barbatanas", "guelras", "cauda_propulsora"],
+		"rig": "aquatico_hidrodinamico",
+		"escala": 1.4,
+		"paleta": ["escamas", "pele_umida", "muco", "bioluminescencia"]
+	},
+	"coralino": {
+		"nome": "Coralino colonial",
+		"plano_corporal": "colonia_de_polipos_com_esqueleto_calcario",
+		"locomocao": ["expandir_colonia", "recolher_polipos", "brotar", "liberar_nuvem"],
+		"apendices": ["polipos", "ramos_calcarios", "filamentos", "celulas"],
+		"rig": "colonia_coralina",
+		"escala": 1.7,
+		"paleta": ["calcario", "coral", "anemona", "bioluminescencia"]
+	},
+	"maquina": {
+		"nome": "Máquina autônoma",
+		"plano_corporal": "chassi_articulado_com_modulos_mecanicos_substituiveis",
+		"locomocao": ["esteiras", "pernas_mecanicas", "rodas", "propulsores"],
+		"apendices": ["ferramentas", "canhoes_fantasticos", "sensores", "bracos_modulares"],
+		"rig": "maquina_modular",
+		"escala": 1.3,
+		"paleta": ["metal", "ceramica", "luzes", "desgaste"]
+	},
+	"ossuario": {
+		"nome": "Ossuário",
+		"plano_corporal": "esqueleto_agregado_com_ossos_de_multiplas_especies",
+		"locomocao": ["montar_esqueleto", "desarticular", "rolar", "recompor"],
+		"apendices": ["ossos_suspensos", "costelas", "cranios", "vertebras"],
+		"rig": "ossuario_modular",
+		"escala": 1.6,
+		"paleta": ["osso", "marfim", "poeira", "energia_necrotica"]
+	},
+	"predador_planador": {
+		"nome": "Predador planador",
+		"plano_corporal": "corpo_arboricola_com_membranas_de_planagem",
+		"locomocao": ["escalar", "planar", "mergulhar", "agarrar"],
+		"apendices": ["membranas_laterais", "garras_curvas", "cauda_direcional"],
+		"rig": "planador_membranoso",
+		"escala": 1.05,
+		"paleta": ["pele", "membrana", "pelagem", "camuflagem"]
+	}
+
 }
 
 const PALAVRAS_CHAVE := {
@@ -396,7 +487,17 @@ const PALAVRAS_CHAVE := {
 	"construto_arcano": "construto_arcano", "golem_runico": "construto_arcano",
 	"relicario": "relicario_vivo", "santuario_vivo": "relicario_vivo",
 	"mecanico_organico": "mecanico_organico", "bio mecanico": "mecanico_organico",
-	"colmeia": "colmeia", "rainha_da_colonia": "colmeia"
+	"colmeia": "colmeia", "rainha_da_colonia": "colmeia",
+	"reptil": "reptiliano", "lagarto": "reptiliano", "crocodilo": "reptiliano",
+	"mamifero": "mamiferoide", "urso": "mamiferoide", "felino": "mamiferoide",
+	"sanguineo": "sanguineo", "sangue_vivo": "sanguineo",
+	"onirico": "onirico", "pesadelo": "onirico",
+	"metamorfico": "metamorfico", "casulo": "metamorfico", "larva": "metamorfico",
+	"aquatico": "aquatico", "nadador": "aquatico", "tubarao": "aquatico",
+	"coralino": "coralino", "coral": "coralino",
+	"maquina": "maquina", "automato": "maquina", "robo": "maquina",
+	"ossuario": "ossuario", "esqueleto_agregado": "ossuario",
+	"planador": "predador_planador", "morcego_planador": "predador_planador"
 }
 
 
