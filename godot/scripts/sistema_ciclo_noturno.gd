@@ -6,6 +6,7 @@ const MULTIPLICADOR_ATRIBUTOS_NOTURNOS := 1.5
 const MULTIPLICADOR_XP_NOTURNO := 1.5
 const MULTIPLICADOR_CHANCE_DROP_NOTURNO := 1.5
 const MULTIPLICADOR_QUANTIDADE_DROP_NOTURNO := 1.25
+const SISTEMA_ECOLOGIA_LUNAR = preload("res://scripts/sistema_ecologia_lunar.gd")
 
 ## Relógio acelerado compartilhado: ciclo completo de 3h30 (2h de dia + 1h30 noturna).
 const DURACAO_DIA_SEGUNDOS := 7200
@@ -43,6 +44,7 @@ static func criar_contexto_por_tempo_unix(segundos_unix: int, semente_mundo: int
 		"noturno":esta_no_periodo_noturno(periodo),
 		"faseLunar":fase_lunar_por_dia(dia_mundo),
 		"eventoCeleste":evento,
+		"ecologiaLunar":SISTEMA_ECOLOGIA_LUNAR.criar_contexto_lunar(periodo, evento, dia_mundo),
 		"segundoNoCiclo":segundo_no_ciclo,
 		"minutoNoCiclo":minuto_no_ciclo,
 		"duracaoCicloSegundos":DURACAO_CICLO_SEGUNDOS
@@ -62,7 +64,7 @@ static func periodo_por_hora(hora: int) -> String:
 static func esta_no_periodo_noturno(periodo: String) -> bool:
 	return ["crepusculo", "noite", "madrugada"].has(periodo)
 
-static func criatura_disponivel(criatura: Dictionary, periodo: String) -> bool:
+static func criatura_disponivel(criatura: Dictionary, periodo: String, contexto_celeste: Dictionary = {}) -> bool:
 	if periodo == "indefinido" or periodo.is_empty():
 		return false
 	var atividade := str(criatura.get("periodoAtividade", criatura.get("atividade", "qualquer"))).to_lower()
@@ -74,6 +76,8 @@ static func criatura_disponivel(criatura: Dictionary, periodo: String) -> bool:
 	if atividade in ["diurna", "dia"] and esta_no_periodo_noturno(periodo):
 		return false
 	if atividade in ["crepuscular", "crepusculo"] and not ["crepusculo", "madrugada"].has(periodo):
+		return false
+	if not SISTEMA_ECOLOGIA_LUNAR.criatura_disponivel_no_evento(criatura, periodo, contexto_celeste):
 		return false
 	return true
 
