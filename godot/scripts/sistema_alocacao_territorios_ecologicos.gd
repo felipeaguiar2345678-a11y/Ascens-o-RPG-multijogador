@@ -28,17 +28,25 @@ static func alocar_territorios(repositorio_criaturas: Object, repositorio_grupos
 			ocupados.append(territorio_existente.duplicate(true))
 	var atribuidos := 0
 	var sem_espaco: Array = []
+	var pendentes_limite: Array = []
+	var sem_configuracao_populacional: Array = []
+	var com_territorio := 0
+	var elegiveis := 0
 	for especie in especies:
-		if atribuidos >= limite_novos:
-			break
 		var especie_id := str(especie.get("id", "")).strip_edges()
 		if especie_id.is_empty():
 			continue
 		var ecologia: Dictionary = especie.get("ecologia", {})
 		if not ecologia.get("territorio", {}).is_empty():
+			com_territorio += 1
 			continue
 		var populacao = ecologia.get("populacao", null)
 		if not SISTEMA_POPULACAO.validar_configuracao(populacao):
+			sem_configuracao_populacional.append(especie_id)
+			continue
+		elegiveis += 1
+		if atribuidos >= limite_novos:
+			pendentes_limite.append(especie_id)
 			continue
 		var territorio := _encontrar_territorio(especie, ocupados)
 		if territorio.is_empty():
@@ -51,7 +59,17 @@ static func alocar_territorios(repositorio_criaturas: Object, repositorio_grupos
 		if not criatura_atualizada.is_empty():
 			ocupados.append(territorio.duplicate(true))
 			atribuidos += 1
-	return {"ok":true,"atribuídos":atribuidos,"semEspaco":sem_espaco,"territoriosReservados":ocupados.size()}
+	return {
+		"ok":sem_espaco.is_empty() and sem_configuracao_populacional.is_empty(),
+		"atribuídos":atribuidos,
+		"comTerritorio":com_territorio + atribuidos,
+		"catalogadas":especies.size(),
+		"elegiveisSemTerritorio":elegiveis - atribuidos - sem_espaco.size() - pendentes_limite.size(),
+		"semEspaco":sem_espaco,
+		"pendentesLimite":pendentes_limite,
+		"semConfiguracaoPopulacional":sem_configuracao_populacional,
+		"territoriosReservados":ocupados.size()
+	}
 
 static func validar_candidato(especie: Dictionary, centro: Vector2, raio: float = RAIO_TERRITORIO) -> bool:
 	if not is_finite(centro.x) or not is_finite(centro.y) or raio < 20.0 or raio > 180.0:
