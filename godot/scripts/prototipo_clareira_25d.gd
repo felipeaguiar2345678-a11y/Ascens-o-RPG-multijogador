@@ -267,6 +267,13 @@ func _criar_particulas_ambiente() -> void:
 func _process(delta: float) -> void:
 	_tempo_vento += delta
 	_atualizar_vento_arvores()
+	# Se a origem de um jogador remoto desaparecer sem evento explícito de saída,
+	# descarte também o avatar e o SubViewport para não acumular recursos.
+	for id_remoto in _jogadores_remotos_25d.keys():
+		var registro_remoto: Dictionary = _jogadores_remotos_25d[id_remoto]
+		var origem_remota := registro_remoto.get("origem") as Node2D
+		if not is_instance_valid(origem_remota):
+			remover_jogador_remoto_2d(str(id_remoto))
 	# Mantém o visual 3D acompanhando o ator autoritativo mesmo quando a
 	# movimentação ocorre em outro subsistema (rede, knockback ou teleporte).
 	if is_instance_valid(_ator_jogador_2d_externo) and is_instance_valid(_ponte_atores_25d):
