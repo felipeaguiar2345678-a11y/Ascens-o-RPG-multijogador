@@ -164,6 +164,9 @@ func _validar_perfis_de_arena() -> void:
 		if not bool(telegrago.get("preparando", false)) or str(telegrago.get("perfilArenaLunar", {}).get("id", "")) != str(arena.id):
 			_falhar("O aviso de combate não transportou o perfil de arena: " + str(evento_id))
 			return
+		if int(telegrago.get("turnosCarga", 0)) < (3 if evento_id == "eclipse" else 2) or int(telegrago.get("resistenciaQuebra", 0)) <= 0:
+			_falhar("O telegráfico do chefe não transportou a duração e a resistência da barra: " + str(evento_id))
+			return
 
 
 func _validar_barra_de_quebra() -> void:
