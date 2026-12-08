@@ -110,16 +110,16 @@ func _executar() -> void:
 
 	# A camada oculta mantém peers pendentes até o piloto ser ativado.
 	# Se a origem desaparecer nesse intervalo, a referência também deve sair.
-	var camada := APRESENTACAO_SCRIPT.new() as CanvasLayer
+	var camada: Node = APRESENTACAO_SCRIPT.new()
 	root.add_child(camada)
 	await process_frame
 	var origem_pendente := Node2D.new()
 	origem_pendente.name = "OrigemPendente"
 	root.add_child(origem_pendente)
-	if not camada.registrar_jogador_remoto_2d("pending_peer", origem_pendente, {"racaId": "humano"}):
+	if not bool(camada.call("registrar_jogador_remoto_2d", "pending_peer", origem_pendente, {"racaId": "humano"})):
 		_falhar("A apresentação oculta recusou registrar um jogador pendente válido.")
 		return
-	if not camada.atualizar_perfil_jogador_remoto_2d(" pending_peer ", {"racaId": "anao"}):
+	if not bool(camada.call("atualizar_perfil_jogador_remoto_2d", " pending_peer ", {"racaId": "anao"})):
 		_falhar("A apresentação oculta não normalizou o ID ao atualizar o perfil pendente.")
 		return
 	origem_pendente.queue_free()
