@@ -6616,6 +6616,11 @@ func tentar_iniciar_encontro_servidor(
 	)
 	if criatura.is_empty():
 		return false
+	if bool(criatura.get("chefeMundial", false)):
+		var chefe_id := str(criatura.get("estadoChefeGlobalId", criatura.get("id", "")))
+		var estado_chefe: Dictionary = _estado_descobertas_lunares.get("chefes", {}).get(chefe_id, {})
+		if str(estado_chefe.get("estado", "")) != "vivo" and not await atualizar_chefe_lunar_global(chefe_id, "vivo", peer_id):
+			return false
 	if not iniciar_combate_servidor(peer_id, criatura):
 		return false
 	_ultimo_encontro_ms[peer_id] = agora_ms
