@@ -250,6 +250,14 @@ func _executar() -> void:
 	if not is_instance_valid(proxy_estado):
 		_falhar("O proxy visual da criatura não foi criado.")
 		return
+	if not bool(proxy_estado.get("_estado_visual_controlado_externamente")):
+		_falhar("O proxy não foi colocado em modo de apresentação controlada pela origem.")
+		return
+	proxy_estado.set("_tempo_quebra_visual", 0.7)
+	proxy_estado.call("_process", 0.2)
+	if absf(float(proxy_estado.get("_tempo_quebra_visual")) - 0.7) > 0.001:
+		_falhar("O proxy avançou localmente um temporizador que pertence à origem autoritativa.")
+		return
 	# A ponte deve transportar apenas propriedades de apresentação. Atributos
 	# de combate, progressão e decisões da IA permanecem no ator autoritativo.
 	var propriedades_visuais_proxy: Array = registro_estado.get("propriedades_visuais", [])
@@ -263,6 +271,9 @@ func _executar() -> void:
 			return
 	criatura_estado.set("estado_anatomico_partes", {"pata_dianteira": "fraturada", "cauda": "ausente"})
 	criatura_estado.set("_tipo_reacao_anatomica", "desequilibrio")
+	criatura_estado.set("_tempo_quebra_visual", 0.8)
+	criatura_estado.set("_duracao_quebra_visual", 1.0)
+	criatura_estado.set("_direcao_quebra_visual", -1.0)
 	criatura_estado.set("_velocidade_visual", Vector2(72.0, 18.0))
 	criatura_estado.set("_tem_alvo_posicao_visual", true)
 	criatura_estado.set("_alvo_posicao_visual", Vector2(1600.0, 1620.0))
@@ -277,6 +288,12 @@ func _executar() -> void:
 		return
 	if str(proxy_estado.get("_tipo_reacao_anatomica")) != "desequilibrio":
 		_falhar("A sincronização periódica não copiou o tipo de reação anatômica.")
+		return
+	if float(proxy_estado.get("_tempo_quebra_visual")) <= 0.0 or absf(float(proxy_estado.get("_tempo_quebra_visual")) - float(criatura_estado.get("_tempo_quebra_visual"))) > 0.14:
+		_falhar("O temporizador de queda não acompanhou a origem sem avançar em dobro no proxy.")
+		return
+	if float(proxy_estado.get("_duracao_quebra_visual")) != 1.0 or float(proxy_estado.get("_direcao_quebra_visual")) != -1.0:
+		_falhar("Os parâmetros de duração e direção da queda não foram sincronizados.")
 		return
 	if proxy_estado.get("_velocidade_visual") != Vector2(72.0, 18.0) or not bool(proxy_estado.get("_tem_alvo_posicao_visual")):
 		_falhar("A sincronização periódica não copiou os vetores de locomoção e alvo visual.")
