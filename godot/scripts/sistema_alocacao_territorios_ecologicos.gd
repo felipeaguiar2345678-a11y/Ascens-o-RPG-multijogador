@@ -89,6 +89,76 @@ static func alocar_territorios(repositorio_criaturas: Object, repositorio_grupos
 		"territoriosReservados":ocupados.size()
 	}
 
+## Auditoria de ponta a ponta: catálogo -> território válido -> grupo persistido -> indivíduos vivos.
+## Espécies sem população configurada são explicitadas, nunca contadas como cobertas.
+static func auditar_cobertura(repositorio_criaturas: Object, repositorio_grupos: Object) -> Dictionary:
+	if repositorio_criaturas == null or repositorio_grupos == null:
+		return {"ok":false,"completo":false,"erro":"Dependências da auditoria indisponíveis."}
+	var especies: Array = repositorio_criaturas.listar_todas_as_criaturas_catalogadas()
+	var grupos: Array = repositorio_grupos.listar_todos_grupos()
+	var grupos_por_especie: Dictionary = {}
+	for grupo in grupos:
+		var especie_id := str(grupo.get("especieId", ""))
+		if especie_id.is_empty():
+			continue
+		if not grupos_por_especie.has(especie_id):
+			grupos_por_especie[especie_id] = []
+		grupos_por_especie[especie_id].append(grupo)
+	var sem_configuracao: Array = []
+	var sem_territorio: Array = []
+	var territorio_invalido: Array = []
+	var sem_grupo: Array = []
+	var sem_individuos_vivos: Array = []
+	var cobertas: Array = []
+	var total_individuos_vivos := 0
+	for especie in especies:
+		var especie_id := str(especie.get("id", ""))
+		if especie_id.is_empty():
+			continue
+		var ecologia: Dictionary = especie.get("ecologia", {})
+		var populacao: Variant = ecologia.get("populacao", null)
+		if not SISTEMA_POPULACAO.validar_configuracao(populacao):
+			sem_configuracao.append(especie_id)
+			continue
+		var territorio: Dictionary = ecologia.get("territorio", {})
+		if territorio.is_empty():
+			sem_territorio.append(especie_id)
+			continue
+		var centro_dados: Dictionary = territorio.get("centro", {})
+		var centro := Vector2(float(centro_dados.get("x", -1.0)), float(centro_dados.get("y", -1.0)))
+		if not validar_candidato(especie, centro, float(territorio.get("raio", 0.0))):
+			territorio_invalido.append(especie_id)
+			continue
+		var grupos_da_especie: Array = grupos_por_especie.get(especie_id, [])
+		if grupos_da_especie.is_empty():
+			sem_grupo.append(especie_id)
+			continue
+		var vivos_da_especie := 0
+		for grupo in grupos_da_especie:
+			for individuo in grupo.get("individuos", []):
+				if bool(individuo.get("vivo", true)):
+					vivos_da_especie += 1
+		if vivos_da_especie <= 0:
+			sem_individuos_vivos.append(especie_id)
+			continue
+		total_individuos_vivos += vivos_da_especie
+		cobertas.append(especie_id)
+	var completo := sem_configuracao.is_empty() and sem_territorio.is_empty() and territorio_invalido.is_empty() and sem_grupo.is_empty() and sem_individuos_vivos.is_empty()
+	return {
+		"ok":true,
+		"completo":completo,
+		"especiesCatalogadas":especies.size(),
+		"especiesComPopulacaoConfigurada":especies.size() - sem_configuracao.size(),
+		"especiesComGrupoPopulado":cobertas.size(),
+		"gruposPersistidos":grupos.size(),
+		"individuosVivos":total_individuos_vivos,
+		"semConfiguracaoPopulacional":sem_configuracao,
+		"semTerritorio":sem_territorio,
+		"territorioInvalido":territorio_invalido,
+		"semGrupoPersistido":sem_grupo,
+		"semIndividuosVivos":sem_individuos_vivos
+	}
+
 static func validar_candidato(especie: Dictionary, centro: Vector2, raio: float = RAIO_TERRITORIO) -> bool:
 	if not is_finite(centro.x) or not is_finite(centro.y) or not is_finite(raio) or raio < 20.0 or raio > 180.0:
 		return false
