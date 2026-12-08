@@ -18,7 +18,7 @@ var entidades: Dictionary = {}
 func _ready() -> void:
 	_criar_npc("iren_viajante", "Iren • Viajante", Vector2(1370.0, 1510.0), "npc", "viajante", Color("#9a6248"))
 	_criar_npc("guarda_aurelia", "Guarda • Aurélia", GUARDA.POSICAO_GUARDA, "objeto", "guarda", Color("#71849b"))
-	_criar_npc("aurelia_mercador", "Mercador • Aurélia", LOJA.POSICAO_MERCADOR, "estabelecimento", "comerciante", Color("#a47a45"))
+	_criar_npc("aurelia_mercado_armas", "Mercador • Mercado", LOJA.POSICAO_MERCADOR, "estabelecimento", "comerciante", Color("#a47a45"))
 	var guilda := ESTABELECIMENTOS.obter_posicao_porta_mundo_2d("aurelia_guilda")
 	if is_finite(guilda.x) and is_finite(guilda.y):
 		_criar_npc("orven_guilda", "Orven • Guilda", guilda, "npc", "guilda", Color("#786a9b"))
