@@ -1,6 +1,6 @@
 extends Node3D
-## Carregamento visual de terreno por regiões do mapa autoritativo.
-## Não cria colisões nem altera posições, navegação ou persistência do servidor.
+## Terreno 3D regional com malha, colisão física e streaming por posição espacial.
+## O método 2D permanece apenas como adaptador temporário durante a migração do servidor.
 
 const AMBIENTES = preload("res://scripts/sistema_ambientes_mundo.gd")
 const COORDENADAS = preload("res://scripts/ponte_coordenadas_25d.gd")
@@ -97,12 +97,23 @@ func _atualizar_vento_regional() -> void:
 		pivo.rotation.z = rajada * intensidade * 0.72 - ondulacao * intensidade * 0.31
 
 
-## Recebe a posição 2D autoritativa; só reconstrói ao cruzar uma região.
+## Compatibilidade temporária: converte a posição persistida antiga para o plano X/Z.
 func atualizar_regioes(posicao_mundo_2d: Vector2) -> void:
 	if not is_finite(posicao_mundo_2d.x) or not is_finite(posicao_mundo_2d.y):
 		return
 	var local := COORDENADAS.mundo_2d_para_local_3d(posicao_mundo_2d, origem_mundo_2d, pixels_por_unidade)
-	var regiao_jogador := Vector2i(floori(local.x / tamanho_regiao_3d), floori(local.z / tamanho_regiao_3d))
+	atualizar_regioes_3d(local)
+
+
+## Caminho nativo do mundo 3D: o ator fornece sua posição espacial X/Y/Z.
+## A altura Y não altera a célula horizontal; X/Z determinam o streaming.
+func atualizar_regioes_3d(posicao_local_3d: Vector3) -> void:
+	if not is_finite(posicao_local_3d.x) or not is_finite(posicao_local_3d.y) or not is_finite(posicao_local_3d.z):
+		return
+	var regiao_jogador := Vector2i(
+		floori(posicao_local_3d.x / tamanho_regiao_3d),
+		floori(posicao_local_3d.z / tamanho_regiao_3d)
+	)
 	if regiao_jogador == _ultima_regiao_jogador:
 		return
 	_ultima_regiao_jogador = regiao_jogador
@@ -119,6 +130,12 @@ func atualizar_regioes(posicao_mundo_2d: Vector2) -> void:
 			if is_instance_valid(antiga):
 				antiga.queue_free()
 			_regioes_carregadas.erase(chave)
+
+
+func obter_altura_mundo_3d(posicao_local_3d: Vector3) -> float:
+	if not is_finite(posicao_local_3d.x) or not is_finite(posicao_local_3d.z):
+		return 0.0
+	return obter_altura_local_3d(Vector2(posicao_local_3d.x, posicao_local_3d.z))
 
 
 func _criar_regiao(chave: Vector2i) -> void:
@@ -202,8 +219,7 @@ func _criar_cidade_aurelia_regiao(regiao: Node3D, chave: Vector2i) -> void:
 
 
 ## Colisão física simplificada, alinhada amostra por amostra à malha visual.
-## A camada 2 é reservada ao piso e pode ser consultada sem atingir árvores,
-## rochas ou decoração. O servidor e o movimento 2D continuam autoritativos.
+## A camada 2 é reservada ao piso; o controlador 3D pode caminhar sobre o relevo.
 func _criar_colisao_regiao(regiao: Node3D, alturas: PackedFloat32Array, passo: float) -> void:
 	var largura_mapa := subdivisoes + 1
 	if alturas.size() != largura_mapa * largura_mapa or passo <= 0.0:
