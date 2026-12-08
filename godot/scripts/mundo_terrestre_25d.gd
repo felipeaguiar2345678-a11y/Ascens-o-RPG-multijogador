@@ -3,6 +3,7 @@ extends Node3D
 ## Ainda não substitui o mundo de produção nem ativa RPCs 3D.
 
 const CENA_JOGADOR: PackedScene = preload("res://scenes/jogador_exploracao_25d.tscn")
+const SCRIPT_ATORES_REMOTOS = preload("res://scripts/gerenciador_atores_remotos_25d.gd")
 
 signal pedido_interacao_autoritativo(payload: Dictionary)
 signal snapshot_jogador_3d_pronto(snapshot: Dictionary)
@@ -14,11 +15,16 @@ signal jogador_remoto_atualizado_3d(id_jogador: int, snapshot: Dictionary)
 
 var jogador: CharacterBody3D
 var rede_multiplayer: Node
+var atores_remotos: Node3D
 
 
 func _ready() -> void:
 	# A cena também precisa funcionar isolada, sem autoloads, nos testes e prévias.
 	rede_multiplayer = get_node_or_null("/root/RedeMultiplayer")
+	atores_remotos = Node3D.new()
+	atores_remotos.name = "GerenciadorAtoresRemotos25D"
+	atores_remotos.set_script(SCRIPT_ATORES_REMOTOS)
+	add_child(atores_remotos)
 	# Carrega primeiro o piso ao redor do ponto de entrada 3D.
 	terreno.call("atualizar_regioes_3d", Vector3.ZERO)
 	var altura: float = float(terreno.call("obter_altura_mundo_3d", Vector3.ZERO))
@@ -43,6 +49,8 @@ func _ready() -> void:
 			snapshot_jogador_3d_pronto.connect(rede_multiplayer.enviar_snapshot_posicao_3d)
 		if rede_multiplayer.has_signal("jogador_atualizou_posicao_3d"):
 			rede_multiplayer.connect("jogador_atualizou_posicao_3d", _receber_snapshot_rede_3d)
+		if rede_multiplayer.has_signal("jogador_saiu_do_mundo"):
+			rede_multiplayer.connect("jogador_saiu_do_mundo", _remover_jogador_remoto)
 	interacoes.call("definir_jogador", jogador)
 	jogador.interacao_solicitada.connect(_solicitar_interacao)
 	interacoes.connect("pedido_interacao_autoritativo", _repassar_pedido_interacao)
@@ -68,7 +76,13 @@ func _receber_snapshot_rede_3d(id_jogador: int, snapshot: Dictionary) -> void:
 		if is_instance_valid(jogador):
 			jogador.call("aplicar_snapshot_espacial_3d", snapshot)
 	else:
+		atores_remotos.call("receber_snapshot", id_jogador, snapshot)
 		jogador_remoto_atualizado_3d.emit(id_jogador, snapshot.duplicate(true))
+
+
+func _remover_jogador_remoto(id_jogador: int) -> void:
+	if is_instance_valid(atores_remotos):
+		atores_remotos.call("remover_jogador", id_jogador)
 
 
 func _repassar_snapshot_jogador(snapshot: Dictionary) -> void:
