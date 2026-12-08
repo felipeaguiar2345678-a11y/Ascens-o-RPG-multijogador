@@ -343,9 +343,17 @@ func _executar() -> void:
 	criatura_estado.set("_velocidade_visual", Vector2(72.0, 18.0))
 	criatura_estado.set("_tem_alvo_posicao_visual", true)
 	criatura_estado.set("_alvo_posicao_visual", Vector2(1600.0, 1620.0))
+	# A sincronização de dados não pode sobrescrever a política de visibilidade:
+	# entidades visíveis renderizam continuamente; entidades fora da câmera ficam suspensas.
+	viewport_estado.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	piloto_transferido.call("atualizar_criatura_persistente_2d", "criatura_estado_sync")
-	if viewport_estado.render_target_update_mode != SubViewport.UPDATE_ONCE:
-		_falhar("A sincronização de estado não solicitou um novo quadro para a textura da criatura.")
+	if viewport_estado.render_target_update_mode != SubViewport.UPDATE_ALWAYS:
+		_falhar("A sincronização interrompeu a renderização contínua da criatura visível.")
+		return
+	viewport_estado.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	piloto_transferido.call("atualizar_criatura_persistente_2d", "criatura_estado_sync")
+	if viewport_estado.render_target_update_mode != SubViewport.UPDATE_DISABLED:
+		_falhar("A sincronização reativou a renderização de uma criatura fora da câmera.")
 		return
 	if proxy_estado.get("_velocidade_visual") != Vector2(72.0, 18.0) or not bool(proxy_estado.get("_tem_alvo_posicao_visual")) or proxy_estado.get("_alvo_posicao_visual") != Vector2(1600.0, 1620.0):
 		_falhar("A sincronização visual não copiou os vetores de locomoção e alvo.")
