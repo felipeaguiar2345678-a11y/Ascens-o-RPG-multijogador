@@ -86,7 +86,7 @@ func _normalizar_instancias_equipadas(uid: String, perfil: Dictionary) -> void:
 		if item_id.is_empty() or instancia_id.is_empty():
 			continue
 		if not historico.has(instancia_id):
-			var legado := perfil.get("durabilidadeEquipamentos", {}).get(slot, {})
+			var legado: Variant = perfil.get("durabilidadeEquipamentos", {}).get(slot, {})
 			var durabilidade := int(legado.get("atual", 100)) if legado is Dictionary and str(legado.get("itemId", "")) == item_id else 100
 			historico[instancia_id] = {"instanciaId":instancia_id,"itemId":item_id,"atual":clampi(durabilidade, 0, 100),"maxima":100}
 		var registro: Dictionary = historico[instancia_id].duplicate(true)
