@@ -185,6 +185,11 @@ static func obter_pivo_empunhadura(id: String) -> Vector2:
 	var categoria := str(arma.get("categoria", "arma"))
 	return PIVOS_POR_CATEGORIA.get(categoria, Vector2(0.5, 0.5))
 
+func definir_durabilidade(atual: int, maxima: int = 100) -> void:
+	durabilidade_maxima = clampi(maxima, 1, 100)
+	durabilidade_atual = clampi(atual, 0, durabilidade_maxima)
+	_aplicar_acabamento_one_piece()
+
 func possui_arte_equipada(id: String) -> bool:
 	var chave := id.strip_edges().to_lower()
 	var dados: Dictionary = CATALOGO_VISUAL.get(chave, {})
@@ -213,10 +218,7 @@ func _aplicar_acabamento_one_piece() -> void:
 	if not is_instance_valid(sprite_arma):
 		return
 	var perfil := IdentidadeOnePiece.obter_perfil(arma_id)
-	if perfil.is_empty():
-		sprite_arma.material = null
-		return
-	var cor := Color(str(perfil.get("cor", "#d8e4ee")))
+	var cor := Color(str(perfil.get("cor", "#d8e4ee"))) if not perfil.is_empty() else Color("#d8e4ee")
 	var material := ShaderMaterial.new()
 	material.shader = load("res://shaders/acabamento_arma_one_piece.gdshader") as Shader
 	material.set_shader_parameter("cor_assinatura", cor)
@@ -232,9 +234,13 @@ func _aplicar_acabamento_one_piece() -> void:
 		"suprema":
 			nivel_raridade = 4
 	var teto_visual := 0.44 if nivel_raridade == 0 else 0.58 if nivel_raridade == 1 else 0.72 if nivel_raridade == 2 else 0.92 if nivel_raridade == 3 else 1.0
-	material.set_shader_parameter("intensidade", clampf(float(perfil.get("intensidade", 0.4)), 0.14, teto_visual))
+	var intensidade_base := clampf(float(perfil.get("intensidade", 0.4)), 0.14, teto_visual) if not perfil.is_empty() else 0.0
+	material.set_shader_parameter("intensidade", intensidade_base)
 	material.set_shader_parameter("raridade_especial", bool(perfil.get("especial", false)))
 	material.set_shader_parameter("nivel_raridade", float(nivel_raridade))
+	var desgaste := 1.0 - float(durabilidade_atual) / float(maxi(1, durabilidade_maxima))
+	material.set_shader_parameter("desgaste", clampf(desgaste, 0.0, 1.0))
+	material.set_shader_parameter("sujeira", clampf(desgaste * 0.85, 0.0, 1.0))
 	sprite_arma.material = material
 
 ## A arma acompanha a mão dominante na arena. O pivô normalizado de cada arte
