@@ -235,7 +235,6 @@ static func calcular_penalidades(equipamentos: Dictionary, atributos: Dictionary
 		var item := obter(str(equipamentos.get(slot, "")))
 		if item.is_empty():
 			continue
-		var estado_durabilidade := Durabilidade.obter_estado(durabilidades, slot, str(equipamentos.get(slot, "")))
 		var fator_defesa := Durabilidade.multiplicador_defesa(durabilidades, slot, str(equipamentos.get(slot, "")))
 		defesa += int(floor(float(item.get("defesa", 0)) * fator_defesa))
 		peso += int(item.get("peso", 0))
