@@ -169,6 +169,17 @@ func _executar() -> void:
 	criatura.set("estado_anatomico_partes", {"pata_dianteira_esquerda": "ferida"})
 	criatura.set("_estado_voo_visual", "solo")
 	criatura.set("_velocidade_visual", Vector2(32.0, -14.0))
+	criatura.set("_tempo_reacao_anatomica", 0.61)
+	criatura.set("_tipo_reacao_anatomica", "desequilibrio")
+	criatura.set("_tempo_ataque_autonomo", 0.37)
+	criatura.set("_parte_preparacao_ataque", "cauda")
+	criatura.set("_evento_preparacao_ataque", "ataque-teste-01")
+	criatura.set("_tempo_impacto_especial", 0.29)
+	criatura.set("_parte_impacto_especial", "cabeca")
+	criatura.set("_animacao_impacto_especial", "mordida_pesada")
+	criatura.set("_marcas_pisadas_visuais", [{"tempo": 0.8, "forma": "pata"}])
+	criatura.set("_distancia_passo_visual", 12.5)
+	criatura.set("_indice_pata_passo_visual", 2)
 	if not piloto.atualizar_criatura_persistente_2d("teste-lobo"):
 		_falhar("A atualização visual da criatura persistente falhou.")
 		return
@@ -183,6 +194,19 @@ func _executar() -> void:
 		return
 	if proxy_criatura.get("_velocidade_visual") != Vector2(32.0, -14.0):
 		_falhar("A representação 2.5D perdeu o vetor de movimento visual da criatura.")
+		return
+	if not is_equal_approx(float(proxy_criatura.get("_tempo_reacao_anatomica")), 0.61) or str(proxy_criatura.get("_tipo_reacao_anatomica")) != "desequilibrio":
+		_falhar("A representação 2.5D perdeu a reação visual causada por dano anatômico.")
+		return
+	if not is_equal_approx(float(proxy_criatura.get("_tempo_ataque_autonomo")), 0.37) or str(proxy_criatura.get("_parte_preparacao_ataque")) != "cauda" or str(proxy_criatura.get("_evento_preparacao_ataque")) != "ataque-teste-01":
+		_falhar("A representação 2.5D perdeu a preparação telegráfica do ataque.")
+		return
+	if not is_equal_approx(float(proxy_criatura.get("_tempo_impacto_especial")), 0.29) or str(proxy_criatura.get("_parte_impacto_especial")) != "cabeca" or str(proxy_criatura.get("_animacao_impacto_especial")) != "mordida_pesada":
+		_falhar("A representação 2.5D perdeu a animação corporal do impacto especial.")
+		return
+	var marcas_pisadas: Array = proxy_criatura.get("_marcas_pisadas_visuais")
+	if marcas_pisadas.size() != 1 or str(marcas_pisadas[0].get("forma", "")) != "pata" or not is_equal_approx(float(proxy_criatura.get("_distancia_passo_visual")), 12.5) or int(proxy_criatura.get("_indice_pata_passo_visual")) != 2:
+		_falhar("A representação 2.5D perdeu os rastros e o ciclo de passos da criatura.")
 		return
 	var remotos: Dictionary = piloto.get("_jogadores_remotos_25d")
 	var registro_remoto: Dictionary = remotos.get("42", {})
