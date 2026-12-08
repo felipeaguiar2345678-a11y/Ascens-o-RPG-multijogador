@@ -310,6 +310,19 @@ func _executar() -> void:
 	if absf(float(cabelo_trancas[2])) >= absf(float(cabelo_impacto[2])):
 		_falhar("As tranças não têm balanço amortecido próprio.")
 		return
+	var cabelo_sem_golpe: Array = PALCO_COMBATE.obter_angulos_mecha_batalha(1.0, 0.0, "fisico", "", 0, false, 99.0, "espada")
+	var cabelo_em_golpe: Array = PALCO_COMBATE.obter_angulos_mecha_batalha(1.0, 0.0, "fisico", "", 0, false, 0.19, "espada")
+	if cabelo_sem_golpe == cabelo_em_golpe:
+		_falhar("O cabelo não absorve a aceleração e o arrasto do golpe.")
+		return
+	var capa_repouso: Dictionary = PALCO_COMBATE.obter_movimento_capa_batalha(1.0, 99.0, "espada")
+	var capa_golpe: Dictionary = PALCO_COMBATE.obter_movimento_capa_batalha(1.0, 0.19, "espada")
+	if is_equal_approx(float(capa_repouso.get("deslocamento", 0.0)), float(capa_golpe.get("deslocamento", 0.0))):
+		_falhar("A capa não acompanha a aceleração do golpe.")
+		return
+	if float(capa_golpe.get("arrasto", 0.0)) <= 0.0:
+		_falhar("A capa não recebe inércia residual no contato da arma.")
+		return
 
 	# A lâmina deve descrever um arco com atraso de massa, e não apenas
 	# girar de forma uniforme junto do braço.
