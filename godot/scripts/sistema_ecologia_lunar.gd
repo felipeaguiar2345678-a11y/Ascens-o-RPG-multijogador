@@ -136,7 +136,7 @@ static func listar_criaturas_lunares(ecossistema_id: String, bioma: String, cont
     if not partes_visuais.has(parte): partes_visuais.append(parte)
     tabela_drops.append({"itemId":"drop_"+str(d[0])+"_"+str(indice),"nome":str(material.nome),"categoria":"material","familiaMaterialId":str(material.familia),"parteCorporal":parte,"raridade":str(d[5]),"chance":[0.58,0.42,0.30][indice],"quantidadeMinima":1,"quantidadeMaxima":1})
    tabela_drops.append({"itemId":str(d[13]),"nome":str(d[13]).replace("_"," ").capitalize(),"categoria":"material","familiaMaterialId":"essencia_arcana","parteCorporal":"nucleo","raridade":str(d[5]),"chance":0.12,"quantidadeMinima":1,"quantidadeMaxima":1})
-   resultado.append({
+   var ficha_lunar := {
     "id":str(d[0]),"nome":str(d[1]),"descricao":"Espécie exclusiva de "+id_evento.replace("_"," ")+". Só deixa seu esconderijo durante este fenômeno celeste.",
     "ecossistemaId":ecossistema_id,"bioma":bioma,"habitat":_habitat_por_bioma(bioma),"perigo":int(perfil.perigo),
     "rank":str(d[4]),"raridade":str(d[5]),"familiaVisualId":str(d[2]),"elemento":str(d[3]),
@@ -146,7 +146,8 @@ static func listar_criaturas_lunares(ecossistema_id: String, bioma: String, cont
     "anatomia":{"partesCorporais":partes_visuais,"rig":str(d[2])},
     "tabelaDrops":tabela_drops,"habilidades":d[12].duplicate(true),"recompensaLunarExclusiva":str(d[13]),
     "chanceAparicaoPercentual":float(perfil.multiplicador)*100.0
-   })
+   }
+   resultado.append(aplicar_mecanica_lunar(ficha_lunar))
  return resultado
 
 static func validar_catalogo_lunar(criatura: Dictionary) -> bool:
