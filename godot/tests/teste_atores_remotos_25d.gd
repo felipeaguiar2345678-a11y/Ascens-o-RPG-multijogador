@@ -42,7 +42,7 @@ func _executar() -> void:
 	if not ator.has_meta("visual_provisorio"):
 		_falhar("A apresentação temporária não foi identificada como provisória.")
 		return
-	gerenciador.call("remover_jogador", 42)
+	if not bool(gerenciador.call("aplicar_perfil_visual", 42, {"nome":"Nome Atualizado","nivel":13})):\n\t\t_falhar("A atualização do perfil visual foi rejeitada.")\n\t\treturn\n\tif str(ator.get_node("Identificacao").text) != "Nome Atualizado":\n\t\t_falhar("A etiqueta não refletiu a atualização do nome.")\n\t\treturn\n\tgerenciador.call("remover_jogador", 42)
 	if int(gerenciador.call("obter_quantidade_atores")) != 0:
 		_falhar("O ator desconectado permaneceu no mundo.")
 		return
