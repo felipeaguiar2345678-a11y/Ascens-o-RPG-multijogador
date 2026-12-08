@@ -21,14 +21,15 @@ func _executar() -> void:
 	if jogador == null or terreno == null:
 		_falhar("A cena não iniciou o ator 3D e o gerenciador de terreno.")
 		return
-	if terreno.get("atualizar_regioes_3d") == null:
+	if not terreno.has_method("atualizar_regioes_3d"):
 		_falhar("O terreno não expõe streaming nativo por Vector3.")
 		return
 	if int(terreno.call("obter_quantidade_regioes_carregadas")) != 9:
 		_falhar("O primeiro carregamento não criou as nove regiões ao redor do ator.")
 		return
-	for chave in terreno.get("_regioes_carregadas").keys():
-		var regiao: Node3D = terreno.get("_regioes_carregadas")[chave]
+	var regioes_carregadas: Dictionary = terreno.get("_regioes_carregadas")
+	for chave in regioes_carregadas.keys():
+		var regiao: Node3D = regioes_carregadas[chave]
 		if regiao.get_node_or_null("ColisaoTerreno25D") == null:
 			_falhar("Uma região carregada não possui colisão física.")
 			return
@@ -39,7 +40,8 @@ func _executar() -> void:
 		_falhar("A câmera 3D não foi ativada.")
 		return
 	terreno.call("atualizar_regioes_3d", Vector3(24.1, 0.0, 0.0))
-	if terreno.get("_ultima_regiao_jogador") != Vector2i(1, 0):
+	var ultima_regiao: Vector2i = terreno.get("_ultima_regiao_jogador")
+	if ultima_regiao != Vector2i(1, 0):
 		_falhar("O streaming não acompanhou o ator ao cruzar uma fronteira 3D.")
 		return
 	if int(terreno.call("obter_quantidade_regioes_carregadas")) != 9:
