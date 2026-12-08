@@ -169,6 +169,9 @@ func _executar() -> void:
 	if cabelo_impacto.size() != 3 or cabelo_neutro == cabelo_impacto:
 		_falhar("As mechas da arena não têm movimento segmentado ou resposta ao impacto.")
 		return
+	if is_equal_approx(float(cabelo_impacto[0]), float(cabelo_impacto[1])) or is_equal_approx(float(cabelo_impacto[1]), float(cabelo_impacto[2])):
+		_falhar("Raiz, meio e ponta da mecha receberam o mesmo ângulo; a inércia segmentada se perdeu.")
+		return
 	if absf(float(cabelo_critico[2])) <= absf(float(cabelo_impacto[2])):
 		_falhar("O cabelo não reage com mais força a um golpe crítico.")
 		return
