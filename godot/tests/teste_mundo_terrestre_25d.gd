@@ -42,6 +42,21 @@ func _executar() -> void:
 	if not jogador.has_method("definir_posicao_autoritativa_3d") or not jogador.has_method("criar_snapshot_espacial_3d") or not jogador.has_method("aplicar_snapshot_espacial_3d"):
 		_falhar("O controlador não oferece a API espacial nativa para sincronização 3D.")
 		return
+if not jogador.has_method("configurar_por_perfil") or not jogador.has_method("definir_camera_movimento"):
+		_falhar("O personagem 3D não integra atributos do perfil e direção relativa à câmera.")
+		return
+	if not jogador.has_signal("interacao_solicitada") or mundo.get_node_or_null("GerenciadorInteracoes3D") == null:
+		_falhar("A cena não conectou o personagem ao gerenciador espacial de interações.")
+		return
+	if not mundo.has_signal("snapshot_jogador_3d_pronto") or not mundo.has_signal("jogador_remoto_atualizado_3d"):
+		_falhar("O mundo não publica os canais de snapshots multiplayer 3D.")
+		return
+	if not RedeMultiplayer.has_method("enviar_snapshot_posicao_3d") or not RedeMultiplayer.has_signal("jogador_atualizou_posicao_3d"):
+		_falhar("A camada multiplayer não expõe o novo canal espacial sem remover o RPC legado.")
+		return
+	if not RedeMultiplayer.has_method("enviar_posicao_jogador"):
+		_falhar("A compatibilidade com o movimento legado foi removida antes da migração completa.")
+		return
 	var posicao_teste := Vector3(3.25, 2.75, -4.5)
 	if not bool(jogador.call("definir_posicao_autoritativa_3d", posicao_teste)):
 		_falhar("O controlador rejeitou uma posição 3D válida.")
