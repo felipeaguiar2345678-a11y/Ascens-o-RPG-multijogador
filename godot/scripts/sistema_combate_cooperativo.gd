@@ -346,6 +346,9 @@ static func executar_acao(estado_original: Dictionary, uid: String, acao: String
 			return resultado_suprema
 		criatura = resultado_suprema["inimigos"][0]
 		criatura = SistemaCombate.registrar_danos_anatomicos([criatura], resultado_suprema.get("danos", []), rng, historico)[0]
+		for dano_suprema in resultado_suprema.get("danos", []):
+			if int(dano_suprema.get("dano", 0)) > 0:
+				SistemaCombate._aplicar_dano_barra_quebra(criatura, int(dano_suprema.get("dano", 0)), historico)
 		membro["suprema"] = resultado_suprema["estadoSuprema"]
 		estado["supremaExecutada"] = resultado_suprema["efeitoVisual"].duplicate(true)
 		estado["supremaEventoId"] = str(Time.get_ticks_usec())
@@ -364,6 +367,9 @@ static func executar_acao(estado_original: Dictionary, uid: String, acao: String
 			return resultado_classe
 		criatura = resultado_classe["inimigos"][0]
 		criatura = SistemaCombate.registrar_danos_anatomicos([criatura], resultado_classe.get("danos", []), rng, historico)[0]
+		for dano_classe in resultado_classe.get("danos", []):
+			if int(dano_classe.get("dano", 0)) > 0:
+				SistemaCombate._aplicar_dano_barra_quebra(criatura, int(dano_classe.get("dano", 0)), historico)
 		membro["supremasClasse"] = resultado_classe["estadoSupremasClasse"]
 		var cura_classe := int(round(float(membro.get("vidaMaxima", 1)) * float(resultado_classe.get("curaJogador", 0)) / 100.0))
 		membro["vida"] = mini(int(membro.get("vidaMaxima", 1)), int(membro.get("vida", 0)) + cura_classe)
@@ -393,6 +399,7 @@ static func executar_acao(estado_original: Dictionary, uid: String, acao: String
 		dano = SistemaMaestriaArmas.aplicar_bonus_dano(dano, int(maestria_atual.get("nivel", 1)))
 		criatura["vida"] = maxi(0, int(criatura.get("vida", 0)) - dano)
 		criatura = SistemaCombate.registrar_impacto_anatomico(criatura, dano, rng, historico)
+		SistemaCombate._aplicar_dano_barra_quebra(criatura, dano, historico)
 		membro["danoCausado"] = int(membro.get("danoCausado", 0)) + dano
 		_registrar_contribuicao(membro, criatura, dano)
 		var progresso_maestria := SistemaMaestriaArmas.registrar_acerto(membro.get("maestriaArmas", {}), str(membro.get("armaId", "")))
@@ -535,6 +542,15 @@ static func _executar_acao_grupo(estado_original: Dictionary, uid: String, acao:
 		if not bool(resultado_suprema_grupo.get("ok", false)):
 			return resultado_suprema_grupo
 		inimigos = SistemaCombate.registrar_danos_anatomicos(resultado_suprema_grupo["inimigos"], resultado_suprema_grupo.get("danos", []), rng, historico)
+		for dano_suprema_grupo in resultado_suprema_grupo.get("danos", []):
+			if int(dano_suprema_grupo.get("dano", 0)) <= 0:
+				continue
+			for indice_quebra in range(inimigos.size()):
+				if str(inimigos[indice_quebra].get("id", "")) == str(dano_suprema_grupo.get("id", "")):
+					var alvo_quebra: Dictionary = inimigos[indice_quebra]
+					SistemaCombate._aplicar_dano_barra_quebra(alvo_quebra, int(dano_suprema_grupo.get("dano", 0)), historico)
+					inimigos[indice_quebra] = alvo_quebra
+					break
 		membro["suprema"] = resultado_suprema_grupo["estadoSuprema"]
 		estado["supremaExecutada"] = resultado_suprema_grupo["efeitoVisual"].duplicate(true)
 		estado["supremaEventoId"] = str(Time.get_ticks_usec())
@@ -560,6 +576,15 @@ static func _executar_acao_grupo(estado_original: Dictionary, uid: String, acao:
 		if not bool(resultado_classe_grupo.get("ok", false)):
 			return resultado_classe_grupo
 		inimigos = SistemaCombate.registrar_danos_anatomicos(resultado_classe_grupo["inimigos"], resultado_classe_grupo.get("danos", []), rng, historico)
+		for dano_classe_grupo in resultado_classe_grupo.get("danos", []):
+			if int(dano_classe_grupo.get("dano", 0)) <= 0:
+				continue
+			for indice_quebra_classe in range(inimigos.size()):
+				if str(inimigos[indice_quebra_classe].get("id", "")) == str(dano_classe_grupo.get("id", "")):
+					var alvo_quebra_classe: Dictionary = inimigos[indice_quebra_classe]
+					SistemaCombate._aplicar_dano_barra_quebra(alvo_quebra_classe, int(dano_classe_grupo.get("dano", 0)), historico)
+					inimigos[indice_quebra_classe] = alvo_quebra_classe
+					break
 		membro["supremasClasse"] = resultado_classe_grupo["estadoSupremasClasse"]
 		var cura_classe_grupo := int(round(float(membro.get("vidaMaxima", 1)) * float(resultado_classe_grupo.get("curaJogador", 0)) / 100.0))
 		membro["vida"] = mini(int(membro.get("vidaMaxima", 1)), int(membro.get("vida", 0)) + cura_classe_grupo)
@@ -592,6 +617,7 @@ static func _executar_acao_grupo(estado_original: Dictionary, uid: String, acao:
 		dano = SistemaMaestriaArmas.aplicar_bonus_dano(dano, int(maestria_atual.get("nivel", 1)))
 		alvo["vida"] = maxi(0, int(alvo.get("vida", 0)) - dano)
 		alvo = SistemaCombate.registrar_impacto_anatomico(alvo, dano, rng, historico)
+		SistemaCombate._aplicar_dano_barra_quebra(alvo, dano, historico)
 		membro["danoCausado"] = int(membro.get("danoCausado", 0)) + dano
 		_registrar_contribuicao(membro, alvo, dano)
 		var progresso_maestria := SistemaMaestriaArmas.registrar_acerto(membro.get("maestriaArmas", {}), str(membro.get("armaId", "")))
