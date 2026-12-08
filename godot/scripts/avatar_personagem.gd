@@ -18,6 +18,10 @@ var _camada_perfil_lateral: Node2D
 var _cabelo_fisico: Node2D
 var _mechas_fisicas: Array[Dictionary] = []
 var _membros_articulados: Array[Dictionary] = []
+var _olhos_expressao: Array[Polygon2D] = []
+var _sobrancelhas_expressao: Array[Polygon2D] = []
+var _boca_expressao: Polygon2D
+var _expressao_atual := "neutra"
 var _impulso_cabelo := Vector2.ZERO
 var _velocidade_cabelo := Vector2.ZERO
 var _alvo_cabelo := Vector2.ZERO
@@ -62,6 +66,7 @@ func _process(delta: float) -> void:
 	rotation = sin(_tempo_animacao * 13.0) * 0.035 * _intensidade_movimento
 	_animar_membros_articulados(delta)
 	_atualizar_fisica_cabelo(delta)
+	_atualizar_expressao(delta)
 
 
 
@@ -146,6 +151,10 @@ func configurar(perfil: Dictionary) -> void:
 	_cabelo_fisico = null
 	_mechas_fisicas.clear()
 	_membros_articulados.clear()
+	_olhos_expressao.clear()
+	_sobrancelhas_expressao.clear()
+	_boca_expressao = null
+	_expressao_atual = "neutra"
 	_impulso_cabelo = Vector2.ZERO
 	_velocidade_cabelo = Vector2.ZERO
 	_alvo_cabelo = Vector2.ZERO
@@ -309,23 +318,103 @@ func _desenhar_detalhes_pixel() -> void:
 	add_child(_camada_rosto)
 	_camada_rosto.visible = direcao_atual == "frente"
 	_usar_camada_rosto = true
-	# Olhos, sobrancelhas e nariz permanecem visíveis sem elmo fechado.
+	# Olhos, sobrancelhas e boca são nós próprios: podem piscar e mudar
+	# de expressão sem redesenhar o corpo nem interferir com a câmera superior.
 	if not "elmo_fechado" in aparencia_id:
-		var cor_olho := Color("#302c2b")
-		if raca_id == "umbral":
-			cor_olho = Color("#8de4e6")
-		elif raca_id == "draconiano":
-			cor_olho = Color("#e5bd67")
-		_poligono([Vector2(-3, -6), Vector2(-1, -6), Vector2(-1, -5), Vector2(-3, -5)], cor_olho)
-		_poligono([Vector2(1, -6), Vector2(3, -6), Vector2(3, -5), Vector2(1, -5)], cor_olho)
-		_poligono([Vector2(-3, -7), Vector2(-1, -8), Vector2(-1, -7)], Color("#4a3730"))
-		_poligono([Vector2(1, -7), Vector2(3, -8), Vector2(3, -7)], Color("#4a3730"))
-		_poligono([Vector2(0, -5), Vector2(1, -4), Vector2(0, -3)], sombra_pele)
+		_criar_tracos_faciais_animados(sombra_pele)
 	_usar_camada_rosto = false
 	# Mantemos a referência à camada para alternar frente/costas/perfil
 	# durante a movimentação; somente a inserção de novos polígonos é desligada.
 	# Detalhes discretos de costura da roupa íntima, sem cinto ou ornamentos.
 	_poligono([Vector2(-4, 9), Vector2(4, 9), Vector2(4, 10), Vector2(-4, 10)], Color("#b8a9c0") if sexo == "feminino" else Color("#9eabb7"))
+
+func _criar_tracos_faciais_animados(sombra_pele: Color) -> void:
+	var cor_olho := Color("#302c2b")
+	if raca_id == "umbral":
+		cor_olho = Color("#8de4e6")
+	elif raca_id == "draconiano":
+		cor_olho = Color("#e5bd67")
+	for indice in range(2):
+		var olho := Polygon2D.new()
+		olho.name = "OlhoEsquerdo" if indice == 0 else "OlhoDireito"
+		var x := -2.0 if indice == 0 else 2.0
+		olho.polygon = PackedVector2Array([
+			Vector2(x - 1.0, -6.0), Vector2(x + 1.0, -6.0),
+			Vector2(x + 1.0, -5.0), Vector2(x - 1.0, -5.0)
+		])
+		olho.color = cor_olho
+		_camada_rosto.add_child(olho)
+		_olhos_expressao.append(olho)
+		var sobrancelha := Polygon2D.new()
+		sobrancelha.name = "SobrancelhaEsquerda" if indice == 0 else "SobrancelhaDireita"
+		sobrancelha.position = Vector2(x, -7.0)
+		sobrancelha.polygon = PackedVector2Array([
+			Vector2(-1.2, 0.0), Vector2(1.2, -0.7), Vector2(1.2, 0.0)
+		])
+		sobrancelha.color = Color("#4a3730")
+		_camada_rosto.add_child(sobrancelha)
+		_sobrancelhas_expressao.append(sobrancelha)
+	_poligono([Vector2(0, -5), Vector2(1, -4), Vector2(0, -3)], sombra_pele)
+	_boca_expressao = Polygon2D.new()
+	_boca_expressao.name = "BocaExpressao"
+	_boca_expressao.position = Vector2(0.0, -2.7)
+	_boca_expressao.polygon = PackedVector2Array([
+		Vector2(-1.2, 0.0), Vector2(1.2, 0.0), Vector2(1.0, 0.45), Vector2(-1.0, 0.45)
+	])
+	_boca_expressao.color = Color("#754b43")
+	_camada_rosto.add_child(_boca_expressao)
+	_aplicar_expressao_atual()
+
+
+## Pode ser chamada por reações do mundo, diálogos e eventos de combate.
+## A expressão é cosmética e nunca altera atributos ou decisões do servidor.
+func definir_expressao(expressao: String) -> void:
+	var permitidas := ["neutra", "feliz", "raiva", "surpresa", "dor"]
+	_expressao_atual = expressao if expressao in permitidas else "neutra"
+	_aplicar_expressao_atual()
+
+
+func _aplicar_expressao_atual() -> void:
+	if _olhos_expressao.size() != 2 or _sobrancelhas_expressao.size() != 2 or not is_instance_valid(_boca_expressao):
+		return
+	for olho in _olhos_expressao:
+		olho.scale.y = 1.0
+	for sobrancelha in _sobrancelhas_expressao:
+		sobrancelha.rotation = 0.0
+	_boca_expressao.scale = Vector2.ONE
+	match _expressao_atual:
+		"feliz":
+			_sobrancelhas_expressao[0].rotation = -0.10
+			_sobrancelhas_expressao[1].rotation = 0.10
+			_boca_expressao.polygon = PackedVector2Array([Vector2(-1.4, -0.1), Vector2(1.4, -0.1), Vector2(1.0, 0.8), Vector2(-1.0, 0.8)])
+		"raiva":
+			_sobrancelhas_expressao[0].rotation = 0.48
+			_sobrancelhas_expressao[1].rotation = -0.48
+			_boca_expressao.polygon = PackedVector2Array([Vector2(-1.2, 0.0), Vector2(1.2, 0.0), Vector2(0.8, 0.28), Vector2(-0.8, 0.28)])
+		"surpresa":
+			for olho in _olhos_expressao:
+				olho.scale.y = 1.45
+			_boca_expressao.polygon = PackedVector2Array([Vector2(-0.65, -0.25), Vector2(0.65, -0.25), Vector2(0.65, 0.75), Vector2(-0.65, 0.75)])
+		"dor":
+			for olho in _olhos_expressao:
+				olho.scale.y = 0.24
+			_sobrancelhas_expressao[0].rotation = -0.38
+			_sobrancelhas_expressao[1].rotation = 0.38
+			_boca_expressao.polygon = PackedVector2Array([Vector2(-1.0, 0.35), Vector2(1.0, 0.35), Vector2(0.8, -0.15), Vector2(-0.8, -0.15)])
+		_:
+			_boca_expressao.polygon = PackedVector2Array([Vector2(-1.2, 0.0), Vector2(1.2, 0.0), Vector2(1.0, 0.45), Vector2(-1.0, 0.45)])
+
+
+func _atualizar_expressao(_delta: float) -> void:
+	if _olhos_expressao.size() != 2 or _expressao_atual in ["dor", "surpresa"]:
+		return
+	# Piscada breve e desencontrada em ciclos longos, sem depender de timers.
+	var fase := fposmod(_tempo_animacao, 4.8)
+	var piscada := clampf(1.0 - absf(fase - 4.62) / 0.10, 0.0, 1.0)
+	var atraso_direito := clampf(1.0 - absf(fase - 4.66) / 0.10, 0.0, 1.0)
+	_olhos_expressao[0].scale.y = lerpf(1.0, 0.12, piscada)
+	_olhos_expressao[1].scale.y = lerpf(1.0, 0.12, atraso_direito)
+
 
 func _desenhar_orelhas(tipo: String) -> void:
 	var cor := Color("#d8a879")
