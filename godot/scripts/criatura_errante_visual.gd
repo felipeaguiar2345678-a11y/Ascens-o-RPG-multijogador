@@ -249,8 +249,11 @@ func reagir_a_quebra(configuracao: Dictionary) -> bool:
 		return false
 	var duracao_total := clampf(float(configuracao.get("duracao", 2.4)), 1.6, 3.6)
 	var decorrido_ms := -1
-	if is_instance_valid(RedeMultiplayer) and RedeMultiplayer.has_method("calcular_tempo_decorrido_evento_servidor_ms"):
-		decorrido_ms = RedeMultiplayer.calcular_tempo_decorrido_evento_servidor_ms(criado_em_unix_ms)
+	# Resolve o autoload em tempo de execução: este script também é carregado
+	# isoladamente por testes de cena que não instanciam a árvore principal.
+	var rede_multiplayer := get_node_or_null("/root/RedeMultiplayer")
+	if is_instance_valid(rede_multiplayer) and rede_multiplayer.has_method("calcular_tempo_decorrido_evento_servidor_ms"):
+		decorrido_ms = rede_multiplayer.calcular_tempo_decorrido_evento_servidor_ms(criado_em_unix_ms)
 	# Compatibilidade segura enquanto o cliente ainda não recebeu a primeira âncora.
 	if decorrido_ms < 0:
 		var agora_unix_ms := int(Time.get_unix_time_from_system() * 1000.0)
