@@ -325,7 +325,8 @@ func _executar() -> void:
 	if absf(float(lamina_pesada.get("rotacao", 0.0))) <= absf(float(lamina_leve.get("rotacao", 0.0))):
 		_falhar("O arco da arma pesada não demonstra maior inércia que o da adaga.")
 		return
-	if Vector2(lamina_execucao.get("deslocamento", Vector2.ZERO)).distance_to(Vector2.ZERO) <= 0.0:
+	var deslocamento_lamina_teste: Vector2 = lamina_execucao.get("deslocamento", Vector2.ZERO)
+	if deslocamento_lamina_teste.length() <= 0.0:
 		_falhar("A trajetória da lâmina não desloca a ponta durante a execução.")
 		return
 
