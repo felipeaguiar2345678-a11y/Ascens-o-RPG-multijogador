@@ -961,6 +961,9 @@ func registrar_criatura_persistente_2d(id_criatura: String, origem: Node2D) -> b
 	var proxy_script := load("res://scripts/criatura_errante_visual.gd")
 	var proxy := proxy_script.new() as Node2D
 	proxy.name = "ProxyCriatura25D"
+	# A origem é a única responsável por avançar timers, inércia e pegadas.
+	if proxy.has_method("definir_controle_visual_externo"):
+		proxy.call("definir_controle_visual_externo", true)
 	raiz.add_child(proxy)
 	var propriedades_visuais := _obter_propriedades_visuais_compativeis(origem, proxy)
 	_sincronizar_dados_visuais_criatura(origem, proxy, propriedades_visuais)
@@ -1005,6 +1008,7 @@ func _obter_propriedades_visuais_compativeis(origem: Node2D, proxy: Node2D) -> A
 		"ecossistema_id", "estado_anatomico_partes", "_estado_voo_visual",
 		"_altitude_voo_visual", "_ataque_aereo_visual", "_perfil_voo_visual",
 		"_estilo_queda_visual", "_queda_impacto_cenario", "_queda_onda_impacto",
+		"_tempo_quebra_visual", "_duracao_quebra_visual", "_direcao_quebra_visual",
 		"_tempo_reacao_anatomica", "_duracao_reacao_anatomica", "_tipo_reacao_anatomica",
 		"_intensidade_reacao_anatomica", "_direcao_reacao_anatomica",
 		"_tempo_ataque_autonomo", "_duracao_ataque_autonomo", "_tipo_ataque_autonomo",
