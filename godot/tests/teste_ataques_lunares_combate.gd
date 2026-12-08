@@ -203,7 +203,7 @@ func _validar_barra_de_quebra() -> void:
 	var barra_pet_antes := int(alvo_pet["ataqueEspecialPreparando"]["barraQuebraAtual"])
 	var rng_pet := RandomNumberGenerator.new()
 	rng_pet.seed = 17
-	COMBATE._ataque_automatico_invocacao(estado_pet, alvo_pet, historico, rng_pet)
+	alvo_pet = COMBATE._ataque_automatico_invocacao(estado_pet, alvo_pet, historico, rng_pet)
 	if int(alvo_pet["ataqueEspecialPreparando"].get("barraQuebraAtual", barra_pet_antes)) >= barra_pet_antes:
 		_falhar("Ataque básico do companheiro não contribuiu para romper a carga.")
 		return
