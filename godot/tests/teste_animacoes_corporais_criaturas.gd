@@ -42,6 +42,25 @@ func _initialize() -> void:
 		return
 	visual.queue_free()
 
+	# O evento autoritativo de quebra deve iniciar a queda uma única vez por criatura.
+	var visual_quebra := VisualCriatura.new()
+	visual_quebra.configurar_visual_combate(base, 1.0)
+	var evento_quebra := {"eventoId":"coop-quebra-visual-01","duracao":2.6,"direcao":-1.0}
+	if not visual_quebra.reagir_a_quebra(evento_quebra):
+		_falhar("A criatura em combate deve aceitar o evento autoritativo de quebra.")
+		return
+	var tempo_queda_inicial := float(visual_quebra.get("_tempo_quebra_visual"))
+	if str(visual_quebra.get("_estilo_queda_visual")) != "debatendo_chao" or tempo_queda_inicial <= 0.0:
+		_falhar("A quebra precisa iniciar a reação corporal no chão.")
+		return
+	if visual_quebra.reagir_a_quebra(evento_quebra):
+		_falhar("O mesmo evento de quebra não pode reiniciar a animação a cada atualização de estado.")
+		return
+	if not is_equal_approx(float(visual_quebra.get("_tempo_quebra_visual")), tempo_queda_inicial):
+		_falhar("A repetição do estado cooperativo não pode reiniciar o cronômetro da queda.")
+		return
+	visual_quebra.queue_free()
+
 	var cauda := VisualCriatura.new()
 	cauda.configurar_visual_combate(base, 1.0)
 	if not cauda.executar_ataque_especial({
