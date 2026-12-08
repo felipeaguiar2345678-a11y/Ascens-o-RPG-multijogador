@@ -79,6 +79,14 @@ static func listar_criaturas_lunares(ecossistema_id: String, bioma: String, cont
   var perfil: Dictionary = PERFIS_LUNARES.get(id_evento,{})
   if perfil.is_empty() or not perfil.ecossistemas.has(ecossistema_id) or not perfil.biomas.has(bioma): continue
   for d in ESPECIES.get(id_evento,[]):
+   var partes_visuais: Array = d[11].duplicate(true)
+   var materiais := _materiais_anatomicos(str(d[2]))
+   var tabela_drops: Array = []
+   for indice in range(materiais.size()):
+    var material: Dictionary = materiais[indice]
+    var parte := str(material.parte)
+    if not partes_visuais.has(parte): partes_visuais.append(parte)
+    tabela_drops.append({"itemId":"drop_"+str(d[0])+"_"+str(indice),"nome":str(material.nome),"categoria":"material","familiaMaterialId":str(material.familia),"parteCorporal":parte,"raridade":str(d[5]),"chance":[0.58,0.42,0.30][indice],"quantidadeMinima":1,"quantidadeMaxima":1})
    resultado.append({
     "id":str(d[0]),"nome":str(d[1]),"descricao":"Espécie exclusiva de "+id_evento.replace("_"," ")+". Só deixa seu esconderijo durante este fenômeno celeste.",
     "ecossistemaId":ecossistema_id,"bioma":bioma,"habitat":_habitat_por_bioma(bioma),"perigo":int(perfil.perigo),
@@ -86,8 +94,8 @@ static func listar_criaturas_lunares(ecossistema_id: String, bioma: String, cont
     "categoria":"criatura_lunar","eventoCelesteExclusivo":id_evento,"somenteDuranteEventoLunar":true,
     "periodoAtividade":"noturna","exclusivaNoturna":true,"vidaMaxima":int(d[6]),"vida":int(d[6]),
     "ataque":int(d[7]),"defesa":int(d[8]),"agilidade":int(d[9]),"poderMagico":int(d[10]),
-    "anatomia":{"partesCorporais":d[11].duplicate(true),"rig":str(d[2])},
-    "habilidades":d[12].duplicate(true),"recompensaLunarExclusiva":str(d[13]),
+    "anatomia":{"partesCorporais":partes_visuais,"rig":str(d[2])},
+    "tabelaDrops":tabela_drops,"habilidades":d[12].duplicate(true),"recompensaLunarExclusiva":str(d[13]),
     "chanceAparicaoPercentual":float(perfil.multiplicador)*100.0
    })
  return resultado
@@ -106,3 +114,21 @@ static func _habitat_por_bioma(bioma: String) -> String:
   "aurelia": return "urbano"
   "rio", "lago_agua_doce", "oceano": return "aquatico"
   _: return bioma
+
+static func _materiais_anatomicos(familia: String) -> Array:
+ var perfis := {
+  "draconico":[{"parte":"escamas","familia":"escama","nome":"Escama lunar"},{"parte":"chifres","familia":"chifre","nome":"Chifre celeste"},{"parte":"garras","familia":"garra","nome":"Garra astral"}],
+  "mamiferoide":[{"parte":"pele","familia":"couro","nome":"Pelagem lunar"},{"parte":"presas","familia":"presa","nome":"Presa prateada"},{"parte":"garras","familia":"garra","nome":"Garra do luar"}],
+  "celestial":[{"parte":"olhos","familia":"essencia_arcana","nome":"Prisma ocular"},{"parte":"nucleo","familia":"essencia_elemental","nome":"Núcleo celeste"},{"parte":"cristais","familia":"cristal","nome":"Cristal de luz"}],
+  "gigante":[{"parte":"pele","familia":"couro","nome":"Couro ancestral"},{"parte":"ossos","familia":"osso","nome":"Osso colossal"},{"parte":"garras","familia":"garra","nome":"Fragmento de garra titânica"}],
+  "serpentino":[{"parte":"escamas","familia":"escama","nome":"Escama das marés"},{"parte":"presas","familia":"presa","nome":"Presa celeste"},{"parte":"nucleo","familia":"essencia_arcana","nome":"Núcleo serpentino"}],
+  "abissal":[{"parte":"pele","familia":"couro","nome":"Membrana auroral"},{"parte":"tentaculos","familia":"tecido","nome":"Fibra tentacular"},{"parte":"nucleo","familia":"essencia_elemental","nome":"Núcleo abissal"}],
+  "aracnideo":[{"parte":"carapaca","familia":"carapaca","nome":"Quitina umbral"},{"parte":"glandulas","familia":"veneno","nome":"Glândula de sombra"},{"parte":"garras","familia":"garra","nome":"Quelícera negra"}],
+  "armadura_viva":[{"parte":"carapaca","familia":"carapaca","nome":"Placa do vazio"},{"parte":"nucleo","familia":"essencia_arcana","nome":"Núcleo vazio"},{"parte":"cristais","familia":"cristal","nome":"Estilhaço umbral"}],
+  "sanguineo":[{"parte":"sangue","familia":"essencia_elemental","nome":"Coágulo rubro"},{"parte":"pele","familia":"couro","nome":"Tecido vital"},{"parte":"nucleo","familia":"essencia_arcana","nome":"Coração cristalizado"}],
+  "aviano":[{"parte":"penas","familia":"tecido","nome":"Pena estelar"},{"parte":"ossos","familia":"osso","nome":"Osso aéreo"},{"parte":"garras","familia":"garra","nome":"Garra celeste"}],
+  "cosmico":[{"parte":"olhos","familia":"essencia_arcana","nome":"Olho do vazio"},{"parte":"cristais","familia":"cristal","nome":"Cristal cósmico"},{"parte":"nucleo","familia":"essencia_elemental","nome":"Núcleo do eclipse"}],
+  "umbral":[{"parte":"olhos","familia":"essencia_arcana","nome":"Olho umbral"},{"parte":"garras","familia":"garra","nome":"Garra da última sombra"},{"parte":"nucleo","familia":"essencia_elemental","nome":"Núcleo sombrio"}],
+  "cristalino":[{"parte":"cristais","familia":"cristal","nome":"Cristal meteórico"},{"parte":"nucleo","familia":"essencia_arcana","nome":"Núcleo estelar"},{"parte":"carapaca","familia":"carapaca","nome":"Placa mineral"}]
+ }
+ return perfis.get(familia,perfis["celestial"]).duplicate(true)
