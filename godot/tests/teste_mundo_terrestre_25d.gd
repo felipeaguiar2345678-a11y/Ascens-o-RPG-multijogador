@@ -39,6 +39,24 @@ func _executar() -> void:
 	if not (mundo.get_node_or_null("Camera3D") as Camera3D).current:
 		_falhar("A câmera 3D não foi ativada.")
 		return
+	if not jogador.has_method("definir_posicao_autoritativa_3d") or not jogador.has_method("criar_snapshot_espacial_3d") or not jogador.has_method("aplicar_snapshot_espacial_3d"):
+		_falhar("O controlador não oferece a API espacial nativa para sincronização 3D.")
+		return
+	var posicao_teste := Vector3(3.25, 2.75, -4.5)
+	if not bool(jogador.call("definir_posicao_autoritativa_3d", posicao_teste)):
+		_falhar("O controlador rejeitou uma posição 3D válida.")
+		return
+	jogador.velocity = Vector3(1.0, 0.0, -2.0)
+	var snapshot: Dictionary = jogador.call("criar_snapshot_espacial_3d")
+	if int(snapshot.get("coordVersion", -1)) != 3:
+		_falhar("O controlador não produziu snapshot espacial versão 3.")
+		return
+	if not bool(jogador.call("aplicar_snapshot_espacial_3d", snapshot)):
+		_falhar("O controlador não conseguiu reaplicar o próprio snapshot 3D.")
+		return
+	if jogador.global_position.distance_to(posicao_teste) > 0.0001:
+		_falhar("O ciclo de sincronização alterou a posição tridimensional.")
+		return
 	terreno.call("atualizar_regioes_3d", Vector3(24.1, 0.0, 0.0))
 	var ultima_regiao: Vector2i = terreno.get("_ultima_regiao_jogador")
 	if ultima_regiao != Vector2i(1, 0):
