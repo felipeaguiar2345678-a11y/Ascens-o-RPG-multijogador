@@ -481,7 +481,7 @@ const PALAVRAS_CHAVE := {
 	"estrela-do-mar": "equinodermo", "ouriço-do-mar": "equinodermo", "equinodermo": "equinodermo",
 	"minhoca": "vermiforme", "verme_anular": "vermiforme", "sanguessuga": "vermiforme",
 	"mimetico": "mimetico", "mimico": "mimetico", "bau_mimico": "mimetico", "imitador": "mimetico",
-	"armadura_viva": "armadura_viva", "armadura animada": "armadura_viva",
+	"armadura_viva": "armadura_viva", "armadura viva": "armadura_viva", "armadura animada": "armadura_viva",
 	"umbral": "umbral", "sombra_viva": "umbral", "sombrio": "umbral",
 	"oni": "oni", "ogro_ancestral": "oni",
 	"construto_arcano": "construto_arcano", "golem_runico": "construto_arcano",
