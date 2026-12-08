@@ -1319,7 +1319,8 @@ static func _obter_ataque_especial_para_impacto(inimigo: Dictionary, historico: 
 		"aviso": aviso,
 		"id": str(padrao.get("id", "")),
 		"parteAtaque": str(padrao.get("parteAtaque", padrao.get("parteCorporal", ""))),
-		"animacaoId": str(padrao.get("animacaoId", ""))
+		"animacaoId": str(padrao.get("animacaoId", "")),
+		"perfilArenaLunar": inimigo.get("perfilArenaLunar", {}).duplicate(true) if inimigo.get("perfilArenaLunar", {}) is Dictionary else {}
 	}
 
 
