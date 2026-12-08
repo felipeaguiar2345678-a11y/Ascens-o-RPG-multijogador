@@ -248,6 +248,115 @@ const FAMILIAS := {
 		"paleta": ["concha", "madreperola", "muco", "pigmento"]
 	}
 
+	,"crustaceo": {
+		"nome": "Crustáceo",
+		"plano_corporal": "exoesqueleto_rigido_com_cefalotorax_e_abdomen",
+		"locomocao": ["andar_lateral", "cavar", "nadar", "pinçar"],
+		"apendices": ["quelas", "carapaca", "antenas", "pleopodes"],
+		"rig": "crustaceo_articulado",
+		"escala": 1.25,
+		"paleta": ["quitina", "carapaca", "perola", "sal"]
+	},
+	"equinodermo": {
+		"nome": "Equinodermo",
+		"plano_corporal": "simetria_radial_com_placas_e_pes_ambulacrais",
+		"locomocao": ["rastejar_radial", "aderir", "rolar", "regenerar"],
+		"apendices": ["espinhos", "bracos_radiais", "ventosas", "placas"],
+		"rig": "radial_equinodermo",
+		"escala": 1.15,
+		"paleta": ["calcario", "espinhos", "muco", "pigmento"]
+	},
+	"vermiforme": {
+		"nome": "Vermiforme",
+		"plano_corporal": "corpo_alongado_anular_sem_esqueleto_rigido",
+		"locomocao": ["peristaltismo", "cavar", "ancorar", "contrair"],
+		"apendices": ["aneis_musculares", "cerdas", "mandibulas", "segmentos"],
+		"rig": "vermiforme_axial",
+		"escala": 1.35,
+		"paleta": ["quitina", "muco", "terra", "tecido"]
+	},
+	"cefalopode": {
+		"nome": "Cefalópode",
+		"plano_corporal": "manto_hidrodinamico_com_bracos_preenseis",
+		"locomocao": ["propulsao_a_jato", "nadar", "ancorar", "camuflar"],
+		"apendices": ["bracos_preenseis", "ventosas", "sifao", "manto"],
+		"rig": "cefalopode_tentacular",
+		"escala": 1.3,
+		"paleta": ["cromatoforos", "madreperola", "muco", "bioluminescencia"]
+	},
+	"mimetico": {
+		"nome": "Mimético",
+		"plano_corporal": "organismo_camaleonico_com_forma_de_objeto",
+		"locomocao": ["imitar_objetos", "desdobrar", "emboscar", "recolher"],
+		"apendices": ["placas_falsas", "mandibulas_ocultas", "membros_retrateis"],
+		"rig": "mimetico_transformavel",
+		"escala": 1.0,
+		"paleta": ["material_imitado", "tecido_vivo", "pigmento", "fluido"]
+	},
+	"armadura_viva": {
+		"nome": "Armadura viva",
+		"plano_corporal": "conjunto_de_placas_ocas_animadas_por_nucleo",
+		"locomocao": ["montar_placas", "marchar", "desmontar", "flutuar_pecas"],
+		"apendices": ["elmo", "guanteletes", "grevas", "laminas"],
+		"rig": "armadura_modular_viva",
+		"escala": 1.2,
+		"paleta": ["metal", "runas", "oxido", "energia"]
+	},
+	"umbral": {
+		"nome": "Umbral",
+		"plano_corporal": "sombra_densa_com_volume_inconstante",
+		"locomocao": ["fundir_com_sombra", "esticar", "saltar_entre_areas_escuras", "dissipar"],
+		"apendices": ["garras_de_sombra", "mantos", "espinhos_negros", "olhos"],
+		"rig": "sombra_volumetrica",
+		"escala": 1.4,
+		"paleta": ["escuridao", "fumaça", "violeta", "brilho_ocular"]
+	},
+	"oni": {
+		"nome": "Oni e ogro ancestral",
+		"plano_corporal": "bipede_maciço_com_cranio_e_mandibula_proeminentes",
+		"locomocao": ["marchar", "saltar_pesado", "golpear", "investir"],
+		"apendices": ["chifres", "presas", "bracos_maciços", "cauda_opcional"],
+		"rig": "humanoide_oni",
+		"escala": 1.9,
+		"paleta": ["pele", "chifres", "tinta_r ritual", "osso"]
+	},
+	"construto_arcano": {
+		"nome": "Construto arcano",
+		"plano_corporal": "geometria_artificial_sustentada_por_sigilos",
+		"locomocao": ["levitar", "reconfigurar", "deslizar", "teleporte_curto"],
+		"apendices": ["aneis_r unicos", "sigilos", "modulos_flutuantes", "nucleo"],
+		"rig": "geometrico_arcano",
+		"escala": 1.6,
+		"paleta": ["pedra", "metal", "runa", "energia"]
+	},
+	"relicario_vivo": {
+		"nome": "Relicário vivo",
+		"plano_corporal": "organismo_envolto_em_estrutura_reliquiaria",
+		"locomocao": ["arrastar_estrutura", "abrir_santuario", "desdobrar", "flutuar"],
+		"apendices": ["portas_vivas", "correntes", "relicias", "membros_ocultos"],
+		"rig": "relicario_articulado",
+		"escala": 1.5,
+		"paleta": ["pedra_entalhada", "metal_oxidado", "tecido", "luz_interna"]
+	},
+	"mecanico_organico": {
+		"nome": "Mecânico-orgânico",
+		"plano_corporal": "anatomia_hibrida_de_tecido_e_engrenagens",
+		"locomocao": ["marcha_mecanica", "impulso", "sobrecarga", "reconfigurar_membros"],
+		"apendices": ["pistoes", "cabos", "membros_articulados", "valvulas"],
+		"rig": "bio mecanico_hibrido",
+		"escala": 1.35,
+		"paleta": ["metal", "tecido", "oleo", "energia"]
+	},
+	"colmeia": {
+		"nome": "Colmeia viva",
+		"plano_corporal": "organismo_coletivo_com_castas_e_camara_nucleo",
+		"locomocao": ["marchar_em_formacao", "escavar", "voar_em_nuvem", "reagrupar"],
+		"apendices": ["castas", "celulas", "asas", "mandibulas"],
+		"rig": "colonia_hierarquica",
+		"escala": 2.0,
+		"paleta": ["cera", "quitina", "resina", "bioluminescencia"]
+	}
+
 }
 
 const PALAVRAS_CHAVE := {
@@ -256,7 +365,7 @@ const PALAVRAS_CHAVE := {
 	"alien": "alien", "extraterrestre": "alien", "biomecanico": "alien",
 	"abissal": "abissal", "tentaculo": "abissal", "kraken": "abissal", "leviata": "abissal",
 	"gigante": "gigante", "tita": "gigante", "titan": "gigante",
-	"inseto": "insetoide", "aranha": "insetoide", "besouro": "insetoide", "insetoide": "insetoide",
+	"inseto": "insetoide", "besouro": "insetoide", "insetoide": "insetoide", "aranha": "aracnideo",
 	"dragao": "draconico", "dracon": "draconico", "wyvern": "draconico",
 	"vegetal": "vegetal", "arvore": "vegetal", "floral": "vegetal", "raiz": "vegetal",
 	"espectral": "espectral", "espirito": "espectral", "fantasma": "espectral",
@@ -276,7 +385,18 @@ const PALAVRAS_CHAVE := {
 	"demonio": "demonico", "infernal": "demonico",
 	"celestial": "celestial", "serafim": "celestial", "querubim": "celestial",
 	"aracnideo": "aracnideo", "escorpiao": "aracnideo",
-	"molusco": "moluscoide", "polvo": "moluscoide", "lula": "moluscoide"
+	"molusco": "moluscoide", "polvo": "cefalopode", "lula": "cefalopode",
+	"caranguejo": "crustaceo", "lagosta": "crustaceo", "crustaceo": "crustaceo",
+	"estrela-do-mar": "equinodermo", "ouriço-do-mar": "equinodermo", "equinodermo": "equinodermo",
+	"minhoca": "vermiforme", "verme_anular": "vermiforme", "sanguessuga": "vermiforme",
+	"mimetico": "mimetico", "bau_mimico": "mimetico", "imitador": "mimetico",
+	"armadura_viva": "armadura_viva", "armadura animada": "armadura_viva",
+	"umbral": "umbral", "sombra_viva": "umbral", "sombrio": "umbral",
+	"oni": "oni", "ogro_ancestral": "oni",
+	"construto_arcano": "construto_arcano", "golem_r unico": "construto_arcano",
+	"relicario": "relicario_vivo", "santuario_vivo": "relicario_vivo",
+	"mecanico_organico": "mecanico_organico", "bio mecanico": "mecanico_organico",
+	"colmeia": "colmeia", "rainha_da_colonia": "colmeia"
 }
 
 
