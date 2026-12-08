@@ -57,7 +57,8 @@ var _vegetacao_vento: Array[Dictionary] = []
 
 
 func _ready() -> void:
-	name = "RegioesTerreno25D"
+	# O nome é definido pelo sistema que instancia o gerenciador; não o sobrescreva
+	# aqui, pois cenas e testes usam o identificador estável do nó.
 	_ruido.seed = 25072026
 	_ruido.frequency = 0.018
 	_ruido.noise_type = FastNoiseLite.TYPE_SIMPLEX
