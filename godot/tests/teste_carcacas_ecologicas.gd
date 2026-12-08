@@ -2,6 +2,7 @@ extends SceneTree
 const RepositorioCriaturas = preload("res://scripts/repositorio_criaturas_servidor.gd")
 const RepositorioGrupos = preload("res://scripts/repositorio_grupos_criaturas_servidor.gd")
 const SistemaLiderNato = preload("res://scripts/sistema_lider_nato.gd")
+const Ambientes = preload("res://scripts/sistema_ambientes_mundo.gd")
 
 func _initialize() -> void:
 	var rendimento_normal := SistemaLiderNato.calcular_rendimento_carcaca(4.0, 1.0, false)
@@ -236,17 +237,21 @@ func _initialize() -> void:
 	quit(0)
 
 func _criar_especie(id: String, grupo_id: String, dieta: Dictionary) -> Dictionary:
+	# Os grupos de teste precisam nascer em um habitat real do mapa ativo;
+	# coordenadas arbitrárias fora da terra agora são corretamente rejeitadas.
+	var centro := Vector2(400.0, 900.0)
+	var contexto: Dictionary = Ambientes.obter_contexto(centro)
 	var ecologia := {
 		"populacao":{"quantidadeInicial":2,"minima":0,"maxima":8,"nascimentosPorDia":0.0,"mortesPorDia":0.0},
-		"territorio":{"grupoId":grupo_id,"centro":{"x":100.0,"y":100.0},"raio":50.0}
+		"territorio":{"grupoId":grupo_id,"centro":{"x":centro.x,"y":centro.y},"raio":50.0}
 	}
 	for chave in dieta:
 		ecologia[chave] = dieta[chave]
 	return {
 		"id":id,"nome":id,"descricao":"Espécie de teste de carcaças.","rank":"E","raridade":"comum",
 		"nivel":1,"vidaMaxima":20,"ataque":2,"defesa":2,"manaMaxima":0,"agilidade":3,
-		"poderMagico":0,"experienciaBase":1,"perigo":1,"ecossistemaId":"floresta_arcana",
-		"bioma":"bosque","habitat":"clareira","habilidades":[],"chefe":false,"tabelaDrops":[{"itemId":"material_tecido_teste","categoria":"material","familiaMaterialId":"tecido","raridade":"comum","chance":0.4,"quantidadeMinima":1,"quantidadeMaxima":2},{"itemId":"material_osso_teste","categoria":"material","familiaMaterialId":"osso","raridade":"comum","chance":0.25,"quantidadeMinima":1,"quantidadeMaxima":1},{"itemId":"material_essencia_teste","categoria":"material","familiaMaterialId":"essencia_arcana","raridade":"comum","chance":0.1,"quantidadeMinima":1,"quantidadeMaxima":1}],
+		"poderMagico":0,"experienciaBase":1,"perigo":1,"ecossistemaId":str(contexto.get("ecossistemaId", "")),
+		"bioma":str(contexto.get("bioma", "")),"habitat":str(contexto.get("habitat", "")),"habilidades":[],"chefe":false,"tabelaDrops":[{"itemId":"material_tecido_teste","categoria":"material","familiaMaterialId":"tecido","raridade":"comum","chance":0.4,"quantidadeMinima":1,"quantidadeMaxima":2},{"itemId":"material_osso_teste","categoria":"material","familiaMaterialId":"osso","raridade":"comum","chance":0.25,"quantidadeMinima":1,"quantidadeMaxima":1},{"itemId":"material_essencia_teste","categoria":"material","familiaMaterialId":"essencia_arcana","raridade":"comum","chance":0.1,"quantidadeMinima":1,"quantidadeMaxima":1}],
 		"ecologia":ecologia
 	}
 
