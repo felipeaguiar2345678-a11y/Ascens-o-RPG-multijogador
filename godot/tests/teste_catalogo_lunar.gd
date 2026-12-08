@@ -1,6 +1,7 @@
 extends SceneTree
 const LUNAR = preload("res://scripts/sistema_ecologia_lunar.gd")
 const SELECAO = preload("res://scripts/sistema_selecao_encontros.gd")
+const DROPS = preload("res://scripts/sistema_drops.gd")
 func _initialize() -> void:
  _validar_catalogo()
  _validar_janela_noturna()
@@ -24,6 +25,12 @@ func _validar_janela_noturna() -> void:
  for criatura in especies:
   if not LUNAR.validar_catalogo_lunar(criatura):
    _falhar("Ficha lunar inválida: "+str(criatura.get("id","")))
+  var tabela: Array = criatura.get("tabelaDrops",[])
+  if not DROPS.validar_tabela_criatura(tabela):
+   _falhar("Tabela de drops anatômicos inválida: "+str(criatura.get("id","")))
+  for entrada in tabela:
+   if not criatura.anatomia.partesCorporais.has(str(entrada.parteCorporal)):
+    _falhar("Drop lunar sem parte anatômica compatível.")
   if LUNAR.criatura_disponivel_no_evento(criatura,"dia",contexto):
    _falhar("Criatura lunar ficou disponível durante o dia.")
   if LUNAR.criatura_disponivel_no_evento(criatura,"noite",{"eventosAtivos":["lua_azul"]}):
