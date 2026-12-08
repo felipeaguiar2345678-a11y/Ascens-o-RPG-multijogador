@@ -1777,7 +1777,9 @@ func _atualizar_posicao_arma_batalha() -> void:
 	var escala_corpo := obter_escala_corporal_batalha(str(dados_visuais_jogador.get("racaId", "humano"))).x
 	var progresso_saque := clampf(_tempo_saque_arma / DURACAO_SAQUE_ARMA, 0.0, 1.0)
 	var curva_saque := progresso_saque * progresso_saque * (3.0 - 2.0 * progresso_saque)
-	var membros := obter_pose_membros_batalha(_tempo, _tempo_arma_normal, _tempo_suprema, _impacto, _tipo_efeito, _santoryu_ativo)
+	var arma_id := str(equipamentos_visuais_jogador.get("mao_principal", ""))
+	var familia := obter_familia_arma_batalha(arma_id)
+	var membros := obter_pose_membros_batalha(_tempo, _tempo_arma_normal, _tempo_suprema, _impacto, _tipo_efeito, _santoryu_ativo, familia)
 	var angulo_base_direito := float(membros.get("braco_direito", 0.12))
 	var impulso_saque := sin(progresso_saque * PI)
 	var angulo_braco_direito := angulo_base_direito - impulso_saque * 0.92
@@ -1785,8 +1787,11 @@ func _atualizar_posicao_arma_batalha() -> void:
 	var posicao_mao_direita: Vector2 = geometria_mao_direita["extremidade"]
 	var ponto_mao_direita := posicao_heroi + posicao_mao_direita * escala_corpo
 	var bainha_costas := posicao_heroi + Vector2(-9, -17) * escala_corpo
+	var trajetoria := obter_trajetoria_arma_visual(_tempo_arma_normal, familia)
+	var deslocamento_lamina: Vector2 = trajetoria.get("deslocamento", Vector2.ZERO) * escala_corpo
+	var rotacao_lamina := float(trajetoria.get("rotacao", 0.0))
 	_apresentacao_arma_batalha.scale = Vector2.ONE * escala_corpo
-	_apresentacao_arma_batalha.ancorar_na_mao(ponto_mao_direita, angulo_braco_direito, 0.12, progresso_saque)
+	_apresentacao_arma_batalha.ancorar_na_mao(ponto_mao_direita + deslocamento_lamina, angulo_braco_direito + rotacao_lamina, 0.12, progresso_saque)
 	if _saque_arma_ativo:
 		_apresentacao_arma_batalha.position = bainha_costas.lerp(ponto_mao_direita, curva_saque)
 	if _santoryu_ativo and is_instance_valid(_arma_mao_secundaria_batalha) and is_instance_valid(_arma_boca_santoryu):
@@ -1796,7 +1801,9 @@ func _atualizar_posicao_arma_batalha() -> void:
 		var extremidade_mao_esquerda: Vector2 = geometria_mao_esquerda["extremidade"]
 		var ponto_mao_esquerda := posicao_heroi + extremidade_mao_esquerda * escala_corpo
 		_arma_mao_secundaria_batalha.scale = Vector2.ONE * escala_corpo
-		_arma_mao_secundaria_batalha.ancorar_na_mao(ponto_mao_esquerda, angulo_braco_esquerdo, -0.12, progresso_saque)
+		var rotacao_apoio := -rotacao_lamina * 0.58 if str(trajetoria.get("fase", "repouso")) != "repouso" else 0.0
+		var deslocamento_apoio := Vector2(-deslocamento_lamina.x * 0.48, deslocamento_lamina.y * 0.38)
+		_arma_mao_secundaria_batalha.ancorar_na_mao(ponto_mao_esquerda + deslocamento_apoio, angulo_braco_esquerdo + rotacao_apoio, -0.12, progresso_saque)
 		if _saque_arma_ativo:
 			_arma_mao_secundaria_batalha.position = (posicao_heroi + Vector2(-7, -17) * escala_corpo).lerp(ponto_mao_esquerda, curva_saque)
 		var ponto_boca := obter_ponto_boca_santoryu(posicao_heroi, escala_corpo)
@@ -1867,6 +1874,57 @@ static func obter_duracao_golpe_visual(familia_arma: String) -> float:
 		"arco", "cajado", "orbe": return 0.54
 		"garras", "adaga", "foices": return 0.36
 	return 0.48
+
+## Deslocamento angular da lâmina em relação ao antebraço: a mão conduz,
+## enquanto a massa da arma atrasa e ultrapassa ligeiramente o pulso.
+static func obter_trajetoria_arma_visual(tempo: float, familia_arma: String = "espada") -> Dictionary:
+	var fase := obter_fase_ataque_visual(tempo, familia_arma)
+	var nome_fase := str(fase.get("fase", "repouso"))
+	var progresso := float(fase.get("progresso", 1.0))
+	var intensidade := float(fase.get("intensidade", 0.0))
+	var peso := 1.0
+	var alcance := 1.0
+	match familia_arma:
+		"bisento", "machado", "kanabo":
+			peso = 1.55
+			alcance = 1.28
+		"bastao", "tridente", "lanca":
+			peso = 1.22
+			alcance = 1.16
+		"garras", "adaga", "foices":
+			peso = 0.62
+			alcance = 0.72
+		"arco", "cajado", "orbe":
+			peso = 0.78
+			alcance = 0.68
+		"chicote":
+			peso = 0.48
+			alcance = 1.42
+	var rotacao := 0.0
+	var deslocamento := Vector2.ZERO
+	var arrasto := 0.0
+	if nome_fase == "antecipacao":
+		var carga := sin((progresso / 0.22) * PI * 0.5)
+		rotacao = -0.30 * peso * carga
+		deslocamento = Vector2(-2.0, 1.2) * alcance * carga
+		arrasto = 0.12 * peso * carga
+	elif nome_fase == "execucao":
+		var curso := clampf((progresso - 0.22) / 0.30, 0.0, 1.0)
+		var curva := curso * curso * (3.0 - 2.0 * curso)
+		rotacao = lerpf(-0.30, 0.78, curva) * peso
+		deslocamento = Vector2(4.0, -3.0) * alcance * sin(curso * PI * 0.5)
+		arrasto = 0.22 * peso * sin(curso * PI)
+	elif nome_fase == "contato":
+		rotacao = 0.78 * peso + 0.10 * peso * sin((progresso - 0.52) / 0.16 * PI)
+		deslocamento = Vector2(4.0, -3.0) * alcance + Vector2(1.4, 1.0) * peso
+		arrasto = 0.24 * peso
+	elif nome_fase == "recuperacao":
+		var retorno := clampf((progresso - 0.68) / 0.32, 0.0, 1.0)
+		var amortecimento := (1.0 - retorno) * exp(-retorno * 3.2)
+		rotacao = 0.78 * peso * (1.0 - retorno) - sin(retorno * PI * 2.2) * 0.12 * peso * amortecimento
+		deslocamento = Vector2(4.0, -3.0) * alcance * (1.0 - retorno) + Vector2(0.0, 1.5) * sin(retorno * PI) * peso
+		arrasto = 0.18 * peso * amortecimento
+	return {"rotacao":rotacao, "deslocamento":deslocamento, "arrasto":arrasto, "intensidade":intensidade, "fase":nome_fase}
 
 static func obter_fase_ataque_visual(tempo: float, familia_arma: String = "espada") -> Dictionary:
 	var duracao := obter_duracao_golpe_visual(familia_arma)
