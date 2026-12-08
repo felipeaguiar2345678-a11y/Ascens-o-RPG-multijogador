@@ -3,6 +3,8 @@ extends Node3D
 ## O método 2D permanece apenas como adaptador temporário durante a migração do servidor.
 
 const AMBIENTES = preload("res://scripts/sistema_ambientes_mundo.gd")
+const SISTEMA_COLETA_RECURSOS = preload("res://scripts/sistema_coleta_recursos.gd")
+const RECURSO_INTERAGIVEL_3D = preload("res://scripts/recurso_coletavel_3d.gd")
 const COORDENADAS = preload("res://scripts/ponte_coordenadas_25d.gd")
 const CIDADE_AURELIA = preload("res://scripts/cidade_aurelia_25d.gd")
 const MODELOS_ARVORES: Array[PackedScene] = [
@@ -54,6 +56,7 @@ var _ultima_regiao_jogador := Vector2i(2147483647, 2147483647)
 var _ruido := FastNoiseLite.new()
 var _tempo_vento := 0.0
 var _vegetacao_vento: Array[Dictionary] = []
+var _recursos_por_regiao: Dictionary = {}
 
 
 func _ready() -> void:
@@ -64,6 +67,7 @@ func _ready() -> void:
 	_ruido.noise_type = FastNoiseLite.TYPE_SIMPLEX
 	_ruido.fractal_octaves = 3
 	_ruido.fractal_gain = 0.42
+	_indexar_recursos_persistentes()
 	set_process(true)
 
 
@@ -194,6 +198,7 @@ func _criar_regiao(chave: Vector2i) -> void:
 	_criar_colisao_regiao(no, alturas, passo)
 	_criar_superficie_agua_regiao(no, chave)
 	_criar_vegetacao_regiao(no, chave)
+	_criar_recursos_coletaveis_regiao(no, chave)
 	_criar_cidade_aurelia_regiao(no, chave)
 
 
@@ -201,6 +206,65 @@ func _criar_regiao(chave: Vector2i) -> void:
 ## A capital usa a mesma coordenada 2D autoritativa do mundo. O conjunto
 ## visual inteiro fica sob a região que contém o centro da cidade e é liberado
 ## junto com ela pelo streaming 3x3.
+func _indexar_recursos_persistentes() -> void:
+	_recursos_por_regiao.clear()
+	for registro in SISTEMA_COLETA_RECURSOS.listar_nos():
+		if not registro is Dictionary:
+			continue
+		var mundo := Vector2(float(registro.get("x", 0.0)), float(registro.get("y", 0.0)))
+		var local := COORDENADAS.mundo_2d_para_local_3d(mundo, origem_mundo_2d, pixels_por_unidade)
+		var chave := Vector2i(floori(local.x / tamanho_regiao_3d), floori(local.z / tamanho_regiao_3d))
+		if not _recursos_por_regiao.has(chave):
+			_recursos_por_regiao[chave] = []
+		_recursos_por_regiao[chave].append(registro.duplicate(true))
+
+
+func _criar_recursos_coletaveis_regiao(regiao: Node3D, chave: Vector2i) -> void:
+	var registros: Array = _recursos_por_regiao.get(chave, [])
+	for registro in registros:
+		var id := str(registro.get("id", ""))
+		if id.is_empty():
+			continue
+		var mundo := Vector2(float(registro.get("x", 0.0)), float(registro.get("y", 0.0)))
+		var local := COORDENADAS.mundo_2d_para_local_3d(mundo, origem_mundo_2d, pixels_por_unidade)
+		var x_local := local.x - float(chave.x) * tamanho_regiao_3d
+		var z_local := local.z - float(chave.y) * tamanho_regiao_3d
+		var raiz := Node3D.new()
+		raiz.name = "Recurso_" + id
+		raiz.position = Vector3(x_local, _altura(chave, x_local, z_local), z_local)
+		raiz.set_meta("resource_id", id)
+		var tipo := str(registro.get("tipo", "erva"))
+		var modelo: PackedScene
+		var escala := float(registro.get("escalaVisual", 1.0))
+		match tipo:
+			"madeira":
+				modelo = MODELOS_ARVORES[0]
+				escala *= 0.72
+			"fungo":
+				modelo = MODELOS_COGUMELOS[2]
+				escala *= 0.62
+			_:
+				modelo = MODELOS_COBERTURA[4]
+			escala *= 0.82
+		var visual := modelo.instantiate() as Node3D
+		if visual != null:
+			visual.scale = Vector3.ONE * escala
+			raiz.add_child(visual)
+		var area := Area3D.new()
+		area.name = "InteracaoColeta"
+		area.set_script(RECURSO_INTERAGIVEL_3D)
+		area.set("identificador_persistente", id)
+		area.set("recurso_id", str(registro.get("itemId", tipo)))
+		area.set("quantidade_solicitada", int(registro.get("quantidade", 1)))
+		area.set("dados_publicos", {
+			"resourceId": str(registro.get("itemId", tipo)),
+			"biome": str(registro.get("bioma", "")),
+			"ecosystemId": str(registro.get("ecossistemaId", ""))
+		})
+		raiz.add_child(area)
+		regiao.add_child(raiz)
+
+
 func _criar_cidade_aurelia_regiao(regiao: Node3D, chave: Vector2i) -> void:
 	var local_centro := COORDENADAS.mundo_2d_para_local_3d(
 		CIDADE_AURELIA.CENTRO_MUNDO_2D,
