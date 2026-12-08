@@ -509,7 +509,10 @@ func _atualizar_tela() -> void:
 		var linha := HBoxContainer.new()
 		linha.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var raridade_equipada := _obter_raridade_item(item_id)
-		var miniatura_equipada := _criar_miniatura_com_moldura(item_id, Vector2(38, 38), raridade_equipada)
+		var atual_visual_equipado := 100
+		if Durabilidade.SLOTS_DURAVEIS.has(slot) and not item_id.is_empty():
+			atual_visual_equipado = int(Durabilidade.obter_estado(durabilidades, slot, item_id).get("atual", 100))
+		var miniatura_equipada := _criar_miniatura_com_moldura(item_id, Vector2(38, 38), raridade_equipada, atual_visual_equipado)
 		if miniatura_equipada != null:
 			linha.add_child(miniatura_equipada)
 		var rotulo := Label.new()
@@ -558,7 +561,12 @@ func _atualizar_tela() -> void:
 		linha_item.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var categoria_item := str(item.get("categoria", "")).to_lower()
 		var raridade_item := str(item.get("raridade", _obter_raridade_item(item_id)))
-		var miniatura_item := _criar_miniatura_com_moldura(item_id, Vector2(44, 44), raridade_item)
+		var durabilidade_item_visual := 100
+		if not SistemaEquipamentos.obter(item_id).is_empty():
+			var id_instancia_visual := str(item.get("instanciaId", ""))
+			var historico_visual: Dictionary = _perfil.get("durabilidadeInstancias", {})
+			durabilidade_item_visual = int(historico_visual.get(id_instancia_visual, {}).get("atual", 100))
+		var miniatura_item := _criar_miniatura_com_moldura(item_id, Vector2(44, 44), raridade_item, durabilidade_item_visual)
 		if miniatura_item != null:
 			linha_item.add_child(miniatura_item)
 		var descricao := Label.new()
@@ -750,14 +758,35 @@ func _obter_raridade_item(item_id: String) -> String:
 	return str(dados.get("raridade", "comum"))
 
 ## A moldura identifica a raridade; a ilustração original permanece sem alteração.
-func _criar_miniatura_com_moldura(item_id: String, tamanho: Vector2, raridade: String) -> Control:
+func _criar_miniatura_com_moldura(item_id: String, tamanho: Vector2, raridade: String, durabilidade: int = 100) -> Control:
 	var miniatura := _criar_miniatura_arma(item_id, tamanho)
 	if miniatura == null:
 		return null
 	var moldura := MolduraRaridade.new()
 	moldura.configurar(raridade, tamanho)
 	moldura.add_child(miniatura)
+	_aplicar_desgaste_na_miniatura(moldura, durabilidade)
 	return moldura
+
+func _aplicar_desgaste_na_miniatura(moldura: Control, durabilidade: int) -> void:
+	var integridade := clampi(durabilidade, 0, 100)
+	if integridade > 75:
+		return
+	var desgaste := 1.0 - float(integridade) / 100.0
+	var sombra := ColorRect.new()
+	sombra.color = Color(0.20, 0.16, 0.12, 0.10 + desgaste * 0.28)
+	sombra.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	sombra.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	moldura.add_child(sombra)
+	var riscos := Label.new()
+	riscos.text = "╱╲" if integridade > 35 else "╱╲╱"
+	riscos.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	riscos.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	riscos.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	riscos.add_theme_font_size_override("font_size", 10 if integridade > 35 else 12)
+	riscos.add_theme_color_override("font_color", Color(0.13, 0.12, 0.11, 0.38 + desgaste * 0.48))
+	riscos.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	moldura.add_child(riscos)
 
 ## Retorna uma miniatura somente quando há arquivo de arte real registrado.
 ## Itens sem arte final mantêm a linha textual, sem ícone geométrico substituto.
