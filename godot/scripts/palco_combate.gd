@@ -2119,25 +2119,32 @@ static func obter_pose_costas_batalha(tempo: float, impacto: float, lado: String
 	var antecipacao := 1.0 - clampf(float(fase_golpe.get("progresso", 0.0)) / 0.22, 0.0, 1.0) if str(fase_golpe.get("fase", "")) == "antecipacao" else 0.0
 	var inclinacao := -recuo * 0.19 + fase_ataque * 0.055 - antecipacao * 0.035 + fase_suprema * 0.12 + esquiva * 0.10
 	var ombros := Vector2(-recuo * 1.8 - fase_ataque * 0.6 + antecipacao * 0.9, recuo * 1.8 + fase_ataque * 0.6 - antecipacao * 0.9)
-	var cabeca := Vector2(-recuo * 1.1, recuo * 1.3 - fase_suprema * 1.0)
+	var cabeca := Vector2(-recuo * 1.1 - fase_ataque * 0.24, recuo * 1.3 - fase_suprema * 1.0 + antecipacao * 0.42)
+	var altura_ombros := Vector2(-fase_ataque * 0.42 + antecipacao * 0.58 + recuo * 0.18, fase_ataque * 0.42 - antecipacao * 0.58 + recuo * 0.18)
+	var rotacao_cabeca := -inclinacao * 0.16 + fase_suprema * 0.035
 	return {
 		"inclinacao_tronco":inclinacao,
 		"ombros":ombros,
+		"altura_ombros":altura_ombros,
 		"cabeca":cabeca,
+		"rotacao_cabeca":rotacao_cabeca,
 		"recuo":recuo,
 		"compressao":1.0 - recuo * 0.035 + fase_suprema * 0.018 + respiracao * 0.002
 	}
 
-static func obter_pose_corporal_batalha(tempo: float, impacto: float, lado: String, tipo: String) -> Dictionary:
+static func obter_pose_corporal_batalha(tempo: float, impacto: float, lado: String, tipo: String, tempo_ataque: float = 99.0, tempo_suprema: float = 99.0, familia_arma: String = "espada") -> Dictionary:
 	var respiracao := sin(tempo * 2.15)
 	var balanco := sin(tempo * 1.35 + 0.4)
 	var intensidade := clampf(impacto, 0.0, 1.0) if lado == "heroi" else 0.0
 	var multiplicador := 1.28 if tipo == "critico" else 1.0
-	var costas := obter_pose_costas_batalha(tempo, impacto, lado, tipo)
+	var costas := obter_pose_costas_batalha(tempo, impacto, lado, tipo, tempo_ataque, tempo_suprema, familia_arma)
 	return {
 		"deslocamento": Vector2(intensidade * 1.8 * multiplicador, sin(tempo * 2.6) * 0.65 - intensidade * 1.2 * multiplicador),
 		"rotacao": balanco * 0.018 - intensidade * 0.095 * multiplicador + float(costas.get("inclinacao_tronco", 0.0)),
-		"escala": Vector2(1.0 + respiracao * 0.006, 1.0 - respiracao * 0.008) * float(costas.get("compressao", 1.0))
+		"escala": Vector2(1.0 + respiracao * 0.006, 1.0 - respiracao * 0.008) * float(costas.get("compressao", 1.0)),
+		"ombros":costas.get("ombros", Vector2.ZERO),
+		"cabeca":costas.get("cabeca", Vector2.ZERO),
+		"rotacao_cabeca":float(costas.get("rotacao_cabeca", 0.0))
 	}
 
 static func obter_escala_corporal_batalha(raca_id: String) -> Vector2:
@@ -2171,10 +2178,13 @@ func _desenhar_heroi(p: Vector2) -> void:
 	var sombra_pele := pele.darkened(0.24)
 	var luz_pele := pele.lightened(0.16)
 	var escala := obter_escala_corporal_batalha(raca)
-	var pose := obter_pose_corporal_batalha(_tempo, _impacto, _lado_efeito, _tipo_efeito)
+	var arma_equipada_id := str(equipamentos_visuais_jogador.get("mao_principal", ""))
+	var familia_arma := obter_familia_arma_batalha(arma_equipada_id)
+	var pose := obter_pose_corporal_batalha(_tempo, _impacto, _lado_efeito, _tipo_efeito, _tempo_arma_normal, _tempo_suprema, familia_arma)
 	var deslocamento_pose: Vector2 = pose.get("deslocamento", Vector2.ZERO)
 	var escala_pose: Vector2 = pose.get("escala", Vector2.ONE)
 	var rotacao_pose := float(pose.get("rotacao", 0.0))
+	var pose_costas := obter_pose_costas_batalha(_tempo, _impacto, _lado_efeito, _tipo_efeito, _tempo_arma_normal, _tempo_suprema, familia_arma)
 	draw_set_transform(p + deslocamento_pose, rotacao_pose, escala * escala_pose)
 	draw_circle(Vector2(0, 18), 18.0, Color("#070b10", 0.52))
 
@@ -2238,13 +2248,11 @@ func _desenhar_heroi(p: Vector2) -> void:
 	]), pele)
 	# Braços e pernas articulam a partir dos ombros e quadris, em vez de
 	# permanecerem como silhuetas rígidas durante golpes e esquivas.
-	var arma_equipada_id := str(equipamentos_visuais_jogador.get("mao_principal", ""))
-	var familia_arma := obter_familia_arma_batalha(arma_equipada_id)
 	var membros := obter_pose_membros_batalha(_tempo, _tempo_arma_normal, _tempo_suprema, _impacto if _lado_efeito == "heroi" else 0.0, _tipo_efeito if _lado_efeito == "heroi" else "neutro", _santoryu_ativo, familia_arma)
-	var pose_costas := obter_pose_costas_batalha(_tempo, _impacto, _lado_efeito, _tipo_efeito, _tempo_arma_normal, _tempo_suprema, familia_arma)
 	var deslocamento_ombros: Vector2 = pose_costas.get("ombros", Vector2.ZERO)
-	var raiz_braco_esquerdo := Vector2(-8, -7) + Vector2(deslocamento_ombros.x, 0.0)
-	var raiz_braco_direito := Vector2(8, -7) + Vector2(deslocamento_ombros.y, 0.0)
+	var altura_ombros: Vector2 = pose_costas.get("altura_ombros", Vector2.ZERO)
+	var raiz_braco_esquerdo := Vector2(-8, -7) + Vector2(deslocamento_ombros.x, altura_ombros.x)
+	var raiz_braco_direito := Vector2(8, -7) + Vector2(deslocamento_ombros.y, altura_ombros.y)
 	var angulo_braco_esquerdo := float(membros.get("braco_esquerdo", -0.12))
 	var angulo_braco_direito := float(membros.get("braco_direito", 0.12))
 	var geometria_braco_esquerdo := obter_geometria_membro_articulado(raiz_braco_esquerdo, angulo_braco_esquerdo, 17.0)
@@ -2310,6 +2318,15 @@ func _desenhar_heroi(p: Vector2) -> void:
 		]), cor_roupa_intima)
 	draw_line(Vector2(-5, 11), Vector2(5, 11), cor_roupa_intima.lightened(0.2), 1.0)
 
+	# Cabeça e cabelo têm um pivô próprio: a nuca acompanha o tronco,
+	# mas compensa suavemente a linha das três lâminas sem virar a câmera para a frente.
+	var deslocamento_cabeca_pose: Vector2 = pose_costas.get("cabeca", Vector2.ZERO)
+	var rotacao_cabeca_pose := float(pose_costas.get("rotacao_cabeca", 0.0))
+	draw_set_transform(
+		p + deslocamento_pose + deslocamento_cabeca_pose * escala * escala_pose,
+		rotacao_pose + rotacao_cabeca_pose,
+		escala * escala_pose
+	)
 	# Cabeça e cabelo seguem raça e aparência do perfil; rosto não aparece na vista traseira.
 	draw_colored_polygon(PackedVector2Array([
 		Vector2(-7, -19), Vector2(-6, -26), Vector2(0, -29),
@@ -2390,6 +2407,8 @@ func _desenhar_heroi(p: Vector2) -> void:
 			Vector2(4, -26), Vector2(8, -34), Vector2(1, -29)
 		]), cor_chifre)
 
+	# Restaura o pivô do tronco antes de desenhar armaduras, acessórios e escudos.
+	draw_set_transform(p + deslocamento_pose, rotacao_pose, escala * escala_pose)
 	# Os slots de pernas e pés já foram desenhados presos às articulações acima.
 	var torso_id := str(equipamentos_visuais_jogador.get("torso", ""))
 	if not torso_id.is_empty():
