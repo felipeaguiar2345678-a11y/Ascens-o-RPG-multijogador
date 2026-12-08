@@ -3,6 +3,7 @@ extends SceneTree
 const Durabilidade = preload("res://scripts/sistema_durabilidade_equipamentos.gd")
 const Equipamentos = preload("res://scripts/sistema_equipamentos.gd")
 const Combate = preload("res://scripts/sistema_combate.gd")
+const Repositorio = preload("res://scripts/repositorio_personagem_servidor.gd")
 
 func _initialize() -> void:
 	call_deferred("_executar")
@@ -65,7 +66,45 @@ func _executar() -> void:
 	if int(estado["jogador"].get("defesa", 0)) <= 0:
 		_falhar("O combate perdeu a defesa dos equipamentos equipados.")
 		return
-	print("DURABILIDADE EQUIPAMENTOS OK: desgaste por instância, penalidades reais, falha determinística e reparo calculado.")
+
+	# Confere persistência no perfil e cobrança do ferreiro numa única gravação.
+	var repositorio = Repositorio.new()
+	var uid := "ci_durabilidade_%s" % str(Time.get_ticks_usec())
+	var criado := repositorio.criar_personagem(uid, "Teste Durab", "masculino", "masc_cabelo_curto", "humano", "espadachim")
+	if criado.is_empty():
+		_falhar("Não criou perfil para testar a persistência de durabilidade.")
+		return
+	if not bool(repositorio.conceder_moedas(uid, "bronze", 10000).get("ok", false)):
+		_falhar("Não concedeu moedas de teste ao ferreiro.")
+		return
+	if not bool(repositorio.comprar_item_loja(uid, "espada_madeira", 1).get("ok", false)):
+		_falhar("Não comprou arma para testar a instância persistida.")
+		return
+	if not bool(repositorio.equipar_item(uid, "espada_madeira").get("ok", false)):
+		_falhar("Não equipou arma para testar a persistência.")
+		return
+	var desgaste_persistido := repositorio.registrar_durabilidade_combate(uid, {
+		"mao_principal":{"itemId":"espada_madeira","atual":40,"maxima":100}
+	})
+	if not bool(desgaste_persistido.get("ok", false)):
+		_falhar("O servidor não persistiu o desgaste do combate.")
+		return
+	var tentativa_reparo_cliente := repositorio.registrar_durabilidade_combate(uid, {
+		"mao_principal":{"itemId":"espada_madeira","atual":100,"maxima":100}
+	})
+	if bool(tentativa_reparo_cliente.get("ok", false)):
+		_falhar("O cliente conseguiu restaurar durabilidade sem pagar ao ferreiro.")
+		return
+	var reparo_servidor := repositorio.reparar_equipamento(uid, "mao_principal")
+	if not bool(reparo_servidor.get("ok", false)) or not bool(reparo_servidor.get("reparado", false)):
+		_falhar("O ferreiro não reparou a arma com pagamento em moedas.")
+		return
+	var perfil_reparado: Dictionary = repositorio.carregar_ou_criar(uid)
+	var durabilidade_salva: Dictionary = perfil_reparado.get("durabilidadeEquipamentos", {})
+	if int(durabilidade_salva.get("mao_principal", {}).get("atual", 0)) != 100:
+		_falhar("A durabilidade reparada não permaneceu salva no perfil.")
+		return
+	print("DURABILIDADE EQUIPAMENTOS OK: desgaste por instância, penalidades reais, falha determinística, persistência e reparo pago.")
 	quit(0)
 
 func _falhar(mensagem: String) -> void:
