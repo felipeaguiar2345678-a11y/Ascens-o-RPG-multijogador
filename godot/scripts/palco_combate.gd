@@ -2550,6 +2550,64 @@ class FragmentoAnatomicoVisual extends Node2D:
 		draw_circle(Vector2(-5, -1), 1.2, Color("#d58b78", 0.85))
 
 
+static func obter_resposta_escudo_batalha(tempo: float, tempo_ataque: float, impacto: float, massa: float = 1.8) -> Dictionary:
+	# Escudo rígido: pequena rotação, guarda firme e recuo curto ao absorver impacto.
+	var movimento := obter_trajetoria_arma_visual(tempo_ataque, "espada")
+	var peso := clampf(massa, 1.0, 3.0)
+	var intensidade := float(movimento.get("intensidade", 0.0))
+	var recuo := clampf(impacto, 0.0, 1.0)
+	var oscilacao := sin(tempo * 2.1) * 0.006 / peso
+	var angulo := clampf(-intensidade * 0.035 / peso + recuo * 0.075 + oscilacao, -0.12, 0.12)
+	var deslocamento := Vector2(-intensidade * 0.32 / peso, recuo * 1.15 / peso)
+	return {"angulo":angulo,"deslocamento":deslocamento,"travamento":clampf(1.0 - recuo * 0.18,0.72,1.0),"fase":str(movimento.get("fase","repouso")),"massa":peso}
+
+static func obter_resposta_armadura_rigida_batalha(tempo: float, impacto: float, tipo_peca: String = "placa") -> Dictionary:
+	# Metal e couro reforçado não ondulam: só vibração mínima e folga de correias.
+	var massa := 1.0
+	var amplitude := 0.012
+	match tipo_peca:
+		"ombro":
+			massa = 1.45
+			amplitude = 0.008
+		"greva":
+			massa = 1.8
+			amplitude = 0.006
+		"peitoral":
+			massa = 2.2
+			amplitude = 0.004
+	var forca := clampf(impacto, 0.0, 1.0)
+	var vibracao := sin(tempo * (8.0 / massa)) * amplitude
+	var angulo := clampf(vibracao + forca * 0.018 / massa, -0.035, 0.035)
+	var deslocamento := Vector2(sin(tempo * 5.0 / massa) * amplitude * 0.35, forca * 0.22 / massa)
+	return {"angulo":angulo,"deslocamento":deslocamento,"compressao":1.0 - forca * 0.012 / massa,"massa":massa}
+
+static func obter_trajetoria_arma_secundaria_batalha(tempo: float, familia_arma: String, arma_id: String = "") -> Dictionary:
+	# A arma de apoio tem atraso e arco próprios; armas leves respondem mais rápido.
+	var fator := 0.58
+	var atraso := 0.045
+	if familia_arma in ["adaga", "garras", "foices"]:
+		fator = 0.78
+		atraso = 0.018
+	elif familia_arma in ["bisento", "machado", "kanabo"]:
+		fator = 0.42
+		atraso = 0.075
+	var base := obter_trajetoria_arma_visual(tempo, familia_arma)
+	var ajustada := obter_trajetoria_arma_visual(tempo + atraso, familia_arma)
+	return {"fase":str(base.get("fase","repouso")),"rotacao":float(ajustada.get("rotacao",0.0))*fator,"deslocamento":Vector2(ajustada.get("deslocamento",Vector2.ZERO))*fator,"arrasto":float(ajustada.get("arrasto",0.0))*fator,"massa":1.0/fator,"armaId":arma_id}
+
+static func _desenhar_placa_rigida(canvas: CanvasItem, centro: Vector2, tamanho: Vector2, cor: Color, angulo: float = 0.0) -> void:
+	var transformacao := Transform2D(angulo, centro)
+	var metade := tamanho * 0.5
+	var base := PackedVector2Array([Vector2(-metade.x,-metade.y*0.55),Vector2(-metade.x*0.55,-metade.y),Vector2(metade.x*0.72,-metade.y*0.85),Vector2(metade.x,0.0),Vector2(metade.x*0.58,metade.y),Vector2(-metade.x*0.72,metade.y*0.72)])
+	var pontos := PackedVector2Array()
+	for ponto in base:
+		pontos.append(transformacao * ponto)
+	canvas.draw_colored_polygon(pontos, cor)
+	for indice in range(pontos.size()):
+		canvas.draw_line(pontos[indice], pontos[(indice+1)%pontos.size()], cor.darkened(0.42), 0.9, true)
+	canvas.draw_line(transformacao * Vector2(-metade.x*0.42,0.0), transformacao * Vector2(metade.x*0.48,0.0), cor.lightened(0.42), 0.8, true)
+	canvas.draw_circle(transformacao * Vector2.ZERO, 0.65, cor.lightened(0.55))
+
 ## Cada mecha é composta por três trechos com atraso angular: a raiz acompanha
 ## o crânio, o meio absorve o movimento e a ponta reage por último ao impacto.
 static func obter_inercia_acessorio_batalha(tempo: float, tempo_ataque: float, familia_arma: String, massa: float, ponto: String = "corpo") -> Dictionary:
