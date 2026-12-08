@@ -444,8 +444,9 @@ func _atualizar_expressao(delta: float) -> void:
 	var fase := fposmod(_tempo_animacao, 4.8)
 	var piscada := clampf(1.0 - absf(fase - 4.62) / 0.10, 0.0, 1.0)
 	var atraso_direito := clampf(1.0 - absf(fase - 4.66) / 0.10, 0.0, 1.0)
-	_olhos_expressao[0].scale.y = lerpf(1.0, 0.12, piscada)
-	_olhos_expressao[1].scale.y = lerpf(1.0, 0.12, atraso_direito)
+	var escala_base := 0.72 if _expressao_atual == "esforco" else 1.0
+	_olhos_expressao[0].scale.y = lerpf(escala_base, 0.12, piscada)
+	_olhos_expressao[1].scale.y = lerpf(escala_base, 0.12, atraso_direito)
 
 
 func _desenhar_orelhas(tipo: String) -> void:
