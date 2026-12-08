@@ -127,8 +127,18 @@ func _executar() -> void:
 	if not bool(repositorio.desequipar_slot(uid, "mao_principal").get("ok", false)):
 		_falhar("Não conseguiu desequipar a cópia desgastada.")
 		return
-	if not bool(repositorio.equipar_item(uid, "espada_madeira").get("ok", false)):
-		_falhar("Não conseguiu reequipar a cópia física.")
+	if not bool(repositorio.equipar_item(uid, "espada_madeira", copias_arma[1]).get("ok", false)):
+		_falhar("Não conseguiu equipar a segunda cópia física escolhida.")
+		return
+	var segunda_equipada: Dictionary = repositorio.carregar_ou_criar(uid)
+	if str(segunda_equipada.get("instanciasEquipamento", {}).get("mao_principal", "")) != copias_arma[1] or int(segunda_equipada.get("durabilidadeInstancias", {}).get(copias_arma[1], {}).get("atual", 100)) != 100:
+		_falhar("A segunda cópia herdou indevidamente o desgaste da primeira.")
+		return
+	if not bool(repositorio.desequipar_slot(uid, "mao_principal").get("ok", false)):
+		_falhar("Não conseguiu alternar entre as cópias físicas.")
+		return
+	if not bool(repositorio.equipar_item(uid, "espada_madeira", instancia_original).get("ok", false)):
+		_falhar("Não conseguiu re-equipar a cópia desgastada específica.")
 		return
 	var reequipada: Dictionary = repositorio.carregar_ou_criar(uid)
 	var instancia_reequipada := str(reequipada.get("instanciasEquipamento", {}).get("mao_principal", ""))
