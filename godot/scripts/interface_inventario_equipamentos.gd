@@ -503,6 +503,7 @@ func _atualizar_tela() -> void:
 			lista_invocacoes.add_child(texto_xp)
 
 	var equipamentos: Dictionary = _perfil.get("equipamentos", {})
+	var durabilidades: Dictionary = Durabilidade.normalizar(_perfil.get("durabilidadeEquipamentos", {}), equipamentos)
 	for slot in SistemaEquipamentos.SLOTS:
 		var item_id := str(equipamentos.get(slot, ""))
 		var linha := HBoxContainer.new()
@@ -523,6 +524,20 @@ func _atualizar_tela() -> void:
 			retirar.pressed.connect(_solicitar_desequipar.bind(slot))
 			linha.add_child(retirar)
 		lista_equipados.add_child(linha)
+		if Durabilidade.SLOTS_DURAVEIS.has(slot) and not item_id.is_empty():
+			var estado_durabilidade := Durabilidade.obter_estado(durabilidades, slot, item_id)
+			var atual := int(estado_durabilidade.get("atual", 100))
+			var integridade := ProgressBar.new()
+			integridade.custom_minimum_size = Vector2(0, 6)
+			integridade.max_value = 100
+			integridade.value = atual
+			integridade.show_percentage = false
+			lista_equipados.add_child(integridade)
+			var texto_integridade := Label.new()
+			texto_integridade.text = "Integridade: %d%% • %s" % [atual, Durabilidade.classificar_estado(atual).replace("_", " ").capitalize()]
+			texto_integridade.add_theme_font_size_override("font_size", 9)
+			texto_integridade.add_theme_color_override("font_color", Color("#e58b75") if atual <= 25 else (Color("#d9b56d") if atual <= 50 else Color("#a9c6a0")))
+			lista_equipados.add_child(texto_integridade)
 
 	var inventario: Array = _perfil.get("inventario", [])
 	if inventario.is_empty():
