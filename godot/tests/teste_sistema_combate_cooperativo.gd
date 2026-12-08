@@ -105,6 +105,25 @@ func _initialize() -> void:
 	if not criatura_rompida.has("eventoQuebraVisual") or not criatura_rompida.get("ataqueEspecialPreparando", {}).is_empty():
 		_falhar("A equipe não interrompeu o ataque carregado nem registrou a queda visual.")
 		return
+	var evento_quebra_coop: Dictionary = criatura_rompida.get("eventoQuebraVisual", {})
+	var id_evento_quebra := str(evento_quebra_coop.get("eventoId", ""))
+	if id_evento_quebra.is_empty() or str(evento_quebra_coop.get("estilo", "")) != "debatendo_chao" or float(evento_quebra_coop.get("duracao", 0.0)) <= 0.0:
+		_falhar("A ruptura cooperativa precisa preservar ID, estilo e duração do evento visual autoritativo.")
+		return
+	# O estado que segue para a sala/D1 e para os snapshots deve preservar o evento integral.
+	var estado_serializado_coop: Variant = JSON.parse_string(JSON.stringify(estado_rompido))
+	if not estado_serializado_coop is Dictionary:
+		_falhar("O estado cooperativo da ruptura não sobreviveu à serialização do snapshot.")
+		return
+	var evento_snapshot_coop: Dictionary = estado_serializado_coop.get("criatura", {}).get("eventoQuebraVisual", {})
+	if evento_snapshot_coop != evento_quebra_coop or str(evento_snapshot_coop.get("eventoId", "")) != id_evento_quebra:
+		_falhar("O snapshot serializado perdeu ou alterou o evento visual da ruptura cooperativa.")
+		return
+	var segundo_snapshot_coop: Variant = JSON.parse_string(JSON.stringify(estado_serializado_coop))
+	var evento_repetido_coop: Dictionary = segundo_snapshot_coop.get("criatura", {}).get("eventoQuebraVisual", {})
+	if str(evento_repetido_coop.get("eventoId", "")) != id_evento_quebra:
+		_falhar("Snapshots repetidos do mesmo combate devem manter o mesmo ID, sem criar uma nova ruptura.")
+		return
 	var texto_quebra := " ".join(estado_rompido.get("historico", []).map(func(item): return str(item)))
 	if not texto_quebra.contains("se debate no chão"):
 		_falhar("A interrupção cooperativa não registrou a reação de queda e debate da criatura.")
@@ -134,6 +153,13 @@ func _initialize() -> void:
 	var segundo_independente: Dictionary = inimigos_apos_ruptura[1] if inimigos_apos_ruptura.size() > 1 else {}
 	if not primeiro_rompido.has("eventoQuebraVisual") or not segundo_independente.get("ataqueEspecialPreparando", {}).is_empty():
 		_falhar("A ruptura de um indivíduo não foi isolada do ataque carregado do outro.")
+		return
+	var evento_individual_grupo: Dictionary = primeiro_rompido.get("eventoQuebraVisual", {})
+	if str(evento_individual_grupo.get("eventoId", "")).is_empty() or str(evento_individual_grupo.get("estilo", "")) != "debatendo_chao":
+		_falhar("A ruptura em grupo não gerou um evento visual identificado para o indivíduo correto.")
+		return
+	if segundo_independente.has("eventoQuebraVisual") and str(segundo_independente.get("eventoQuebraVisual", {}).get("eventoId", "")) == str(evento_individual_grupo.get("eventoId", "")):
+		_falhar("Duas criaturas não podem compartilhar a identidade de um evento de ruptura individual.")
 		return
 	var criatura_fraca := criatura.duplicate(true)
 	criatura_fraca["vidaMaxima"] = 1
