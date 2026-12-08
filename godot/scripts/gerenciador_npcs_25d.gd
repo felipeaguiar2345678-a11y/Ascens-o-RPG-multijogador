@@ -103,7 +103,10 @@ func _ler_posicao_3d(dados: Dictionary) -> Variant:
 func _aplicar_posicao_legada(npc: Node3D, posicao_mundo: Vector2) -> void:
 	if not is_finite(posicao_mundo.x) or not is_finite(posicao_mundo.y):
 		return
-	_aplicar_posicao_legada(npc, posicao_mundo)
+	var local := PONTE_COORDENADAS.mundo_2d_para_local_3d(posicao_mundo, origem_mundo, pixels_por_unidade)
+	if is_instance_valid(terreno) and terreno.has_method("obter_altura_mundo_3d"):
+		local.y = float(terreno.call("obter_altura_mundo_3d", local)) + 0.04
+	npc.position = local
 
 
 func _criar_npc(id: String, nome: String, posicao_mundo: Vector2, tipo_interacao: String, funcao: String, cor: Color) -> void:
