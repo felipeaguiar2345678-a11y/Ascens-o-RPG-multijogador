@@ -1,0 +1,114 @@
+extends SceneTree
+
+const CATALOGO = preload("res://scripts/catalogo_familias_criaturas_25d.gd")
+const ECOLOGIA = preload("res://scripts/sistema_ecologia_familias_criaturas.gd")
+const DROPS = preload("res://scripts/sistema_drops.gd")
+
+
+func _initialize() -> void:
+	_validar_familias_completas()
+	_validar_chances_por_habitat()
+	_validar_anatomia_atributos_e_drops()
+	print("OK: 49 famílias com chance ecológica, atributos próprios e drops anatômicos válidos.")
+	quit(0)
+
+
+func _validar_familias_completas() -> void:
+	var familias := CATALOGO.listar_familias()
+	if familias.size() != 49:
+		_falhar("O catálogo deve conter exatamente 49 famílias.")
+		return
+	for familia in familias:
+		if not ECOLOGIA.GRUPO_POR_FAMILIA.has(familia):
+			_falhar("Família sem grupo anatômico/ecológico: " + familia)
+			return
+		if not ECOLOGIA.PESO_BASE.has(familia) or float(ECOLOGIA.PESO_BASE[familia]) <= 0.0:
+			_falhar("Família sem peso de aparição válido: " + familia)
+			return
+		var grupo := str(ECOLOGIA.GRUPO_POR_FAMILIA[familia])
+		if not ECOLOGIA.ATRIBUTOS_POR_GRUPO.has(grupo) or not ECOLOGIA.DROPS_POR_GRUPO.has(grupo) or not ECOLOGIA.PARTES_POR_GRUPO.has(grupo):
+			_falhar("Perfil incompleto para a família: " + familia)
+			return
+
+
+func _validar_chances_por_habitat() -> void:
+	var contexto := {
+		"ecossistemaId":"floresta_arcana",
+		"bioma":"floresta_umida",
+		"habitat":"bosque",
+		"variationSlot":"teste_slot_deterministico",
+		"agua":false
+	}
+	var primeiro: Dictionary = ECOLOGIA.selecionar_familia(contexto)
+	var segundo: Dictionary = ECOLOGIA.selecionar_familia(contexto)
+	if primeiro.is_empty() or segundo.is_empty():
+		_falhar("A seleção ecológica não encontrou famílias para a floresta.")
+		return
+	if str(primeiro.get("familiaVisualId", "")) != str(segundo.get("familiaVisualId", "")):
+		_falhar("A seleção da família mudou para o mesmo slot persistente.")
+		return
+	var chance := float(primeiro.get("chanceAparicaoPercentual", 0.0))
+	if chance <= 0.0 or chance > 100.0:
+		_falhar("A chance percentual de aparição não é válida.")
+		return
+	var caverna := contexto.duplicate(true)
+	caverna["habitat"] = "caverna_subterranea"
+	caverna["variationSlot"] = "teste_caverna"
+	var perfil_caverna: Dictionary = ECOLOGIA.selecionar_familia(caverna)
+	if perfil_caverna.is_empty() or str(perfil_caverna.get("categoriaHabitat", "")) != "caverna":
+		_falhar("A classificação de habitat subterrâneo falhou.")
+		return
+
+
+func _validar_anatomia_atributos_e_drops() -> void:
+	for familia in CATALOGO.listar_familias():
+		var criatura := {
+			"id":"teste_" + familia,
+			"nome":"Criatura " + familia,
+			"rank":"E",
+			"vida":100,
+			"ataque":20,
+			"defesa":10,
+			"agilidade":20,
+			"poderMagico":10,
+			"manaMaxima":20,
+			"tabelaDrops":[],
+			"anatomia":{}
+		}
+		var preparada: Dictionary = ECOLOGIA.aplicar_perfil(criatura, {
+			"familiaVisualPreferida":familia,
+			"chanceAparicaoPercentual":2.5
+		})
+		if preparada.is_empty():
+			_falhar("Não foi possível aplicar o perfil de " + familia)
+			return
+		if str(preparada.get("familiaVisualId", "")) != familia:
+			_falhar("A família visual não foi preservada para " + familia)
+			return
+		if not ECOLOGIA.validar_perfil_familia(preparada):
+			_falhar("A anatomia não corresponde ao perfil de " + familia)
+			return
+		var tabela: Array = preparada.get("tabelaDrops", [])
+		if not DROPS.validar_tabela_criatura(tabela):
+			_falhar("A tabela de drops anatômicos é inválida para " + familia)
+			return
+		var anatomia: Dictionary = preparada.get("anatomia", {})
+		var partes: Array = anatomia.get("partesCorporais", [])
+		for drop in tabela:
+			if str(drop.get("categoria", "material")) != "material":
+				continue
+			var parte := str(drop.get("parteCorporal", ""))
+			if parte.is_empty() or not partes.has(parte):
+				_falhar("Drop sem parte corporal real em " + familia)
+				return
+			if not DROPS.familia_compativel_com_parte(str(drop.get("familiaMaterialId", "")), parte):
+				_falhar("Material incompatível com a parte corporal em " + familia)
+				return
+		if float(preparada.get("chanceAparicaoPercentual", 0.0)) != 2.5:
+			_falhar("A chance de aparição não foi persistida em " + familia)
+			return
+
+
+func _falhar(mensagem: String) -> void:
+	push_error("TESTE ECOLOGIA DAS FAMÍLIAS: " + mensagem)
+	quit(1)
