@@ -90,6 +90,11 @@ static func selecionar(catalogo: Array, ecossistema_id: String, bioma: String, p
 		var chefe := bool(criatura.get("chefe", false)) or bool(criatura.get("chefeMundial", false)) or str(criatura.get("categoria", "")).to_lower() == "chefe_mundial"
 		if chefe and not permitir_chefe:
 			continue
+		if chefe:
+			var estados_chefes: Dictionary = contexto_lunar.get("estadoChefes", {}) if contexto_lunar.get("estadoChefes", {}) is Dictionary else {}
+			var estado_chefe: Dictionary = estados_chefes.get(str(criatura.get("estadoChefeGlobalId", criatura.get("id", ""))), {})
+			if str(estado_chefe.get("estado", "")) == "derrotado" and int(estado_chefe.get("proximoRespawnUnix", 0)) > agora:
+				continue
 		# Chefes e eventos especiais não são apagados por uma cicatriz local.
 		if influencia >= LIMIAR_FUGA_FAUNA and not chefe:
 			continue
