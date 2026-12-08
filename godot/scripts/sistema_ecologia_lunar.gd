@@ -141,6 +141,31 @@ static func _combinar_habilidades_lunares(habilidades_base: Array, evento_id: St
   if not combinadas.has(ataque): combinadas.append(ataque)
  return combinadas
 
+## Cada fenômeno ensina o chefe a pressionar uma resposta recorrente do aventureiro.
+static func _perfil_tatico_lunar(evento_id: String, habilidade: String, chefe: bool) -> Dictionary:
+ var perfis := {
+  "lua_cheia":{"perfil":"rastreador","tags":["anti_esquiva"],"estilo":"caçada persistente"},
+  "superlua":{"perfil":"impacto","tags":["anti_defesa"],"estilo":"pressão esmagadora"},
+  "lua_azul":{"perfil":"interrupcao","tags":["anti_magia"],"estilo":"ruptura arcana"},
+  "aurora_arcana":{"perfil":"perseguicao","tags":["anti_esquiva"],"estilo":"perseguição prismática"},
+  "lua_negra":{"perfil":"area","tags":["anti_esquiva"],"estilo":"cerco pelas sombras"},
+  "lua_de_sangue":{"perfil":"quebra_guarda","tags":["anti_defesa"],"estilo":"execução sanguinária"},
+  "eclipse":{"perfil":"anti_magia","tags":["anti_magia","manter_distancia"],"estilo":"supressão do vazio"},
+  "chuva_de_estrelas":{"perfil":"impacto","tags":["anti_defesa"],"estilo":"bombardeio meteórico"}
+ }
+ var perfil: Dictionary = perfis.get(evento_id, {"perfil":"pressao","tags":[],"estilo":"ataque lunar"})
+ var texto := habilidade.to_lower()
+ var tags: Array = perfil.tags.duplicate(true)
+ if texto.contains("area") or texto.contains("onda") or texto.contains("chuva"):
+  if not tags.has("anti_esquiva"): tags.append("anti_esquiva")
+ if texto.contains("silencio") or texto.contains("selo") or texto.contains("vazio"):
+  if not tags.has("anti_magia"): tags.append("anti_magia")
+ return {
+  "perfilTatico":str(perfil.perfil),
+  "tagsTaticas":tags,
+  "estiloChefe":str(perfil.estilo) if chefe else ""
+ }
+
 ## Converte as assinaturas da espécie em padrões que o motor de combate consegue anunciar e resolver.
 static func _criar_padroes_ataque_lunar(habilidades: Array, evento_id: String, chefe: bool = false) -> Array:
  var resultado: Array = []
@@ -168,7 +193,10 @@ static func _criar_padroes_ataque_lunar(habilidades: Array, evento_id: String, c
    "animacaoId": "lunar_" + habilidade,
    "perfilImpacto": "impacto_lunar",
    "eventoCeleste": evento_id,
-   "ataqueChefe": chefe
+   "ataqueChefe": chefe,
+   "perfilTatico": _perfil_tatico_lunar(evento_id, habilidade, chefe).get("perfilTatico", "pressao"),
+   "tagsTaticas": _perfil_tatico_lunar(evento_id, habilidade, chefe).get("tagsTaticas", []),
+   "estiloChefe": _perfil_tatico_lunar(evento_id, habilidade, chefe).get("estiloChefe", "")
   })
  return resultado
 
