@@ -3,6 +3,44 @@ extends RefCounted
 ## Não cria espécies: cada população pertence a um ID já registrado.
 const SEGUNDOS_POR_DIA := 86400.0
 const MAX_DIAS_POR_AVANCO := 3650.0
+const ECOLOGIA_FAMILIAS = preload("res://scripts/sistema_ecologia_familias_criaturas.gd")
+
+## Converte o peso ecológico da família em densidade e reprodução populacional.
+## Espécies raras mantêm um núcleo mínimo, mas não ocupam o habitat como espécies comuns.
+static func configurar_por_familia(config: Dictionary, familia_id: String) -> Dictionary:
+	if not validar_configuracao(config) or not ECOLOGIA_FAMILIAS.PESO_BASE.has(familia_id):
+		return {}
+	var peso := float(ECOLOGIA_FAMILIAS.PESO_BASE[familia_id])
+	var fator := clampf(sqrt(peso / 8.0), 0.12, 1.9)
+	var resultado := config.duplicate(true)
+	var minimo_original := int(config.get("minima", 0))
+	var maximo_original := int(config.get("maxima", 1))
+	var inicial_original := int(config.get("quantidadeInicial", 0))
+	var minimo := 1 if peso < 1.0 else mini(minimo_original, maxi(1, roundi(float(minimo_original) * fator)))
+	var maximo := maxi(minimo, roundi(float(maximo_original) * fator))
+	var inicial := clampi(roundi(float(inicial_original) * fator), minimo, maximo)
+	resultado["minima"] = minimo
+	resultado["maxima"] = maximo
+	resultado["quantidadeInicial"] = inicial
+	resultado["nascimentosPorDia"] = float(config.get("nascimentosPorDia", 0.0)) * fator
+	resultado["mortesPorDia"] = float(config.get("mortesPorDia", 0.0)) * (1.0 / maxf(0.5, fator))
+	resultado["familiaVisualId"] = familia_id
+	resultado["pesoEcologicoFamilia"] = peso
+	resultado["fatorDensidadeFamilia"] = fator
+	return resultado
+
+## Ajusta a chance de encontro pela raridade ecológica e pela população viva.
+## A densidade nunca substitui o filtro de habitat, horário ou perigo.
+static func fator_frequencia_encontro(criatura: Dictionary, estado_populacional: Dictionary = {}) -> float:
+	var familia := str(criatura.get("familiaVisualId", ""))
+	var peso := float(ECOLOGIA_FAMILIAS.PESO_BASE.get(familia, 8.0))
+	var fator_familia := clampf(sqrt(peso / 8.0), 0.08, 1.9)
+	if not estado_populacional.is_empty():
+		var quantidade := maxi(0, int(estado_populacional.get("quantidade", 0)))
+		var capacidade := maxi(1, int(estado_populacional.get("maxima", 1)))
+		var ocupacao := clampf(float(quantidade) / float(capacidade), 0.0, 1.0)
+		fator_familia *= clampf(0.25 + ocupacao * 0.75, 0.15, 1.0)
+	return clampf(fator_familia, 0.025, 2.0)
 
 static func validar_configuracao(config: Variant) -> bool:
 	if config == null:
