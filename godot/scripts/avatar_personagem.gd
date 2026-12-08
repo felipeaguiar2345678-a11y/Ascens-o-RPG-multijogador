@@ -398,18 +398,26 @@ func _desenhar_equipamentos() -> void:
 	var colar := str(equipamentos.get("colar", ""))
 	var bracelete := str(equipamentos.get("bracelete", ""))
 	var anel := str(equipamentos.get("anel", ""))
+	var cinto := str(equipamentos.get("cinto", ""))
 
 	if not costas.is_empty():
 		var capa := Color("#57436f") if costas == "manto_arcano" else Color("#654b38")
 		_poligono([Vector2(-6, -1), Vector2(-8, 2), Vector2(-7, 12), Vector2(0, 15), Vector2(7, 12), Vector2(8, 2), Vector2(6, -1)], capa)
+		_poligono([Vector2(-5, 1), Vector2(5, 1), Vector2(4, 3), Vector2(-4, 3)], capa.lightened(0.18))
+		_poligono([Vector2(-1, 0), Vector2(1, 0), Vector2(2, 2), Vector2(-2, 2)], Color("#c6a66d"))
 	if not pernas.is_empty():
 		var cor_pernas := _cor_peca(pernas)
 		_poligono([Vector2(-5, 10), Vector2(-1, 10), Vector2(-1, 15), Vector2(-5, 15)], cor_pernas)
 		_poligono([Vector2(1, 10), Vector2(5, 10), Vector2(5, 15), Vector2(1, 15)], cor_pernas)
+		var costura_pernas := cor_pernas.lightened(0.22)
+		_poligono([Vector2(-4, 11), Vector2(-3, 11), Vector2(-3, 14), Vector2(-4, 14)], costura_pernas)
+		_poligono([Vector2(3, 11), Vector2(4, 11), Vector2(4, 14), Vector2(3, 14)], costura_pernas)
 	if not pes.is_empty():
 		var cor_pes := _cor_peca(pes)
 		_poligono([Vector2(-6, 13), Vector2(-1, 13), Vector2(-1, 16), Vector2(-7, 16)], cor_pes)
 		_poligono([Vector2(1, 13), Vector2(6, 13), Vector2(7, 16), Vector2(1, 16)], cor_pes)
+		_poligono([Vector2(-6, 14), Vector2(-2, 14), Vector2(-2, 15), Vector2(-6, 15)], cor_pes.lightened(0.24))
+		_poligono([Vector2(2, 14), Vector2(6, 14), Vector2(6, 15), Vector2(2, 15)], cor_pes.lightened(0.24))
 	if not torso.is_empty():
 		var cor_torso := _cor_peca(torso)
 		_poligono([Vector2(-6, 1), Vector2(-5, -1), Vector2(5, -1), Vector2(6, 1), Vector2(5, 10), Vector2(-5, 10)], cor_torso)
@@ -421,26 +429,64 @@ func _desenhar_equipamentos() -> void:
 		elif torso == "peitoral_casca":
 			_poligono([Vector2(-4, 1), Vector2(-2, 3), Vector2(-3, 8), Vector2(-5, 7)], Color("#a97945"))
 			_poligono([Vector2(2, 0), Vector2(4, 3), Vector2(3, 8), Vector2(1, 7)], Color("#5d3927"))
+		elif torso == "peitoral_couro":
+			_poligono([Vector2(-5, 0), Vector2(-4, 0), Vector2(-3, 9), Vector2(-4, 9)], Color("#c18b58"))
+			_poligono([Vector2(4, 0), Vector2(5, 0), Vector2(4, 9), Vector2(3, 9)], Color("#513626"))
+		elif torso == "peitoral_placas":
+			for lado in [-1, 1]:
+				_poligono([Vector2(lado * 4, 2), Vector2(lado * 5, 2), Vector2(lado * 4, 4), Vector2(lado * 3, 4)], Color("#e0e6e9"))
+		elif torso == "peitoral_malha":
+			_poligono([Vector2(-1, 1), Vector2(1, 1), Vector2(1, 9), Vector2(-1, 9)], Color("#aeb8bf"))
 	if not maos.is_empty():
 		var cor_maos := _cor_peca(maos)
 		_poligono([Vector2(-9, 3), Vector2(-5, 4), Vector2(-5, 8), Vector2(-9, 8)], cor_maos)
 		_poligono([Vector2(5, 4), Vector2(9, 3), Vector2(9, 8), Vector2(5, 8)], cor_maos)
+		_poligono([Vector2(-8, 5), Vector2(-6, 5), Vector2(-6, 6), Vector2(-8, 6)], cor_maos.lightened(0.28))
+		_poligono([Vector2(6, 5), Vector2(8, 5), Vector2(8, 6), Vector2(6, 6)], cor_maos.lightened(0.28))
 	if not cabeca.is_empty():
 		var cor_cabeca := _cor_peca(cabeca)
 		_poligono([Vector2(-6, -9), Vector2(-5, -13), Vector2(5, -13), Vector2(6, -9), Vector2(4, -5), Vector2(-4, -5)], cor_cabeca)
 		# Laterais abertas para não esconder orelhas raciais.
 		_poligono([Vector2(-6, -9), Vector2(-5, -13), Vector2(-2, -13), Vector2(-3, -8)], cor_cabeca)
 		_poligono([Vector2(6, -9), Vector2(5, -13), Vector2(2, -13), Vector2(3, -8)], cor_cabeca)
+		if cabeca == "capuz_folhas":
+			_poligono([Vector2(-3, -12), Vector2(-1, -15), Vector2(1, -12), Vector2(0, -9)], Color("#9ac56b"))
+			_poligono([Vector2(0, -12), Vector2(2, -15), Vector2(4, -12), Vector2(2, -9)], Color("#6e9d4d"))
+		elif cabeca == "elmo_placas":
+			_poligono([Vector2(-4, -12), Vector2(4, -12), Vector2(3, -11), Vector2(-3, -11)], Color("#dce4e9"))
+			_poligono([Vector2(-5, -8), Vector2(5, -8), Vector2(4, -7), Vector2(-4, -7)], Color("#64727e"))
+		elif cabeca == "elmo_couro":
+			_poligono([Vector2(-4, -12), Vector2(4, -12), Vector2(3, -11), Vector2(-3, -11)], Color("#b9895e"))
 	if not colar.is_empty():
-		_poligono([Vector2(-2, -1), Vector2(0, 1), Vector2(2, -1), Vector2(1, 3), Vector2(-1, 3)], Color("#e4c66d"))
+		var gema_colar := Color("#57d8e8") if colar == "colar_mana" else Color("#e4c66d")
+		_poligono([Vector2(-2, -1), Vector2(0, 1), Vector2(2, -1), Vector2(1, 3), Vector2(-1, 3)], Color("#b9a16c"))
+		_poligono([Vector2(-1, 0), Vector2(0, 1), Vector2(1, 0), Vector2(0, 3)], gema_colar)
+		if colar == "colar_mana":
+			_poligono([Vector2(-1, 0), Vector2(0, -1), Vector2(1, 0), Vector2(0, 1)], Color("#c8fbff"))
 	if not bracelete.is_empty():
-		_poligono([Vector2(-9, 5), Vector2(-5, 5), Vector2(-5, 7), Vector2(-9, 7)], Color("#d7b65f"))
+		var metal_bracelete := Color("#d7b65f") if bracelete == "bracelete_runa" else Color("#a9b7c4")
+		_poligono([Vector2(-9, 5), Vector2(-5, 5), Vector2(-5, 7), Vector2(-9, 7)], metal_bracelete)
+		if bracelete == "bracelete_runa":
+			_poligono([Vector2(-8, 5), Vector2(-7, 4), Vector2(-6, 5), Vector2(-7, 6)], Color("#78e5df"))
 	if not anel.is_empty():
 		_poligono([Vector2(6, 7), Vector2(9, 7), Vector2(9, 9), Vector2(6, 9)], Color("#e7d17a"))
+		_poligono([Vector2(7, 6), Vector2(8, 6), Vector2(8, 8), Vector2(7, 8)], Color("#f6e6a4"))
+		if anel == "anel_poder":
+			_poligono([Vector2(7, 5), Vector2(8, 5), Vector2(9, 6), Vector2(8, 7), Vector2(7, 6)], Color("#d84f57"))
+	if not cinto.is_empty():
+		var couro_cinto := Color("#8a633e") if cinto == "cinto_viajante" else Color("#6b547e")
+		_poligono([Vector2(-5, 7), Vector2(5, 7), Vector2(5, 9), Vector2(-5, 9)], couro_cinto)
+		_poligono([Vector2(-1, 7), Vector2(1, 7), Vector2(1, 9), Vector2(-1, 9)], Color("#d7b65f"))
+		if cinto == "cinto_viajante":
+			_poligono([Vector2(3, 7), Vector2(5, 5), Vector2(6, 8), Vector2(4, 9)], Color("#b88a55"))
 	if not secundaria.is_empty():
 		var cor_escudo := Color("#98734b") if secundaria == "escudo_madeira" else Color("#9ca8b5")
 		_poligono([Vector2(-11, 0), Vector2(-7, -2), Vector2(-5, 1), Vector2(-5, 9), Vector2(-9, 11), Vector2(-12, 7)], cor_escudo)
 		_poligono([Vector2(-9, 2), Vector2(-7, 2), Vector2(-7, 8), Vector2(-9, 8)], Color("#e1c37c"))
+		if secundaria == "escudo_aco":
+			_poligono([Vector2(-10, 1), Vector2(-8, 0), Vector2(-6, 2), Vector2(-6, 3), Vector2(-9, 3)], Color("#dce5eb"))
+		elif secundaria == "escudo_arcano":
+			_poligono([Vector2(-9, 3), Vector2(-7, 3), Vector2(-7, 7), Vector2(-9, 7)], Color("#67cfe8"))
 	# Armas são renderizadas por ApresentacaoArma; não desenhar silhuetas genéricas.
 
 func _cor_peca(item_id: String) -> Color:
