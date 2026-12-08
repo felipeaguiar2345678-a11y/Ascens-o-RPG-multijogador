@@ -257,6 +257,8 @@ static func aplicar_perfil(criatura: Dictionary, contexto: Dictionary = {}) -> D
 			var base := float(dados.get(atributo, 0))
 			if atributo in ["vida","ataque","defesa","agilidade","poderMagico","manaMaxima"] and base > 0.0:
 				dados[atributo] = maxi(1, roundi(base * float(atributos[atributo])))
+		if dados.has("vidaMaxima") and float(dados.get("vidaMaxima", 0)) > 0.0:
+			dados["vidaMaxima"] = maxi(1, roundi(float(dados["vidaMaxima"]) * float(atributos.get("vida", 1.0))))
 		dados["atributosFamiliaAplicados"] = true
 	dados["modificadoresAtributosFamilia"] = atributos.duplicate(true)
 	dados["familiaVisualId"] = familia
@@ -281,6 +283,17 @@ static func aplicar_perfil(criatura: Dictionary, contexto: Dictionary = {}) -> D
 		var familia_material := str(modelo_drop[0])
 		var parte := str(modelo_drop[1])
 		var sufixo := str(modelo_drop[2])
+		var atributo_por_material := {
+			"couro":"vida", "tecido":"vida", "osso":"defesa", "carapaca":"defesa",
+			"escama":"defesa", "cristal":"poderMagico", "essencia_arcana":"poderMagico",
+			"essencia_elemental":"poderMagico", "veneno":"poderMagico", "garra":"ataque",
+			"presa":"ataque", "chifre":"ataque"
+		}
+		var atributo_relevante := str(atributo_por_material.get(familia_material, "vida"))
+		var multiplicador_atributo := clampf(float(atributos.get(atributo_relevante, 1.0)), 0.65, 1.8)
+		var chance_base := float([0.42,0.28,0.16][indice_drop])
+		var chance_anatomica := clampf(chance_base * (0.75 + multiplicador_atributo * 0.25), 0.01, 0.95)
+		var quantidade_maxima := clampi(1 + roundi(multiplicador_atributo * 2.0), 2, 5)
 		var item_id := "material_%s_%s" % [familia, sufixo]
 		var ja_existe := false
 		for entrada in tabela:
@@ -296,9 +309,9 @@ static func aplicar_perfil(criatura: Dictionary, contexto: Dictionary = {}) -> D
 			"familiaMaterialId":familia_material,
 			"parteCorporal":parte,
 			"raridade":raridade_material,
-			"chance":[0.42,0.28,0.16][indice_drop],
+			"chance":chance_anatomica,
 			"quantidadeMinima":1,
-			"quantidadeMaxima":2
+			"quantidadeMaxima":quantidade_maxima
 		})
 	dados["tabelaDrops"] = tabela
 	return dados
