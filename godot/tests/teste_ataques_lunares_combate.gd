@@ -10,7 +10,8 @@ func _initialize() -> void:
 	_validar_identidade_tatica_por_fenomeno()
 	_validar_perfis_de_arena()
 	_validar_barra_de_quebra()
-	print("OK: padrões lunares, telegráficos e fases de chefes.")
+	_validar_quebra_seletiva_por_poder()
+	print("OK: padrões lunares, telegráficos, fases e ruptura seletiva.")
 	quit(0)
 
 func _validar_catalogo_por_fenomeno() -> void:
@@ -201,7 +202,7 @@ func _validar_barra_de_quebra() -> void:
 	if int(alvo_pet["ataqueEspecialPreparando"].get("barraQuebraAtual", barra_pet_antes)) >= barra_pet_antes:
 		_falhar("Ataque básico do companheiro não contribuiu para romper a carga.")
 		return
-	var alvo_habilidade_pet := {"id":"alvo_pet_habilidade","nome":"Alvo da Habilidade","vida":1000,"vidaMaxima":1000,"defesa":0,"rank":"SS","ataqueEspecialPreparando":COMBATE._iniciar_barra_quebra({"id":"golpe_carregado","nome":"Golpe Carregado","resistenciaQuebra":120}, chefe)}
+	var alvo_habilidade_pet := {"id":"alvo_pet_habilidade","nome":"Alvo da Habilidade","vida":1000,"vidaMaxima":1000,"defesa":0,"rank":"SS","ataqueEspecialPreparando":COMBATE._iniciar_barra_quebra({"id":"golpe_carregado","nome":"Golpe Carregado","permiteQuebra":true,"resistenciaQuebra":120}, chefe)}
 	var estado_habilidade_pet := {"jogador":{"nome":"Invocador","vida":100,"vidaMaxima":100},"invocacao":{"id":"pet_habilidade","nome":"Lobo Arcano","ativa":true,"vida":200,"ataque":100,"poderMagico":60,"nivel":10,"mana":30,"habilidades":[{"id":"rasgo","nome":"Rasgo Arcano","categoria":"fisica","custoMana":0,"multiplicadorDano":1.5}]},"modoCompanheiro":"agressivo","ordemCompanheiro":"habilidade","contadorTurnosCompanheiro":0,"cargaCombo":0}
 	var barra_habilidade_antes := int(alvo_habilidade_pet["ataqueEspecialPreparando"]["barraQuebraAtual"])
 	COMBATE._ataque_automatico_invocacao(estado_habilidade_pet, alvo_habilidade_pet, historico, rng_pet)
@@ -223,6 +224,39 @@ func _validar_barra_de_quebra() -> void:
 	var segunda_resolucao: Dictionary = COMBATE._obter_ataque_especial_para_impacto(chefe_multiturno, historico)
 	if bool(segunda_resolucao.get("preparando", false)) or str(segunda_resolucao.get("id", "")) != "suprema_lunar" or chefe_multiturno.has("ataqueEspecialPreparando"):
 		_falhar("Ataque de dois turnos não foi liberado ao fim da carga.")
+		return
+
+func _validar_quebra_seletiva_por_poder() -> void:
+	var criatura := {
+		"id":"criatura_seletiva",
+		"nome":"Predador de Teste",
+		"rank":"A",
+		"vida":1000,
+		"vidaMaxima":1000,
+		"ataque":100,
+		"mana":0,
+		"turnoAtaqueEspecial":1,
+		"indicePadraoAtaque":0,
+		"padroesAtaque":[
+			{"id":"mordida_comum","nome":"Mordida","danoMultiplicador":1.1,"aviso":"A criatura prepara uma mordida."},
+			{"id":"garra_forte","nome":"Garra Forte","danoMultiplicador":1.4,"aviso":"A criatura prepara um golpe de garra."},
+			{"id":"impacto_devastador","nome":"Impacto Devastador","danoMultiplicador":2.2,"turnosCarga":2,"resistenciaQuebra":130,"aviso":"A criatura reúne força para um impacto devastador."}
+		]
+	}
+	var historico: Array = []
+	var ataque_comum: Dictionary = COMBATE._obter_ataque_especial_para_impacto(criatura, historico)
+	if not bool(ataque_comum.get("preparando", false)) or bool(ataque_comum.get("permiteQuebra", false)):
+		_falhar("Ataque carregado comum recebeu indevidamente a barra de quebra.")
+		return
+	criatura["indicePadraoAtaque"] = 2
+	var ataque_forte: Dictionary = COMBATE._obter_ataque_especial_para_impacto(criatura, historico)
+	if not bool(ataque_forte.get("preparando", false)) or not bool(ataque_forte.get("permiteQuebra", false)):
+		_falhar("O ataque mais forte da criatura não recebeu a barra de quebra.")
+		return
+	var barra_comum := COMBATE._iniciar_barra_quebra(ataque_comum, criatura)
+	var barra_forte := COMBATE._iniciar_barra_quebra(ataque_forte, criatura)
+	if int(barra_comum.get("barraQuebraMaxima", -1)) != 0 or int(barra_forte.get("barraQuebraMaxima", 0)) <= 0:
+		_falhar("A barra de quebra não respeitou a seleção do golpe mais forte.")
 		return
 
 func _falhar(mensagem: String) -> void:
