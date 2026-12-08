@@ -1267,6 +1267,10 @@ func iniciar_servidor(porta: int = PORTA_PADRAO, maximo_jogadores: int = MAXIMO_
 		_limpar_peer()
 		_mudar_estado(EstadoConexao.FALHA)
 		return ERR_FILE_CORRUPT
+	if not await _carregar_descobertas_lunares_global():
+		_limpar_peer()
+		_mudar_estado(EstadoConexao.FALHA)
+		return ERR_FILE_CORRUPT
 	if not await _carregar_mimicos_global(_semente_mundo_celeste):
 		push_error("Não foi possível recuperar a população global de mímicos.")
 		_limpar_peer()
