@@ -144,7 +144,7 @@ func _executar() -> void:
 		_falhar("Uma divergência pequena não foi corrigida gradualmente no tick de física.")
 		return
 	for _i in range(12):
-		rede_teste.jogador_atualizou_posicao_3d.emit(multiplayer.get_unique_id(), snapshot_autoritativo)
+		rede_teste.jogador_atualizou_posicao_3d.emit(rede_teste.multiplayer.get_unique_id(), snapshot_autoritativo)
 		await physics_frame
 	if jogador.global_position.distance_to(destino_autoritativo) > 0.03:
 		_falhar("A correção gradual não convergiu para a posição confirmada.")
@@ -154,7 +154,7 @@ func _executar() -> void:
 		return
 	var destino_correcao_imediata := Vector3(20.0, 0.35, 20.0)
 	var snapshot_correcao_imediata := CONTRATO_TESTE.criar_snapshot(destino_correcao_imediata, 1.1, Vector3.ZERO)
-	rede_teste.jogador_atualizou_posicao_3d.emit(multiplayer.get_unique_id(), snapshot_correcao_imediata)
+	rede_teste.jogador_atualizou_posicao_3d.emit(rede_teste.multiplayer.get_unique_id(), snapshot_correcao_imediata)
 	await physics_frame
 	if jogador.global_position.distance_to(destino_correcao_imediata) > 0.001:
 		_falhar("Uma divergência grande não recebeu correção autoritativa imediata.")
