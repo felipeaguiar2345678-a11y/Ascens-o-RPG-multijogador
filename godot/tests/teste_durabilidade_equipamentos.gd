@@ -66,6 +66,27 @@ func _executar() -> void:
 	if int(estado["jogador"].get("defesa", 0)) <= 0:
 		_falhar("O combate perdeu a defesa dos equipamentos equipados.")
 		return
+	var durabilidade_para_combate := {
+		"mao_principal":{"itemId":"espada_madeira","atual":70,"maxima":100},
+		"torso":{"itemId":"peitoral_placas","atual":20,"maxima":100},
+		"mao_secundaria":{"itemId":"escudo_aco","atual":10,"maxima":100}
+	}
+	var perfil_combate: Dictionary = perfil.duplicate(true)
+	perfil_combate["durabilidadeEquipamentos"] = durabilidade_para_combate
+	var criatura_resistente := {"id":"alvo_resistente","nome":"Alvo resistente","vida":500,"vidaMaxima":500,"ataque":1,"defesa":0,"agilidade":1,"poderMagico":0}
+	var estado_batalha := Combate.criar_estado(perfil_combate, criatura_resistente)
+	var rodada := Combate.executar_rodada(estado_batalha, Combate.ACAO_ATAQUE, 654321, "alvo_resistente")
+	if not bool(rodada.get("ok", false)):
+		_falhar("O combate não executou uma rodada com desgaste.")
+		return
+	var jogador_apos_rodada: Dictionary = rodada["estado"]["jogador"]
+	var durabilidades_apos_rodada: Dictionary = jogador_apos_rodada.get("durabilidadeEquipamentos", {})
+	if int(durabilidades_apos_rodada.get("mao_principal", {}).get("atual", 100)) != 69:
+		_falhar("O golpe não desgastou a arma equipada.")
+		return
+	if int(durabilidades_apos_rodada.get("torso", {}).get("atual", 20)) >= 20 or int(durabilidades_apos_rodada.get("mao_secundaria", {}).get("atual", 10)) >= 10:
+		_falhar("Receber impacto não desgastou armadura e escudo.")
+		return
 
 	# Confere persistência no perfil e cobrança do ferreiro numa única gravação.
 	var repositorio = Repositorio.new()
