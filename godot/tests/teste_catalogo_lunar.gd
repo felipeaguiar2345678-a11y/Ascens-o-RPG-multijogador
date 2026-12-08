@@ -1,0 +1,41 @@
+extends SceneTree
+const LUNAR = preload("res://scripts/sistema_ecologia_lunar.gd")
+const SELECAO = preload("res://scripts/sistema_selecao_encontros.gd")
+func _initialize() -> void:
+ _validar_catalogo()
+ _validar_janela_noturna()
+ _validar_selecao_real()
+ print("OK: 16 espécies lunares, exclusividade por evento e seleção integrada.")
+ quit(0)
+func _validar_catalogo() -> void:
+ var total := 0
+ for evento in LUNAR.PERFIS_LUNARES.keys():
+  var especies: Array = LUNAR.ESPECIES.get(evento,[])
+  if especies.size() != 2:
+   _falhar("Cada fenômeno precisa de duas espécies exclusivas: "+str(evento))
+  total += especies.size()
+ if total != 16:
+  _falhar("O catálogo lunar precisa conter 16 espécies.")
+func _validar_janela_noturna() -> void:
+ var contexto := {"noturno":true,"periodo":"noite","eventosAtivos":["lua_negra"]}
+ var especies := LUNAR.listar_criaturas_lunares("sombras","pantano",contexto)
+ if especies.size() != 2:
+  _falhar("Lua Negra não disponibilizou as duas espécies no Pântano.")
+ for criatura in especies:
+  if not LUNAR.validar_catalogo_lunar(criatura):
+   _falhar("Ficha lunar inválida: "+str(criatura.get("id","")))
+  if LUNAR.criatura_disponivel_no_evento(criatura,"dia",contexto):
+   _falhar("Criatura lunar ficou disponível durante o dia.")
+  if LUNAR.criatura_disponivel_no_evento(criatura,"noite",{"eventosAtivos":["lua_azul"]}):
+   _falhar("Criatura apareceu durante fenômeno incorreto.")
+func _validar_selecao_real() -> void:
+ var contexto := {"noturno":true,"periodo":"noite","eventosAtivos":["lua_cheia"]}
+ var noite := SELECAO.selecionar([],"floresta_arcana","bosque",100,false,9281,"noite",Vector2(-1,-1),[],1,"",contexto)
+ if noite.is_empty() or str(noite.get("eventoCelesteExclusivo","")) != "lua_cheia":
+  _falhar("A seleção real de encontros não incluiu a espécie da Lua Cheia.")
+ var dia := SELECAO.selecionar([],"floresta_arcana","bosque",100,false,9281,"dia",Vector2(-1,-1),[],1,"",{"noturno":false,"periodo":"dia","eventosAtivos":["lua_cheia"]})
+ if not dia.is_empty():
+  _falhar("A seleção de encontros permitiu criatura lunar durante o dia.")
+func _falhar(mensagem: String) -> void:
+ push_error("TESTE ECOLOGIA LUNAR: "+mensagem)
+ quit(1)
