@@ -71,7 +71,7 @@ static func criar_projeto(criatura: Dictionary, nivel_jogador: int, semente: int
 	var nome_criatura := str(criatura.get("nome", "Criatura"))
 	var prefixo := str(estilo.get("prefixo", traco["prefixo"]))
 	var nome := "%s %s de %s" % [prefixo, str(base["nome"]), nome_criatura]
-	var id := "gerado_%s_%s_%s_%s" % [_slug(criatura_id), elemento, forma, raridade]
+	var id := "gerado_%s_%s_%s_%s_%d" % [_slug(criatura_id), elemento, forma, raridade, absi(semente)]
 	var item := base.duplicate(true)
 	item["id"] = id
 	item["nome"] = nome
@@ -102,6 +102,28 @@ static func criar_projeto(criatura: Dictionary, nivel_jogador: int, semente: int
 	CACHE[chave] = item.duplicate(true)
 	CatalogoGerados.registrar(item)
 	return item
+
+
+## Converte um projeto visualmente temático em uma entrada de rolagem do loot.
+## O item completo é preservado no recibo do inventário, sem virar material empilhável.
+static func criar_entrada_drop(criatura: Dictionary, nivel_jogador: int, semente: int, forma: String = "armadura") -> Dictionary:
+ var projeto := criar_projeto(criatura,nivel_jogador,semente,forma)
+ if projeto.is_empty(): return {}
+ var rank := str(criatura.get("rank","E")).to_upper()
+ var chance := 0.12
+ match rank:
+  "SSS": chance = 0.02
+  "SS": chance = 0.03
+  "S": chance = 0.05
+  "A", "B": chance = 0.07
+  "C", "D": chance = 0.09
+ return {
+  "itemId":str(projeto.get("id","")),"nome":str(projeto.get("nome","Equipamento de criatura")),
+  "categoria":"equipamento_gerado","raridade":str(projeto.get("raridade","comum")),
+  "chance":chance,"ignorarMultiplicadorRaridade":true,"quantidadeMinima":1,"quantidadeMaxima":1,
+  "equipamentoGerado":projeto.duplicate(true),"familiaVisualOrigem":str(projeto.get("familiaVisualOrigem","")),
+  "silhuetaVisual":str(projeto.get("silhuetaVisual","")),"detalhesVisuais":projeto.get("detalhesVisuais",[]).duplicate(true)
+}
 
 
 static func limpar_cache_sessao() -> void:
