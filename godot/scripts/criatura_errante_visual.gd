@@ -251,7 +251,11 @@ func reagir_a_quebra(configuracao: Dictionary) -> bool:
 	var decorrido_ms := -1
 	# Resolve o autoload em tempo de execução: este script também é carregado
 	# isoladamente por testes de cena que não instanciam a árvore principal.
-	var rede_multiplayer := get_node_or_null("/root/RedeMultiplayer")
+	var rede_multiplayer: Node = null
+	# Alguns validadores exercitam o visual isolado, fora da SceneTree.
+	# Só resolvemos o autoload quando a criatura realmente pertence à árvore.
+	if is_inside_tree():
+		rede_multiplayer = get_node_or_null("/root/RedeMultiplayer")
 	if is_instance_valid(rede_multiplayer) and rede_multiplayer.has_method("calcular_tempo_decorrido_evento_servidor_ms"):
 		decorrido_ms = rede_multiplayer.calcular_tempo_decorrido_evento_servidor_ms(criado_em_unix_ms)
 	# Compatibilidade segura enquanto o cliente ainda não recebeu a primeira âncora.
