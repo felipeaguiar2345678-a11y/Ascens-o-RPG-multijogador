@@ -186,7 +186,8 @@ func _executar() -> void:
 	criatura.set("_tempo_impacto_especial", 0.29)
 	criatura.set("_parte_impacto_especial", "cabeca")
 	criatura.set("_animacao_impacto_especial", "mordida_pesada")
-	criatura.set("_marcas_pisadas_visuais", [{"tempo": 0.8, "forma": "pata"}])
+	var marcas_pisadas_origem: Array[Dictionary] = [{"tempo": 0.8, "forma": "pata"}]
+	criatura.set("_marcas_pisadas_visuais", marcas_pisadas_origem)
 	criatura.set("_distancia_passo_visual", 12.5)
 	criatura.set("_indice_pata_passo_visual", 2)
 	if not piloto.atualizar_criatura_persistente_2d("teste-lobo"):
@@ -214,7 +215,6 @@ func _executar() -> void:
 		_falhar("A representação 2.5D perdeu a animação corporal do impacto especial.")
 		return
 	var marcas_pisadas: Array = proxy_criatura.get("_marcas_pisadas_visuais")
-	print("DIAG PEGADAS origem=", criatura.get("_marcas_pisadas_visuais"), " proxy=", marcas_pisadas, " distancia=", proxy_criatura.get("_distancia_passo_visual"), " pata=", proxy_criatura.get("_indice_pata_passo_visual"))
 	if marcas_pisadas.size() != 1 or str(marcas_pisadas[0].get("forma", "")) != "pata" or not is_equal_approx(float(proxy_criatura.get("_distancia_passo_visual")), 12.5) or int(proxy_criatura.get("_indice_pata_passo_visual")) != 2:
 		_falhar("A representação 2.5D perdeu os rastros e o ciclo de passos da criatura.")
 		return
