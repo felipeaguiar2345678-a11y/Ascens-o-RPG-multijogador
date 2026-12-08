@@ -3,11 +3,13 @@ extends SceneTree
 const CATALOGO = preload("res://scripts/catalogo_familias_criaturas_25d.gd")
 const ECOLOGIA = preload("res://scripts/sistema_ecologia_familias_criaturas.gd")
 const DROPS = preload("res://scripts/sistema_drops.gd")
+const VARIACOES = preload("res://scripts/sistema_variacoes_ecossistema.gd")
 
 
 func _initialize() -> void:
 	_validar_familias_completas()
 	_validar_chances_por_habitat()
+	_validar_plano_sem_familias_repetidas()
 	_validar_anatomia_atributos_e_drops()
 	print("OK: 49 famílias com chance ecológica, atributos próprios e drops anatômicos válidos.")
 	quit(0)
@@ -68,6 +70,32 @@ func _validar_chances_por_habitat() -> void:
 	if perfil_caverna.is_empty() or str(perfil_caverna.get("categoriaHabitat", "")) != "caverna":
 		_falhar("A classificação de habitat subterrâneo falhou.")
 		return
+
+
+func _validar_plano_sem_familias_repetidas() -> void:
+	var resultado: Dictionary = VARIACOES.criar_plano({
+		"ecosystemId":"floresta_arcana",
+		"biome":"floresta_umida",
+		"habitat":"bosque",
+		"rank":"E",
+		"danger":5,
+		"terreno":"floresta",
+		"agua":false
+	}, 7)
+	if not bool(resultado.get("ok", false)):
+		_falhar("O plano de fauna não foi criado com famílias ecológicas.")
+		return
+	var vistas := {}
+	for slot in resultado.get("plano", []):
+		var familia := str(slot.get("familiaVisualPreferida", ""))
+		if familia.is_empty() or vistas.has(familia):
+			_falhar("O plano repetiu uma família ou deixou um slot sem anatomia.")
+			return
+		vistas[familia] = true
+		var chance := float(slot.get("chanceAparicaoPercentual", 0.0))
+		if chance <= 0.0 or chance > 100.0:
+			_falhar("O plano não registrou a chance real da família escolhida.")
+			return
 
 
 func _validar_anatomia_atributos_e_drops() -> void:
