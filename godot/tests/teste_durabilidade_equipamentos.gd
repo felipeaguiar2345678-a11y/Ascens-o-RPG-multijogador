@@ -72,8 +72,9 @@ func _executar() -> void:
 		"mao_secundaria":{"itemId":"escudo_aco","atual":10,"maxima":100}
 	}
 	var perfil_combate: Dictionary = perfil.duplicate(true)
+	perfil_combate["agilidade"] = 0
 	perfil_combate["durabilidadeEquipamentos"] = durabilidade_para_combate
-	var criatura_resistente := {"id":"alvo_resistente","nome":"Alvo resistente","vida":500,"vidaMaxima":500,"ataque":1,"defesa":0,"agilidade":1,"poderMagico":0}
+	var criatura_resistente := {"id":"alvo_resistente","nome":"Alvo resistente","vida":500,"vidaMaxima":500,"ataque":1,"defesa":0,"agilidade":100,"poderMagico":0}
 	var estado_batalha := Combate.criar_estado(perfil_combate, criatura_resistente)
 	var rodada := Combate.executar_rodada(estado_batalha, Combate.ACAO_ATAQUE, 654321, "alvo_resistente")
 	if not bool(rodada.get("ok", false)):
