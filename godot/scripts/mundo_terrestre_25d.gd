@@ -6,6 +6,7 @@ const CENA_JOGADOR: PackedScene = preload("res://scenes/jogador_exploracao_25d.t
 
 signal pedido_interacao_autoritativo(payload: Dictionary)
 signal snapshot_jogador_3d_pronto(snapshot: Dictionary)
+signal jogador_remoto_atualizado_3d(id_jogador: int, snapshot: Dictionary)
 
 @onready var terreno: Node3D = $GerenciadorRegioesTerreno25D
 @onready var camera: Camera3D = $Camera3D
@@ -30,6 +31,8 @@ func _ready() -> void:
 		jogador.call("configurar_por_perfil", RedeMultiplayer.perfil_personagem_atual)
 	RedeMultiplayer.perfil_personagem_recebido.connect(_configurar_perfil_jogador)
 	jogador.connect("snapshot_espacial_produzido", _repassar_snapshot_jogador)
+	snapshot_jogador_3d_pronto.connect(RedeMultiplayer.enviar_snapshot_posicao_3d)
+	RedeMultiplayer.jogador_atualizou_posicao_3d.connect(_receber_snapshot_rede_3d)
 	interacoes.call("definir_jogador", jogador)
 	jogador.interacao_solicitada.connect(_solicitar_interacao)
 	interacoes.connect("pedido_interacao_autoritativo", _repassar_pedido_interacao)
@@ -47,6 +50,14 @@ func _process(delta: float) -> void:
 func _configurar_perfil_jogador(perfil: Dictionary) -> void:
 	if is_instance_valid(jogador):
 		jogador.call("configurar_por_perfil", perfil)
+
+
+func _receber_snapshot_rede_3d(id_jogador: int, snapshot: Dictionary) -> void:
+	if id_jogador == multiplayer.get_unique_id():
+		if is_instance_valid(jogador):
+			jogador.call("aplicar_snapshot_espacial_3d", snapshot)
+	else:
+		jogador_remoto_atualizado_3d.emit(id_jogador, snapshot.duplicate(true))
 
 
 func _repassar_snapshot_jogador(snapshot: Dictionary) -> void:
