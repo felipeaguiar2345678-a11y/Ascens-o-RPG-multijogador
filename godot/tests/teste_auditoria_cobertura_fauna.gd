@@ -1,0 +1,65 @@
+extends SceneTree
+
+const Alocador = preload("res://scripts/sistema_alocacao_territorios_ecologicos.gd")
+const Ambientes = preload("res://scripts/sistema_ambientes_mundo.gd")
+
+class RepositorioCriaturasFake extends RefCounted:
+	var especies: Array = []
+	func listar_todas_as_criaturas_catalogadas() -> Array:
+		return especies.duplicate(true)
+
+class RepositorioGruposFake extends RefCounted:
+	var grupos: Array = []
+	func listar_todos_grupos() -> Array:
+		return grupos.duplicate(true)
+
+func _initialize() -> void:
+	call_deferred("_executar")
+
+func _executar() -> void:
+	var centro := Vector2(400.0, 900.0)
+	var contexto := Ambientes.obter_contexto(centro)
+	var especie := {
+		"id":"especie_auditoria_teste",
+		"ecossistemaId":str(contexto.get("ecossistemaId", "")),
+		"bioma":str(contexto.get("bioma", "")),
+		"habitat":str(contexto.get("habitat", "")),
+		"ecologia":{
+			"populacao":{"quantidadeInicial":3,"minima":1,"maxima":8,"nascimentosPorDia":0.1,"mortesPorDia":0.02},
+			"territorio":{"grupoId":"grupo_auditoria_teste","centro":{"x":centro.x,"y":centro.y},"raio":72.0}
+		}
+	}
+	var criaturas := RepositorioCriaturasFake.new()
+	var grupos := RepositorioGruposFake.new()
+	criaturas.especies = [especie]
+	grupos.grupos = [{
+		"grupoId":"grupo_auditoria_teste",
+		"especieId":"especie_auditoria_teste",
+		"individuos":[{"individuoId":"ind_1","vivo":true},{"individuoId":"ind_2","vivo":true},{"individuoId":"ind_3","vivo":true}]
+	}]
+	var completa := Alocador.auditar_cobertura(criaturas, grupos)
+	if not bool(completa.get("ok", false)) or not bool(completa.get("completo", false)):
+		_falhar("A auditoria não reconheceu espécie com território, grupo e indivíduos vivos.")
+		return
+	var especie_sem_grupo: Dictionary = especie.duplicate(true)
+	especie_sem_grupo["id"] = "especie_sem_grupo_teste"
+	especie_sem_grupo["ecologia"]["territorio"]["grupoId"] = "grupo_ausente_teste"
+	criaturas.especies.append(especie_sem_grupo)
+	var parcial := Alocador.auditar_cobertura(criaturas, grupos)
+	if bool(parcial.get("completo", true)) or not parcial.get("semGrupoPersistido", []).has("especie_sem_grupo_teste"):
+		_falhar("A auditoria deixou passar espécie sem grupo persistido.")
+		return
+	var especie_sem_populacao: Dictionary = especie.duplicate(true)
+	especie_sem_populacao["id"] = "especie_sem_populacao_teste"
+	especie_sem_populacao["ecologia"].erase("populacao")
+	criaturas.especies.append(especie_sem_populacao)
+	var sem_populacao := Alocador.auditar_cobertura(criaturas, grupos)
+	if not sem_populacao.get("semConfiguracaoPopulacional", []).has("especie_sem_populacao_teste"):
+		_falhar("A auditoria aceitou espécie sem configuração populacional explícita.")
+		return
+	print("OK: auditoria distingue território, grupo persistido, indivíduos vivos e configuração populacional.")
+	quit(0)
+
+func _falhar(mensagem: String) -> void:
+	push_error(mensagem)
+	quit(1)
