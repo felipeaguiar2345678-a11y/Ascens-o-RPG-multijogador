@@ -102,6 +102,7 @@ const SISTEMA_RESERVAS_ENCONTROS = preload("res://scripts/sistema_reservas_encon
 const SISTEMA_AMBIENTES_MUNDO = preload("res://scripts/sistema_ambientes_mundo.gd")
 const SISTEMA_COMPORTAMENTO_CRIATURAS = preload("res://scripts/sistema_comportamento_criaturas.gd")
 const SISTEMA_ECOLOGIA_CRIATURAS = preload("res://scripts/sistema_ecologia_criaturas.gd")
+const SISTEMA_ECOLOGIA_FAMILIAS = preload("res://scripts/sistema_ecologia_familias_criaturas.gd")
 const SISTEMA_GERACAO_FAUNA_ECOSSISTEMA = preload("res://scripts/sistema_geracao_fauna_ecossistema.gd")
 const SISTEMA_DESCoberta_FAUNA = preload("res://scripts/sistema_descoberta_fauna.gd")
 const REPOSITORIO_GRUPOS = preload("res://scripts/repositorio_grupos_criaturas_servidor.gd")
@@ -5834,6 +5835,12 @@ func solicitar_geracao_criatura_servidor(contexto: Dictionary) -> Dictionary:
 	var criatura: Variant = geracao.get("criatura", null)
 	if not (criatura is Dictionary):
 		return {"ok":false,"erro":"Resposta do gerador inválida."}
+	# A escolha de família e os modificadores são calculados pelo servidor.
+	# A IA não pode escolher a própria chance de aparecer nem os materiais que concede.
+	var criatura_com_perfil: Dictionary = SISTEMA_ECOLOGIA_FAMILIAS.aplicar_perfil(criatura, contexto)
+	if criatura_com_perfil.is_empty():
+		return {"ok":false,"erro":"Não foi possível aplicar o perfil ecológico anatômico da criatura."}
+	criatura = criatura_com_perfil
 	var registro := registrar_criatura_gerada_servidor(criatura)
 	if not bool(registro.get("ok", false)):
 		return registro
