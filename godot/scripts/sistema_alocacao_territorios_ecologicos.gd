@@ -86,6 +86,12 @@ static func validar_candidato(especie: Dictionary, centro: Vector2, raio: float 
 			return false
 	return true
 
+## Valida uma posição individual para nascimento, migração ou reposicionamento.
+## Não basta o ponto estar dentro do círculo: ele precisa continuar na geografia
+## jogável e no ecossistema/bioma/habitat declarados pela espécie.
+static func validar_ponto_habitat(especie: Dictionary, ponto: Vector2) -> bool:
+	return _ponto_compativel(especie, ponto)
+
 static func territorio_sem_sobreposicao(centro: Vector2, raio: float, ocupados: Array) -> bool:
 	for territorio in ocupados:
 		if not (territorio is Dictionary):
