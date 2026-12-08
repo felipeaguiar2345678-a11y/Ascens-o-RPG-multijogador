@@ -4093,8 +4093,7 @@ func _sortear_posicao_compativel(centro: Vector2, raio: float, criatura: Diction
 		var angulo := rng.randf_range(0.0, TAU)
 		var distancia := sqrt(rng.randf()) * raio
 		var candidata := centro + Vector2(cos(angulo), sin(angulo)) * distancia
-		var contexto := SISTEMA_AMBIENTES_MUNDO.obter_contexto(candidata)
-		if SISTEMA_AMBIENTES_MUNDO.contexto_corresponde_a_especie(contexto, criatura):
+		if ALOCADOR_TERRITORIOS.validar_ponto_habitat(criatura, candidata):
 			return candidata
 	# O centro foi validado antes de criar o grupo e é sempre um ponto seguro.
 	return centro
