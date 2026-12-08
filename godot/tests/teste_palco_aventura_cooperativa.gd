@@ -39,7 +39,7 @@ func _initialize() -> void:
 		"vidaMaxima":100,
 		"tipoCorpo":"reptil",
 		"porte":"grande",
-		"eventoQuebraVisual":{"eventoId":"ally-quebra-01","duracao":2.6,"direcao":-1.0}
+		"eventoQuebraVisual":{"eventoId":"ally-quebra-01","duracao":2.6,"direcao":-1.0,"criadoEmUnixMs":int(Time.get_unix_time_from_system() * 1000.0)}
 	}
 	palco.configurar_encontro({"ativo":true,"combate":{"criatura":criatura_quebra}})
 	if palco._visuais_criaturas.size() != 1:
