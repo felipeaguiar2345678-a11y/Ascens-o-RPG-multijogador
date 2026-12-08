@@ -29,6 +29,7 @@ func _ready() -> void:
 	jogador.call("definir_camera_movimento", camera)
 	if not RedeMultiplayer.perfil_personagem_atual.is_empty():
 		jogador.call("configurar_por_perfil", RedeMultiplayer.perfil_personagem_atual)
+		terreno.call("atualizar_disponibilidade_recursos", RedeMultiplayer.perfil_personagem_atual)
 	RedeMultiplayer.perfil_personagem_recebido.connect(_configurar_perfil_jogador)
 	jogador.connect("snapshot_espacial_produzido", _repassar_snapshot_jogador)
 	snapshot_jogador_3d_pronto.connect(RedeMultiplayer.enviar_snapshot_posicao_3d)
@@ -50,6 +51,7 @@ func _process(delta: float) -> void:
 func _configurar_perfil_jogador(perfil: Dictionary) -> void:
 	if is_instance_valid(jogador):
 		jogador.call("configurar_por_perfil", perfil)
+	terreno.call("atualizar_disponibilidade_recursos", perfil)
 
 
 func _receber_snapshot_rede_3d(id_jogador: int, snapshot: Dictionary) -> void:
