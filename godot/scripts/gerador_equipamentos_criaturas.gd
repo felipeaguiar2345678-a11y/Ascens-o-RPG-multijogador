@@ -8,6 +8,19 @@ class_name GeradorEquipamentosCriaturas
 const CatalogoGerados = preload("res://scripts/catalogo_equipamentos_gerados.gd")
 static var CACHE: Dictionary = {}
 
+## Identidade visual dos equipamentos herdada da anatomia real da criatura.
+const ESTILOS_FAMILIA := {
+	"draconico":{"material":"escamas dracônicas","prefixo":"Dracônico","silhueta":"placas_sobrepostas","detalhes":["escamas","chifres","garras","cristas"]},
+	"aracnideo":{"material":"quitina aracnídea e seda","prefixo":"Aracnídeo","silhueta":"quitina_segmentada","detalhes":["placas quitinosas","fibras de seda","pontas articuladas"]},
+	"gigante":{"material":"couro colossal e osso ancestral","prefixo":"Colossal","silhueta":"reforco_brutal","detalhes":["rebites ósseos","couro espesso","placas largas"]},
+	"aviano":{"material":"penas rígidas e osso aéreo","prefixo":"Alado","silhueta":"aerodinamica","detalhes":["penas sobrepostas","penas de voo","ossos leves"]},
+	"construto_arcano":{"material":"placas rúnicas e núcleo arcano","prefixo":"Rúnico","silhueta":"placas_runicas","detalhes":["entalhes rúnicos","cristais encaixados","núcleo luminoso"]},
+	"golem":{"material":"placas pétreas e cristais","prefixo":"Titânico","silhueta":"pedra_articulada","detalhes":["lajes minerais","veios cristalinos","núcleo exposto"]},
+	"vegetal":{"material":"madeira viva e fibras vegetais","prefixo":"Silvestre","silhueta":"organica","detalhes":["raízes trançadas","folhas reforçadas","espinhos"]},
+	"abissal":{"material":"quitina abissal e pérolas","prefixo":"Abissal","silhueta":"organica_marinha","detalhes":["barbatanas","pérolas","tentáculos"]},
+	"ossuario":{"material":"osso ancestral e essência nec ró tica","prefixo":"Ossuário","silhueta":"ossatura","detalhes":["ossos encaixados","marfim escurecido","runas funerárias"]}
+}
+
 const ELEMENTOS := {
 	"fogo": {"material":"escama ígnea","prefixo":"Flamejante","atributo":"forca","efeito":"brasas"},
 	"gelo": {"material":"cristal glacial","prefixo":"Glacial","atributo":"inteligencia","efeito":"congelamento"},
@@ -36,7 +49,9 @@ static func criar_projeto(criatura: Dictionary, nivel_jogador: int, semente: int
 	var rank := str(criatura.get("rank", "E")).to_upper()
 	var raridade := _raridade_por_rank(rank)
 	var nivel := clampi(nivel_jogador, 1, 100)
-	var chave := "%s|%s|%s|%s|%d|%d" % [criatura_id, elemento, forma, raridade, nivel, semente]
+	var familia_visual := str(criatura.get("familiaVisualId", ""))
+	var estilo: Dictionary = ESTILOS_FAMILIA.get(familia_visual, {})
+	var chave := "%s|%s|%s|%s|%s|%d|%d" % [criatura_id, familia_visual, elemento, forma, raridade, nivel, semente]
 	if CACHE.has(chave):
 		return CACHE[chave].duplicate(true)
 	var traco: Dictionary = ELEMENTOS[elemento]
@@ -45,7 +60,8 @@ static func criar_projeto(criatura: Dictionary, nivel_jogador: int, semente: int
 	var escala := 1.0 + float(nivel - 1) * 0.035
 	var atributo := str(traco["atributo"])
 	var nome_criatura := str(criatura.get("nome", "Criatura"))
-	var nome := "%s %s de %s" % [str(traco["prefixo"]), str(base["nome"]), nome_criatura]
+	var prefixo := str(estilo.get("prefixo", traco["prefixo"]))
+	var nome := "%s %s de %s" % [prefixo, str(base["nome"]), nome_criatura]
 	var id := "gerado_%s_%s_%s_%s" % [_slug(criatura_id), elemento, forma, raridade]
 	var item := base.duplicate(true)
 	item["id"] = id
@@ -55,7 +71,11 @@ static func criar_projeto(criatura: Dictionary, nivel_jogador: int, semente: int
 	item["origemCriaturaId"] = criatura_id
 	item["origemEspecieId"] = str(criatura.get("especieId", criatura_id))
 	item["elemento"] = elemento
-	item["materialOrigem"] = str(traco["material"])
+	item["materialOrigem"] = str(estilo.get("material", traco["material"]))
+	item["familiaVisualOrigem"] = familia_visual
+	item["silhuetaVisual"] = str(estilo.get("silhueta", "elemental"))
+	item["detalhesVisuais"] = estilo.get("detalhes", [str(traco["material"])]).duplicate(true)
+	item["identidadeVisualCriatura"] = {"familia":familia_visual,"elemento":elemento,"anatomia":criatura.get("anatomia", {}).duplicate(true) if criatura.get("anatomia", {}) is Dictionary else {}}
 	item["atributoPrincipal"] = atributo
 	item["efeitoEspecial"] = str(traco["efeito"])
 	item["sementeProjeto"] = semente
