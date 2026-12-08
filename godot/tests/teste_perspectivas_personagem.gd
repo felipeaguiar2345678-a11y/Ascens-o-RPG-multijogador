@@ -160,6 +160,27 @@ func _executar() -> void:
 		_falhar("O cabelo não recebeu impulso ao sofrer dano.")
 		return
 
+	# O rosto frontal possui olhos, sobrancelhas e boca animáveis; as
+	# expressões não devem exigir trocar o perfil ou recriar o avatar.
+	var camada_rosto := avatar.get_node_or_null("CamadaRostoFrontal")
+	if camada_rosto == null or camada_rosto.get_node_or_null("OlhoEsquerdo") == null or camada_rosto.get_node_or_null("BocaExpressao") == null:
+		_falhar("A camada facial não criou olhos e boca independentes.")
+		return
+	avatar.call("definir_expressao", "raiva")
+	var sobrancelhas: Array = avatar.get("_sobrancelhas_expressao")
+	if str(avatar.get("_expressao_atual")) != "raiva" or sobrancelhas.size() != 2 or is_equal_approx(float(sobrancelhas[0].rotation), float(sobrancelhas[1].rotation)):
+		_falhar("A expressão de raiva não articula as sobrancelhas.")
+		return
+	avatar.call("definir_expressao", "surpresa")
+	var olhos: Array = avatar.get("_olhos_expressao")
+	if olhos.size() != 2 or float(olhos[0].scale.y) <= 1.0:
+		_falhar("A expressão de surpresa não amplia os olhos.")
+		return
+	avatar.call("definir_expressao", "neutra")
+	if str(avatar.get("_expressao_atual")) != "neutra":
+		_falhar("O avatar não retorna à expressão neutra.")
+		return
+
 	# Na arena, cada mecha tem três segmentos com atraso. Um crítico deve
 	# produzir reação maior que um impacto comum; tranças amortecem o balanço.
 	var cabelo_neutro: Array = PALCO_COMBATE.obter_angulos_mecha_batalha(1.0, 0.0, "fisico", "", 0)
