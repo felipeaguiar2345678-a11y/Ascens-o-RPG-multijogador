@@ -6607,10 +6607,12 @@ func tentar_iniciar_encontro_servidor(
 	var semente := int(Time.get_ticks_usec()) ^ (peer_id * 7919)
 	var posicao_encontro: Vector2 = _jogadores_no_mundo[peer_id]
 	var marcas_ativas := SISTEMA_SERPENTE_MUNDO.obter_marcas_destruicao_ativas(_estado_serpente_mundo, int(Time.get_unix_time_from_system()))
+	var contexto_lunar_encontro: Dictionary = SISTEMA_CICLO_NOTURNO.criar_contexto_por_tempo_unix(int(Time.get_unix_time_from_system()), _semente_mundo_celeste).get("ecologiaLunar", {})
+	contexto_lunar_encontro["estadoChefes"] = _estado_descobertas_lunares.get("chefes", {}).duplicate(true)
 	var criatura := SISTEMA_SELECAO_ENCONTROS.selecionar(
 		catalogo, ecossistema_id, bioma, perigo_autoritativo, permitir_chefe, semente, periodo,
 		posicao_encontro, marcas_ativas, int(Time.get_unix_time_from_system()), str(contexto_ambiente.get("habitat", "")),
-		SISTEMA_CICLO_NOTURNO.criar_contexto_por_tempo_unix(int(Time.get_unix_time_from_system()), _semente_mundo_celeste).get("ecologiaLunar", {})
+		contexto_lunar_encontro
 	)
 	if criatura.is_empty():
 		return false
