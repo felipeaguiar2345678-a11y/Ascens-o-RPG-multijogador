@@ -54,8 +54,8 @@ static func registrar_descoberta(d: Dictionary, criatura_id: String, uid: String
  var lista: Array = registro.get("descobridores",[])
  if not lista.has(uid):
   lista.append(uid)
+  registro["totalDescobridores"] = int(registro.get("totalDescobridores",0)) + 1
  registro["descobridores"] = lista.slice(-100)
- registro["totalDescobridores"] = int(registro.get("totalDescobridores",0)) + 1
  r.descobertas[criatura_id] = registro
  if r.descobertas.size() > LIMITE_DESCobERTAS:
   return {}
