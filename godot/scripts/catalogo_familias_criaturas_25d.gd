@@ -102,6 +102,152 @@ const FAMILIAS := {
 		"escala": 4.0,
 		"paleta": ["vazio", "nebulosa", "estrelas", "energia"]
 	}
+,
+	"anfibio": {
+		"nome": "Anfíbio",
+		"plano_corporal": "anfibio_de_dupla_locomocao",
+		"locomocao": ["nadar", "saltar", "escalar_rocha", "respirar_fora_dagua"],
+		"apendices": ["membranas", "guelras", "lingua_projetil"],
+		"rig": "anfibio_hibrido",
+		"escala": 0.9,
+		"paleta": ["pele_umida", "membrana", "muco", "pigmento"]
+	},
+	"aviano": {
+		"nome": "Aviano",
+		"plano_corporal": "corpo_aereo_com_estrutura_ovariana",
+		"locomocao": ["voar", "planar", "mergulhar", "pousar"],
+		"apendices": ["asas", "penas", "garras_aereas", "bico"],
+		"rig": "aviano_asa_dupla",
+		"escala": 1.25,
+		"paleta": ["penas", "plumagem", "bico", "brilho"]
+	},
+	"serpentino": {
+		"nome": "Serpentino",
+		"plano_corporal": "corpo_axial_longo_sem_membros",
+		"locomocao": ["ondular", "escalar", "enrolar", "planar"],
+		"apendices": ["corpo_articulado", "crista", "presas"],
+		"rig": "serpente_axial",
+		"escala": 1.6,
+		"paleta": ["escamas", "placas", "veneno", "crista"]
+	},
+	"gelatinoso": {
+		"nome": "Gelatinoso e amorfo",
+		"plano_corporal": "massa_viscoelastica_sem_esqueleto",
+		"locomocao": ["pulsar", "escorrer", "dividir", "absorver"],
+		"apendices": ["pseudopodes", "nucleos", "vesiculas"],
+		"rig": "gelatina_procedural",
+		"escala": 1.0,
+		"paleta": ["gel", "nucleo", "bolhas", "fluido"]
+	},
+	"fungoide": {
+		"nome": "Fungoide",
+		"plano_corporal": "micelio_colonial_com_corpos_frutiferos",
+		"locomocao": ["expandir_micelio", "brotar", "liberar_esporos", "contrair"],
+		"apendices": ["hifas", "chapeus", "esporangios", "raizes"],
+		"rig": "micelio_colonial",
+		"escala": 1.3,
+		"paleta": ["micelio", "esporos", "fungo", "luminescencia"]
+	},
+	"cristalino": {
+		"nome": "Cristalino",
+		"plano_corporal": "estrutura_facetada_com_nucleos_geometricos",
+		"locomocao": ["deslizar", "flutuar_fragmentos", "recompor", "refratar"],
+		"apendices": ["laminas", "prismas", "fragmentos_orbitais"],
+		"rig": "cristal_articulado",
+		"escala": 1.7,
+		"paleta": ["cristal", "reflexo", "refracao", "energia"]
+	},
+	"subterraneo": {
+		"nome": "Subterrâneo",
+		"plano_corporal": "corpo_cavador_com_membros_de_escavacao",
+		"locomocao": ["cavar", "nadar_em_solo", "romper_superficie", "escalar_tunel"],
+		"apendices": ["garras_escavadoras", "placas_cegas", "antenas_sensiveis"],
+		"rig": "escavador_segmentado",
+		"escala": 1.4,
+		"paleta": ["quitina", "terra", "pedra", "muco"]
+	},
+	"parasitario": {
+		"nome": "Parasita e simbionte",
+		"plano_corporal": "organismo_dependente_ou_acoplavel",
+		"locomocao": ["aderir", "infiltrar", "saltar_hospedeiro", "contrair"],
+		"apendices": ["ganchos", "ventosas", "filamentos", "mandibulas"],
+		"rig": "parasita_flexivel",
+		"escala": 0.45,
+		"paleta": ["quitina", "tecido", "biofluido", "esporos"]
+	},
+	"enxame": {
+		"nome": "Enxame coletivo",
+		"plano_corporal": "multiplos_individuos_com_inteligencia_coletiva",
+		"locomocao": ["agrupar", "dispersar", "orbitar", "formar_massa"],
+		"apendices": ["unidades_individuais", "nuvem", "nucleo_coletivo"],
+		"rig": "enxame_multiagente",
+		"escala": 2.2,
+		"paleta": ["unidades", "poeira", "luz", "particulas"]
+	},
+	"quimerico": {
+		"nome": "Quimérico",
+		"plano_corporal": "mosaico_de_anatomias_de_especies",
+		"locomocao": ["alternar_posturas", "investida", "voar_ou_rastejar"],
+		"apendices": ["membros_hibridos", "cabecas_mutaveis", "caudas_mistas"],
+		"rig": "quimera_modular",
+		"escala": 1.8,
+		"paleta": ["materiais_mistos", "cicatrizes", "placas", "energia"]
+	},
+	"morto_vivo": {
+		"nome": "Morto-vivo",
+		"plano_corporal": "anatomia_reanimada_com_partes_degradadas",
+		"locomocao": ["cambalear", "rastejar", "recompor", "levitar"],
+		"apendices": ["ossos_expostos", "tecido_degradado", "correntes"],
+		"rig": "morto_vivo_articulado",
+		"escala": 1.0,
+		"paleta": ["osso", "tecido", "cinzas", "energia_necrotica"]
+	},
+	"elemental": {
+		"nome": "Elemental",
+		"plano_corporal": "corpo_formado_por_elemento_em_movimento",
+		"locomocao": ["fluir", "irromper", "dispersar", "reconstituir"],
+		"apendices": ["chamas", "jatos", "fragmentos", "nucleo_elemental"],
+		"rig": "elemental_dinamico",
+		"escala": 1.6,
+		"paleta": ["fogo", "agua", "vento", "terra", "raio"]
+	},
+	"demonico": {
+		"nome": "Demoníaco",
+		"plano_corporal": "anatomia_predatoria_com_marcas_sobrenaturais",
+		"locomocao": ["andar", "saltar", "teleporte_curto", "planar"],
+		"apendices": ["chifres", "asas", "garras", "cauda"],
+		"rig": "demonico_hibrido",
+		"escala": 1.5,
+		"paleta": ["pele", "carvao", "energia_infernal", "osso"]
+	},
+	"celestial": {
+		"nome": "Celestial",
+		"plano_corporal": "anatomia_sagrada_com_estruturas_luminosas",
+		"locomocao": ["flutuar", "voar", "manifestar", "teleporte"],
+		"apendices": ["aneis_luminosos", "asas_de_luz", "halo", "fragmentos"],
+		"rig": "celestial_manifestado",
+		"escala": 2.0,
+		"paleta": ["luz", "ouro", "prisma", "energia"]
+	},
+	"aracnideo": {
+		"nome": "Aracnídeo",
+		"plano_corporal": "cefalotorax_com_oito_membros_articulados",
+		"locomocao": ["caminhar_oito_membros", "tecer", "escalar", "saltar"],
+		"apendices": ["queliceras", "pedipalpos", "fiandeiras", "oito_patas"],
+		"rig": "aracnideo_oito_membros",
+		"escala": 1.2,
+		"paleta": ["quitina", "seda", "veneno", "pelos"]
+	},
+	"moluscoide": {
+		"nome": "Moluscoide",
+		"plano_corporal": "corpo_mole_com_concha_ou_manto",
+		"locomocao": ["rastejar", "nadar", "contrair", "ancorar"],
+		"apendices": ["manto", "concha", "tentaculos_curto", "sifao"],
+		"rig": "molusco_flexivel",
+		"escala": 1.1,
+		"paleta": ["concha", "madreperola", "muco", "pigmento"]
+	}
+
 }
 
 const PALAVRAS_CHAVE := {
@@ -114,7 +260,23 @@ const PALAVRAS_CHAVE := {
 	"dragao": "draconico", "dracon": "draconico", "wyvern": "draconico",
 	"vegetal": "vegetal", "arvore": "vegetal", "floral": "vegetal", "raiz": "vegetal",
 	"espectral": "espectral", "espirito": "espectral", "fantasma": "espectral",
-	"cosmico": "cosmico", "eldritch": "cosmico", "celestial": "cosmico"
+	"cosmico": "cosmico", "eldritch": "cosmico", "celestial": "cosmico",
+	"anfibio": "anfibio", "sapo": "anfibio", "salamandra": "anfibio",
+	"ave": "aviano", "passaro": "aviano", "griff": "aviano", "harpia": "aviano",
+	"serpente": "serpentino", "cobra": "serpentino", "naga": "serpentino",
+	"gelatina": "gelatinoso", "geleia": "gelatinoso", "slime": "gelatinoso", "amorfo": "gelatinoso",
+	"fungo": "fungoide", "micelio": "fungoide", "cogumelo": "fungoide",
+	"cristalino": "cristalino", "prisma": "cristalino",
+	"subterraneo": "subterraneo", "escavador": "subterraneo", "verme": "subterraneo",
+	"parasita": "parasitario", "simbionte": "parasitario",
+	"enxame": "enxame", "colonia": "enxame",
+	"quimera": "quimerico", "hibrido": "quimerico",
+	"morto-vivo": "morto_vivo", "zumbi": "morto_vivo", "lich": "morto_vivo", "necrotico": "morto_vivo",
+	"elemental": "elemental", "lava": "elemental", "tempestade": "elemental",
+	"demonio": "demonico", "infernal": "demonico",
+	"celestial": "celestial", "serafim": "celestial", "querubim": "celestial",
+	"aracnideo": "aracnideo", "escorpiao": "aracnideo",
+	"molusco": "moluscoide", "polvo": "moluscoide", "lula": "moluscoide"
 }
 
 
