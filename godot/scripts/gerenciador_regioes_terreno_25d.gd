@@ -489,7 +489,7 @@ func contexto_permite_cobertura_verde(contexto: Dictionary) -> bool:
 func _criar_vegetacao_regiao(regiao: Node3D, chave: Vector2i) -> void:
 	# Uma região visual pode cruzar fronteiras ecológicas ou ter o centro sobre
 	# água. A composição precisa ser decidida ponto a ponto, nunca pelo centro.
-	var pontos := gerar_pontos_candidatos(chave, 34)
+	var pontos := gerar_pontos_candidatos(chave, 44)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(chave.x * 83492791) ^ int(chave.y * 297121507) ^ 20261206
 	var arvores := 0
@@ -509,7 +509,7 @@ func _criar_vegetacao_regiao(regiao: Node3D, chave: Vector2i) -> void:
 			continue
 		var sorte := rng.randf()
 		var modelo: PackedScene
-		if ecossistema == "floresta_arcana" and arvores < 6 and sorte < 0.34:
+		if ecossistema == "floresta_arcana" and arvores < 7 and sorte < 0.34:
 			modelo = MODELOS_ARVORES[rng.randi_range(0, MODELOS_ARVORES.size() - 1)]
 			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.78, 1.18), rng.randf_range(0.0, TAU), "arvore")
 			arvores += 1
@@ -521,7 +521,7 @@ func _criar_vegetacao_regiao(regiao: Node3D, chave: Vector2i) -> void:
 			modelo = MODELOS_ARVORES[rng.randi_range(0, 4)]
 			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.68, 0.9), rng.randf_range(0.0, TAU), "arvore")
 			arvores += 1
-		elif ecossistema == "floresta_arcana" and arbustos < 4 and sorte < 0.56:
+		elif ecossistema == "floresta_arcana" and arbustos < 5 and sorte < 0.56:
 			modelo = MODELOS_ARBUSTOS[rng.randi_range(0, MODELOS_ARBUSTOS.size() - 1)]
 			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.55, 0.9), rng.randf_range(0.0, TAU), "arbusto")
 			arbustos += 1
@@ -533,11 +533,11 @@ func _criar_vegetacao_regiao(regiao: Node3D, chave: Vector2i) -> void:
 			modelo = MODELOS_PEDRAS[rng.randi_range(1, MODELOS_PEDRAS.size() - 1)]
 			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.55, 1.2), rng.randf_range(0.0, TAU), "pedra")
 			pedras += 1
-		elif contexto_permite_cobertura_verde(contexto) and cobertura < 9 and sorte < (0.72 if ecossistema == "floresta_arcana" else 0.28):
+		elif contexto_permite_cobertura_verde(contexto) and cobertura < 12 and sorte < (0.72 if ecossistema == "floresta_arcana" else 0.28):
 			modelo = MODELOS_COBERTURA[rng.randi_range(0, MODELOS_COBERTURA.size() - 1)]
 			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.42, 0.72), rng.randf_range(0.0, TAU), "cobertura_verde")
 			cobertura += 1
-		elif ecossistema == "floresta_arcana" and cogumelos < 2 and sorte > 0.82:
+		elif ecossistema == "floresta_arcana" and cogumelos < 3 and sorte > 0.82:
 			modelo = MODELOS_COGUMELOS[rng.randi_range(0, MODELOS_COGUMELOS.size() - 1)]
 			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.38, 0.62), rng.randf_range(0.0, TAU), "fungo")
 			cogumelos += 1
