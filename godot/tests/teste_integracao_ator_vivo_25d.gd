@@ -227,6 +227,52 @@ func _executar() -> void:
 	if int(piloto_transferido.call("obter_quantidade_criaturas_persistentes_25d")) != 1:
 		_falhar("A saída da criatura antiga removeu a representação da criatura reconectada.")
 		return
+
+	# A sincronização periódica deve transportar estados visuais da origem
+	# autoritativa para o proxy, além de manter a posição 2D/3D alinhada.
+	var script_criatura = preload("res://scripts/criatura_errante_visual.gd")
+	var criatura_estado := script_criatura.new() as Node2D
+	criatura_estado.name = "CriaturaEstadoSincronizado"
+	criatura_estado.global_position = Vector2(1470.0, 1540.0)
+	root.add_child(criatura_estado)
+	criatura_estado.configurar({
+		"id": "criatura_estado_sync",
+		"nome": "Aranha de Teste",
+		"especieId": "aranha_gigante",
+		"estadoAnatomicoPartes": {"pata_dianteira": "ferida"}
+	})
+	if not bool(camada.call("registrar_criatura_persistente_2d", "criatura_estado_sync", criatura_estado)):
+		_falhar("O piloto recusou registrar a criatura para sincronização de estados.")
+		return
+	var registros_estado: Dictionary = piloto_transferido.get("_criaturas_persistentes_25d")
+	var registro_estado: Dictionary = registros_estado.get("criatura_estado_sync", {})
+	var proxy_estado := registro_estado.get("proxy") as Node2D
+	if not is_instance_valid(proxy_estado):
+		_falhar("O proxy visual da criatura não foi criado.")
+		return
+	criatura_estado.set("_tempo_reacao_anatomica", 0.63)
+	criatura_estado.set("_tipo_reacao_anatomica", "desequilibrio")
+	criatura_estado.set("_velocidade_visual", Vector2(72.0, -18.0))
+	criatura_estado.global_position = Vector2(1492.0, 1551.0)
+	await create_timer(0.16).timeout
+	if absf(float(proxy_estado.get("_tempo_reacao_anatomica")) - 0.63) > 0.001:
+		_falhar("A sincronização periódica não copiou o tempo da reação anatômica.")
+		return
+	if str(proxy_estado.get("_tipo_reacao_anatomica")) != "desequilibrio":
+		_falhar("A sincronização periódica não copiou o tipo de reação anatômica.")
+		return
+	if (proxy_estado.get("_velocidade_visual") as Vector2).distance_to(Vector2(72.0, -18.0)) > 0.001:
+		_falhar("A sincronização periódica não copiou a velocidade visual da criatura.")
+		return
+	var ponte_criaturas: Node = piloto_transferido.get("_ponte_atores_25d")
+	if ponte_criaturas.call("obter_posicao_mundo_2d", "criatura:criatura_estado_sync").distance_to(criatura_estado.global_position) > 0.001:
+		_falhar("A posição 2.5D da criatura não acompanhou a origem autoritativa.")
+		return
+	criatura_estado.queue_free()
+	await process_frame
+	if int(piloto_transferido.call("obter_quantidade_criaturas_persistentes_25d")) != 1:
+		_falhar("A limpeza da criatura de teste afetou outro registro persistente.")
+		return
 	camada.call("definir_apresentacao_ativa", false)
 	camada.call("definir_apresentacao_ativa", true)
 	await process_frame
