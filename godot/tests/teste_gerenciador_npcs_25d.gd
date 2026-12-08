@@ -45,6 +45,28 @@ func _executar() -> void:
 	if Vector2(iren.position.x, iren.position.z).distance_to(Vector2(esperado_iren.x, esperado_iren.z)) > 0.0001:
 		_falhar("A posição da viajante não corresponde ao mundo persistente.")
 		return
+
+	gerenciador.call("receber_posicoes_npcs", [{
+		"id":"iren_viajante",
+		"posicao3D":Vector3(12.0, 5.75, -8.0)
+	}])
+	if iren.position.distance_to(Vector3(12.0, 5.75, -8.0)) > 0.0001:
+		_falhar("O NPC não preservou a posição 3D autoritativa e sua altura.")
+		return
+	gerenciador.call("receber_posicoes_npcs", [{
+		"npcId":"iren_viajante",
+		"position3D":{"worldX":13.0,"worldY":6.5,"worldZ":-7.0}
+	}])
+	if iren.position.distance_to(Vector3(13.0, 6.5, -7.0)) > 0.0001:
+		_falhar("O NPC não aceitou o formato espacial worldX/worldY/worldZ.")
+		return
+	gerenciador.call("receber_posicoes_npcs", [{
+		"id":"iren_viajante",
+		"posicao3D":Vector3(NAN, 0.0, 0.0)
+	}])
+	if iren.position.distance_to(Vector3(13.0, 6.5, -7.0)) > 0.0001:
+		_falhar("Uma coordenada espacial inválida moveu o NPC.")
+		return
 	if Vector2(guarda.position.x, guarda.position.z).distance_to(Vector2((GUARDA.POSICAO_GUARDA.x - 1190.0) / 20.0, (GUARDA.POSICAO_GUARDA.y - 1400.0) / 20.0)) > 0.0001:
 		_falhar("A posição do guarda não corresponde ao catálogo de Aurélia.")
 		return
