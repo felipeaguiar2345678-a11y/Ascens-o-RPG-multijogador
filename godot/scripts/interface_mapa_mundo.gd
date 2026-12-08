@@ -235,31 +235,40 @@ func _minutos_desde_meia_noite(contexto: Dictionary) -> float:
 		return 4.0 * 60.0 + (segundo - 10800.0) / 1800.0 * 120.0
 
 func _desenhar_mapa_completo() -> void:
-	draw_rect(Rect2(Vector2.ZERO, _viewport_tamanho), Color("#091512", 1.0), true)
-	var centro := _viewport_tamanho * 0.5 + Vector2(0.0, 10.0)
+	# Composição inspirada diretamente na referência aprovada: cartografia
+	# circular deslocada à direita, astrolábio à esquerda e controles à direita.
+	draw_rect(Rect2(Vector2.ZERO, _viewport_tamanho), Color("#071713", 1.0), true)
+	var escala_ui := clampf(minf(_viewport_tamanho.x / 1280.0, _viewport_tamanho.y / 720.0), 0.62, 1.0)
+	var centro := Vector2(_viewport_tamanho.x * 0.54, _viewport_tamanho.y * 0.50)
 	var raio := minf(_viewport_tamanho.x, _viewport_tamanho.y) * 0.435
 	_desenhar_relogio_astronomico_integrado(centro, raio)
-	draw_circle(centro + Vector2(0, 6), raio + 11.0, Color("#050a09", 0.82))
-	draw_circle(centro, raio + 7.0, Color("#142b2d"))
-	draw_circle(centro, raio + 5.0, Color("#c4a66a"))
-	draw_circle(centro, raio + 2.0, Color("#e5d2a3"))
+	# Sombra profunda, aro de bronze, filete de ouro e oceano interno.
+	draw_circle(centro + Vector2(0, 7.0 * escala_ui), raio + 13.0 * escala_ui, Color("#030908", 0.88))
+	draw_circle(centro, raio + 10.0 * escala_ui, Color("#172b2b"))
+	draw_circle(centro, raio + 7.0 * escala_ui, Color("#704b28"))
+	draw_circle(centro, raio + 4.0 * escala_ui, Color("#e2bd70"))
+	draw_circle(centro, raio + 1.5 * escala_ui, Color("#5b3d23"))
 	draw_circle(centro, raio, COR_OCEANO)
 	_desenhar_oceano_texturizado(centro, raio)
 	var escala := (raio / Geometria.RAIO_TERRA) * zoom_mapa
 	_desenhar_geografia(centro, raio, escala, deslocamento_mapa, true)
-	draw_arc(centro, raio, 0.0, TAU, 144, Color("#e4d2a4"), 2.0, true)
+	# Duplo filete de costa e pequenos pontos cardeais dão continuidade ao aro.
+	draw_arc(centro, raio, 0.0, TAU, 180, Color("#f0d99c", 0.94), 2.2 * escala_ui, true)
+	draw_arc(centro, raio - 4.0 * escala_ui, 0.0, TAU, 180, Color("#8d6738", 0.9), 1.0 * escala_ui, true)
 	_desenhar_marcas_cartograficas(centro, raio)
 	var fonte: Font = ThemeDB.fallback_font
 	if fonte:
-		# O título fica na margem superior esquerda, sem cobrir as regiões do norte.
-		var titulo := Rect2(12.0, 17.0, 136.0, 28.0)
+		var largura_titulo := 300.0 * escala_ui
+		var titulo := Rect2(centro.x - largura_titulo * 0.5, 15.0 * escala_ui, largura_titulo, 42.0 * escala_ui)
 		var placa := StyleBoxFlat.new()
-		placa.bg_color = Color("#12241f", 0.96)
-		placa.border_color = Color("#b99a5b", 0.94)
-		placa.set_border_width_all(1)
-		placa.set_corner_radius_all(6)
+		placa.bg_color = Color("#10201c", 0.97)
+		placa.border_color = Color("#d2a45a", 0.98)
+		placa.set_border_width_all(2)
+		placa.set_corner_radius_all(10)
 		draw_style_box(placa, titulo)
-		draw_string(fonte, Vector2(20.0, 36.0), "MAPA-MÚNDI", HORIZONTAL_ALIGNMENT_CENTER, 120.0, 14, Color("#f0dfb7"))
+		draw_arc(Vector2(titulo.position.x - 12.0 * escala_ui, titulo.position.y + titulo.size.y * 0.5), 17.0 * escala_ui, -0.8, 0.8, 24, Color("#d6a34f"), 3.0 * escala_ui, true)
+		draw_arc(Vector2(titulo.end.x + 12.0 * escala_ui, titulo.position.y + titulo.size.y * 0.5), 17.0 * escala_ui, PI - 0.8, PI + 0.8, 24, Color("#d6a34f"), 3.0 * escala_ui, true)
+		draw_string(fonte, Vector2(titulo.position.x, titulo.position.y + 29.0 * escala_ui), "MAPA-MÚNDI", HORIZONTAL_ALIGNMENT_CENTER, titulo.size.x, int(23.0 * escala_ui), Color("#f4d89a"))
 	_desenhar_controles_mapa()
 
 
@@ -267,7 +276,7 @@ func _desenhar_relogio_astronomico_integrado(centro_mapa: Vector2, raio_mapa: fl
 	# O painel nasce atrás da borda circular: o próprio aro do mapa recorta
 	# visualmente seu lado interno, como uma peça única da moldura.
 	var escala_ui := clampf(minf(_viewport_tamanho.x / 1280.0, _viewport_tamanho.y / 720.0), 0.62, 1.0)
-	var largura := 342.0 * escala_ui
+	var largura := 310.0 * escala_ui
 	var altura := 526.0 * escala_ui
 	var origem := Vector2(centro_mapa.x - raio_mapa * 1.52, centro_mapa.y - altura * 0.50)
 	var painel := Rect2(origem, Vector2(largura, altura))
@@ -661,19 +670,40 @@ func _desenhar_trecho_rio(trecho: PackedVector2Array, largura: float) -> void:
 	draw_polyline(trecho, Color("#c6e3d8", 0.62), maxf(0.55, largura * 0.18), true)
 
 func _desenhar_controles_mapa() -> void:
-	var fonte: Font = ThemeDB.fallback_font
-	var x := _viewport_tamanho.x - 118.0
+	# Botões maiores e verticais, como os controles de pedra e ouro da referência.
+	var escala_ui := clampf(minf(_viewport_tamanho.x / 1280.0, _viewport_tamanho.y / 720.0), 0.62, 1.0)
+	var x := _viewport_tamanho.x - 150.0 * escala_ui
 	for i in range(3):
-		var caixa := Rect2(x, 24.0 + float(i) * 48.0, 42.0, 38.0)
+		var caixa := Rect2(x, (34.0 + float(i) * 80.0) * escala_ui, 82.0 * escala_ui, 66.0 * escala_ui)
+		var sombra := StyleBoxFlat.new()
+		sombra.bg_color = Color("#050a08", 0.88)
+		sombra.border_color = Color("#56391f")
+		sombra.set_border_width_all(4.0 * escala_ui)
+		sombra.set_corner_radius_all(13.0 * escala_ui)
+		draw_style_box(sombra, caixa.grow(3.0 * escala_ui))
 		var estilo := StyleBoxFlat.new()
-		estilo.bg_color = Color("#1b2a23", 0.96)
-		estilo.border_color = Color("#c0a46c")
-		estilo.set_border_width_all(1)
-		estilo.set_corner_radius_all(8)
+		estilo.bg_color = Color("#1a2923", 0.98)
+		estilo.border_color = Color("#d7a957")
+		estilo.set_border_width_all(3.0 * escala_ui)
+		estilo.set_corner_radius_all(10.0 * escala_ui)
 		draw_style_box(estilo, caixa)
-		if fonte:
-			var rotulo := "×" if i == 0 else ("+" if i == 1 else "−")
-			draw_string(fonte, caixa.position + Vector2(14, 26), rotulo, HORIZONTAL_ALIGNMENT_LEFT, 20, 21, Color("#f1dfb6"))
+		var brilho := StyleBoxFlat.new()
+		brilho.bg_color = Color(0, 0, 0, 0)
+		brilho.border_color = Color("#f4d58e", 0.72)
+		brilho.set_border_width_all(1.0 * escala_ui)
+		brilho.set_corner_radius_all(7.0 * escala_ui)
+		draw_style_box(brilho, caixa.grow(-7.0 * escala_ui))
+		var cor := Color("#f4d18a")
+		var centro_botao := caixa.get_center()
+		if i == 0:
+			var meio := 19.0 * escala_ui
+			draw_line(centro_botao + Vector2(-meio, -meio), centro_botao + Vector2(meio, meio), cor, 5.0 * escala_ui, true)
+			draw_line(centro_botao + Vector2(meio, -meio), centro_botao + Vector2(-meio, meio), cor, 5.0 * escala_ui, true)
+		elif i == 1:
+			draw_line(centro_botao + Vector2(-20.0, 0.0) * escala_ui, centro_botao + Vector2(20.0, 0.0) * escala_ui, cor, 5.0 * escala_ui, true)
+			draw_line(centro_botao + Vector2(0.0, -20.0) * escala_ui, centro_botao + Vector2(0.0, 20.0) * escala_ui, cor, 5.0 * escala_ui, true)
+		else:
+			draw_line(centro_botao + Vector2(-20.0, 0.0) * escala_ui, centro_botao + Vector2(20.0, 0.0) * escala_ui, cor, 5.0 * escala_ui, true)
 
 func _input(event: InputEvent) -> void:
 	var pos := Vector2.ZERO
@@ -738,15 +768,16 @@ func _input(event: InputEvent) -> void:
 		return
 
 func _tratar_controles_mapa(pos: Vector2) -> bool:
-	var x := _viewport_tamanho.x - 118.0
-	if Rect2(x, 24, 42, 38).has_point(pos):
+	var escala_ui := clampf(minf(_viewport_tamanho.x / 1280.0, _viewport_tamanho.y / 720.0), 0.62, 1.0)
+	var x := _viewport_tamanho.x - 150.0 * escala_ui
+	if Rect2(x, 34.0 * escala_ui, 82.0 * escala_ui, 66.0 * escala_ui).has_point(pos):
 		_fechar_mapa()
 		return true
-	if Rect2(x, 72, 42, 38).has_point(pos):
+	if Rect2(x, 114.0 * escala_ui, 82.0 * escala_ui, 66.0 * escala_ui).has_point(pos):
 		zoom_mapa = minf(zoom_mapa * 1.25, 3.5)
 		queue_redraw()
 		return true
-	if Rect2(x, 120, 42, 38).has_point(pos):
+	if Rect2(x, 194.0 * escala_ui, 82.0 * escala_ui, 66.0 * escala_ui).has_point(pos):
 		zoom_mapa = maxf(zoom_mapa / 1.25, 0.8)
 		queue_redraw()
 		return true
