@@ -9,6 +9,7 @@ func _initialize() -> void:
 	_validar_fases_do_chefe()
 	_validar_identidade_tatica_por_fenomeno()
 	_validar_perfis_de_arena()
+	_validar_barra_de_quebra()
 	print("OK: padrões lunares, telegráficos e fases de chefes.")
 	quit(0)
 
@@ -158,6 +159,30 @@ func _validar_perfis_de_arena() -> void:
 			_falhar("O aviso de combate não transportou o perfil de arena: " + str(evento_id))
 			return
 
+
+func _validar_barra_de_quebra() -> void:
+	var chefe := {"id":"chefe_barra","nome":"Chefe de Teste","rank":"SS","vida":1000,"vidaMaxima":1000,"ataque":100,"mana":0,"padroesAtaque":[]}
+	var especial := {"id":"impacto_carregado","nome":"Impacto Carregado","multiplicador":2.0,"preparando":true,"resistenciaQuebra":80,"turnosCarga":1}
+	var barra: Dictionary = COMBATE._iniciar_barra_quebra(especial, chefe)
+	if int(barra.get("barraQuebraMaxima", 0)) <= 0 or int(barra.get("barraQuebraAtual", 0)) != int(barra.get("barraQuebraMaxima", -1)):
+		_falhar("Ataque carregado não iniciou sua barra de ruptura.")
+		return
+	chefe["ataqueEspecialPreparando"] = barra
+	var historico: Array = []
+	COMBATE._aplicar_dano_barra_quebra(chefe, 1000, historico)
+	if int(chefe["ataqueEspecialPreparando"].get("barraQuebraAtual", 1)) != 0:
+		_falhar("Dano suficiente não quebrou a barra de preparação.")
+		return
+	var resolucao: Dictionary = COMBATE._obter_ataque_especial_para_impacto(chefe, historico)
+	if not bool(resolucao.get("interrompido", false)) or chefe.has("ataqueEspecialPreparando"):
+		_falhar("Ataque com barra quebrada não foi cancelado.")
+		return
+	if not historico.any(func(item): return str(item).contains("interrompido")):
+		_falhar("Interrupção não foi comunicada no histórico de combate.")
+		return
+	var impossivel := COMBATE._iniciar_barra_quebra({"id":"suprema_inevitavel","naoInterrompivel":true}, chefe)
+	if int(impossivel.get("barraQuebraMaxima", -1)) != 0:
+		_falhar("Ataque marcado como não interrompível recebeu barra de ruptura.")
 
 func _falhar(mensagem: String) -> void:
 	push_error("TESTE DE COMBATE LUNAR: "+mensagem)
