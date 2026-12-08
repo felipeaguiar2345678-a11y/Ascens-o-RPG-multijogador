@@ -265,6 +265,7 @@ var _eventos_mundo_gravacao_em_andamento := false
 var _estado_descobertas_lunares: Dictionary = SISTEMA_DESCobERTAS_LUNARES.criar_documento()
 var _revisao_descobertas_lunares := 0
 var _gravacao_descobertas_lunares_em_andamento := false
+var _fila_descobertas_lunares: Array[Dictionary] = []
 const INTERVALO_VERIFICACAO_EVENTOS_MS := 10000
 var _estado_serpente_mundo_publico: Dictionary = {}
 var _ultima_revisao_estado_serpente_recebida: int = -1
@@ -9011,26 +9012,80 @@ func _carregar_descobertas_lunares_global() -> bool:
 	_revisao_descobertas_lunares = revisao
 	return revisao > 0
 
+func _mesclar_documentos_descobertas_lunares(base: Dictionary, entrada: Dictionary) -> Dictionary:
+	if not SISTEMA_DESCobERTAS_LUNARES.documento_valido(base):
+		return entrada.duplicate(true)
+	if not SISTEMA_DESCobERTAS_LUNARES.documento_valido(entrada):
+		return base.duplicate(true)
+	var resultado := base.duplicate(true)
+	for dia in entrada.get("noites", {}):
+		resultado["noites"][dia] = entrada["noites"][dia].duplicate(true)
+	for criatura_id in entrada.get("descobertas", {}):
+		var nova: Dictionary = entrada["descobertas"][criatura_id].duplicate(true)
+		if not resultado["descobertas"].has(criatura_id):
+			resultado["descobertas"][criatura_id] = nova
+			continue
+		var antiga: Dictionary = resultado["descobertas"][criatura_id]
+		var descobridores: Array = antiga.get("descobridores", []).duplicate()
+		for uid in nova.get("descobridores", []):
+			if not descobridores.has(uid):
+				descobridores.append(uid)
+		antiga["descobridores"] = descobridores.slice(-100)
+		antiga["totalDescobridores"] = maxi(maxi(int(antiga.get("totalDescobridores", 0)), int(nova.get("totalDescobridores", 0))), descobridores.size())
+		resultado["descobertas"][criatura_id] = antiga
+	for chefe_id in entrada.get("chefes", {}):
+		var novo_chefe: Dictionary = entrada["chefes"][chefe_id].duplicate(true)
+		if not resultado["chefes"].has(chefe_id):
+			resultado["chefes"][chefe_id] = novo_chefe
+			continue
+		var chefe_atual: Dictionary = resultado["chefes"][chefe_id]
+		var pistas_unicas: Array = chefe_atual.get("pistas", []).duplicate()
+		for pista_id in novo_chefe.get("pistas", []):
+			if not pistas_unicas.has(pista_id):
+				pistas_unicas.append(pista_id)
+		var mais_recente := int(novo_chefe.get("atualizadoUnix", novo_chefe.get("ultimaPistaUnix", 0))) >= int(chefe_atual.get("atualizadoUnix", chefe_atual.get("ultimaPistaUnix", 0)))
+		if mais_recente:
+			for chave in novo_chefe:
+				chefe_atual[chave] = novo_chefe[chave]
+		chefe_atual["pistas"] = pistas_unicas.slice(-8)
+		chefe_atual["proximoRespawnUnix"] = maxi(int(chefe_atual.get("proximoRespawnUnix", 0)), int(novo_chefe.get("proximoRespawnUnix", 0)))
+		resultado["chefes"][chefe_id] = chefe_atual
+	for chefe_id in entrada.get("pistas", {}):
+		var nova_pista: Dictionary = entrada["pistas"][chefe_id]
+		var pista_atual: Dictionary = resultado["pistas"].get(chefe_id, {})
+		if int(nova_pista.get("estagio", 0)) >= int(pista_atual.get("estagio", 0)):
+			resultado["pistas"][chefe_id] = nova_pista.duplicate(true)
+	return resultado
+
 func _salvar_descobertas_lunares_global(novo_estado: Dictionary) -> bool:
-	if _gravacao_descobertas_lunares_em_andamento or not _repositorio_mundo_remoto.lease_ativa:
+	if not _repositorio_mundo_remoto.lease_ativa or not SISTEMA_DESCobERTAS_LUNARES.documento_valido(novo_estado):
 		return false
-	if not SISTEMA_DESCobERTAS_LUNARES.documento_valido(novo_estado):
-		return false
+	if _gravacao_descobertas_lunares_em_andamento:
+		_fila_descobertas_lunares.append(novo_estado.duplicate(true))
+		return true
 	_gravacao_descobertas_lunares_em_andamento = true
-	var revisao_anterior := _revisao_descobertas_lunares
-	var salvo: Dictionary = await _repositorio_mundo_remoto.salvar_documento("world_lunar_ecology", novo_estado, revisao_anterior)
+	var estado_pendente := novo_estado.duplicate(true)
+	while true:
+		var estado_gravar := _mesclar_documentos_descobertas_lunares(_estado_descobertas_lunares, estado_pendente)
+		var revisao_anterior := _revisao_descobertas_lunares
+		var salvo: Dictionary = await _repositorio_mundo_remoto.salvar_documento("world_lunar_ecology", estado_gravar, revisao_anterior)
+		if not _repositorio_mundo_remoto.lease_ativa or not bool(salvo.get("ok", false)):
+			_gravacao_descobertas_lunares_em_andamento = false
+			encerrar_servidor_por_falha_persistencia_global("Falha ao persistir estado de descobertas lunares.")
+			return false
+		var nova_revisao := int(salvo.get("revisao", -1))
+		if nova_revisao <= revisao_anterior:
+			_gravacao_descobertas_lunares_em_andamento = false
+			encerrar_servidor_por_falha_persistencia_global("Revisão inválida no estado lunar.")
+			return false
+		_revisao_descobertas_lunares = nova_revisao
+		_estado_descobertas_lunares = estado_gravar.duplicate(true)
+		rpc("_receber_ecologia_lunar_global", _estado_descobertas_lunares)
+		ecologia_lunar_global_atualizada.emit(_estado_descobertas_lunares.duplicate(true))
+		if _fila_descobertas_lunares.is_empty():
+			break
+		estado_pendente = _fila_descobertas_lunares.pop_front()
 	_gravacao_descobertas_lunares_em_andamento = false
-	if not _repositorio_mundo_remoto.lease_ativa or not bool(salvo.get("ok", false)):
-		encerrar_servidor_por_falha_persistencia_global("Falha ao persistir estado de descobertas lunares.")
-		return false
-	var nova_revisao := int(salvo.get("revisao", -1))
-	if nova_revisao <= revisao_anterior:
-		encerrar_servidor_por_falha_persistencia_global("Revisão inválida no estado lunar.")
-		return false
-	_revisao_descobertas_lunares = nova_revisao
-	_estado_descobertas_lunares = novo_estado.duplicate(true)
-	rpc("_receber_ecologia_lunar_global", _estado_descobertas_lunares)
-	ecologia_lunar_global_atualizada.emit(_estado_descobertas_lunares.duplicate(true))
 	return true
 
 func registrar_descoberta_lunar(peer_id: int, criatura_id: String, dia_mundo: int) -> bool:
@@ -9054,7 +9109,22 @@ func atualizar_chefe_lunar_global(chefe_id: String, estado_novo: String, peer_id
 func registrar_pista_chefe_lunar(chefe_id: String, pista: Dictionary) -> bool:
 	if not multiplayer.is_server():
 		return false
-	var novo := SISTEMA_DESCobERTAS_LUNARES.registrar_pista(_estado_descobertas_lunares, chefe_id, pista, int(Time.get_unix_time_from_system()))
+	var chefe_atual: Dictionary = _estado_descobertas_lunares.get("chefes", {}).get(chefe_id, {})
+	var pistas_anteriores: Array = chefe_atual.get("pistas", [])
+	var estagio := mini(pistas_anteriores.size(), 2)
+	if pistas_anteriores.size() >= 3:
+		return false
+	var evento_id := ""
+	for candidato in SISTEMA_ECOLOGIA_LUNAR.PERFIS_LUNARES:
+		var definicao: Dictionary = SISTEMA_ECOLOGIA_LUNAR.obter_chefe_lunar(str(candidato))
+		if str(definicao.get("id", "")) == chefe_id:
+			evento_id = str(candidato)
+			break
+	var agora := int(Time.get_unix_time_from_system())
+	var pista_progressiva := SISTEMA_ECOLOGIA_LUNAR.gerar_pista_ambiental(evento_id, estagio, agora) if not evento_id.is_empty() else pista.duplicate(true)
+	if pista_progressiva.is_empty():
+		return false
+	var novo := SISTEMA_DESCobERTAS_LUNARES.registrar_pista(_estado_descobertas_lunares, chefe_id, pista_progressiva, agora)
 	if novo.is_empty():
 		return false
 	return await _salvar_descobertas_lunares_global(novo)
