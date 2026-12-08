@@ -10,6 +10,7 @@ const SISTEMA_CUIDADO_PARENTAL = preload("res://scripts/sistema_cuidado_parental
 const SISTEMA_LIDER_NATO = preload("res://scripts/sistema_lider_nato.gd")
 const SISTEMA_MIGRACAO = preload("res://scripts/sistema_migracao_coordenadas.gd")
 const SISTEMA_AMBIENTES_MUNDO = preload("res://scripts/sistema_ambientes_mundo.gd")
+const ALOCADOR_TERRITORIOS = preload("res://scripts/sistema_alocacao_territorios_ecologicos.gd")
 const CAMINHO_PADRAO := "user://dados/grupos_criaturas.json"
 const LIMITE_ARQUIVO := 32 * 1024 * 1024
 const CAMPOS_ATRIBUTOS := ["vidaMaxima", "ataque", "defesa", "manaMaxima", "agilidade", "poderMagico"]
@@ -33,8 +34,8 @@ func criar_grupo_para_criatura(criatura_id: String, agora_unix: int = -1, limite
 	var territorio = ecologia.get("territorio", {})
 	if not (config is Dictionary) or not SISTEMA_POPULACAO.validar_configuracao(config):
 		return {"ok":false,"erro":"A espécie não declarou uma configuração populacional válida."}
-	if not _territorio_valido(territorio):
-		return {"ok":false,"erro":"A espécie precisa declarar um território válido antes de formar um grupo."}
+	if not _territorio_valido(territorio) or not ALOCADOR_TERRITORIOS.validar_candidato(criatura, Vector2(float(territorio.get("centro", {}).get("x", -1.0)), float(territorio.get("centro", {}).get("y", -1.0))), float(territorio.get("raio", 0.0))):
+		return {"ok":false,"erro":"A espécie precisa declarar um território ativo, integralmente compatível com sua ecologia."}
 	var grupo_id := str(territorio.get("grupoId", criatura_id + "_" + str(criatura.get("bioma", "")))).strip_edges()
 	if grupo_id.is_empty() or grupo_id.length() > 160:
 		return {"ok":false,"erro":"Identificador de grupo inválido."}
@@ -4082,25 +4083,20 @@ func _criar_individuo(grupo: Dictionary, criatura: Dictionary, rng: RandomNumber
 		"geracaoCultural":int(grupo.get("culturaGrupo", {}).get("geracao", 1)) + (1 if filhote else 0)
 	}
 
-## Quando o centro do território pertence ao habitat declarado, cada indivíduo
-## nasce em um ponto que também pertence a esse habitat. Territórios de dados
-## legados/incompletos continuam com o comportamento anterior e são filtrados
-## pelo validador global antes de entrar no mundo.
+## Todo nascimento, inclusive a população inicial, é sorteado em ponto do habitat.
+## Territórios antigos com centro incompatível são bloqueados na criação do grupo;
+## nunca deslocamos indivíduos para coordenadas aleatórias fora da ecologia.
 func _sortear_posicao_compativel(centro: Vector2, raio: float, criatura: Dictionary, rng: RandomNumberGenerator) -> Vector2:
-	var contexto_centro := SISTEMA_AMBIENTES_MUNDO.obter_contexto(centro)
-	if not SISTEMA_AMBIENTES_MUNDO.contexto_corresponde_a_especie(contexto_centro, criatura):
-		var angulo_legado := rng.randf_range(0.0, TAU)
-		var distancia_legado := sqrt(rng.randf()) * raio
-		return centro + Vector2(cos(angulo_legado), sin(angulo_legado)) * distancia_legado
-	for tentativa in range(64):
+	if not ALOCADOR_TERRITORIOS.validar_candidato(criatura, centro, raio):
+		return centro
+	for tentativa in range(128):
 		var angulo := rng.randf_range(0.0, TAU)
 		var distancia := sqrt(rng.randf()) * raio
 		var candidata := centro + Vector2(cos(angulo), sin(angulo)) * distancia
-		if candidata.x < 0.0 or candidata.x > 2400.0 or candidata.y < 0.0 or candidata.y > 2400.0:
-			continue
 		var contexto := SISTEMA_AMBIENTES_MUNDO.obter_contexto(candidata)
 		if SISTEMA_AMBIENTES_MUNDO.contexto_corresponde_a_especie(contexto, criatura):
 			return candidata
+	# O centro foi validado antes de criar o grupo e é sempre um ponto seguro.
 	return centro
 
 func _equipamentos_lider_validos(valor: Variant) -> Array:
