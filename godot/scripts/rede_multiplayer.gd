@@ -4864,6 +4864,7 @@ func _processar_atualizacao_posicao_3d(peer_id: int, snapshot: Dictionary) -> vo
 	var decorrido_ms := agora_ms - ultimo_ms
 	if decorrido_ms < 35:
 		return
+	_ultimo_pacote_posicao_3d_ms[peer_id] = agora_ms
 	var posicao_legada: Vector2 = _jogadores_no_mundo[peer_id]
 	var anterior: Vector3
 	if _jogadores_no_mundo_3d.has(peer_id):
@@ -4877,7 +4878,10 @@ func _processar_atualizacao_posicao_3d(peer_id: int, snapshot: Dictionary) -> vo
 		if int(perfil_salvo.get("coordVersion", 0)) == 3:
 			var leitura_salva: Dictionary = CONTRATO_COORDENADAS_3D.decodificar_posicao(perfil_salvo)
 			if bool(leitura_salva.get("ok", false)):
-				anterior = leitura_salva.get("posicao", anterior)
+				var posicao_salva: Vector3 = leitura_salva.get("posicao", anterior)
+				var projecao_salva := PONTE_COORDENADAS_3D.local_3d_para_mundo_2d(posicao_salva)
+				if projecao_salva.distance_to(posicao_legada) <= 5.0:
+					anterior = posicao_salva
 	var perfil: Dictionary = _perfil_por_peer.get(peer_id, {})
 	var atributos := _atributos_efetivos_perfil(perfil)
 	var velocidade_m_s := (VELOCIDADE_BASE_JOGADOR / PONTE_COORDENADAS_3D.PIXELS_POR_UNIDADE_PADRAO) * (float(atributos.get("velocidadePercentual", 100)) / 100.0)
@@ -4897,7 +4901,6 @@ func _processar_atualizacao_posicao_3d(peer_id: int, snapshot: Dictionary) -> vo
 	if confirmado.is_empty():
 		_enviar_correcao_posicao_3d(peer_id, anterior)
 		return
-	_ultimo_pacote_posicao_3d_ms[peer_id] = agora_ms
 	_jogadores_no_mundo[peer_id] = posicao_2d
 	_jogadores_no_mundo_3d[peer_id] = confirmado
 	perfil["x"] = posicao_2d.x
