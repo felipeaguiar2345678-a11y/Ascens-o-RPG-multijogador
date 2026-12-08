@@ -1,4 +1,6 @@
 extends RefCounted
+
+const GERADOR_EQUIPAMENTOS = preload("res://scripts/gerador_equipamentos_criaturas.gd")
 ## Ecologia independente dos oito fenômenos celestes; espécies virtuais e imutáveis para encontros noturnos.
 const PERFIS_LUNARES := {
  "lua_cheia":{"raridade":"rara","multiplicador":0.18,"biomas":["bosque","planicie","cordilheira"],"ecossistemas":["floresta_arcana","central","montanhas_geladas"],"perigo":28},
@@ -249,6 +251,16 @@ static func listar_criaturas_lunares(ecossistema_id: String, bioma: String, cont
    chefe["estadoChefeGlobalId"] = str(chefe_def.id)
    chefe["recompensaLunarExclusiva"] = str(chefe_def.id)+"_reliquia"
    chefe["tabelaDrops"] = chefe.get("tabelaDrops", []).duplicate(true)
+   var projeto_armadura := GERADOR_EQUIPAMENTOS.criar_entrada_drop(chefe, 1, int(hash(str(chefe_def.id))), "armadura")
+   if not projeto_armadura.is_empty():
+    projeto_armadura["categoria"] = "equipamento"
+    projeto_armadura["chance"] = 0.035 if id_evento == "eclipse" else 0.06
+    chefe["tabelaDrops"].append(projeto_armadura)
+   var projeto_arma := GERADOR_EQUIPAMENTOS.criar_entrada_drop(chefe, 1, int(hash(str(chefe_def.id)+"_arma")), "arma")
+   if not projeto_arma.is_empty():
+    projeto_arma["categoria"] = "equipamento"
+    projeto_arma["chance"] = 0.02 if id_evento == "eclipse" else 0.04
+    chefe["tabelaDrops"].append(projeto_arma)
    chefe["eventoCelesteExclusivo"] = id_evento
    resultado.append(aplicar_mecanica_lunar(chefe))
  return resultado
