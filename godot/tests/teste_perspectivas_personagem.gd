@@ -330,6 +330,27 @@ func _executar() -> void:
 		_falhar("A trajetória da lâmina não desloca a ponta durante a execução.")
 		return
 
+	# Santoryu: Enma conduz o arco, Sandai cruza em apoio e Wado acompanha
+	# a cabeça com deslocamento curto. Os três movimentos permanecem sincronizados.
+	var trajetoria_enma := PALCO_COMBATE.obter_trajetoria_santoryu_visual(0.19, "enma")
+	var trajetoria_sandai := PALCO_COMBATE.obter_trajetoria_santoryu_visual(0.19, "sandai")
+	var trajetoria_wado := PALCO_COMBATE.obter_trajetoria_santoryu_visual(0.19, "wado")
+	if str(trajetoria_enma.get("fase", "")) != "execucao" or str(trajetoria_sandai.get("fase", "")) != "execucao" or str(trajetoria_wado.get("fase", "")) != "execucao":
+		_falhar("As três lâminas Santoryu perderam a sincronização da fase de execução.")
+		return
+	if is_equal_approx(float(trajetoria_enma.get("rotacao", 0.0)), float(trajetoria_sandai.get("rotacao", 0.0))) or is_equal_approx(float(trajetoria_enma.get("rotacao", 0.0)), float(trajetoria_wado.get("rotacao", 0.0))):
+		_falhar("As três lâminas Santoryu repetem o mesmo arco angular.")
+		return
+	var deslocamento_enma: Vector2 = trajetoria_enma.get("deslocamento", Vector2.ZERO)
+	var deslocamento_sandai: Vector2 = trajetoria_sandai.get("deslocamento", Vector2.ZERO)
+	var deslocamento_wado: Vector2 = trajetoria_wado.get("deslocamento", Vector2.ZERO)
+	if deslocamento_enma.distance_to(deslocamento_sandai) < 0.5 or deslocamento_enma.distance_to(deslocamento_wado) < 0.5:
+		_falhar("As três lâminas Santoryu não têm deslocamentos independentes.")
+		return
+	if deslocamento_wado.length() >= deslocamento_enma.length():
+		_falhar("A Wado na boca não preserva um movimento curto e controlado.")
+		return
+
 	avatar.queue_free()
 	palco.queue_free()
 	print("PERSPECTIVAS E CABELO OK: %d combinações raciais preservadas; física de mechas reage a movimento e dano na exploração e na arena." % combinacoes)
