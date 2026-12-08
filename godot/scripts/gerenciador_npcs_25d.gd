@@ -22,6 +22,34 @@ func _ready() -> void:
 	var guilda := ESTABELECIMENTOS.obter_posicao_porta_mundo_2d("aurelia_guilda")
 	if is_finite(guilda.x) and is_finite(guilda.y):
 		_criar_npc("orven_guilda", "Orven • Guilda", guilda, "npc", "guilda", Color("#786a9b"))
+	_criar_representantes_servicos_aurelia()
+
+
+## Os representantes usam as entradas calculadas pelo catálogo oficial da cidade.
+## A interação continua sendo a entrada autoritativa do estabelecimento no servidor.
+func _criar_representantes_servicos_aurelia() -> void:
+	var representantes: Array[Dictionary] = [
+		{"id":"aurelia_ferraria", "nome":"Ferreiro • Ferraria", "funcao":"ferreiro", "cor":Color("#8b6951")},
+		{"id":"aurelia_clinica", "nome":"Curandeira • Clínica", "funcao":"curandeira", "cor":Color("#739b82")},
+		{"id":"aurelia_mercado_armaduras", "nome":"Armadureiro • Mercado", "funcao":"armadureiro", "cor":Color("#697d9a")},
+		{"id":"aurelia_alquimia", "nome":"Alquimista • Aurélia", "funcao":"alquimista", "cor":Color("#8a719f")},
+		{"id":"aurelia_biblioteca", "nome":"Bibliotecária • Aurélia", "funcao":"bibliotecaria", "cor":Color("#9b865e")},
+		{"id":"aurelia_estalagem", "nome":"Estalajadeira • Aurélia", "funcao":"estalajadeira", "cor":Color("#a87558")}
+	]
+	for representante in representantes:
+		var id := str(representante.get("id", ""))
+		var posicao := ESTABELECIMENTOS.obter_posicao_porta_mundo_2d(id)
+		if not is_finite(posicao.x) or not is_finite(posicao.y):
+			push_warning("Entrada de estabelecimento sem posição válida para NPC: " + id)
+			continue
+		_criar_npc(
+			id,
+			str(representante.get("nome", id)),
+			posicao,
+			"estabelecimento",
+			str(representante.get("funcao", "servico")),
+			representante.get("cor", Color.WHITE)
+		)
 
 
 func configurar_terreno(gerenciador: Node3D) -> void:
