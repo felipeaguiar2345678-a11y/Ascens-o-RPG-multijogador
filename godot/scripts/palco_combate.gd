@@ -1867,7 +1867,8 @@ func _atualizar_posicao_arma_batalha() -> void:
 		var angulo_base_esquerdo := float(membros.get("braco_esquerdo", -0.12))
 		var angulo_braco_esquerdo := angulo_base_esquerdo + impulso_saque * 0.48
 		var geometria_mao_esquerda := obter_geometria_membro_articulado(Vector2(-8, -7), angulo_braco_esquerdo, 17.0)
-		var ponto_mao_esquerda := posicao_heroi + Vector2(geometria_mao_esquerda["extremidade"]) * escala_corpo
+		var extremidade_mao_esquerda: Vector2 = geometria_mao_esquerda["extremidade"]
+		var ponto_mao_esquerda := posicao_heroi + extremidade_mao_esquerda * escala_corpo
 		var trajetoria_secundaria := obter_trajetoria_arma_secundaria_batalha(_tempo_arma_normal, familia_secundaria, secundaria_id)
 		var deslocamento_secundario: Vector2 = trajetoria_secundaria.get("deslocamento", Vector2.ZERO) * escala_corpo
 		var rotacao_secundaria := float(trajetoria_secundaria.get("rotacao", 0.0))
@@ -2106,7 +2107,8 @@ static func _desenhar_caneleira_articulada(canvas: CanvasItem, geometria: Dictio
 	var inicio := joelho.lerp(pe, 0.20)
 	var fim := joelho.lerp(pe, 0.88)
 	var centro := inicio.lerp(fim, 0.5)
-	var transformacao := Transform2D(float(resposta.get("angulo", 0.0)), Vector2(resposta.get("deslocamento", Vector2.ZERO)))
+	var deslocamento_rigido: Vector2 = resposta.get("deslocamento", Vector2.ZERO)
+	var transformacao := Transform2D(float(resposta.get("angulo", 0.0)), deslocamento_rigido)
 	inicio = centro + transformacao * (inicio - centro)
 	fim = centro + transformacao * (fim - centro)
 	var lateral := (fim - inicio).normalized().orthogonal() * largura * 0.72
@@ -2116,7 +2118,7 @@ static func _desenhar_caneleira_articulada(canvas: CanvasItem, geometria: Dictio
 		canvas.draw_line(pontos[indice], pontos[(indice + 1) % pontos.size()], cor.darkened(0.38), 1.0, true)
 	canvas.draw_line(inicio - lateral * 0.78, inicio + lateral * 0.78, cor.lightened(0.3), 1.0, true)
 	canvas.draw_line(inicio - lateral * 0.62, inicio + lateral * 0.62, cor.lightened(0.42), 1.15, true)
-	canvas.draw_circle(centro + Vector2(resposta.get("deslocamento", Vector2.ZERO)) * 0.15, 0.8, cor.lightened(0.5))
+	canvas.draw_circle(centro + deslocamento_rigido * 0.15, 0.8, cor.lightened(0.5))
 
 static func _desenhar_calcado_articulado(canvas: CanvasItem, geometria: Dictionary, angulo: float, cor: Color) -> void:
 	var pe: Vector2 = geometria["extremidade"]
@@ -2463,8 +2465,10 @@ func _desenhar_heroi(p: Vector2) -> void:
 			var impacto_placa := _impacto if _lado_efeito == "heroi" else 0.0
 			var placa_esquerda := obter_resposta_armadura_rigida_batalha(_tempo, impacto_placa, "ombro")
 			var placa_direita := obter_resposta_armadura_rigida_batalha(_tempo + 0.12, impacto_placa, "ombro")
-			_desenhar_placa_rigida(self, Vector2(-8.5, -8.5) + Vector2(placa_esquerda.get("deslocamento", Vector2.ZERO)), Vector2(6.0, 4.0), cor_torso.lightened(0.24), float(placa_esquerda.get("angulo", 0.0)))
-			_desenhar_placa_rigida(self, Vector2(8.5, -8.5) + Vector2(placa_direita.get("deslocamento", Vector2.ZERO)), Vector2(6.0, 4.0), cor_torso.lightened(0.12), float(placa_direita.get("angulo", 0.0)))
+			var deslocamento_placa_esquerda: Vector2 = placa_esquerda.get("deslocamento", Vector2.ZERO)
+			var deslocamento_placa_direita: Vector2 = placa_direita.get("deslocamento", Vector2.ZERO)
+			_desenhar_placa_rigida(self, Vector2(-8.5, -8.5) + deslocamento_placa_esquerda, Vector2(6.0, 4.0), cor_torso.lightened(0.24), float(placa_esquerda.get("angulo", 0.0)))
+			_desenhar_placa_rigida(self, Vector2(8.5, -8.5) + deslocamento_placa_direita, Vector2(6.0, 4.0), cor_torso.lightened(0.12), float(placa_direita.get("angulo", 0.0)))
 		elif "malha" in torso_id:
 			for y in range(-7, 7, 3):
 				draw_line(Vector2(-5, y), Vector2(5, y), Color("#b0bac1", 0.72), 1.0)
@@ -2515,7 +2519,8 @@ func _desenhar_heroi(p: Vector2) -> void:
 	if secundaria_id.begins_with("escudo_"):
 		var cor_escudo := _cor_equipamento_batalha(secundaria_id)
 		var rigidez_escudo := obter_resposta_escudo_batalha(_tempo, _tempo_arma_normal, _impacto if _lado_efeito == "heroi" else 0.0, 2.0)
-		var centro_escudo := Vector2(-13, 3) + Vector2(rigidez_escudo.get("deslocamento", Vector2.ZERO))
+		var deslocamento_escudo: Vector2 = rigidez_escudo.get("deslocamento", Vector2.ZERO)
+		var centro_escudo := Vector2(-13, 3) + deslocamento_escudo
 		var transformacao_escudo := Transform2D(float(rigidez_escudo.get("angulo", 0.0)), centro_escudo)
 		var contorno_escudo := PackedVector2Array([Vector2(-4,-8),Vector2(3,-11),Vector2(6,-6),Vector2(5,8),Vector2(0,12),Vector2(-5,6)])
 		var pontos_escudo := PackedVector2Array()
@@ -2634,7 +2639,8 @@ static func obter_trajetoria_arma_secundaria_batalha(tempo: float, familia_arma:
 		atraso = 0.075
 	var base := obter_trajetoria_arma_visual(tempo, familia_arma)
 	var ajustada := obter_trajetoria_arma_visual(tempo + atraso, familia_arma)
-	return {"fase":str(base.get("fase","repouso")),"rotacao":float(ajustada.get("rotacao",0.0))*fator,"deslocamento":Vector2(ajustada.get("deslocamento",Vector2.ZERO))*fator,"arrasto":float(ajustada.get("arrasto",0.0))*fator,"massa":1.0/fator,"armaId":arma_id}
+	var deslocamento_ajustado: Vector2 = ajustada.get("deslocamento", Vector2.ZERO)
+	return {"fase":str(base.get("fase","repouso")),"rotacao":float(ajustada.get("rotacao",0.0))*fator,"deslocamento":deslocamento_ajustado*fator,"arrasto":float(ajustada.get("arrasto",0.0))*fator,"massa":1.0/fator,"armaId":arma_id}
 
 static func _desenhar_placa_rigida(canvas: CanvasItem, centro: Vector2, tamanho: Vector2, cor: Color, angulo: float = 0.0) -> void:
 	var transformacao := Transform2D(angulo, centro)
