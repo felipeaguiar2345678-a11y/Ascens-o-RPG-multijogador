@@ -1027,13 +1027,16 @@ func reparar_equipamento(uid: String, slot: String) -> Dictionary:
 	var perfil := carregar_ou_criar(uid)
 	if perfil.is_empty() or not bool(perfil.get("personagemCriado", false)):
 		return {"ok":false,"erro":"Personagem não encontrado."}
+	_normalizar_instancias_equipadas(uid, perfil)
 	var equipamentos: Dictionary = perfil.get("equipamentos", {})
 	var item_id := str(equipamentos.get(slot, ""))
 	var item := SistemaEquipamentos.obter(item_id)
-	if item_id.is_empty() or item.is_empty():
-		return {"ok":false,"erro":"Não há equipamento nesse espaço."}
-	var durabilidades := Durabilidade.normalizar(perfil.get("durabilidadeEquipamentos", {}), equipamentos)
-	var estado := Durabilidade.obter_estado(durabilidades, slot, item_id)
+	var instancia_id := str(perfil.get("instanciasEquipamento", {}).get(slot, ""))
+	if item_id.is_empty() or item.is_empty() or instancia_id.is_empty():
+		return {"ok":false,"erro":"Não há uma cópia identificada nesse espaço."}
+	var durabilidades := Durabilidade.normalizar(perfil.get("durabilidadeEquipamentos", {}), equipamentos, perfil.get("instanciasEquipamento", {}))
+	var historico: Dictionary = perfil.get("durabilidadeInstancias", {}).duplicate(true)
+	var estado: Dictionary = historico.get(instancia_id, Durabilidade.obter_estado(durabilidades, slot, item_id, instancia_id)).duplicate(true)
 	var custo := Durabilidade.calcular_custo_reparo(item, int(estado.get("atual", 100)))
 	if custo <= 0:
 		return {"ok":true,"reparado":false,"custoBronze":0,"durabilidadeEquipamentos":durabilidades}
@@ -1044,8 +1047,12 @@ func reparar_equipamento(uid: String, slot: String) -> Dictionary:
 	if novo_saldo.is_empty():
 		return {"ok":false,"erro":"Não foi possível calcular o pagamento do reparo."}
 	var reparo := Durabilidade.reparar_item(durabilidades, slot, item_id)
+	reparo["estado"]["instanciaId"] = instancia_id
+	historico[instancia_id] = reparo["estado"].duplicate(true)
 	perfil["moedas"] = novo_saldo
+	perfil["durabilidadeInstancias"] = historico
 	perfil["durabilidadeEquipamentos"] = reparo["registros"]
+	perfil["durabilidadeEquipamentos"][slot] = reparo["estado"].duplicate(true)
 	if not salvar(uid, perfil):
 		return {"ok":false,"erro":"O reparo não foi confirmado; nenhuma moeda deve ser considerada gasta."}
 	return {"ok":true,"reparado":true,"itemId":item_id,"custoBronze":custo,"moedas":novo_saldo,"durabilidadeEquipamentos":reparo["registros"],"perfil":perfil.duplicate(true)}
@@ -1057,8 +1064,11 @@ func reparar_todos_equipamentos(uid: String) -> Dictionary:
 	var perfil := carregar_ou_criar(uid)
 	if perfil.is_empty() or not bool(perfil.get("personagemCriado", false)):
 		return {"ok":false,"erro":"Personagem não encontrado."}
+	_normalizar_instancias_equipadas(uid, perfil)
 	var equipamentos: Dictionary = perfil.get("equipamentos", {})
-	var durabilidades := Durabilidade.normalizar(perfil.get("durabilidadeEquipamentos", {}), equipamentos)
+	var instancias: Dictionary = perfil.get("instanciasEquipamento", {})
+	var historico: Dictionary = perfil.get("durabilidadeInstancias", {}).duplicate(true)
+	var durabilidades := Durabilidade.normalizar(perfil.get("durabilidadeEquipamentos", {}), equipamentos, instancias)
 	var total := 0
 	var reparados: Array[String] = []
 	var atualizado := durabilidades.duplicate(true)
@@ -1067,12 +1077,16 @@ func reparar_todos_equipamentos(uid: String) -> Dictionary:
 		if item_id.is_empty():
 			continue
 		var item := SistemaEquipamentos.obter(item_id)
-		var estado := Durabilidade.obter_estado(atualizado, slot, item_id)
+		var instancia_id := str(instancias.get(slot, ""))
+		var estado: Dictionary = historico.get(instancia_id, Durabilidade.obter_estado(atualizado, slot, item_id, instancia_id)).duplicate(true)
 		var custo := Durabilidade.calcular_custo_reparo(item, int(estado.get("atual", 100)))
 		if custo > 0:
 			total += custo
 			var reparo := Durabilidade.reparar_item(atualizado, slot, item_id)
+			reparo["estado"]["instanciaId"] = instancia_id
+			historico[instancia_id] = reparo["estado"].duplicate(true)
 			atualizado = reparo["registros"]
+			atualizado[slot] = reparo["estado"].duplicate(true)
 			reparados.append(slot)
 	if total <= 0:
 		return {"ok":true,"reparados":[],"custoBronze":0,"durabilidadeEquipamentos":atualizado}
@@ -1084,6 +1098,7 @@ func reparar_todos_equipamentos(uid: String) -> Dictionary:
 		return {"ok":false,"erro":"Não foi possível calcular o pagamento do reparo completo."}
 	perfil["moedas"] = novo_saldo
 	perfil["durabilidadeEquipamentos"] = atualizado
+	perfil["durabilidadeInstancias"] = historico
 	if not salvar(uid, perfil):
 		return {"ok":false,"erro":"O reparo completo não foi confirmado."}
 	return {"ok":true,"reparados":reparados,"custoBronze":total,"moedas":novo_saldo,"durabilidadeEquipamentos":atualizado,"perfil":perfil.duplicate(true)}
@@ -1457,6 +1472,15 @@ func _adicionar_item_transferido(inventario: Array, modelo: Dictionary, quantida
 	var raridade := str(modelo.get("raridade", "comum"))
 	var categoria := str(modelo.get("categoria", "material"))
 	var restante := maxi(0, quantidade)
+	# Equipamentos nunca formam pilhas: cada cópia recebe identidade própria.
+	if not SistemaEquipamentos.obter(chave_id).is_empty():
+		while restante > 0:
+			var copia := modelo.duplicate(true)
+			copia["quantidade"] = 1
+			copia["instanciaId"] = _gerar_id_instancia_equipamento("inventario", chave_id)
+			inventario.append(copia)
+			restante -= 1
+		return
 	# Primeiro preenche o espaço livre de todas as pilhas existentes. Não soma
 	# diretamente à primeira pilha: cada pilha do inventário tem limite de 999.
 	for existente in inventario:
