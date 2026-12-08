@@ -51,6 +51,10 @@ func _ready() -> void:
 			rede_multiplayer.connect("jogador_atualizou_posicao_3d", _receber_snapshot_rede_3d)
 		if rede_multiplayer.has_signal("jogador_saiu_do_mundo"):
 			rede_multiplayer.connect("jogador_saiu_do_mundo", _remover_jogador_remoto)
+		if rede_multiplayer.has_signal("jogador_entrou_com_perfil_visual"):
+			rede_multiplayer.connect("jogador_entrou_com_perfil_visual", _receber_perfil_visual_remoto)
+		if rede_multiplayer.has_signal("jogador_atualizou_perfil_visual"):
+			rede_multiplayer.connect("jogador_atualizou_perfil_visual", _receber_perfil_visual_remoto)
 	interacoes.call("definir_jogador", jogador)
 	jogador.interacao_solicitada.connect(_solicitar_interacao)
 	interacoes.connect("pedido_interacao_autoritativo", _repassar_pedido_interacao)
@@ -79,6 +83,10 @@ func _receber_snapshot_rede_3d(id_jogador: int, snapshot: Dictionary) -> void:
 		atores_remotos.call("receber_snapshot", id_jogador, snapshot)
 		jogador_remoto_atualizado_3d.emit(id_jogador, snapshot.duplicate(true))
 
+
+func _receber_perfil_visual_remoto(id_jogador: int, perfil: Dictionary) -> void:
+	if is_instance_valid(atores_remotos):
+		atores_remotos.call("aplicar_perfil_visual", id_jogador, perfil)
 
 func _remover_jogador_remoto(id_jogador: int) -> void:
 	if is_instance_valid(atores_remotos):
