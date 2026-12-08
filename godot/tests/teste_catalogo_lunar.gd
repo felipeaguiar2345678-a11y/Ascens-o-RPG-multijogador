@@ -23,6 +23,12 @@ func _validar_catalogo() -> void:
   for criatura in geradas:
    if not DROPS.validar_tabela_criatura(criatura.get("tabelaDrops",[])):
     _falhar("Drops anatômicos inválidos em "+str(criatura.get("id","")))
+   var recompensa := str(criatura.get("recompensaLunarExclusiva",""))
+   var possui_recompensa := false
+   for drop in criatura.get("tabelaDrops",[]):
+    if str(drop.get("itemId","")) == recompensa: possui_recompensa = true
+   if not possui_recompensa:
+    _falhar("A espécie não possui sua recompensa lunar exclusiva.")
  if total != 16:
   _falhar("O catálogo lunar precisa conter 16 espécies.")
 func _validar_janela_noturna() -> void:
