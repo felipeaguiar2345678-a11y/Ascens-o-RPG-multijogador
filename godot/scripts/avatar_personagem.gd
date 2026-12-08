@@ -405,6 +405,9 @@ func _desenhar_equipamentos() -> void:
 		_poligono([Vector2(-6, -1), Vector2(-8, 2), Vector2(-7, 12), Vector2(0, 15), Vector2(7, 12), Vector2(8, 2), Vector2(6, -1)], capa)
 		_poligono([Vector2(-5, 1), Vector2(5, 1), Vector2(4, 3), Vector2(-4, 3)], capa.lightened(0.18))
 		_poligono([Vector2(-1, 0), Vector2(1, 0), Vector2(2, 2), Vector2(-2, 2)], Color("#c6a66d"))
+		if costas == "manto_arcano":
+			_poligono([Vector2(-1, 4), Vector2(0, 3), Vector2(1, 4), Vector2(0, 7)], Color("#9b83dc"))
+			_poligono([Vector2(-3, 8), Vector2(-2, 7), Vector2(-1, 8), Vector2(-2, 9)], Color("#c4b5f0"))
 	if not pernas.is_empty():
 		var cor_pernas := _cor_peca(pernas)
 		_poligono([Vector2(-5, 10), Vector2(-1, 10), Vector2(-1, 15), Vector2(-5, 15)], cor_pernas)
@@ -423,6 +426,8 @@ func _desenhar_equipamentos() -> void:
 		_poligono([Vector2(-6, 1), Vector2(-5, -1), Vector2(5, -1), Vector2(6, 1), Vector2(5, 10), Vector2(-5, 10)], cor_torso)
 		if torso == "peitoral_placas":
 			_poligono([Vector2(-3, 1), Vector2(0, 0), Vector2(3, 1), Vector2(2, 8), Vector2(-2, 8)], Color("#c0c5c8"))
+			_poligono([Vector2(-4, 2), Vector2(-3, 2), Vector2(-3, 3), Vector2(-4, 3)], Color("#e5edf2"))
+			_poligono([Vector2(3, 2), Vector2(4, 2), Vector2(4, 3), Vector2(3, 3)], Color("#e5edf2"))
 		elif torso == "peitoral_malha":
 			for y in range(3, 9, 2):
 				_poligono([Vector2(-4, y), Vector2(4, y), Vector2(4, y + 1), Vector2(-4, y + 1)], Color("#9da6a9"))
@@ -432,9 +437,6 @@ func _desenhar_equipamentos() -> void:
 		elif torso == "peitoral_couro":
 			_poligono([Vector2(-5, 0), Vector2(-4, 0), Vector2(-3, 9), Vector2(-4, 9)], Color("#c18b58"))
 			_poligono([Vector2(4, 0), Vector2(5, 0), Vector2(4, 9), Vector2(3, 9)], Color("#513626"))
-		elif torso == "peitoral_placas":
-			for lado in [-1, 1]:
-				_poligono([Vector2(lado * 4, 2), Vector2(lado * 5, 2), Vector2(lado * 4, 4), Vector2(lado * 3, 4)], Color("#e0e6e9"))
 		elif torso == "peitoral_malha":
 			_poligono([Vector2(-1, 1), Vector2(1, 1), Vector2(1, 9), Vector2(-1, 9)], Color("#aeb8bf"))
 	if not maos.is_empty():
