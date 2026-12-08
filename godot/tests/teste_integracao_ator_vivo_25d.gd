@@ -71,8 +71,12 @@ func _executar() -> void:
 	if not is_instance_valid(viewport_remoto):
 		_falhar("O SubViewport do avatar remoto desapareceu durante a atualização.")
 		return
-	var avatar_raiz := viewport_remoto.get_child(0) if viewport_remoto.get_child_count() > 0 else null
-	var avatar_remoto := avatar_raiz.get_child(0) if is_instance_valid(avatar_raiz) and avatar_raiz.get_child_count() > 0 else null
+	var avatar_raiz: Node = null
+	if viewport_remoto.get_child_count() > 0:
+		avatar_raiz = viewport_remoto.get_child(0)
+	var avatar_remoto: Node = null
+	if is_instance_valid(avatar_raiz) and avatar_raiz.get_child_count() > 0:
+		avatar_remoto = avatar_raiz.get_child(0)
 	if not is_instance_valid(avatar_remoto) or str(avatar_remoto.get("raca_id")) != "orc":
 		_falhar("A aparência do avatar remoto não refletiu o perfil atualizado.")
 		return
