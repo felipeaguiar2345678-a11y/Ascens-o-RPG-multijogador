@@ -5,8 +5,10 @@ extends CharacterBody3D
 
 const COORDENADAS_25D = preload("res://scripts/ponte_coordenadas_25d.gd")
 const CONTRATO_ESPACIAL = preload("res://scripts/contrato_coordenadas_mundo_25d.gd")
+const SISTEMA_EQUIPAMENTOS = preload("res://scripts/sistema_equipamentos.gd")
 
 signal interacao_solicitada
+signal snapshot_espacial_produzido(snapshot: Dictionary)
 
 @export var velocidade_metros_por_segundo := 8.25
 @export var gravidade := 24.0
@@ -20,6 +22,9 @@ signal interacao_solicitada
 var direcao_virtual := Vector2.ZERO
 var controle_ativo := true
 var gravidade_ativa := true
+var camera_movimento: Camera3D
+var _tempo_snapshot := 0.0
+const INTERVALO_SNAPSHOT_ESPACIAL := 0.1
 
 
 func _ready() -> void:
@@ -71,6 +76,29 @@ func definir_controle_ativo(ativo: bool) -> void:
 		direcao_virtual = Vector2.ZERO
 		velocity.x = 0.0
 		velocity.z = 0.0
+
+
+func definir_camera_movimento(camera: Camera3D) -> void:
+	camera_movimento = camera
+
+
+func configurar_por_perfil(perfil: Dictionary) -> void:
+	if perfil.is_empty():
+		return
+	var base := {
+		"forca": int(perfil.get("forca", 5)),
+		"inteligencia": int(perfil.get("inteligencia", 5)),
+		"agilidade": int(perfil.get("agilidade", 5)),
+		"vitalidade": int(perfil.get("vitalidade", 5)),
+		"espirito": int(perfil.get("espirito", 5)),
+		"vidaMaxima": int(perfil.get("vidaMaxima", 100)),
+		"manaMaxima": int(perfil.get("manaMaxima", 50))
+	}
+	var equipamentos: Variant = perfil.get("equipamentos", {})
+	var efetivos: Dictionary = SISTEMA_EQUIPAMENTOS.calcular_atributos_efetivos(base, equipamentos)
+	var modificador_racial := float(perfil.get("velocidadePercentual", 100)) / 100.0
+	var velocidade_pixels := 165.0 * float(efetivos.get("velocidadePercentual", 100)) / 100.0 * modificador_racial
+	definir_velocidade_por_pixels(velocidade_pixels)
 
 
 func definir_velocidade_por_pixels(velocidade_pixels_segundo: float) -> void:
@@ -152,10 +180,25 @@ func _physics_process(delta: float) -> void:
 		var teclado := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
 		direcao = teclado if teclado.length_squared() > 0.0001 else direcao_virtual
 	direcao = direcao.limit_length(1.0)
-	velocity.x = direcao.x * velocidade_metros_por_segundo
-	velocity.z = direcao.y * velocidade_metros_por_segundo
+	var direita := Vector3.RIGHT
+	var frente := Vector3.FORWARD
+	if is_instance_valid(camera_movimento):
+		direita = camera_movimento.global_basis.x
+		frente = -camera_movimento.global_basis.z
+		direita.y = 0.0
+		frente.y = 0.0
+		direita = direita.normalized()
+		frente = frente.normalized()
+	var direcao_mundo := (direita * direcao.x + frente * -direcao.y).limit_length(1.0)
+	velocity.x = direcao_mundo.x * velocidade_metros_por_segundo
+	velocity.z = direcao_mundo.z * velocidade_metros_por_segundo
 	if gravidade_ativa and not is_on_floor():
 		velocity.y -= gravidade * delta
 	elif is_on_floor() and velocity.y < 0.0:
 		velocity.y = 0.0
 	move_and_slide()
+	if RedeMultiplayer.estado == RedeMultiplayer.EstadoConexao.CONECTADO:
+		_tempo_snapshot += delta
+		if _tempo_snapshot >= INTERVALO_SNAPSHOT_ESPACIAL:
+			_tempo_snapshot = 0.0
+			snapshot_espacial_produzido.emit(criar_snapshot_espacial_3d())
