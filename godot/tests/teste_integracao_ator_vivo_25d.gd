@@ -321,6 +321,28 @@ func _executar() -> void:
 	if int(piloto_transferido.call("obter_quantidade_criaturas_persistentes_25d")) != 1:
 		_falhar("A limpeza da criatura de teste afetou outro registro persistente.")
 		return
+	# Uma origem sem campos visuais específicos produz uma lista vazia válida.
+	# O cache deve lembrar esse resultado em vez de consultar propriedades a cada ciclo.
+	var criatura_sem_propriedades := Node2D.new()
+	criatura_sem_propriedades.name = "CriaturaSemPropriedadesVisuais"
+	root.add_child(criatura_sem_propriedades)
+	if not bool(camada.call("registrar_criatura_persistente_2d", "criatura_sem_propriedades", criatura_sem_propriedades)):
+		_falhar("O piloto recusou registrar uma origem Node2D genérica.")
+		return
+	var registros_sem_propriedades: Dictionary = piloto_transferido.get("_criaturas_persistentes_25d")
+	var registro_sem_propriedades: Dictionary = registros_sem_propriedades.get("criatura_sem_propriedades", {})
+	if not registro_sem_propriedades.has("propriedades_visuais") or not registro_sem_propriedades.get("propriedades_visuais", []).is_empty():
+		_falhar("O resultado vazio da descoberta de propriedades visuais não foi armazenado no cache.")
+		return
+	for ciclo in range(3):
+		if not bool(piloto_transferido.call("atualizar_criatura_persistente_2d", "criatura_sem_propriedades")):
+			_falhar("A atualização repetida de uma origem sem propriedades visuais falhou.")
+			return
+	criatura_sem_propriedades.queue_free()
+	await process_frame
+	if int(piloto_transferido.call("obter_quantidade_criaturas_persistentes_25d")) != 1:
+		_falhar("A remoção da origem genérica deixou uma representação 2.5D órfã.")
+		return
 	camada.call("definir_apresentacao_ativa", false)
 	camada.call("definir_apresentacao_ativa", true)
 	await process_frame
