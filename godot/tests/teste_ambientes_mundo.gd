@@ -53,6 +53,21 @@ func _initialize() -> void:
 	if Ambientes.contexto_corresponde_a_especie(floresta, bioma_incorreto):
 		_falhar("A declaração de habitat alternativo não pode ignorar o bioma.")
 		return
+	var clareira_visual := Ambientes.obter_contexto(Vector2(400, 900))
+	if str(clareira_visual.get("zonaVisual", "")) != "clareiras_ocidentais":
+		_falhar("A sub-região visual das clareiras ocidentais não foi identificada.")
+		return
+	if str(clareira_visual.get("ecossistemaId", "")) != "floresta_arcana" or str(clareira_visual.get("bioma", "")) != "bosque" or str(clareira_visual.get("habitat", "")) != "floresta":
+		_falhar("A identidade visual não pode alterar a ecologia autoritativa da floresta.")
+		return
+	var bosque_alto := Ambientes.obter_contexto(Vector2(700, 900))
+	if str(bosque_alto.get("zonaVisual", "")) != "bosques_altos":
+		_falhar("A sub-região de bosques altos não foi identificada.")
+		return
+	var campos_imperiais := Ambientes.obter_contexto(Vector2(1200, 1520))
+	if str(campos_imperiais.get("zonaVisual", "")) != "campos_imperiais":
+		_falhar("Os campos imperiais não foram identificados visualmente.")
+		return
 	var planicie := Ambientes.obter_contexto(Vector2(1200, 1520))
 	if str(planicie.get("ecossistemaId", "")) != "central":
 		_falhar("A região central/sul não foi classificada como planície.")
