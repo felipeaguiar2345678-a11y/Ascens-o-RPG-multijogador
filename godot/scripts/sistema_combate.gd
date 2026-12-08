@@ -766,7 +766,6 @@ static func executar_rodada(estado_original: Dictionary, acao: String, semente_s
 				dano_apos_escudo -= dano_absorvido
 				historico.append("A barreira Suprema absorveu %d de dano." % dano_absorvido)
 			jogador["vida"] = maxi(0, int(jogador["vida"]) - dano_apos_escudo)
-			_aplicar_efeito_lunar_no_jogador(jogador, especial, dano_apos_escudo, historico)
 			historico.append("%s recebeu %d de dano." % [jogador["nome"], resultado_inimigo["dano"]])
 	jogador["defendendo"] = false
 	jogador["esquivando"] = false
@@ -1163,39 +1162,6 @@ static func _registrar_ataque_especial_executado(estado: Dictionary, inimigo: Di
 		eventos = eventos.slice(eventos.size() - 10)
 	estado["ataquesEspeciaisExecutados"] = eventos
 
-## Aplica o efeito secundário do golpe-assinatura lunar somente quando o impacto acerta.
-## Os efeitos são imediatos e limitados ao combate atual; não alteram o personagem persistido.
-static func _aplicar_efeito_lunar_no_jogador(jogador: Dictionary, especial: Dictionary, dano_recebido: int, historico: Array) -> void:
- var efeito := str(especial.get("efeitoImpacto", ""))
- if efeito.is_empty() or dano_recebido <= 0:
-  return
- match efeito:
-  "drenar_mana":
-   var mana_maxima := maxi(0, int(jogador.get("manaMaxima", 0)))
-   var drenagem := mini(maxi(0, int(jogador.get("mana", 0))), maxi(1, int(round(float(mana_maxima) * 0.08))))
-   jogador["mana"] = maxi(0, int(jogador.get("mana", 0)) - drenagem)
-   historico.append("A energia lunar drenou %d de mana." % drenagem)
-  "sangramento":
-   var sangramento := maxi(1, int(round(float(dano_recebido) * 0.12)))
-   jogador["vida"] = maxi(0, int(jogador.get("vida", 0)) - sangramento)
-   historico.append("A marca rubra abriu um ferimento: %d de dano adicional." % sangramento)
-  "queimadura":
-   var queimadura := maxi(1, int(round(float(dano_recebido) * 0.10)))
-   jogador["vida"] = maxi(0, int(jogador.get("vida", 0)) - queimadura)
-   historico.append("Fragmentos incandescentes queimaram o aventureiro por mais %d." % queimadura)
-  "impacto_tectonico":
-   var impacto := maxi(1, int(round(float(dano_recebido) * 0.10)))
-   jogador["vida"] = maxi(0, int(jogador.get("vida", 0)) - impacto)
-   historico.append("A onda tectônica repercutiu no solo: %d de dano adicional." % impacto)
-  "vulnerabilidade_umbral":
-   var adicional := maxi(1, int(round(float(dano_recebido) * 0.08)))
-   jogador["vida"] = maxi(0, int(jogador.get("vida", 0)) - adicional)
-   historico.append("A ruptura do vazio atravessou as defesas: %d de dano adicional." % adicional)
-  "desorientacao":
-   var mana_perdida := mini(maxi(0, int(jogador.get("mana", 0))), maxi(1, int(round(float(jogador.get("manaMaxima", 0)) * 0.04))))
-   jogador["mana"] = maxi(0, int(jogador.get("mana", 0)) - mana_perdida)
-   historico.append("O labirinto cromático desorientou o aventureiro e consumiu %d de mana." % mana_perdida)
-
 ## Executa um padrão especial de criaturas geradas a cada segundo turno de resposta.
 ## O dano combina o multiplicador do golpe com a escala do rank, sem alterar a vida do chefe.
 static func _obter_ataque_especial_para_impacto(inimigo: Dictionary, historico: Array) -> Dictionary:
@@ -1353,9 +1319,7 @@ static func _obter_ataque_especial_para_impacto(inimigo: Dictionary, historico: 
 		"aviso": aviso,
 		"id": str(padrao.get("id", "")),
 		"parteAtaque": str(padrao.get("parteAtaque", padrao.get("parteCorporal", ""))),
-		"animacaoId": str(padrao.get("animacaoId", "")),
-		"efeitoImpacto": str(padrao.get("efeitoImpacto", "")),
-		"eventoCeleste": str(padrao.get("eventoCeleste", ""))
+		"animacaoId": str(padrao.get("animacaoId", ""))
 	}
 
 
