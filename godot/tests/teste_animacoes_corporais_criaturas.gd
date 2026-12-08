@@ -45,7 +45,7 @@ func _initialize() -> void:
 	# O evento autoritativo de quebra deve iniciar a queda uma única vez por criatura.
 	var visual_quebra := VisualCriatura.new()
 	visual_quebra.configurar_visual_combate(base, 1.0)
-	var evento_quebra := {"eventoId":"coop-quebra-visual-01","duracao":2.6,"direcao":-1.0}
+	var evento_quebra := {"eventoId":"coop-quebra-visual-01","duracao":2.6,"direcao":-1.0,"criadoEmUnixMs":int(Time.get_unix_time_from_system() * 1000.0)}
 	if not visual_quebra.reagir_a_quebra(evento_quebra):
 		_falhar("A criatura em combate deve aceitar o evento autoritativo de quebra.")
 		return
