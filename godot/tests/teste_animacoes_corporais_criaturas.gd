@@ -59,6 +59,15 @@ func _initialize() -> void:
 	if not is_equal_approx(float(visual_quebra.get("_tempo_quebra_visual")), tempo_queda_inicial):
 		_falhar("A repetição do estado cooperativo não pode reiniciar o cronômetro da queda.")
 		return
+	visual_quebra._process(0.2)
+	var base_atualizada := base.duplicate(true)
+	base_atualizada["vida"] = 90
+	if not visual_quebra.atualizar_visual_combate(base_atualizada):
+		_falhar("A atualização de vida deveria atualizar a identidade visual.")
+		return
+	if str(visual_quebra.get("_estilo_queda_visual")) != "debatendo_chao" or float(visual_quebra.get("_tempo_quebra_visual")) <= 0.0:
+		_falhar("A atualização do snapshot apagou uma queda que ainda estava em execução.")
+		return
 	visual_quebra.queue_free()
 
 	var cauda := VisualCriatura.new()
