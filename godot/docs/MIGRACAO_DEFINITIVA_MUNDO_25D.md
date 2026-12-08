@@ -168,3 +168,21 @@ Foi adicionada uma camada de vento ao `gerenciador_regioes_terreno_25d.gd`:
 O movimento é apenas visual: não altera colisões, posição persistida, ecologia ou autoridade do servidor. A animação já existente de copas no piloto da Clareira foi preservada, sem substituição.
 
 Foi criado `godot/tests/teste_vento_vegetacao_regional_25d.gd` para verificar intensidades por categoria, oscilação temporal, amplitude limitada, imobilidade de objetos rígidos e limpeza de referências. **O teste foi adicionado, mas ainda não há resultado de execução confirmado pelo GitHub Actions.** Esta fatia não significa que animais estejam migrados para modelos 3D nem que o mundo 2.5D já seja a cena principal.
+
+## Registro de implementação — preservação dos estados visuais das criaturas
+
+A revisão da ponte de criaturas encontrou um risco de perda visual: o proxy 2.5D recebia nome, espécie, mutações e alguns indicadores, mas não copiava todos os dados usados pelo desenho da criatura. Isso podia apagar diferenças de anatomia, porte, ecossistema, voo e movimento na representação 2.5D.
+
+A sincronização agora inclui, quando a propriedade existe tanto na origem quanto no proxy:
+- tipo corporal, porte e ecossistema;
+- estado anatômico das partes;
+- estado e perfil de voo, altitude e ataque aéreo;
+- queda e impacto visual;
+- alvo, velocidade, direção, arranque, frenagem, inclinação de curva, deslizamento e impacto no solo;
+- além da identidade, espécie, mutações, comportamento, liderança e aura já transportados.
+
+A cópia é protegida por inspeção das propriedades disponíveis nos dois nós; não tenta definir propriedades inexistentes. A entidade original continua sendo a única origem de verdade e o servidor continua controlando posição e comportamento.
+
+Foi ampliado `teste_apresentacao_mundo_25d.gd` para verificar porte, tipo corporal, ecossistema, anatomia e vetor de movimento após a sincronização.
+
+**Limite que permanece:** a criatura 2.5D ainda é desenhada pelo proxy 2D numa textura apresentada por `Sprite3D` billboard. Esta alteração preserva os dados e a aparência atual; não equivale à migração para modelos 3D articulados. O próximo trabalho é produzir/adaptar modelos 3D por família anatômica e ligar suas animações aos mesmos estados autoritativos, sem descartar a representação existente antes da substituição validada.
