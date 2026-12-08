@@ -156,7 +156,8 @@ func definir_simulacao_visual_ativa(ativa: bool) -> void:
 	for registro in _criaturas_persistentes_25d.values():
 		var viewport := registro.get("viewport") as SubViewport
 		if is_instance_valid(viewport):
-			viewport.render_target_update_mode = modo_atualizacao
+			# Criaturas também usam atualização seletiva pela câmera.
+			viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 
 
 func _preparar_materiais() -> void:
@@ -302,24 +303,29 @@ func _process(delta: float) -> void:
 
 
 func _atualizar_renderizacao_avatares_remotos() -> void:
-	# Cada peer possui um SubViewport animado. Renderizar todos os 40 a cada
-	# frame desperdiça GPU quando estão fora da câmera; atualize apenas os que
-	# podem aparecer na tela, mantendo uma margem para entradas suaves.
+	# Cada peer e criatura possui um SubViewport animado. Renderizar entidades
+	# fora da câmera desperdiça GPU; a simulação autoritativa continua ativa.
 	if not is_instance_valid(_camera_25d):
 		return
 	var retangulo := get_viewport().get_visible_rect().grow(96.0)
 	for registro in _jogadores_remotos_25d.values():
-		var visual := registro.get("visual") as Node3D
-		var viewport := registro.get("viewport") as SubViewport
-		if not is_instance_valid(visual) or not is_instance_valid(viewport):
-			continue
-		var visivel := not _camera_25d.is_position_behind(visual.global_position)
-		if visivel:
-			var ponto_tela := _camera_25d.unproject_position(visual.global_position)
-			visivel = retangulo.has_point(ponto_tela)
-		var modo := SubViewport.UPDATE_ALWAYS if visivel else SubViewport.UPDATE_DISABLED
-		if viewport.render_target_update_mode != modo:
-			viewport.render_target_update_mode = modo
+		_atualizar_viewport_por_visibilidade(registro, retangulo)
+	for registro in _criaturas_persistentes_25d.values():
+		_atualizar_viewport_por_visibilidade(registro, retangulo)
+
+
+func _atualizar_viewport_por_visibilidade(registro: Dictionary, retangulo: Rect2) -> void:
+	var visual := registro.get("visual") as Node3D
+	var viewport := registro.get("viewport") as SubViewport
+	if not is_instance_valid(visual) or not is_instance_valid(viewport):
+		return
+	var visivel := not _camera_25d.is_position_behind(visual.global_position)
+	if visivel:
+		var ponto_tela := _camera_25d.unproject_position(visual.global_position)
+		visivel = retangulo.has_point(ponto_tela)
+	var modo := SubViewport.UPDATE_ALWAYS if visivel else SubViewport.UPDATE_DISABLED
+	if viewport.render_target_update_mode != modo:
+		viewport.render_target_update_mode = modo
 
 
 func _atualizar_vento_arvores() -> void:
@@ -895,7 +901,7 @@ func registrar_criatura_persistente_2d(id_criatura: String, origem: Node2D) -> b
 	viewport_criatura.name = "ViewportCriatura25D_" + str(abs(id.hash()))
 	viewport_criatura.size = Vector2i(128, 128)
 	viewport_criatura.transparent_bg = true
-	viewport_criatura.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	viewport_criatura.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	viewport_criatura.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
 	add_child(viewport_criatura)
 	var raiz := Node2D.new()
