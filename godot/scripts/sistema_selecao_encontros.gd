@@ -91,7 +91,8 @@ static func selecionar(catalogo: Array, ecossistema_id: String, bioma: String, p
 		var raridade := str(criatura.get("raridade", "comum")).to_lower()
 		var peso := int(RARIDADES_PESO.get(raridade, 0))
 		var fator_populacional := SISTEMA_POPULACAO.fator_frequencia_encontro(criatura, criatura.get("estadoPopulacional", {}) if criatura.get("estadoPopulacional", {}) is Dictionary else {})
-		peso = maxi(1, roundi(float(peso) * fator_populacional)) if peso > 0 else 0
+		var fator_lunar := SISTEMA_LUNAR.calcular_peso_aparicao(criatura, contexto_celeste, bioma)
+		peso = maxi(1, roundi(float(peso) * fator_populacional * fator_lunar)) if peso > 0 and fator_lunar > 0.0 else 0
 		if peso <= 0:
 			continue
 		if not chefe and influencia > 0.0:
