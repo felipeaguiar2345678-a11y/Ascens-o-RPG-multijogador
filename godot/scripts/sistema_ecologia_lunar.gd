@@ -53,7 +53,7 @@ const PISTAS_AMBIENTAIS := {
  "lua_negra":["silencio_da_fauna","teias_sem_reflexo","zonas_de_luz_ausente"],
  "lua_de_sangue":["vegetacao_carmesi","rastros_vermelhos","animais_em_fuga"],
  "eclipse":["sombras_distorcidas","queda_abrupta_de_temperatura","cicatriz_no_firmamento"],
- "chuva_de_estrelas":["fragmentos_aquecidos","crateras_recent es","trilhas_de_faiscas"]
+ "chuva_de_estrelas":["fragmentos_aquecidos","crateras_recentes","trilhas_de_faiscas"]
 }
 
 ## Determinístico por dia global: todos os jogadores recebem o mesmo resultado.
@@ -227,6 +227,30 @@ static func listar_criaturas_lunares(ecossistema_id: String, bioma: String, cont
     "chanceAparicaoPercentual":float(perfil.multiplicador)*100.0
    }
    resultado.append(aplicar_mecanica_lunar(ficha_lunar))
+  # Cada fenômeno possui um chefe próprio, distinto das espécies comuns da noite.
+  var chefe_def: Dictionary = obter_chefe_lunar(id_evento)
+  if not chefe_def.is_empty() and not resultado.is_empty():
+   var chefe: Dictionary = resultado.back().duplicate(true)
+   chefe["id"] = str(chefe_def.id)
+   chefe["nome"] = str(chefe_def.nome)
+   chefe["descricao"] = "Chefe exclusivo de "+id_evento.replace("_"," ")+". Sua presença é anunciada por sinais ambientais graduais."
+   chefe["categoria"] = "chefe_mundial"
+   chefe["chefe"] = true
+   chefe["chefeMundial"] = true
+   chefe["rank"] = "SSS"
+   chefe["raridade"] = "unico" if id_evento == "eclipse" else "mitico"
+   chefe["vidaMaxima"] = maxi(int(chefe.get("vidaMaxima", 1000)) * 3, 5000)
+   chefe["vida"] = chefe["vidaMaxima"]
+   chefe["ataque"] = maxi(int(chefe.get("ataque", 100)) * 2, 250)
+   chefe["defesa"] = maxi(int(chefe.get("defesa", 100)) * 2, 200)
+   chefe["habilidades"] = obter_ataques_lunares(id_evento)
+   chefe["habilidadeAssinatura"] = str(chefe_def.habilidade)
+   chefe["sinalAmbiental"] = str(chefe_def.sinal)
+   chefe["estadoChefeGlobalId"] = str(chefe_def.id)
+   chefe["recompensaLunarExclusiva"] = str(chefe_def.id)+"_reliquia"
+   chefe["tabelaDrops"] = chefe.get("tabelaDrops", []).duplicate(true)
+   chefe["eventoCelesteExclusivo"] = id_evento
+   resultado.append(aplicar_mecanica_lunar(chefe))
  return resultado
 
 static func validar_catalogo_lunar(criatura: Dictionary) -> bool:
