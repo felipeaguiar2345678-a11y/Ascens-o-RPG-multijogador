@@ -1,12 +1,14 @@
 extends Control
 ## Cenário ilustrado procedural temporário para a aventura cooperativa.
 const AVATAR_SCRIPT = preload("res://scripts/avatar_personagem.gd")
+const VISUAL_CRIATURA = preload("res://scripts/criatura_errante_visual.gd")
 
 var _tempo := 0.0
 var _participantes: Array = []
 var _avatares: Array[Node2D] = []
 var _nomes: Array[String] = []
 var _encontro: Dictionary = {}
+var _visuais_criaturas: Dictionary = {}
 var _suprema_evento_id := ""
 var _suprema_efeito := ""
 var _suprema_nome := ""
@@ -44,6 +46,7 @@ func configurar_participantes(participantes: Array) -> void:
 func configurar_encontro(encontro: Dictionary) -> void:
 	_encontro = encontro.duplicate(true) if bool(encontro.get("ativo", false)) else {}
 	var combate: Dictionary = _encontro.get("combate", {})
+	_atualizar_visuais_criaturas(combate)
 	var evento_suprema := str(combate.get("supremaEventoId", ""))
 	if not evento_suprema.is_empty() and evento_suprema != _suprema_evento_id:
 		var dados_suprema: Dictionary = combate.get("supremaExecutada", {})
@@ -54,6 +57,52 @@ func configurar_encontro(encontro: Dictionary) -> void:
 		_suprema_tempo = 0.0
 		_suprema_ativa = true
 	queue_redraw()
+
+## O snapshot público da sala é a fonte única dos atores e eventos visuais.
+## IDs estáveis impedem que retransmissões reiniciem a mesma queda nos clientes.
+func _atualizar_visuais_criaturas(combate: Dictionary) -> void:
+	var lista: Array = []
+	var grupo_bruto: Variant = combate.get("inimigos", [])
+	if grupo_bruto is Array and not grupo_bruto.is_empty():
+		lista = grupo_bruto
+	else:
+		var criatura_bruta: Variant = combate.get("criatura", {})
+		if criatura_bruta is Dictionary and not criatura_bruta.is_empty():
+			lista = [criatura_bruta]
+	var ativos: Array[String] = []
+	var quantidade := mini(lista.size(), 10)
+	var escala := 0.92 if quantidade <= 1 else (0.72 if quantidade <= 3 else (0.54 if quantidade <= 6 else 0.40))
+	for indice in range(quantidade):
+		var dados_brutos: Variant = lista[indice]
+		if not dados_brutos is Dictionary:
+			continue
+		var dados: Dictionary = dados_brutos
+		var id := str(dados.get("id", dados.get("individuoId", ""))).strip_edges()
+		if id.is_empty() or int(dados.get("vida", dados.get("vidaMaxima", 1))) <= 0:
+			continue
+		ativos.append(id)
+		var visual := _visuais_criaturas.get(id) as Node2D
+		if not is_instance_valid(visual):
+			visual = VISUAL_CRIATURA.new()
+			visual.name = "CriaturaAlly_" + id.validate_node_name()
+			add_child(visual)
+			visual.call("configurar_visual_combate", dados, escala)
+			_visuais_criaturas[id] = visual
+		else:
+			visual.call("atualizar_visual_combate", dados)
+			visual.scale = Vector2.ONE * escala
+		var quebra_bruta: Variant = dados.get("eventoQuebraVisual", {})
+		if quebra_bruta is Dictionary and not quebra_bruta.is_empty() and visual.has_method("reagir_a_quebra"):
+			visual.call("reagir_a_quebra", quebra_bruta)
+		var fracao := 0.5 if quantidade <= 1 else float(indice) / float(quantidade - 1)
+		visual.position = Vector2(size.x * (0.68 + fracao * 0.20), size.y * (0.68 + absf(fracao - 0.5) * 0.05))
+		visual.z_index = 4
+	for id_antigo in _visuais_criaturas.keys().duplicate():
+		if not ativos.has(str(id_antigo)):
+			var visual_antigo := _visuais_criaturas[id_antigo] as Node
+			if is_instance_valid(visual_antigo):
+				visual_antigo.queue_free()
+			_visuais_criaturas.erase(id_antigo)
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED:
@@ -147,27 +196,28 @@ func _desenhar_encontro(w: float, h: float) -> void:
 		draw_rect(trilho, Color("#392b2b"), true)
 		draw_rect(Rect2(trilho.position, Vector2(trilho.size.x * float(vida_atual) / float(vida_maxima), trilho.size.y)), Color("#a94747"), true)
 		draw_string(fonte, painel.position + Vector2(7, 65), "Vida %d / %d" % [vida_atual, vida_maxima], HORIZONTAL_ALIGNMENT_LEFT, painel.size.x - 14, 8, Color("#e8d8c4"))
-	# Silhueta provisória para indicar a presença da criatura até a arte original ser ligada.
-	var centro := Vector2(w * 0.78, h * 0.58)
-	var escala := minf(h * 0.23, 42.0)
-	var cor := Color("#766d62")
-	draw_circle(centro + Vector2(0, -escala * 0.35), escala * 0.38, cor)
-	draw_colored_polygon(PackedVector2Array([
-		centro + Vector2(-escala * 0.62, escala * 0.72),
-		centro + Vector2(-escala * 0.42, -escala * 0.05),
-		centro + Vector2(escala * 0.42, -escala * 0.05),
-		centro + Vector2(escala * 0.62, escala * 0.72)
-	]), cor.darkened(0.12))
-	draw_colored_polygon(PackedVector2Array([
-		centro + Vector2(-escala * 0.25, -escala * 0.55),
-		centro + Vector2(-escala * 0.7, -escala * 1.05),
-		centro + Vector2(-escala * 0.55, -escala * 0.3)
-	]), cor.lightened(0.18))
-	draw_colored_polygon(PackedVector2Array([
-		centro + Vector2(escala * 0.25, -escala * 0.55),
-		centro + Vector2(escala * 0.7, -escala * 1.05),
-		centro + Vector2(escala * 0.55, -escala * 0.3)
-	]), cor.lightened(0.18))
+	# Compatibilidade visual para snapshots antigos sem dados completos de criatura.
+	if _visuais_criaturas.is_empty():
+		var centro := Vector2(w * 0.78, h * 0.58)
+		var escala := minf(h * 0.23, 42.0)
+		var cor := Color("#766d62")
+		draw_circle(centro + Vector2(0, -escala * 0.35), escala * 0.38, cor)
+		draw_colored_polygon(PackedVector2Array([
+			centro + Vector2(-escala * 0.62, escala * 0.72),
+			centro + Vector2(-escala * 0.42, -escala * 0.05),
+			centro + Vector2(escala * 0.42, -escala * 0.05),
+			centro + Vector2(escala * 0.62, escala * 0.72)
+		]), cor.darkened(0.12))
+		draw_colored_polygon(PackedVector2Array([
+			centro + Vector2(-escala * 0.25, -escala * 0.55),
+			centro + Vector2(-escala * 0.7, -escala * 1.05),
+			centro + Vector2(-escala * 0.55, -escala * 0.3)
+		]), cor.lightened(0.18))
+		draw_colored_polygon(PackedVector2Array([
+			centro + Vector2(escala * 0.25, -escala * 0.55),
+			centro + Vector2(escala * 0.7, -escala * 1.05),
+			centro + Vector2(escala * 0.55, -escala * 0.3)
+		]), cor.lightened(0.18))
 
 func _draw() -> void:
 	var w := size.x
