@@ -152,3 +152,19 @@ Foi criado `godot/tests/teste_controlador_movimento_25d.gd` para verificar o tip
 O novo controlador ainda não foi conectado à cena principal nem à RPC de movimento. O servidor continua recebendo `Vector2`, validando a velocidade e os obstáculos pela geometria autoritativa existente. Não seria seguro enviar coordenadas 3D ao protocolo atual sem migrar também as validações, teletransportes, snapshots e estados de interior.
 
 O teste foi adicionado à suíte automática do workflow, mas o resultado do GitHub Actions ainda precisa ser consultado após o commit. Portanto, esta implementação está registrada como código criado, não como teste aprovado nem como substituição de produção.
+
+## Registro de implementação — vento na vegetação regional
+
+A auditoria confirmou uma diferença importante entre o piloto da Clareira e o streaming regional: o piloto já animava copas de árvores por pivôs próprios e aplicava vento à vegetação baixa, mas os modelos instanciados pelo gerenciador de regiões eram estáticos.
+
+Foi adicionada uma camada de vento ao `gerenciador_regioes_terreno_25d.gd`:
+- árvores regionais recebem oscilação lenta e de baixa amplitude;
+- arbustos recebem movimento um pouco mais perceptível;
+- grama, samambaias e cobertura verde recebem maior flexibilidade;
+- pedras e cogumelos permanecem imóveis;
+- cada planta recebe fase espacial própria para evitar movimento sincronizado;
+- registros de pivôs são descartados quando a região é descarregada, evitando referências órfãs no streaming.
+
+O movimento é apenas visual: não altera colisões, posição persistida, ecologia ou autoridade do servidor. A animação já existente de copas no piloto da Clareira foi preservada, sem substituição.
+
+Foi criado `godot/tests/teste_vento_vegetacao_regional_25d.gd` para verificar intensidades por categoria, oscilação temporal, amplitude limitada, imobilidade de objetos rígidos e limpeza de referências. **O teste foi adicionado, mas ainda não há resultado de execução confirmado pelo GitHub Actions.** Esta fatia não significa que animais estejam migrados para modelos 3D nem que o mundo 2.5D já seja a cena principal.
