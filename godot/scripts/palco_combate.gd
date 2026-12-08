@@ -481,8 +481,8 @@ func _draw() -> void:
 	elif _impacto > 0.05 and _lado_efeito == "heroi" and _tipo_efeito == "esquiva":
 		heroi += Vector2(-impulso * 15.0, -impulso * 4.0)
 	_desenhar_heroi(heroi)
-	if _santoryu_ativo and not _efeito_arma_normal.is_empty() and _tempo_arma_normal < 0.48:
-		_desenhar_tracos_santoryu(heroi, clampf(_tempo_arma_normal / 0.48, 0.0, 1.0))
+	if _santoryu_ativo and not _efeito_arma_normal.is_empty() and _tempo_arma_normal < obter_duracao_golpe_visual(familia_ataque_visual):
+		_desenhar_tracos_santoryu(heroi, clampf(_tempo_arma_normal / obter_duracao_golpe_visual(familia_ataque_visual), 0.0, 1.0))
 
 	var posicoes := _obter_posicoes_inimigos()
 	# O palco pode receber o primeiro redraw antes de configurar o grupo.
@@ -1270,7 +1270,9 @@ func _desenhar_efeito_assinatura_arma(centro: Vector2, progresso: float, tipo: S
 	return false
 
 func _desenhar_efeito_arma_normal() -> void:
-	var progresso := clampf(_tempo_arma_normal / 0.72, 0.0, 1.0)
+	var familia := obter_familia_arma_batalha(str(equipamentos_visuais_jogador.get("mao_principal", "")))
+	var duracao := obter_duracao_golpe_visual(familia)
+	var progresso := clampf(_tempo_arma_normal / duracao, 0.0, 1.0)
 	var opacidade := 0.78 * (1.0 - progresso) * clampf(float(_efeito_arma_normal.get("intensidadeVisual", 0.14)), 0.05, 1.15)
 	var centro := Vector2(size.x * 0.66, size.y * 0.55)
 	var tipo := str(_efeito_arma_normal.get("efeito", "corte"))
