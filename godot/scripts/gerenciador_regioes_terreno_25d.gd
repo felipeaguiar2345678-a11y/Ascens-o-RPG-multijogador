@@ -584,10 +584,10 @@ func _intensidade_vento_categoria(categoria_visual: String) -> float:
 			return 0.016
 		"cobertura_verde":
 			return 0.038
-		"fungo":
+		"fungo", "pedra":
 			return 0.0
 		_:
-			return 0.012
+			return 0.0
 
 
 func _desativar_sombras(no: Node) -> void:
