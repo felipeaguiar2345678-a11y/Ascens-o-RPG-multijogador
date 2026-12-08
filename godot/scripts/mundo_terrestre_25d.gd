@@ -13,9 +13,12 @@ signal jogador_remoto_atualizado_3d(id_jogador: int, snapshot: Dictionary)
 @onready var interacoes: Node3D = $GerenciadorInteracoes3D
 
 var jogador: CharacterBody3D
+var rede_multiplayer: Node
 
 
 func _ready() -> void:
+	# A cena também precisa funcionar isolada, sem autoloads, nos testes e prévias.
+	rede_multiplayer = get_node_or_null("/root/RedeMultiplayer")
 	# Carrega primeiro o piso ao redor do ponto de entrada 3D.
 	terreno.call("atualizar_regioes_3d", Vector3.ZERO)
 	var altura: float = float(terreno.call("obter_altura_mundo_3d", Vector3.ZERO))
@@ -27,13 +30,19 @@ func _ready() -> void:
 	add_child(jogador)
 	jogador.position = Vector3(0.0, altura + 0.18, 0.0)
 	jogador.call("definir_camera_movimento", camera)
-	if not RedeMultiplayer.perfil_personagem_atual.is_empty():
-		jogador.call("configurar_por_perfil", RedeMultiplayer.perfil_personagem_atual)
-		terreno.call("atualizar_disponibilidade_recursos", RedeMultiplayer.perfil_personagem_atual)
-	RedeMultiplayer.perfil_personagem_recebido.connect(_configurar_perfil_jogador)
+	if rede_multiplayer != null:
+		var perfil_atual: Dictionary = rede_multiplayer.get("perfil_personagem_atual")
+		if not perfil_atual.is_empty():
+			jogador.call("configurar_por_perfil", perfil_atual)
+			terreno.call("atualizar_disponibilidade_recursos", perfil_atual)
+		if rede_multiplayer.has_signal("perfil_personagem_recebido"):
+			rede_multiplayer.connect("perfil_personagem_recebido", _configurar_perfil_jogador)
 	jogador.connect("snapshot_espacial_produzido", _repassar_snapshot_jogador)
-	snapshot_jogador_3d_pronto.connect(RedeMultiplayer.enviar_snapshot_posicao_3d)
-	RedeMultiplayer.jogador_atualizou_posicao_3d.connect(_receber_snapshot_rede_3d)
+	if rede_multiplayer != null:
+		if rede_multiplayer.has_method("enviar_snapshot_posicao_3d"):
+			snapshot_jogador_3d_pronto.connect(rede_multiplayer.enviar_snapshot_posicao_3d)
+		if rede_multiplayer.has_signal("jogador_atualizou_posicao_3d"):
+			rede_multiplayer.connect("jogador_atualizou_posicao_3d", _receber_snapshot_rede_3d)
 	interacoes.call("definir_jogador", jogador)
 	jogador.interacao_solicitada.connect(_solicitar_interacao)
 	interacoes.connect("pedido_interacao_autoritativo", _repassar_pedido_interacao)
@@ -79,13 +88,13 @@ func _repassar_pedido_interacao(payload: Dictionary) -> void:
 		return
 	match str(entidade.get("entityType", "")):
 		"recurso":
-			RedeMultiplayer.solicitar_coleta_recurso(id)
+			if rede_multiplayer != null: rede_multiplayer.call("solicitar_coleta_recurso", id)
 		"criatura":
-			RedeMultiplayer.solicitar_interacao_criatura(id)
+			if rede_multiplayer != null: rede_multiplayer.call("solicitar_interacao_criatura", id)
 		"npc":
-			RedeMultiplayer.solicitar_dados_missoes_npc(id)
+			if rede_multiplayer != null: rede_multiplayer.call("solicitar_dados_missoes_npc", id)
 		"estabelecimento":
-			RedeMultiplayer.solicitar_entrar_estabelecimento(id)
+			if rede_multiplayer != null: rede_multiplayer.call("solicitar_entrar_estabelecimento", id)
 		_:
 			pedido_interacao_autoritativo.emit(payload)
 
