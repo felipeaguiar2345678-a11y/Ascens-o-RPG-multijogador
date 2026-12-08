@@ -6,6 +6,7 @@ const IntegridadeAnatomica = preload("res://scripts/sistema_integridade_anatomic
 const SistemaVooCombate = preload("res://scripts/sistema_voo_combate.gd")
 const SistemaComportamentoCriaturas = preload("res://scripts/sistema_comportamento_criaturas.gd")
 const Equipamentos = preload("res://scripts/sistema_equipamentos.gd")
+const Durabilidade = preload("res://scripts/sistema_durabilidade_equipamentos.gd")
 const CatalogoArmasOnePiece = preload("res://scripts/catalogo_armas_one_piece.gd")
 const IdentidadeArmasOnePiece = preload("res://scripts/sistema_identidade_armas_one_piece.gd")
 const SistemaMaestriaArmas = preload("res://scripts/sistema_maestria_armas.gd")
@@ -85,10 +86,11 @@ static func criar_estado(perfil: Dictionary, criatura: Dictionary, contexto_cicl
 		"manaMaxima": int(perfil.get("manaMaxima", 50))
 	}
 	var classe_id := str(perfil.get("classeId", ""))
-	var efetivos := Equipamentos.calcular_atributos_efetivos(base, perfil.get("equipamentos", {}), classe_id)
+	var equipamentos_visuais: Dictionary = perfil.get("equipamentos", {}).duplicate(true) if perfil.get("equipamentos", {}) is Dictionary else {}
+	var durabilidades := Durabilidade.normalizar(perfil.get("durabilidadeEquipamentos", {}), equipamentos_visuais)
+	var efetivos := Equipamentos.calcular_atributos_efetivos(base, equipamentos_visuais, classe_id, durabilidades)
 	var vida_jogador := clampi(int(perfil.get("vida", efetivos["vidaMaxima"])), 0, int(efetivos["vidaMaxima"]))
 	var mana_jogador := clampi(int(perfil.get("mana", efetivos["manaMaxima"])), 0, int(efetivos["manaMaxima"]))
-	var equipamentos_visuais: Dictionary = perfil.get("equipamentos", {}).duplicate(true) if perfil.get("equipamentos", {}) is Dictionary else {}
 	var anatomia_visual: Dictionary = perfil.get("anatomiaRacial", {}).duplicate(true) if perfil.get("anatomiaRacial", {}) is Dictionary else {}
 	var arma_id := str(equipamentos_visuais.get("mao_principal", ""))
 	var arma := Equipamentos.obter(arma_id)
@@ -123,7 +125,8 @@ static func criar_estado(perfil: Dictionary, criatura: Dictionary, contexto_cicl
 			"sexo": str(perfil.get("sexo", "masculino")), "aparenciaId": str(perfil.get("aparenciaId", "")),
 			"anatomiaRacial": anatomia_visual, "equipamentos": equipamentos_visuais,
 			"armaCompatibilidade": Equipamentos.multiplicador_compatibilidade_classe(arma, classe_id),
-			"armaDano": maxi(1, int(round(float(arma.get("dano", 5)) * Equipamentos.multiplicador_compatibilidade_classe(arma, classe_id)))), "armaDanoBase": int(arma.get("dano", 5)), "armaAtributo": str(arma.get("atributo", "forca")),
+			"armaDano": maxi(1, int(round(float(arma.get("dano", 5)) * Equipamentos.multiplicador_compatibilidade_classe(arma, classe_id) * Durabilidade.multiplicador_dano(durabilidades, "mao_principal", arma_id)))), "armaDanoBase": int(arma.get("dano", 5)), "armaAtributo": str(arma.get("atributo", "forca")),
+			"durabilidadeEquipamentos": durabilidades.duplicate(true), "armaDurabilidade": int(Durabilidade.obter_estado(durabilidades, "mao_principal", arma_id).get("atual", 100)),
 			"armaId": arma_id, "maestriaArmas": maestrias_armas, "armaMaestria": maestria_arma,
 			"armaCategoria": str(arma.get("categoria", "fisica")), "armaOnePieceId": str(perfil.get("equipamentos", {}).get("mao_principal", "")) if not CatalogoArmasOnePiece.obter(str(perfil.get("equipamentos", {}).get("mao_principal", ""))).is_empty() else "",
 			"defendendo": false, "esquivando": false
