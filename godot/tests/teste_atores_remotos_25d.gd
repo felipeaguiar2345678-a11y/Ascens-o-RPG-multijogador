@@ -24,6 +24,12 @@ func _executar() -> void:
 	if int(gerenciador.call("obter_quantidade_atores")) != 1:
 		_falhar("O ator remoto não foi criado.")
 		return
+	var atores_iniciais: Dictionary = gerenciador.get("_atores")
+	var registro_inicial: Dictionary = atores_iniciais.get(42, {})
+	var ator_inicial: Node3D = registro_inicial.get("ator")
+	if not is_instance_valid(ator_inicial) or ator_inicial.position.distance_to(Vector3(2.0, 1.5, 3.0)) > 0.001:
+		_falhar("O primeiro snapshot não posicionou o avatar no local real de entrada.")
+		return
 	await process_frame
 	var segundo := CONTRATO.criar_snapshot(Vector3(4.0, 2.0, 5.0), 0.8, Vector3(2.0, 0.25, 1.0))
 	if not bool(gerenciador.call("receber_snapshot", 42, segundo)):
@@ -100,12 +106,29 @@ func _executar() -> void:
 	if etiqueta == null or etiqueta.text != "Nome Atualizado":
 		_falhar("A etiqueta não refletiu a atualização do nome.")
 		return
+	# Um salto de região/teleporte deve zerar a trajetória antiga e evitar
+	# interpolação Hermite através de todo o mapa.
+	var destino_teleporte := Vector3(45.0, 7.0, -32.0)
+	var snapshot_teleporte := CONTRATO.criar_snapshot(destino_teleporte, -1.2, Vector3.ZERO)
+	if not bool(gerenciador.call("receber_snapshot", 42, snapshot_teleporte)):
+		_falhar("O snapshot espacial após teleporte foi rejeitado.")
+		return
+	var atores_apos_teleporte: Dictionary = gerenciador.get("_atores")
+	var registro_apos_teleporte: Dictionary = atores_apos_teleporte.get(42, {})
+	var amostras_apos_teleporte: Array = registro_apos_teleporte.get("amostras", [])
+	var ator_apos_teleporte: Node3D = registro_apos_teleporte.get("ator")
+	if amostras_apos_teleporte.size() != 1:
+		_falhar("O teleporte manteve amostras antigas na trajetória de interpolação.")
+		return
+	if not is_instance_valid(ator_apos_teleporte) or ator_apos_teleporte.position.distance_to(destino_teleporte) > 0.001:
+		_falhar("O avatar remoto não reposicionou imediatamente após teleporte.")
+		return
 	gerenciador.call("remover_jogador", 42)
 	if int(gerenciador.call("obter_quantidade_atores")) != 0:
 		_falhar("O ator desconectado permaneceu no mundo.")
 		return
 	gerenciador.queue_free()
-	print("OK: atores remotos 3D, snapshots, perfis públicos, etiqueta e remoção.")
+	print("OK: atores remotos 3D, snapshots, entrada sem salto, interpolação, perfis públicos, teleporte sem trajetória falsa, etiqueta e remoção.")
 	quit(0)
 
 
