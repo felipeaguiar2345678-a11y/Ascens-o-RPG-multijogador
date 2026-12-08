@@ -40,7 +40,16 @@ func _process(delta: float) -> void:
 			var fator := clampf((alvo_tempo - float(anterior["tempo"])) / duracao, 0.0, 1.0)
 			var posicao_anterior: Vector3 = anterior["posicao"]
 			var posicao_seguinte: Vector3 = seguinte["posicao"]
-			posicao_alvo = posicao_anterior.lerp(posicao_seguinte, fator)
+			var velocidade_anterior: Vector3 = anterior.get("velocidade", Vector3.ZERO)
+			var velocidade_seguinte: Vector3 = seguinte.get("velocidade", Vector3.ZERO)
+			posicao_alvo = _interpolar_posicao_hermite(
+				posicao_anterior,
+				posicao_seguinte,
+				velocidade_anterior,
+				velocidade_seguinte,
+				duracao,
+				fator
+			)
 			rotacao_alvo = _interpolar_angulo(float(anterior["rotacao"]), float(seguinte["rotacao"]), fator)
 		var suavizacao := 1.0 - exp(-velocidade_correcao * delta)
 		ator.position = ator.position.lerp(posicao_alvo, suavizacao)
@@ -62,7 +71,8 @@ func receber_snapshot(id_jogador: int, snapshot: Dictionary) -> bool:
 	var amostra := {
 		"tempo": _tempo_local,
 		"posicao": decodificado["posicao"],
-		"rotacao": float(decodificado.get("rotacao_y", 0.0))
+		"rotacao": float(decodificado.get("rotacao_y", 0.0)),
+		"velocidade": decodificado.get("velocidade", Vector3.ZERO)
 	}
 	if not amostras.is_empty() and _tempo_local <= float(amostras.back()["tempo"]):
 		amostras[amostras.size() - 1] = amostra
@@ -144,6 +154,30 @@ func _criar_apresentacao(id_jogador: int) -> Node3D:
 	ator.add_child(corpo)
 	add_child(ator)
 	return ator
+
+
+func _interpolar_posicao_hermite(
+	inicial: Vector3,
+	final: Vector3,
+	velocidade_inicial: Vector3,
+	velocidade_final: Vector3,
+	duracao: float,
+	peso: float
+) -> Vector3:
+	# Hermite usa as velocidades recebidas para suavizar curvas sem descartar a altura.
+	var t := clampf(peso, 0.0, 1.0)
+	var t2 := t * t
+	var t3 := t2 * t
+	var h00 := 2.0 * t3 - 3.0 * t2 + 1.0
+	var h10 := t3 - 2.0 * t2 + t
+	var h01 := -2.0 * t3 + 3.0 * t2
+	var h11 := t3 - t2
+	return (
+		inicial * h00
+		+ velocidade_inicial * (duracao * h10)
+		+ final * h01
+		+ velocidade_final * (duracao * h11)
+	)
 
 
 func _interpolar_angulo(inicial: float, final: float, peso: float) -> float:
