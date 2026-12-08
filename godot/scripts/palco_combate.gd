@@ -1766,7 +1766,13 @@ func _carregar_arma_batalha() -> void:
 		_arma_boca_santoryu.visible = true
 	else:
 		_apresentacao_arma_batalha.configurar(arma_id, "direita")
-		_arma_mao_secundaria_batalha.visible = false
+		var secundaria_id := str(equipamentos_visuais_jogador.get("mao_secundaria", "")).strip_edges()
+		var secundaria_eh_arma := not secundaria_id.is_empty() and not secundaria_id.begins_with("escudo_")
+		if secundaria_eh_arma:
+			_arma_mao_secundaria_batalha.configurar(secundaria_id, "esquerda")
+			_arma_mao_secundaria_batalha.visible = true
+		else:
+			_arma_mao_secundaria_batalha.visible = false
 		_arma_boca_santoryu.visible = false
 	_apresentacao_arma_batalha.visible = not arma_id.is_empty()
 	_tempo_saque_arma = 0.0
@@ -1854,6 +1860,21 @@ func _atualizar_posicao_arma_batalha() -> void:
 		_arma_boca_santoryu.ancorar_na_mao(ponto_boca + deslocamento_wado, 1.0 + rotacao_wado * 0.22, 0.12, progresso_saque)
 		if _saque_arma_ativo:
 			_arma_boca_santoryu.position = bainha_boca.lerp(ponto_boca, curva_saque)
+	elif is_instance_valid(_arma_mao_secundaria_batalha) and _arma_mao_secundaria_batalha.visible:
+		# A arma de apoio não copia a trajetória principal: massa e atraso próprios.
+		var secundaria_id := str(equipamentos_visuais_jogador.get("mao_secundaria", ""))
+		var familia_secundaria := obter_familia_arma_batalha(secundaria_id)
+		var angulo_base_esquerdo := float(membros.get("braco_esquerdo", -0.12))
+		var angulo_braco_esquerdo := angulo_base_esquerdo + impulso_saque * 0.48
+		var geometria_mao_esquerda := obter_geometria_membro_articulado(Vector2(-8, -7), angulo_braco_esquerdo, 17.0)
+		var ponto_mao_esquerda := posicao_heroi + Vector2(geometria_mao_esquerda["extremidade"]) * escala_corpo
+		var trajetoria_secundaria := obter_trajetoria_arma_secundaria_batalha(_tempo_arma_normal, familia_secundaria, secundaria_id)
+		var deslocamento_secundario: Vector2 = trajetoria_secundaria.get("deslocamento", Vector2.ZERO) * escala_corpo
+		var rotacao_secundaria := float(trajetoria_secundaria.get("rotacao", 0.0))
+		_arma_mao_secundaria_batalha.scale = Vector2.ONE * escala_corpo
+		_arma_mao_secundaria_batalha.ancorar_na_mao(ponto_mao_esquerda + deslocamento_secundario, angulo_braco_esquerdo + rotacao_secundaria, -0.12, progresso_saque)
+		if _saque_arma_ativo:
+			_arma_mao_secundaria_batalha.position = (posicao_heroi + Vector2(-7, -17) * escala_corpo).lerp(ponto_mao_esquerda, curva_saque)
 
 func _desenhar_perfil_boca_santoryu(pele: Color) -> void:
 	var cor_sombra := pele.darkened(0.28)
