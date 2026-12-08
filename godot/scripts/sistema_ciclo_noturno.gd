@@ -226,5 +226,6 @@ static func criar_contexto(hora_autoritativa: int, dia_mundo: int = 1, semente_m
 		"periodo":periodo,
 		"noturno":esta_no_periodo_noturno(periodo),
 		"faseLunar":fase_lunar_por_dia(dia_mundo),
-		"eventoCeleste":evento
+		"eventoCeleste":evento,
+		"ecologiaLunar":SISTEMA_ECOLOGIA_LUNAR.criar_contexto_lunar(periodo, evento, dia_mundo)
 	}
