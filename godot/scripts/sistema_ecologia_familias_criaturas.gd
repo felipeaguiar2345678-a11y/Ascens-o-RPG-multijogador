@@ -8,7 +8,7 @@ const GRUPO_POR_FAMILIA := {
 	"bestial":"quadrupede", "mamiferoide":"quadrupede", "reptiliano":"reptiliano",
 	"golem":"construto", "construto_arcano":"arcano", "cristalino":"cristal",
 	"humanoide":"humanoide", "oni":"humanoide", "gigante":"gigante",
-	"alien":"alien", "parasitario":"parasita", "quimerico":"quimera", "metamorfico":"metamorfico",
+	"alien":"alien", "anfibio":"anfibio", "parasitario":"parasita", "quimerico":"quimera", "metamorfico":"metamorfico",
 	"abissal":"tentaculo", "moluscoide":"tentaculo", "cefalopode":"tentaculo", "aquatico":"aquatico",
 	"crustaceo":"carapaca", "equinodermo":"radial", "insetoide":"carapaca", "aracnideo":"aracnideo",
 	"draconico":"draconico", "aviano":"aviano", "predador_planador":"aviano", "serpentino":"serpentino",
@@ -37,13 +37,13 @@ const PESO_BASE := {
 }
 
 const GRUPOS_POR_HABITAT := {
-	"floresta":["quadrupede","reptiliano","humanoide","carapaca","aracnideo","draconico","aviano","serpentino","vegetal","fungo","parasita","quimera","sombrio","gelatina","vermiforme","enxame","metamorfico","aviano"],
+	"floresta":["anfibio","quadrupede","reptiliano","humanoide","carapaca","aracnideo","draconico","aviano","serpentino","vegetal","fungo","parasita","quimera","sombrio","gelatina","vermiforme","enxame","metamorfico","aviano"],
 	"montanha":["quadrupede","reptiliano","humanoide","construto","cristal","gigante","draconico","aviano","serpentino","elemental","arcano","escavador","ossuario","mecanico"],
 	"caverna":["construto","cristal","alien","parasita","carapaca","aracnideo","vermiforme","escavador","sombrio","ossuario","gelatina","mimetico","mecanico","arcano","quimera"],
 	"ruinas":["humanoide","construto","arcano","mecanico","ossuario","sombrio","mimetico","alien","parasita","quimera","gigante","enxame"],
 	"deserto":["quadrupede","reptiliano","humanoide","carapaca","aracnideo","serpentino","elemental","escavador","vermiforme","parasita","draconico","aviano","gigante"],
-	"aquatico":["aquatico","tentaculo","carapaca","radial","anfibio","gelatina","abissal","colonia","serpentino"],
-	"qualquer":["quadrupede","reptiliano","humanoide","construto","cristal","alien","gigante","carapaca","aracnideo","draconico","aviano","serpentino","vegetal","fungo","sombrio","cosmico","anfibio","gelatina","parasita","enxame","quimera","ossuario","elemental","arcano","vermiforme","escavador","mimetico","mecanico","colonia","aquatico","tentaculo","radial","onirico","metamorfico","mimetico"]
+	"aquatico":["anfibio","aquatico","tentaculo","carapaca","radial","anfibio","gelatina","abissal","colonia","serpentino"],
+	"qualquer":["anfibio","quadrupede","reptiliano","humanoide","construto","cristal","alien","gigante","carapaca","aracnideo","draconico","aviano","serpentino","vegetal","fungo","sombrio","cosmico","anfibio","gelatina","parasita","enxame","quimera","ossuario","elemental","arcano","vermiforme","escavador","mimetico","mecanico","colonia","aquatico","tentaculo","radial","onirico","metamorfico","mimetico"]
 }
 
 const ATRIBUTOS_POR_GRUPO := {
@@ -58,6 +58,7 @@ const ATRIBUTOS_POR_GRUPO := {
 	"parasita":{"vida":0.72,"ataque":0.9,"defesa":0.75,"agilidade":1.5,"poderMagico":1.05,"manaMaxima":1.0},
 	"quimera":{"vida":1.35,"ataque":1.3,"defesa":1.18,"agilidade":1.12,"poderMagico":1.15,"manaMaxima":1.12},
 	"tentaculo":{"vida":1.15,"ataque":1.08,"defesa":0.92,"agilidade":1.08,"poderMagico":1.35,"manaMaxima":1.3},
+	"anfibio":{"vida":1.0,"ataque":0.98,"defesa":0.92,"agilidade":1.22,"poderMagico":1.12,"manaMaxima":1.08},
 	"aquatico":{"vida":1.12,"ataque":1.08,"defesa":0.95,"agilidade":1.28,"poderMagico":1.0,"manaMaxima":1.05},
 	"carapaca":{"vida":1.12,"ataque":1.02,"defesa":1.5,"agilidade":0.82,"poderMagico":0.82,"manaMaxima":0.8},
 	"radial":{"vida":1.08,"ataque":0.9,"defesa":1.35,"agilidade":0.82,"poderMagico":1.05,"manaMaxima":1.0},
@@ -96,6 +97,7 @@ const DROPS_POR_GRUPO := {
 	"parasita":[["veneno","glandulas","secrecao_parasitaria"],["tecido","tecido_muscular","tecido_simbionte"],["carapaca","carapaca","placa_parasitaria"]],
 	"quimera":[["couro","pele","couro_quimerico"],["osso","ossos","osso_quimerico"],["essencia_arcana","nucleo","essencia_hibrida"]],
 	"tentaculo":[["tecido","tecido_muscular","tecido_tentacular"],["essencia_arcana","olhos","olho_abissal"],["veneno","glandulas","muco_toxico"]],
+	"anfibio":[["tecido","pele","pele_umida"],["veneno","glandulas","secrecao_anfibia"],["osso","ossos","osso_anfibio"]],
 	"aquatico":[["escama","escamas","escama_aquatica"],["tecido","tecido_muscular","carne_aquatica"],["veneno","glandulas","secrecao_aquatica"]],
 	"carapaca":[["carapaca","carapaca","placa_quitinosa"],["veneno","glandulas","glandula"],["tecido","tecido_muscular","fibra_quitinosa"]],
 	"radial":[["carapaca","carapaca","placa_radial"],["essencia_elemental","nucleo","nucleo_radial"],["tecido","tecido_muscular","fibra_radial"]],
@@ -132,6 +134,7 @@ const PARTES_POR_GRUPO := {
 	"parasita":["pele","tecido_muscular","glandulas","carapaca","veneno"],
 	"quimera":["pele","ossos","garras","dentes","nucleo"],
 	"tentaculo":["tecido_muscular","tentaculos","olhos","glandulas","veneno"],
+	"anfibio":["pele","glandulas","tecido_muscular","ossos","olhos"],
 	"aquatico":["escamas","tecido_muscular","glandulas","barbatanas","branquias"],
 	"carapaca":["carapaca","glandulas","tecido_muscular","antenas","garras"],
 	"radial":["carapaca","nucleo","tecido_muscular","olhos"],
