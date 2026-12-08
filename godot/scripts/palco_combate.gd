@@ -1864,8 +1864,15 @@ static func obter_pose_membros_batalha(tempo: float, tempo_ataque: float, tempo_
 		braco_esquerdo -= 0.38
 		braco_direito += 0.38
 	var recuo := clampf(impacto, 0.0, 1.0) * (1.22 if tipo == "critico" else 0.82)
-	braco_esquerdo += recuo * 0.34
-	braco_direito += recuo * 0.34
+	# No impacto, os cotovelos abrem para proteger o tronco; o crítico
+	# amplia a guarda e desloca o peso para trás de forma assimétrica.
+	braco_esquerdo += recuo * 0.34 + (0.16 if tipo == "critico" else 0.0)
+	braco_direito += recuo * 0.34 - (0.10 if tipo == "critico" else 0.0)
+	if tipo == "esquiva":
+		braco_esquerdo -= 0.12
+		braco_direito += 0.18
+		perna_esquerda += 0.10
+		perna_direita -= 0.10
 	return {"braco_esquerdo":braco_esquerdo, "braco_direito":braco_direito, "perna_esquerda":perna_esquerda, "perna_direita":perna_direita}
 
 static func obter_geometria_membro_articulado(raiz: Vector2, angulo: float, comprimento: float) -> Dictionary:
@@ -1919,15 +1926,39 @@ static func _desenhar_calcado_articulado(canvas: CanvasItem, geometria: Dictiona
 
 ## Pose de espera e reação do herói na arena. A animação é puramente visual:
 ## não altera posição lógica, seleção de alvo, alcance ou resolução de dano.
+## Linguagem corporal traseira: o jogador lê o peso do golpe pelo eixo da coluna,
+## inclinação dos ombros e recuo da cabeça, sem depender de expressões faciais.
+static func obter_pose_costas_batalha(tempo: float, impacto: float, lado: String, tipo: String, tempo_ataque: float = 99.0, tempo_suprema: float = 99.0) -> Dictionary:
+	var intensidade := clampf(impacto, 0.0, 1.0) if lado == "heroi" else 0.0
+	var critico := 1.35 if tipo == "critico" else 1.0
+	var ataque_ativo := tempo_ataque >= 0.0 and tempo_ataque < 0.48
+	var suprema_ativa := tempo_suprema >= 0.0 and tempo_suprema < 0.84
+	var fase_ataque := sin(clampf(tempo_ataque / 0.48, 0.0, 1.0) * PI) if ataque_ativo else 0.0
+	var fase_suprema := sin(clampf(tempo_suprema / 0.84, 0.0, 1.0) * PI) if suprema_ativa else 0.0
+	var esquiva := 1.0 if tipo == "esquiva" else 0.0
+	var respiracao := sin(tempo * 2.15)
+	var recuo := intensidade * critico
+	var inclinacao := -recuo * 0.19 + fase_ataque * 0.055 + fase_suprema * 0.12 + esquiva * 0.10
+	var ombros := Vector2(-recuo * 1.8 - fase_ataque * 0.6, recuo * 1.8 + fase_ataque * 0.6)
+	var cabeca := Vector2(-recuo * 1.1, recuo * 1.3 - fase_suprema * 1.0)
+	return {
+		"inclinacao_tronco":inclinacao,
+		"ombros":ombros,
+		"cabeca":cabeca,
+		"recuo":recuo,
+		"compressao":1.0 - recuo * 0.035 + fase_suprema * 0.018 + respiracao * 0.002
+	}
+
 static func obter_pose_corporal_batalha(tempo: float, impacto: float, lado: String, tipo: String) -> Dictionary:
 	var respiracao := sin(tempo * 2.15)
 	var balanco := sin(tempo * 1.35 + 0.4)
 	var intensidade := clampf(impacto, 0.0, 1.0) if lado == "heroi" else 0.0
 	var multiplicador := 1.28 if tipo == "critico" else 1.0
+	var costas := obter_pose_costas_batalha(tempo, impacto, lado, tipo)
 	return {
 		"deslocamento": Vector2(intensidade * 1.8 * multiplicador, sin(tempo * 2.6) * 0.65 - intensidade * 1.2 * multiplicador),
-		"rotacao": balanco * 0.018 - intensidade * 0.095 * multiplicador,
-		"escala": Vector2(1.0 + respiracao * 0.006, 1.0 - respiracao * 0.008)
+		"rotacao": balanco * 0.018 - intensidade * 0.095 * multiplicador + float(costas.get("inclinacao_tronco", 0.0)),
+		"escala": Vector2(1.0 + respiracao * 0.006, 1.0 - respiracao * 0.008) * float(costas.get("compressao", 1.0))
 	}
 
 static func obter_escala_corporal_batalha(raca_id: String) -> Vector2:
@@ -2029,8 +2060,10 @@ func _desenhar_heroi(p: Vector2) -> void:
 	# Braços e pernas articulam a partir dos ombros e quadris, em vez de
 	# permanecerem como silhuetas rígidas durante golpes e esquivas.
 	var membros := obter_pose_membros_batalha(_tempo, _tempo_arma_normal, _tempo_suprema, _impacto if _lado_efeito == "heroi" else 0.0, _tipo_efeito if _lado_efeito == "heroi" else "neutro", _santoryu_ativo)
-	var raiz_braco_esquerdo := Vector2(-8, -7)
-	var raiz_braco_direito := Vector2(8, -7)
+	var pose_costas := obter_pose_costas_batalha(_tempo, _impacto, _lado_efeito, _tipo_efeito, _tempo_arma_normal, _tempo_suprema)
+	var deslocamento_ombros: Vector2 = pose_costas.get("ombros", Vector2.ZERO)
+	var raiz_braco_esquerdo := Vector2(-8, -7) + Vector2(deslocamento_ombros.x, 0.0)
+	var raiz_braco_direito := Vector2(8, -7) + Vector2(deslocamento_ombros.y, 0.0)
 	var angulo_braco_esquerdo := float(membros.get("braco_esquerdo", -0.12))
 	var angulo_braco_direito := float(membros.get("braco_direito", 0.12))
 	var geometria_braco_esquerdo := obter_geometria_membro_articulado(raiz_braco_esquerdo, angulo_braco_esquerdo, 17.0)
