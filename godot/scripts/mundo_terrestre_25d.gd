@@ -1,0 +1,41 @@
+extends Node3D
+## Cena vertical de migração: terreno com colisão real e ator CharacterBody3D.
+## Ainda não substitui o mundo de produção nem ativa RPCs 3D.
+
+const CENA_JOGADOR: PackedScene = preload("res://scenes/jogador_exploracao_25d.tscn")
+
+@onready var terreno: Node3D = $GerenciadorRegioesTerreno25D
+@onready var camera: Camera3D = $Camera3D
+
+var jogador: CharacterBody3D
+
+
+func _ready() -> void:
+	# Carrega primeiro o piso ao redor do ponto de entrada 3D.
+	terreno.call("atualizar_regioes_3d", Vector3.ZERO)
+	var altura: float = float(terreno.call("obter_altura_mundo_3d", Vector3.ZERO))
+	jogador = CENA_JOGADOR.instantiate() as CharacterBody3D
+	if jogador == null:
+		push_error("A cena de exploração não contém CharacterBody3D.")
+		return
+	jogador.name = "Jogador3D"
+	add_child(jogador)
+	jogador.position = Vector3(0.0, altura + 0.18, 0.0)
+	camera.current = true
+	_atualizar_camera(1.0)
+
+
+func _process(delta: float) -> void:
+	if not is_instance_valid(jogador):
+		return
+	terreno.call("atualizar_regioes_3d", jogador.global_position)
+	_atualizar_camera(delta)
+
+
+func _atualizar_camera(delta: float) -> void:
+	if not is_instance_valid(jogador):
+		return
+	var alvo := jogador.global_position + Vector3(0.0, 0.8, 0.0)
+	var posicao_desejada := jogador.global_position + Vector3(0.0, 16.0, 20.0)
+	camera.global_position = camera.global_position.lerp(posicao_desejada, clampf(delta * 5.0, 0.0, 1.0))
+	camera.look_at(alvo, Vector3.UP)
