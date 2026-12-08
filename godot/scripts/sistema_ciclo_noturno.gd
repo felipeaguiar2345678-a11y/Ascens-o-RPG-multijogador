@@ -141,12 +141,16 @@ const EVENTOS_CELESTES := [
 static func evento_celeste_por_dia(dia_mundo: int, semente_mundo: int = 20261122) -> Dictionary:
 	if dia_mundo < 1:
 		return _evento_celeste_vazio()
-	var rng := RandomNumberGenerator.new()
-	rng.seed = int(hash("%d:%d:eventos_celestes" % [semente_mundo, dia_mundo]))
+	# Uma única rolagem por início de noite; a probabilidade do fenômeno
+	# é independente do tempo de respawn de qualquer criatura ou chefe.
+	var ids := SISTEMA_ECOLOGIA_LUNAR.sortear_eventos_inicio_noite(semente_mundo, dia_mundo)
+	if ids.is_empty():
+		return _evento_celeste_vazio()
 	var sorteados: Array[Dictionary] = []
 	for definicao in EVENTOS_CELESTES:
-		if rng.randf() < float(definicao["chance"]):
+		if str(definicao.get("id", "")) == str(ids[0]):
 			sorteados.append(definicao)
+			break
 	if sorteados.is_empty():
 		return _evento_celeste_vazio()
 	return _combinar_eventos_celestes(sorteados)
