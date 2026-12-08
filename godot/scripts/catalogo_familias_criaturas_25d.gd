@@ -480,7 +480,7 @@ const PALAVRAS_CHAVE := {
 	"caranguejo": "crustaceo", "lagosta": "crustaceo", "crustaceo": "crustaceo",
 	"estrela-do-mar": "equinodermo", "ouriço-do-mar": "equinodermo", "equinodermo": "equinodermo",
 	"minhoca": "vermiforme", "verme_anular": "vermiforme", "sanguessuga": "vermiforme",
-	"mimetico": "mimetico", "bau_mimico": "mimetico", "imitador": "mimetico",
+	"mimetico": "mimetico", "mimico": "mimetico", "bau_mimico": "mimetico", "imitador": "mimetico",
 	"armadura_viva": "armadura_viva", "armadura animada": "armadura_viva",
 	"umbral": "umbral", "sombra_viva": "umbral", "sombrio": "umbral",
 	"oni": "oni", "ogro_ancestral": "oni",
@@ -490,7 +490,7 @@ const PALAVRAS_CHAVE := {
 	"colmeia": "colmeia", "rainha_da_colonia": "colmeia",
 	"reptil": "reptiliano", "lagarto": "reptiliano", "crocodilo": "reptiliano",
 	"mamifero": "mamiferoide", "urso": "mamiferoide", "felino": "mamiferoide",
-	"sanguineo": "sanguineo", "sangue_vivo": "sanguineo",
+	"sanguineo": "sanguineo", "sangue": "sanguineo", "sangue_vivo": "sanguineo",
 	"onirico": "onirico", "pesadelo": "onirico",
 	"metamorfico": "metamorfico", "casulo": "metamorfico", "larva": "metamorfico",
 	"aquatico": "aquatico", "nadador": "aquatico", "tubarao": "aquatico",
@@ -515,17 +515,32 @@ static func obter_perfil(familia_id: String) -> Dictionary:
 	return (FAMILIAS[familia_id] as Dictionary).duplicate(true)
 
 
+static func _normalizar_texto(valor: String) -> String:
+	var texto := valor.to_lower()
+	var pares := {
+		"á": "a", "à": "a", "â": "a", "ã": "a", "ä": "a",
+		"é": "e", "è": "e", "ê": "e", "ë": "e",
+		"í": "i", "ì": "i", "î": "i", "ï": "i",
+		"ó": "o", "ò": "o", "ô": "o", "õ": "o", "ö": "o",
+		"ú": "u", "ù": "u", "û": "u", "ü": "u",
+		"ç": "c"
+	}
+	for origem in pares:
+		texto = texto.replace(str(origem), str(pares[origem]))
+	return texto
+
+
 static func resolver_familia(dados: Dictionary) -> String:
-	var declarada := str(dados.get("familiaVisualId", "")).strip_edges().to_lower()
+	var declarada := _normalizar_texto(str(dados.get("familiaVisualId", "")).strip_edges())
 	if FAMILIAS.has(declarada):
 		return declarada
-	var texto := " ".join([
+	var texto := _normalizar_texto(" ".join([
 		str(dados.get("especieId", "")),
 		str(dados.get("nome", "")),
 		str(dados.get("tipoCorpo", "")),
 		str(dados.get("anatomia", ""))
-	]).to_lower()
+	]))
 	for palavra in PALAVRAS_CHAVE:
-		if texto.contains(str(palavra)):
+		if texto.contains(_normalizar_texto(str(palavra))):
 			return str(PALAVRAS_CHAVE[palavra])
 	return "bestial"
