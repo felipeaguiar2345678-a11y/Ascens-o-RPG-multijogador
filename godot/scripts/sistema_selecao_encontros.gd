@@ -7,6 +7,8 @@ const RARIDADES_PESO := {
 	"transcendente": 3, "unico": 1
 }
 const LIMIAR_FUGA_FAUNA := 0.85
+const SISTEMA_POPULACAO = preload("res://scripts/sistema_populacao_criaturas.gd")
+const SISTEMA_LUNAR = preload("res://scripts/sistema_ecologia_lunar.gd")
 
 static func calcular_influencia_destruicao(marcas: Array, posicao: Vector2, agora_unix: int) -> float:
 	var maior_influencia := 0.0
@@ -53,7 +55,7 @@ static func calcular_direcao_fuga_cicatriz(marcas: Array, posicao: Vector2, agor
 			direcao = vetor.normalized() if distancia > 0.01 else Vector2.RIGHT
 	return direcao if maior_influencia >= 0.15 else Vector2.ZERO
 
-static func selecionar(catalogo: Array, ecossistema_id: String, bioma: String, perigo: int, permitir_chefe: bool, semente: int, periodo: String = "dia", posicao_encontro: Vector2 = Vector2(-1.0, -1.0), marcas_destruicao: Array = [], agora_unix: int = -1, habitat_desejado: String = "") -> Dictionary:
+static func selecionar(catalogo: Array, ecossistema_id: String, bioma: String, perigo: int, permitir_chefe: bool, semente: int, periodo: String = "dia", posicao_encontro: Vector2 = Vector2(-1.0, -1.0), marcas_destruicao: Array = [], agora_unix: int = -1, habitat_desejado: String = "", contexto_celeste: Dictionary = {}) -> Dictionary:
 	if ecossistema_id.strip_edges().is_empty() or bioma.strip_edges().is_empty():
 		return {}
 	if perigo < 0 or perigo > 100 or catalogo.is_empty():
@@ -68,6 +70,8 @@ static func selecionar(catalogo: Array, ecossistema_id: String, bioma: String, p
 		if not (criatura is Dictionary):
 			continue
 		if not preload("res://scripts/sistema_ciclo_noturno.gd").criatura_disponivel(criatura, periodo):
+			continue
+		if not SISTEMA_LUNAR.criatura_disponivel_no_evento(criatura, periodo, contexto_celeste):
 			continue
 		if str(criatura.get("ecossistemaId", "")) != ecossistema_id:
 			continue
@@ -86,6 +90,8 @@ static func selecionar(catalogo: Array, ecossistema_id: String, bioma: String, p
 			continue
 		var raridade := str(criatura.get("raridade", "comum")).to_lower()
 		var peso := int(RARIDADES_PESO.get(raridade, 0))
+		var fator_populacional := SISTEMA_POPULACAO.fator_frequencia_encontro(criatura, criatura.get("estadoPopulacional", {}) if criatura.get("estadoPopulacional", {}) is Dictionary else {})
+		peso = maxi(1, roundi(float(peso) * fator_populacional)) if peso > 0 else 0
 		if peso <= 0:
 			continue
 		if not chefe and influencia > 0.0:
