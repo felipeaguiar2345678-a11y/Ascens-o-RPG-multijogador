@@ -225,7 +225,7 @@ static func listar_criaturas_lunares(ecossistema_id: String, bioma: String, cont
     "periodoAtividade":"noturna","exclusivaNoturna":true,"vidaMaxima":int(d[6]),"vida":int(d[6]),
     "ataque":int(d[7]),"defesa":int(d[8]),"agilidade":int(d[9]),"poderMagico":int(d[10]),
     "anatomia":{"partesCorporais":partes_visuais,"rig":str(d[2])},
-    "tabelaDrops":tabela_drops,"habilidades":d[12].duplicate(true),"recompensaLunarExclusiva":str(d[13]),
+    "tabelaDrops":tabela_drops,"habilidades":d[12].duplicate(true),"ataquesLunares":obter_ataques_lunares(id_evento),"padraoCombateLunar":str(obter_mecanica_evento(id_evento).get("tipo","")),"recompensaLunarExclusiva":str(d[13]),
     "chanceAparicaoPercentual":float(perfil.multiplicador)*100.0
    }
    resultado.append(aplicar_mecanica_lunar(ficha_lunar))
