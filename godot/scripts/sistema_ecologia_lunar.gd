@@ -21,7 +21,7 @@ const CHANCES_POR_NOITE := {
  "aurora_arcana":3.0,
  "lua_negra":1.2,
  "lua_de_sangue":2.0,
- "eclipse":0.15,
+ "eclipse":0.30,
  "chuva_de_estrelas":2.5
 }
 
@@ -127,6 +127,12 @@ const ESPECIES := {
  ]
 }
 
+static func _combinar_habilidades_lunares(habilidades_base: Array, evento_id: String) -> Array:
+ var combinadas: Array = habilidades_base.duplicate(true)
+ for ataque in obter_ataques_lunares(evento_id):
+  if not combinadas.has(ataque): combinadas.append(ataque)
+ return combinadas
+
 static func criar_contexto_lunar(periodo: String, evento: Dictionary, dia_mundo: int) -> Dictionary:
  var ids: Array = evento.get("eventos", []) if evento.get("eventos", []) is Array else []
  if ids.is_empty() and str(evento.get("id","nenhum")) != "nenhum": ids = str(evento.get("id","")).split("+", false)
@@ -225,7 +231,7 @@ static func listar_criaturas_lunares(ecossistema_id: String, bioma: String, cont
     "periodoAtividade":"noturna","exclusivaNoturna":true,"vidaMaxima":int(d[6]),"vida":int(d[6]),
     "ataque":int(d[7]),"defesa":int(d[8]),"agilidade":int(d[9]),"poderMagico":int(d[10]),
     "anatomia":{"partesCorporais":partes_visuais,"rig":str(d[2])},
-    "tabelaDrops":tabela_drops,"habilidades":d[12].duplicate(true),"ataquesLunares":obter_ataques_lunares(id_evento),"padraoCombateLunar":str(obter_mecanica_evento(id_evento).get("tipo","")),"recompensaLunarExclusiva":str(d[13]),
+    "tabelaDrops":tabela_drops,"habilidades":_combinar_habilidades_lunares(d[12], id_evento),"ataquesLunares":obter_ataques_lunares(id_evento),"padraoCombateLunar":str(obter_mecanica_evento(id_evento).get("tipo","")),"recompensaLunarExclusiva":str(d[13]),
     "chanceAparicaoPercentual":float(perfil.multiplicador)*100.0
    }
    resultado.append(aplicar_mecanica_lunar(ficha_lunar))
