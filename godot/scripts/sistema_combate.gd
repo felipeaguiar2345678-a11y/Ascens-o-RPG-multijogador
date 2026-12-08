@@ -1295,6 +1295,9 @@ static func _obter_ataque_especial_para_impacto(inimigo: Dictionary, historico: 
 		if carga_restante > 1:
 			pendente["turnosCargaRestantes"] = carga_restante - 1
 			pendente["preparando"] = true
+			# Persiste o avanço no próprio estado autoritativo. O chamador também
+			# recebe o dicionário atualizado, mas não depende de reatribuição externa.
+			inimigo["ataqueEspecialPreparando"] = pendente.duplicate(true)
 			historico.append("%s continua carregando %s (%d turno(s) de carga restante)." % [inimigo.get("nome", "A criatura"), pendente.get("nome", "o ataque especial"), carga_restante - 1])
 			return pendente
 		inimigo.erase("ataqueEspecialPreparando")
