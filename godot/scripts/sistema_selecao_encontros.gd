@@ -64,8 +64,11 @@ static func selecionar(catalogo: Array, ecossistema_id: String, bioma: String, p
 	var influencia := 0.0
 	if posicao_encontro.x >= 0.0 and posicao_encontro.y >= 0.0 and not marcas_destruicao.is_empty():
 		influencia = calcular_influencia_destruicao(marcas_destruicao, posicao_encontro, agora)
+	var contexto_lunar := contexto_celeste.duplicate(true)
+	contexto_lunar["ecossistemaId"] = ecossistema_id
+	contexto_lunar["bioma"] = bioma
 	var catalogo_encontros := catalogo.duplicate(true)
-	catalogo_encontros.append_array(SISTEMA_LUNAR.listar_criaturas_lunares(ecossistema_id, bioma, contexto_celeste))
+	catalogo_encontros.append_array(SISTEMA_LUNAR.listar_criaturas_lunares(ecossistema_id, bioma, contexto_lunar))
 	var candidatas: Array = []
 	var peso_total := 0
 	for criatura in catalogo_encontros:
@@ -73,7 +76,7 @@ static func selecionar(catalogo: Array, ecossistema_id: String, bioma: String, p
 			continue
 		if not preload("res://scripts/sistema_ciclo_noturno.gd").criatura_disponivel(criatura, periodo, contexto_celeste):
 			continue
-		if not SISTEMA_LUNAR.criatura_disponivel_no_evento(criatura, periodo, contexto_celeste):
+		if not SISTEMA_LUNAR.criatura_disponivel_no_evento(criatura, periodo, contexto_lunar):
 			continue
 		if str(criatura.get("ecossistemaId", "")) != ecossistema_id:
 			continue
@@ -93,7 +96,7 @@ static func selecionar(catalogo: Array, ecossistema_id: String, bioma: String, p
 		var raridade := str(criatura.get("raridade", "comum")).to_lower()
 		var peso := int(RARIDADES_PESO.get(raridade, 0))
 		var fator_populacional := SISTEMA_POPULACAO.fator_frequencia_encontro(criatura, criatura.get("estadoPopulacional", {}) if criatura.get("estadoPopulacional", {}) is Dictionary else {})
-		var fator_lunar := SISTEMA_LUNAR.calcular_peso_aparicao(criatura, contexto_celeste, bioma)
+		var fator_lunar := SISTEMA_LUNAR.calcular_peso_aparicao(criatura, contexto_lunar, bioma)
 		peso = maxi(1, roundi(float(peso) * fator_populacional * fator_lunar)) if peso > 0 and fator_lunar > 0.0 else 0
 		if peso <= 0:
 			continue
