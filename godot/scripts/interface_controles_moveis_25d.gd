@@ -113,7 +113,7 @@ func conectar_controlador(novo_controlador: CharacterBody3D, camera_movimento: C
 func desconectar_controlador() -> void:
 	if is_instance_valid(controlador):
 		if controlador.has_method("desconectar_joystick_virtual"):
-			controlador.desconectar_joystick_virtual()
+			controlador.call("desconectar_joystick_virtual")
 		if controlador.has_method("definir_controle_ativo"):
 			controlador.call("definir_controle_ativo", false)
 	controlador = null
