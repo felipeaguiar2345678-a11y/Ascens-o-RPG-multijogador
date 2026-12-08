@@ -904,8 +904,9 @@ func atualizar_criatura_persistente_2d(id_criatura: String) -> bool:
 
 func _sincronizar_dados_visuais_criatura(origem: Node2D, proxy: Node2D) -> void:
 	# O 2.5D reutiliza a mesma identidade e anatomia da criatura autoritativa.
-	# A lista inclui dados que o desenho usa para mutações, voo, partes corporais,
-	# reações e movimento; não cria uma segunda entidade nem altera o servidor.
+	# A lista inclui estados de anatomia, telegráficos, ataques, reações, locomoção
+	# e rastros. O tempo de animação puramente local continua independente;
+	# nenhum dado copiado cria entidade ou altera a autoridade do servidor.
 	var propriedades_visuais := [
 		"nome_criatura", "eh_chefe", "eh_lider", "esta_morta", "mutacoes",
 		"comportamento", "identidade_visual", "aura_lider", "titulo_lider",
@@ -913,9 +914,18 @@ func _sincronizar_dados_visuais_criatura(origem: Node2D, proxy: Node2D) -> void:
 		"ecossistema_id", "estado_anatomico_partes", "_estado_voo_visual",
 		"_altitude_voo_visual", "_ataque_aereo_visual", "_perfil_voo_visual",
 		"_estilo_queda_visual", "_queda_impacto_cenario", "_queda_onda_impacto",
+		"_tempo_reacao_anatomica", "_duracao_reacao_anatomica", "_tipo_reacao_anatomica",
+		"_intensidade_reacao_anatomica", "_direcao_reacao_anatomica",
+		"_tempo_ataque_autonomo", "_duracao_ataque_autonomo", "_tipo_ataque_autonomo",
+		"_perfil_ataque_autonomo", "_parte_preparacao_ataque", "_evento_preparacao_ataque",
+		"_direcao_ataque_autonomo", "_eventos_ataque_autonomo",
+		"_tempo_impacto_especial", "_duracao_impacto_especial", "_parte_impacto_especial",
+		"_animacao_impacto_especial", "_direcao_impacto_especial", "_eventos_impacto_especial",
 		"_alvo_posicao_visual", "_tem_alvo_posicao_visual", "_velocidade_visual",
-		"_direcao_visual", "_impulso_arranque_visual", "_forca_frenagem_visual",
-		"_inclinacao_curva_visual", "_deslizamento_visual", "_impacto_solo_visual"
+		"_tempo_sem_alvo_visual", "_direcao_visual", "_impulso_arranque_visual",
+		"_forca_frenagem_visual", "_inclinacao_curva_visual", "_deslizamento_visual",
+		"_impacto_solo_visual", "_marcas_pisadas_visuais", "_distancia_passo_visual",
+		"_indice_pata_passo_visual"
 	]
 	var propriedades_origem := origem.get_property_list()
 	var propriedades_destino := proxy.get_property_list()
