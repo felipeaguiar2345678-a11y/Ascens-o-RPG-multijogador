@@ -28,6 +28,8 @@ func criar_grupo_para_criatura(criatura_id: String, agora_unix: int = -1, limite
 		return {"ok":false,"erro":"A espécie ainda não existe no catálogo global."}
 	var ecologia: Dictionary = criatura.get("ecologia", {})
 	var config = ecologia.get("populacao", null)
+	if config is Dictionary and not str(criatura.get("familiaVisualId", "")).is_empty():
+		config = SISTEMA_POPULACAO.configurar_por_familia(config, str(criatura.get("familiaVisualId", "")))
 	var territorio = ecologia.get("territorio", {})
 	if not (config is Dictionary) or not SISTEMA_POPULACAO.validar_configuracao(config):
 		return {"ok":false,"erro":"A espécie não declarou uma configuração populacional válida."}
