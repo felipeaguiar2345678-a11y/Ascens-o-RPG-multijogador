@@ -3,6 +3,7 @@ extends RefCounted
 ## materiais obtidos de partes corporais reais. A seleção é determinística por slot.
 const CATALOGO_FAMILIAS = preload("res://scripts/catalogo_familias_criaturas_25d.gd")
 const SISTEMA_DROPS = preload("res://scripts/sistema_drops.gd")
+const CHANCES_DROP_BASE := [0.42, 0.28, 0.16]
 
 const GRUPO_POR_FAMILIA := {
 	"bestial":"quadrupede", "mamiferoide":"quadrupede", "reptiliano":"reptiliano",
@@ -269,10 +270,29 @@ static func aplicar_perfil(criatura: Dictionary, contexto: Dictionary = {}) -> D
 	dados["grupoAnatomico"] = grupo
 	dados["chanceAparicaoPercentual"] = float(contexto.get("chanceAparicaoPercentual", dados.get("chanceAparicaoPercentual", 0.0)))
 	var anatomia: Dictionary = dados.get("anatomia", {}).duplicate(true) if dados.get("anatomia", {}) is Dictionary else {}
-	var partes: Array = anatomia.get("partesCorporais", []).duplicate(true) if anatomia.get("partesCorporais", []) is Array else []
+	var partes_originais: Array = anatomia.get("partesCorporais", []).duplicate(true) if anatomia.get("partesCorporais", []) is Array else []
+	var partes: Array = []
+	# Partes que sustentam os materiais da família vêm primeiro.
 	for parte in PARTES_POR_GRUPO.get(grupo, []):
-		if not partes.has(parte) and partes.size() < 24:
+		if not partes.has(parte):
 			partes.append(parte)
+	# Habilidades continuam anatomicamente válidas após a normalização.
+	var habilidades: Array = dados.get("habilidades", []) if dados.get("habilidades", []) is Array else []
+	for habilidade in habilidades:
+		if not (habilidade is Dictionary):
+			continue
+		var parte_ataque := str(habilidade.get("parteAtaque", ""))
+		if not parte_ataque.is_empty() and not partes.has(parte_ataque):
+			partes.append(parte_ataque)
+		var partes_necessarias: Array = habilidade.get("partesNecessarias", []) if habilidade.get("partesNecessarias", []) is Array else []
+		for parte_necessaria in partes_necessarias:
+			if not partes.has(str(parte_necessaria)):
+				partes.append(str(parte_necessaria))
+	for parte_original in partes_originais:
+		if not partes.has(str(parte_original)):
+			partes.append(str(parte_original))
+	if partes.size() > 24:
+		return {}
 	anatomia["partesCorporais"] = partes
 	anatomia["grupoAnatomico"] = grupo
 	dados["anatomia"] = anatomia
@@ -281,7 +301,15 @@ static func aplicar_perfil(criatura: Dictionary, contexto: Dictionary = {}) -> D
 	var raridade_material := str(raridade_por_rank.get(str(dados.get("rank","E")).to_upper(), "comum"))
 	var modelos_drop: Array = DROPS_POR_GRUPO.get(grupo, [])
 	while tabela.size() > 197:
-		tabela.pop_back()
+		var indice_remocao := -1
+		for indice in range(tabela.size() - 1, -1, -1):
+			var entrada_existente: Variant = tabela[indice]
+			if entrada_existente is Dictionary and str(entrada_existente.get("categoria", "material")).to_lower() == "material":
+				indice_remocao = indice
+				break
+		if indice_remocao < 0:
+			return {}
+		tabela.remove_at(indice_remocao)
 	for indice_drop in range(modelos_drop.size()):
 		var modelo_drop: Array = modelos_drop[indice_drop]
 		var familia_material := str(modelo_drop[0])
@@ -295,7 +323,7 @@ static func aplicar_perfil(criatura: Dictionary, contexto: Dictionary = {}) -> D
 		}
 		var atributo_relevante := str(atributo_por_material.get(familia_material, "vida"))
 		var multiplicador_atributo := clampf(float(atributos.get(atributo_relevante, 1.0)), 0.65, 1.8)
-		var chance_base := float([0.42,0.28,0.16][indice_drop])
+		var chance_base := float(CHANCES_DROP_BASE[indice_drop])
 		var chance_anatomica := clampf(chance_base * (0.75 + multiplicador_atributo * 0.25), 0.01, 0.95)
 		var quantidade_maxima := clampi(1 + roundi(multiplicador_atributo * 2.0), 2, 5)
 		var item_id := "material_%s_%s" % [familia, sufixo]
