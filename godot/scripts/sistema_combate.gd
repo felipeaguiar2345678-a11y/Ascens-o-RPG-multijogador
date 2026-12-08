@@ -1290,7 +1290,7 @@ static func _obter_ataque_especial_para_impacto(inimigo: Dictionary, historico: 
 			var evento_quebra_id := "%s:quebra:%d" % [str(inimigo.get("individuoId", inimigo.get("id", "criatura"))), contador_quedas]
 			var porte_quebra := str(inimigo.get("porte", inimigo.get("porteVisual", "medio"))).to_lower()
 			var duracao_quebra := 2.9 if porte_quebra in ["colossal", "gigante", "enorme"] else (2.55 if porte_quebra in ["grande", "medio_grande"] else 2.2)
-			inimigo["eventoQuebraVisual"] = {"eventoId":evento_quebra_id,"estilo":"debatendo_chao","duracao":duracao_quebra,"direcao":-1.0 if absi(evento_quebra_id.hash()) % 2 == 0 else 1.0}
+			inimigo["eventoQuebraVisual"] = {"eventoId":evento_quebra_id,"estilo":"debatendo_chao","duracao":duracao_quebra,"direcao":-1.0 if absi(evento_quebra_id.hash()) % 2 == 0 else 1.0,"criadoEmUnixMs":int(Time.get_unix_time_from_system() * 1000.0)}
 			historico.append("%s foi derrubado! O ataque forte foi interrompido e a criatura se debate no chão!" % inimigo.get("nome", "A criatura"))
 			return {"preparando":false,"multiplicador":1.0,"interrompido":true,"id":str(pendente.get("id","")),"eventoQuebraVisual":inimigo["eventoQuebraVisual"]}
 		var carga_restante := maxi(1, int(pendente.get("turnosCargaRestantes", pendente.get("turnosCarga", 1))))

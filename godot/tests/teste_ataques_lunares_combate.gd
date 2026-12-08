@@ -207,6 +207,9 @@ func _validar_barra_de_quebra() -> void:
 	if not evento_gerado is Dictionary or evento_gerado.is_empty():
 		_falhar("A interrupção não gerou o evento visual autoritativo de ruptura.")
 		return
+	if int(evento_gerado.get("criadoEmUnixMs", 0)) <= 0:
+		_falhar("O evento de ruptura não registrou o instante autoritativo de criação.")
+		return
 	if str(evento_gerado.get("eventoId", "")).is_empty() or str(evento_gerado.get("estilo", "")) != "debatendo_chao" or float(evento_gerado.get("duracao", 0.0)) <= 0.0:
 		_falhar("O evento de ruptura precisa transportar ID único, estilo de queda e duração válida.")
 		return
@@ -229,6 +232,32 @@ func _validar_barra_de_quebra() -> void:
 		visual_quebra.free()
 		return
 	visual_quebra.free()
+	var agora_quebra_ms := int(Time.get_unix_time_from_system() * 1000.0)
+	var evento_recente := evento_gerado.duplicate(true)
+	evento_recente["eventoId"] = "teste_palco_quebra_atrasada"
+	evento_recente["criadoEmUnixMs"] = agora_quebra_ms - 1000
+	var visual_atrasado := VisualCriatura.new()
+	visual_atrasado.configurar_visual_combate(chefe, 1.0)
+	if not visual_atrasado.reagir_a_quebra(evento_recente):
+		_falhar("O cliente rejeitou uma ruptura recente recebida com atraso.")
+		visual_atrasado.free()
+		return
+	var tempo_restante_atrasado := float(visual_atrasado.get("_tempo_quebra_visual"))
+	if tempo_restante_atrasado >= float(evento_recente.get("duracao", 0.0)) or tempo_restante_atrasado <= 0.0:
+		_falhar("A ruptura atrasada não iniciou com apenas o tempo restante.")
+		visual_atrasado.free()
+		return
+	visual_atrasado.free()
+	var evento_expirado := evento_gerado.duplicate(true)
+	evento_expirado["eventoId"] = "teste_palco_quebra_expirada"
+	evento_expirado["criadoEmUnixMs"] = agora_quebra_ms - int(float(evento_expirado.get("duracao", 2.4)) * 1000.0) - 250
+	var visual_expirado := VisualCriatura.new()
+	visual_expirado.configurar_visual_combate(chefe, 1.0)
+	if visual_expirado.reagir_a_quebra(evento_expirado) or float(visual_expirado.get("_tempo_quebra_visual")) > 0.0:
+		_falhar("Uma reconexão reproduziu uma ruptura cujo tempo já expirou.")
+		visual_expirado.free()
+		return
+	visual_expirado.free()
 	var impossivel := COMBATE._iniciar_barra_quebra({"id":"suprema_inevitavel","naoInterrompivel":true}, chefe)
 	if int(impossivel.get("barraQuebraMaxima", -1)) != 0:
 		_falhar("Ataque marcado como não interrompível recebeu barra de ruptura.")

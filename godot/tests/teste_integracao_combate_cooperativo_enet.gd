@@ -185,7 +185,8 @@ func _executar() -> void:
 		"eventoId":"enet-ruptura-compartilhada-001",
 		"estilo":"debatendo_chao",
 		"duracao":2.7,
-		"direcao":-1.0
+		"direcao":-1.0,
+		"criadoEmUnixMs":int(Time.get_unix_time_from_system() * 1000.0)
 	}
 	criatura_quebra_enet["eventoQuebraVisual"] = evento_quebra_enet.duplicate(true)
 	combate_quebra_enet["criatura"] = criatura_quebra_enet

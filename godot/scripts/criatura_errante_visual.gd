@@ -242,11 +242,21 @@ func reagir_a_quebra(configuracao: Dictionary) -> bool:
 	var evento_id := str(configuracao.get("eventoId", "")).strip_edges()
 	if evento_id.is_empty() or _eventos_quebra_visual.has(evento_id) or esta_morta or not _modo_combate_visual:
 		return false
+	# Usa o instante de criação autoritativo, não a hora de recepção do snapshot.
+	# Isso impede que uma reconexão ressuscite quedas que já terminaram.
+	var criado_em_unix_ms := int(configuracao.get("criadoEmUnixMs", 0))
+	if criado_em_unix_ms <= 0:
+		return false
+	var duracao_total := clampf(float(configuracao.get("duracao", 2.4)), 1.6, 3.6)
+	var agora_unix_ms := int(Time.get_unix_time_from_system() * 1000.0)
+	var decorrido_s := maxf(0.0, float(agora_unix_ms - criado_em_unix_ms) / 1000.0)
 	_eventos_quebra_visual[evento_id] = true
 	if _eventos_quebra_visual.size() > 64:
 		_eventos_quebra_visual.erase(_eventos_quebra_visual.keys()[0])
-	_duracao_quebra_visual = clampf(float(configuracao.get("duracao", 2.4)), 1.6, 3.6)
-	_tempo_quebra_visual = _duracao_quebra_visual
+	if decorrido_s >= duracao_total:
+		return false
+	_duracao_quebra_visual = duracao_total
+	_tempo_quebra_visual = duracao_total - decorrido_s
 	_direcao_quebra_visual = -1.0 if float(configuracao.get("direcao", 1.0)) < 0.0 else 1.0
 	_estilo_queda_visual = "debatendo_chao"
 	_altitude_voo_visual = 0.0
