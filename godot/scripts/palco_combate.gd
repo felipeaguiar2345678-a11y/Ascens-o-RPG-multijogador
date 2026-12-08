@@ -1857,17 +1857,49 @@ func _cor_equipamento_batalha(item_id: String) -> Color:
 static func obter_ponto_boca_santoryu(posicao_heroi: Vector2, escala_corpo: float) -> Vector2:
 	return posicao_heroi + Vector2(7.0, -22.0) * escala_corpo
 
+## O ciclo visual tem quatro etapas; a duração muda conforme o peso e a velocidade da arma.
+## É somente apresentação: não controla janela de acerto, turnos ou dano.
+static func obter_duracao_golpe_visual(familia_arma: String) -> float:
+	match familia_arma:
+		"bisento", "machado", "kanabo": return 0.76
+		"bastao", "tridente", "lanca", "chicote": return 0.60
+		"arco", "cajado", "orbe": return 0.54
+		"garras", "adaga", "foices": return 0.36
+	return 0.48
+
+static func obter_fase_ataque_visual(tempo: float, familia_arma: String = "espada") -> Dictionary:
+	var duracao := obter_duracao_golpe_visual(familia_arma)
+	if tempo < 0.0 or tempo >= duracao:
+		return {"fase":"repouso", "progresso":1.0, "intensidade":0.0, "duracao":duracao}
+	var progresso := clampf(tempo / duracao, 0.0, 1.0)
+	var fase := "recuperacao"
+	var intensidade := 0.0
+	if progresso < 0.22:
+		fase = "antecipacao"
+		intensidade = sin((progresso / 0.22) * PI * 0.5)
+	elif progresso < 0.52:
+		fase = "execucao"
+		intensidade = 0.72 + 0.28 * sin(((progresso - 0.22) / 0.30) * PI * 0.5)
+	elif progresso < 0.68:
+		fase = "contato"
+		intensidade = 1.0
+	else:
+		fase = "recuperacao"
+		intensidade = 1.0 - ((progresso - 0.68) / 0.32) ** 1.35
+	return {"fase":fase, "progresso":progresso, "intensidade":clampf(intensidade, 0.0, 1.0), "duracao":duracao}
+
 static func obter_pose_membros_batalha(tempo: float, tempo_ataque: float, tempo_suprema: float, impacto: float, tipo: String, santoryu: bool = false, familia_arma: String = "espada") -> Dictionary:
 	var passada := sin(tempo * 2.4) * 0.055
 	var braco_esquerdo := -0.12 + sin(tempo * 2.1) * 0.035
 	var braco_direito := 0.12 - sin(tempo * 2.1) * 0.035
 	var perna_esquerda := passada
 	var perna_direita := -passada
-	# Os temporizadores avançam a partir de zero. A curva seno deve atingir
-	# o pico no meio da janela, não cair a zero exatamente no instante do golpe.
-	var progresso_ataque := clampf(tempo_ataque / 0.48, 0.0, 1.0)
+	# O golpe normal percorre antecipação, execução, contato e recuperação.
+	# A curva é normalizada pela família: armas pesadas assentam mais devagar,
+	# adagas/garras retornam mais depressa à guarda.
+	var fase_golpe := obter_fase_ataque_visual(tempo_ataque, familia_arma)
 	var progresso_suprema := clampf(tempo_suprema / 0.84, 0.0, 1.0)
-	var ataque := sin(progresso_ataque * PI)
+	var ataque := float(fase_golpe.get("intensidade", 0.0))
 	var suprema := sin(progresso_suprema * PI)
 	var amplitude_golpe := 1.0
 	var abertura_guarda := 1.0
@@ -1883,10 +1915,17 @@ static func obter_pose_membros_batalha(tempo: float, tempo_ataque: float, tempo_
 			amplitude_golpe = 0.84
 		"chicote":
 			amplitude_golpe = 1.12
-	if tempo_ataque >= 0.0 and tempo_ataque < 0.48:
+	if str(fase_golpe.get("fase", "repouso")) != "repouso":
+		var fase_nome := str(fase_golpe.get("fase", ""))
+		var antecipacao := 1.0 - clampf(float(fase_golpe.get("progresso", 0.0)) / 0.22, 0.0, 1.0) if fase_nome == "antecipacao" else 0.0
+		var recuperacao := 1.0 - ataque if fase_nome == "recuperacao" else 0.0
+		# A preparação puxa a arma para trás; a execução cruza o eixo do tronco;
+		# o contato segura a pose por um instante e a recuperação fecha a guarda.
 		braco_direito -= ataque * 1.08 * amplitude_golpe
-		braco_esquerdo += ataque * 0.28 * abertura_guarda
+		braco_direito += antecipacao * 0.42 * amplitude_golpe + recuperacao * 0.18
+		braco_esquerdo += ataque * 0.28 * abertura_guarda - antecipacao * 0.18
 		perna_esquerda -= ataque * (0.13 if familia_arma not in ["bisento", "machado", "kanabo"] else 0.22)
+		perna_direita += antecipacao * (0.08 if familia_arma in ["bisento", "machado", "kanabo"] else 0.035)
 		if santoryu:
 			# A Sandai acompanha o golpe com um corte de apoio da mão esquerda.
 			braco_esquerdo -= ataque * 0.82
