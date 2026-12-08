@@ -18,8 +18,8 @@ func _executar() -> void:
 	root.add_child(gerenciador)
 	await process_frame
 
-	if int(gerenciador.call("obter_quantidade_npcs")) != 4:
-		_falhar("A população migrada não contém os quatro NPCs/serviços definidos.")
+	if int(gerenciador.call("obter_quantidade_npcs")) != 10:
+		_falhar("A população migrada não contém os quatro personagens originais e seis representantes de serviços de Aurélia.")
 		return
 
 	var iren: Area3D = gerenciador.call("obter_npc", "iren_viajante")
@@ -62,6 +62,28 @@ func _executar() -> void:
 			return
 		if not bool(npc.get_meta("visual_provisorio", false)):
 			_falhar("Um visual provisório não está marcado corretamente.")
+			return
+
+	var servicos := [
+		"aurelia_ferraria",
+		"aurelia_clinica",
+		"aurelia_mercado_armaduras",
+		"aurelia_alquimia",
+		"aurelia_biblioteca",
+		"aurelia_estalagem"
+	]
+	for id in servicos:
+		var representante: Area3D = gerenciador.call("obter_npc", id)
+		if representante == null:
+			_falhar("Falta o representante 3D do serviço " + id + ".")
+			return
+		if str(representante.get("tipo_interacao")) != "estabelecimento" or str(representante.get("identificador_persistente")) != id:
+			_falhar("O representante não encaminha ao estabelecimento autoritativo: " + id)
+			return
+		var porta := ESTABELECIMENTOS.obter_posicao_porta_mundo_2d(id)
+		var esperado := Vector2((porta.x - 1190.0) / 20.0, (porta.y - 1400.0) / 20.0)
+		if Vector2(representante.position.x, representante.position.z).distance_to(esperado) > 0.0001:
+			_falhar("O representante não está alinhado à entrada cadastrada: " + id)
 			return
 
 	gerenciador.queue_free()
