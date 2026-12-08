@@ -808,12 +808,7 @@ func _atualizar_painel_inimigos(inimigos: Array) -> void:
 				barra_quebra.max_value = quebra_maxima
 				barra_quebra.value = clampi(int(ataque_pendente.get("barraQuebraAtual", quebra_maxima)), 0, quebra_maxima)
 				linha_quebra.add_child(barra_quebra)
-			else:
-				var inevitavel := Label.new()
-				inevitavel.text = "INEVITÁVEL"
-				inevitavel.add_theme_font_size_override("font_size", 9)
-				inevitavel.add_theme_color_override("font_color", Color("#d98b83"))
-				linha_quebra.add_child(inevitavel)
+
 		var efeitos_status: Array = inimigo.get("efeitosStatus", []) if inimigo.get("efeitosStatus", []) is Array else []
 		var efeitos_texto := formatar_efeitos_status(efeitos_status)
 		if not efeitos_texto.is_empty():
