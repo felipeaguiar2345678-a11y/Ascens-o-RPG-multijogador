@@ -881,10 +881,7 @@ func registrar_criatura_persistente_2d(id_criatura: String, origem: Node2D) -> b
 	var proxy := proxy_script.new() as Node2D
 	proxy.name = "ProxyCriatura25D"
 	raiz.add_child(proxy)
-	if origem.has_method("get"):
-		for propriedade in ["nome_criatura", "eh_chefe", "eh_lider", "esta_morta", "mutacoes", "comportamento", "identidade_visual", "aura_lider", "titulo_lider", "especie_id", "habitat", "bioma"]:
-			proxy.set(propriedade, origem.get(propriedade))
-	proxy.queue_redraw()
+	_sincronizar_dados_visuais_criatura(origem, proxy)
 	if not _ponte_atores_25d.registrar_ator("criatura:" + id, origem, visual, proxy, Callable(self, "_altura_terreno")):
 		visual.queue_free()
 		viewport_criatura.queue_free()
@@ -901,10 +898,37 @@ func atualizar_criatura_persistente_2d(id_criatura: String) -> bool:
 	var proxy := registro.get("proxy") as Node2D
 	if not is_instance_valid(origem) or not is_instance_valid(proxy):
 		return false
-	for propriedade in ["nome_criatura", "eh_chefe", "eh_lider", "esta_morta", "mutacoes", "comportamento", "identidade_visual", "aura_lider", "titulo_lider", "especie_id", "habitat", "bioma"]:
-		proxy.set(propriedade, origem.get(propriedade))
-	proxy.queue_redraw()
+	_sincronizar_dados_visuais_criatura(origem, proxy)
 	return true
+
+
+func _sincronizar_dados_visuais_criatura(origem: Node2D, proxy: Node2D) -> void:
+	# O 2.5D reutiliza a mesma identidade e anatomia da criatura autoritativa.
+	# A lista inclui dados que o desenho usa para mutações, voo, partes corporais,
+	# reações e movimento; não cria uma segunda entidade nem altera o servidor.
+	var propriedades_visuais := [
+		"nome_criatura", "eh_chefe", "eh_lider", "esta_morta", "mutacoes",
+		"comportamento", "identidade_visual", "aura_lider", "titulo_lider",
+		"especie_id", "habitat", "bioma", "tipo_corpo", "porte_visual",
+		"ecossistema_id", "estado_anatomico_partes", "_estado_voo_visual",
+		"_altitude_voo_visual", "_ataque_aereo_visual", "_perfil_voo_visual",
+		"_estilo_queda_visual", "_queda_impacto_cenario", "_queda_onda_impacto",
+		"_alvo_posicao_visual", "_tem_alvo_posicao_visual", "_velocidade_visual",
+		"_direcao_visual", "_impulso_arranque_visual", "_forca_frenagem_visual",
+		"_inclinacao_curva_visual", "_deslizamento_visual", "_impacto_solo_visual"
+	]
+	var propriedades_origem := origem.get_property_list()
+	var propriedades_destino := proxy.get_property_list()
+	var nomes_origem: Dictionary = {}
+	var nomes_destino: Dictionary = {}
+	for item in propriedades_origem:
+		nomes_origem[str(item.get("name", ""))] = true
+	for item in propriedades_destino:
+		nomes_destino[str(item.get("name", ""))] = true
+	for propriedade in propriedades_visuais:
+		if nomes_origem.has(propriedade) and nomes_destino.has(propriedade):
+			proxy.set(propriedade, origem.get(propriedade))
+	proxy.queue_redraw()
 
 
 func remover_criatura_persistente_2d(id_criatura: String) -> void:
