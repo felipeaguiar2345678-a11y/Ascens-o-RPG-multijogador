@@ -44,6 +44,10 @@ func _executar() -> void:
 	if velocidade_primeira.distance_to(Vector3(1.0, 0.5, 2.0)) > 0.0001:
 		_falhar("A velocidade vertical do primeiro snapshot foi perdida.")
 		return
+	var velocidade_segunda: Vector3 = segunda_amostra.get("velocidade", Vector3.ZERO)
+	if velocidade_segunda.distance_to(Vector3(2.0, 0.25, 1.0)) > 0.0001:
+		_falhar("A velocidade tridimensional do segundo snapshot foi perdida.")
+		return
 	if absf(float(primeira_amostra["rotacao"]) - 0.2) > 0.0001 or absf(float(segunda_amostra["rotacao"]) - 0.8) > 0.0001:
 		_falhar("A orientação dos snapshots não foi preservada.")
 		return
@@ -64,6 +68,12 @@ func _executar() -> void:
 		return
 	if bool(gerenciador.call("receber_snapshot", 44, {"coordVersion": 3, "worldX": NAN, "worldY": 0.0, "worldZ": 0.0})):
 		_falhar("Um snapshot com coordenada não finita foi aceito.")
+		return
+	var buffer_apos_invalidos: Dictionary = gerenciador.get("_atores")
+	var registro_apos_invalidos: Dictionary = buffer_apos_invalidos.get(42, {})
+	var amostras_apos_invalidos: Array = registro_apos_invalidos.get("amostras", [])
+	if amostras_apos_invalidos.size() != 2:
+		_falhar("Snapshots inválidos alteraram o buffer do jogador válido.")
 		return
 	await process_frame
 	await process_frame
