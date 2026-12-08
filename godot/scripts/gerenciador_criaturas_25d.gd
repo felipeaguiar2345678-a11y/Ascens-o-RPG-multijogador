@@ -42,11 +42,18 @@ func receber_posicoes_criaturas(atualizacoes: Array) -> void:
 		if id.is_empty() or not entidades.has(id):
 			continue
 		var dados: Dictionary = dados_por_id.get(id, {}).duplicate(true)
-		var posicao: Variant = atualizacao.get("posicao", null)
-		if posicao is Vector2:
-			dados["posicao"] = posicao
-		elif posicao is Dictionary:
-			dados["posicao"] = Vector2(float(posicao.get("x", 0.0)), float(posicao.get("y", 0.0)))
+		var posicao_3d: Variant = _ler_posicao_3d(atualizacao)
+		if posicao_3d is Vector3:
+			dados["posicao3D"] = posicao_3d
+			dados.erase("posicao")
+		else:
+			var posicao: Variant = atualizacao.get("posicao", null)
+			if posicao is Vector2:
+				dados["posicao"] = posicao
+				dados.erase("posicao3D")
+			elif posicao is Dictionary:
+				dados["posicao"] = Vector2(float(posicao.get("x", 0.0)), float(posicao.get("y", 0.0)))
+				dados.erase("posicao3D")
 		if atualizacao.has("comportamento"):
 			dados["comportamento"] = str(atualizacao["comportamento"])
 		_atualizar_entidade(id, dados, "especie")
@@ -93,19 +100,34 @@ func obter_entidade(id: String) -> Node3D:
 	return entidades.get(id) as Node3D
 
 
+func _ler_posicao_3d(dados: Dictionary) -> Variant:
+	var bruta: Variant = dados.get("posicao3D", dados.get("position3D", null))
+	if bruta is Vector3:
+		return bruta if is_finite(bruta.x) and is_finite(bruta.y) and is_finite(bruta.z) else null
+	if bruta is Dictionary:
+		var x := float(bruta.get("worldX", bruta.get("x", NAN)))
+		var y := float(bruta.get("worldY", bruta.get("y", NAN)))
+		var z := float(bruta.get("worldZ", bruta.get("z", NAN)))
+		if is_finite(x) and is_finite(y) and is_finite(z):
+			return Vector3(x, y, z)
+	return null
+
+
 func _atualizar_entidade(id: String, dados: Dictionary, origem: String) -> void:
+	var posicao_3d: Variant = _ler_posicao_3d(dados)
 	var posicao_bruta: Variant = dados.get("posicao", null)
 	var posicao_mundo := Vector2.ZERO
-	if posicao_bruta is Vector2:
+	if posicao_3d == null and posicao_bruta is Vector2:
 		posicao_mundo = posicao_bruta
-	elif posicao_bruta is Dictionary:
+	elif posicao_3d == null and posicao_bruta is Dictionary:
 		posicao_mundo = Vector2(float(posicao_bruta.get("x", -1.0)), float(posicao_bruta.get("y", -1.0)))
-	else:
+	elif posicao_3d == null:
 		return
-	if not is_finite(posicao_mundo.x) or not is_finite(posicao_mundo.y):
-		return
-	if posicao_mundo.x < 0.0 or posicao_mundo.y < 0.0 or posicao_mundo.x > 2400.0 or posicao_mundo.y > 2400.0:
-		return
+	if posicao_3d == null:
+		if not is_finite(posicao_mundo.x) or not is_finite(posicao_mundo.y):
+			return
+		if posicao_mundo.x < 0.0 or posicao_mundo.y < 0.0 or posicao_mundo.x > 2400.0 or posicao_mundo.y > 2400.0:
+			return
 	var entidade := entidades.get(id) as Area3D
 	if entidade == null:
 		entidade = Area3D.new()
@@ -131,9 +153,15 @@ func _atualizar_entidade(id: String, dados: Dictionary, origem: String) -> void:
 	var familia_id := CATALOGO_FAMILIAS.resolver_familia(dados)
 	entidade.set_meta("familia_visual_id", familia_id)
 	entidade.set_meta("perfil_visual_criatura", CATALOGO_FAMILIAS.obter_perfil(familia_id))
-	var local := PONTE_COORDENADAS.mundo_2d_para_local_3d(posicao_mundo, origem_mundo, pixels_por_unidade)
-	if is_instance_valid(terreno) and terreno.has_method("obter_altura_mundo_3d"):
-		local.y = float(terreno.call("obter_altura_mundo_3d", local)) + 0.08
+	var local: Vector3
+	if posicao_3d is Vector3:
+		# A posição espacial autoritativa já inclui a altura; não projetar nem
+		# consultar o terreno novamente, pois isso apagaria saltos e desníveis.
+		local = posicao_3d
+	else:
+		local = PONTE_COORDENADAS.mundo_2d_para_local_3d(posicao_mundo, origem_mundo, pixels_por_unidade)
+		if is_instance_valid(terreno) and terreno.has_method("obter_altura_mundo_3d"):
+			local.y = float(terreno.call("obter_altura_mundo_3d", local)) + 0.08
 	entidade.position = local
 	entidade.set_meta("origem_dados", origem)
 
