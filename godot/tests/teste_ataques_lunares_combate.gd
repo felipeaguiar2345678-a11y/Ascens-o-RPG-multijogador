@@ -249,6 +249,7 @@ func _validar_quebra_seletiva_por_poder() -> void:
 		_falhar("Ataque carregado comum recebeu indevidamente a barra de quebra.")
 		return
 	criatura["indicePadraoAtaque"] = 2
+	criatura["turnoAtaqueEspecial"] = 1
 	var ataque_forte: Dictionary = COMBATE._obter_ataque_especial_para_impacto(criatura, historico)
 	if not bool(ataque_forte.get("preparando", false)) or not bool(ataque_forte.get("permiteQuebra", false)):
 		_falhar("O ataque mais forte da criatura não recebeu a barra de quebra.")
