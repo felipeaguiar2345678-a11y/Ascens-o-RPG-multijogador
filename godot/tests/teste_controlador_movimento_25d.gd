@@ -132,7 +132,7 @@ func _executar() -> void:
 	if jogador.global_position.distance_to(posicao_antes_snapshot_remoto) > 0.001:
 		_falhar("O controlador local aplicou indevidamente a posição de outro jogador.")
 		return
-	var destino_autoritativo := Vector3(8.0, 0.35, -5.0)
+	var destino_autoritativo := Vector3(1.2, 0.35, -0.8)
 	var snapshot_autoritativo := CONTRATO_TESTE.criar_snapshot(destino_autoritativo, 0.7, Vector3.ZERO)
 	rede_teste.jogador_atualizou_posicao_3d.emit(rede_teste.multiplayer.get_unique_id(), snapshot_autoritativo)
 	if jogador.global_position.distance_to(posicao_antes_snapshot_remoto) > 0.001:
