@@ -57,6 +57,8 @@ var _ruido := FastNoiseLite.new()
 var _tempo_vento := 0.0
 var _vegetacao_vento: Array[Dictionary] = []
 var _recursos_por_regiao: Dictionary = {}
+var _perfil_jogador_recursos: Dictionary = {}
+var _tempo_atualizacao_recursos := 0.0
 
 
 func _ready() -> void:
@@ -74,6 +76,10 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_tempo_vento += delta
 	_atualizar_vento_regional()
+	_tempo_atualizacao_recursos += delta
+	if _tempo_atualizacao_recursos >= 1.0:
+		_tempo_atualizacao_recursos = 0.0
+		_atualizar_disponibilidade_recursos_carregados()
 
 
 func _atualizar_vento_regional() -> void:
@@ -263,6 +269,41 @@ func _criar_recursos_coletaveis_regiao(regiao: Node3D, chave: Vector2i) -> void:
 		})
 		raiz.add_child(area)
 		regiao.add_child(raiz)
+		_aplicar_disponibilidade_recurso(area)
+
+
+func atualizar_disponibilidade_recursos(perfil: Dictionary) -> void:
+	_perfil_jogador_recursos = perfil.duplicate(true)
+	_atualizar_disponibilidade_recursos_carregados()
+
+
+func _atualizar_disponibilidade_recursos_carregados() -> void:
+	for entidade in get_tree().get_nodes_in_group("entidades_interagiveis_3d"):
+		if not is_instance_valid(entidade) or not entidade is Area3D:
+			continue
+		if str(entidade.get("tipo_interacao")) == "recurso":
+			_aplicar_disponibilidade_recurso(entidade as Area3D)
+
+
+func _aplicar_disponibilidade_recurso(area: Area3D) -> void:
+	if not is_instance_valid(area):
+		return
+	var id := str(area.get("identificador_persistente"))
+	var registro := SISTEMA_COLETA_RECURSOS.obter_no(id)
+	if registro.is_empty():
+		area.set("interacao_habilitada", false)
+		var raiz_invalida := area.get_parent() as Node3D
+		if is_instance_valid(raiz_invalida):
+			raiz_invalida.visible = false
+		return
+	var historico: Dictionary = _perfil_jogador_recursos.get("coletaRecursos", {})
+	var ultima := int(historico.get(id, 0))
+	var respawn := int(registro.get("respawnSegundos", 0))
+	var disponivel := ultima <= 0 or int(Time.get_unix_time_from_system()) - ultima >= respawn
+	area.set("interacao_habilitada", disponivel)
+	var raiz := area.get_parent() as Node3D
+	if is_instance_valid(raiz):
+		raiz.visible = disponivel
 
 
 func _criar_cidade_aurelia_regiao(regiao: Node3D, chave: Vector2i) -> void:
