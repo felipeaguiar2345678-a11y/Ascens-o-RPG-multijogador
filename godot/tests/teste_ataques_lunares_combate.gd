@@ -101,6 +101,16 @@ func _validar_identidade_tatica_por_fenomeno() -> void:
   "eclipse":["anti_magia","anti_magia"],
   "chuva_de_estrelas":["impacto","anti_defesa"]
  }
+ var efeitos_esperados := {
+  "lua_cheia":"sangramento",
+  "superlua":"impacto_tectonico",
+  "lua_azul":"drenar_mana",
+  "aurora_arcana":"desorientacao",
+  "lua_negra":"drenar_mana",
+  "lua_de_sangue":"sangramento",
+  "eclipse":"vulnerabilidade_umbral",
+  "chuva_de_estrelas":"queimadura"
+ }
  for evento_id in perfis_esperados:
   var perfil: Dictionary = LUNAR.PERFIS_LUNARES[evento_id]
   var contexto := {"noturno":true,"periodo":"noite","eventosAtivos":[evento_id]}
@@ -111,6 +121,21 @@ func _validar_identidade_tatica_por_fenomeno() -> void:
    _falhar("Chefe lunar sem padrões táticos: "+evento_id)
    return
   var padrao: Dictionary = padroes[0]
+  if str(padrao.get("efeitoImpacto","")) != str(efeitos_esperados[evento_id]):
+   _falhar("Efeito de impacto incorreto para "+evento_id)
+   return
+  if padroes.size() > 1 and not str(padroes[1].get("efeitoImpacto","")).is_empty():
+   _falhar("Golpes comuns não podem carregar efeito exclusivo do chefe: "+evento_id)
+   return
+  var alvo_teste := {"vida":1000,"vidaMaxima":1000,"mana":100,"manaMaxima":100}
+  COMBATE._aplicar_efeito_lunar_no_jogador(alvo_teste,padrao,100,[])
+  if str(efeitos_esperados[evento_id]) in ["drenar_mana","desorientacao"]:
+   if int(alvo_teste.mana) >= 100:
+    _falhar("O efeito lunar não drenou mana: "+evento_id)
+    return
+  elif int(alvo_teste.vida) >= 1000:
+   _falhar("O efeito lunar não causou efeito de impacto: "+evento_id)
+   return
   if str(padrao.get("perfilTatico","")) != str(perfis_esperados[evento_id][0]):
    _falhar("Perfil tático incorreto para "+evento_id)
    return
