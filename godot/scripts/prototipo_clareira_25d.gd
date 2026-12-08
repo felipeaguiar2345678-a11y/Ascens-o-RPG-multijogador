@@ -832,9 +832,10 @@ func registrar_jogador_remoto_2d(id_jogador: String, ator: Node2D, perfil: Dicti
 
 
 func atualizar_perfil_jogador_remoto_2d(id_jogador: String, perfil: Dictionary) -> bool:
-	if not _jogadores_remotos_25d.has(id_jogador):
+	var id := id_jogador.strip_edges()
+	if id.is_empty() or not _jogadores_remotos_25d.has(id):
 		return false
-	var registro: Dictionary = _jogadores_remotos_25d[id_jogador]
+	var registro: Dictionary = _jogadores_remotos_25d[id]
 	var avatar := registro.get("avatar") as Node2D
 	if not is_instance_valid(avatar):
 		return false
@@ -843,11 +844,12 @@ func atualizar_perfil_jogador_remoto_2d(id_jogador: String, perfil: Dictionary) 
 
 
 func remover_jogador_remoto_2d(id_jogador: String) -> void:
-	if not _jogadores_remotos_25d.has(id_jogador):
+	var id := id_jogador.strip_edges()
+	if id.is_empty() or not _jogadores_remotos_25d.has(id):
 		return
-	_ponte_atores_25d.remover_ator("jogador_remoto:" + id_jogador)
-	var registro: Dictionary = _jogadores_remotos_25d[id_jogador]
-	_jogadores_remotos_25d.erase(id_jogador)
+	_ponte_atores_25d.remover_ator("jogador_remoto:" + id)
+	var registro: Dictionary = _jogadores_remotos_25d[id]
+	_jogadores_remotos_25d.erase(id)
 	for chave in ["visual", "viewport"]:
 		var no: Node = registro.get(chave) as Node
 		if is_instance_valid(no):
