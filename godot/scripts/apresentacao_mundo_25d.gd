@@ -38,6 +38,20 @@ func _ready() -> void:
 		_aplicar_estado_visual(false)
 
 
+func _process(_delta: float) -> void:
+	# A camada pode permanecer oculta até a ativação; descarte referências
+	# inválidas mesmo nesse período, antes de tentar registrar os atores.
+	for id_remoto in _jogadores_remotos_pendentes.keys():
+		var registro: Dictionary = _jogadores_remotos_pendentes[id_remoto]
+		var origem := registro.get("origem") as Node2D
+		if not is_instance_valid(origem):
+			_jogadores_remotos_pendentes.erase(id_remoto)
+	for id_criatura in _criaturas_persistentes_pendentes.keys():
+		var origem := _criaturas_persistentes_pendentes[id_criatura] as Node2D
+		if not is_instance_valid(origem):
+			_criaturas_persistentes_pendentes.erase(id_criatura)
+
+
 func _criar_piloto() -> bool:
 	if is_instance_valid(piloto):
 		return true
