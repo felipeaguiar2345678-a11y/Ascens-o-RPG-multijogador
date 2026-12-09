@@ -2771,6 +2771,13 @@ func _atualizar_interacao_estabelecimentos() -> void:
 			apresentacao_interior.call("atualizar_posicao_local", jogador.global_position)
 			if not aguardando_transicao_estabelecimento and bool(apresentacao_interior.call("esta_na_area_de_saida", jogador.global_position)):
 				_solicitar_saida_estabelecimento()
+		elif is_instance_valid(botao_entrada_estabelecimento):
+			# Recuperação visível quando a apresentação do interior falha e a
+			# tentativa automática de retorno ao mundo é recusada pelo servidor.
+			botao_entrada_estabelecimento.visible = true
+			botao_entrada_estabelecimento.disabled = aguardando_transicao_estabelecimento
+			botao_entrada_estabelecimento.text = "Retornando ao mundo..." if aguardando_transicao_estabelecimento else "Tentar sair"
+			return
 		if is_instance_valid(botao_entrada_estabelecimento):
 			botao_entrada_estabelecimento.visible = false
 		return
@@ -2792,7 +2799,13 @@ func _atualizar_interacao_estabelecimentos() -> void:
 
 
 func _solicitar_entrada_estabelecimento_proximo() -> void:
-	if estabelecimento_proximo_id.is_empty() or aguardando_transicao_estabelecimento:
+	if aguardando_transicao_estabelecimento:
+		return
+	if not estabelecimento_atual_id.is_empty():
+		if not is_instance_valid(apresentacao_interior):
+			_solicitar_saida_estabelecimento()
+		return
+	if estabelecimento_proximo_id.is_empty():
 		return
 	aguardando_transicao_estabelecimento = true
 	botao_entrada_estabelecimento.disabled = true
@@ -2813,11 +2826,14 @@ func _ao_resultado_transicao_estabelecimento(sucesso: bool, mensagem: String, id
 		return
 	aguardando_transicao_estabelecimento = false
 	if not sucesso:
-		jogador.set_physics_process(true)
+		var precisa_recuperar_interior := not estabelecimento_atual_id.is_empty() and not is_instance_valid(apresentacao_interior)
+		# Sem interior renderizado, não liberar movimento sobre uma tela sem
+		# mundo. Mantém um botão para repetir a saída validada pelo servidor.
+		jogador.set_physics_process(not precisa_recuperar_interior)
 		if is_instance_valid(botao_entrada_estabelecimento):
 			botao_entrada_estabelecimento.disabled = false
-			botao_entrada_estabelecimento.text = mensagem
-			botao_entrada_estabelecimento.visible = estabelecimento_atual_id.is_empty()
+			botao_entrada_estabelecimento.text = "Tentar sair" if precisa_recuperar_interior else mensagem
+			botao_entrada_estabelecimento.visible = precisa_recuperar_interior or estabelecimento_atual_id.is_empty()
 		push_warning("Transição de estabelecimento recusada: " + mensagem)
 		return
 	if estabelecimento_atual_id.is_empty():
