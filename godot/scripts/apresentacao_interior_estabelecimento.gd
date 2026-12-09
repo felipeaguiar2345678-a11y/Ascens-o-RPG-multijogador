@@ -75,7 +75,7 @@ func configurar(id: String, jogador: CharacterBody2D) -> bool:
 	camera_interior = Camera3D.new()
 	camera_interior.name = "CameraInterior"
 	camera_interior.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera_interior.size = 10.2
+	camera_interior.size = 11.2
 	camera_interior.position = Vector3(0.0, 11.5, 12.0)
 	camera_interior.current = true
 	viewport_interior.add_child(camera_interior)
