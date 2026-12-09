@@ -2,7 +2,9 @@ extends SceneTree
 ## Captura dedicada de Aurélia na escala real da câmera de cidade.
 ## Executada somente no CI; não altera cenas, estado persistente ou multiplayer.
 
-const POSICAO_CIDADE := Vector2(1260.0, 1010.0)
+const CIDADE_AURELIA = preload("res://scripts/cidade_aurelia_25d.gd")
+const COORDENADAS = preload("res://scripts/ponte_coordenadas_25d.gd")
+const POSICAO_CIDADE: Vector2 = CIDADE_AURELIA.CENTRO_MUNDO_2D
 const DIRETORIO := "artifacts"
 
 func _initialize() -> void:
@@ -46,7 +48,11 @@ func _capturar() -> void:
 		push_error("Câmera ou gerenciador regional ausente na captura de Aurélia.")
 		quit(1)
 		return
-	var cidade := gerenciador.get_node_or_null("Regiao_0_-1/Capital_Aurelia") as Node3D
+	var centro_local := COORDENADAS.mundo_2d_para_local_3d(POSICAO_CIDADE, gerenciador.get("origem_mundo_2d"), float(gerenciador.get("pixels_por_unidade")))
+	var tamanho_regiao := float(gerenciador.get("tamanho_regiao_3d"))
+	var chave_cidade := Vector2i(floori(centro_local.x / tamanho_regiao), floori(centro_local.z / tamanho_regiao))
+	var caminho_cidade := "Regiao_%d_%d/Capital_Aurelia" % [chave_cidade.x, chave_cidade.y]
+	var cidade := gerenciador.get_node_or_null(caminho_cidade) as Node3D
 	var estabelecimentos := cidade.get_node_or_null("Estabelecimentos") if cidade != null else null
 	if cidade == null or estabelecimentos == null or estabelecimentos.get_child_count() != 8:
 		push_error("A captura precisa conter Aurélia e seus oito estabelecimentos.")
