@@ -28,6 +28,7 @@ var _impulso_cabelo := Vector2.ZERO
 var _velocidade_cabelo := Vector2.ZERO
 var _alvo_cabelo := Vector2.ZERO
 const APRESENTACAO_ARMA = preload("res://scripts/apresentacao_arma.gd")
+const CATALOGO_CRIACAO = preload("res://scripts/catalogo_criacao_personagem.gd")
 var _apresentacao_arma: Node2D
 
 func definir_movimento(intensidade: float, direcao: Vector2 = Vector2.ZERO) -> void:
@@ -167,13 +168,16 @@ func configurar(perfil: Dictionary) -> void:
 	aparencia_id = str(perfil.get("aparenciaId", ""))
 	equipamentos = perfil.get("equipamentos", {}).duplicate(true)
 	durabilidades_equipamentos = perfil.get("durabilidadeEquipamentos", {}).duplicate(true)
-	var anatomia: Dictionary = perfil.get("anatomiaRacial", {})
+	var anatomia: Dictionary = perfil.get("anatomiaRacial", {}).duplicate(true)
+	# Perfis legados sem anatomia ainda recebem a estatura e o porte da raça.
+	# Quando o servidor envia anatomia individual, ela prevalece sem sobrescrita.
+	if anatomia.is_empty():
+		anatomia = CATALOGO_CRIACAO.ANATOMIA_RACAS.get(raca_id, CATALOGO_CRIACAO.ANATOMIA_RACAS["humano"]).duplicate(true)
 	var altura := float(anatomia.get("altura", 1.0))
 	var porte := str(anatomia.get("porte", "medio"))
 	var largura := 1.0
 	if raca_id == "gigante":
 		largura = 1.32
-		altura = 1.35
 	if porte in ["baixo_robusto", "robusto", "muito_forte"]:
 		largura = 1.28 if porte == "baixo_robusto" else 1.18
 	elif porte == "esguio":
