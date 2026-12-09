@@ -180,6 +180,7 @@ func _atualizar_entidade(id: String, dados: Dictionary, origem: String) -> void:
 	var familia_id := CATALOGO_FAMILIAS.resolver_familia(dados)
 	entidade.set_meta("familia_visual_id", familia_id)
 	entidade.set_meta("perfil_visual_criatura", CATALOGO_FAMILIAS.obter_perfil(familia_id))
+	_sincronizar_modelo_visual(entidade, dados, familia_id)
 	var local: Vector3
 	if posicao_3d is Vector3:
 		# A posição espacial autoritativa já inclui a altura; não projetar nem
@@ -244,6 +245,46 @@ func _criar_marcador_visual(entidade: Area3D, dados: Dictionary) -> void:
 	visual.material_override = material
 	visual.set_meta("visual_provisorio", true)
 	entidade.add_child(visual)
+
+
+## Atualiza o modelo quando o snapshot autoritativo troca a forma/estágio da criatura.
+## O caminho só pode apontar para recursos locais dentro da biblioteca de criaturas.
+func _sincronizar_modelo_visual(entidade: Area3D, dados: Dictionary, familia_id: String) -> void:
+	var caminho := str(dados.get("modelo3D", dados.get("modeloVisual3D", ""))).strip_edges()
+	if caminho.is_empty() or not caminho.begins_with("res://assets/criaturas/"):
+		return
+	if caminho.get_extension().to_lower() not in ["glb", "gltf", "tscn"] or not ResourceLoader.exists(caminho):
+		return
+	if str(entidade.get_meta("modelo_3d_carregado", "")) == caminho:
+		return
+	var recurso: Resource = load(caminho)
+	if not recurso is PackedScene:
+		return
+	var instancia := (recurso as PackedScene).instantiate()
+	if not instancia is Node3D:
+		instancia.queue_free()
+		return
+	var visual_antigo := entidade.get_node_or_null("VisualProvisorio3D")
+	if visual_antigo != null:
+		visual_antigo.queue_free()
+	var modelo_antigo := entidade.get_node_or_null("ModeloEspecie3D")
+	if modelo_antigo != null:
+		modelo_antigo.queue_free()
+	var porte := str(dados.get("porte", "")).to_lower()
+	var escala := float(CATALOGO_FAMILIAS.obter_perfil(familia_id).get("escala", 1.0))
+	match porte:
+		"pequeno", "minimo": escala *= 0.72
+		"medio": escala *= 1.0
+		"grande": escala *= 1.35
+		"enorme": escala *= 1.8
+		"gigante": escala *= 2.5
+		"colossal": escala *= 3.5
+	instancia.name = "ModeloEspecie3D"
+	instancia.scale = Vector3.ONE * clampf(escala, 0.25, 8.0)
+	instancia.set_meta("modelo_especie_3d", caminho)
+	entidade.add_child(instancia)
+	entidade.set_meta("modelo_3d_carregado", caminho)
+	entidade.remove_meta("visual_provisorio")
 
 
 func _remover_ausentes(origem: String, presentes: Dictionary) -> void:
