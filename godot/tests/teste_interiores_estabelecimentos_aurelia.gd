@@ -69,6 +69,15 @@ func _executar() -> void:
 				_falhar("Interior %s sem marcador %s" % [id, marcador])
 				interior.queue_free()
 				return
+		var player_som := interior.get_node_or_null("PaisagemSonora/SomAmbiente_" + id) as AudioStreamPlayer3D
+		if not is_instance_valid(player_som) or not player_som.stream is AudioStreamWAV:
+			_falhar("Interior %s sem paisagem sonora procedural própria." % id)
+			interior.queue_free()
+			return
+		if (player_som.stream as AudioStreamWAV).loop_mode != AudioStreamWAV.LOOP_FORWARD or player_som.volume_db > -16.0:
+			_falhar("Áudio de %s precisa tocar em loop contínuo e volume ambiente controlado." % id)
+			interior.queue_free()
+			return
 		var area_saida := interior.get_node_or_null("AreaSaida") as Area3D
 		if not is_instance_valid(area_saida) or str(area_saida.get_meta("estabelecimento_id", "")) != id or str(area_saida.get_meta("tipo_interacao", "")) != "sair_estabelecimento":
 			_falhar("Interior %s sem porta/área de saída vinculada." % id)
@@ -96,7 +105,7 @@ func _executar() -> void:
 	if posicoes_portas.size() != 8 or is_finite(CATALOGO.obter_posicao_porta_mundo_2d("estabelecimento_inexistente").x):
 		_falhar("Mapa de portas/quadras não rejeita IDs inválidos ou está incompleto.")
 		return
-	print("OK: oito cenas próprias, portas 3D projetadas no mapa 2D e saídas físicas validadas.")
+	print("OK: oito interiores próprios, portas 3D, saídas físicas e paisagens sonoras em loop validadas.")
 	quit(0)
 
 
