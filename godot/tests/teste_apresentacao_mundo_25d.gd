@@ -377,7 +377,12 @@ func _validar_modo_viewport_por_visibilidade(piloto: Node3D, visual: Node3D, vie
 	if not is_instance_valid(camera):
 		_falhar("A câmera 2.5D não está disponível para validar " + descricao + ".")
 		return false
-	var retangulo := piloto.get_viewport().get_visible_rect().grow(96.0)
+	# A política de produção usa histerese: um viewport já ativo permanece
+	# renderizando até o ator ultrapassar 144 px da borda; um inativo só reativa
+	# ao entrar na margem de 96 px. O teste precisa reproduzir o mesmo estado.
+	var atualmente_ativo := viewport.render_target_update_mode == SubViewport.UPDATE_ALWAYS
+	var margem := 144.0 if atualmente_ativo else 96.0
+	var retangulo := piloto.get_viewport().get_visible_rect().grow(margem)
 	var visivel := not camera.is_position_behind(visual.global_position)
 	if visivel:
 		visivel = retangulo.has_point(camera.unproject_position(visual.global_position))
