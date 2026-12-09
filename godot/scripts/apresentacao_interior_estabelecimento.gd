@@ -73,12 +73,14 @@ func configurar(id: String, jogador: CharacterBody2D) -> bool:
 
 	camera_interior = Camera3D.new()
 	camera_interior.name = "CameraInterior"
-	camera_interior.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera_interior.size = 10.2
-	camera_interior.position = Vector3(0.0, 11.5, 12.0)
+	# Perspectiva baixa: mantém o salão legível, mas deixa paredes, balcões,
+	# forja e NPCs com profundidade real em vez de uma vista quase superior.
+	camera_interior.projection = Camera3D.PROJECTION_PERSPECTIVE
+	camera_interior.fov = 48.0
+	camera_interior.position = Vector3(0.0, 7.5, 11.0)
 	camera_interior.current = true
 	viewport_interior.add_child(camera_interior)
-	camera_interior.look_at(Vector3(0.0, 0.0, 0.0), Vector3.UP)
+	camera_interior.look_at(Vector3(0.0, 1.0, -0.65), Vector3.UP)
 
 	camada_atores = Node2D.new()
 	camada_atores.name = "AtoresProjetados"
