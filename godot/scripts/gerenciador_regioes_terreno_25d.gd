@@ -682,7 +682,7 @@ func contexto_permite_vegetacao(contexto: Dictionary) -> bool:
 func cidade_permite_arvore_central(posicao_mundo: Vector2) -> bool:
 	# O raio visual é maior que o limite ecológico urbano: a copa de árvores
 	# periféricas não pode invadir a leitura das muralhas e fachadas na câmera elevada.
-	return posicao_mundo.distance_to(CIDADE_AURELIA.CENTRO_MUNDO_2D) > 390.0
+	return posicao_mundo.distance_to(CIDADE_AURELIA.CENTRO_MUNDO_2D) > 520.0
 
 
 func contexto_permite_cobertura_verde(contexto: Dictionary) -> bool:
