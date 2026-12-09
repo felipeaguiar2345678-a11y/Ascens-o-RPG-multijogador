@@ -93,6 +93,7 @@ var _origem_jogador_2d_25d: Node2D
 var _ator_jogador_2d_externo: Node2D
 var _jogadores_remotos_25d: Dictionary = {}
 var _criaturas_persistentes_25d: Dictionary = {}
+var _npcs_25d: Dictionary = {}
 var _acumulador_sync_criaturas_25d := 0.0
 const INTERVALO_SYNC_CRIATURAS_25D := 0.10
 var _gerenciador_regioes_25d: Node3D
@@ -848,6 +849,69 @@ func _criar_avatar_personagem_25d() -> void:
 		Callable(self, "_altura_terreno")
 	)
 
+
+
+## NPCs mantêm sua origem/interação 2D, mas recebem avatar renderizado em 3D.
+## A cópia visual vive num SubViewport; nenhuma lógica de diálogo é duplicada.
+func registrar_npc_2d(id_npc: String, origem: Node2D, avatar_origem: Node2D, titulo: String = "") -> bool:
+	var id := id_npc.strip_edges()
+	if id.is_empty() or not is_instance_valid(origem) or not is_instance_valid(avatar_origem) or not is_instance_valid(_ponte_atores_25d):
+		return false
+	remover_npc_2d(id)
+	var viewport_avatar := SubViewport.new()
+	viewport_avatar.name = "ViewportNPC25D_" + str(abs(id.hash()))
+	viewport_avatar.size = Vector2i(112, 112)
+	viewport_avatar.transparent_bg = true
+	viewport_avatar.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	viewport_avatar.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	add_child(viewport_avatar)
+	var raiz := Node2D.new()
+	raiz.position = Vector2(56.0, 78.0)
+	viewport_avatar.add_child(raiz)
+	var avatar_visual := avatar_origem.duplicate(true) as Node2D
+	if avatar_visual == null:
+		viewport_avatar.queue_free()
+		return false
+	avatar_visual.name = "AvatarNPC25D"
+	raiz.add_child(avatar_visual)
+	var visual := Node3D.new()
+	visual.name = "NPC25D_" + str(abs(id.hash()))
+	var sprite := Sprite3D.new()
+	sprite.texture = viewport_avatar.get_texture()
+	sprite.pixel_size = 0.10
+	sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	sprite.shaded = true
+	sprite.position = Vector3(0.0, 1.45, 0.0)
+	sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	visual.add_child(sprite)
+	if not titulo.strip_edges().is_empty():
+		var placa := Label3D.new()
+		placa.text = titulo
+		placa.font_size = 28
+		placa.pixel_size = 0.004
+		placa.position = Vector3(0.0, 2.05, 0.0)
+		placa.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		visual.add_child(placa)
+	add_child(visual)
+	if not _ponte_atores_25d.registrar_ator("npc:" + id, origem, visual, avatar_visual, Callable(self, "_altura_terreno")):
+		visual.queue_free()
+		viewport_avatar.queue_free()
+		return false
+	_npcs_25d[id] = {"visual": visual, "viewport": viewport_avatar}
+	return true
+
+
+func remover_npc_2d(id_npc: String) -> void:
+	var id := id_npc.strip_edges()
+	if not _npcs_25d.has(id):
+		return
+	_ponte_atores_25d.remover_ator("npc:" + id, false)
+	var registro: Dictionary = _npcs_25d[id]
+	_npcs_25d.erase(id)
+	for chave in ["visual", "viewport"]:
+		var no := registro.get(chave) as Node
+		if is_instance_valid(no):
+			no.queue_free()
 
 
 func registrar_jogador_remoto_2d(id_jogador: String, ator: Node2D, perfil: Dictionary = {}) -> bool:
