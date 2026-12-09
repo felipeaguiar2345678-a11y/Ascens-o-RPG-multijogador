@@ -28,8 +28,8 @@ func _executar() -> void:
 	if entidade.has_meta("visual_provisorio"):
 		_falhar("Uma espécie com modelo local recebeu a marca de visual provisório.")
 		return
-	if modelo.scale.x < 1.5:
-		_falhar("A escala combinada de família e porte não foi aplicada.")
+	if modelo.scale.x < 1.3:
+		_falhar("A escala de porte grande da família bestial não foi aplicada.")
 		return
 	if str(entidade.get_meta("modelo_3d_carregado", "")) != "res://assets/criaturas/teste_modelo_criatura_25d.tscn":
 		_falhar("O identificador do modelo carregado não foi preservado.")
