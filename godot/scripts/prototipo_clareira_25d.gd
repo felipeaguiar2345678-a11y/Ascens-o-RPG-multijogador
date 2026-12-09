@@ -1,6 +1,6 @@
 extends Node3D
-## Piloto visual isolado de uma pequena área da Clareira Inicial em 2.5D.
-## Não altera a simulação 2D, a geografia autoritativa nem o multiplayer.
+## Camada de mundo 2.5D usada pela cena principal para terreno, ambiente e atores.
+## A simulação 2D permanece autoritativa durante a migração visual, sem duplicar movimento ou rede.
 
 const TAMANHO_TERRENO := 120.0
 const PONTE_ATORES_25D = preload("res://scripts/ponte_atores_25d.gd")
@@ -1172,8 +1172,8 @@ func _atualizar_camera_25d(delta: float = 1.0 / 60.0) -> void:
 
 
 
-## Ativa a apresentação regional sem substituir a autoridade 2D.
-## O modo fica opt-in até a validação visual de cada bioma.
+## Ativa o terreno regional 2.5D usado pela cena principal.
+## O streaming segue a posição autoritativa do jogador e mantém a simulação/rede existente.
 func ativar_mapa_regional_25d(ativo: bool) -> bool:
 	if ativo:
 		if not is_instance_valid(_gerenciador_regioes_25d):
