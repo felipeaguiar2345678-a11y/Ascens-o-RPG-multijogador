@@ -142,11 +142,17 @@ static func obter_perfil_visual_npc(id: String) -> Dictionary:
 	if not perfis.has(id):
 		return {}
 	var perfil: Dictionary = perfis[id].duplicate(true)
-	perfil["equipamentos"] = {
-		"torso": "peitoral_couro",
-		"pernas": "calcas_couro",
-		"pes": "botas_caminhante"
+	var vestimentas := {
+		"aurelia_ferraria": {"torso": "peitoral_casca", "pernas": "calcas_couro", "pes": "botas_raiz", "maos": "luvas_couro", "cinto": "cinto_viajante"},
+		"aurelia_clinica": {"torso": "peitoral_malha", "pernas": "calcas_fibra", "pes": "botas_caminhante", "costas": "manto_folhas"},
+		"aurelia_mercado_armas": {"torso": "peitoral_placas", "pernas": "calcas_couro", "pes": "botas_placas", "maos": "manoplas_placas"},
+		"aurelia_mercado_armaduras": {"torso": "peitoral_casca", "pernas": "calcas_fibra", "pes": "botas_raiz", "maos": "luvas_cipo"},
+		"aurelia_alquimia": {"torso": "peitoral_malha", "pernas": "calcas_fibra", "pes": "botas_raiz", "costas": "manto_arcano"},
+		"aurelia_guilda": {"torso": "peitoral_placas", "pernas": "calcas_couro", "pes": "botas_placas", "maos": "manoplas_placas", "costas": "manto_folhas"},
+		"aurelia_biblioteca": {"torso": "peitoral_malha", "pernas": "calcas_fibra", "pes": "botas_caminhante", "costas": "manto_arcano"},
+		"aurelia_estalagem": {"torso": "peitoral_couro", "pernas": "calcas_fibra", "pes": "botas_raiz", "costas": "manto_folhas"}
 	}
+	perfil["equipamentos"] = vestimentas[id].duplicate(true)
 	return perfil
 
 
