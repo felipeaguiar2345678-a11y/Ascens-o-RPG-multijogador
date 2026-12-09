@@ -21,6 +21,7 @@ func _ready() -> void:
 	set_meta("interior_compartilhavel", true)
 	_criar_estrutura()
 	_criar_decoracao(str(dados.get("distrito", "")))
+	_criar_detalhes_arquitetonicos()
 	_criar_pontos_de_interacao()
 	_adicionar_paisagem_sonora()
 
@@ -191,3 +192,99 @@ func _adicionar_paisagem_sonora() -> void:
 	paisagem.set("estabelecimento_id", estabelecimento_id)
 	paisagem.position = Vector3(0.0, 1.1, -1.0)
 	add_child(paisagem)
+
+
+## Camadas arquitetônicas compartilhadas: piso trabalhado, vigas, rodapés e tapete
+## com paleta própria para que cada sala tenha leitura visual distinta.
+func _criar_detalhes_arquitetonicos() -> void:
+	var cor_madeira := Color("#684832")
+	var cor_rodape := Color("#49372b")
+	var cor_tapete := Color("#785044")
+	match estabelecimento_id:
+		"aurelia_ferraria":
+			cor_madeira = Color("#51443a")
+			cor_rodape = Color("#302b28")
+			cor_tapete = Color("#60402e")
+		"aurelia_clinica":
+			cor_madeira = Color("#9b8669")
+			cor_rodape = Color("#6f604d")
+			cor_tapete = Color("#8eaa91")
+		"aurelia_mercado_armas":
+			cor_madeira = Color("#795239")
+			cor_rodape = Color("#503727")
+			cor_tapete = Color("#754c39")
+		"aurelia_mercado_armaduras":
+			cor_madeira = Color("#756b5a")
+			cor_rodape = Color("#49443d")
+			cor_tapete = Color("#536875")
+		"aurelia_alquimia":
+			cor_madeira = Color("#71563e")
+			cor_rodape = Color("#4c3c31")
+			cor_tapete = Color("#596f59")
+		"aurelia_guilda":
+			cor_madeira = Color("#77563a")
+			cor_rodape = Color("#4d3828")
+			cor_tapete = Color("#765b38")
+		"aurelia_biblioteca":
+			cor_madeira = Color("#745b45")
+			cor_rodape = Color("#4b392e")
+			cor_tapete = Color("#66577b")
+		"aurelia_estalagem":
+			cor_madeira = Color("#91633f")
+			cor_rodape = Color("#5b3c2b")
+			cor_tapete = Color("#8a5035")
+	# Tábuas estreitas criam escala e quebram a aparência de piso monolítico.
+	for indice in range(17):
+		var tabua := MeshInstance3D.new()
+		tabua.name = "Tabua_Piso_%02d" % indice
+		var malha := BoxMesh.new()
+		malha.size = Vector3(11.55, 0.025, 0.105)
+		tabua.mesh = malha
+		tabua.position = Vector3(0.0, 0.012, -4.35 + float(indice) * 0.54)
+		var material := StandardMaterial3D.new()
+		var variacao := 0.94 + float(posmod(indice * 7, 5)) * 0.025
+		material.albedo_color = cor_madeira * variacao
+		material.roughness = 0.9
+		tabua.material_override = material
+		add_child(tabua)
+	# Rodapés e travessas superiores dão profundidade às paredes.
+	_adicionar_bloco("Rodape_Fundo", Vector3(0.0, 0.16, -4.82), Vector3(11.65, 0.22, 0.12), cor_rodape)
+	_adicionar_bloco("Rodape_Esquerdo", Vector3(-5.82, 0.16, 0.0), Vector3(0.12, 0.22, 9.65), cor_rodape)
+	_adicionar_bloco("Rodape_Direito", Vector3(5.82, 0.16, 0.0), Vector3(0.12, 0.22, 9.65), cor_rodape)
+	for indice in range(4):
+		_adicionar_bloco("Viga_Teto_%02d" % indice, Vector3(-4.5 + indice * 3.0, 2.88, 0.0), Vector3(0.16, 0.22, 9.55), cor_rodape)
+	# Tapete central de tecido, sem obstruir a passagem da porta.
+	var tapete := MeshInstance3D.new()
+	tapete.name = "Tapete_Identidade"
+	var malha_tapete := BoxMesh.new()
+	malha_tapete.size = Vector3(3.2, 0.035, 2.15)
+	tapete.mesh = malha_tapete
+	tapete.position = Vector3(0.0, 0.025, 0.85)
+	var material_tapete := StandardMaterial3D.new()
+	material_tapete.albedo_color = cor_tapete
+	material_tapete.roughness = 1.0
+	tapete.material_override = material_tapete
+	add_child(tapete)
+	# Luminária suspensa com emissivo e luz local suave.
+	var lampada := MeshInstance3D.new()
+	lampada.name = "Lanterna_Teto"
+	var malha_lampada := SphereMesh.new()
+	malha_lampada.radius = 0.16
+	malha_lampada.height = 0.32
+	lampada.mesh = malha_lampada
+	lampada.position = Vector3(0.0, 2.58, 0.0)
+	var material_lampada := StandardMaterial3D.new()
+	material_lampada.albedo_color = Color("#e9c88a")
+	material_lampada.emission_enabled = true
+	material_lampada.emission = Color("#ffcb78")
+	material_lampada.emission_energy_multiplier = 0.65
+	lampada.material_override = material_lampada
+	add_child(lampada)
+	var luz_ambiente := OmniLight3D.new()
+	luz_ambiente.name = "Luz_Lanterna_Teto"
+	luz_ambiente.position = Vector3(0.0, 2.45, 0.0)
+	luz_ambiente.light_color = Color("#f2d6a5")
+	luz_ambiente.light_energy = 0.38
+	luz_ambiente.omni_range = 8.0
+	luz_ambiente.shadow_enabled = false
+	add_child(luz_ambiente)
