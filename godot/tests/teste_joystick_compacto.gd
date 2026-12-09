@@ -12,7 +12,7 @@ func _executar() -> void:
 	root.add_child(joystick)
 	await process_frame
 
-	if not is_equal_approx(float(joystick.raio), 46.0):
+	if not is_equal_approx(float(joystick.get("raio")), 46.0):
 		_falhar("Joystick deve manter raio compacto de 46 px.")
 		return
 	var tamanho_esperado := Vector2(128.8, 128.8)
@@ -25,14 +25,14 @@ func _executar() -> void:
 		joystick.queue_free()
 		return
 
-	joystick._atualizar_direcao(joystick.size * 0.5 + Vector2(100.0, 0.0))
-	if joystick.direcao.distance_to(Vector2.RIGHT) > 0.01:
+	joystick.call("_atualizar_direcao", joystick.size * 0.5 + Vector2(100.0, 0.0))
+	if (joystick.get("direcao") as Vector2).distance_to(Vector2.RIGHT) > 0.01:
 		_falhar("Joystick compacto não limita corretamente a direção ao raio.")
 		joystick.queue_free()
 		return
 
-	joystick._finalizar_toque()
-	if joystick.direcao != Vector2.ZERO or joystick.pressionado:
+	joystick.call("_finalizar_toque")
+	if joystick.get("direcao") != Vector2.ZERO or bool(joystick.get("pressionado")):
 		_falhar("Joystick não zerou a direção ao terminar o toque.")
 		joystick.queue_free()
 		return
