@@ -213,6 +213,7 @@ func _criar_marcador_visual(entidade: Area3D, dados: Dictionary) -> void:
 					"colossal": escala_modelo = 3.5
 				instancia.scale = Vector3.ONE * escala_modelo
 				instancia.set_meta("modelo_especie_3d", caminho_modelo)
+				entidade.remove_meta("visual_provisorio")
 				entidade.add_child(instancia)
 				entidade.set_meta("modelo_3d_carregado", caminho_modelo)
 				return
