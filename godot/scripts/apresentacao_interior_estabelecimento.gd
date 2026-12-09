@@ -303,4 +303,8 @@ func _projetar_posicao(posicao: Vector2) -> Vector2:
 	var x := (posicao.x / TAMANHO_INTERIOR.x) * 12.0 - 6.0
 	var z := (posicao.y / TAMANHO_INTERIOR.y) * 10.0 - 5.0
 	var projetada := camera_interior.unproject_position(Vector3(x, 0.025, z))
-	return projetada * Vector2(0.5, 0.5)
+	# A câmera projeta em pixels do SubViewport (1280x720), enquanto a camada
+	# de atores ocupa o viewport principal. Converte para a resolução real da
+	# tela, sem reduzir arbitrariamente as posições à metade.
+	var escala_viewport := get_viewport().get_visible_rect().size / Vector2(TAMANHO_VIEWPORT)
+	return projetada * escala_viewport
