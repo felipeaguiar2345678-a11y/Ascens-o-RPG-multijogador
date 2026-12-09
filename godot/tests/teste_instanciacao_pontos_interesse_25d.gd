@@ -40,6 +40,11 @@ func _executar() -> void:
 		if interacao == null:
 			_falhar("Estrutura sem área de interação: " + id)
 			return
+		if id == "vale_ribeirinho_caverna":
+			for nome_tunel in ["TunelPiso", "TunelParedeEsquerda", "TunelParedeDireita", "TunelTeto"]:
+				if local.find_child(nome_tunel, true, false) == null:
+					_falhar("A caverna não contém o trecho caminhável " + nome_tunel)
+					return
 		var dados := interacao.call("obter_dados_interacao") as Dictionary
 		if str(dados.get("entityId", "")) != "poi_" + id or str(dados.get("entityType", "")) != "objeto":
 			_falhar("Contrato de interação inconsistente: " + id + " " + str(dados))
