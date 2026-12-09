@@ -154,6 +154,18 @@ func atualizar_regioes_3d(posicao_local_3d: Vector3) -> void:
 			_regioes_carregadas.erase(chave)
 
 
+## Informa se a célula horizontal da posição já pertence à janela 3x3 carregada.
+## A altura Y é ignorada: o streaming regional depende apenas de X/Z.
+func posicao_local_esta_em_regiao_carregada(posicao_local_3d: Vector3) -> bool:
+	if not is_finite(posicao_local_3d.x) or not is_finite(posicao_local_3d.z):
+		return false
+	var chave := Vector2i(
+		floori(posicao_local_3d.x / tamanho_regiao_3d),
+		floori(posicao_local_3d.z / tamanho_regiao_3d)
+	)
+	return _regioes_carregadas.has(chave)
+
+
 func obter_altura_mundo_3d(posicao_local_3d: Vector3) -> float:
 	if not is_finite(posicao_local_3d.x) or not is_finite(posicao_local_3d.z):
 		return 0.0
