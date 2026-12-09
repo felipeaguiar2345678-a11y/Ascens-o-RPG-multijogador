@@ -3,6 +3,18 @@ extends SceneTree
 const Alocador = preload("res://scripts/sistema_alocacao_territorios_ecologicos.gd")
 const Ambientes = preload("res://scripts/sistema_ambientes_mundo.gd")
 
+class RepositorioCriaturasTeste:
+	extends RefCounted
+	var especies: Array = []
+	func listar_todas_as_criaturas_catalogadas() -> Array:
+		return especies
+
+class RepositorioGruposTeste:
+	extends RefCounted
+	var grupos: Array = []
+	func listar_todos_grupos() -> Array:
+		return grupos
+
 func _initialize() -> void:
 	call_deferred("_executar")
 
@@ -39,7 +51,49 @@ func _executar() -> void:
 	if Alocador.validar_candidato(especie, centro_floresta, 181.0):
 		_falhar("Aceitou raio acima do limite de território gerado.")
 		return
-	print("OK: alocação respeita ecologia, geografia ativa, bordas do habitat e distância entre territórios.")
+
+	# Auditoria real do catálogo: espécie cadastrada sem grupo não pode ser
+	# contada como fauna presente, e a demanda territorial aparece por ecossistema.
+	var repositorio_criaturas := RepositorioCriaturasTeste.new()
+	var repositorio_grupos := RepositorioGruposTeste.new()
+	var especie_auditoria := especie.duplicate(true)
+	especie_auditoria["ecologia"] = {
+		"territorio":{
+			"grupoId":"fauna_teste_floresta",
+			"centro":{"x":centro_floresta.x,"y":centro_floresta.y},
+			"raio":72.0
+		},
+		"populacao":{
+			"quantidadeInicial":2,"minima":1,"maxima":4,
+			"nascimentosPorDia":0.1,"mortesPorDia":0.05
+		}
+	}
+	repositorio_criaturas.especies = [especie_auditoria]
+	var auditoria_sem_grupo := Alocador.auditar_cobertura(repositorio_criaturas, repositorio_grupos)
+	if int(auditoria_sem_grupo.get("especiesSemGrupoPersistido", -1)) != 1:
+		_falhar("A auditoria não contou a espécie sem grupo persistido.")
+		return
+	var resumo_floresta: Dictionary = auditoria_sem_grupo.get("resumoPorEcossistema", {}).get("floresta_arcana", {})
+	if int(resumo_floresta.get("territoriosNecessarios", -1)) != 0 or int(resumo_floresta.get("semGrupoPersistido", -1)) != 1:
+		_falhar("A demanda territorial ou a lacuna de grupos por ecossistema está incorreta.")
+		return
+	repositorio_grupos.grupos = [{
+		"grupoId":"fauna_teste_floresta",
+		"especieId":"fauna_teste_floresta",
+		"ecossistemaId":str(contexto.get("ecossistemaId", "")),
+		"bioma":str(contexto.get("bioma", "")),
+		"habitat":str(contexto.get("habitat", "")),
+		"territorio":especie_auditoria["ecologia"]["territorio"].duplicate(true),
+		"individuos":[{
+			"individuoId":"ind_1","vivo":true,
+			"posicaoMundo":{"x":centro_floresta.x,"y":centro_floresta.y}
+		}]
+	}]
+	var auditoria_com_grupo := Alocador.auditar_cobertura(repositorio_criaturas, repositorio_grupos)
+	if int(auditoria_com_grupo.get("especiesSemGrupoPersistido", -1)) != 0 or int(auditoria_com_grupo.get("individuosVivos", -1)) != 1:
+		_falhar("A auditoria não reconheceu o grupo persistido e seu indivíduo vivo.")
+		return
+	print("OK: alocação e auditoria contam grupos, indivíduos vivos e demanda territorial por ecossistema.")
 	quit(0)
 
 func _falhar(mensagem: String) -> void:
