@@ -829,6 +829,16 @@ func _criar_cidade_aurelia() -> void:
 	cidade.position = _mapear_posicao("imperio", Vector2(1260, 1010), 0.045)
 	cidade.scale = Vector3(1.34, 1.34, 1.34)
 	add_child(cidade)
+	var distrito_residencial := Node3D.new()
+	distrito_residencial.name = "Distrito_Residencial"
+	cidade.add_child(distrito_residencial)
+	var distrito_comercial := Node3D.new()
+	distrito_comercial.name = "Distrito_Comercial"
+	cidade.add_child(distrito_comercial)
+	var distrito_civico := Node3D.new()
+	distrito_civico.name = "Distrito_Civico"
+	cidade.add_child(distrito_civico)
+	_criar_bancas_comerciais_aurelia(distrito_comercial)
 	_criar_praca_portao_aurelia(cidade)
 
 	# Anel de muralhas com torres espaçadas, deixando as entradas legíveis.
@@ -917,14 +927,85 @@ func _criar_cidade_aurelia() -> void:
 		var arte_casa := ARTE_CASA_AURELIA_01 if posmod(indice, 2) == 0 else ARTE_CASA_AURELIA_02
 		var tamanho := 0.0125 + float(posmod(indice * 3, 3)) * 0.001
 		_criar_sprite_aurelia(
-			cidade,
+			distrito_residencial,
 			"Casa_Ilustrada_%02d" % indice,
 			arte_casa,
 			posicao + Vector3(0.0, 1.25, 0.0),
 			tamanho
 		)
+	# O núcleo cívico recebe uma marca arquitetônica própria, separada das moradias.
+	var marco_civico := MeshInstance3D.new()
+	marco_civico.name = "Marco_Civico_Aurelia"
+	var coluna_civica := CylinderMesh.new()
+	coluna_civica.top_radius = 0.12
+	coluna_civica.bottom_radius = 0.18
+	coluna_civica.height = 1.15
+	coluna_civica.radial_segments = 12
+	marco_civico.mesh = coluna_civica
+	marco_civico.position = Vector3(0.0, 0.58, -2.05)
+	marco_civico.material_override = _material_solido(Color("#c8b58e"), 0.62)
+	distrito_civico.add_child(marco_civico)
+	var emblema_civico := MeshInstance3D.new()
+	emblema_civico.name = "Emblema_Civico_Aurelia"
+	var esfera_civica := SphereMesh.new()
+	esfera_civica.radius = 0.22
+	esfera_civica.height = 0.44
+	emblema_civico.mesh = esfera_civica
+	emblema_civico.position = Vector3(0.0, 1.28, -2.05)
+	emblema_civico.material_override = _material_solido(Color("#d8b75d"), 0.3, Color("#bd8d32"), 0.28)
+	distrito_civico.add_child(emblema_civico)
+
 	# O nome principal já aparece no rótulo do Império; removemos o segundo texto
 	# para não atravessar visualmente o castelo.
+
+
+
+
+## Pequeno núcleo comercial: bancas físicas que poderão receber vendedores e inventário.
+## A geometria é leve e modular; não cria NPCs fictícios nem interações ainda.
+func _criar_bancas_comerciais_aurelia(distrito: Node3D) -> void:
+	for indice in range(2):
+		var banca := Node3D.new()
+		banca.name = "Banca_Mercado_%02d" % indice
+		banca.position = Vector3(-2.15 if indice == 0 else 2.15, 0.0, 0.05)
+		distrito.add_child(banca)
+
+		var balcao := MeshInstance3D.new()
+		balcao.name = "Balcao_Mercado"
+		var corpo_balcao := BoxMesh.new()
+		corpo_balcao.size = Vector3(1.22, 0.58, 0.58)
+		balcao.mesh = corpo_balcao
+		balcao.position.y = 0.43
+		balcao.material_override = _material_solido(Color("#79543a"), 0.88)
+		banca.add_child(balcao)
+
+		for lado in [-1.0, 1.0]:
+			var poste := MeshInstance3D.new()
+			var madeira := BoxMesh.new()
+			madeira.size = Vector3(0.075, 1.65, 0.075)
+			poste.mesh = madeira
+			poste.position = Vector3(lado * 0.54, 0.92, -0.22)
+			poste.material_override = _material_solido(Color("#63452f"), 0.9)
+			banca.add_child(poste)
+
+		var cobertura := MeshInstance3D.new()
+		cobertura.name = "Cobertura_Tecido"
+		var tecido := BoxMesh.new()
+		tecido.size = Vector3(1.52, 0.12, 0.92)
+		cobertura.mesh = tecido
+		cobertura.position = Vector3(0.0, 1.78, -0.12)
+		cobertura.material_override = _material_solido(Color("#9c5945") if indice == 0 else Color("#4e7772"), 0.92)
+		banca.add_child(cobertura)
+
+		for item in range(2):
+			var caixa := MeshInstance3D.new()
+			caixa.name = "Caixa_Mercadoria_%02d" % item
+			var volume := BoxMesh.new()
+			volume.size = Vector3(0.28, 0.22, 0.26)
+			caixa.mesh = volume
+			caixa.position = Vector3(-0.31 + float(item) * 0.62, 0.83, 0.0)
+			caixa.material_override = _material_solido(Color("#b58a4e"), 0.96)
+			banca.add_child(caixa)
 
 
 ## Praça externa da entrada principal: água, iluminação e detalhes de escala urbana.
