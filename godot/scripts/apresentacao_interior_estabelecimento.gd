@@ -76,9 +76,9 @@ func configurar(id: String, jogador: CharacterBody2D) -> bool:
 	camera_interior.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera_interior.size = 10.2
 	camera_interior.position = Vector3(0.0, 11.5, 12.0)
-	camera_interior.look_at(Vector3(0.0, 0.0, 0.0), Vector3.UP)
 	camera_interior.current = true
 	viewport_interior.add_child(camera_interior)
+	camera_interior.look_at(Vector3(0.0, 0.0, 0.0), Vector3.UP)
 
 	camada_atores = Node2D.new()
 	camada_atores.name = "AtoresProjetados"
@@ -132,7 +132,7 @@ static func obter_perfil_visual_npc(id: String) -> Dictionary:
 		},
 		"aurelia_biblioteca": {
 			"racaId": "elfo", "sexo": "feminino", "aparenciaId": "cabelo_longo_prateado",
-			"anatomiaRacial": {"altura": 1.08, "porte": "leve", "orelhas": "elficas"}
+			"anatomiaRacial": {"altura": 1.08, "porte": "leve", "orelhas": "elficas_pontudas"}
 		},
 		"aurelia_estalagem": {
 			"racaId": "silvestre", "sexo": "feminino", "aparenciaId": "rabo_cavalo",
