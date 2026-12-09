@@ -416,7 +416,7 @@ func _initialize() -> void:
 	var banco_presa_em_movimento: Dictionary = grupos._ler_banco()
 	var grupos_presa_em_movimento: Dictionary = banco_presa_em_movimento.get("grupos", {})
 	var presa_em_movimento: Dictionary = grupos_presa_em_movimento["grupo_fuga_devastacao_teste"].duplicate(true)
-	presa_em_movimento["territorio"]["centro"] = {"x":920.0,"y":900.0}
+	presa_em_movimento["territorio"]["centro"] = {"x":1520.0,"y":1750.0}
 	grupos_presa_em_movimento["grupo_fuga_devastacao_teste"] = presa_em_movimento
 	banco_presa_em_movimento["grupos"] = grupos_presa_em_movimento
 	if not grupos._gravar_banco(banco_presa_em_movimento):
@@ -427,7 +427,7 @@ func _initialize() -> void:
 	var predador_interceptando: Dictionary = grupos.obter_grupo("grupo_predador_rastreador_teste")
 	var perseguicao_interceptando: Dictionary = predador_interceptando.get("perseguicaoAtual", {})
 	var ponto_interceptacao: Dictionary = perseguicao_interceptando.get("pontoInterceptacao", {})
-	if str(perseguicao_interceptando.get("estado", "")) != "interceptando" or float(ponto_interceptacao.get("x", 0.0)) <= 920.0:
+	if str(perseguicao_interceptando.get("estado", "")) != "interceptando" or float(ponto_interceptacao.get("x", 0.0)) <= 1520.0:
 		_falhar("O predador não projetou um ponto de encontro à frente da presa em movimento."); return
 	var confronto_antecipado := reaberto.registrar_confronto_ecologico(
 		"grupo_predador_rastreador_teste", "grupo_fuga_devastacao_teste", "alvo_inexistente", 2250
