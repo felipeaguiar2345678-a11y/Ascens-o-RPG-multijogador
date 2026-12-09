@@ -135,6 +135,19 @@ func _executar() -> void:
 	if int(resumo_demanda.get("especiesSemTerritorio", 0)) != 1 or int(resumo_demanda.get("deficitTerritorial", -1)) != 0:
 		_falhar("A capacidade não distinguiu corretamente demanda pendente e espaço livre: " + str(capacidade_com_demanda))
 		return
+	var habitats_demanda: Array = resumo_demanda.get("habitats", [])
+	if habitats_demanda.is_empty():
+		_falhar("A auditoria não retornou o plano por habitat.")
+		return
+	var plano_habitat: Array = habitats_demanda[0].get("planoAlocacao", [])
+	if plano_habitat.size() != 1 or str(plano_habitat[0].get("especieId", "")) != "especie_auditoria_teste" or str(plano_habitat[0].get("status", "")) != "candidato_nao_aplicado":
+		_falhar("O plano territorial não preparou uma posição candidata sem aplicar a alteração: " + str(habitats_demanda))
+		return
+	var centro_plano: Dictionary = plano_habitat[0].get("centro", {})
+	var ponto_plano := Vector2(float(centro_plano.get("x", -1.0)), float(centro_plano.get("y", -1.0)))
+	if not Alocador.validar_candidato(especie_sem_territorio_capacidade, ponto_plano, float(plano_habitat[0].get("raio", 0.0))) or not especie_sem_territorio_capacidade.get("ecologia", {}).get("territorio", {}).is_empty():
+		_falhar("O candidato de expansão não é válido ou alterou indevidamente o catálogo.")
+		return
 	# O território válido do grupo no habitat natal já atende à necessidade física.
 	grupos.grupos = [{
 		"grupoId":"grupo_com_territorio_sem_registro_catalogo",
