@@ -7924,6 +7924,13 @@ func _carregar_grupos_selvagens() -> void:
 		# O resumo estruturado registra a demanda real por ecossistema no log do
 		# servidor, sem estimar espécies ou territórios a partir do catálogo visual.
 		print("AUDITORIA FAUNA POR ECOSSISTEMA: " + JSON.stringify(auditoria_fauna.get("resumoPorEcossistema", {})))
+		# A capacidade usa centros amostrados em grade e círculos completos sem
+		# sobreposição: é um limite conservador para orientar expansão do habitat.
+		var capacidade_territorial: Dictionary = SISTEMA_ALOCACAO_TERRITORIOS_ECOLOGICOS.auditar_capacidade_territorial(_repositorio_criaturas, _repositorio_grupos, 48.0)
+		if bool(capacidade_territorial.get("ok", false)):
+			print("CAPACIDADE TERRITORIAL POR ECOSSISTEMA: " + JSON.stringify(capacidade_territorial.get("porEcossistema", {})))
+		else:
+			push_warning("CAPACIDADE TERRITORIAL: auditoria não concluída: " + str(capacidade_territorial.get("erro", "erro sem detalhe")))
 	if bool(auditoria_fauna.get("ok", false)) and not bool(auditoria_fauna.get("completo", false)):
 		push_warning("AUDITORIA FAUNA: catálogo=%d; grupos com indivíduos=%d; vivos=%d; sem configuração=%s; sem território=%s; território inválido=%s; sem grupo=%s; sem indivíduos vivos=%s; territórios de grupo inválidos=%s; indivíduos fora do habitat=%s." % [
 			int(auditoria_fauna.get("especiesCatalogadas", 0)),
