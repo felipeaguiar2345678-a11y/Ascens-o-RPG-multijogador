@@ -242,6 +242,24 @@ func _executar() -> void:
 		_falhar("O movimento horizontal alterou indevidamente o eixo Z persistido.")
 		return
 
+	# A esquiva usa a direção atual e respeita recarga e bloqueio de controles.
+	jogador.definir_direcao_virtual(Vector2(0.0, -1.0))
+	jogador.velocity = Vector3.ZERO
+	if not jogador.solicitar_esquiva():
+		_falhar("O controlador recusou uma esquiva válida durante a exploração.")
+		return
+	if jogador.velocity.z >= -1.0 or jogador._tempo_esquiva <= 0.0:
+		_falhar("A esquiva não aplicou impulso físico na direção solicitada.")
+		return
+	if jogador.solicitar_esquiva():
+		_falhar("O controlador permitiu repetir a esquiva durante a recarga.")
+		return
+	jogador.definir_controle_ativo(false)
+	if jogador.solicitar_esquiva():
+		_falhar("O controlador permitiu esquiva com os controles bloqueados.")
+		return
+	jogador.definir_controle_ativo(true)
+
 	jogador.definir_controle_ativo(false)
 	var posicao_bloqueada := jogador.obter_posicao_mundo_2d()
 	for _i in range(4):
@@ -295,7 +313,7 @@ func _executar() -> void:
 	jogador.queue_free()
 	mundo.queue_free()
 	await process_frame
-	print("TESTE CONTROLADOR 25D: CharacterBody3D, joystick móvel, botão de interação, bloqueio de controle, transporte multiplayer opt-in, filtro de snapshots remotos, reconciliação gradual e imediata, tick de física, desconexão, queda, aterrissagem, bloqueio por parede, movimento, altura, snapshots 3D, orientação, velocidade e contrato aprovados.")
+	print("TESTE CONTROLADOR 25D: CharacterBody3D, joystick móvel, botão de interação, esquiva física com recarga, bloqueio de controle, transporte multiplayer opt-in, filtro de snapshots remotos, reconciliação gradual e imediata, tick de física, desconexão, queda, aterrissagem, bloqueio por parede, movimento, altura, snapshots 3D, orientação, velocidade e contrato aprovados.")
 	quit(0)
 
 
