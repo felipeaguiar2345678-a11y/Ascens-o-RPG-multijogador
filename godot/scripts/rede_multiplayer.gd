@@ -7920,6 +7920,10 @@ func _carregar_grupos_selvagens() -> void:
 	# A auditoria é deliberadamente após a tentativa de povoamento: distingue
 	# espécies apenas catalogadas das que já têm grupo e indivíduos vivos.
 	var auditoria_fauna := SISTEMA_ALOCACAO_TERRITORIOS_ECOLOGICOS.auditar_cobertura(_repositorio_criaturas, _repositorio_grupos, _grupos_mundo_cache.values())
+	if bool(auditoria_fauna.get("ok", false)):
+		# O resumo estruturado registra a demanda real por ecossistema no log do
+		# servidor, sem estimar espécies ou territórios a partir do catálogo visual.
+		print("AUDITORIA FAUNA POR ECOSSISTEMA: " + JSON.stringify(auditoria_fauna.get("resumoPorEcossistema", {})))
 	if bool(auditoria_fauna.get("ok", false)) and not bool(auditoria_fauna.get("completo", false)):
 		push_warning("AUDITORIA FAUNA: catálogo=%d; grupos com indivíduos=%d; vivos=%d; sem configuração=%s; sem território=%s; território inválido=%s; sem grupo=%s; sem indivíduos vivos=%s; territórios de grupo inválidos=%s; indivíduos fora do habitat=%s." % [
 			int(auditoria_fauna.get("especiesCatalogadas", 0)),
