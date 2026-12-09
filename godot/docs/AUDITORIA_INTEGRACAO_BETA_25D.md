@@ -46,10 +46,13 @@ Estados usados: **Presente** (há sistema/artefato), **Parcial** (há implementa
 
 ### Mundo e apresentação
 - `godot/scenes/mundo_principal.tscn` tem raiz `Node2D`, script `mundo_principal.gd` e instância `apresentacao_mundo_25d.tscn`.
-- `mundo_principal.gd` continua como simulação principal 2D.
-- `apresentacao_mundo_25d.gd` estende `CanvasLayer`, cria um `SubViewport` e começa oculta por padrão.
-- `prototipo_clareira_25d.gd` descreve explicitamente um piloto visual isolado, sem alterar a simulação 2D ou multiplayer.
+- `mundo_principal.gd` continua como simulação principal 2D e fonte de verdade de movimento/estado no momento.
+- A apresentação regional 2.5D **já está conectada ao fluxo exterior**: ao entrar no mundo sem um interior ativo, `mundo_principal.gd` chama `definir_apresentacao_25d_ativa(true, true)`. Portanto, não é correto classificá-la como um protótipo totalmente desconectado.
+- `apresentacao_mundo_25d.gd` estende `CanvasLayer`, cria um `SubViewport` e começa oculta; o mundo exterior solicita sua ativação e o componente instancia o piloto 3D sob demanda.
+- `prototipo_clareira_25d.gd` fornece o cenário regional 3D e os visuais, mas ainda funciona como camada de apresentação sobre a simulação 2D — não como raiz definitiva que unifica mundo, colisões, movimento, rede e persistência.
+- O avatar local existente é reaproveitado em um `SubViewport` e exibido no cenário como `Sprite3D` billboard. Isso preserva o perfil e a aparência já construídos, mas ainda não é um modelo 3D articulado/rigado.
 - `ponte_atores_25d.gd` projeta atores 2D autoritativos em visuais 3D e declara que não altera velocidade, colisão, posição de rede ou estado de origem. É uma ponte de migração, não a arquitetura final.
+- Os testes de apresentação, ator vivo, streaming e ponte já cobrem partes importantes desse contrato; ainda é necessário ampliar a validação de ciclo completo entre exterior/interior, salvamento/reconexão e ausência de divergência visual após correções autoritativas.
 
 ### Personagem
 - `catalogo_criacao_personagem.gd` mantém opções e validação por sexo, aparência, raça e classe.
@@ -75,8 +78,10 @@ Estados usados: **Presente** (há sistema/artefato), **Parcial** (há implementa
 
 ## Validação automatizada de referência
 
-Workflow `Validar projeto Godot`, run `48270323428`, commit `abf3449bcf8c4359e976c5f94a1a9e9046525fe4`:
-- **Concluído com sucesso**.
+Workflows `Validar projeto Godot`:
+- Run `48270323428` (commit `abf3449bcf8c4359e976c5f94a1a9e9046525fe4`): **concluído com sucesso**.
+- Run `48274548720` (commit `f61a46d2101f17975923cd0976455940502dd7f0`): **concluído com sucesso**, 21 etapas concluídas.
+- Run `48274652822` (commit `c0a03629d0835369fe5d73da3e7963d0d29611e3`): **concluído com sucesso**; artefato de interiores gerado novamente para o commit que contém a inspeção visual.
 - Importação do projeto, armas, scripts críticos e todos os testes automatizados passaram.
 - As oito cenas de interiores foram renderizadas para artefato de auditoria; isso comprova geração de capturas, não aprovação visual.
 - Lease, Wrangler dry-run, API de persistência global, imagem Docker nativa e imagem ARM64 passaram.
@@ -86,9 +91,9 @@ Workflow `Validar projeto Godot`, run `48270323428`, commit `abf3449bcf8c4359e97
 ## Próximos passos operacionais
 
 1. Inspecionar as oito capturas do artefato, registrando problemas visuais por interior.
-2. Mapear testes de integração para o estágio 1 e definir testes de regressão para movimento, colisão, rede, coordenadas, salvamento e transição de cena.
-3. Projetar a migração arquitetural em fatias pequenas, com fonte de verdade única para estado do jogador e mundo; evitar um segundo simulador local.
-4. Converter o perfil de criação para representação 2.5D reutilizável.
+2. Consolidar a matriz de integração do estágio 1: ativação exterior, entrada/saída de interiores, jogador local/remoto, criaturas, streaming regional, coordenadas, colisão, salvamento, reconexão e troca de região.
+3. Implementar a próxima fatia arquitetural no fluxo de transição exterior/interior, mantendo uma única fonte de verdade para estado, posição, rede e persistência; não criar um segundo simulador local.
+4. Só declarar a arquitetura 2.5D unificada quando o ciclo completo estiver integrado e coberto por testes de regressão; depois converter o perfil de criação para representação 2.5D mais rica, sem perder os dados existentes.
 5. Somente depois ampliar modelos finais de criaturas, combate e conteúdo.
 6. Atualizar este documento em cada etapa com commit, testes, evidências e bloqueios.
 
