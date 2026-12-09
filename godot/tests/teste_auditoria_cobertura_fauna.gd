@@ -35,12 +35,23 @@ func _executar() -> void:
 	grupos.grupos = [{
 		"grupoId":"grupo_auditoria_teste",
 		"especieId":"especie_auditoria_teste",
-		"individuos":[{"individuoId":"ind_1","vivo":true},{"individuoId":"ind_2","vivo":true},{"individuoId":"ind_3","vivo":true}]
+		"individuos":[
+			{"individuoId":"ind_1","vivo":true,"posicaoMundo":{"x":centro.x,"y":centro.y}},
+			{"individuoId":"ind_2","vivo":true,"posicaoMundo":{"x":centro.x + 8.0,"y":centro.y}},
+			{"individuoId":"ind_3","vivo":true,"posicaoMundo":{"x":centro.x - 8.0,"y":centro.y}}
+		]
 	}]
 	var completa := Alocador.auditar_cobertura(criaturas, grupos)
 	if not bool(completa.get("ok", false)) or not bool(completa.get("completo", false)):
 		_falhar("A auditoria não reconheceu espécie com território, grupo e indivíduos vivos.")
 		return
+	# Um grupo com território correto não pode esconder indivíduos que saíram do habitat.
+	grupos.grupos[0]["individuos"][1]["posicaoMundo"] = {"x":1200.0,"y":1200.0}
+	var posicao_invalida := Alocador.auditar_cobertura(criaturas, grupos)
+	if bool(posicao_invalida.get("completo", true)) or posicao_invalida.get("individuosForaHabitat", []).size() != 1:
+		_falhar("A auditoria deixou passar indivíduo vivo fora do habitat real.")
+		return
+	grupos.grupos[0]["individuos"][1]["posicaoMundo"] = {"x":centro.x + 8.0,"y":centro.y}
 	var especie_sem_grupo: Dictionary = especie.duplicate(true)
 	especie_sem_grupo["id"] = "especie_sem_grupo_teste"
 	especie_sem_grupo["ecologia"]["territorio"]["grupoId"] = "grupo_ausente_teste"
