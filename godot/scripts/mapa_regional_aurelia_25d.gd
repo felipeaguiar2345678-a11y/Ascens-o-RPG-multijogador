@@ -1039,7 +1039,6 @@ func _criar_estabelecimentos_aurelia(cidade: Node3D) -> void:
 				cor_telhado = Color("#62754d")
 			"aurelia_guilda":
 				largura = 2.75
-				profundidade = 2.45
 				altura = 2.35
 				cor_parede = Color("#a88b67")
 				cor_telhado = Color("#58453a")
@@ -1048,7 +1047,6 @@ func _criar_estabelecimentos_aurelia(cidade: Node3D) -> void:
 				cor_telhado = Color("#66547b")
 			"aurelia_estalagem":
 				largura = 2.65
-				profundidade = 2.4
 				altura = 2.2
 				cor_parede = Color("#c7a77e")
 				cor_telhado = Color("#8a573b")
