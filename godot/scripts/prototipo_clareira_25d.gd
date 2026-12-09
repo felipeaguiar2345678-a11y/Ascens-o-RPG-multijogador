@@ -10,7 +10,7 @@ const RAIO_ENTRADA_CAMERA_CIDADE_MUNDO_2D := 168.0
 const RAIO_SAIDA_CAMERA_CIDADE_MUNDO_2D := 190.0
 const TAMANHO_CAMERA_EXPLORACAO := 32.0
 const TAMANHO_CAMERA_CIDADE := 25.0
-const PIXELS_POR_UNIDADE_25D := 20.0
+const PIXELS_POR_UNIDADE_25D := 10.0
 const SUBDIVISOES := 120
 const RAIO_CLAREIRA := 5.4
 const PONTOS_RIACHO_UMIDADE := [
@@ -1248,6 +1248,9 @@ func ativar_mapa_regional_25d(ativo: bool) -> bool:
 			_gerenciador_regioes_25d = Node3D.new()
 			_gerenciador_regioes_25d.set_script(script_regioes)
 			_gerenciador_regioes_25d.name = "GerenciadorRegioesTerreno25D"
+			# 2.400 px do mapa autoritativo representam 240 unidades 3D.
+			_gerenciador_regioes_25d.set("origem_mundo_2d", ORIGEM_MUNDO_2D_25D)
+			_gerenciador_regioes_25d.set("pixels_por_unidade", PIXELS_POR_UNIDADE_25D)
 			add_child(_gerenciador_regioes_25d)
 		var terreno_antigo := get_node_or_null("Terreno") as MeshInstance3D
 		if is_instance_valid(terreno_antigo):
