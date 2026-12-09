@@ -7908,7 +7908,6 @@ func _carregar_grupos_selvagens() -> void:
 			var criado := _repositorio_grupos.criar_grupo_para_criatura(str(criatura.get("id", "")), -1, limite_restante)
 			if not bool(criado.get("ok", false)):
 				continue
-				continue
 			var grupo: Dictionary = criado.get("grupo", {})
 			var individuos_criados: Array = grupo.get("individuos", [])
 			var vivos_criados := 0
