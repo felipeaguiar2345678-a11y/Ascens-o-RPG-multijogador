@@ -8,8 +8,7 @@ const LOCAIS := [
 	{"id":"placa_clareira","posicao":Vector2(1322.0, 1558.0),"raio":48.0},
 	{"id":"abrigo_viajante","posicao":Vector2(1096.0, 1485.0),"raio":48.0,"pontoRenascimento":true},
 	{"id":"abrigo_vigia","posicao":Vector2(1278.0, 1464.0),"raio":48.0,"pontoRenascimento":true},
-	{"id":"abrigo_materiais","posicao":Vector2(1198.0, 1608.0),"raio":48.0,"pontoRenascimento":true},
-	{"id":"iren_viajante","posicao":Vector2(1370.0, 1510.0),"raio":58.0}
+	{"id":"abrigo_materiais","posicao":Vector2(1198.0, 1608.0),"raio":48.0,"pontoRenascimento":true}
 ]
 
 
