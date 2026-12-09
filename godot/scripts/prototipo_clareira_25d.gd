@@ -5,6 +5,11 @@ extends Node3D
 const TAMANHO_TERRENO := 120.0
 const PONTE_ATORES_25D = preload("res://scripts/ponte_atores_25d.gd")
 const ORIGEM_MUNDO_2D_25D := Vector2(1190.0, 1400.0)
+const CATALOGO_CIDADE_AURELIA = preload("res://scripts/sistema_estabelecimentos_aurelia.gd")
+const RAIO_ENTRADA_CAMERA_CIDADE_MUNDO_2D := 184.0
+const RAIO_SAIDA_CAMERA_CIDADE_MUNDO_2D := 206.0
+const TAMANHO_CAMERA_EXPLORACAO := 32.0
+const TAMANHO_CAMERA_CIDADE := 25.0
 const PIXELS_POR_UNIDADE_25D := 20.0
 const SUBDIVISOES := 120
 const RAIO_CLAREIRA := 5.4
@@ -77,6 +82,8 @@ var contexto_ciclo_visual: Dictionary = {
 var _ambiente_visual: Environment
 var _luz_principal_visual: DirectionalLight3D
 var _camera_25d: Camera3D
+var _peso_camera_cidade := 0.0
+var _camera_dentro_cidade := false
 var particulas_ambiente: CPUParticles3D
 var _avatar_personagem_25d: Node2D
 var _viewport_avatar_personagem_25d: SubViewport
@@ -283,7 +290,7 @@ func _process(delta: float) -> void:
 	# movimentação ocorre em outro subsistema (rede, knockback ou teleporte).
 	if is_instance_valid(_ator_jogador_2d_externo) and is_instance_valid(_ponte_atores_25d):
 		_ponte_atores_25d.sincronizar_ator("jogador_local", maxf(delta, 1.0 / 120.0))
-	_atualizar_camera_25d()
+	_atualizar_camera_25d(delta)
 	_atualizar_renderizacao_avatares_remotos()
 	# Estados de anatomia, ataques e locomoção são copiados em frequência
 	# controlada; a simulação continua no ator autoritativo e não é duplicada.
@@ -1137,13 +1144,29 @@ func sincronizar_posicao_jogador_2d(
 	_atualizar_camera_25d()
 
 
-func _atualizar_camera_25d() -> void:
+static func deve_usar_camera_cidade(posicao_mundo_2d: Vector2, ja_dentro: bool = false) -> bool:
+	if not is_finite(posicao_mundo_2d.x) or not is_finite(posicao_mundo_2d.y):
+		return false
+	var limite := RAIO_SAIDA_CAMERA_CIDADE_MUNDO_2D if ja_dentro else RAIO_ENTRADA_CAMERA_CIDADE_MUNDO_2D
+	return posicao_mundo_2d.distance_to(CATALOGO_CIDADE_AURELIA.CENTRO_CIDADE_MUNDO_2D) <= limite
+
+
+func _atualizar_camera_25d(delta: float = 1.0 / 60.0) -> void:
 	if not is_instance_valid(_camera_25d) or not is_instance_valid(_personagem_visual_25d):
 		return
-	# Atualiza a transformação global imediatamente após sincronizar o ator;
-	# o mesmo método é usado no _process para movimento, rede e teleporte.
+	# A passagem pelo portão altera o enquadramento gradualmente. A câmera
+	# continua acompanhando o personagem e não restringe sua movimentação.
+	var posicao_mundo_2d := obter_posicao_mundo_2d_do_avatar()
+	_camera_dentro_cidade = deve_usar_camera_cidade(posicao_mundo_2d, _camera_dentro_cidade)
+	var alvo_peso := 1.0 if _camera_dentro_cidade else 0.0
+	var suavizacao := 1.0 - exp(-maxf(delta, 1.0 / 120.0) / 0.58)
+	_peso_camera_cidade = lerpf(_peso_camera_cidade, alvo_peso, suavizacao)
 	var alvo_camera := _personagem_visual_25d.global_position
-	_camera_25d.global_position = alvo_camera + Vector3(0.0, 23.0, 24.0)
+	var deslocamento_exploracao := Vector3(0.0, 23.0, 24.0)
+	var deslocamento_cidade := Vector3(0.0, 18.0, 19.0)
+	var deslocamento := deslocamento_exploracao.lerp(deslocamento_cidade, _peso_camera_cidade)
+	_camera_25d.size = lerpf(TAMANHO_CAMERA_EXPLORACAO, TAMANHO_CAMERA_CIDADE, _peso_camera_cidade)
+	_camera_25d.global_position = alvo_camera + deslocamento
 	_camera_25d.look_at(alvo_camera + Vector3(0.0, 0.8, 0.0), Vector3.UP)
 
 
