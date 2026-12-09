@@ -170,6 +170,15 @@ func _executar() -> void:
 			return
 	var edificios_validados := 0
 	var codigo_apresentacao_interior := FileAccess.get_file_as_string("res://scripts/apresentacao_interior_estabelecimento.gd")
+	var codigo_transicao := FileAccess.get_file_as_string("res://scripts/mundo_principal.gd")
+	for elo in ["obter_posicao_porta_mundo_2d", "solicitar_entrar_estabelecimento", "resultado_transicao_estabelecimento", "_abrir_apresentacao_interior", "_ao_interacao_servico_interior"]:
+		if not codigo_transicao.contains(elo):
+			_falhar("A porta 3D perdeu integração com o fluxo autoritativo de entrada e serviços: " + elo)
+			return
+	var codigo_apresentacao_25d := FileAccess.get_file_as_string("res://scripts/apresentacao_mundo_25d.gd")
+	if not codigo_apresentacao_25d.contains("conectar_ator_jogador_2d") or not codigo_apresentacao_25d.contains("registrar_jogador_remoto_2d"):
+		_falhar("A apresentação 2.5D não está conectando os atores da simulação autoritativa.")
+		return
 	var codigo_interior_fisico := FileAccess.get_file_as_string("res://scripts/interior_estabelecimento_aurelia.gd")
 	for detalhe in ["Luz_Forja", "Braseiro_Forja", "Frascos_Curativos", "Frascos_Alquimicos", "Liquido_Caldeirao", "Luz_Lareira", "func _adicionar_luz_local", "func _adicionar_frascos"]:
 		if not codigo_interior_fisico.contains(detalhe):
