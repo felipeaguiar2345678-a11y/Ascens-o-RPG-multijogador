@@ -116,6 +116,22 @@ func _executar() -> void:
 			_falhar("A arquitetura ilustrada da capital está ausente: " + nome_sprite)
 			return
 
+	var praca_portao := capital.get_node_or_null("Praca_Externa_Portao") as Node3D
+	if praca_portao == null:
+		_falhar("A entrada monumental de Aurélia precisa ter uma praça externa integrada à capital.")
+		return
+	for nome_detalhe in ["Bacia_Fonte_Aurelia", "Agua_Fonte_Aurelia", "Coluna_Fonte_Aurelia", "Orbe_Fonte_Aurelia"]:
+		if praca_portao.get_node_or_null(nome_detalhe) == null:
+			_falhar("A praça externa da capital está incompleta: " + nome_detalhe)
+			return
+	var luminarias := 0
+	for detalhe in praca_portao.get_children():
+		if detalhe.name.begins_with("Luminaria_Praca_"):
+			luminarias += 1
+	if luminarias != 4:
+		_falhar("A praça externa precisa de quatro luminárias distribuídas ao redor da fonte.")
+		return
+
 	var cobertura_solo_count := 0
 	for filho in mapa.get_children():
 		if filho.name.begins_with("Cobertura_Solo_Floresta_"):
