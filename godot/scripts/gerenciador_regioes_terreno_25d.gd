@@ -61,6 +61,8 @@ var _vegetacao_vento: Array[Dictionary] = []
 var _recursos_por_regiao: Dictionary = {}
 var _perfil_jogador_recursos: Dictionary = {}
 var _tempo_atualizacao_recursos := 0.0
+var _pontos_interesse_candidatos: Array[Dictionary] = []
+var _pontos_interesse_validos := false
 
 
 func _ready() -> void:
@@ -72,6 +74,13 @@ func _ready() -> void:
 	_ruido.fractal_octaves = 3
 	_ruido.fractal_gain = 0.42
 	_indexar_recursos_persistentes()
+	var validacao_poi: Dictionary = VALIDADOR_POI.validar_todos()
+	_pontos_interesse_validos = bool(validacao_poi.get("ok", false))
+	if _pontos_interesse_validos:
+		for candidato in _pontos_interesse_candidatos:
+			_pontos_interesse_candidatos.append(candidato.duplicate(true))
+	else:
+		push_warning("O catálogo de pontos de interesse falhou na validação geométrica: " + str(validacao_poi.get("rejeitados", [])))
 	set_process(true)
 
 
@@ -340,8 +349,7 @@ func _criar_cidade_aurelia_regiao(regiao: Node3D, chave: Vector2i) -> void:
 ## A posição vem do catálogo validado em coordenadas 2D autoritativas; o
 ## construtor recebe a conversão X/Z e a altura determinística do mesmo terreno.
 func _criar_pontos_interesse_regiao(regiao: Node3D, chave: Vector2i) -> void:
-	var validacao: Dictionary = VALIDADOR_POI.validar_todos()
-	if not bool(validacao.get("ok", false)):
+	if not _pontos_interesse_validos:
 		push_warning("Pontos de interesse não instanciados: conjunto geométrico inválido.")
 		return
 	for candidato in VALIDADOR_POI.obter_candidatos():
