@@ -100,14 +100,56 @@ func configurar(id: String, jogador: CharacterBody2D) -> bool:
 
 
 
-func _criar_npc_estabelecimento() -> void:
-	var aparencia := {
-		"racaId": "humano",
-		"sexo": "masculino",
-		"aparenciaId": "masc_cabelo_curto",
-		"anatomiaRacial": {"altura": 1.0, "porte": "medio", "orelhas": "humanas"},
-		"equipamentos": {"torso": "peitoral_couro", "pernas": "calcas_couro", "pes": "botas_caminhante"}
+static func obter_perfil_visual_npc(id: String) -> Dictionary:
+	# Identidades visuais próprias: sexo, raça, cabelo e anatomia diferenciam
+	# os oito moradores sem alterar atributos ou progressão de personagens.
+	var perfis := {
+		"aurelia_ferraria": {
+			"racaId": "anao", "sexo": "masculino", "aparenciaId": "cabelo_curto",
+			"anatomiaRacial": {"altura": 0.88, "porte": "robusto", "orelhas": "humanas"}
+		},
+		"aurelia_clinica": {
+			"racaId": "humano", "sexo": "feminino", "aparenciaId": "cabelo_longo_prateado",
+			"anatomiaRacial": {"altura": 1.02, "porte": "esguio", "orelhas": "humanas"}
+		},
+		"aurelia_mercado_armas": {
+			"racaId": "humano", "sexo": "masculino", "aparenciaId": "cicatriz_cabelo_curto",
+			"anatomiaRacial": {"altura": 1.08, "porte": "muito_forte", "orelhas": "humanas"}
+		},
+		"aurelia_mercado_armaduras": {
+			"racaId": "anao", "sexo": "feminino", "aparenciaId": "trancas_ruivo",
+			"anatomiaRacial": {"altura": 0.9, "porte": "baixo_robusto", "orelhas": "humanas"}
+		},
+		"aurelia_alquimia": {
+			"racaId": "elfo", "sexo": "feminino", "aparenciaId": "cabelo_ondulado_ruivo",
+			"anatomiaRacial": {"altura": 1.12, "porte": "esguio", "orelhas": "elficas"}
+		},
+		"aurelia_guilda": {
+			"racaId": "orc", "sexo": "masculino", "aparenciaId": "cabelo_curto",
+			"anatomiaRacial": {"altura": 1.14, "porte": "muito_forte", "orelhas": "orc"}
+		},
+		"aurelia_biblioteca": {
+			"racaId": "elfo", "sexo": "feminino", "aparenciaId": "cabelo_longo_prateado",
+			"anatomiaRacial": {"altura": 1.08, "porte": "leve", "orelhas": "elficas"}
+		},
+		"aurelia_estalagem": {
+			"racaId": "silvestre", "sexo": "feminino", "aparenciaId": "rabo_cavalo",
+			"anatomiaRacial": {"altura": 0.98, "porte": "medio", "orelhas": "pontudas"}
+		}
 	}
+	if not perfis.has(id):
+		return {}
+	var perfil: Dictionary = perfis[id].duplicate(true)
+	perfil["equipamentos"] = {
+		"torso": "peitoral_couro",
+		"pernas": "calcas_couro",
+		"pes": "botas_caminhante"
+	}
+	return perfil
+
+
+func _criar_npc_estabelecimento() -> void:
+	var aparencia := obter_perfil_visual_npc(estabelecimento_id)
 	avatar_npc = AVATAR.new() as Node2D
 	avatar_npc.name = "NPC_" + estabelecimento_id
 	avatar_npc.configurar(aparencia)
