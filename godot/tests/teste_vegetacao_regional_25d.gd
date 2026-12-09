@@ -115,6 +115,26 @@ func _initialize() -> void:
 		_falhar("A amostragem ampliada da composição 2.5D não gerou a quantidade solicitada.")
 		gerenciador.free()
 		return
+	var perfil_floresta := gerenciador.obter_perfil_vegetacao_visual({
+		"ecossistemaId": "floresta_arcana", "terreno": "terrestre",
+		"habitat": "floresta", "densidadeVegetacaoVisual": 0.62
+	})
+	var perfil_clareira := gerenciador.obter_perfil_vegetacao_visual({
+		"ecossistemaId": "central", "terreno": "terrestre",
+		"habitat": "planicie", "densidadeVegetacaoVisual": 0.18
+	})
+	if int(perfil_floresta.get("arvores", 0)) < 16 or int(perfil_floresta.get("cobertura", 0)) < 23:
+		_falhar("A Floresta Arcana não recebeu orçamento visual de mata densa.")
+		gerenciador.free()
+		return
+	if int(perfil_floresta.get("arvores", 0)) <= int(perfil_clareira.get("arvores", 0)):
+		_falhar("A clareira e a floresta receberam a mesma densidade de árvores.")
+		gerenciador.free()
+		return
+	if int(gerenciador.obter_perfil_vegetacao_visual(montanha).get("cobertura", -1)) != 0:
+		_falhar("A composição de montanha recebeu cobertura verde genérica.")
+		gerenciador.free()
+		return
 	var a := gerenciador.gerar_pontos_candidatos(Vector2i(12, -4), 24)
 	var b := gerenciador.gerar_pontos_candidatos(Vector2i(12, -4), 24)
 	var c := gerenciador.gerar_pontos_candidatos(Vector2i(13, -4), 24)
