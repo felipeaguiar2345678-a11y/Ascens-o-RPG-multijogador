@@ -138,6 +138,7 @@ static func auditar_cobertura(repositorio_criaturas: Object, repositorio_grupos:
 			continue
 		var vivos_da_especie := 0
 		for grupo in grupos_da_especie:
+			var especie_no_habitat_atual := _especie_para_habitat_do_grupo(especie, grupo)
 			for individuo in grupo.get("individuos", []):
 				if not bool(individuo.get("vivo", true)):
 					continue
@@ -152,7 +153,7 @@ static func auditar_cobertura(repositorio_criaturas: Object, repositorio_grupos:
 					})
 					continue
 				var ponto_individuo := Vector2(float(posicao_dados.get("x", NAN)), float(posicao_dados.get("y", NAN)))
-				if not validar_ponto_habitat(especie, ponto_individuo):
+				if especie_no_habitat_atual.is_empty() or not validar_ponto_habitat(especie_no_habitat_atual, ponto_individuo):
 					individuos_fora_habitat.append({
 						"especieId":especie_id,
 						"grupoId":str(grupo.get("grupoId", "")),
@@ -182,6 +183,37 @@ static func auditar_cobertura(repositorio_criaturas: Object, repositorio_grupos:
 		"semIndividuosVivos":sem_individuos_vivos,
 		"individuosForaHabitat":individuos_fora_habitat
 	}
+
+
+## Reconhece apenas o habitat original ou uma rota migratória declarada pela espécie.
+## Isso evita falsos positivos em migrações ecológicas legítimas sem confiar em campos
+## de bioma/ecossistema arbitrários gravados no grupo.
+static func _especie_para_habitat_do_grupo(especie: Dictionary, grupo: Dictionary) -> Dictionary:
+	var ecossistema_grupo := str(grupo.get("ecossistemaId", ""))
+	var bioma_grupo := str(grupo.get("bioma", ""))
+	var habitat_grupo := str(grupo.get("habitat", ""))
+	var ecologia: Dictionary = especie.get("ecologia", {})
+	var habitats_alternativos: Array = ecologia.get("habitatsAlternativos", [])
+	var habitat_original_valido := (
+		ecossistema_grupo == str(especie.get("ecossistemaId", ""))
+		and bioma_grupo == str(especie.get("bioma", ""))
+		and (habitat_grupo == str(especie.get("habitat", "")) or habitats_alternativos.has(habitat_grupo))
+	)
+	var rota_declarada_valida := false
+	if not habitat_original_valido:
+		for rota in ecologia.get("rotasMigracao", []):
+			if not (rota is Dictionary):
+				continue
+			if str(rota.get("ecossistemaId", "")) == ecossistema_grupo and str(rota.get("bioma", "")) == bioma_grupo and str(rota.get("habitat", "")) == habitat_grupo:
+				rota_declarada_valida = true
+				break
+	if not habitat_original_valido and not rota_declarada_valida:
+		return {}
+	var especie_atualizada := especie.duplicate(true)
+	especie_atualizada["ecossistemaId"] = ecossistema_grupo
+	especie_atualizada["bioma"] = bioma_grupo
+	especie_atualizada["habitat"] = habitat_grupo
+	return especie_atualizada
 
 static func validar_candidato(especie: Dictionary, centro: Vector2, raio: float = RAIO_TERRITORIO) -> bool:
 	if not is_finite(centro.x) or not is_finite(centro.y) or not is_finite(raio) or raio < 20.0 or raio > 180.0:
