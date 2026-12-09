@@ -31,6 +31,21 @@ func _executar() -> void:
 		if float(candidato.get("raio", 0.0)) < float(raios_minimos.get(id, INF)):
 			_falhar("A reserva não cobre a pegada física da estrutura: " + id)
 			return
+	var posicao_ruinas_imperiais := Vector2.ZERO
+	for candidato in Validador.obter_candidatos():
+		if str(candidato.get("id", "")) == "campos_imperiais_ruinas":
+			posicao_ruinas_imperiais = candidato.get("posicao", Vector2.ZERO)
+	if posicao_ruinas_imperiais != Vector2(1480.0,1700.0):
+		_falhar("As ruínas imperiais precisam permanecer na posição seca validada, afastada do rio e da caverna.")
+		return
+	var antiga_reserva_rio := Validador.validar_candidato({
+		"id":"ruinas_imperiais_sobre_rio",
+		"posicao":Vector2(1370.0,1600.0),
+		"raio":80.0
+	})
+	if bool(antiga_reserva_rio.get("ok", true)):
+		_falhar("O validador aceitou novamente a pegada imperial que atravessa o rio.")
+		return
 	var antigo_ponto_caverna := {
 		"id":"caverna_antiga_sobre_rio",
 		"posicao":Vector2(1320.0,1350.0),
