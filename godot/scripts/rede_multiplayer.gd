@@ -7884,38 +7884,38 @@ func _carregar_grupos_selvagens() -> void:
 	for criatura in catalogo_completo:
 		if _grupos_mundo_cache.size() >= LIMITE_GRUPOS_MUNDO or total_individuos >= LIMITE_INDIVIDUOS_MUNDO:
 			break
-			var ecologia: Dictionary = criatura.get("ecologia", {})
-			var populacao: Dictionary = ecologia.get("populacao", {})
-			var territorio: Dictionary = ecologia.get("territorio", {})
-			if populacao.is_empty() or territorio.is_empty():
-				continue
-			var grupo_id := str(territorio.get("grupoId", str(criatura.get("id", "")) + "_" + str(criatura.get("bioma", ""))))
-			if _grupos_mundo_cache.has(grupo_id):
-				continue
-			var centro_territorio: Dictionary = territorio.get("centro", {})
-			var posicao_territorio := Vector2(float(centro_territorio.get("x", -1.0)), float(centro_territorio.get("y", -1.0)))
-			var contexto_territorio := SISTEMA_AMBIENTES_MUNDO.obter_contexto(posicao_territorio)
-			if not SISTEMA_AMBIENTES_MUNDO.contexto_corresponde_a_especie(contexto_territorio, criatura):
-				continue
-			var quantidade_inicial := int(populacao.get("quantidadeInicial", 0))
-			if quantidade_inicial <= 0 or quantidade_inicial > LIMITE_INDIVIDUOS_GRUPO_MUNDO:
-				continue
-			# O limite global precisa considerar o grupo inteiro antes da criação;
-			# testar apenas "total < limite" permitia ultrapassagem no último grupo.
-			if total_individuos + quantidade_inicial > LIMITE_INDIVIDUOS_MUNDO:
-				continue
-			var limite_restante := mini(LIMITE_INDIVIDUOS_GRUPO_MUNDO, LIMITE_INDIVIDUOS_MUNDO - total_individuos)
-			var criado := _repositorio_grupos.criar_grupo_para_criatura(str(criatura.get("id", "")), -1, limite_restante)
-			if not bool(criado.get("ok", false)):
-				continue
-			var grupo: Dictionary = criado.get("grupo", {})
-			var individuos_criados: Array = grupo.get("individuos", [])
-			var vivos_criados := 0
-			for individuo_criado in individuos_criados:
-				if bool(individuo_criado.get("vivo", true)):
-					vivos_criados += 1
-			_grupos_mundo_cache[grupo_id] = grupo
-			total_individuos += vivos_criados
+		var ecologia: Dictionary = criatura.get("ecologia", {})
+		var populacao: Dictionary = ecologia.get("populacao", {})
+		var territorio: Dictionary = ecologia.get("territorio", {})
+		if populacao.is_empty() or territorio.is_empty():
+			continue
+		var grupo_id := str(territorio.get("grupoId", str(criatura.get("id", "")) + "_" + str(criatura.get("bioma", ""))))
+		if _grupos_mundo_cache.has(grupo_id):
+			continue
+		var centro_territorio: Dictionary = territorio.get("centro", {})
+		var posicao_territorio := Vector2(float(centro_territorio.get("x", -1.0)), float(centro_territorio.get("y", -1.0)))
+		var contexto_territorio := SISTEMA_AMBIENTES_MUNDO.obter_contexto(posicao_territorio)
+		if not SISTEMA_AMBIENTES_MUNDO.contexto_corresponde_a_especie(contexto_territorio, criatura):
+			continue
+		var quantidade_inicial := int(populacao.get("quantidadeInicial", 0))
+		if quantidade_inicial <= 0 or quantidade_inicial > LIMITE_INDIVIDUOS_GRUPO_MUNDO:
+			continue
+		# O limite global precisa considerar o grupo inteiro antes da criação;
+		# testar apenas "total < limite" permitia ultrapassagem no último grupo.
+		if total_individuos + quantidade_inicial > LIMITE_INDIVIDUOS_MUNDO:
+			continue
+		var limite_restante := mini(LIMITE_INDIVIDUOS_GRUPO_MUNDO, LIMITE_INDIVIDUOS_MUNDO - total_individuos)
+		var criado := _repositorio_grupos.criar_grupo_para_criatura(str(criatura.get("id", "")), -1, limite_restante)
+		if not bool(criado.get("ok", false)):
+			continue
+		var grupo: Dictionary = criado.get("grupo", {})
+		var individuos_criados: Array = grupo.get("individuos", [])
+		var vivos_criados := 0
+		for individuo_criado in individuos_criados:
+			if bool(individuo_criado.get("vivo", true)):
+				vivos_criados += 1
+		_grupos_mundo_cache[grupo_id] = grupo
+		total_individuos += vivos_criados
 	# A auditoria é deliberadamente após a tentativa de povoamento: distingue
 	# espécies apenas catalogadas das que já têm grupo e indivíduos vivos.
 	var auditoria_fauna := SISTEMA_ALOCACAO_TERRITORIOS_ECOLOGICOS.auditar_cobertura(_repositorio_criaturas, _repositorio_grupos, _grupos_mundo_cache.values())
