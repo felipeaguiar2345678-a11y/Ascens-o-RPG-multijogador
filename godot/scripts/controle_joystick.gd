@@ -2,7 +2,7 @@ extends Control
 
 signal direcao_alterada(direcao: Vector2)
 
-@export var raio: float = 58.0
+@export var raio: float = 46.0
 var pressionado := false
 var id_toque := -1
 var direcao := Vector2.ZERO
