@@ -109,8 +109,14 @@ static func _caverna(raiz: Node3D) -> void:
 	_coluna(raiz, "RochaDireita", Vector3(1.7,1.35,0), 1.0, 2.7, Color("#62695e"))
 	_bloco(raiz, "LintelRocha", Vector3(0,2.55,0), Vector3(4.3,0.65,1.5), Color("#4c554d"))
 	_bloco(raiz, "SombraEntrada", Vector3(0,1.15,0.65), Vector3(1.85,1.65,0.12), Color("#202b2a"), Vector3.ZERO, true)
-	for indice in range(3):
-		_coluna(raiz, "Cristal_%d" % indice, Vector3(-0.8 + float(indice)*0.8,0.65,1.25), 0.12, 0.75, Color("#6c9b91"), true)
+	# O túnel segue para dentro da encosta; piso, teto e paredes têm colisão,
+	# mas a boca permanece livre para o personagem atravessar.
+	_bloco(raiz, "TunelPiso", Vector3(0,0.22,-0.95), Vector3(1.8,0.16,3.1), Color("#454d45"))
+	_bloco(raiz, "TunelParedeEsquerda", Vector3(-1.02,1.12,-0.95), Vector3(0.22,2.0,3.1), Color("#414a43"))
+	_bloco(raiz, "TunelParedeDireita", Vector3(1.02,1.12,-0.95), Vector3(0.22,2.0,3.1), Color("#4a5148"))
+	_bloco(raiz, "TunelTeto", Vector3(0,2.18,-0.95), Vector3(2.2,0.22,3.1), Color("#353e39"))
+	for lado in [-1.0,1.0]:
+		_coluna(raiz, "Cristal_%s" % str(lado), Vector3(lado*1.05,0.65,1.25), 0.12, 0.75, Color("#6c9b91"), true)
 
 
 static func _adicionar_interacao(raiz: Node3D, id: String, nome: String) -> void:
