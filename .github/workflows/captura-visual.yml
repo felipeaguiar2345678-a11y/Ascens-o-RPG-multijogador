@@ -96,7 +96,9 @@ jobs:
                       ceu.call("atualizar_contexto", contexto_dia)
                   if iluminacao != null:
                       iluminacao.call("atualizar_contexto", contexto_dia)
-              await create_timer(22.0).timeout
+              print("ETAPA_CAPTURA=aguardando_cena_diurna")
+              await create_timer(8.0).timeout
+              print("ETAPA_CAPTURA=salvando_cena_diurna")
               if not _salvar_captura("ascensao-mundo-real.png"):
                   quit(1)
                   return
@@ -120,7 +122,9 @@ jobs:
               if mundo.has_method("_capturar_contexto_visual"):
                   mundo.call("_capturar_contexto_visual", contexto_noite)
               # Aguarda o fade atmosférico completo (o jogo usa transição de ~7 s).
-              await create_timer(22.0).timeout
+              print("ETAPA_CAPTURA=aguardando_cena_noturna")
+              await create_timer(8.0).timeout
+              print("ETAPA_CAPTURA=salvando_cena_noturna")
               if not _salvar_captura("ascensao-mundo-noturno.png"):
                   quit(1)
                   return
@@ -143,6 +147,7 @@ jobs:
                   {"nome": "ascensao-aurelia.png", "posicao": Vector2(1260.0, 1010.0)}
               ]
               for vista in vistas_biomas:
+                  print("ETAPA_CAPTURA=bioma:%s" % str(vista["nome"]))
                   jogador_captura.global_position = vista["posicao"]
                   for _i in range(60):
                       await process_frame
@@ -169,7 +174,7 @@ jobs:
               return true
           GDSCRIPT
           GODOT=/tmp/godot/Godot_v4.7.2-stable_linux.x86_64
-          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 "$GODOT" --path godot --script /tmp/capturar_mundo.gd
+          timeout 300s xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 "$GODOT" --verbose --path godot --script /tmp/capturar_mundo.gd
 
       - name: Publicar imediatamente as capturas do mundo e do mapa-múndi
         uses: actions/upload-artifact@v4
@@ -182,12 +187,12 @@ jobs:
       - name: Capturar o piloto isolado 2.5D
         run: |
           GODOT=/tmp/godot/Godot_v4.7.2-stable_linux.x86_64
-          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 "$GODOT" --path godot --script res://tools/capturar_piloto_clareira_25d.gd
+          timeout 180s xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 "$GODOT" --verbose --path godot --script res://tools/capturar_piloto_clareira_25d.gd
 
       - name: Capturar o gerenciador regional 2.5D
         run: |
           GODOT=/tmp/godot/Godot_v4.7.2-stable_linux.x86_64
-          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 "$GODOT" --path godot --script res://tools/capturar_mapa_regional_25d.gd
+          timeout 180s xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 "$GODOT" --verbose --path godot --script res://tools/capturar_mapa_regional_25d.gd
 
       - name: Publicar captura como artefato
         uses: actions/upload-artifact@v4
