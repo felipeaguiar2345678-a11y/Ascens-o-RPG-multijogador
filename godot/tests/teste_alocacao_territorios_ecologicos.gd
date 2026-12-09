@@ -105,6 +105,36 @@ func _executar() -> void:
 	if int(auditoria_escopo_vazio.get("gruposPersistidos", -1)) != 1 or int(auditoria_escopo_vazio.get("gruposAtivos", -1)) != 0 or int(auditoria_escopo_vazio.get("especiesComGrupoNoEscopoAuditado", -1)) != 0:
 		_falhar("A auditoria confundiu grupos persistidos com grupos ativos no mundo.")
 		return
+	# Territórios de grupos sem correspondência ecológica não podem bloquear
+	# regiões válidas; o grupo válido e o território do catálogo contam uma vez.
+	var repositorio_reservas := RepositorioGruposTeste.new()
+	repositorio_reservas.grupos = [
+		{
+			"grupoId":"grupo_floresta_valido",
+			"especieId":"fauna_teste_floresta",
+			"ecossistemaId":str(contexto.get("ecossistemaId", "")),
+			"bioma":str(contexto.get("bioma", "")),
+			"habitat":str(contexto.get("habitat", "")),
+			"territorio":especie_auditoria["ecologia"]["territorio"].duplicate(true)
+		},
+		{
+			"grupoId":"grupo_reserva_invalida",
+			"especieId":"fauna_teste_floresta",
+			"ecossistemaId":"central",
+			"bioma":"planicie",
+			"habitat":"planicie",
+			"territorio":{"grupoId":"grupo_reserva_invalida","centro":{"x":1200.0,"y":2000.0},"raio":72.0}
+		}
+	]
+	var repositorio_catalogo_reservas := RepositorioCriaturasTeste.new()
+	repositorio_catalogo_reservas.especies = [especie_auditoria.duplicate(true)]
+	var relatorio_reservas := Alocador.alocar_territorios(repositorio_catalogo_reservas, repositorio_reservas, 1)
+	if int(relatorio_reservas.get("territoriosReservados", -1)) != 1:
+		_falhar("Território inválido de grupo ou reserva duplicada bloqueou espaço ecológico.")
+		return
+	if not (relatorio_reservas.get("territoriosGruposInvalidos", []) as Array).has("grupo_reserva_invalida"):
+		_falhar("A alocação não diagnosticou o território incompatível do grupo.")
+		return
 	print("OK: auditoria separa catálogo, grupos persistidos/ativos, indivíduos vivos e territórios necessários por ecossistema.")
 	quit(0)
 
