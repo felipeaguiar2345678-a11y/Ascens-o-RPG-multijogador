@@ -111,6 +111,7 @@ static func auditar_cobertura(repositorio_criaturas: Object, repositorio_grupos:
 	var territorio_invalido: Array = []
 	var sem_grupo: Array = []
 	var sem_individuos_vivos: Array = []
+	var individuos_fora_habitat: Array = []
 	var cobertas: Array = []
 	var total_individuos_vivos := 0
 	for especie in especies:
@@ -138,14 +139,33 @@ static func auditar_cobertura(repositorio_criaturas: Object, repositorio_grupos:
 		var vivos_da_especie := 0
 		for grupo in grupos_da_especie:
 			for individuo in grupo.get("individuos", []):
-				if bool(individuo.get("vivo", true)):
-					vivos_da_especie += 1
+				if not bool(individuo.get("vivo", true)):
+					continue
+				vivos_da_especie += 1
+				var posicao_dados: Variant = individuo.get("posicaoMundo", null)
+				if not (posicao_dados is Dictionary) or not posicao_dados.has("x") or not posicao_dados.has("y"):
+					individuos_fora_habitat.append({
+						"especieId":especie_id,
+						"grupoId":str(grupo.get("grupoId", "")),
+						"individuoId":str(individuo.get("individuoId", "")),
+						"motivo":"posicao_ausente"
+					})
+					continue
+				var ponto_individuo := Vector2(float(posicao_dados.get("x", NAN)), float(posicao_dados.get("y", NAN)))
+				if not validar_ponto_habitat(especie, ponto_individuo):
+					individuos_fora_habitat.append({
+						"especieId":especie_id,
+						"grupoId":str(grupo.get("grupoId", "")),
+						"individuoId":str(individuo.get("individuoId", "")),
+						"motivo":"fora_do_habitat",
+						"posicao":{"x":ponto_individuo.x,"y":ponto_individuo.y}
+					})
 		if vivos_da_especie <= 0:
 			sem_individuos_vivos.append(especie_id)
 			continue
 		total_individuos_vivos += vivos_da_especie
 		cobertas.append(especie_id)
-	var completo := sem_configuracao.is_empty() and sem_territorio.is_empty() and territorio_invalido.is_empty() and sem_grupo.is_empty() and sem_individuos_vivos.is_empty()
+	var completo := sem_configuracao.is_empty() and sem_territorio.is_empty() and territorio_invalido.is_empty() and sem_grupo.is_empty() and sem_individuos_vivos.is_empty() and individuos_fora_habitat.is_empty()
 	return {
 		"ok":true,
 		"completo":completo,
@@ -159,7 +179,8 @@ static func auditar_cobertura(repositorio_criaturas: Object, repositorio_grupos:
 		"semTerritorio":sem_territorio,
 		"territorioInvalido":territorio_invalido,
 		"semGrupoPersistido":sem_grupo,
-		"semIndividuosVivos":sem_individuos_vivos
+		"semIndividuosVivos":sem_individuos_vivos,
+		"individuosForaHabitat":individuos_fora_habitat
 	}
 
 static func validar_candidato(especie: Dictionary, centro: Vector2, raio: float = RAIO_TERRITORIO) -> bool:
