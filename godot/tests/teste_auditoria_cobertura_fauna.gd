@@ -112,7 +112,18 @@ func _executar() -> void:
 	if bool(sem_id_de_especie.get("completo", true)) or sem_id_de_especie.get("gruposPersistidosOrfaos", []).size() != 1:
 		_falhar("A auditoria ignorou grupo sem especieId.")
 		return
-	print("OK: auditoria distingue território, grupo persistido, indivíduos vivos, configuração populacional e grupos órfãos.")
+	# A capacidade é amostrada por habitat real e usa círculos completos sem sobreposição.
+	grupos.grupos.clear()
+	criaturas.especies = [especie]
+	var capacidade := Alocador.auditar_capacidade_territorial(criaturas, grupos, 48.0)
+	if not bool(capacidade.get("ok", false)):
+		_falhar("A auditoria de capacidade territorial falhou: " + str(capacidade))
+		return
+	var capacidade_eco: Dictionary = capacidade.get("porEcossistema", {}).get(str(contexto.get("ecossistemaId", "")), {})
+	if int(capacidade_eco.get("especiesElegiveis", 0)) != 1 or int(capacidade_eco.get("posicoesDisponiveis", 0)) <= 0:
+		_falhar("A auditoria não encontrou posições territoriais válidas no habitat de teste: " + str(capacidade))
+		return
+		print("OK: auditoria distingue território, grupo persistido, indivíduos vivos, configuração populacional e grupos órfãos.")
 	quit(0)
 
 func _falhar(mensagem: String) -> void:
