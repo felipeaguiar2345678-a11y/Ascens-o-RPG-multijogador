@@ -6,6 +6,10 @@ func _initialize() -> void:
 	call_deferred("_executar")
 
 func _executar() -> void:
+	var contexto_istmo: Dictionary = load("res://scripts/sistema_ambientes_mundo.gd").obter_contexto(Vector2(968.0,1240.0))
+	if bool(contexto_istmo.get("agua", true)) or str(contexto_istmo.get("habitat", "")) != "planicie":
+		_falhar("O corredor terrestre do istmo foi classificado como oceano ou habitat incorreto: " + str(contexto_istmo))
+		return
 	var resultado := Validador.validar_todos()
 	if resultado.get("aprovados", []).size() != 7:
 		_falhar("Nem todos os sete pontos planejados passaram pela validação geométrica: " + str(resultado))
