@@ -16,6 +16,7 @@ on:
       - feature/migracao-mundo-25d
       - feature/colisao-regional-25d
       - feature/sincronizacao-altura-atores-25d
+      - feature/beta-25d-perspectiva-interiores
       - lunp-mega-combate
     paths:
       - "godot/**"
