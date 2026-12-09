@@ -1,6 +1,8 @@
 extends SceneTree
 
 const GERENCIADOR = preload("res://scripts/gerenciador_regioes_terreno_25d.gd")
+const CIDADE_AURELIA = preload("res://scripts/cidade_aurelia_25d.gd")
+const COORDENADAS = preload("res://scripts/ponte_coordenadas_25d.gd")
 
 func _initialize() -> void:
 	call_deferred("_executar")
@@ -12,10 +14,12 @@ func _executar() -> void:
 	gerenciador.subdivisoes = 4
 	root.add_child(gerenciador)
 	await process_frame
-	gerenciador.atualizar_regioes(Vector2(1260.0, 1010.0))
+	gerenciador.atualizar_regioes(CIDADE_AURELIA.CENTRO_MUNDO_2D)
 	await process_frame
-
-	var cidade := gerenciador.get_node_or_null("Regiao_0_-1/Capital_Aurelia") as Node3D
+	var centro_local := COORDENADAS.mundo_2d_para_local_3d(CIDADE_AURELIA.CENTRO_MUNDO_2D, gerenciador.origem_mundo_2d, gerenciador.pixels_por_unidade)
+	var chave_cidade := Vector2i(floori(centro_local.x / gerenciador.tamanho_regiao_3d), floori(centro_local.z / gerenciador.tamanho_regiao_3d))
+	var caminho_cidade := "Regiao_%d_%d/Capital_Aurelia" % [chave_cidade.x, chave_cidade.y]
+	var cidade := gerenciador.get_node_or_null(caminho_cidade) as Node3D
 	if not is_instance_valid(cidade):
 		_falhar("Aurélia não foi instanciada na região 3D que contém seu centro.")
 		gerenciador.queue_free()
@@ -70,7 +74,7 @@ func _executar() -> void:
 
 	gerenciador.atualizar_regioes(Vector2(900.0, 1320.0))
 	await process_frame
-	if is_instance_valid(gerenciador.get_node_or_null("Regiao_0_-1/Capital_Aurelia")):
+	if is_instance_valid(gerenciador.get_node_or_null(caminho_cidade)):
 		_falhar("A capital deve ser descarregada quando sua região sai do raio de streaming.")
 		gerenciador.queue_free()
 		return
