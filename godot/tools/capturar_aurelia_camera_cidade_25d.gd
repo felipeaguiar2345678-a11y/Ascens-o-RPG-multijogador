@@ -1,0 +1,115 @@
+extends SceneTree
+## Captura dedicada de Aurélia na escala real da câmera de cidade.
+## Executada somente no CI; não altera cenas, estado persistente ou multiplayer.
+
+const POSICAO_CIDADE := Vector2(1260.0, 1010.0)
+const DIRETORIO := "artifacts"
+
+func _initialize() -> void:
+	call_deferred("_capturar")
+
+func _capturar() -> void:
+	root.size = Vector2i(1280, 720)
+	var packed := load("res://scenes/prototipo_clareira_25d.tscn") as PackedScene
+	if packed == null:
+		push_error("Não foi possível carregar o piloto 2.5D para a captura de Aurélia.")
+		quit(1)
+		return
+	var piloto := packed.instantiate() as Node3D
+	if piloto == null:
+		push_error("O piloto 2.5D não instanciou.")
+		quit(1)
+		return
+	root.add_child(piloto)
+
+	var ator := Node2D.new()
+	ator.name = "AtorAutoritativoCapturaAurelia"
+	ator.global_position = POSICAO_CIDADE
+	root.add_child(ator)
+	for _i in range(8):
+		await process_frame
+
+	if not piloto.conectar_ator_jogador_2d(ator):
+		push_error("Não foi possível vincular o ator de captura ao piloto.")
+		quit(1)
+		return
+	if not piloto.ativar_mapa_regional_25d(true):
+		push_error("O mapa regional não foi ativado para a captura de Aurélia.")
+		quit(1)
+		return
+	for _i in range(24):
+		await process_frame
+
+	var camera := piloto.get_node_or_null("Camera3D") as Camera3D
+	var gerenciador := piloto.get("_gerenciador_regioes_25d") as Node3D
+	if camera == null or not camera.current or gerenciador == null:
+		push_error("Câmera ou gerenciador regional ausente na captura de Aurélia.")
+		quit(1)
+		return
+	var cidade := gerenciador.get_node_or_null("Regiao_0_-1/Capital_Aurelia") as Node3D
+	var estabelecimentos := cidade.get_node_or_null("Estabelecimentos") if cidade != null else null
+	if cidade == null or estabelecimentos == null or estabelecimentos.get_child_count() != 8:
+		push_error("A captura precisa conter Aurélia e seus oito estabelecimentos.")
+		quit(1)
+		return
+	var portao := cidade.get_node_or_null("Portao_Principal")
+	var praca := cidade.get_node_or_null("Praca_Central")
+	var fonte := cidade.get_node_or_null("Fonte_Praca_Central")
+	if portao == null or praca == null or fonte == null:
+		push_error("Portão, praça ou fonte não estão presentes na cidade renderizada.")
+		quit(1)
+		return
+
+	# Primeiro quadro: câmera real de cidade, com o tamanho configurado pelo jogo.
+	piloto.call("_atualizar_camera_25d", 2.0)
+	if not is_equal_approx(camera.size, 25.0):
+		push_error("A câmera não entrou no enquadramento de cidade esperado: %.2f." % camera.size)
+		quit(1)
+		return
+	for _i in range(4):
+		await process_frame
+	await RenderingServer.frame_post_draw
+	if not _salvar("ascensao-aurelia-camera-cidade-25d.png"):
+		quit(1)
+		return
+
+	# Segundo quadro: aproximação de auditoria, sem mudar a câmera do jogo.
+	camera.size = 18.0
+	for _i in range(3):
+		await process_frame
+	await RenderingServer.frame_post_draw
+	if not _salvar("ascensao-aurelia-detalhe-fachadas-25d.png"):
+		quit(1)
+		return
+
+	print("OK: Aurélia capturada em câmera de cidade (25) e detalhe (18), com oito estabelecimentos, portão, praça e fonte.")
+	quit(0)
+
+func _salvar(nome: String) -> bool:
+	var imagem := root.get_texture().get_image()
+	if imagem.is_empty():
+		push_error("A captura de Aurélia ficou vazia: " + nome)
+		return false
+	var diferentes := 0
+	var amostrados := 0
+	var fundo := imagem.get_pixel(0, 0)
+	for y in range(0, imagem.get_height(), 12):
+		for x in range(0, imagem.get_width(), 12):
+			var pixel := imagem.get_pixel(x, y)
+			if maxf(absf(pixel.r - fundo.r), maxf(absf(pixel.g - fundo.g), absf(pixel.b - fundo.b))) > 0.08:
+				diferentes += 1
+			amostrados += 1
+	if amostrados == 0 or float(diferentes) / float(amostrados) < 0.025:
+		push_error("A captura de Aurélia não contém geometria visível suficiente: " + nome)
+		return false
+	var erro_dir := DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://" + DIRETORIO))
+	if erro_dir != OK and erro_dir != ERR_ALREADY_EXISTS:
+		push_error("Não foi possível criar a pasta de artefatos.")
+		return false
+	var destino := ProjectSettings.globalize_path("res://" + DIRETORIO + "/" + nome)
+	var erro := imagem.save_png(destino)
+	if erro != OK:
+		push_error("Falha ao salvar captura %s: %s" % [destino, erro])
+		return false
+	print("CAPTURA_AURELIA=%s pixels=%d/%d" % [destino, diferentes, amostrados])
+	return true
