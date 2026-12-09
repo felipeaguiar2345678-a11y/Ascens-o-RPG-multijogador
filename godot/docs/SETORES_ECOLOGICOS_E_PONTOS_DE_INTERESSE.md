@@ -38,7 +38,7 @@ As posições abaixo são referências iniciais no sistema de coordenadas do mun
 | istmo_marco_antigo | (960, 1240) | marco de pedra e vista para as duas costas | validar contexto do ponto; manter faixa de circulação |
 | aurelia_arredores_fazenda | (1100, 1460) | fazenda/terreno cultivado fora da área urbana | validar ecologia do ponto antes de povoar |
 | campos_imperiais_ruinas | (1240, 1540) | ruínas baixas e local de descoberta | central / planície / planície, conforme contexto atual; afastado do leito para caber a estrutura |
-| margem_rio_acampamento | (1430, 1220) | acampamento abandonado afastado do leito | o leito permanece rio; posicionar estrutura fora da água e validar margem |
+| margem_rio_acampamento | (1450, 1250) | acampamento abandonado próximo à margem | o leito permanece rio; a posição antiga (1430, 1220) coincide com o traçado do rio e foi descartada |
 | vale_ribeirinho_caverna | (1400, 1400) | entrada de caverna em encosta seca | nunca colocar entrada dentro do polígono aquático; a posição antiga (1320, 1350) coincide com o traçado do rio e foi descartada |
 
 Esses são candidatos de composição, não objetos já colocados no jogo. Coordenadas de estruturas devem ser refinadas após inspeção da costa, relevo e malha 2.5D. A posição final precisa estar em terra ativa, com espaço para colisão e passagem.
