@@ -184,7 +184,7 @@ func _executar() -> void:
 			return
 		var entrada_3d := edificio.get_node("Ponto_Entrada") as Marker3D
 		var entrada_global := entrada_3d.global_position
-		var entrada_convertida_2d := Vector2(entrada_global.x / 0.038 + 1200.0, entrada_global.z / 0.032 + 1200.0)
+		var entrada_convertida_2d := Vector2(entrada_global.x / 0.038 + 1260.0, entrada_global.z / 0.032 + 1010.0)
 		var entrada_catalogo_2d := CATALOGO_ESTABELECIMENTOS.obter_posicao_porta_mundo_2d(id_estabelecimento)
 		if entrada_convertida_2d.distance_to(entrada_catalogo_2d) > 1.5:
 			_falhar("A porta visual 3D não coincide com a entrada lógica 2D: " + id_estabelecimento)
