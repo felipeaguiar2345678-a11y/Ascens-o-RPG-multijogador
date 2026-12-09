@@ -133,6 +133,18 @@ func _executar() -> void:
 		_falhar("A expansão visual precisa preencher tanto os setores externos da floresta quanto os campos imperiais.")
 		return
 
+	# Nenhuma árvore imperial pode invadir a área de respiro do acampamento.
+	for filho in mapa.get_children():
+		if not filho.name.begins_with("Arvore_Imperio_"):
+			continue
+		var coordenada_mundo := Vector2(
+			filho.position.x / 0.038 + 1200.0,
+			filho.position.z / 0.032 + 1200.0
+		)
+		if coordenada_mundo.distance_to(Vector2(1190.0, 1520.0)) < 220.0:
+			_falhar("A vegetação imperial está invadindo a clareira e o ponto de surgimento.")
+			return
+
 	for nome_rio in ["Rio_Floresta_Arcana", "Rio_Imperial"]:
 		var rio := mapa.get_node_or_null(nome_rio) as MeshInstance3D
 		if rio == null or rio.mesh == null or rio.mesh.get_surface_count() == 0:
