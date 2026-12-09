@@ -67,7 +67,7 @@ static func construir(pai: Node3D, posicao: Vector3) -> Node3D:
 	# o caminho. As folhas ficam recolhidas junto às muralhas.
 	var portao := Node3D.new()
 	portao.name = "Portao_Principal"
-	portao.position = Vector3(0.0, 0.0, 8.15)
+	portao.position = Vector3(1.6, 0.0, 8.0)
 	cidade.add_child(portao)
 	for lado in [-1.0, 1.0]:
 		_adicionar_bloco(portao, "Pilar_%s" % ("Esquerdo" if lado < 0.0 else "Direito"), Vector3(lado * 1.22, 1.24, 0.0), Vector3(0.48, 2.48, 0.72), Color("#b6a184"))
@@ -97,7 +97,7 @@ static func construir(pai: Node3D, posicao: Vector3) -> Node3D:
 		var malha_laje := BoxMesh.new()
 		malha_laje.size = Vector3(2.55, 0.075, 1.12)
 		laje.mesh = malha_laje
-		laje.position = Vector3(0.0, 0.075, 6.9 - float(indice) * 1.22)
+		laje.position = Vector3(1.6, 0.075, 6.9 - float(indice) * 1.22)
 		laje.material_override = _material(Color("#b5a181") if posmod(indice, 2) == 0 else Color("#a38f70"))
 		rua_portao.add_child(laje)
 
