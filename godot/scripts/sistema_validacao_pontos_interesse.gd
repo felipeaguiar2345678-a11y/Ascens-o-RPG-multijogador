@@ -15,7 +15,7 @@ static func obter_candidatos() -> Array:
 		{"id":"bosque_alto_observatorio","nome":"Observatório do Bosque Alto","posicao":Vector2(700.0,900.0),"raio":74.0},
 		{"id":"istmo_marco_antigo","nome":"Marco Antigo do Istmo","posicao":Vector2(968.0,1240.0),"raio":20.0},
 		{"id":"aurelia_arredores_fazenda","nome":"Fazenda dos Arredores de Aurélia","posicao":Vector2(1080.0,1460.0),"raio":76.0},
-		{"id":"campos_imperiais_ruinas","nome":"Ruínas dos Campos Imperiais","posicao":Vector2(1370.0,1600.0),"raio":80.0},
+		{"id":"campos_imperiais_ruinas","nome":"Ruínas dos Campos Imperiais","posicao":Vector2(1480.0,1700.0),"raio":80.0},
 		# Afastado do corredor fluvial para acomodar o acampamento inteiro em terra seca.
 		{"id":"margem_rio_acampamento","nome":"Acampamento da Margem do Rio","posicao":Vector2(1600.0,1200.0),"raio":66.0},
 		# A antiga posição (1320,1350) coincide com o traçado do rio e é rejeitada.
