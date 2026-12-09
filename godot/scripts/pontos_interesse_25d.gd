@@ -62,8 +62,8 @@ static func _observatorio(raiz: Node3D) -> void:
 
 
 static func _marco_antigo(raiz: Node3D) -> void:
-	_bloco(raiz, "Pedestal", Vector3(0,0.28,0), Vector3(2.8,0.56,2.8), Color("#82745e"))
-	_bloco(raiz, "BaseEscalonada", Vector3(0,0.68,0), Vector3(2.15,0.28,2.15), Color("#a39170"))
+	_bloco(raiz, "Pedestal", Vector3(0,0.28,0), Vector3(1.6,0.56,1.6), Color("#82745e"))
+	_bloco(raiz, "BaseEscalonada", Vector3(0,0.68,0), Vector3(1.35,0.28,1.35), Color("#a39170"))
 	_coluna(raiz, "Monolito", Vector3(0,1.9,0), 0.58, 2.35, Color("#65756d"))
 	_cone(raiz, "PontaMonolito", Vector3(0,3.22,0), 0.58, 0.62, Color("#87978a"))
 	_bloco(raiz, "Inscricao", Vector3(0,1.85,0.61), Vector3(0.48,0.72,0.06), Color("#c1b58f"))
