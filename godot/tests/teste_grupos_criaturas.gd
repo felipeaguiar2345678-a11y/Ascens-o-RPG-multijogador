@@ -13,7 +13,7 @@ func _initialize() -> void:
 		"rank":"C","raridade":"incomum","nivel":12,
 		"vidaMaxima":240,"ataque":32,"defesa":18,"manaMaxima":20,
 		"agilidade":28,"poderMagico":5,"experienciaBase":30,"perigo":20,
-		"ecossistemaId":"floresta_arcana","bioma":"bosque_nevoento","habitat":"clareira",
+		"ecossistemaId":"floresta_arcana","bioma":"bosque","habitat":"floresta",
 		"habilidades":[{"id":"uivo_sonico","nome":"Uivo Sônico","tipo":"som"},{"id":"passo_fantasma","nome":"Passo Fantasma","tipo":"movimento"}],"chefe":false,
 		"tabelaDrops":[{"itemId":"pelo_lobo","categoria":"material","familiaMaterialId":"tecido","raridade":"comum","chance":0.4,"quantidadeMinima":1,"quantidadeMaxima":2},{"itemId":"osso_lobo","categoria":"material","familiaMaterialId":"osso","raridade":"comum","chance":0.25,"quantidadeMinima":1,"quantidadeMaxima":1},{"itemId":"presa_lobo","categoria":"material","familiaMaterialId":"presa","raridade":"incomum","chance":0.15,"quantidadeMinima":1,"quantidadeMaxima":1}],
 		"ecologia":{
@@ -21,8 +21,8 @@ func _initialize() -> void:
 			"populacao":{"quantidadeInicial":4,"minima":2,"maxima":8,"nascimentosPorDia":2.0,"mortesPorDia":1.0},
 			"populacaoMinimaParaLider":3,
 			"equipamentosLider":["espada_ferro","peitoral_malha","anel_poder"],
-			"territorio":{"grupoId":"alcateia_teste","centro":{"x":400.0,"y":300.0},"raio":80.0},
-			"rotasMigracao":[{"id":"rota_refugio_teste","ecossistemaId":"floresta_arcana","bioma":"bosque_refugio","habitat":"vale_seguro","territorio":{"grupoId":"alcateia_refugio","centro":{"x":800.0,"y":700.0},"raio":90.0}}]
+			"territorio":{"grupoId":"alcateia_teste","centro":{"x":400.0,"y":700.0},"raio":80.0},
+			"rotasMigracao":[{"id":"rota_refugio_teste","ecossistemaId":"deserto_ancestral","bioma":"dunas","habitat":"areia","territorio":{"grupoId":"alcateia_refugio","centro":{"x":500.0,"y":1300.0},"raio":60.0}}]
 		}
 	}
 	if not bool(repositorio_criaturas.registrar_criatura_gerada(criatura).get("ok", false)):
@@ -56,7 +56,7 @@ func _initialize() -> void:
 			_falhar("Indivíduo inicial inválido ou duplicado."); return
 		ids[id] = true
 		var posicao: Dictionary = individuo["posicaoMundo"]
-		if Vector2(posicao.x, posicao.y).distance_to(Vector2(400, 300)) > 80.01:
+		if Vector2(posicao.x, posicao.y).distance_to(Vector2(400, 700)) > 80.01:
 			_falhar("Indivíduo surgiu fora do território."); return
 	if grupo["liderAtual"].is_empty():
 		_falhar("Grupo elegível não recebeu líder natural."); return
@@ -159,11 +159,11 @@ func _initialize() -> void:
 	posicoes_invalidas[0]["posicaoMundo"] = primeira_posicao
 	if grupos.salvar_movimento_grupo("alcateia_teste", posicoes_invalidas, 1002):
 		_falhar("Aceitou movimento fora do território."); return
-	var fuga := grupos.fugir_da_devastacao("alcateia_teste", Vector2(400.0,300.0), 30.0, 87401)
+	var fuga := grupos.fugir_da_devastacao("alcateia_teste", Vector2(400.0,700.0), 30.0, 87401)
 	if not bool(fuga.get("ok", false)) or not bool(fuga.get("fugiu", false)):
 		_falhar("O grupo não migrou coletivamente para um habitat seguro."); return
 	grupo = grupos.obter_grupo("alcateia_teste")
-	if str(grupo.get("bioma", "")) != "bosque_refugio" or grupo.get("retornoDevastacao", {}).is_empty():
+	if str(grupo.get("bioma", "")) != "dunas" or grupo.get("retornoDevastacao", {}).is_empty():
 		_falhar("A migração não preservou o habitat de origem para retorno."); return
 	var memoria_rota_coletiva: Array = grupo.get("memoriaRotasSeguras", [])
 	if memoria_rota_coletiva.size() != 1 or str(memoria_rota_coletiva[0].get("origemAprendizado", "")) != "experiencia_coletiva" or int(memoria_rota_coletiva[0].get("sucessos", 0)) != 1:
@@ -184,7 +184,7 @@ func _initialize() -> void:
 		_falhar("A rota que já salvou o grupo não recebeu prioridade sobre uma rota sem histórico."); return
 	if grupos.pontuar_rota_migracao_aprendida(grupo_na_origem, rota_aprendida_teste, 87401 + 2592001) > 0.0:
 		_falhar("O aprendizado da rota continuou influenciando a escolha depois de 30 dias."); return
-	var marca_ainda_ativa := [{"x":400.0,"y":300.0,"raio":30.0,"expiraUnix":90000}]
+	var marca_ainda_ativa := [{"x":400.0,"y":700.0,"raio":30.0,"expiraUnix":90000}]
 	var retorno_bloqueado := grupos.retornar_da_devastacao("alcateia_teste", marca_ainda_ativa, 87402)
 	if not bool(retorno_bloqueado.get("ok", false)) or bool(retorno_bloqueado.get("retornou", false)):
 		_falhar("O grupo retornou enquanto o território ainda estava devastado."); return
@@ -195,7 +195,7 @@ func _initialize() -> void:
 	if not bool(retorno.get("ok", false)) or not bool(retorno.get("retornou", false)):
 		_falhar("O grupo não retomou o território após a recuperação."); return
 	grupo = grupos.obter_grupo("alcateia_teste")
-	if str(grupo.get("bioma", "")) != "bosque_nevoento" or not grupo.get("retornoDevastacao", {}).is_empty():
+	if str(grupo.get("bioma", "")) != "bosque" or not grupo.get("retornoDevastacao", {}).is_empty():
 		_falhar("O grupo não restaurou o habitat original corretamente."); return
 	var duplicado := grupos.criar_grupo_para_criatura("especie_grupo_teste", 1000)
 	if bool(duplicado.get("ok", false)):
