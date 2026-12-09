@@ -2822,6 +2822,14 @@ func _ao_resultado_transicao_estabelecimento(sucesso: bool, mensagem: String, id
 		return
 	if estabelecimento_atual_id.is_empty():
 		estabelecimento_atual_id = id
+		# Ao entrar, suspende o terreno e o SubViewport regional: o interior
+		# passa a ser a única apresentação 3D ativa nesta sessão.
+		if not definir_apresentacao_25d_ativa(false):
+			push_error("Não foi possível suspender a apresentação regional antes de abrir o interior.")
+			jogador.set_physics_process(false)
+			aguardando_transicao_estabelecimento = true
+			RedeMultiplayer.solicitar_sair_estabelecimento()
+			return
 		jogador.global_position = posicao
 		jogador.definir_modo_interior(true)
 		jogador.set_physics_process(true)
@@ -2844,7 +2852,11 @@ func _ao_resultado_transicao_estabelecimento(sucesso: bool, mensagem: String, id
 		estabelecimento_atual_id = ""
 		jogador.definir_modo_interior(false)
 		jogador.global_position = posicao
+		# Reativa a região compartilhada somente depois de confirmar a saída e
+		# remover o estado de interior; a fonte de verdade continua sendo o ator.
 		jogador.set_physics_process(true)
+		if not definir_apresentacao_25d_ativa(true, true):
+			push_error("O jogador saiu do interior, mas a apresentação regional 2.5D precisa ser retentada.")
 		snapshot_interior_pendente.clear()
 		if is_instance_valid(botao_entrada_estabelecimento):
 			botao_entrada_estabelecimento.disabled = false
