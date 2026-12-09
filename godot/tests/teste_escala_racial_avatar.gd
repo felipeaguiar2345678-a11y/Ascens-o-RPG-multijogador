@@ -56,6 +56,20 @@ func _executar() -> void:
 		return
 	gigante_personalizado.free()
 
+	# Perfis parciais preservam os padrões raciais dos campos ausentes.
+	var anao_parcial := AVATAR.new()
+	anao_parcial.configurar({
+		"racaId": "anao",
+		"sexo": "masculino",
+		"anatomiaRacial": {"orelhas": "curtas"},
+		"equipamentos": {}
+	})
+	if not is_equal_approx(anao_parcial.scale.y, float(CATALOGO.ANATOMIA_RACAS["anao"]["altura"])):
+		_falhar("Perfil parcial de anão perdeu a altura racial.")
+		anao_parcial.free()
+		return
+	anao_parcial.free()
+
 	# Perfis antigos sem anatomia recuperam os dados raciais do catálogo.
 	var anao_legado := AVATAR.new()
 	anao_legado.configurar({"racaId": "anao", "sexo": "masculino", "equipamentos": {}})
