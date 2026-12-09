@@ -194,6 +194,29 @@ func _atualizar_entidade(id: String, dados: Dictionary, origem: String) -> void:
 
 
 func _criar_marcador_visual(entidade: Area3D, dados: Dictionary) -> void:
+	# Modelos são recursos locais revisados no projeto; nunca aceitamos URLs ou
+	# caminhos arbitrários vindos do estado de rede.
+	var caminho_modelo := str(dados.get("modelo3D", dados.get("modeloVisual3D", ""))).strip_edges()
+	if caminho_modelo.begins_with("res://assets/criaturas/") and caminho_modelo.get_extension().to_lower() in ["glb", "gltf", "tscn"] and ResourceLoader.exists(caminho_modelo):
+		var recurso: Resource = load(caminho_modelo)
+		if recurso is PackedScene:
+			var instancia := (recurso as PackedScene).instantiate()
+			if instancia is Node3D:
+				instancia.name = "ModeloEspecie3D"
+				var porte_modelo := str(dados.get("porte", "medio")).to_lower()
+				var escala_modelo := 1.0
+				match porte_modelo:
+					"pequeno", "minimo": escala_modelo = 0.72
+					"grande": escala_modelo = 1.35
+					"enorme": escala_modelo = 1.8
+					"gigante": escala_modelo = 2.5
+					"colossal": escala_modelo = 3.5
+				instancia.scale = Vector3.ONE * escala_modelo
+				instancia.set_meta("modelo_especie_3d", caminho_modelo)
+				entidade.add_child(instancia)
+				entidade.set_meta("modelo_3d_carregado", caminho_modelo)
+				return
+	# Fallback técnico apenas para espécies ainda sem modelo aprovado.
 	var visual := MeshInstance3D.new()
 	visual.name = "VisualProvisorio3D"
 	var malha := CapsuleMesh.new()
