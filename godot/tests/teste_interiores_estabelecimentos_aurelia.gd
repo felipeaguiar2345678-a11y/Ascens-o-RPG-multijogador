@@ -64,6 +64,11 @@ func _executar() -> void:
 			return
 		root.add_child(interior)
 		await process_frame
+		for detalhe in ["Tabua_Piso_00", "Tabua_Piso_16", "Rodape_Fundo", "Viga_Teto_00", "Tapete_Identidade", "Lanterna_Teto", "Luz_Lanterna_Teto"]:
+			if not is_instance_valid(interior.get_node_or_null(detalhe)):
+				_falhar("Interior %s sem detalhe arquitetônico %s." % [id, detalhe])
+				interior.queue_free()
+				return
 		for marcador in ["PontoSaida", "PontoNPC", "PontoServico"]:
 			if not is_instance_valid(interior.get_node_or_null(marcador)):
 				_falhar("Interior %s sem marcador %s" % [id, marcador])
@@ -105,7 +110,7 @@ func _executar() -> void:
 	if posicoes_portas.size() != 8 or is_finite(CATALOGO.obter_posicao_porta_mundo_2d("estabelecimento_inexistente").x):
 		_falhar("Mapa de portas/quadras não rejeita IDs inválidos ou está incompleto.")
 		return
-	print("OK: oito interiores próprios, portas 3D, saídas físicas e paisagens sonoras em loop validadas.")
+	print("OK: oito interiores próprios, detalhes arquitetônicos, portas 3D, saídas físicas e paisagens sonoras em loop validadas.")
 	quit(0)
 
 
