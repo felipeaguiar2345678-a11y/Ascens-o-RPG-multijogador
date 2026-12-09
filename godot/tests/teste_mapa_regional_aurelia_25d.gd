@@ -131,6 +131,19 @@ func _executar() -> void:
 	if luminarias != 4:
 		_falhar("A praça externa precisa de quatro luminárias distribuídas ao redor da fonte.")
 		return
+	var lajes := 0
+	var canteiros := 0
+	for detalhe in praca_portao.get_children():
+		if detalhe.name.begins_with("Laje_Pavimento_Praca_"):
+			lajes += 1
+		if detalhe.name.begins_with("Canteiro_Praca_"):
+			canteiros += 1
+			if detalhe.get_node_or_null("Arbusto_Canteiro") == null:
+				_falhar("Cada canteiro da praça precisa receber vegetação real instanciada.")
+				return
+	if lajes != 12 or canteiros != 4:
+		_falhar("A praça precisa de doze placas de pavimento e quatro canteiros vegetados.")
+		return
 
 	var cobertura_solo_count := 0
 	for filho in mapa.get_children():
