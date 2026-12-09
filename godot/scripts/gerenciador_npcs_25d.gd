@@ -16,7 +16,6 @@ var entidades: Dictionary = {}
 
 
 func _ready() -> void:
-	_criar_npc("iren_viajante", "Iren • Viajante", Vector2(1370.0, 1510.0), "npc", "viajante", Color("#9a6248"))
 	_criar_npc("guarda_aurelia", "Guarda • Aurélia", GUARDA.POSICAO_GUARDA, "objeto", "guarda", Color("#71849b"))
 	_criar_npc("aurelia_mercado_armas", "Mercador • Mercado", LOJA.POSICAO_MERCADOR, "estabelecimento", "comerciante", Color("#a47a45"))
 	var guilda := ESTABELECIMENTOS.obter_posicao_porta_mundo_2d("aurelia_guilda")
@@ -121,7 +120,7 @@ func _criar_npc(id: String, nome: String, posicao_mundo: Vector2, tipo_interacao
 	npc.set("tipo_interacao", tipo_interacao)
 	npc.set("raio_interacao", 2.0)
 	npc.set("prioridade_interacao", 10)
-	npc.set("dados_publicos", {"nome":nome,"funcao":funcao,"cidade":"Aurelia" if id != "iren_viajante" else "Floresta Arcana"})
+	npc.set("dados_publicos", {"nome":nome,"funcao":funcao,"cidade":"Aurelia"})
 	npc.set_meta("npc_id", id)
 	npc.set_meta("visual_provisorio", true)
 
