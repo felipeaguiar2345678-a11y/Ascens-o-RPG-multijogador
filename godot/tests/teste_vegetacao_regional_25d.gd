@@ -95,6 +95,21 @@ func _initialize() -> void:
 		_falhar("Lago ou pântano não habilitou a superfície de água.")
 		gerenciador.free()
 		return
+	# O corredor visual urbano deve excluir toda vegetação natural até o limite,
+	# mas liberar a floresta imediatamente além dele.
+	var centro_aurelia := Vector2(1260.0, 1010.0)
+	if gerenciador.cidade_permite_vegetacao_natural(centro_aurelia):
+		_falhar("O centro de Aurélia permitiu vegetação natural.")
+		gerenciador.free()
+		return
+	if gerenciador.cidade_permite_vegetacao_natural(centro_aurelia + Vector2(520.0, 0.0)):
+		_falhar("A borda de 520 unidades do corredor urbano permitiu vegetação.")
+		gerenciador.free()
+		return
+	if not gerenciador.cidade_permite_vegetacao_natural(centro_aurelia + Vector2(520.1, 0.0)):
+		_falhar("A floresta além do corredor urbano continuou bloqueada.")
+		gerenciador.free()
+		return
 	var densidade_visual := gerenciador.gerar_pontos_candidatos(Vector2i(12, -4), 44)
 	if densidade_visual.size() != 44:
 		_falhar("A amostragem ampliada da composição 2.5D não gerou a quantidade solicitada.")
@@ -117,7 +132,7 @@ func _initialize() -> void:
 			gerenciador.free()
 			return
 	gerenciador.free()
-	print("OK: vegetação determinística, exclusão de água/cidade e classificação das superfícies de rio/lago/pântano.")
+	print("OK: vegetação determinística, corredor visual urbano de 520 unidades, exclusão de água/cidade e classificação das superfícies de rio/lago/pântano.")
 	quit(0)
 
 
