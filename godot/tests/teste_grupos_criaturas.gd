@@ -246,7 +246,7 @@ func _initialize() -> void:
 	var especie_aliada: Dictionary = criatura.duplicate(true)
 	especie_aliada["id"] = "especie_aliada_teste"
 	especie_aliada["nome"] = "Lobo Aliado"
-	especie_aliada["ecologia"]["territorio"] = {"grupoId":"alcateia_aliada_teste","centro":{"x":430.0,"y":300.0},"raio":70.0}
+	especie_aliada["ecologia"]["territorio"] = {"grupoId":"alcateia_aliada_teste","centro":{"x":430.0,"y":900.0},"raio":70.0}
 	especie_aliada["ecologia"]["velocidadePerseguicao"] = 48.0
 	if not bool(repositorio_criaturas.registrar_criatura_gerada(especie_aliada).get("ok", false)):
 		_falhar("Não registrou espécie aliada."); return
@@ -267,7 +267,7 @@ func _initialize() -> void:
 	var especie_comunidade: Dictionary = criatura.duplicate(true)
 	especie_comunidade["id"] = "especie_comunidade_teste"
 	especie_comunidade["nome"] = "Lobo da Comunidade"
-	especie_comunidade["ecologia"]["territorio"] = {"grupoId":"alcateia_terceira_teste","centro":{"x":600.0,"y":300.0},"raio":65.0}
+	especie_comunidade["ecologia"]["territorio"] = {"grupoId":"alcateia_terceira_teste","centro":{"x":600.0,"y":900.0},"raio":65.0}
 	if not bool(repositorio_criaturas.registrar_criatura_gerada(especie_comunidade).get("ok", false)):
 		_falhar("Não registrou terceira espécie para teste de comunidade."); return
 	var terceira_criada := reaberto.criar_grupo_para_criatura("especie_comunidade_teste", 1000)
@@ -279,7 +279,7 @@ func _initialize() -> void:
 	var grupos_perseguicao: Dictionary = banco_perseguicao.get("grupos", {})
 	var predador_offline: Dictionary = grupos_perseguicao["alcateia_aliada_teste"].duplicate(true)
 	var territorio_predador: Dictionary = predador_offline.get("territorio", {}).duplicate(true)
-	territorio_predador["centro"] = {"x":700.0,"y":300.0}
+	territorio_predador["centro"] = {"x":700.0,"y":900.0}
 	predador_offline["territorio"] = territorio_predador
 	for indice_predador in range(predador_offline.get("individuos", []).size()):
 		var membro_predador: Dictionary = predador_offline["individuos"][indice_predador].duplicate(true)
@@ -420,7 +420,7 @@ func _initialize() -> void:
 	# Reposiciona os dois grupos conhecidos em pontos explícitos do mesmo ecossistema.
 	var banco_alerta: Dictionary = reaberto._ler_banco()
 	var grupos_alerta: Dictionary = banco_alerta.get("grupos", {}).duplicate(true)
-	for configuracao_alerta in [{"id":"alcateia_teste","centro":Vector2(400.0, 300.0)},{"id":"alcateia_aliada_teste","centro":Vector2(600.0, 300.0)}]:
+	for configuracao_alerta in [{"id":"alcateia_teste","centro":Vector2(400.0, 900.0)},{"id":"alcateia_aliada_teste","centro":Vector2(600.0, 900.0)}]:
 		var grupo_alerta: Dictionary = grupos_alerta.get(str(configuracao_alerta["id"]), {}).duplicate(true)
 		if grupo_alerta.is_empty():
 			_falhar("Grupo necessário para o teste de alcance não existe."); return
@@ -545,7 +545,7 @@ func _initialize() -> void:
 	especie_fome["id"] = "especie_fome_offline_teste"
 	var ecologia_fome: Dictionary = especie_fome.get("ecologia", {}).duplicate(true)
 	ecologia_fome["populacao"] = {"quantidadeInicial":4,"minima":2,"maxima":8,"nascimentosPorDia":0.0,"mortesPorDia":0.0}
-	ecologia_fome["territorio"] = {"grupoId":"grupo_fome_offline_teste","centro":{"x":1500.0,"y":900.0},"raio":70.0}
+	ecologia_fome["territorio"] = {"grupoId":"grupo_fome_offline_teste","centro":{"x":800.0,"y":1000.0},"raio":70.0}
 	ecologia_fome.erase("rotasMigracao")
 	especie_fome["ecologia"] = ecologia_fome
 	if not bool(repositorio_criaturas.registrar_criatura_gerada(especie_fome).get("ok", false)):
