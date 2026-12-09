@@ -117,11 +117,20 @@ func _executar() -> void:
 			return
 
 	var arvore_count := 0
+	var arvores_floresta_expandidas := 0
+	var arvores_imperiais_expandidas := 0
 	for filho in mapa.get_children():
 		if filho.name.begins_with("Arvore_Floresta_") or filho.name.begins_with("Arvore_Imperio_"):
 			arvore_count += 1
-	if arvore_count < 45:
-		_falhar("A floresta inicial precisa manter vegetação distribuída em grupos.")
+		if filho.name.begins_with("Arvore_Floresta_Expansao_"):
+			arvores_floresta_expandidas += 1
+		if filho.name.begins_with("Arvore_Imperio_Expansao_"):
+			arvores_imperiais_expandidas += 1
+	if arvore_count < 120:
+		_falhar("O território inicial ainda não possui vegetação suficiente distribuída além dos marcos centrais.")
+		return
+	if arvores_floresta_expandidas < 35 or arvores_imperiais_expandidas < 35:
+		_falhar("A expansão visual precisa preencher tanto os setores externos da floresta quanto os campos imperiais.")
 		return
 
 	for nome_rio in ["Rio_Floresta_Arcana", "Rio_Imperial"]:
