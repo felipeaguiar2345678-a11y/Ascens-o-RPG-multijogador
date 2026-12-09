@@ -13,7 +13,7 @@ static func obter_candidatos() -> Array:
 		# O raio cobre a pegada física máxima de cada construção, não só seu ponto central.
 		{"id":"clareira_ocidental_ruinas","nome":"Ruínas da Clareira Ocidental","posicao":Vector2(400.0,900.0),"raio":76.0},
 		{"id":"bosque_alto_observatorio","nome":"Observatório do Bosque Alto","posicao":Vector2(700.0,900.0),"raio":74.0},
-		{"id":"istmo_marco_antigo","nome":"Marco Antigo do Istmo","posicao":Vector2(960.0,1240.0),"raio":40.0},
+		{"id":"istmo_marco_antigo","nome":"Marco Antigo do Istmo","posicao":Vector2(960.0,1240.0),"raio":24.0},
 		{"id":"aurelia_arredores_fazenda","nome":"Fazenda dos Arredores de Aurélia","posicao":Vector2(1080.0,1460.0),"raio":76.0},
 		{"id":"campos_imperiais_ruinas","nome":"Ruínas dos Campos Imperiais","posicao":Vector2(1370.0,1600.0),"raio":80.0},
 		# Afastado do corredor fluvial para acomodar o acampamento inteiro em terra seca.
