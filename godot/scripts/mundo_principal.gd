@@ -143,7 +143,6 @@ var abrigo_clareira_expandido := false
 var estava_perto_abrigos_clareira := false
 var painel_contratos_guilda: PanelContainer
 var texto_contratos_guilda: Label
-var botao_viajante_clareira: Button
 var botao_contratos_guilda: Button
 var lista_contratos_guilda: VBoxContainer
 var npc_missoes_atual := "orven_guilda"
