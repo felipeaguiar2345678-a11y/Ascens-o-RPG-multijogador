@@ -679,7 +679,7 @@ func contexto_permite_vegetacao(contexto: Dictionary) -> bool:
 ## ou gramados genéricos só porque sobrou um ponto aleatório.
 ## Mantém um corredor visual livre ao redor de Aurélia. Árvores altas
 ## continuam densas nos biomas, mas não devem encobrir praça, portão e fachadas.
-func cidade_permite_arvore_central(posicao_mundo: Vector2) -> bool:
+func cidade_permite_vegetacao_natural(posicao_mundo: Vector2) -> bool:
 	# O raio visual é maior que o limite ecológico urbano: a copa de árvores
 	# periféricas não pode invadir a leitura das muralhas e fachadas na câmera elevada.
 	return posicao_mundo.distance_to(CIDADE_AURELIA.CENTRO_MUNDO_2D) > 520.0
@@ -719,19 +719,19 @@ func _criar_vegetacao_regiao(regiao: Node3D, chave: Vector2i) -> void:
 			continue
 		var sorte := rng.randf()
 		var modelo: PackedScene
-		if ecossistema == "floresta_arcana" and arvores < 7 and cidade_permite_arvore_central(mundo) and sorte < 0.34:
+		if ecossistema == "floresta_arcana" and arvores < 7 and cidade_permite_vegetacao_natural(mundo) and sorte < 0.34:
 			modelo = MODELOS_ARVORES[rng.randi_range(0, MODELOS_ARVORES.size() - 1)]
 			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.78, 1.18), rng.randf_range(0.0, TAU), "arvore")
 			arvores += 1
-		elif ecossistema == "central" and arvores < limite_arvores and cidade_permite_arvore_central(mundo) and sorte < (0.06 + densidade_visual * 0.18):
+		elif ecossistema == "central" and arvores < limite_arvores and cidade_permite_vegetacao_natural(mundo) and sorte < (0.06 + densidade_visual * 0.18):
 			modelo = MODELOS_ARVORES[rng.randi_range(0, 4)]
 			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.72, 0.96), rng.randf_range(0.0, TAU), "arvore")
 			arvores += 1
-		elif ecossistema == "sombras" and habitat == "lama" and arvores < 3 and cidade_permite_arvore_central(mundo) and sorte < 0.17:
+		elif ecossistema == "sombras" and habitat == "lama" and arvores < 3 and cidade_permite_vegetacao_natural(mundo) and sorte < 0.17:
 			modelo = MODELOS_ARVORES[rng.randi_range(0, 4)]
 			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.68, 0.9), rng.randf_range(0.0, TAU), "arvore")
 			arvores += 1
-		elif ecossistema == "floresta_arcana" and arbustos < 5 and sorte < 0.56:
+		elif ecossistema == "floresta_arcana" and arbustos < 5 and cidade_permite_vegetacao_natural(mundo) and sorte < 0.56:
 			modelo = MODELOS_ARBUSTOS[rng.randi_range(0, MODELOS_ARBUSTOS.size() - 1)]
 			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.55, 0.9), rng.randf_range(0.0, TAU), "arbusto")
 			arbustos += 1
@@ -743,11 +743,11 @@ func _criar_vegetacao_regiao(regiao: Node3D, chave: Vector2i) -> void:
 			modelo = MODELOS_PEDRAS[rng.randi_range(1, MODELOS_PEDRAS.size() - 1)]
 			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.55, 1.2), rng.randf_range(0.0, TAU), "pedra")
 			pedras += 1
-		elif contexto_permite_cobertura_verde(contexto) and cobertura < 12 and sorte < (0.72 if ecossistema == "floresta_arcana" else 0.16 + densidade_visual * 0.42):
+		elif contexto_permite_cobertura_verde(contexto) and cobertura < 12 and cidade_permite_vegetacao_natural(mundo) and sorte < (0.72 if ecossistema == "floresta_arcana" else 0.16 + densidade_visual * 0.42):
 			modelo = MODELOS_COBERTURA[rng.randi_range(0, MODELOS_COBERTURA.size() - 1)]
 			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.42, 0.72), rng.randf_range(0.0, TAU), "cobertura_verde")
 			cobertura += 1
-		elif ecossistema == "floresta_arcana" and cogumelos < 3 and sorte > 0.82:
+		elif ecossistema == "floresta_arcana" and cogumelos < 3 and cidade_permite_vegetacao_natural(mundo) and sorte > 0.82:
 			modelo = MODELOS_COGUMELOS[rng.randi_range(0, MODELOS_COGUMELOS.size() - 1)]
 			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.38, 0.62), rng.randf_range(0.0, TAU), "fungo")
 			cogumelos += 1
