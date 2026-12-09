@@ -223,7 +223,7 @@ func _criar_ambiente() -> void:
 	var camera := _camera_25d
 	camera.name = "Camera3D"
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = 38.0
+	camera.size = 32.0
 	camera.position = Vector3(0.0, 23.0, 24.0)
 	camera.near = 0.1
 	camera.far = 100.0
