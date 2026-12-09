@@ -141,13 +141,13 @@ var botao_abrigos_clareira: Button
 var abrigo_clareira_atual := -1
 var abrigo_clareira_expandido := false
 var estava_perto_abrigos_clareira := false
-var painel_viajante_clareira: PanelContainer
-var texto_viajante_clareira: Label
+var painel_contratos_guilda: PanelContainer
+var texto_contratos_guilda: Label
 var botao_viajante_clareira: Button
-var botao_missoes_viajante: Button
-var lista_missoes_viajante: VBoxContainer
+var botao_contratos_guilda: Button
+var lista_contratos_guilda: VBoxContainer
 var npc_missoes_atual := "orven_guilda"
-var aguardando_missoes_viajante := false
+var aguardando_contratos_guilda := false
 var mercador_aurelia: Node2D
 var guarda_aurelia: Node2D
 var painel_guarda_aurelia: PanelContainer
@@ -198,7 +198,7 @@ func _process(delta: float) -> void:
 	_atualizar_interface_domesticacao()
 	_atualizar_interface_placa_clareira()
 	_atualizar_interface_abrigos_clareira()
-	_atualizar_interface_viajante_clareira()
+	_atualizar_interface_contratos_guilda()
 	_atualizar_interface_guarda_aurelia()
 	_atualizar_interface_loja_aurelia()
 	_atualizar_interface_clinica()
@@ -307,10 +307,10 @@ func _ready() -> void:
 	_criar_ceu_mundo()
 	_criar_interface_descanso_clareira()
 	RedeMultiplayer.resultado_descanso_clareira.connect(_ao_resultado_descanso_clareira)
-	RedeMultiplayer.resultado_missoes_npc.connect(_ao_receber_dados_missoes_npc)
+	RedeMultiplayer.resultado_missoes_npc.connect(_ao_receber_dados_missoes_guilda)
 	_criar_interface_placa_clareira()
 	_criar_interface_abrigos_clareira()
-	_criar_interface_viajante_clareira()
+	_criar_interface_contratos_guilda()
 	_criar_guarda_aurelia()
 	_criar_interface_guarda_aurelia()
 	_criar_mercador_aurelia()
@@ -1173,78 +1173,78 @@ func _usar_abrigo_clareira() -> void:
 	_atualizar_texto_abrigo_clareira()
 
 
-func _criar_interface_viajante_clareira() -> void:
+func _criar_interface_contratos_guilda() -> void:
 	var camada := CanvasLayer.new()
 	camada.name = "InteracaoContratosGuilda"
 	camada.layer = 19
 	add_child(camada)
-	painel_viajante_clareira = PanelContainer.new()
-	painel_viajante_clareira.anchor_left = 0.5
-	painel_viajante_clareira.anchor_right = 0.5
-	painel_viajante_clareira.anchor_top = 1.0
-	painel_viajante_clareira.anchor_bottom = 1.0
-	painel_viajante_clareira.offset_left = -158.0
-	painel_viajante_clareira.offset_right = 158.0
-	painel_viajante_clareira.offset_top = -340.0
-	painel_viajante_clareira.offset_bottom = -72.0
-	painel_viajante_clareira.visible = false
-	camada.add_child(painel_viajante_clareira)
+	painel_contratos_guilda = PanelContainer.new()
+	painel_contratos_guilda.anchor_left = 0.5
+	painel_contratos_guilda.anchor_right = 0.5
+	painel_contratos_guilda.anchor_top = 1.0
+	painel_contratos_guilda.anchor_bottom = 1.0
+	painel_contratos_guilda.offset_left = -158.0
+	painel_contratos_guilda.offset_right = 158.0
+	painel_contratos_guilda.offset_top = -340.0
+	painel_contratos_guilda.offset_bottom = -72.0
+	painel_contratos_guilda.visible = false
+	camada.add_child(painel_contratos_guilda)
 	var coluna := VBoxContainer.new()
 	coluna.add_theme_constant_override("separation", 5)
-	painel_viajante_clareira.add_child(coluna)
-	texto_viajante_clareira = Label.new()
-	texto_viajante_clareira.text = "Orven organiza os contratos da guilda."
-	texto_viajante_clareira.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	texto_viajante_clareira.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	texto_viajante_clareira.add_theme_font_size_override("font_size", 11)
-	coluna.add_child(texto_viajante_clareira)
-	botao_missoes_viajante = Button.new()
-	botao_missoes_viajante.text = "Consultar contratos"
-	botao_missoes_viajante.pressed.connect(_solicitar_missoes_viajante)
-	coluna.add_child(botao_missoes_viajante)
-	lista_missoes_viajante = VBoxContainer.new()
-	lista_missoes_viajante.add_theme_constant_override("separation", 3)
-	coluna.add_child(lista_missoes_viajante)
+	painel_contratos_guilda.add_child(coluna)
+	texto_contratos_guilda = Label.new()
+	texto_contratos_guilda.text = "Orven organiza os contratos da guilda."
+	texto_contratos_guilda.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	texto_contratos_guilda.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	texto_contratos_guilda.add_theme_font_size_override("font_size", 11)
+	coluna.add_child(texto_contratos_guilda)
+	botao_contratos_guilda = Button.new()
+	botao_contratos_guilda.text = "Consultar contratos"
+	botao_contratos_guilda.pressed.connect(_solicitar_contratos_guilda)
+	coluna.add_child(botao_contratos_guilda)
+	lista_contratos_guilda = VBoxContainer.new()
+	lista_contratos_guilda.add_theme_constant_override("separation", 3)
+	coluna.add_child(lista_contratos_guilda)
 
 
-func _atualizar_interface_viajante_clareira() -> void:
-	if not is_instance_valid(painel_viajante_clareira) or not is_instance_valid(jogador):
+func _atualizar_interface_contratos_guilda() -> void:
+	if not is_instance_valid(painel_contratos_guilda) or not is_instance_valid(jogador):
 		return
 	var perto_de_orven := estabelecimento_atual_id == "aurelia_guilda" and jogador.global_position.distance_to(Vector2(120.0, 78.0)) <= 58.0
-	painel_viajante_clareira.visible = perto_de_orven
+	painel_contratos_guilda.visible = perto_de_orven
 	var camada_missoes := get_node_or_null("InteracaoContratosGuilda") as CanvasLayer
 	if is_instance_valid(camada_missoes):
 		camada_missoes.layer = 115 if perto_de_orven else 19
 	if not perto_de_orven:
-		aguardando_missoes_viajante = false
-		botao_missoes_viajante.disabled = false
-		for filho in lista_missoes_viajante.get_children():
+		aguardando_contratos_guilda = false
+		botao_contratos_guilda.disabled = false
+		for filho in lista_contratos_guilda.get_children():
 			filho.queue_free()
 
-func _solicitar_missoes_viajante() -> void:
-	if aguardando_missoes_viajante:
+func _solicitar_contratos_guilda() -> void:
+	if aguardando_contratos_guilda:
 		return
-	aguardando_missoes_viajante = true
-	botao_missoes_viajante.disabled = true
-	texto_viajante_clareira.text = "Orven consulta os registros da guilda..."
+	aguardando_contratos_guilda = true
+	botao_contratos_guilda.disabled = true
+	texto_contratos_guilda.text = "Orven consulta os registros da guilda..."
 	RedeMultiplayer.solicitar_dados_missoes_npc(npc_missoes_atual)
 
-func _ao_receber_dados_missoes_npc(dados: Dictionary) -> void:
-	aguardando_missoes_viajante = false
-	if not is_instance_valid(lista_missoes_viajante) or not is_instance_valid(botao_missoes_viajante):
+func _ao_receber_dados_missoes_guilda(dados: Dictionary) -> void:
+	aguardando_contratos_guilda = false
+	if not is_instance_valid(lista_contratos_guilda) or not is_instance_valid(botao_contratos_guilda):
 		return
-	botao_missoes_viajante.disabled = false
-	for filho in lista_missoes_viajante.get_children():
+	botao_contratos_guilda.disabled = false
+	for filho in lista_contratos_guilda.get_children():
 		filho.queue_free()
 	var ofertas: Array = dados.get("ofertas", [])
 	var ativas: Array = dados.get("ativas", [])
 	var mensagem := str(dados.get("mensagem", ""))
 	if not mensagem.is_empty():
-		texto_viajante_clareira.text = mensagem
+		texto_contratos_guilda.text = mensagem
 	elif ofertas.is_empty() and ativas.is_empty():
-		texto_viajante_clareira.text = "Orven não tem novas propostas para você."
+		texto_contratos_guilda.text = "Orven não tem novas propostas para você."
 	else:
-		texto_viajante_clareira.text = "ORVEN • Contratos da guilda"
+		texto_contratos_guilda.text = "ORVEN • Contratos da guilda"
 	for oferta in ofertas:
 		if not (oferta is Dictionary):
 			continue
@@ -1260,14 +1260,14 @@ func _ao_receber_dados_missoes_npc(dados: Dictionary) -> void:
 		var acoes := HBoxContainer.new()
 		var aceitar := Button.new()
 		aceitar.text = "Aceitar"
-		aceitar.pressed.connect(_executar_acao_missao_viajante.bind(str(oferta.get("id", "")), "aceitar"))
+		aceitar.pressed.connect(_executar_acao_contrato_guilda.bind(str(oferta.get("id", "")), "aceitar"))
 		acoes.add_child(aceitar)
 		var recusar := Button.new()
 		recusar.text = "Recusar"
-		recusar.pressed.connect(_executar_acao_missao_viajante.bind(str(oferta.get("id", "")), "recusar"))
+		recusar.pressed.connect(_executar_acao_contrato_guilda.bind(str(oferta.get("id", "")), "recusar"))
 		acoes.add_child(recusar)
 		bloco.add_child(acoes)
-		lista_missoes_viajante.add_child(bloco)
+		lista_contratos_guilda.add_child(bloco)
 	for missao in ativas:
 		if not (missao is Dictionary):
 			continue
@@ -1300,20 +1300,20 @@ func _ao_receber_dados_missoes_npc(dados: Dictionary) -> void:
 		if str(missao.get("status", "")) == "objetivos_concluidos":
 			var concluir := Button.new()
 			concluir.text = "Concluir e receber recompensa"
-			concluir.pressed.connect(_executar_acao_missao_viajante.bind(str(missao.get("id", "")), "concluir"))
+			concluir.pressed.connect(_executar_acao_contrato_guilda.bind(str(missao.get("id", "")), "concluir"))
 			bloco_ativa.add_child(concluir)
 		elif str(missao.get("status", "")) == "em_andamento":
 			var abandonar := Button.new()
 			abandonar.text = "Abandonar missão"
-			abandonar.pressed.connect(_executar_acao_missao_viajante.bind(str(missao.get("id", "")), "abandonar"))
+			abandonar.pressed.connect(_executar_acao_contrato_guilda.bind(str(missao.get("id", "")), "abandonar"))
 			bloco_ativa.add_child(abandonar)
-		lista_missoes_viajante.add_child(bloco_ativa)
+		lista_contratos_guilda.add_child(bloco_ativa)
 
-func _executar_acao_missao_viajante(missao_id: String, acao: String) -> void:
-	if aguardando_missoes_viajante or missao_id.is_empty():
+func _executar_acao_contrato_guilda(missao_id: String, acao: String) -> void:
+	if aguardando_contratos_guilda or missao_id.is_empty():
 		return
-	aguardando_missoes_viajante = true
-	botao_missoes_viajante.disabled = true
+	aguardando_contratos_guilda = true
+	botao_contratos_guilda.disabled = true
 	RedeMultiplayer.solicitar_acao_missao_npc(npc_missoes_atual, missao_id, acao)
 
 
@@ -2835,13 +2835,13 @@ func _ao_interacao_servico_interior(id: String) -> void:
 		var camada_missoes := get_node_or_null("InteracaoViajanteClareira") as CanvasLayer
 		if is_instance_valid(camada_missoes):
 			camada_missoes.layer = 115
-		painel_viajante_clareira.anchor_left = 0.5
-		painel_viajante_clareira.anchor_right = 0.5
-		painel_viajante_clareira.offset_left = -158.0
-		painel_viajante_clareira.offset_right = 158.0
-		painel_viajante_clareira.visible = true
-		texto_viajante_clareira.text = "Orven organiza os contratos da guilda."
-		_solicitar_missoes_viajante()
+		painel_contratos_guilda.anchor_left = 0.5
+		painel_contratos_guilda.anchor_right = 0.5
+		painel_contratos_guilda.offset_left = -158.0
+		painel_contratos_guilda.offset_right = 158.0
+		painel_contratos_guilda.visible = true
+		texto_contratos_guilda.text = "Orven organiza os contratos da guilda."
+		_solicitar_contratos_guilda()
 		return
 	if id == "aurelia_biblioteca":
 		_abrir_dialogo_biblioteca_aurelia()
