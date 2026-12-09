@@ -342,7 +342,7 @@ func _ready() -> void:
 func _registrar_npcs_apresentacao_25d() -> void:
 	if not is_instance_valid(apresentacao_mundo_25d) or not apresentacao_mundo_25d.has_method("registrar_npc_2d"):
 		return
-		if is_instance_valid(guarda_aurelia):
+	if is_instance_valid(guarda_aurelia):
 		var avatar_guarda := guarda_aurelia.get_node_or_null("AvatarGuarda") as Node2D
 		if is_instance_valid(avatar_guarda) and not bool(apresentacao_mundo_25d.call("registrar_npc_2d", "guarda_aurelia", guarda_aurelia, avatar_guarda, "Guarda • Aurélia")):
 			push_warning("O guarda não foi registrado na apresentação 2.5D.")
