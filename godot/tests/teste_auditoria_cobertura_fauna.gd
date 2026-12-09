@@ -47,7 +47,7 @@ func _executar() -> void:
 	}]
 	var completa := Alocador.auditar_cobertura(criaturas, grupos)
 	if not bool(completa.get("ok", false)) or not bool(completa.get("completo", false)):
-		_falhar("A auditoria não reconheceu espécie com território, grupo e indivíduos vivos.")
+		_falhar("A auditoria não reconheceu espécie com território, grupo e indivíduos vivos: " + str(completa))
 		return
 	# Um grupo sem território válido não pode contar como presença ecológica.
 	var territorio_original: Dictionary = grupos.grupos[0]["territorio"].duplicate(true)
