@@ -45,7 +45,7 @@ func _executar() -> void:
 	if fauna.call("obter_entidade", "individuo_distante_stream") != null:
 		_falhar("O indivíduo distante recebeu projeção antes de sua região carregar.")
 		return
-	if (fauna.get("dados_por_id") as Dictionary).size() != 2:
+	if fauna.get("dados_por_id").size() != 2:
 		_falhar("O descarregamento visual apagou dados persistentes da fauna.")
 		return
 
