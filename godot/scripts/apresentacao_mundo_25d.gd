@@ -182,6 +182,12 @@ func remover_criatura_persistente_2d(id_criatura: String) -> void:
 		piloto.call("remover_criatura_persistente_2d", id_criatura)
 
 
+func registrar_npc_2d(id_npc: String, origem: Node2D, avatar: Node2D, titulo: String = "") -> bool:
+	if not is_instance_valid(piloto) or not piloto.has_method("registrar_npc_2d"):
+		return false
+	return bool(piloto.call("registrar_npc_2d", id_npc, origem, avatar, titulo))
+
+
 func atualizar_contexto_visual(contexto: Dictionary) -> void:
 	# Guarda o último estado global mesmo quando o piloto ainda não foi criado.
 	# Ao ativar a camada, o cenário recebe imediatamente o mesmo ciclo do servidor.
