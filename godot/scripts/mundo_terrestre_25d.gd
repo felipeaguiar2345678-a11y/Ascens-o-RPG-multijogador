@@ -39,6 +39,10 @@ func _ready() -> void:
 	npcs_3d.set_script(SCRIPT_GERENCIADOR_NPCS)
 	npcs_3d.call("configurar_terreno", terreno)
 	add_child(npcs_3d)
+	# A fauna reavalia seus nós visuais somente quando a janela muda,
+	# evitando percorrer todo o catálogo de indivíduos a cada frame.
+	if terreno.has_signal("janela_regional_atualizada"):
+		terreno.connect("janela_regional_atualizada", criaturas_3d.atualizar_streaming_regional)
 	# Carrega primeiro o piso ao redor do ponto de entrada 3D.
 	terreno.call("atualizar_regioes_3d", Vector3.ZERO)
 	var altura: float = float(terreno.call("obter_altura_mundo_3d", Vector3.ZERO))
@@ -92,8 +96,6 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(jogador):
 		return
 	terreno.call("atualizar_regioes_3d", jogador.global_position)
-	if is_instance_valid(criaturas_3d):
-		criaturas_3d.call("atualizar_streaming_regional")
 	_atualizar_camera(delta)
 
 
