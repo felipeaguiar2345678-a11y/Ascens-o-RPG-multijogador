@@ -24,6 +24,7 @@ var avatar_npc: Node2D
 var etiqueta_npc: Label
 var botao_interagir_npc: Button
 var alvo_camera := Vector3.ZERO
+var posicao_local_atual := Vector2(120.0, 160.0)
 var suavizacao_camera := 8.0
 var posicao_npc_local := Vector2(120.0, 112.0)
 
@@ -295,7 +296,7 @@ func desmontar() -> void:
 func _process(delta: float) -> void:
 	if not is_instance_valid(camera_interior) or not is_instance_valid(ator_jogador):
 		return
-	var alvo := _coordenada_mundo_interior(ator_jogador.position)
+	var alvo := _coordenada_mundo_interior(posicao_local_atual)
 	var deslocamento_camera := Vector3(0.0, 11.5, 12.0)
 	camera_interior.position = camera_interior.position.lerp(alvo + deslocamento_camera, 1.0 - exp(-suavizacao_camera * delta))
 	camera_interior.look_at(alvo, Vector3.UP)
@@ -314,6 +315,7 @@ func _coordenada_mundo_interior(posicao: Vector2) -> Vector3:
 
 
 func _atualizar_posicao_local(posicao: Vector2) -> void:
+	posicao_local_atual = posicao
 	alvo_camera = _coordenada_mundo_interior(posicao)
 	if is_instance_valid(avatar_local):
 		avatar_local.position = _projetar_posicao(posicao)
