@@ -807,46 +807,11 @@ func _ao_resultado_tratamento_clinica(sucesso: bool, mensagem: String) -> void:
 
 
 func _criar_interface_coleta_recursos() -> void:
-	var camada := CanvasLayer.new()
-	camada.name = "InterfaceColetaRecursos"
-	camada.layer = 18
-	add_child(camada)
-	painel_coleta_recursos = PanelContainer.new()
-	painel_coleta_recursos.anchor_left = 1.0
-	painel_coleta_recursos.anchor_right = 1.0
-	painel_coleta_recursos.anchor_top = 1.0
-	painel_coleta_recursos.anchor_bottom = 1.0
-	painel_coleta_recursos.offset_left = -156.0
-	painel_coleta_recursos.offset_right = -14.0
-	painel_coleta_recursos.offset_top = -64.0
-	painel_coleta_recursos.offset_bottom = -18.0
-	painel_coleta_recursos.visible = false
-	var estilo := StyleBoxFlat.new()
-	estilo.bg_color = Color("#18231f", 0.96)
-	estilo.border_color = Color("#b99a5b", 0.9)
-	estilo.set_border_width_all(1)
-	estilo.set_corner_radius_all(9)
-	estilo.content_margin_left = 5
-	estilo.content_margin_right = 5
-	estilo.content_margin_top = 3
-	estilo.content_margin_bottom = 3
-	painel_coleta_recursos.add_theme_stylebox_override("panel", estilo)
-	camada.add_child(painel_coleta_recursos)
-	var linha := HBoxContainer.new()
-	linha.add_theme_constant_override("separation", 5)
-	painel_coleta_recursos.add_child(linha)
-	texto_coleta_recursos = Label.new()
-	texto_coleta_recursos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	texto_coleta_recursos.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	texto_coleta_recursos.add_theme_font_size_override("font_size", 9)
-	texto_coleta_recursos.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	linha.add_child(texto_coleta_recursos)
-	botao_coletar_recurso = Button.new()
-	botao_coletar_recurso.text = "Coletar"
-	botao_coletar_recurso.custom_minimum_size = Vector2(48.0, 22.0)
-	botao_coletar_recurso.add_theme_font_size_override("font_size", 9)
-	botao_coletar_recurso.pressed.connect(_solicitar_coleta_recurso)
-	linha.add_child(botao_coletar_recurso)
+	var interface := preload("res://scripts/interface_coleta_recursos.gd")
+	var elementos: Dictionary = interface.criar(self, _solicitar_coleta_recurso)
+	painel_coleta_recursos = elementos["painel"]
+	texto_coleta_recursos = elementos["texto"]
+	botao_coletar_recurso = elementos["botao"]
 
 func _atualizar_interface_coleta_recursos() -> void:
 	if not is_instance_valid(painel_coleta_recursos) or not is_instance_valid(jogador):
