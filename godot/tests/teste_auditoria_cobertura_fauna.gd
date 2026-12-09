@@ -135,6 +135,21 @@ func _executar() -> void:
 	if int(resumo_demanda.get("especiesSemTerritorio", 0)) != 1 or int(resumo_demanda.get("deficitTerritorial", -1)) != 0:
 		_falhar("A capacidade não distinguiu corretamente demanda pendente e espaço livre: " + str(capacidade_com_demanda))
 		return
+	# O território válido do grupo no habitat natal já atende à necessidade física.
+	grupos.grupos = [{
+		"grupoId":"grupo_com_territorio_sem_registro_catalogo",
+		"especieId":"especie_auditoria_teste",
+		"ecossistemaId":str(contexto.get("ecossistemaId", "")),
+		"bioma":str(contexto.get("bioma", "")),
+		"habitat":str(contexto.get("habitat", "")),
+		"territorio":{"centro":{"x":centro.x,"y":centro.y},"raio":72.0},
+		"individuos":[]
+	}]
+	var capacidade_grupo := Alocador.auditar_capacidade_territorial(criaturas, grupos, 48.0)
+	var resumo_grupo: Dictionary = capacidade_grupo.get("porEcossistema", {}).get(str(contexto.get("ecossistemaId", "")), {})
+	if int(resumo_grupo.get("especiesSemTerritorio", -1)) != 0 or int(resumo_grupo.get("especiesComTerritorioDeGrupo", 0)) != 1:
+		_falhar("O território de grupo no habitat natal foi contado como nova demanda física: " + str(capacidade_grupo))
+		return
 	var passo_invalido := Alocador.auditar_capacidade_territorial(criaturas, grupos, 0.0)
 	if bool(passo_invalido.get("ok", true)):
 		_falhar("A auditoria aceitou passo de amostragem inválido.")
