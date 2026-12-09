@@ -93,6 +93,7 @@ static func alocar_territorios(repositorio_criaturas: Object, repositorio_grupos
 		and pendentes_limite.is_empty()
 		and sem_configuracao_populacional.is_empty()
 		and territorios_existentes_invalidos.is_empty()
+		and territorios_grupos_invalidos.is_empty()
 	)
 	return {
 		# "ok" indica que a operação terminou sem falha de persistência.
