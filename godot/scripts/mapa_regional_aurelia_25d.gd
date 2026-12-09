@@ -442,6 +442,7 @@ func _criar_regioes_visuais() -> void:
 	_criar_arvores_ocidente()
 	_criar_arvores_misticas_floresta()
 	_criar_vegetacao_baixa_floresta()
+	_criar_cobertura_natural_floresta()
 	_criar_vegetacao_distribuida_inicial()
 	_criar_cidade_aurelia()
 	_criar_rios_regionais()
@@ -601,6 +602,41 @@ func _criar_vegetacao_baixa_floresta() -> void:
 		planta.scale = Vector3(escala, escala, escala)
 		raiz.add_child(planta)
 		add_child(raiz)
+
+## Cobertura de solo em pequenos agrupamentos, para quebrar a repetição do gramado.
+## A distribuição é determinística e respeita o lago, os rios e as áreas habitadas.
+func _criar_cobertura_natural_floresta() -> void:
+	var indice := 0
+	for y in range(930, 1390, 86):
+		for x in range(285, 900, 86):
+			var ponto := Vector2(
+				float(x) + sin(float(x * 3 + y) * 0.021) * 19.0,
+				float(y) + cos(float(x - y * 5) * 0.017) * 17.0
+			)
+			if posmod(x * 5 + y * 7, 5) == 0:
+				continue
+			if not GEOMETRIA.posicao_na_mini_versao(ponto, 10.0):
+				continue
+			if ponto.distance_to(Vector2(1260.0, 1010.0)) < 275.0:
+				continue
+			if ponto.distance_to(Vector2(1190.0, 1520.0)) < 250.0:
+				continue
+			if _perto_de_curso_dagua_mapa(ponto, 52.0):
+				continue
+			var modelo := MODELOS_FOLHAGENS[posmod(indice * 3 + x + y, MODELOS_FOLHAGENS.size())]
+			var cobertura := modelo.instantiate() as Node3D
+			if cobertura == null:
+				continue
+			var raiz := Node3D.new()
+			raiz.name = "Cobertura_Solo_Floresta_%03d" % indice
+			raiz.position = _mapear_posicao("ocidente", ponto, 0.025)
+			raiz.rotation.y = float(posmod(x * 11 + y * 13, 628)) * 0.01
+			var escala := 0.10 + float(posmod(x + y * 3, 5)) * 0.025
+			cobertura.scale = Vector3(escala, escala, escala)
+			raiz.add_child(cobertura)
+			add_child(raiz)
+			indice += 1
+
 
 ## Vegetação adicional determinística para preencher os setores distantes do spawn.
 ## A distribuição é calculada uma única vez na montagem do mapa, nunca por frame.
