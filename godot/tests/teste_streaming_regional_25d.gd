@@ -31,6 +31,13 @@ func _executar() -> void:
 		_falhar("A região do personagem não foi carregada.", gerenciador)
 		return
 	var regiao_preservada_id := (regioes_a[chave_a] as Node3D).get_instance_id()
+	# A travessia de 290 px equivale a duas células regionais para oeste.
+	# A região central antiga sai da janela; a coluna oeste é a sobreposição.
+	var chave_sobreposta := chave_a + Vector2i(-1, 0)
+	if not regioes_a.has(chave_sobreposta):
+		_falhar("A região de sobreposição não existia antes da travessia.", gerenciador)
+		return
+	var regiao_sobreposta_id := (regioes_a[chave_sobreposta] as Node3D).get_instance_id()
 
 	# A API nativa 3D usa X/Z para streaming; variações de altura não
 	# devem recarregar a janela horizontal ao subir ou cair.
@@ -69,11 +76,10 @@ func _executar() -> void:
 		return
 	# A região de sobreposição deve manter a mesma instância: o gerenciador
 	# não deve destruir e reconstruir todo o terreno a cada fronteira.
-	var regiao_sobreposta := chave_a
-	if not regioes_b.has(regiao_sobreposta):
+	if not regioes_b.has(chave_sobreposta):
 		_falhar("A região sobreposta foi descartada durante a travessia.", gerenciador)
 		return
-	if (regioes_b[regiao_sobreposta] as Node3D).get_instance_id() != regiao_preservada_id:
+	if (regioes_b[chave_sobreposta] as Node3D).get_instance_id() != regiao_sobreposta_id:
 		_falhar("A região sobreposta foi reconstruída durante a travessia.", gerenciador)
 		return
 
