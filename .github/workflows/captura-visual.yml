@@ -97,7 +97,8 @@ jobs:
                   if iluminacao != null:
                       iluminacao.call("atualizar_contexto", contexto_dia)
               print("ETAPA_CAPTURA=aguardando_cena_diurna")
-              await create_timer(8.0).timeout
+              for _i in range(3):
+                  await process_frame
               print("ETAPA_CAPTURA=salvando_cena_diurna")
               if not _salvar_captura("ascensao-mundo-real.png"):
                   quit(1)
@@ -123,7 +124,8 @@ jobs:
                   mundo.call("_capturar_contexto_visual", contexto_noite)
               # Aguarda o fade atmosférico completo (o jogo usa transição de ~7 s).
               print("ETAPA_CAPTURA=aguardando_cena_noturna")
-              await create_timer(8.0).timeout
+              for _i in range(3):
+                  await process_frame
               print("ETAPA_CAPTURA=salvando_cena_noturna")
               if not _salvar_captura("ascensao-mundo-noturno.png"):
                   quit(1)
@@ -149,7 +151,7 @@ jobs:
               for vista in vistas_biomas:
                   print("ETAPA_CAPTURA=bioma:%s" % str(vista["nome"]))
                   jogador_captura.global_position = vista["posicao"]
-                  for _i in range(60):
+                  for _i in range(3):
                       await process_frame
                   await create_timer(0.35).timeout
                   if not _salvar_captura(str(vista["nome"])):
