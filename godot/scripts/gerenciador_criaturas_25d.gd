@@ -92,6 +92,16 @@ func receber_posicoes_grupos_selvagens(atualizacoes: Array) -> void:
 		_atualizar_entidade(id, dados, "individuo")
 
 
+## Reavalia a projeção visual após o terreno alterar sua janela regional.
+## Os dados persistentes permanecem em memória mesmo quando o nó visual é descarregado.
+func atualizar_streaming_regional() -> void:
+	for id_bruto in dados_por_id.keys():
+		var id := str(id_bruto)
+		var dados: Dictionary = dados_por_id[id].duplicate(true)
+		var origem := str(dados.get("_origem_visual", "individuo"))
+		_atualizar_entidade(id, dados, origem)
+
+
 func obter_quantidade_entidades() -> int:
 	return entidades.size()
 
@@ -127,6 +137,17 @@ func _atualizar_entidade(id: String, dados: Dictionary, origem: String) -> void:
 		if not is_finite(posicao_mundo.x) or not is_finite(posicao_mundo.y):
 			return
 		if posicao_mundo.x < 0.0 or posicao_mundo.y < 0.0 or posicao_mundo.x > 2400.0 or posicao_mundo.y > 2400.0:
+			return
+	# A lista recebida é autoritativa e pode conter o mundo inteiro; só materializamos
+	# nós 3D nas células presentes na janela regional. O registro continua guardado.
+	dados["_origem_visual"] = origem
+	dados_por_id[id] = dados.duplicate(true)
+	if is_instance_valid(terreno) and terreno.has_method("posicao_local_esta_em_regiao_carregada"):
+		if not bool(terreno.call("posicao_local_esta_em_regiao_carregada", posicao_3d if posicao_3d is Vector3 else PONTE_COORDENADAS.mundo_2d_para_local_3d(posicao_mundo, origem_mundo, pixels_por_unidade))):
+			var visual_antigo := entidades.get(id) as Area3D
+			if is_instance_valid(visual_antigo):
+				visual_antigo.queue_free()
+			entidades.erase(id)
 			return
 	var entidade := entidades.get(id) as Area3D
 	if entidade == null:
