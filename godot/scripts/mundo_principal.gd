@@ -124,6 +124,9 @@ var painel_descanso_clareira: PanelContainer
 var texto_descanso_clareira: Label
 var botao_descansar_clareira: Button
 var aguardando_descanso_clareira := false
+var dialogo_biblioteca_aurelia: AcceptDialog
+var dialogo_estalagem_aurelia: ConfirmationDialog
+var descanso_estalagem_pendente := false
 var painel_placa_clareira: PanelContainer
 var texto_placa_clareira: Label
 var botao_placa_clareira: Button
@@ -935,11 +938,17 @@ func _solicitar_descanso_clareira() -> void:
 
 func _ao_resultado_descanso_clareira(sucesso: bool, mensagem: String) -> void:
 	aguardando_descanso_clareira = false
-	texto_descanso_clareira.text = mensagem
-	botao_descansar_clareira.disabled = false
+	if is_instance_valid(texto_descanso_clareira):
+		texto_descanso_clareira.text = mensagem
+	if is_instance_valid(botao_descansar_clareira):
+		botao_descansar_clareira.disabled = false
 	if abrigo_clareira_atual == 0 and is_instance_valid(texto_abrigos_clareira) and is_instance_valid(botao_abrigos_clareira):
 		texto_abrigos_clareira.text = mensagem
 		botao_abrigos_clareira.disabled = false
+	if descanso_estalagem_pendente and is_instance_valid(dialogo_estalagem_aurelia):
+		descanso_estalagem_pendente = false
+		dialogo_estalagem_aurelia.dialog_text = mensagem
+		dialogo_estalagem_aurelia.popup_centered(Vector2i(440, 200))
 
 func _criar_interface_placa_clareira() -> void:
 	var camada := CanvasLayer.new()
@@ -2819,6 +2828,12 @@ func _ao_interacao_servico_interior(id: String) -> void:
 		texto_viajante_clareira.text = "Orven organiza os contratos da guilda."
 		_solicitar_missoes_viajante()
 		return
+	if id == "aurelia_biblioteca":
+		_abrir_dialogo_biblioteca_aurelia()
+		return
+	if id == "aurelia_estalagem":
+		_abrir_dialogo_estalagem_aurelia()
+		return
 	if id in ["aurelia_mercado_armas", "aurelia_mercado_armaduras", "aurelia_alquimia"]:
 		servico_loja_aberto = true
 		modo_venda_loja_aurelia = false
@@ -2830,6 +2845,37 @@ func _ao_interacao_servico_interior(id: String) -> void:
 		painel_loja_aurelia.visible = true
 		return
 	push_warning("O NPC está posicionado; os serviços deste estabelecimento ainda aguardam integração funcional: " + id)
+
+
+func _abrir_dialogo_biblioteca_aurelia() -> void:
+	if not is_instance_valid(dialogo_biblioteca_aurelia):
+		dialogo_biblioteca_aurelia = AcceptDialog.new()
+		dialogo_biblioteca_aurelia.name = "DialogoBibliotecaAurelia"
+		dialogo_biblioteca_aurelia.title = "Biblioteca de Aurélia"
+		add_child(dialogo_biblioteca_aurelia)
+	dialogo_biblioteca_aurelia.dialog_text = "Selen abre os registros da biblioteca.\n\nCRÔNICAS DE AURÉLIA\nA cidade cresceu ao redor das antigas rotas da floresta e protege os viajantes que chegam pelo Mar Eterno.\n\nBESTIÁRIO DA FLORESTA ARCANA\nAs criaturas mudam de porte, comportamento e perigo conforme o habitat e o ciclo lunar. Criaturas colossais podem ser vistas no próprio mundo antes de qualquer confronto.\n\nASTROS E MARÉS\nA noite amplia os perigos da mata. Luas especiais e eclipses alteram encontros e descobertas.\n\nSelen continuará reunindo novos volumes conforme o mundo receber novas descobertas."
+	dialogo_biblioteca_aurelia.popup_centered(Vector2i(520, 380))
+
+
+func _abrir_dialogo_estalagem_aurelia() -> void:
+	if not is_instance_valid(dialogo_estalagem_aurelia):
+		dialogo_estalagem_aurelia = ConfirmationDialog.new()
+		dialogo_estalagem_aurelia.name = "DialogoEstalagemAurelia"
+		dialogo_estalagem_aurelia.title = "Estalagem de Aurélia"
+		dialogo_estalagem_aurelia.get_ok_button().text = "Descansar"
+		dialogo_estalagem_aurelia.confirmed.connect(_solicitar_descanso_estalagem)
+		add_child(dialogo_estalagem_aurelia)
+	dialogo_estalagem_aurelia.dialog_text = "Mira oferece um lugar tranquilo para recuperar as forças.\n\nAo descansar, sua vida e mana serão restauradas. O pedido é validado pelo servidor e respeita o intervalo de descanso."
+	dialogo_estalagem_aurelia.popup_centered(Vector2i(440, 240))
+
+
+func _solicitar_descanso_estalagem() -> void:
+	if aguardando_descanso_clareira:
+		return
+	aguardando_descanso_clareira = true
+	descanso_estalagem_pendente = true
+	dialogo_estalagem_aurelia.dialog_text = "Mira prepara o quarto. Aguardando confirmação do servidor..."
+	RedeMultiplayer.solicitar_descanso_clareira()
 
 
 func _ao_snapshot_interior_estabelecimento(estado: Dictionary) -> void:
