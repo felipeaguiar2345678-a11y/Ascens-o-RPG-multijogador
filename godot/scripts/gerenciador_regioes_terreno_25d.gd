@@ -719,7 +719,7 @@ func _criar_vegetacao_regiao(regiao: Node3D, chave: Vector2i) -> void:
 			continue
 		var sorte := rng.randf()
 		var modelo: PackedScene
-		if ecossistema == "floresta_arcana" and arvores < 7 and sorte < 0.34:
+		if ecossistema == "floresta_arcana" and arvores < 7 and cidade_permite_arvore_central(mundo) and sorte < 0.34:
 			modelo = MODELOS_ARVORES[rng.randi_range(0, MODELOS_ARVORES.size() - 1)]
 			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.78, 1.18), rng.randf_range(0.0, TAU), "arvore")
 			arvores += 1
@@ -727,7 +727,7 @@ func _criar_vegetacao_regiao(regiao: Node3D, chave: Vector2i) -> void:
 			modelo = MODELOS_ARVORES[rng.randi_range(0, 4)]
 			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.72, 0.96), rng.randf_range(0.0, TAU), "arvore")
 			arvores += 1
-		elif ecossistema == "sombras" and habitat == "lama" and arvores < 3 and sorte < 0.17:
+		elif ecossistema == "sombras" and habitat == "lama" and arvores < 3 and cidade_permite_arvore_central(mundo) and sorte < 0.17:
 			modelo = MODELOS_ARVORES[rng.randi_range(0, 4)]
 			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.68, 0.9), rng.randf_range(0.0, TAU), "arvore")
 			arvores += 1
