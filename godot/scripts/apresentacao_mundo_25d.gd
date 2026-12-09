@@ -1,5 +1,5 @@
 extends CanvasLayer
-## Camada reutilizável para apresentar o piloto 3D dentro do mundo 2D.
+## Camada de renderização do mundo 2.5D, acima do canvas antigo e abaixo do HUD.
 ## Começa oculta: não cobre o mapa principal nem altera a simulação até ativação explícita.
 
 const CAMINHO_PILOTO_25D := "res://scenes/prototipo_clareira_25d.tscn"
@@ -18,7 +18,7 @@ var _tem_contexto_visual_pendente := false
 
 func _ready() -> void:
 	name = "ApresentacaoMundo25D"
-	layer = 0
+	layer = 1
 	visible = not iniciar_oculta
 	var container := SubViewportContainer.new()
 	container.name = "ContainerVisual25D"
