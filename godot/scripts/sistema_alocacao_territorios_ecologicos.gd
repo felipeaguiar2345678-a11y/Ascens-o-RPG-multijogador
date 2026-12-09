@@ -163,6 +163,11 @@ static func auditar_cobertura(repositorio_criaturas: Object, repositorio_grupos:
 				"territoriosPendentes":0,
 				"comGrupoPersistido":0,
 				"semGrupoPersistido":0,
+				"gruposPersistidos":0,
+				"gruposAtivos":0,
+				"territoriosOcupados":0,
+				"territoriosInvalidos":0,
+				"semConfiguracaoPopulacional":0,
 				"comIndividuosVivos":0,
 				"individuosVivos":0
 			}
@@ -177,10 +182,23 @@ static func auditar_cobertura(repositorio_criaturas: Object, repositorio_grupos:
 			resumo["semGrupoPersistido"] = int(resumo["semGrupoPersistido"]) + 1
 		else:
 			resumo["comGrupoPersistido"] = int(resumo["comGrupoPersistido"]) + 1
+		resumo["gruposPersistidos"] = int(resumo["gruposPersistidos"]) + grupos_persistidos_da_especie.size()
+		resumo["gruposAtivos"] = int(resumo["gruposAtivos"]) + grupos_da_especie.size()
+		for grupo_persistido in grupos_persistidos_da_especie:
+			var especie_habitat_persistida := _especie_para_habitat_do_grupo(especie, grupo_persistido)
+			var territorio_persistido: Variant = grupo_persistido.get("territorio", {})
+			var centro_persistido_dados: Dictionary = territorio_persistido.get("centro", {}) if territorio_persistido is Dictionary else {}
+			var centro_persistido := Vector2(float(centro_persistido_dados.get("x", -1.0)), float(centro_persistido_dados.get("y", -1.0)))
+			var raio_persistido := float(territorio_persistido.get("raio", 0.0)) if territorio_persistido is Dictionary else 0.0
+			if not especie_habitat_persistida.is_empty() and validar_candidato(especie_habitat_persistida, centro_persistido, raio_persistido):
+				resumo["territoriosOcupados"] = int(resumo["territoriosOcupados"]) + 1
+			else:
+				resumo["territoriosInvalidos"] = int(resumo["territoriosInvalidos"]) + 1
 		var ecologia: Dictionary = especie.get("ecologia", {})
 		var populacao: Variant = ecologia.get("populacao", null)
 		if not (populacao is Dictionary) or not SISTEMA_POPULACAO.validar_configuracao(populacao):
 			sem_configuracao.append(especie_id)
+			resumo["semConfiguracaoPopulacional"] = int(resumo["semConfiguracaoPopulacional"]) + 1
 			resumo_ecossistemas[ecossistema] = resumo
 			continue
 		resumo["comPopulacaoConfigurada"] = int(resumo["comPopulacaoConfigurada"]) + 1
