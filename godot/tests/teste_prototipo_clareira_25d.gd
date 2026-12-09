@@ -365,7 +365,7 @@ func _executar() -> void:
 		return
 
 	# A posição 2D continua sendo a origem autoritativa: 100 px para leste
-	# e 100 px para norte precisam virar +5 X e -5 Z no espaço local 3D.
+	# e 100 px para norte precisam virar +10 X e -10 Z no espaço local 3D.
 	piloto.sincronizar_posicao_jogador_2d(Vector2(1290.0, 1300.0), 0.8, Vector2.RIGHT)
 	if origem_autoritativa.global_position != Vector2(1290.0, 1300.0):
 		_falhar("A sincronização visual não pode deslocar a origem 2D que representa o estado do mundo.")
@@ -383,7 +383,7 @@ func _executar() -> void:
 	piloto.sincronizar_posicao_jogador_2d(Vector2(1290.0, 1300.0), 0.8, Vector2.RIGHT)
 	await process_frame
 	var posicao_visual_3d: Vector3 = personagem_25d.position
-	if absf(posicao_visual_3d.x - 5.0) > 0.001 or absf(posicao_visual_3d.z + 5.0) > 0.001:
+	if absf(posicao_visual_3d.x - 10.0) > 0.001 or absf(posicao_visual_3d.z + 10.0) > 0.001:
 		_falhar("A conversão 2D para 3D não preservou escala ou orientação dos eixos.")
 		return
 	var posicao_recuperada: Vector2 = piloto.obter_posicao_mundo_2d_do_avatar()
