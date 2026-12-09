@@ -28,6 +28,12 @@ func _initialize() -> void:
 	if Registro.obter_estabelecimento_do_servico("aceitar_missao") != "aurelia_guilda":
 		_falhar("Aceitar missão deve apontar para a guilda.")
 		return
+	if not Registro.possui_servico("aurelia_biblioteca", "consultar_livros") or not Registro.possui_servico("aurelia_biblioteca", "pesquisar_conhecimento"):
+		_falhar("A biblioteca precisa oferecer consulta e pesquisa de conhecimento.")
+		return
+	if not Registro.possui_servico("aurelia_estalagem", "descansar") or not Registro.possui_servico("aurelia_estalagem", "socializar"):
+		_falhar("A estalagem precisa oferecer descanso e socialização.")
+		return
 	if not Registro.obter_estabelecimento("nao_existe").is_empty():
 		_falhar("ID desconhecido não pode retornar estabelecimento.")
 		return
