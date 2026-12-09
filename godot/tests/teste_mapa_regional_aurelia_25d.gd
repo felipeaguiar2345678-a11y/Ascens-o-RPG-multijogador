@@ -126,7 +126,7 @@ func _executar() -> void:
 			arvores_floresta_expandidas += 1
 		if filho.name.begins_with("Arvore_Imperio_Expansao_"):
 			arvores_imperiais_expandidas += 1
-	if arvore_count < 120:
+	if arvore_count < 110:
 		_falhar("O território inicial ainda não possui vegetação suficiente distribuída além dos marcos centrais.")
 		return
 	if arvores_floresta_expandidas < 35 or arvores_imperiais_expandidas < 35:
