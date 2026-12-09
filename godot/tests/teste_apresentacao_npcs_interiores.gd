@@ -19,6 +19,17 @@ func _executar() -> void:
 		if not bool(apresentacao.call("configurar", id, jogador)):
 			_falhar("Não foi possível montar a apresentação do interior: " + id)
 			return
+		await process_frame
+		var camera_interior := apresentacao.get("camera_interior") as Camera3D
+		if not is_instance_valid(camera_interior):
+			_falhar("Câmera do interior não foi criada: " + id)
+			return
+		var escala_esperada := apresentacao.get_viewport().get_visible_rect().size / Vector2(1280.0, 720.0)
+		var posicao_projetada: Vector2 = apresentacao.call("_projetar_posicao", Vector2(120.0, 100.0))
+		var posicao_referencia := camera_interior.unproject_position(Vector3(0.0, 0.025, 0.0)) * escala_esperada
+		if posicao_projetada.distance_to(posicao_referencia) > 0.5:
+			_falhar("Ator não coincide com a projeção da câmera no interior: " + id)
+			return
 		var avatar := apresentacao.get("avatar_npc") as Node2D
 		var nome := apresentacao.get_node_or_null("AtoresProjetados/NomeNPC") as Label
 		var perfil: Dictionary = APRESENTACAO.obter_perfil_visual_npc(id)
