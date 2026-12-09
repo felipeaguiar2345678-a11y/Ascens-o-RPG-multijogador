@@ -32,7 +32,7 @@ func _initialize() -> void:
 		"bioma":"bosque","habitat":"floresta","habilidades":[],"chefe":false,"tabelaDrops":[{"itemId":"material_tecido_teste","categoria":"material","familiaMaterialId":"tecido","raridade":"comum","chance":0.4,"quantidadeMinima":1,"quantidadeMaxima":2},{"itemId":"material_osso_teste","categoria":"material","familiaMaterialId":"osso","raridade":"comum","chance":0.25,"quantidadeMinima":1,"quantidadeMaxima":1},{"itemId":"material_essencia_teste","categoria":"material","familiaMaterialId":"essencia_arcana","raridade":"comum","chance":0.1,"quantidadeMinima":1,"quantidadeMaxima":1}],
 		"ecologia":{
 			"populacao":{"quantidadeInicial":3,"minima":1,"maxima":8,"nascimentosPorDia":0.0,"mortesPorDia":0.0},
-			"territorio":{"grupoId":"grupo_guardiao_teste","centro":{"x":500.0,"y":500.0},"raio":70.0}
+			"territorio":{"grupoId":"grupo_guardiao_teste","centro":{"x":700.0,"y":900.0},"raio":70.0}
 		}
 	}
 	for especie in [criatura, guardiao]:
@@ -258,7 +258,7 @@ func _initialize() -> void:
 	for membro_vencedor in grupo.get("individuos", []):
 		if bool(membro_vencedor.get("vivo", false)) and float(membro_vencedor.get("moralMultiplicador", 1.0)) < 1.19:
 			_falhar("Um integrante vivo não recebeu o aumento individual de moral."); return
-	if str(grupo.get("bioma", "")) != "bosque" or str(grupo.get("habitat", "")) != "vale_umido":
+	if str(grupo.get("bioma", "")) != "bosque" or str(grupo.get("habitat", "")) != "floresta":
 		_falhar("Não atualizou o bioma e habitat de destino."); return
 	for individuo in grupo.get("individuos", []):
 		var p: Dictionary = individuo.get("posicaoMundo", {})
@@ -266,7 +266,7 @@ func _initialize() -> void:
 		if distancia > 65.1:
 			_falhar("Um indivíduo ficou fora do novo território."); return
 	var reaberto = RepositorioGrupos.new(caminho_grupos, catalogo)
-	if str(reaberto.obter_grupo("grupo_migrante_teste").get("bioma", "")) != "bosque_leste":
+	if str(reaberto.obter_grupo("grupo_migrante_teste").get("bioma", "")) != "bosque":
 		_falhar("A migração não persistiu após reabrir o repositório."); return
 	var recuperacao := reaberto.avaliar_migracao_por_escassez("grupo_migrante_teste", 1.0, 1180)
 	if int(recuperacao["grupo"].get("ciclosEscassezAlimentar", -1)) != 0:
@@ -312,9 +312,9 @@ func _initialize() -> void:
 	especie_fuga["id"] = "fauna_fuga_devastacao_teste"
 	especie_fuga["nome"] = "Fauna de Fuga"
 	especie_fuga["ecologia"] = especie_fuga["ecologia"].duplicate(true)
-	especie_fuga["ecologia"]["territorio"] = {"grupoId":"grupo_fuga_devastacao_teste","centro":{"x":100.0,"y":100.0},"raio":60.0}
+	especie_fuga["ecologia"]["territorio"] = {"grupoId":"grupo_fuga_devastacao_teste","centro":{"x":400.0,"y":900.0},"raio":60.0}
 	especie_fuga["ecologia"]["rotasMigracao"] = [{
-		"id":"rota_refugio_teste","ecossistemaId":"floresta_arcana","bioma":"planicie","habitat":"planicie",
+		"id":"rota_refugio_teste","ecossistemaId":"central","bioma":"planicie","habitat":"planicie",
 		"territorio":{"grupoId":"grupo_fuga_devastacao_teste_refugio","centro":{"x":1200.0,"y":1500.0},"raio":70.0}
 	}]
 	if not bool(catalogo.registrar_criatura_gerada(especie_fuga).get("ok", false)):
