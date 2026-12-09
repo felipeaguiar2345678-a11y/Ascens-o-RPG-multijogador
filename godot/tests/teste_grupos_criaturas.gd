@@ -631,16 +631,16 @@ func _initialize() -> void:
 			if FileAccess.file_exists(arquivo_fragmento):
 				DirAccess.remove_absolute(ProjectSettings.globalize_path(arquivo_fragmento))
 
-	# Um território pode atravessar a fronteira de dois biomas. O centro
-	# válido não autoriza indivíduos a nascerem no bioma vizinho.
+	# Um território encosta na fronteira de dois biomas. Mesmo com o centro
+	# e a borda válidos, cada nascimento precisa respeitar o habitat declarado.
 	const Ambientes = preload("res://scripts/sistema_ambientes_mundo.gd")
-	var contexto_spawn: Dictionary = Ambientes.obter_contexto(Vector2(400.0, 900.0))
+	var contexto_spawn: Dictionary = Ambientes.obter_contexto(Vector2(820.0, 900.0))
 	var especie_fronteira: Dictionary = criatura.duplicate(true)
 	especie_fronteira["id"] = "especie_fronteira_teste"
 	especie_fronteira["ecossistemaId"] = str(contexto_spawn.get("ecossistemaId", ""))
 	especie_fronteira["bioma"] = str(contexto_spawn.get("bioma", ""))
 	especie_fronteira["habitat"] = str(contexto_spawn.get("habitat", ""))
-	especie_fronteira["ecologia"]["territorio"] = {"grupoId":"grupo_fronteira_teste","centro":{"x":400.0,"y":900.0},"raio":500.0}
+	especie_fronteira["ecologia"]["territorio"] = {"grupoId":"grupo_fronteira_teste","centro":{"x":820.0,"y":900.0},"raio":80.0}
 	var registro_fronteira: Dictionary = reaberto.repositorio_criaturas.registrar_criatura_gerada(especie_fronteira)
 	if not bool(registro_fronteira.get("ok", false)):
 		_falhar("Não registrou espécie para testar surgimento na fronteira de biomas: " + str(registro_fronteira.get("erro", "erro desconhecido"))); return
