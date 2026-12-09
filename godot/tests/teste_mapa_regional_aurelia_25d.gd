@@ -169,7 +169,27 @@ func _executar() -> void:
 			_falhar("Falta um distrito de serviços de Aurélia: " + distrito_nome)
 			return
 	var edificios_validados := 0
+	var codigo_apresentacao_interior := FileAccess.get_file_as_string("res://scripts/apresentacao_interior_estabelecimento.gd")
+	var nomes_npc_esperados := [
+		"Bram • Ferreiro", "Maelis • Curandeira", "Darian • Armeiro", "Helga • Armeira",
+		"Elyra • Alquimista", "Orven • Guilda", "Selen • Bibliotecária", "Mira • Estalajadeira"
+	]
+	for nome_npc in nomes_npc_esperados:
+		if not codigo_apresentacao_interior.contains(nome_npc):
+			_falhar("O interior compartilhado perdeu a identificação do NPC: " + nome_npc)
+			return
 	for registro in CATALOGO_ESTABELECIMENTOS.listar_estabelecimentos():
+		var id_cena := str(registro.get("id", ""))
+		var caminho_interior := str(registro.get("cena_interior", ""))
+		var recurso_interior := load(caminho_interior) as PackedScene
+		if recurso_interior == null:
+			_falhar("A cena interna não pode ser carregada: " + caminho_interior)
+			return
+		var instancia_interior := recurso_interior.instantiate() as Node3D
+		if instancia_interior == null or str(instancia_interior.get("estabelecimento_id")) != id_cena:
+			_falhar("A cena interna não corresponde ao seu estabelecimento: " + id_cena)
+			return
+		instancia_interior.free()
 		var id_estabelecimento := str(registro.get("id", ""))
 		var edificio := capital.find_child(id_estabelecimento, true, false) as Node3D
 		if edificio == null:
