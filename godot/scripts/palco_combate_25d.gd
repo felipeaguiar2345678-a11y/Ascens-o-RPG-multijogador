@@ -5,6 +5,7 @@ extends Node3D
 const RAIO_ARENA := 5.5
 const ALTURA_CAMERA_MINIMA := 3.2
 const DISTANCIA_CAMERA_MINIMA := 8.5
+const CATALOGO_FAMILIAS = preload("res://scripts/catalogo_familias_criaturas_25d.gd")
 
 var camera: Camera3D
 var luz_principal: DirectionalLight3D
@@ -105,7 +106,9 @@ func sincronizar_criaturas(lista: Array, alvo_id: String = "") -> void:
 			add_child(ator)
 			atores[id] = ator
 		var porte := str(dados.get("porte", "medio")).to_lower()
-		var escala := _escala_porte(porte)
+		var familia_id := CATALOGO_FAMILIAS.resolver_familia(dados)
+		var escala_familia := float(CATALOGO_FAMILIAS.obter_perfil(familia_id).get("escala", 1.0))
+		var escala := _escala_porte(porte) * escala_familia
 		ator.scale = Vector3.ONE * escala
 		var pos_x := (float(indice_modelo) - float(maxi(0, lista.size() - 1)) * 0.5) * 2.15
 		ator.position = Vector3(pos_x, 0.0, -0.15 if id == alvo_em_foco else -0.9)
@@ -113,7 +116,7 @@ func sincronizar_criaturas(lista: Array, alvo_id: String = "") -> void:
 		ator.visible = str(dados.get("estadoVoo", "solo")) != "fora_da_arena"
 		var altura := _altura_porte(porte) * escala
 		altura_maxima = maxf(altura_maxima, altura)
-		dados_atores[id] = {"modelo":caminho,"porte":porte,"escala":escala}
+		dados_atores[id] = {"modelo":caminho,"porte":porte,"familia":familia_id,"escala":escala}
 		indice_modelo += 1
 	for id_bruto in atores.keys():
 		var id := str(id_bruto)
@@ -138,7 +141,7 @@ func _instanciar_modelo(caminho: String) -> Node3D:
 		var instancia := (recurso as PackedScene).instantiate()
 		if instancia is Node3D:
 			return instancia
-			instancia.queue_free()
+		instancia.queue_free()
 	return null
 
 
