@@ -60,29 +60,46 @@ func _capturar() -> void:
 		quit(1)
 		return
 
-	# Primeiro quadro: câmera real de cidade, com o tamanho configurado pelo jogo.
+	# A captura precisa preservar o enquadramento solicitado. O _process do piloto
+	# atualiza a câmera continuamente; pausamos somente a atualização visual do
+	# piloto durante estes quadros de auditoria, sem tocar no ator ou no mundo.
 	piloto.call("_atualizar_camera_25d", 10.0)
+	var posicao_ator := piloto.call("obter_posicao_mundo_2d_do_avatar") as Vector2
+	if posicao_ator.distance_to(POSICAO_CIDADE) > 1.0:
+		push_error("O ator visual não está no centro de Aurélia: %s." % posicao_ator)
+		quit(1)
+		return
 	if not is_equal_approx(camera.size, 25.0):
 		push_error("A câmera não entrou no enquadramento de cidade esperado: %.2f." % camera.size)
 		quit(1)
 		return
+	piloto.set_process(false)
 	for _i in range(4):
 		await process_frame
 	await RenderingServer.frame_post_draw
+	if not is_equal_approx(camera.size, 25.0):
+		push_error("O enquadramento da câmera mudou durante a captura principal.")
+		quit(1)
+		return
 	if not _salvar("ascensao-aurelia-camera-cidade-25d.png"):
 		quit(1)
 		return
 
-	# Segundo quadro: aproximação de auditoria, sem mudar a câmera do jogo.
-	camera.size = 18.0
+	# Segundo quadro: aproximação real de auditoria. O processamento do piloto
+	# continua pausado para impedir que a câmera de exploração sobrescreva o zoom.
+	camera.size = 14.0
 	for _i in range(3):
 		await process_frame
 	await RenderingServer.frame_post_draw
+	if not is_equal_approx(camera.size, 14.0):
+		push_error("O zoom de detalhe foi sobrescrito durante a captura.")
+		quit(1)
+		return
 	if not _salvar("ascensao-aurelia-detalhe-fachadas-25d.png"):
 		quit(1)
 		return
 
-	print("OK: Aurélia capturada em câmera de cidade (25) e detalhe (18), com oito estabelecimentos, portão, praça e fonte.")
+	print("OK: Aurélia capturada em câmera de cidade (25) e detalhe (14), com oito estabelecimentos, portão, praça e fonte. Ator=%s." % posicao_ator)
 	quit(0)
 
 func _salvar(nome: String) -> bool:
