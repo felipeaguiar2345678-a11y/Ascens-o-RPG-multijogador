@@ -88,7 +88,7 @@ func _executar() -> void:
 			_falhar("Interior %s sem porta/área de saída vinculada." % id)
 			interior.queue_free()
 			return
-		if not is_instance_valid(interior.get_node_or_null("Porta_Saida")):
+		if not is_instance_valid(interior.get_node_or_null("Eixo_Porta/Porta_Saida")):
 			_falhar("Interior %s sem porta física de retorno." % id)
 			interior.queue_free()
 			return
