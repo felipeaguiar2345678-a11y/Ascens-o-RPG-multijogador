@@ -9,6 +9,9 @@ const TAMANHO := Vector2(12.0, 10.0)
 var ponto_saida: Marker3D
 var ponto_npc: Marker3D
 var ponto_servico: Marker3D
+var eixo_porta: Node3D
+var animacao_porta: Tween
+var porta_aberta := false
 
 
 func _ready() -> void:
@@ -37,7 +40,7 @@ func _criar_estrutura() -> void:
 	_adicionar_bloco("Batente_Esquerdo", Vector3(-0.95, 1.25, 4.88), Vector3(0.18, 2.5, 0.22), Color("#5b3e2c"))
 	_adicionar_bloco("Batente_Direito", Vector3(0.95, 1.25, 4.88), Vector3(0.18, 2.5, 0.22), Color("#5b3e2c"))
 	_adicionar_bloco("Batente_Superior", Vector3(0, 2.5, 4.88), Vector3(2.0, 0.18, 0.22), Color("#5b3e2c"))
-	_adicionar_bloco("Porta_Saida", Vector3(0, 1.15, 4.82), Vector3(1.68, 2.25, 0.12), Color("#49362b"))
+	_criar_porta_animada()
 	var area_saida := Area3D.new()
 	area_saida.name = "AreaSaida"
 	area_saida.position = Vector3(0, 0.9, 4.55)
@@ -151,6 +154,35 @@ func _adicionar_prateleiras(cor: Color, horizontais: bool) -> void:
 		_adicionar_bloco("Prateleira_%s" % str(lado), Vector3(lado * 4.25, 1.15, -1.4), Vector3(0.8, 2.3, 5.5), cor)
 	if horizontais:
 		_adicionar_bloco("Suporte_horizontal", Vector3(0, 0.65, -4.0), Vector3(5.0, 0.9, 0.7), cor)
+
+
+func _criar_porta_animada() -> void:
+	eixo_porta = Node3D.new()
+	eixo_porta.name = "Eixo_Porta"
+	eixo_porta.position = Vector3(-0.84, 0.0, 4.82)
+	add_child(eixo_porta)
+	var porta := MeshInstance3D.new()
+	porta.name = "Porta_Saida"
+	var malha := BoxMesh.new()
+	malha.size = Vector3(1.68, 2.25, 0.12)
+	porta.mesh = malha
+	porta.position = Vector3(0.84, 1.15, 0.0)
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color("#49362b")
+	material.roughness = 0.82
+	porta.material_override = material
+	eixo_porta.add_child(porta)
+
+
+func definir_porta_aberta(aberta: bool) -> void:
+	if not is_instance_valid(eixo_porta) or porta_aberta == aberta:
+		return
+	porta_aberta = aberta
+	if is_instance_valid(animacao_porta) and animacao_porta.is_running():
+		animacao_porta.kill()
+	animacao_porta = create_tween()
+	var angulo := deg_to_rad(-82.0) if aberta else 0.0
+	animacao_porta.tween_property(eixo_porta, "rotation:y", angulo, 0.32).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 
 func _criar_pontos_de_interacao() -> void:
