@@ -1631,7 +1631,7 @@ func _processar_consulta_missoes_npc(peer_id: int, npc_id: String) -> void:
 	_enviar_dados_missoes_npc(peer_id, ofertas, ativas, "")
 
 func _processar_acao_missao_npc(peer_id: int, npc_id: String, missao_id: String, acao: String) -> void:
-	if npc_id not in ["iren_viajante", "orven_guilda"] or not _peer_pode_interagir_com_npc_missoes(peer_id, npc_id):
+	if npc_id != "orven_guilda" or not _peer_pode_interagir_com_npc_missoes(peer_id, npc_id):
 		_enviar_dados_missoes_npc(peer_id, [], [], "Aproxime-se do responsável pelas missões e saia de qualquer combate.")
 		return
 	if missao_id.strip_edges().is_empty() or missao_id.length() > 128 or not ["aceitar", "recusar", "abandonar", "concluir"].has(acao):
