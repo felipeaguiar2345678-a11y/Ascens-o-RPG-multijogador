@@ -1,0 +1,10 @@
+[gd_scene load_steps=2 format=3]
+
+[sub_resource type="SphereMesh" id="SphereMesh_criatura"]
+radius = 0.5
+height = 1.0
+
+[node name="ModeloCriaturaTeste" type="Node3D"]
+
+[node name="Malha" type="MeshInstance3D" parent="."]
+mesh = SubResource("SphereMesh_criatura")
