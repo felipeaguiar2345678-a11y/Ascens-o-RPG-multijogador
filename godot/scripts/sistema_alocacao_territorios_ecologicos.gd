@@ -421,6 +421,7 @@ static func auditar_capacidade_territorial(repositorio_criaturas: Object, reposi
 	var resumo_ecossistemas: Dictionary = {}
 	var total_demanda := 0
 	var total_disponiveis := 0
+	var total_deficit := 0
 	for chave in chaves:
 		var dados: Dictionary = habitats[chave]
 		var referencia: Dictionary = dados["especieReferencia"]
@@ -478,12 +479,14 @@ static func auditar_capacidade_territorial(repositorio_criaturas: Object, reposi
 		habitats[chave] = dados
 		total_demanda += demanda
 		total_disponiveis += disponiveis
+		# Capacidade de outro bioma/habitat não compensa déficit deste habitat.
+		total_deficit += maxi(0, demanda - disponiveis)
 	return {
 		"ok":true,
 		"passoAmostragem":passo,
 		"demandaTerritorial":total_demanda,
 		"posicoesDisponiveis":total_disponiveis,
-		"deficitTerritorial":maxi(0, total_demanda - total_disponiveis),
+		"deficitTerritorial":total_deficit,
 		"porEcossistema":resumo_ecossistemas
 	}
 
