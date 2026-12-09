@@ -432,7 +432,7 @@ static func auditar_capacidade_territorial(repositorio_criaturas: Object, reposi
 				if validar_candidato(referencia, ponto, RAIO_TERRITORIO):
 					candidatos.append(ponto)
 		var ocupados: Array = dados["territoriosOcupados"].duplicate(true)
-		var disponiveis := 0
+		var posicoes_livres: Array[Vector2] = []
 		for ponto_candidato in candidatos:
 			if not territorio_sem_sobreposicao(ponto_candidato, RAIO_TERRITORIO, ocupados):
 				continue
@@ -440,9 +440,21 @@ static func auditar_capacidade_territorial(repositorio_criaturas: Object, reposi
 				"centro":{"x":ponto_candidato.x,"y":ponto_candidato.y},
 				"raio":RAIO_TERRITORIO
 			})
-			disponiveis += 1
+			posicoes_livres.append(ponto_candidato)
+		var demanda_habitat: Array = dados["especiesSemTerritorio"]
+		var plano_alocacao: Array = []
+		for indice_demanda in range(mini(demanda_habitat.size(), posicoes_livres.size())):
+			var centro_alocacao: Vector2 = posicoes_livres[indice_demanda]
+			plano_alocacao.append({
+				"especieId":str(demanda_habitat[indice_demanda]),
+				"centro":{"x":centro_alocacao.x,"y":centro_alocacao.y},
+				"raio":RAIO_TERRITORIO,
+				"status":"candidato_nao_aplicado"
+			})
+		var disponiveis := posicoes_livres.size()
 		dados["centrosCandidatos"] = candidatos.size()
 		dados["posicoesDisponiveis"] = disponiveis
+		dados["planoAlocacao"] = plano_alocacao
 		var ecossistema := str(dados["ecossistemaId"])
 		if not resumo_ecossistemas.has(ecossistema):
 			resumo_ecossistemas[ecossistema] = {
@@ -466,7 +478,8 @@ static func auditar_capacidade_territorial(repositorio_criaturas: Object, reposi
 			"territoriosOcupados":dados["territoriosOcupados"].size(),
 			"centrosCandidatos":candidatos.size(),
 			"posicoesDisponiveis":disponiveis,
-			"deficitTerritorial":maxi(0, demanda - disponiveis)
+			"deficitTerritorial":maxi(0, demanda - disponiveis),
+			"planoAlocacao":plano_alocacao
 		})
 		resumo["especiesElegiveis"] = int(resumo["especiesElegiveis"]) + dados["especiesElegiveis"].size()
 		resumo["especiesSemTerritorio"] = int(resumo["especiesSemTerritorio"]) + demanda
