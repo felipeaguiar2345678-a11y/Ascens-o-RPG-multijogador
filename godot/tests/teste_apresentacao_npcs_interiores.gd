@@ -13,6 +13,7 @@ func _executar() -> void:
 		var camera := Camera2D.new()
 		camera.name = "Camera2D"
 		jogador.add_child(camera)
+		jogador.global_position = Vector2(120.0, 150.0)
 		root.add_child(jogador)
 		var apresentacao := APRESENTACAO.new() as CanvasLayer
 		root.add_child(apresentacao)
@@ -24,11 +25,19 @@ func _executar() -> void:
 		if not is_instance_valid(camera_interior):
 			_falhar("Câmera do interior não foi criada: " + id)
 			return
-		var escala_esperada := apresentacao.get_viewport().get_visible_rect().size / Vector2(1280.0, 720.0)
-		var posicao_projetada: Vector2 = apresentacao.call("_projetar_posicao", Vector2(120.0, 100.0))
-		var posicao_referencia := camera_interior.unproject_position(Vector3(0.0, 0.025, 0.0)) * escala_esperada
+		var container := apresentacao.get("container_interior") as SubViewportContainer
+		if not is_instance_valid(container):
+			_falhar("O contêiner do SubViewport não foi criado: " + id)
+			return
+		var retangulo := container.get_global_rect()
+		var escala_esperada := retangulo.size / Vector2(1280.0, 720.0)
+		var posicao_projetada: Vector2 = apresentacao.call("_projetar_posicao", Vector2(120.0, 112.0))
+		var posicao_referencia := retangulo.position + camera_interior.unproject_position(Vector3(0.0, 0.025, 0.6)) * escala_esperada
 		if posicao_projetada.distance_to(posicao_referencia) > 0.5:
-			_falhar("Ator não coincide com a projeção da câmera no interior: " + id)
+			_falhar("Ator não coincide com a área real do SubViewport no interior: " + id)
+			return
+		if not retangulo.grow(-24.0).has_point(posicao_projetada):
+			_falhar("NPC projetado fora da área visível do interior: " + id)
 			return
 		var avatar := apresentacao.get("avatar_npc") as Node2D
 		var nome := apresentacao.get_node_or_null("AtoresProjetados/NomeNPC") as Label
