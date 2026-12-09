@@ -114,7 +114,8 @@ func sincronizar_criaturas(lista: Array, alvo_id: String = "") -> void:
 		ator.position = Vector3(pos_x, 0.0, -0.15 if id == alvo_em_foco else -0.9)
 		ator.rotation.y = PI
 		ator.visible = str(dados.get("estadoVoo", "solo")) != "fora_da_arena"
-		var altura := _altura_porte(porte) * escala
+		var altura_modelo := _obter_altura_real_modelo(ator) * escala
+		var altura := altura_modelo if altura_modelo > 0.1 else _altura_porte(porte) * escala
 		altura_maxima = maxf(altura_maxima, altura)
 		dados_atores[id] = {"modelo":caminho,"porte":porte,"familia":familia_id,"escala":escala}
 		indice_modelo += 1
@@ -130,6 +131,29 @@ func sincronizar_criaturas(lista: Array, alvo_id: String = "") -> void:
 	altura_maxima_atual = altura_maxima
 	_atualizar_camera()
 
+
+## Mede a geometria importada para que criaturas com proporções diferentes
+## também alterem o enquadramento, mesmo quando compartilham o mesmo porte.
+func _obter_altura_real_modelo(raiz_modelo: Node3D) -> float:
+	var malhas := raiz_modelo.find_children("*", "MeshInstance3D", true, false)
+	if malhas.is_empty():
+		return 0.0
+	var inversa_raiz := raiz_modelo.global_transform.affine_inverse()
+	var minimo_y := INF
+	var maximo_y := -INF
+	for bruto in malhas:
+		var malha := bruto as MeshInstance3D
+		if not is_instance_valid(malha) or malha.mesh == null:
+			continue
+		var caixa := malha.get_aabb()
+		var transformacao := inversa_raiz * malha.global_transform
+		for indice in range(8):
+			var ponto := transformacao * caixa.get_endpoint(indice)
+			minimo_y = minf(minimo_y, ponto.y)
+			maximo_y = maxf(maximo_y, ponto.y)
+	if not is_finite(minimo_y) or not is_finite(maximo_y):
+		return 0.0
+	return maxf(0.0, maximo_y - minimo_y)
 
 func _caminho_modelo_valido(caminho: String) -> bool:
 	return caminho.begins_with("res://assets/criaturas/") and caminho.get_extension().to_lower() in ["glb", "gltf", "tscn"] and ResourceLoader.exists(caminho)
