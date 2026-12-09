@@ -91,7 +91,28 @@ func _executar() -> void:
 	if int(resumo_sem_populacao.get("semConfiguracaoPopulacional", -1)) != 1:
 		_falhar("O resumo por ecossistema não identificou a espécie sem população configurada.")
 		return
-	print("OK: auditoria distingue território, grupo persistido, indivíduos vivos e configuração populacional.")
+	# Grupos órfãos não podem desaparecer silenciosamente da auditoria do catálogo.
+	grupos.grupos.append({
+		"grupoId":"grupo_especie_desconhecida",
+		"especieId":"especie_que_nao_existe",
+		"territorio":territorio_original,
+		"individuos":[]
+	})
+	var com_grupo_orfao := Alocador.auditar_cobertura(criaturas, grupos)
+	if bool(com_grupo_orfao.get("completo", true)) or com_grupo_orfao.get("gruposPersistidosOrfaos", []).size() != 1 or com_grupo_orfao.get("gruposAtivosOrfaos", []).size() != 1:
+		_falhar("A auditoria ignorou grupo persistido/ativo cuja espécie não existe no catálogo.")
+		return
+	grupos.grupos.pop_back()
+	grupos.grupos.append({
+		"grupoId":"grupo_sem_especie_id",
+		"territorio":territorio_original,
+		"individuos":[]
+	})
+	var sem_id_de_especie := Alocador.auditar_cobertura(criaturas, grupos)
+	if bool(sem_id_de_especie.get("completo", true)) or sem_id_de_especie.get("gruposPersistidosOrfaos", []).size() != 1:
+		_falhar("A auditoria ignorou grupo sem especieId.")
+		return
+	print("OK: auditoria distingue território, grupo persistido, indivíduos vivos, configuração populacional e grupos órfãos.")
 	quit(0)
 
 func _falhar(mensagem: String) -> void:
