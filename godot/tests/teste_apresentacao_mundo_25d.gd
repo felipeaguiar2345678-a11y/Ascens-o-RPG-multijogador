@@ -33,6 +33,12 @@ func _executar() -> void:
 		_falhar("O ciclo de entrada e saída dos interiores precisa permanecer identificável.")
 		return
 	var bloco_transicao := texto_script_mundo.substr(inicio_transicao, fim_transicao - inicio_transicao)
+	if not bloco_transicao.contains("precisa_recuperar_interior") or not bloco_transicao.contains('"Tentar sair" if precisa_recuperar_interior'):
+		_falhar("Uma falha ao abrir o interior precisa manter o jogador seguro e oferecer nova tentativa de saída.")
+		return
+	if not texto_script_mundo.contains('if not estabelecimento_atual_id.is_empty():\n\t\tif not is_instance_valid(apresentacao_interior):\n\t\t\t_solicitar_saida_estabelecimento()'):
+		_falhar("O botão de recuperação precisa repetir a saída validada pelo servidor, sem tentar abrir outro interior.")
+		return
 	var suspensao_regional := bloco_transicao.find("definir_apresentacao_25d_ativa(false)")
 	var abertura_interior := bloco_transicao.find("_abrir_apresentacao_interior(id)")
 	var saida_confirmada := bloco_transicao.find('estabelecimento_atual_id = ""')
