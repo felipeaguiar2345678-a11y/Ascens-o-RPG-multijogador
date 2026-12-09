@@ -23,7 +23,9 @@ func _initialize() -> void:
 
 func _capturar_todos() -> void:
 	var janela := get_root()
-	janela.size = Vector2i(640, 360)
+	# Capturas na resolução nativa do SubViewport: evita reduzir os avatares
+	# 2D à metade e permite avaliar rosto, roupa, escala e posição dos atores.
+	janela.size = Vector2i(1280, 720)
 	var erro_diretorio := DirAccess.make_dir_recursive_absolute(DIRETORIO)
 	if erro_diretorio != OK and erro_diretorio != ERR_ALREADY_EXISTS:
 		push_error("Não foi possível criar diretório de capturas: %s" % erro_diretorio)
@@ -33,10 +35,22 @@ func _capturar_todos() -> void:
 	for id in IDS:
 		var jogador := CharacterBody2D.new()
 		jogador.name = "JogadorAuditoria"
-		jogador.position = Vector2(120.0, 160.0)
+		# Mantém o jogador dentro do salão e separado do NPC, sem abrir a porta.
+		jogador.position = Vector2(72.0, 132.0)
 		var avatar := AVATAR.new() as Node2D
 		avatar.name = "AvatarPersonagem"
-		avatar.configurar(APRESENTACAO.obter_perfil_visual_npc("aurelia_ferraria"))
+		avatar.configurar({
+			"racaId": "humano",
+			"sexo": "masculino",
+			"aparenciaId": "cabelo_curto",
+			"anatomiaRacial": {"altura": 1.0, "porte": "medio", "orelhas": "humanas"},
+			"equipamentos": {
+				"torso": "peitoral_couro",
+				"pernas": "calcas_couro",
+				"pes": "botas_caminhante"
+			}
+		})
+		avatar.definir_movimento(0.0, Vector2(0.0, 1.0))
 		jogador.add_child(avatar)
 		janela.add_child(jogador)
 
@@ -50,7 +64,7 @@ func _capturar_todos() -> void:
 			return
 
 		# Aguarda a montagem do SubViewport e pelo menos um quadro renderizado.
-		for _quadro in range(5):
+		for _quadro in range(8):
 			await process_frame
 		await RenderingServer.frame_post_draw
 
