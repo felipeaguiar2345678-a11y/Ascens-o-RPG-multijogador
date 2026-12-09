@@ -51,7 +51,7 @@ const MODELOS_COGUMELOS: Array[PackedScene] = [
 @export_range(1, 3, 1) var raio_regioes := 1
 @export_range(4, 24, 1) var subdivisoes := 24
 @export var origem_mundo_2d := Vector2(1190.0, 1400.0)
-@export_range(1.0, 100.0, 0.5) var pixels_por_unidade := 20.0
+@export_range(1.0, 100.0, 0.5) var pixels_por_unidade := 10.0
 
 var _regioes_carregadas: Dictionary = {}
 var _ultima_regiao_jogador := Vector2i(2147483647, 2147483647)
