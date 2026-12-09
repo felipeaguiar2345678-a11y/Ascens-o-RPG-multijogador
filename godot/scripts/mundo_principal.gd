@@ -816,9 +816,9 @@ func _criar_interface_coleta_recursos() -> void:
 	painel_coleta_recursos.anchor_right = 1.0
 	painel_coleta_recursos.anchor_top = 1.0
 	painel_coleta_recursos.anchor_bottom = 1.0
-	painel_coleta_recursos.offset_left = -184.0
+	painel_coleta_recursos.offset_left = -156.0
 	painel_coleta_recursos.offset_right = -14.0
-	painel_coleta_recursos.offset_top = -76.0
+	painel_coleta_recursos.offset_top = -64.0
 	painel_coleta_recursos.offset_bottom = -18.0
 	painel_coleta_recursos.visible = false
 	var estilo := StyleBoxFlat.new()
@@ -826,14 +826,14 @@ func _criar_interface_coleta_recursos() -> void:
 	estilo.border_color = Color("#b99a5b", 0.9)
 	estilo.set_border_width_all(1)
 	estilo.set_corner_radius_all(9)
-	estilo.content_margin_left = 7
-	estilo.content_margin_right = 7
-	estilo.content_margin_top = 4
-	estilo.content_margin_bottom = 4
+	estilo.content_margin_left = 5
+	estilo.content_margin_right = 5
+	estilo.content_margin_top = 3
+	estilo.content_margin_bottom = 3
 	painel_coleta_recursos.add_theme_stylebox_override("panel", estilo)
 	camada.add_child(painel_coleta_recursos)
 	var linha := HBoxContainer.new()
-	linha.add_theme_constant_override("separation", 7)
+	linha.add_theme_constant_override("separation", 5)
 	painel_coleta_recursos.add_child(linha)
 	texto_coleta_recursos = Label.new()
 	texto_coleta_recursos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -843,7 +843,7 @@ func _criar_interface_coleta_recursos() -> void:
 	linha.add_child(texto_coleta_recursos)
 	botao_coletar_recurso = Button.new()
 	botao_coletar_recurso.text = "Coletar"
-	botao_coletar_recurso.custom_minimum_size = Vector2(58.0, 26.0)
+	botao_coletar_recurso.custom_minimum_size = Vector2(48.0, 22.0)
 	botao_coletar_recurso.add_theme_font_size_override("font_size", 9)
 	botao_coletar_recurso.pressed.connect(_solicitar_coleta_recurso)
 	linha.add_child(botao_coletar_recurso)
