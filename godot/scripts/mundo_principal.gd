@@ -84,6 +84,7 @@ func _obter_textura_arvore_arcana(indice: int) -> Texture2D:
 var mapa_bioma_tiled: Node2D
 var jogador: CharacterBody2D
 var apresentacao_mundo_25d: CanvasLayer
+var camada_erro_mundo_25d: CanvasLayer
 var companheiro: CharacterBody2D
 var painel_companheiro_hud: Label
 var _ultimo_resumo_companheiro := ""
@@ -337,7 +338,7 @@ func _ready() -> void:
 		if definir_apresentacao_25d_ativa(true, true):
 			print("MUNDO_DIAG 10: apresentação regional 2.5D ativada")
 		else:
-			push_warning("MUNDO_DIAG: apresentação regional 2.5D indisponível; mantendo apresentação de segurança.")
+			push_warning("MUNDO_DIAG: mundo 2.5D bloqueado até a inicialização; exibindo tela de retentativa, sem revelar o mundo antigo.")
 	queue_redraw()
 	print("MUNDO_DIAG 09: _ready concluido")
 
@@ -346,34 +347,93 @@ func _ready() -> void:
 ## O mundo 2D permanece como autoridade; falhas mantêm a apresentação atual.
 func definir_apresentacao_25d_ativa(ativa: bool, usar_mapa_regional: bool = false) -> bool:
 	if not is_instance_valid(apresentacao_mundo_25d):
+		if ativa:
+			_mostrar_erro_mundo_25d()
 		return false
 	if ativa:
 		# Não cobrir interiores: eles possuem apresentação e coordenadas próprias.
 		if not estabelecimento_atual_id.is_empty():
 			return false
 		if not apresentacao_mundo_25d.has_method("definir_apresentacao_ativa"):
+			_mostrar_erro_mundo_25d()
 			return false
 		apresentacao_mundo_25d.call("definir_apresentacao_ativa", true)
 		if not apresentacao_mundo_25d.visible:
+			_mostrar_erro_mundo_25d()
 			return false
 		if usar_mapa_regional:
 			if not apresentacao_mundo_25d.has_method("definir_mapa_regional_25d"):
 				apresentacao_mundo_25d.call("definir_apresentacao_ativa", false)
+				_mostrar_erro_mundo_25d()
 				return false
 			if not bool(apresentacao_mundo_25d.call("definir_mapa_regional_25d", true)):
-				# A ativação regional pode falhar após criar parte da região.
-				# Reverte-a explicitamente antes de ocultar o SubViewport.
+				# Uma falha regional bloqueia a entrada; o cenário 2D antigo
+				# nunca é revelado como fallback visual.
 				apresentacao_mundo_25d.call("definir_mapa_regional_25d", false)
 				apresentacao_mundo_25d.call("definir_apresentacao_ativa", false)
+				_mostrar_erro_mundo_25d()
 				return false
+		_ocultar_erro_mundo_25d()
 		return true
-	# Desliga primeiro o terreno regional para restaurar sua malha-base,
-	# depois suspende o SubViewport e mantém todos os atores 2D intactos.
+	# Desliga primeiro o terreno regional e suspende o SubViewport.
 	if apresentacao_mundo_25d.has_method("definir_mapa_regional_25d"):
 		apresentacao_mundo_25d.call("definir_mapa_regional_25d", false)
 	if apresentacao_mundo_25d.has_method("definir_apresentacao_ativa"):
 		apresentacao_mundo_25d.call("definir_apresentacao_ativa", false)
 	return true
+
+
+func _mostrar_erro_mundo_25d() -> void:
+	if is_instance_valid(camada_erro_mundo_25d):
+		return
+	var camada := CanvasLayer.new()
+	camada.name = "ErroInicializacaoMundo25D"
+	camada.layer = 100
+	var fundo := ColorRect.new()
+	fundo.name = "FundoOpaco"
+	fundo.color = Color("#101914")
+	fundo.mouse_filter = Control.MOUSE_FILTER_STOP
+	fundo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	camada.add_child(fundo)
+	var centralizador := CenterContainer.new()
+	centralizador.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fundo.add_child(centralizador)
+	var coluna := VBoxContainer.new()
+	coluna.custom_minimum_size = Vector2(280.0, 0.0)
+	coluna.add_theme_constant_override("separation", 16)
+	coluna.alignment = BoxContainer.ALIGNMENT_CENTER
+	centralizador.add_child(coluna)
+	var titulo := Label.new()
+	titulo.text = "Mundo temporariamente indisponível"
+	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	titulo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	titulo.add_theme_font_size_override("font_size", 21)
+	titulo.add_theme_color_override("font_color", Color("#f0dfb8"))
+	coluna.add_child(titulo)
+	var mensagem := Label.new()
+	mensagem.text = "Não foi possível iniciar a região 2.5D. O mundo antigo não será exibido como alternativa."
+	mensagem.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mensagem.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	mensagem.add_theme_font_size_override("font_size", 14)
+	mensagem.add_theme_color_override("font_color", Color("#d1d8cf"))
+	coluna.add_child(mensagem)
+	var tentar_novamente := Button.new()
+	tentar_novamente.text = "Tentar novamente"
+	tentar_novamente.custom_minimum_size = Vector2(0.0, 46.0)
+	tentar_novamente.pressed.connect(_tentar_ativar_mundo_25d)
+	coluna.add_child(tentar_novamente)
+	add_child(camada)
+	camada_erro_mundo_25d = camada
+
+
+func _ocultar_erro_mundo_25d() -> void:
+	if is_instance_valid(camada_erro_mundo_25d):
+		camada_erro_mundo_25d.queue_free()
+	camada_erro_mundo_25d = null
+
+
+func _tentar_ativar_mundo_25d() -> void:
+	definir_apresentacao_25d_ativa(true, true)
 
 
 func _desenhar_recursos_coletaveis() -> void:
