@@ -11,6 +11,7 @@ func _initialize() -> void:
 	var identidades := {}
 	var racas := {}
 	var sexos := {}
+	var vestimentas := {}
 	for id in IDS:
 		var perfil: Dictionary = APRESENTACAO.obter_perfil_visual_npc(id)
 		if perfil.is_empty():
@@ -27,11 +28,20 @@ func _initialize() -> void:
 		if orelhas not in ["humanas", "elficas_pontudas", "orc", "pontudas_sutis"]:
 			_falhar("NPC usa anatomia de orelhas não suportada: " + id)
 			return
+		var equipamentos: Dictionary = perfil.get("equipamentos", {})
+		var visual_roupa := "|".join([
+			str(equipamentos.get("torso", "")),
+			str(equipamentos.get("pernas", "")),
+			str(equipamentos.get("pes", "")),
+			str(equipamentos.get("costas", "")),
+			str(equipamentos.get("maos", ""))
+		])
 		identidades[str(perfil.get("racaId", "")) + "|" + str(perfil.get("sexo", "")) + "|" + str(perfil.get("aparenciaId", ""))] = true
+		vestimentas[visual_roupa] = true
 		racas[str(perfil.get("racaId", ""))] = true
 		sexos[str(perfil.get("sexo", ""))] = true
-	if identidades.size() != 8 or racas.size() < 4 or sexos.size() != 2:
-		_falhar("Os oito NPCs não possuem diversidade visual suficiente.")
+	if identidades.size() != 8 or racas.size() < 4 or sexos.size() != 2 or vestimentas.size() < 6:
+		_falhar("Os oito NPCs não possuem diversidade de aparência e vestimentas suficiente.")
 		return
 	if not APRESENTACAO.obter_perfil_visual_npc("id_invalido").is_empty():
 		_falhar("ID inválido recebeu perfil de NPC.")
