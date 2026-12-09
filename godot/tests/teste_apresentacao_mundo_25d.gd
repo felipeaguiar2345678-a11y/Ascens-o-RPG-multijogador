@@ -48,6 +48,12 @@ func _executar() -> void:
 	if not texto_script_mundo.contains("if not estabelecimento_atual_id.is_empty():"):
 		_falhar("A ativação 2.5D precisa impedir a cobertura de interiores.")
 		return
+	if not texto_script_mundo.contains("_mostrar_erro_mundo_25d()") or not texto_script_mundo.contains("func _tentar_ativar_mundo_25d()"):
+		_falhar("Falhas de inicialização precisam bloquear o mundo antigo e oferecer retentativa.")
+		return
+	if not texto_script_mundo.contains("O mundo antigo não será exibido como alternativa."):
+		_falhar("O mundo antigo não pode ser apresentado como fallback visual.")
+		return
 	var inicio_falha_regional := texto_script_mundo.find("if not bool(apresentacao_mundo_25d.call(\"definir_mapa_regional_25d\", true)):")
 	if inicio_falha_regional < 0:
 		_falhar("A ativação regional precisa ter um caminho de falha verificável.")
@@ -67,6 +73,9 @@ func _executar() -> void:
 		return
 	root.add_child(apresentacao)
 	await process_frame
+	if apresentacao.layer <= 0:
+		_falhar("A camada 2.5D precisa renderizar acima do canvas antigo.")
+		return
 	if apresentacao.visible:
 		_falhar("A camada deve iniciar oculta para não cobrir o mapa 2D.")
 		return
