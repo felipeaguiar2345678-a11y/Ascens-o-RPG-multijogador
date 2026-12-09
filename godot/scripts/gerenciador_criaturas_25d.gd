@@ -223,11 +223,16 @@ func _criar_marcador_visual(entidade: Area3D, dados: Dictionary) -> void:
 
 
 func _remover_ausentes(origem: String, presentes: Dictionary) -> void:
-	for id in entidades.keys():
-		var entidade := entidades[id] as Area3D
-		if not is_instance_valid(entidade) or str(entidade.get_meta("origem_dados", "")) != origem:
+	# A lista recebida é o snapshot autoritativo daquela origem. Registros sem
+	# nó visual também precisam ser removidos quando desaparecem do snapshot;
+	# caso contrário, uma criatura morta poderia ressurgir ao recarregar a região.
+	for id_bruto in dados_por_id.keys().duplicate():
+		var id := str(id_bruto)
+		var dados: Dictionary = dados_por_id.get(id, {})
+		if str(dados.get("_origem_visual", "")) != origem or presentes.has(id):
 			continue
-		if not presentes.has(id):
-			entidades.erase(id)
-			dados_por_id.erase(id)
+		var entidade := entidades.get(id) as Area3D
+		dados_por_id.erase(id)
+		entidades.erase(id)
+		if is_instance_valid(entidade):
 			entidade.queue_free()
