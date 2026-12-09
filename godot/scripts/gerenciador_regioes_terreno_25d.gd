@@ -7,6 +7,8 @@ const SISTEMA_COLETA_RECURSOS = preload("res://scripts/sistema_coleta_recursos.g
 const RECURSO_INTERAGIVEL_3D = preload("res://scripts/recurso_coletavel_3d.gd")
 const COORDENADAS = preload("res://scripts/ponte_coordenadas_25d.gd")
 const CIDADE_AURELIA = preload("res://scripts/cidade_aurelia_25d.gd")
+const VALIDADOR_POI = preload("res://scripts/sistema_validacao_pontos_interesse.gd")
+const CONSTRUTOR_POI = preload("res://scripts/pontos_interesse_25d.gd")
 const MODELOS_ARVORES: Array[PackedScene] = [
 	preload("res://assets/nature/quaternius/megakit/CommonTree_1.gltf"),
 	preload("res://assets/nature/quaternius/megakit/CommonTree_2.gltf"),
@@ -214,6 +216,7 @@ func _criar_regiao(chave: Vector2i) -> void:
 	_criar_vegetacao_regiao(no, chave)
 	_criar_recursos_coletaveis_regiao(no, chave)
 	_criar_cidade_aurelia_regiao(no, chave)
+	_criar_pontos_interesse_regiao(no, chave)
 
 
 
@@ -330,6 +333,32 @@ func _criar_cidade_aurelia_regiao(regiao: Node3D, chave: Vector2i) -> void:
 	var z_local := local_centro.z - float(chave.y) * tamanho_regiao_3d
 	var altura := _altura(chave, x_local, z_local)
 	CIDADE_AURELIA.construir(regiao, Vector3(x_local, altura, z_local))
+
+
+
+## Instancia somente os pontos de interesse cuja célula regional está carregada.
+## A posição vem do catálogo validado em coordenadas 2D autoritativas; o
+## construtor recebe a conversão X/Z e a altura determinística do mesmo terreno.
+func _criar_pontos_interesse_regiao(regiao: Node3D, chave: Vector2i) -> void:
+	var validacao: Dictionary = VALIDADOR_POI.validar_todos()
+	if not bool(validacao.get("ok", false)):
+		push_warning("Pontos de interesse não instanciados: conjunto geométrico inválido.")
+		return
+	for candidato in VALIDADOR_POI.obter_candidatos():
+		var posicao_mundo: Vector2 = candidato.get("posicao", Vector2.ZERO)
+		var local := COORDENADAS.mundo_2d_para_local_3d(posicao_mundo, origem_mundo_2d, pixels_por_unidade)
+		var chave_poi := Vector2i(floori(local.x / tamanho_regiao_3d), floori(local.z / tamanho_regiao_3d))
+		if chave_poi != chave:
+			continue
+		var x_local := local.x - float(chave.x) * tamanho_regiao_3d
+		var z_local := local.z - float(chave.y) * tamanho_regiao_3d
+		var contexto: Dictionary = AMBIENTES.obter_contexto(posicao_mundo)
+		if contexto.is_empty() or bool(contexto.get("agua", false)):
+			push_warning("Ponto de interesse %s perdeu o contexto terrestre; instância ignorada." % str(candidato.get("id", "")))
+			continue
+		var posicao_3d := Vector3(x_local, _altura(chave, x_local, z_local), z_local)
+		if CONSTRUTOR_POI.construir(regiao, posicao_3d, candidato) == null:
+			push_warning("Não foi possível construir o ponto de interesse %s." % str(candidato.get("id", "")))
 
 
 ## Colisão física simplificada, alinhada amostra por amostra à malha visual.
