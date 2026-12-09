@@ -170,6 +170,11 @@ func _executar() -> void:
 			return
 	var edificios_validados := 0
 	var codigo_apresentacao_interior := FileAccess.get_file_as_string("res://scripts/apresentacao_interior_estabelecimento.gd")
+	var codigo_interior_fisico := FileAccess.get_file_as_string("res://scripts/interior_estabelecimento_aurelia.gd")
+	for detalhe in ["Luz_Forja", "Braseiro_Forja", "Frascos_Curativos", "Frascos_Alquimicos", "Liquido_Caldeirao", "Luz_Lareira", "func _adicionar_luz_local", "func _adicionar_frascos"]:
+		if not codigo_interior_fisico.contains(detalhe):
+			_falhar("Os interiores perderam um detalhe visual ou recurso de iluminação: " + detalhe)
+			return
 	var nomes_npc_esperados := [
 		"Bram • Ferreiro", "Maelis • Curandeira", "Darian • Armeiro", "Helga • Armeira",
 		"Elyra • Alquimista", "Orven • Guilda", "Selen • Bibliotecária", "Mira • Estalajadeira"
