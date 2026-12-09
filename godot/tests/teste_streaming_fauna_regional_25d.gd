@@ -34,7 +34,7 @@ func _executar() -> void:
 
 	fauna.call("receber_grupos_selvagens", [
 		{"id": "individuo_proximo_stream", "posicao3D": Vector3(2.0, 0.0, 2.0), "especieId": "lobo_teste"},
-		{"id": "individuo_distante_stream", "posicao3D": Vector3(100.0, 0.0, 100.0), "especieId": "lobo_teste"}
+		{"id": "individuo_distante_stream", "posicao3D": Vector3(50.0, 0.0, 50.0), "especieId": "lobo_teste"}
 	])
 	if fauna.call("obter_quantidade_entidades") != 1:
 		_falhar("A fauna materializou entidades fora da janela regional.")
@@ -49,7 +49,16 @@ func _executar() -> void:
 		_falhar("O descarregamento visual apagou dados persistentes da fauna.")
 		return
 
-	terreno.call("atualizar_regioes_3d", Vector3(120.0, 0.0, 120.0))
+	# O indivíduo distante recebe uma nova posição enquanto seu nó visual está descarregado.
+	fauna.call("receber_posicoes_grupos_selvagens", [
+		{"individuoId": "individuo_distante_stream", "posicao3D": Vector3(74.0, 0.0, 74.0)}
+	])
+	var cache: Dictionary = fauna.get("dados_por_id")
+	if cache["individuo_distante_stream"].get("posicao3D") != Vector3(74.0, 0.0, 74.0):
+		_falhar("Uma atualização recebida fora da janela foi descartada.")
+		return
+
+	terreno.call("atualizar_regioes_3d", Vector3(74.0, 0.0, 74.0))
 	if fauna.call("obter_quantidade_entidades") != 1:
 		_falhar("A troca de região não substituiu a projeção visual antiga.")
 		return
