@@ -188,3 +188,13 @@ A câmera externa mantém o enquadramento 2.5D de exploração. Ao atravessar o 
 A primeira camada visual construída para a cidade inclui o arco do portão com folhas abertas, pavimentação de ligação à praça e uma fonte central. Os oito prédios continuam com IDs estáveis e áreas de entrada individuais.
 
 **Limite desta etapa:** a mudança de enquadramento é visual e local, baseada na posição do personagem em relação ao centro urbano. Ela não substitui a validação autoritativa de entrada/saída da cidade nem implementa ainda uma nova instância multiplayer urbana. Essa integração permanece sujeita aos critérios de presença compartilhada e persistência descritos no plano de cidade segura.
+
+
+## Incremento de densidade gráfica na camada regional de produção — 2026-12-09
+
+- O gerenciador efetivamente usado pela apresentação regional passou a avaliar 72 candidatos por região, em vez de 44.
+- A Floresta Arcana agora usa um orçamento visual próprio, escalado pela densidade ecológica: árvores, arbustos, cobertura verde e cogumelos têm limites maiores do que na clareira e nos campos abertos.
+- Uma máscara de ruído determinística cria manchas orgânicas de mata, mantendo a composição reproduzível ao descarregar e recarregar regiões.
+- O streaming permanece em janela 3×3 de regiões de 24 unidades; isso é apenas a área carregada ao redor do jogador, não o tamanho total do território.
+- Testes automatizados específicos foram ampliados para verificar a diferença de densidade entre floresta e clareira e impedir cobertura verde genérica em montanhas.
+- **Validação pendente:** a suíte Godot 4.7.2 e as capturas da cena principal/gerenciador regional precisam concluir no branch ativo. Este incremento não aprova o mapa completo nem substitui a inspeção visual e o teste Android.
