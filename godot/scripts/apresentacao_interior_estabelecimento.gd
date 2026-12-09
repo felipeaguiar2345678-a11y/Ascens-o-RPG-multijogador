@@ -105,6 +105,7 @@ func configurar(id: String, jogador: CharacterBody2D) -> bool:
 static func obter_perfil_visual_npc(id: String) -> Dictionary:
 	# Identidades visuais próprias: sexo, raça, cabelo e anatomia diferenciam
 	# os oito moradores sem alterar atributos ou progressão de personagens.
+	# Os tipos de orelha usam os aliases aceitos pelo renderizador de avatar.
 	var perfis := {
 		"aurelia_ferraria": {
 			"racaId": "anao", "sexo": "masculino", "aparenciaId": "cabelo_curto",
