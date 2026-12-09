@@ -19,6 +19,7 @@ const MAPA_TILED_SCRIPT = preload("res://scripts/mapa_tiled_runtime.gd")
 const SISTEMA_LOJA_AURELIA = preload("res://scripts/sistema_loja_aurelia.gd")
 const SISTEMA_GUARDA_AURELIA = preload("res://scripts/sistema_guarda_aurelia.gd")
 const SISTEMA_ESTABELECIMENTOS_AURELIA = preload("res://scripts/sistema_estabelecimentos_aurelia.gd")
+const SISTEMA_CONHECIMENTO_BIBLIOTECA = preload("res://scripts/sistema_conhecimento_biblioteca.gd")
 const APRESENTACAO_INTERIOR = preload("res://scripts/apresentacao_interior_estabelecimento.gd")
 const SISTEMA_TRANSICOES_ESTABELECIMENTOS = preload("res://scripts/sistema_transicoes_estabelecimentos.gd")
 
@@ -124,7 +125,9 @@ var painel_descanso_clareira: PanelContainer
 var texto_descanso_clareira: Label
 var botao_descansar_clareira: Button
 var aguardando_descanso_clareira := false
-var dialogo_biblioteca_aurelia: AcceptDialog
+var janela_biblioteca_aurelia: Window
+var campo_pesquisa_biblioteca: LineEdit
+var texto_resultado_biblioteca: RichTextLabel
 var dialogo_estalagem_aurelia: ConfirmationDialog
 var descanso_estalagem_pendente := false
 var painel_placa_clareira: PanelContainer
@@ -2848,13 +2851,52 @@ func _ao_interacao_servico_interior(id: String) -> void:
 
 
 func _abrir_dialogo_biblioteca_aurelia() -> void:
-	if not is_instance_valid(dialogo_biblioteca_aurelia):
-		dialogo_biblioteca_aurelia = AcceptDialog.new()
-		dialogo_biblioteca_aurelia.name = "DialogoBibliotecaAurelia"
-		dialogo_biblioteca_aurelia.title = "Biblioteca de Aurélia"
-		add_child(dialogo_biblioteca_aurelia)
-	dialogo_biblioteca_aurelia.dialog_text = "Selen abre os registros da biblioteca.\n\nCRÔNICAS DE AURÉLIA\nA cidade cresceu ao redor das antigas rotas da floresta e protege os viajantes que chegam pelo Mar Eterno.\n\nBESTIÁRIO DA FLORESTA ARCANA\nAs criaturas mudam de porte, comportamento e perigo conforme o habitat e o ciclo lunar. Criaturas colossais podem ser vistas no próprio mundo antes de qualquer confronto.\n\nASTROS E MARÉS\nA noite amplia os perigos da mata. Luas especiais e eclipses alteram encontros e descobertas.\n\nSelen continuará reunindo novos volumes conforme o mundo receber novas descobertas."
-	dialogo_biblioteca_aurelia.popup_centered(Vector2i(520, 380))
+	if not is_instance_valid(janela_biblioteca_aurelia):
+		janela_biblioteca_aurelia = Window.new()
+		janela_biblioteca_aurelia.name = "BibliotecaConhecimentoAurelia"
+		janela_biblioteca_aurelia.title = "Biblioteca de Aurélia • Selen"
+		janela_biblioteca_aurelia.size = Vector2i(540, 420)
+		janela_biblioteca_aurelia.min_size = Vector2i(360, 300)
+		var coluna := VBoxContainer.new()
+		coluna.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		coluna.add_theme_constant_override("separation", 8)
+		janela_biblioteca_aurelia.add_child(coluna)
+		var introducao := Label.new()
+		introducao.text = "Consulte os volumes ou pesquise assuntos conhecidos."
+		introducao.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		coluna.add_child(introducao)
+		campo_pesquisa_biblioteca = LineEdit.new()
+		campo_pesquisa_biblioteca.placeholder_text = "Pesquisar: floresta, colossal, eclipse..."
+		campo_pesquisa_biblioteca.text_submitted.connect(func(_texto: String) -> void: _pesquisar_conhecimento_biblioteca())
+		coluna.add_child(campo_pesquisa_biblioteca)
+		var botao_pesquisar := Button.new()
+		botao_pesquisar.text = "Pesquisar conhecimento"
+		botao_pesquisar.pressed.connect(_pesquisar_conhecimento_biblioteca)
+		coluna.add_child(botao_pesquisar)
+		texto_resultado_biblioteca = RichTextLabel.new()
+		texto_resultado_biblioteca.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		texto_resultado_biblioteca.fit_content = false
+		texto_resultado_biblioteca.scroll_active = true
+		texto_resultado_biblioteca.bbcode_enabled = true
+		coluna.add_child(texto_resultado_biblioteca)
+		add_child(janela_biblioteca_aurelia)
+	_pesquisar_conhecimento_biblioteca()
+	janela_biblioteca_aurelia.popup_centered(Vector2i(540, 420))
+
+
+func _pesquisar_conhecimento_biblioteca() -> void:
+	if not is_instance_valid(texto_resultado_biblioteca):
+		return
+	var termo := campo_pesquisa_biblioteca.text if is_instance_valid(campo_pesquisa_biblioteca) else ""
+	var resultados: Array[Dictionary] = SISTEMA_CONHECIMENTO_BIBLIOTECA.pesquisar(termo)
+	if resultados.is_empty():
+		texto_resultado_biblioteca.text = "Selen não encontrou um volume com esse assunto. Tente palavras como floresta, criaturas, Aurélia ou eclipse."
+		return
+	var conteudo := ""
+	for livro in resultados:
+		conteudo += "[b]" + str(livro.get("titulo", "Volume sem título")) + "[/b]\n"
+		conteudo += str(livro.get("conteudo", "")) + "\n\n"
+	texto_resultado_biblioteca.text = conteudo
 
 
 func _abrir_dialogo_estalagem_aurelia() -> void:
