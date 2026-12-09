@@ -177,3 +177,14 @@ Até lá:
 7. Confirmar a experiência com capturas reais e teste de navegação dentro do Godot; documentação e testes isolados não equivalem a gameplay concluído.
 
 **Regra final:** o primeiro mundo é grande e contínuo na sua exploração terrestre e marítima, mas contém somente Clareira Inicial/Floresta Arcana e Aurélia como grandes regiões terrestres. Ilhas, naufrágios e oceano enriquecem esse mundo; o redemoinho reserva os outros mundos para o futuro.
+
+
+## Direção visual de Aurélia e transição pelo portão — 2026-12-09
+
+A cidade inicial deve permanecer compacta nesta etapa, com os oito estabelecimentos físicos já catalogados, praça central e portão principal reconhecível. A referência de câmera e apresentação é Toram Online, preservando materiais, arquitetura e identidade próprios de Ascensão do Soberano.
+
+A câmera externa mantém o enquadramento 2.5D de exploração. Ao atravessar o limite do portão, a câmera aproxima-se gradualmente para apresentar melhor fachadas, NPCs e ruas; continua seguindo o personagem, sem travar o movimento nem converter a cidade em uma arena de combate. A regra usa margem de retorno para evitar alternância rápida quando o jogador permanece junto ao portão.
+
+A primeira camada visual construída para a cidade inclui o arco do portão com folhas abertas, pavimentação de ligação à praça e uma fonte central. Os oito prédios continuam com IDs estáveis e áreas de entrada individuais.
+
+**Limite desta etapa:** a mudança de enquadramento é visual e local, baseada na posição do personagem em relação ao centro urbano. Ela não substitui a validação autoritativa de entrada/saída da cidade nem implementa ainda uma nova instância multiplayer urbana. Essa integração permanece sujeita aos critérios de presença compartilhada e persistência descritos no plano de cidade segura.
