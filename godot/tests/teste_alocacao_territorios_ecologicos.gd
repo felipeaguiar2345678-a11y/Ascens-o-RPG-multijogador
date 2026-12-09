@@ -132,6 +132,9 @@ func _executar() -> void:
 	if int(relatorio_reservas.get("territoriosReservados", -1)) != 1:
 		_falhar("Território inválido de grupo ou reserva duplicada bloqueou espaço ecológico.")
 		return
+	if bool(relatorio_reservas.get("completo", true)):
+		_falhar("A alocação declarou cobertura completa apesar de um território de grupo inválido.")
+		return
 	if not (relatorio_reservas.get("territoriosGruposInvalidos", []) as Array).has("grupo_reserva_invalida"):
 		_falhar("A alocação não diagnosticou o território incompatível do grupo.")
 		return
