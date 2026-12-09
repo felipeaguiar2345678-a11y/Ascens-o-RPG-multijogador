@@ -18,6 +18,7 @@ var ator_jogador: CharacterBody2D
 var avatar_local: Node2D
 var avatares_remotos: Dictionary = {}
 var etiquetas_remotas: Dictionary = {}
+var posicoes_remotas: Dictionary = {}
 var camada_controles: CanvasLayer
 var estabelecimento_id := ""
 var avatar_npc: Node2D
@@ -254,6 +255,7 @@ func atualizar_snapshot(jogadores: Array) -> void:
 			etiquetas_remotas[peer_id] = etiqueta
 		avatar.configurar(registro.get("perfil_visual", {}))
 		var posicao: Vector2 = registro.get("posicao_local", Vector2(120.0, 160.0))
+		posicoes_remotas[peer_id] = posicao
 		avatar.position = _projetar_posicao(posicao)
 		var nome := str(registro.get("perfil_visual", {}).get("nome", "Aventureiro"))
 		var etiqueta_atual: Label = etiquetas_remotas[peer_id]
@@ -267,6 +269,7 @@ func atualizar_snapshot(jogadores: Array) -> void:
 		var etiqueta_antiga: Node = etiquetas_remotas.get(peer_id)
 		avatares_remotos.erase(peer_id)
 		etiquetas_remotas.erase(peer_id)
+		posicoes_remotas.erase(peer_id)
 		if is_instance_valid(avatar_antigo):
 			avatar_antigo.queue_free()
 		if is_instance_valid(etiqueta_antiga):
@@ -300,7 +303,20 @@ func _process(delta: float) -> void:
 	var deslocamento_camera := Vector3(0.0, 11.5, 12.0)
 	camera_interior.position = camera_interior.position.lerp(alvo + deslocamento_camera, 1.0 - exp(-suavizacao_camera * delta))
 	camera_interior.look_at(alvo, Vector3.UP)
+	if is_instance_valid(avatar_local):
+		avatar_local.position = _projetar_posicao(posicao_local_atual)
+	if is_instance_valid(avatar_npc):
+		avatar_npc.position = _projetar_posicao(posicao_npc_local)
 	_atualizar_etiqueta_npc()
+	for peer_var in avatares_remotos.keys():
+		var peer_id := int(peer_var)
+		var avatar := avatares_remotos[peer_id] as Node2D
+		var etiqueta := etiquetas_remotas.get(peer_id) as Label
+		var posicao: Vector2 = posicoes_remotas.get(peer_id, Vector2(120.0, 160.0))
+		if is_instance_valid(avatar):
+			avatar.position = _projetar_posicao(posicao)
+		if is_instance_valid(etiqueta) and is_instance_valid(avatar):
+			etiqueta.position = avatar.position + Vector2(-36.0, -33.0)
 
 
 func _atualizar_etiqueta_npc() -> void:
@@ -317,8 +333,6 @@ func _coordenada_mundo_interior(posicao: Vector2) -> Vector3:
 func _atualizar_posicao_local(posicao: Vector2) -> void:
 	posicao_local_atual = posicao
 	alvo_camera = _coordenada_mundo_interior(posicao)
-	if is_instance_valid(avatar_local):
-		avatar_local.position = _projetar_posicao(posicao)
 	if is_instance_valid(botao_interagir_npc):
 		botao_interagir_npc.visible = posicao.distance_to(posicao_npc_local) <= 52.0
 	if is_instance_valid(interior_cena) and interior_cena.has_method("definir_porta_aberta"):
