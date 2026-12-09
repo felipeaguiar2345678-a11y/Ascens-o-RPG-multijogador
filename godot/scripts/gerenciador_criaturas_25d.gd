@@ -39,7 +39,7 @@ func receber_posicoes_criaturas(atualizacoes: Array) -> void:
 			continue
 		var atualizacao: Dictionary = bruto
 		var id := str(atualizacao.get("id", atualizacao.get("criaturaId", ""))).strip_edges()
-		if id.is_empty() or not entidades.has(id):
+		if id.is_empty() or not dados_por_id.has(id):
 			continue
 		var dados: Dictionary = dados_por_id.get(id, {}).duplicate(true)
 		var posicao_3d: Variant = _ler_posicao_3d(atualizacao)
@@ -79,7 +79,7 @@ func receber_posicoes_grupos_selvagens(atualizacoes: Array) -> void:
 			continue
 		var atualizacao: Dictionary = bruto
 		var id := str(atualizacao.get("individuoId", atualizacao.get("id", ""))).strip_edges()
-		if id.is_empty() or not entidades.has(id):
+		if id.is_empty() or not dados_por_id.has(id):
 			continue
 		var dados: Dictionary = dados_por_id.get(id, {}).duplicate(true)
 		var posicao: Variant = atualizacao.get("posicao", null)
