@@ -485,6 +485,10 @@ func _criar_arvores_ocidente() -> void:
 		Vector2(1050, 1660), Vector2(1000, 1530), Vector2(1510, 1135)
 	]
 	for indice in range(posicoes_imperiais.size()):
+		# Mantém uma área de respiro ao redor do acampamento e do ponto de surgimento.
+		# A clareira precisa continuar legível mesmo quando a câmera se aproxima.
+		if posicoes_imperiais[indice].distance_to(Vector2(1190.0, 1520.0)) < 220.0:
+			continue
 		var raiz := Node3D.new()
 		raiz.name = "Arvore_Imperio_%02d" % indice
 		raiz.position = _mapear_posicao("imperio", posicoes_imperiais[indice], 0.015)
@@ -653,7 +657,7 @@ func _adicionar_maciço_arvores(
 				continue
 			if ponto.distance_to(Vector2(1260.0, 1010.0)) < 250.0:
 				continue
-			if ponto.distance_to(Vector2(1190.0, 1520.0)) < 125.0:
+			if ponto.distance_to(Vector2(1190.0, 1520.0)) < 220.0:
 				continue
 			if ponto.distance_to(Vector2(1540.0, 920.0)) < 185.0:
 				continue
