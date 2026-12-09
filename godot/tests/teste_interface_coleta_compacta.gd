@@ -1,0 +1,50 @@
+extends SceneTree
+
+const MUNDO_SCRIPT = preload("res://scripts/mundo_principal.gd")
+
+func _initialize() -> void:
+	call_deferred("_executar")
+
+
+func _executar() -> void:
+	var mundo := Node2D.new()
+	mundo.set_script(MUNDO_SCRIPT)
+	mundo.call("_criar_interface_coleta_recursos")
+
+	var camada := mundo.get_node_or_null("InterfaceColetaRecursos") as CanvasLayer
+	if not is_instance_valid(camada):
+		_falhar("Camada da interface de coleta não foi criada.")
+		return
+	var painel := camada.get_node_or_null("PanelContainer") as PanelContainer
+	if not is_instance_valid(painel):
+		_falhar("Painel de coleta não foi criado.")
+		mundo.free()
+		return
+	if not is_equal_approx(painel.offset_left, -156.0) or not is_equal_approx(painel.offset_right, -14.0):
+		_falhar("Painel de coleta ultrapassou a largura compacta definida.")
+		mundo.free()
+		return
+	if not is_equal_approx(painel.offset_top, -64.0) or not is_equal_approx(painel.offset_bottom, -18.0):
+		_falhar("Painel de coleta ultrapassou a altura compacta definida.")
+		mundo.free()
+		return
+
+	var linha := painel.get_child(0) as HBoxContainer
+	if not is_instance_valid(linha) or linha.get_child_count() != 2:
+		_falhar("Linha de coleta precisa manter texto e ação separados.")
+		mundo.free()
+		return
+	var botao := linha.get_child(1) as Button
+	if botao.custom_minimum_size.distance_to(Vector2(48.0, 22.0)) > 0.01:
+		_falhar("Botão de coleta não adotou o tamanho compacto.")
+		mundo.free()
+		return
+
+	mundo.free()
+	print("OK: painel de coleta compacto, limites de tela e botão mobile validados.")
+	quit(0)
+
+
+func _falhar(mensagem: String) -> void:
+	push_error(mensagem)
+	quit(1)
