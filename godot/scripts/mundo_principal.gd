@@ -331,6 +331,14 @@ func _ready() -> void:
 	RedeMultiplayer.resultado_venda_loja.connect(_ao_resultado_venda_loja)
 	RedeMultiplayer.resultado_tratamento_clinica.connect(_ao_resultado_tratamento_clinica)
 	queue_redraw()
+	# O mundo externo passa a priorizar a apresentação 2.5D regional.
+	# Interiores mantêm sua própria cena; a simulação/rede continua no ator 2D autoritativo.
+	if estabelecimento_atual_id.is_empty():
+		if definir_apresentacao_25d_ativa(true, true):
+			print("MUNDO_DIAG 10: apresentação regional 2.5D ativada")
+		else:
+			push_warning("MUNDO_DIAG: apresentação regional 2.5D indisponível; mantendo apresentação de segurança.")
+	queue_redraw()
 	print("MUNDO_DIAG 09: _ready concluido")
 
 
