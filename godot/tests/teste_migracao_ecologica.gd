@@ -315,7 +315,7 @@ func _initialize() -> void:
 	especie_fuga["ecologia"]["territorio"] = {"grupoId":"grupo_fuga_devastacao_teste","centro":{"x":400.0,"y":900.0},"raio":60.0}
 	especie_fuga["ecologia"]["rotasMigracao"] = [{
 		"id":"rota_refugio_teste","ecossistemaId":"central","bioma":"planicie","habitat":"planicie",
-		"territorio":{"grupoId":"grupo_fuga_devastacao_teste_refugio","centro":{"x":1200.0,"y":1500.0},"raio":70.0}
+		"territorio":{"grupoId":"grupo_fuga_devastacao_teste_refugio","centro":{"x":1550.0,"y":1900.0},"raio":70.0}
 	}]
 	if not bool(catalogo.registrar_criatura_gerada(especie_fuga).get("ok", false)):
 		_falhar("Não registrou espécie de teste para fuga da devastação."); return
