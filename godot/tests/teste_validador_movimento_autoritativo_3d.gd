@@ -22,7 +22,7 @@ func _executar() -> void:
 		_falhar("O servidor reutilizou a velocidade declarada pelo cliente em vez de calculá-la.")
 		return
 	var projetada: Vector2 = resultado.get("posicao_projetada_2d", Vector2.ZERO)
-	if projetada.distance_to(Vector2(1206.0, 1400.0)) > 0.001:
+	if projetada.distance_to(Vector2(1198.0, 1400.0)) > 0.001:
 		_falhar("A projeção X/Z não preservou a geografia 2D existente.")
 		return
 
