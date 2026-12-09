@@ -30,6 +30,12 @@ func _executar() -> void:
 	if not texto_script_mundo.contains("func definir_apresentacao_25d_ativa(ativa: bool, usar_mapa_regional: bool = false)"):
 		_falhar("O mundo principal precisa oferecer um ponto único de ativação controlada do 2.5D.")
 		return
+	if not texto_script_mundo.contains("if estabelecimento_atual_id.is_empty():") or not texto_script_mundo.contains("definir_apresentacao_25d_ativa(true, true)"):
+		_falhar("A entrada no mundo externo precisa solicitar a apresentação regional 2.5D automaticamente.")
+		return
+	if not texto_script_mundo.contains("if definir_apresentacao_25d_ativa(true, true):"):
+		_falhar("A ativação automática precisa verificar o resultado e preservar o caminho de segurança.")
+		return
 	var inicio_ataque_autonomo := texto_script_mundo.find("func _ao_receber_ataque_autonomo_criatura")
 	var fim_ataque_autonomo := texto_script_mundo.find("\nfunc ", inicio_ataque_autonomo + 1)
 	if inicio_ataque_autonomo < 0 or fim_ataque_autonomo < 0:
