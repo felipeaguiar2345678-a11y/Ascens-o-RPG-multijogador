@@ -72,14 +72,39 @@ var _impacto_solo_visual := 0.0
 var _marcas_pisadas_visuais: Array[Dictionary] = []
 var _distancia_passo_visual := 0.0
 var _indice_pata_passo_visual := 0
+var _escala_apresentacao_base := 1.0
 
 ## Reutiliza o mesmo desenho do mapa no palco de combate, sem nome ou hitbox.
 func configurar_visual_combate(dados: Dictionary, escala: float = 1.7) -> void:
 	_modo_combate_visual = true
 	_mostrar_rotulo = false
 	_habilitar_interacao = false
-	scale = Vector2.ONE * clampf(escala, 0.8, 3.0)
+	_escala_apresentacao_base = clampf(escala, 0.8, 3.0)
 	configurar(dados)
+
+
+## Multiplicador anatômico compartilhado pelo mapa e pelo palco de batalha.
+## A escala é visual; não altera atributos, dano, alcance ou tamanho físico autoritativo.
+static func obter_multiplicador_porte(dados_porte: Variant) -> float:
+	var porte := str(dados_porte).strip_edges().to_lower()
+	match porte:
+		"minimo", "minúsculo", "minusculo", "micro":
+			return 0.52
+		"pequeno", "baixo":
+			return 0.76
+		"medio", "médio", "normal", "":
+			return 1.0
+		"grande":
+			return 1.38
+		"enorme":
+			return 1.9
+		"gigante":
+			return 2.65
+		"colossal", "titânico", "titanico":
+			return 3.65
+		_:
+			return 1.0
+
 
 func configurar(dados: Dictionary) -> void:
 	_hash_dados_visuais = hash(dados)
@@ -118,6 +143,10 @@ func configurar(dados: Dictionary) -> void:
 	comportamento = str(dados.get("comportamento", "vagando"))
 	identidade_visual = dados.get("identidadeVisual", {}).duplicate(true)
 	porte_visual = str(dados.get("porte", dados.get("tamanho", identidade_visual.get("porte", "")))).to_lower()
+	var multiplicador_porte := obter_multiplicador_porte(porte_visual)
+	scale = Vector2.ONE * _escala_apresentacao_base * multiplicador_porte
+	if is_instance_valid(_area_interacao):
+		_area_interacao.scale = Vector2.ONE / maxf(scale.x, 0.01)
 	aura_lider = bool(dados.get("auraLider", eh_lider))
 	titulo_lider = str(dados.get("titulo", ""))
 	queue_redraw()
@@ -503,6 +532,7 @@ func definir_lider(valor: bool, visual: Dictionary = {}) -> void:
 func _ready() -> void:
 	if _habilitar_interacao:
 		_criar_area_interacao()
+		_area_interacao.scale = Vector2.ONE / maxf(scale.x, 0.01)
 	if _mostrar_rotulo:
 		_atualizar_nome()
 
