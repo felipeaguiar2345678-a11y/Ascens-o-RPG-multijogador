@@ -68,7 +68,7 @@ func _executar() -> void:
 	if fauna.call("obter_entidade", "individuo_distante_stream") == null:
 		_falhar("O indivíduo da nova região não foi materializado.")
 		return
-	if (fauna.get("dados_por_id") as Dictionary).size() != 2:
+	if fauna.get("dados_por_id").size() != 2:
 		_falhar("A migração entre janelas perdeu registros de indivíduos.")
 		return
 
@@ -82,7 +82,7 @@ func _executar() -> void:
 	if fauna.call("obter_entidade", "individuo_distante_stream") != null:
 		_falhar("A projeção distante não foi descarregada no retorno.")
 		return
-	if (fauna.get("dados_por_id") as Dictionary).size() != 2:
+	if fauna.get("dados_por_id").size() != 2:
 		_falhar("O ciclo descarregar/recarregar não preservou a identidade persistente.")
 		return
 
