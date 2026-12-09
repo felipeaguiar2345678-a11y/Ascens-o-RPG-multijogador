@@ -2863,9 +2863,18 @@ func _abrir_dialogo_estalagem_aurelia() -> void:
 		dialogo_estalagem_aurelia.name = "DialogoEstalagemAurelia"
 		dialogo_estalagem_aurelia.title = "Estalagem de Aurélia"
 		dialogo_estalagem_aurelia.get_ok_button().text = "Descansar"
+		dialogo_estalagem_aurelia.add_button("Conversar com Mira", false, "socializar")
 		dialogo_estalagem_aurelia.confirmed.connect(_solicitar_descanso_estalagem)
+		dialogo_estalagem_aurelia.custom_action.connect(_ao_socializar_estalagem)
 		add_child(dialogo_estalagem_aurelia)
 	dialogo_estalagem_aurelia.dialog_text = "Mira oferece um lugar tranquilo para recuperar as forças.\n\nAo descansar, sua vida e mana serão restauradas. O pedido é validado pelo servidor e respeita o intervalo de descanso."
+	dialogo_estalagem_aurelia.popup_centered(Vector2i(440, 240))
+
+
+func _ao_socializar_estalagem(acao: String) -> void:
+	if acao != "socializar" or not is_instance_valid(dialogo_estalagem_aurelia):
+		return
+	dialogo_estalagem_aurelia.dialog_text = "Mira sorri enquanto organiza as mesas.\n\n\"Aurélia parece tranquila hoje, mas a Floresta Arcana nunca dorme. Já ouvi viajantes dizerem que as criaturas mudam quando a lua se transforma. Se voltar de uma expedição, venha contar o que encontrou.\""
 	dialogo_estalagem_aurelia.popup_centered(Vector2i(440, 240))
 
 
