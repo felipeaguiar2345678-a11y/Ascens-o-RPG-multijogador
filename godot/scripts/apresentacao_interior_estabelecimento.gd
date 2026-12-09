@@ -21,7 +21,10 @@ var etiquetas_remotas: Dictionary = {}
 var camada_controles: CanvasLayer
 var estabelecimento_id := ""
 var avatar_npc: Node2D
+var etiqueta_npc: Label
 var botao_interagir_npc: Button
+var alvo_camera := Vector3.ZERO
+var suavizacao_camera := 8.0
 var posicao_npc_local := Vector2(120.0, 112.0)
 
 
@@ -80,6 +83,7 @@ func configurar(id: String, jogador: CharacterBody2D) -> bool:
 	camera_interior.current = true
 	viewport_interior.add_child(camera_interior)
 	camera_interior.look_at(Vector3(0.0, 0.0, 0.0), Vector3.UP)
+	alvo_camera = Vector3.ZERO
 
 	camada_atores = Node2D.new()
 	camada_atores.name = "AtoresProjetados"
@@ -166,16 +170,16 @@ func _criar_npc_estabelecimento() -> void:
 	avatar_npc.position = _projetar_posicao(posicao_npc_local)
 	avatar_npc.z_index = 18
 	camada_atores.add_child(avatar_npc)
-	var nome := Label.new()
-	nome.name = "NomeNPC"
-	nome.text = _obter_nome_npc()
-	nome.position = avatar_npc.position + Vector2(-42.0, -29.0)
-	nome.add_theme_font_size_override("font_size", 9)
-	nome.add_theme_color_override("font_color", Color("#f4dfb2"))
-	nome.add_theme_color_override("font_shadow_color", Color("#241d18"))
-	nome.add_theme_constant_override("shadow_offset_x", 1)
-	nome.add_theme_constant_override("shadow_offset_y", 1)
-	camada_atores.add_child(nome)
+	etiqueta_npc = Label.new()
+	etiqueta_npc.name = "NomeNPC"
+	etiqueta_npc.text = _obter_nome_npc()
+	etiqueta_npc.add_theme_font_size_override("font_size", 9)
+	etiqueta_npc.add_theme_color_override("font_color", Color("#f4dfb2"))
+	etiqueta_npc.add_theme_color_override("font_shadow_color", Color("#241d18"))
+	etiqueta_npc.add_theme_constant_override("shadow_offset_x", 1)
+	etiqueta_npc.add_theme_constant_override("shadow_offset_y", 1)
+	camada_atores.add_child(etiqueta_npc)
+	_atualizar_etiqueta_npc()
 
 	botao_interagir_npc = Button.new()
 	botao_interagir_npc.name = "FalarComNPC"
@@ -288,7 +292,29 @@ func desmontar() -> void:
 		camada_controles.layer = 1
 
 
+func _process(delta: float) -> void:
+	if not is_instance_valid(camera_interior) or not is_instance_valid(ator_jogador):
+		return
+	var alvo := _coordenada_mundo_interior(ator_jogador.position)
+	var deslocamento_camera := Vector3(0.0, 11.5, 12.0)
+	camera_interior.position = camera_interior.position.lerp(alvo + deslocamento_camera, 1.0 - exp(-suavizacao_camera * delta))
+	camera_interior.look_at(alvo, Vector3.UP)
+	_atualizar_etiqueta_npc()
+
+
+func _atualizar_etiqueta_npc() -> void:
+	if is_instance_valid(etiqueta_npc) and is_instance_valid(avatar_npc):
+		etiqueta_npc.position = avatar_npc.position + Vector2(-42.0, -34.0)
+
+
+func _coordenada_mundo_interior(posicao: Vector2) -> Vector3:
+	var x := (posicao.x / TAMANHO_INTERIOR.x) * 12.0 - 6.0
+	var z := (posicao.y / TAMANHO_INTERIOR.y) * 10.0 - 5.0
+	return Vector3(x, 0.0, z)
+
+
 func _atualizar_posicao_local(posicao: Vector2) -> void:
+	alvo_camera = _coordenada_mundo_interior(posicao)
 	if is_instance_valid(avatar_local):
 		avatar_local.position = _projetar_posicao(posicao)
 	if is_instance_valid(botao_interagir_npc):
