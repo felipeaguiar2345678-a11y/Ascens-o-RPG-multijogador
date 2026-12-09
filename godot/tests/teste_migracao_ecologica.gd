@@ -13,14 +13,14 @@ func _initialize() -> void:
 		"id":"migrante_teste","nome":"Migrante","descricao":"Espécie de teste de migração.",
 		"rank":"E","raridade":"comum","nivel":1,"vidaMaxima":2000,"ataque":200,
 		"defesa":2,"manaMaxima":0,"agilidade":3,"poderMagico":0,
-		"experienciaBase":1,"perigo":1,"ecossistemaId":"floresta_arcana",
-		"bioma":"bosque","habitat":"floresta","habilidades":[],"chefe":false,"tabelaDrops":[{"itemId":"material_tecido_teste","categoria":"material","familiaMaterialId":"tecido","raridade":"comum","chance":0.4,"quantidadeMinima":1,"quantidadeMaxima":2},{"itemId":"material_osso_teste","categoria":"material","familiaMaterialId":"osso","raridade":"comum","chance":0.25,"quantidadeMinima":1,"quantidadeMaxima":1},{"itemId":"material_essencia_teste","categoria":"material","familiaMaterialId":"essencia_arcana","raridade":"comum","chance":0.1,"quantidadeMinima":1,"quantidadeMaxima":1}],
+		"experienciaBase":1,"perigo":1,"ecossistemaId":"central",
+		"bioma":"planicie","habitat":"planicie","habilidades":[],"chefe":false,"tabelaDrops":[{"itemId":"material_tecido_teste","categoria":"material","familiaMaterialId":"tecido","raridade":"comum","chance":0.4,"quantidadeMinima":1,"quantidadeMaxima":2},{"itemId":"material_osso_teste","categoria":"material","familiaMaterialId":"osso","raridade":"comum","chance":0.25,"quantidadeMinima":1,"quantidadeMaxima":1},{"itemId":"material_essencia_teste","categoria":"material","familiaMaterialId":"essencia_arcana","raridade":"comum","chance":0.1,"quantidadeMinima":1,"quantidadeMaxima":1}],
 		"ecologia":{
 			"populacao":{"quantidadeInicial":3,"minima":1,"maxima":8,"nascimentosPorDia":0.0,"mortesPorDia":0.0},
 			"territorio":{"grupoId":"grupo_migrante_teste","centro":{"x":400.0,"y":900.0},"raio":60.0},
 			"rotasMigracao":[{
-				"id":"rota_bosque_leste","ecossistemaId":"floresta_arcana","bioma":"bosque","habitat":"floresta",
-				"territorio":{"grupoId":"grupo_migrante_teste_leste","centro":{"x":700.0,"y":900.0},"raio":70.0}
+				"id":"rota_planicie_imperial","ecossistemaId":"central","bioma":"planicie","habitat":"planicie",
+				"territorio":{"grupoId":"grupo_migrante_teste_leste","centro":{"x":1200.0,"y":1500.0},"raio":70.0}
 			}]
 		}
 	}
@@ -28,11 +28,11 @@ func _initialize() -> void:
 		"id":"guardiao_teste","nome":"Guardião","descricao":"Espécie residente resistente e pacífica para sobreviver à disputa e cooperar depois.",
 		"rank":"E","raridade":"comum","nivel":1,"vidaMaxima":2000,"ataque":0,
 		"defesa":0,"manaMaxima":0,"agilidade":0,"poderMagico":0,
-		"experienciaBase":1,"perigo":1,"ecossistemaId":"floresta_arcana",
-		"bioma":"bosque","habitat":"floresta","habilidades":[],"chefe":false,"tabelaDrops":[{"itemId":"material_tecido_teste","categoria":"material","familiaMaterialId":"tecido","raridade":"comum","chance":0.4,"quantidadeMinima":1,"quantidadeMaxima":2},{"itemId":"material_osso_teste","categoria":"material","familiaMaterialId":"osso","raridade":"comum","chance":0.25,"quantidadeMinima":1,"quantidadeMaxima":1},{"itemId":"material_essencia_teste","categoria":"material","familiaMaterialId":"essencia_arcana","raridade":"comum","chance":0.1,"quantidadeMinima":1,"quantidadeMaxima":1}],
+		"experienciaBase":1,"perigo":1,"ecossistemaId":"central",
+		"bioma":"planicie","habitat":"planicie","habilidades":[],"chefe":false,"tabelaDrops":[{"itemId":"material_tecido_teste","categoria":"material","familiaMaterialId":"tecido","raridade":"comum","chance":0.4,"quantidadeMinima":1,"quantidadeMaxima":2},{"itemId":"material_osso_teste","categoria":"material","familiaMaterialId":"osso","raridade":"comum","chance":0.25,"quantidadeMinima":1,"quantidadeMaxima":1},{"itemId":"material_essencia_teste","categoria":"material","familiaMaterialId":"essencia_arcana","raridade":"comum","chance":0.1,"quantidadeMinima":1,"quantidadeMaxima":1}],
 		"ecologia":{
 			"populacao":{"quantidadeInicial":3,"minima":1,"maxima":8,"nascimentosPorDia":0.0,"mortesPorDia":0.0},
-			"territorio":{"grupoId":"grupo_guardiao_teste","centro":{"x":700.0,"y":900.0},"raio":70.0}
+			"territorio":{"grupoId":"grupo_guardiao_teste","centro":{"x":1200.0,"y":1500.0},"raio":70.0}
 		}
 	}
 	for especie in [criatura, guardiao]:
@@ -63,7 +63,7 @@ func _initialize() -> void:
 		_falhar("Não registrou a disputa e a vitória do grupo migrante."); return
 	var grupo_residente: Dictionary = grupos.obter_grupo("grupo_guardiao_teste")
 	var centro_residente: Dictionary = grupo_residente.get("territorio", {}).get("centro", {})
-	if Vector2(float(centro_residente.get("x", 500.0)), float(centro_residente.get("y", 500.0))).distance_to(Vector2(700.0, 900.0)) < 100.0:
+	if Vector2(float(centro_residente.get("x", 500.0)), float(centro_residente.get("y", 500.0))).distance_to(Vector2(1200.0, 1500.0)) < 100.0:
 		_falhar("O grupo residente não recuou após perder a disputa."); return
 	var relacao_migrante: Dictionary = grupos.obter_grupo("grupo_migrante_teste").get("relacoesGrupos", {}).get("grupo_guardiao_teste", {})
 	if str(relacao_migrante.get("estado", "")) != "neutro" and str(relacao_migrante.get("estado", "")) != "rival":
@@ -74,7 +74,7 @@ func _initialize() -> void:
 	guardiao_social["id"] = "guardiao_social_teste"
 	guardiao_social["nome"] = "Guardião Social"
 	guardiao_social["ecologia"]["territorio"]["grupoId"] = "grupo_guardiao_social_teste"
-	guardiao_social["ecologia"]["territorio"]["centro"] = {"x":550.0,"y":900.0}
+	guardiao_social["ecologia"]["territorio"]["centro"] = {"x":1500.0,"y":1500.0}
 	var registro_social := catalogo.registrar_criatura_gerada(guardiao_social)
 	if not bool(registro_social.get("ok", false)):
 		_falhar("Não registrou a espécie residente para o teste social."); return
@@ -258,15 +258,15 @@ func _initialize() -> void:
 	for membro_vencedor in grupo.get("individuos", []):
 		if bool(membro_vencedor.get("vivo", false)) and float(membro_vencedor.get("moralMultiplicador", 1.0)) < 1.19:
 			_falhar("Um integrante vivo não recebeu o aumento individual de moral."); return
-	if str(grupo.get("bioma", "")) != "bosque" or str(grupo.get("habitat", "")) != "floresta":
+	if str(grupo.get("bioma", "")) != "planicie" or str(grupo.get("habitat", "")) != "planicie":
 		_falhar("Não atualizou o bioma e habitat de destino."); return
 	for individuo in grupo.get("individuos", []):
 		var p: Dictionary = individuo.get("posicaoMundo", {})
-		var distancia := Vector2(float(p.get("x", -1.0)), float(p.get("y", -1.0))).distance_to(Vector2(700.0, 900.0))
+		var distancia := Vector2(float(p.get("x", -1.0)), float(p.get("y", -1.0))).distance_to(Vector2(1200.0, 1500.0))
 		if distancia > 65.1:
 			_falhar("Um indivíduo ficou fora do novo território."); return
 	var reaberto = RepositorioGrupos.new(caminho_grupos, catalogo)
-	if str(reaberto.obter_grupo("grupo_migrante_teste").get("bioma", "")) != "bosque":
+	if str(reaberto.obter_grupo("grupo_migrante_teste").get("bioma", "")) != "planicie":
 		_falhar("A migração não persistiu após reabrir o repositório."); return
 	var recuperacao := reaberto.avaliar_migracao_por_escassez("grupo_migrante_teste", 1.0, 1180)
 	if int(recuperacao["grupo"].get("ciclosEscassezAlimentar", -1)) != 0:
