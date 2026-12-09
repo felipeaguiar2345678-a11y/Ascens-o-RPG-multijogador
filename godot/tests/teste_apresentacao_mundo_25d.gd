@@ -27,6 +27,22 @@ func _executar() -> void:
 		return
 	var texto_script_mundo := arquivo_script_mundo.get_as_text()
 	arquivo_script_mundo.close()
+	var inicio_transicao := texto_script_mundo.find("func _ao_resultado_transicao_estabelecimento")
+	var fim_transicao := texto_script_mundo.find("\nfunc ", inicio_transicao + 1)
+	if inicio_transicao < 0 or fim_transicao < 0:
+		_falhar("O ciclo de entrada e saída dos interiores precisa permanecer identificável.")
+		return
+	var bloco_transicao := texto_script_mundo.substr(inicio_transicao, fim_transicao - inicio_transicao)
+	var suspensao_regional := bloco_transicao.find("definir_apresentacao_25d_ativa(false)")
+	var abertura_interior := bloco_transicao.find("_abrir_apresentacao_interior(id)")
+	var saida_confirmada := bloco_transicao.find('estabelecimento_atual_id = ""')
+	var reativacao_regional := bloco_transicao.find("definir_apresentacao_25d_ativa(true, true)")
+	if suspensao_regional < 0 or abertura_interior < suspensao_regional:
+		_falhar("A apresentação regional precisa ser suspensa antes de abrir um interior.")
+		return
+	if saida_confirmada < 0 or reativacao_regional < saida_confirmada:
+		_falhar("A apresentação regional precisa ser reativada somente após confirmar a saída do interior.")
+		return
 	if not texto_script_mundo.contains("func definir_apresentacao_25d_ativa(ativa: bool, usar_mapa_regional: bool = false)"):
 		_falhar("O mundo principal precisa oferecer um ponto único de ativação controlada do 2.5D.")
 		return
