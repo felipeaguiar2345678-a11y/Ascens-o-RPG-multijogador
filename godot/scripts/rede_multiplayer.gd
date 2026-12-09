@@ -1579,7 +1579,6 @@ func concluir_missao_mundo(peer_id: int, missao_id: String) -> Dictionary:
 		return {"ok": false, "erro": "Jogador não autenticado ou indisponível."}
 	return await _sincronizar_resultado_missao_peer(peer_id, _servico_missoes_mundo.concluir_e_pagar(str(_uid_por_peer[peer_id]), missao_id))
 
-const POSICAO_IREN_MISSOES := Vector2(1370.0, 1510.0)
 const DISTANCIA_INTERACAO_MISSOES := 92.0
 
 func solicitar_dados_missoes_npc(npc_id: String) -> void:
@@ -1623,7 +1622,7 @@ func _peer_pode_interagir_com_npc_missoes(peer_id: int, npc_id: String) -> bool:
 	return SISTEMA_ACESSO_MISSOES_INTERIOR.pode_interagir(npc_id, esta_em_interior, estabelecimento_id, posicao_local, posicao_mundo)
 
 func _processar_consulta_missoes_npc(peer_id: int, npc_id: String) -> void:
-	if npc_id not in ["iren_viajante", "orven_guilda"] or not _peer_pode_interagir_com_npc_missoes(peer_id, npc_id):
+	if npc_id != "orven_guilda" or not _peer_pode_interagir_com_npc_missoes(peer_id, npc_id):
 		_enviar_dados_missoes_npc(peer_id, [], [], "Aproxime-se do responsável pelas missões no local correto.")
 		return
 	var uid := str(_uid_por_peer[peer_id])
