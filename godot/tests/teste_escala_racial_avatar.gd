@@ -2,6 +2,7 @@ extends SceneTree
 
 const AVATAR = preload("res://scripts/avatar_personagem.gd")
 const CATALOGO = preload("res://scripts/catalogo_criacao_personagem.gd")
+const PALCO_COMBATE = preload("res://scripts/palco_combate.gd")
 
 
 func _initialize() -> void:
@@ -25,6 +26,20 @@ func _executar() -> void:
 			avatar.free()
 			return
 		avatar.free()
+
+	# A mesma altura racial é aplicada no eixo vertical do herói em combate.
+	for raca in CATALOGO.ANATOMIA_RACAS:
+		var anatomia_batalha: Dictionary = CATALOGO.ANATOMIA_RACAS[raca]
+		var escala_batalha: Vector2 = PALCO_COMBATE.obter_escala_corporal_com_anatomia_batalha(raca, anatomia_batalha)
+		var escala_base: Vector2 = PALCO_COMBATE.obter_escala_corporal_batalha(raca)
+		if not is_equal_approx(escala_batalha.y, escala_base.y):
+			_falhar("A altura racial de %s foi alterada indevidamente na batalha." % raca)
+			return
+	var altura_personalizada: Vector2 = PALCO_COMBATE.obter_escala_corporal_com_anatomia_batalha("anao", {"altura": 0.80})
+	var altura_anao_base: Vector2 = PALCO_COMBATE.obter_escala_corporal_batalha("anao")
+	if not is_equal_approx(altura_personalizada.y, altura_anao_base.y * (0.80 / 0.72)):
+		_falhar("A altura individual do personagem não foi aplicada na batalha.")
+		return
 
 	# A altura individual recebida do perfil prevalece até para gigantes.
 	var gigante_personalizado := AVATAR.new()
