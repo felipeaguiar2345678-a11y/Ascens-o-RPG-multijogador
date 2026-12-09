@@ -114,28 +114,59 @@ static func auditar_cobertura(repositorio_criaturas: Object, repositorio_grupos:
 	var territorios_de_grupo_invalidos: Array = []
 	var individuos_fora_habitat: Array = []
 	var cobertas: Array = []
+	var resumo_ecossistemas: Dictionary = {}
 	var total_individuos_vivos := 0
+	var territorios_pendentes := 0
 	for especie in especies:
 		var especie_id := str(especie.get("id", ""))
 		if especie_id.is_empty():
 			continue
+		var ecossistema := str(especie.get("ecossistemaId", "sem_ecossistema"))
+		if not resumo_ecossistemas.has(ecossistema):
+			resumo_ecossistemas[ecossistema] = {
+				"especiesCatalogadas":0,
+				"comPopulacaoConfigurada":0,
+				"comTerritorioValido":0,
+				"territoriosNecessarios":0,
+				"territoriosPendentes":0,
+				"comGrupoPersistido":0,
+				"semGrupoPersistido":0,
+				"comIndividuosVivos":0,
+				"individuosVivos":0
+			}
+		var resumo: Dictionary = resumo_ecossistemas[ecossistema]
+		resumo["especiesCatalogadas"] = int(resumo["especiesCatalogadas"]) + 1
+		var grupos_da_especie: Array = grupos_por_especie.get(especie_id, [])
+		if grupos_da_especie.is_empty():
+			sem_grupo.append(especie_id)
+			resumo["semGrupoPersistido"] = int(resumo["semGrupoPersistido"]) + 1
+		else:
+			resumo["comGrupoPersistido"] = int(resumo["comGrupoPersistido"]) + 1
 		var ecologia: Dictionary = especie.get("ecologia", {})
 		var populacao: Variant = ecologia.get("populacao", null)
 		if not (populacao is Dictionary) or not SISTEMA_POPULACAO.validar_configuracao(populacao):
 			sem_configuracao.append(especie_id)
+			resumo_ecossistemas[ecossistema] = resumo
 			continue
+		resumo["comPopulacaoConfigurada"] = int(resumo["comPopulacaoConfigurada"]) + 1
 		var territorio: Dictionary = ecologia.get("territorio", {})
+		var territorio_valido := false
 		if territorio.is_empty():
 			sem_territorio.append(especie_id)
-			continue
-		var centro_dados: Dictionary = territorio.get("centro", {})
-		var centro := Vector2(float(centro_dados.get("x", -1.0)), float(centro_dados.get("y", -1.0)))
-		if not validar_candidato(especie, centro, float(territorio.get("raio", 0.0))):
-			territorio_invalido.append(especie_id)
-			continue
-		var grupos_da_especie: Array = grupos_por_especie.get(especie_id, [])
+		else:
+			var centro_dados: Dictionary = territorio.get("centro", {})
+			var centro := Vector2(float(centro_dados.get("x", -1.0)), float(centro_dados.get("y", -1.0)))
+			territorio_valido = validar_candidato(especie, centro, float(territorio.get("raio", 0.0)))
+			if not territorio_valido:
+				territorio_invalido.append(especie_id)
+		if territorio_valido:
+			resumo["comTerritorioValido"] = int(resumo["comTerritorioValido"]) + 1
+		else:
+			resumo["territoriosNecessarios"] = int(resumo["territoriosNecessarios"]) + 1
+			resumo["territoriosPendentes"] = int(resumo["territoriosPendentes"]) + 1
+			territorios_pendentes += 1
 		if grupos_da_especie.is_empty():
-			sem_grupo.append(especie_id)
+			resumo_ecossistemas[ecossistema] = resumo
 			continue
 		var vivos_da_especie := 0
 		for grupo in grupos_da_especie:
@@ -174,19 +205,26 @@ static func auditar_cobertura(repositorio_criaturas: Object, repositorio_grupos:
 					})
 		if vivos_da_especie <= 0:
 			sem_individuos_vivos.append(especie_id)
-			continue
-		total_individuos_vivos += vivos_da_especie
-		cobertas.append(especie_id)
+		else:
+			total_individuos_vivos += vivos_da_especie
+			cobertas.append(especie_id)
+			resumo["comIndividuosVivos"] = int(resumo["comIndividuosVivos"]) + 1
+			resumo["individuosVivos"] = int(resumo["individuosVivos"]) + vivos_da_especie
+		resumo_ecossistemas[ecossistema] = resumo
 	var completo := sem_configuracao.is_empty() and sem_territorio.is_empty() and territorio_invalido.is_empty() and sem_grupo.is_empty() and sem_individuos_vivos.is_empty() and territorios_de_grupo_invalidos.is_empty() and individuos_fora_habitat.is_empty()
 	return {
 		"ok":true,
 		"completo":completo,
 		"especiesCatalogadas":especies.size(),
 		"especiesComPopulacaoConfigurada":especies.size() - sem_configuracao.size(),
+		"especiesComGrupoPersistido":especies.size() - sem_grupo.size(),
+		"especiesSemGrupoPersistido":sem_grupo.size(),
 		"especiesComGrupoPopulado":cobertas.size(),
+		"territoriosNecessarios":territorios_pendentes,
 		"gruposPersistidos":grupos_persistidos.size(),
 		"gruposAtivos":grupos.size(),
 		"individuosVivos":total_individuos_vivos,
+		"resumoPorEcossistema":resumo_ecossistemas,
 		"semConfiguracaoPopulacional":sem_configuracao,
 		"semTerritorio":sem_territorio,
 		"territorioInvalido":territorio_invalido,
@@ -195,7 +233,6 @@ static func auditar_cobertura(repositorio_criaturas: Object, repositorio_grupos:
 		"territoriosDeGrupoInvalidos":territorios_de_grupo_invalidos,
 		"individuosForaHabitat":individuos_fora_habitat
 	}
-
 
 ## Reconhece apenas o habitat original ou uma rota migratória declarada pela espécie.
 ## Isso evita falsos positivos em migrações ecológicas legítimas sem confiar em campos
