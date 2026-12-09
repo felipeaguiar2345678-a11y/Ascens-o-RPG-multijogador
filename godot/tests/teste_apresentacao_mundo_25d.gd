@@ -270,6 +270,27 @@ func _executar() -> void:
 		_falhar("O movimento remoto não atualizou sua representação 3D.")
 		return
 	perfil_remoto["racaId"] = "orc"
+	# NPC conserva a origem/interação 2D, mas recebe avatar independente no mundo 3D.
+	var npc := Node2D.new()
+	npc.name = "NPCIrenTeste"
+	npc.global_position = Vector2(1320.0, 1490.0)
+	root.add_child(npc)
+	var avatar_npc_script = load("res://scripts/avatar_personagem.gd")
+	var avatar_npc := avatar_npc_script.new() as Node2D
+	avatar_npc.configurar(perfil_remoto)
+	npc.add_child(avatar_npc)
+	if not piloto.registrar_npc_2d("iren_teste", npc, avatar_npc, "Iren • Viajante"):
+		_falhar("O NPC não recebeu representação 2.5D mantendo sua origem de interação.")
+		return
+	if ponte.obter_quantidade_atores() != 4 or ponte.obter_posicao_mundo_2d("npc:iren_teste").distance_to(npc.global_position) > 0.001:
+		_falhar("A posição do NPC 2.5D não acompanha a origem autoritativa.")
+		return
+	piloto.remover_npc_2d("iren_teste")
+	if ponte.obter_quantidade_atores() != 3:
+		_falhar("A remoção do NPC não limpou sua representação 2.5D.")
+		return
+	npc.queue_free()
+
 	if not apresentacao.atualizar_perfil_jogador_remoto_2d("42", perfil_remoto):
 		_falhar("A atualização de aparência do jogador remoto falhou.")
 		return
@@ -343,7 +364,7 @@ func _executar() -> void:
 	criatura.queue_free()
 	apresentacao.queue_free()
 	await process_frame
-	print("TESTE APRESENTACAO 2.5D: carregamento sob demanda, jogadores, criaturas persistentes, movimento, aparência, remoção, SubViewport e suspensão aprovados.")
+	print("TESTE APRESENTACAO 2.5D: carregamento sob demanda, jogadores, NPCs, criaturas persistentes, movimento, aparência, remoção, SubViewport e suspensão aprovados.")
 	quit(0)
 
 
