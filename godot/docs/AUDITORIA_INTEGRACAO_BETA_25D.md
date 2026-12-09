@@ -99,3 +99,46 @@ Workflow `Validar projeto Godot`, run `48270323428`, commit `abf3449bcf8c4359e97
 - Não compactar o mundo: Aurélia e Floresta Arcana são o núcleo inicial; Mar Eterno e redemoinho dão acesso a outras regiões.
 - Missões são opcionais e oferecidas por NPCs; não criar quadro obrigatório ou tutorial forçado.
 - Manter HUD enxuto, com relógio junto à minimapa e painel Ally somente quando houver Ally ativo.
+
+
+## Inspeção visual do artefato de interiores — 2026-12-09
+
+**Artefato:** `interiores-aurelia-abf3449bcf8c4359e976c5f94a1a9e9046525fe4`  
+**Resultado:** oito PNGs foram baixados e inspecionados visualmente em conjunto. A renderização passou tecnicamente, mas os interiores **não estão aprovados visualmente**.
+
+### Achados observados nas oito capturas
+
+- **Problema comum de composição:** a câmera mostra os ambientes em vista elevada/isométrica muito rígida, com paredes frontais e laterais ocupando grande parte da imagem; o espaço útil e os objetos ficam pequenos.
+- **Corte de personagens:** aparecem fragmentos de personagens no limite superior das imagens, indicando enquadramento/posicionamento de atores fora da composição pretendida.
+- **Geometria provisória:** paredes, divisórias, balcões, mesas e portas são volumes simples e repetidos. A linguagem visual ainda parece bloco de protótipo, não interior final de fantasia.
+- **Baixa densidade de ambientação:** os ambientes têm poucos objetos identificadores, quase nenhum detalhe de uso, iluminação ou decoração específica; há grandes áreas vazias.
+- **Identidade funcional pouco legível:** a alquimia tem poucos elementos de laboratório; biblioteca não comunica acervo; clínica não tem conjunto claro de atendimento; ferraria não apresenta forja completa; guilda e mercados não têm ambientação suficiente para distinguir suas atividades sem depender do rótulo.
+- **Consistência:** a paleta e a estrutura geral se repetem, mas a repetição de volumes e mobiliário reduz a identidade de cada estabelecimento.
+
+### Pendências visuais por ambiente
+
+| Interior | Problema observado | Trabalho necessário |
+|---|---|---|
+| Alquimia | Poucos elementos de laboratório e prateleiras; balcões simples | Bancadas alquímicas, frascos, ingredientes, caldeirão/equipamentos, armazenamento e luz temática |
+| Biblioteca | Poucos livros e mobiliário; espaço vazio | Estantes com acervo, mesas de leitura, livros/objetos de estudo, iluminação acolhedora e ponto de interação |
+| Clínica | Poucos elementos médicos e leitos/atendimento pouco definidos | Macas, armários, instrumentos, plantas medicinais, balcão e zonas de tratamento |
+| Estalagem | Mesas/cadeiras e iluminação muito simples; pouco aconchego | Balcão de recepção, mesas, bancos, lareira, quartos/elementos de descanso e iluminação quente |
+| Ferraria | Bancadas e blocos não comunicam uma forja completa | Bigorna, fornalha, martelos, tenazes, armas/armaduras em exposição, faíscas e luz de fogo |
+| Guilda | Pouca identidade visual e funcional | Balcão de atendimento, mapas, avisos opcionais de missões, troféus, mobiliário e área de reunião |
+| Mercado de armaduras | Poucos itens expostos; volumes genéricos | Manequins, suportes, conjuntos de armaduras, escudos, prateleiras e balcão comercial |
+| Mercado de armas | Exposição de armas insuficiente e pouco legível | Suportes de armas, espadas, lanças, arcos, vitrines e balcão comercial |
+
+### Critério de reaprovação visual
+
+Cada interior deve ser capturado em resolução de jogo e inspecionado individualmente, com:
+1. câmera e enquadramento sem cortes acidentais de NPCs/jogador;
+2. arquitetura com materiais, profundidade e acabamento coerentes com o tema;
+3. conjunto de objetos que identifique claramente a função do estabelecimento;
+4. iluminação e paleta próprias, sem perder unidade com Aurélia;
+5. pontos de interação legíveis e posicionados corretamente;
+6. circulação livre para o jogador e câmera;
+7. validação funcional de entrada, saída e serviço correspondente.
+
+Não corrigir os oito interiores com uma troca global de cor ou apenas mais cubos. A melhoria deve usar modelos/props coerentes, composição, iluminação e identidade por estabelecimento. Reutilização de ativos é aceitável quando não apaga a personalidade de cada espaço.
+
+**Decisão:** manter o estágio 5 como **Parcial**. A captura comprova que as cenas renderizam; a inspeção comprova que ainda exigem trabalho visual significativo.
