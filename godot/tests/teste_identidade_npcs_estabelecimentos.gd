@@ -25,7 +25,7 @@ func _initialize() -> void:
 			return
 		var anatomia: Dictionary = perfil.get("anatomiaRacial", {})
 		var orelhas := str(anatomia.get("orelhas", ""))
-		if orelhas not in ["humanas", "elficas_pontudas", "orc", "pontudas_sutis"]:
+		if orelhas not in ["humanas", "elficas_pontudas", "alongadas", "orc", "pontudas_sutis"]:
 			_falhar("NPC usa anatomia de orelhas não suportada: " + id)
 			return
 		var equipamentos: Dictionary = perfil.get("equipamentos", {})
