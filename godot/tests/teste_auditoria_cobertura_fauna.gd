@@ -150,6 +150,19 @@ func _executar() -> void:
 	if int(resumo_grupo.get("especiesSemTerritorio", -1)) != 0 or int(resumo_grupo.get("especiesComTerritorioDeGrupo", 0)) != 1:
 		_falhar("O território de grupo no habitat natal foi contado como nova demanda física: " + str(capacidade_grupo))
 		return
+	# Espaço livre de outro habitat não pode compensar um habitat sem área válida.
+	var especie_habitat_impossivel: Dictionary = especie.duplicate(true)
+	especie_habitat_impossivel["id"] = "especie_habitat_sem_area"
+	especie_habitat_impossivel["bioma"] = "bioma_inexistente_teste"
+	especie_habitat_impossivel["habitat"] = "habitat_inexistente_teste"
+	especie_habitat_impossivel["ecologia"]["territorio"] = {}
+	criaturas.especies = [especie, especie_habitat_impossivel]
+	grupos.grupos.clear()
+	var capacidade_separada := Alocador.auditar_capacidade_territorial(criaturas, grupos, 48.0)
+	var resumo_separado: Dictionary = capacidade_separada.get("porEcossistema", {}).get(str(contexto.get("ecossistemaId", "")), {})
+	if int(resumo_separado.get("posicoesDisponiveis", 0)) <= 0 or int(resumo_separado.get("deficitTerritorial", 0)) != 1 or int(capacidade_separada.get("deficitTerritorial", 0)) != 1:
+		_falhar("A capacidade de outro habitat compensou incorretamente um habitat sem espaço: " + str(capacidade_separada))
+		return
 	var passo_invalido := Alocador.auditar_capacidade_territorial(criaturas, grupos, 0.0)
 	if bool(passo_invalido.get("ok", true)):
 		_falhar("A auditoria aceitou passo de amostragem inválido.")
