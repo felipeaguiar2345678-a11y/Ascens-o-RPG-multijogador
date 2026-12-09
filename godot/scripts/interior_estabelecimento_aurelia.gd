@@ -3,6 +3,7 @@ extends Node3D
 ## estabelecimento no espaço de mundo; ocupantes não recebem cópias privadas.
 @export var estabelecimento_id := ""
 const CATALOGO = preload("res://scripts/sistema_estabelecimentos_aurelia.gd")
+const PAISAGEM_SONORA = preload("res://scripts/paisagem_sonora_estabelecimento.gd")
 const TAMANHO := Vector2(12.0, 10.0)
 
 var ponto_saida: Marker3D
@@ -21,6 +22,7 @@ func _ready() -> void:
 	_criar_estrutura()
 	_criar_decoracao(str(dados.get("distrito", "")))
 	_criar_pontos_de_interacao()
+	_adicionar_paisagem_sonora()
 
 
 func _criar_estrutura() -> void:
@@ -181,3 +183,11 @@ func _adicionar_bloco(id: String, posicao: Vector3, dimensoes: Vector3, cor: Col
 		material.emission_energy_multiplier = intensidade_emissao
 	no.material_override = material
 	add_child(no)
+
+
+func _adicionar_paisagem_sonora() -> void:
+	var paisagem := PAISAGEM_SONORA.new() as Node3D
+	paisagem.name = "PaisagemSonora"
+	paisagem.set("estabelecimento_id", estabelecimento_id)
+	paisagem.position = Vector3(0.0, 1.1, -1.0)
+	add_child(paisagem)
