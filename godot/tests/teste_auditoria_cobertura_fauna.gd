@@ -120,10 +120,26 @@ func _executar() -> void:
 		_falhar("A auditoria de capacidade territorial falhou: " + str(capacidade))
 		return
 	var capacidade_eco: Dictionary = capacidade.get("porEcossistema", {}).get(str(contexto.get("ecossistemaId", "")), {})
-	if int(capacidade_eco.get("especiesElegiveis", 0)) != 1 or int(capacidade_eco.get("posicoesDisponiveis", 0)) <= 0:
-		_falhar("A auditoria não encontrou posições territoriais válidas no habitat de teste: " + str(capacidade))
+	if int(capacidade_eco.get("especiesElegiveis", 0)) != 1 or int(capacidade_eco.get("territoriosOcupados", 0)) != 1 or int(capacidade_eco.get("posicoesDisponiveis", 0)) <= 0:
+		_falhar("A auditoria não encontrou ocupação e posições territoriais válidas no habitat de teste: " + str(capacidade))
 		return
-		print("OK: auditoria distingue território, grupo persistido, indivíduos vivos, configuração populacional e grupos órfãos.")
+	if int(capacidade_eco.get("especiesSemTerritorio", -1)) != 0:
+		_falhar("A auditoria contou como demanda uma espécie que já possui território válido.")
+		return
+	# Ao retirar o território do catálogo, a demanda sobe sem consumir a capacidade livre.
+	var especie_sem_territorio_capacidade: Dictionary = especie.duplicate(true)
+	especie_sem_territorio_capacidade["ecologia"]["territorio"] = {}
+	criaturas.especies = [especie_sem_territorio_capacidade]
+	var capacidade_com_demanda := Alocador.auditar_capacidade_territorial(criaturas, grupos, 48.0)
+	var resumo_demanda: Dictionary = capacidade_com_demanda.get("porEcossistema", {}).get(str(contexto.get("ecossistemaId", "")), {})
+	if int(resumo_demanda.get("especiesSemTerritorio", 0)) != 1 or int(resumo_demanda.get("deficitTerritorial", -1)) != 0:
+		_falhar("A capacidade não distinguiu corretamente demanda pendente e espaço livre: " + str(capacidade_com_demanda))
+		return
+	var passo_invalido := Alocador.auditar_capacidade_territorial(criaturas, grupos, 0.0)
+	if bool(passo_invalido.get("ok", true)):
+		_falhar("A auditoria aceitou passo de amostragem inválido.")
+		return
+	print("OK: auditoria distingue território, grupos órfãos, demanda pendente e capacidade disponível.")
 	quit(0)
 
 func _falhar(mensagem: String) -> void:
