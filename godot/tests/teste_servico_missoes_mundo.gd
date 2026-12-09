@@ -65,10 +65,10 @@ func _initialize() -> void:
 		_falhar("A aceitação não foi persistida."); return
 	if str(repositorio.perfil["missoes"]["rastros_integracao"]["status"]) != "em_andamento":
 		_falhar("O perfil não recebeu o estado ativo."); return
-	var ativas_iren := servico.listar_missoes_do_npc("jogador_teste", "npc_teste")
-	if ativas_iren.size() != 1 or str(ativas_iren[0].get("id", "")) != "rastros_integracao":
+	var ativas_npc_teste := servico.listar_missoes_do_npc("jogador_teste", "npc_teste")
+	if ativas_npc_teste.size() != 1 or str(ativas_npc_teste[0].get("id", "")) != "rastros_integracao":
 		_falhar("A missão aceita não apareceu na consulta de progresso do NPC."); return
-	if (ativas_iren[0].get("objetivos", []) as Array).size() != 1:
+	if (ativas_npc_teste[0].get("objetivos", []) as Array).size() != 1:
 		_falhar("A consulta da missão ativa não devolveu a definição do objetivo."); return
 	if servico.missao_vinculada_ao_npc("jogador_teste", "outro_npc", "rastros_integracao", "abandonar"):
 		_falhar("Uma missão foi considerada vinculada ao NPC incorreto."); return
