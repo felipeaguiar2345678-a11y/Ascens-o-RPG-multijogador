@@ -1,6 +1,6 @@
 extends SceneTree
 
-const MUNDO_SCRIPT = preload("res://scripts/mundo_principal.gd")
+const INTERFACE_SCRIPT = preload("res://scripts/interface_coleta_recursos.gd")
 
 func _initialize() -> void:
 	call_deferred("_executar")
@@ -8,8 +8,8 @@ func _initialize() -> void:
 
 func _executar() -> void:
 	var mundo := Node2D.new()
-	mundo.set_script(MUNDO_SCRIPT)
-	mundo.call("_criar_interface_coleta_recursos")
+	root.add_child(mundo)
+	var elementos: Dictionary = INTERFACE_SCRIPT.criar(mundo, Callable())
 
 	var camada := mundo.get_node_or_null("InterfaceColetaRecursos") as CanvasLayer
 	if not is_instance_valid(camada):
@@ -17,9 +17,9 @@ func _executar() -> void:
 		return
 	if camada.layer != 18:
 		_falhar("Camada da coleta deve permanecer acima do cenário sem dominar o HUD.")
-		mundo.free()
+		mundo.queue_free()
 		return
-	var painel := camada.get_node_or_null("PanelContainer") as PanelContainer
+	var painel := elementos["painel"] as PanelContainer
 	if not is_instance_valid(painel):
 		_falhar("Painel de coleta não foi criado.")
 		mundo.free()
