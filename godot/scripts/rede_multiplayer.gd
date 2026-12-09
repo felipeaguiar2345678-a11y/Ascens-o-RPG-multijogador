@@ -118,6 +118,7 @@ const SISTEMA_SERPENTE_MUNDO = preload("res://scripts/sistema_serpente_mundo.gd"
 const REPOSITORIO_SERPENTE = preload("res://scripts/repositorio_serpente_mundo_servidor.gd")
 const SISTEMA_AJUDA_ALIMENTAR = preload("res://scripts/sistema_ajuda_alimentar.gd")
 const SISTEMA_TRANSICOES_ESTABELECIMENTOS = preload("res://scripts/sistema_transicoes_estabelecimentos.gd")
+const SISTEMA_ACESSO_DESCANSO_ESTABELECIMENTO = preload("res://scripts/sistema_acesso_descanso_estabelecimento.gd")
 const SISTEMA_ESTADO_ESPACIAL_INTERIORES = preload("res://scripts/sistema_estado_espacial_interiores.gd")
 
 const SISTEMA_VALIDACAO_MOVIMENTO = preload("res://scripts/sistema_validacao_movimento.gd")
@@ -4699,20 +4700,17 @@ func _processar_descanso_clareira(peer_id: int) -> void:
 		_enviar_resultado_descanso_clareira(peer_id, false, "Você não pode descansar durante um combate.")
 		return
 	var posicao: Vector2 = _jogadores_no_mundo[peer_id]
-	var pontos_descanso := [Vector2(1190.0, 1543.0), Vector2(1096.0, 1485.0)]
-	var esta_perto_de_local_seguro := false
-	for ponto_descanso in pontos_descanso:
-		if posicao.distance_to(ponto_descanso) <= 82.0:
-			esta_perto_de_local_seguro = true
-			break
-	if not esta_perto_de_local_seguro:
-		_enviar_resultado_descanso_clareira(peer_id, false, "Aproxime-se da fogueira ou do Abrigo do Viajante.")
+	var estado_interior: Dictionary = _estado_espacial_interiores.estados_por_peer.get(peer_id, {})
+	var estabelecimento_id := str(estado_interior.get("estabelecimento_id", ""))
+	var posicao_local: Vector2 = estado_interior.get("posicao_local", Vector2.ZERO)
+	if not SISTEMA_ACESSO_DESCANSO_ESTABELECIMENTO.pode_descansar(estabelecimento_id, posicao_local, posicao):
+		_enviar_resultado_descanso_clareira(peer_id, false, "Aproxime-se da fogueira, do Abrigo do Viajante ou de Mira na estalagem.")
 		return
 	var agora := Time.get_ticks_msec()
 	var ultimo_descanso := int(_ultimo_descanso_clareira_ms.get(peer_id, -60000))
 	if agora - ultimo_descanso < 60000:
 		var restante := ceili(float(60000 - (agora - ultimo_descanso)) / 1000.0)
-		_enviar_resultado_descanso_clareira(peer_id, false, "A fogueira precisa de mais %d s para aquecer novamente." % restante)
+		_enviar_resultado_descanso_clareira(peer_id, false, "Você precisa aguardar mais %d s antes de descansar novamente." % restante)
 		return
 	var uid := str(_uid_por_peer[peer_id])
 	# Atualiza a revisão antes de gravar: o perfil em memória pode estar desatualizado
