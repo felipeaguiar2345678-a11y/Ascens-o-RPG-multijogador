@@ -21,6 +21,9 @@ func _executar() -> void:
 	if int(gerenciador.call("obter_quantidade_npcs")) != 9:
 		_falhar("A população migrada não contém os NPCs ativos e seis representantes de serviços de Aurélia, sem a personagem removida.")
 		return
+	if gerenciador.call("obter_npc", "iren_viajante") != null:
+		_falhar("A personagem removida ainda foi criada no catálogo 2.5D.")
+		return
 
 	var guarda: Area3D = gerenciador.call("obter_npc", "guarda_aurelia")
 	var mercador: Area3D = gerenciador.call("obter_npc", "aurelia_mercado_armas")
