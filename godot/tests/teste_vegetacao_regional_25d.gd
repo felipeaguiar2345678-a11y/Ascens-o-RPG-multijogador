@@ -151,8 +151,26 @@ func _initialize() -> void:
 			_falhar("Ponto candidato saiu dos limites da região.")
 			gerenciador.free()
 			return
+	var copas: Array[Vector2] = [Vector2(4.0, 4.0), Vector2(15.0, 15.0)]
+	if gerenciador.respeita_espacamento_visual(Vector2(8.0, 4.0), copas, 5.6):
+		_falhar("Árvores próximas demais foram aceitas e podem sobrepor suas copas.")
+		gerenciador.free()
+		return
+	if not gerenciador.respeita_espacamento_visual(Vector2(10.0, 4.0), copas, 5.6):
+		_falhar("Árvores com espaçamento suficiente foram rejeitadas.")
+		gerenciador.free()
+		return
+	var arbustos: Array[Vector2] = [Vector2(4.0, 4.0)]
+	if gerenciador.respeita_espacamento_visual(Vector2(6.5, 4.0), arbustos, 3.0):
+		_falhar("Arbustos próximos demais foram aceitos e podem formar um bloco visual.")
+		gerenciador.free()
+		return
+	if not gerenciador.respeita_espacamento_visual(Vector2(7.1, 4.0), arbustos, 3.0):
+		_falhar("Arbustos com espaçamento suficiente foram rejeitados.")
+		gerenciador.free()
+		return
 	gerenciador.free()
-	print("OK: vegetação determinística, corredor visual urbano de 520 unidades, exclusão de água/cidade e classificação das superfícies de rio/lago/pântano.")
+	print("OK: vegetação determinística, espaçamento de copas/arbustos, corredor visual urbano de 520 unidades, exclusão de água/cidade e classificação das superfícies de rio/lago/pântano.")
 	quit(0)
 
 
