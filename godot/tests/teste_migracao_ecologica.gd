@@ -13,8 +13,8 @@ func _initialize() -> void:
 		"id":"migrante_teste","nome":"Migrante","descricao":"Espécie de teste de migração.",
 		"rank":"E","raridade":"comum","nivel":1,"vidaMaxima":2000,"ataque":200,
 		"defesa":2,"manaMaxima":0,"agilidade":3,"poderMagico":0,
-		"experienciaBase":1,"perigo":1,"ecossistemaId":"central",
-		"bioma":"planicie","habitat":"planicie","habilidades":[],"chefe":false,"tabelaDrops":[{"itemId":"material_tecido_teste","categoria":"material","familiaMaterialId":"tecido","raridade":"comum","chance":0.4,"quantidadeMinima":1,"quantidadeMaxima":2},{"itemId":"material_osso_teste","categoria":"material","familiaMaterialId":"osso","raridade":"comum","chance":0.25,"quantidadeMinima":1,"quantidadeMaxima":1},{"itemId":"material_essencia_teste","categoria":"material","familiaMaterialId":"essencia_arcana","raridade":"comum","chance":0.1,"quantidadeMinima":1,"quantidadeMaxima":1}],
+		"experienciaBase":1,"perigo":1,"ecossistemaId":"floresta_arcana",
+		"bioma":"bosque","habitat":"floresta","habilidades":[],"chefe":false,"tabelaDrops":[{"itemId":"material_tecido_teste","categoria":"material","familiaMaterialId":"tecido","raridade":"comum","chance":0.4,"quantidadeMinima":1,"quantidadeMaxima":2},{"itemId":"material_osso_teste","categoria":"material","familiaMaterialId":"osso","raridade":"comum","chance":0.25,"quantidadeMinima":1,"quantidadeMaxima":1},{"itemId":"material_essencia_teste","categoria":"material","familiaMaterialId":"essencia_arcana","raridade":"comum","chance":0.1,"quantidadeMinima":1,"quantidadeMaxima":1}],
 		"ecologia":{
 			"populacao":{"quantidadeInicial":3,"minima":1,"maxima":8,"nascimentosPorDia":0.0,"mortesPorDia":0.0},
 			"territorio":{"grupoId":"grupo_migrante_teste","centro":{"x":400.0,"y":900.0},"raio":60.0},
