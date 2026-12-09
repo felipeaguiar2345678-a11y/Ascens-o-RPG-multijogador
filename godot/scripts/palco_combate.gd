@@ -66,6 +66,9 @@ static func obter_familia_arma_batalha(arma_id: String) -> String:
 	return "espada"
 
 const VISUAL_CRIATURA_COMPARTILHADO = preload("res://scripts/criatura_errante_visual.gd")
+const PALCO_COMBATE_25D = preload("res://scripts/palco_combate_25d.gd")
+var _container_combate_25d: SubViewportContainer
+var _palco_3d_combate: Node3D
 
 func _ready() -> void:
 	custom_minimum_size = Vector2(0, 164)
@@ -87,7 +90,42 @@ func _ready() -> void:
 	add_child(_arma_boca_santoryu)
 	_arma_boca_santoryu.visible = false
 	set_process(true)
+	_criar_apresentacao_combate_25d()
 	resized.connect(_atualizar_visuais_compartilhados)
+
+
+func _criar_apresentacao_combate_25d() -> void:
+	_container_combate_25d = SubViewportContainer.new()
+	_container_combate_25d.name = "ApresentacaoCombate25D"
+	_container_combate_25d.anchor_left = 0.36
+	_container_combate_25d.anchor_top = 0.0
+	_container_combate_25d.anchor_right = 1.0
+	_container_combate_25d.anchor_bottom = 1.0
+	_container_combate_25d.offset_left = 0.0
+	_container_combate_25d.offset_top = 0.0
+	_container_combate_25d.offset_right = 0.0
+	_container_combate_25d.offset_bottom = 0.0
+	_container_combate_25d.stretch = true
+	_container_combate_25d.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_container_combate_25d.z_index = 20
+	_container_combate_25d.clip_contents = true
+	var viewport := SubViewport.new()
+	viewport.name = "ViewportCombate25D"
+	viewport.size = Vector2i(960, 540)
+	viewport.transparent_bg = true
+	viewport.own_world_3d = true
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_container_combate_25d.add_child(viewport)
+	_palco_3d_combate = PALCO_COMBATE_25D.new()
+	_palco_3d_combate.name = "Palco3D"
+	viewport.add_child(_palco_3d_combate)
+	add_child(_container_combate_25d)
+
+
+func _possui_modelo_3d_local(dados: Dictionary) -> bool:
+	var caminho := str(dados.get("modelo3D", dados.get("modeloVisual3D", ""))).strip_edges()
+	return caminho.begins_with("res://assets/criaturas/") and caminho.get_extension().to_lower() in ["glb", "gltf", "tscn"] and ResourceLoader.exists(caminho)
+
 
 func configurar(jogador: Dictionary, inimigo: Dictionary) -> void:
 	configurar_grupo(jogador, [inimigo])
@@ -284,7 +322,7 @@ func _atualizar_visuais_compartilhados() -> void:
 			var progresso := clampf(_tempo_efeito / 0.48, 0.0, 1.0)
 			posicao += Vector2(-sin(progresso * PI) * _impacto * 12.0, 0.0)
 		visual.position = posicao
-		visual.visible = estado_voo != "fora_da_arena"
+		visual.visible = estado_voo != "fora_da_arena" and not _possui_modelo_3d_local(dados)
 		visual.modulate.a = 0.78 if estado_voo == "retornando" else 1.0
 		registrar_eventos_anatomicos(id, dados.get("eventosAnatomicos", []), visual.position, escala_ator)
 	for id_antigo in _visuais_criaturas_compartilhados.keys():
@@ -311,6 +349,9 @@ func _atualizar_visuais_compartilhados() -> void:
 		if is_instance_valid(invocacao_antiga):
 			invocacao_antiga.queue_free()
 		_visuais_criaturas_compartilhados.erase("invocacao_compartilhada")
+
+	if is_instance_valid(_palco_3d_combate):
+		_palco_3d_combate.sincronizar_criaturas(inimigos, alvo_selecionado_id)
 
 
 func _gui_input(event: InputEvent) -> void:
