@@ -6,7 +6,6 @@ const PET_SCENE: PackedScene = preload("res://scenes/companheiro.tscn")
 const BOSS_SCENE: PackedScene = preload("res://scenes/guardiao_jormungandr.tscn")
 const INTERFACE_EQUIPAMENTOS = preload("res://scripts/interface_inventario_equipamentos.gd")
 const CRIATURA_ERRANTE_VISUAL = preload("res://scripts/criatura_errante_visual.gd")
-const SISTEMA_DIALOGO_VIAJANTE = preload("res://scripts/sistema_dialogo_viajante.gd")
 const INTERFACE_INTERACAO_JOGADOR = preload("res://scripts/interface_interacao_jogador.gd")
 const INTERFACE_MAPA_MUNDO = preload("res://scripts/interface_mapa_mundo.gd")
 const SISTEMA_COLETA_RECURSOS = preload("res://scripts/sistema_coleta_recursos.gd")
@@ -142,16 +141,12 @@ var botao_abrigos_clareira: Button
 var abrigo_clareira_atual := -1
 var abrigo_clareira_expandido := false
 var estava_perto_abrigos_clareira := false
-var viajante_clareira: Node2D
 var painel_viajante_clareira: PanelContainer
 var texto_viajante_clareira: Label
 var botao_viajante_clareira: Button
-var viajante_em_conversa := false
-var etapa_conversa_viajante := 0
-var estava_perto_viajante_clareira := false
 var botao_missoes_viajante: Button
 var lista_missoes_viajante: VBoxContainer
-var npc_missoes_atual := "iren_viajante"
+var npc_missoes_atual := "orven_guilda"
 var aguardando_missoes_viajante := false
 var mercador_aurelia: Node2D
 var guarda_aurelia: Node2D
@@ -315,7 +310,6 @@ func _ready() -> void:
 	RedeMultiplayer.resultado_missoes_npc.connect(_ao_receber_dados_missoes_npc)
 	_criar_interface_placa_clareira()
 	_criar_interface_abrigos_clareira()
-	_criar_viajante_clareira()
 	_criar_interface_viajante_clareira()
 	_criar_guarda_aurelia()
 	_criar_interface_guarda_aurelia()
@@ -349,11 +343,7 @@ func _ready() -> void:
 func _registrar_npcs_apresentacao_25d() -> void:
 	if not is_instance_valid(apresentacao_mundo_25d) or not apresentacao_mundo_25d.has_method("registrar_npc_2d"):
 		return
-	if is_instance_valid(viajante_clareira):
-		var avatar_viajante := viajante_clareira.get_node_or_null("AvatarViajante") as Node2D
-		if is_instance_valid(avatar_viajante) and not bool(apresentacao_mundo_25d.call("registrar_npc_2d", "iren_viajante", viajante_clareira, avatar_viajante, "Iren • Viajante")):
-			push_warning("Iren não foi registrada na apresentação 2.5D.")
-	if is_instance_valid(guarda_aurelia):
+		if is_instance_valid(guarda_aurelia):
 		var avatar_guarda := guarda_aurelia.get_node_or_null("AvatarGuarda") as Node2D
 		if is_instance_valid(avatar_guarda) and not bool(apresentacao_mundo_25d.call("registrar_npc_2d", "guarda_aurelia", guarda_aurelia, avatar_guarda, "Guarda • Aurélia")):
 			push_warning("O guarda não foi registrado na apresentação 2.5D.")
@@ -1182,37 +1172,10 @@ func _usar_abrigo_clareira() -> void:
 	abrigo_clareira_expandido = not abrigo_clareira_expandido
 	_atualizar_texto_abrigo_clareira()
 
-func _criar_viajante_clareira() -> void:
-	viajante_clareira = Node2D.new()
-	viajante_clareira.name = "IrenViajante"
-	viajante_clareira.position = Vector2(1370.0, 1510.0)
-	viajante_clareira.z_index = 4
-	var avatar_script = preload("res://scripts/avatar_personagem.gd")
-	var avatar = avatar_script.new()
-	avatar.name = "AvatarViajante"
-	avatar.configurar({
-		"racaId":"humano",
-		"sexo":"feminino",
-		"aparenciaId":"ruivo",
-		"anatomiaRacial":{"altura":1.0,"porte":"medio","orelhas":"humanas"},
-		"equipamentos":{"torso":"peitoral_couro","pernas":"calcas_couro","pes":"botas_caminhante","costas":"manto_viajante"}
-	})
-	viajante_clareira.add_child(avatar)
-	var nome := Label.new()
-	nome.text = "Iren • Viajante"
-	nome.position = Vector2(-38.0, -39.0)
-	nome.add_theme_font_size_override("font_size", 9)
-	nome.add_theme_color_override("font_color", Color("#f2dfb6"))
-	nome.add_theme_color_override("font_shadow_color", Color("#241d18"))
-	nome.add_theme_constant_override("shadow_offset_x", 1)
-	nome.add_theme_constant_override("shadow_offset_y", 1)
-	viajante_clareira.add_child(nome)
-	add_child(viajante_clareira)
-
 
 func _criar_interface_viajante_clareira() -> void:
 	var camada := CanvasLayer.new()
-	camada.name = "InteracaoViajanteClareira"
+	camada.name = "InteracaoContratosGuilda"
 	camada.layer = 19
 	add_child(camada)
 	painel_viajante_clareira = PanelContainer.new()
@@ -1230,17 +1193,13 @@ func _criar_interface_viajante_clareira() -> void:
 	coluna.add_theme_constant_override("separation", 5)
 	painel_viajante_clareira.add_child(coluna)
 	texto_viajante_clareira = Label.new()
-	texto_viajante_clareira.text = "Uma viajante descansa entre as árvores, perto do riacho."
+	texto_viajante_clareira.text = "Orven organiza os contratos da guilda."
 	texto_viajante_clareira.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	texto_viajante_clareira.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	texto_viajante_clareira.add_theme_font_size_override("font_size", 11)
 	coluna.add_child(texto_viajante_clareira)
-	botao_viajante_clareira = Button.new()
-	botao_viajante_clareira.text = "Conversar"
-	botao_viajante_clareira.pressed.connect(_alternar_conversa_viajante_clareira)
-	coluna.add_child(botao_viajante_clareira)
 	botao_missoes_viajante = Button.new()
-	botao_missoes_viajante.text = "Consultar missões"
+	botao_missoes_viajante.text = "Consultar contratos"
 	botao_missoes_viajante.pressed.connect(_solicitar_missoes_viajante)
 	coluna.add_child(botao_missoes_viajante)
 	lista_missoes_viajante = VBoxContainer.new()
@@ -1251,54 +1210,23 @@ func _criar_interface_viajante_clareira() -> void:
 func _atualizar_interface_viajante_clareira() -> void:
 	if not is_instance_valid(painel_viajante_clareira) or not is_instance_valid(jogador):
 		return
-	if npc_missoes_atual == "orven_guilda":
-		var perto_de_orven := estabelecimento_atual_id == "aurelia_guilda" and jogador.global_position.distance_to(Vector2(120.0, 78.0)) <= 58.0
-		painel_viajante_clareira.visible = perto_de_orven
-		var camada_missoes := get_node_or_null("InteracaoViajanteClareira") as CanvasLayer
-		if is_instance_valid(camada_missoes):
-			camada_missoes.layer = 115 if perto_de_orven else 19
-		if not perto_de_orven:
-			npc_missoes_atual = "iren_viajante"
-			aguardando_missoes_viajante = false
-			botao_missoes_viajante.disabled = false
-			for filho in lista_missoes_viajante.get_children():
-				filho.queue_free()
-		return
-	if not is_instance_valid(viajante_clareira):
-		return
-	var perto := estabelecimento_atual_id.is_empty() and jogador.global_position.distance_to(viajante_clareira.global_position) <= 92.0
-	if not perto and estava_perto_viajante_clareira:
-		viajante_em_conversa = false
-		etapa_conversa_viajante = 0
-		texto_viajante_clareira.text = "Uma viajante descansa entre as árvores, perto do riacho."
-		botao_viajante_clareira.text = "Conversar"
+	var perto_de_orven := estabelecimento_atual_id == "aurelia_guilda" and jogador.global_position.distance_to(Vector2(120.0, 78.0)) <= 58.0
+	painel_viajante_clareira.visible = perto_de_orven
+	var camada_missoes := get_node_or_null("InteracaoContratosGuilda") as CanvasLayer
+	if is_instance_valid(camada_missoes):
+		camada_missoes.layer = 115 if perto_de_orven else 19
+	if not perto_de_orven:
 		aguardando_missoes_viajante = false
 		botao_missoes_viajante.disabled = false
 		for filho in lista_missoes_viajante.get_children():
 			filho.queue_free()
-	estava_perto_viajante_clareira = perto
-	painel_viajante_clareira.visible = perto
-
-
-func _alternar_conversa_viajante_clareira() -> void:
-	var resultado: Dictionary = SISTEMA_DIALOGO_VIAJANTE.avancar(etapa_conversa_viajante)
-	if not bool(resultado.get("continuar", false)):
-		viajante_em_conversa = false
-		etapa_conversa_viajante = 0
-		texto_viajante_clareira.text = "Iren ajeita a mochila e observa a copa das árvores."
-		botao_viajante_clareira.text = "Conversar"
-		return
-	viajante_em_conversa = true
-	etapa_conversa_viajante = int(resultado.get("etapa", 0))
-	texto_viajante_clareira.text = str(resultado.get("texto", ""))
-	botao_viajante_clareira.text = str(resultado.get("botao", "Continuar"))
 
 func _solicitar_missoes_viajante() -> void:
 	if aguardando_missoes_viajante:
 		return
 	aguardando_missoes_viajante = true
 	botao_missoes_viajante.disabled = true
-	texto_viajante_clareira.text = "Orven consulta os registros da guilda..." if npc_missoes_atual == "orven_guilda" else "Iren procura em suas anotações..."
+	texto_viajante_clareira.text = "Orven consulta os registros da guilda..."
 	RedeMultiplayer.solicitar_dados_missoes_npc(npc_missoes_atual)
 
 func _ao_receber_dados_missoes_npc(dados: Dictionary) -> void:
@@ -1314,9 +1242,9 @@ func _ao_receber_dados_missoes_npc(dados: Dictionary) -> void:
 	if not mensagem.is_empty():
 		texto_viajante_clareira.text = mensagem
 	elif ofertas.is_empty() and ativas.is_empty():
-		texto_viajante_clareira.text = "Orven não tem novas propostas para você." if npc_missoes_atual == "orven_guilda" else "Iren folheia suas anotações. No momento, não tem nenhuma proposta para você."
+		texto_viajante_clareira.text = "Orven não tem novas propostas para você."
 	else:
-		texto_viajante_clareira.text = "ORVEN • Contratos da guilda" if npc_missoes_atual == "orven_guilda" else "IREN • Caminhos e compromissos"
+		texto_viajante_clareira.text = "ORVEN • Contratos da guilda"
 	for oferta in ofertas:
 		if not (oferta is Dictionary):
 			continue
