@@ -10,21 +10,42 @@ const TENTATIVAS_POR_ESPECIE := 900
 static func alocar_territorios(repositorio_criaturas: Object, repositorio_grupos: Object, limite_novos: int = 64) -> Dictionary:
 	if repositorio_criaturas == null or repositorio_grupos == null or limite_novos < 1:
 		return {"ok":false,"erro":"Dependências ou limite de alocação inválidos.","atribuídos":0}
-	var ocupados: Array = []
-	for grupo in repositorio_grupos.listar_todos_grupos():
-		var territorio: Dictionary = grupo.get("territorio", {})
-		if _territorio_basico_valido(territorio):
-			ocupados.append(territorio.duplicate(true))
 	var especies: Array = repositorio_criaturas.listar_todas_as_criaturas_catalogadas()
 	especies.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return str(a.get("id", "")) < str(b.get("id", ""))
 	)
-	# Territórios já registrados também reservam espaço, mesmo se o grupo ainda
-	# não foi instanciado; evita que a ordem de inicialização crie sobreposição.
+	var especies_por_id: Dictionary = {}
+	for especie_catalogada in especies:
+		var id_catalogado := str(especie_catalogada.get("id", "")).strip_edges()
+		if not id_catalogado.is_empty():
+			especies_por_id[id_catalogado] = especie_catalogada
+	var ocupados: Array = []
+	var territorios_grupos_invalidos: Array = []
+	# Um grupo só reserva espaço se sua espécie existir e o território inteiro
+	# continuar válido no habitat original ou em uma rota migratória declarada.
+	for grupo in repositorio_grupos.listar_todos_grupos():
+		var territorio_grupo: Variant = grupo.get("territorio", {})
+		var especie_grupo: Dictionary = especies_por_id.get(str(grupo.get("especieId", "")), {})
+		var especie_habitat := _especie_para_habitat_do_grupo(especie_grupo, grupo) if not especie_grupo.is_empty() else {}
+		var centro_grupo_dados: Dictionary = territorio_grupo.get("centro", {}) if territorio_grupo is Dictionary else {}
+		var centro_grupo := Vector2(float(centro_grupo_dados.get("x", -1.0)), float(centro_grupo_dados.get("y", -1.0)))
+		var raio_grupo := float(territorio_grupo.get("raio", 0.0)) if territorio_grupo is Dictionary else 0.0
+		if not especie_habitat.is_empty() and validar_candidato(especie_habitat, centro_grupo, raio_grupo):
+			if not _ja_reservado(ocupados, territorio_grupo):
+				ocupados.append(territorio_grupo.duplicate(true))
+		else:
+			territorios_grupos_invalidos.append(str(grupo.get("grupoId", grupo.get("especieId", "grupo_sem_id"))))
+	# Territórios do catálogo também precisam passar pela validação ecológica completa.
+	# Um registro inválido é diagnosticado, mas não bloqueia uma área incompatível.
 	for especie_existente in especies:
 		var eco_existente: Dictionary = especie_existente.get("ecologia", {})
 		var territorio_existente: Dictionary = eco_existente.get("territorio", {})
-		if _territorio_basico_valido(territorio_existente) and not _ja_reservado(ocupados, territorio_existente):
+		if territorio_existente.is_empty():
+			continue
+		var centro_existente_dados: Dictionary = territorio_existente.get("centro", {})
+		var centro_existente := Vector2(float(centro_existente_dados.get("x", -1.0)), float(centro_existente_dados.get("y", -1.0)))
+		var raio_existente := float(territorio_existente.get("raio", 0.0))
+		if validar_candidato(especie_existente, centro_existente, raio_existente) and not _ja_reservado(ocupados, territorio_existente):
 			ocupados.append(territorio_existente.duplicate(true))
 	var atribuidos := 0
 	var sem_espaco: Array = []
@@ -86,6 +107,7 @@ static func alocar_territorios(repositorio_criaturas: Object, repositorio_grupos
 		"pendentesLimite":pendentes_limite,
 		"semConfiguracaoPopulacional":sem_configuracao_populacional,
 		"territoriosExistentesInvalidos":territorios_existentes_invalidos,
+		"territoriosGruposInvalidos":territorios_grupos_invalidos,
 		"territoriosReservados":ocupados.size()
 	}
 
