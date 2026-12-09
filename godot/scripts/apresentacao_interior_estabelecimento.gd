@@ -132,7 +132,7 @@ static func obter_perfil_visual_npc(id: String) -> Dictionary:
 		},
 		"aurelia_biblioteca": {
 			"racaId": "elfo", "sexo": "feminino", "aparenciaId": "cabelo_longo_prateado",
-			"anatomiaRacial": {"altura": 1.08, "porte": "leve", "orelhas": "elficas_pontudas"}
+			"anatomiaRacial": {"altura": 1.08, "porte": "leve", "orelhas": "alongadas"}
 		},
 		"aurelia_estalagem": {
 			"racaId": "silvestre", "sexo": "feminino", "aparenciaId": "rabo_cavalo",
