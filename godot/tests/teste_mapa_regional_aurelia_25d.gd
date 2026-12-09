@@ -1,6 +1,7 @@
 extends SceneTree
 
 const GEOMETRIA = preload("res://scripts/sistema_geometria_mundo.gd")
+const CATALOGO_ESTABELECIMENTOS = preload("res://scripts/sistema_estabelecimentos_aurelia.gd")
 
 func _initialize() -> void:
 	call_deferred("_executar")
@@ -110,11 +111,15 @@ func _executar() -> void:
 	if capital == null:
 		_falhar("A capital ilustrada de Aurélia não foi criada.")
 		return
-	for nome_sprite in ["Castelo_Ilustrado", "Portao_Ilustrado", "Torre_Ocidental_Ilustrada", "Casa_Ilustrada_00"]:
+	for nome_sprite in ["Castelo_Ilustrado", "Portao_Ilustrado", "Torre_Ocidental_Ilustrada"]:
 		var sprite := capital.get_node_or_null(nome_sprite) as Sprite3D
 		if sprite == null or sprite.texture == null:
 			_falhar("A arquitetura ilustrada da capital está ausente: " + nome_sprite)
 			return
+	var residencial_sprite := capital.get_node_or_null("Distrito_Residencial/Casa_Ilustrada_00") as Sprite3D
+	if residencial_sprite == null or residencial_sprite.texture == null:
+		_falhar("A primeira fachada residencial não está agrupada no distrito correto.")
+		return
 
 	var praca_portao := capital.get_node_or_null("Praca_Externa_Portao") as Node3D
 	if praca_portao == null:
@@ -159,14 +164,31 @@ func _executar() -> void:
 	if casas_residenciais != 10:
 		_falhar("As dez fachadas residenciais precisam pertencer ao distrito residencial.")
 		return
-	for indice in range(2):
-		var banca := comercial.get_node_or_null("Banca_Mercado_%02d" % indice) as Node3D
-		if banca == null or banca.get_node_or_null("Balcao_Mercado") == null or banca.get_node_or_null("Cobertura_Tecido") == null:
-			_falhar("O mercado de Aurélia precisa de duas bancas completas com balcão e cobertura.")
+	for distrito_nome in ["Distrito_Oficios", "Distrito_Cura", "Distrito_Aventureiros", "Distrito_Cultural"]:
+		if capital.get_node_or_null(distrito_nome) == null:
+			_falhar("Falta um distrito de serviços de Aurélia: " + distrito_nome)
 			return
-		if banca.get_node_or_null("Caixa_Mercadoria_00") == null or banca.get_node_or_null("Caixa_Mercadoria_01") == null:
-			_falhar("As bancas comerciais precisam exibir mercadorias físicas.")
+	var edificios_validados := 0
+	for registro in CATALOGO_ESTABELECIMENTOS.listar_estabelecimentos():
+		var id_estabelecimento := str(registro.get("id", ""))
+		var edificio := capital.find_child(id_estabelecimento, true, false) as Node3D
+		if edificio == null:
+			_falhar("O estabelecimento não possui construção externa própria: " + id_estabelecimento)
 			return
+		for parte in ["Porta_Fechada", "Moldura_Porta", "Puxador_Porta", "Janela_Esquerda", "Janela_Direita", "Ponto_Entrada", "Identificacao_Estabelecimento"]:
+			if edificio.get_node_or_null(parte) == null:
+				_falhar("A fachada do estabelecimento está incompleta: " + id_estabelecimento + "/" + parte)
+				return
+		if str(edificio.get_meta("cena_interior", "")) != str(registro.get("cena_interior", "")):
+			_falhar("A construção perdeu o vínculo com seu interior catalogado: " + id_estabelecimento)
+			return
+		edificios_validados += 1
+	if edificios_validados != 8:
+		_falhar("Aurélia precisa materializar exatamente os oito estabelecimentos do catálogo.")
+		return
+	if comercial.get_node_or_null("aurelia_mercado_armas") == null or comercial.get_node_or_null("aurelia_mercado_armaduras") == null or comercial.get_node_or_null("aurelia_alquimia") == null:
+		_falhar("Arsenal, armaduraria e alquimia devem ser prédios separados no distrito comercial.")
+		return
 	if civico.get_node_or_null("Marco_Civico_Aurelia") == null or civico.get_node_or_null("Emblema_Civico_Aurelia") == null:
 		_falhar("O distrito cívico precisa de seu marco arquitetônico próprio.")
 		return
