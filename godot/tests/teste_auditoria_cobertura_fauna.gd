@@ -35,6 +35,9 @@ func _executar() -> void:
 	grupos.grupos = [{
 		"grupoId":"grupo_auditoria_teste",
 		"especieId":"especie_auditoria_teste",
+		"ecossistemaId":str(contexto.get("ecossistemaId", "")),
+		"bioma":str(contexto.get("bioma", "")),
+		"habitat":str(contexto.get("habitat", "")),
 		"individuos":[
 			{"individuoId":"ind_1","vivo":true,"posicaoMundo":{"x":centro.x,"y":centro.y}},
 			{"individuoId":"ind_2","vivo":true,"posicaoMundo":{"x":centro.x + 8.0,"y":centro.y}},
