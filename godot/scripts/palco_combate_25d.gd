@@ -115,7 +115,7 @@ func sincronizar_criaturas(lista: Array, alvo_id: String = "") -> void:
 		ator.rotation.y = PI
 		ator.visible = str(dados.get("estadoVoo", "solo")) != "fora_da_arena"
 		var altura_modelo := _obter_altura_real_modelo(ator) * escala
-		var altura := altura_modelo if altura_modelo > 0.1 else _altura_porte(porte) * escala
+		var altura := maxf(altura_modelo, _altura_porte(porte)) * escala
 		altura_maxima = maxf(altura_maxima, altura)
 		dados_atores[id] = {"modelo":caminho,"porte":porte,"familia":familia_id,"escala":escala}
 		indice_modelo += 1
