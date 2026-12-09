@@ -1,0 +1,39 @@
+extends SceneTree
+
+const Validador = preload("res://scripts/sistema_validacao_pontos_interesse.gd")
+
+func _initialize() -> void:
+	call_deferred("_executar")
+
+func _executar() -> void:
+	var resultado := Validador.validar_todos()
+	if resultado.get("aprovados", []).size() != 7:
+		_falhar("Nem todos os sete pontos planejados passaram pela validação geométrica: " + str(resultado))
+		return
+	if not resultado.get("rejeitados", []).is_empty():
+		_falhar("O conjunto principal contém pontos rejeitados: " + str(resultado.get("rejeitados", [])))
+		return
+	var antigo_ponto_caverna := {
+		"id":"caverna_antiga_sobre_rio",
+		"posicao":Vector2(1320.0,1350.0),
+		"raio":18.0
+	}
+	var rio := Validador.validar_candidato(antigo_ponto_caverna)
+	if bool(rio.get("ok", true)):
+		_falhar("O validador aceitou a antiga posição da caverna, que coincide com o rio.")
+		return
+	var terra_reservada := {
+		"id":"poi_continente_reservado",
+		"posicao":Vector2(1200.0,2000.0),
+		"raio":12.0
+	}
+	var reservado := Validador.validar_candidato(terra_reservada)
+	if bool(reservado.get("ok", true)):
+		_falhar("O validador aceitou ponto de interesse em continente reservado.")
+		return
+	print("OK: sete pontos de interesse validados em terra ativa; água e continentes reservados são rejeitados.")
+	quit(0)
+
+func _falhar(mensagem: String) -> void:
+	push_error("TESTE DE PONTOS DE INTERESSE: " + mensagem)
+	quit(1)
