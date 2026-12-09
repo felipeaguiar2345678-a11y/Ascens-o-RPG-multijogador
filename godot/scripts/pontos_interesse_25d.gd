@@ -70,7 +70,7 @@ static func _marco_antigo(raiz: Node3D) -> void:
 
 
 static func _fazenda(raiz: Node3D) -> void:
-	_bloco(raiz, "Fundacao", Vector3(0,0.12,0), Vector3(6.2,0.24,5.2), Color("#8d785c"))
+	_bloco(raiz, "Fundacao", Vector3(0,0.12,0), Vector3(5.8,0.24,4.8), Color("#8d785c"))
 	_bloco(raiz, "CasaEsquerda", Vector3(-1.0,1.05,0), Vector3(2.5,1.9,2.7), Color("#d0bd96"))
 	_bloco(raiz, "CasaDireita", Vector3(1.15,0.78,0.25), Vector3(1.7,1.35,2.2), Color("#c8b18a"))
 	_cone(raiz, "TelhadoCasa", Vector3(-1.0,2.25,0), 1.85, 1.05, Color("#914e3d"), 4)
@@ -108,7 +108,7 @@ static func _caverna(raiz: Node3D) -> void:
 	_coluna(raiz, "RochaEsquerda", Vector3(-1.7,1.35,0), 1.0, 2.7, Color("#555b54"))
 	_coluna(raiz, "RochaDireita", Vector3(1.7,1.35,0), 1.0, 2.7, Color("#62695e"))
 	_bloco(raiz, "LintelRocha", Vector3(0,2.55,0), Vector3(4.3,0.65,1.5), Color("#4c554d"))
-	_bloco(raiz, "SombraEntrada", Vector3(0,1.15,0.65), Vector3(1.85,1.65,0.12), Color("#202b2a"))
+	_bloco(raiz, "SombraEntrada", Vector3(0,1.15,0.65), Vector3(1.85,1.65,0.12), Color("#202b2a"), Vector3.ZERO, true)
 	for indice in range(3):
 		_coluna(raiz, "Cristal_%d" % indice, Vector3(-0.8 + float(indice)*0.8,0.65,1.25), 0.12, 0.75, Color("#6c9b91"), true)
 
@@ -125,7 +125,7 @@ static func _adicionar_interacao(raiz: Node3D, id: String, nome: String) -> void
 	raiz.add_child(area)
 
 
-static func _bloco(pai: Node3D, id: String, posicao: Vector3, tamanho: Vector3, cor: Color, rotacao: Vector3 = Vector3.ZERO) -> void:
+static func _bloco(pai: Node3D, id: String, posicao: Vector3, tamanho: Vector3, cor: Color, rotacao: Vector3 = Vector3.ZERO, sem_colisao: bool = false) -> void:
 	var visual := MeshInstance3D.new()
 	visual.name = id
 	var malha := BoxMesh.new()
@@ -136,6 +136,8 @@ static func _bloco(pai: Node3D, id: String, posicao: Vector3, tamanho: Vector3, 
 	visual.material_override = _material(cor)
 	visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	pai.add_child(visual)
+	if sem_colisao:
+		return
 	var corpo := StaticBody3D.new()
 	corpo.name = "Colisao_" + id
 	corpo.collision_layer = 2
