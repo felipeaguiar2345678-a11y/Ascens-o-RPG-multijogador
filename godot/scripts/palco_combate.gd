@@ -43,6 +43,7 @@ const MAX_EVENTOS_ANATOMICOS_MEMORIA := 128
 const MAX_FRAGMENTOS_ANATOMICOS := 12
 const APRESENTACAO_ARMA = preload("res://scripts/apresentacao_arma.gd")
 const CatalogoArmasOnePiece = preload("res://scripts/catalogo_armas_one_piece.gd")
+const CATALOGO_CRIACAO = preload("res://scripts/catalogo_criacao_personagem.gd")
 static func obter_familia_arma_batalha(arma_id: String) -> String:
 	var chave := arma_id.strip_edges().to_lower()
 	if chave in ["tripla_katana", "wado_ichimonji", "sandai_kitetsu", "enma", "yoru", "shusui", "gryphon", "kikoku"]:
@@ -2222,6 +2223,20 @@ static func obter_escala_corporal_batalha(raca_id: String) -> Vector2:
 	return Vector2.ONE
 
 
+static func obter_escala_corporal_com_anatomia_batalha(raca_id: String, anatomia: Dictionary) -> Vector2:
+	var escala_base := obter_escala_corporal_batalha(raca_id)
+	var anatomia_catalogo: Dictionary = CATALOGO_CRIACAO.ANATOMIA_RACAS.get(
+		raca_id,
+		CATALOGO_CRIACAO.ANATOMIA_RACAS["humano"]
+	)
+	var altura_catalogo := maxf(0.01, float(anatomia_catalogo.get("altura", 1.0)))
+	var altura_perfil := maxf(0.01, float(anatomia.get("altura", altura_catalogo)))
+	# A base racial mantém largura e silhueta; a altura salva no perfil ajusta
+	# somente o eixo vertical, preservando diferenças individuais no combate.
+	escala_base.y *= altura_perfil / altura_catalogo
+	return escala_base
+
+
 func _desenhar_heroi(p: Vector2) -> void:
 	# Corpo-base sem roupas: cada peça aparece somente se o slot correspondente estiver equipado.
 	var raca := str(dados_visuais_jogador.get("racaId", "humano"))
@@ -2231,7 +2246,7 @@ func _desenhar_heroi(p: Vector2) -> void:
 	var pele := _obter_cor_pele_batalha()
 	var sombra_pele := pele.darkened(0.24)
 	var luz_pele := pele.lightened(0.16)
-	var escala := obter_escala_corporal_batalha(raca)
+	var escala := obter_escala_corporal_com_anatomia_batalha(raca, anatomia)
 	var arma_equipada_id := str(equipamentos_visuais_jogador.get("mao_principal", ""))
 	var familia_arma := obter_familia_arma_batalha(arma_equipada_id)
 	var pose := obter_pose_corporal_batalha(_tempo, _impacto, _lado_efeito, _tipo_efeito, _tempo_arma_normal, _tempo_suprema, familia_arma)
