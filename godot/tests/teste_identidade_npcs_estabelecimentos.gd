@@ -22,6 +22,11 @@ func _initialize() -> void:
 		if not perfil.get("equipamentos", {}).has("torso"):
 			_falhar("NPC sem conjunto visual de vestuário: " + id)
 			return
+		var anatomia: Dictionary = perfil.get("anatomiaRacial", {})
+		var orelhas := str(anatomia.get("orelhas", ""))
+		if orelhas not in ["humanas", "elficas_pontudas", "orc", "pontudas_sutis"]:
+			_falhar("NPC usa anatomia de orelhas não suportada: " + id)
+			return
 		identidades[str(perfil.get("racaId", "")) + "|" + str(perfil.get("sexo", "")) + "|" + str(perfil.get("aparenciaId", ""))] = true
 		racas[str(perfil.get("racaId", ""))] = true
 		sexos[str(perfil.get("sexo", ""))] = true
