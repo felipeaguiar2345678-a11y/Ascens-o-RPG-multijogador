@@ -21,7 +21,7 @@ var camada_controles: CanvasLayer
 var estabelecimento_id := ""
 var avatar_npc: Node2D
 var botao_interagir_npc: Button
-var posicao_npc_local := Vector2(120.0, 78.0)
+var posicao_npc_local := Vector2(120.0, 112.0)
 
 
 func configurar(id: String, jogador: CharacterBody2D) -> bool:
