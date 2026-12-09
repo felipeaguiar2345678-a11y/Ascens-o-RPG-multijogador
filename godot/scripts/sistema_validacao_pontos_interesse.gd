@@ -16,7 +16,7 @@ static func obter_candidatos() -> Array:
 		{"id":"aurelia_arredores_fazenda","nome":"Fazenda dos Arredores de Aurélia","posicao":Vector2(1100.0,1460.0),"raio":24.0},
 		# Deslocado da margem imediata do rio para manter o conjunto da ruína em terra seca.
 		{"id":"campos_imperiais_ruinas","nome":"Ruínas dos Campos Imperiais","posicao":Vector2(1240.0,1540.0),"raio":22.0},
-		{"id":"margem_rio_acampamento","nome":"Acampamento da Margem do Rio","posicao":Vector2(1430.0,1220.0),"raio":16.0},
+		{"id":"margem_rio_acampamento","nome":"Acampamento da Margem do Rio","posicao":Vector2(1450.0,1250.0),"raio":16.0},
 		# A antiga posição (1320,1350) coincide com o traçado do rio e é rejeitada.
 		{"id":"vale_ribeirinho_caverna","nome":"Caverna da Encosta Seca","posicao":Vector2(1400.0,1400.0),"raio":18.0}
 	]
