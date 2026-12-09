@@ -680,7 +680,9 @@ func contexto_permite_vegetacao(contexto: Dictionary) -> bool:
 ## Mantém um corredor visual livre ao redor de Aurélia. Árvores altas
 ## continuam densas nos biomas, mas não devem encobrir praça, portão e fachadas.
 func cidade_permite_arvore_central(posicao_mundo: Vector2) -> bool:
-	return posicao_mundo.distance_to(CIDADE_AURELIA.CENTRO_MUNDO_2D) > 245.0
+	# O raio visual é maior que o limite ecológico urbano: a copa de árvores
+	# periféricas não pode invadir a leitura das muralhas e fachadas na câmera elevada.
+	return posicao_mundo.distance_to(CIDADE_AURELIA.CENTRO_MUNDO_2D) > 390.0
 
 
 func contexto_permite_cobertura_verde(contexto: Dictionary) -> bool:
