@@ -14,6 +14,10 @@ Este arquivo é o quadro de execução do plano preservado integralmente em `PLA
 
 ## Migração do mundo jogável para apresentação 2.5D — 9 de dezembro de 2026
 
+### Remoção da NPC Iren — 9 de dezembro de 2026
+
+A personagem Iren foi retirada da Clareira Inicial: não é mais instanciada, não aparece na camada 2.5D e seu diálogo e sistema de teste exclusivos foram removidos. A interface de contratos foi separada da antiga viajante e permanece vinculada somente a Orven, na Guilda de Aurélia. Os testes genéricos de missões usam agora um NPC fictício de teste; o ponto de visita da antiga Iren também foi removido. Nenhum ponto de renascimento, abrigo, NPC guarda ou sistema geral de missões foi removido.
+
 A cena principal já instancia `ApresentacaoMundo25D`, conecta o personagem autoritativo e, ao entrar no mundo externo, ativa a apresentação 2.5D e o streaming regional. O gerenciador regional gera terreno com relevo, colisões, água, vegetação, recursos coletáveis, pontos de interesse e a representação visual de Aurélia nas regiões carregadas. Jogadores remotos e criaturas persistentes possuem representações visuais sincronizadas a partir das entidades 2D autoritativas.
 
 A decisão agora é promover essa camada de apresentação à direção visual oficial do mundo, e não mantê-la como estudo isolado. O mapa e o servidor continuam usando as coordenadas 2D atuais como fonte de verdade durante esta fase: isso preserva movimento, combate, persistência e multiplayer enquanto os sistemas visuais são migrados. Não criar uma segunda simulação de movimento 3D concorrente.
