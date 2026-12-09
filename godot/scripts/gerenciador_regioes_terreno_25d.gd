@@ -77,7 +77,7 @@ func _ready() -> void:
 	var validacao_poi: Dictionary = VALIDADOR_POI.validar_todos()
 	_pontos_interesse_validos = bool(validacao_poi.get("ok", false))
 	if _pontos_interesse_validos:
-		for candidato in _pontos_interesse_candidatos:
+		for candidato in VALIDADOR_POI.obter_candidatos():
 			_pontos_interesse_candidatos.append(candidato.duplicate(true))
 	else:
 		push_warning("O catálogo de pontos de interesse falhou na validação geométrica: " + str(validacao_poi.get("rejeitados", [])))
@@ -352,7 +352,7 @@ func _criar_pontos_interesse_regiao(regiao: Node3D, chave: Vector2i) -> void:
 	if not _pontos_interesse_validos:
 		push_warning("Pontos de interesse não instanciados: conjunto geométrico inválido.")
 		return
-	for candidato in VALIDADOR_POI.obter_candidatos():
+	for candidato in _pontos_interesse_candidatos:
 		var posicao_mundo: Vector2 = candidato.get("posicao", Vector2.ZERO)
 		var local := COORDENADAS.mundo_2d_para_local_3d(posicao_mundo, origem_mundo_2d, pixels_por_unidade)
 		var chave_poi := Vector2i(floori(local.x / tamanho_regiao_3d), floori(local.z / tamanho_regiao_3d))
