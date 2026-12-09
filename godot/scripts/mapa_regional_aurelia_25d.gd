@@ -994,14 +994,30 @@ func _criar_estabelecimentos_aurelia(cidade: Node3D) -> void:
 		if not is_finite(centro.x) or not is_finite(centro.z):
 			push_error("Estabelecimento sem coordenadas 3D: " + id)
 			continue
-		var radial := Vector2(centro.x, centro.z).normalized()
+		# Converte as coordenadas do catálogo para o mesmo plano X/Z do mapa
+		# regional, respeitando a escala visual da capital e o ponto de porta 2D.
+		var centro_2d := CATALOGO_ESTABELECIMENTOS.CENTRO_CIDADE_MUNDO_2D + Vector2(centro.x, centro.z) * CATALOGO_ESTABELECIMENTOS.ESCALA_3D_POR_PIXEL
+		var porta_2d := CATALOGO_ESTABELECIMENTOS.obter_posicao_porta_mundo_2d(id)
+		var escala_cidade := cidade.scale
+		var deslocamento_porta := Vector2(
+			(porta_2d.x - centro_2d.x) * ESCALA_X / escala_cidade.x,
+			(porta_2d.y - centro_2d.y) * ESCALA_Z / escala_cidade.z
+		)
+		var distancia_porta := deslocamento_porta.length()
+		if distancia_porta <= 0.2:
+			push_error("Porta 3D sem afastamento válido do prédio: " + id)
+			continue
 		var predio := Node3D.new()
 		predio.name = id
-		predio.position = Vector3(centro.x, 0.0, centro.z)
-		predio.rotation.y = atan2(-radial.x, -radial.y)
+		predio.position = Vector3(
+			(centro_2d.x - CATALOGO_ESTABELECIMENTOS.CENTRO_CIDADE_MUNDO_2D.x) * ESCALA_X / escala_cidade.x,
+			0.0,
+			(centro_2d.y - CATALOGO_ESTABELECIMENTOS.CENTRO_CIDADE_MUNDO_2D.y) * ESCALA_Z / escala_cidade.z
+		)
+		predio.rotation.y = atan2(deslocamento_porta.x, deslocamento_porta.y)
 		raizes[distrito_id].add_child(predio)
 		var largura := 2.35
-		var profundidade := 2.15
+		var profundidade := (distancia_porta - 0.13) * 2.0
 		var altura := 2.05
 		var cor_parede := Color("#c8b99a")
 		var cor_telhado := Color("#704b3e")
@@ -1082,7 +1098,7 @@ func _criar_estabelecimentos_aurelia(cidade: Node3D) -> void:
 		predio.add_child(placa)
 		var ponto_entrada := Marker3D.new()
 		ponto_entrada.name = "Ponto_Entrada"
-		ponto_entrada.position = Vector3(0.0, 0.0, profundidade * 0.5 + 0.24)
+		ponto_entrada.position = Vector3(0.0, 0.0, profundidade * 0.5 + 0.13)
 		predio.add_child(ponto_entrada)
 		predio.set_meta("estabelecimento_id", id)
 		predio.set_meta("cena_interior", str(registro.get("cena_interior", "")))
