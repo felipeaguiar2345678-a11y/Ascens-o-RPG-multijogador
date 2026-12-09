@@ -61,7 +61,7 @@ func _capturar() -> void:
 		return
 
 	# Primeiro quadro: câmera real de cidade, com o tamanho configurado pelo jogo.
-	piloto.call("_atualizar_camera_25d", 2.0)
+	piloto.call("_atualizar_camera_25d", 10.0)
 	if not is_equal_approx(camera.size, 25.0):
 		push_error("A câmera não entrou no enquadramento de cidade esperado: %.2f." % camera.size)
 		quit(1)
