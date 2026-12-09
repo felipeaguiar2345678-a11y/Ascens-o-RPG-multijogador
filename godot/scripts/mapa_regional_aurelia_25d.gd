@@ -829,6 +829,7 @@ func _criar_cidade_aurelia() -> void:
 	cidade.position = _mapear_posicao("imperio", Vector2(1260, 1010), 0.045)
 	cidade.scale = Vector3(1.34, 1.34, 1.34)
 	add_child(cidade)
+	_criar_praca_portao_aurelia(cidade)
 
 	# Anel de muralhas com torres espaçadas, deixando as entradas legíveis.
 	for indice in range(18):
@@ -924,6 +925,99 @@ func _criar_cidade_aurelia() -> void:
 		)
 	# O nome principal já aparece no rótulo do Império; removemos o segundo texto
 	# para não atravessar visualmente o castelo.
+
+
+## Praça externa da entrada principal: água, iluminação e detalhes de escala urbana.
+## Tudo permanece como geometria 3D real dentro da capital, sem placas ou trilhas artificiais.
+func _criar_praca_portao_aurelia(cidade: Node3D) -> void:
+	var praca := Node3D.new()
+	praca.name = "Praca_Externa_Portao"
+	praca.position = Vector3(0.0, 0.0, 6.35)
+	cidade.add_child(praca)
+
+	var bacia := MeshInstance3D.new()
+	bacia.name = "Bacia_Fonte_Aurelia"
+	var base_bacia := CylinderMesh.new()
+	base_bacia.top_radius = 1.08
+	base_bacia.bottom_radius = 1.16
+	base_bacia.height = 0.22
+	base_bacia.radial_segments = 32
+	bacia.mesh = base_bacia
+	bacia.position.y = 0.11
+	bacia.material_override = _material_solido(Color("#b7a17d"), 0.72)
+	praca.add_child(bacia)
+
+	var agua := MeshInstance3D.new()
+	agua.name = "Agua_Fonte_Aurelia"
+	var disco_agua := CylinderMesh.new()
+	disco_agua.top_radius = 0.91
+	disco_agua.bottom_radius = 0.91
+	disco_agua.height = 0.035
+	disco_agua.radial_segments = 32
+	agua.mesh = disco_agua
+	agua.position.y = 0.235
+	agua.material_override = _material_solido(Color("#4b9ca5"), 0.2, Color("#347f91"), 0.16)
+	praca.add_child(agua)
+
+	var coluna := MeshInstance3D.new()
+	coluna.name = "Coluna_Fonte_Aurelia"
+	var haste := CylinderMesh.new()
+	haste.top_radius = 0.16
+	haste.bottom_radius = 0.23
+	haste.height = 0.78
+	haste.radial_segments = 12
+	coluna.mesh = haste
+	coluna.position.y = 0.61
+	coluna.material_override = _material_solido(Color("#d2bd94"), 0.58)
+	praca.add_child(coluna)
+
+	var orbe := MeshInstance3D.new()
+	orbe.name = "Orbe_Fonte_Aurelia"
+	var esfera := SphereMesh.new()
+	esfera.radius = 0.22
+	esfera.height = 0.44
+	esfera.radial_segments = 16
+	esfera.rings = 8
+	orbe.mesh = esfera
+	orbe.position.y = 1.12
+	orbe.material_override = _material_solido(Color("#d9bd72"), 0.24, Color("#d9a94b"), 0.42)
+	praca.add_child(orbe)
+
+	for indice in range(4):
+		var angulo := TAU * float(indice) / 4.0 + PI * 0.25
+		var luminaria := Node3D.new()
+		luminaria.name = "Luminaria_Praca_%02d" % indice
+		luminaria.position = Vector3(cos(angulo) * 1.72, 0.0, sin(angulo) * 1.72)
+		praca.add_child(luminaria)
+
+		var poste := MeshInstance3D.new()
+		var malha_poste := CylinderMesh.new()
+		malha_poste.top_radius = 0.045
+		malha_poste.bottom_radius = 0.075
+		malha_poste.height = 0.92
+		malha_poste.radial_segments = 8
+		poste.mesh = malha_poste
+		poste.position.y = 0.46
+		poste.material_override = _material_solido(Color("#604832"), 0.88)
+		luminaria.add_child(poste)
+
+		var lampiao := MeshInstance3D.new()
+		var vidro := SphereMesh.new()
+		vidro.radius = 0.13
+		vidro.height = 0.26
+		vidro.radial_segments = 12
+		vidro.rings = 6
+		lampiao.mesh = vidro
+		lampiao.position.y = 0.99
+		lampiao.material_override = _material_solido(Color("#f3c875"), 0.28, Color("#f6b84d"), 1.15)
+		luminaria.add_child(lampiao)
+
+		var luz := OmniLight3D.new()
+		luz.position.y = 1.0
+		luz.light_color = Color("#ffd28a")
+		luz.light_energy = 0.34
+		luz.omni_range = 2.4
+		luminaria.add_child(luz)
 
 
 func _criar_sprite_aurelia(
