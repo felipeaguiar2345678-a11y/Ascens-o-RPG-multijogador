@@ -729,6 +729,11 @@ func _criar_vegetacao_regiao(regiao: Node3D, chave: Vector2i) -> void:
 	var cobertura := 0
 	var pedras := 0
 	var cogumelos := 0
+	# Mantém copas e volumes arbustivos separados dentro da região. A
+	# distribuição continua irregular e determinística, mas evita que vários
+	# modelos grandes disputem o mesmo espaço visual e escondam o relevo.
+	var posicoes_arvores: Array[Vector2] = []
+	var posicoes_arbustos: Array[Vector2] = []
 
 	for ponto in pontos:
 		var mundo := _posicao_mundo(chave, ponto.x, ponto.y)
@@ -750,21 +755,25 @@ func _criar_vegetacao_regiao(regiao: Node3D, chave: Vector2i) -> void:
 			continue
 		var sorte := rng.randf()
 		var modelo: PackedScene
-		if ecossistema == "floresta_arcana" and arvores < limite_arvores and cidade_permite_vegetacao_natural(mundo) and sorte < 0.40:
+		if ecossistema == "floresta_arcana" and arvores < limite_arvores and cidade_permite_vegetacao_natural(mundo) and sorte < 0.40 and respeita_espacamento_visual(ponto, posicoes_arvores, 5.6):
 			modelo = MODELOS_ARVORES[rng.randi_range(0, MODELOS_ARVORES.size() - 1)]
 			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.78, 1.18), rng.randf_range(0.0, TAU), "arvore")
+			posicoes_arvores.append(ponto)
 			arvores += 1
-		elif ecossistema == "central" and arvores < limite_arvores and cidade_permite_vegetacao_natural(mundo) and sorte < (0.06 + densidade_visual * 0.18):
+		elif ecossistema == "central" and arvores < limite_arvores and cidade_permite_vegetacao_natural(mundo) and sorte < (0.06 + densidade_visual * 0.18) and respeita_espacamento_visual(ponto, posicoes_arvores, 5.0):
 			modelo = MODELOS_ARVORES[rng.randi_range(0, 4)]
 			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.72, 0.96), rng.randf_range(0.0, TAU), "arvore")
+			posicoes_arvores.append(ponto)
 			arvores += 1
-		elif ecossistema == "sombras" and habitat == "lama" and arvores < 3 and cidade_permite_vegetacao_natural(mundo) and sorte < 0.17:
+		elif ecossistema == "sombras" and habitat == "lama" and arvores < 3 and cidade_permite_vegetacao_natural(mundo) and sorte < 0.17 and respeita_espacamento_visual(ponto, posicoes_arvores, 5.0):
 			modelo = MODELOS_ARVORES[rng.randi_range(0, 4)]
 			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.68, 0.9), rng.randf_range(0.0, TAU), "arvore")
+			posicoes_arvores.append(ponto)
 			arvores += 1
-		elif ecossistema == "floresta_arcana" and arbustos < int(perfil_visual.get("arbustos", 5)) and cidade_permite_vegetacao_natural(mundo) and sorte < 0.60:
+		elif ecossistema == "floresta_arcana" and arbustos < int(perfil_visual.get("arbustos", 5)) and cidade_permite_vegetacao_natural(mundo) and sorte < 0.60 and respeita_espacamento_visual(ponto, posicoes_arbustos, 3.0):
 			modelo = MODELOS_ARBUSTOS[rng.randi_range(0, MODELOS_ARBUSTOS.size() - 1)]
 			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.55, 0.9), rng.randf_range(0.0, TAU), "arbusto")
+			posicoes_arbustos.append(ponto)
 			arbustos += 1
 		elif ecossistema == "deserto_ancestral" and pedras < 8 and sorte < 0.72:
 			modelo = MODELOS_PEDRAS[rng.randi_range(0, MODELOS_PEDRAS.size() - 1)]
@@ -782,6 +791,17 @@ func _criar_vegetacao_regiao(regiao: Node3D, chave: Vector2i) -> void:
 			modelo = MODELOS_COGUMELOS[rng.randi_range(0, MODELOS_COGUMELOS.size() - 1)]
 			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.38, 0.62), rng.randf_range(0.0, TAU), "fungo")
 			cogumelos += 1
+
+
+## Evita sobreposição excessiva de elementos grandes sem impor linhas ou
+## padrões artificiais à vegetação. A ordem e os candidatos são determinísticos
+## por região, então o resultado não muda ao descarregar e recarregar o terreno.
+func respeita_espacamento_visual(ponto: Vector2, existentes: Array[Vector2], distancia_minima: float) -> bool:
+	var distancia_minima_quadrada := distancia_minima * distancia_minima
+	for existente in existentes:
+		if ponto.distance_squared_to(existente) < distancia_minima_quadrada:
+			return false
+	return true
 
 
 func _instanciar_detalhe(regiao: Node3D, cena: PackedScene, ponto: Vector2, chave: Vector2i, escala: float, rotacao: float, categoria_visual: String = "detalhe") -> void:
