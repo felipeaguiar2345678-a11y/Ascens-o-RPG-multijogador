@@ -1144,7 +1144,7 @@ func sincronizar_posicao_jogador_2d(
 	_atualizar_camera_25d()
 
 
-static func deve_usar_camera_cidade(posicao_mundo_2d: Vector2, ja_dentro: bool = false) -> bool:
+func deve_usar_camera_cidade(posicao_mundo_2d: Vector2, ja_dentro: bool = false) -> bool:
 	if not is_finite(posicao_mundo_2d.x) or not is_finite(posicao_mundo_2d.y):
 		return false
 	var limite := RAIO_SAIDA_CAMERA_CIDADE_MUNDO_2D if ja_dentro else RAIO_ENTRADA_CAMERA_CIDADE_MUNDO_2D
