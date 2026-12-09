@@ -326,16 +326,16 @@ func _executar() -> void:
 		_falhar("A câmera externa deve manter o enquadramento 2.5D aprovado para a exploração.")
 		return
 	var centro_cidade := Vector2(1260.0, 1010.0)
-	if not bool(piloto.call("deve_usar_camera_cidade", centro_cidade + Vector2(184.0, 0.0), false)):
+	if not bool(piloto.call("deve_usar_camera_cidade", centro_cidade + Vector2(168.0, 0.0), false)):
 		_falhar("A câmera deve iniciar a transição ao cruzar o limite do portão de Aurélia.")
 		return
-	if bool(piloto.call("deve_usar_camera_cidade", centro_cidade + Vector2(190.0, 0.0), false)):
+	if bool(piloto.call("deve_usar_camera_cidade", centro_cidade + Vector2(174.0, 0.0), false)):
 		_falhar("A câmera não deve antecipar a transição antes de atravessar o portão.")
 		return
-	if not bool(piloto.call("deve_usar_camera_cidade", centro_cidade + Vector2(200.0, 0.0), true)):
+	if not bool(piloto.call("deve_usar_camera_cidade", centro_cidade + Vector2(185.0, 0.0), true)):
 		_falhar("A câmera deve preservar o modo cidade durante a pequena margem de retorno.")
 		return
-	if bool(piloto.call("deve_usar_camera_cidade", centro_cidade + Vector2(207.0, 0.0), true)):
+	if bool(piloto.call("deve_usar_camera_cidade", centro_cidade + Vector2(191.0, 0.0), true)):
 		_falhar("A câmera deve retornar suavemente ao modo de exploração após deixar Aurélia.")
 		return
 	var personagem_25d := piloto.get_node_or_null("Personagem_2_5D") as Node3D
