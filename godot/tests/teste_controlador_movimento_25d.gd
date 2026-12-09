@@ -270,6 +270,9 @@ func _executar() -> void:
 		return
 	interface_moveis.joystick.direcao_alterada.emit(Vector2(0.0, -1.0))
 	jogador.velocity = Vector3.ZERO
+	# A esquiva direta anterior ainda pode estar em recarga; isolar o teste da interface.
+	jogador._tempo_esquiva = 0.0
+	jogador._recarga_esquiva_restante = 0.0
 	interface_moveis.botao_esquiva.pressed.emit()
 	if jogador._tempo_esquiva <= 0.0 or jogador.velocity.z >= -1.0:
 		_falhar("O botão visual de esquiva não acionou a esquiva física do personagem.")
