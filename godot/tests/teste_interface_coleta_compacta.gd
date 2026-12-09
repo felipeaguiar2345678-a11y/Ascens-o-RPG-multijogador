@@ -9,7 +9,7 @@ func _initialize() -> void:
 func _executar() -> void:
 	var mundo := Node2D.new()
 	root.add_child(mundo)
-	var elementos: Dictionary = INTERFACE_SCRIPT.criar(mundo, Callable())
+	var elementos: Dictionary = INTERFACE_SCRIPT.criar(mundo, Callable(self, "_callback"))
 
 	var camada := mundo.get_node_or_null("InterfaceColetaRecursos") as CanvasLayer
 	if not is_instance_valid(camada):
@@ -22,7 +22,7 @@ func _executar() -> void:
 	var painel := elementos["painel"] as PanelContainer
 	if not is_instance_valid(painel):
 		_falhar("Painel de coleta não foi criado.")
-		mundo.free()
+		mundo.queue_free()
 		return
 	if not is_equal_approx(painel.offset_left, -156.0) or not is_equal_approx(painel.offset_right, -14.0):
 		_falhar("Painel de coleta ultrapassou a largura compacta definida.")
@@ -60,3 +60,7 @@ func _executar() -> void:
 func _falhar(mensagem: String) -> void:
 	push_error(mensagem)
 	quit(1)
+
+
+func _callback() -> void:
+	pass
