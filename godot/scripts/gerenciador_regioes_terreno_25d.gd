@@ -64,6 +64,8 @@ var _tempo_atualizacao_recursos := 0.0
 var _pontos_interesse_candidatos: Array[Dictionary] = []
 var _pontos_interesse_validos := false
 
+signal janela_regional_atualizada
+
 
 func _ready() -> void:
 	# O nome é definido pelo sistema que instancia o gerenciador; não o sobrescreva
@@ -152,6 +154,7 @@ func atualizar_regioes_3d(posicao_local_3d: Vector3) -> void:
 			if is_instance_valid(antiga):
 				antiga.queue_free()
 			_regioes_carregadas.erase(chave)
+	janela_regional_atualizada.emit()
 
 
 ## Informa se a célula horizontal da posição já pertence à janela 3x3 carregada.
