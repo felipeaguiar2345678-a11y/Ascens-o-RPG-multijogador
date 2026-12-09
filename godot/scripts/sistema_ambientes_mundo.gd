@@ -21,7 +21,7 @@ static func obter_contexto(posicao: Vector2) -> Dictionary:
 	# A faixa entre a costa e o limite circular é água navegável do Mar Eterno.
 	# Não tenta converter essa faixa para o retângulo legado, pois ela não possui
 	# um bioma terrestre correspondente.
-	if not Geometria.dentro_do_continente(posicao):
+	if not Geometria.dentro_do_continente(posicao) and not Geometria.posicao_na_mini_versao(posicao):
 		return _contexto("mar_eternal", "oceano", "mar_aberto", 0, "aquatico", 45)
 	var terreno := Geometria.restaurar_posicao_legada(posicao)
 	if terreno.x < 0.0:
