@@ -2,7 +2,7 @@ extends RefCounted
 ## Conversão explícita entre o plano 2D autoritativo e o plano local do cenário 3D.
 ## A origem é uma âncora do mapa, não uma posição de rede nem um novo sistema físico.
 
-const PIXELS_POR_UNIDADE_PADRAO := 20.0
+const PIXELS_POR_UNIDADE_PADRAO := 10.0
 const ORIGEM_MUNDO_CLAREIRA := Vector2(1190.0, 1400.0)
 
 
