@@ -818,7 +818,7 @@ func _criar_avatar_personagem_25d() -> void:
 	var sprite := Sprite3D.new()
 	sprite.name = "AvatarPixelado_3D"
 	sprite.texture = viewport_avatar.get_texture()
-	sprite.pixel_size = 0.045
+	sprite.pixel_size = 0.065
 	sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	sprite.shaded = true
 	sprite.position = Vector3(0.0, 1.62, 0.0)
@@ -876,7 +876,7 @@ func registrar_jogador_remoto_2d(id_jogador: String, ator: Node2D, perfil: Dicti
 	var sprite := Sprite3D.new()
 	sprite.name = "AvatarPixeladoRemoto3D"
 	sprite.texture = viewport_avatar.get_texture()
-	sprite.pixel_size = 0.045
+	sprite.pixel_size = 0.065
 	sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	sprite.shaded = true
 	sprite.position = Vector3(0.0, 1.62, 0.0)
