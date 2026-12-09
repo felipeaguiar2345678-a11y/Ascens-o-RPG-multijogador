@@ -677,6 +677,12 @@ func contexto_permite_vegetacao(contexto: Dictionary) -> bool:
 ## Cobertura verde é uma escolha do bioma, não um preenchimento universal.
 ## Deserto e montanhas recebem rochas próprias e não devem ganhar samambaias
 ## ou gramados genéricos só porque sobrou um ponto aleatório.
+## Mantém um corredor visual livre ao redor de Aurélia. Árvores altas
+## continuam densas nos biomas, mas não devem encobrir praça, portão e fachadas.
+func cidade_permite_arvore_central(posicao_mundo: Vector2) -> bool:
+	return posicao_mundo.distance_to(CIDADE_AURELIA.CENTRO_MUNDO_2D) > 245.0
+
+
 func contexto_permite_cobertura_verde(contexto: Dictionary) -> bool:
 	if not contexto_permite_vegetacao(contexto):
 		return false
@@ -715,7 +721,7 @@ func _criar_vegetacao_regiao(regiao: Node3D, chave: Vector2i) -> void:
 			modelo = MODELOS_ARVORES[rng.randi_range(0, MODELOS_ARVORES.size() - 1)]
 			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.78, 1.18), rng.randf_range(0.0, TAU), "arvore")
 			arvores += 1
-		elif ecossistema == "central" and arvores < limite_arvores and sorte < (0.06 + densidade_visual * 0.18):
+		elif ecossistema == "central" and arvores < limite_arvores and cidade_permite_arvore_central(mundo) and sorte < (0.06 + densidade_visual * 0.18):
 			modelo = MODELOS_ARVORES[rng.randi_range(0, 4)]
 			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.72, 0.96), rng.randf_range(0.0, TAU), "arvore")
 			arvores += 1
