@@ -316,6 +316,7 @@ static func auditar_capacidade_territorial(repositorio_criaturas: Object, reposi
 	var especies: Array = repositorio_criaturas.listar_todas_as_criaturas_catalogadas()
 	var grupos: Array = repositorio_grupos.listar_todos_grupos()
 	var especies_por_id: Dictionary = {}
+	var especies_com_territorio_grupo_original: Dictionary = {}
 	var habitats: Dictionary = {}
 	for especie in especies:
 		var especie_id := str(especie.get("id", "")).strip_edges()
@@ -335,6 +336,7 @@ static func auditar_capacidade_territorial(repositorio_criaturas: Object, reposi
 				"especieReferencia":especie,
 				"especiesElegiveis":[],
 				"especiesSemTerritorio":[],
+				"especiesComTerritorioDeGrupo":[],
 				"territoriosOcupados":[],
 				"centrosCandidatos":0,
 				"posicoesDisponiveis":0
@@ -348,8 +350,10 @@ static func auditar_capacidade_territorial(repositorio_criaturas: Object, reposi
 		if not territorio.is_empty() and validar_candidato(especie, centro, raio):
 			if not _ja_reservado(dados["territoriosOcupados"], territorio):
 				dados["territoriosOcupados"].append(territorio.duplicate(true))
-		else:
+		elif not especies_com_territorio_grupo_original.has(especie_id):
 			dados["especiesSemTerritorio"].append(especie_id)
+		else:
+			dados["especiesComTerritorioDeGrupo"].append(especie_id)
 		habitats[chave] = dados
 	# Grupos em rotas migratórias declaradas também reservam espaço no habitat atual.
 	for grupo in grupos:
@@ -382,6 +386,10 @@ static func auditar_capacidade_territorial(repositorio_criaturas: Object, reposi
 		var raio_grupo := float(territorio_grupo.get("raio", 0.0)) if territorio_grupo is Dictionary else 0.0
 		if not territorio_grupo is Dictionary or not validar_candidato(especie_habitat, centro_grupo, raio_grupo):
 			continue
+		# Um grupo no habitat original já materializa o território físico da espécie.
+		# Uma rota migratória alternativa não substitui a área natal permanente.
+		if chave_grupo == _chave_habitat(especie_base):
+			especies_com_territorio_grupo_original[str(grupo.get("especieId", ""))] = true
 		var dados_grupo: Dictionary = habitats[chave_grupo]
 		if not _ja_reservado(dados_grupo["territoriosOcupados"], territorio_grupo):
 			dados_grupo["territoriosOcupados"].append(territorio_grupo.duplicate(true))
@@ -418,6 +426,7 @@ static func auditar_capacidade_territorial(repositorio_criaturas: Object, reposi
 				"habitats":[],
 				"especiesElegiveis":0,
 				"especiesSemTerritorio":0,
+				"especiesComTerritorioDeGrupo":0,
 				"territoriosOcupados":0,
 				"centrosCandidatos":0,
 				"posicoesDisponiveis":0,
@@ -430,6 +439,7 @@ static func auditar_capacidade_territorial(repositorio_criaturas: Object, reposi
 			"habitat":dados["habitat"],
 			"especiesElegiveis":dados["especiesElegiveis"].size(),
 			"especiesSemTerritorio":demanda,
+			"especiesComTerritorioDeGrupo":dados["especiesComTerritorioDeGrupo"].size(),
 			"territoriosOcupados":dados["territoriosOcupados"].size(),
 			"centrosCandidatos":candidatos.size(),
 			"posicoesDisponiveis":disponiveis,
@@ -437,6 +447,7 @@ static func auditar_capacidade_territorial(repositorio_criaturas: Object, reposi
 		})
 		resumo["especiesElegiveis"] = int(resumo["especiesElegiveis"]) + dados["especiesElegiveis"].size()
 		resumo["especiesSemTerritorio"] = int(resumo["especiesSemTerritorio"]) + demanda
+		resumo["especiesComTerritorioDeGrupo"] = int(resumo["especiesComTerritorioDeGrupo"]) + dados["especiesComTerritorioDeGrupo"].size()
 		resumo["territoriosOcupados"] = int(resumo["territoriosOcupados"]) + dados["territoriosOcupados"].size()
 		resumo["centrosCandidatos"] = int(resumo["centrosCandidatos"]) + candidatos.size()
 		resumo["posicoesDisponiveis"] = int(resumo["posicoesDisponiveis"]) + disponiveis
