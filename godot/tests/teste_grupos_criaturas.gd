@@ -672,12 +672,12 @@ func _initialize() -> void:
 	var grupo_rota_invalida := reaberto.criar_grupo_para_criatura("especie_rota_invalida_teste", 96000)
 	if not bool(grupo_rota_invalida.get("ok", false)):
 		_falhar("Não criou grupo para testar rota ecológica incompatível."); return
-	var tentativa_rota_invalida := reaberto.fugir_da_devastacao("grupo_rota_invalida_teste", Vector2(400.0,700.0), 25.0, 96001)
+	var tentativa_rota_invalida := reaberto.fugir_da_devastacao("grupo_rota_invalida_teste", Vector2(400.0,900.0), 25.0, 96001)
 	if not bool(tentativa_rota_invalida.get("ok", false)) or bool(tentativa_rota_invalida.get("fugiu", false)) or str(tentativa_rota_invalida.get("motivo", "")) != "sem_rota_segura":
 		_falhar("Aceitou uma rota cujo centro pertence a outro bioma."); return
 	var grupo_apos_rota_invalida := reaberto.obter_grupo("grupo_rota_invalida_teste")
 	var centro_preservado: Dictionary = grupo_apos_rota_invalida.get("territorio", {}).get("centro", {})
-	if not grupo_apos_rota_invalida.get("retornoDevastacao", {}).is_empty() or Vector2(float(centro_preservado.get("x", -1.0)), float(centro_preservado.get("y", -1.0))).distance_to(Vector2(400.0,700.0)) > 0.01:
+	if not grupo_apos_rota_invalida.get("retornoDevastacao", {}).is_empty() or Vector2(float(centro_preservado.get("x", -1.0)), float(centro_preservado.get("y", -1.0))).distance_to(Vector2(400.0,900.0)) > 0.01:
 		_falhar("A rejeição da rota inválida alterou o território persistido."); return
 
 	print("TESTE DE GRUPOS SELVAGENS: aprovado.")
