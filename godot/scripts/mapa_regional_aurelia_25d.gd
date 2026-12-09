@@ -4,6 +4,7 @@ extends Node3D
 ## A simulação 2D continua autoritativa até a migração completa.
 
 const GEOMETRIA = preload("res://scripts/sistema_geometria_mundo.gd")
+const CATALOGO_ESTABELECIMENTOS = preload("res://scripts/sistema_estabelecimentos_aurelia.gd")
 const ESCALA_X := 0.038
 const ESCALA_Z := 0.032
 const NIVEL_MAR := -1.05
@@ -838,7 +839,7 @@ func _criar_cidade_aurelia() -> void:
 	var distrito_civico := Node3D.new()
 	distrito_civico.name = "Distrito_Civico"
 	cidade.add_child(distrito_civico)
-	_criar_bancas_comerciais_aurelia(distrito_comercial)
+	_criar_estabelecimentos_aurelia(cidade)
 	_criar_praca_portao_aurelia(cidade)
 
 	# Anel de muralhas com torres espaçadas, deixando as entradas legíveis.
@@ -963,49 +964,125 @@ func _criar_cidade_aurelia() -> void:
 
 ## Pequeno núcleo comercial: bancas físicas que poderão receber vendedores e inventário.
 ## A geometria é leve e modular; não cria NPCs fictícios nem interações ainda.
-func _criar_bancas_comerciais_aurelia(distrito: Node3D) -> void:
-	for indice in range(2):
-		var banca := Node3D.new()
-		banca.name = "Banca_Mercado_%02d" % indice
-		banca.position = Vector3(-2.15 if indice == 0 else 2.15, 0.0, 0.05)
-		distrito.add_child(banca)
-
-		var balcao := MeshInstance3D.new()
-		balcao.name = "Balcao_Mercado"
-		var corpo_balcao := BoxMesh.new()
-		corpo_balcao.size = Vector3(1.22, 0.58, 0.58)
-		balcao.mesh = corpo_balcao
-		balcao.position.y = 0.43
-		balcao.material_override = _material_solido(Color("#79543a"), 0.88)
-		banca.add_child(balcao)
-
+## Cada serviço ocupa uma construção própria, posicionada pelo catálogo compartilhado.
+## A fachada e a porta 3D representam o mesmo ponto de entrada usado pelo mundo 2D.
+func _criar_estabelecimentos_aurelia(cidade: Node3D) -> void:
+	var distritos: Dictionary = {
+		"oficios": "Distrito_Oficios",
+		"cura": "Distrito_Cura",
+		"comercio": "Distrito_Comercial",
+		"aventureiros": "Distrito_Aventureiros",
+		"cultura": "Distrito_Cultural",
+		"residencial": "Distrito_Residencial"
+	}
+	var raizes: Dictionary = {}
+	for distrito_id in distritos:
+		var raiz := Node3D.new()
+		raiz.name = str(distritos[distrito_id])
+		cidade.add_child(raiz)
+		raizes[str(distrito_id)] = raiz
+	for registro in CATALOGO_ESTABELECIMENTOS.listar_estabelecimentos():
+		var id := str(registro.get("id", ""))
+		var distrito_id := str(registro.get("distrito", ""))
+		if id.is_empty() or not raizes.has(distrito_id):
+			push_error("Estabelecimento sem distrito visual válido: " + id)
+			continue
+		var centro := CATALOGO_ESTABELECIMENTOS.obter_posicao_estabelecimento_3d(id)
+		if not is_finite(centro.x) or not is_finite(centro.z):
+			push_error("Estabelecimento sem coordenadas 3D: " + id)
+			continue
+		var radial := Vector2(centro.x, centro.z).normalized()
+		var predio := Node3D.new()
+		predio.name = id
+		predio.position = Vector3(centro.x, 0.0, centro.z)
+		predio.rotation.y = atan2(-radial.x, -radial.y)
+		raizes[distrito_id].add_child(predio)
+		var largura := 2.35
+		var profundidade := 2.15
+		var altura := 2.05
+		var cor_parede := Color("#c8b99a")
+		var cor_telhado := Color("#704b3e")
+		match id:
+			"aurelia_ferraria":
+				cor_parede = Color("#81766b")
+				cor_telhado = Color("#493d38")
+			"aurelia_clinica":
+				cor_parede = Color("#d7d5bd")
+				cor_telhado = Color("#78958b")
+			"aurelia_mercado_armas":
+				cor_parede = Color("#b99a77")
+				cor_telhado = Color("#76513d")
+			"aurelia_mercado_armaduras":
+				cor_parede = Color("#b9b6a7")
+				cor_telhado = Color("#526a72")
+			"aurelia_alquimia":
+				cor_parede = Color("#c4b18c")
+				cor_telhado = Color("#62754d")
+			"aurelia_guilda":
+				largura = 2.75
+				profundidade = 2.45
+				altura = 2.35
+				cor_parede = Color("#a88b67")
+				cor_telhado = Color("#58453a")
+			"aurelia_biblioteca":
+				cor_parede = Color("#c6b99f")
+				cor_telhado = Color("#66547b")
+			"aurelia_estalagem":
+				largura = 2.65
+				profundidade = 2.4
+				altura = 2.2
+				cor_parede = Color("#c7a77e")
+				cor_telhado = Color("#8a573b")
+		_criar_predio_local(predio, Vector3.ZERO, largura, profundidade, altura, 1.05, cor_parede, cor_telhado, false)
+		var moldura := MeshInstance3D.new()
+		moldura.name = "Moldura_Porta"
+		var moldura_mesh := BoxMesh.new()
+		moldura_mesh.size = Vector3(0.92, 1.72, 0.18)
+		moldura.mesh = moldura_mesh
+		moldura.position = Vector3(0.0, 0.88, profundidade * 0.5 + 0.025)
+		moldura.material_override = _material_solido(Color("#d9c9a8"))
+		predio.add_child(moldura)
+		var porta := MeshInstance3D.new()
+		porta.name = "Porta_Fechada"
+		var porta_mesh := BoxMesh.new()
+		porta_mesh.size = Vector3(0.68, 1.48, 0.10)
+		porta.mesh = porta_mesh
+		porta.position = Vector3(0.0, 0.77, profundidade * 0.5 + 0.13)
+		porta.material_override = _material_solido(Color("#493329"), 0.92)
+		predio.add_child(porta)
+		var puxador := MeshInstance3D.new()
+		puxador.name = "Puxador_Porta"
+		var puxador_mesh := SphereMesh.new()
+		puxador_mesh.radius = 0.055
+		puxador_mesh.height = 0.11
+		puxador.mesh = puxador_mesh
+		puxador.position = Vector3(0.21, 0.78, profundidade * 0.5 + 0.20)
+		puxador.material_override = _material_solido(Color("#d5ad55"), 0.28)
+		predio.add_child(puxador)
 		for lado in [-1.0, 1.0]:
-			var poste := MeshInstance3D.new()
-			var madeira := BoxMesh.new()
-			madeira.size = Vector3(0.075, 1.65, 0.075)
-			poste.mesh = madeira
-			poste.position = Vector3(lado * 0.54, 0.92, -0.22)
-			poste.material_override = _material_solido(Color("#63452f"), 0.9)
-			banca.add_child(poste)
-
-		var cobertura := MeshInstance3D.new()
-		cobertura.name = "Cobertura_Tecido"
-		var tecido := BoxMesh.new()
-		tecido.size = Vector3(1.52, 0.12, 0.92)
-		cobertura.mesh = tecido
-		cobertura.position = Vector3(0.0, 1.78, -0.12)
-		cobertura.material_override = _material_solido(Color("#9c5945") if indice == 0 else Color("#4e7772"), 0.92)
-		banca.add_child(cobertura)
-
-		for item in range(2):
-			var caixa := MeshInstance3D.new()
-			caixa.name = "Caixa_Mercadoria_%02d" % item
-			var volume := BoxMesh.new()
-			volume.size = Vector3(0.28, 0.22, 0.26)
-			caixa.mesh = volume
-			caixa.position = Vector3(-0.31 + float(item) * 0.62, 0.83, 0.0)
-			caixa.material_override = _material_solido(Color("#b58a4e"), 0.96)
-			banca.add_child(caixa)
+			var janela := MeshInstance3D.new()
+			janela.name = "Janela_" + ("Esquerda" if lado < 0.0 else "Direita")
+			var vidro := BoxMesh.new()
+			vidro.size = Vector3(0.38, 0.52, 0.07)
+			janela.mesh = vidro
+			janela.position = Vector3(lado * largura * 0.34, 1.25, profundidade * 0.5 + 0.045)
+			janela.material_override = _material_solido(Color("#78959a"), 0.22, Color("#527b82"), 0.12)
+			predio.add_child(janela)
+		var placa := Label3D.new()
+		placa.name = "Identificacao_Estabelecimento"
+		placa.text = str(registro.get("nome", id))
+		placa.font_size = 30
+		placa.position = Vector3(0.0, altura + 0.48, profundidade * 0.5 + 0.08)
+		placa.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		placa.modulate = Color("#f4e4bd")
+		placa.outline_size = 6
+		predio.add_child(placa)
+		var ponto_entrada := Marker3D.new()
+		ponto_entrada.name = "Ponto_Entrada"
+		ponto_entrada.position = Vector3(0.0, 0.0, profundidade * 0.5 + 0.24)
+		predio.add_child(ponto_entrada)
+		predio.set_meta("estabelecimento_id", id)
+		predio.set_meta("cena_interior", str(registro.get("cena_interior", "")))
 
 
 ## Praça externa da entrada principal: água, iluminação e detalhes de escala urbana.
