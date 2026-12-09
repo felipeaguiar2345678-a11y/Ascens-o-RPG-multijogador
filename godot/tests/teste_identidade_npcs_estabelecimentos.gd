@@ -28,6 +28,13 @@ func _initialize() -> void:
 		if orelhas not in ["humanas", "elficas_pontudas", "alongadas", "orc", "pontudas_sutis"]:
 			_falhar("NPC usa anatomia de orelhas não suportada: " + id)
 			return
+		# Instancia o avatar real para validar que o perfil é aceito pelo renderizador.
+		var avatar := load("res://scripts/avatar_personagem.gd").new() as Node2D
+		avatar.configurar(perfil)
+		if avatar.get_child_count() == 0:
+			_falhar("Avatar do NPC não gerou anatomia visual: " + id)
+			return
+		avatar.free()
 		var equipamentos: Dictionary = perfil.get("equipamentos", {})
 		var visual_roupa := str(equipamentos.get("torso", "")) + "|" + str(equipamentos.get("pernas", "")) + "|" + str(equipamentos.get("pes", "")) + "|" + str(equipamentos.get("costas", "")) + "|" + str(equipamentos.get("maos", ""))
 		identidades[str(perfil.get("racaId", "")) + "|" + str(perfil.get("sexo", "")) + "|" + str(perfil.get("aparenciaId", ""))] = true
