@@ -116,6 +116,14 @@ func _executar() -> void:
 			_falhar("A arquitetura ilustrada da capital está ausente: " + nome_sprite)
 			return
 
+	var cobertura_solo_count := 0
+	for filho in mapa.get_children():
+		if filho.name.begins_with("Cobertura_Solo_Floresta_"):
+			cobertura_solo_count += 1
+	if cobertura_solo_count < 18:
+		_falhar("A Floresta Arcana precisa de cobertura de solo variada, além das árvores e arbustos.")
+		return
+
 	var arvore_count := 0
 	var arvores_floresta_expandidas := 0
 	var arvores_imperiais_expandidas := 0
