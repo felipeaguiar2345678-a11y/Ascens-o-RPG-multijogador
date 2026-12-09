@@ -1364,10 +1364,10 @@ func _registrar_missoes_iniciais() -> void:
 		return
 	var ofertas: Array[Dictionary] = [
 		{
-			"id": "conhecendo_a_clareira",
-			"npcId": "iren_viajante",
+			"id": "conhecendo_a_clareira_orven",
+			"npcId": "orven_guilda",
 			"titulo": "Conhecendo a Clareira",
-			"descricao": "Iren pede que você conheça dois pontos importantes da Clareira Inicial. Visite a placa da trilha e o abrigo dos viajantes; depois volte para contar o que encontrou.",
+			"descricao": "Orven pede que você conheça dois pontos importantes da Clareira Inicial. Visite a placa da trilha e o abrigo dos viajantes; depois volte à guilda para contar o que encontrou.",
 			"dificuldade": "facil",
 			"objetivos": [
 				{"id": "visitar_placa", "tipo": "visitar_local", "alvoId": "placa_clareira", "quantidade": 1},
