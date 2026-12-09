@@ -3,7 +3,7 @@ extends SceneTree
 const INTERIOR = preload("res://scripts/interior_estabelecimento_aurelia.gd")
 
 func _initialize() -> void:
-	_executar()
+	call_deferred("_executar")
 
 func _executar() -> void:
 	var interior := INTERIOR.new()
