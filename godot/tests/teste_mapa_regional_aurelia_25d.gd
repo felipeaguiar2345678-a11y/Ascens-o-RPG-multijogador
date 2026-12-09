@@ -145,6 +145,32 @@ func _executar() -> void:
 		_falhar("A praça precisa de doze placas de pavimento e quatro canteiros vegetados.")
 		return
 
+	# A capital precisa ter setores identificáveis e comércio construído em 3D.
+	var residencial := capital.get_node_or_null("Distrito_Residencial") as Node3D
+	var comercial := capital.get_node_or_null("Distrito_Comercial") as Node3D
+	var civico := capital.get_node_or_null("Distrito_Civico") as Node3D
+	if residencial == null or comercial == null or civico == null:
+		_falhar("Aurélia precisa separar os distritos residencial, comercial e cívico.")
+		return
+	var casas_residenciais := 0
+	for filho in residencial.get_children():
+		if filho is Sprite3D and filho.name.begins_with("Casa_Ilustrada_"):
+			casas_residenciais += 1
+	if casas_residenciais != 10:
+		_falhar("As dez fachadas residenciais precisam pertencer ao distrito residencial.")
+		return
+	for indice in range(2):
+		var banca := comercial.get_node_or_null("Banca_Mercado_%02d" % indice) as Node3D
+		if banca == null or banca.get_node_or_null("Balcao_Mercado") == null or banca.get_node_or_null("Cobertura_Tecido") == null:
+			_falhar("O mercado de Aurélia precisa de duas bancas completas com balcão e cobertura.")
+			return
+		if banca.get_node_or_null("Caixa_Mercadoria_00") == null or banca.get_node_or_null("Caixa_Mercadoria_01") == null:
+			_falhar("As bancas comerciais precisam exibir mercadorias físicas.")
+			return
+	if civico.get_node_or_null("Marco_Civico_Aurelia") == null or civico.get_node_or_null("Emblema_Civico_Aurelia") == null:
+		_falhar("O distrito cívico precisa de seu marco arquitetônico próprio.")
+		return
+
 	var cobertura_solo_count := 0
 	for filho in mapa.get_children():
 		if filho.name.begins_with("Cobertura_Solo_Floresta_"):
