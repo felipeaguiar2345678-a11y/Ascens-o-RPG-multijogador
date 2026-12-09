@@ -89,11 +89,23 @@ func _executar() -> void:
 			"posicaoMundo":{"x":centro_floresta.x,"y":centro_floresta.y}
 		}]
 	}]
+	var especie_sem_territorio := especie_auditoria.duplicate(true)
+	especie_sem_territorio["id"] = "fauna_teste_floresta_sem_territorio"
+	especie_sem_territorio["ecologia"]["territorio"] = {}
+	repositorio_criaturas.especies.append(especie_sem_territorio)
 	var auditoria_com_grupo := Alocador.auditar_cobertura(repositorio_criaturas, repositorio_grupos)
-	if int(auditoria_com_grupo.get("especiesSemGrupoPersistido", -1)) != 0 or int(auditoria_com_grupo.get("individuosVivos", -1)) != 1:
-		_falhar("A auditoria não reconheceu o grupo persistido e seu indivíduo vivo.")
+	if int(auditoria_com_grupo.get("especiesSemGrupoPersistido", -1)) != 1 or int(auditoria_com_grupo.get("individuosVivos", -1)) != 1:
+		_falhar("A auditoria não separou espécie sem grupo da espécie com grupo persistido.")
 		return
-	print("OK: alocação e auditoria contam grupos, indivíduos vivos e demanda territorial por ecossistema.")
+	var resumo_com_demanda: Dictionary = auditoria_com_grupo.get("resumoPorEcossistema", {}).get("floresta_arcana", {})
+	if int(resumo_com_demanda.get("territoriosNecessarios", -1)) != 1 or int(resumo_com_demanda.get("semGrupoPersistido", -1)) != 1:
+		_falhar("A demanda territorial não contou a espécie sem território no ecossistema.")
+		return
+	var auditoria_escopo_vazio := Alocador.auditar_cobertura(repositorio_criaturas, repositorio_grupos, [])
+	if int(auditoria_escopo_vazio.get("gruposPersistidos", -1)) != 1 or int(auditoria_escopo_vazio.get("gruposAtivos", -1)) != 0 or int(auditoria_escopo_vazio.get("especiesComGrupoNoEscopoAuditado", -1)) != 0:
+		_falhar("A auditoria confundiu grupos persistidos com grupos ativos no mundo.")
+		return
+	print("OK: auditoria separa catálogo, grupos persistidos/ativos, indivíduos vivos e territórios necessários por ecossistema.")
 	quit(0)
 
 func _falhar(mensagem: String) -> void:
