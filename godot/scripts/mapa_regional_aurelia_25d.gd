@@ -935,6 +935,56 @@ func _criar_praca_portao_aurelia(cidade: Node3D) -> void:
 	praca.position = Vector3(0.0, 0.0, 6.35)
 	cidade.add_child(praca)
 
+	# Pavimentação em placas individuais, com juntas discretas e leitura radial.
+	for indice in range(12):
+		var angulo := TAU * float(indice) / 12.0
+		var placa := MeshInstance3D.new()
+		placa.name = "Laje_Pavimento_Praca_%02d" % indice
+		var malha_placa := BoxMesh.new()
+		malha_placa.size = Vector3(0.72, 0.075, 0.34)
+		placa.mesh = malha_placa
+		placa.position = Vector3(cos(angulo) * 1.72, 0.055, sin(angulo) * 1.72)
+		placa.rotation.y = angulo
+		placa.material_override = _material_solido(Color("#b9a889") if posmod(indice, 2) == 0 else Color("#a99778"), 0.92)
+		praca.add_child(placa)
+
+	# Quatro canteiros baixos marcam a borda da praça sem bloquear o portão.
+	for indice in range(4):
+		var angulo := TAU * float(indice) / 4.0 + PI * 0.25
+		var canteiro := Node3D.new()
+		canteiro.name = "Canteiro_Praca_%02d" % indice
+		canteiro.position = Vector3(cos(angulo) * 2.55, 0.0, sin(angulo) * 2.55)
+		praca.add_child(canteiro)
+
+		var borda := MeshInstance3D.new()
+		var base_canteiro := CylinderMesh.new()
+		base_canteiro.top_radius = 0.42
+		base_canteiro.bottom_radius = 0.46
+		base_canteiro.height = 0.18
+		base_canteiro.radial_segments = 16
+		borda.mesh = base_canteiro
+		borda.position.y = 0.09
+		borda.material_override = _material_solido(Color("#8e8067"), 0.95)
+		canteiro.add_child(borda)
+
+		var terra := MeshInstance3D.new()
+		var disco_terra := CylinderMesh.new()
+		disco_terra.top_radius = 0.35
+		disco_terra.bottom_radius = 0.35
+		disco_terra.height = 0.035
+		disco_terra.radial_segments = 16
+		terra.mesh = disco_terra
+		terra.position.y = 0.19
+		terra.material_override = _material_solido(Color("#554b37"), 1.0)
+		canteiro.add_child(terra)
+
+		var arbusto := MODELOS_ARBUSTOS[posmod(indice, MODELOS_ARBUSTOS.size())].instantiate() as Node3D
+		if arbusto != null:
+			arbusto.name = "Arbusto_Canteiro"
+			arbusto.position.y = 0.18
+			arbusto.scale = Vector3(0.095, 0.095, 0.095)
+			canteiro.add_child(arbusto)
+
 	var bacia := MeshInstance3D.new()
 	bacia.name = "Bacia_Fonte_Aurelia"
 	var base_bacia := CylinderMesh.new()
