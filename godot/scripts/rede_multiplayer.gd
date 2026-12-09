@@ -5910,11 +5910,12 @@ func _atribuir_territorios_pendentes_fauna() -> void:
 		push_warning("FAUNA DINÂMICA: território não alocado nesta tentativa: " + str(alocacao.get("erro", "erro sem detalhe")))
 		return
 	if not bool(alocacao.get("completo", true)):
-		push_warning("FAUNA DINÂMICA: cobertura ainda pendente; sem espaço=%s; limite=%s; sem população=%s; territórios antigos inválidos=%s." % [
+		push_warning("FAUNA DINÂMICA: cobertura ainda pendente; sem espaço=%s; limite=%s; sem população=%s; territórios de espécies inválidos=%s; territórios de grupos inválidos=%s." % [
 			str(alocacao.get("semEspaco", [])),
 			str(alocacao.get("pendentesLimite", [])),
 			str(alocacao.get("semConfiguracaoPopulacional", [])),
-			str(alocacao.get("territoriosExistentesInvalidos", []))
+			str(alocacao.get("territoriosExistentesInvalidos", [])),
+			str(alocacao.get("territoriosGruposInvalidos", []))
 		])
 	# O catálogo com território precisa ser confirmado globalmente antes de os
 	# grupos correspondentes entrarem no ciclo de sincronização dos fragmentos.
