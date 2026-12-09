@@ -92,6 +92,8 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(jogador):
 		return
 	terreno.call("atualizar_regioes_3d", jogador.global_position)
+	if is_instance_valid(criaturas_3d):
+		criaturas_3d.call("atualizar_streaming_regional")
 	_atualizar_camera(delta)
 
 
