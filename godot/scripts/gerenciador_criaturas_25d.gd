@@ -205,13 +205,14 @@ func _criar_marcador_visual(entidade: Area3D, dados: Dictionary) -> void:
 			if instancia is Node3D:
 				instancia.name = "ModeloEspecie3D"
 				var porte_modelo := str(dados.get("porte", "medio")).to_lower()
-				var escala_modelo := 1.0
+				var familia_modelo := CATALOGO_FAMILIAS.resolver_familia(dados)
+				var escala_modelo := float(CATALOGO_FAMILIAS.obter_perfil(familia_modelo).get("escala", 1.0))
 				match porte_modelo:
-					"pequeno", "minimo": escala_modelo = 0.72
-					"grande": escala_modelo = 1.35
-					"enorme": escala_modelo = 1.8
-					"gigante": escala_modelo = 2.5
-					"colossal": escala_modelo = 3.5
+					"pequeno", "minimo": escala_modelo *= 0.72
+					"grande": escala_modelo *= 1.35
+					"enorme": escala_modelo *= 1.8
+					"gigante": escala_modelo *= 2.5
+					"colossal": escala_modelo *= 3.5
 				instancia.scale = Vector3.ONE * escala_modelo
 				instancia.set_meta("modelo_especie_3d", caminho_modelo)
 				entidade.remove_meta("visual_provisorio")
