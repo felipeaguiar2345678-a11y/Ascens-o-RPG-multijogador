@@ -38,6 +38,7 @@ func _executar() -> void:
 		"ecossistemaId":str(contexto.get("ecossistemaId", "")),
 		"bioma":str(contexto.get("bioma", "")),
 		"habitat":str(contexto.get("habitat", "")),
+		"territorio":{"grupoId":"grupo_auditoria_teste","centro":{"x":centro.x,"y":centro.y},"raio":72.0},
 		"individuos":[
 			{"individuoId":"ind_1","vivo":true,"posicaoMundo":{"x":centro.x,"y":centro.y}},
 			{"individuoId":"ind_2","vivo":true,"posicaoMundo":{"x":centro.x + 8.0,"y":centro.y}},
@@ -48,6 +49,14 @@ func _executar() -> void:
 	if not bool(completa.get("ok", false)) or not bool(completa.get("completo", false)):
 		_falhar("A auditoria não reconheceu espécie com território, grupo e indivíduos vivos.")
 		return
+	# Um grupo sem território válido não pode contar como presença ecológica.
+	var territorio_original: Dictionary = grupos.grupos[0]["territorio"].duplicate(true)
+	grupos.grupos[0]["territorio"] = {}
+	var territorio_grupo_invalido := Alocador.auditar_cobertura(criaturas, grupos)
+	if bool(territorio_grupo_invalido.get("completo", true)) or territorio_grupo_invalido.get("territoriosDeGrupoInvalidos", []).size() != 1:
+		_falhar("A auditoria aceitou grupo sem território ativo válido.")
+		return
+	grupos.grupos[0]["territorio"] = territorio_original
 	# Um grupo com território correto não pode esconder indivíduos que saíram do habitat.
 	grupos.grupos[0]["individuos"][1]["posicaoMundo"] = {"x":1200.0,"y":1200.0}
 	var posicao_invalida := Alocador.auditar_cobertura(criaturas, grupos)
