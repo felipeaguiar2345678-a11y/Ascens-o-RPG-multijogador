@@ -10,6 +10,7 @@ const TAMANHO_INTERIOR := Vector2(240.0, 200.0)
 const TAMANHO_VIEWPORT := Vector2i(1280, 720)
 
 var viewport_interior: SubViewport
+var interior_cena: Node3D
 var camera_interior: Camera3D
 var camada_atores: Node2D
 var ator_jogador: CharacterBody2D
@@ -50,6 +51,7 @@ func configurar(id: String, jogador: CharacterBody2D) -> bool:
 	var interior := recurso.instantiate() as Node3D
 	if interior == null:
 		return false
+	interior_cena = interior
 	viewport_interior.add_child(interior)
 
 	var ambiente := WorldEnvironment.new()
@@ -283,6 +285,9 @@ func _atualizar_posicao_local(posicao: Vector2) -> void:
 		avatar_local.position = _projetar_posicao(posicao)
 	if is_instance_valid(botao_interagir_npc):
 		botao_interagir_npc.visible = posicao.distance_to(posicao_npc_local) <= 52.0
+	if is_instance_valid(interior_cena) and interior_cena.has_method("definir_porta_aberta"):
+		var aproximando_da_saida := posicao.y >= 132.0 and absf(posicao.x - 120.0) <= 42.0
+		interior_cena.call("definir_porta_aberta", aproximando_da_saida)
 
 
 func _projetar_posicao(posicao: Vector2) -> Vector2:
