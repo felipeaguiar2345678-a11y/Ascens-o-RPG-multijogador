@@ -52,6 +52,22 @@ func _executar() -> void:
 		gerenciador.queue_free()
 		return
 
+	var portao := cidade.get_node_or_null("Portao_Principal") as Node3D
+	if not is_instance_valid(portao) or portao.get_node_or_null("Viga_Arco") == null or portao.get_node_or_null("FolhaAberta_Esquerda") == null or portao.get_node_or_null("FolhaAberta_Direita") == null:
+		_falhar("Aurélia precisa ter um portão principal monumental com as duas folhas abertas.")
+		gerenciador.queue_free()
+		return
+	var rua_portao := cidade.get_node_or_null("Rua_Entrada_Praca") as Node3D
+	if not is_instance_valid(rua_portao) or rua_portao.get_child_count() != 6:
+		_falhar("A entrada precisa se conectar à praça por pavimentação contínua.")
+		gerenciador.queue_free()
+		return
+	var fonte := cidade.get_node_or_null("Fonte_Praca_Central") as Node3D
+	if not is_instance_valid(fonte) or fonte.get_child_count() < 3:
+		_falhar("A praça central precisa de um marco arquitetônico próprio.")
+		gerenciador.queue_free()
+		return
+
 	gerenciador.atualizar_regioes(Vector2(900.0, 1320.0))
 	await process_frame
 	if is_instance_valid(gerenciador.get_node_or_null("Regiao_0_-1/Capital_Aurelia")):
@@ -60,7 +76,7 @@ func _executar() -> void:
 		return
 
 	gerenciador.queue_free()
-	print("OK: Aurélia 2.5D carrega sob demanda com oito fachadas com vão de porta e áreas de entrada vinculadas por ID.")
+	print("OK: Aurélia 2.5D carrega sob demanda com oito estabelecimentos, portão principal, rua de entrada e praça central.")
 	quit(0)
 
 
