@@ -2,6 +2,7 @@ extends SceneTree
 ## Valida o controlador físico 3D isoladamente, sem substituir o jogador de produção.
 
 const CONTROLADOR = preload("res://scripts/jogador_exploracao_25d.gd")
+const INTERFACE_MOVEIS = preload("res://scripts/interface_controles_moveis_25d.gd")
 const CONTRATO_TESTE = preload("res://scripts/contrato_coordenadas_mundo_25d.gd")
 
 
@@ -261,6 +262,37 @@ func _executar() -> void:
 	jogador.definir_controle_ativo(true)
 
 	jogador.definir_controle_ativo(false)
+	var interface_moveis := INTERFACE_MOVEIS.new()
+	mundo.add_child(interface_moveis)
+	await process_frame
+	if not interface_moveis.conectar_controlador(jogador):
+		_falhar("A interface móvel não conectou o controlador de exploração.")
+		return
+	interface_moveis.joystick.direcao_alterada.emit(Vector2(0.0, -1.0))
+	jogador.velocity = Vector3.ZERO
+	interface_moveis.botao_esquiva.pressed.emit()
+	if jogador._tempo_esquiva <= 0.0 or jogador.velocity.z >= -1.0:
+		_falhar("O botão visual de esquiva não acionou a esquiva física do personagem.")
+		return
+	var sinais_esquiva := [0]
+	interface_moveis.esquiva_solicitada.connect(func(): sinais_esquiva[0] += 1)
+	jogador._tempo_esquiva = 0.0
+	jogador._recarga_esquiva_restante = 0.0
+	interface_moveis.botao_esquiva.pressed.emit()
+	if sinais_esquiva[0] != 1:
+		_falhar("O botão móvel não emitiu o sinal público de esquiva.")
+		return
+	interface_moveis.definir_controles_habilitados(false)
+	jogador._tempo_esquiva = 0.0
+	jogador._recarga_esquiva_restante = 0.0
+	interface_moveis.botao_esquiva.pressed.emit()
+	if sinais_esquiva[0] != 1 or jogador._tempo_esquiva > 0.0:
+		_falhar("A interface móvel permitiu esquiva durante bloqueio dos controles.")
+		return
+	interface_moveis.desconectar_controlador()
+	interface_moveis.queue_free()
+	await process_frame
+	jogador.definir_controle_ativo(false)
 	var posicao_bloqueada := jogador.obter_posicao_mundo_2d()
 	for _i in range(4):
 		await physics_frame
@@ -313,7 +345,7 @@ func _executar() -> void:
 	jogador.queue_free()
 	mundo.queue_free()
 	await process_frame
-	print("TESTE CONTROLADOR 25D: CharacterBody3D, joystick móvel, botão de interação, esquiva física com recarga, bloqueio de controle, transporte multiplayer opt-in, filtro de snapshots remotos, reconciliação gradual e imediata, tick de física, desconexão, queda, aterrissagem, bloqueio por parede, movimento, altura, snapshots 3D, orientação, velocidade e contrato aprovados.")
+	print("TESTE CONTROLADOR 25D: CharacterBody3D, joystick móvel, botão de interação, esquiva física, integração do botão móvel, recarga e bloqueio de controle, transporte multiplayer opt-in, filtro de snapshots remotos, reconciliação gradual e imediata, tick de física, desconexão, queda, aterrissagem, bloqueio por parede, movimento, altura, snapshots 3D, orientação, velocidade e contrato aprovados.")
 	quit(0)
 
 
