@@ -688,13 +688,23 @@ func avancar_perseguicoes(delta_segundos: float, agora_unix: int, recuperar_offl
 			if delta_perseguicao <= 0.0:
 				continue
 		if str(presa.get("ecossistemaId", "")) != str(predador.get("ecossistemaId", "")):
-			perseguicao["estado"] = "presa_escapou_de_ecossistema"
-			perseguicao["encerradaUnix"] = agora_unix
-			predador["perseguicaoAtual"] = perseguicao
-			_registrar_aprendizado_cacada(predador, presa, "presa_escapou_de_ecossistema", agora_unix)
-			grupos[predador_id] = predador
-			houve_mudanca = true
-			continue
+			# Uma perseguição iniciada ao rastrear uma presa migrante pode atravessar
+			# a fronteira ecológica somente quando a migração comprova a origem do predador.
+			var migracao_presa: Dictionary = presa.get("ultimaMigracao", {}) if presa.get("ultimaMigracao", {}) is Dictionary else {}
+			var migracao_autorizada := (
+				str(perseguicao.get("motivo", "")) == "presa_deslocada_pela_devastacao"
+				and str(migracao_presa.get("ecossistemaAnterior", "")) == str(predador.get("ecossistemaId", ""))
+				and int(migracao_presa.get("horarioUnix", 0)) > 0
+				and int(migracao_presa.get("horarioUnix", 0)) <= agora_unix
+			)
+			if not migracao_autorizada:
+				perseguicao["estado"] = "presa_escapou_de_ecossistema"
+				perseguicao["encerradaUnix"] = agora_unix
+				predador["perseguicaoAtual"] = perseguicao
+				_registrar_aprendizado_cacada(predador, presa, "presa_escapou_de_ecossistema", agora_unix)
+				grupos[predador_id] = predador
+				houve_mudanca = true
+				continue
 		var presa_viva := false
 		for individuo_presa in presa.get("individuos", []):
 			if bool(individuo_presa.get("vivo", true)):
