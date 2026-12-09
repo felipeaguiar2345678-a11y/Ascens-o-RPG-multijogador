@@ -63,6 +63,78 @@ static func construir(pai: Node3D, posicao: Vector3) -> Node3D:
 		telhado_torre.material_override = _material(Color("#854c3c"))
 		muralhas.add_child(telhado_torre)
 
+	# Portão principal monumental, aberto para receber o jogador sem bloquear
+	# o caminho. As folhas ficam recolhidas junto às muralhas.
+	var portao := Node3D.new()
+	portao.name = "Portao_Principal"
+	portao.position = Vector3(0.0, 0.0, 8.15)
+	cidade.add_child(portao)
+	for lado in [-1.0, 1.0]:
+		_adicionar_bloco(portao, "Pilar_%s" % ("Esquerdo" if lado < 0.0 else "Direito"), Vector3(lado * 1.22, 1.24, 0.0), Vector3(0.48, 2.48, 0.72), Color("#b6a184"))
+		_adicionar_bloco(portao, "Capitel_%s" % ("Esquerdo" if lado < 0.0 else "Direito"), Vector3(lado * 1.22, 2.55, 0.0), Vector3(0.72, 0.22, 0.88), Color("#d1bd99"))
+		var folha_portao := MeshInstance3D.new()
+		folha_portao.name = "FolhaAberta_%s" % ("Esquerda" if lado < 0.0 else "Direita")
+		var madeira_portao := BoxMesh.new()
+		madeira_portao.size = Vector3(0.14, 1.82, 0.76)
+		folha_portao.mesh = madeira_portao
+		folha_portao.position = Vector3(lado * 0.82, 0.92, 0.0)
+		folha_portao.rotation.y = lado * PI * 0.5
+		folha_portao.material_override = _material(Color("#553a2b"))
+		portao.add_child(folha_portao)
+	_adicionar_bloco(portao, "Viga_Arco", Vector3(0.0, 2.55, 0.0), Vector3(2.85, 0.42, 0.78), Color("#c8b28d"))
+	_adicionar_bloco(portao, "Friso_Dourado", Vector3(0.0, 2.78, 0.0), Vector3(2.12, 0.08, 0.82), Color("#b18a4e"))
+	for indice in range(5):
+		_adicionar_bloco(portao, "Merlon_%02d" % indice, Vector3(-0.88 + float(indice) * 0.44, 2.98, 0.0), Vector3(0.24, 0.28, 0.76), Color("#b6a184"))
+
+	# Caminho de pedra liga o portão à praça; não é um corredor fechado,
+	# deixando as fachadas e a circulação lateral sempre visíveis.
+	var rua_portao := Node3D.new()
+	rua_portao.name = "Rua_Entrada_Praca"
+	cidade.add_child(rua_portao)
+	for indice in range(6):
+		var laje := MeshInstance3D.new()
+		laje.name = "Laje_%02d" % indice
+		var malha_laje := BoxMesh.new()
+		malha_laje.size = Vector3(2.55, 0.075, 1.12)
+		laje.mesh = malha_laje
+		laje.position = Vector3(0.0, 0.075, 6.9 - float(indice) * 1.22)
+		laje.material_override = _material(Color("#b5a181") if posmod(indice, 2) == 0 else Color("#a38f70"))
+		rua_portao.add_child(laje)
+
+	# Fonte baixa como marco da praça central, sem ocupar as entradas dos prédios.
+	var fonte := Node3D.new()
+	fonte.name = "Fonte_Praca_Central"
+	cidade.add_child(fonte)
+	var base_fonte := MeshInstance3D.new()
+	var base_circular := CylinderMesh.new()
+	base_circular.top_radius = 1.18
+	base_circular.bottom_radius = 1.32
+	base_circular.height = 0.34
+	base_circular.radial_segments = 32
+	base_fonte.mesh = base_circular
+	base_fonte.position.y = 0.18
+	base_fonte.material_override = _material(Color("#88765e"))
+	fonte.add_child(base_fonte)
+	var agua_fonte := MeshInstance3D.new()
+	var agua_circular := CylinderMesh.new()
+	agua_circular.top_radius = 0.94
+	agua_circular.bottom_radius = 0.94
+	agua_circular.height = 0.055
+	agua_circular.radial_segments = 32
+	agua_fonte.mesh = agua_circular
+	agua_fonte.position.y = 0.36
+	agua_fonte.material_override = _material(Color("#65999a"), 0.24, Color("#3b777d"), 0.12)
+	fonte.add_child(agua_fonte)
+	var coluna_fonte := MeshInstance3D.new()
+	var coluna_malha := CylinderMesh.new()
+	coluna_malha.top_radius = 0.19
+	coluna_malha.bottom_radius = 0.27
+	coluna_malha.height = 0.88
+	coluna_fonte.mesh = coluna_malha
+	coluna_fonte.position.y = 0.76
+	coluna_fonte.material_override = _material(Color("#c1aa83"))
+	fonte.add_child(coluna_fonte)
+
 	var estabelecimentos := Node3D.new()
 	estabelecimentos.name = "Estabelecimentos"
 	cidade.add_child(estabelecimentos)
