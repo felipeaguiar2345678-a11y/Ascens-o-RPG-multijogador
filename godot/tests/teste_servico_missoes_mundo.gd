@@ -43,7 +43,7 @@ func _initialize() -> void:
 	var servico := Servico.new(repositorio, caminho_catalogo)
 	var oferta := {
 		"id": "rastros_integracao",
-		"npcId": "iren_viajante",
+		"npcId": "npc_teste",
 		"titulo": "Rastros na trilha",
 		"descricao": "Investigue os rastros próximos à estrada.",
 		"dificuldade": "media",
@@ -56,16 +56,16 @@ func _initialize() -> void:
 	var oferta_repetida := servico.garantir_oferta_padrao(oferta)
 	if not bool(oferta_repetida.get("ok", false)) or not bool(oferta_repetida.get("existente", false)):
 		_falhar("A oferta padrão não foi reconhecida como já registrada."); return
-	if servico.listar_ofertas("jogador_teste", "iren_viajante").size() != 1:
+	if servico.listar_ofertas("jogador_teste", "npc_teste").size() != 1:
 		_falhar("A oferta não foi consultada pelo personagem."); return
 	var servico_apos_reinicio := Servico.new(repositorio, caminho_catalogo)
-	if servico_apos_reinicio.listar_ofertas("jogador_teste", "iren_viajante").size() != 1:
+	if servico_apos_reinicio.listar_ofertas("jogador_teste", "npc_teste").size() != 1:
 		_falhar("O catálogo de ofertas não sobreviveu à recriação do serviço."); return
 	if not bool(servico.aceitar("jogador_teste", "rastros_integracao").get("ok", false)):
 		_falhar("A aceitação não foi persistida."); return
 	if str(repositorio.perfil["missoes"]["rastros_integracao"]["status"]) != "em_andamento":
 		_falhar("O perfil não recebeu o estado ativo."); return
-	var ativas_iren := servico.listar_missoes_do_npc("jogador_teste", "iren_viajante")
+	var ativas_iren := servico.listar_missoes_do_npc("jogador_teste", "npc_teste")
 	if ativas_iren.size() != 1 or str(ativas_iren[0].get("id", "")) != "rastros_integracao":
 		_falhar("A missão aceita não apareceu na consulta de progresso do NPC."); return
 	if (ativas_iren[0].get("objetivos", []) as Array).size() != 1:
@@ -81,7 +81,7 @@ func _initialize() -> void:
 		_falhar("Eventos confirmados não foram persistidos."); return
 	if str(repositorio.perfil["missoes"]["rastros_integracao"]["status"]) != "objetivos_concluidos":
 		_falhar("O progresso não concluiu o objetivo."); return
-	if not servico.missao_vinculada_ao_npc("jogador_teste", "iren_viajante", "rastros_integracao", "concluir"):
+	if not servico.missao_vinculada_ao_npc("jogador_teste", "npc_teste", "rastros_integracao", "concluir"):
 		_falhar("A entrega de uma missão concluída ao NPC correto foi rejeitada."); return
 	if servico.missao_vinculada_ao_npc("jogador_teste", "outro_npc", "rastros_integracao", "concluir"):
 		_falhar("A entrega foi aceita para um NPC diferente do responsável."); return
