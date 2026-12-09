@@ -394,6 +394,27 @@ static func auditar_capacidade_territorial(repositorio_criaturas: Object, reposi
 		if not _ja_reservado(dados_grupo["territoriosOcupados"], territorio_grupo):
 			dados_grupo["territoriosOcupados"].append(territorio_grupo.duplicate(true))
 		habitats[chave_grupo] = dados_grupo
+	# A lista de espécies sem território é montada antes dos grupos; reconcilia
+	# depois para não exigir um segundo território quando o grupo natal já ocupa um.
+	for especie_id_com_grupo in especies_com_territorio_grupo_original.keys():
+		var especie_base_grupo: Dictionary = especies_por_id.get(str(especie_id_com_grupo), {})
+		if especie_base_grupo.is_empty():
+			continue
+		var ecologia_base_grupo: Dictionary = especie_base_grupo.get("ecologia", {})
+		var territorio_base_grupo: Dictionary = ecologia_base_grupo.get("territorio", {})
+		var centro_base_dados: Dictionary = territorio_base_grupo.get("centro", {})
+		var centro_base := Vector2(float(centro_base_dados.get("x", -1.0)), float(centro_base_dados.get("y", -1.0)))
+		var territorio_catalogo_valido := not territorio_base_grupo.is_empty() and validar_candidato(especie_base_grupo, centro_base, float(territorio_base_grupo.get("raio", 0.0)))
+		if territorio_catalogo_valido:
+			continue
+		var chave_base := _chave_habitat(especie_base_grupo)
+		if not habitats.has(chave_base):
+			continue
+		var dados_base: Dictionary = habitats[chave_base]
+		dados_base["especiesSemTerritorio"].erase(str(especie_id_com_grupo))
+		if not dados_base["especiesComTerritorioDeGrupo"].has(str(especie_id_com_grupo)):
+			dados_base["especiesComTerritorioDeGrupo"].append(str(especie_id_com_grupo))
+		habitats[chave_base] = dados_base
 	var chaves: Array = habitats.keys()
 	chaves.sort()
 	var resumo_ecossistemas: Dictionary = {}
