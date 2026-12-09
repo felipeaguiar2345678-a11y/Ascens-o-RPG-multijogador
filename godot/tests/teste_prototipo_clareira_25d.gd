@@ -23,6 +23,10 @@ func _executar() -> void:
 	var personagem_visual := piloto.get_node_or_null("Personagem_2_5D") as Node3D
 	var sprite_avatar := personagem_visual.get_node_or_null("AvatarPixelado_3D") as Sprite3D if is_instance_valid(personagem_visual) else null
 	var avatar_oficial := piloto.get("_avatar_personagem_25d") as Node2D
+	var camera_25d := piloto.get_node_or_null("Camera3D") as Camera3D
+	if camera_25d == null or not is_equal_approx(camera_25d.size, 32.0):
+		_falhar("A câmera 2.5D precisa aproximar o avatar sem perder o enquadramento amplo da clareira.")
+		return
 	if sprite_avatar == null or sprite_avatar.texture == null or not is_equal_approx(sprite_avatar.pixel_size, 0.10):
 		_falhar("O avatar 2.5D precisa manter tamanho legível na câmera, sem perder sua textura oficial.")
 		return
