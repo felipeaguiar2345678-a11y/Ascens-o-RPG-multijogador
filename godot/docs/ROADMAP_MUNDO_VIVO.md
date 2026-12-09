@@ -12,6 +12,27 @@ Este arquivo é o quadro de execução do plano preservado integralmente em `PLA
 - Não usar dispersão aleatória ou grandes quantidades de objetos repetidos como substituto de composição artística.
 - Qualquer ferramenta paga, serviço externo pago ou API com custo exige explicação de custos e aprovação explícita antes de ser ativada.
 
+## Prioridade revisada — 9 de dezembro de 2026
+
+A prioridade foi alterada para entregar uma mini versão que dê vontade de jogar. Aurélia permanece exatamente no estado atual: não abrir novas reformas visuais, reposicionamento de estabelecimentos ou capturas dedicadas da cidade enquanto o ciclo jogável inicial não estiver pronto.
+
+### Ordem de execução obrigatória
+
+1. **Mapa explorável da mini área:** consolidar Clareira Inicial e Floresta Arcana como percurso contínuo, com caminhos naturais legíveis, limites e colisões corretos, pontos de interesse, recursos coletáveis e carregamento estável. Preservar Aurélia sem ampliar sua reforma.
+2. **Fauna e monstros:** garantir que espécies compatíveis com cada habitat realmente apareçam no mundo, com identidade visual reconhecível, variação de porte/raridade, comportamento, aproximação e sincronização entre jogadores. Não depender de marcadores genéricos como apresentação final.
+3. **Combate jogável:** fechar o percurso interação/encontro → transição para arena → ações e habilidades → resposta da criatura → vitória/derrota → XP, drops e persistência → retorno ao mapa. Priorizar animações, telegráficos, efeitos e legibilidade em Android sem enfraquecer a autoridade do servidor.
+4. **Integração e estabilidade:** validar movimento, controles móveis, inventário/equipamentos, desempenho e sessão multiplayer na mesma mini área. Corrigir regressões antes de adicionar conteúdo.
+5. **Expansão posterior:** só depois do ciclo acima estar jogável, retomar acabamento artístico profundo, interiores e novas regiões.
+
+### Regras para acelerar sem degradar o jogo
+
+- Não reabrir a reforma de Aurélia nesta fase.
+- Não gastar ciclos em capturas estáticas que não desbloqueiem gameplay; manter apenas testes automatizados que encontrem falhas reais.
+- Reaproveitar sistemas já implementados de catálogo, ecologia, encontros, anatomia, habilidades, Supremas, drops e persistência; integrar e testar antes de criar sistemas paralelos.
+- Trabalhar em fatias verticais pequenas que possam ser jogadas e validadas, em vez de abrir várias frentes visuais simultâneas.
+- Não reduzir artificialmente variedade de monstros nem remover sistemas existentes para acelerar.
+- Não publicar no servidor de produção nem gerar/distribuir APK sem autorização explícita.
+
 ## Etapas e estado atual
 
 | Etapa | Escopo | Estado |
