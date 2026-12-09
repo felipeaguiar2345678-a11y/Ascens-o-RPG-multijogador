@@ -977,9 +977,12 @@ func _criar_estabelecimentos_aurelia(cidade: Node3D) -> void:
 	}
 	var raizes: Dictionary = {}
 	for distrito_id in distritos:
-		var raiz := Node3D.new()
-		raiz.name = str(distritos[distrito_id])
-		cidade.add_child(raiz)
+		var nome_no := str(distritos[distrito_id])
+		var raiz := cidade.get_node_or_null(nome_no) as Node3D
+		if raiz == null:
+			raiz = Node3D.new()
+			raiz.name = nome_no
+			cidade.add_child(raiz)
 		raizes[str(distrito_id)] = raiz
 	for registro in CATALOGO_ESTABELECIMENTOS.listar_estabelecimentos():
 		var id := str(registro.get("id", ""))
