@@ -10,6 +10,7 @@ const TAMANHO_INTERIOR := Vector2(240.0, 200.0)
 const TAMANHO_VIEWPORT := Vector2i(1280, 720)
 
 var viewport_interior: SubViewport
+var container_interior: SubViewportContainer
 var interior_cena: Node3D
 var camera_interior: Camera3D
 var camada_atores: Node2D
@@ -30,18 +31,18 @@ func configurar(id: String, jogador: CharacterBody2D) -> bool:
 	estabelecimento_id = id
 	ator_jogador = jogador
 	layer = 100
-	var container := SubViewportContainer.new()
-	container.name = "ViewportInterior"
-	container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	container.stretch = true
-	add_child(container)
+	container_interior = SubViewportContainer.new()
+	container_interior.name = "ViewportInterior"
+	container_interior.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	container_interior.stretch = true
+	add_child(container_interior)
 
 	viewport_interior = SubViewport.new()
 	viewport_interior.name = "RenderInterior3D"
 	viewport_interior.size = TAMANHO_VIEWPORT
 	viewport_interior.transparent_bg = false
 	viewport_interior.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	container.add_child(viewport_interior)
+	container_interior.add_child(viewport_interior)
 
 	var cena_path := str(CATALOGO.obter_estabelecimento(id).get("cena_interior", ""))
 	var recurso := load(cena_path) as PackedScene
@@ -306,5 +307,12 @@ func _projetar_posicao(posicao: Vector2) -> Vector2:
 	# A câmera projeta em pixels do SubViewport (1280x720), enquanto a camada
 	# de atores ocupa o viewport principal. Converte para a resolução real da
 	# tela, sem reduzir arbitrariamente as posições à metade.
-	var escala_viewport := get_viewport().get_visible_rect().size / Vector2(TAMANHO_VIEWPORT)
-	return projetada * escala_viewport
+	# O SubViewport pode ocupar uma área diferente do viewport principal
+	# (redimensionamento, letterbox ou interface em resoluções móveis). A
+	# projeção precisa respeitar exatamente o retângulo onde o cenário 3D é
+	# desenhado, não apenas a resolução global da janela.
+	if is_instance_valid(container_interior):
+		var retangulo := container_interior.get_global_rect()
+		var escala_viewport := retangulo.size / Vector2(TAMANHO_VIEWPORT)
+		return retangulo.position + projetada * escala_viewport
+	return projetada
