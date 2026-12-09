@@ -15,6 +15,10 @@ func _executar() -> void:
 	if not is_instance_valid(camada):
 		_falhar("Camada da interface de coleta não foi criada.")
 		return
+	if camada.layer != 18:
+		_falhar("Camada da coleta deve permanecer acima do cenário sem dominar o HUD.")
+		mundo.free()
+		return
 	var painel := camada.get_node_or_null("PanelContainer") as PanelContainer
 	if not is_instance_valid(painel):
 		_falhar("Painel de coleta não foi criado.")
@@ -29,12 +33,20 @@ func _executar() -> void:
 		mundo.free()
 		return
 
+	if painel.visible:
+		_falhar("Painel de coleta deve iniciar oculto até existir um recurso próximo.")
+		mundo.free()
+		return
 	var linha := painel.get_child(0) as HBoxContainer
 	if not is_instance_valid(linha) or linha.get_child_count() != 2:
 		_falhar("Linha de coleta precisa manter texto e ação separados.")
 		mundo.free()
 		return
 	var botao := linha.get_child(1) as Button
+	if botao.text != "Coletar":
+		_falhar("A ação de coleta perdeu o rótulo esperado.")
+		mundo.free()
+		return
 	if botao.custom_minimum_size.distance_to(Vector2(48.0, 22.0)) > 0.01:
 		_falhar("Botão de coleta não adotou o tamanho compacto.")
 		mundo.free()
