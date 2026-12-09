@@ -111,7 +111,7 @@ func _criar_apresentacao_combate_25d() -> void:
 	_container_combate_25d.clip_contents = true
 	var viewport := SubViewport.new()
 	viewport.name = "ViewportCombate25D"
-	viewport.size = Vector2i(960, 540)
+	viewport.size = Vector2i(960, 300)
 	viewport.transparent_bg = true
 	viewport.own_world_3d = true
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
