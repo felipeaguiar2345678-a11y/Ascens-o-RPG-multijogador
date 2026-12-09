@@ -691,11 +691,37 @@ func contexto_permite_cobertura_verde(contexto: Dictionary) -> bool:
 	var ecossistema := str(contexto.get("ecossistemaId", ""))
 	return ecossistema in ["floresta_arcana", "central", "sombras"]
 
+## Orçamento de composição por bioma. A floresta recebe densidade suficiente
+## para ler como mata contínua, enquanto a clareira e o entorno urbano mantêm
+## áreas abertas para circulação e leitura dos marcos.
+func obter_perfil_vegetacao_visual(contexto: Dictionary) -> Dictionary:
+	if not contexto_permite_vegetacao(contexto):
+		return {"arvores": 0, "arbustos": 0, "cobertura": 0, "cogumelos": 0}
+	var ecossistema := str(contexto.get("ecossistemaId", ""))
+	var densidade := clampf(float(contexto.get("densidadeVegetacaoVisual", 0.22)), 0.0, 1.0)
+	if ecossistema == "floresta_arcana":
+		return {
+			"arvores": 10 + roundi(densidade * 10.0),
+			"arbustos": 7 + roundi(densidade * 8.0),
+			"cobertura": 16 + roundi(densidade * 12.0),
+			"cogumelos": 4 + roundi(densidade * 3.0)
+		}
+	if ecossistema == "central":
+		return {
+			"arvores": 2 + roundi(densidade * 6.0),
+			"arbustos": 2 + roundi(densidade * 4.0),
+			"cobertura": 6 + roundi(densidade * 8.0),
+			"cogumelos": 0
+		}
+	if ecossistema == "sombras":
+		return {"arvores": 3, "arbustos": 4, "cobertura": 8, "cogumelos": 2}
+	return {"arvores": 0, "arbustos": 0, "cobertura": 0, "cogumelos": 0}
+
 
 func _criar_vegetacao_regiao(regiao: Node3D, chave: Vector2i) -> void:
 	# Uma região visual pode cruzar fronteiras ecológicas ou ter o centro sobre
 	# água. A composição precisa ser decidida ponto a ponto, nunca pelo centro.
-	var pontos := gerar_pontos_candidatos(chave, 44)
+	var pontos := gerar_pontos_candidatos(chave, 72)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(chave.x * 83492791) ^ int(chave.y * 297121507) ^ 20261206
 	var arvores := 0
@@ -711,15 +737,19 @@ func _criar_vegetacao_regiao(regiao: Node3D, chave: Vector2i) -> void:
 			continue
 		var ecossistema := str(contexto.get("ecossistemaId", ""))
 		var habitat := str(contexto.get("habitat", ""))
-		var densidade_visual := float(contexto.get("densidadeVegetacaoVisual", 0.22))
-		var limite_arvores := 2
-		if ecossistema == "central":
-			limite_arvores = 2 + roundi(densidade_visual * 6.0)
+		var perfil_visual := obter_perfil_vegetacao_visual(contexto)
+		var limite_arvores := int(perfil_visual.get("arvores", 2))
 		if ecossistema.is_empty():
+			continue
+		# Máscara de manchas: a mata cresce em bolsões irregulares, não em
+		# distribuição uniforme. A semente usa coordenadas mundiais para que
+		# a composição permaneça idêntica ao descarregar e recarregar regiões.
+		var mascara_mata := _ruido.get_noise_2d(mundo.x + 711.0, mundo.y - 391.0)
+		if ecossistema == "floresta_arcana" and mascara_mata < -0.42:
 			continue
 		var sorte := rng.randf()
 		var modelo: PackedScene
-		if ecossistema == "floresta_arcana" and arvores < 7 and cidade_permite_vegetacao_natural(mundo) and sorte < 0.34:
+		if ecossistema == "floresta_arcana" and arvores < limite_arvores and cidade_permite_vegetacao_natural(mundo) and sorte < 0.40:
 			modelo = MODELOS_ARVORES[rng.randi_range(0, MODELOS_ARVORES.size() - 1)]
 			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.78, 1.18), rng.randf_range(0.0, TAU), "arvore")
 			arvores += 1
@@ -731,7 +761,7 @@ func _criar_vegetacao_regiao(regiao: Node3D, chave: Vector2i) -> void:
 			modelo = MODELOS_ARVORES[rng.randi_range(0, 4)]
 			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.68, 0.9), rng.randf_range(0.0, TAU), "arvore")
 			arvores += 1
-		elif ecossistema == "floresta_arcana" and arbustos < 5 and cidade_permite_vegetacao_natural(mundo) and sorte < 0.56:
+		elif ecossistema == "floresta_arcana" and arbustos < int(perfil_visual.get("arbustos", 5)) and cidade_permite_vegetacao_natural(mundo) and sorte < 0.60:
 			modelo = MODELOS_ARBUSTOS[rng.randi_range(0, MODELOS_ARBUSTOS.size() - 1)]
 			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.55, 0.9), rng.randf_range(0.0, TAU), "arbusto")
 			arbustos += 1
@@ -743,11 +773,11 @@ func _criar_vegetacao_regiao(regiao: Node3D, chave: Vector2i) -> void:
 			modelo = MODELOS_PEDRAS[rng.randi_range(1, MODELOS_PEDRAS.size() - 1)]
 			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.55, 1.2), rng.randf_range(0.0, TAU), "pedra")
 			pedras += 1
-		elif contexto_permite_cobertura_verde(contexto) and cobertura < 12 and cidade_permite_vegetacao_natural(mundo) and sorte < (0.72 if ecossistema == "floresta_arcana" else 0.16 + densidade_visual * 0.42):
+		elif contexto_permite_cobertura_verde(contexto) and cobertura < int(perfil_visual.get("cobertura", 12)) and cidade_permite_vegetacao_natural(mundo) and sorte < (0.92 if ecossistema == "floresta_arcana" else 0.16 + float(contexto.get("densidadeVegetacaoVisual", 0.22)) * 0.42):
 			modelo = MODELOS_COBERTURA[rng.randi_range(0, MODELOS_COBERTURA.size() - 1)]
 			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.42, 0.72), rng.randf_range(0.0, TAU), "cobertura_verde")
 			cobertura += 1
-		elif ecossistema == "floresta_arcana" and cogumelos < 3 and cidade_permite_vegetacao_natural(mundo) and sorte > 0.82:
+		elif ecossistema == "floresta_arcana" and cogumelos < int(perfil_visual.get("cogumelos", 3)) and cidade_permite_vegetacao_natural(mundo) and sorte > 0.92:
 			modelo = MODELOS_COGUMELOS[rng.randi_range(0, MODELOS_COGUMELOS.size() - 1)]
 			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.38, 0.62), rng.randf_range(0.0, TAU), "fungo")
 			cogumelos += 1
