@@ -153,11 +153,15 @@ func _executar() -> void:
 	jogador.global_position = posicao_original_coleta
 	mundo.call("_atualizar_interface_coleta_recursos")
 
-	var painel_iren := mundo.get("painel_viajante_clareira") as PanelContainer
-	var botao_missoes := mundo.get("botao_missoes_viajante") as Button
-	var lista_missoes := mundo.get("lista_missoes_viajante") as VBoxContainer
-	if painel_iren == null or botao_missoes == null or lista_missoes == null:
-		_falhar("A interface de ofertas opcionais de Iren não foi integrada ao mundo.")
+	var painel_contratos := mundo.get("painel_contratos_guilda") as PanelContainer
+	var botao_contratos := mundo.get("botao_contratos_guilda") as Button
+	var lista_contratos := mundo.get("lista_contratos_guilda") as VBoxContainer
+	if painel_contratos == null or botao_contratos == null or lista_contratos == null:
+		_falhar("A interface de contratos opcionais de Orven não foi integrada ao mundo.")
+		mundo.free()
+		return
+	if mundo.get("painel_viajante_clareira") != null or mundo.get("botao_missoes_viajante") != null or mundo.get("lista_missoes_viajante") != null:
+		_falhar("A interface removida de Iren ainda está presente no mundo.")
 		mundo.free()
 		return
 
