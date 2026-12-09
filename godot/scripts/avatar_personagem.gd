@@ -168,11 +168,16 @@ func configurar(perfil: Dictionary) -> void:
 	aparencia_id = str(perfil.get("aparenciaId", ""))
 	equipamentos = perfil.get("equipamentos", {}).duplicate(true)
 	durabilidades_equipamentos = perfil.get("durabilidadeEquipamentos", {}).duplicate(true)
-	var anatomia: Dictionary = perfil.get("anatomiaRacial", {}).duplicate(true)
-	# Perfis legados sem anatomia ainda recebem a estatura e o porte da raça.
-	# Quando o servidor envia anatomia individual, ela prevalece sem sobrescrita.
-	if anatomia.is_empty():
-		anatomia = CATALOGO_CRIACAO.ANATOMIA_RACAS.get(raca_id, CATALOGO_CRIACAO.ANATOMIA_RACAS["humano"]).duplicate(true)
+	# Começa com os padrões da raça e sobrepõe somente os campos enviados.
+	# Isso também protege perfis antigos/parciais sem apagar altura e porte raciais.
+	var anatomia: Dictionary = CATALOGO_CRIACAO.ANATOMIA_RACAS.get(
+		raca_id,
+		CATALOGO_CRIACAO.ANATOMIA_RACAS["humano"]
+	).duplicate(true)
+	var anatomia_recebida: Variant = perfil.get("anatomiaRacial", {})
+	if anatomia_recebida is Dictionary:
+		for chave in anatomia_recebida:
+			anatomia[chave] = anatomia_recebida[chave]
 	var altura := float(anatomia.get("altura", 1.0))
 	var porte := str(anatomia.get("porte", "medio"))
 	var largura := 1.0
