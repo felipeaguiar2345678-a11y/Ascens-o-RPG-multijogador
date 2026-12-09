@@ -102,11 +102,15 @@ func _salvar(nome: String) -> bool:
 	if amostrados == 0 or float(diferentes) / float(amostrados) < 0.025:
 		push_error("A captura de Aurélia não contém geometria visível suficiente: " + nome)
 		return false
-	var erro_dir := DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://" + DIRETORIO))
+	var workspace := OS.get_environment("GITHUB_WORKSPACE")
+	if workspace.is_empty():
+		workspace = ProjectSettings.globalize_path("res://..")
+	var diretorio := workspace.path_join(DIRETORIO)
+	var erro_dir := DirAccess.make_dir_recursive_absolute(diretorio)
 	if erro_dir != OK and erro_dir != ERR_ALREADY_EXISTS:
 		push_error("Não foi possível criar a pasta de artefatos.")
 		return false
-	var destino := ProjectSettings.globalize_path("res://" + DIRETORIO + "/" + nome)
+	var destino := diretorio.path_join(nome)
 	var erro := imagem.save_png(destino)
 	if erro != OK:
 		push_error("Falha ao salvar captura %s: %s" % [destino, erro])
