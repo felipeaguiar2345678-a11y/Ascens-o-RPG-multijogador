@@ -337,10 +337,26 @@ func _ready() -> void:
 	if estabelecimento_atual_id.is_empty():
 		if definir_apresentacao_25d_ativa(true, true):
 			print("MUNDO_DIAG 10: apresentação regional 2.5D ativada")
+			_registrar_npcs_apresentacao_25d()
 		else:
 			push_warning("MUNDO_DIAG: mundo 2.5D bloqueado até a inicialização; exibindo tela de retentativa, sem revelar o mundo antigo.")
 	queue_redraw()
 	print("MUNDO_DIAG 09: _ready concluido")
+
+
+## Registra NPCs já criados após o SubViewport 2.5D estar ativo.
+## A origem 2D conserva diálogos e interações; somente o avatar é duplicado para renderização.
+func _registrar_npcs_apresentacao_25d() -> void:
+	if not is_instance_valid(apresentacao_mundo_25d) or not apresentacao_mundo_25d.has_method("registrar_npc_2d"):
+		return
+	if is_instance_valid(viajante_clareira):
+		var avatar_viajante := viajante_clareira.get_node_or_null("AvatarViajante") as Node2D
+		if is_instance_valid(avatar_viajante) and not bool(apresentacao_mundo_25d.call("registrar_npc_2d", "iren_viajante", viajante_clareira, avatar_viajante, "Iren • Viajante")):
+			push_warning("Iren não foi registrada na apresentação 2.5D.")
+	if is_instance_valid(guarda_aurelia):
+		var avatar_guarda := guarda_aurelia.get_node_or_null("AvatarGuarda") as Node2D
+		if is_instance_valid(avatar_guarda) and not bool(apresentacao_mundo_25d.call("registrar_npc_2d", "guarda_aurelia", guarda_aurelia, avatar_guarda, "Guarda • Aurélia")):
+			push_warning("O guarda não foi registrado na apresentação 2.5D.")
 
 
 ## Ativação explícita e segura da apresentação 2.5D.
