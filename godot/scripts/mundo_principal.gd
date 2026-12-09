@@ -2923,6 +2923,10 @@ func _ao_socializar_estalagem(acao: String) -> void:
 func _solicitar_descanso_estalagem() -> void:
 	if aguardando_descanso_clareira:
 		return
+	if RedeMultiplayer.estado != RedeMultiplayer.EstadoConexao.CONECTADO and RedeMultiplayer.estado != RedeMultiplayer.EstadoConexao.SERVIDOR:
+		dialogo_estalagem_aurelia.dialog_text = "A estalagem só pode registrar seu descanso enquanto você estiver conectado ao mundo compartilhado."
+		dialogo_estalagem_aurelia.popup_centered(Vector2i(440, 200))
+		return
 	aguardando_descanso_clareira = true
 	descanso_estalagem_pendente = true
 	dialogo_estalagem_aurelia.dialog_text = "Mira prepara o quarto. Aguardando confirmação do servidor..."
