@@ -22,7 +22,7 @@ func _initialize() -> void:
 			"populacaoMinimaParaLider":3,
 			"equipamentosLider":["espada_ferro","peitoral_malha","anel_poder"],
 			"territorio":{"grupoId":"alcateia_teste","centro":{"x":400.0,"y":900.0},"raio":80.0},
-			"rotasMigracao":[{"id":"rota_refugio_teste","ecossistemaId":"central","bioma":"planicie","habitat":"planicie","territorio":{"grupoId":"alcateia_refugio","centro":{"x":1200.0,"y":1200.0},"raio":60.0}}]
+			"rotasMigracao":[{"id":"rota_refugio_teste","ecossistemaId":"central","bioma":"planicie","habitat":"planicie","territorio":{"grupoId":"alcateia_refugio","centro":{"x":1100.0,"y":1200.0},"raio":60.0}}]
 		}
 	}
 	if not bool(repositorio_criaturas.registrar_criatura_gerada(criatura).get("ok", false)):
@@ -161,7 +161,7 @@ func _initialize() -> void:
 		_falhar("Aceitou movimento fora do território."); return
 	var fuga := grupos.fugir_da_devastacao("alcateia_teste", Vector2(400.0,900.0), 30.0, 87401)
 	if not bool(fuga.get("ok", false)) or not bool(fuga.get("fugiu", false)):
-		_falhar("O grupo não migrou coletivamente para um habitat seguro."); return
+		_falhar("O grupo não migrou coletivamente para um habitat seguro: " + str(fuga)); return
 	grupo = grupos.obter_grupo("alcateia_teste")
 	if str(grupo.get("bioma", "")) != "planicie" or grupo.get("retornoDevastacao", {}).is_empty():
 		_falhar("A migração não preservou o habitat de origem para retorno."); return
