@@ -816,9 +816,9 @@ func _criar_interface_coleta_recursos() -> void:
 	painel_coleta_recursos.anchor_right = 1.0
 	painel_coleta_recursos.anchor_top = 1.0
 	painel_coleta_recursos.anchor_bottom = 1.0
-	painel_coleta_recursos.offset_left = -224.0
+	painel_coleta_recursos.offset_left = -184.0
 	painel_coleta_recursos.offset_right = -14.0
-	painel_coleta_recursos.offset_top = -88.0
+	painel_coleta_recursos.offset_top = -76.0
 	painel_coleta_recursos.offset_bottom = -18.0
 	painel_coleta_recursos.visible = false
 	var estilo := StyleBoxFlat.new()
@@ -843,8 +843,8 @@ func _criar_interface_coleta_recursos() -> void:
 	linha.add_child(texto_coleta_recursos)
 	botao_coletar_recurso = Button.new()
 	botao_coletar_recurso.text = "Coletar"
-	botao_coletar_recurso.custom_minimum_size = Vector2(66.0, 30.0)
-	botao_coletar_recurso.add_theme_font_size_override("font_size", 10)
+	botao_coletar_recurso.custom_minimum_size = Vector2(58.0, 26.0)
+	botao_coletar_recurso.add_theme_font_size_override("font_size", 9)
 	botao_coletar_recurso.pressed.connect(_solicitar_coleta_recurso)
 	linha.add_child(botao_coletar_recurso)
 
