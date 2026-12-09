@@ -468,7 +468,7 @@ static func auditar_capacidade_territorial(repositorio_criaturas: Object, reposi
 				"deficitTerritorial":0
 			}
 		var resumo: Dictionary = resumo_ecossistemas[ecossistema]
-		var demanda := dados["especiesSemTerritorio"].size()
+		var demanda: int = dados["especiesSemTerritorio"].size()
 		resumo["habitats"].append({
 			"bioma":dados["bioma"],
 			"habitat":dados["habitat"],
