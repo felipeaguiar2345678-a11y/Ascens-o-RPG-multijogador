@@ -25,9 +25,17 @@ func _executar() -> void:
 		joystick.queue_free()
 		return
 
+	joystick.size = tamanho_esperado
+	var direcoes_emitidas: Array[Vector2] = []
+	joystick.direcao_alterada.connect(func(nova_direcao: Vector2) -> void: direcoes_emitidas.append(nova_direcao))
 	joystick.call("_atualizar_direcao", joystick.size * 0.5 + Vector2(100.0, 0.0))
 	if (joystick.get("direcao") as Vector2).distance_to(Vector2.RIGHT) > 0.01:
 		_falhar("Joystick compacto não limita corretamente a direção ao raio.")
+		joystick.queue_free()
+		return
+
+	if direcoes_emitidas.is_empty() or direcoes_emitidas.back().distance_to(Vector2.RIGHT) > 0.01:
+		_falhar("Joystick não notificou a direção calculada pela interface.")
 		joystick.queue_free()
 		return
 
@@ -37,8 +45,13 @@ func _executar() -> void:
 		joystick.queue_free()
 		return
 
+	if direcoes_emitidas.back() != Vector2.ZERO:
+		_falhar("Joystick não emitiu direção zero ao liberar o controle.")
+		joystick.queue_free()
+		return
+
 	joystick.queue_free()
-	print("OK: joystick compacto, área de toque, direção limitada e liberação validados.")
+	print("OK: joystick compacto, área de toque, direção limitada, sinal e liberação validados.")
 	quit(0)
 
 
