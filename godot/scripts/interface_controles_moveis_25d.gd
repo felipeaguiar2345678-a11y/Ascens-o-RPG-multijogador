@@ -94,7 +94,7 @@ func _criar_botao(nome: String, legenda: String, diametro: float) -> Button:
 func conectar_controlador(novo_controlador: CharacterBody3D, camera_movimento: Camera3D = null) -> bool:
 	if not is_instance_valid(novo_controlador):
 		return false
-	if not novo_controlador.has_method("conectar_joystick_virtual") or not novo_controlador.has_method("conectar_botao_interacao"):
+	if not novo_controlador.has_method("conectar_joystick_virtual") or not novo_controlador.has_method("conectar_botao_interacao") or not novo_controlador.has_method("solicitar_esquiva"):
 		return false
 	desconectar_controlador()
 	controlador = novo_controlador
@@ -132,8 +132,11 @@ func definir_controles_habilitados(habilitados: bool) -> void:
 
 
 func _emitir_esquiva() -> void:
-	if _controles_habilitados:
-		esquiva_solicitada.emit()
+	if not _controles_habilitados:
+		return
+	esquiva_solicitada.emit()
+	if is_instance_valid(controlador) and controlador.has_method("solicitar_esquiva"):
+		controlador.call("solicitar_esquiva")
 
 
 func _exit_tree() -> void:
