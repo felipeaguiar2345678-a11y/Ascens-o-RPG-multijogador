@@ -307,6 +307,156 @@ static func auditar_cobertura(repositorio_criaturas: Object, repositorio_grupos:
 		"individuosForaHabitat":individuos_fora_habitat
 	}
 
+## Estima capacidade territorial com amostragem espacial determinística.
+## "posicoesDisponiveis" é um limite conservador de círculos sem sobreposição,
+## não uma contagem bruta de pixels nem uma promessa de expansão automática.
+static func auditar_capacidade_territorial(repositorio_criaturas: Object, repositorio_grupos: Object, passo: float = 48.0) -> Dictionary:
+	if repositorio_criaturas == null or repositorio_grupos == null or not is_finite(passo) or passo < 24.0 or passo > 240.0:
+		return {"ok":false,"erro":"Dependências ou passo de amostragem inválidos.","porEcossistema":{}}
+	var especies: Array = repositorio_criaturas.listar_todas_as_criaturas_catalogadas()
+	var grupos: Array = repositorio_grupos.listar_todos_grupos()
+	var especies_por_id: Dictionary = {}
+	var habitats: Dictionary = {}
+	for especie in especies:
+		var especie_id := str(especie.get("id", "")).strip_edges()
+		if especie_id.is_empty():
+			continue
+		especies_por_id[especie_id] = especie
+		var ecologia: Dictionary = especie.get("ecologia", {})
+		var populacao: Variant = ecologia.get("populacao", null)
+		if not (populacao is Dictionary) or not SISTEMA_POPULACAO.validar_configuracao(populacao):
+			continue
+		var chave := _chave_habitat(especie)
+		if not habitats.has(chave):
+			habitats[chave] = {
+				"ecossistemaId":str(especie.get("ecossistemaId", "sem_ecossistema")),
+				"bioma":str(especie.get("bioma", "")),
+				"habitat":str(especie.get("habitat", "")),
+				"especieReferencia":especie,
+				"especiesElegiveis":[],
+				"especiesSemTerritorio":[],
+				"territoriosOcupados":[],
+				"centrosCandidatos":0,
+				"posicoesDisponiveis":0
+			}
+		var dados: Dictionary = habitats[chave]
+		dados["especiesElegiveis"].append(especie_id)
+		var territorio: Dictionary = ecologia.get("territorio", {})
+		var centro_dados: Dictionary = territorio.get("centro", {})
+		var centro := Vector2(float(centro_dados.get("x", -1.0)), float(centro_dados.get("y", -1.0)))
+		var raio := float(territorio.get("raio", 0.0))
+		if not territorio.is_empty() and validar_candidato(especie, centro, raio):
+			if not _ja_reservado(dados["territoriosOcupados"], territorio):
+				dados["territoriosOcupados"].append(territorio.duplicate(true))
+		else:
+			dados["especiesSemTerritorio"].append(especie_id)
+		habitats[chave] = dados
+	# Grupos em rotas migratórias declaradas também reservam espaço no habitat atual.
+	for grupo in grupos:
+		var especie_base: Dictionary = especies_por_id.get(str(grupo.get("especieId", "")), {})
+		if especie_base.is_empty():
+			continue
+		var especie_habitat := _especie_para_habitat_do_grupo(especie_base, grupo)
+		if especie_habitat.is_empty():
+			continue
+		var ecologia_habitat: Dictionary = especie_habitat.get("ecologia", {})
+		var populacao_habitat: Variant = ecologia_habitat.get("populacao", null)
+		if not (populacao_habitat is Dictionary) or not SISTEMA_POPULACAO.validar_configuracao(populacao_habitat):
+			continue
+		var chave_grupo := _chave_habitat(especie_habitat)
+		if not habitats.has(chave_grupo):
+			habitats[chave_grupo] = {
+				"ecossistemaId":str(especie_habitat.get("ecossistemaId", "sem_ecossistema")),
+				"bioma":str(especie_habitat.get("bioma", "")),
+				"habitat":str(especie_habitat.get("habitat", "")),
+				"especieReferencia":especie_habitat,
+				"especiesElegiveis":[],
+				"especiesSemTerritorio":[],
+				"territoriosOcupados":[],
+				"centrosCandidatos":0,
+				"posicoesDisponiveis":0
+			}
+		var territorio_grupo: Variant = grupo.get("territorio", {})
+		var centro_grupo_dados: Dictionary = territorio_grupo.get("centro", {}) if territorio_grupo is Dictionary else {}
+		var centro_grupo := Vector2(float(centro_grupo_dados.get("x", -1.0)), float(centro_grupo_dados.get("y", -1.0)))
+		var raio_grupo := float(territorio_grupo.get("raio", 0.0)) if territorio_grupo is Dictionary else 0.0
+		if not territorio_grupo is Dictionary or not validar_candidato(especie_habitat, centro_grupo, raio_grupo):
+			continue
+		var dados_grupo: Dictionary = habitats[chave_grupo]
+		if not _ja_reservado(dados_grupo["territoriosOcupados"], territorio_grupo):
+			dados_grupo["territoriosOcupados"].append(territorio_grupo.duplicate(true))
+		habitats[chave_grupo] = dados_grupo
+	var chaves: Array = habitats.keys()
+	chaves.sort()
+	var resumo_ecossistemas: Dictionary = {}
+	var total_demanda := 0
+	var total_disponiveis := 0
+	for chave in chaves:
+		var dados: Dictionary = habitats[chave]
+		var referencia: Dictionary = dados["especieReferencia"]
+		var candidatos: Array[Vector2] = []
+		for y in range(90, 2311, maxi(1, roundi(passo))):
+			for x in range(90, 2311, maxi(1, roundi(passo))):
+				var ponto := Vector2(float(x), float(y))
+				if validar_candidato(referencia, ponto, RAIO_TERRITORIO):
+					candidatos.append(ponto)
+		var ocupados: Array = dados["territoriosOcupados"].duplicate(true)
+		var disponiveis := 0
+		for ponto_candidato in candidatos:
+			if not territorio_sem_sobreposicao(ponto_candidato, RAIO_TERRITORIO, ocupados):
+				continue
+			ocupados.append({
+				"centro":{"x":ponto_candidato.x,"y":ponto_candidato.y},
+				"raio":RAIO_TERRITORIO
+			})
+			disponiveis += 1
+		dados["centrosCandidatos"] = candidatos.size()
+		dados["posicoesDisponiveis"] = disponiveis
+		var ecossistema := str(dados["ecossistemaId"])
+		if not resumo_ecossistemas.has(ecossistema):
+			resumo_ecossistemas[ecossistema] = {
+				"habitats":[],
+				"especiesElegiveis":0,
+				"especiesSemTerritorio":0,
+				"territoriosOcupados":0,
+				"centrosCandidatos":0,
+				"posicoesDisponiveis":0,
+				"deficitTerritorial":0
+			}
+		var resumo: Dictionary = resumo_ecossistemas[ecossistema]
+		var demanda := dados["especiesSemTerritorio"].size()
+		resumo["habitats"].append({
+			"bioma":dados["bioma"],
+			"habitat":dados["habitat"],
+			"especiesElegiveis":dados["especiesElegiveis"].size(),
+			"especiesSemTerritorio":demanda,
+			"territoriosOcupados":dados["territoriosOcupados"].size(),
+			"centrosCandidatos":candidatos.size(),
+			"posicoesDisponiveis":disponiveis,
+			"deficitTerritorial":maxi(0, demanda - disponiveis)
+		})
+		resumo["especiesElegiveis"] = int(resumo["especiesElegiveis"]) + dados["especiesElegiveis"].size()
+		resumo["especiesSemTerritorio"] = int(resumo["especiesSemTerritorio"]) + demanda
+		resumo["territoriosOcupados"] = int(resumo["territoriosOcupados"]) + dados["territoriosOcupados"].size()
+		resumo["centrosCandidatos"] = int(resumo["centrosCandidatos"]) + candidatos.size()
+		resumo["posicoesDisponiveis"] = int(resumo["posicoesDisponiveis"]) + disponiveis
+		resumo["deficitTerritorial"] = int(resumo["deficitTerritorial"]) + maxi(0, demanda - disponiveis)
+		resumo_ecossistemas[ecossistema] = resumo
+		habitats[chave] = dados
+		total_demanda += demanda
+		total_disponiveis += disponiveis
+	return {
+		"ok":true,
+		"passoAmostragem":passo,
+		"demandaTerritorial":total_demanda,
+		"posicoesDisponiveis":total_disponiveis,
+		"deficitTerritorial":maxi(0, total_demanda - total_disponiveis),
+		"porEcossistema":resumo_ecossistemas
+	}
+
+static func _chave_habitat(especie: Dictionary) -> String:
+	return str(especie.get("ecossistemaId", "")) + "|" + str(especie.get("bioma", "")) + "|" + str(especie.get("habitat", ""))
+
 ## Reconhece apenas o habitat original ou uma rota migratória declarada pela espécie.
 ## Isso evita falsos positivos em migrações ecológicas legítimas sem confiar em campos
 ## de bioma/ecossistema arbitrários gravados no grupo.
