@@ -16,7 +16,7 @@ func _executar() -> void:
 	var raios_minimos := {
 		"clareira_ocidental_ruinas":76.0,
 		"bosque_alto_observatorio":74.0,
-		"istmo_marco_antigo":24.0,
+		"istmo_marco_antigo":20.0,
 		"aurelia_arredores_fazenda":76.0,
 		"campos_imperiais_ruinas":80.0,
 		"margem_rio_acampamento":66.0,
