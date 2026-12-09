@@ -25,7 +25,7 @@ jobs:
   capturar:
     name: Renderizar mundo no Godot
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - name: Baixar projeto
         uses: actions/checkout@v4
