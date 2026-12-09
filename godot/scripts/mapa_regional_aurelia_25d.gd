@@ -442,6 +442,7 @@ func _criar_regioes_visuais() -> void:
 	_criar_arvores_ocidente()
 	_criar_arvores_misticas_floresta()
 	_criar_vegetacao_baixa_floresta()
+	_criar_vegetacao_distribuida_inicial()
 	_criar_cidade_aurelia()
 	_criar_rios_regionais()
 	_criar_lago_aurelia()
@@ -596,6 +597,112 @@ func _criar_vegetacao_baixa_floresta() -> void:
 		planta.scale = Vector3(escala, escala, escala)
 		raiz.add_child(planta)
 		add_child(raiz)
+
+## Vegetação adicional determinística para preencher os setores distantes do spawn.
+## A distribuição é calculada uma única vez na montagem do mapa, nunca por frame.
+## Cada árvore respeita a costa ativa e evita cidade, clareira, lago e leitos dos rios.
+func _criar_vegetacao_distribuida_inicial() -> void:
+	_adicionar_maciço_arvores(
+		"ocidente",
+		Vector2(220.0, 760.0),
+		Vector2(940.0, 1460.0),
+		74.0,
+		"Arvore_Floresta_Expansao_",
+		0.36,
+		0.58,
+		0
+	)
+	_adicionar_maciço_arvores(
+		"imperio",
+		Vector2(970.0, 1160.0),
+		Vector2(1710.0, 1830.0),
+		74.0,
+		"Arvore_Imperio_Expansao_",
+		0.30,
+		0.49,
+		37
+	)
+
+
+func _adicionar_maciço_arvores(
+	regiao: String,
+	inicio: Vector2,
+	fim: Vector2,
+	passo: float,
+	prefixo: String,
+	escala_minima: float,
+	escala_maxima: float,
+	semente: int
+) -> void:
+	if passo < 48.0 or inicio.x >= fim.x or inicio.y >= fim.y:
+		return
+	var indice_arvore := 0
+	var indice_celula := 0
+	for y in range(roundi(inicio.y), roundi(fim.y), roundi(passo)):
+		for x in range(roundi(inicio.x), roundi(fim.x), roundi(passo)):
+			indice_celula += 1
+			# Alternância irregular, porém reproduzível entre todas as máquinas.
+			if posmod(x * 7 + y * 11 + semente, 4) == 0:
+				continue
+			var deslocamento := Vector2(
+				 sin(float(x * 13 + y * 3 + semente) * 0.017) * 17.0,
+				 cos(float(x * 5 - y * 9 + semente) * 0.013) * 17.0
+			)
+			var ponto := Vector2(float(x), float(y)) + deslocamento
+			if not GEOMETRIA.posicao_na_mini_versao(ponto, 22.0):
+				continue
+			if ponto.distance_to(Vector2(1260.0, 1010.0)) < 250.0:
+				continue
+			if ponto.distance_to(Vector2(1190.0, 1520.0)) < 125.0:
+				continue
+			if ponto.distance_to(Vector2(1540.0, 920.0)) < 185.0:
+				continue
+			if _perto_de_curso_dagua_mapa(ponto, 38.0):
+				continue
+			var modelo_indice := posmod(indice_celula + semente, MODELOS_ARVORES.size())
+			var instancia := MODELOS_ARVORES[modelo_indice].instantiate() as Node3D
+			if instancia == null:
+				continue
+			var raiz := Node3D.new()
+			raiz.name = prefixo + "%03d" % indice_arvore
+			raiz.position = _mapear_posicao(regiao, ponto, 0.018)
+			raiz.rotation.y = float(posmod(indice_celula * 37 + semente, 628)) * 0.01
+			var variacao := float(posmod(indice_celula * 19 + semente, 100)) / 100.0
+			var escala := lerpf(escala_minima, escala_maxima, variacao)
+			instancia.scale = Vector3(escala * 0.94, escala * 1.12, escala)
+			_aplicar_materiais_arvore_mapa(instancia, indice_celula + semente)
+			raiz.add_child(instancia)
+			add_child(raiz)
+			indice_arvore += 1
+
+
+func _perto_de_curso_dagua_mapa(ponto: Vector2, margem: float) -> bool:
+	var rios: Array[PackedVector2Array] = [
+		PackedVector2Array([
+			Vector2(755, 810), Vector2(830, 885), Vector2(850, 970),
+			Vector2(805, 1050), Vector2(770, 1135), Vector2(835, 1210)
+		]),
+		PackedVector2Array([
+			Vector2(1460, 790), Vector2(1510, 850), Vector2(1550, 920),
+			Vector2(1590, 1010), Vector2(1610, 1110), Vector2(1595, 1230),
+			Vector2(1555, 1350), Vector2(1530, 1450)
+		])
+	]
+	for rio in rios:
+		for indice in range(rio.size() - 1):
+			if _distancia_ponto_segmento_mapa(ponto, rio[indice], rio[indice + 1]) < margem:
+				return true
+	return false
+
+
+func _distancia_ponto_segmento_mapa(ponto: Vector2, a: Vector2, b: Vector2) -> float:
+	var segmento := b - a
+	var comprimento_quadrado := segmento.length_squared()
+	if comprimento_quadrado <= 0.0001:
+		return ponto.distance_to(a)
+	var proporcao := clampf((ponto - a).dot(segmento) / comprimento_quadrado, 0.0, 1.0)
+	return ponto.distance_to(a + segmento * proporcao)
+
 
 func _criar_montanhas_gelidas() -> void:
 	var picos: Array[Dictionary] = [
