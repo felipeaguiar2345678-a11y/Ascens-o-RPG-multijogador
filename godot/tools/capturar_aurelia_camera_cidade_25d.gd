@@ -64,7 +64,7 @@ func _capturar() -> void:
 	# atualiza a câmera continuamente; pausamos somente a atualização visual do
 	# piloto durante estes quadros de auditoria, sem tocar no ator ou no mundo.
 	piloto.call("_atualizar_camera_25d", 10.0)
-	var posicao_ator := piloto.call("obter_posicao_mundo_2d_do_avatar") as Vector2
+	var posicao_ator: Vector2 = piloto.call("obter_posicao_mundo_2d_do_avatar")
 	if posicao_ator.distance_to(POSICAO_CIDADE) > 1.0:
 		push_error("O ator visual não está no centro de Aurélia: %s." % posicao_ator)
 		quit(1)
