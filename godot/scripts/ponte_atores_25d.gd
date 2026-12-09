@@ -7,7 +7,7 @@ const VELOCIDADE_REFERENCIA := 165.0
 const LIMIAR_TELEPORTE_PIXELS := 180.0
 
 @export var origem_mundo_2d := Vector2(1190.0, 1400.0)
-@export_range(1.0, 100.0, 0.5) var pixels_por_unidade := 20.0
+@export_range(1.0, 100.0, 0.5) var pixels_por_unidade := 10.0
 
 var _atores: Dictionary = {}
 
