@@ -376,6 +376,7 @@ static func auditar_capacidade_territorial(repositorio_criaturas: Object, reposi
 				"especieReferencia":especie_habitat,
 				"especiesElegiveis":[],
 				"especiesSemTerritorio":[],
+				"especiesComTerritorioDeGrupo":[],
 				"territoriosOcupados":[],
 				"centrosCandidatos":0,
 				"posicoesDisponiveis":0
