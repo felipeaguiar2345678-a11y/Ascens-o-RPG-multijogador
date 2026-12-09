@@ -122,7 +122,7 @@ static func obter_perfil_visual_npc(id: String) -> Dictionary:
 		},
 		"aurelia_alquimia": {
 			"racaId": "elfo", "sexo": "feminino", "aparenciaId": "cabelo_ondulado_ruivo",
-			"anatomiaRacial": {"altura": 1.12, "porte": "esguio", "orelhas": "elficas"}
+			"anatomiaRacial": {"altura": 1.12, "porte": "esguio", "orelhas": "elficas_pontudas"}
 		},
 		"aurelia_guilda": {
 			"racaId": "orc", "sexo": "masculino", "aparenciaId": "cabelo_curto",
@@ -134,7 +134,7 @@ static func obter_perfil_visual_npc(id: String) -> Dictionary:
 		},
 		"aurelia_estalagem": {
 			"racaId": "silvestre", "sexo": "feminino", "aparenciaId": "rabo_cavalo",
-			"anatomiaRacial": {"altura": 0.98, "porte": "medio", "orelhas": "pontudas"}
+			"anatomiaRacial": {"altura": 0.98, "porte": "medio", "orelhas": "pontudas_sutis"}
 		}
 	}
 	if not perfis.has(id):
