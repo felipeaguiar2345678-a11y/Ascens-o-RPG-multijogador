@@ -29,13 +29,7 @@ func _initialize() -> void:
 			_falhar("NPC usa anatomia de orelhas não suportada: " + id)
 			return
 		var equipamentos: Dictionary = perfil.get("equipamentos", {})
-		var visual_roupa := "|".join([
-			str(equipamentos.get("torso", "")),
-			str(equipamentos.get("pernas", "")),
-			str(equipamentos.get("pes", "")),
-			str(equipamentos.get("costas", "")),
-			str(equipamentos.get("maos", ""))
-		])
+		var visual_roupa := str(equipamentos.get("torso", "")) + "|" + str(equipamentos.get("pernas", "")) + "|" + str(equipamentos.get("pes", "")) + "|" + str(equipamentos.get("costas", "")) + "|" + str(equipamentos.get("maos", ""))
 		identidades[str(perfil.get("racaId", "")) + "|" + str(perfil.get("sexo", "")) + "|" + str(perfil.get("aparenciaId", ""))] = true
 		vestimentas[visual_roupa] = true
 		racas[str(perfil.get("racaId", ""))] = true
