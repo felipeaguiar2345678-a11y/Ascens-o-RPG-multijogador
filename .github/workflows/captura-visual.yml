@@ -196,6 +196,11 @@ jobs:
           GODOT=/tmp/godot/Godot_v4.7.2-stable_linux.x86_64
           timeout 360s xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 "$GODOT" --verbose --path godot --script res://tools/capturar_mapa_regional_25d.gd
 
+      - name: Capturar Aurélia na escala da câmera de cidade
+        run: |
+          GODOT=/tmp/godot/Godot_v4.7.2-stable_linux.x86_64
+          timeout 180s xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 "$GODOT" --verbose --path godot --script res://tools/capturar_aurelia_camera_cidade_25d.gd
+
       - name: Publicar captura como artefato
         uses: actions/upload-artifact@v4
         with:
