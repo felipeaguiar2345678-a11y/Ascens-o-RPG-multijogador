@@ -82,11 +82,17 @@ func receber_posicoes_grupos_selvagens(atualizacoes: Array) -> void:
 		if id.is_empty() or not dados_por_id.has(id):
 			continue
 		var dados: Dictionary = dados_por_id.get(id, {}).duplicate(true)
+		var posicao_3d: Variant = _ler_posicao_3d(atualizacao)
 		var posicao: Variant = atualizacao.get("posicao", null)
-		if posicao is Vector2:
+		if posicao_3d is Vector3:
+			dados["posicao3D"] = posicao_3d
+			dados.erase("posicao")
+		elif posicao is Vector2:
 			dados["posicao"] = posicao
+			dados.erase("posicao3D")
 		elif posicao is Dictionary:
 			dados["posicao"] = Vector2(float(posicao.get("x", 0.0)), float(posicao.get("y", 0.0)))
+			dados.erase("posicao3D")
 		if atualizacao.has("comportamento"):
 			dados["comportamento"] = str(atualizacao["comportamento"])
 		_atualizar_entidade(id, dados, "individuo")
