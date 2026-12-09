@@ -1,0 +1,39 @@
+extends SceneTree
+
+const APRESENTACAO = preload("res://scripts/apresentacao_interior_estabelecimento.gd")
+const IDS := [
+	"aurelia_ferraria", "aurelia_clinica", "aurelia_mercado_armas",
+	"aurelia_mercado_armaduras", "aurelia_alquimia", "aurelia_guilda",
+	"aurelia_biblioteca", "aurelia_estalagem"
+]
+
+func _initialize() -> void:
+	var identidades := {}
+	var racas := {}
+	var sexos := {}
+	for id in IDS:
+		var perfil: Dictionary = APRESENTACAO.obter_perfil_visual_npc(id)
+		if perfil.is_empty():
+			_falhar("NPC sem perfil visual: " + id)
+			return
+		if str(perfil.get("aparenciaId", "")).is_empty():
+			_falhar("NPC sem identidade de cabelo/aparência: " + id)
+			return
+		if not perfil.get("equipamentos", {}).has("torso"):
+			_falhar("NPC sem conjunto visual de vestuário: " + id)
+			return
+		identidades[str(perfil.get("racaId", "")) + "|" + str(perfil.get("sexo", "")) + "|" + str(perfil.get("aparenciaId", ""))] = true
+		racas[str(perfil.get("racaId", ""))] = true
+		sexos[str(perfil.get("sexo", ""))] = true
+	if identidades.size() != 8 or racas.size() < 4 or sexos.size() != 2:
+		_falhar("Os oito NPCs não possuem diversidade visual suficiente.")
+		return
+	if not APRESENTACAO.obter_perfil_visual_npc("id_invalido").is_empty():
+		_falhar("ID inválido recebeu perfil de NPC.")
+		return
+	print("OK: oito NPCs com perfis visuais próprios, diversidade racial e de sexo.")
+	quit(0)
+
+func _falhar(mensagem: String) -> void:
+	push_error(mensagem)
+	quit(1)
