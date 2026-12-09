@@ -124,6 +124,7 @@ static func auditar_cobertura(repositorio_criaturas: Object, repositorio_grupos:
 	var cobertas: Array = []
 	var resumo_ecossistemas: Dictionary = {}
 	var total_individuos_vivos := 0
+	var especies_com_grupo_no_escopo := 0
 	var territorios_pendentes := 0
 	for especie in especies:
 		var especie_id := str(especie.get("id", ""))
@@ -145,6 +146,8 @@ static func auditar_cobertura(repositorio_criaturas: Object, repositorio_grupos:
 		var resumo: Dictionary = resumo_ecossistemas[ecossistema]
 		resumo["especiesCatalogadas"] = int(resumo["especiesCatalogadas"]) + 1
 		var grupos_da_especie: Array = grupos_por_especie.get(especie_id, [])
+		if not grupos_da_especie.is_empty():
+			especies_com_grupo_no_escopo += 1
 		var grupos_persistidos_da_especie: Array = grupos_persistidos_por_especie.get(especie_id, [])
 		if grupos_persistidos_da_especie.is_empty():
 			sem_grupo.append(especie_id)
@@ -228,7 +231,7 @@ static func auditar_cobertura(repositorio_criaturas: Object, repositorio_grupos:
 		"especiesComPopulacaoConfigurada":especies.size() - sem_configuracao.size(),
 		"especiesComGrupoPersistido":especies.size() - sem_grupo.size(),
 		"especiesSemGrupoPersistido":sem_grupo.size(),
-		"especiesComGrupoNoEscopoAuditado":grupos_por_especie.size(),
+		"especiesComGrupoNoEscopoAuditado":especies_com_grupo_no_escopo,
 		"especiesComGrupoPopulado":cobertas.size(),
 		"territoriosNecessarios":territorios_pendentes,
 		"gruposPersistidos":grupos_persistidos.size(),
