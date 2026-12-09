@@ -86,6 +86,18 @@ func _executar() -> void:
 		_falhar("O ciclo descarregar/recarregar não preservou a identidade persistente.")
 		return
 
+	# Snapshot autoritativo sem o indivíduo distante: mesmo descarregado, ele
+	# precisa sair do cache para não ressurgir quando sua região for visitada.
+	fauna.call("receber_grupos_selvagens", [
+		{"id": "individuo_proximo_stream", "posicao3D": Vector3(2.0, 0.0, 2.0), "especieId": "lobo_teste"}
+	])
+	if fauna.get("dados_por_id").has("individuo_distante_stream"):
+		_falhar("Registro ausente do snapshot permaneceu no cache sem nó visual.")
+		return
+	if fauna.call("obter_entidade", "individuo_distante_stream") != null:
+		_falhar("Registro removido manteve projeção visual.")
+		return
+
 	print("TESTE DE STREAMING REGIONAL DA FAUNA: aprovado.")
 	quit(0)
 
