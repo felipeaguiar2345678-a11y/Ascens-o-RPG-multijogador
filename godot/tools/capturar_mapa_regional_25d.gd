@@ -1,6 +1,8 @@
 extends SceneTree
 
 const AMBIENTES = preload("res://scripts/sistema_ambientes_mundo.gd")
+const CIDADE_AURELIA = preload("res://scripts/cidade_aurelia_25d.gd")
+const COORDENADAS = preload("res://scripts/ponte_coordenadas_25d.gd")
 
 func _initialize() -> void:
 	call_deferred("_capturar")
@@ -103,7 +105,11 @@ func _capturar() -> void:
 		var contexto_vista: Dictionary = AMBIENTES.obter_contexto(vista["posicao"])
 		var ecossistema_esperado := str(vista["ecossistema"])
 		if ecossistema_esperado == "imperio":
-			var cidade := gerenciador.get_node_or_null("Regiao_0_-1/Capital_Aurelia") as Node3D
+			var centro_local := COORDENADAS.mundo_2d_para_local_3d(CIDADE_AURELIA.CENTRO_MUNDO_2D, gerenciador.get("origem_mundo_2d"), gerenciador.get("pixels_por_unidade"))
+			var tamanho_regiao := float(gerenciador.get("tamanho_regiao_3d"))
+			var chave_cidade := Vector2i(floori(centro_local.x / tamanho_regiao), floori(centro_local.z / tamanho_regiao))
+			var caminho_cidade := "Regiao_%d_%d/Capital_Aurelia" % [chave_cidade.x, chave_cidade.y]
+			var cidade := gerenciador.get_node_or_null(caminho_cidade) as Node3D
 			if not is_instance_valid(cidade):
 				push_error("A captura de Aurélia não encontrou a cidade 3D dentro do gerenciador regional.")
 				quit(1)
