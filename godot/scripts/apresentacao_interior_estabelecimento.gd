@@ -61,14 +61,14 @@ func configurar(id: String, jogador: CharacterBody2D) -> bool:
 	ambiente_dados.background_color = Color("#18231f")
 	ambiente_dados.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	ambiente_dados.ambient_light_color = Color("#d9c9a9")
-	ambiente_dados.ambient_light_energy = 0.72
+	ambiente_dados.ambient_light_energy = 0.50
 	ambiente.environment = ambiente_dados
 	viewport_interior.add_child(ambiente)
 
 	var luz := DirectionalLight3D.new()
 	luz.name = "LuzInterior"
 	luz.rotation_degrees = Vector3(-48.0, -24.0, 0.0)
-	luz.light_energy = 1.15
+	luz.light_energy = 0.85
 	luz.shadow_enabled = true
 	viewport_interior.add_child(luz)
 
