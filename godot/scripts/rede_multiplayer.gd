@@ -7908,6 +7908,7 @@ func _carregar_grupos_selvagens() -> void:
 			var criado := _repositorio_grupos.criar_grupo_para_criatura(str(criatura.get("id", "")), -1, limite_restante)
 			if not bool(criado.get("ok", false)):
 				continue
+				continue
 			var grupo: Dictionary = criado.get("grupo", {})
 			var individuos_criados: Array = grupo.get("individuos", [])
 			var vivos_criados := 0
@@ -7920,7 +7921,7 @@ func _carregar_grupos_selvagens() -> void:
 	# espécies apenas catalogadas das que já têm grupo e indivíduos vivos.
 	var auditoria_fauna := SISTEMA_ALOCACAO_TERRITORIOS_ECOLOGICOS.auditar_cobertura(_repositorio_criaturas, _repositorio_grupos, _grupos_mundo_cache.values())
 	if bool(auditoria_fauna.get("ok", false)) and not bool(auditoria_fauna.get("completo", false)):
-		push_warning("AUDITORIA FAUNA: catálogo=%d; grupos com indivíduos=%d; vivos=%d; sem configuração=%s; sem território=%s; território inválido=%s; sem grupo=%s; sem indivíduos vivos=%s." % [
+		push_warning("AUDITORIA FAUNA: catálogo=%d; grupos com indivíduos=%d; vivos=%d; sem configuração=%s; sem território=%s; território inválido=%s; sem grupo=%s; sem indivíduos vivos=%s; indivíduos fora do habitat=%s." % [
 			int(auditoria_fauna.get("especiesCatalogadas", 0)),
 			int(auditoria_fauna.get("especiesComGrupoPopulado", 0)),
 			int(auditoria_fauna.get("individuosVivos", 0)),
@@ -7928,7 +7929,8 @@ func _carregar_grupos_selvagens() -> void:
 			str(auditoria_fauna.get("semTerritorio", [])),
 			str(auditoria_fauna.get("territorioInvalido", [])),
 			str(auditoria_fauna.get("semGrupoPersistido", [])),
-			str(auditoria_fauna.get("semIndividuosVivos", []))
+			str(auditoria_fauna.get("semIndividuosVivos", [])),
+			str(auditoria_fauna.get("individuosForaHabitat", []))
 		])
 	elif bool(auditoria_fauna.get("ok", false)):
 		print("AUDITORIA FAUNA COMPLETA: %d espécies com grupo ativo, %d grupos ativos (%d persistidos) e %d indivíduos vivos." % [
