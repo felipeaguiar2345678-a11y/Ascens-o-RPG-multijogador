@@ -115,7 +115,7 @@ static func obter_perfil_visual_npc(id: String) -> Dictionary:
 			"anatomiaRacial": {"altura": 1.02, "porte": "esguio", "orelhas": "humanas"}
 		},
 		"aurelia_mercado_armas": {
-			"racaId": "humano", "sexo": "masculino", "aparenciaId": "cicatriz_cabelo_curto",
+			"racaId": "humano", "sexo": "masculino", "aparenciaId": "cicatriz",
 			"anatomiaRacial": {"altura": 1.08, "porte": "muito_forte", "orelhas": "humanas"}
 		},
 		"aurelia_mercado_armaduras": {
