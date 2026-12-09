@@ -21,6 +21,9 @@ func _executar() -> void:
 		_falhar("O palco não instanciou o modelo local da criatura.")
 		return
 	var distancia_colossal := palco.distancia_camera_atual
+	if distancia_colossal < 17.0:
+		_falhar("A criatura colossal não afastou suficientemente a câmera.")
+		return
 	palco.sincronizar_criaturas([{
 		"id":"teste_pequeno",
 		"vida":100,
