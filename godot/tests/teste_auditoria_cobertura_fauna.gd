@@ -49,6 +49,13 @@ func _executar() -> void:
 	if not bool(completa.get("ok", false)) or not bool(completa.get("completo", false)):
 		_falhar("A auditoria não reconheceu espécie com território, grupo e indivíduos vivos: " + str(completa))
 		return
+	var resumo_ecossistema: Dictionary = completa.get("resumoPorEcossistema", {}).get(str(contexto.get("ecossistemaId", "")), {})
+	if int(resumo_ecossistema.get("gruposPersistidos", -1)) != 1 or int(resumo_ecossistema.get("gruposAtivos", -1)) != 1:
+		_falhar("O resumo por ecossistema não separou grupos persistidos e ativos.")
+		return
+	if int(resumo_ecossistema.get("territoriosOcupados", -1)) != 1 or int(resumo_ecossistema.get("territoriosInvalidos", -1)) != 0:
+		_falhar("O resumo por ecossistema não contou os territórios ocupados válidos.")
+		return
 	# Um grupo sem território válido não pode contar como presença ecológica.
 	var territorio_original: Dictionary = grupos.grupos[0]["territorio"].duplicate(true)
 	grupos.grupos[0]["territorio"] = {}
@@ -79,6 +86,10 @@ func _executar() -> void:
 	var sem_populacao := Alocador.auditar_cobertura(criaturas, grupos)
 	if not sem_populacao.get("semConfiguracaoPopulacional", []).has("especie_sem_populacao_teste"):
 		_falhar("A auditoria aceitou espécie sem configuração populacional explícita.")
+		return
+	var resumo_sem_populacao: Dictionary = sem_populacao.get("resumoPorEcossistema", {}).get(str(contexto.get("ecossistemaId", "")), {})
+	if int(resumo_sem_populacao.get("semConfiguracaoPopulacional", -1)) != 1:
+		_falhar("O resumo por ecossistema não identificou a espécie sem população configurada.")
 		return
 	print("OK: auditoria distingue território, grupo persistido, indivíduos vivos e configuração populacional.")
 	quit(0)
