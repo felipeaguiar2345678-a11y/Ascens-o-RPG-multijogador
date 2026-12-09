@@ -111,6 +111,7 @@ static func auditar_cobertura(repositorio_criaturas: Object, repositorio_grupos:
 	var territorio_invalido: Array = []
 	var sem_grupo: Array = []
 	var sem_individuos_vivos: Array = []
+	var territorios_de_grupo_invalidos: Array = []
 	var individuos_fora_habitat: Array = []
 	var cobertas: Array = []
 	var total_individuos_vivos := 0
@@ -139,6 +140,16 @@ static func auditar_cobertura(repositorio_criaturas: Object, repositorio_grupos:
 		var vivos_da_especie := 0
 		for grupo in grupos_da_especie:
 			var especie_no_habitat_atual := _especie_para_habitat_do_grupo(especie, grupo)
+			var territorio_grupo: Variant = grupo.get("territorio", null)
+			var centro_grupo_dados: Dictionary = territorio_grupo.get("centro", {}) if territorio_grupo is Dictionary else {}
+			var centro_grupo := Vector2(float(centro_grupo_dados.get("x", -1.0)), float(centro_grupo_dados.get("y", -1.0)))
+			var raio_grupo := float(territorio_grupo.get("raio", 0.0)) if territorio_grupo is Dictionary else 0.0
+			if especie_no_habitat_atual.is_empty() or not validar_candidato(especie_no_habitat_atual, centro_grupo, raio_grupo):
+				territorios_de_grupo_invalidos.append({
+					"especieId":especie_id,
+					"grupoId":str(grupo.get("grupoId", "")),
+					"territorio":territorio_grupo
+				})
 			for individuo in grupo.get("individuos", []):
 				if not bool(individuo.get("vivo", true)):
 					continue
@@ -166,7 +177,7 @@ static func auditar_cobertura(repositorio_criaturas: Object, repositorio_grupos:
 			continue
 		total_individuos_vivos += vivos_da_especie
 		cobertas.append(especie_id)
-	var completo := sem_configuracao.is_empty() and sem_territorio.is_empty() and territorio_invalido.is_empty() and sem_grupo.is_empty() and sem_individuos_vivos.is_empty() and individuos_fora_habitat.is_empty()
+	var completo := sem_configuracao.is_empty() and sem_territorio.is_empty() and territorio_invalido.is_empty() and sem_grupo.is_empty() and sem_individuos_vivos.is_empty() and territorios_de_grupo_invalidos.is_empty() and individuos_fora_habitat.is_empty()
 	return {
 		"ok":true,
 		"completo":completo,
@@ -181,6 +192,7 @@ static func auditar_cobertura(repositorio_criaturas: Object, repositorio_grupos:
 		"territorioInvalido":territorio_invalido,
 		"semGrupoPersistido":sem_grupo,
 		"semIndividuosVivos":sem_individuos_vivos,
+		"territoriosDeGrupoInvalidos":territorios_de_grupo_invalidos,
 		"individuosForaHabitat":individuos_fora_habitat
 	}
 
