@@ -388,13 +388,14 @@ static func _criar_estabelecimento(id: String, cor_parede: Color, cor_telhado: C
 
 
 
-static func _adicionar_bloco(pai: Node3D, id: String, posicao: Vector3, dimensoes: Vector3, cor: Color) -> void:
+static func _adicionar_bloco(pai: Node3D, id: String, posicao: Vector3, dimensoes: Vector3, cor: Color, rotacao: Vector3 = Vector3.ZERO) -> void:
 	var bloco := MeshInstance3D.new()
 	bloco.name = id
 	var malha := BoxMesh.new()
 	malha.size = dimensoes
 	bloco.mesh = malha
 	bloco.position = posicao
+	bloco.rotation = rotacao
 	bloco.material_override = _material(cor)
 	pai.add_child(bloco)
 
