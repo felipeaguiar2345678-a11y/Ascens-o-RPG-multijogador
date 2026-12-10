@@ -66,37 +66,60 @@ jobs:
               for _i in range(8):
                   await process_frame
 
-              # Diagnóstico do SubViewport 2.5D: captura a textura interna
-              # separadamente para distinguir falha de renderização de
-              # sobreposição/ordem de CanvasLayers na tela final.
+              # O modo 2.5D não é opcional na cena de produção: a captura falha
+              # se a camada estiver apenas instanciada, escondida ou sem streaming.
               var apresentacao_25d := mundo.get_node_or_null("ApresentacaoMundo25D") as CanvasLayer
-              var container_25d := apresentacao_25d.get_node_or_null("ContainerVisual25D") as SubViewportContainer if apresentacao_25d != null else null
-              var viewport_25d := apresentacao_25d.get("viewport_mundo") as SubViewport if apresentacao_25d != null else null
-              var piloto_25d := apresentacao_25d.get("piloto") as Node3D if apresentacao_25d != null else null
-              print("DIAG_25D layer=%d visible=%s container=%s size=%s mouse_filter=%d viewport=%s update=%d camera=%s" % [
-                  apresentacao_25d.layer if apresentacao_25d != null else -999,
-                  str(apresentacao_25d.visible) if apresentacao_25d != null else "missing",
-                  str(is_instance_valid(container_25d)),
-                  str(container_25d.size) if container_25d != null else "missing",
-                  container_25d.mouse_filter if container_25d != null else -1,
-                  str(is_instance_valid(viewport_25d)),
-                  viewport_25d.render_target_update_mode if viewport_25d != null else -1,
-                  str(viewport_25d.get_camera_3d() != null) if viewport_25d != null else "missing"
+              if apresentacao_25d == null or not apresentacao_25d.visible or apresentacao_25d.layer <= 0:
+                  push_error("A cena principal não está apresentando o mundo em 2.5D.")
+                  quit(1)
+                  return
+              var container_25d := apresentacao_25d.get_node_or_null("ContainerVisual25D") as SubViewportContainer
+              if container_25d == null or container_25d.mouse_filter != Control.MOUSE_FILTER_IGNORE or container_25d.size.x < 640.0 or container_25d.size.y < 360.0:
+                  push_error("A composição 2.5D não ocupa a tela ou está interceptando os controles.")
+                  quit(1)
+                  return
+              var viewport_25d := apresentacao_25d.get("viewport_mundo") as SubViewport
+              var piloto_25d := apresentacao_25d.get("piloto") as Node3D
+              if viewport_25d == null or viewport_25d.render_target_update_mode != SubViewport.UPDATE_ALWAYS or viewport_25d.get_camera_3d() == null or piloto_25d == null:
+                  push_error("O SubViewport 2.5D não está renderizando uma câmera 3D válida.")
+                  quit(1)
+                  return
+              var gerenciador_25d := piloto_25d.get("_gerenciador_regioes_25d") as Node3D
+              if not is_instance_valid(gerenciador_25d) or int(gerenciador_25d.call("obter_quantidade_regioes_carregadas")) < 9:
+                  push_error("O terreno regional 2.5D não carregou a janela 3x3 da cena principal.")
+                  quit(1)
+                  return
+              var jogador_25d := mundo.get("jogador") as Node2D
+              if jogador_25d == null:
+                  push_error("A cena principal não possui o ator 2D autoritativo.")
+                  quit(1)
+                  return
+              var posicao_visual_25d: Vector2 = apresentacao_25d.call("obter_posicao_visual_jogador")
+              if posicao_visual_25d.distance_to(jogador_25d.global_position) > 0.001:
+                  push_error("O avatar 2.5D não acompanha a posição autoritativa.")
+                  quit(1)
+                  return
+              print("DIAG_25D layer=%d visible=true viewport=%s camera=true regions=%d actor_delta=%.4f" % [
+                  apresentacao_25d.layer,
+                  str(viewport_25d.size),
+                  int(gerenciador_25d.call("obter_quantidade_regioes_carregadas")),
+                  posicao_visual_25d.distance_to(jogador_25d.global_position)
               ])
-              if viewport_25d != null:
-                  await RenderingServer.frame_post_draw
-                  var imagem_25d := viewport_25d.get_texture().get_image()
-                  if imagem_25d.is_empty():
-                      push_error("O SubViewport 2.5D não produziu uma textura capturável.")
-                      quit(1)
-                      return
-                  var destino_25d := OS.get_environment("GITHUB_WORKSPACE").path_join("artifacts/ascensao-subviewport-25d.png")
-                  var erro_25d := imagem_25d.save_png(destino_25d)
-                  if erro_25d != OK:
-                      push_error("Falha ao salvar diagnóstico interno do SubViewport: %s" % erro_25d)
-                      quit(1)
-                      return
-                  print("DIAG_25D_TEXTURE=%s size=%s" % [destino_25d, str(imagem_25d.get_size())])
+              await RenderingServer.frame_post_draw
+              await process_frame
+              await RenderingServer.frame_post_draw
+              var imagem_25d := viewport_25d.get_texture().get_image()
+              if imagem_25d.is_empty() or imagem_25d.get_width() < 640 or imagem_25d.get_height() < 360:
+                  push_error("O SubViewport 2.5D não produziu uma textura válida.")
+                  quit(1)
+                  return
+              var destino_25d := OS.get_environment("GITHUB_WORKSPACE").path_join("artifacts/ascensao-subviewport-25d.png")
+              var erro_25d := imagem_25d.save_png(destino_25d)
+              if erro_25d != OK:
+                  push_error("Falha ao salvar a imagem 2.5D separada: %s" % erro_25d)
+                  quit(1)
+                  return
+              print("DIAG_25D_TEXTURE=%s size=%s" % [destino_25d, str(imagem_25d.get_size())])
 
               # A captura automatizada não conecta ao servidor. Os contextos são
               # injetados somente nesta instância para revisar luz diurna e noturna.
@@ -155,10 +178,10 @@ jobs:
 
               if mundo.has_method("_capturar_contexto_visual"):
                   mundo.call("_capturar_contexto_visual", contexto_noite)
-              # Aguarda o fade atmosférico completo (o jogo usa transição de ~7 s).
+              # Aguarda a transição atmosférica completa, não apenas três frames.
               print("ETAPA_CAPTURA=aguardando_cena_noturna")
-              for _i in range(3):
-                  await process_frame
+              await create_timer(7.2).timeout
+              await RenderingServer.frame_post_draw
               print("ETAPA_CAPTURA=salvando_cena_noturna")
               if not _salvar_captura("ascensao-mundo-noturno.png"):
                   quit(1)
