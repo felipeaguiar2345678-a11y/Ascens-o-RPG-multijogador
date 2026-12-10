@@ -84,6 +84,20 @@ func _executar() -> void:
 		return
 	var viewport_mundo_25d := apresentacao_25d.get("viewport_mundo") as SubViewport
 	var piloto_25d := apresentacao_25d.get("piloto") as Node3D
+	var escala_renderizacao_25d := clampf(float(apresentacao_25d.get("escala_renderizacao")), 1.0, 2.0)
+	var resolucao_logica_25d := get_root().get_visible_rect().size
+	var resolucao_esperada_25d := Vector2i(
+		ceili(resolucao_logica_25d.x * escala_renderizacao_25d),
+		ceili(resolucao_logica_25d.y * escala_renderizacao_25d)
+	)
+	if viewport_mundo_25d == null or viewport_mundo_25d.size.x < resolucao_esperada_25d.x or viewport_mundo_25d.size.y < resolucao_esperada_25d.y:
+		_falhar("O mundo 2.5D está sendo ampliado de uma textura abaixo da resolução configurada.")
+		mundo.free()
+		return
+	if container_visual_25d.scale.distance_to(Vector2.ONE / escala_renderizacao_25d) > 0.01:
+		_falhar("A composição 2.5D não está compensando a escala da renderização de alta resolução.")
+		mundo.free()
+		return
 	if viewport_mundo_25d == null or viewport_mundo_25d.render_target_update_mode != SubViewport.UPDATE_ALWAYS or viewport_mundo_25d.get_camera_3d() == null or piloto_25d == null:
 		_falhar("A camada 2.5D está visível, mas não possui câmera e renderização 3D ativas.")
 		mundo.free()
