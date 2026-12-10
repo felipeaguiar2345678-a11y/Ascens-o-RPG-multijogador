@@ -130,6 +130,24 @@ static func _esta_nas_montanhas(posicao: Vector2) -> bool:
 			return true
 	return false
 
+## Peso contínuo da água dentro das lagoas: a ecologia mantém sua borda
+## definida, mas a geometria ganha uma faixa suave para não criar degraus.
+static func peso_agua_pantano(posicao_mapa: Vector2) -> float:
+	if not is_finite(posicao_mapa.x) or not is_finite(posicao_mapa.y):
+		return 0.0
+	var terreno := Geometria.restaurar_posicao_legada(posicao_mapa)
+	if terreno.x < 1690.0 or terreno.y < 980.0 or terreno.y > 1390.0:
+		return 0.0
+	var maior_peso := 0.0
+	for i in range(13):
+		var lagoa := Vector2(1870.0 + float((i * 37) % 200), 1040.0 + float((i * 47) % 320))
+		var relativo := terreno - lagoa
+		var distancia_normalizada := sqrt(pow(relativo.x / 40.6, 2.0) + pow(relativo.y / 25.3, 2.0))
+		var peso := 1.0 - smoothstep(0.82, 1.0, distancia_normalizada)
+		maior_peso = maxf(maior_peso, peso)
+	return maior_peso
+
+
 static func _esta_em_lagoa_pantano(posicao: Vector2) -> bool:
 	for i in range(13):
 		var lagoa := Vector2(1870.0 + float((i * 37) % 200), 1040.0 + float((i * 47) % 320))
