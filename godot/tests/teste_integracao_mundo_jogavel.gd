@@ -70,6 +70,45 @@ func _executar() -> void:
 	await process_frame
 	await process_frame
 
+	# A entrada no mundo externo precisa mostrar o 2.5D regional como imagem
+	# principal, não apenas instanciar o componente ou validar o piloto isolado.
+	var apresentacao_25d := mundo.get_node_or_null("ApresentacaoMundo25D") as CanvasLayer
+	if apresentacao_25d == null or not apresentacao_25d.visible or apresentacao_25d.layer <= 0:
+		_falhar("O mundo externo não iniciou com a apresentação 2.5D visível acima do canvas antigo.")
+		mundo.free()
+		return
+	var container_visual_25d := apresentacao_25d.get_node_or_null("ContainerVisual25D") as SubViewportContainer
+	if container_visual_25d == null or container_visual_25d.mouse_filter != Control.MOUSE_FILTER_IGNORE or container_visual_25d.size.x < 640.0 or container_visual_25d.size.y < 360.0:
+		_falhar("A composição 2.5D não ocupa a tela ou está interceptando os controles.")
+		mundo.free()
+		return
+	var viewport_mundo_25d := apresentacao_25d.get("viewport_mundo") as SubViewport
+	var piloto_25d := apresentacao_25d.get("piloto") as Node3D
+	if viewport_mundo_25d == null or viewport_mundo_25d.render_target_update_mode != SubViewport.UPDATE_ALWAYS or viewport_mundo_25d.get_camera_3d() == null or piloto_25d == null:
+		_falhar("A camada 2.5D está visível, mas não possui câmera e renderização 3D ativas.")
+		mundo.free()
+		return
+	var gerenciador_25d := piloto_25d.get("_gerenciador_regioes_25d") as Node3D
+	if not is_instance_valid(gerenciador_25d):
+		_falhar("O terreno regional 2.5D não assumiu a paisagem da cena principal.")
+		mundo.free()
+		return
+	var quantidade_regioes_25d := int(gerenciador_25d.call("obter_quantidade_regioes_carregadas"))
+	if quantidade_regioes_25d < 9:
+		_falhar("O streaming regional 2.5D não carregou a janela 3x3 ao redor do jogador.")
+		mundo.free()
+		return
+	var jogador_25d := mundo.get_node_or_null("Jogador") as CharacterBody2D
+	if jogador_25d == null:
+		_falhar("O ator 2D autoritativo não está disponível para a ponte visual 2.5D.")
+		mundo.free()
+		return
+	var posicao_visual_25d: Vector2 = apresentacao_25d.call("obter_posicao_visual_jogador")
+	if posicao_visual_25d.distance_to(jogador_25d.global_position) > 0.001:
+		_falhar("O avatar 2.5D não está na mesma coordenada do jogador autoritativo.")
+		mundo.free()
+		return
+
 	if not mundo.is_inside_tree() or not mundo.is_visible_in_tree():
 		_falhar("O mundo principal não ficou visível dentro da árvore de cenas.")
 		mundo.free()
