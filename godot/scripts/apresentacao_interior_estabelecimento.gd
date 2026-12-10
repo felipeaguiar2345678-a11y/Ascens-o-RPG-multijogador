@@ -342,7 +342,7 @@ func desmontar() -> void:
 		if is_instance_valid(camera_2d):
 			camera_2d.enabled = true
 	if is_instance_valid(camada_controles):
-		camada_controles.layer = 1
+		camada_controles.layer = camada_controles_layer_original
 
 
 func _atualizar_posicao_local(posicao: Vector2) -> void:
