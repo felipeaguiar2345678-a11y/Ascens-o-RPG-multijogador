@@ -143,7 +143,7 @@ static func peso_agua_pantano(posicao_mapa: Vector2) -> float:
 		var lagoa := Vector2(1870.0 + float((i * 37) % 200), 1040.0 + float((i * 47) % 320))
 		var relativo := terreno - lagoa
 		var distancia_normalizada := sqrt(pow(relativo.x / 40.6, 2.0) + pow(relativo.y / 25.3, 2.0))
-		var peso := 1.0 - smoothstep(0.82, 1.0, distancia_normalizada)
+		var peso := 1.0 - smoothstep(0.82, 1.18, distancia_normalizada)
 		maior_peso = maxf(maior_peso, peso)
 	return maior_peso
 
