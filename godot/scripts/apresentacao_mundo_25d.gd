@@ -4,7 +4,9 @@ extends CanvasLayer
 
 const CAMINHO_PILOTO_25D := "res://scenes/prototipo_clareira_25d.tscn"
 
-@export var resolucao_viewport := Vector2i(1280, 720)
+# Renderiza acima da resolução lógica para evitar ampliar terreno e vegetação
+# de 640x360 na tela final. O fator é configurável para aparelhos mais modestos.
+@export_range(1.0, 2.0, 0.25) var escala_renderizacao := 2.0
 @export var iniciar_oculta := true
 
 var viewport_mundo: SubViewport
@@ -27,7 +29,6 @@ func _ready() -> void:
 	# com retângulo zero ao herdar somente âncoras sem pai Control.
 	container.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	container.position = Vector2.ZERO
-	container.size = get_viewport().get_visible_rect().size
 	container.stretch = true
 	# A imagem é apenas apresentação; toques devem continuar chegando ao
 	# joystick, HUD, interações e controles da simulação 2D autoritativa.
@@ -40,10 +41,10 @@ func _ready() -> void:
 
 	viewport_mundo = SubViewport.new()
 	viewport_mundo.name = "ViewportMundo25D"
-	viewport_mundo.size = Vector2i(maxi(640, resolucao_viewport.x), maxi(360, resolucao_viewport.y))
 	viewport_mundo.transparent_bg = false
 	viewport_mundo.render_target_update_mode = SubViewport.UPDATE_ALWAYS if visible else SubViewport.UPDATE_DISABLED
 	container.add_child(viewport_mundo)
+	_ao_redimensionar_viewport_principal()
 
 	if visible and not _criar_piloto():
 		visible = false
@@ -53,8 +54,21 @@ func _ready() -> void:
 func _ao_redimensionar_viewport_principal() -> void:
 	if not is_instance_valid(_container_visual_25d):
 		return
+	var tamanho_logico := get_viewport().get_visible_rect().size
+	if tamanho_logico.x <= 0.0 or tamanho_logico.y <= 0.0:
+		return
+	var fator := clampf(escala_renderizacao, 1.0, 2.0)
+	var tamanho_render := Vector2i(
+		maxi(1, ceili(tamanho_logico.x * fator)),
+		maxi(1, ceili(tamanho_logico.y * fator))
+	)
 	_container_visual_25d.position = Vector2.ZERO
-	_container_visual_25d.size = get_viewport().get_visible_rect().size
+	_container_visual_25d.size = Vector2(tamanho_render)
+	# A textura é renderizada em alta resolução e reduzida somente na composição,
+	# mantendo a mesma área lógica e a mesma posição dos controles de toque.
+	_container_visual_25d.scale = Vector2.ONE / fator
+	if is_instance_valid(viewport_mundo):
+		viewport_mundo.size = tamanho_render
 
 
 func _process(_delta: float) -> void:
