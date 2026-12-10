@@ -157,3 +157,8 @@ O primeiro marco de produto é um recorte vertical integrado para dois jogadores
 - [ ] Capturas/evidências de gameplay real e lista de problemas são registradas.
 
 **Regra:** só iniciar o teste de aceitação entre amigos quando os itens críticos estiverem demonstrados. Documentação e testes headless não substituem gameplay real.
+
+
+## Pesquisa de mapas e biblioteca de assets
+
+Antes de fechar a planta da cidade ou o desenho da floresta, seguir o inventário e método documentados em `PESQUISA_REFERENCIAS_MAPAS_E_ASSETS.md`. Toram Online é referência de estudo de conexões, subáreas, portais, distribuição de NPCs/criaturas e ritmo de exploração; o mapa final de Ascensão será original. A biblioteca Fantasy Forge (Original, LOD1, LOD2 e fontes Blender) deve ser preservada e auditada antes da seleção de modelos.
