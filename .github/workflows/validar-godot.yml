@@ -38,6 +38,7 @@ jobs:
         run: |
           python3 -m py_compile godot/tools/blender/exportar_glb_ascensao.py
           python3 -m py_compile godot/tools/auditar_fantasy_forge.py
+          python3 -m py_compile godot/tools/gerar_galeria_fantasy_forge.py
           python3 -m unittest discover -s godot/tests -p 'test_*.py' -v
 
       - name: Instalar Godot 4.7.2
