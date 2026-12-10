@@ -550,7 +550,7 @@ func _criar_superficie_agua_regiao(regiao: Node3D, chave: Vector2i) -> void:
 					poligono.append(_ponto_fronteira_agua(
 						chave, pontos[canto], pontos[proximo], atual_tem_agua
 					))
-					var indice_canto_molhado := indices[canto] if atual_tem_agua else indices[proximo]
+					var indice_canto_molhado: int = int(indices[canto]) if atual_tem_agua else int(indices[proximo])
 					cores_poligono.append(_cor_superficie_agua(contextos_vertices[indice_canto_molhado]))
 			if poligono.size() < 3:
 				continue
