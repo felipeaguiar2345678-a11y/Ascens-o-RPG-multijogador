@@ -34,10 +34,10 @@ func _executar() -> void:
 		_falhar("O contorno da lagoa não é determinístico.")
 		return
 
-	if AMBIENTES.peso_agua_pantano(centro_teste) < 0.99:
+	if AMBIENTES.peso_agua_pantano(centro_teste + Vector2(0.0, 400.0)) < 0.99:
 		_falhar("O centro da lagoa não recebeu peso físico de água.")
 		return
-	if AMBIENTES.peso_agua_pantano(Vector2(2200.0, 1040.0)) > 0.001:
+	if AMBIENTES.peso_agua_pantano(Vector2(2200.0, 1440.0)) > 0.001:
 		_falhar("A influência física da lagoa vazou para fora da região.")
 		return
 
