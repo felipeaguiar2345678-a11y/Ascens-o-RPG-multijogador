@@ -50,7 +50,7 @@ func _capturar() -> void:
 		return
 	var centro_local := COORDENADAS.mundo_2d_para_local_3d(POSICAO_CIDADE, gerenciador.get("origem_mundo_2d"), float(gerenciador.get("pixels_por_unidade")))
 	var tamanho_regiao := float(gerenciador.get("tamanho_regiao_3d"))
-	var chave_cidade := Vector2i(floori(centro_local.x / tamanho_regiao), floori(centro_local.z / tamanho_regiao))
+	var chave_cidade: Vector2i = gerenciador.call("_chave_regiao_local", Vector2(centro_local.x, centro_local.z))
 	var caminho_cidade := "Regiao_%d_%d/Capital_Aurelia" % [chave_cidade.x, chave_cidade.y]
 	var cidade := gerenciador.get_node_or_null(caminho_cidade) as Node3D
 	var estabelecimentos := cidade.get_node_or_null("Estabelecimentos") if cidade != null else null
@@ -63,6 +63,35 @@ func _capturar() -> void:
 	var fonte := cidade.get_node_or_null("Fonte_Praca_Central")
 	if portao == null or praca == null or fonte == null:
 		push_error("Portão, praça ou fonte não estão presentes na cidade renderizada.")
+		quit(1)
+		return
+	var muralhas := cidade.get_node_or_null("Muralhas")
+	var torres := cidade.get_node_or_null("Torres")
+	var portoes_secundarios := cidade.get_node_or_null("Portoes_Secundarios")
+	var ruas := cidade.get_node_or_null("Ruas")
+	var casas := cidade.get_node_or_null("Casas_Residenciais")
+	if muralhas == null or muralhas.get_child_count() < 48:
+		push_error("A muralha externa de Aurélia não circunda os bairros.")
+		quit(1)
+		return
+	if torres == null or torres.get_child_count() < 16:
+		push_error("As oito torres de muralha não foram construídas.")
+		quit(1)
+		return
+	if portoes_secundarios == null or portoes_secundarios.get_child_count() != 3:
+		push_error("Aurélia precisa ter quatro portões cardeais.")
+		quit(1)
+		return
+	if ruas == null or ruas.get_child_count() != 4:
+		push_error("As quatro avenidas cardeais da cidade não foram construídas.")
+		quit(1)
+		return
+	if casas == null or casas.get_child_count() != 8:
+		push_error("Os oito edifícios residenciais do bairro não foram construídos.")
+		quit(1)
+		return
+	if cidade.get_node_or_null("Castelo_Central") == null or cidade.get_node_or_null("Barracas_Mercado") == null:
+		push_error("O castelo central ou o mercado da praça está ausente.")
 		quit(1)
 		return
 
@@ -105,7 +134,7 @@ func _capturar() -> void:
 		quit(1)
 		return
 
-	print("OK: Aurélia capturada em câmera de cidade (25) e detalhe (14), com oito estabelecimentos, portão, praça e fonte. Ator=%s." % posicao_ator)
+	print("OK: Aurélia capturada em câmera de cidade (25) e detalhe (14), com oito estabelecimentos, oito casas, quatro portões, muralhas, avenidas, castelo, mercado, praça e fonte. Ator=%s." % posicao_ator)
 	quit(0)
 
 func _salvar(nome: String) -> bool:
