@@ -9,6 +9,8 @@ func _initialize() -> void:
 		return
 	if not _validar_raca("anao", false, false, true):
 		return
+	if not _validar_raca("orc", false, false, true):
+		return
 	if not _validar_raca("fera", true, false, true):
 		return
 	if not _validar_raca("draconiano", true, true, true):
@@ -67,6 +69,12 @@ func _validar_raca(raca: String, espera_cauda: bool, espera_asas: bool, espera_o
 		return false
 	if raca in ["orc", "draconiano", "silvestre", "umbral"] and avatar.get_node_or_null("ChifresRaciais") == null:
 		_falhar("%s: os traços de cabeça definidos pela anatomia não foram renderizados." % raca)
+		return false
+	if raca == "fera" and avatar.get_node_or_null("GarrasRaciais") == null:
+		_falhar("A raça Fera não recebeu garras visíveis no avatar.")
+		return false
+	if raca == "umbral" and avatar.get_node_or_null("MarcasArcanas") == null:
+		_falhar("A raça Umbral não recebeu as runas sombrias do perfil.")
 		return false
 	avatar.free()
 	return true
