@@ -442,15 +442,30 @@ func _criar_superficie_agua_regiao(regiao: Node3D, chave: Vector2i) -> void:
 		if encontrou_agua:
 			break
 
-	# Rios têm apenas 11,5 px de largura. A triagem pode não acertá-los,
-	# então regiões cujo retângulo cruza os corredores conhecidos recebem
-	# a amostragem fina mesmo quando nenhum ponto da triagem caiu no rio.
+	# Rios estreitos podem escapar da triagem; os corredores conhecidos sempre
+	# recebem a malha fina mesmo quando nenhum ponto da triagem caiu no rio.
 	if not encontrou_agua and not _regiao_cruza_corredor_agua(chave):
 		return
 
 	const AMOSTRAS_POR_EIXO := 96
 	const ALTURA_AGUA := 0.42
 	var passo := tamanho_regiao_3d / float(AMOSTRAS_POR_EIXO)
+	var largura_grade := AMOSTRAS_POR_EIXO + 1
+	var agua_nos_vertices := PackedByteArray()
+	var contextos_vertices: Array[Dictionary] = []
+	agua_nos_vertices.resize(largura_grade * largura_grade)
+	contextos_vertices.resize(largura_grade * largura_grade)
+
+	# Amostrar os vértices, em vez de decidir a célula inteira pelo centro,
+	# permite recortar a margem sem aumentar a resolução espacial da malha.
+	for z in range(largura_grade):
+		for x in range(largura_grade):
+			var ponto_mundo := _posicao_mundo(chave, float(x) * passo, float(z) * passo)
+			var contexto: Dictionary = AMBIENTES.obter_contexto(ponto_mundo)
+			var indice := z * largura_grade + x
+			contextos_vertices[indice] = contexto
+			agua_nos_vertices[indice] = 1 if contexto_permite_superficie_agua(contexto) else 0
+
 	var agua := SurfaceTool.new()
 	agua.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var celulas_agua := 0
@@ -460,28 +475,53 @@ func _criar_superficie_agua_regiao(regiao: Node3D, chave: Vector2i) -> void:
 			var x1 := x0 + passo
 			var z0 := float(z) * passo
 			var z1 := z0 + passo
-			var centro_mundo := _posicao_mundo(chave, (x0 + x1) * 0.5, (z0 + z1) * 0.5)
-			var contexto := AMBIENTES.obter_contexto(centro_mundo)
-			if not contexto_permite_superficie_agua(contexto):
+			var indices := [
+				z * largura_grade + x,
+				z * largura_grade + x + 1,
+				(z + 1) * largura_grade + x + 1,
+				(z + 1) * largura_grade + x
+			]
+			var pontos := [
+				Vector3(x0, ALTURA_AGUA, z0),
+				Vector3(x1, ALTURA_AGUA, z0),
+				Vector3(x1, ALTURA_AGUA, z1),
+				Vector3(x0, ALTURA_AGUA, z1)
+			]
+			var flags := [
+				agua_nos_vertices[indices[0]] == 1,
+				agua_nos_vertices[indices[1]] == 1,
+				agua_nos_vertices[indices[2]] == 1,
+				agua_nos_vertices[indices[3]] == 1
+			]
+			if not flags[0] and not flags[1] and not flags[2] and not flags[3]:
 				continue
-			var habitat := str(contexto.get("habitat", ""))
-			var cor := Color("#397f9b")
-			match habitat:
-				"mar_aberto":
-					cor = Color("#245d83")
-				"agua_doce":
-					cor = Color("#438fa0")
-				"rio":
-					cor = Color("#4c9aaa")
-				"agua_pantanosa":
-					cor = Color("#526f59")
-			var p00 := Vector3(x0, ALTURA_AGUA, z0)
-			var p10 := Vector3(x1, ALTURA_AGUA, z0)
-			var p01 := Vector3(x0, ALTURA_AGUA, z1)
-			var p11 := Vector3(x1, ALTURA_AGUA, z1)
-			_adicionar_triangulo(agua, p00, p01, p10, cor)
-			_adicionar_triangulo(agua, p10, p01, p11, cor)
+
+			var contexto_cor: Dictionary = {}
+			for indice_canto in range(4):
+				if flags[indice_canto]:
+					contexto_cor = contextos_vertices[indices[indice_canto]]
+					break
+			var cor := _cor_superficie_agua(contexto_cor)
+			var poligono: Array[Vector3] = []
+			for canto in range(4):
+				var proximo := (canto + 1) % 4
+				var atual_tem_agua: bool = flags[canto]
+				var proximo_tem_agua: bool = flags[proximo]
+				if atual_tem_agua:
+					poligono.append(pontos[canto])
+				if atual_tem_agua != proximo_tem_agua:
+					poligono.append(_ponto_fronteira_agua(
+						chave, pontos[canto], pontos[proximo], atual_tem_agua
+					))
+			if poligono.size() < 3:
+				continue
+			for indice_triangulo in range(1, poligono.size() - 1):
+				_adicionar_triangulo(
+					agua, poligono[0], poligono[indice_triangulo],
+					poligono[indice_triangulo + 1], cor
+				)
 			celulas_agua += 1
+
 	if celulas_agua == 0:
 		return
 	agua.generate_normals()
@@ -499,6 +539,43 @@ func _criar_superficie_agua_regiao(regiao: Node3D, chave: Vector2i) -> void:
 	malha_agua.mesh = agua.commit()
 	malha_agua.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	regiao.add_child(malha_agua)
+
+
+func _cor_superficie_agua(contexto: Dictionary) -> Color:
+	match str(contexto.get("habitat", "")):
+		"mar_aberto":
+			return Color("#245d83")
+		"agua_doce":
+			return Color("#438fa0")
+		"rio":
+			return Color("#4c9aaa")
+		"agua_pantanosa":
+			return Color("#526f59")
+		_:
+			return Color("#397f9b")
+
+
+func _ponto_fronteira_agua(
+	chave: Vector2i,
+	inicio: Vector3,
+	fim: Vector3,
+	inicio_tem_agua: bool
+) -> Vector3:
+	# Refinamento binário somente nas arestas que cruzam a margem. Quatro
+	# consultas localizadas dão precisão subpixel sem quadruplicar a grade.
+	var baixo := inicio
+	var alto := fim
+	for iteracao in range(4):
+		var meio := (baixo + alto) * 0.5
+		var contexto := AMBIENTES.obter_contexto(
+			_posicao_mundo(chave, meio.x, meio.z)
+		)
+		var meio_tem_agua := contexto_permite_superficie_agua(contexto)
+		if meio_tem_agua == inicio_tem_agua:
+			baixo = meio
+		else:
+			alto = meio
+	return (baixo + alto) * 0.5
 
 
 func _regiao_cruza_corredor_agua(chave: Vector2i) -> bool:
