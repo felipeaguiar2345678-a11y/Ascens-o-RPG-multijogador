@@ -6,6 +6,7 @@ const CENA_MUNDO := "res://scenes/mundo_principal.tscn"
 const SistemaLojaAurelia = preload("res://scripts/sistema_loja_aurelia.gd")
 const SistemaGuardaAurelia = preload("res://scripts/sistema_guarda_aurelia.gd")
 const SistemaColetaRecursos = preload("res://scripts/sistema_coleta_recursos.gd")
+const Coordenadas25D = preload("res://scripts/ponte_coordenadas_25d.gd")
 
 func _initialize() -> void:
 	call_deferred("_executar")
@@ -105,6 +106,25 @@ func _executar() -> void:
 	var gerenciador_25d := piloto_25d.get("_gerenciador_regioes_25d") as Node3D
 	if not is_instance_valid(gerenciador_25d):
 		_falhar("O terreno regional 2.5D não assumiu a paisagem da cena principal.")
+		mundo.free()
+		return
+	var deslocamento_grade_25d: Vector2 = gerenciador_25d.get("deslocamento_grade_regional_3d")
+	if deslocamento_grade_25d.distance_to(Vector2(12.0, 0.0)) > 0.001:
+		_falhar("A grade 3x3 não está alinhada para centralizar o spawn na largura da câmera.")
+		mundo.free()
+		return
+	var local_jogador_25d: Vector3 = Coordenadas25D.mundo_2d_para_local_3d(
+		jogador_25d.global_position,
+		gerenciador_25d.get("origem_mundo_2d"),
+		float(gerenciador_25d.get("pixels_por_unidade"))
+	)
+	var chave_jogador_25d: Vector2i = gerenciador_25d.call(
+		"_chave_regiao_local", Vector2(local_jogador_25d.x, local_jogador_25d.z)
+	)
+	var origem_regiao_jogador_25d: Vector2 = gerenciador_25d.call("_origem_local_regiao", chave_jogador_25d)
+	var centro_regiao_jogador_25d := Vector2(local_jogador_25d.x, local_jogador_25d.z) - origem_regiao_jogador_25d
+	if centro_regiao_jogador_25d.distance_to(Vector2(12.0, 12.0)) > 0.05:
+		_falhar("O jogador não está centralizado na região 2.5D; a câmera pode enxergar fora da janela carregada.")
 		mundo.free()
 		return
 	var quantidade_regioes_25d := int(gerenciador_25d.call("obter_quantidade_regioes_carregadas"))
