@@ -42,6 +42,50 @@ func _executar() -> void:
 		if nome.text.is_empty():
 			_falhar("NPC sem nome visível no interior: " + id)
 			return
+
+		# Snapshots de rede não podem recriar o avatar nem zerar sua animação.
+		var perfil_remoto := {"racaId": "anao", "sexo": "feminino", "aparenciaId": "trancas_ruivo", "nome": "Viajante"}
+		apresentacao.call("atualizar_snapshot", [{
+			"peer_id": 4242,
+			"perfil_visual": perfil_remoto,
+			"posicao_local": Vector2(72.0, 96.0)
+		}])
+		var remoto := apresentacao.get("avatares_remotos").get(4242) as Node2D
+		if not is_instance_valid(remoto):
+			_falhar("O snapshot não criou a representação do jogador remoto: " + id)
+			return
+		remoto.set("_tempo_animacao", 4.25)
+		apresentacao.call("atualizar_snapshot", [{
+			"peer_id": 4242,
+			"perfil_visual": perfil_remoto.duplicate(true),
+			"posicao_local": Vector2(72.0, 96.0)
+		}])
+		if apresentacao.get("avatares_remotos").get(4242) != remoto or absf(float(remoto.get("_tempo_animacao")) - 4.25) > 0.001:
+			_falhar("Snapshot repetido recriou ou reiniciou a animação do jogador remoto: " + id)
+			return
+		apresentacao.call("atualizar_snapshot", [{
+			"peer_id": 4242,
+			"perfil_visual": perfil_remoto,
+			"posicao_local": Vector2(108.0, 96.0)
+		}])
+		if float(remoto.get("_intensidade_movimento")) <= 0.0:
+			_falhar("O deslocamento remoto não ativou a animação locomotora: " + id)
+			return
+		var perfil_atualizado := perfil_remoto.duplicate(true)
+		perfil_atualizado["racaId"] = "elfo"
+		apresentacao.call("atualizar_snapshot", [{
+			"peer_id": 4242,
+			"perfil_visual": perfil_atualizado,
+			"posicao_local": Vector2(108.0, 96.0)
+		}])
+		if apresentacao.get("avatares_remotos").get(4242) != remoto or str(remoto.get("raca_id")) != "elfo":
+			_falhar("A atualização de aparência substituiu o ator ou ignorou o novo perfil: " + id)
+			return
+		apresentacao.call("atualizar_snapshot", [])
+		if apresentacao.get("avatares_remotos").has(4242) or apresentacao.get("posicoes_remotas_interior").has(4242):
+			_falhar("A saída do jogador remoto deixou estado visual órfão: " + id)
+			return
+
 		apresentacao.call("desmontar")
 		if avatar_original.get_parent() != jogador or not avatar_original.visible:
 			_falhar("O avatar original não foi restaurado após sair de " + id)
