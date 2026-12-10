@@ -29,9 +29,10 @@ func _executar() -> void:
 				return
 
 	# A altura igual na emenda nao basta: comparamos a inclinacao
-	# estimada imediatamente antes e depois de cada fronteira. Isso detecta
-	# quebras de normal que aparecem como faixas de iluminacao entre malhas.
-	var passo_normal := 0.02
+	# estimada na escala real dos vertices da malha. Amostrar em 0.02 unidades
+	# media apenas o ruido subpixel, muito abaixo do espacamento entre vertices,
+	# e pode confundir variacao local com uma quebra de normal entre regioes.
+	var passo_normal := gerenciador.tamanho_regiao_3d / float(gerenciador.subdivisoes)
 	var tolerancia_inclinacao := 0.08
 	for indice in range(-3, 4):
 		var x_fronteira: float = float(indice) * float(gerenciador.tamanho_regiao_3d)
@@ -44,9 +45,9 @@ func _executar() -> void:
 			var altura_x_antes: float = gerenciador.obter_altura_local_3d(Vector2(x_fronteira - passo_normal * 2.0, 12.0))
 			var altura_x_centro: float = gerenciador.obter_altura_local_3d(Vector2(x_fronteira, 12.0))
 			var altura_x_depois: float = gerenciador.obter_altura_local_3d(Vector2(x_fronteira + passo_normal * 2.0, 12.0))
-			var contexto_x_antes: Dictionary = AMBIENTES.obter_contexto(Vector2(1190.0 + (x_fronteira - passo_normal * 2.0) * 10.0, 1520.0))
-			var contexto_x_centro: Dictionary = AMBIENTES.obter_contexto(Vector2(1190.0 + x_fronteira * 10.0, 1520.0))
-			var contexto_x_depois: Dictionary = AMBIENTES.obter_contexto(Vector2(1190.0 + (x_fronteira + passo_normal * 2.0) * 10.0, 1520.0))
+			var contexto_x_antes: Dictionary = AMBIENTES.obter_contexto(gerenciador.origem_mundo_2d + Vector2(x_fronteira - passo_normal * 2.0, 12.0) * gerenciador.pixels_por_unidade)
+			var contexto_x_centro: Dictionary = AMBIENTES.obter_contexto(gerenciador.origem_mundo_2d + Vector2(x_fronteira, 12.0) * gerenciador.pixels_por_unidade)
+			var contexto_x_depois: Dictionary = AMBIENTES.obter_contexto(gerenciador.origem_mundo_2d + Vector2(x_fronteira + passo_normal * 2.0, 12.0) * gerenciador.pixels_por_unidade)
 			print("DIAGNOSTICO COSTURA X indice=%d esquerda=%.6f direita=%.6f delta=%.6f x=%.2f z=12.00 alturas=[%.6f,%.6f,%.6f] contextos=[%s,%s,%s]" % [indice, inclinacao_x_esquerda, inclinacao_x_direita, absf(inclinacao_x_esquerda - inclinacao_x_direita), x_fronteira, altura_x_antes, altura_x_centro, altura_x_depois, str(contexto_x_antes.get("ecossistemaId", "vazio")), str(contexto_x_centro.get("ecossistemaId", "vazio")), str(contexto_x_depois.get("ecossistemaId", "vazio"))])
 			_falhar("A inclinacao X divergiu na costura regional (%d)." % indice, gerenciador)
 			return
