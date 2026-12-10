@@ -29,18 +29,18 @@ func _executar() -> void:
 				return
 
 	# A altura igual na emenda nao basta: comparamos a inclinacao
-	# estimada na escala real dos vertices da malha. Amostrar em 0.02 unidades
-	# media apenas o ruido subpixel, muito abaixo do espacamento entre vertices,
-	# e pode confundir variacao local com uma quebra de normal entre regioes.
+	# estimada nos dois segmentos de malha que compartilham a fronteira.
+	# Cada derivada usa os vertices da propria regiao e o vertice compartilhado,
+	# reproduzindo a comparacao de normais entre as duas malhas.
 	var passo_normal := gerenciador.tamanho_regiao_3d / float(gerenciador.subdivisoes)
 	var tolerancia_inclinacao := 0.08
 	for indice in range(-3, 4):
 		var x_fronteira: float = float(indice) * float(gerenciador.tamanho_regiao_3d)
 		var z_fronteira: float = float(indice) * float(gerenciador.tamanho_regiao_3d)
-		var inclinacao_x_esquerda := _inclinacao_x(gerenciador, x_fronteira - passo_normal, 12.0, passo_normal)
-		var inclinacao_x_direita := _inclinacao_x(gerenciador, x_fronteira + passo_normal, 12.0, passo_normal)
-		var inclinacao_z_superior := _inclinacao_z(gerenciador, 12.0, z_fronteira - passo_normal, passo_normal)
-		var inclinacao_z_inferior := _inclinacao_z(gerenciador, 12.0, z_fronteira + passo_normal, passo_normal)
+		var inclinacao_x_esquerda := _inclinacao_x(gerenciador, x_fronteira - passo_normal * 0.5, 12.0, passo_normal * 0.5)
+		var inclinacao_x_direita := _inclinacao_x(gerenciador, x_fronteira + passo_normal * 0.5, 12.0, passo_normal * 0.5)
+		var inclinacao_z_superior := _inclinacao_z(gerenciador, 12.0, z_fronteira - passo_normal * 0.5, passo_normal * 0.5)
+		var inclinacao_z_inferior := _inclinacao_z(gerenciador, 12.0, z_fronteira + passo_normal * 0.5, passo_normal * 0.5)
 		if absf(inclinacao_x_esquerda - inclinacao_x_direita) > tolerancia_inclinacao:
 			var altura_x_antes: float = gerenciador.obter_altura_local_3d(Vector2(x_fronteira - passo_normal * 2.0, 12.0))
 			var altura_x_centro: float = gerenciador.obter_altura_local_3d(Vector2(x_fronteira, 12.0))
