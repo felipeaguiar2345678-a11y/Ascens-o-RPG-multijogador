@@ -228,7 +228,8 @@ func _ready() -> void:
 	interface_interacao_jogador = INTERFACE_INTERACAO_JOGADOR.new()
 	add_child(interface_interacao_jogador)
 	jogador = PLAYER_SCENE.instantiate() as CharacterBody2D
-	jogador.position = Vector2(1190, 1400)
+	# Posição canônica da Clareira Inicial; mantém o ator alinhado à grade 2.5D.
+	jogador.position = Vector2(1190, 1520)
 	var snapshot: Dictionary = RedeMultiplayer.perfil_personagem_atual
 	if not snapshot.is_empty():
 		var perfil = PerfilPersonagem.new()
