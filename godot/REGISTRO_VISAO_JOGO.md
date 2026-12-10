@@ -1,3 +1,5 @@
+> **Aviso de vigência (10/12/2026):** este registro preserva decisões e mecanismos históricos. As passagens antigas que descrevem exploração solo separada, aventura espacial sem deslocamento livre ou apresentação 2D/2.5D estão superadas. A especificação vigente é o MMORPG 3D contínuo e compartilhado descrito em `ARQUITETURA_RECONSTRUCAO_3D.md`; combates ocorrem no próprio mundo e não congelam terceiros. Consulte também `PLANO_RECONSTRUCAO_VISUAL.md` para etapas e aceite.
+
 # Registro da visão de Ascensão do Soberano
 
 Este documento preserva as decisões de design já estabelecidas. **Registrar uma ideia não significa que ela esteja implementada.** O estado de cada sistema deve ser atualizado somente após código e testes verificáveis.
