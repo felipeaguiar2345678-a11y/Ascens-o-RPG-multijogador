@@ -51,11 +51,11 @@ func _executar() -> void:
 			var normal_borda_a := _obter_normal_vertice(superficie, gerenciador.tamanho_regiao_3d, 12.0)
 			var normal_borda_b := _obter_normal_vertice(superficie_vizinha, 0.0, 12.0)
 			if normal_borda_a == Vector3.ZERO or normal_borda_b == Vector3.ZERO:
-				_falhar("Não foi possível amostrar as normais na costura entre regiões.")
+				_falhar("Não foi possível amostrar as normais na costura entre regiões.", gerenciador)
 				gerenciador.queue_free()
 				return
 			if normal_borda_a.distance_to(normal_borda_b) > 0.001:
-				_falhar("As normais do terreno divergem na costura entre regiões vizinhas.")
+				_falhar("As normais do terreno divergem na costura entre regiões vizinhas.", gerenciador)
 				gerenciador.queue_free()
 				return
 		if material_solo == null or material_solo.shader != SHADER_PISO:
