@@ -605,7 +605,7 @@ func _cor_superficie_agua(contexto: Dictionary) -> Color:
 		"rio":
 			return Color("#4c9aaa")
 		"agua_pantanosa":
-			return Color("#526f59")
+			return Color("#315e5d")
 		_:
 			return Color("#397f9b")
 
