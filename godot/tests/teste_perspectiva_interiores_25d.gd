@@ -2,6 +2,7 @@ extends SceneTree
 ## Garante que os interiores usam perspectiva 3D, não câmera ortográfica superior.
 
 const APRESENTACAO = preload("res://scripts/apresentacao_interior_estabelecimento.gd")
+const AVATAR = preload("res://scripts/avatar_personagem.gd")
 
 
 func _initialize() -> void:
@@ -11,12 +12,22 @@ func _initialize() -> void:
 func _executar() -> void:
 	var jogador := CharacterBody2D.new()
 	jogador.name = "JogadorTesteInterior"
+	var avatar_original := AVATAR.new() as Node2D
+	avatar_original.name = "AvatarPersonagem"
+	avatar_original.call("configurar", {"racaId": "humano", "sexo": "masculino", "aparenciaId": "cabelo_curto"})
+	jogador.add_child(avatar_original)
 	root.add_child(jogador)
 
 	var apresentacao := APRESENTACAO.new() as CanvasLayer
 	root.add_child(apresentacao)
 	if not apresentacao.configurar("aurelia_ferraria", jogador):
 		_falhar("A apresentação 2.5D não conseguiu montar a ferraria.")
+		return
+	if avatar_original.get_parent() != jogador or avatar_original.visible or not jogador.visible:
+		_falhar("O interior reparentou ou não ocultou apenas o avatar original.")
+		return
+	if apresentacao.get("avatar_local") == avatar_original:
+		_falhar("O interior está exibindo a instância autoritativa em vez de um proxy.")
 		return
 	for _i in range(3):
 		await process_frame
@@ -41,6 +52,9 @@ func _executar() -> void:
 		return
 
 	apresentacao.desmontar()
+	if avatar_original.get_parent() != jogador or not avatar_original.visible:
+		_falhar("A desmontagem não restaurou o avatar original no ator.")
+		return
 	apresentacao.queue_free()
 	jogador.queue_free()
 	print("OK: interiores usam perspectiva 2.5D baixa, com enquadramento de paredes, balcões e NPC.")
