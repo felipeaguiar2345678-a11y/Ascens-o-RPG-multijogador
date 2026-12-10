@@ -14,18 +14,18 @@ static func criar(parent: Node, callback: Callable) -> Dictionary:
 	painel.anchor_right = 1.0
 	painel.anchor_top = 1.0
 	painel.anchor_bottom = 1.0
-	painel.offset_left = -156.0
+	painel.offset_left = -136.0
 	painel.offset_right = -14.0
-	painel.offset_top = -64.0
+	painel.offset_top = -58.0
 	painel.offset_bottom = -18.0
 	painel.visible = false
 	var estilo := StyleBoxFlat.new()
 	estilo.bg_color = Color("#18231f", 0.96)
 	estilo.border_color = Color("#b99a5b", 0.9)
 	estilo.set_border_width_all(1)
-	estilo.set_corner_radius_all(9)
-	estilo.content_margin_left = 5
-	estilo.content_margin_right = 5
+	estilo.set_corner_radius_all(12)
+	estilo.content_margin_left = 4
+	estilo.content_margin_right = 4
 	estilo.content_margin_top = 3
 	estilo.content_margin_bottom = 3
 	painel.add_theme_stylebox_override("panel", estilo)
@@ -37,13 +37,13 @@ static func criar(parent: Node, callback: Callable) -> Dictionary:
 	var texto := Label.new()
 	texto.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	texto.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	texto.add_theme_font_size_override("font_size", 9)
+	texto.add_theme_font_size_override("font_size", 8)
 	texto.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	linha.add_child(texto)
 	var botao := Button.new()
 	botao.text = "Coletar"
-	botao.custom_minimum_size = Vector2(48.0, 22.0)
-	botao.add_theme_font_size_override("font_size", 9)
+	botao.custom_minimum_size = Vector2(42.0, 20.0)
+	botao.add_theme_font_size_override("font_size", 8)
 	botao.pressed.connect(callback)
 	linha.add_child(botao)
 
