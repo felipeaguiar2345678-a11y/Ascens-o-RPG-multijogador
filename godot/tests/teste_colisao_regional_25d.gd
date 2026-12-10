@@ -38,6 +38,26 @@ func _executar() -> void:
 		var regiao := regioes[chave] as Node3D
 		var superficie := regiao.get_node_or_null("Superficie") as MeshInstance3D
 		var material_solo := superficie.get_active_material(0) as ShaderMaterial if superficie != null else null
+		if superficie == null or superficie.mesh == null or superficie.mesh.get_surface_count() == 0:
+			_falhar("%s não criou a malha visual do terreno." % area["nome"], gerenciador)
+			return
+		if str(area["nome"]) == "Clareira":
+			# Verifica a mesma coordenada mundial dos dois lados de uma costura.
+			# Normais calculadas apenas por chunk deixam uma faixa de iluminação
+			# mesmo quando as alturas e os UVs coincidem.
+			var chave_vizinha := chave + Vector2i.RIGHT
+			var vizinha := regioes.get(chave_vizinha) as Node3D
+			var superficie_vizinha := vizinha.get_node_or_null("Superficie") as MeshInstance3D if vizinha != null else null
+			var normal_borda_a := _obter_normal_vertice(superficie, gerenciador.tamanho_regiao_3d, 12.0)
+			var normal_borda_b := _obter_normal_vertice(superficie_vizinha, 0.0, 12.0)
+			if normal_borda_a == Vector3.ZERO or normal_borda_b == Vector3.ZERO:
+				_falhar("Não foi possível amostrar as normais na costura entre regiões.")
+				gerenciador.queue_free()
+				return
+			if normal_borda_a.distance_to(normal_borda_b) > 0.001:
+				_falhar("As normais do terreno divergem na costura entre regiões vizinhas.")
+				gerenciador.queue_free()
+				return
 		if material_solo == null or material_solo.shader != SHADER_PISO:
 			_falhar("%s não recebeu o shader de solo procedural do piloto 2.5D." % area["nome"], gerenciador)
 			return
@@ -112,6 +132,19 @@ func _executar() -> void:
 	gerenciador.queue_free()
 	print("OK: HeightMap regional ativo e consultável nas oito áreas do mundo.")
 	quit(0)
+
+
+func _obter_normal_vertice(superficie: MeshInstance3D, x: float, z: float) -> Vector3:
+	if superficie == null or superficie.mesh == null or superficie.mesh.get_surface_count() == 0:
+		return Vector3.ZERO
+	var arrays: Array = superficie.mesh.surface_get_arrays(0)
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normais: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var limite := mini(vertices.size(), normais.size())
+	for indice in range(limite):
+		if absf(vertices[indice].x - x) <= 0.001 and absf(vertices[indice].z - z) <= 0.001:
+			return normais[indice]
+	return Vector3.ZERO
 
 
 func _falhar(mensagem: String, gerenciador: Node) -> void:
