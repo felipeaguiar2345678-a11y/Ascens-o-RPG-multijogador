@@ -57,7 +57,31 @@ func _executar() -> void:
 		return
 	apresentacao.queue_free()
 	jogador.queue_free()
-	print("OK: interiores usam perspectiva 2.5D baixa, com enquadramento de paredes, balcões e NPC.")
+	await process_frame
+
+	var controles := CanvasLayer.new()
+	controles.name = "InterfaceMovimento"
+	controles.layer = 7
+	root.add_child(controles)
+	var jogador_sem_avatar := CharacterBody2D.new()
+	jogador_sem_avatar.name = "JogadorSemAvatar"
+	var camera_retorno := Camera2D.new()
+	camera_retorno.name = "Camera2D"
+	jogador_sem_avatar.add_child(camera_retorno)
+	root.add_child(jogador_sem_avatar)
+	var apresentacao_falha := APRESENTACAO.new() as CanvasLayer
+	root.add_child(apresentacao_falha)
+	if apresentacao_falha.configurar("aurelia_ferraria", jogador_sem_avatar):
+		_falhar("A configuração aceitou um protagonista sem avatar visual.")
+		return
+	if not jogador_sem_avatar.visible or not camera_retorno.enabled or controles.layer != 7:
+		_falhar("Falha de projeção não restaurou ator, câmera e camada original dos controles.")
+		return
+	apresentacao_falha.queue_free()
+	jogador_sem_avatar.queue_free()
+	controles.queue_free()
+	await process_frame
+	print("OK: perspectiva 2.5D, proxy independente, parent invariável e rollback de falha validados.")
 	quit(0)
 
 
