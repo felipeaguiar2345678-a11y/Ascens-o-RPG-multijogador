@@ -2881,6 +2881,10 @@ func _ao_resultado_transicao_estabelecimento(sucesso: bool, mensagem: String, id
 func _abrir_apresentacao_interior(id: String) -> bool:
 	var nova_apresentacao := APRESENTACAO_INTERIOR.new() as CanvasLayer
 	add_child(nova_apresentacao)
+	# Exterior e interior compartilham o mesmo registro de identidade visual;
+	# a transição muda o ambiente da representação, não a identidade do ator.
+	if is_instance_valid(apresentacao_mundo_25d) and apresentacao_mundo_25d.has_method("obter_registro_entidades_visuais_25d"):
+		nova_apresentacao.call("definir_registro_entidades_visuais", apresentacao_mundo_25d.call("obter_registro_entidades_visuais_25d"))
 	if not bool(nova_apresentacao.call("configurar", id, jogador)):
 		nova_apresentacao.queue_free()
 		return false
