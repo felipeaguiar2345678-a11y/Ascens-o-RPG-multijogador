@@ -16,6 +16,11 @@ func _executar() -> void:
 	root.add_child(controles)
 	var jogador := CharacterBody2D.new()
 	jogador.name = "JogadorTesteInterior"
+	jogador.visible = false
+	var camera_original := Camera2D.new()
+	camera_original.name = "Camera2D"
+	camera_original.enabled = false
+	jogador.add_child(camera_original)
 	var avatar_original := AVATAR.new() as Node2D
 	avatar_original.name = "AvatarPersonagem"
 	avatar_original.call("configurar", {"racaId": "humano", "sexo": "masculino", "aparenciaId": "cabelo_curto"})
@@ -58,6 +63,9 @@ func _executar() -> void:
 	apresentacao.desmontar()
 	if avatar_original.get_parent() != jogador or not avatar_original.visible:
 		_falhar("A desmontagem não restaurou o avatar original no ator.")
+		return
+	if jogador.visible or camera_original.enabled:
+		_falhar("A desmontagem não restaurou a visibilidade e o estado originais do protagonista.")
 		return
 	if controles.layer != 7:
 		_falhar("A desmontagem não restaurou a camada original dos controles.")
