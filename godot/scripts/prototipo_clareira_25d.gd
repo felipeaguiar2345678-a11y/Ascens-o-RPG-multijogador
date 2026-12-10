@@ -1303,10 +1303,10 @@ func ativar_mapa_regional_25d(ativo: bool) -> bool:
 			# 2.400 px do mapa autoritativo representam 240 unidades 3D.
 			_gerenciador_regioes_25d.set("origem_mundo_2d", ORIGEM_MUNDO_2D_25D)
 			_gerenciador_regioes_25d.set("pixels_por_unidade", PIXELS_POR_UNIDADE_25D)
-			# O spawn X coincide com a fronteira da grade sem fase. Deslocar a
-			# origem física dos chunks em meia região centra o jogador na célula
-			# e mantém a frustum ortográfica inteira coberta pela janela 3x3.
-			_gerenciador_regioes_25d.set("deslocamento_grade_regional_3d", Vector2(12.0, 0.0))
+			# O spawn coincide com as fronteiras X e Z da grade sem fase.
+			# Deslocar a origem física dos chunks em meia região nos dois eixos
+			# centraliza o jogador e mantém a frustum coberta pela janela 3x3.
+			_gerenciador_regioes_25d.set("deslocamento_grade_regional_3d", Vector2(12.0, 12.0))
 			add_child(_gerenciador_regioes_25d)
 		var terreno_antigo := get_node_or_null("Terreno") as MeshInstance3D
 		if is_instance_valid(terreno_antigo):
