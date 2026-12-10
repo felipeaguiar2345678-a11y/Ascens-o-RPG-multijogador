@@ -300,9 +300,12 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(camera_interior) or not is_instance_valid(ator_jogador):
 		return
 	var alvo := _coordenada_mundo_interior(posicao_local_atual)
+	# Mantém o personagem no terço inferior da composição, deixando espaço
+	# visível à frente para NPCs, balcões e interações sem cortar os avatares.
+	var alvo_enquadramento := alvo + Vector3(0.0, 0.0, -1.0)
 	var deslocamento_camera := Vector3(0.0, 14.0, 11.0)
-	camera_interior.position = camera_interior.position.lerp(alvo + deslocamento_camera, 1.0 - exp(-suavizacao_camera * delta))
-	camera_interior.look_at(alvo, Vector3.UP)
+	camera_interior.position = camera_interior.position.lerp(alvo_enquadramento + deslocamento_camera, 1.0 - exp(-suavizacao_camera * delta))
+	camera_interior.look_at(alvo_enquadramento, Vector3.UP)
 	if is_instance_valid(avatar_local):
 		avatar_local.position = _projetar_posicao(posicao_local_atual)
 	if is_instance_valid(avatar_npc):
