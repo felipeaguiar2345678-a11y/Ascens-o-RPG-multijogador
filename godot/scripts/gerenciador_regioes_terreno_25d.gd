@@ -3,6 +3,7 @@ extends Node3D
 ## O método 2D permanece apenas como adaptador temporário durante a migração do servidor.
 
 const AMBIENTES = preload("res://scripts/sistema_ambientes_mundo.gd")
+const GEOMETRIA = preload("res://scripts/sistema_geometria_mundo.gd")
 const SISTEMA_COLETA_RECURSOS = preload("res://scripts/sistema_coleta_recursos.gd")
 const RECURSO_INTERAGIVEL_3D = preload("res://scripts/recurso_coletavel_3d.gd")
 const COORDENADAS = preload("res://scripts/ponte_coordenadas_25d.gd")
@@ -658,7 +659,7 @@ func _altura(chave: Vector2i, x_local: float, z_local: float) -> float:
 	var mundo := _posicao_mundo(chave, x_local, z_local)
 	var contexto := AMBIENTES.obter_contexto(mundo)
 	var ruido := _ruido.get_noise_2d(mundo.x, mundo.y)
-	return calcular_altura_por_contexto(contexto, ruido)
+	return calcular_altura_por_contexto(contexto, ruido, mundo)
 
 ## Consulta a altura do terreno usando coordenadas locais do mundo 3D.
 ## Pode ser chamada pela ponte de atores mesmo em regiões recém-carregadas:
@@ -678,30 +679,46 @@ func obter_altura_local_3d(posicao_local: Vector2) -> float:
 ## Perfil de relevo visual derivado do bioma autoritativo. A água fica abaixo
 ## do plano superficial; montanhas ganham amplitude, enquanto cidades e
 ## clareiras permanecem caminháveis e relativamente suaves.
-func calcular_altura_por_contexto(contexto: Dictionary, ruido: float) -> float:
+func calcular_altura_por_contexto(contexto: Dictionary, ruido: float, mundo: Vector2 = Vector2.ZERO) -> float:
 	if contexto.is_empty():
 		return ruido * 0.16
 	var ecossistema := str(contexto.get("ecossistemaId", ""))
 	var terreno := str(contexto.get("terreno", ""))
 	var habitat := str(contexto.get("habitat", ""))
-	if terreno == "aquatico" or bool(contexto.get("agua", false)):
-		return -0.24 + ruido * 0.075
-	match ecossistema:
-		"montanhas_gelidas":
-			return 0.48 + absf(ruido) * 0.92 + ruido * 0.28
-		"deserto_ancestral":
-			return 0.10 + ruido * 0.22
-		"floresta_arcana":
-			return 0.06 + ruido * 0.30
-		"sombras":
-			return -0.02 + ruido * (0.20 if habitat == "lama" else 0.26)
-		"imperio":
-			return ruido * 0.09
-		"mar_eternal":
-			return -0.18 + ruido * 0.08
-		"central":
-			return ruido * 0.18
-	return ruido * 0.16
+	var e_agua := terreno == "aquatico" or bool(contexto.get("agua", false))
+	var altura_perfil: float
+	if e_agua:
+		altura_perfil = -0.24 + ruido * 0.075
+	else:
+		match ecossistema:
+			"montanhas_gelidas":
+				altura_perfil = 0.48 + absf(ruido) * 0.92 + ruido * 0.28
+			"deserto_ancestral":
+				altura_perfil = 0.10 + ruido * 0.22
+			"floresta_arcana":
+				altura_perfil = 0.06 + ruido * 0.30
+			"sombras":
+				altura_perfil = -0.02 + ruido * (0.20 if habitat == "lama" else 0.26)
+			"imperio":
+				altura_perfil = ruido * 0.09
+			"mar_eternal":
+				altura_perfil = -0.24 + ruido * 0.075
+			"central":
+				altura_perfil = ruido * 0.18
+			_:
+				altura_perfil = ruido * 0.16
+
+	# Lagos, rios e pantanos preservam seus perfis. Somente o oceano aberto
+	# e o terreno continental junto ao litoral entram na transicao costeira.
+	if e_agua and habitat != "mar_aberto" and ecossistema != "mar_eternal":
+		return altura_perfil
+	var distancia_costa := GEOMETRIA.distancia_assinada_a_costa(mundo)
+	if not is_finite(distancia_costa) or absf(distancia_costa) >= 8.0:
+		return altura_perfil
+	var peso_terra := smoothstep(-8.0, 8.0, distancia_costa)
+	var altura_mar := -0.24 + ruido * 0.075
+	var altura_terra := ruido * 0.18 if e_agua else altura_perfil
+	return lerpf(altura_mar, altura_terra, peso_terra)
 
 
 func _cor_bioma(contexto: Dictionary, mundo: Vector2) -> Color:
