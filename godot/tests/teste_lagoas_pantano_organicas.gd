@@ -9,11 +9,9 @@ func _initialize() -> void:
 
 
 func _executar() -> void:
-	for indice in range(13):
-		var centro := Vector2(
-			1870.0 + float((indice * 37) % 200),
-			1040.0 + float((indice * 47) % 320)
-		)
+	for indice in range(AMBIENTES.LAGOAS_PANTANO.size()):
+		var lagoa: Vector4 = AMBIENTES.LAGOAS_PANTANO[indice]
+		var centro := Vector2(lagoa.x, lagoa.y)
 		if not AMBIENTES._esta_em_lagoa_pantano(centro):
 			_falhar("O centro da lagoa %d foi classificado como terra." % indice)
 			return
@@ -21,12 +19,12 @@ func _executar() -> void:
 			_falhar("A distância radial do centro da lagoa %d não é zero." % indice)
 			return
 
-	# O contorno não pode continuar sendo a mesma elipse matemática em todos
-	# os ângulos. A diferença radial deve ser determinística e reproduzível.
-	var centro_teste := Vector2(1870.0, 1040.0)
-	var raio_leste := AMBIENTES._distancia_irregular_lagoa(centro_teste + Vector2(40.6, 0.0), 0)
-	var raio_norte := AMBIENTES._distancia_irregular_lagoa(centro_teste + Vector2(0.0, -25.3), 0)
-	var raio_repetido := AMBIENTES._distancia_irregular_lagoa(centro_teste + Vector2(40.6, 0.0), 0)
+	# Cada piscina tem dimensões próprias e contorno orgânico determinístico.
+	var lagoa_teste: Vector4 = AMBIENTES.LAGOAS_PANTANO[0]
+	var centro_teste := Vector2(lagoa_teste.x, lagoa_teste.y)
+	var raio_leste := AMBIENTES._distancia_irregular_lagoa(centro_teste + Vector2(lagoa_teste.z, 0.0), 0)
+	var raio_norte := AMBIENTES._distancia_irregular_lagoa(centro_teste + Vector2(0.0, -lagoa_teste.w), 0)
+	var raio_repetido := AMBIENTES._distancia_irregular_lagoa(centro_teste + Vector2(lagoa_teste.z, 0.0), 0)
 	if is_equal_approx(raio_leste, raio_norte):
 		_falhar("A margem da lagoa continua geometricamente regular.")
 		return
@@ -41,7 +39,7 @@ func _executar() -> void:
 		_falhar("A influência física da lagoa vazou para fora da região.")
 		return
 
-	print("OK: 13 lagoas com margens orgânicas, determinísticas e alinhadas ao relevo.")
+	print("OK: cinco lagoas com dimensões variadas, margens orgânicas e relevo alinhado.")
 	quit(0)
 
 
