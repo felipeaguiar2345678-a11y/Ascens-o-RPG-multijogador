@@ -20,6 +20,10 @@ func _initialize() -> void:
 	if int(apresentacao._jogadores_remotos_pendentes["jogador-teste"]["geracao"]) != geracao_jogador:
 		_falhar("Snapshot repetido criou uma geração nova para o mesmo jogador.")
 		return
+	var perfil_atualizado: Dictionary = apresentacao._registro_entidades_visuais.obter_registro("jogador:jogador-teste").get("perfil_visual", {})
+	if perfil_atualizado.get("raca", "") != "elfo":
+		_falhar("Snapshot repetido não atualizou o perfil visual do jogador.")
+		return
 	if jogador_antigo.get_signal_connection_list("tree_exiting").size() != 1:
 		_falhar("Snapshot repetido acumulou callbacks de saída do jogador.")
 		return
