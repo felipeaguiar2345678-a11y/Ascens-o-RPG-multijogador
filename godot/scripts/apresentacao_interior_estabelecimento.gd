@@ -101,6 +101,12 @@ func configurar(id: String, jogador: CharacterBody2D) -> bool:
 		camada_atores.add_child(avatar_local)
 		avatar_local.z_index = 20
 		_atualizar_posicao_local(jogador.global_position)
+		# A primeira composição é aplicada imediatamente. Sem isso, a captura e os
+		# primeiros instantes de entrada mostram atores projetados pela câmera
+		# ainda apontada para a origem do salão, antes da suavização terminar.
+		alvo_camera = _coordenada_mundo_interior(posicao_local_atual) + Vector3(0.0, 0.0, -1.0)
+		camera_interior.position = alvo_camera + Vector3(0.0, 14.0, 11.0)
+		camera_interior.look_at(alvo_camera, Vector3.UP)
 	var camera_2d := jogador.get_node_or_null("Camera2D") as Camera2D
 	if is_instance_valid(camera_2d):
 		camera_2d.enabled = false
