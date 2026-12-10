@@ -181,7 +181,8 @@ jobs:
                       clampi(roundi(ponto_subviewport.x * float(imagem_final_25d.get_width()) / float(imagem_25d.get_width())), 0, imagem_final_25d.get_width() - 1),
                       clampi(roundi(ponto_subviewport.y * float(imagem_final_25d.get_height()) / float(imagem_25d.get_height())), 0, imagem_final_25d.get_height() - 1)
                   )
-                  var cor_subviewport := imagem_25d.get_pixelv(ponto_subviewport)
+                  var ponto_subviewport_int := Vector2i(roundi(ponto_subviewport.x), roundi(ponto_subviewport.y))
+                  var cor_subviewport := imagem_25d.get_pixelv(ponto_subviewport_int)
                   var cor_tela := imagem_final_25d.get_pixelv(ponto_tela)
                   var diferenca_cor := Vector3(cor_subviewport.r, cor_subviewport.g, cor_subviewport.b).distance_to(Vector3(cor_tela.r, cor_tela.g, cor_tela.b))
                   if diferenca_cor <= 0.08:
