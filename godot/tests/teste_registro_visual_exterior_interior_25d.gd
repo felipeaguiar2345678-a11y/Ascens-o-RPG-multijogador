@@ -44,13 +44,9 @@ func _initialize() -> void:
 		_falhar("A desmontagem não removeu a entrada do interior.")
 		return
 
-	print("TESTE DE REGISTRO COMPARTILHADO 2.5D: ambiente, idempotência, troca de origem e remoção aprovados.")
-	interior.free()
-	ator.free()
-	ator_substituto.free()
-
 	# Simula a passagem do mesmo peer pelo interior e o retorno ao exterior.
 	var exterior = EXTERIOR.new()
+	root.add_child(exterior)
 	var ator_exterior := Node2D.new()
 	var avatar_interior := Node2D.new()
 	if not exterior.registrar_jogador_remoto_2d("42", ator_exterior, {"nome": "Viajante"}):
@@ -66,11 +62,10 @@ func _initialize() -> void:
 		return
 	interior_transicao._remover_entidade_visual("jogador:42")
 	exterior.revalidar_registros_exteriores()
-	var retorno_remoto: Dictionary = registro_compartilhado.obter_registro("jogador:42")
-	if retorno_remoto.is_empty():
+	var retorno: Dictionary = registro_compartilhado.obter_registro("jogador:42")
+	if retorno.is_empty():
 		_falhar("A reconciliação não reabriu o registro do mesmo peer.")
 		return
-	var retorno: Dictionary = registro_compartilhado.obter_registro("jogador:42")
 	if int(retorno.get("geracao", 0)) <= geracao_exterior:
 		_falhar("O retorno ao exterior reutilizou uma geração visual antiga.")
 		return
@@ -126,6 +121,8 @@ func _initialize() -> void:
 	interior_transicao.free()
 	exterior.free()
 	interior.free()
+	ator.free()
+	ator_substituto.free()
 	ator_exterior.free()
 	avatar_interior.free()
 	criatura_exterior.free()
