@@ -3,6 +3,7 @@ extends SceneTree
 const CATALOGO = preload("res://scripts/sistema_estabelecimentos_aurelia.gd")
 const APRESENTACAO = preload("res://scripts/apresentacao_interior_estabelecimento.gd")
 const AVATAR = preload("res://scripts/avatar_personagem.gd")
+const REGISTRO = preload("res://scripts/registro_entidades_visuais_25d.gd")
 
 func _initialize() -> void:
 	call_deferred("_executar")
@@ -21,6 +22,8 @@ func _executar() -> void:
 		root.add_child(jogador)
 		var apresentacao := APRESENTACAO.new() as CanvasLayer
 		root.add_child(apresentacao)
+		var registro_visual := REGISTRO.new()
+		apresentacao.call("definir_registro_entidades_visuais", registro_visual)
 		if not bool(apresentacao.call("configurar", id, jogador)):
 			_falhar("Não foi possível montar a apresentação do interior: " + id)
 			return
@@ -45,8 +48,11 @@ func _executar() -> void:
 
 		# Snapshots de rede não podem recriar o avatar nem zerar sua animação.
 		var perfil_remoto := {"racaId": "anao", "sexo": "feminino", "aparenciaId": "trancas_ruivo", "nome": "Viajante"}
+		var ator_remoto_autoritativo := Node2D.new()
+		root.add_child(ator_remoto_autoritativo)
 		apresentacao.call("atualizar_snapshot", [{
 			"peer_id": 4242,
+			"ator_autoritativo": ator_remoto_autoritativo,
 			"perfil_visual": perfil_remoto,
 			"posicao_local": Vector2(72.0, 96.0)
 		}])
@@ -54,9 +60,13 @@ func _executar() -> void:
 		if not is_instance_valid(remoto):
 			_falhar("O snapshot não criou a representação do jogador remoto: " + id)
 			return
+		if registro_visual.obter_origem("jogador:4242") != ator_remoto_autoritativo:
+			_falhar("O registro visual apontou para o proxy, não para o ator remoto autoritativo: " + id)
+			return
 		remoto.set("_tempo_animacao", 4.25)
 		apresentacao.call("atualizar_snapshot", [{
 			"peer_id": 4242,
+			"ator_autoritativo": ator_remoto_autoritativo,
 			"perfil_visual": perfil_remoto.duplicate(true),
 			"posicao_local": Vector2(72.0, 96.0)
 		}])
@@ -65,6 +75,7 @@ func _executar() -> void:
 			return
 		apresentacao.call("atualizar_snapshot", [{
 			"peer_id": 4242,
+			"ator_autoritativo": ator_remoto_autoritativo,
 			"perfil_visual": perfil_remoto,
 			"posicao_local": Vector2(108.0, 96.0)
 		}])
@@ -75,6 +86,7 @@ func _executar() -> void:
 		perfil_atualizado["racaId"] = "elfo"
 		apresentacao.call("atualizar_snapshot", [{
 			"peer_id": 4242,
+			"ator_autoritativo": ator_remoto_autoritativo,
 			"perfil_visual": perfil_atualizado,
 			"posicao_local": Vector2(108.0, 96.0)
 		}])
@@ -85,8 +97,13 @@ func _executar() -> void:
 		if apresentacao.get("avatares_remotos").has(4242) or apresentacao.get("posicoes_remotas_interior").has(4242):
 			_falhar("A saída do jogador remoto deixou estado visual órfão: " + id)
 			return
+		if not registro_visual.obter_registro("jogador:4242").is_empty():
+			_falhar("A remoção do peer não limpou o registro visual: " + id)
+			return
 
 		apresentacao.call("desmontar")
+		ator_remoto_autoritativo.queue_free()
+		registro_visual.free()
 		if avatar_original.get_parent() != jogador or not avatar_original.visible:
 			_falhar("O avatar original não foi restaurado após sair de " + id)
 			return
