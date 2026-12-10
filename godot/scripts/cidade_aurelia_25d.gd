@@ -27,47 +27,54 @@ static func construir(pai: Node3D, posicao: Vector3) -> Node3D:
 	praca.material_override = _material(Color("#a99575"))
 	cidade.add_child(praca)
 
+	# A muralha externa envolve os bairros, não apenas a praça central.
 	var muralhas := Node3D.new()
 	muralhas.name = "Muralhas"
 	cidade.add_child(muralhas)
-	for indice in range(16):
-		var angulo := TAU * float(indice) / 16.0
-		var ponto := Vector3(cos(angulo) * 8.2, 0.0, sin(angulo) * 8.2)
-		if indice != 3 and indice != 4:
-			var muro := MeshInstance3D.new()
-			var bloco := BoxMesh.new()
-			bloco.size = Vector3(3.15, 0.72, 0.34)
-			muro.mesh = bloco
-			muro.position = ponto + Vector3(0.0, 0.43, 0.0)
-			muro.rotation.y = angulo + PI * 0.5
-			muro.material_override = _material(Color("#9d876b"))
-			muralhas.add_child(muro)
+	for indice in range(64):
+		var angulo := TAU * float(indice) / 64.0
+		if _angulo_proximo_portao(angulo):
+			continue
+		var radial := Vector3(cos(angulo), 0.0, sin(angulo))
+		var ponto := radial * RAIO_MURALHA_3D
+		_adicionar_bloco(muralhas, "Muro_%02d" % indice, ponto + Vector3(0.0, 1.18, 0.0), Vector3(2.02, 2.36, 0.62), Color("#93876f"), Vector3(0.0, angulo + PI * 0.5, 0.0))
+		if indice % 4 == 0:
+			_adicionar_bloco(muralhas, "Merlon_%02d" % indice, ponto + Vector3(0.0, 2.48, 0.0), Vector3(0.48, 0.46, 0.72), Color("#b3a486"), Vector3(0.0, angulo + PI * 0.5, 0.0))
+	var torres := Node3D.new()
+	torres.name = "Torres"
+	cidade.add_child(torres)
+	for indice in range(8):
+		var angulo := TAU * (float(indice) + 0.5) / 8.0
+		var ponto := Vector3(cos(angulo), 0.0, sin(angulo)) * RAIO_MURALHA_3D
 		var torre := MeshInstance3D.new()
-		var corpo := CylinderMesh.new()
-		corpo.top_radius = 0.22
-		corpo.bottom_radius = 0.29
-		corpo.height = 1.25
-		corpo.radial_segments = 9
-		torre.mesh = corpo
-		torre.position = ponto + Vector3(0.0, 0.62, 0.0)
-		torre.material_override = _material(Color("#b19a78"))
-		muralhas.add_child(torre)
+		torre.name = "Torre_%02d" % indice
+		var corpo_torre := CylinderMesh.new()
+		corpo_torre.top_radius = 0.52
+		corpo_torre.bottom_radius = 0.68
+		corpo_torre.height = 2.85
+		corpo_torre.radial_segments = 10
+		torre.mesh = corpo_torre
+		torre.position = ponto + Vector3(0.0, 1.43, 0.0)
+		torre.material_override = _material(Color("#a99a7d"))
+		torres.add_child(torre)
 		var telhado_torre := MeshInstance3D.new()
-		var cone := CylinderMesh.new()
-		cone.top_radius = 0.025
-		cone.bottom_radius = 0.34
-		cone.height = 0.48
-		cone.radial_segments = 6
-		telhado_torre.mesh = cone
-		telhado_torre.position = ponto + Vector3(0.0, 1.48, 0.0)
-		telhado_torre.material_override = _material(Color("#854c3c"))
-		muralhas.add_child(telhado_torre)
+		telhado_torre.name = "Telhado_Torre_%02d" % indice
+		var cone_torre := CylinderMesh.new()
+		cone_torre.top_radius = 0.035
+		cone_torre.bottom_radius = 0.86
+		cone_torre.height = 1.18
+		cone_torre.radial_segments = 8
+		telhado_torre.mesh = cone_torre
+		telhado_torre.position = ponto + Vector3(0.0, 3.38, 0.0)
+		telhado_torre.material_override = _material(Color("#784a3c"))
+		torres.add_child(telhado_torre)
 
-	# Portão principal monumental, aberto para receber o jogador sem bloquear
-	# o caminho. As folhas ficam recolhidas junto às muralhas.
+	# Quatro portões cardeais conectam a muralha às avenidas da cidade.
 	var portao := Node3D.new()
 	portao.name = "Portao_Principal"
-	portao.position = Vector3(1.6, 0.0, 8.0)
+	portao.position = Vector3(0.0, 0.0, RAIO_MURALHA_3D)
+	portao.rotation.y = -PI
+	portao.scale = Vector3(1.45, 1.45, 1.45)
 	cidade.add_child(portao)
 	for lado in [-1.0, 1.0]:
 		_adicionar_bloco(portao, "Pilar_%s" % ("Esquerdo" if lado < 0.0 else "Direito"), Vector3(lado * 1.22, 1.24, 0.0), Vector3(0.48, 2.48, 0.72), Color("#b6a184"))
@@ -85,25 +92,43 @@ static func construir(pai: Node3D, posicao: Vector3) -> Node3D:
 	_adicionar_bloco(portao, "Friso_Dourado", Vector3(0.0, 2.78, 0.0), Vector3(2.12, 0.08, 0.82), Color("#b18a4e"))
 	for indice in range(5):
 		_adicionar_bloco(portao, "Merlon_%02d" % indice, Vector3(-0.88 + float(indice) * 0.44, 2.98, 0.0), Vector3(0.24, 0.28, 0.76), Color("#b6a184"))
-
-	# Caminho de pedra liga o portão à praça; não é um corredor fechado,
-	# deixando as fachadas e a circulação lateral sempre visíveis.
-	var rua_portao := Node3D.new()
-	rua_portao.name = "Rua_Entrada_Praca"
-	cidade.add_child(rua_portao)
-	for indice in range(6):
-		var laje := MeshInstance3D.new()
-		laje.name = "Laje_%02d" % indice
-		var malha_laje := BoxMesh.new()
-		malha_laje.size = Vector3(2.55, 0.075, 1.12)
-		laje.mesh = malha_laje
-		laje.position = Vector3(1.6, 0.075, 6.9 - float(indice) * 1.22)
-		laje.material_override = _material(Color("#b5a181") if posmod(indice, 2) == 0 else Color("#a38f70"))
-		rua_portao.add_child(laje)
+	var portoes_secundarios := Node3D.new()
+	portoes_secundarios.name = "Portoes_Secundarios"
+	cidade.add_child(portoes_secundarios)
+	var nomes_portoes := ["Leste", "Oeste", "Norte"]
+	var indices_direcoes := [0, 2, 3]
+	for indice in range(indices_direcoes.size()):
+		var angulo: float = DIRECOES_PORTAO_3D[int(indices_direcoes[indice])]
+		var portao_secundario := portao.duplicate() as Node3D
+		portao_secundario.name = "Portao_" + nomes_portoes[indice]
+		portao_secundario.position = Vector3(cos(angulo), 0.0, sin(angulo)) * RAIO_MURALHA_3D
+		portao_secundario.rotation.y = -PI * 0.5 - angulo
+		portoes_secundarios.add_child(portao_secundario)
+	var ruas := Node3D.new()
+	ruas.name = "Ruas"
+	cidade.add_child(ruas)
+	for indice_direcao in range(DIRECOES_PORTAO_3D.size()):
+		var angulo: float = DIRECOES_PORTAO_3D[indice_direcao]
+		var radial := Vector3(cos(angulo), 0.0, sin(angulo))
+		var avenida := Node3D.new()
+		avenida.name = "Avenida_%02d" % indice_direcao
+		ruas.add_child(avenida)
+		for indice_laje in range(9):
+			var laje := MeshInstance3D.new()
+			laje.name = "Laje_%02d" % indice_laje
+			var malha_laje := BoxMesh.new()
+			malha_laje.size = Vector3(2.55, 0.075, 1.42)
+			laje.mesh = malha_laje
+			var raio := 19.0 - float(indice_laje) * 1.42
+			laje.position = radial * raio + Vector3(0.0, 0.06, 0.0)
+			laje.rotation.y = -PI * 0.5 - angulo
+			laje.material_override = _material(Color("#b5a181") if indice_laje % 2 == 0 else Color("#a38f70"))
+			avenida.add_child(laje)
 
 	# Fonte baixa como marco da praça central, sem ocupar as entradas dos prédios.
 	var fonte := Node3D.new()
 	fonte.name = "Fonte_Praca_Central"
+	fonte.position = Vector3(0.0, 0.0, 4.6)
 	cidade.add_child(fonte)
 	var base_fonte := MeshInstance3D.new()
 	var base_circular := CylinderMesh.new()
@@ -135,6 +160,8 @@ static func construir(pai: Node3D, posicao: Vector3) -> Node3D:
 	coluna_fonte.material_override = _material(Color("#c1aa83"))
 	fonte.add_child(coluna_fonte)
 
+	_criar_castelo_central(cidade)
+	_criar_barracas_mercado(cidade)
 	var estabelecimentos := Node3D.new()
 	estabelecimentos.name = "Estabelecimentos"
 	cidade.add_child(estabelecimentos)
@@ -156,9 +183,102 @@ static func construir(pai: Node3D, posicao: Vector3) -> Node3D:
 		)
 		predio.position = posicao_predio
 		predio.rotation.y = -PI * 0.5 - angulo
+		predio.scale = Vector3(2.2, 2.2, 2.2)
 		estabelecimentos.add_child(predio)
 
+	var casas_residenciais := Node3D.new()
+	casas_residenciais.name = "Casas_Residenciais"
+	for indice in range(POSICOES_CASAS_RESIDENCIAIS.size()):
+		var posicao_2d: Vector2 = POSICOES_CASAS_RESIDENCIAIS[indice]
+		var posicao := Vector3(posicao_2d.x / 10.0, 0.0, posicao_2d.y / 10.0)
+		var angulo := atan2(posicao.z, posicao.x)
+		var casa := _criar_estabelecimento("residencial_%02d" % indice, Color("#b9a783") if indice % 2 == 0 else Color("#c7b18c"), Color("#765043") if indice % 2 == 0 else Color("#647b82"))
+		casa.name = "Casa_Residencial_%02d" % indice
+		casa.position = posicao
+		casa.rotation.y = -PI * 0.5 - angulo
+		casa.scale = Vector3(1.95, 1.95, 1.95)
+		var area_interacao := casa.get_node_or_null("AreaEntrada")
+		if is_instance_valid(area_interacao):
+			area_interacao.free()
+		casa.set_meta("tipo_edificio", "residencial")
+		casas_residenciais.add_child(casa)
+	cidade.add_child(casas_residenciais)
 	return cidade
+
+
+static func _angulo_proximo_portao(angulo: float) -> bool:
+	for direcao in DIRECOES_PORTAO_3D:
+		if absf(wrapf(angulo - float(direcao), -PI, PI)) < 0.13:
+			return true
+	return false
+
+
+static func _criar_castelo_central(cidade: Node3D) -> void:
+	var castelo := Node3D.new()
+	castelo.name = "Castelo_Central"
+	castelo.position = Vector3(0.0, 0.0, -2.8)
+	cidade.add_child(castelo)
+	_adicionar_bloco(castelo, "Fundacao_Castelo", Vector3(0.0, 0.18, 0.0), Vector3(5.4, 0.36, 5.0), Color("#766f60"))
+	_adicionar_bloco(castelo, "Corpo_Castelo", Vector3(0.0, 1.95, 0.0), Vector3(4.7, 3.2, 4.3), Color("#b9aa8d"))
+	_adicionar_bloco(castelo, "Porta_Castelo", Vector3(0.0, 1.08, 2.18), Vector3(1.05, 2.0, 0.14), Color("#60432f"))
+	_adicionar_bloco(castelo, "Friso_Castelo", Vector3(0.0, 3.52, 0.0), Vector3(5.0, 0.24, 4.6), Color("#8f8067"))
+	var telhado := MeshInstance3D.new()
+	telhado.name = "Telhado_Castelo"
+	var piramide := CylinderMesh.new()
+	piramide.top_radius = 0.06
+	piramide.bottom_radius = 3.25
+	piramide.height = 1.75
+	piramide.radial_segments = 4
+	telhado.mesh = piramide
+	telhado.position = Vector3(0.0, 4.48, 0.0)
+	telhado.rotation.y = PI * 0.25
+	telhado.material_override = _material(Color("#814b3d"))
+	castelo.add_child(telhado)
+	for x in [-1.92, 1.92]:
+		for z in [-1.7, 1.7]:
+			var torre := MeshInstance3D.new()
+			torre.name = "Torre_Castelo_%s_%s" % [str(x), str(z)]
+			var corpo := CylinderMesh.new()
+			corpo.top_radius = 0.38
+			corpo.bottom_radius = 0.48
+			corpo.height = 3.9
+			corpo.radial_segments = 8
+			torre.mesh = corpo
+			torre.position = Vector3(x, 2.0, z)
+			torre.material_override = _material(Color("#c6b798"))
+			castelo.add_child(torre)
+			var coroa := MeshInstance3D.new()
+			coroa.name = "Telhado_Torre_Castelo"
+			var cone := CylinderMesh.new()
+			cone.top_radius = 0.025
+			cone.bottom_radius = 0.62
+			cone.height = 0.9
+			cone.radial_segments = 8
+			coroa.mesh = cone
+			coroa.position = Vector3(x, 4.35, z)
+			coroa.material_override = _material(Color("#a15e45"))
+			castelo.add_child(coroa)
+
+
+static func _criar_barracas_mercado(cidade: Node3D) -> void:
+	var grupo := Node3D.new()
+	grupo.name = "Barracas_Mercado"
+	cidade.add_child(grupo)
+	var posicoes := [Vector3(-11.6, 0.0, -1.8), Vector3(5.4, 0.0, -1.8)]
+	var cores := [Color("#a65e48"), Color("#d1b56e")]
+	for indice in range(posicoes.size()):
+		var barraca := Node3D.new()
+		barraca.name = "Barraca_%02d" % indice
+		barraca.position = posicoes[indice]
+		grupo.add_child(barraca)
+		for x in [-1.15, 1.15]:
+			for z in [-0.68, 0.68]:
+				_adicionar_bloco(barraca, "Mastro_%s_%s" % [str(x), str(z)], Vector3(x, 0.9, z), Vector3(0.13, 1.8, 0.13), Color("#765239"))
+		_adicionar_bloco(barraca, "Balcao", Vector3(0.0, 0.86, 0.0), Vector3(2.75, 0.18, 1.55), Color("#98744e"))
+		_adicionar_bloco(barraca, "Toldo", Vector3(0.0, 1.86, 0.0), Vector3(3.05, 0.16, 1.92), cores[indice])
+		for faixa in range(5):
+			var x_faixa := -1.2 + float(faixa) * 0.6
+			_adicionar_bloco(barraca, "Faixa_Toldo_%02d" % faixa, Vector3(x_faixa, 1.75, 0.0), Vector3(0.12, 0.12, 1.94), Color("#e2c88b") if faixa % 2 == 0 else cores[indice])
 
 
 static func _criar_estabelecimento(id: String, cor_parede: Color, cor_telhado: Color) -> Node3D:
