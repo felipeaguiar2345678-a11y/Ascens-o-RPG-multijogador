@@ -76,12 +76,41 @@ func _initialize() -> void:
 		_falhar("O retorno ao exterior não restaurou a origem autoritativa.")
 		return
 
-	print("TESTE DE REGISTRO COMPARTILHADO 2.5D: ambiente, idempotência, troca de origem, retorno e remoção aprovados.")
+	# O protagonista local também conserva a identidade ao alternar ambientes.
+	var protagonista := Node2D.new()
+	var avatar_protagonista_interior := Node2D.new()
+	if not exterior.conectar_ator_jogador_2d(protagonista):
+		_falhar("O protagonista local não foi registrado no exterior.")
+		return
+	var id_local := "jogador:" + str(exterior.multiplayer.get_unique_id())
+	var geracao_local_exterior := int(registro_compartilhado.obter_registro(id_local).get("geracao", 0))
+	var interior_local = INTERIOR.new()
+	interior_local.estabelecimento_id = "aurelia_estalagem"
+	interior_local.definir_registro_entidades_visuais(registro_compartilhado)
+	if not interior_local._registrar_entidade_visual(id_local, protagonista):
+		_falhar("O mesmo protagonista não foi ligado ao ambiente interior.")
+		return
+	interior_local._remover_entidade_visual(id_local)
+	if not exterior.conectar_ator_jogador_2d(protagonista):
+		_falhar("O protagonista não foi reconectado ao exterior.")
+		return
+	var registro_local_retorno: Dictionary = registro_compartilhado.obter_registro(id_local)
+	if int(registro_local_retorno.get("geracao", 0)) <= geracao_local_exterior:
+		_falhar("A identidade local reutilizou a geração anterior à transição.")
+		return
+	if registro_compartilhado.obter_origem(id_local) != protagonista:
+		_falhar("O protagonista não manteve o mesmo ator autoritativo após a transição.")
+		return
+
+	print("TESTE DE REGISTRO COMPARTILHADO 2.5D: peer remoto, protagonista local, ambiente, idempotência, retorno e remoção aprovados.")
+	interior_local.free()
 	interior_transicao.free()
 	exterior.free()
 	interior.free()
 	ator_exterior.free()
 	avatar_interior.free()
+	protagonista.free()
+	avatar_protagonista_interior.free()
 	quit(0)
 
 
