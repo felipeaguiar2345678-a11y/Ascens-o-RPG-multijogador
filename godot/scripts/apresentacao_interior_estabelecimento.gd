@@ -19,6 +19,7 @@ var avatar_local: Node2D
 var avatares_remotos: Dictionary = {}
 var etiquetas_remotas: Dictionary = {}
 var camada_controles: CanvasLayer
+var camada_controles_layer_original := 1
 var estabelecimento_id := ""
 var avatar_npc: Node2D
 var botao_interagir_npc: Button
@@ -121,6 +122,8 @@ func configurar(id: String, jogador: CharacterBody2D) -> bool:
 	add_child(camada_atores)
 	_criar_npc_estabelecimento()
 	camada_controles = get_parent().get_node_or_null("InterfaceMovimento") as CanvasLayer
+	if is_instance_valid(camada_controles):
+		camada_controles_layer_original = camada_controles.layer
 
 	avatar_original_local = jogador.get_node_or_null("AvatarPersonagem") as Node2D
 	if not is_instance_valid(avatar_original_local) or not avatar_original_local.has_method("criar_projecao_visual"):
@@ -143,7 +146,7 @@ func configurar(id: String, jogador: CharacterBody2D) -> bool:
 	if is_instance_valid(camera_2d):
 		camera_2d.enabled = false
 	if is_instance_valid(camada_controles):
-		camada_controles.layer = 110
+		camada_controles.layer = camada_controles_layer_original10
 	return true
 
 
