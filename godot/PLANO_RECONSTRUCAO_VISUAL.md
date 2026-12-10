@@ -127,3 +127,33 @@ Este plano substitui a antiga sequência de reconstrução 2D/2.5D. A versão an
 
 **Aceite:** duas regiões conectadas por transição natural, streaming sem quebra de sessão, ecossistema sincronizado entre clientes e conteúdo 3D com LOD validado. O aceite do continente completo será progressivo e documentado.
 
+
+
+## Primeira versão jogável — Aurélia + Floresta Arcana
+
+Escopo funcional detalhado: `ESCOPO_VERSAO_JOGAVEL_AURELIA_FLORESTA.md`.
+
+O primeiro marco de produto é um recorte vertical integrado para dois jogadores, não uma demonstração isolada. Ele inclui cidade funcional, floresta com ecossistema, personagens e criaturas 3D, combate cooperativo por turnos no mundo aberto, persistência e teste em Android.
+
+### Câmera de combate adaptativa (diretriz visual)
+
+- Perspectiva de terceira pessoa atrás/diagonal do grupo, com inimigo à frente.
+- Distância, altura e campo de visão ajustados suavemente pela dimensão física do inimigo e pelo espaço disponível.
+- Criaturas pequenas permitem enquadramento próximo; criaturas grandes exigem recuo; chefes colossais permitem recuo e elevação adicionais.
+- O enquadramento considera o grupo inteiro e o alvo, evita cortes de personagens/ataques e não atravessa obstáculos.
+- Movimentos cinematográficos temporários devem retornar suavemente ao enquadramento principal.
+- A câmera muda para o modo de combate no próprio local do encontro. Não há arena separada, teleporte ou congelamento do mundo.
+
+### Portões de aceite do primeiro teste com amigo
+
+- [ ] Dois clientes entram no mesmo mundo e se veem corretamente.
+- [ ] Aurélia oferece praça, ferreiro, comércio, biblioteca e NPCs funcionais.
+- [ ] A Floresta Arcana é conectada por caminho natural e tem criaturas, recursos e zonas ecológicas.
+- [ ] Personagens, equipamentos e criaturas têm representação 3D e animações integradas.
+- [ ] Combate por turnos funciona no mundo aberto com câmera adaptativa.
+- [ ] Dois jogadores participam da mesma luta e recebem estado/recompensas coerentes.
+- [ ] Persistência sobrevive a desconexão e retorno, sem duplicação.
+- [ ] Controles, estabilidade e desempenho são verificados em Android real.
+- [ ] Capturas/evidências de gameplay real e lista de problemas são registradas.
+
+**Regra:** só iniciar o teste de aceitação entre amigos quando os itens críticos estiverem demonstrados. Documentação e testes headless não substituem gameplay real.
