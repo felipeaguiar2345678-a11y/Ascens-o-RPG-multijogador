@@ -63,6 +63,7 @@ func _ao_redimensionar_viewport_principal() -> void:
 		maxi(1, ceili(tamanho_logico.y * fator))
 	)
 	_container_visual_25d.position = Vector2.ZERO
+	_container_visual_25d.pivot_offset = Vector2.ZERO
 	_container_visual_25d.size = Vector2(tamanho_render)
 	# A textura é renderizada em alta resolução e reduzida somente na composição,
 	# mantendo a mesma área lógica e a mesma posição dos controles de toque.
