@@ -2868,9 +2868,12 @@ func _ao_resultado_transicao_estabelecimento(sucesso: bool, mensagem: String, id
 		estabelecimento_atual_id = ""
 		jogador.definir_modo_interior(false)
 		jogador.global_position = posicao
-		# Reativa a região compartilhada somente depois de confirmar a saída e
-		# remover o estado de interior; a fonte de verdade continua sendo o ator.
+		# Reativa o vínculo visual do mesmo ator/peer no registro exterior
+		# antes de revelar novamente a região 2.5D.
 		jogador.set_physics_process(true)
+		if is_instance_valid(apresentacao_mundo_25d) and apresentacao_mundo_25d.has_method("conectar_ator_jogador_2d"):
+			if not bool(apresentacao_mundo_25d.call("conectar_ator_jogador_2d", jogador)):
+				push_error("Não foi possível restaurar a identidade visual do protagonista no exterior.")
 		if not definir_apresentacao_25d_ativa(true, true):
 			push_error("O jogador saiu do interior, mas a apresentação regional 2.5D precisa ser retentada.")
 		snapshot_interior_pendente.clear()
