@@ -686,6 +686,7 @@ func calcular_altura_por_contexto(contexto: Dictionary, ruido: float, mundo: Vec
 	var terreno := str(contexto.get("terreno", ""))
 	var habitat := str(contexto.get("habitat", ""))
 	var e_agua := terreno == "aquatico" or bool(contexto.get("agua", false))
+	var peso_lagoa_pantano := AMBIENTES.peso_agua_pantano(mundo) if ecossistema == "sombras" else 0.0
 	var altura_perfil: float
 	if e_agua:
 		altura_perfil = -0.24 + ruido * 0.075
@@ -708,6 +709,12 @@ func calcular_altura_por_contexto(contexto: Dictionary, ruido: float, mundo: Vec
 			_:
 				altura_perfil = ruido * 0.16
 
+	# A borda ecológica da lagoa continua discreta para encontros e navegação,
+	# mas o perfil físico mistura lama e água numa faixa contínua de margem.
+	if ecossistema == "sombras" and peso_lagoa_pantano > 0.0:
+		var altura_lama := -0.02 + ruido * 0.20
+		var altura_agua_pantano := -0.24 + ruido * 0.075
+		return lerpf(altura_lama, altura_agua_pantano, peso_lagoa_pantano)
 	# Lagos, rios e pantanos preservam seus perfis. Somente o oceano aberto
 	# e o terreno continental junto ao litoral entram na transicao costeira.
 	if e_agua and habitat != "mar_aberto" and ecossistema != "mar_eternal":
