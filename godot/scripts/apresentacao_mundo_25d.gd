@@ -113,6 +113,12 @@ func conectar_ator_jogador_2d(ator: Node2D) -> bool:
 	if not is_instance_valid(ator):
 		return false
 	_ator_autoritativo = ator
+	var id_visual := "jogador:" + str(multiplayer.get_unique_id())
+	var registro_atual: Dictionary = _registro_entidades_visuais.obter_registro(id_visual)
+	if _registro_entidades_visuais.obter_origem(id_visual) != ator or str(registro_atual.get("ambiente_id", "")) != "exterior":
+		var geracao := _proxima_geracao_entidade_visual(id_visual)
+		if not _registro_entidades_visuais.registrar(id_visual, ator, geracao, "exterior"):
+			return false
 	if not is_instance_valid(piloto):
 		return true
 	return bool(piloto.call("conectar_ator_jogador_2d", ator))
