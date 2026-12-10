@@ -14,6 +14,7 @@ var interior_cena: Node3D
 var camera_interior: Camera3D
 var camada_atores: Node2D
 var ator_jogador: CharacterBody2D
+var avatar_original_local: Node2D
 var avatar_local: Node2D
 var avatares_remotos: Dictionary = {}
 var etiquetas_remotas: Dictionary = {}
@@ -123,17 +124,24 @@ func configurar(id: String, jogador: CharacterBody2D) -> bool:
 	if is_instance_valid(camada_controles):
 		camada_controles.layer = 110
 
-	avatar_local = jogador.get_node_or_null("AvatarPersonagem") as Node2D
-	if is_instance_valid(avatar_local):
-		jogador.remove_child(avatar_local)
-		camada_atores.add_child(avatar_local)
-		avatar_local.z_index = 20
-		_atualizar_posicao_local(jogador.global_position)
+	avatar_original_local = jogador.get_node_or_null("AvatarPersonagem") as Node2D
+	if not is_instance_valid(avatar_original_local) or not avatar_original_local.has_method("criar_projecao_visual"):
+		push_error("O avatar autoritativo não oferece a API de projeção visual 2.5D.")
+		return false
+	avatar_local = avatar_original_local.call("criar_projecao_visual") as Node2D
+	if not is_instance_valid(avatar_local):
+		push_error("Não foi possível criar a projeção visual independente do protagonista.")
+		return false
+	avatar_local.name = "ProjecaoAvatarLocal"
+	avatar_local.z_index = 20
+	camada_atores.add_child(avatar_local)
+	avatar_original_local.visible = false
+	jogador.visible = true
+	_atualizar_posicao_local(jogador.global_position)
 	_registrar_entidade_visual("jogador:" + str(multiplayer.get_unique_id()), jogador)
 	var camera_2d := jogador.get_node_or_null("Camera2D") as Camera2D
 	if is_instance_valid(camera_2d):
 		camera_2d.enabled = false
-	jogador.visible = false
 	return true
 
 
@@ -255,6 +263,11 @@ func atualizar_posicao_local(posicao: Vector2) -> void:
 	_atualizar_posicao_local(posicao)
 
 
+func _process(_delta: float) -> void:
+	if is_instance_valid(avatar_original_local) and is_instance_valid(avatar_local):
+		avatar_original_local.call("sincronizar_projecao_visual", avatar_local)
+
+
 func atualizar_snapshot(jogadores: Array) -> void:
 	var presentes: Dictionary = {}
 	for registro in jogadores:
@@ -313,12 +326,11 @@ func esta_na_area_de_saida(posicao: Vector2) -> bool:
 func desmontar() -> void:
 	for id_visual in _entidades_visuais_registradas.keys():
 		_remover_entidade_visual(str(id_visual))
-	if is_instance_valid(avatar_local) and is_instance_valid(ator_jogador):
-		if is_instance_valid(avatar_local.get_parent()):
-			avatar_local.get_parent().remove_child(avatar_local)
-		ator_jogador.add_child(avatar_local)
-		avatar_local.position = Vector2.ZERO
-		avatar_local.z_index = 0
+	if is_instance_valid(avatar_local):
+		avatar_local.queue_free()
+	avatar_local = null
+	if is_instance_valid(avatar_original_local):
+		avatar_original_local.visible = true
 	if is_instance_valid(ator_jogador):
 		ator_jogador.visible = true
 		var camera_2d := ator_jogador.get_node_or_null("Camera2D") as Camera2D
