@@ -45,9 +45,7 @@ func _executar() -> void:
 	if projecao == avatar or projecao.get_instance_id() == avatar.get_instance_id():
 		_falhar("A projeção reutilizou a instância autoritativa.")
 		return
-	if not _contem_colisao(projecao):
-		pass
-	else:
+	if _contem_colisao(projecao):
 		_falhar("A projeção visual contém um CollisionObject2D.")
 		return
 
