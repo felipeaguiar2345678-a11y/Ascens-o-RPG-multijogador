@@ -7,6 +7,13 @@ const LAGO_AURELIA := Vector2(1530.0, 420.0)
 const CENTRO_AURELIA := Vector2(1260.0, 610.0)
 const RAIO_AURELIA := 178.0
 const LARGURA_UTIL_RIO := 11.5
+const LAGOAS_PANTANO := [
+	Vector4(1815.0, 1050.0, 54.0, 34.0),
+	Vector4(1940.0, 1110.0, 46.0, 31.0),
+	Vector4(1845.0, 1210.0, 58.0, 36.0),
+	Vector4(1990.0, 1290.0, 50.0, 32.0),
+	Vector4(1745.0, 1330.0, 43.0, 29.0)
+]
 const PONTOS_RIO := [
 	Vector2(1510, 690), Vector2(1430, 820), Vector2(1320, 930),
 	Vector2(1370, 1060), Vector2(1280, 1190), Vector2(1320, 1350),
@@ -139,7 +146,7 @@ static func peso_agua_pantano(posicao_mapa: Vector2) -> float:
 	if terreno.x < 1690.0 or terreno.y < 980.0 or terreno.y > 1390.0:
 		return 0.0
 	var maior_peso := 0.0
-	for i in range(13):
+	for i in range(LAGOAS_PANTANO.size()):
 		var distancia_normalizada := _distancia_irregular_lagoa(terreno, i)
 		# A transição física acompanha a margem orgânica e continua mais larga
 		# que a classificação ecológica, preservando uma descida navegável.
@@ -149,7 +156,7 @@ static func peso_agua_pantano(posicao_mapa: Vector2) -> float:
 
 
 static func _esta_em_lagoa_pantano(posicao: Vector2) -> bool:
-	for i in range(13):
+	for i in range(LAGOAS_PANTANO.size()):
 		if _distancia_irregular_lagoa(posicao, i) <= 1.0:
 			return true
 	return false
@@ -159,16 +166,16 @@ static func _esta_em_lagoa_pantano(posicao: Vector2) -> bool:
 ## função alimenta ecologia e relevo para que a margem visual nunca se separe
 ## da água navegável nem repita treze elipses idênticas.
 static func _distancia_irregular_lagoa(posicao: Vector2, indice: int) -> float:
-	var centro := Vector2(
-		1870.0 + float((indice * 37) % 200),
-		1040.0 + float((indice * 47) % 320)
-	)
+	if indice < 0 or indice >= LAGOAS_PANTANO.size():
+		return INF
+	var lagoa: Vector4 = LAGOAS_PANTANO[indice]
+	var centro := Vector2(lagoa.x, lagoa.y)
 	var relativo := posicao - centro
-	var normalizado := Vector2(relativo.x / 40.6, relativo.y / 25.3)
+	var normalizado := Vector2(relativo.x / lagoa.z, relativo.y / lagoa.w)
 	var distancia := normalizado.length()
 	if distancia <= 0.0001:
 		return 0.0
 	var angulo := atan2(normalizado.y, normalizado.x)
 	var fase := float(indice) * 1.731
-	var raio := 1.0 + 0.13 * sin(angulo * 3.0 + fase) + 0.075 * cos(angulo * 5.0 - fase * 0.7) + 0.035 * sin(angulo * 8.0 + fase * 1.3)
+	var raio := 1.0 + 0.16 * sin(angulo * 2.0 + fase) + 0.09 * cos(angulo * 3.0 - fase * 0.7) + 0.045 * sin(angulo * 5.0 + fase * 1.3)
 	return distancia / raio
