@@ -5,6 +5,18 @@ extends RefCounted
 var _registros: Dictionary = {}
 
 
+var _geracoes: Dictionary = {}
+
+
+func proxima_geracao(id_entidade: String) -> int:
+	var id := id_entidade.strip_edges()
+	if id.is_empty():
+		return 0
+	var proxima := int(_geracoes.get(id, 0)) + 1
+	_geracoes[id] = proxima
+	return proxima
+
+
 func registrar(
 	id_entidade: String,
 	origem: Object,
