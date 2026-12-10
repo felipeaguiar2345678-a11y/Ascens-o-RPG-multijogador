@@ -757,18 +757,26 @@ func _criar_vegetacao_regiao(regiao: Node3D, chave: Vector2i) -> void:
 		if ecossistema == "floresta_arcana" and mascara_mata < -0.42:
 			continue
 		var sorte := rng.randf()
+		# A elegibilidade da árvore usa a mesma prioridade espacial no spawn e
+		# no halo vizinho. Assim, uma candidata que não nasceria nunca bloqueia
+		# outra região durante a arbitragem de copas.
+		var chance_arvore := _chance_arvore_candidata(contexto, mundo)
+		var elegivel_arvore := arvore_candidata_elegivel(
+			Vector2(float(chave.x) * tamanho_regiao_3d + ponto.x, float(chave.y) * tamanho_regiao_3d + ponto.y),
+			chance_arvore
+		)
 		var modelo: PackedScene
-		if ecossistema == "floresta_arcana" and arvores < limite_arvores and cidade_permite_vegetacao_natural(mundo) and sorte < 0.40 and respeita_espacamento_visual(ponto, posicoes_arvores, 5.6) and respeita_espacamento_visual_regional(chave, ponto, 5.6, candidatos_arvores_vizinhas):
+		if ecossistema == "floresta_arcana" and arvores < limite_arvores and elegivel_arvore and respeita_espacamento_visual(ponto, posicoes_arvores, 5.6) and respeita_espacamento_visual_regional(chave, ponto, 5.6, candidatos_arvores_vizinhas):
 			modelo = MODELOS_ARVORES[rng.randi_range(0, MODELOS_ARVORES.size() - 1)]
 			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.78, 1.18), rng.randf_range(0.0, TAU), "arvore")
 			posicoes_arvores.append(ponto)
 			arvores += 1
-		elif ecossistema == "central" and arvores < limite_arvores and cidade_permite_vegetacao_natural(mundo) and sorte < (0.06 + densidade_visual * 0.18) and respeita_espacamento_visual(ponto, posicoes_arvores, 5.0) and respeita_espacamento_visual_regional(chave, ponto, 5.0, candidatos_arvores_vizinhas):
+		elif ecossistema == "central" and arvores < limite_arvores and cidade_permite_vegetacao_natural(mundo) and elegivel_arvore and respeita_espacamento_visual(ponto, posicoes_arvores, 5.0) and respeita_espacamento_visual_regional(chave, ponto, 5.0, candidatos_arvores_vizinhas):
 			modelo = MODELOS_ARVORES[rng.randi_range(0, 4)]
 			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.72, 0.96), rng.randf_range(0.0, TAU), "arvore")
 			posicoes_arvores.append(ponto)
 			arvores += 1
-		elif ecossistema == "sombras" and habitat == "lama" and arvores < 3 and cidade_permite_vegetacao_natural(mundo) and sorte < 0.17 and respeita_espacamento_visual(ponto, posicoes_arvores, 5.0):
+		elif ecossistema == "sombras" and habitat == "lama" and arvores < 3 and cidade_permite_vegetacao_natural(mundo) and elegivel_arvore and respeita_espacamento_visual(ponto, posicoes_arvores, 5.0) and respeita_espacamento_visual_regional(chave, ponto, 5.0, candidatos_arvores_vizinhas):
 			modelo = MODELOS_ARVORES[rng.randi_range(0, 4)]
 			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.68, 0.9), rng.randf_range(0.0, TAU), "arvore")
 			posicoes_arvores.append(ponto)
@@ -812,7 +820,7 @@ func _obter_candidatos_arvores_vizinhas(chave: Vector2i) -> Array[Dictionary]:
 				var mundo_autoritativo := _posicao_mundo(chave_vizinha, ponto.x, ponto.y)
 				var contexto := AMBIENTES.obter_contexto(mundo_autoritativo)
 				var chance := _chance_arvore_candidata(contexto, mundo_autoritativo)
-				if chance <= 0.0:
+				if not arvore_candidata_elegivel(mundo_local, chance):
 					continue
 				candidatos.append({
 					"posicao": mundo_local,
@@ -820,6 +828,14 @@ func _obter_candidatos_arvores_vizinhas(chave: Vector2i) -> Array[Dictionary]:
 					"chance": chance
 				})
 	return candidatos
+
+
+## Usa a prioridade mundial como sorteio determinístico da própria árvore.
+## A mesma função é chamada pelo spawn e pelo halo de regiões vizinhas.
+func arvore_candidata_elegivel(posicao_mundo_local: Vector2, chance: float) -> bool:
+	if chance <= 0.0:
+		return false
+	return obter_prioridade_arvore_global(posicao_mundo_local) < clampf(chance, 0.0, 1.0)
 
 
 func respeita_espacamento_visual_regional(chave: Vector2i, ponto: Vector2, distancia_minima: float, candidatos: Array[Dictionary]) -> bool:
@@ -834,7 +850,7 @@ func respeita_espacamento_visual_regional(chave: Vector2i, ponto: Vector2, dista
 			continue
 		var prioridade := float(candidato.get("prioridade", 1.0))
 		var chance := float(candidato.get("chance", 0.0))
-		if prioridade < chance and prioridade < prioridade_propria:
+		if arvore_candidata_elegivel(posicao, chance) and prioridade < prioridade_propria:
 			return false
 	return true
 
