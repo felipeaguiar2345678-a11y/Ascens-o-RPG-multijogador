@@ -121,16 +121,16 @@ func configurar(id: String, jogador: CharacterBody2D) -> bool:
 	add_child(camada_atores)
 	_criar_npc_estabelecimento()
 	camada_controles = get_parent().get_node_or_null("InterfaceMovimento") as CanvasLayer
-	if is_instance_valid(camada_controles):
-		camada_controles.layer = 110
 
 	avatar_original_local = jogador.get_node_or_null("AvatarPersonagem") as Node2D
 	if not is_instance_valid(avatar_original_local) or not avatar_original_local.has_method("criar_projecao_visual"):
 		push_error("O avatar autoritativo não oferece a API de projeção visual 2.5D.")
+		desmontar()
 		return false
 	avatar_local = avatar_original_local.call("criar_projecao_visual") as Node2D
 	if not is_instance_valid(avatar_local):
 		push_error("Não foi possível criar a projeção visual independente do protagonista.")
+		desmontar()
 		return false
 	avatar_local.name = "ProjecaoAvatarLocal"
 	avatar_local.z_index = 20
@@ -142,6 +142,8 @@ func configurar(id: String, jogador: CharacterBody2D) -> bool:
 	var camera_2d := jogador.get_node_or_null("Camera2D") as Camera2D
 	if is_instance_valid(camera_2d):
 		camera_2d.enabled = false
+	if is_instance_valid(camada_controles):
+		camada_controles.layer = 110
 	return true
 
 
