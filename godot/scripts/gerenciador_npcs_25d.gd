@@ -3,6 +3,8 @@ extends Node3D
 ## A cena 2D ainda é a autoridade temporária; este nó não cria missões nem serviços locais.
 
 const ENTIDADE_INTERAGIVEL = preload("res://scripts/entidade_interagivel_3d.gd")
+const AVATAR_PERSONAGEM = preload("res://scripts/avatar_personagem.gd")
+const PERFIS_NPCS_INTERIORES = preload("res://scripts/apresentacao_interior_estabelecimento.gd")
 const PONTE_COORDENADAS = preload("res://scripts/ponte_coordenadas_25d.gd")
 const GUARDA = preload("res://scripts/sistema_guarda_aurelia.gd")
 const LOJA = preload("res://scripts/sistema_loja_aurelia.gd")
@@ -109,6 +111,55 @@ func _aplicar_posicao_legada(npc: Node3D, posicao_mundo: Vector2) -> void:
 	npc.position = local
 
 
+func _obter_perfil_visual_npc(id: String, nome: String, funcao: String) -> Dictionary:
+	var perfil: Dictionary = PERFIS_NPCS_INTERIORES.obter_perfil_visual_npc(id)
+	if perfil.is_empty():
+		var perfis_especiais := {
+			"iren_viajante": {"racaId":"humano", "sexo":"feminino", "aparenciaId":"trancas_castanhas", "anatomiaRacial":{"altura":1.02,"porte":"esguio"}},
+			"guarda_aurelia": {"racaId":"humano", "sexo":"masculino", "aparenciaId":"cabelo_curto", "anatomiaRacial":{"altura":1.08,"porte":"forte"}},
+			"orven_guilda": {"racaId":"anao", "sexo":"masculino", "aparenciaId":"barba_trancada", "anatomiaRacial":{"altura":0.9,"porte":"robusto"}}
+		}
+		perfil = (perfis_especiais.get(id, {"racaId":"humano","sexo":"masculino","aparenciaId":"cabelo_curto"}) as Dictionary).duplicate(true)
+	perfil["nome"] = nome
+	perfil["funcao"] = funcao
+	return perfil
+
+
+func _criar_avatar_2d_billboard(npc: Area3D, perfil: Dictionary) -> void:
+	# O ator 2D mantém o mesmo desenho/camadas do personagem jogável.
+	# O SubViewport só converte a imagem para uma textura transparente no espaço 3D.
+	var viewport := SubViewport.new()
+	viewport.name = "ViewportAvatar25D"
+	viewport.size = Vector2i(192, 256)
+	viewport.transparent_bg = true
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	viewport.gui_disable_input = true
+	npc.add_child(viewport)
+	var palco := Node2D.new()
+	palco.name = "PalcoAvatar2D"
+	viewport.add_child(palco)
+	var avatar := AVATAR_PERSONAGEM.new() as Node2D
+	avatar.name = "AvatarPersonagem"
+	avatar.call("configurar", perfil.duplicate(true))
+	avatar.position = Vector2(96.0, 218.0)
+	avatar.scale = Vector2(1.0, 1.0)
+	palco.add_child(avatar)
+	var billboard := Sprite3D.new()
+	billboard.name = "AvatarProjetado25D"
+	billboard.texture = viewport.get_texture()
+	billboard.pixel_size = 0.008
+	billboard.position = Vector3(0.0, 1.02, 0.0)
+	billboard.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	billboard.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	billboard.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	billboard.shaded = true
+	billboard.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	billboard.set_meta("origem_visual_2d", avatar)
+	npc.add_child(billboard)
+	npc.set_meta("perfil_visual_npc", perfil.duplicate(true))
+	npc.set_meta("avatar_2d", avatar)
+
+
 func _criar_npc(id: String, nome: String, posicao_mundo: Vector2, tipo_interacao: String, funcao: String, cor: Color) -> void:
 	if id.is_empty() or entidades.has(id):
 		return
@@ -123,36 +174,14 @@ func _criar_npc(id: String, nome: String, posicao_mundo: Vector2, tipo_interacao
 	npc.set("prioridade_interacao", 10)
 	npc.set("dados_publicos", {"nome":nome,"funcao":funcao,"cidade":"Aurelia" if id != "iren_viajante" else "Floresta Arcana"})
 	npc.set_meta("npc_id", id)
-	npc.set_meta("visual_provisorio", true)
-
-	var corpo := MeshInstance3D.new()
-	corpo.name = "CorpoProvisorio"
-	var malha := CapsuleMesh.new()
-	malha.radius = 0.31
-	malha.height = 1.55
-	corpo.mesh = malha
-	corpo.position.y = 0.78
-	var material := StandardMaterial3D.new()
-	material.albedo_color = cor
-	material.roughness = 0.78
-	corpo.material_override = material
-	corpo.set_meta("visual_provisorio", true)
-	npc.add_child(corpo)
-
-	var cabeca := MeshInstance3D.new()
-	cabeca.name = "CabecaProvisoria"
-	var esfera := SphereMesh.new()
-	esfera.radius = 0.23
-	esfera.height = 0.46
-	cabeca.mesh = esfera
-	cabeca.position.y = 1.68
-	cabeca.material_override = material
-	npc.add_child(cabeca)
+	npc.set_meta("visual_provisorio", false)
+	var perfil_visual := _obter_perfil_visual_npc(id, nome, funcao)
+	_criar_avatar_2d_billboard(npc, perfil_visual)
 
 	var etiqueta := Label3D.new()
 	etiqueta.name = "NomeNPC"
 	etiqueta.text = nome
-	etiqueta.position.y = 2.15
+	etiqueta.position.y = 2.2
 	etiqueta.font_size = 32
 	etiqueta.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	etiqueta.no_depth_test = true
