@@ -135,7 +135,14 @@ func registrar_jogador_remoto_2d(id_jogador: String, ator: Node2D, perfil: Dicti
 			atual["perfil"] = perfil.duplicate(true)
 			_jogadores_remotos_pendentes[id] = atual
 			if not _registro_entidades_visuais.atualizar_perfil(chave_registro, geracao_atual, perfil):
-				return false
+				# O mesmo jogador pode ter recebido outra geração ao trocar de
+				# ambiente. Reabre o vínculo exterior sem trocar sua origem.
+				var geracao_reaberta := _proxima_geracao_entidade_visual(chave_registro)
+				if not _registro_entidades_visuais.registrar(chave_registro, ator, geracao_reaberta, "exterior", perfil):
+					return false
+				atual["geracao"] = geracao_reaberta
+				_jogadores_remotos_pendentes[id] = atual
+				ator.tree_exiting.connect(_ao_sair_origem_jogador_remoto.bind(id, origem_id, geracao_reaberta), CONNECT_ONE_SHOT)
 			if is_instance_valid(piloto):
 				return bool(piloto.call("atualizar_perfil_jogador_remoto_2d", id, perfil))
 			return true
@@ -238,7 +245,9 @@ func remover_criatura_persistente_2d(id_criatura: String) -> void:
 
 
 func _proxima_geracao_entidade_visual(chave: String) -> int:
-	var proxima := int(_geracoes_entidades_visuais.get(chave, 0)) + 1
+	# A sequência pertence ao registro compartilhado, para que trocas de
+	# ambiente e reconexões nunca reutilizem uma geração já consumida.
+	var proxima := int(_registro_entidades_visuais.call("proxima_geracao", chave))
 	_geracoes_entidades_visuais[chave] = proxima
 	return proxima
 
