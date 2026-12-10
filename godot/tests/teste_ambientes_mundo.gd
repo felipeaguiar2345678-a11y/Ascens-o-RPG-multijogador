@@ -26,6 +26,31 @@ func _initialize() -> void:
 	if str(rio.get("ecossistemaId", "")) != "central" or str(rio.get("bioma", "")) != "rio" or str(rio.get("habitat", "")) != "rio" or not bool(rio.get("agua", false)):
 		_falhar("O leito do rio não foi identificado como habitat aquático.")
 		return
+
+	# O leito usa os mesmos pontos de controle, mas a classificação consulta
+	# uma curva pré-calculada para não formar cotovelos entre os segmentos.
+	var eixo_rio := Ambientes.obter_pontos_centro_rio()
+	if eixo_rio.size() < Ambientes.PONTOS_RIO.size() * 3:
+		_falhar("O eixo do rio não foi subdividido para acompanhar meandros suaves.")
+		return
+	if eixo_rio[0].distance_to(Ambientes.PONTOS_RIO[0]) > 0.01 or eixo_rio[eixo_rio.size() - 1].distance_to(Ambientes.PONTOS_RIO[Ambientes.PONTOS_RIO.size() - 1]) > 0.01:
+		_falhar("A suavização não pode deslocar as nascentes nem a foz do rio.")
+		return
+	for ponto_controle in Ambientes.PONTOS_RIO:
+		if Ambientes.distancia_ao_rio(ponto_controle) > 1.0:
+			_falhar("Um ponto de controle geográfico deixou de pertencer ao leito suavizado.")
+			return
+	for indice in range(1, eixo_rio.size() - 1):
+		var direcao_anterior := (eixo_rio[indice] - eixo_rio[indice - 1]).normalized()
+		var direcao_seguinte := (eixo_rio[indice + 1] - eixo_rio[indice]).normalized()
+		if absf(direcao_anterior.angle_to(direcao_seguinte)) > deg_to_rad(40.0):
+			_falhar("O eixo do rio ainda possui uma mudança angular abrupta.")
+			return
+	var amostra_meandro: Vector2 = eixo_rio[mini(eixo_rio.size() - 1, int(float(eixo_rio.size()) * 0.55))]
+	var contexto_meandro := Ambientes.obter_contexto(amostra_meandro)
+	if str(contexto_meandro.get("habitat", "")) != "rio":
+		_falhar("O habitat aquático não acompanha o novo eixo suavizado do rio.")
+		return
 	var aurelia := Ambientes.obter_contexto(Vector2(1260, 1010))
 	if str(aurelia.get("ecossistemaId", "")) != "imperio" or str(aurelia.get("habitat", "")) != "urbano":
 		_falhar("A área urbana de Aurelia não foi identificada.")
