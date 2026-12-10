@@ -103,7 +103,6 @@ func _executar() -> void:
 
 		apresentacao.call("desmontar")
 		ator_remoto_autoritativo.queue_free()
-		registro_visual.free()
 		if avatar_original.get_parent() != jogador or not avatar_original.visible:
 			_falhar("O avatar original não foi restaurado após sair de " + id)
 			return
