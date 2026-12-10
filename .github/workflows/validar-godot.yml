@@ -86,7 +86,10 @@ jobs:
           echo "Foram encontrados ${#testes[@]} testes."
           for arquivo in "${testes[@]}"; do
             nome="${arquivo#godot/tests/}"
-            if [ "$nome" = "teste_lease_renovacao.gd" ]; then
+            # A simulação de oito biomas reconstrói HeightMaps completos e
+            # consulta a física real; executá-la separadamente evita cortá-la
+            # pelo limite genérico de 60 s aplicado aos testes unitários.
+            if [ "$nome" = "teste_lease_renovacao.gd" ] || [ "$nome" = "teste_colisao_regional_25d.gd" ]; then
               continue
             fi
             echo "::group::Executando ${nome}"
@@ -103,6 +106,9 @@ jobs:
           done
 
           echo "Todos os testes compatíveis com --script terminaram sem erro."
+
+      - name: Validar colisões HeightMap 2.5D em oito áreas do mundo
+        run: timeout --signal=TERM --kill-after=30s 360s godot --headless --path godot --script res://tests/teste_colisao_regional_25d.gd
 
       - name: Renderizar capturas dos oito interiores para inspeção visual
         run: |
