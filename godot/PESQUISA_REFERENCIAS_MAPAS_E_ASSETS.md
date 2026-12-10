@@ -206,7 +206,7 @@ A pesquisa de uma página de catálogo não substitui a licença do arquivo efet
 - Existem artes vetoriais e texturas em `godot/assets/biomas/` com nomes de árvores, casas, castelo, muralha, portão, ruínas, recursos, terreno e vegetação.
 - Há um atlas de detalhes de terreno e textura webp para floresta.
 - Há arquivos de modelos 3D localizados na árvore do repositório para natureza; a busca por extensões GLB/GLTF/FBX/Blend não encontrou uma biblioteca de criaturas 3D equivalente já integrada.
-- Não foi encontrada uma biblioteca Fantasy Forge extraída dentro da árvore Git consultada. Os quatro arquivos ZIP estão no Dropbox e precisam de inventário interno antes de seleção.
+- A biblioteca Fantasy Forge foi inspecionada anteriormente pelo usuário via Termux e extraída no servidor em `/opt/ascensao/_imports/fantasy_forge/extracted`. Ela não está versionada dentro da árvore Git; os arquivos-fonte permanecem fora do repositório. O inventário técnico da inspeção está registrado na seção 14.
 - O controlador de câmera 3D atual é básico: órbita por arraste e zoom de roda do mouse. Não implementa ainda enquadramento por bounding box de criatura/grupo, colisão de câmera, nem arbitragem robusta de gestos Android.
 - A cena 3D atual instancia um plano de terreno verde, luz, ambiente e cápsula de colisão do jogador. Não representa a cidade, a floresta final, avatar animado ou criaturas.
 
@@ -229,7 +229,7 @@ A base de vegetação é real e reaproveitável, mas os arquivos vetoriais de bi
 4. Compor clareiras e corredores de visão intencionais; evitar distribuição aleatória uniforme.
 
 ### Criaturas
-1. Inventariar as criaturas e modelos que já existem nos ZIPs Fantasy Forge, caso incluam fauna/monstros.
+1. Usar o inventário já realizado dos ZIPs Fantasy Forge para selecionar as criaturas e modelos que cobrem a fauna/monstros necessários.
 2. Se a biblioteca não cobrir as espécies necessárias, avaliar Quaternius Ultimate Monsters e Cute Animated Monsters por silhueta, rig, clips de animação, materiais, escala e licença.
 3. Criar criaturas autorais ou modificar legalmente modelos permitidos para preencher lacunas e garantir identidade.
 4. Não aceitar um monstro apenas por ter animação: verificar proporção, loop de idle, locomoção, ataque, dano, morte, pivô, rig, colisão e leitura na câmera adaptativa.
@@ -244,3 +244,54 @@ A base de vegetação é real e reaproveitável, mas os arquivos vetoriais de bi
 6. Desenhar mapa topológico original de Aurélia e Floresta Arcana com rotas, zonas, landmarks e entradas/saídas antes do mapa de produção.
 
 Nenhum pacote externo adicional foi baixado ou integrado por esta atualização. As fontes acima foram pesquisadas e avaliadas em páginas públicas; download e incorporação permanecem tarefas posteriores de seleção e licença.
+
+
+## 14. Resultado da inspeção Fantasy Forge via Termux — 10/12/2026
+
+Esta seção registra resultados que o usuário já obteve por inspeção no Termux. **Não repetir a transferência, extração ou inventário básico dos quatro ZIPs.** A ferramenta Python de auditoria do repositório é complementar e não substitui os resultados existentes.
+
+### 14.1 Integridade, estrutura e quantidade
+
+- Os quatro arquivos ZIP foram encontrados íntegros.
+- Biblioteca: **144 modelos**.
+- `FantasyForge_Original_GLB.zip`: estrutura de assets com **144 GLB**, **145 JSON**, **144 PNG**, **29 TXT**, **2 MD** e **1 JPG** (465 arquivos no total; aproximadamente 1,09 GB após extração).
+- `FantasyForge_LOD1_GLB.zip`: **144 GLB**, mais README, LICENSE e índice (147 arquivos; aproximadamente 0,87 GB após extração).
+- `FantasyForge_LOD2_GLB.zip`: **144 GLB**, mais README, LICENSE e índice (147 arquivos; aproximadamente 0,77 GB após extração).
+- `FantasyForge_Blender_Sources.zip`: **144 BLEND**, mais dois TXT e um JSON (147 arquivos; aproximadamente 0,85 GB após extração).
+- Estrutura observada no pacote original: `FantasyForge/assets/<nome>/<nome>.glb`, `asset.json` e preview PNG. LODs organizados em `FantasyForge/lods/LOD1/<nome>.glb` e `FantasyForge/lods/LOD2/<nome>.glb`.
+- A extração segura foi concluída no servidor em `/opt/ascensao/_imports/fantasy_forge/extracted`, com **897 arquivos novos** registrados na operação. Os ZIPs originais foram preservados.
+
+### 14.2 Licença e animações
+
+- README e licença consultados: **CC0 1.0**; uso, modificação e redistribuição comercial permitidos sem atribuição, respeitando a licença do pacote.
+- A documentação nomeia **479 animações**.
+- O README classifica os modelos como experimentais e alerta para qualidade variável. CC0 não significa que todos os modelos estejam prontos para produção.
+
+### 14.3 Exemplos de modelos identificados
+
+Os caminhos/nome de asset observados incluem:
+- Geologia/props mágicos: `aether_geode`, `alchemy_cantilever_field_case`.
+- Vegetação: `ancient_oak`.
+- Fauna aquática: `aquatic_01_spectral_jellyfish`, `aquatic_02_abyssal_leech`.
+- Arquitetura/props: `arched_oak_door`.
+- Criaturas: `armored_cave_crab`, `armored_centipede`, `ashen_direwolf`.
+- Outros nomes já descritos no relatório: `northern_spruce`, `weeping_willow`, `royal_fern`, `thornroot_vine`, `mooncap_colony`, `marsh_typha_cluster`, `marsh_moonwater_iris`, `forest_abbey_chapel`, `wayfarer_tavern`, `rivergate_stone_bridge`, `riverside_watermill`, `riverside_boathouse`, `wayfarer_stables`, `border_watchtower` e `winch_stone_well`.
+
+### 14.4 Metadados de animação já observados
+
+- `mooncap_colony`: aproximadamente 4,19 MB, 42 nós, 36 malhas, 5 materiais; clips `Wind`, `Gust` e `Spore_drift`.
+- `aether_geode`: clips `Resonance` e `Awaken`.
+- Árvores e plantas têm animações de vento documentadas, incluindo `Wind` e `Gust`.
+
+Esses exemplos são dados de inspeção, não aprovação de integração. A presença de clips não comprova rig de personagem, qualidade de loop, colisão ou desempenho.
+
+### 14.5 Próxima etapa correta — seleção e validação, não re-inspeção
+
+1. Gerar folhas de contato/miniaturas dos 144 modelos a partir da pasta já extraída, separadas em construções, criaturas, vegetação e props.
+2. Escolher um conjunto pequeno para Aurélia e Floresta Arcana, mantendo todos os modelos originais disponíveis.
+3. Importar cópias de teste no Godot, usando Original/LOD1/LOD2 de forma comparável.
+4. Validar escala, orientação, pivôs, materiais, transparência, rig, clips, colisões, navegação e custo de renderização.
+5. Montar uma cena de avaliação com câmera e iluminação consistentes para comparar os assets lado a lado.
+6. Somente após a avaliação, definir quais modelos entram no cenário jogável e quais precisam de otimização.
+
+**Estado real:** inspeção dos arquivos e extração concluídas pelo usuário; seleção artística final, validação no Godot e medição em Android continuam pendentes.
