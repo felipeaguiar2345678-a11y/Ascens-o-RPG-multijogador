@@ -54,9 +54,29 @@ func _executar() -> void:
 
 	# O rótulo do Mar Eterno precisa estar sobre água navegável, não sobre
 	# uma massa continental reservada à versão final.
-	if not GEOMETRIA.posicao_no_mar_navegavel_mini_versao(Vector2(1870.0, 800.0)):
+	var posicao_mar := Vector2(1750.0, 700.0)
+	if not GEOMETRIA.posicao_no_mar_navegavel_mini_versao(posicao_mar):
 		_falhar("A posição cartográfica do Mar Eterno não pertence ao oceano navegável da mini versão.", mapa)
 		return
+
+	# Simula o enquadramento de 1280×720 usado na captura: nenhuma placa pode
+	# desaparecer silenciosamente por ultrapassar a máscara circular do mapa.
+	var centro_cartografico := Vector2(1280.0 * 0.54, 720.0 * 0.50)
+	var raio_cartografico := minf(1280.0, 720.0) * 0.435
+	var escala_cartografica := raio_cartografico / GEOMETRIA.RAIO_TERRA
+	for rotulo in rotulos_ativos:
+		var caixa_rotulo: Rect2 = mapa.call(
+			"obter_caixa_rotulo_cartografico",
+			str(rotulo.get("texto", "")),
+			rotulo.get("posicao", Vector2.ZERO),
+			centro_cartografico,
+			escala_cartografica,
+			Vector2.ZERO,
+			raio_cartografico
+		)
+		if caixa_rotulo.size.x <= 0.0 or caixa_rotulo.size.y <= 0.0:
+			_falhar("O rótulo %s fica fora da máscara circular do mapa." % str(rotulo.get("texto", "")), mapa)
+			return
 
 	var motivos_relevo: Array[Vector2] = mapa.call("obter_pontos_relevo_cartografico_ativo")
 	if motivos_relevo.size() < 8:
