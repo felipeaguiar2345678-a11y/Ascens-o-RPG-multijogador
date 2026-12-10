@@ -5,6 +5,13 @@ const Gerenciador = preload("res://scripts/gerenciador_regioes_terreno_25d.gd")
 
 func _initialize() -> void:
 	var gerenciador := Gerenciador.new()
+	gerenciador.deslocamento_grade_regional_3d = Vector2(12.0, 0.0)
+	var origem_grade_central: Vector2 = gerenciador._origem_local_regiao(Vector2i.ZERO)
+	var posicao_central := Vector2(0.0, 12.0) - origem_grade_central
+	if posicao_central.distance_to(Vector2(12.0, 12.0)) > 0.001:
+		_falhar("O spawn não ficou centralizado na região após o deslocamento da grade.")
+		gerenciador.free()
+		return
 	var uv_borda_leste := gerenciador._uv_solo_regional(Vector2i(0, 0), Vector3(24.0, 0.0, 12.0))
 	var uv_borda_oeste_vizinha := gerenciador._uv_solo_regional(Vector2i(1, 0), Vector3(0.0, 0.0, 12.0))
 	var uv_borda_sul := gerenciador._uv_solo_regional(Vector2i(0, 0), Vector3(12.0, 0.0, 24.0))
