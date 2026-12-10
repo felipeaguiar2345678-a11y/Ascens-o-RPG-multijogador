@@ -155,7 +155,9 @@ func _executar() -> void:
 		_falhar("O jogador não foi criado ao entrar no mundo.")
 		mundo.free()
 		return
-	if RedeMultiplayer.perfil_personagem_atual.is_empty() and jogador.global_position.distance_to(Vector2(1190.0, 1520.0)) > 0.01:
+	var rede_multiplayer := root.get_node_or_null("RedeMultiplayer")
+	var perfil_personagem: Dictionary = rede_multiplayer.get("perfil_personagem_atual") if is_instance_valid(rede_multiplayer) else {}
+	if perfil_personagem.is_empty() and jogador.global_position.distance_to(Vector2(1190.0, 1520.0)) > 0.01:
 		_falhar("O nascimento padrão não respeita a coordenada canônica da Clareira Inicial.")
 		mundo.free()
 		return
