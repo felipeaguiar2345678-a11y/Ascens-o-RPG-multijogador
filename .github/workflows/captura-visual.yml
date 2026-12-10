@@ -66,6 +66,38 @@ jobs:
               for _i in range(8):
                   await process_frame
 
+              # Diagnóstico do SubViewport 2.5D: captura a textura interna
+              # separadamente para distinguir falha de renderização de
+              # sobreposição/ordem de CanvasLayers na tela final.
+              var apresentacao_25d := mundo.get_node_or_null("ApresentacaoMundo25D") as CanvasLayer
+              var container_25d := apresentacao_25d.get_node_or_null("ContainerVisual25D") as SubViewportContainer if apresentacao_25d != null else null
+              var viewport_25d := apresentacao_25d.get("viewport_mundo") as SubViewport if apresentacao_25d != null else null
+              var piloto_25d := apresentacao_25d.get("piloto") as Node3D if apresentacao_25d != null else null
+              print("DIAG_25D layer=%d visible=%s container=%s size=%s mouse_filter=%d viewport=%s update=%d camera=%s" % [
+                  apresentacao_25d.layer if apresentacao_25d != null else -999,
+                  str(apresentacao_25d.visible) if apresentacao_25d != null else "missing",
+                  str(is_instance_valid(container_25d)),
+                  str(container_25d.size) if container_25d != null else "missing",
+                  container_25d.mouse_filter if container_25d != null else -1,
+                  str(is_instance_valid(viewport_25d)),
+                  viewport_25d.render_target_update_mode if viewport_25d != null else -1,
+                  str(viewport_25d.get_camera_3d() != null) if viewport_25d != null else "missing"
+              ])
+              if viewport_25d != null:
+                  await RenderingServer.frame_post_draw
+                  var imagem_25d := viewport_25d.get_texture().get_image()
+                  if imagem_25d.is_empty():
+                      push_error("O SubViewport 2.5D não produziu uma textura capturável.")
+                      quit(1)
+                      return
+                  var destino_25d := OS.get_environment("GITHUB_WORKSPACE").path_join("artifacts/ascensao-subviewport-25d.png")
+                  var erro_25d := imagem_25d.save_png(destino_25d)
+                  if erro_25d != OK:
+                      push_error("Falha ao salvar diagnóstico interno do SubViewport: %s" % erro_25d)
+                      quit(1)
+                      return
+                  print("DIAG_25D_TEXTURE=%s size=%s" % [destino_25d, str(imagem_25d.get_size())])
+
               # A captura automatizada não conecta ao servidor. Os contextos são
               # injetados somente nesta instância para revisar luz diurna e noturna.
               var contexto_dia := {
