@@ -10,6 +10,10 @@ func _initialize() -> void:
 
 
 func _executar() -> void:
+	var controles := CanvasLayer.new()
+	controles.name = "InterfaceMovimento"
+	controles.layer = 7
+	root.add_child(controles)
 	var jogador := CharacterBody2D.new()
 	jogador.name = "JogadorTesteInterior"
 	var avatar_original := AVATAR.new() as Node2D
@@ -55,14 +59,13 @@ func _executar() -> void:
 	if avatar_original.get_parent() != jogador or not avatar_original.visible:
 		_falhar("A desmontagem não restaurou o avatar original no ator.")
 		return
+	if controles.layer != 7:
+		_falhar("A desmontagem não restaurou a camada original dos controles.")
+		return
 	apresentacao.queue_free()
 	jogador.queue_free()
 	await process_frame
 
-	var controles := CanvasLayer.new()
-	controles.name = "InterfaceMovimento"
-	controles.layer = 7
-	root.add_child(controles)
 	var jogador_sem_avatar := CharacterBody2D.new()
 	jogador_sem_avatar.name = "JogadorSemAvatar"
 	var camera_retorno := Camera2D.new()
