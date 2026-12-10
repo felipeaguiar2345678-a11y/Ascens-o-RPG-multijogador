@@ -65,8 +65,10 @@ func _initialize() -> void:
 		_falhar("Não registrou a representação do peer dentro do interior.")
 		return
 	interior_transicao._remover_entidade_visual("jogador:42")
-	if not exterior.registrar_jogador_remoto_2d("42", ator_exterior, {"nome": "Viajante"}):
-		_falhar("O retorno ao exterior não reabriu o registro do mesmo peer.")
+	exterior.revalidar_registros_exteriores()
+	var retorno_remoto: Dictionary = registro_compartilhado.obter_registro("jogador:42")
+	if retorno_remoto.is_empty():
+		_falhar("A reconciliação não reabriu o registro do mesmo peer.")
 		return
 	var retorno: Dictionary = registro_compartilhado.obter_registro("jogador:42")
 	if int(retorno.get("geracao", 0)) <= geracao_exterior:
@@ -74,6 +76,23 @@ func _initialize() -> void:
 		return
 	if registro_compartilhado.obter_origem("jogador:42") != ator_exterior:
 		_falhar("O retorno ao exterior não restaurou a origem autoritativa.")
+		return
+
+	var criatura_exterior := Node2D.new()
+	var proxy_criatura_interior := Node2D.new()
+	if not exterior.registrar_criatura_persistente_2d("teste-criatura", criatura_exterior):
+		_falhar("Não registrou a criatura no exterior.")
+		return
+	var interior_criatura = INTERIOR.new()
+	interior_criatura.estabelecimento_id = "aurelia_biblioteca"
+	interior_criatura.definir_registro_entidades_visuais(registro_compartilhado)
+	if not interior_criatura._registrar_entidade_visual("criatura:teste-criatura", proxy_criatura_interior):
+		_falhar("Não registrou o proxy da criatura no ambiente interior.")
+		return
+	interior_criatura._remover_entidade_visual("criatura:teste-criatura")
+	exterior.revalidar_registros_exteriores()
+	if registro_compartilhado.obter_origem("criatura:teste-criatura") != criatura_exterior:
+		_falhar("A reconciliação não restaurou a criatura no exterior.")
 		return
 
 	# O protagonista local também conserva a identidade ao alternar ambientes.
@@ -102,12 +121,15 @@ func _initialize() -> void:
 		return
 
 	print("TESTE DE REGISTRO COMPARTILHADO 2.5D: peer remoto, protagonista local, ambiente, idempotência, retorno e remoção aprovados.")
+	interior_criatura.free()
 	interior_local.free()
 	interior_transicao.free()
 	exterior.free()
 	interior.free()
 	ator_exterior.free()
 	avatar_interior.free()
+	criatura_exterior.free()
+	proxy_criatura_interior.free()
 	protagonista.free()
 	quit(0)
 
