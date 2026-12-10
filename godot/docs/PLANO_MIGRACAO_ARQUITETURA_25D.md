@@ -3,7 +3,7 @@
 **Data:** 2026-12-10  
 **Branch de trabalho:** `feature/beta-25d-perspectiva-interiores`  
 **Etapa:** 1 — unificação da arquitetura 2.5D  
-**Estado:** planejamento técnico baseado na inspeção dos scripts atuais; implementação ainda pendente.
+**Estado:** contrato geracional de entidades visuais implementado e integrado à fila de atores remotos/criaturas da apresentação exterior; validação automatizada desta alteração ainda pendente.
 
 ## Objetivo
 
@@ -30,6 +30,15 @@ A arquitetura final deve ter **um único estado de jogo autoritativo** e uma cam
 - **Perfil:** aparência 2.5D deriva do perfil persistido de criação de personagem e dos equipamentos atuais; não manter perfis paralelos simplificados para jogador ou NPC.
 - **Ciclo de vida:** criar, atualizar, ocultar, trocar de região, desconectar e destruir uma representação deve ser idempotente e não pode remover ou duplicar a entidade autoritativa.
 - **Desempenho:** streaming regional, visibilidade e atualização seletiva de SubViewports devem ser medidos no Android; não atualizar cenas fora da câmera sem necessidade.
+
+## Implementação já registrada nesta branch
+
+### Registro geracional de entidades visuais
+Foram adicionados `scripts/registro_entidades_visuais_25d.gd` e `tests/teste_registro_entidades_visuais_25d.gd`. O registro mantém referências fracas às origens, ID estável, geração, ambiente e perfil visual. Recusa gerações antigas, não permite que a remoção de uma geração anterior apague a atual e limpa origens destruídas.
+
+A camada `scripts/apresentacao_mundo_25d.gd` passou a usar o registro para jogadores remotos e criaturas persistentes. Os callbacks de saída agora carregam ID da origem e geração; as filas pendentes guardam esses mesmos dados, inclusive enquanto o piloto 3D está oculto. A limpeza periódica também remove o registro correspondente.
+
+**Limite:** isso unifica o ciclo de vida do registro remoto na apresentação exterior, mas ainda não conecta o controlador de interiores, NPCs, protagonista local, combate ou persistência ao mesmo contrato. Não é a conclusão da etapa 1.
 
 ## Fatias de implementação, nesta ordem
 
@@ -84,4 +93,4 @@ A etapa só pode ser marcada como concluída quando:
 
 ## Limites desta atualização
 
-Este documento registra diagnóstico e plano de migração. Não declara arquitetura unificada, não aprova os interiores visualmente, não substitui modelos finais de criaturas e não autoriza APK ou publicação em produção. A próxima alteração de código deve implementar uma fatia pequena do ciclo de vida exterior/interior e incluir testes de regressão antes de ampliar o escopo.
+A implementação do registro geracional e sua integração parcial foram gravadas nesta branch, mas ainda precisam passar pela suíte Godot 4.7.2. Não declara arquitetura unificada, não aprova os interiores visualmente, não substitui modelos finais de criaturas e não autoriza APK ou publicação em produção. A próxima alteração deve validar esta integração e então implementar uma fatia pequena do ciclo de vida exterior/interior, com testes de regressão antes de ampliar o escopo.
