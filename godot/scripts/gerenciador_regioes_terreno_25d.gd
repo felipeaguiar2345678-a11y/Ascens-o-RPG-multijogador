@@ -519,12 +519,16 @@ func _criar_superficie_agua_regiao(regiao: Node3D, chave: Vector2i) -> void:
 			# Casos diagonais alternados são duas manchas independentes. Um
 			# leque único conectaria água através da diagonal terrestre e poderia
 			# preencher um triângulo de terra. Mantemos cada canto molhado isolado.
-			if poligono.size() == 6 and flags[0] and flags[2] and not flags[1] and not flags[3]:
-				_adicionar_triangulo(agua, poligono[0], poligono[5], poligono[1], cor)
-				_adicionar_triangulo(agua, poligono[3], poligono[2], poligono[4], cor)
-			elif poligono.size() == 6 and flags[1] and flags[3] and not flags[0] and not flags[2]:
-				_adicionar_triangulo(agua, poligono[1], poligono[2], poligono[0], cor)
-				_adicionar_triangulo(agua, poligono[4], poligono[5], poligono[3], cor)
+			var triangulos_diagonais := _triangulos_manchas_diagonais(poligono, flags)
+			if not triangulos_diagonais.is_empty():
+				for indice_vertice in range(0, triangulos_diagonais.size(), 3):
+					_adicionar_triangulo(
+						agua,
+						triangulos_diagonais[indice_vertice],
+						triangulos_diagonais[indice_vertice + 1],
+						triangulos_diagonais[indice_vertice + 2],
+						cor
+					)
 			else:
 				for indice_triangulo in range(1, poligono.size() - 1):
 					_adicionar_triangulo(
@@ -550,6 +554,25 @@ func _criar_superficie_agua_regiao(regiao: Node3D, chave: Vector2i) -> void:
 	malha_agua.mesh = agua.commit()
 	malha_agua.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	regiao.add_child(malha_agua)
+
+
+## Retorna os dois triângulos independentes dos padrões diagonais.
+## A ordem dos vértices é sempre anti-horária vista de cima (normal +Y).
+## Um array vazio indica que a célula deve usar a triangulação poligonal comum.
+func _triangulos_manchas_diagonais(poligono: Array[Vector3], flags: Array) -> Array[Vector3]:
+	if poligono.size() != 6 or flags.size() != 4:
+		return []
+	if flags[0] and flags[2] and not flags[1] and not flags[3]:
+		return [
+			poligono[0], poligono[5], poligono[1],
+			poligono[3], poligono[2], poligono[4]
+		]
+	if flags[1] and flags[3] and not flags[0] and not flags[2]:
+		return [
+			poligono[1], poligono[0], poligono[2],
+			poligono[4], poligono[3], poligono[5]
+		]
+	return []
 
 
 func _cor_superficie_agua(contexto: Dictionary) -> Color:
