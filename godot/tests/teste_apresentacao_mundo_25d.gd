@@ -73,6 +73,16 @@ func _executar() -> void:
 		return
 	root.add_child(apresentacao)
 	await process_frame
+	var container_25d := apresentacao.get_node_or_null("ContainerVisual25D") as SubViewportContainer
+	if container_25d == null:
+		_falhar("A camada precisa criar um SubViewportContainer para compor o mundo 3D.")
+		return
+	if container_25d.size.x < 640.0 or container_25d.size.y < 360.0:
+		_falhar("O SubViewportContainer precisa ocupar a área visível, não um retângulo zero.")
+		return
+	if container_25d.mouse_filter != Control.MOUSE_FILTER_IGNORE:
+		_falhar("O SubViewportContainer não pode interceptar os toques do joystick e do HUD.")
+		return
 	if apresentacao.layer <= 0:
 		_falhar("A camada 2.5D precisa renderizar acima do canvas antigo.")
 		return
