@@ -734,6 +734,9 @@ func _criar_vegetacao_regiao(regiao: Node3D, chave: Vector2i) -> void:
 	# modelos grandes disputem o mesmo espaço visual e escondam o relevo.
 	var posicoes_arvores: Array[Vector2] = []
 	var posicoes_arbustos: Array[Vector2] = []
+	# Contextos dos candidatos do halo são amostrados uma vez por região,
+	# evitando repetir centenas de consultas ecológicas para cada árvore.
+	var candidatos_arvores_vizinhas := _obter_candidatos_arvores_vizinhas(chave)
 
 	for ponto in pontos:
 		var mundo := _posicao_mundo(chave, ponto.x, ponto.y)
@@ -755,12 +758,12 @@ func _criar_vegetacao_regiao(regiao: Node3D, chave: Vector2i) -> void:
 			continue
 		var sorte := rng.randf()
 		var modelo: PackedScene
-		if ecossistema == "floresta_arcana" and arvores < limite_arvores and cidade_permite_vegetacao_natural(mundo) and sorte < 0.40 and respeita_espacamento_visual(ponto, posicoes_arvores, 5.6) and respeita_espacamento_visual_regional(chave, ponto, 5.6):
+		if ecossistema == "floresta_arcana" and arvores < limite_arvores and cidade_permite_vegetacao_natural(mundo) and sorte < 0.40 and respeita_espacamento_visual(ponto, posicoes_arvores, 5.6) and respeita_espacamento_visual_regional(chave, ponto, 5.6, candidatos_arvores_vizinhas):
 			modelo = MODELOS_ARVORES[rng.randi_range(0, MODELOS_ARVORES.size() - 1)]
 			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.78, 1.18), rng.randf_range(0.0, TAU), "arvore")
 			posicoes_arvores.append(ponto)
 			arvores += 1
-		elif ecossistema == "central" and arvores < limite_arvores and cidade_permite_vegetacao_natural(mundo) and sorte < (0.06 + densidade_visual * 0.18) and respeita_espacamento_visual(ponto, posicoes_arvores, 5.0) and respeita_espacamento_visual_regional(chave, ponto, 5.0):
+		elif ecossistema == "central" and arvores < limite_arvores and cidade_permite_vegetacao_natural(mundo) and sorte < (0.06 + densidade_visual * 0.18) and respeita_espacamento_visual(ponto, posicoes_arvores, 5.0) and respeita_espacamento_visual_regional(chave, ponto, 5.0, candidatos_arvores_vizinhas):
 			modelo = MODELOS_ARVORES[rng.randi_range(0, 4)]
 			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.72, 0.96), rng.randf_range(0.0, TAU), "arvore")
 			posicoes_arvores.append(ponto)
@@ -796,30 +799,44 @@ func _criar_vegetacao_regiao(regiao: Node3D, chave: Vector2i) -> void:
 ## A arbitragem entre regiões usa coordenadas mundiais e prioridade estável.
 ## Cada candidato consulta o halo das oito regiões vizinhas; assim, o resultado
 ## não depende da ordem em que o streaming instancia ou libera as regiões.
-func respeita_espacamento_visual_regional(chave: Vector2i, ponto: Vector2, distancia_minima: float) -> bool:
-	var mundo_local := Vector2(float(chave.x) * tamanho_regiao_3d + ponto.x, float(chave.y) * tamanho_regiao_3d + ponto.y)
-	var prioridade_propria := obter_prioridade_arvore_global(mundo_local)
-	var distancia_quadrada := distancia_minima * distancia_minima
+func _obter_candidatos_arvores_vizinhas(chave: Vector2i) -> Array[Dictionary]:
+	var candidatos: Array[Dictionary] = []
 	for dz in range(-1, 2):
 		for dx in range(-1, 2):
 			var chave_vizinha := chave + Vector2i(dx, dz)
-			for candidato in gerar_pontos_candidatos(chave_vizinha, 72):
-				var mundo_candidato := Vector2(
-					float(chave_vizinha.x) * tamanho_regiao_3d + candidato.x,
-					float(chave_vizinha.y) * tamanho_regiao_3d + candidato.y
+			for ponto in gerar_pontos_candidatos(chave_vizinha, 72):
+				var mundo_local := Vector2(
+					float(chave_vizinha.x) * tamanho_regiao_3d + ponto.x,
+					float(chave_vizinha.y) * tamanho_regiao_3d + ponto.y
 				)
-				var separacao := mundo_local.distance_squared_to(mundo_candidato)
-				if separacao < 0.0001 or separacao >= distancia_quadrada:
+				var mundo_autoritativo := _posicao_mundo(chave_vizinha, ponto.x, ponto.y)
+				var contexto := AMBIENTES.obter_contexto(mundo_autoritativo)
+				var chance := _chance_arvore_candidata(contexto, mundo_autoritativo)
+				if chance <= 0.0:
 					continue
-				var contexto := AMBIENTES.obter_contexto(_posicao_mundo(chave_vizinha, candidato.x, candidato.y))
-				var chance_arvore := _chance_arvore_candidata(contexto, _posicao_mundo(chave_vizinha, candidato.x, candidato.y))
-				if chance_arvore <= 0.0:
-					continue
-				var prioridade_vizinha := obter_prioridade_arvore_global(mundo_candidato)
-				if prioridade_vizinha < chance_arvore and prioridade_vizinha < prioridade_propria:
-					return false
-	return true
+				candidatos.append({
+					"posicao": mundo_local,
+					"prioridade": obter_prioridade_arvore_global(mundo_local),
+					"chance": chance
+				})
+	return candidatos
 
+
+func respeita_espacamento_visual_regional(chave: Vector2i, ponto: Vector2, distancia_minima: float, candidatos: Array[Dictionary]) -> bool:
+	var mundo_local := Vector2(float(chave.x) * tamanho_regiao_3d + ponto.x, float(chave.y) * tamanho_regiao_3d + ponto.y)
+	var prioridade_propria := obter_prioridade_arvore_global(mundo_local)
+	var distancia_quadrada := distancia_minima * distancia_minima
+	for candidato in candidatos:
+		var posicao: Vector2 = candidato.get("posicao", Vector2.ZERO)
+		if mundo_local.distance_squared_to(posicao) >= distancia_quadrada:
+			continue
+		if mundo_local.distance_squared_to(posicao) < 0.0001:
+			continue
+		var prioridade := float(candidato.get("prioridade", 1.0))
+		var chance := float(candidato.get("chance", 0.0))
+		if prioridade < chance and prioridade < prioridade_propria:
+			return false
+	return true
 
 func _chance_arvore_candidata(contexto: Dictionary, posicao_mundo: Vector2) -> float:
 	if not contexto_permite_vegetacao(contexto) or not cidade_permite_vegetacao_natural(posicao_mundo):
