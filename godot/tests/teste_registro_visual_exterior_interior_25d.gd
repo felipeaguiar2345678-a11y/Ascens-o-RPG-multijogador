@@ -95,7 +95,7 @@ func _initialize() -> void:
 	if not exterior.conectar_ator_jogador_2d(protagonista):
 		_falhar("O protagonista local não foi registrado no exterior.")
 		return
-	var id_local := "jogador:" + str(exterior.multiplayer.get_unique_id())
+	var id_local := "jogador:" + str(protagonista.get_multiplayer_authority())
 	var geracao_local_exterior := int(registro_compartilhado.obter_registro(id_local).get("geracao", 0))
 	var interior_local = INTERIOR.new()
 	interior_local.estabelecimento_id = "aurelia_estalagem"
