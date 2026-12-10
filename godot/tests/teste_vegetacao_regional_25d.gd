@@ -220,6 +220,26 @@ func _initialize() -> void:
 			_falhar("A disputa de copas na fronteira não preservou a árvore de menor prioridade espacial.")
 			gerenciador.free()
 			return
+	# Uma candidata de prioridade menor, mas abaixo do próprio limiar de
+	# elegibilidade, não pode bloquear a árvore elegível do outro lado.
+	var posicao_baixa := arvore_esquerda if prioridade_esquerda < prioridade_direita else arvore_direita
+	var prioridade_baixa := minf(prioridade_esquerda, prioridade_direita)
+	var posicao_alta := arvore_direita if prioridade_esquerda < prioridade_direita else arvore_esquerda
+	var candidato_nao_elegivel: Dictionary = {
+		"posicao": posicao_baixa,
+		"prioridade": prioridade_baixa,
+		"chance": prioridade_baixa * 0.5
+	}
+	var alta_aceita := gerenciador.respeita_espacamento_visual_regional(
+		Vector2i(1, 0) if posicao_alta == arvore_direita else Vector2i(0, 0),
+		Vector2(0.5, 12.0) if posicao_alta == arvore_direita else Vector2(23.5, 12.0),
+		5.6,
+		[candidato_nao_elegivel]
+	)
+	if not alta_aceita:
+		_falhar("Uma árvore não elegível bloqueou uma candidata válida na fronteira regional.")
+		gerenciador.free()
+		return
 	var arbustos: Array[Vector2] = [Vector2(4.0, 4.0)]
 	if gerenciador.respeita_espacamento_visual(Vector2(6.5, 4.0), arbustos, 3.0):
 		_falhar("Arbustos próximos demais foram aceitos e podem formar um bloco visual.")
