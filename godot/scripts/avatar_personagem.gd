@@ -191,6 +191,7 @@ func configurar(perfil: Dictionary) -> void:
 		largura = 0.9
 	scale = Vector2(largura, altura)
 	_desenhar_asas(anatomia)
+	_desenhar_cauda(anatomia)
 	_desenhar_corpo()
 	_desenhar_orelhas(str(anatomia.get("orelhas", "humanas")))
 	_desenhar_tracos(anatomia)
@@ -300,13 +301,47 @@ func _desenhar_cabelo(cor: Color) -> void:
 
 func _desenhar_asas(anatomia: Dictionary) -> void:
 	var tipo := str(anatomia.get("asas", "nenhuma"))
+	if tipo not in ["draconicas_recolhidas", "sombrias_opcionais"]:
+		return
+	var grupo := Node2D.new()
+	grupo.name = "AsasRaciais"
+	grupo.z_index = -2
+	add_child(grupo)
 	if tipo == "draconicas_recolhidas":
 		var membrana := Color("#76584d")
 		var borda := Color("#403b3d")
-		_poligono([Vector2(-4, 0), Vector2(-10, -5), Vector2(-20, -15), Vector2(-19, -3), Vector2(-25, 7), Vector2(-13, 5), Vector2(-7, 11)], borda)
-		_poligono([Vector2(4, 0), Vector2(10, -5), Vector2(20, -15), Vector2(19, -3), Vector2(25, 7), Vector2(13, 5), Vector2(7, 11)], borda)
-		_poligono([Vector2(-5, 1), Vector2(-10, -4), Vector2(-18, -12), Vector2(-17, -3), Vector2(-22, 5), Vector2(-12, 3), Vector2(-7, 9)], membrana)
-		_poligono([Vector2(5, 1), Vector2(10, -4), Vector2(18, -12), Vector2(17, -3), Vector2(22, 5), Vector2(12, 3), Vector2(7, 9)], membrana)
+		_poligono_em(grupo, "ContornoAsaEsquerda", [Vector2(-4, 0), Vector2(-10, -5), Vector2(-20, -15), Vector2(-19, -3), Vector2(-25, 7), Vector2(-13, 5), Vector2(-7, 11)], borda)
+		_poligono_em(grupo, "ContornoAsaDireita", [Vector2(4, 0), Vector2(10, -5), Vector2(20, -15), Vector2(19, -3), Vector2(25, 7), Vector2(13, 5), Vector2(7, 11)], borda)
+		_poligono_em(grupo, "MembranaAsaEsquerda", [Vector2(-5, 1), Vector2(-10, -4), Vector2(-18, -12), Vector2(-17, -3), Vector2(-22, 5), Vector2(-12, 3), Vector2(-7, 9)], membrana)
+		_poligono_em(grupo, "MembranaAsaDireita", [Vector2(5, 1), Vector2(10, -4), Vector2(18, -12), Vector2(17, -3), Vector2(22, 5), Vector2(12, 3), Vector2(7, 9)], membrana)
+	else:
+		var contorno_sombrio := Color("#29263c", 0.94)
+		var membrana_sombria := Color("#62527f", 0.86)
+		_poligono_em(grupo, "ContornoAsaEsquerda", [Vector2(-4, 0), Vector2(-12, -4), Vector2(-22, -11), Vector2(-20, -1), Vector2(-24, 8), Vector2(-13, 6), Vector2(-7, 10)], contorno_sombrio)
+		_poligono_em(grupo, "ContornoAsaDireita", [Vector2(4, 0), Vector2(12, -4), Vector2(22, -11), Vector2(20, -1), Vector2(24, 8), Vector2(13, 6), Vector2(7, 10)], contorno_sombrio)
+		_poligono_em(grupo, "MembranaAsaEsquerda", [Vector2(-5, 1), Vector2(-11, -3), Vector2(-19, -8), Vector2(-17, 0), Vector2(-21, 6), Vector2(-12, 4), Vector2(-7, 8)], membrana_sombria)
+		_poligono_em(grupo, "MembranaAsaDireita", [Vector2(5, 1), Vector2(11, -3), Vector2(19, -8), Vector2(17, 0), Vector2(21, 6), Vector2(12, 4), Vector2(7, 8)], membrana_sombria)
+
+
+func _desenhar_cauda(anatomia: Dictionary) -> void:
+	var tipo := str(anatomia.get("cauda", "nenhuma"))
+	if tipo not in ["draconica", "bestial"]:
+		return
+	var grupo := Node2D.new()
+	grupo.name = "CaudaRacial"
+	grupo.z_index = -3
+	add_child(grupo)
+	if tipo == "draconica":
+		var escamas := Color("#8d7866")
+		_poligono_em(grupo, "ContornoCauda", [Vector2(3, 7), Vector2(8, 8), Vector2(14, 12), Vector2(20, 13), Vector2(25, 10), Vector2(23, 17), Vector2(17, 19), Vector2(11, 16), Vector2(6, 12), Vector2(2, 10)], Color("#403b3d"))
+		_poligono_em(grupo, "EscamasCauda", [Vector2(4, 8), Vector2(9, 9), Vector2(14, 13), Vector2(20, 14), Vector2(23, 12), Vector2(21, 16), Vector2(17, 17), Vector2(11, 14), Vector2(6, 11)], escamas)
+		_poligono_em(grupo, "PontaCauda", [Vector2(20, 13), Vector2(25, 10), Vector2(23, 17), Vector2(19, 18)], escamas.darkened(0.28))
+	else:
+		var pelo := Color("#a87856")
+		_poligono_em(grupo, "ContornoCauda", [Vector2(3, 7), Vector2(8, 9), Vector2(14, 13), Vector2(20, 16), Vector2(25, 15), Vector2(22, 21), Vector2(16, 19), Vector2(10, 15), Vector2(5, 11)], Color("#654632"))
+		_poligono_em(grupo, "PeloCauda", [Vector2(4, 8), Vector2(9, 10), Vector2(15, 14), Vector2(20, 17), Vector2(23, 16), Vector2(21, 19), Vector2(16, 17), Vector2(10, 14), Vector2(5, 10)], pelo)
+		_poligono_em(grupo, "PontaCauda", [Vector2(20, 16), Vector2(25, 15), Vector2(22, 21), Vector2(18, 19)], pelo.lightened(0.12))
+
 
 func _desenhar_detalhes_pixel() -> void:
 	var pele := Color("#d8a879")
@@ -461,32 +496,36 @@ func _atualizar_expressao(delta: float) -> void:
 
 
 func _desenhar_orelhas(tipo: String) -> void:
+	if tipo in ["humanas", "nenhuma", ""]:
+		return
 	var cor := Color("#d8a879")
 	if raca_id == "orc":
 		cor = Color("#668b55")
 	elif raca_id == "draconiano":
 		cor = Color("#8d7866")
-	if tipo in ["elficas_pontudas", "alongadas", "pontudas_sutis", "orc", "bestiais", "draconicas"]:
-		_poligono([Vector2(-4, -7), Vector2(-12, -10), Vector2(-6, -3)], cor)
-		_poligono([Vector2(4, -7), Vector2(12, -10), Vector2(6, -3)], cor)
+	var grupo := Node2D.new()
+	grupo.name = "OrelhasRaciais"
+	add_child(grupo)
+	if tipo == "curtas":
+		_poligono_em(grupo, "OrelhaEsquerda", [Vector2(-4, -6), Vector2(-8, -8), Vector2(-7, -3), Vector2(-4, -2)], cor)
+		_poligono_em(grupo, "OrelhaDireita", [Vector2(4, -6), Vector2(8, -8), Vector2(7, -3), Vector2(4, -2)], cor)
+	elif tipo in ["elficas_pontudas", "alongadas", "pontudas_sutis", "orc", "bestiais", "draconicas"]:
+		_poligono_em(grupo, "OrelhaEsquerda", [Vector2(-4, -7), Vector2(-12, -10), Vector2(-6, -3)], cor)
+		_poligono_em(grupo, "OrelhaDireita", [Vector2(4, -7), Vector2(12, -10), Vector2(6, -3)], cor)
+
 
 func _desenhar_tracos(anatomia: Dictionary) -> void:
-	var pele := Color("#8d7866") if raca_id == "draconiano" else Color("#d8a879")
 	if raca_id == "orc":
 		_poligono([Vector2(-3, -2), Vector2(-2, 1), Vector2(-1, -2)], Color("#f1e8d2"))
 		_poligono([Vector2(1, -2), Vector2(2, 1), Vector2(3, -2)], Color("#f1e8d2"))
 	if raca_id == "draconiano":
-		_poligono([Vector2(-4, -10), Vector2(-8, -16), Vector2(-2, -12)], Color("#62564f"))
-		_poligono([Vector2(4, -10), Vector2(8, -16), Vector2(2, -12)], Color("#62564f"))
 		_poligono([Vector2(-6, -1), Vector2(-11, -6), Vector2(-9, 3), Vector2(-5, 5)], Color("#62564f"))
 		_poligono([Vector2(6, -1), Vector2(11, -6), Vector2(9, 3), Vector2(5, 5)], Color("#62564f"))
-		_poligono([Vector2(4, 8), Vector2(11, 12), Vector2(16, 17), Vector2(13, 18), Vector2(7, 14)], pele)
 		for i in range(3):
 			_poligono([Vector2(-4 + i * 3, 1), Vector2(-3 + i * 3, 0), Vector2(-2 + i * 3, 2)], Color("#d6c18b"))
 	elif raca_id == "fera":
 		_poligono([Vector2(-4, -8), Vector2(-7, -16), Vector2(-1, -11)], Color("#a87856"))
 		_poligono([Vector2(4, -8), Vector2(7, -16), Vector2(1, -11)], Color("#a87856"))
-		_poligono([Vector2(5, 8), Vector2(11, 11), Vector2(15, 16), Vector2(12, 17), Vector2(6, 13)], pele)
 	elif raca_id == "silvestre":
 		_poligono([Vector2(-5, -2), Vector2(-10, -7), Vector2(-4, -5)], Color("#8da66a"))
 		_poligono([Vector2(5, -2), Vector2(10, -7), Vector2(4, -5)], Color("#8da66a"))
@@ -494,20 +533,39 @@ func _desenhar_tracos(anatomia: Dictionary) -> void:
 		_poligono([Vector2(-3, -5), Vector2(-1, -5), Vector2(-1, -4), Vector2(-3, -4)], Color("#8de4e6"))
 		_poligono([Vector2(1, -5), Vector2(3, -5), Vector2(3, -4), Vector2(1, -4)], Color("#8de4e6"))
 	var chifres := str(anatomia.get("chifres", "nenhum"))
-	if chifres == "draconicos":
-		_poligono([Vector2(-4, -10), Vector2(-8, -18), Vector2(-2, -13)], Color("#51483f"))
-		_poligono([Vector2(4, -10), Vector2(8, -18), Vector2(2, -13)], Color("#51483f"))
-	elif raca_id == "orc":
-		_poligono([Vector2(-4, -9), Vector2(-9, -13), Vector2(-7, -7)], Color("#d2c5a0"))
-		_poligono([Vector2(4, -9), Vector2(9, -13), Vector2(7, -7)], Color("#d2c5a0"))
-	elif raca_id == "silvestre":
-		_poligono([Vector2(-4, -10), Vector2(-7, -15), Vector2(-2, -12)], Color("#718e4f"))
-		_poligono([Vector2(4, -10), Vector2(7, -15), Vector2(2, -12)], Color("#718e4f"))
+	if chifres in ["draconicos", "variavel", "galhos_opcionais", "sombrios_opcionais"]:
+		var grupo_chifres := Node2D.new()
+		grupo_chifres.name = "ChifresRaciais"
+		grupo_chifres.z_index = 2
+		add_child(grupo_chifres)
+		match chifres:
+			"draconicos":
+				_poligono_em(grupo_chifres, "ChifreEsquerdo", [Vector2(-4, -10), Vector2(-8, -18), Vector2(-2, -13)], Color("#51483f"))
+				_poligono_em(grupo_chifres, "ChifreDireito", [Vector2(4, -10), Vector2(8, -18), Vector2(2, -13)], Color("#51483f"))
+			"variavel":
+				if raca_id == "orc":
+					_poligono_em(grupo_chifres, "ChifreEsquerdo", [Vector2(-4, -9), Vector2(-9, -13), Vector2(-7, -7)], Color("#d2c5a0"))
+					_poligono_em(grupo_chifres, "ChifreDireito", [Vector2(4, -9), Vector2(9, -13), Vector2(7, -7)], Color("#d2c5a0"))
+			"galhos_opcionais":
+				_poligono_em(grupo_chifres, "GalhoEsquerdo", [Vector2(-4, -10), Vector2(-7, -15), Vector2(-6, -12), Vector2(-9, -13), Vector2(-7, -10), Vector2(-3, -8)], Color("#718e4f"))
+				_poligono_em(grupo_chifres, "GalhoDireito", [Vector2(4, -10), Vector2(7, -15), Vector2(6, -12), Vector2(9, -13), Vector2(7, -10), Vector2(3, -8)], Color("#718e4f"))
+			"sombrios_opcionais":
+				_poligono_em(grupo_chifres, "ChifreEsquerdo", [Vector2(-4, -10), Vector2(-8, -16), Vector2(-5, -13), Vector2(-2, -11)], Color("#30283f"))
+				_poligono_em(grupo_chifres, "ChifreDireito", [Vector2(4, -10), Vector2(8, -16), Vector2(5, -13), Vector2(2, -11)], Color("#30283f"))
 	if raca_id == "anao" and sexo == "masculino":
 		_poligono([Vector2(-4, -2), Vector2(-3, 1), Vector2(0, 4), Vector2(3, 1), Vector2(4, -2), Vector2(2, 2), Vector2(-2, 2)], Color("#76503a"))
 	if raca_id == "silvestre":
 		_poligono([Vector2(-5, 3), Vector2(-8, 1), Vector2(-6, 6)], Color("#8da66a"))
 		_poligono([Vector2(5, 3), Vector2(8, 1), Vector2(6, 6)], Color("#8da66a"))
+
+
+func _poligono_em(grupo: Node2D, nome: String, pontos: Array, cor: Color) -> void:
+	var forma := Polygon2D.new()
+	forma.name = nome
+	forma.polygon = PackedVector2Array(pontos)
+	forma.color = cor
+	grupo.add_child(forma)
+
 
 func _poligono(pontos: Array, cor: Color) -> void:
 	var forma := Polygon2D.new()
