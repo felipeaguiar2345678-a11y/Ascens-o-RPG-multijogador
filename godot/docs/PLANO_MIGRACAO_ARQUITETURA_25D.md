@@ -3,7 +3,7 @@
 **Data:** 2026-12-10  
 **Branch de trabalho:** `feature/beta-25d-perspectiva-interiores`  
 **Etapa:** 1 — unificação da arquitetura 2.5D  
-**Estado:** contrato geracional de entidades visuais implementado e integrado à fila de atores remotos/criaturas da apresentação exterior; validação automatizada desta alteração ainda pendente.
+**Estado:** contrato geracional integrado à apresentação exterior; registro idempotente para snapshots repetidos e teste específico de reconexão adicionados; validação automatizada da revisão mais recente pendente.
 
 ## Objetivo
 
@@ -36,7 +36,7 @@ A arquitetura final deve ter **um único estado de jogo autoritativo** e uma cam
 ### Registro geracional de entidades visuais
 Foram adicionados `scripts/registro_entidades_visuais_25d.gd` e `tests/teste_registro_entidades_visuais_25d.gd`. O registro mantém referências fracas às origens, ID estável, geração, ambiente e perfil visual. Recusa gerações antigas, não permite que a remoção de uma geração anterior apague a atual e limpa origens destruídas.
 
-A camada `scripts/apresentacao_mundo_25d.gd` passou a usar o registro para jogadores remotos e criaturas persistentes. Os callbacks de saída agora carregam ID da origem e geração; as filas pendentes guardam esses mesmos dados, inclusive enquanto o piloto 3D está oculto. A limpeza periódica também remove o registro correspondente.
+A camada `scripts/apresentacao_mundo_25d.gd` passou a usar o registro para jogadores remotos e criaturas persistentes. Os callbacks de saída agora carregam ID da origem e geração; as filas pendentes guardam esses mesmos dados, inclusive enquanto o piloto 3D está oculto. A limpeza periódica também remove o registro correspondente. Registros repetidos do mesmo objeto agora são idempotentes: não incrementam geração nem conectam callbacks duplicados. Uma nova geração é criada apenas quando a origem da entidade realmente muda. O teste `tests/teste_apresentacao_entidades_visuais_25d.gd` cobre snapshots repetidos, reconexão e saída tardia da origem anterior.
 
 **Limite:** isso unifica o ciclo de vida do registro remoto na apresentação exterior, mas ainda não conecta o controlador de interiores, NPCs, protagonista local, combate ou persistência ao mesmo contrato. Não é a conclusão da etapa 1.
 
@@ -93,4 +93,4 @@ A etapa só pode ser marcada como concluída quando:
 
 ## Limites desta atualização
 
-A implementação do registro geracional e sua integração parcial foram gravadas nesta branch, mas ainda precisam passar pela suíte Godot 4.7.2. Não declara arquitetura unificada, não aprova os interiores visualmente, não substitui modelos finais de criaturas e não autoriza APK ou publicação em produção. A próxima alteração deve validar esta integração e então implementar uma fatia pequena do ciclo de vida exterior/interior, com testes de regressão antes de ampliar o escopo.
+A implementação do registro geracional, a proteção contra snapshots repetidos e seus testes foram gravados nesta branch, mas ainda precisam passar pela suíte Godot 4.7.2. Não declara arquitetura unificada, não aprova os interiores visualmente, não substitui modelos finais de criaturas e não autoriza APK ou publicação em produção. A próxima alteração deve validar esta integração e então implementar uma fatia pequena do ciclo de vida exterior/interior, com testes de regressão antes de ampliar o escopo.
