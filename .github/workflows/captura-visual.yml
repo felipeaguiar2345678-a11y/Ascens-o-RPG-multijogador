@@ -156,7 +156,39 @@ jobs:
               for _i in range(3):
                   await process_frame
               print("ETAPA_CAPTURA=salvando_cena_diurna")
+              await RenderingServer.frame_post_draw
               if not _salvar_captura("ascensao-mundo-real.png"):
+                  quit(1)
+                  return
+
+              # Confirma que a textura 2.5D é a própria imagem composta da tela
+              # principal; não basta capturar uma cena 3D que fique escondida.
+              var imagem_final_25d := root.get_texture().get_image()
+              if imagem_final_25d.is_empty() or imagem_25d.is_empty():
+                  push_error("A captura composta ou a textura interna 2.5D ficou vazia.")
+                  quit(1)
+                  return
+              var pontos_composicao_25d := [
+                  Vector2(100.0, 80.0), Vector2(220.0, 80.0),
+                  Vector2(400.0, 80.0), Vector2(470.0, 160.0),
+                  Vector2(260.0, 260.0), Vector2(380.0, 280.0),
+                  Vector2(200.0, 190.0), Vector2(300.0, 100.0),
+                  Vector2(420.0, 240.0), Vector2(150.0, 150.0)
+              ]
+              var correspondencias_25d := 0
+              for ponto_subviewport: Vector2 in pontos_composicao_25d:
+                  var ponto_tela := Vector2i(
+                      clampi(roundi(ponto_subviewport.x * float(imagem_final_25d.get_width()) / float(imagem_25d.get_width())), 0, imagem_final_25d.get_width() - 1),
+                      clampi(roundi(ponto_subviewport.y * float(imagem_final_25d.get_height()) / float(imagem_25d.get_height())), 0, imagem_final_25d.get_height() - 1)
+                  )
+                  var cor_subviewport := imagem_25d.get_pixelv(ponto_subviewport)
+                  var cor_tela := imagem_final_25d.get_pixelv(ponto_tela)
+                  var diferenca_cor := Vector3(cor_subviewport.r, cor_subviewport.g, cor_subviewport.b).distance_to(Vector3(cor_tela.r, cor_tela.g, cor_tela.b))
+                  if diferenca_cor <= 0.08:
+                      correspondencias_25d += 1
+              print("DIAG_25D_COMPOSITE=%d/%d" % [correspondencias_25d, pontos_composicao_25d.size()])
+              if correspondencias_25d < 8:
+                  push_error("A imagem final não está mostrando a camada 2.5D em pelo menos 80%% dos pontos visíveis.")
                   quit(1)
                   return
 
