@@ -1,5 +1,15 @@
 extends SceneTree
 
+const GEOMETRIA = preload("res://scripts/sistema_geometria_mundo.gd")
+
+
+func _falhar(mensagem: String, mapa: Node) -> void:
+	push_error(mensagem)
+	if is_instance_valid(mapa):
+		mapa.queue_free()
+	quit(1)
+
+
 func _initialize() -> void:
 	call_deferred("_executar")
 
@@ -14,6 +24,42 @@ func _executar() -> void:
 		push_error("A interface do mapa precisa ser um Control.")
 		quit(1)
 		return
+
+	# O mapa aberto e o minimapa devem representar a mesma geografia ativa:
+	# apenas Floresta Arcana e Aurélia. Continentes futuros permanecem ocultos.
+	var continentes_ativos: Array = mapa.call("obter_continentes_cartograficos_ativos")
+	var ids_continentes: Array[String] = []
+	for continente in continentes_ativos:
+		ids_continentes.append(str(continente.get("id", "")))
+	if ids_continentes != ["ocidente", "imperio"]:
+		_falhar("A cartografia da mini versão deve mostrar somente Floresta Arcana e Aurélia: %s." % [ids_continentes], mapa)
+		return
+
+	var rotulos_ativos: Array = mapa.call("obter_rotulos_cartograficos_ativos")
+	var nomes_rotulos: Array[String] = []
+	for rotulo in rotulos_ativos:
+		nomes_rotulos.append(str(rotulo.get("texto", "")))
+	var rotulos_esperados: Array[String] = [
+		"FLORESTA ARCANA", "AURÉLIA", "CLAREIRA INICIAL", "LAGO AURÉLIA", "MAR ETERNO"
+	]
+	if nomes_rotulos != rotulos_esperados:
+		_falhar("O mapa deve rotular apenas áreas ativas e o Mar Eterno: %s." % [nomes_rotulos], mapa)
+		return
+
+	# O rótulo do Mar Eterno precisa estar sobre água navegável, não sobre
+	# uma massa continental reservada à versão final.
+	if not GEOMETRIA.posicao_no_mar_navegavel_mini_versao(Vector2(1800.0, 700.0)):
+		_falhar("A posição cartográfica do Mar Eterno não pertence ao oceano navegável da mini versão.", mapa)
+		return
+
+	var motivos_relevo: Array[Vector2] = mapa.call("obter_pontos_relevo_cartografico_ativo")
+	if motivos_relevo.size() < 8:
+		_falhar("A floresta precisa manter detalhes cartográficos próprios após ocultar territórios futuros.", mapa)
+		return
+	for ponto_relevo in motivos_relevo:
+		if not GEOMETRIA.posicao_na_mini_versao(ponto_relevo):
+			_falhar("Um motivo de relevo foi colocado fora da área terrestre liberada: %s." % [ponto_relevo], mapa)
+			return
 	if not mapa.has_method("configurar") or not mapa.has_method("_desenhar_motivos_biomas") or not mapa.has_method("_desenhar_marcas_cartograficas"):
 		push_error("A interface do mapa não expõe configuração e desenho cartográfico dos biomas.")
 		mapa.free()
