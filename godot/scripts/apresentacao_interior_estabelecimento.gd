@@ -80,8 +80,8 @@ func configurar(id: String, jogador: CharacterBody2D) -> bool:
 	camera_interior = Camera3D.new()
 	camera_interior.name = "CameraInterior"
 	camera_interior.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera_interior.size = 11.2
-	camera_interior.position = Vector3(0.0, 11.5, 12.0)
+	camera_interior.size = 9.6
+	camera_interior.position = Vector3(0.0, 14.0, 11.0)
 	camera_interior.current = true
 	viewport_interior.add_child(camera_interior)
 	camera_interior.look_at(Vector3(0.0, 0.0, 0.0), Vector3.UP)
@@ -300,7 +300,7 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(camera_interior) or not is_instance_valid(ator_jogador):
 		return
 	var alvo := _coordenada_mundo_interior(posicao_local_atual)
-	var deslocamento_camera := Vector3(0.0, 11.5, 12.0)
+	var deslocamento_camera := Vector3(0.0, 14.0, 11.0)
 	camera_interior.position = camera_interior.position.lerp(alvo + deslocamento_camera, 1.0 - exp(-suavizacao_camera * delta))
 	camera_interior.look_at(alvo, Vector3.UP)
 	if is_instance_valid(avatar_local):
