@@ -133,8 +133,8 @@ func _executar() -> void:
 	}
 	gerenciador.call("receber_grupos_selvagens", [individuo])
 	await process_frame
-	if int(gerenciador.call("obter_quantidade_entidades")) != 2:
-		_falhar("O indivíduo de grupo selvagem não foi projetado.")
+	if int(gerenciador.call("obter_quantidade_entidades")) != 3:
+		_falhar("O indivíduo de grupo selvagem não foi projetado ou um registro persistente foi perdido.")
 		return
 	var lider: Area3D = gerenciador.call("obter_entidade", "individuo_teste_002")
 	if lider == null or not bool(lider.get("dados_publicos").get("lider", false)):
