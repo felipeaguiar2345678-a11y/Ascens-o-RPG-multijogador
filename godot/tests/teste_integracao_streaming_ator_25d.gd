@@ -24,11 +24,22 @@ func _executar() -> void:
 		_falhar("Não foi possível conectar o ator autoritativo.", piloto, ator)
 		return
 
+	var terreno_piloto := piloto.get_node_or_null("Terreno") as MeshInstance3D
+	var colisao_piloto := piloto.get_node_or_null("ColisaoTerreno/CollisionShape3D") as CollisionShape3D
+	if terreno_piloto == null or colisao_piloto == null or not terreno_piloto.visible or colisao_piloto.disabled:
+		_falhar("O cenário piloto precisa iniciar com terreno visual e colisão próprios ativos.", piloto, ator)
+		return
+
 	if not piloto.ativar_mapa_regional_25d(true):
 		_falhar("O terreno regional não foi ativado.", piloto, ator)
 		return
 	await process_frame
 	await process_frame
+	await physics_frame
+
+	if terreno_piloto.visible or not colisao_piloto.disabled:
+		_falhar("Ao ativar o streaming, o piso e o HeightMap antigos precisam ser desligados.", piloto, ator)
+		return
 
 	var gerenciador := piloto.get_node_or_null("GerenciadorRegioesTerreno25D")
 	if not is_instance_valid(gerenciador):
@@ -43,6 +54,11 @@ func _executar() -> void:
 	var chave_inicial := _chave_regiao(gerenciador, posicao_inicial)
 	if not regioes.has(chave_inicial):
 		_falhar("A região do personagem não foi carregada.", piloto, ator)
+		return
+	var regiao_inicial := regioes[chave_inicial] as Node3D
+	var colisao_regional := regiao_inicial.get_node_or_null("ColisaoTerreno25D/FormaTerrenoRegional") as CollisionShape3D
+	if colisao_regional == null or colisao_regional.disabled:
+		_falhar("A colisão do terreno regional precisa continuar ativa enquanto o HeightMap do piloto está desligado.", piloto, ator)
 		return
 
 	# 520 pixels equivalem a mais de uma região no eixo X e forçam
@@ -64,11 +80,19 @@ func _executar() -> void:
 		_falhar("O ator de teste não percorreu a distância prevista.", piloto, ator)
 		return
 
-	piloto.ativar_mapa_regional_25d(false)
+	if not piloto.ativar_mapa_regional_25d(false):
+		_falhar("Não foi possível encerrar o streaming regional.", piloto, ator)
+		return
+	await process_frame
+	await physics_frame
+	if not terreno_piloto.visible or colisao_piloto.disabled:
+		_falhar("Ao desativar o streaming, o terreno e a colisão originais precisam ser restaurados.", piloto, ator)
+		return
+
 	ator.queue_free()
 	piloto.queue_free()
 	await process_frame
-	print("OK: ator autoritativo integrado ao streaming regional 2.5D, nove regiões mantidas e posição 2D preservada.")
+	print("OK: streaming regional alterna sem colisões duplicadas, mantém nove regiões e preserva a posição 2D autoritativa.")
 	quit(0)
 
 
