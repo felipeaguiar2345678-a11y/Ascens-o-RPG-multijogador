@@ -209,9 +209,10 @@ func _initialize() -> void:
 		gerenciador.free()
 		return
 	# Disputa explícita entre duas árvores candidatas em lados opostos da
-	# fronteira X=24. Apenas a candidata com menor prioridade pode vencer.
-	var arvore_esquerda := Vector2(23.5, 12.0)
-	var arvore_direita := Vector2(24.5, 12.0)
+	# fronteira X=12 da grade deslocada. Prioridade e posição dos candidatos
+	# usam coordenadas locais globais; o argumento ponto continua local ao chunk.
+	var arvore_esquerda := Vector2(11.5, 12.0)
+	var arvore_direita := Vector2(12.5, 12.0)
 	var prioridade_esquerda := gerenciador.obter_prioridade_arvore_global(arvore_esquerda)
 	var prioridade_direita := gerenciador.obter_prioridade_arvore_global(arvore_direita)
 	var candidato_esquerdo: Dictionary = {
