@@ -93,3 +93,5 @@ func _falhar(mensagem: String, gerenciador: Node) -> void:
 	push_error(mensagem)
 	gerenciador.queue_free()
 	quit(1)
+
+# Reexecucao de diagnostico da costura regional no CI.
