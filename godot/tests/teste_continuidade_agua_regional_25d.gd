@@ -28,6 +28,25 @@ func _executar() -> void:
 				_falhar("A altura divergiu na costura regional (%s, %d)." % [eixo, indice], gerenciador)
 				return
 
+	# A altura igual na emenda nao basta: comparamos a inclinacao
+	# estimada imediatamente antes e depois de cada fronteira. Isso detecta
+	# quebras de normal que aparecem como faixas de iluminacao entre malhas.
+	var passo_normal := 0.20
+	var tolerancia_inclinacao := 0.08
+	for indice in range(-3, 4):
+		var x_fronteira := float(indice) * gerenciador.tamanho_regiao_3d
+		var z_fronteira := float(indice) * gerenciador.tamanho_regiao_3d
+		var inclinacao_x_esquerda := _inclinacao_x(gerenciador, x_fronteira - passo_normal, 12.0, passo_normal)
+		var inclinacao_x_direita := _inclinacao_x(gerenciador, x_fronteira + passo_normal, 12.0, passo_normal)
+		var inclinacao_z_superior := _inclinacao_z(gerenciador, 12.0, z_fronteira - passo_normal, passo_normal)
+		var inclinacao_z_inferior := _inclinacao_z(gerenciador, 12.0, z_fronteira + passo_normal, passo_normal)
+		if absf(inclinacao_x_esquerda - inclinacao_x_direita) > tolerancia_inclinacao:
+			_falhar("A inclinacao X divergiu na costura regional (%d)." % indice, gerenciador)
+			return
+		if absf(inclinacao_z_superior - inclinacao_z_inferior) > tolerancia_inclinacao:
+			_falhar("A inclinacao Z divergiu na costura regional (%d)." % indice, gerenciador)
+			return
+
 	var amostras := [
 		{"nome":"Lago de Aurelia","ponto":Vector2(1530.0, 820.0),"agua":true},
 		{"nome":"Rio principal","ponto":Vector2(1320.0, 1330.0),"agua":true},
@@ -49,6 +68,18 @@ func _executar() -> void:
 	print("OK: costuras de altura continuas e agua alinhada a ecologia.")
 	quit(0)
 
+
+
+func _inclinacao_x(gerenciador: Node, x: float, z: float, passo: float) -> float:
+	var antes: float = gerenciador.obter_altura_local_3d(Vector2(x - passo, z))
+	var depois: float = gerenciador.obter_altura_local_3d(Vector2(x + passo, z))
+	return (depois - antes) / (passo * 2.0)
+
+
+func _inclinacao_z(gerenciador: Node, x: float, z: float, passo: float) -> float:
+	var antes: float = gerenciador.obter_altura_local_3d(Vector2(x, z - passo))
+	var depois: float = gerenciador.obter_altura_local_3d(Vector2(x, z + passo))
+	return (depois - antes) / (passo * 2.0)
 
 func _falhar(mensagem: String, gerenciador: Node) -> void:
 	push_error(mensagem)
