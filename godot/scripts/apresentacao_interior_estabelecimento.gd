@@ -18,6 +18,8 @@ var avatar_original_local: Node2D
 var avatar_local: Node2D
 var avatares_remotos: Dictionary = {}
 var etiquetas_remotas: Dictionary = {}
+var posicoes_remotas_interior: Dictionary = {}
+var perfis_remotos_interior: Dictionary = {}
 var camada_controles: CanvasLayer
 var camada_controles_layer_original := 1
 var ator_jogador_visivel_original := true
@@ -289,16 +291,23 @@ func atualizar_snapshot(jogadores: Array) -> void:
 		if peer_id <= 0 or peer_id == multiplayer.get_unique_id():
 			continue
 		presentes[peer_id] = true
+		var perfil_visual: Dictionary = registro.get("perfil_visual", {})
 		var avatar: Node2D
 		if avatares_remotos.has(peer_id):
 			avatar = avatares_remotos[peer_id] as Node2D
+			var perfil_anterior: Dictionary = perfis_remotos_interior.get(peer_id, {})
+			if perfil_anterior != perfil_visual:
+				avatar.call("configurar", perfil_visual.duplicate(true))
+				perfis_remotos_interior[peer_id] = perfil_visual.duplicate(true)
 		else:
 			avatar = AVATAR.new() as Node2D
 			avatar.name = "AvatarInterior_%d" % peer_id
+			avatar.call("configurar", perfil_visual.duplicate(true))
 			camada_atores.add_child(avatar)
 			avatar.z_index = 19
 			avatares_remotos[peer_id] = avatar
-			_registrar_entidade_visual("jogador:" + str(peer_id), avatar, registro.get("perfil_visual", {}))
+			perfis_remotos_interior[peer_id] = perfil_visual.duplicate(true)
+			_registrar_entidade_visual("jogador:" + str(peer_id), avatar, perfil_visual)
 			var etiqueta := Label.new()
 			etiqueta.name = "NomeInterior_%d" % peer_id
 			etiqueta.add_theme_font_size_override("font_size", 9)
@@ -308,11 +317,19 @@ func atualizar_snapshot(jogadores: Array) -> void:
 			etiqueta.add_theme_constant_override("shadow_offset_y", 1)
 			camada_atores.add_child(etiqueta)
 			etiquetas_remotas[peer_id] = etiqueta
-		avatar.configurar(registro.get("perfil_visual", {}))
-		_registrar_entidade_visual("jogador:" + str(peer_id), avatar, registro.get("perfil_visual", {}))
 		var posicao: Vector2 = registro.get("posicao_local", Vector2(120.0, 160.0))
+		if posicoes_remotas_interior.has(peer_id):
+			var deslocamento: Vector2 = posicao - (posicoes_remotas_interior[peer_id] as Vector2)
+			if avatar.has_method("definir_movimento"):
+				avatar.call("definir_movimento", clampf(deslocamento.length() / 18.0, 0.0, 1.0), deslocamento)
+		else:
+			avatar.call("definir_movimento", 0.0, Vector2.ZERO)
+		posicoes_remotas_interior[peer_id] = posicao
+		var direcao_explicita := str(registro.get("direcao_visual", perfil_visual.get("direcaoVisual", "")))
+		if not direcao_explicita.is_empty() and avatar.has_method("definir_orientacao_visual"):
+			avatar.call("definir_orientacao_visual", direcao_explicita)
 		avatar.position = _projetar_posicao(posicao)
-		var nome := str(registro.get("perfil_visual", {}).get("nome", "Aventureiro"))
+		var nome := str(perfil_visual.get("nome", "Aventureiro"))
 		var etiqueta_atual: Label = etiquetas_remotas[peer_id]
 		etiqueta_atual.text = nome
 		etiqueta_atual.position = avatar.position + Vector2(-36.0, -28.0)
@@ -324,6 +341,8 @@ func atualizar_snapshot(jogadores: Array) -> void:
 		var etiqueta_antiga: Node = etiquetas_remotas.get(peer_id)
 		avatares_remotos.erase(peer_id)
 		etiquetas_remotas.erase(peer_id)
+		posicoes_remotas_interior.erase(peer_id)
+		perfis_remotos_interior.erase(peer_id)
 		_remover_entidade_visual("jogador:" + str(peer_id))
 		if is_instance_valid(avatar_antigo):
 			avatar_antigo.queue_free()
