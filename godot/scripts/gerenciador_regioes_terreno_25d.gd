@@ -755,12 +755,12 @@ func _criar_vegetacao_regiao(regiao: Node3D, chave: Vector2i) -> void:
 			continue
 		var sorte := rng.randf()
 		var modelo: PackedScene
-		if ecossistema == "floresta_arcana" and arvores < limite_arvores and cidade_permite_vegetacao_natural(mundo) and sorte < 0.40 and respeita_espacamento_visual(ponto, posicoes_arvores, 5.6):
+		if ecossistema == "floresta_arcana" and arvores < limite_arvores and cidade_permite_vegetacao_natural(mundo) and sorte < 0.40 and respeita_espacamento_visual(ponto, posicoes_arvores, 5.6) and respeita_espacamento_visual_regional(chave, ponto, 5.6):
 			modelo = MODELOS_ARVORES[rng.randi_range(0, MODELOS_ARVORES.size() - 1)]
 			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.78, 1.18), rng.randf_range(0.0, TAU), "arvore")
 			posicoes_arvores.append(ponto)
 			arvores += 1
-		elif ecossistema == "central" and arvores < limite_arvores and cidade_permite_vegetacao_natural(mundo) and sorte < (0.06 + densidade_visual * 0.18) and respeita_espacamento_visual(ponto, posicoes_arvores, 5.0):
+		elif ecossistema == "central" and arvores < limite_arvores and cidade_permite_vegetacao_natural(mundo) and sorte < (0.06 + densidade_visual * 0.18) and respeita_espacamento_visual(ponto, posicoes_arvores, 5.0) and respeita_espacamento_visual_regional(chave, ponto, 5.0):
 			modelo = MODELOS_ARVORES[rng.randi_range(0, 4)]
 			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.72, 0.96), rng.randf_range(0.0, TAU), "arvore")
 			posicoes_arvores.append(ponto)
@@ -791,6 +791,57 @@ func _criar_vegetacao_regiao(regiao: Node3D, chave: Vector2i) -> void:
 			modelo = MODELOS_COGUMELOS[rng.randi_range(0, MODELOS_COGUMELOS.size() - 1)]
 			_instanciar_detalhe(regiao, modelo, ponto, chave, rng.randf_range(0.38, 0.62), rng.randf_range(0.0, TAU), "fungo")
 			cogumelos += 1
+
+
+## A arbitragem entre regiões usa coordenadas mundiais e prioridade estável.
+## Cada candidato consulta o halo das oito regiões vizinhas; assim, o resultado
+## não depende da ordem em que o streaming instancia ou libera as regiões.
+func respeita_espacamento_visual_regional(chave: Vector2i, ponto: Vector2, distancia_minima: float) -> bool:
+	var mundo_local := Vector2(float(chave.x) * tamanho_regiao_3d + ponto.x, float(chave.y) * tamanho_regiao_3d + ponto.y)
+	var prioridade_propria := obter_prioridade_arvore_global(mundo_local)
+	var distancia_quadrada := distancia_minima * distancia_minima
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			var chave_vizinha := chave + Vector2i(dx, dz)
+			for candidato in gerar_pontos_candidatos(chave_vizinha, 72):
+				var mundo_candidato := Vector2(
+					float(chave_vizinha.x) * tamanho_regiao_3d + candidato.x,
+					float(chave_vizinha.y) * tamanho_regiao_3d + candidato.y
+				)
+				var separacao := mundo_local.distance_squared_to(mundo_candidato)
+				if separacao < 0.0001 or separacao >= distancia_quadrada:
+					continue
+				var contexto := AMBIENTES.obter_contexto(_posicao_mundo(chave_vizinha, candidato.x, candidato.y))
+				var chance_arvore := _chance_arvore_candidata(contexto, _posicao_mundo(chave_vizinha, candidato.x, candidato.y))
+				if chance_arvore <= 0.0:
+					continue
+				var prioridade_vizinha := obter_prioridade_arvore_global(mundo_candidato)
+				if prioridade_vizinha < chance_arvore and prioridade_vizinha < prioridade_propria:
+					return false
+	return true
+
+
+func _chance_arvore_candidata(contexto: Dictionary, posicao_mundo: Vector2) -> float:
+	if not contexto_permite_vegetacao(contexto) or not cidade_permite_vegetacao_natural(posicao_mundo):
+		return 0.0
+	var ecossistema := str(contexto.get("ecossistemaId", ""))
+	match ecossistema:
+		"floresta_arcana":
+			if _ruido.get_noise_2d(posicao_mundo.x + 711.0, posicao_mundo.y - 391.0) < -0.42:
+				return 0.0
+			return 0.40
+		"central":
+			return 0.06 + float(contexto.get("densidadeVegetacaoVisual", 0.22)) * 0.18
+		"sombras":
+			return 0.17 if str(contexto.get("habitat", "")) == "lama" else 0.0
+	return 0.0
+
+
+## Hash espacial em centésimos de unidade: independente de RNG compartilhado,
+## da ordem de geração e da região que primeiro entrou na janela de streaming.
+func obter_prioridade_arvore_global(posicao_mundo_local: Vector2) -> float:
+	var chave_estavel := "%d:%d:arvore-25d" % [roundi(posicao_mundo_local.x * 100.0), roundi(posicao_mundo_local.y * 100.0)]
+	return float(posmod(hash(chave_estavel), 2147483647)) / 2147483647.0
 
 
 ## Evita sobreposição excessiva de elementos grandes sem impor linhas ou
