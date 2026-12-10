@@ -31,7 +31,7 @@ func _capturar() -> void:
 		{"nome": "ascensao-regional-floresta-25d.png", "posicao": Vector2(900.0, 1320.0), "ecossistema": "floresta_arcana", "habitat": ""},
 		{"nome": "ascensao-regional-lago-25d.png", "posicao": Vector2(1530.0, 820.0), "ecossistema": "", "habitat": "agua_doce"},
 		{"nome": "ascensao-regional-rio-25d.png", "posicao": Vector2(1510.0, 1090.0), "ecossistema": "", "habitat": "rio"},
-		{"nome": "ascensao-regional-pantano-25d.png", "posicao": Vector2(1870.0, 1440.0), "ecossistema": "", "habitat": "agua_pantanosa"},
+		{"nome": "ascensao-regional-pantano-25d.png", "posicao": Vector2(1815.0, 1450.0), "ecossistema": "", "habitat": "agua_pantanosa"},
 		{"nome": "ascensao-regional-aurelia-25d.png", "posicao": Vector2(1260.0, 1010.0), "ecossistema": "imperio", "habitat": ""},
 		{"nome": "ascensao-regional-deserto-25d.png", "posicao": Vector2(600.0, 1700.0), "ecossistema": "deserto_ancestral", "habitat": ""},
 		{"nome": "ascensao-regional-montanhas-25d.png", "posicao": Vector2(1630.0, 542.0), "ecossistema": "montanhas_gelidas", "habitat": ""}
