@@ -108,15 +108,22 @@ func _executar() -> void:
 		_falhar("O terreno regional 2.5D não assumiu a paisagem da cena principal.")
 		mundo.free()
 		return
+	var jogador_25d := mundo.get_node_or_null("Jogador") as CharacterBody2D
+	if jogador_25d == null:
+		_falhar("O ator 2D autoritativo não está disponível para a ponte visual 2.5D.")
+		mundo.free()
+		return
 	var deslocamento_grade_25d: Vector2 = gerenciador_25d.get("deslocamento_grade_regional_3d")
 	if deslocamento_grade_25d.distance_to(Vector2(12.0, 0.0)) > 0.001:
 		_falhar("A grade 3x3 não está alinhada para centralizar o spawn na largura da câmera.")
 		mundo.free()
 		return
+	var origem_mundo_25d: Vector2 = gerenciador_25d.get("origem_mundo_2d")
+	var pixels_por_unidade_25d := float(gerenciador_25d.get("pixels_por_unidade"))
 	var local_jogador_25d: Vector3 = Coordenadas25D.mundo_2d_para_local_3d(
 		jogador_25d.global_position,
-		gerenciador_25d.get("origem_mundo_2d"),
-		float(gerenciador_25d.get("pixels_por_unidade"))
+		origem_mundo_25d,
+		pixels_por_unidade_25d
 	)
 	var chave_jogador_25d: Vector2i = gerenciador_25d.call(
 		"_chave_regiao_local", Vector2(local_jogador_25d.x, local_jogador_25d.z)
@@ -130,11 +137,6 @@ func _executar() -> void:
 	var quantidade_regioes_25d := int(gerenciador_25d.call("obter_quantidade_regioes_carregadas"))
 	if quantidade_regioes_25d < 9:
 		_falhar("O streaming regional 2.5D não carregou a janela 3x3 ao redor do jogador.")
-		mundo.free()
-		return
-	var jogador_25d := mundo.get_node_or_null("Jogador") as CharacterBody2D
-	if jogador_25d == null:
-		_falhar("O ator 2D autoritativo não está disponível para a ponte visual 2.5D.")
 		mundo.free()
 		return
 	var posicao_visual_25d: Vector2 = apresentacao_25d.call("obter_posicao_visual_jogador")
