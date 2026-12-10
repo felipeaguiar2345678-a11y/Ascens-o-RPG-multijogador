@@ -24,12 +24,12 @@ func _executar() -> void:
 		_falhar("Painel de coleta não foi criado.")
 		mundo.queue_free()
 		return
-	if not is_equal_approx(painel.offset_left, -156.0) or not is_equal_approx(painel.offset_right, -14.0):
-		_falhar("Painel de coleta ultrapassou a largura compacta definida.")
+	if not is_equal_approx(painel.offset_left, -136.0) or not is_equal_approx(painel.offset_right, -14.0):
+		_falhar("Painel de coleta não respeitou a largura compacta atual.")
 		mundo.free()
 		return
-	if not is_equal_approx(painel.offset_top, -64.0) or not is_equal_approx(painel.offset_bottom, -18.0):
-		_falhar("Painel de coleta ultrapassou a altura compacta definida.")
+	if not is_equal_approx(painel.offset_top, -58.0) or not is_equal_approx(painel.offset_bottom, -18.0):
+		_falhar("Painel de coleta não respeitou a altura compacta atual.")
 		mundo.free()
 		return
 
@@ -47,8 +47,8 @@ func _executar() -> void:
 		_falhar("A ação de coleta perdeu o rótulo esperado.")
 		mundo.free()
 		return
-	if botao.custom_minimum_size.distance_to(Vector2(48.0, 22.0)) > 0.01:
-		_falhar("Botão de coleta não adotou o tamanho compacto.")
+	if botao.custom_minimum_size.distance_to(Vector2(42.0, 20.0)) > 0.01:
+		_falhar("Botão de coleta não respeitou o tamanho compacto atual.")
 		mundo.free()
 		return
 
