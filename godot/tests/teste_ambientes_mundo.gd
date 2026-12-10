@@ -1,5 +1,6 @@
 extends SceneTree
 const Ambientes = preload("res://scripts/sistema_ambientes_mundo.gd")
+const Geometria = preload("res://scripts/sistema_geometria_mundo.gd")
 
 func _initialize() -> void:
 	var lago := Ambientes.obter_contexto(Vector2(1530, 820))
@@ -47,7 +48,10 @@ func _initialize() -> void:
 			_falhar("O eixo do rio ainda possui uma mudança angular abrupta.")
 			return
 	var amostra_meandro: Vector2 = eixo_rio[mini(eixo_rio.size() - 1, int(float(eixo_rio.size()) * 0.55))]
-	var contexto_meandro := Ambientes.obter_contexto(amostra_meandro)
+	# O eixo suavizado continua no retângulo legado; converter para a geografia
+	# atual antes de consultar o classificador do mundo, que espera +400 em Y.
+	var amostra_meandro_mundo := Geometria.migrar_posicao_legada(amostra_meandro)
+	var contexto_meandro := Ambientes.obter_contexto(amostra_meandro_mundo)
 	if str(contexto_meandro.get("habitat", "")) != "rio":
 		_falhar("O habitat aquático não acompanha o novo eixo suavizado do rio.")
 		return
