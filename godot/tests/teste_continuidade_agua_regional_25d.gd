@@ -48,7 +48,7 @@ func _executar() -> void:
 			var contexto_x_antes: Dictionary = AMBIENTES.obter_contexto(gerenciador.origem_mundo_2d + Vector2(x_fronteira - passo_normal * 2.0, 12.0) * gerenciador.pixels_por_unidade)
 			var contexto_x_centro: Dictionary = AMBIENTES.obter_contexto(gerenciador.origem_mundo_2d + Vector2(x_fronteira, 12.0) * gerenciador.pixels_por_unidade)
 			var contexto_x_depois: Dictionary = AMBIENTES.obter_contexto(gerenciador.origem_mundo_2d + Vector2(x_fronteira + passo_normal * 2.0, 12.0) * gerenciador.pixels_por_unidade)
-			print("DIAGNOSTICO COSTURA X indice=%d esquerda=%.6f direita=%.6f delta=%.6f x=%.2f z=12.00 alturas=[%.6f,%.6f,%.6f] contextos=[%s,%s,%s]" % [indice, inclinacao_x_esquerda, inclinacao_x_direita, absf(inclinacao_x_esquerda - inclinacao_x_direita), x_fronteira, altura_x_antes, altura_x_centro, altura_x_depois, str(contexto_x_antes.get("ecossistemaId", "vazio")), str(contexto_x_centro.get("ecossistemaId", "vazio")), str(contexto_x_depois.get("ecossistemaId", "vazio"))])
+			print("DIAGNOSTICO COSTURA X indice=%d esquerda=%.6f direita=%.6f delta=%.6f x=%.2f z=12.00 alturas=[%.6f,%.6f,%.6f] contextos=[%s,%s,%s] amostras=[%s | %s | %s]" % [indice, inclinacao_x_esquerda, inclinacao_x_direita, absf(inclinacao_x_esquerda - inclinacao_x_direita), x_fronteira, altura_x_antes, altura_x_centro, altura_x_depois, str(contexto_x_antes.get("ecossistemaId", "vazio")), str(contexto_x_centro.get("ecossistemaId", "vazio")), str(contexto_x_depois.get("ecossistemaId", "vazio")), _resumo_amostra(gerenciador, x_fronteira - passo_normal, 12.0), _resumo_amostra(gerenciador, x_fronteira, 12.0), _resumo_amostra(gerenciador, x_fronteira + passo_normal, 12.0)])
 			_falhar("A inclinacao X divergiu na costura regional (%d)." % indice, gerenciador)
 			return
 		if absf(inclinacao_z_superior - inclinacao_z_inferior) > tolerancia_inclinacao:
@@ -102,3 +102,10 @@ func _falhar(mensagem: String, gerenciador: Node) -> void:
 	quit(1)
 
 # Reexecucao de diagnostico da costura regional no CI.
+
+
+func _resumo_amostra(gerenciador: Node, x: float, z: float) -> String:
+	var mundo: Vector2 = gerenciador.origem_mundo_2d + Vector2(x, z) * gerenciador.pixels_por_unidade
+	var contexto: Dictionary = AMBIENTES.obter_contexto(mundo)
+	var ruido: FastNoiseLite = gerenciador.get("_ruido")
+	return "x=%.2f h=%.6f n=%.6f eco=%s habitat=%s terreno=%s agua=%s" % [x, gerenciador.obter_altura_local_3d(Vector2(x, z)), ruido.get_noise_2d(mundo.x, mundo.y), str(contexto.get("ecossistemaId", "vazio")), str(contexto.get("habitat", "vazio")), str(contexto.get("terreno", "vazio")), str(contexto.get("agua", false))]
