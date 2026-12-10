@@ -114,3 +114,69 @@ Usar qualidade escalável (Econômico, Equilibrado e Alto), com limites explíci
 6. **Aceite:** evidência visual real e checklist funcional aprovado antes de trocar a cena principal ou gerar APK para usuário.
 
 **Status geral: reconstrução iniciada; nenhum portão de qualidade foi declarado concluído.**
+
+
+## 11. Diretrizes oficiais do continente e do streaming regional
+
+Esta seção incorpora o relatório de diretrizes do mapa. A única parte descartada é a apresentação 2.5D: a implementação e o produto final serão 3D integral. As regiões, biomas, regras ecológicas, exploração e carregamento descritos abaixo continuam válidos.
+
+### 11.1 Escopo geográfico e identidade regional
+
+O núcleo inicial inclui **Aurélia** e **Floresta Arcana**, mas o continente deve ser vasto, explorável e preparado para expansão. Biomas variados ocupam o continente e se conectam por transições naturais. O Mar Eterno e um grande redemoinho ficam reservados como passagem para regiões ou continentes futuros. Não reduzir a escala do mundo apenas para acelerar a produção.
+
+Regiões conceituais registradas (geografia, dimensão e ligações exatas ainda abertas):
+- **Aurélia:** centro comercial e social, ferreiros, biblioteca, residências, NPCs, muralhas, portões, ruas, castelo e interiores.
+- **Campos da Aurora:** campos abertos, estradas, criaturas iniciais, ruínas e caminhos.
+- **Floresta Arcana:** floresta antiga, clareiras, árvores ancestrais, cogumelos mágicos, ruínas e criaturas mágicas.
+- **Pântano Velado:** brejos, águas escuras, vegetação alagada, plantas aquáticas e fauna própria.
+- **Terras Altas:** montanhas, cavernas, vales, passagens e criaturas resistentes.
+- **Campos Dourados:** pradarias, fazendas, animais selvagens e vegetação de campo.
+- **Picos Gelados:** neve, pinheiros, tempestades e criaturas adaptadas ao frio.
+- **Costa Esmeralda:** praias, falésias, portos, litoral e acesso ao Mar Eterno.
+- **Cavernas Antigas:** exploração subterrânea, descobertas, recursos e encontros especiais.
+
+Cada região deve ter identidade própria de relevo, vegetação, arquitetura, materiais, iluminação, clima, sons, fauna, pontos de interesse e silhueta visual. Evitar repetição artificial de árvores e edifícios.
+
+### 11.2 Streaming regional — referência de arquitetura, não cópia de conteúdo
+
+Inspirar-se no conceito de áreas conectadas de Toram Online: o continente não fica inteiro carregado de uma vez, mas continua sendo **um único mundo persistente compartilhado**. Regiões podem conter subáreas, rotas, passagens e segredos. Carregar a região atual e os recursos necessários à transição; quando possível, pré-carregar a próxima antes de liberar a anterior. Usar estradas, portões, pontes, cavernas, trilhas e barcos como transições naturais.
+
+Implementar streaming com setores e limites explícitos, LOD por distância, instanciamento, visibilidade/proximidade, pooling e limites de população. Regiões podem ter tamanhos diferentes conforme função. O streaming existe para permitir mais detalhe e qualidade com memória controlada, nunca como desculpa para encolher o continente. Jogadores em regiões diferentes permanecem no mesmo mundo; ciclo de dia/noite, eventos e chefes mundiais seguem sincronizados. Transição preserva personagem, aparência, equipamentos, inventário e progresso.
+
+### 11.3 Ecossistema e zonas de spawn
+
+Criaturas não aparecem indiscriminadamente. Cada zona precisa declarar bioma/habitat, espécies e variantes, faixas de nível, densidade máxima simultânea, raio e distribuição, exclusões, intervalo e condição de reaparecimento, horário, fase lunar, clima, comportamento territorial, formação de grupos, eventos e limites contra excesso ou repetição abusiva de chefes.
+
+Tipos de zona: comum; rara; território de elite; território de chefe; área noturna; área secreta. Ativar apenas zonas relevantes à região e aos jogadores, preservando um estado ecológico coerente e compartilhado. Jogadores próximos devem observar as mesmas entidades ambientais; persistência e autoridade do servidor governam aparição, morte, coleta e reaparecimento.
+
+### 11.4 Encontros, raridade e perigo
+
+A área inicial não oferece segurança absoluta. Criaturas raras, variantes mutantes, predadores noturnos e até chefes podem surpreender jogadores em regiões iniciais. A raridade não determina automaticamente a força: criatura rara pode ser fraca; criatura comum pode ter variante perigosa; elite pode exigir cooperação; chefe oculto pode exigir grupo e estratégia; criatura extraordinária pode ser praticamente impossível solo.
+
+O relatório registra como **exemplo ilustrativo, não balanceamento aprovado**: comuns 65%, incomuns 20%, raras 9%, elites 4%, chefes/encontros extraordinários 2%. A unidade proposta é uma oportunidade/ciclo de spawn, não cada criatura individual. Antes de implementar, definir e testar unidade exata de sorteio, frequência, independência entre ciclos, modificadores, limites e anti-repetição.
+
+Fatores candidatos a modificar probabilidades: horário, fase da lua, clima, condições ambientais, bioma e localização, histórico de encontros, eventos, presença/atividade de jogadores e condições secretas. Não inventar valores numéricos finais sem balanceamento.
+
+A descoberta deve premiar observação: sons, rastros, vegetação alterada, restos, mudança climática e sinais visuais. Nem todos os encontros raros ou chefes serão anunciados. Exemplos de intenção: criatura rara durante coleta; variante mutante de espécie comum; predador noturno; chefe ancestral despertando em local isolado; ameaça próxima da cidade.
+
+### 11.5 Biblioteca Fantasy Forge e preservação
+
+O inventário do relatório registra 144 modelos, com Original, LOD1, LOD2 e fontes Blender. Preservar todos os originais, versões LOD e fontes; não apagar modelos considerados inferiores. A integração deve ocorrer por cópias/derivados otimizados, mantendo a biblioteca fonte intacta.
+
+Modelos citados como candidatos incluem ancient_oak, northern_spruce, weeping_willow, royal_fern, thornroot_vine, mooncap_colony, marsh_typha_cluster, marsh_moonwater_iris, forest_abbey_chapel, wayfarer_tavern, rivergate_stone_bridge, riverside_watermill, riverside_boathouse, wayfarer_stables, border_watchtower e winch_stone_well.
+
+Metadados documentados incluem: ancient_oak (~4,7506 × 5,2272 × 4,8295 m; Wind/Gust); northern_spruce (~3,4462 × 3,596 × 6,1844 m; 83.412 agulhas; Wind/Gust); weeping_willow (~5,0908 × 4,9056 × 5,2788 m; 5.000 folhas; Wind/Gust); royal_fern (~1,309 × 1,706 × 0,9982 m; estrutura botânica e pivôs de vento). A capela forest_abbey_chapel possui nave, ábside, vitrais, coro acessível, escadaria, campanário, sino, portas, compartimento secreto e animações. A wayfarer_tavern tem dois andares e interiores; rivergate_stone_bridge tem 23 m, dois arcos, ponte levadiça e mecanismos animados.
+
+Esses metadados não provam integração pronta. Testar importação, escala, pivôs, materiais, transparência, colisão, navegação, rig/animações e desempenho no Godot e Android. Usar LOD, instanciamento, visibilidade, compressão e streaming medidos; não manter vegetação densa e animações caras ativas fora da área necessária.
+
+### 11.6 Multiplayer e persistência regional
+
+Regiões são unidades de carregamento, não mundos ou servidores separados. Jogadores podem estar em regiões diferentes simultaneamente. Dia/noite, lua, eventos e chefes mundiais permanecem sincronizados. Estado de criaturas e recursos segue regras autoritativas e persistentes; entidades ambientais próximas são compartilhadas. Troca de região preserva integralmente personagem e progresso. Integrar com D1 e sistemas multiplayer existentes depois de auditar o contrato atual; não criar banco paralelo nem mudar produção nesta etapa.
+
+### 11.7 Pendências explicitamente abertas
+
+Não tratar como decisão fechada: dimensões definitivas do continente/regiões; coordenadas e ligações geográficas; distribuição final e unidade de sorteio de spawn; modificadores numéricos de clima/horário/lua/população/eventos; anti-repetição, limites de chefes e persistência por zona; distâncias de streaming; níveis LOD; orçamento de memória e metas FPS por classe de dispositivo; alocação final de modelos Fantasy Forge e eventuais recursos externos.
+
+### 11.8 Princípio de aceite do mapa
+
+O resultado deve ser um continente vasto, belo, explorável e vivo, com regiões independentes conectadas naturalmente, biomas distintos, ecossistemas persistentes e encontros capazes de surpreender em qualquer fase. Streaming regional deve ampliar a qualidade possível sem quebrar o mundo compartilhado ou impedir expansão futura.
