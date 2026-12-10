@@ -11,6 +11,7 @@ const SHADER_PISO_25D: Shader = preload("res://shaders/piso_floresta_25d.gdshade
 const CIDADE_AURELIA = preload("res://scripts/cidade_aurelia_25d.gd")
 const VALIDADOR_POI = preload("res://scripts/sistema_validacao_pontos_interesse.gd")
 const CONSTRUTOR_POI = preload("res://scripts/pontos_interesse_25d.gd")
+const POSICAO_FOGUEIRA_CLAREIRA_2D := Vector2(1190.0, 1543.0)
 const MODELOS_ARVORES: Array[PackedScene] = [
 	preload("res://assets/nature/quaternius/megakit/CommonTree_1.gltf"),
 	preload("res://assets/nature/quaternius/megakit/CommonTree_2.gltf"),
@@ -288,6 +289,7 @@ func _criar_regiao(chave: Vector2i) -> void:
 	_criar_recursos_coletaveis_regiao(no, chave)
 	_criar_cidade_aurelia_regiao(no, chave)
 	_criar_pontos_interesse_regiao(no, chave)
+	_criar_fogueira_clareira_regiao(no, chave)
 
 
 
@@ -409,6 +411,124 @@ func _criar_cidade_aurelia_regiao(regiao: Node3D, chave: Vector2i) -> void:
 ## Instancia somente os pontos de interesse cuja célula regional está carregada.
 ## A posição vem do catálogo validado em coordenadas 2D autoritativas; o
 ## construtor recebe a conversão X/Z e a altura determinística do mesmo terreno.
+func _criar_fogueira_clareira_regiao(regiao: Node3D, chave: Vector2i) -> void:
+	# O descanso inicial já existe no mundo autoritativo 2D. Esta peça 3D
+	# espelha a mesma coordenada para que a interação nunca aponte para um
+	# acampamento invisível sob a apresentação regional.
+	var local := COORDENADAS.mundo_2d_para_local_3d(
+		POSICAO_FOGUEIRA_CLAREIRA_2D, origem_mundo_2d, pixels_por_unidade
+	)
+	var chave_fogueira := _chave_regiao_local(Vector2(local.x, local.z))
+	if chave_fogueira != chave:
+		return
+	var origem_regiao := _origem_local_regiao(chave)
+	var x_local := local.x - origem_regiao.x
+	var z_local := local.z - origem_regiao.y
+	var raiz := Node3D.new()
+	raiz.name = "Fogueira_Clareira_Inicial"
+	raiz.position = Vector3(x_local, _altura(chave, x_local, z_local), z_local)
+	regiao.add_child(raiz)
+
+	var base := MeshInstance3D.new()
+	base.name = "Cinzas_e_Pedras"
+	var disco := CylinderMesh.new()
+	disco.top_radius = 0.82
+	disco.bottom_radius = 0.88
+	disco.height = 0.09
+	disco.radial_segments = 12
+	base.mesh = disco
+	base.position.y = 0.045
+	var material_cinza := StandardMaterial3D.new()
+	material_cinza.albedo_color = Color("#655b4b")
+	material_cinza.roughness = 1.0
+	base.material_override = material_cinza
+	base.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	raiz.add_child(base)
+
+	var material_pedra := StandardMaterial3D.new()
+	material_pedra.albedo_color = Color("#8c8270")
+	material_pedra.roughness = 0.96
+	for indice in range(8):
+		var angulo := TAU * float(indice) / 8.0
+		var pedra := MeshInstance3D.new()
+		pedra.name = "Pedra_Circulo_%02d" % indice
+		var malha_pedra := CylinderMesh.new()
+		malha_pedra.top_radius = 0.14
+		malha_pedra.bottom_radius = 0.18
+		malha_pedra.height = 0.2
+		malha_pedra.radial_segments = 7
+		pedra.mesh = malha_pedra
+		pedra.position = Vector3(cos(angulo) * 0.62, 0.12, sin(angulo) * 0.62)
+		pedra.material_override = material_pedra
+		pedra.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		raiz.add_child(pedra)
+
+	var material_madeira := StandardMaterial3D.new()
+	material_madeira.albedo_color = Color("#69452e")
+	material_madeira.roughness = 1.0
+	for indice in range(2):
+		var lenha := MeshInstance3D.new()
+		lenha.name = "Lenha_%02d" % indice
+		var cilindro_lenha := CylinderMesh.new()
+		cilindro_lenha.top_radius = 0.12
+		cilindro_lenha.bottom_radius = 0.14
+		cilindro_lenha.height = 1.08
+		cilindro_lenha.radial_segments = 7
+		lenha.mesh = cilindro_lenha
+		lenha.position = Vector3(0.0, 0.2, 0.0)
+		lenha.rotation = Vector3(PI * 0.5 if indice == 1 else 0.0, 0.0, PI * 0.5 if indice == 0 else 0.0)
+		lenha.material_override = material_madeira
+		lenha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		raiz.add_child(lenha)
+
+	var material_chama := StandardMaterial3D.new()
+	material_chama.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material_chama.albedo_color = Color("#ed762d")
+	material_chama.emission_enabled = true
+	material_chama.emission = Color("#ff6420")
+	material_chama.emission_energy_multiplier = 1.45
+	var chama := MeshInstance3D.new()
+	chama.name = "Chama_Externa"
+	var cone_chama := CylinderMesh.new()
+	cone_chama.top_radius = 0.025
+	cone_chama.bottom_radius = 0.29
+	cone_chama.height = 0.82
+	cone_chama.radial_segments = 6
+	chama.mesh = cone_chama
+	chama.position = Vector3(0.0, 0.62, 0.0)
+	chama.material_override = material_chama
+	chama.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	raiz.add_child(chama)
+
+	var material_chama_interna := StandardMaterial3D.new()
+	material_chama_interna.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material_chama_interna.albedo_color = Color("#ffd36a")
+	material_chama_interna.emission_enabled = true
+	material_chama_interna.emission = Color("#ffb94e")
+	material_chama_interna.emission_energy_multiplier = 1.2
+	var chama_interna := MeshInstance3D.new()
+	chama_interna.name = "Chama_Interna"
+	var cone_interno := CylinderMesh.new()
+	cone_interno.top_radius = 0.015
+	cone_interno.bottom_radius = 0.16
+	cone_interno.height = 0.55
+	cone_interno.radial_segments = 6
+	chama_interna.mesh = cone_interno
+	chama_interna.position = Vector3(0.0, 0.48, 0.0)
+	chama_interna.material_override = material_chama_interna
+	chama_interna.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	raiz.add_child(chama_interna)
+
+	var luz := OmniLight3D.new()
+	luz.name = "Luz_Fogueira"
+	luz.light_color = Color("#ff9b53")
+	luz.light_energy = 0.78
+	luz.omni_range = 4.8
+	luz.shadow_enabled = false
+	luz.position = Vector3(0.0, 1.1, 0.0)
+	raiz.add_child(luz)
+
+
 func _criar_pontos_interesse_regiao(regiao: Node3D, chave: Vector2i) -> void:
 	if not _pontos_interesse_validos:
 		push_warning("Pontos de interesse não instanciados: conjunto geométrico inválido.")
