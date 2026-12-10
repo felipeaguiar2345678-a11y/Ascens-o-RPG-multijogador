@@ -106,8 +106,7 @@ func _capturar() -> void:
 		var ecossistema_esperado := str(vista["ecossistema"])
 		if ecossistema_esperado == "imperio":
 			var centro_local := COORDENADAS.mundo_2d_para_local_3d(CIDADE_AURELIA.CENTRO_MUNDO_2D, gerenciador.get("origem_mundo_2d"), gerenciador.get("pixels_por_unidade"))
-			var tamanho_regiao := float(gerenciador.get("tamanho_regiao_3d"))
-			var chave_cidade := Vector2i(floori(centro_local.x / tamanho_regiao), floori(centro_local.z / tamanho_regiao))
+			var chave_cidade: Vector2i = gerenciador.call("_chave_regiao_local", Vector2(centro_local.x, centro_local.z))
 			var caminho_cidade := "Regiao_%d_%d/Capital_Aurelia" % [chave_cidade.x, chave_cidade.y]
 			var cidade := gerenciador.get_node_or_null(caminho_cidade) as Node3D
 			if not is_instance_valid(cidade):
