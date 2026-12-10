@@ -22,6 +22,39 @@ var estabelecimento_id := ""
 var avatar_npc: Node2D
 var botao_interagir_npc: Button
 var posicao_npc_local := Vector2(120.0, 78.0)
+var registro_entidades_visuais: Object
+var _entidades_visuais_registradas: Dictionary = {}
+
+
+## Recebe a mesma instância de registro usada pelo mundo exterior.
+func definir_registro_entidades_visuais(registro: Object) -> void:
+	registro_entidades_visuais = registro
+
+
+func _registrar_entidade_visual(id_visual: String, origem: Object, perfil: Dictionary = {}) -> bool:
+	if not is_instance_valid(registro_entidades_visuais) or not is_instance_valid(origem):
+		return false
+	var atual: Dictionary = _entidades_visuais_registradas.get(id_visual, {})
+	var origem_id := origem.get_instance_id()
+	if not atual.is_empty() and int(atual.get("origem_id", 0)) == origem_id:
+		var geracao_atual := int(atual.get("geracao", 0))
+		registro_entidades_visuais.call("atualizar_perfil", id_visual, geracao_atual, perfil)
+		registro_entidades_visuais.call("atualizar_ambiente", id_visual, geracao_atual, "interior:" + estabelecimento_id)
+		return true
+	var geracao := int(registro_entidades_visuais.call("proxima_geracao", id_visual))
+	if geracao < 1 or not bool(registro_entidades_visuais.call("registrar", id_visual, origem, geracao, "interior:" + estabelecimento_id, perfil)):
+		return false
+	_entidades_visuais_registradas[id_visual] = {"origem_id": origem_id, "geracao": geracao}
+	return true
+
+
+func _remover_entidade_visual(id_visual: String) -> void:
+	var atual: Dictionary = _entidades_visuais_registradas.get(id_visual, {})
+	if atual.is_empty():
+		return
+	if is_instance_valid(registro_entidades_visuais):
+		registro_entidades_visuais.call("remover", id_visual, int(atual.get("geracao", 0)))
+	_entidades_visuais_registradas.erase(id_visual)
 
 
 func configurar(id: String, jogador: CharacterBody2D) -> bool:
@@ -96,6 +129,7 @@ func configurar(id: String, jogador: CharacterBody2D) -> bool:
 		camada_atores.add_child(avatar_local)
 		avatar_local.z_index = 20
 		_atualizar_posicao_local(jogador.global_position)
+	_registrar_entidade_visual("jogador:" + str(multiplayer.get_unique_id()), jogador)
 	var camera_2d := jogador.get_node_or_null("Camera2D") as Camera2D
 	if is_instance_valid(camera_2d):
 		camera_2d.enabled = false
@@ -166,6 +200,7 @@ func _criar_npc_estabelecimento() -> void:
 	avatar_npc.position = _projetar_posicao(posicao_npc_local)
 	avatar_npc.z_index = 18
 	camada_atores.add_child(avatar_npc)
+	_registrar_entidade_visual("npc:" + estabelecimento_id, avatar_npc, aparencia)
 	var nome := Label.new()
 	nome.name = "NomeNPC"
 	nome.text = _obter_nome_npc()
@@ -238,6 +273,7 @@ func atualizar_snapshot(jogadores: Array) -> void:
 			camada_atores.add_child(avatar)
 			avatar.z_index = 19
 			avatares_remotos[peer_id] = avatar
+			_registrar_entidade_visual("jogador:" + str(peer_id), avatar, registro.get("perfil_visual", {}))
 			var etiqueta := Label.new()
 			etiqueta.name = "NomeInterior_%d" % peer_id
 			etiqueta.add_theme_font_size_override("font_size", 9)
@@ -248,6 +284,7 @@ func atualizar_snapshot(jogadores: Array) -> void:
 			camada_atores.add_child(etiqueta)
 			etiquetas_remotas[peer_id] = etiqueta
 		avatar.configurar(registro.get("perfil_visual", {}))
+		_registrar_entidade_visual("jogador:" + str(peer_id), avatar, registro.get("perfil_visual", {}))
 		var posicao: Vector2 = registro.get("posicao_local", Vector2(120.0, 160.0))
 		avatar.position = _projetar_posicao(posicao)
 		var nome := str(registro.get("perfil_visual", {}).get("nome", "Aventureiro"))
@@ -262,6 +299,7 @@ func atualizar_snapshot(jogadores: Array) -> void:
 		var etiqueta_antiga: Node = etiquetas_remotas.get(peer_id)
 		avatares_remotos.erase(peer_id)
 		etiquetas_remotas.erase(peer_id)
+		_remover_entidade_visual("jogador:" + str(peer_id))
 		if is_instance_valid(avatar_antigo):
 			avatar_antigo.queue_free()
 		if is_instance_valid(etiqueta_antiga):
@@ -273,6 +311,8 @@ func esta_na_area_de_saida(posicao: Vector2) -> bool:
 
 
 func desmontar() -> void:
+	for id_visual in _entidades_visuais_registradas.keys():
+		_remover_entidade_visual(str(id_visual))
 	if is_instance_valid(avatar_local) and is_instance_valid(ator_jogador):
 		if is_instance_valid(avatar_local.get_parent()):
 			avatar_local.get_parent().remove_child(avatar_local)
