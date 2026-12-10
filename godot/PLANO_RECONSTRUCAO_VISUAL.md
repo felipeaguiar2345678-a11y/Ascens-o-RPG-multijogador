@@ -106,3 +106,24 @@ Este plano substitui a antiga sequência de reconstrução 2D/2.5D. A versão an
 ## Estado geral
 
 **Reconstrução iniciada, não concluída.** A fundação 3D existe na branch de trabalho. Não há aceite de mundo final, avatar final, criaturas integradas, combate no mundo 3D, multiplayer 3D completo ou desempenho Android comprovado.
+
+
+## Etapa 2A — Continente regional, biomas e ecossistemas (diretriz obrigatória)
+
+- [ ] Projetar grafo geográfico de regiões e transições naturais, sem fechar dimensões antes de estudo de escala.
+- [ ] Planejar Aurélia e Floresta Arcana como núcleo inicial e o continente amplo com Campos da Aurora, Pântano Velado, Terras Altas, Campos Dourados, Picos Gelados, Costa Esmeralda e Cavernas Antigas.
+- [ ] Reservar Mar Eterno e grande redemoinho para expansão futura.
+- [ ] Definir identidade de relevo, vegetação, arquitetura, materiais, iluminação, clima, áudio e fauna por região.
+- [ ] Implementar streaming de setores/regiões com pré-carregamento de transições, LOD, instanciamento, visibilidade, pooling e limites de entidades.
+- [ ] Garantir que streaming não divida o mundo multiplayer: jogadores podem estar em regiões diferentes, com relógio, eventos e chefes compartilhados.
+- [ ] Definir zonas de spawn comum, rara, elite, chefe, noturna e secreta com habitat, espécies, densidade, distribuição, respawn, clima, lua, horário e regras territoriais.
+- [ ] Implementar persistência e autoridade de criaturas/recursos sem duplicação entre clientes.
+- [ ] Projetar pistas ambientais e encontros surpresa, sem tornar a região inicial absolutamente segura.
+- [ ] Manter raridade separada de dificuldade.
+- [ ] Auditar e integrar Fantasy Forge preservando Original, LOD1, LOD2 e fontes Blender.
+- [ ] Medir importação, colisões, navegação, animações e custo dos modelos no Android.
+
+**Regra de balanceamento:** 65/20/9/4/2 é somente uma distribuição ilustrativa registrada no relatório. Não implementar como regra final até definir unidade de sorteio, frequência, modificadores, anti-repetição e teste de balanceamento.
+
+**Aceite:** duas regiões conectadas por transição natural, streaming sem quebra de sessão, ecossistema sincronizado entre clientes e conteúdo 3D com LOD validado. O aceite do continente completo será progressivo e documentado.
+
