@@ -54,7 +54,7 @@ func _executar() -> void:
 
 	# O rótulo do Mar Eterno precisa estar sobre água navegável, não sobre
 	# uma massa continental reservada à versão final.
-	if not GEOMETRIA.posicao_no_mar_navegavel_mini_versao(Vector2(1800.0, 700.0)):
+	if not GEOMETRIA.posicao_no_mar_navegavel_mini_versao(Vector2(1870.0, 800.0)):
 		_falhar("A posição cartográfica do Mar Eterno não pertence ao oceano navegável da mini versão.", mapa)
 		return
 
