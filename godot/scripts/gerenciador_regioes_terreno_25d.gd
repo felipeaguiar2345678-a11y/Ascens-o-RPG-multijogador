@@ -54,6 +54,10 @@ const MODELOS_COGUMELOS: Array[PackedScene] = [
 @export_range(4, 24, 1) var subdivisoes := 24
 @export var origem_mundo_2d := Vector2(1190.0, 1400.0)
 @export_range(1.0, 100.0, 0.5) var pixels_por_unidade := 10.0
+# Fase da grade de chunks independente das coordenadas do mundo: a câmera
+# deve ficar dentro da janela 3x3 mesmo quando o jogador nasce sobre uma
+# divisória exata do mapa. Valores positivos movem a origem física dos chunks.
+@export var deslocamento_grade_regional_3d := Vector2.ZERO
 
 var _regioes_carregadas: Dictionary = {}
 var _ultima_regiao_jogador := Vector2i(2147483647, 2147483647)
@@ -136,10 +140,7 @@ func atualizar_regioes(posicao_mundo_2d: Vector2) -> void:
 func atualizar_regioes_3d(posicao_local_3d: Vector3) -> void:
 	if not is_finite(posicao_local_3d.x) or not is_finite(posicao_local_3d.y) or not is_finite(posicao_local_3d.z):
 		return
-	var regiao_jogador := Vector2i(
-		floori(posicao_local_3d.x / tamanho_regiao_3d),
-		floori(posicao_local_3d.z / tamanho_regiao_3d)
-	)
+	var regiao_jogador := _chave_regiao_local(Vector2(posicao_local_3d.x, posicao_local_3d.z))
 	if regiao_jogador == _ultima_regiao_jogador:
 		return
 	_ultima_regiao_jogador = regiao_jogador
@@ -164,11 +165,22 @@ func atualizar_regioes_3d(posicao_local_3d: Vector3) -> void:
 func posicao_local_esta_em_regiao_carregada(posicao_local_3d: Vector3) -> bool:
 	if not is_finite(posicao_local_3d.x) or not is_finite(posicao_local_3d.z):
 		return false
-	var chave := Vector2i(
-		floori(posicao_local_3d.x / tamanho_regiao_3d),
-		floori(posicao_local_3d.z / tamanho_regiao_3d)
-	)
+	var chave := _chave_regiao_local(Vector2(posicao_local_3d.x, posicao_local_3d.z))
 	return _regioes_carregadas.has(chave)
+
+
+func _chave_regiao_local(posicao_local_xz: Vector2) -> Vector2i:
+	return Vector2i(
+		floori((posicao_local_xz.x + deslocamento_grade_regional_3d.x) / tamanho_regiao_3d),
+		floori((posicao_local_xz.y + deslocamento_grade_regional_3d.y) / tamanho_regiao_3d)
+	)
+
+
+func _origem_local_regiao(chave: Vector2i) -> Vector2:
+	return Vector2(
+		float(chave.x) * tamanho_regiao_3d - deslocamento_grade_regional_3d.x,
+		float(chave.y) * tamanho_regiao_3d - deslocamento_grade_regional_3d.y
+	)
 
 
 func obter_altura_mundo_3d(posicao_local_3d: Vector3) -> float:
@@ -180,7 +192,8 @@ func obter_altura_mundo_3d(posicao_local_3d: Vector3) -> float:
 func _criar_regiao(chave: Vector2i) -> void:
 	var no := Node3D.new()
 	no.name = "Regiao_%d_%d" % [chave.x, chave.y]
-	no.position = Vector3(chave.x * tamanho_regiao_3d, 0.0, chave.y * tamanho_regiao_3d)
+	var origem_regiao := _origem_local_regiao(chave)
+	no.position = Vector3(origem_regiao.x, 0.0, origem_regiao.y)
 	add_child(no)
 	_regioes_carregadas[chave] = no
 
@@ -262,7 +275,7 @@ func _indexar_recursos_persistentes() -> void:
 			continue
 		var mundo := Vector2(float(registro.get("x", 0.0)), float(registro.get("y", 0.0)))
 		var local := COORDENADAS.mundo_2d_para_local_3d(mundo, origem_mundo_2d, pixels_por_unidade)
-		var chave := Vector2i(floori(local.x / tamanho_regiao_3d), floori(local.z / tamanho_regiao_3d))
+		var chave := _chave_regiao_local(Vector2(local.x, local.z))
 		if not _recursos_por_regiao.has(chave):
 			_recursos_por_regiao[chave] = []
 		_recursos_por_regiao[chave].append(registro.duplicate(true))
@@ -276,8 +289,9 @@ func _criar_recursos_coletaveis_regiao(regiao: Node3D, chave: Vector2i) -> void:
 			continue
 		var mundo := Vector2(float(registro.get("x", 0.0)), float(registro.get("y", 0.0)))
 		var local := COORDENADAS.mundo_2d_para_local_3d(mundo, origem_mundo_2d, pixels_por_unidade)
-		var x_local := local.x - float(chave.x) * tamanho_regiao_3d
-		var z_local := local.z - float(chave.y) * tamanho_regiao_3d
+		var origem_regiao := _origem_local_regiao(chave)
+		var x_local := local.x - origem_regiao.x
+		var z_local := local.z - origem_regiao.y
 		var raiz := Node3D.new()
 		raiz.name = "Recurso_" + id
 		raiz.position = Vector3(x_local, _altura(chave, x_local, z_local), z_local)
@@ -355,14 +369,12 @@ func _criar_cidade_aurelia_regiao(regiao: Node3D, chave: Vector2i) -> void:
 		origem_mundo_2d,
 		pixels_por_unidade
 	)
-	var chave_cidade := Vector2i(
-		floori(local_centro.x / tamanho_regiao_3d),
-		floori(local_centro.z / tamanho_regiao_3d)
-	)
+	var chave_cidade := _chave_regiao_local(Vector2(local_centro.x, local_centro.z))
 	if chave != chave_cidade:
 		return
-	var x_local := local_centro.x - float(chave.x) * tamanho_regiao_3d
-	var z_local := local_centro.z - float(chave.y) * tamanho_regiao_3d
+	var origem_regiao := _origem_local_regiao(chave)
+	var x_local := local_centro.x - origem_regiao.x
+	var z_local := local_centro.z - origem_regiao.y
 	var altura := _altura(chave, x_local, z_local)
 	CIDADE_AURELIA.construir(regiao, Vector3(x_local, altura, z_local))
 
@@ -378,11 +390,12 @@ func _criar_pontos_interesse_regiao(regiao: Node3D, chave: Vector2i) -> void:
 	for candidato in _pontos_interesse_candidatos:
 		var posicao_mundo: Vector2 = candidato.get("posicao", Vector2.ZERO)
 		var local := COORDENADAS.mundo_2d_para_local_3d(posicao_mundo, origem_mundo_2d, pixels_por_unidade)
-		var chave_poi := Vector2i(floori(local.x / tamanho_regiao_3d), floori(local.z / tamanho_regiao_3d))
+		var chave_poi := _chave_regiao_local(Vector2(local.x, local.z))
 		if chave_poi != chave:
 			continue
-		var x_local := local.x - float(chave.x) * tamanho_regiao_3d
-		var z_local := local.z - float(chave.y) * tamanho_regiao_3d
+		var origem_regiao := _origem_local_regiao(chave)
+		var x_local := local.x - origem_regiao.x
+		var z_local := local.z - origem_regiao.y
 		var contexto: Dictionary = AMBIENTES.obter_contexto(posicao_mundo)
 		if contexto.is_empty() or bool(contexto.get("agua", false)):
 			push_warning("Ponto de interesse %s perdeu o contexto terrestre; instância ignorada." % str(candidato.get("id", "")))
@@ -524,23 +537,21 @@ func _criar_superficie_agua_regiao(regiao: Node3D, chave: Vector2i) -> void:
 			if not flags[0] and not flags[1] and not flags[2] and not flags[3]:
 				continue
 
-			var contexto_cor: Dictionary = {}
-			for indice_canto in range(4):
-				if flags[indice_canto]:
-					contexto_cor = contextos_vertices[indices[indice_canto]]
-					break
-			var cor := _cor_superficie_agua(contexto_cor)
 			var poligono: Array[Vector3] = []
+			var cores_poligono: Array[Color] = []
 			for canto in range(4):
 				var proximo := (canto + 1) % 4
 				var atual_tem_agua: bool = flags[canto]
 				var proximo_tem_agua: bool = flags[proximo]
 				if atual_tem_agua:
 					poligono.append(pontos[canto])
+					cores_poligono.append(_cor_superficie_agua(contextos_vertices[indices[canto]]))
 				if atual_tem_agua != proximo_tem_agua:
 					poligono.append(_ponto_fronteira_agua(
 						chave, pontos[canto], pontos[proximo], atual_tem_agua
 					))
+					var indice_canto_molhado := indices[canto] if atual_tem_agua else indices[proximo]
+					cores_poligono.append(_cor_superficie_agua(contextos_vertices[indice_canto_molhado]))
 			if poligono.size() < 3:
 				continue
 
@@ -550,18 +561,25 @@ func _criar_superficie_agua_regiao(regiao: Node3D, chave: Vector2i) -> void:
 			var triangulos_diagonais := _triangulos_manchas_diagonais(poligono, flags)
 			if not triangulos_diagonais.is_empty():
 				for indice_vertice in range(0, triangulos_diagonais.size(), 3):
-					_adicionar_triangulo(
+					var indice_a := poligono.find(triangulos_diagonais[indice_vertice])
+					var indice_b := poligono.find(triangulos_diagonais[indice_vertice + 1])
+					var indice_c := poligono.find(triangulos_diagonais[indice_vertice + 2])
+					_adicionar_triangulo_colorido(
 						agua,
 						triangulos_diagonais[indice_vertice],
 						triangulos_diagonais[indice_vertice + 1],
 						triangulos_diagonais[indice_vertice + 2],
-						cor
+						cores_poligono[indice_a],
+						cores_poligono[indice_b],
+						cores_poligono[indice_c]
 					)
 			else:
 				for indice_triangulo in range(1, poligono.size() - 1):
-					_adicionar_triangulo(
+					_adicionar_triangulo_colorido(
 						agua, poligono[0], poligono[indice_triangulo + 1],
-						poligono[indice_triangulo], cor
+						poligono[indice_triangulo],
+						cores_poligono[0], cores_poligono[indice_triangulo + 1],
+						cores_poligono[indice_triangulo]
 					)
 			celulas_agua += 1
 
@@ -660,9 +678,10 @@ func _adicionar_triangulo(superficie: SurfaceTool, a: Vector3, b: Vector3, c: Ve
 
 
 func _uv_solo_regional(chave: Vector2i, ponto_local: Vector3) -> Vector2:
+	var origem_regiao := _origem_local_regiao(chave)
 	return Vector2(
-		(float(chave.x) * tamanho_regiao_3d + ponto_local.x) / 60.0,
-		(float(chave.y) * tamanho_regiao_3d + ponto_local.z) / 60.0
+		(origem_regiao.x + ponto_local.x) / 60.0,
+		(origem_regiao.y + ponto_local.z) / 60.0
 	)
 
 
@@ -690,8 +709,9 @@ func _adicionar_triangulo_colorido(
 
 
 func _posicao_mundo(chave: Vector2i, x_local: float, z_local: float) -> Vector2:
-	var local_x := float(chave.x) * tamanho_regiao_3d + x_local
-	var local_z := float(chave.y) * tamanho_regiao_3d + z_local
+	var origem_regiao := _origem_local_regiao(chave)
+	var local_x := origem_regiao.x + x_local
+	var local_z := origem_regiao.y + z_local
 	return origem_mundo_2d + Vector2(local_x, local_z) * pixels_por_unidade
 
 
@@ -707,12 +727,10 @@ func _altura(chave: Vector2i, x_local: float, z_local: float) -> float:
 func obter_altura_local_3d(posicao_local: Vector2) -> float:
 	if not is_finite(posicao_local.x) or not is_finite(posicao_local.y):
 		return 0.0
-	var chave := Vector2i(
-		floori(posicao_local.x / tamanho_regiao_3d),
-		floori(posicao_local.y / tamanho_regiao_3d)
-	)
-	var local_x := posicao_local.x - float(chave.x) * tamanho_regiao_3d
-	var local_z := posicao_local.y - float(chave.y) * tamanho_regiao_3d
+	var chave := _chave_regiao_local(posicao_local)
+	var origem_regiao := _origem_local_regiao(chave)
+	var local_x := posicao_local.x - origem_regiao.x
+	var local_z := posicao_local.y - origem_regiao.y
 	return _altura(chave, local_x, local_z)
 
 
@@ -939,7 +957,7 @@ func _criar_vegetacao_regiao(regiao: Node3D, chave: Vector2i) -> void:
 		# outra região durante a arbitragem de copas.
 		var chance_arvore := _chance_arvore_candidata(contexto, mundo)
 		var elegivel_arvore := arvore_candidata_elegivel(
-			Vector2(float(chave.x) * tamanho_regiao_3d + ponto.x, float(chave.y) * tamanho_regiao_3d + ponto.y),
+			_origem_local_regiao(chave) + ponto,
 			chance_arvore
 		)
 		var modelo: PackedScene
@@ -990,10 +1008,7 @@ func _obter_candidatos_arvores_vizinhas(chave: Vector2i) -> Array[Dictionary]:
 		for dx in range(-1, 2):
 			var chave_vizinha := chave + Vector2i(dx, dz)
 			for ponto in gerar_pontos_candidatos(chave_vizinha, 72):
-				var mundo_local := Vector2(
-					float(chave_vizinha.x) * tamanho_regiao_3d + ponto.x,
-					float(chave_vizinha.y) * tamanho_regiao_3d + ponto.y
-				)
+				var mundo_local := _origem_local_regiao(chave_vizinha) + ponto
 				var mundo_autoritativo := _posicao_mundo(chave_vizinha, ponto.x, ponto.y)
 				var contexto := AMBIENTES.obter_contexto(mundo_autoritativo)
 				var chance := _chance_arvore_candidata(contexto, mundo_autoritativo)
@@ -1016,7 +1031,7 @@ func arvore_candidata_elegivel(posicao_mundo_local: Vector2, chance: float) -> b
 
 
 func respeita_espacamento_visual_regional(chave: Vector2i, ponto: Vector2, distancia_minima: float, candidatos: Array[Dictionary]) -> bool:
-	var mundo_local := Vector2(float(chave.x) * tamanho_regiao_3d + ponto.x, float(chave.y) * tamanho_regiao_3d + ponto.y)
+	var mundo_local := _origem_local_regiao(chave) + ponto
 	var prioridade_propria := obter_prioridade_arvore_global(mundo_local)
 	var distancia_quadrada := distancia_minima * distancia_minima
 	for candidato in candidatos:
@@ -1086,8 +1101,8 @@ func _instanciar_detalhe(regiao: Node3D, cena: PackedScene, ponto: Vector2, chav
 		raiz.add_child(pivo)
 		_vegetacao_vento.append({
 			"pivo": pivo,
-			"x": posicao.x + float(chave.x) * tamanho_regiao_3d,
-			"z": posicao.z + float(chave.y) * tamanho_regiao_3d,
+			"x": posicao.x + _origem_local_regiao(chave).x,
+			"z": posicao.z + _origem_local_regiao(chave).y,
 			"intensidade": intensidade_vento,
 			"fase": float(posmod(int(posicao.x * 37.0 + posicao.z * 71.0), 997)) * 0.013
 		})
