@@ -97,6 +97,9 @@ var _npcs_25d: Dictionary = {}
 var _acumulador_sync_criaturas_25d := 0.0
 const INTERVALO_SYNC_CRIATURAS_25D := 0.10
 var _gerenciador_regioes_25d: Node3D
+# Guarda os elementos estáticos do cenário-piloto para que não sejam
+# renderizados em duplicidade quando o streaming regional assumir a paisagem.
+var _elementos_paisagem_piloto: Array[Node] = []
 var _alvo_cor_fundo := Color("#344b39")
 var _alvo_cor_ambiente := Color("#d4dfc8")
 var _alvo_cor_nevoa := Color("#a7b79a")
@@ -147,6 +150,51 @@ func _ready() -> void:
 	_criar_galhos_caidos()
 	_criar_manchas_lodo_margem()
 	_criar_touceiras_juncos_riacho()
+	_registrar_paisagem_piloto_isolada()
+
+
+## Registra apenas os elementos 3D estáticos criados pelo piloto.
+## Câmera, ponte de atores, avatar, luz e partículas permanecem ativos no mapa regional.
+func _registrar_paisagem_piloto_isolada() -> void:
+	_elementos_paisagem_piloto.clear()
+	var manter: Array[String] = [
+		"LuzPrincipal",
+		"Camera3D",
+		"Particulas_Ambiente",
+		"PonteAtores25D",
+		"Personagem_2_5D"
+	]
+	for filho in get_children():
+		if filho is Node3D and not manter.has(filho.name):
+			_elementos_paisagem_piloto.append(filho)
+
+
+func _definir_paisagem_piloto_visivel(visivel: bool) -> void:
+	for raiz in _elementos_paisagem_piloto:
+		if is_instance_valid(raiz):
+			_definir_visibilidade_visual_recursiva(raiz, visivel)
+
+
+func _definir_visibilidade_visual_recursiva(no: Node, visivel: bool) -> void:
+	if no is VisualInstance3D:
+		(no as VisualInstance3D).visible = visivel
+	for filho in no.get_children():
+		_definir_visibilidade_visual_recursiva(filho, visivel)
+
+
+func obter_quantidade_visuais_paisagem_piloto_visiveis() -> int:
+	var total := 0
+	for raiz in _elementos_paisagem_piloto:
+		if is_instance_valid(raiz):
+			total += _contar_visuais_visiveis_recursivo(raiz)
+	return total
+
+
+func _contar_visuais_visiveis_recursivo(no: Node) -> int:
+	var total := 1 if no is VisualInstance3D and (no as VisualInstance3D).visible else 0
+	for filho in no.get_children():
+		total += _contar_visuais_visiveis_recursivo(filho)
+	return total
 
 
 
@@ -366,6 +414,10 @@ func _deve_atualizar_viewport_por_visibilidade(
 
 
 func _atualizar_vento_arvores() -> void:
+	# Quando o mapa regional assume a paisagem, somente a vegetação regional
+	# recebe vento. Os modelos estáticos do piloto ficam ocultos até a reversão.
+	if is_instance_valid(_gerenciador_regioes_25d):
+		return
 	# Rajadas lentas e localizadas: copas e vegetação baixa respondem em
 	# fases diferentes, sem balançar como um conjunto mecânico sincronizado.
 	for registro in _arvores_vento:
@@ -1263,11 +1315,15 @@ func ativar_mapa_regional_25d(ativo: bool) -> bool:
 			colisao_antiga.set_deferred("disabled", true)
 		var posicao_atual := _ator_jogador_2d_externo.global_position if is_instance_valid(_ator_jogador_2d_externo) else ORIGEM_MUNDO_2D_25D
 		_gerenciador_regioes_25d.call("atualizar_regioes", posicao_atual)
+		# A malha regional já foi gerada para a posição autoritativa. Esconde
+		# os meshes do estudo isolado para evitar árvores, pedras e água duplicadas.
+		_definir_paisagem_piloto_visivel(false)
 		return true
 	if is_instance_valid(_gerenciador_regioes_25d):
 		_gerenciador_regioes_25d.call("limpar_regioes")
 		_gerenciador_regioes_25d.queue_free()
 		_gerenciador_regioes_25d = null
+	_definir_paisagem_piloto_visivel(true)
 	var terreno_restaurado := get_node_or_null("Terreno") as MeshInstance3D
 	if is_instance_valid(terreno_restaurado):
 		terreno_restaurado.visible = true
