@@ -25,21 +25,29 @@ func _initialize() -> void:
 	# A aparência deve obedecer ao dado anatômico recebido, não apenas ao ID racial.
 	var perfil_fera: Dictionary = CATALOGO.montar_perfil("masculino", "masc_cabelo_curto", "fera", "guerreiro")
 	perfil_fera["anatomiaRacial"]["cauda"] = "nenhuma"
+	perfil_fera["anatomiaRacial"]["marcas"] = []
 	var avatar_fera := AVATAR.new() as Node2D
 	root.add_child(avatar_fera)
 	avatar_fera.configurar(perfil_fera)
 	if avatar_fera.get_node_or_null("CaudaRacial") != null:
 		_falhar("A cauda bestial permaneceu mesmo após o perfil anatômico removê-la.")
 		return
+	if avatar_fera.get_node_or_null("GarrasRaciais") != null:
+		_falhar("As garras permaneceram após a lista de marcas anatômicas ser esvaziada.")
+		return
 	avatar_fera.free()
 
 	var perfil_umbral: Dictionary = CATALOGO.montar_perfil("feminino", "fem_cabelo_longo", "umbral", "mago")
 	perfil_umbral["anatomiaRacial"]["asas"] = "nenhuma"
+	perfil_umbral["anatomiaRacial"]["marcas"] = []
 	var avatar_umbral := AVATAR.new() as Node2D
 	root.add_child(avatar_umbral)
 	avatar_umbral.configurar(perfil_umbral)
 	if avatar_umbral.get_node_or_null("AsasRaciais") != null:
 		_falhar("Asas sombrias permaneceram após a anatomia recebida desativá-las.")
+		return
+	if avatar_umbral.get_node_or_null("MarcasArcanas") != null:
+		_falhar("As runas permaneceram após a lista de marcas anatômicas ser esvaziada.")
 		return
 	avatar_umbral.free()
 
