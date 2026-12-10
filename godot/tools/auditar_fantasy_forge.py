@@ -97,7 +97,7 @@ def gerar_relatorios(zips: list[Path], saida: Path) -> dict[str, Any]:
         ),
     }
     (saida / "resumo.json").write_text(
-        json.dumps(resumo, ensure_ascii=False, indent=2) + "\\n",
+        json.dumps(resumo, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
     print(f"[FIM] {len(todos)} arquivos; {len(erros)} erro(s). Saída: {saida}")
