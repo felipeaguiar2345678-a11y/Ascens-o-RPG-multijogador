@@ -712,10 +712,13 @@ func calcular_altura_por_contexto(contexto: Dictionary, ruido: float, mundo: Vec
 	# e o terreno continental junto ao litoral entram na transicao costeira.
 	if e_agua and habitat != "mar_aberto" and ecossistema != "mar_eternal":
 		return altura_perfil
+	# A costa é medida em pixels do mapa 2D (10 px por unidade 3D).
+	# Uma faixa de 40 px em cada lado distribui a mudança por vários vértices
+	# da malha, evitando uma quebra de normal na primeira amostra continental.
 	var distancia_costa := GEOMETRIA.distancia_assinada_a_costa(mundo)
-	if not is_finite(distancia_costa) or absf(distancia_costa) >= 8.0:
+	if not is_finite(distancia_costa) or absf(distancia_costa) >= 40.0:
 		return altura_perfil
-	var peso_terra := smoothstep(-8.0, 8.0, distancia_costa)
+	var peso_terra := smoothstep(-40.0, 40.0, distancia_costa)
 	var altura_mar := -0.24 + ruido * 0.075
 	var altura_terra := ruido * 0.18 if e_agua else altura_perfil
 	return lerpf(altura_mar, altura_terra, peso_terra)
