@@ -27,6 +27,26 @@ class TestGaleriaFantasyForge(unittest.TestCase):
         }
         self.assertEqual(MOD._strings_animacao(dados), ["Gust", "Spore_drift", "Wind"])
 
+    def test_encontra_preview_centralizado_declarado_no_asset_json(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            raiz = Path(tmp) / "extracted"
+            pasta = raiz / "FantasyForge" / "assets" / "ancient_oak"
+            previews = raiz / "FantasyForge" / "previews"
+            pasta.mkdir(parents=True)
+            previews.mkdir(parents=True)
+            (pasta / "ancient_oak.glb").write_bytes(b"GLB")
+            (pasta / "asset.json").write_text(json.dumps({
+                "files": {"preview": "previews\\\\ancient_oak.png"},
+                "clips": ["Wind", "Gust"],
+            }), encoding="utf-8")
+            (previews / "ancient_oak.png").write_bytes(b"PNG")
+            saida = Path(tmp) / "galeria"
+
+            resumo = MOD.gerar(raiz, saida)
+
+            self.assertEqual(resumo["com_preview"], 1)
+            self.assertTrue((saida / "previews" / "ancient_oak.png").is_file())
+
     def test_gera_galeria_sem_modificar_modelo_original(self):
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)
