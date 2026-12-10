@@ -119,13 +119,14 @@ static func construir(pai: Node3D, posicao: Vector3) -> Node3D:
 	cidade.add_child(ruas)
 	for indice_direcao in range(DIRECOES_PORTAO_3D.size()):
 		var angulo: float = DIRECOES_PORTAO_3D[indice_direcao]
-		# A avenida sul tem pavimentação própria, alinhada ao portão principal.
-		if is_equal_approx(angulo, PI * 0.5):
-			continue
 		var radial := Vector3(cos(angulo), 0.0, sin(angulo))
 		var avenida := Node3D.new()
 		avenida.name = "Avenida_%02d" % indice_direcao
 		ruas.add_child(avenida)
+		# A avenida sul tem pavimentação própria, alinhada ao portão principal.
+		# Mantemos o nó cardeal para a estrutura urbana continuar com quatro vias.
+		if is_equal_approx(angulo, PI * 0.5):
+			continue
 		for indice_laje in range(9):
 			var laje := MeshInstance3D.new()
 			laje.name = "Laje_%02d" % indice_laje
