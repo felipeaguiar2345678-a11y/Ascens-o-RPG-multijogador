@@ -90,7 +90,7 @@ func obter_registro(id_entidade: String) -> Dictionary:
 	return {
 		"geracao": int(registro.get("geracao", 0)),
 		"ambiente_id": str(registro.get("ambiente_id", "")),
-		"perfil_visual": (registro.get("perfil_visual", {}) as Dictionary).duplicate(true)
+		"perfil_visual": registro.get("perfil_visual", {}).duplicate(true)
 	}
 
 
