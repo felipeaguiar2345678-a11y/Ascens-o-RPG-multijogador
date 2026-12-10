@@ -7,6 +7,7 @@ const GEOMETRIA = preload("res://scripts/sistema_geometria_mundo.gd")
 const SISTEMA_COLETA_RECURSOS = preload("res://scripts/sistema_coleta_recursos.gd")
 const RECURSO_INTERAGIVEL_3D = preload("res://scripts/recurso_coletavel_3d.gd")
 const COORDENADAS = preload("res://scripts/ponte_coordenadas_25d.gd")
+const SHADER_PISO_25D: Shader = preload("res://shaders/piso_floresta_25d.gdshader")
 const CIDADE_AURELIA = preload("res://scripts/cidade_aurelia_25d.gd")
 const VALIDADOR_POI = preload("res://scripts/sistema_validacao_pontos_interesse.gd")
 const CONSTRUTOR_POI = preload("res://scripts/pontos_interesse_25d.gd")
@@ -223,13 +224,19 @@ func _criar_regiao(chave: Vector2i) -> void:
 			var cor10 := _cor_bioma(contextos_grade[z * largura_grade + x + 1], _posicao_mundo(chave, x1, z0))
 			var cor01 := _cor_bioma(contextos_grade[(z + 1) * largura_grade + x], _posicao_mundo(chave, x0, z1))
 			var cor11 := _cor_bioma(contextos_grade[(z + 1) * largura_grade + x + 1], _posicao_mundo(chave, x1, z1))
-			_adicionar_triangulo_colorido(superficie, p00, p01, p10, cor00, cor01, cor10)
-			_adicionar_triangulo_colorido(superficie, p10, p01, p11, cor10, cor01, cor11)
+			_adicionar_triangulo_colorido(
+				superficie, p00, p01, p10, cor00, cor01, cor10,
+				_uv_solo_regional(chave, p00), _uv_solo_regional(chave, p01), _uv_solo_regional(chave, p10)
+			)
+			_adicionar_triangulo_colorido(
+				superficie, p10, p01, p11, cor10, cor01, cor11,
+				_uv_solo_regional(chave, p10), _uv_solo_regional(chave, p01), _uv_solo_regional(chave, p11)
+			)
 	superficie.generate_normals()
-	var material := StandardMaterial3D.new()
-	material.vertex_color_use_as_albedo = true
-	material.roughness = 1.0
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	# O mesmo shader procedural do piloto dá textura ao solo sem substituir
+	# as cores ecológicas de cada vértice. UVs globais evitam costuras visuais.
+	var material := ShaderMaterial.new()
+	material.shader = SHADER_PISO_25D
 	superficie.set_material(material)
 	var malha := MeshInstance3D.new()
 	malha.name = "Superficie"
@@ -652,6 +659,13 @@ func _adicionar_triangulo(superficie: SurfaceTool, a: Vector3, b: Vector3, c: Ve
 	_adicionar_triangulo_colorido(superficie, a, b, c, cor, cor, cor)
 
 
+func _uv_solo_regional(chave: Vector2i, ponto_local: Vector3) -> Vector2:
+	return Vector2(
+		(float(chave.x) * tamanho_regiao_3d + ponto_local.x) / 60.0,
+		(float(chave.y) * tamanho_regiao_3d + ponto_local.z) / 60.0
+	)
+
+
 func _adicionar_triangulo_colorido(
 	superficie: SurfaceTool,
 	a: Vector3,
@@ -659,13 +673,19 @@ func _adicionar_triangulo_colorido(
 	c: Vector3,
 	cor_a: Color,
 	cor_b: Color,
-	cor_c: Color
+	cor_c: Color,
+	uv_a: Vector2 = Vector2.ZERO,
+	uv_b: Vector2 = Vector2.ZERO,
+	uv_c: Vector2 = Vector2.ZERO
 ) -> void:
 	superficie.set_color(cor_a)
+	superficie.set_uv(uv_a)
 	superficie.add_vertex(a)
 	superficie.set_color(cor_b)
+	superficie.set_uv(uv_b)
 	superficie.add_vertex(b)
 	superficie.set_color(cor_c)
+	superficie.set_uv(uv_c)
 	superficie.add_vertex(c)
 
 
