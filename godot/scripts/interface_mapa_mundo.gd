@@ -99,7 +99,7 @@ func _caixa_relogio_compacto() -> Rect2:
 
 
 func _caixa_botao_mapa() -> Rect2:
-	return Rect2(_viewport_tamanho.x - 92.0, 91.0, 80.0, 22.0)
+	return Rect2(_viewport_tamanho.x - 60.0, 91.0, 32.0, 32.0)
 
 
 func _desenhar_minimapa() -> void:
@@ -210,16 +210,22 @@ func _desenhar_relogio_compacto() -> void:
 
 
 func _desenhar_botao_mapa() -> void:
-	var caixa := _caixa_botao_mapa()
-	var estilo := StyleBoxFlat.new()
-	estilo.bg_color = Color("#192923", 0.94)
-	estilo.border_color = Color("#b99a5b", 0.86)
-	estilo.set_border_width_all(1)
-	estilo.set_corner_radius_all(7)
-	draw_style_box(estilo, caixa)
-	var fonte: Font = ThemeDB.fallback_font
-	if fonte:
-		draw_string(fonte, caixa.position + Vector2(21.0, 15.0), "MAPA", HORIZONTAL_ALIGNMENT_LEFT, 42.0, 9, Color("#f1dfb6"))
+	# Atalho cartográfico circular, sem placa retangular ou texto ocupando HUD.
+	var centro := _caixa_botao_mapa().get_center()
+	draw_circle(centro + Vector2(0.0, 1.5), 17.0, Color("#050b0c", 0.72))
+	draw_circle(centro, 16.0, Color("#654b2b"))
+	draw_circle(centro, 14.6, Color("#d4b875"))
+	draw_circle(centro, 13.4, Color("#192923", 0.98))
+	var mapa := PackedVector2Array([
+		centro + Vector2(-8.0, -5.5), centro + Vector2(-2.5, -7.0),
+		centro + Vector2(3.0, -4.5), centro + Vector2(8.0, -6.5)
+	])
+	draw_polyline(mapa, Color("#e6d2a1"), 1.7, true)
+	draw_line(mapa[0], centro + Vector2(-8.0, 6.0), Color("#e6d2a1"), 1.5, true)
+	draw_line(mapa[1], centro + Vector2(-2.5, 4.5), Color("#e6d2a1"), 1.5, true)
+	draw_line(mapa[2], centro + Vector2(3.0, 6.5), Color("#e6d2a1"), 1.5, true)
+	draw_line(mapa[3], centro + Vector2(8.0, 4.5), Color("#e6d2a1"), 1.5, true)
+	draw_circle(centro + Vector2(2.0, -1.0), 2.0, Color("#d8a85e"))
 
 
 func _minutos_desde_meia_noite(contexto: Dictionary) -> float:
