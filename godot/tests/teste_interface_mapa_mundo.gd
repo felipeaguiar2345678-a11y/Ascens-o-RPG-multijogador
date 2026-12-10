@@ -95,8 +95,8 @@ func _executar() -> void:
 	var raio_minimapa: float = float(mapa.call("_raio_minimapa"))
 	var caixa_relogio: Rect2 = mapa.call("_caixa_relogio_compacto")
 	var caixa_botao: Rect2 = mapa.call("_caixa_botao_mapa")
-	if raio_minimapa > 34.0 or centro_minimapa.x <= caixa_relogio.end.x or caixa_botao.position.y <= centro_minimapa.y + raio_minimapa:
-		push_error("O HUD deve manter o relógio compacto à esquerda e o minimapa reduzido com o botão abaixo.")
+	if raio_minimapa > 34.0 or centro_minimapa.x <= caixa_relogio.end.x or caixa_botao.position.y <= centro_minimapa.y + raio_minimapa or caixa_botao.size.distance_to(Vector2(32.0, 32.0)) > 0.01:
+		push_error("O HUD deve manter relógio à esquerda, minimapa reduzido e atalho cartográfico circular abaixo.")
 		mapa.queue_free()
 		quit(1)
 		return
