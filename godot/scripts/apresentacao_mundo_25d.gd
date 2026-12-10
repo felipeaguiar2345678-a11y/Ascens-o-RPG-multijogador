@@ -104,6 +104,11 @@ func _criar_piloto() -> bool:
 			_criaturas_persistentes_pendentes.erase(id)
 	return true
 
+## Compartilha o mesmo registro de identidade entre exterior e interiores.
+func obter_registro_entidades_visuais_25d():
+	return _registro_entidades_visuais
+
+
 func conectar_ator_jogador_2d(ator: Node2D) -> bool:
 	if not is_instance_valid(ator):
 		return false
