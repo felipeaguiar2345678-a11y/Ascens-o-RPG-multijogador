@@ -44,28 +44,31 @@ func _ready() -> void:
 
 func _criar_interface() -> void:
 	botao_abrir = Button.new()
-	botao_abrir.text = "Mochila"
+	botao_abrir.text = "▤"
+	botao_abrir.tooltip_text = "Mochila"
 	TEMA_VISUAL.aplicar(botao_abrir)
 	# A mochila fica junto aos controles cartográficos, fora do centro de exploração.
-	botao_abrir.custom_minimum_size = Vector2(88, 30)
+	botao_abrir.custom_minimum_size = Vector2(32, 32)
 	botao_abrir.anchor_left = 1.0
 	botao_abrir.anchor_right = 1.0
 	botao_abrir.anchor_top = 0.0
 	botao_abrir.anchor_bottom = 0.0
-	botao_abrir.offset_left = -104.0
-	botao_abrir.offset_right = -16.0
+	botao_abrir.offset_left = -60.0
+	botao_abrir.offset_right = -28.0
 	botao_abrir.offset_top = 174.0
-	botao_abrir.offset_bottom = 204.0
-	botao_abrir.add_theme_font_size_override("font_size", 9)
+	botao_abrir.offset_bottom = 206.0
+	botao_abrir.add_theme_font_size_override("font_size", 18)
+	botao_abrir.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	botao_abrir.focus_mode = Control.FOCUS_NONE
 	var estilo_mochila := StyleBoxFlat.new()
 	estilo_mochila.bg_color = Color("#18231f", 0.96)
 	estilo_mochila.border_color = Color("#b99a5b", 0.9)
 	estilo_mochila.set_border_width_all(1)
-	estilo_mochila.set_corner_radius_all(9)
-	estilo_mochila.content_margin_left = 5
-	estilo_mochila.content_margin_right = 5
-	estilo_mochila.content_margin_top = 3
-	estilo_mochila.content_margin_bottom = 3
+	estilo_mochila.set_corner_radius_all(16)
+	estilo_mochila.content_margin_left = 0
+	estilo_mochila.content_margin_right = 0
+	estilo_mochila.content_margin_top = 0
+	estilo_mochila.content_margin_bottom = 0
 	botao_abrir.add_theme_stylebox_override("normal", estilo_mochila)
 	var estilo_mochila_hover := estilo_mochila.duplicate() as StyleBoxFlat
 	estilo_mochila_hover.bg_color = Color("#304737", 0.98)
