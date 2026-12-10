@@ -14,7 +14,7 @@ func _executar() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 
-	if mundo.get_node_or_null("Ambiente") == null:
+	if mundo.get_node_or_null("WorldEnvironment") == null:
 		_falhar("O WorldEnvironment não foi criado.")
 		return
 	if mundo.get_node_or_null("LuzSolar") == null:
