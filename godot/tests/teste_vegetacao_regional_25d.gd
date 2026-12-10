@@ -160,6 +160,22 @@ func _initialize() -> void:
 		_falhar("Árvores com espaçamento suficiente foram rejeitadas.")
 		gerenciador.free()
 		return
+	# A prioridade espacial e a arbitragem no halo não podem depender da
+	# ordem de carregamento das regiões vizinhas.
+	var posicao_global := Vector2(18.25, 7.75)
+	var prioridade_1 := gerenciador.obter_prioridade_arvore_global(posicao_global)
+	var prioridade_2 := gerenciador.obter_prioridade_arvore_global(posicao_global)
+	if prioridade_1 != prioridade_2 or prioridade_1 < 0.0 or prioridade_1 >= 1.0:
+		_falhar("A prioridade espacial das árvores não é estável ou está fora do intervalo esperado.")
+		gerenciador.free()
+		return
+	var candidatos_halo := gerenciador._obter_candidatos_arvores_vizinhas(Vector2i(0, 0))
+	var arbitragem_1 := gerenciador.respeita_espacamento_visual_regional(Vector2i(0, 0), Vector2(22.0, 12.0), 5.6, candidatos_halo)
+	var arbitragem_2 := gerenciador.respeita_espacamento_visual_regional(Vector2i(0, 0), Vector2(22.0, 12.0), 5.6, candidatos_halo)
+	if arbitragem_1 != arbitragem_2:
+		_falhar("A arbitragem de copas nas fronteiras mudou entre consultas idênticas.")
+		gerenciador.free()
+		return
 	var arbustos: Array[Vector2] = [Vector2(4.0, 4.0)]
 	if gerenciador.respeita_espacamento_visual(Vector2(6.5, 4.0), arbustos, 3.0):
 		_falhar("Arbustos próximos demais foram aceitos e podem formar um bloco visual.")
