@@ -25,6 +25,12 @@ func _executar() -> void:
 		quit(1)
 		return
 
+	if not mapa.has_method("configurar") or not mapa.has_method("_desenhar_motivos_biomas") or not mapa.has_method("_desenhar_marcas_cartograficas"):
+		push_error("A interface do mapa não expõe configuração e desenho cartográfico dos biomas.")
+		mapa.free()
+		quit(1)
+		return
+
 	# O mapa aberto e o minimapa devem representar a mesma geografia ativa:
 	# apenas Floresta Arcana e Aurélia. Continentes futuros permanecem ocultos.
 	var continentes_ativos: Array = mapa.call("obter_continentes_cartograficos_ativos")
@@ -60,11 +66,6 @@ func _executar() -> void:
 		if not GEOMETRIA.posicao_na_mini_versao(ponto_relevo):
 			_falhar("Um motivo de relevo foi colocado fora da área terrestre liberada: %s." % [ponto_relevo], mapa)
 			return
-	if not mapa.has_method("configurar") or not mapa.has_method("_desenhar_motivos_biomas") or not mapa.has_method("_desenhar_marcas_cartograficas"):
-		push_error("A interface do mapa não expõe configuração e desenho cartográfico dos biomas.")
-		mapa.free()
-		quit(1)
-		return
 	mapa.configurar(null, {})
 	root.add_child(mapa)
 	await process_frame
