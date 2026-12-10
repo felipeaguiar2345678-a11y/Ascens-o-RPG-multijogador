@@ -95,13 +95,15 @@ func sincronizar_projecao_visual(destino: Node2D) -> void:
 	destino.set("_tempo_animacao", _tempo_animacao)
 	destino.set("_intensidade_movimento", _intensidade_movimento)
 	destino.set("_direcao_movimento", _direcao_movimento)
-	destino.set("_expressao_atual", _expressao_atual)
+	var expressao_destino := str(destino.get("_expressao_atual"))
+	if expressao_destino != _expressao_atual:
+		destino.set("_expressao_atual", _expressao_atual)
+		destino.call("_aplicar_expressao_atual")
 	destino.set("_duracao_expressao", _duracao_expressao)
 	destino.set("_impulso_cabelo", _impulso_cabelo)
 	destino.set("_velocidade_cabelo", _velocidade_cabelo)
 	destino.set("_alvo_cabelo", _alvo_cabelo)
 	destino.call("definir_orientacao_visual", direcao_atual)
-	destino.call("_aplicar_expressao_atual")
 
 
 func _process(delta: float) -> void:
