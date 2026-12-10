@@ -65,7 +65,7 @@ func _executar() -> void:
 	var amostras := [
 		{"nome":"Lago de Aurelia","ponto":Vector2(1530.0, 820.0),"agua":true},
 		{"nome":"Rio principal","ponto":Vector2(1320.0, 1330.0),"agua":true},
-		{"nome":"Lagoa do pantano","ponto":Vector2(1870.0, 1440.0),"agua":true},
+		{"nome":"Lagoa do pantano","ponto":Vector2(1815.0, 1450.0),"agua":true},
 		{"nome":"Clareira","ponto":Vector2(1190.0, 1520.0),"agua":false}
 	]
 	for amostra: Dictionary in amostras:
