@@ -200,20 +200,41 @@ func _criar_regiao(chave: Vector2i) -> void:
 	var superficie := SurfaceTool.new()
 	superficie.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var passo := tamanho_regiao_3d / float(subdivisoes)
-	# Cada vértice pertence a até quatro quadrículas. Calculamos a altura uma
-	# única vez por vértice e reutilizamos a amostra, reduzindo consultas
-	# ecológicas repetidas durante a geração das nove regiões ao redor do ator.
+	# Calcula um halo de uma amostra além das quatro bordas. As alturas
+	# externas permitem derivar normais centrais idênticas nos dois lados de
+	# cada costura, em vez de gerar normais diferentes por malha isolada.
 	var largura_grade := subdivisoes + 1
+	var largura_grade_com_halo := largura_grade + 2
+	var alturas_com_halo := PackedFloat32Array()
+	alturas_com_halo.resize(largura_grade_com_halo * largura_grade_com_halo)
+	for z_halo in range(largura_grade_com_halo):
+		for x_halo in range(largura_grade_com_halo):
+			var x_local_halo := (float(x_halo) - 1.0) * passo
+			var z_local_halo := (float(z_halo) - 1.0) * passo
+			alturas_com_halo[z_halo * largura_grade_com_halo + x_halo] = _altura(chave, x_local_halo, z_local_halo)
+
 	var alturas := PackedFloat32Array()
+	var normais_grade := PackedVector3Array()
 	var contextos_grade: Array[Dictionary] = []
 	alturas.resize(largura_grade * largura_grade)
+	normais_grade.resize(largura_grade * largura_grade)
 	contextos_grade.resize(largura_grade * largura_grade)
 	for z_grade in range(largura_grade):
 		for x_grade in range(largura_grade):
 			var x_grade_local := float(x_grade) * passo
 			var z_grade_local := float(z_grade) * passo
 			var indice_grade := z_grade * largura_grade + x_grade
-			alturas[indice_grade] = _altura(chave, x_grade_local, z_grade_local)
+			var indice_halo := (z_grade + 1) * largura_grade_com_halo + x_grade + 1
+			var altura_esquerda := alturas_com_halo[indice_halo - 1]
+			var altura_direita := alturas_com_halo[indice_halo + 1]
+			var altura_norte := alturas_com_halo[indice_halo - largura_grade_com_halo]
+			var altura_sul := alturas_com_halo[indice_halo + largura_grade_com_halo]
+			alturas[indice_grade] = alturas_com_halo[indice_halo]
+			normais_grade[indice_grade] = Vector3(
+				-(altura_direita - altura_esquerda) / (2.0 * passo),
+				1.0,
+				-(altura_sul - altura_norte) / (2.0 * passo)
+			).normalized()
 			# A classificação ecológica pertence ao vértice, não ao centro da
 			# célula. Isso evita que uma célula inteira herde a cor de um bioma
 			# vizinho e reduz os degraus visuais nas transições de habitat.
@@ -237,15 +258,20 @@ func _criar_regiao(chave: Vector2i) -> void:
 			var cor10 := _cor_bioma(contextos_grade[z * largura_grade + x + 1], _posicao_mundo(chave, x1, z0))
 			var cor01 := _cor_bioma(contextos_grade[(z + 1) * largura_grade + x], _posicao_mundo(chave, x0, z1))
 			var cor11 := _cor_bioma(contextos_grade[(z + 1) * largura_grade + x + 1], _posicao_mundo(chave, x1, z1))
-			_adicionar_triangulo_colorido(
+			var indice00 := z * largura_grade + x
+			var indice10 := indice00 + 1
+			var indice01 := (z + 1) * largura_grade + x
+			var indice11 := indice01 + 1
+			_adicionar_triangulo_terreno_colorido(
 				superficie, p00, p01, p10, cor00, cor01, cor10,
+				normais_grade[indice00], normais_grade[indice01], normais_grade[indice10],
 				_uv_solo_regional(chave, p00), _uv_solo_regional(chave, p01), _uv_solo_regional(chave, p10)
 			)
-			_adicionar_triangulo_colorido(
+			_adicionar_triangulo_terreno_colorido(
 				superficie, p10, p01, p11, cor10, cor01, cor11,
+				normais_grade[indice10], normais_grade[indice01], normais_grade[indice11],
 				_uv_solo_regional(chave, p10), _uv_solo_regional(chave, p01), _uv_solo_regional(chave, p11)
 			)
-	superficie.generate_normals()
 	# O mesmo shader procedural do piloto dá textura ao solo sem substituir
 	# as cores ecológicas de cada vértice. UVs globais evitam costuras visuais.
 	var material := ShaderMaterial.new()
@@ -675,6 +701,35 @@ func _regiao_cruza_corredor_agua(chave: Vector2i) -> bool:
 
 func _adicionar_triangulo(superficie: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, cor: Color) -> void:
 	_adicionar_triangulo_colorido(superficie, a, b, c, cor, cor, cor)
+
+
+func _adicionar_triangulo_terreno_colorido(
+	superficie: SurfaceTool,
+	a: Vector3,
+	b: Vector3,
+	c: Vector3,
+	cor_a: Color,
+	cor_b: Color,
+	cor_c: Color,
+	normal_a: Vector3,
+	normal_b: Vector3,
+	normal_c: Vector3,
+	uv_a: Vector2,
+	uv_b: Vector2,
+	uv_c: Vector2
+) -> void:
+	superficie.set_normal(normal_a)
+	superficie.set_color(cor_a)
+	superficie.set_uv(uv_a)
+	superficie.add_vertex(a)
+	superficie.set_normal(normal_b)
+	superficie.set_color(cor_b)
+	superficie.set_uv(uv_b)
+	superficie.add_vertex(b)
+	superficie.set_normal(normal_c)
+	superficie.set_color(cor_c)
+	superficie.set_uv(uv_c)
+	superficie.add_vertex(c)
 
 
 func _uv_solo_regional(chave: Vector2i, ponto_local: Vector3) -> Vector2:
