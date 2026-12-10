@@ -120,6 +120,15 @@ func _executar() -> void:
 		if Vector2(representante.position.x, representante.position.z).distance_to(esperado) > 0.0001:
 			_falhar("O representante não está alinhado à entrada cadastrada: " + id)
 			return
+		var viewport_servico := representante.get_node_or_null("ViewportAvatar25D") as SubViewport
+		var billboard_servico := representante.get_node_or_null("AvatarProjetado25D") as Sprite3D
+		var avatar_servico := representante.get_meta("avatar_2d") as Node2D
+		if not is_instance_valid(viewport_servico) or not is_instance_valid(billboard_servico) or not is_instance_valid(avatar_servico):
+			_falhar("O serviço não possui avatar 2D projetado: " + id)
+			return
+		if billboard_servico.texture != viewport_servico.get_texture() or not viewport_servico.transparent_bg:
+			_falhar("A projeção do serviço perdeu a textura transparente do avatar: " + id)
+			return
 
 	gerenciador.queue_free()
 	print("OK: NPCs 3D com IDs, posições de catálogo e rotas de interação preservados.")
