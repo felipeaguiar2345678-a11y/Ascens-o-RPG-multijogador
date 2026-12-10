@@ -517,8 +517,8 @@ func _criar_superficie_agua_regiao(regiao: Node3D, chave: Vector2i) -> void:
 				continue
 			for indice_triangulo in range(1, poligono.size() - 1):
 				_adicionar_triangulo(
-					agua, poligono[0], poligono[indice_triangulo],
-					poligono[indice_triangulo + 1], cor
+					agua, poligono[0], poligono[indice_triangulo + 1],
+					poligono[indice_triangulo], cor
 				)
 			celulas_agua += 1
 
