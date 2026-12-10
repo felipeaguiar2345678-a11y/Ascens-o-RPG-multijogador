@@ -176,6 +176,38 @@ func _initialize() -> void:
 		_falhar("A arbitragem de copas nas fronteiras mudou entre consultas idênticas.")
 		gerenciador.free()
 		return
+	# Disputa explícita entre duas árvores candidatas em lados opostos da
+	# fronteira X=24. Apenas a candidata com menor prioridade pode vencer.
+	var arvore_esquerda := Vector2(23.5, 12.0)
+	var arvore_direita := Vector2(24.5, 12.0)
+	var prioridade_esquerda := gerenciador.obter_prioridade_arvore_global(arvore_esquerda)
+	var prioridade_direita := gerenciador.obter_prioridade_arvore_global(arvore_direita)
+	var candidato_esquerdo: Dictionary = {
+		"posicao": arvore_esquerda,
+		"prioridade": prioridade_esquerda,
+		"chance": 1.0
+	}
+	var candidato_direito: Dictionary = {
+		"posicao": arvore_direita,
+		"prioridade": prioridade_direita,
+		"chance": 1.0
+	}
+	var esquerda_aceita := gerenciador.respeita_espacamento_visual_regional(
+		Vector2i(0, 0), Vector2(23.5, 12.0), 5.6, [candidato_direito]
+	)
+	var direita_aceita := gerenciador.respeita_espacamento_visual_regional(
+		Vector2i(1, 0), Vector2(0.5, 12.0), 5.6, [candidato_esquerdo]
+	)
+	if prioridade_esquerda < prioridade_direita:
+		if not esquerda_aceita or direita_aceita:
+			_falhar("A disputa de copas na fronteira não preservou a árvore de menor prioridade espacial.")
+			gerenciador.free()
+			return
+	else:
+		if esquerda_aceita or not direita_aceita:
+			_falhar("A disputa de copas na fronteira não preservou a árvore de menor prioridade espacial.")
+			gerenciador.free()
+			return
 	var arbustos: Array[Vector2] = [Vector2(4.0, 4.0)]
 	if gerenciador.respeita_espacamento_visual(Vector2(6.5, 4.0), arbustos, 3.0):
 		_falhar("Arbustos próximos demais foram aceitos e podem formar um bloco visual.")
