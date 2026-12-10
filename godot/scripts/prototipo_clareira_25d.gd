@@ -1255,6 +1255,12 @@ func ativar_mapa_regional_25d(ativo: bool) -> bool:
 		var terreno_antigo := get_node_or_null("Terreno") as MeshInstance3D
 		if is_instance_valid(terreno_antigo):
 			terreno_antigo.visible = false
+		# O piloto isolado possui seu próprio HeightMap. Mantê-lo ativo junto
+		# das nove colisões regionais cria superfícies físicas sobrepostas e pode
+		# fazer consultas atingirem a altura do cenário antigo.
+		var colisao_antiga := get_node_or_null("ColisaoTerreno/CollisionShape3D") as CollisionShape3D
+		if is_instance_valid(colisao_antiga):
+			colisao_antiga.set_deferred("disabled", true)
 		var posicao_atual := _ator_jogador_2d_externo.global_position if is_instance_valid(_ator_jogador_2d_externo) else ORIGEM_MUNDO_2D_25D
 		_gerenciador_regioes_25d.call("atualizar_regioes", posicao_atual)
 		return true
@@ -1265,6 +1271,9 @@ func ativar_mapa_regional_25d(ativo: bool) -> bool:
 	var terreno_restaurado := get_node_or_null("Terreno") as MeshInstance3D
 	if is_instance_valid(terreno_restaurado):
 		terreno_restaurado.visible = true
+	var colisao_restaurada := get_node_or_null("ColisaoTerreno/CollisionShape3D") as CollisionShape3D
+	if is_instance_valid(colisao_restaurada):
+		colisao_restaurada.set_deferred("disabled", false)
 	return true
 
 
