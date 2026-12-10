@@ -2,6 +2,7 @@ extends SceneTree
 
 const REGISTRO = preload("res://scripts/registro_entidades_visuais_25d.gd")
 const INTERIOR = preload("res://scripts/apresentacao_interior_estabelecimento.gd")
+const EXTERIOR = preload("res://scripts/apresentacao_mundo_25d.gd")
 
 
 func _initialize() -> void:
@@ -47,6 +48,40 @@ func _initialize() -> void:
 	interior.free()
 	ator.free()
 	ator_substituto.free()
+
+	# Simula a passagem do mesmo peer pelo interior e o retorno ao exterior.
+	var exterior = EXTERIOR.new()
+	var ator_exterior := Node2D.new()
+	var avatar_interior := Node2D.new()
+	if not exterior.registrar_jogador_remoto_2d("42", ator_exterior, {"nome": "Viajante"}):
+		_falhar("Não registrou o jogador no exterior antes da transição.")
+		return
+	var registro_compartilhado = exterior.obter_registro_entidades_visuais_25d()
+	var geracao_exterior := int(registro_compartilhado.obter_registro("jogador:42").get("geracao", 0))
+	var interior_transicao = INTERIOR.new()
+	interior_transicao.estabelecimento_id = "aurelia_biblioteca"
+	interior_transicao.definir_registro_entidades_visuais(registro_compartilhado)
+	if not interior_transicao._registrar_entidade_visual("jogador:42", avatar_interior):
+		_falhar("Não registrou a representação do peer dentro do interior.")
+		return
+	interior_transicao._remover_entidade_visual("jogador:42")
+	if not exterior.registrar_jogador_remoto_2d("42", ator_exterior, {"nome": "Viajante"}):
+		_falhar("O retorno ao exterior não reabriu o registro do mesmo peer.")
+		return
+	var retorno: Dictionary = registro_compartilhado.obter_registro("jogador:42")
+	if int(retorno.get("geracao", 0)) <= geracao_exterior:
+		_falhar("O retorno ao exterior reutilizou uma geração visual antiga.")
+		return
+	if registro_compartilhado.obter_origem("jogador:42") != ator_exterior:
+		_falhar("O retorno ao exterior não restaurou a origem autoritativa.")
+		return
+
+	print("TESTE DE REGISTRO COMPARTILHADO 2.5D: ambiente, idempotência, troca de origem, retorno e remoção aprovados.")
+	interior_transicao.free()
+	exterior.free()
+	interior.free()
+	ator_exterior.free()
+	avatar_interior.free()
 	quit(0)
 
 
