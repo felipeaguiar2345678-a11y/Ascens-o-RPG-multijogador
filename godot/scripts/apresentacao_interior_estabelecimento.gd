@@ -20,6 +20,9 @@ var avatares_remotos: Dictionary = {}
 var etiquetas_remotas: Dictionary = {}
 var camada_controles: CanvasLayer
 var camada_controles_layer_original := 1
+var ator_jogador_visivel_original := true
+var avatar_original_local_visivel_original := true
+var camera_2d_habilitada_original := true
 var estabelecimento_id := ""
 var avatar_npc: Node2D
 var botao_interagir_npc: Button
@@ -64,6 +67,9 @@ func configurar(id: String, jogador: CharacterBody2D) -> bool:
 		return false
 	estabelecimento_id = id
 	ator_jogador = jogador
+	ator_jogador_visivel_original = jogador.visible
+	var camera_2d_original := jogador.get_node_or_null("Camera2D") as Camera2D
+	camera_2d_habilitada_original = camera_2d_original.enabled if is_instance_valid(camera_2d_original) else true
 	layer = 100
 	var container := SubViewportContainer.new()
 	container.name = "ViewportInterior"
@@ -126,6 +132,7 @@ func configurar(id: String, jogador: CharacterBody2D) -> bool:
 		camada_controles_layer_original = camada_controles.layer
 
 	avatar_original_local = jogador.get_node_or_null("AvatarPersonagem") as Node2D
+	avatar_original_local_visivel_original = avatar_original_local.visible if is_instance_valid(avatar_original_local) else true
 	if not is_instance_valid(avatar_original_local) or not avatar_original_local.has_method("criar_projecao_visual"):
 		push_error("O avatar autoritativo não oferece a API de projeção visual 2.5D.")
 		desmontar()
@@ -335,12 +342,12 @@ func desmontar() -> void:
 		avatar_local.queue_free()
 	avatar_local = null
 	if is_instance_valid(avatar_original_local):
-		avatar_original_local.visible = true
+		avatar_original_local.visible = avatar_original_local_visivel_original
 	if is_instance_valid(ator_jogador):
-		ator_jogador.visible = true
+		ator_jogador.visible = ator_jogador_visivel_original
 		var camera_2d := ator_jogador.get_node_or_null("Camera2D") as Camera2D
 		if is_instance_valid(camera_2d):
-			camera_2d.enabled = true
+			camera_2d.enabled = camera_2d_habilitada_original
 	if is_instance_valid(camada_controles):
 		camada_controles.layer = camada_controles_layer_original
 
