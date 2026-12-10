@@ -10,7 +10,7 @@ func _initialize() -> void:
 	if str(montanha.get("ecossistemaId", "")) != "montanhas_gelidas" or int(montanha.get("altitude", 0)) <= 0:
 		_falhar("A altitude e o ecossistema das montanhas não foram reconhecidos.")
 		return
-	var pantano := Ambientes.obter_contexto(Vector2(1870, 1440))
+	var pantano := Ambientes.obter_contexto(Vector2(1815, 1450))
 	if str(pantano.get("habitat", "")) != "agua_pantanosa":
 		_falhar("A lagoa do pântano não foi reconhecida como ambiente aquático.")
 		return
