@@ -1,16 +1,8 @@
 #!/usr/bin/env python3
 """Inventaria ZIPs Fantasy Forge sem extrair nem modificar os arquivos originais.
 
-Uso:
-  python3 godot/tools/auditar_fantasy_forge.py \
-    --zip "/caminho/FantasyForge_Original_GLB.zip" \
-    --zip "/caminho/FantasyForge_LOD1_GLB.zip" \
-    --zip "/caminho/FantasyForge_LOD2_GLB.zip" \
-    --zip "/caminho/FantasyForge_Blender_Sources.zip" \
-    --saida "build/auditoria_fantasy_forge"
-
-A ferramenta lê somente o diretório central dos ZIPs. Não extrai arquivos,
-não altera fontes e não envia assets para o Git.
+A classificação é heurística e deve ser confirmada por inspeção visual/técnica.
+O programa lê somente o diretório central dos ZIPs; nunca extrai os arquivos.
 """
 from __future__ import annotations
 
@@ -24,13 +16,14 @@ from pathlib import Path
 from typing import Any
 
 EXTENSOES_MODELO = {".glb", ".gltf", ".fbx", ".obj", ".blend"}
+EXTENSOES_IMAGEM = {".png", ".jpg", ".jpeg", ".webp", ".tga"}
 TERMOS = {
     "criatura": ("monster", "creature", "beast", "dragon", "golem", "goblin",
-                 "skeleton", "wolf", "serpent", "boss", "spider", "slime"),
+                 "skeleton", "wolf", "serpent", "boss", "spider", "slime", "orc"),
     "construcao": ("building", "house", "tavern", "chapel", "abbey", "bridge",
                    "mill", "stable", "watchtower", "well", "castle", "tower"),
     "vegetacao": ("tree", "oak", "spruce", "willow", "fern", "mushroom",
-                  "flower", "grass", "bush", "vine", "plant", "root"),
+                  "flower", "grass", "bush", "vine", "plant", "root", "leaf"),
 }
 
 
@@ -42,9 +35,9 @@ def classificar(nome: str, extensao: str) -> str:
                    for t in termos):
                 return categoria
         return "modelo_nao_classificado"
-    if extensao in {".png", ".jpg", ".jpeg", ".webp", ".tga"}:
+    if extensao in EXTENSOES_IMAGEM:
         return "textura_ou_imagem"
-    if extensao in {". gltf", ".bin"}:
+    if extensao == ".bin":
         return "dependencia_modelo"
     return "outro"
 
@@ -69,20 +62,11 @@ def inventariar(arquivo_zip: Path) -> list[dict[str, Any]]:
     return linhas
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--zip", dest="zips", action="append", required=True,
-                        help="Arquivo ZIP; pode ser informado várias vezes.")
-    parser.add_argument("--saida", required=True, help="Pasta para relatórios.")
-    args = parser.parse_args()
-
-    saida = Path(args.saida)
+def gerar_relatorios(zips: list[Path], saida: Path) -> dict[str, Any]:
     saida.mkdir(parents=True, exist_ok=True)
     todos: list[dict[str, Any]] = []
     erros: list[str] = []
-
-    for nome in args.zips:
-        caminho = Path(nome)
+    for caminho in zips:
         if not caminho.is_file():
             erros.append(f"Arquivo não encontrado: {caminho}")
             continue
@@ -102,7 +86,7 @@ def main() -> int:
 
     contagem = Counter(linha["categoria_sugerida"] for linha in todos)
     resumo = {
-        "arquivos_zip_solicitados": args.zips,
+        "arquivos_zip_solicitados": [str(p) for p in zips],
         "total_arquivos_indexados": len(todos),
         "total_modelos_3d": sum(1 for x in todos if x["modelo_3d"]),
         "por_categoria": dict(sorted(contagem.items())),
@@ -113,11 +97,21 @@ def main() -> int:
         ),
     }
     (saida / "resumo.json").write_text(
-        json.dumps(resumo, ensure_ascii=False, indent=2) + "\n",
+        json.dumps(resumo, ensure_ascii=False, indent=2) + "\\n",
         encoding="utf-8",
     )
     print(f"[FIM] {len(todos)} arquivos; {len(erros)} erro(s). Saída: {saida}")
-    return 1 if erros else 0
+    return resumo
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--zip", dest="zips", action="append", required=True,
+                        help="Arquivo ZIP; pode ser informado várias vezes.")
+    parser.add_argument("--saida", required=True, help="Pasta para relatórios.")
+    args = parser.parse_args()
+    resumo = gerar_relatorios([Path(p) for p in args.zips], Path(args.saida))
+    return 1 if resumo["erros"] else 0
 
 
 if __name__ == "__main__":
