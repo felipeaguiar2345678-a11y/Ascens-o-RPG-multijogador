@@ -423,7 +423,7 @@ func obter_rotulos_cartograficos_ativos() -> Array[Dictionary]:
 		{"texto": "AURÉLIA", "posicao": Vector2(1180, 1080), "cor": Color("#f8e4b7")},
 		{"texto": "CLAREIRA INICIAL", "posicao": Vector2(1100, 1730), "cor": Color("#e5efc9")},
 		{"texto": "LAGO AURÉLIA", "posicao": Vector2(1540, 920), "cor": Color("#d2edf0")},
-		{"texto": "MAR ETERNO", "posicao": Vector2(1800, 700), "cor": Color("#b7dce5")}
+		{"texto": "MAR ETERNO", "posicao": Vector2(1870, 800), "cor": Color("#b7dce5")}
 	]
 
 
