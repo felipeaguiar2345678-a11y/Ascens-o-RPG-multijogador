@@ -89,7 +89,7 @@ jobs:
             # A simulação de oito biomas reconstrói HeightMaps completos e
             # consulta a física real; executá-la separadamente evita cortá-la
             # pelo limite genérico de 60 s aplicado aos testes unitários.
-            if [ "$nome" = "teste_lease_renovacao.gd" ] || [ "$nome" = "teste_colisao_regional_25d.gd" ]; then
+            if [ "$nome" = "teste_lease_renovacao.gd" ] || [ "$nome" = "teste_colisao_regional_25d.gd" ] || [ "$nome" = "teste_integracao_mundo_jogavel.gd" ]; then
               continue
             fi
             echo "::group::Executando ${nome}"
@@ -105,7 +105,10 @@ jobs:
             echo "::endgroup::"
           done
 
-          echo "Todos os testes compatíveis com --script terminaram sem erro."
+          echo "Todos os testes unitários terminaram sem erro."
+
+      - name: Validar integração completa do mundo jogável 2.5D
+        run: timeout --signal=TERM --kill-after=30s 240s godot --headless --path godot --script res://tests/teste_integracao_mundo_jogavel.gd
 
       - name: Validar colisões HeightMap 2.5D em oito áreas do mundo
         run: timeout --signal=TERM --kill-after=30s 360s godot --headless --path godot --script res://tests/teste_colisao_regional_25d.gd
