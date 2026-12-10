@@ -52,7 +52,13 @@ func _executar() -> void:
 			_falhar("A inclinacao X divergiu na costura regional (%d)." % indice, gerenciador)
 			return
 		if absf(inclinacao_z_superior - inclinacao_z_inferior) > tolerancia_inclinacao:
-			print("DIAGNOSTICO COSTURA Z indice=%d superior=%.6f inferior=%.6f delta=%.6f x=12.00 z=%.2f" % [indice, inclinacao_z_superior, inclinacao_z_inferior, absf(inclinacao_z_superior - inclinacao_z_inferior), z_fronteira])
+			var altura_z_antes: float = gerenciador.obter_altura_local_3d(Vector2(12.0, z_fronteira - passo_normal * 2.0))
+			var altura_z_centro: float = gerenciador.obter_altura_local_3d(Vector2(12.0, z_fronteira))
+			var altura_z_depois: float = gerenciador.obter_altura_local_3d(Vector2(12.0, z_fronteira + passo_normal * 2.0))
+			var contexto_z_antes: Dictionary = AMBIENTES.obter_contexto(gerenciador.origem_mundo_2d + Vector2(12.0, z_fronteira - passo_normal * 2.0) * gerenciador.pixels_por_unidade)
+			var contexto_z_centro: Dictionary = AMBIENTES.obter_contexto(gerenciador.origem_mundo_2d + Vector2(12.0, z_fronteira) * gerenciador.pixels_por_unidade)
+			var contexto_z_depois: Dictionary = AMBIENTES.obter_contexto(gerenciador.origem_mundo_2d + Vector2(12.0, z_fronteira + passo_normal * 2.0) * gerenciador.pixels_por_unidade)
+			print("DIAGNOSTICO COSTURA Z indice=%d superior=%.6f inferior=%.6f delta=%.6f x=12.00 z=%.2f alturas=[%.6f,%.6f,%.6f] contextos=[%s,%s,%s] terrenos=[%s,%s,%s]" % [indice, inclinacao_z_superior, inclinacao_z_inferior, absf(inclinacao_z_superior - inclinacao_z_inferior), z_fronteira, altura_z_antes, altura_z_centro, altura_z_depois, str(contexto_z_antes.get("ecossistemaId", "vazio")), str(contexto_z_centro.get("ecossistemaId", "vazio")), str(contexto_z_depois.get("ecossistemaId", "vazio")), str(contexto_z_antes.get("terreno", "vazio")), str(contexto_z_centro.get("terreno", "vazio")), str(contexto_z_depois.get("terreno", "vazio"))])
 			_falhar("A inclinacao Z divergiu na costura regional (%d)." % indice, gerenciador)
 			return
 
