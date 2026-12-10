@@ -29,6 +29,12 @@ func _executar() -> void:
 	if terreno_piloto == null or colisao_piloto == null or not terreno_piloto.visible or colisao_piloto.disabled:
 		_falhar("O cenário piloto precisa iniciar com terreno visual e colisão próprios ativos.", piloto, ator)
 		return
+	if not piloto.has_method("obter_quantidade_visuais_paisagem_piloto_visiveis"):
+		_falhar("O piloto precisa permitir verificar a visibilidade da paisagem estática.", piloto, ator)
+		return
+	if int(piloto.call("obter_quantidade_visuais_paisagem_piloto_visiveis")) <= 0:
+		_falhar("O piloto isolado precisa iniciar com vegetação e cenário visíveis.", piloto, ator)
+		return
 
 	if not piloto.ativar_mapa_regional_25d(true):
 		_falhar("O terreno regional não foi ativado.", piloto, ator)
@@ -39,6 +45,14 @@ func _executar() -> void:
 
 	if terreno_piloto.visible or not colisao_piloto.disabled:
 		_falhar("Ao ativar o streaming, o piso e o HeightMap antigos precisam ser desligados.", piloto, ator)
+		return
+	if int(piloto.call("obter_quantidade_visuais_paisagem_piloto_visiveis")) != 0:
+		_falhar("A paisagem estática do piloto precisa ceder lugar à vegetação regional, sem duplicar árvores, pedras ou água.", piloto, ator)
+		return
+	var camera_regional := piloto.get_node_or_null("Camera3D") as Camera3D
+	var avatar_regional := piloto.get_node_or_null("Personagem_2_5D/AvatarPixelado_3D") as Sprite3D
+	if camera_regional == null or not camera_regional.current or avatar_regional == null or not avatar_regional.visible:
+		_falhar("A troca para a paisagem regional não pode esconder câmera nem avatar.", piloto, ator)
 		return
 
 	var gerenciador := piloto.get_node_or_null("GerenciadorRegioesTerreno25D")
@@ -87,6 +101,9 @@ func _executar() -> void:
 	await physics_frame
 	if not terreno_piloto.visible or colisao_piloto.disabled:
 		_falhar("Ao desativar o streaming, o terreno e a colisão originais precisam ser restaurados.", piloto, ator)
+		return
+	if int(piloto.call("obter_quantidade_visuais_paisagem_piloto_visiveis")) <= 0:
+		_falhar("Ao desativar o streaming, a paisagem de referência do piloto precisa ser restaurada.", piloto, ator)
 		return
 
 	ator.queue_free()
