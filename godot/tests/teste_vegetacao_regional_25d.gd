@@ -169,6 +169,18 @@ func _initialize() -> void:
 		_falhar("A prioridade espacial das árvores não é estável ou está fora do intervalo esperado.")
 		gerenciador.free()
 		return
+	if gerenciador.arvore_candidata_elegivel(posicao_global, prioridade_1):
+		_falhar("Uma árvore com chance igual à própria prioridade foi considerada elegível.")
+		gerenciador.free()
+		return
+	if not gerenciador.arvore_candidata_elegivel(posicao_global, prioridade_1 + 0.001):
+		_falhar("A elegibilidade determinística não aceitou uma árvore acima do limiar.")
+		gerenciador.free()
+		return
+	if gerenciador.arvore_candidata_elegivel(posicao_global, 0.0):
+		_falhar("Uma árvore sem chance ecológica foi considerada elegível.")
+		gerenciador.free()
+		return
 	var candidatos_halo := gerenciador._obter_candidatos_arvores_vizinhas(Vector2i(0, 0))
 	var arbitragem_1 := gerenciador.respeita_espacamento_visual_regional(Vector2i(0, 0), Vector2(22.0, 12.0), 5.6, candidatos_halo)
 	var arbitragem_2 := gerenciador.respeita_espacamento_visual_regional(Vector2i(0, 0), Vector2(22.0, 12.0), 5.6, candidatos_halo)
