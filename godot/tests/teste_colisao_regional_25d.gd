@@ -22,6 +22,7 @@ func _initialize() -> void:
 
 func _executar() -> void:
 	var gerenciador := GERENCIADOR.new() as Node3D
+	gerenciador.set("deslocamento_grade_regional_3d", Vector2(12.0, 0.0))
 	root.add_child(gerenciador)
 	for area: Dictionary in AREAS:
 		var mundo: Vector2 = area["posicao"]
@@ -29,10 +30,7 @@ func _executar() -> void:
 		gerenciador.atualizar_regioes(mundo)
 		await physics_frame
 		await physics_frame
-		var chave := Vector2i(
-			floori(local.x / gerenciador.tamanho_regiao_3d),
-			floori(local.z / gerenciador.tamanho_regiao_3d)
-		)
+		var chave: Vector2i = gerenciador.call("_chave_regiao_local", Vector2(local.x, local.z))
 		var regioes: Dictionary = gerenciador.get("_regioes_carregadas")
 		if not regioes.has(chave):
 			_falhar("%s não carregou sua região 2.5D." % area["nome"], gerenciador)
