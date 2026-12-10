@@ -3,6 +3,7 @@ extends CanvasLayer
 ## Começa oculta: não cobre o mapa principal nem altera a simulação até ativação explícita.
 
 const CAMINHO_PILOTO_25D := "res://scenes/prototipo_clareira_25d.tscn"
+const REGISTRO_ENTIDADES = preload("res://scripts/registro_entidades_visuais_25d.gd")
 
 @export var resolucao_viewport := Vector2i(1280, 720)
 @export var iniciar_oculta := true
@@ -14,6 +15,8 @@ var _jogadores_remotos_pendentes: Dictionary = {}
 var _criaturas_persistentes_pendentes: Dictionary = {}
 var _contexto_visual_pendente: Dictionary = {}
 var _tem_contexto_visual_pendente := false
+var _registro_entidades_visuais = REGISTRO_ENTIDADES.new()
+var _geracoes_entidades_visuais: Dictionary = {}
 
 
 func _ready() -> void:
@@ -85,12 +88,15 @@ func _criar_piloto() -> bool:
 		if is_instance_valid(origem_objeto) and origem_objeto is Node2D:
 			piloto.call("registrar_jogador_remoto_2d", str(id), origem_objeto, registro.get("perfil", {}))
 		else:
+			_registro_entidades_visuais.remover("jogador:" + str(id), int(registro.get("geracao", 0)))
 			_jogadores_remotos_pendentes.erase(id)
 	for id in _criaturas_persistentes_pendentes.keys():
-		var origem_objeto: Object = instance_from_id(int(_criaturas_persistentes_pendentes[id]))
+		var registro_criatura: Dictionary = _criaturas_persistentes_pendentes[id]
+		var origem_objeto: Object = instance_from_id(int(registro_criatura.get("origem_id", 0)))
 		if is_instance_valid(origem_objeto) and origem_objeto is Node2D:
 			piloto.call("registrar_criatura_persistente_2d", str(id), origem_objeto)
 		else:
+			_registro_entidades_visuais.remover("criatura:" + str(id), int(registro_criatura.get("geracao", 0)))
 			_criaturas_persistentes_pendentes.erase(id)
 	return true
 
@@ -109,28 +115,35 @@ func registrar_jogador_remoto_2d(id_jogador: String, ator: Node2D, perfil: Dicti
 	if id.is_empty() or not is_instance_valid(ator):
 		return false
 	var origem_id := ator.get_instance_id()
-	_jogadores_remotos_pendentes[id] = {"origem_id": origem_id, "perfil": perfil.duplicate(true)}
-	# A remoção é acionada pela própria origem; o ID evita que a saída de
-	# uma conexão antiga apague o registro de uma reconexão mais recente.
-	ator.tree_exiting.connect(_ao_sair_origem_jogador_remoto.bind(id, origem_id), CONNECT_ONE_SHOT)
+	var chave_registro := "jogador:" + id
+	var geracao := _proxima_geracao_entidade_visual(chave_registro)
+	if not _registro_entidades_visuais.registrar(chave_registro, ator, geracao, "exterior", perfil):
+		return false
+	_jogadores_remotos_pendentes[id] = {"origem_id": origem_id, "geracao": geracao, "perfil": perfil.duplicate(true)}
+	# A remoção é vinculada à origem e à geração; uma saída antiga não pode
+	# apagar a representação de uma reconexão mais recente.
+	ator.tree_exiting.connect(_ao_sair_origem_jogador_remoto.bind(id, origem_id, geracao), CONNECT_ONE_SHOT)
 	if not is_instance_valid(piloto):
 		return true
 	return bool(piloto.call("registrar_jogador_remoto_2d", id, ator, perfil))
 
 
-func _ao_sair_origem_jogador_remoto(id_jogador: String, origem_id: int) -> void:
+func _ao_sair_origem_jogador_remoto(id_jogador: String, origem_id: int, geracao: int) -> void:
 	var registro: Dictionary = _jogadores_remotos_pendentes.get(id_jogador, {})
-	if int(registro.get("origem_id", 0)) != origem_id:
+	if int(registro.get("origem_id", 0)) != origem_id or int(registro.get("geracao", 0)) != geracao:
 		return
 	_jogadores_remotos_pendentes.erase(id_jogador)
+	_registro_entidades_visuais.remover("jogador:" + id_jogador, geracao)
 	if is_instance_valid(piloto):
 		piloto.call("remover_jogador_remoto_2d", id_jogador)
 
 
-func _ao_sair_origem_criatura(id_criatura: String, origem_id: int) -> void:
-	if int(_criaturas_persistentes_pendentes.get(id_criatura, 0)) != origem_id:
+func _ao_sair_origem_criatura(id_criatura: String, origem_id: int, geracao: int) -> void:
+	var registro: Dictionary = _criaturas_persistentes_pendentes.get(id_criatura, {})
+	if int(registro.get("origem_id", 0)) != origem_id or int(registro.get("geracao", 0)) != geracao:
 		return
 	_criaturas_persistentes_pendentes.erase(id_criatura)
+	_registro_entidades_visuais.remover("criatura:" + id_criatura, geracao)
 	if is_instance_valid(piloto):
 		piloto.call("remover_criatura_persistente_2d", id_criatura)
 
@@ -142,6 +155,8 @@ func atualizar_perfil_jogador_remoto_2d(id_jogador: String, perfil: Dictionary) 
 	var registro: Dictionary = _jogadores_remotos_pendentes[id]
 	registro["perfil"] = perfil.duplicate(true)
 	_jogadores_remotos_pendentes[id] = registro
+	if not _registro_entidades_visuais.atualizar_perfil("jogador:" + id, int(registro.get("geracao", 0)), perfil):
+		return false
 	if not is_instance_valid(piloto):
 		return true
 	return bool(piloto.call("atualizar_perfil_jogador_remoto_2d", id, perfil))
@@ -151,6 +166,9 @@ func remover_jogador_remoto_2d(id_jogador: String) -> void:
 	var id := id_jogador.strip_edges()
 	if id.is_empty():
 		return
+	var registro: Dictionary = _jogadores_remotos_pendentes.get(id, {})
+	if not registro.is_empty():
+		_registro_entidades_visuais.remover("jogador:" + id, int(registro.get("geracao", 0)))
 	_jogadores_remotos_pendentes.erase(id)
 	if is_instance_valid(piloto):
 		piloto.call("remover_jogador_remoto_2d", id)
@@ -161,8 +179,12 @@ func registrar_criatura_persistente_2d(id_criatura: String, origem: Node2D) -> b
 	if id.is_empty() or not is_instance_valid(origem):
 		return false
 	var origem_id := origem.get_instance_id()
-	_criaturas_persistentes_pendentes[id] = origem_id
-	origem.tree_exiting.connect(_ao_sair_origem_criatura.bind(id, origem_id), CONNECT_ONE_SHOT)
+	var chave_registro := "criatura:" + id
+	var geracao := _proxima_geracao_entidade_visual(chave_registro)
+	if not _registro_entidades_visuais.registrar(chave_registro, origem, geracao, "exterior"):
+		return false
+	_criaturas_persistentes_pendentes[id] = {"origem_id": origem_id, "geracao": geracao}
+	origem.tree_exiting.connect(_ao_sair_origem_criatura.bind(id, origem_id, geracao), CONNECT_ONE_SHOT)
 	if not is_instance_valid(piloto):
 		return true
 	return bool(piloto.call("registrar_criatura_persistente_2d", id, origem))
@@ -177,9 +199,18 @@ func atualizar_criatura_persistente_2d(id_criatura: String) -> bool:
 
 
 func remover_criatura_persistente_2d(id_criatura: String) -> void:
+	var registro: Dictionary = _criaturas_persistentes_pendentes.get(id_criatura, {})
+	if not registro.is_empty():
+		_registro_entidades_visuais.remover("criatura:" + id_criatura, int(registro.get("geracao", 0)))
 	_criaturas_persistentes_pendentes.erase(id_criatura)
 	if is_instance_valid(piloto):
 		piloto.call("remover_criatura_persistente_2d", id_criatura)
+
+
+func _proxima_geracao_entidade_visual(chave: String) -> int:
+	var proxima := int(_geracoes_entidades_visuais.get(chave, 0)) + 1
+	_geracoes_entidades_visuais[chave] = proxima
+	return proxima
 
 
 func atualizar_contexto_visual(contexto: Dictionary) -> void:
