@@ -152,9 +152,9 @@ func registrar_jogador_remoto_2d(id_jogador: String, ator: Node2D, perfil: Dicti
 					return false
 				atual["geracao"] = geracao_reaberta
 				_jogadores_remotos_pendentes[id] = atual
-				var callback_saida := _ao_sair_origem_jogador_remoto.bind(id, origem_id, geracao_reaberta)
-				if not ator.tree_exiting.is_connected(callback_saida):
-					ator.tree_exiting.connect(callback_saida, CONNECT_ONE_SHOT)
+				var callback_reabertura := _ao_sair_origem_jogador_remoto.bind(id, origem_id, geracao_reaberta)
+				if not ator.tree_exiting.is_connected(callback_reabertura):
+					ator.tree_exiting.connect(callback_reabertura, CONNECT_ONE_SHOT)
 			if is_instance_valid(piloto):
 				return bool(piloto.call("atualizar_perfil_jogador_remoto_2d", id, perfil))
 			return true
@@ -164,9 +164,9 @@ func registrar_jogador_remoto_2d(id_jogador: String, ator: Node2D, perfil: Dicti
 	_jogadores_remotos_pendentes[id] = {"origem_id": origem_id, "geracao": geracao, "perfil": perfil.duplicate(true)}
 	# A remoção é vinculada à origem e à geração; uma saída antiga não pode
 	# apagar a representação de uma reconexão mais recente.
-	var callback_saida := _ao_sair_origem_jogador_remoto.bind(id, origem_id, geracao)
-	if not ator.tree_exiting.is_connected(callback_saida):
-		ator.tree_exiting.connect(callback_saida, CONNECT_ONE_SHOT)
+	var callback_novo := _ao_sair_origem_jogador_remoto.bind(id, origem_id, geracao)
+	if not ator.tree_exiting.is_connected(callback_novo):
+		ator.tree_exiting.connect(callback_novo, CONNECT_ONE_SHOT)
 	if not is_instance_valid(piloto):
 		return true
 	return bool(piloto.call("registrar_jogador_remoto_2d", id, ator, perfil))
@@ -237,9 +237,9 @@ func registrar_criatura_persistente_2d(id_criatura: String, origem: Node2D) -> b
 				return false
 			atual["geracao"] = geracao_reaberta
 			_criaturas_persistentes_pendentes[id] = atual
-			var callback_saida := _ao_sair_origem_criatura.bind(id, origem_id, geracao_reaberta)
-			if not origem.tree_exiting.is_connected(callback_saida):
-				origem.tree_exiting.connect(callback_saida, CONNECT_ONE_SHOT)
+			var callback_reabertura := _ao_sair_origem_criatura.bind(id, origem_id, geracao_reaberta)
+			if not origem.tree_exiting.is_connected(callback_reabertura):
+				origem.tree_exiting.connect(callback_reabertura, CONNECT_ONE_SHOT)
 			if is_instance_valid(piloto):
 				return bool(piloto.call("registrar_criatura_persistente_2d", id, origem))
 			return true
@@ -247,9 +247,9 @@ func registrar_criatura_persistente_2d(id_criatura: String, origem: Node2D) -> b
 	if not _registro_entidades_visuais.registrar(chave_registro, origem, geracao, "exterior"):
 		return false
 	_criaturas_persistentes_pendentes[id] = {"origem_id": origem_id, "geracao": geracao}
-	var callback_saida := _ao_sair_origem_criatura.bind(id, origem_id, geracao)
-	if not origem.tree_exiting.is_connected(callback_saida):
-		origem.tree_exiting.connect(callback_saida, CONNECT_ONE_SHOT)
+	var callback_novo := _ao_sair_origem_criatura.bind(id, origem_id, geracao)
+	if not origem.tree_exiting.is_connected(callback_novo):
+		origem.tree_exiting.connect(callback_novo, CONNECT_ONE_SHOT)
 	if not is_instance_valid(piloto):
 		return true
 	return bool(piloto.call("registrar_criatura_persistente_2d", id, origem))
