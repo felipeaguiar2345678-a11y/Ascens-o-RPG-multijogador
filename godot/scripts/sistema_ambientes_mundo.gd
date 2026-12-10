@@ -19,6 +19,26 @@ const PONTOS_RIO := [
 	Vector2(1370, 1060), Vector2(1280, 1190), Vector2(1320, 1350),
 	Vector2(1190, 1510), Vector2(1110, 1660)
 ]
+static var _pontos_rio_suavizados_cache := PackedVector2Array()
+
+
+static func obter_pontos_centro_rio() -> PackedVector2Array:
+	return _obter_pontos_rio_suavizados().duplicate()
+
+
+static func _obter_pontos_rio_suavizados() -> PackedVector2Array:
+	if _pontos_rio_suavizados_cache.size() >= 2:
+		return _pontos_rio_suavizados_cache
+	var curva := Curve2D.new()
+	curva.bake_interval = 4.0
+	for indice in range(PONTOS_RIO.size()):
+		var anterior: Vector2 = PONTOS_RIO[maxi(indice - 1, 0)]
+		var seguinte: Vector2 = PONTOS_RIO[mini(indice + 1, PONTOS_RIO.size() - 1)]
+		var tangente := (seguinte - anterior) * 0.22
+		curva.add_point(PONTOS_RIO[indice], -tangente, tangente)
+	_pontos_rio_suavizados_cache = curva.get_baked_points()
+	return _pontos_rio_suavizados_cache
+
 
 static func obter_contexto(posicao: Vector2) -> Dictionary:
 	if not is_finite(posicao.x) or not is_finite(posicao.y):
@@ -106,9 +126,10 @@ static func distancia_ao_rio(terreno_legado: Vector2) -> float:
 	return _distancia_ao_rio(terreno_legado)
 
 static func _distancia_ao_rio(posicao: Vector2) -> float:
+	var pontos_suaves := _obter_pontos_rio_suavizados()
 	var menor := INF
-	for indice in range(PONTOS_RIO.size() - 1):
-		menor = minf(menor, _distancia_ponto_segmento(posicao, PONTOS_RIO[indice], PONTOS_RIO[indice + 1]))
+	for indice in range(pontos_suaves.size() - 1):
+		menor = minf(menor, _distancia_ponto_segmento(posicao, pontos_suaves[indice], pontos_suaves[indice + 1]))
 	return menor
 
 static func _distancia_ponto_segmento(ponto: Vector2, inicio: Vector2, fim: Vector2) -> float:
