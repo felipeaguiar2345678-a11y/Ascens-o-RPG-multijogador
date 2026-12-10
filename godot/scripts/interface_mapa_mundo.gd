@@ -423,8 +423,35 @@ func obter_rotulos_cartograficos_ativos() -> Array[Dictionary]:
 		{"texto": "AURÉLIA", "posicao": Vector2(1180, 1080), "cor": Color("#f8e4b7")},
 		{"texto": "CLAREIRA INICIAL", "posicao": Vector2(1100, 1730), "cor": Color("#e5efc9")},
 		{"texto": "LAGO AURÉLIA", "posicao": Vector2(1540, 920), "cor": Color("#d2edf0")},
-		{"texto": "MAR ETERNO", "posicao": Vector2(1870, 800), "cor": Color("#b7dce5")}
+		{"texto": "MAR ETERNO", "posicao": Vector2(1750, 700), "cor": Color("#b7dce5")}
 	]
+
+
+## Calcula a placa usando a mesma máscara circular do mapa aberto.
+## Retorna um retângulo vazio quando o rótulo sair da área cartográfica.
+func obter_caixa_rotulo_cartografico(
+	rotulo: String,
+	mundo: Vector2,
+	centro: Vector2,
+	escala: float,
+	pan: Vector2,
+	raio: float
+) -> Rect2:
+	if rotulo.is_empty() or escala <= 0.0 or raio <= 9.0:
+		return Rect2()
+	var ancora := _projetar(mundo, centro, escala, pan)
+	var fonte: Font = ThemeDB.fallback_font
+	if fonte == null:
+		return Rect2()
+	var tamanho := 8 if rotulo.length() <= 13 else 7
+	var medida := fonte.get_string_size(rotulo, HORIZONTAL_ALIGNMENT_LEFT, -1, tamanho)
+	var largura := minf(160.0, medida.x + 18.0)
+	var altura := 16.0
+	var caixa := Rect2(ancora - Vector2(largura * 0.5, altura * 0.5), Vector2(largura, altura))
+	for canto in [caixa.position, Vector2(caixa.end.x, caixa.position.y), caixa.end, Vector2(caixa.position.x, caixa.end.y)]:
+		if canto.distance_to(centro) > raio - 9.0:
+			return Rect2()
+	return caixa
 
 
 func obter_pontos_relevo_cartografico_ativo() -> Array[Vector2]:
@@ -648,19 +675,13 @@ func _desenhar_ponto_mapa(mundo: Vector2, centro: Vector2, escala: float, pan: V
 			draw_string(fonte, ponto + Vector2(-4, 4), letra, HORIZONTAL_ALIGNMENT_CENTER, 8, 8, Color("#20251c"))
 
 func _rotulo_mapa(rotulo: String, mundo: Vector2, centro: Vector2, escala: float, pan: Vector2, raio: float, cor: Color) -> void:
-	var ancora := _projetar(mundo, centro, escala, pan)
+	var caixa := obter_caixa_rotulo_cartografico(rotulo, mundo, centro, escala, pan, raio)
+	if caixa.size.x <= 0.0 or caixa.size.y <= 0.0:
+		return
 	var fonte: Font = ThemeDB.fallback_font
 	if fonte == null:
 		return
 	var tamanho := 8 if rotulo.length() <= 13 else 7
-	var medida := fonte.get_string_size(rotulo, HORIZONTAL_ALIGNMENT_LEFT, -1, tamanho)
-	var largura := minf(160.0, medida.x + 18.0)
-	var altura := 16.0
-	var caixa := Rect2(ancora - Vector2(largura * 0.5, altura * 0.5), Vector2(largura, altura))
-	# A placa inteira, e não apenas sua âncora, precisa permanecer dentro da máscara circular.
-	for canto in [caixa.position, Vector2(caixa.end.x, caixa.position.y), caixa.end, Vector2(caixa.position.x, caixa.end.y)]:
-		if canto.distance_to(centro) > raio - 9.0:
-			return
 	var placa := StyleBoxFlat.new()
 	placa.bg_color = Color("#13251f", 0.88)
 	placa.border_color = Color("#b99a5b", 0.78)
