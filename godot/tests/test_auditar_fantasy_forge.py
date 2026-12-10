@@ -33,6 +33,19 @@ class TestAuditoriaFantasyForge(unittest.TestCase):
             self.assertEqual(linhas[0]["categoria_sugerida"], "vegetacao")
             self.assertFalse((raiz / "trees").exists())
 
+    def test_gera_resumo_json_legivel(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            raiz = Path(tmp)
+            arquivo = raiz / "teste.zip"
+            with zipfile.ZipFile(arquivo, "w") as pacote:
+                pacote.writestr("town/wayfarer_tavern.glb", b"fake-model")
+            saida = raiz / "relatorio"
+            resumo = MOD.gerar_relatorios([arquivo], saida)
+            import json
+            lido = json.loads((saida / "resumo.json").read_text(encoding="utf-8"))
+            self.assertEqual(resumo["total_modelos_3d"], 1)
+            self.assertEqual(lido["por_categoria"]["construcao"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()
