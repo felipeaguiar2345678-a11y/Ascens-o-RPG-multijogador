@@ -39,8 +39,20 @@ func _executar() -> void:
 	if ator.get_node_or_null("FormaInteracao") == null:
 		_falhar("A criatura 3D não recebeu volume de interação.")
 		return
-	if ator.get_node_or_null("VisualProvisorio3D") == null or not bool(ator.get_meta("visual_provisorio", false)):
-		_falhar("O marcador 3D não está identificado como provisório.")
+	var viewport_criatura := ator.get_node_or_null("ViewportCriatura25D") as SubViewport
+	var projecao_criatura := ator.get_node_or_null("ProjecaoCriatura2D") as Sprite3D
+	if viewport_criatura == null or projecao_criatura == null:
+		_falhar("A espécie sem modelo 3D não recebeu projeção anatômica 2D.")
+		return
+	if bool(ator.get_meta("visual_provisorio", true)):
+		_falhar("A projeção anatômica foi marcada incorretamente como cápsula provisória.")
+		return
+	var origem_2d := projecao_criatura.get_meta("origem_visual_2d") as Node2D
+	if origem_2d == null or origem_2d.get_script() != load("res://scripts/criatura_errante_visual.gd"):
+		_falhar("A projeção não reutiliza o desenho anatômico oficial da criatura.")
+		return
+	if not viewport_criatura.transparent_bg or projecao_criatura.texture == null:
+		_falhar("A projeção não preserva transparência ou textura viva do SubViewport.")
 		return
 	if ator.position.distance_to(Vector3(1.0, 0.0, 1.0)) > 0.0001:
 		_falhar("A posição 2D não foi projetada corretamente no plano X/Z.")
@@ -80,6 +92,36 @@ func _executar() -> void:
 	if ator.position.distance_to(Vector3(8.0, 4.5, -2.0)) > 0.0001:
 		_falhar("O formato de coordenadas espaciais worldX/worldY/worldZ não foi preservado.")
 		return
+	# O snapshot atualiza a aparência sem destruir o ator visual ou sua animação.
+	var perfil_mutado := especie.duplicate(true)
+	perfil_mutado["mutacoes"] = [{"id":"olhos_arcanos"}]
+	perfil_mutado["identidadeVisual"] = {"corBase":"#55aadd"}
+	gerenciador.call("receber_criaturas_persistentes", [perfil_mutado])
+	await process_frame
+	var projecao_apos_snapshot := ator.get_node_or_null("ProjecaoCriatura2D") as Sprite3D
+	if projecao_apos_snapshot == null or projecao_apos_snapshot.get_meta("origem_visual_2d") != origem_2d:
+		_falhar("A atualização do perfil recriou indevidamente o ator visual 2D.")
+		return
+	var identidade_atualizada: Dictionary = origem_2d.get("identidade_visual")
+	if str(identidade_atualizada.get("corBase", "")) != "#55aadd":
+		_falhar("A mutação visual autoritativa não chegou à projeção anatômica.")
+
+	# Um recurso 3D aprovado continua prioritário sobre a projeção 2D.
+	var especie_com_modelo := {
+		"id":"criatura_modelo_003",
+		"nome":"Guardião de Teste",
+		"especieId":"guardiao_teste",
+		"posicao":Vector2(1260.0, 1470.0),
+		"modelo3D":"res://assets/criaturas/teste_modelo_criatura_25d.tscn"
+	}
+	gerenciador.call("receber_criaturas_persistentes", [perfil_mutado, especie_com_modelo])
+	await process_frame
+	var ator_modelado: Area3D = gerenciador.call("obter_entidade", "criatura_modelo_003")
+	if ator_modelado == null or ator_modelado.get_node_or_null("ModeloEspecie3D") == null:
+		_falhar("O modelo 3D local aprovado deixou de ser carregado.")
+		return
+	if ator_modelado.get_node_or_null("ProjecaoCriatura2D") != null or ator_modelado.get_node_or_null("ViewportCriatura25D") != null:
+		_falhar("A projeção 2D substituiu indevidamente um modelo 3D aprovado.")
 
 	var individuo := {
 		"id":"individuo_teste_002",
