@@ -219,11 +219,11 @@ static func construir(pai: Node3D, posicao: Vector3) -> Node3D:
 	casas_residenciais.name = "Casas_Residenciais"
 	for indice in range(POSICOES_CASAS_RESIDENCIAIS.size()):
 		var posicao_2d: Vector2 = POSICOES_CASAS_RESIDENCIAIS[indice]
-		var posicao := Vector3(posicao_2d.x / 10.0, 0.0, posicao_2d.y / 10.0)
-		var angulo := atan2(posicao.z, posicao.x)
+		var posicao_casa := Vector3(posicao_2d.x / 10.0, 0.0, posicao_2d.y / 10.0)
+		var angulo := atan2(posicao_casa.z, posicao_casa.x)
 		var casa := _criar_estabelecimento("residencial_%02d" % indice, Color("#b9a783") if indice % 2 == 0 else Color("#c7b18c"), Color("#765043") if indice % 2 == 0 else Color("#647b82"))
 		casa.name = "Casa_Residencial_%02d" % indice
-		casa.position = posicao
+		casa.position = posicao_casa
 		casa.rotation.y = -PI * 0.5 - angulo
 		casa.scale = Vector3(1.95, 1.95, 1.95)
 		var area_interacao := casa.get_node_or_null("AreaEntrada")
