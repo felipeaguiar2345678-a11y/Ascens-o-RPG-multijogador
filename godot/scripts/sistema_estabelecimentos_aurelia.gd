@@ -4,7 +4,7 @@ extends RefCounted
 ## os sistemas de mundo, interação e servidor consumirem na implementação física.
 
 const CENTRO_CIDADE_MUNDO_2D := Vector2(1260.0, 1010.0)
-const PROFUNDIDADE_AREA_PORTA_3D := 1.05
+const PROFUNDIDADE_AREA_PORTA_3D := 2.3
 const ESCALA_3D_POR_PIXEL := 10.0
 ## Coordenadas extraídas das oito primeiras quadras desenhadas em _desenhar_aurelia().
 ## O deslocamento vertical de +400 px é aplicado pelo desenho do mapa 2D.
