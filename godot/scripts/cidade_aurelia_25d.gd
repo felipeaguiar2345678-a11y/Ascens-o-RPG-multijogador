@@ -6,6 +6,16 @@ const CENTRO_MUNDO_2D := CATALOGO_ESTABELECIMENTOS.CENTRO_CIDADE_MUNDO_2D
 const IDS_ESTABELECIMENTOS := CATALOGO_ESTABELECIMENTOS.ORDEM_ANGULAR_ESTABELECIMENTOS
 const ENTIDADE_INTERAGIVEL_3D = preload("res://scripts/entidade_interagivel_3d.gd")
 
+const RAIO_MURALHA_3D := 22.0
+const DIRECOES_PORTAO_3D := [0.0, PI * 0.5, PI, PI * 1.5]
+const POSICOES_CASAS_RESIDENCIAIS := [
+	Vector2(-270.0, -155.0), Vector2(-150.0, -285.0),
+	Vector2(45.0, -305.0), Vector2(230.0, -235.0),
+	Vector2(305.0, 35.0), Vector2(205.0, 255.0),
+	Vector2(-45.0, 305.0), Vector2(-255.0, 195.0)
+]
+const ESCALA_ESTABELECIMENTO_3D := 1.15
+
 static func construir(pai: Node3D, posicao: Vector3) -> Node3D:
 	if not is_instance_valid(pai):
 		return null
@@ -109,6 +119,9 @@ static func construir(pai: Node3D, posicao: Vector3) -> Node3D:
 	cidade.add_child(ruas)
 	for indice_direcao in range(DIRECOES_PORTAO_3D.size()):
 		var angulo: float = DIRECOES_PORTAO_3D[indice_direcao]
+		# A avenida sul tem pavimentação própria, alinhada ao portão principal.
+		if is_equal_approx(angulo, PI * 0.5):
+			continue
 		var radial := Vector3(cos(angulo), 0.0, sin(angulo))
 		var avenida := Node3D.new()
 		avenida.name = "Avenida_%02d" % indice_direcao
@@ -124,6 +137,21 @@ static func construir(pai: Node3D, posicao: Vector3) -> Node3D:
 			laje.rotation.y = -PI * 0.5 - angulo
 			laje.material_override = _material(Color("#b5a181") if indice_laje % 2 == 0 else Color("#a38f70"))
 			avenida.add_child(laje)
+
+	# A avenida de entrada mantém o mesmo contrato visual usado pelos testes
+	# da capital: seis lajes contínuas entre o portão sul e a borda da praça.
+	var rua_portao := Node3D.new()
+	rua_portao.name = "Rua_Entrada_Praca"
+	cidade.add_child(rua_portao)
+	for indice in range(6):
+		var laje := MeshInstance3D.new()
+		laje.name = "Laje_%02d" % indice
+		var malha_laje := BoxMesh.new()
+		malha_laje.size = Vector3(2.55, 0.075, 1.42)
+		laje.mesh = malha_laje
+		laje.position = Vector3(0.0, 0.075, RAIO_MURALHA_3D - 1.35 - float(indice) * 2.15)
+		laje.material_override = _material(Color("#b5a181") if indice % 2 == 0 else Color("#a38f70"))
+		rua_portao.add_child(laje)
 
 	# Fonte baixa como marco da praça central, sem ocupar as entradas dos prédios.
 	var fonte := Node3D.new()
