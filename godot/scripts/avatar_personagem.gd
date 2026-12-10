@@ -533,7 +533,8 @@ func _desenhar_tracos(anatomia: Dictionary) -> void:
 		_poligono([Vector2(-3, -5), Vector2(-1, -5), Vector2(-1, -4), Vector2(-3, -4)], Color("#8de4e6"))
 		_poligono([Vector2(1, -5), Vector2(3, -5), Vector2(3, -4), Vector2(1, -4)], Color("#8de4e6"))
 	var chifres := str(anatomia.get("chifres", "nenhum"))
-	if chifres in ["draconicos", "variavel", "galhos_opcionais", "sombrios_opcionais"]:
+	var possui_chifres_visiveis := chifres in ["draconicos", "galhos_opcionais", "sombrios_opcionais"] or (chifres == "variavel" and raca_id == "orc")
+	if possui_chifres_visiveis:
 		var grupo_chifres := Node2D.new()
 		grupo_chifres.name = "ChifresRaciais"
 		grupo_chifres.z_index = 2
@@ -557,6 +558,26 @@ func _desenhar_tracos(anatomia: Dictionary) -> void:
 	if raca_id == "silvestre":
 		_poligono([Vector2(-5, 3), Vector2(-8, 1), Vector2(-6, 6)], Color("#8da66a"))
 		_poligono([Vector2(5, 3), Vector2(8, 1), Vector2(6, 6)], Color("#8da66a"))
+	var marcas: Array = anatomia.get("marcas", [])
+	if marcas.has("garras"):
+		var grupo_garras := Node2D.new()
+		grupo_garras.name = "GarrasRaciais"
+		grupo_garras.z_index = 3
+		add_child(grupo_garras)
+		var cor_garra := Color("#ead8b4")
+		_poligono_em(grupo_garras, "GarrasMaoEsquerda", [Vector2(-9, 4), Vector2(-11, 7), Vector2(-8, 6), Vector2(-7, 5)], cor_garra)
+		_poligono_em(grupo_garras, "GarrasMaoDireita", [Vector2(9, 4), Vector2(11, 7), Vector2(8, 6), Vector2(7, 5)], cor_garra)
+		_poligono_em(grupo_garras, "GarrasPeEsquerdo", [Vector2(-5, 14), Vector2(-7, 17), Vector2(-3, 16)], cor_garra.darkened(0.08))
+		_poligono_em(grupo_garras, "GarrasPeDireito", [Vector2(5, 14), Vector2(7, 17), Vector2(3, 16)], cor_garra.darkened(0.08))
+	if marcas.has("runa_sombria"):
+		var grupo_runas := Node2D.new()
+		grupo_runas.name = "MarcasArcanas"
+		grupo_runas.z_index = 2
+		add_child(grupo_runas)
+		var cor_runa := Color("#8de4e6")
+		_poligono_em(grupo_runas, "RunaCentral", [Vector2(0, 1), Vector2(2, 3), Vector2(0, 6), Vector2(-2, 3)], cor_runa)
+		_poligono_em(grupo_runas, "RunaLateralEsquerda", [Vector2(-4, 3), Vector2(-3, 2), Vector2(-2, 4), Vector2(-4, 5)], cor_runa.darkened(0.12))
+		_poligono_em(grupo_runas, "RunaLateralDireita", [Vector2(4, 3), Vector2(3, 2), Vector2(2, 4), Vector2(4, 5)], cor_runa.darkened(0.12))
 
 
 func _poligono_em(grupo: Node2D, nome: String, pontos: Array, cor: Color) -> void:
