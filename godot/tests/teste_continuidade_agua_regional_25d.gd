@@ -34,8 +34,8 @@ func _executar() -> void:
 	var passo_normal := 0.20
 	var tolerancia_inclinacao := 0.08
 	for indice in range(-3, 4):
-		var x_fronteira := float(indice) * gerenciador.tamanho_regiao_3d
-		var z_fronteira := float(indice) * gerenciador.tamanho_regiao_3d
+		var x_fronteira: float = float(indice) * float(gerenciador.tamanho_regiao_3d)
+		var z_fronteira: float = float(indice) * float(gerenciador.tamanho_regiao_3d)
 		var inclinacao_x_esquerda := _inclinacao_x(gerenciador, x_fronteira - passo_normal, 12.0, passo_normal)
 		var inclinacao_x_direita := _inclinacao_x(gerenciador, x_fronteira + passo_normal, 12.0, passo_normal)
 		var inclinacao_z_superior := _inclinacao_z(gerenciador, 12.0, z_fronteira - passo_normal, passo_normal)
