@@ -31,7 +31,7 @@ func _executar() -> void:
 	# A altura igual na emenda nao basta: comparamos a inclinacao
 	# estimada imediatamente antes e depois de cada fronteira. Isso detecta
 	# quebras de normal que aparecem como faixas de iluminacao entre malhas.
-	var passo_normal := 0.20
+	var passo_normal := 0.02
 	var tolerancia_inclinacao := 0.08
 	for indice in range(-3, 4):
 		var x_fronteira: float = float(indice) * float(gerenciador.tamanho_regiao_3d)
