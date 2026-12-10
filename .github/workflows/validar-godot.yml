@@ -11,6 +11,7 @@ on:
     branches:
       - main
       - godot-migracao-definitiva
+      - reconstrucao-3d
       - felipe-aguiar-multiplayer
       - lunp-mega-combate
     paths:
@@ -55,6 +56,9 @@ jobs:
         run: |
           godot --headless --editor --path godot --quit
           godot --headless --path godot --quit-after 5
+      - name: Validar cena e fundação da reconstrução 3D
+        run: godot --headless --path godot res://tests/teste_reconstrucao_3d.tscn
+
       - name: Verificar compilação dos scripts críticos
         run: |
           godot --headless --path godot --check-only --script res://scripts/repositorio_grupos_criaturas_servidor.gd
