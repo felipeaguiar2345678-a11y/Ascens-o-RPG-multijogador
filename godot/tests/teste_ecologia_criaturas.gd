@@ -12,6 +12,12 @@ func _initialize() -> void:
 		_falhar("Posição fora do território foi aceita."); return
 	if Ecologia.avaliar_relacao(lobo, {"id":"urso","ecologia":{}}).get("tipo") != "neutra":
 		_falhar("Relação não declarada não deve ser presumida."); return
+	var territorio_austral := {"territorio":{"centro":{"x":1200.0,"y":2200.0},"raio":40.0}}
+	if not Ecologia.validar_ecologia(territorio_austral):
+		_falhar("Território na extensão sul do mapa 2400x2400 foi rejeitado."); return
+	var territorio_fora_mundo := {"territorio":{"centro":{"x":1200.0,"y":2401.0},"raio":40.0}}
+	if Ecologia.validar_ecologia(territorio_fora_mundo):
+		_falhar("Território fora dos limites do mundo foi aceito."); return
 	if not Ecologia.validar_ecologia(lobo.get("ecologia")):
 		_falhar("Ecologia válida foi rejeitada."); return
 	var cervo_contraditorio := {"id":"cervo_lunar","ecologia":{"especiesPresas":["lobo_nevoa"],"especiesPredadoras":[]}}
@@ -52,6 +58,18 @@ func _initialize() -> void:
 	var habitats_invalidos := {"habitatsAlternativos":["rio", "rio"]}
 	if Ecologia.validar_ecologia(habitats_invalidos):
 		_falhar("A ecologia aceitou habitats alternativos duplicados."); return
+	var formacao_social := {"formacaoCombate":{"tipo":"matilha","minimo":2,"maximo":6}}
+	if not Ecologia.validar_ecologia(formacao_social):
+		_falhar("Formação social válida não foi aceita."); return
+	var formacao_sem_tipo := {"formacaoCombate":{"minimo":2,"maximo":6}}
+	if Ecologia.validar_ecologia(formacao_sem_tipo):
+		_falhar("Formação de combate sem tipo declarado foi aceita."); return
+	var formacao_acima_limite := {"formacaoCombate":{"tipo":"enxame","minimo":2,"maximo":11}}
+	if Ecologia.validar_ecologia(formacao_acima_limite):
+		_falhar("Formação de combate acima de dez indivíduos foi aceita."); return
+	var formacao_solitaria_forcada := {"formacaoCombate":{"tipo":"solitario","minimo":1,"maximo":1}}
+	if Ecologia.validar_ecologia(formacao_solitaria_forcada):
+		_falhar("Espécie não pode declarar formação social como solitária; ausência do campo já significa indivíduo."); return
 	print("TESTE DE ECOLOGIA DE CRIATURAS: aprovado.")
 	quit(0)
 func _falhar(mensagem: String) -> void:

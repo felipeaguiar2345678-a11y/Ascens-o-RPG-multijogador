@@ -174,6 +174,49 @@ func _executar() -> void:
 		_falhar("O snapshot público não preservou os dois participantes da equipe.")
 		return
 
+	# Injeta um evento de ruptura no estado autoritativo e prova que o RPC o replica
+	# sem alterar identidade entre os dois clientes conectados.
+	var sala_quebra_enet: Dictionary = _servidor._salas_publicas.obter_sala("CUPA57")
+	var estado_quebra_enet: Dictionary = sala_quebra_enet.get("estadoAventura", {}).duplicate(true)
+	var encontro_quebra_enet: Dictionary = estado_quebra_enet.get("encontro", {}).duplicate(true)
+	var combate_quebra_enet: Dictionary = encontro_quebra_enet.get("combate", {}).duplicate(true)
+	var criatura_quebra_enet: Dictionary = combate_quebra_enet.get("criatura", {}).duplicate(true)
+	var evento_quebra_enet := {
+		"eventoId":"enet-ruptura-compartilhada-001",
+		"estilo":"debatendo_chao",
+		"duracao":2.7,
+		"direcao":-1.0,
+		"criadoEmUnixMs":int(Time.get_unix_time_from_system() * 1000.0)
+	}
+	criatura_quebra_enet["eventoQuebraVisual"] = evento_quebra_enet.duplicate(true)
+	combate_quebra_enet["criatura"] = criatura_quebra_enet
+	var inimigos_quebra_enet: Array = combate_quebra_enet.get("inimigos", []).duplicate(true)
+	if not inimigos_quebra_enet.is_empty():
+		inimigos_quebra_enet[0]["eventoQuebraVisual"] = evento_quebra_enet.duplicate(true)
+		combate_quebra_enet["inimigos"] = inimigos_quebra_enet
+	encontro_quebra_enet["combate"] = combate_quebra_enet
+	estado_quebra_enet["encontro"] = encontro_quebra_enet
+	var salvo_quebra_enet: Dictionary = _servidor._salas_publicas.atualizar_estado_aventura_por_codigo("CUPA57", estado_quebra_enet, int(sala_quebra_enet.get("revisaoAventura", 0)))
+	if not bool(salvo_quebra_enet.get("sucesso", false)):
+		_falhar("Não foi possível persistir o evento de ruptura no estado autoritativo ENet.")
+		return
+	var snapshots_quebra_a := snapshots_a.size()
+	var snapshots_quebra_b := snapshots_b.size()
+	_servidor._publicar_estado_aventura_codigo("CUPA57")
+	if not await _aguardar(func() -> bool: return snapshots_a.size() > snapshots_quebra_a and snapshots_b.size() > snapshots_quebra_b, 5000):
+		_falhar("O evento de ruptura não chegou aos dois clientes pelo RPC confiável.")
+		return
+	var criatura_snapshot_quebra_a: Dictionary = _combate(snapshots_a.back()).get("criatura", {})
+	var criatura_snapshot_quebra_b: Dictionary = _combate(snapshots_b.back()).get("criatura", {})
+	var evento_snapshot_quebra_a: Dictionary = criatura_snapshot_quebra_a.get("eventoQuebraVisual", {})
+	var evento_snapshot_quebra_b: Dictionary = criatura_snapshot_quebra_b.get("eventoQuebraVisual", {})
+	if str(evento_snapshot_quebra_a.get("eventoId", "")) != "enet-ruptura-compartilhada-001" or str(evento_snapshot_quebra_b.get("eventoId", "")) != str(evento_snapshot_quebra_a.get("eventoId", "")):
+		_falhar("Os dois clientes não receberam o mesmo evento de ruptura e sua identidade estável.")
+		return
+	if str(evento_snapshot_quebra_a.get("estilo", "")) != "debatendo_chao" or not is_equal_approx(float(evento_snapshot_quebra_b.get("duracao", 0.0)), 2.7):
+		_falhar("O RPC alterou o estilo ou a duração da reação corporal da criatura.")
+		return
+
 	# Ação do primeiro cliente: os dois clientes devem receber o mesmo HP e a troca de turno.
 	var contagem_a := snapshots_a.size()
 	var contagem_b := snapshots_b.size()
@@ -274,6 +317,10 @@ func _executar() -> void:
 	_servidor._publicar_estado_aventura_codigo("CUPA57")
 	if not await _aguardar(func() -> bool: return snapshots_a.size() > contagem_a and not snapshots_b3.is_empty(), 5000):
 		_falhar("Os dois clientes não receberam o snapshot atualizado após a reconexão.")
+		return
+	var evento_reconexao: Dictionary = _combate(snapshots_b3.back()).get("criatura", {}).get("eventoQuebraVisual", {})
+	if str(evento_reconexao.get("eventoId", "")) != "enet-ruptura-compartilhada-001":
+		_falhar("O cliente que reconectou não recebeu o evento de ruptura ainda persistido na sala.")
 		return
 	var combate_reconectado := _combate(snapshots_b3.back())
 	var combate_reconectado_a := _combate(snapshots_a.back())

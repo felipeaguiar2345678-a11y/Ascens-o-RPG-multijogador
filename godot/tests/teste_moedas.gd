@@ -28,6 +28,10 @@ func _executar() -> void:
 			_falhar("O saldo inicial deve começar zerado.")
 			return
 	var credito := repositorio.conceder_moedas(uid, "bronze", 250)
+	var credito_ankhar := repositorio.conceder_moedas(uid, "ankhar", 7)
+	if not bool(credito_ankhar.get("ok", false)):
+		_falhar("Não concedeu a moeda ancestral especial pelo servidor.")
+		return
 	if not bool(credito.get("ok", false)):
 		_falhar("Não concedeu moedas pelo servidor.")
 		return
@@ -36,7 +40,7 @@ func _executar() -> void:
 		_falhar("Não converteu 200 moedas de bronze.")
 		return
 	var saldo: Dictionary = conversao.get("moedas", {})
-	if int(saldo.get("bronze", -1)) != 50 or int(saldo.get("ferro", -1)) != 2:
+	if int(saldo.get("bronze", -1)) != 50 or int(saldo.get("ferro", -1)) != 2 or int(saldo.get("ankhar", -1)) != 7:
 		_falhar("A conversão não preservou o valor e o troco.")
 		return
 	if SistemaMoedas.valor_total_em_bronze(saldo) != 250:
@@ -48,12 +52,29 @@ func _executar() -> void:
 	if repositorio.converter_moedas(uid, "ferro", 100).get("ok", false):
 		_falhar("Aceitou conversão sem saldo suficiente.")
 		return
+	if repositorio.converter_moedas(uid, "ankhar", 100).get("ok", false):
+		_falhar("Permitiu converter Ankhar, que é uma moeda ancestral especial.")
+		return
 	if repositorio.converter_moedas(uid, "jade", 100).get("ok", false):
-		_falhar("Permitiu converter a moeda de maior valor para cima.")
+		_falhar("Permitiu converter Jaderys para uma moeda comum superior.")
+		return
+	var conversao_superior := SistemaMoedas.converter({"diamante":250,"ankhar":7}, "diamante", 200)
+	if not bool(conversao_superior.get("ok", false)):
+		_falhar("Não converteu Diamyr para Jaderys.")
+		return
+	var saldo_superior: Dictionary = conversao_superior.get("moedas", {})
+	if int(saldo_superior.get("diamante", -1)) != 50 or int(saldo_superior.get("jade", -1)) != 2 or int(saldo_superior.get("ankhar", -1)) != 7 or SistemaMoedas.valor_total_em_bronze(saldo_superior) != 250000000:
+		_falhar("A conversão comum alterou Ankhar ou o valor econômico.")
+		return
+	var saldo_maximo := SistemaMoedas.criar_saldo_vazio()
+	for denominacao in SistemaMoedas.DENOMINACOES:
+		saldo_maximo[denominacao] = SistemaMoedas.LIMITE_SALDO
+	if SistemaMoedas.valor_total_em_bronze(saldo_maximo) <= 0:
+		_falhar("A carteira não calculou o valor das cinco moedas conversíveis.")
 		return
 	var recarregado: Dictionary = repositorio.carregar_ou_criar(uid)
 	var saldo_salvo: Dictionary = recarregado.get("moedas", {})
-	if int(saldo_salvo.get("bronze", -1)) != 50 or int(saldo_salvo.get("ferro", -1)) != 2:
+	if int(saldo_salvo.get("bronze", -1)) != 50 or int(saldo_salvo.get("ferro", -1)) != 2 or int(saldo_salvo.get("ankhar", -1)) != 7:
 		_falhar("O saldo convertido não foi persistido.")
 		return
 

@@ -5,9 +5,11 @@ const CAMINHO_PADRAO := "user://dados/criaturas_online.json"
 const LIMITE_ARQUIVO := 32 * 1024 * 1024
 const SISTEMA_EVOLUCAO = preload("res://scripts/sistema_evolucao_criaturas.gd")
 const SISTEMA_ECOLOGIA = preload("res://scripts/sistema_ecologia_criaturas.gd")
+const SISTEMA_ECOLOGIA_FAMILIAS = preload("res://scripts/sistema_ecologia_familias_criaturas.gd")
 const SISTEMA_MIGRACAO = preload("res://scripts/sistema_migracao_coordenadas.gd")
 const SISTEMA_SERPENTE_MUNDO = preload("res://scripts/sistema_serpente_mundo.gd")
 const SISTEMA_AMBIENTES_MUNDO = preload("res://scripts/sistema_ambientes_mundo.gd")
+const GEOMETRIA_MUNDO = preload("res://scripts/sistema_geometria_mundo.gd")
 const RANKS := ["E", "D", "C", "B", "A", "S", "SS", "SSS"]
 const RARIDADES := ["comum", "incomum", "raro", "epico", "lendario", "mitico", "divino", "transcendente", "unico"]
 const ECOSSISTEMAS := ["montanhas_gelidas", "floresta_arcana", "imperio", "central", "sombras", "deserto_ancestral", "mar_eternal"]
@@ -140,14 +142,47 @@ func validar_criatura(d: Dictionary) -> bool:
 		return false
 	if not (habilidades is Array) or habilidades.size() > 100:
 		return false
-	for habilidade in habilidades:
-		if not (habilidade is Dictionary) or str(habilidade.get("id", "")).strip_edges().is_empty():
-			return false
+	if not _validar_habilidades_criatura(d, habilidades):
+		return false
 	if not (tabela_drops is Array) or tabela_drops.size() > 200:
 		return false
 	var SistemaDrops = preload("res://scripts/sistema_drops.gd")
-	if not SistemaDrops.validar_tabela(tabela_drops):
+	if not SistemaDrops.validar_tabela_criatura(tabela_drops):
 		return false
+	# Defesa em profundidade: o catálogo Godot também aplica o teto de raridade
+	# de materiais por rank, mesmo que a resposta tenha vindo de uma fonte remota.
+	var indice_rank := RANKS.find(rank)
+	var indice_raridade_maxima := mini(indice_rank, 6) # SS/SSS: mundo -> divino.
+	for drop_rank in tabela_drops:
+		if str(drop_rank.get("categoria", "material")).to_lower() != "material":
+			continue
+		var indice_raridade_drop := RARIDADES.find(str(drop_rank.get("raridade", "comum")).to_lower())
+		if indice_raridade_drop < 0 or indice_raridade_drop > indice_raridade_maxima:
+			return false
+	# Novos registros com anatomia explícita precisam provar que cada material
+	# vem de uma parte real da espécie. Registros antigos sem anatomia continuam legíveis.
+	if d.has("anatomia"):
+		var anatomia: Variant = d.get("anatomia")
+		if not (anatomia is Dictionary):
+			return false
+		var partes: Variant = anatomia.get("partesCorporais", null)
+		if not (partes is Array) or partes.size() < 2 or partes.size() > 24:
+			return false
+		var partes_validas := {}
+		for parte_var in partes:
+			var parte := str(parte_var)
+			if not SistemaDrops.PARTES_CORPORAIS.has(parte) or partes_validas.has(parte):
+				return false
+			partes_validas[parte] = true
+		for drop in tabela_drops:
+			var categoria_drop := str(drop.get("categoria", "material")).to_lower()
+			var parte_drop := str(drop.get("parteCorporal", ""))
+			if categoria_drop == "material":
+				var familia_drop := str(drop.get("familiaMaterialId", ""))
+				if parte_drop.is_empty() or not partes_validas.has(parte_drop) or not SistemaDrops.familia_compativel_com_parte(familia_drop, parte_drop):
+					return false
+			elif not parte_drop.is_empty():
+				return false
 	for campo_visual in ["imagemId", "iconePath", "detalhePath"]:
 		var valor := str(d.get(campo_visual, ""))
 		if valor.length() > 512:
@@ -156,7 +191,141 @@ func validar_criatura(d: Dictionary) -> bool:
 		return false
 	if not SISTEMA_ECOLOGIA.validar_ecologia(d.get("ecologia", null), id):
 		return false
+	# Espécies novas precisam validar também o vínculo família -> anatomia -> materiais.
+	# Registros legados sem famíliaVisualId continuam compatíveis.
+	if d.has("familiaVisualId") and not SISTEMA_ECOLOGIA_FAMILIAS.validar_perfil_familia(d):
+		return false
 	return true
+
+## Valida metadados estruturados sem quebrar espécies antigas que só possuem id/nome.
+## Quando a espécie declara anatomia, toda parte usada pela habilidade deve existir nela.
+func _validar_habilidades_criatura(criatura: Dictionary, habilidades: Array) -> bool:
+	var anatomia_bruta: Variant = criatura.get("anatomia", {})
+	if criatura.has("anatomia") and not (anatomia_bruta is Dictionary):
+		return false
+	var partes_validas: Dictionary = {}
+	if anatomia_bruta is Dictionary:
+		var partes_brutas: Variant = anatomia_bruta.get("partesCorporais", [])
+		if not (partes_brutas is Array):
+			return false
+		for parte in partes_brutas:
+			partes_validas[str(parte)] = true
+	var ids: Dictionary = {}
+	var alcances := ["contato", "curto", "linha", "area", "salto", "mergulho", "projetil", "controle_espaco"]
+	for habilidade in habilidades:
+		if not (habilidade is Dictionary):
+			return false
+		var id := str(habilidade.get("id", "")).strip_edges()
+		if id.is_empty() or id.length() > 96 or not id.is_valid_filename() or ids.has(id):
+			return false
+		ids[id] = true
+		for campo_texto in ["animacaoId", "perfilImpacto", "prioridadeComportamental"]:
+			if habilidade.has(campo_texto):
+				var valor := str(habilidade.get(campo_texto, "")).strip_edges()
+				if valor.is_empty() or valor.length() > 96:
+					return false
+		if habilidade.has("tipoAlcance"):
+			var alcance := str(habilidade.get("tipoAlcance", "")).to_lower()
+			if not alcances.has(alcance):
+				return false
+		if habilidade.has("parteAtaque"):
+			var parte_ataque := str(habilidade.get("parteAtaque", "")).strip_edges()
+			if parte_ataque.is_empty() or (criatura.has("anatomia") and not partes_validas.has(parte_ataque)):
+				return false
+		if habilidade.has("partesNecessarias"):
+			var requisitos: Variant = habilidade.get("partesNecessarias")
+			if not (requisitos is Array) or requisitos.size() > 8:
+				return false
+			var requisitos_vistos: Dictionary = {}
+			for requisito in requisitos:
+				var parte := str(requisito).strip_edges()
+				if parte.is_empty() or requisitos_vistos.has(parte):
+					return false
+				if criatura.has("anatomia") and not partes_validas.has(parte):
+					return false
+				requisitos_vistos[parte] = true
+		for campo_numerico in ["tempoPreparacao", "custoVigor", "recuperacao"]:
+			if habilidade.has(campo_numerico):
+				var valor_bruto: Variant = habilidade.get(campo_numerico)
+				if not (valor_bruto is int or valor_bruto is float):
+					return false
+				var valor := float(valor_bruto)
+				if not is_finite(valor) or valor < 0.0 or valor > 100000.0:
+					return false
+		if habilidade.has("estadosPermitidos"):
+			var estados: Variant = habilidade.get("estadosPermitidos")
+			if not (estados is Array) or estados.size() > 12:
+				return false
+			for estado in estados:
+				var estado_id := str(estado).strip_edges()
+				if estado_id.is_empty() or estado_id.length() > 64:
+					return false
+	return true
+
+## Valida o centro e o perímetro do território contra a geografia jogável atual.
+## Água pode ocupar lago/rio dentro de terra ativa ou mar navegável; terra exige continente ativo.
+## A amostragem evita aprovar territórios cujo centro é correto, mas cuja borda invade outro bioma.
+static func validar_territorio_ecologico_no_mundo(centro: Vector2, raio: float, especie: Dictionary) -> bool:
+	if not is_finite(raio) or raio < 20.0 or raio > 180.0 or especie.is_empty():
+		return false
+	var amostras: Array[Vector2] = [centro]
+	for indice in range(16):
+		var angulo := TAU * float(indice) / 16.0
+		amostras.append(centro + Vector2(cos(angulo), sin(angulo)) * raio)
+	for ponto in amostras:
+		var contexto: Dictionary = SISTEMA_AMBIENTES_MUNDO.obter_contexto(ponto)
+		if contexto.is_empty() or GEOMETRIA_MUNDO.posicao_em_terra_reservada(ponto):
+			return false
+		var agua := bool(contexto.get("agua", false))
+		var em_terra_ativa := GEOMETRIA_MUNDO.posicao_na_mini_versao(ponto)
+		var no_mar_navegavel := GEOMETRIA_MUNDO.posicao_no_mar_navegavel_mini_versao(ponto)
+		if agua:
+			if not em_terra_ativa and not no_mar_navegavel:
+				return false
+		elif not em_terra_ativa:
+			return false
+		if not SISTEMA_AMBIENTES_MUNDO.contexto_corresponde_a_especie(contexto, especie):
+			return false
+	return true
+
+## Atualiza apenas o território atribuído pelo servidor; a IA nunca escolhe coordenadas.
+func atribuir_territorio_ecologico(id: String, territorio: Dictionary) -> Dictionary:
+	var banco := _ler_banco()
+	if banco.is_empty() and FileAccess.file_exists(caminho_arquivo):
+		return {"ok":false,"erro":"Catálogo inválido; território não foi alterado."}
+	var criaturas: Dictionary = banco.get("criaturas", {})
+	if not criaturas.has(id):
+		return {"ok":false,"erro":"Espécie não encontrada."}
+	var criatura: Dictionary = criaturas[id].duplicate(true)
+	var ecologia: Dictionary = criatura.get("ecologia", {}).duplicate(true)
+	var atual: Dictionary = ecologia.get("territorio", {})
+	if not atual.is_empty():
+		return {"ok":true,"duplicado":true,"criatura":criatura}
+	if not SISTEMA_ECOLOGIA.validar_ecologia(ecologia, id):
+		return {"ok":false,"erro":"Ecologia da espécie é inválida."}
+	var novo := territorio.duplicate(true)
+	if not (novo.get("centro", {}) is Dictionary):
+		return {"ok":false,"erro":"Centro do território inválido."}
+	var centro: Dictionary = novo.get("centro", {})
+	var x := float(centro.get("x", -1.0))
+	var y := float(centro.get("y", -1.0))
+	var raio := float(novo.get("raio", 0.0))
+	if not is_finite(x) or not is_finite(y) or not is_finite(raio) or x < 0.0 or x > 2400.0 or y < 0.0 or y > 2400.0 or raio < 20.0 or raio > 180.0:
+		return {"ok":false,"erro":"Território fora dos limites permitidos."}
+	if not validar_territorio_ecologico_no_mundo(Vector2(x, y), raio, criatura):
+		return {"ok":false,"erro":"O território não corresponde à ecologia ou atravessa área reservada/inacessível do mundo."}
+	novo["grupoId"] = str(novo.get("grupoId", "fauna_" + id)).strip_edges()
+	if novo["grupoId"].is_empty() or novo["grupoId"].length() > 160:
+		return {"ok":false,"erro":"ID do grupo inválido."}
+	ecologia["territorio"] = novo
+	criatura["ecologia"] = ecologia
+	if not validar_criatura(criatura):
+		return {"ok":false,"erro":"A espécie ficou inválida após atribuir o território."}
+	criaturas[id] = criatura
+	banco["criaturas"] = criaturas
+	if not _gravar_banco(banco):
+		return {"ok":false,"erro":"Falha ao persistir o território."}
+	return {"ok":true,"criatura":criatura.duplicate(true)}
 
 func obter_criatura(id: String) -> Dictionary:
 	aplicar_evolucao_temporal(id)
@@ -261,6 +430,37 @@ func listar_todas_as_criaturas_catalogadas() -> Array:
 	for criatura in _ler_banco().get("criaturas", {}).values():
 		resultado.append(criatura.duplicate(true))
 	return resultado
+
+## Reconstrói relações alimentares usando apenas espécies já persistidas.
+## O resultado é salvo em lote no catálogo e depois sincronizado pelo servidor com D1.
+func reconstruir_relacoes_alimentares() -> Dictionary:
+	var banco := _ler_banco()
+	if banco.is_empty() and FileAccess.file_exists(caminho_arquivo):
+		return {"ok":false,"erro":"Catálogo inválido; rede alimentar não foi alterada."}
+	var criaturas: Dictionary = banco.get("criaturas", {})
+	var catalogo: Array = []
+	for criatura in criaturas.values():
+		catalogo.append(criatura.duplicate(true))
+	var resultado := SISTEMA_ECOLOGIA.construir_rede_alimentar(catalogo)
+	if not bool(resultado.get("ok", false)):
+		return resultado
+	var atualizadas: Array = resultado.get("criaturas", [])
+	var novas: Dictionary = {}
+	var alterou := false
+	for criatura in atualizadas:
+		var id := str(criatura.get("id", ""))
+		if id.is_empty() or not validar_criatura(criatura):
+			return {"ok":false,"erro":"A rede alimentar produziu uma espécie inválida: " + id}
+		var anterior: Dictionary = criaturas.get(id, {})
+		if JSON.stringify(anterior.get("ecologia", {})) != JSON.stringify(criatura.get("ecologia", {})):
+			alterou = true
+		novas[id] = criatura
+	if not alterou:
+		return {"ok":true,"alterou":false,"relacoesCriadas":int(resultado.get("relacoesCriadas", 0)),"fontesCriadas":int(resultado.get("fontesCriadas", 0))}
+	banco["criaturas"] = novas
+	if not _gravar_banco(banco):
+		return {"ok":false,"erro":"Não foi possível persistir a rede alimentar."}
+	return {"ok":true,"alterou":true,"relacoesCriadas":int(resultado.get("relacoesCriadas", 0)),"fontesCriadas":int(resultado.get("fontesCriadas", 0))}
 
 ## Registra uma aparição temporária no mundo para uma espécie recém-gerada.
 ## A posição vem exclusivamente do servidor; não exige que a criatura já tenha vencido um jogador.
@@ -496,7 +696,7 @@ func importar_estado_persistente(payload: Variant) -> bool:
 		var id := str(id_var)
 		var criatura = copia.criaturas[id_var]
 		if not (criatura is Dictionary) or str(criatura.get("id", "")) != id or not validar_criatura(criatura):
-			push_error("Catálogo remoto contém criatura inválida: " + id)
+			push_warning("Catálogo remoto rejeitado por conter criatura inválida: " + id)
 			return false
 	for id_var in copia.estatisticas.keys():
 		var id := str(id_var)

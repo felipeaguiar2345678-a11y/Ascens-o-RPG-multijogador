@@ -4,3 +4,4 @@
 
 [node name="MapaRegionalAurelia25D" type="Node3D"]
 script = ExtResource("1_mapa")
+

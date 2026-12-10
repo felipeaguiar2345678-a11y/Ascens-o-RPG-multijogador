@@ -90,12 +90,18 @@ func processar_tick(grupos: Array, agora_unix: int, marcas_destruicao: Array = [
 		var fonte: Dictionary = recursos.get(id, {}).duplicate(true)
 		if fonte.is_empty():
 			return {"ok":false,"erro":"Fonte declarada ausente no estado salvo."}
-		var recuperada := minf(float(config["capacidade"]), float(fonte.get("quantidade", 0.0)) + float(config["recuperacaoPorDia"]) * dias)
+		var ultima_fonte := int(fonte.get("ultimaAtualizacaoUnix", -1))
+		if ultima_fonte < 0 or agora_unix < ultima_fonte:
+			return {"ok":false,"erro":"Relógio da fonte ecológica retrocedeu."}
+		# Cada pool tem seu próprio relógio: não empresta dias de recuperação
+		# de outra fonte que tenha sido atualizada em um momento diferente.
+		var dias_fonte := minf(float(agora_unix - ultima_fonte) / 86400.0, 3650.0)
+		var recuperada := minf(float(config["capacidade"]), float(fonte.get("quantidade", 0.0)) + float(config["recuperacaoPorDia"]) * dias_fonte)
 		var demanda_total := 0.0
 		var demandas := {}
 		for especie_id in demanda_por_especie:
 			if config["especiesConsumidoras"].has(especie_id):
-				var demanda := float(config["consumoPorIndividuoDia"]) * float(demanda_por_especie[especie_id]) * dias
+				var demanda := float(config["consumoPorIndividuoDia"]) * float(demanda_por_especie[especie_id]) * dias_fonte
 				demandas[especie_id] = demanda
 				demanda_total += demanda
 		var indice := 1.0 if demanda_total <= 0.0 else clampf(recuperada / demanda_total, 0.0, 1.0)
@@ -154,9 +160,16 @@ func importar_estado_persistente(banco_remoto: Variant) -> bool:
 	if configs.is_empty():
 		if not (estado.get("recursos", {}) is Dictionary) or not estado.get("recursos", {}).is_empty():
 			return false
-	elif not SISTEMA_RECURSOS.validar_estado(estado, configs):
-		return false
-	return _gravar_banco(banco_remoto.duplicate(true))
+	else:
+		var migracao := SISTEMA_RECURSOS.migrar_estado_configuracoes(estado, configs)
+		if not bool(migracao.get("ok", false)):
+			return false
+		estado = migracao.get("estado", {})
+		if not SISTEMA_RECURSOS.validar_estado(estado, configs):
+			return false
+	var atualizado: Dictionary = banco_remoto.duplicate(true)
+	atualizado["estado"] = estado.duplicate(true)
+	return _gravar_banco(atualizado)
 
 
 func _ler_banco() -> Dictionary:

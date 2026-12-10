@@ -107,7 +107,7 @@ func _executar() -> void:
 			"status": "em_andamento",
 			"dificuldade": "media",
 			"iniciadaEmUnix": int(Time.get_unix_time_from_system()),
-			"npcId": "iren_viajante",
+			"npcId": "npc_teste",
 			"titulo": "Rastros na trilha",
 			"progresso": {"visitar_trilha": 1}
 		}
@@ -205,7 +205,7 @@ func _executar() -> void:
 	var criatura_teste := {
 		"id":"criatura_teste",
 		"tabelaDrops":[
-			{"itemId":"escama_teste","nome":"Escama de teste","categoria":"material","raridade":"comum","chance":1.0,"quantidadeMinima":1,"quantidadeMaxima":2,"parteCorporal":"escamas"},
+			{"itemId":"escama_teste","nome":"Escama de teste","categoria":"material","familiaMaterialId":"escama","raridade":"comum","chance":1.0,"quantidadeMinima":1,"quantidadeMaxima":2,"parteCorporal":"escamas"},
 			{"itemId":"nucleo_teste","nome":"Núcleo de teste","categoria":"nucleo_magico","raridade":"comum","chance":1.0}
 		]
 	}

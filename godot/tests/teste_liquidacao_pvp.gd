@@ -23,8 +23,8 @@ func _executar() -> void:
 
 	var vencedor := repositorio.carregar_ou_criar(uid_vencedor)
 	var derrotado := repositorio.carregar_ou_criar(uid_derrotado)
-	vencedor["moedas"] = {"bronze":50,"ferro":0,"ouro":0,"diamante":0,"jade":0}
-	derrotado["moedas"] = {"bronze":0,"ferro":3,"ouro":0,"diamante":0,"jade":0}
+	vencedor["moedas"] = {"bronze":50,"ferro":0,"ouro":0,"diamante":0,"jade":0,"ankhar":5}
+	derrotado["moedas"] = {"bronze":0,"ferro":3,"ouro":0,"diamante":0,"jade":0,"ankhar":7}
 	if not repositorio.salvar(uid_vencedor, vencedor) or not repositorio.salvar(uid_derrotado, derrotado):
 		_falhar("Não foi possível preparar as carteiras.")
 		return
@@ -46,6 +46,9 @@ func _executar() -> void:
 	var valor_final_derrotado := SistemaMoedas.valor_total_em_bronze(derrotado_salvo.get("moedas", {}))
 	if valor_final_vencedor != valor_inicial_vencedor + premio or valor_final_derrotado != valor_inicial_derrotado - premio:
 		_falhar("A transferência não preservou o valor total das duas carteiras.")
+		return
+	if int(vencedor_salvo.get("moedas", {}).get("ankhar", -1)) != 5 or int(derrotado_salvo.get("moedas", {}).get("ankhar", -1)) != 7:
+		_falhar("A liquidação PvP alterou a moeda ancestral especial Ankhar.")
 		return
 	if int(vencedor_salvo.get("vida", 0)) != 73 or int(vencedor_salvo.get("mana", 0)) != 21:
 		_falhar("Vida e mana finais do vencedor não foram persistidas com a liquidação.")

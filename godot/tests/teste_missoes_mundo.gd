@@ -6,7 +6,7 @@ func _initialize() -> void:
 	var sistema = MissoesMundo.new()
 	var oferta := {
 		"id": "rastros_na_trilha_ci",
-		"npcId": "iren_viajante",
+		"npcId": "npc_teste",
 		"titulo": "Rastros na trilha",
 		"descricao": "Investigue os rastros encontrados perto da estrada.",
 		"dificuldade": "media",
@@ -18,7 +18,7 @@ func _initialize() -> void:
 		_falhar("Uma oferta válida de NPC foi rejeitada."); return
 
 	var estado: Dictionary = {}
-	var disponiveis: Array = sistema.listar_ofertas("iren_viajante", estado)
+	var disponiveis: Array = sistema.listar_ofertas("npc_teste", estado)
 	if disponiveis.size() != 1 or str(disponiveis[0].get("id", "")) != "rastros_na_trilha_ci":
 		_falhar("A oferta não apareceu ao conversar com o NPC correto."); return
 	if not sistema.listar_ofertas("outro_npc", estado).is_empty():
@@ -30,7 +30,7 @@ func _initialize() -> void:
 	if not bool(recusada.get("ok", false)):
 		_falhar("O jogador não conseguiu recusar a oferta."); return
 	estado = recusada["estado"]
-	if sistema.listar_ofertas("iren_viajante", estado).size() != 1:
+	if sistema.listar_ofertas("npc_teste", estado).size() != 1:
 		_falhar("Uma recusa deveria permitir voltar e aceitar depois."); return
 
 	var aceita: Dictionary = sistema.aceitar_missao(estado, "rastros_na_trilha_ci")
@@ -39,7 +39,7 @@ func _initialize() -> void:
 	estado = aceita["estado"]
 	if str(estado["missoes"]["rastros_na_trilha_ci"]["status"]) != "em_andamento":
 		_falhar("A missão não foi registrada como ativa."); return
-	if not sistema.listar_ofertas("iren_viajante", estado).is_empty():
+	if not sistema.listar_ofertas("npc_teste", estado).is_empty():
 		_falhar("Uma missão ativa continuou aparecendo como oferta nova."); return
 
 	var evento_errado: Dictionary = sistema.registrar_evento_autoritativo(estado, "visitar_local", "outra_trilha", 1)

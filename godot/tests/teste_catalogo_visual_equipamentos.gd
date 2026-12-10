@@ -2,8 +2,37 @@ extends SceneTree
 
 const Catalogo = preload("res://scripts/catalogo_visual_equipamentos.gd")
 const Sistema = preload("res://scripts/sistema_equipamentos.gd")
+const InterfaceInventario = preload("res://scripts/interface_inventario_equipamentos.gd")
+const MolduraRaridade = preload("res://scripts/moldura_raridade_equipamento.gd")
 
 func _initialize() -> void:
+	var cor_mitica: Color = InterfaceInventario.cor_moldura_raridade("mitica")
+	if cor_mitica.r < 0.75 or cor_mitica.g > 0.45 or cor_mitica.b > 0.5:
+		_falhar("A moldura Mítica deve ser vermelha.")
+		return
+	if InterfaceInventario.cor_moldura_raridade("lendaria").r < 0.65:
+		_falhar("A moldura Lendária perdeu sua identidade dourada.")
+		return
+	if InterfaceInventario.cor_moldura_raridade("mundial").r < 0.8:
+		_falhar("A moldura Mundial perdeu sua base clara de distorção.")
+		return
+	if not MolduraRaridade.raridade_tem_glitch("Mundial") or MolduraRaridade.raridade_tem_glitch("Mítica"):
+		_falhar("Somente a raridade Mundial deve ativar o glitch pulsante.")
+		return
+	var moldura_mundial := MolduraRaridade.new()
+	moldura_mundial.configurar("mundial", Vector2(44, 44))
+	root.add_child(moldura_mundial)
+	if not moldura_mundial.is_processing():
+		_falhar("A moldura Mundial não iniciou sua animação.")
+		return
+	var moldura_comum := MolduraRaridade.new()
+	moldura_comum.configurar("comum", Vector2(44, 44))
+	root.add_child(moldura_comum)
+	if moldura_comum.is_processing():
+		_falhar("A moldura Comum está executando animação desnecessária.")
+		return
+	moldura_mundial.queue_free()
+	moldura_comum.queue_free()
 	var ids: Array = Catalogo.listar_ids()
 	if ids.size() < 80:
 		_falhar("O catálogo visual não cobre todos os itens cadastrados. Encontrados: %d" % ids.size())

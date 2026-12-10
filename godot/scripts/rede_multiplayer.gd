@@ -11,7 +11,11 @@ signal estado_inicial_recebido(jogadores: Array)
 signal jogador_entrou_no_mundo(id_jogador: int, posicao: Vector2)
 signal jogador_entrou_com_perfil_visual(id_jogador: int, posicao: Vector2, perfil_visual: Dictionary)
 signal jogador_atualizou_perfil_visual(id_jogador: int, perfil_visual: Dictionary)
+signal interior_estabelecimento_atualizado(estado: Dictionary)
+signal resultado_transicao_estabelecimento(sucesso: bool, mensagem: String, estabelecimento_id: String, posicao_retorno: Vector2)
+
 signal jogador_atualizou_posicao(id_jogador: int, posicao: Vector2)
+signal jogador_atualizou_posicao_3d(id_jogador: int, snapshot: Dictionary)
 signal jogador_saiu_do_mundo(id_jogador: int)
 signal autenticacao_concluida(uid: String, email: String)
 signal autenticacao_falhou(mensagem: String)
@@ -20,6 +24,7 @@ signal equipamento_atualizado(equipamentos: Dictionary)
 signal resultado_equipamento(sucesso: bool, mensagem: String)
 signal resultado_domesticacao(sucesso: bool, mensagem: String, invocacao: Dictionary)
 signal resultado_descanso_clareira(sucesso: bool, mensagem: String)
+signal resultado_tratamento_clinica(sucesso: bool, mensagem: String)
 signal resultado_missoes_npc(dados: Dictionary)
 signal resultado_ovo_chocado(sucesso: bool, mensagem: String, invocacao: Dictionary)
 signal resultado_selecao_invocacao(sucesso: bool, mensagem: String)
@@ -31,9 +36,11 @@ signal criaturas_persistentes_recebidas(criaturas: Array)
 signal posicoes_criaturas_atualizadas(atualizacoes: Array)
 signal grupos_selvagens_recebidos(individuos: Array)
 signal posicoes_grupos_selvagens_atualizadas(atualizacoes: Array)
+signal ataque_autonomo_criatura_recebido(evento: Dictionary)
 signal anuncio_celeste_recebido(anuncio: Dictionary)
 signal relogio_mundo_atualizado(contexto: Dictionary)
 signal eventos_mundo_atualizados(eventos: Array)
+signal ecologia_lunar_global_atualizada(estado: Dictionary)
 signal estado_serpente_mundo_atualizado(estado: Dictionary)
 signal resultado_filhote_serpente(sucesso: bool, mensagem: String, invocacao: Dictionary)
 signal sala_atualizada(dados: Dictionary)
@@ -42,6 +49,7 @@ signal resultado_mensagem_aventura(sucesso: bool, mensagem: String)
 signal resultado_interacao_criatura(sucesso: bool, mensagem: String)
 signal resultado_coleta_recurso(sucesso: bool, mensagem: String)
 signal resultado_fabricacao(sucesso: bool, mensagem: String)
+signal catalogo_drops_ferraria_recebido(drops: Array)
 signal resultado_consumivel(sucesso: bool, mensagem: String)
 signal resultado_compra_loja(sucesso: bool, mensagem: String)
 signal resultado_venda_loja(sucesso: bool, mensagem: String)
@@ -75,8 +83,13 @@ const CATALOGO_ARMAS_ONE_PIECE = preload("res://scripts/catalogo_armas_one_piece
 const SERVICO_MISSOES_MUNDO = preload("res://scripts/servico_missoes_mundo_servidor.gd")
 const ValidacaoSessao = preload("res://scripts/sistema_validacao_sessao.gd")
 const SistemaDrops = preload("res://scripts/sistema_drops.gd")
+const GERADOR_EQUIPAMENTOS_CRIATURAS = preload("res://scripts/gerador_equipamentos_criaturas.gd")
 const SistemaOficina = preload("res://scripts/sistema_oficina.gd")
+const SISTEMA_ACESSO_OFICINA_INTERIOR = preload("res://scripts/sistema_acesso_oficina_estabelecimento.gd")
 const SistemaLojaAurelia = preload("res://scripts/sistema_loja_aurelia.gd")
+const SISTEMA_ACESSO_LOJA_INTERIOR = preload("res://scripts/sistema_acesso_loja_estabelecimento.gd")
+const SISTEMA_ACESSO_MISSOES_INTERIOR = preload("res://scripts/sistema_acesso_missoes_estabelecimento.gd")
+const SISTEMA_ACESSO_CLINICA = preload("res://scripts/sistema_acesso_clinica_estabelecimento.gd")
 const SistemaEquipamentos = preload("res://scripts/sistema_equipamentos.gd")
 const SistemaCombate = preload("res://scripts/sistema_combate.gd")
 const SistemaDueloPvP = preload("res://scripts/sistema_duelo_pvp.gd")
@@ -84,11 +97,18 @@ const SistemaCombateCooperativo = preload("res://scripts/sistema_combate_coopera
 const SISTEMA_INVOCACOES = preload("res://scripts/sistema_invocacoes.gd")
 const SISTEMA_CICLO_NOTURNO = preload("res://scripts/sistema_ciclo_noturno.gd")
 const SISTEMA_EVENTOS_MUNDO = preload("res://scripts/sistema_eventos_mundo.gd")
+const SISTEMA_ECOLOGIA_LUNAR = preload("res://scripts/sistema_ecologia_lunar.gd")
+const SISTEMA_DESCobERTAS_LUNARES = preload("res://scripts/sistema_descobertas_lunares.gd")
 const REPOSITORIO_CRIATURAS = preload("res://scripts/repositorio_criaturas_servidor.gd")
 const SISTEMA_SELECAO_ENCONTROS = preload("res://scripts/sistema_selecao_encontros.gd")
+
+const SISTEMA_RESERVAS_ENCONTROS = preload("res://scripts/sistema_reservas_encontros.gd")
 const SISTEMA_AMBIENTES_MUNDO = preload("res://scripts/sistema_ambientes_mundo.gd")
 const SISTEMA_COMPORTAMENTO_CRIATURAS = preload("res://scripts/sistema_comportamento_criaturas.gd")
 const SISTEMA_ECOLOGIA_CRIATURAS = preload("res://scripts/sistema_ecologia_criaturas.gd")
+const SISTEMA_ECOLOGIA_FAMILIAS = preload("res://scripts/sistema_ecologia_familias_criaturas.gd")
+const SISTEMA_GERACAO_FAUNA_ECOSSISTEMA = preload("res://scripts/sistema_geracao_fauna_ecossistema.gd")
+const SISTEMA_DESCoberta_FAUNA = preload("res://scripts/sistema_descoberta_fauna.gd")
 const REPOSITORIO_GRUPOS = preload("res://scripts/repositorio_grupos_criaturas_servidor.gd")
 const SISTEMA_MOVIMENTO_GRUPOS = preload("res://scripts/sistema_movimento_grupos.gd")
 const SISTEMA_LIDERES = preload("res://scripts/sistema_lideres_criaturas.gd")
@@ -97,9 +117,18 @@ const SISTEMA_DEFESA_COOPERATIVA = preload("res://scripts/sistema_defesa_coopera
 const SISTEMA_SERPENTE_MUNDO = preload("res://scripts/sistema_serpente_mundo.gd")
 const REPOSITORIO_SERPENTE = preload("res://scripts/repositorio_serpente_mundo_servidor.gd")
 const SISTEMA_AJUDA_ALIMENTAR = preload("res://scripts/sistema_ajuda_alimentar.gd")
+const SISTEMA_TRANSICOES_ESTABELECIMENTOS = preload("res://scripts/sistema_transicoes_estabelecimentos.gd")
+const SISTEMA_ACESSO_DESCANSO_ESTABELECIMENTO = preload("res://scripts/sistema_acesso_descanso_estabelecimento.gd")
+const SISTEMA_ESTADO_ESPACIAL_INTERIORES = preload("res://scripts/sistema_estado_espacial_interiores.gd")
+
 const SISTEMA_VALIDACAO_MOVIMENTO = preload("res://scripts/sistema_validacao_movimento.gd")
+const VALIDADOR_MOVIMENTO_3D = preload("res://scripts/validador_movimento_autoritativo_3d.gd")
+const CONTRATO_COORDENADAS_3D = preload("res://scripts/contrato_coordenadas_mundo_25d.gd")
+const PONTE_COORDENADAS_3D = preload("res://scripts/ponte_coordenadas_25d.gd")
+const SISTEMA_ALTURA_TERRENO_3D = preload("res://scripts/sistema_altura_terreno_25d.gd")
 const SISTEMA_COLISOES_MUNDO = preload("res://scripts/sistema_colisoes_mundo.gd")
 const REPOSITORIO_RECURSOS_ECOLOGICOS = preload("res://scripts/repositorio_recursos_ecologicos_servidor.gd")
+const SISTEMA_ALOCACAO_TERRITORIOS_ECOLOGICOS = preload("res://scripts/sistema_alocacao_territorios_ecologicos.gd")
 const SISTEMA_COLETA_RECURSOS = preload("res://scripts/sistema_coleta_recursos.gd")
 const SISTEMA_LOCAIS_MISSOES = preload("res://scripts/sistema_locais_missoes_mundo.gd")
 const SISTEMA_VALIDACAO_SESSAO = preload("res://scripts/sistema_validacao_sessao.gd")
@@ -133,6 +162,7 @@ const POSICAO_CABECA_SERPENTE := Vector2(1200.0, 80.0)
 const CUSTO_MAGIA_SERPENTE := 10
 
 var estado: EstadoConexao = EstadoConexao.DESCONECTADO
+
 var endereco_servidor: String = ""
 var token_firebase: String = ""
 ## Credencial de renovação mantida somente em memória; nunca persistir ou registrar.
@@ -170,8 +200,13 @@ var _autenticacoes_em_andamento: Dictionary = {}
 var _ultima_solicitacao_autenticacao_ms: Dictionary = {}
 var porta_servidor: int = PORTA_PADRAO
 var _peer: ENetMultiplayerPeer
+var _estado_espacial_interiores = SISTEMA_ESTADO_ESPACIAL_INTERIORES.new()
+
 var _jogadores_no_mundo: Dictionary = {}
 var _ultimo_pacote_posicao_ms: Dictionary = {}
+var _jogadores_no_mundo_3d: Dictionary = {}
+var _ultimo_pacote_posicao_3d_ms: Dictionary = {}
+var _amostrador_altura_3d = SISTEMA_ALTURA_TERRENO_3D.new()
 var _local_visitado_atual_por_peer: Dictionary = {}
 var _ultimo_evento_visita_por_peer: Dictionary = {}
 var _perfil_por_peer: Dictionary = {}
@@ -194,6 +229,7 @@ var _combates_por_peer: Dictionary = {}
 ## Combates PvE mantidos temporariamente por UID para reconexão na mesma luta.
 var _combates_pendentes_por_uid: Dictionary = {}
 const PRAZO_RECONEXAO_COMBATE_SEGUNDOS := 300
+const DURACAO_RESERVA_ALLY_SEGUNDOS := 2147483647
 var _ultima_acao_combate_ms: Dictionary = {}
 var _repositorio_criaturas = REPOSITORIO_CRIATURAS.new()
 var _revisao_catalogo_criaturas_remota := 0
@@ -201,6 +237,8 @@ var _snapshot_catalogo_criaturas_remoto := ""
 var _ultima_gravacao_catalogo_criaturas_ms := 0
 var _catalogo_criaturas_gravacao_em_andamento := false
 var _ultimo_encontro_ms: Dictionary = {}
+var _ultima_ativacao_ataque_autonomo_ms: Dictionary = {}
+var _reservas_encontros = SISTEMA_RESERVAS_ENCONTROS.new()
 ## Intenções temporárias por peer: só entra no co-op quem interagiu com a mesma criatura.
 var _intencao_encontro_por_peer: Dictionary = {}
 var _criaturas_mundo_cache: Dictionary = {}
@@ -220,11 +258,27 @@ var _ultimo_dia_celeste: int = -1
 var _ultimo_envio_relogio_ms := 0
 var _contexto_celeste_atual: Dictionary = {}
 var _contexto_celeste_publico_cache: Dictionary = {}
+## Âncora de tempo do servidor convertida para o relógio monotônico local.
+var _relogio_servidor_unix_ms_referencia: int = 0
+var _relogio_servidor_ticks_ms_referencia: int = 0
+var _relogio_ntp_sincronizado := false
+var _proxima_amostra_relogio_cliente_ticks_ms := 0
+var _id_amostra_relogio_cliente := 0
+var _amostras_relogio_pendentes: Dictionary = {}
+var _amostras_relogio_ntp: Array[Dictionary] = []
+var _ultima_amostra_relogio_peer_ms: Dictionary = {}
+const INTERVALO_AMOSTRA_RELOGIO_CLIENTE_MS := 3000
+const INTERVALO_MINIMO_AMOSTRA_RELOGIO_PEER_MS := 500
+const SISTEMA_AMOSTRA_RELOGIO = preload("res://scripts/sistema_amostra_relogio_servidor.gd")
 var _estado_serpente_mundo: Dictionary = {}
 var _eventos_mundo_payload: Dictionary = SISTEMA_EVENTOS_MUNDO.criar_documento()
 var _revisao_eventos_mundo_remota := 0
 var _ultima_verificacao_eventos_ms := 0
 var _eventos_mundo_gravacao_em_andamento := false
+var _estado_descobertas_lunares: Dictionary = SISTEMA_DESCobERTAS_LUNARES.criar_documento()
+var _revisao_descobertas_lunares := 0
+var _gravacao_descobertas_lunares_em_andamento := false
+var _fila_descobertas_lunares: Array[Dictionary] = []
 const INTERVALO_VERIFICACAO_EVENTOS_MS := 10000
 var _estado_serpente_mundo_publico: Dictionary = {}
 var _ultima_revisao_estado_serpente_recebida: int = -1
@@ -232,6 +286,7 @@ var _ultima_limpeza_marcas_destruicao_unix := 0
 var _ultimo_ataque_serpente_ms: int = 0
 var _ultimo_descanso_clareira_ms: Dictionary = {}
 const SISTEMA_SALAS = preload("res://scripts/sistema_salas_multiplayer.gd")
+const SISTEMA_RELOGIO_SERVIDOR = preload("res://scripts/sistema_relogio_servidor.gd")
 const REPOSITORIO_SALAS = preload("res://scripts/repositorio_salas_multiplayer_servidor.gd")
 var _salas_publicas = SISTEMA_SALAS.new()
 var _repositorio_salas = REPOSITORIO_SALAS.new()
@@ -270,11 +325,33 @@ const LIMITE_MEMBROS_ALLY := 4
 
 var _ciclo_servidor_em_andamento := false
 var _inicializacao_servidor_concluida := false
+## Mudanças de catálogo são aplicadas à fauna somente entre ciclos do servidor.
+var _alocacao_fauna_pendente := false
+## Controle global por habitat: evita disparos duplicados durante exploração concorrente.
+var _geracoes_fauna_habitat_em_andamento: Dictionary = {}
+var _ultima_tentativa_fauna_habitat_ms: Dictionary = {}
+## Último habitat por peer: impede consultar o catálogo em cada pacote de movimento.
+var _ultimo_habitat_descoberto_por_peer: Dictionary = {}
+## Limita a busca de grupos próximos sem percorrer a fauna a cada pacote de movimento.
+var _ultima_verificacao_encontro_grupo_ms: Dictionary = {}
+const INTERVALO_VERIFICACAO_ENCONTRO_GRUPO_MS := 750
+const DISTANCIA_ENCONTRO_GRUPO := 72.0
+const LIMITE_MINIMO_ESPECIES_POR_HABITAT := 3
+const INTERVALO_TENTATIVA_FAUNA_HABITAT_MS := 900000
+const INTERVALO_RETENTATIVA_LEASE_FAUNA_MS := 30000
 
 func _process(_delta: float) -> void:
-	if multiplayer.multiplayer_peer == null or not multiplayer.is_server() or not _inicializacao_servidor_concluida or _ciclo_servidor_em_andamento or _encerrando_persistencia_global:
+	if multiplayer.multiplayer_peer == null:
+		return
+	if not multiplayer.is_server():
+		_atualizar_solicitacao_amostra_relogio_cliente()
+		return
+	if not _inicializacao_servidor_concluida or _ciclo_servidor_em_andamento or _encerrando_persistencia_global:
 		return
 	_ciclo_servidor_em_andamento = true
+	if _alocacao_fauna_pendente:
+		_alocacao_fauna_pendente = false
+		await _atribuir_territorios_pendentes_fauna()
 	await _executar_ciclo_servidor(Time.get_ticks_msec())
 	_ciclo_servidor_em_andamento = false
 
@@ -1151,14 +1228,53 @@ func iniciar_servidor(porta: int = PORTA_PADRAO, maximo_jogadores: int = MAXIMO_
 		_limpar_peer()
 		_mudar_estado(EstadoConexao.FALHA)
 		return ERR_FILE_CORRUPT
-	if not await _carregar_recursos_ecologicos_globais():
-		_limpar_peer()
-		_mudar_estado(EstadoConexao.FALHA)
-		return ERR_FILE_CORRUPT
 	if not await _carregar_fauna_global():
 		_limpar_peer()
 		_mudar_estado(EstadoConexao.FALHA)
 		return ERR_FILE_CORRUPT
+	# As relações usam IDs reais das espécies já carregadas do catálogo global.
+	# A IA informa papel e dieta; o servidor resolve os indivíduos compatíveis.
+	var rede_alimentar := _repositorio_criaturas.reconstruir_relacoes_alimentares()
+	if not bool(rede_alimentar.get("ok", false)):
+		push_error("Falha ao reconstruir rede alimentar: " + str(rede_alimentar.get("erro", "")))
+		_limpar_peer()
+		_mudar_estado(EstadoConexao.FALHA)
+		return ERR_FILE_CANT_WRITE
+	if bool(rede_alimentar.get("alterou", false)):
+		print("Rede alimentar persistida: ", int(rede_alimentar.get("relacoesCriadas", 0)), " relações e ", int(rede_alimentar.get("fontesCriadas", 0)), " fontes de alimento por habitat.")
+		if not await _sincronizar_catalogo_criaturas_global():
+			_limpar_peer()
+			_mudar_estado(EstadoConexao.FALHA)
+			return ERR_FILE_CANT_WRITE
+	# Só carrega o documento de estoques depois que a rede alimentar
+	# determinou quais fontes existem para as espécies do catálogo.
+	if not await _carregar_recursos_ecologicos_globais():
+		_limpar_peer()
+		_mudar_estado(EstadoConexao.FALHA)
+		return ERR_FILE_CORRUPT
+	var grupos_ja_persistidos := _repositorio_grupos.listar_todos_grupos().size()
+	var vagas_territorios := maxi(0, LIMITE_GRUPOS_MUNDO - grupos_ja_persistidos)
+	var alocacao_territorios := {"ok":true,"atribuídos":0}
+	if vagas_territorios > 0:
+		alocacao_territorios = SISTEMA_ALOCACAO_TERRITORIOS_ECOLOGICOS.alocar_territorios(_repositorio_criaturas, _repositorio_grupos, vagas_territorios)
+	if not bool(alocacao_territorios.get("ok", false)):
+		push_error("Falha ao alocar territórios ecológicos: " + str(alocacao_territorios.get("erro", "")))
+		_limpar_peer()
+		_mudar_estado(EstadoConexao.FALHA)
+		return ERR_FILE_CANT_WRITE
+	if not bool(alocacao_territorios.get("completo", true)):
+		push_warning("COBERTURA ECOLÓGICA INCOMPLETA NA INICIALIZAÇÃO: sem espaço=%s; limite=%s; sem população=%s; territórios antigos inválidos=%s." % [
+			str(alocacao_territorios.get("semEspaco", [])),
+			str(alocacao_territorios.get("pendentesLimite", [])),
+			str(alocacao_territorios.get("semConfiguracaoPopulacional", [])),
+			str(alocacao_territorios.get("territoriosExistentesInvalidos", []))
+		])
+	if int(alocacao_territorios.get("atribuídos", 0)) > 0:
+		print("Territórios ecológicos atribuídos pelo servidor: ", int(alocacao_territorios.get("atribuídos", 0)))
+		if not await _sincronizar_catalogo_criaturas_global():
+			_limpar_peer()
+			_mudar_estado(EstadoConexao.FALHA)
+			return ERR_FILE_CANT_WRITE
 	_carregar_grupos_selvagens()
 	if not _recuperar_movimento_grupos_offline():
 		push_error("Não foi possível recuperar o movimento offline da fauna; inicialização cancelada para proteger o estado compartilhado.")
@@ -1176,6 +1292,10 @@ func iniciar_servidor(porta: int = PORTA_PADRAO, maximo_jogadores: int = MAXIMO_
 		_mudar_estado(EstadoConexao.FALHA)
 		return ERR_FILE_CORRUPT
 	if not await _carregar_eventos_mundo_global():
+		_limpar_peer()
+		_mudar_estado(EstadoConexao.FALHA)
+		return ERR_FILE_CORRUPT
+	if not await _carregar_descobertas_lunares_global():
 		_limpar_peer()
 		_mudar_estado(EstadoConexao.FALHA)
 		return ERR_FILE_CORRUPT
@@ -1244,14 +1364,25 @@ func _registrar_missoes_iniciais() -> void:
 		return
 	var ofertas: Array[Dictionary] = [
 		{
-			"id": "conhecendo_a_clareira",
-			"npcId": "iren_viajante",
+			"id": "conhecendo_a_clareira_orven",
+			"npcId": "orven_guilda",
 			"titulo": "Conhecendo a Clareira",
-			"descricao": "Iren pede que você conheça dois pontos importantes da Clareira Inicial. Visite a placa da trilha e o abrigo dos viajantes; depois volte para contar o que encontrou.",
+			"descricao": "Orven pede que você conheça dois pontos importantes da Clareira Inicial. Visite a placa da trilha e o abrigo dos viajantes; depois volte à guilda para contar o que encontrou.",
 			"dificuldade": "facil",
 			"objetivos": [
 				{"id": "visitar_placa", "tipo": "visitar_local", "alvoId": "placa_clareira", "quantidade": 1},
 				{"id": "visitar_abrigo", "tipo": "visitar_local", "alvoId": "abrigo_viajante", "quantidade": 1}
+			]
+		},
+		{
+			"id": "ronda_dos_abrigos",
+			"npcId": "orven_guilda",
+			"titulo": "Ronda dos Abrigos",
+			"descricao": "Orven precisa confirmar se os abrigos do vigia e de materiais continuam seguros. Visite os dois postos na Clareira Inicial e retorne à guilda para receber sua recompensa.",
+			"dificuldade": "facil",
+			"objetivos": [
+				{"id": "visitar_abrigo_vigia", "tipo": "visitar_local", "alvoId": "abrigo_vigia", "quantidade": 1},
+				{"id": "visitar_abrigo_materiais", "tipo": "visitar_local", "alvoId": "abrigo_materiais", "quantidade": 1}
 			]
 		}
 	]
@@ -1306,6 +1437,10 @@ func _registrar_visita_local_confirmada(peer_id: int, posicao: Vector2) -> void:
 	var geracao_visita := int(_geracao_sessao_por_peer.get(peer_id, -1))
 	if not _sessao_peer_ativa(peer_id, uid_visita, geracao_visita):
 		return
+	_agendar_verificacao_encontro_grupo(peer_id, uid_visita, geracao_visita)
+	# A exploração do habitat é o gatilho real da fauna dinâmica. O processo é
+	# desacoplado da visita a NPC/local e nunca bloqueia o pacote de movimento.
+	_avaliar_geracao_fauna_por_descoberta(peer_id, posicao)
 	var local_id := SISTEMA_LOCAIS_MISSOES.obter_local_visitado(posicao)
 	var local_anterior := str(_local_visitado_atual_por_peer.get(peer_id, ""))
 	if local_id == local_anterior:
@@ -1342,12 +1477,108 @@ func _registrar_visita_local_confirmada(peer_id: int, posicao: Vector2) -> void:
 		cooldowns[local_id] = agora
 		_ultimo_evento_visita_por_peer[peer_id] = cooldowns
 
+## Verifica o catálogo ao descobrir um habitat. Só o host consulta e solicita IA;
+## espécies já persistidas são reutilizadas e a chave impede rajadas de jogadores.
+func _agendar_verificacao_encontro_grupo(peer_id: int, uid: String, geracao: int) -> void:
+	if not multiplayer.is_server() or _peer_em_combate_ativo(peer_id) or not _jogadores_no_mundo.has(peer_id):
+		return
+	var agora := Time.get_ticks_msec()
+	var ultima := int(_ultima_verificacao_encontro_grupo_ms.get(peer_id, -INTERVALO_VERIFICACAO_ENCONTRO_GRUPO_MS))
+	if agora - ultima < INTERVALO_VERIFICACAO_ENCONTRO_GRUPO_MS:
+		return
+	_ultima_verificacao_encontro_grupo_ms[peer_id] = agora
+	var temporizador := Timer.new()
+	temporizador.one_shot = true
+	temporizador.timeout.connect(_executar_verificacao_encontro_grupo.bind(peer_id, uid, geracao, temporizador))
+	add_child(temporizador)
+	temporizador.start(0.05)
+
+func _executar_verificacao_encontro_grupo(peer_id: int, uid: String, geracao: int, temporizador: Timer) -> void:
+	if is_instance_valid(temporizador):
+		temporizador.queue_free()
+	if not _sessao_peer_ativa(peer_id, uid, geracao) or _peer_em_combate_ativo(peer_id):
+		return
+	# O método consulta somente indivíduos vivos e posições validadas pelo host.
+	await tentar_iniciar_encontro_grupo_servidor(peer_id, "", "", DISTANCIA_ENCONTRO_GRUPO)
+
+static func _deve_aguardar_verificacao_fauna(registro: Dictionary, chave_habitat: String, agora_ms: int) -> bool:
+	if str(registro.get("chave", "")) != chave_habitat:
+		return false
+	var retentativa_lease_ms := int(registro.get("retentativaLeaseMs", 0))
+	if retentativa_lease_ms > 0:
+		return agora_ms < retentativa_lease_ms
+	return agora_ms - int(registro.get("verificadaMs", 0)) < INTERVALO_TENTATIVA_FAUNA_HABITAT_MS
+
+func _avaliar_geracao_fauna_por_descoberta(peer_id: int, posicao: Vector2) -> void:
+	if not multiplayer.is_server() or _encerrando_persistencia_global:
+		return
+	var contexto := SISTEMA_AMBIENTES_MUNDO.obter_contexto(posicao)
+	if contexto.is_empty() or str(contexto.get("terreno", "")) == "urbano":
+		_ultimo_habitat_descoberto_por_peer.erase(peer_id)
+		return
+	var ecossistema := str(contexto.get("ecossistemaId", ""))
+	var bioma := str(contexto.get("bioma", ""))
+	var habitat := str(contexto.get("habitat", ""))
+	if ecossistema.is_empty() or bioma.is_empty() or habitat.is_empty():
+		_ultimo_habitat_descoberto_por_peer.erase(peer_id)
+		return
+	var chave_habitat_peer := ecossistema + "|" + bioma + "|" + habitat
+	var agora := Time.get_ticks_msec()
+	var ultima_descoberta: Dictionary = _ultimo_habitat_descoberto_por_peer.get(peer_id, {})
+	if _deve_aguardar_verificacao_fauna(ultima_descoberta, chave_habitat_peer, agora):
+		return
+	# Reavalia no máximo uma vez por intervalo: permite nova tentativa após
+	# lease indisponível ou falha transitória sem consultar o catálogo por frame.
+	_ultimo_habitat_descoberto_por_peer[peer_id] = {"chave":chave_habitat_peer,"verificadaMs":agora}
+	var especies_existentes := _repositorio_criaturas.listar_criaturas_do_habitat(ecossistema, bioma, habitat)
+	var avaliacao: Dictionary = SISTEMA_DESCoberta_FAUNA.avaliar(contexto, especies_existentes, LIMITE_MINIMO_ESPECIES_POR_HABITAT)
+	if not bool(avaliacao.get("ok", false)):
+		return
+	var chave := str(avaliacao.get("chave", ""))
+	if _geracoes_fauna_habitat_em_andamento.has(chave):
+		return
+	var ultima := int(_ultima_tentativa_fauna_habitat_ms.get(chave, -INTERVALO_TENTATIVA_FAUNA_HABITAT_MS))
+	if agora - ultima < INTERVALO_TENTATIVA_FAUNA_HABITAT_MS:
+		return
+	if _repositorio_mundo_remoto == null or not _repositorio_mundo_remoto.lease_ativa:
+		# Sem lease não houve tentativa de geração. Reavalia em 30 s, em vez de
+		# bloquear este habitat por 15 min como se uma chamada à IA tivesse ocorrido.
+		_ultimo_habitat_descoberto_por_peer[peer_id] = {
+			"chave":chave_habitat_peer,
+			"verificadaMs":agora,
+			"retentativaLeaseMs":agora + INTERVALO_RETENTATIVA_LEASE_FAUNA_MS
+		}
+		return
+	_geracoes_fauna_habitat_em_andamento[chave] = true
+	_ultima_tentativa_fauna_habitat_ms[chave] = agora
+	var contexto_geracao := contexto.duplicate(true)
+	# Lagos e rios seguros ainda podem abrigar fauna; perigo 1 é o piso técnico
+	# do gerador, não uma alteração na dificuldade de encontro do mundo.
+	contexto_geracao["perigoBase"] = maxi(1, int(contexto_geracao.get("perigoBase", 1)))
+	var quantidade := int(avaliacao.get("quantidadeSolicitada", 3))
+	# Um Timer desacopla a rotina assíncrona do RPC de movimento: o jogador
+	# continua recebendo posições enquanto a IA/cache responde.
+	var temporizador := Timer.new()
+	temporizador.one_shot = true
+	temporizador.timeout.connect(_executar_geracao_fauna_habitat.bind(chave, contexto_geracao, quantidade, temporizador))
+	add_child(temporizador)
+	temporizador.start(0.1)
+
+func _executar_geracao_fauna_habitat(chave: String, contexto: Dictionary, quantidade: int, temporizador: Timer) -> void:
+	var resultado: Dictionary = await solicitar_geracao_populacao_ecossistema_servidor(contexto, quantidade)
+	_geracoes_fauna_habitat_em_andamento.erase(chave)
+	if is_instance_valid(temporizador):
+		temporizador.queue_free()
+	if bool(resultado.get("ok", false)):
+		print("FAUNA DINÂMICA: habitat %s recebeu %d espécies catalogadas; total solicitado %d." % [chave, int(resultado.get("registradas", 0)), quantidade])
+	else:
+		push_warning("FAUNA DINÂMICA: geração de %s adiada; nova tentativa após o intervalo de segurança. %s" % [chave, str(resultado.get("erro", resultado.get("falhas", [])))])
+
 func concluir_missao_mundo(peer_id: int, missao_id: String) -> Dictionary:
 	if not _pode_alterar_missao(peer_id):
 		return {"ok": false, "erro": "Jogador não autenticado ou indisponível."}
 	return await _sincronizar_resultado_missao_peer(peer_id, _servico_missoes_mundo.concluir_e_pagar(str(_uid_por_peer[peer_id]), missao_id))
 
-const POSICAO_IREN_MISSOES := Vector2(1370.0, 1510.0)
 const DISTANCIA_INTERACAO_MISSOES := 92.0
 
 func solicitar_dados_missoes_npc(npc_id: String) -> void:
@@ -1376,19 +1607,23 @@ func _solicitar_acao_missao_npc(npc_id: String, missao_id: String, acao: String)
 	if multiplayer.is_server():
 		_processar_acao_missao_npc(multiplayer.get_remote_sender_id(), npc_id, missao_id, acao)
 
-func _peer_pode_interagir_com_iren(peer_id: int) -> bool:
+func _peer_pode_interagir_com_npc_missoes(peer_id: int, npc_id: String) -> bool:
 	if not multiplayer.is_server() or _servico_missoes_mundo == null:
 		return false
 	if not _uid_por_peer.has(peer_id) or not _perfil_por_peer.has(peer_id) or not _jogadores_no_mundo.has(peer_id):
 		return false
 	if not bool(_perfil_por_peer[peer_id].get("personagemCriado", false)) or _peer_em_combate_ativo(peer_id):
 		return false
-	var posicao: Vector2 = _jogadores_no_mundo[peer_id]
-	return posicao.distance_to(POSICAO_IREN_MISSOES) <= DISTANCIA_INTERACAO_MISSOES
+	var esta_em_interior: bool = _estado_espacial_interiores.estados_por_peer.has(peer_id)
+	var estado_interior: Dictionary = _estado_espacial_interiores.estados_por_peer.get(peer_id, {})
+	var estabelecimento_id := str(estado_interior.get("estabelecimento_id", ""))
+	var posicao_local: Vector2 = estado_interior.get("posicao_local", Vector2(INF, INF))
+	var posicao_mundo: Vector2 = _jogadores_no_mundo[peer_id]
+	return SISTEMA_ACESSO_MISSOES_INTERIOR.pode_interagir(npc_id, esta_em_interior, estabelecimento_id, posicao_local, posicao_mundo)
 
 func _processar_consulta_missoes_npc(peer_id: int, npc_id: String) -> void:
-	if npc_id != "iren_viajante" or not _peer_pode_interagir_com_iren(peer_id):
-		_enviar_dados_missoes_npc(peer_id, [], [], "Aproxime-se de Iren para conversar.")
+	if npc_id != "orven_guilda" or not _peer_pode_interagir_com_npc_missoes(peer_id, npc_id):
+		_enviar_dados_missoes_npc(peer_id, [], [], "Aproxime-se do responsável pelas missões no local correto.")
 		return
 	var uid := str(_uid_por_peer[peer_id])
 	var ofertas: Array = _servico_missoes_mundo.listar_ofertas(uid, npc_id)
@@ -1396,8 +1631,8 @@ func _processar_consulta_missoes_npc(peer_id: int, npc_id: String) -> void:
 	_enviar_dados_missoes_npc(peer_id, ofertas, ativas, "")
 
 func _processar_acao_missao_npc(peer_id: int, npc_id: String, missao_id: String, acao: String) -> void:
-	if npc_id != "iren_viajante" or not _peer_pode_interagir_com_iren(peer_id):
-		_enviar_dados_missoes_npc(peer_id, [], [], "Aproxime-se de Iren e saia de qualquer combate.")
+	if npc_id != "orven_guilda" or not _peer_pode_interagir_com_npc_missoes(peer_id, npc_id):
+		_enviar_dados_missoes_npc(peer_id, [], [], "Aproxime-se do responsável pelas missões e saia de qualquer combate.")
 		return
 	if missao_id.strip_edges().is_empty() or missao_id.length() > 128 or not ["aceitar", "recusar", "abandonar", "concluir"].has(acao):
 		_enviar_dados_missoes_npc(peer_id, [], [], "Ação de missão inválida.")
@@ -1657,6 +1892,10 @@ func e_servidor() -> bool:
 
 func _ao_conectar() -> void:
 	_mudar_estado(EstadoConexao.CONECTADO)
+	_relogio_ntp_sincronizado = false
+	_proxima_amostra_relogio_cliente_ticks_ms = 0
+	_amostras_relogio_pendentes.clear()
+	_amostras_relogio_ntp.clear()
 	if token_firebase.is_empty():
 		autenticacao_falhou.emit("Entre com sua conta antes de conectar ao mundo.")
 		desconectar()
@@ -1691,6 +1930,7 @@ func _ids_convites_ally_para_cancelar_por_uid(uid: String) -> Array:
 	return ids
 
 func _ao_jogador_desconectado(id_jogador: int) -> void:
+	_ultima_amostra_relogio_peer_ms.erase(id_jogador)
 	var renovacao_pendente = _validacoes_renovacao_em_andamento.get(id_jogador)
 	if renovacao_pendente is HTTPRequest:
 		renovacao_pendente.cancel_request()
@@ -1705,6 +1945,21 @@ func _ao_jogador_desconectado(id_jogador: int) -> void:
 	# reutilizado enquanto persistências remotas estão em andamento; a coroutine
 	# antiga nunca deve apagar dados pertencentes à nova conexão.
 	var uid_desconectado := str(_uid_por_peer.get(id_jogador, ""))
+	var geracao_desconectada := int(_geracao_sessao_por_peer.get(id_jogador, -1))
+	var interior_desconectado: Dictionary = _estado_espacial_interiores.estados_por_peer.get(id_jogador, {})
+	var estabelecimento_desconectado := str(interior_desconectado.get("estabelecimento_id", ""))
+	if not estabelecimento_desconectado.is_empty() and _perfil_por_peer.has(id_jogador):
+		var perfil_desconectado: Dictionary = _perfil_por_peer[id_jogador]
+		var posicao_local_desconectada: Vector2 = interior_desconectado.get("posicao_local", Vector2(120.0, 160.0))
+		perfil_desconectado["estabelecimentoAtual"] = estabelecimento_desconectado
+		perfil_desconectado["posicaoInteriorX"] = posicao_local_desconectada.x
+		perfil_desconectado["posicaoInteriorY"] = posicao_local_desconectada.y
+		_perfil_por_peer[id_jogador] = perfil_desconectado
+	if not uid_desconectado.is_empty() and geracao_desconectada > 0:
+		_estado_espacial_interiores.remover_sessao(id_jogador, uid_desconectado, geracao_desconectada)
+		if not estabelecimento_desconectado.is_empty():
+			_publicar_snapshot_interior(estabelecimento_desconectado)
+
 	_cancelar_duelo_pvp(id_jogador)
 	_salvar_perfil_jogador(id_jogador)
 	var saida_sala: Dictionary = _salas_publicas.remover_jogador(id_jogador)
@@ -1748,8 +2003,11 @@ func _ao_jogador_desconectado(id_jogador: int) -> void:
 		var estado_desconectado: Dictionary = combate_desconectado.get("estado", {})
 		if str(combate_desconectado.get("uidSessao", "")) == uid_desconectado and str(estado_desconectado.get("status", "")) == SistemaCombate.STATUS_EM_ANDAMENTO:
 			var combate_pendente := combate_desconectado.duplicate(true)
-			combate_pendente["expiraUnix"] = int(Time.get_unix_time_from_system()) + PRAZO_RECONEXAO_COMBATE_SEGUNDOS
-			_combates_pendentes_por_uid[uid_desconectado] = combate_pendente
+			var agora_desconexao := int(Time.get_unix_time_from_system())
+			combate_pendente["expiraUnix"] = agora_desconexao + PRAZO_RECONEXAO_COMBATE_SEGUNDOS
+			combate_pendente["peerIdReserva"] = id_jogador
+			if _renovar_reserva_encontro_combate(id_jogador, combate_pendente):
+				_combates_pendentes_por_uid[uid_desconectado] = combate_pendente
 	_combates_por_peer.erase(id_jogador)
 	_ultima_acao_combate_ms.erase(id_jogador)
 	_perfil_por_peer.erase(id_jogador)
@@ -1757,7 +2015,11 @@ func _ao_jogador_desconectado(id_jogador: int) -> void:
 	_ultimo_encontro_ms.erase(id_jogador)
 	_jogadores_no_mundo.erase(id_jogador)
 	_ultimo_pacote_posicao_ms.erase(id_jogador)
+	_jogadores_no_mundo_3d.erase(id_jogador)
+	_ultimo_pacote_posicao_3d_ms.erase(id_jogador)
 	_local_visitado_atual_por_peer.erase(id_jogador)
+	_ultimo_habitat_descoberto_por_peer.erase(id_jogador)
+	_ultima_verificacao_encontro_grupo_ms.erase(id_jogador)
 	_ultimo_evento_visita_por_peer.erase(id_jogador)
 	_ultimo_descanso_clareira_ms.erase(id_jogador)
 	rpc("_receber_jogador_saiu", id_jogador)
@@ -1835,6 +2097,8 @@ func _limpar_autenticacao_se_corresponder(peer_id: int, uid: String, geracao: in
 	if limpar_sessao:
 		_uid_por_peer.erase(peer_id)
 		_geracao_sessao_por_peer.erase(peer_id)
+		_ultimo_habitat_descoberto_por_peer.erase(peer_id)
+		_ultima_verificacao_encontro_grupo_ms.erase(peer_id)
 		_intencao_sala_por_peer.erase(peer_id)
 		_perfil_por_peer.erase(peer_id)
 	return true
@@ -2036,6 +2300,8 @@ func _limpar_combates_pendentes_expirados(agora_unix: int) -> int:
 	for uid_var in _combates_pendentes_por_uid.keys().duplicate():
 		var snapshot: Dictionary = _combates_pendentes_por_uid.get(uid_var, {})
 		if snapshot.is_empty() or int(snapshot.get("expiraUnix", 0)) <= agora_unix:
+			if not snapshot.is_empty():
+				_liberar_reserva_encontro_combate(int(snapshot.get("peerIdReserva", -1)), snapshot)
 			_combates_pendentes_por_uid.erase(uid_var)
 			removidos += 1
 	return removidos
@@ -2049,13 +2315,22 @@ func _restaurar_combate_pendente_peer(peer_id: int) -> bool:
 	if pendente.is_empty():
 		return false
 	_combates_pendentes_por_uid.erase(uid)
-	if int(pendente.get("expiraUnix", 0)) < int(Time.get_unix_time_from_system()):
-		return false
-	if str(pendente.get("uidSessao", "")) != uid or not pendente.has("estado") or _duelo_por_peer.has(peer_id):
+	var agora_unix := int(Time.get_unix_time_from_system())
+	if int(pendente.get("expiraUnix", 0)) <= agora_unix or str(pendente.get("uidSessao", "")) != uid or not pendente.has("estado") or _duelo_por_peer.has(peer_id):
+		_liberar_reserva_encontro_combate(int(pendente.get("peerIdReserva", -1)), pendente)
 		return false
 	var estado_retido: Dictionary = pendente.get("estado", {}).duplicate(true)
 	if str(estado_retido.get("status", "")) != SistemaCombate.STATUS_EM_ANDAMENTO:
+		_liberar_reserva_encontro_combate(int(pendente.get("peerIdReserva", -1)), pendente)
 		return false
+	var reserva_pendente: Dictionary = pendente.get("reservaEncontro", {})
+	if not reserva_pendente.is_empty():
+		var transferencia_ok := _reservas_encontros.transferir(str(reserva_pendente.get("grupoId", "")), reserva_pendente.get("individuos", []), uid, int(reserva_pendente.get("peerId", -1)), peer_id, agora_unix)
+		if not transferencia_ok:
+			_liberar_reserva_encontro_combate(int(pendente.get("peerIdReserva", -1)), pendente)
+			return false
+		reserva_pendente["peerId"] = peer_id
+		pendente["reservaEncontro"] = reserva_pendente
 	var geracao := int(_geracao_sessao_por_peer[peer_id])
 	pendente["uidSessao"] = uid
 	pendente["geracaoSessao"] = geracao
@@ -2117,6 +2392,8 @@ func _adicionar_jogador_autenticado(id_jogador: int) -> void:
 		_perfil_por_peer[id_jogador] = perfil
 	var lista_existente: Array = []
 	for id_existente in _jogadores_no_mundo:
+		if _peer_esta_em_interior(int(id_existente)):
+			continue
 		lista_existente.append({"id": int(id_existente), "posicao": _jogadores_no_mundo[id_existente], "perfil": _perfil_visual_publico(_perfil_por_peer.get(id_existente, {}))})
 	_jogadores_no_mundo[id_jogador] = posicao
 	_ultimo_pacote_posicao_ms[id_jogador] = Time.get_ticks_msec()
@@ -2132,7 +2409,24 @@ func _adicionar_jogador_autenticado(id_jogador: int) -> void:
 	await _enviar_estado_global_inicial(id_jogador)
 	if not _sessao_autenticacao_ativa(id_jogador, uid_sessao, geracao_sessao):
 		return
-	rpc("_receber_jogador_entrou", id_jogador, posicao, _perfil_visual_publico(perfil))
+	var interior_restaurado := false
+	var estabelecimento_salvo := str(perfil.get("estabelecimentoAtual", ""))
+	if not estabelecimento_salvo.is_empty():
+		var posicao_local_salva := Vector2(float(perfil.get("posicaoInteriorX", -1.0)), float(perfil.get("posicaoInteriorY", -1.0)))
+		var restauracao: Dictionary = _estado_espacial_interiores.restaurar(id_jogador, uid_sessao, geracao_sessao, estabelecimento_salvo, posicao, posicao_local_salva, true, false)
+		if bool(restauracao.get("ok", false)):
+			interior_restaurado = true
+			_publicar_snapshot_interior(estabelecimento_salvo)
+			var estado_restaurado: Dictionary = restauracao.get("estado", {})
+			_notificar_transicao_estabelecimento(id_jogador, true, "Interior restaurado após reconexão.", estabelecimento_salvo, estado_restaurado.get("posicao_local", posicao_local_salva))
+		else:
+			perfil.erase("estabelecimentoAtual")
+			perfil.erase("posicaoInteriorX")
+			perfil.erase("posicaoInteriorY")
+			_perfil_por_peer[id_jogador] = perfil
+			_salvar_perfil_jogador(id_jogador)
+	if not interior_restaurado:
+		rpc("_receber_jogador_entrou", id_jogador, posicao, _perfil_visual_publico(perfil))
 
 
 ## O estado global não pertence a uma sala: todo cliente autenticado recebe o
@@ -2155,6 +2449,7 @@ func _enviar_estado_global_inicial(peer_id: int) -> void:
 	var agora_eventos_unix := int(Time.get_unix_time_from_system())
 	var eventos_ativos_iniciais := SISTEMA_EVENTOS_MUNDO.criar_snapshot_inicial(_eventos_mundo_payload, agora_eventos_unix)
 	rpc_id(peer_id, "_receber_eventos_mundo", eventos_ativos_iniciais)
+	rpc_id(peer_id, "_receber_ecologia_lunar_global", _estado_descobertas_lunares.duplicate(true))
 	if _estado_serpente_mundo.is_empty():
 		_estado_serpente_mundo = SISTEMA_SERPENTE_MUNDO.criar_estado()
 	# O primeiro snapshot também precisa cumprir o contrato de revisão do cliente.
@@ -2211,7 +2506,7 @@ func _enviar_proposta_troca(peer_alvo: int, item_proprio: String, quantidade_pro
 	if _propostas_troca.size() >= LIMITE_PROPOSTAS_TROCA_PENDENTES:
 		_enviar_resultado_troca(peer_origem, false, "O sistema de trocas está ocupado. Tente novamente em instantes.")
 		return
-	if not _jogadores_no_mundo.has(peer_origem) or not _jogadores_no_mundo.has(peer_alvo) or _peer_em_combate_ativo(peer_origem) or _peer_em_combate_ativo(peer_alvo):
+	if not _jogadores_no_mundo.has(peer_origem) or not _jogadores_no_mundo.has(peer_alvo) or _peer_esta_em_interior(peer_origem) or _peer_esta_em_interior(peer_alvo) or _peer_em_combate_ativo(peer_origem) or _peer_em_combate_ativo(peer_alvo):
 		_enviar_resultado_troca(peer_origem, false, "Os dois jogadores precisam estar livres e no mundo.")
 		return
 	var posicao_origem: Vector2 = _jogadores_no_mundo[peer_origem]
@@ -2427,7 +2722,7 @@ func _enviar_convite_pvp(peer_alvo: int) -> void:
 func _processar_convite_pvp(peer_origem: int, peer_alvo: int) -> void:
 	if not multiplayer.is_server() or peer_origem == peer_alvo:
 		return
-	if not _uid_por_peer.has(peer_origem) or not _uid_por_peer.has(peer_alvo) or not _perfil_por_peer.has(peer_origem) or not _perfil_por_peer.has(peer_alvo) or not _jogadores_no_mundo.has(peer_origem) or not _jogadores_no_mundo.has(peer_alvo):
+	if not _uid_por_peer.has(peer_origem) or not _uid_por_peer.has(peer_alvo) or not _perfil_por_peer.has(peer_origem) or not _perfil_por_peer.has(peer_alvo) or not _jogadores_no_mundo.has(peer_origem) or not _jogadores_no_mundo.has(peer_alvo) or _peer_esta_em_interior(peer_origem) or _peer_esta_em_interior(peer_alvo):
 		_enviar_resultado_pvp(peer_origem, false, "Os dois jogadores precisam estar conectados no mundo.")
 		return
 	if _peer_em_combate_ativo(peer_origem) or _peer_em_combate_ativo(peer_alvo) or _duelo_por_peer.has(peer_origem) or _duelo_por_peer.has(peer_alvo):
@@ -2854,7 +3149,7 @@ func _processar_convite_ally(peer_origem: int, peer_alvo: int) -> void:
 		_enviar_resultado_convite_ally(peer_origem, false, "Aguarde um instante antes de enviar outro convite.")
 		return
 	_ultimo_convite_ally_ms[peer_origem] = agora_convite_ms
-	if not _perfil_por_peer.has(peer_origem) or not _perfil_por_peer.has(peer_alvo) or not _jogadores_no_mundo.has(peer_origem) or not _jogadores_no_mundo.has(peer_alvo):
+	if not _perfil_por_peer.has(peer_origem) or not _perfil_por_peer.has(peer_alvo) or not _jogadores_no_mundo.has(peer_origem) or not _jogadores_no_mundo.has(peer_alvo) or _peer_esta_em_interior(peer_origem) or _peer_esta_em_interior(peer_alvo):
 		_enviar_resultado_convite_ally(peer_origem, false, "Um dos personagens ainda não está no mundo.")
 		return
 	if _peer_em_combate_ativo(peer_origem) or _peer_em_combate_ativo(peer_alvo):
@@ -3403,6 +3698,11 @@ func _processar_entrada_sala(peer_id: int, uid: String, intencao: Dictionary) ->
 		await _reverter_entrada_sala_obsoleta(peer_id, uid, geracao_entrada, codigo_sala)
 		return {"sucesso": false, "erro": "A sessão não está mais ativa ao concluir a entrada."}
 	sala = _salas_publicas.obter_sala(codigo_sala)
+	var encontro_final_reentrada: Dictionary = sala.get("estadoAventura", {}).get("encontro", {})
+	var resultado_final_reentrada := str(encontro_final_reentrada.get("resultado", ""))
+	var resolvido_reentrada := (resultado_final_reentrada == "vitoria" and bool(encontro_final_reentrada.get("ecologiaConcluida", false)) and bool(encontro_final_reentrada.get("recompensasConcluidas", false))) or (resultado_final_reentrada == "derrota" and bool(encontro_final_reentrada.get("recursosDerrotaConcluidos", false)))
+	if resolvido_reentrada:
+		_liberar_reserva_encontro_ally(encontro_final_reentrada)
 	return {"sucesso":true, "codigo":codigo_sala, "jogadores":(sala.get("jogadores",[]) as Array).size(), "limite":SISTEMA_SALAS.MAXIMO_JOGADORES_POR_SALA, "anfitriaoPeerId":int(sala.get("anfitriaoPeerId",peer_id))}
 
 func _carregar_salas_persistentes() -> bool:
@@ -3442,6 +3742,7 @@ func _carregar_salas_persistentes() -> bool:
 	if not bool(restauracao.get("sucesso", false)):
 		push_error("Estado persistente global das salas foi rejeitado: " + str(restauracao.get("erro", "erro desconhecido")))
 		return false
+	_reconstruir_reservas_encontros_ally()
 	_revisao_salas_remota = revisao
 	if not _repositorio_salas.salvar(payload.get("salas", [])):
 		push_error("Aviso: D1 foi carregado, mas o espelho local das salas não pôde ser atualizado.")
@@ -3664,6 +3965,9 @@ func _processar_acao_encontro_cooperativo(peer_id: int, acao: String, alvo_id: S
 	var agora := Time.get_ticks_msec()
 	if not _registrar_acao_combate_se_permitida(peer_id, agora):
 		return
+	if not _renovar_reserva_encontro_ally(codigo_sala):
+		_notificar_erro_interacao_criatura(peer_id, "O encontro perdeu a reserva das criaturas e não pode avançar com segurança.")
+		return
 	var semente := int(Time.get_ticks_usec()) ^ (peer_id * 104729)
 	var resultado: Dictionary = _salas_publicas.executar_acao_encontro(peer_id, uid_acao, acao, semente, alvo_id)
 	if not bool(resultado.get("sucesso", false)):
@@ -3737,6 +4041,13 @@ func _processar_acao_encontro_cooperativo(peer_id: int, acao: String, alvo_id: S
 				push_error("Recursos restaurados, mas não foi possível registrar a conclusão da derrota.")
 		else:
 			push_error("A restauração após derrota total ficou pendente; será tentada novamente.")
+	var sala_final_encontro := _salas_publicas.obter_sala(codigo_sala)
+	var estado_final_encontro: Dictionary = sala_final_encontro.get("estadoAventura", {})
+	var encontro_final_encontro: Dictionary = estado_final_encontro.get("encontro", {})
+	var resultado_final_encontro := str(encontro_final_encontro.get("resultado", ""))
+	var resolvido_final_encontro := (resultado_final_encontro == "vitoria" and bool(encontro_final_encontro.get("ecologiaConcluida", false)) and bool(encontro_final_encontro.get("recompensasConcluidas", false))) or (resultado_final_encontro == "derrota" and bool(encontro_final_encontro.get("recursosDerrotaConcluidos", false)))
+	if resolvido_final_encontro:
+		_liberar_reserva_encontro_ally(encontro_final_encontro)
 	_publicar_estado_aventura_codigo(codigo_sala)
 
 
@@ -3796,7 +4107,8 @@ func _conceder_recompensas_encontro_cooperativo(encontro: Dictionary) -> bool:
 	var dados_recompensa: Dictionary = encontro.get("dadosRecompensa", {})
 	if dados_recompensa.is_empty():
 		return false
-	var criaturas_recompensa: Array = dados_recompensa.get("inimigos", []) if dados_recompensa.get("inimigos", []) is Array and not dados_recompensa.get("inimigos", []).is_empty() else [dados_recompensa]
+	var criaturas_recompensa_base: Array = dados_recompensa.get("inimigos", []) if dados_recompensa.get("inimigos", []) is Array and not dados_recompensa.get("inimigos", []).is_empty() else [dados_recompensa]
+	var criaturas_recompensa: Array = SistemaCombateCooperativo.anexar_estado_anatomico_recompensas(criaturas_recompensa_base, combate)
 	var criatura: Dictionary = criaturas_recompensa[0] if criaturas_recompensa[0] is Dictionary else dados_recompensa
 	var xp_total := clampi(int(encontro.get("experienciaBase", criatura.get("experienciaBase", 0))), 0, 100000000)
 	var distribuicao: Array = SistemaCombateCooperativo.calcular_distribuicao_recompensas(combate, xp_total)
@@ -3828,9 +4140,17 @@ func _conceder_recompensas_encontro_cooperativo(encontro: Dictionary) -> bool:
 				var contexto := contexto_base.duplicate(true)
 				contexto["periodo"] = str(criatura_recompensa.get("periodoRecompensa", contexto_base.get("periodo", "dia")))
 				contexto["nivelPerigo"] = int(criatura_recompensa.get("perigo", contexto_base.get("nivelPerigo", 0)))
+				contexto["partesDanificadas"] = criatura_recompensa.get("partesDanificadas", []).duplicate(true)
+				contexto["partesIntactas"] = criatura_recompensa.get("partesIntactas", []).duplicate(true)
+				contexto["danoPorParte"] = criatura_recompensa.get("danoPorParte", {}).duplicate(true)
 				var identidade_individuo := str(criatura_recompensa.get("individuoId", criatura_recompensa.get("id", "")))
 				contexto["semente"] = (encontro_id.hash() ^ identidade_individuo.hash() ^ uid.hash()) & 0x7fffffff
 				var tabela: Array = criatura_recompensa.get("tabelaDrops", []).duplicate(true) if criatura_recompensa.get("tabelaDrops", []) is Array else []
+				var formas_equipamento := ["arma", "armadura", "escudo", "acessorio"]
+				var forma_equipamento := str(formas_equipamento[posmod(int(contexto["semente"]), formas_equipamento.size())])
+				var equipamento_drop: Dictionary = GERADOR_EQUIPAMENTOS_CRIATURAS.criar_entrada_drop(criatura_recompensa, maxi(1, int(perfil.get("nivel", 1))), int(contexto["semente"]), forma_equipamento)
+				if not equipamento_drop.is_empty():
+					tabela.append(equipamento_drop)
 				var moeda := SistemaDrops.criar_entrada_moeda_criatura(criatura_recompensa, contexto)
 				if not moeda.is_empty():
 					tabela.append(moeda)
@@ -3838,7 +4158,9 @@ func _conceder_recompensas_encontro_cooperativo(encontro: Dictionary) -> bool:
 					var ovo := SistemaDrops.criar_entrada_ovo(criatura_recompensa)
 					if not ovo.is_empty():
 						tabela.append(ovo)
-				for resultado_drop in SistemaDrops.resolver_tabela(tabela, str(criatura_recompensa.get("id", "")), contexto):
+				var resultados_criatura := SistemaDrops.resolver_tabela(tabela, str(criatura_recompensa.get("id", "")), contexto)
+				SistemaDrops.anexar_metadados_origem(resultados_criatura, criatura_recompensa)
+				for resultado_drop in resultados_criatura:
 					drops_apresentacao.append(resultado_drop.duplicate(true))
 					if bool(resultado_drop.get("obtido", false)):
 						drops_entregues.append(resultado_drop)
@@ -3896,6 +4218,39 @@ func _processar_derrota_total_encontro_cooperativo(codigo_sala: String, encontro
 	var encontro_id := str(encontro.get("idRecompensa", "")).strip_edges()
 	if encontro_id.is_empty():
 		return false
+	# Antes de restaurar os jogadores, persiste cada inimigo que sobreviveu
+	# ao grupo selvagem original, incluindo anatomia e memória dos participantes.
+	var inimigos_sobreviventes: Array = combate.get("inimigos", []) if combate.get("inimigos", []) is Array else []
+	var dados_sobreviventes: Dictionary = encontro.get("dadosRecompensa", {})
+	var criaturas_sobreviventes: Array = dados_sobreviventes.get("inimigos", []) if dados_sobreviventes.get("inimigos", []) is Array else []
+	var uids_ameaca: Array = []
+	for participante in participantes:
+		var uid_participante := str(participante.get("uid", "")).strip_edges()
+		if not uid_participante.is_empty() and not uids_ameaca.has(uid_participante):
+			uids_ameaca.append(uid_participante)
+	var grupos_sobreviventes_alterados: Dictionary = {}
+	if inimigos_sobreviventes.size() == criaturas_sobreviventes.size():
+		for indice_sobrevivente in range(inimigos_sobreviventes.size()):
+			var estado_sobrevivente: Dictionary = inimigos_sobreviventes[indice_sobrevivente]
+			if int(estado_sobrevivente.get("vida", 0)) <= 0:
+				continue
+			var dados_criatura_sobrevivente: Dictionary = criaturas_sobreviventes[indice_sobrevivente]
+			var grupo_sobrevivente_id := str(dados_criatura_sobrevivente.get("grupoId", ""))
+			var individuo_sobrevivente_id := str(dados_criatura_sobrevivente.get("individuoId", ""))
+			if grupo_sobrevivente_id.is_empty() or individuo_sobrevivente_id.is_empty():
+				continue
+			var persistencia_sobrevivente := _repositorio_grupos.registrar_sobrevivencia_combate(
+				grupo_sobrevivente_id, individuo_sobrevivente_id, encontro_id,
+				uids_ameaca, estado_sobrevivente, int(Time.get_unix_time_from_system())
+			)
+			if not bool(persistencia_sobrevivente.get("ok", false)):
+				push_error("Não foi possível persistir a criatura sobrevivente ferida: " + str(persistencia_sobrevivente.get("erro", "")))
+				return false
+			grupos_sobreviventes_alterados[grupo_sobrevivente_id] = persistencia_sobrevivente.get("grupo", {})
+	for grupo_sobrevivente_id in grupos_sobreviventes_alterados:
+		_grupos_mundo_cache[str(grupo_sobrevivente_id)] = grupos_sobreviventes_alterados[grupo_sobrevivente_id]
+	if not grupos_sobreviventes_alterados.is_empty():
+		rpc("_receber_grupos_selvagens", _lista_visual_individuos_grupos())
 	for membro in participantes:
 		var uid := str(membro.get("uid", "")).strip_edges()
 		if uid.is_empty():
@@ -3946,8 +4301,11 @@ func limpar_encontro_cooperativo_servidor(peer_id: int) -> Dictionary:
 	var codigo_sala := str(sala_original.get("codigo", ""))
 	if codigo_sala.is_empty():
 		return {"sucesso": false, "erro": "Sala não encontrada."}
+	var sala_com_encontro := _salas_publicas.obter_sala(codigo_sala)
+	var encontro_a_limpar: Dictionary = sala_com_encontro.get("estadoAventura", {}).get("encontro", {})
 	var resultado: Dictionary = _salas_publicas.limpar_encontro_por_codigo(codigo_sala)
 	if bool(resultado.get("sucesso", false)):
+		_liberar_reserva_encontro_ally(encontro_a_limpar)
 		if not await _confirmar_salas_globais():
 			return {"sucesso": false, "erro": "Não foi possível persistir o encerramento do encontro."}
 		_publicar_estado_aventura_codigo(codigo_sala)
@@ -4102,7 +4460,11 @@ func _receber_jogador_saiu(id_jogador: int) -> void:
 	jogador_saiu_do_mundo.emit(id_jogador)
 
 func obter_jogadores_conectados() -> Dictionary:
-	return _jogadores_no_mundo.duplicate(true)
+	var jogadores_exteriores: Dictionary = {}
+	for peer_id in _jogadores_no_mundo:
+		if not _peer_esta_em_interior(int(peer_id)):
+			jogadores_exteriores[peer_id] = _jogadores_no_mundo[peer_id]
+	return jogadores_exteriores
 
 
 ## Unifica os bloqueios de combate individual e cooperativo.
@@ -4120,6 +4482,21 @@ func _peer_em_encontro_cooperativo(peer_id: int) -> bool:
 
 func _peer_em_combate_ativo(peer_id: int) -> bool:
 	return _combates_por_peer.has(peer_id) or _peer_em_encontro_cooperativo(peer_id)
+
+func _peer_esta_em_interior(peer_id: int) -> bool:
+	return _estado_espacial_interiores.estados_por_peer.has(peer_id)
+
+
+func _validar_acesso_loja_interior(peer_id: int, item_id: String, venda: bool) -> Dictionary:
+	if not _estado_espacial_interiores.estados_por_peer.has(peer_id):
+		return {"ok": false, "erro": "Entre no estabelecimento para negociar com o comerciante."}
+	var estado_interior: Dictionary = _estado_espacial_interiores.estados_por_peer[peer_id]
+	var estabelecimento_id := str(estado_interior.get("estabelecimento_id", ""))
+	var posicao_local: Vector2 = estado_interior.get("posicao_local", Vector2.ZERO)
+	var produto: Dictionary = {} if venda else SistemaLojaAurelia.obter_produto(item_id)
+	return SISTEMA_ACESSO_LOJA_INTERIOR.avaliar_acesso(estabelecimento_id, posicao_local, item_id, venda, produto)
+
+
 
 ## A seleção é validada e persistida pelo servidor autenticado.
 func solicitar_selecionar_invocacao(invocacao_id: String) -> void:
@@ -4322,20 +4699,17 @@ func _processar_descanso_clareira(peer_id: int) -> void:
 		_enviar_resultado_descanso_clareira(peer_id, false, "Você não pode descansar durante um combate.")
 		return
 	var posicao: Vector2 = _jogadores_no_mundo[peer_id]
-	var pontos_descanso := [Vector2(1190.0, 1543.0), Vector2(1096.0, 1485.0)]
-	var esta_perto_de_local_seguro := false
-	for ponto_descanso in pontos_descanso:
-		if posicao.distance_to(ponto_descanso) <= 82.0:
-			esta_perto_de_local_seguro = true
-			break
-	if not esta_perto_de_local_seguro:
-		_enviar_resultado_descanso_clareira(peer_id, false, "Aproxime-se da fogueira ou do Abrigo do Viajante.")
+	var estado_interior: Dictionary = _estado_espacial_interiores.estados_por_peer.get(peer_id, {})
+	var estabelecimento_id := str(estado_interior.get("estabelecimento_id", ""))
+	var posicao_local: Vector2 = estado_interior.get("posicao_local", Vector2.ZERO)
+	if not SISTEMA_ACESSO_DESCANSO_ESTABELECIMENTO.pode_descansar(estabelecimento_id, posicao_local, posicao):
+		_enviar_resultado_descanso_clareira(peer_id, false, "Aproxime-se da fogueira, do Abrigo do Viajante ou de Mira na estalagem.")
 		return
 	var agora := Time.get_ticks_msec()
 	var ultimo_descanso := int(_ultimo_descanso_clareira_ms.get(peer_id, -60000))
 	if agora - ultimo_descanso < 60000:
 		var restante := ceili(float(60000 - (agora - ultimo_descanso)) / 1000.0)
-		_enviar_resultado_descanso_clareira(peer_id, false, "A fogueira precisa de mais %d s para aquecer novamente." % restante)
+		_enviar_resultado_descanso_clareira(peer_id, false, "Você precisa aguardar mais %d s antes de descansar novamente." % restante)
 		return
 	var uid := str(_uid_por_peer[peer_id])
 	# Atualiza a revisão antes de gravar: o perfil em memória pode estar desatualizado
@@ -4381,6 +4755,254 @@ func _receber_resultado_descanso_clareira(sucesso: bool, mensagem: String, perfi
 		perfil_personagem_recebido.emit(perfil_personagem_atual)
 	resultado_descanso_clareira.emit(sucesso, mensagem)
 
+func solicitar_entrar_estabelecimento(estabelecimento_id: String) -> void:
+	var id := estabelecimento_id.strip_edges()
+	if id.is_empty() or id.length() > 96:
+		resultado_transicao_estabelecimento.emit(false, "Estabelecimento inválido.", id, Vector2(INF, INF))
+		return
+	if estado == EstadoConexao.SERVIDOR:
+		_processar_entrada_estabelecimento(multiplayer.get_unique_id(), id)
+	elif estado == EstadoConexao.CONECTADO:
+		_pedido_entrada_estabelecimento.rpc_id(1, id)
+
+
+func solicitar_sair_estabelecimento() -> void:
+	if estado == EstadoConexao.SERVIDOR:
+		_processar_saida_estabelecimento(multiplayer.get_unique_id())
+	elif estado == EstadoConexao.CONECTADO:
+		_pedido_saida_estabelecimento.rpc_id(1)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _pedido_entrada_estabelecimento(estabelecimento_id: String) -> void:
+	if not multiplayer.is_server() or _encerrando_persistencia_global:
+		return
+	_processar_entrada_estabelecimento(multiplayer.get_remote_sender_id(), estabelecimento_id)
+
+
+func _processar_entrada_estabelecimento(peer_id: int, estabelecimento_id: String) -> void:
+	if not multiplayer.is_server() or _encerrando_persistencia_global:
+		return
+	var uid := str(_uid_por_peer.get(peer_id, ""))
+	var geracao := int(_geracao_sessao_por_peer.get(peer_id, -1))
+	if uid.is_empty() or geracao < 1 or not _sessao_peer_ativa(peer_id, uid, geracao) or not _jogadores_no_mundo.has(peer_id):
+		_notificar_transicao_estabelecimento(peer_id, false, "Sua sessão ainda não está pronta para entrar.", estabelecimento_id, Vector2(INF, INF))
+		return
+	var posicao_exterior: Vector2 = _jogadores_no_mundo[peer_id]
+	var resultado: Dictionary = _estado_espacial_interiores.entrar(peer_id, uid, geracao, estabelecimento_id, posicao_exterior, true, _peer_em_combate_ativo(peer_id))
+	if not bool(resultado.get("ok", false)):
+		_notificar_transicao_estabelecimento(peer_id, false, str(resultado.get("erro", "Entrada recusada.")), estabelecimento_id, Vector2(INF, INF))
+		return
+	_publicar_snapshot_interior(estabelecimento_id)
+	var estado_inicial: Dictionary = resultado.get("estado", {})
+	if _perfil_por_peer.has(peer_id):
+		var perfil_interior: Dictionary = _perfil_por_peer[peer_id]
+		perfil_interior["estabelecimentoAtual"] = estabelecimento_id
+		var posicao_local_inicial: Vector2 = estado_inicial.get("posicao_local", Vector2(120.0, 160.0))
+		perfil_interior["posicaoInteriorX"] = posicao_local_inicial.x
+		perfil_interior["posicaoInteriorY"] = posicao_local_inicial.y
+		_perfil_por_peer[peer_id] = perfil_interior
+		_salvar_perfil_jogador(peer_id)
+	rpc("_receber_jogador_saiu", peer_id)
+	_notificar_transicao_estabelecimento(peer_id, true, "Entrada confirmada.", estabelecimento_id, estado_inicial.get("posicao_local", Vector2(120.0, 160.0)))
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _pedido_saida_estabelecimento() -> void:
+	if not multiplayer.is_server() or _encerrando_persistencia_global:
+		return
+	_processar_saida_estabelecimento(multiplayer.get_remote_sender_id())
+
+
+func _processar_saida_estabelecimento(peer_id: int) -> void:
+	if not multiplayer.is_server() or _encerrando_persistencia_global:
+		return
+	var uid := str(_uid_por_peer.get(peer_id, ""))
+	var geracao := int(_geracao_sessao_por_peer.get(peer_id, -1))
+	if uid.is_empty() or geracao < 1 or not _sessao_peer_ativa(peer_id, uid, geracao):
+		return
+	var estado_anterior: Dictionary = _estado_espacial_interiores.estados_por_peer.get(peer_id, {})
+	var id := str(estado_anterior.get("estabelecimento_id", ""))
+	var retorno_previsto: Vector2 = SISTEMA_TRANSICOES_ESTABELECIMENTOS.obter_posicao_retorno(id)
+	if not SISTEMA_VALIDACAO_MOVIMENTO.posicao_inicial_valida(retorno_previsto, Vector2(2400.0, 2400.0), false, true):
+		_notificar_transicao_estabelecimento(peer_id, false, "A saída não possui uma posição segura no exterior.", id, Vector2(INF, INF))
+		return
+	var resultado: Dictionary = _estado_espacial_interiores.sair(peer_id, uid, geracao, true, _peer_em_combate_ativo(peer_id))
+	if not bool(resultado.get("ok", false)):
+		_notificar_transicao_estabelecimento(peer_id, false, str(resultado.get("erro", "Saída recusada.")), id, Vector2(INF, INF))
+		return
+	var retorno: Vector2 = resultado.get("posicao_retorno", Vector2(INF, INF))
+	if not is_finite(retorno.x) or not is_finite(retorno.y):
+		_notificar_transicao_estabelecimento(peer_id, false, "A posição de retorno ficou inválida.", id, Vector2(INF, INF))
+		return
+	_jogadores_no_mundo[peer_id] = retorno
+	if _perfil_por_peer.has(peer_id):
+		var perfil_retorno: Dictionary = _perfil_por_peer[peer_id]
+		perfil_retorno["x"] = retorno.x
+		perfil_retorno["y"] = retorno.y
+		perfil_retorno.erase("estabelecimentoAtual")
+		perfil_retorno.erase("posicaoInteriorX")
+		perfil_retorno.erase("posicaoInteriorY")
+		_perfil_por_peer[peer_id] = perfil_retorno
+		_salvar_perfil_jogador(peer_id)
+	_publicar_snapshot_interior(id)
+	rpc("_receber_jogador_entrou", peer_id, retorno, _perfil_visual_publico(_perfil_por_peer.get(peer_id, {})))
+	_notificar_transicao_estabelecimento(peer_id, true, "Saída confirmada.", id, retorno)
+
+
+func _notificar_transicao_estabelecimento(peer_id: int, sucesso: bool, mensagem: String, estabelecimento_id: String, posicao: Vector2) -> void:
+	if peer_id == multiplayer.get_unique_id():
+		_receber_resultado_transicao_estabelecimento(sucesso, mensagem, estabelecimento_id, posicao)
+	elif peer_id > 0:
+		rpc_id(peer_id, "_receber_resultado_transicao_estabelecimento", sucesso, mensagem, estabelecimento_id, posicao)
+
+
+func _publicar_snapshot_interior(estabelecimento_id: String) -> void:
+	var snapshot_estado: Array[Dictionary] = _estado_espacial_interiores.listar_snapshot(estabelecimento_id)
+	var snapshot_publico: Array[Dictionary] = []
+	for registro in snapshot_estado:
+		var jogador_publico: Dictionary = registro.duplicate(true)
+		var peer_id := int(jogador_publico.get("peer_id", -1))
+		jogador_publico["perfil_visual"] = _perfil_visual_publico(_perfil_por_peer.get(peer_id, {}))
+		snapshot_publico.append(jogador_publico)
+	for registro in snapshot_publico:
+		var peer_id := int(registro.get("peer_id", -1))
+		if peer_id == multiplayer.get_unique_id():
+			_receber_snapshot_interior(estabelecimento_id, snapshot_publico)
+		elif peer_id > 0:
+			rpc_id(peer_id, "_receber_snapshot_interior", estabelecimento_id, snapshot_publico)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _receber_resultado_transicao_estabelecimento(sucesso: bool, mensagem: String, estabelecimento_id: String, posicao: Vector2) -> void:
+	resultado_transicao_estabelecimento.emit(sucesso, mensagem, estabelecimento_id, posicao)
+
+
+@rpc("authority", "call_remote", "unreliable_ordered")
+func _receber_snapshot_interior(estabelecimento_id: String, jogadores: Array) -> void:
+	interior_estabelecimento_atualizado.emit({"estabelecimento_id": estabelecimento_id, "jogadores": jogadores.duplicate(true)})
+
+
+
+## Endpoint novo e opt-in. O RPC 2D continua intacto até a troca completa da cena.
+func enviar_snapshot_posicao_3d(snapshot: Dictionary) -> void:
+	if estado == EstadoConexao.SERVIDOR:
+		_processar_atualizacao_posicao_3d(multiplayer.get_unique_id(), snapshot)
+	elif estado == EstadoConexao.CONECTADO:
+		solicitar_atualizacao_posicao_3d.rpc_id(1, snapshot)
+
+
+@rpc("any_peer", "call_remote", "unreliable_ordered")
+func solicitar_atualizacao_posicao_3d(snapshot: Dictionary) -> void:
+	if _encerrando_persistencia_global or not multiplayer.is_server():
+		return
+	_processar_atualizacao_posicao_3d(multiplayer.get_remote_sender_id(), snapshot)
+
+
+func _processar_atualizacao_posicao_3d(peer_id: int, snapshot: Dictionary) -> void:
+	if peer_id <= 0 or not _uid_por_peer.has(peer_id) or not _geracao_sessao_por_peer.has(peer_id):
+		return
+	var uid_sessao := str(_uid_por_peer[peer_id])
+	var geracao_sessao := int(_geracao_sessao_por_peer[peer_id])
+	if not _sessao_autenticacao_ativa(peer_id, uid_sessao, geracao_sessao):
+		return
+	if not _jogadores_no_mundo.has(peer_id) or _peer_esta_em_interior(peer_id) or _peer_em_combate_ativo(peer_id):
+		return
+	var agora_ms := Time.get_ticks_msec()
+	if not _ultimo_pacote_posicao_3d_ms.has(peer_id):
+		# A primeira amostra recebe apenas a janela máxima de crédito do validador.
+		_ultimo_pacote_posicao_3d_ms[peer_id] = agora_ms - VALIDADOR_MOVIMENTO_3D.TEMPO_MAXIMO_CREDITADO_MS
+	var ultimo_ms := int(_ultimo_pacote_posicao_3d_ms.get(peer_id, agora_ms))
+	var decorrido_ms := agora_ms - ultimo_ms
+	if decorrido_ms < 35:
+		return
+	_ultimo_pacote_posicao_3d_ms[peer_id] = agora_ms
+	var posicao_legada: Vector2 = _jogadores_no_mundo[peer_id]
+	var anterior: Vector3
+	if _jogadores_no_mundo_3d.has(peer_id):
+		var leitura_anterior: Dictionary = CONTRATO_COORDENADAS_3D.decodificar_posicao(_jogadores_no_mundo_3d[peer_id])
+		if not bool(leitura_anterior.get("ok", false)):
+			return
+		anterior = leitura_anterior.get("posicao", Vector3.ZERO)
+	else:
+		anterior = PONTE_COORDENADAS_3D.mundo_2d_para_local_3d(posicao_legada, PONTE_COORDENADAS_3D.ORIGEM_MUNDO_CLAREIRA, PONTE_COORDENADAS_3D.PIXELS_POR_UNIDADE_PADRAO, 0.0)
+		anterior.y = float(_amostrador_altura_3d.obter_altura(anterior)) + 0.18
+		var perfil_salvo: Dictionary = _perfil_por_peer.get(peer_id, {})
+		if int(perfil_salvo.get("coordVersion", 0)) == 3:
+			var leitura_salva: Dictionary = CONTRATO_COORDENADAS_3D.decodificar_posicao(perfil_salvo)
+			if bool(leitura_salva.get("ok", false)):
+				var posicao_salva: Vector3 = leitura_salva.get("posicao", anterior)
+				var projecao_salva := PONTE_COORDENADAS_3D.local_3d_para_mundo_2d(posicao_salva)
+				if projecao_salva.distance_to(posicao_legada) <= 5.0:
+					anterior = posicao_salva
+	var leitura_solicitada: Dictionary = CONTRATO_COORDENADAS_3D.decodificar_posicao(snapshot)
+	if not bool(leitura_solicitada.get("ok", false)) or bool(leitura_solicitada.get("migrado", false)):
+		_enviar_correcao_posicao_3d(peer_id, anterior)
+		return
+	var posicao_solicitada_3d: Vector3 = leitura_solicitada.get("posicao", anterior)
+	var altura_terreno_autorizada := float(_amostrador_altura_3d.obter_altura(posicao_solicitada_3d))
+	# Sem salto autorizado nesta etapa: a origem do personagem deve permanecer próxima ao piso amostrado pelo servidor.
+	if absf(posicao_solicitada_3d.y - (altura_terreno_autorizada + 0.18)) > 0.85:
+		_enviar_correcao_posicao_3d(peer_id, anterior)
+		return
+	var perfil: Dictionary = _perfil_por_peer.get(peer_id, {})
+	var atributos := _atributos_efetivos_perfil(perfil)
+	var velocidade_m_s := (VELOCIDADE_BASE_JOGADOR / PONTE_COORDENADAS_3D.PIXELS_POR_UNIDADE_PADRAO) * (float(atributos.get("velocidadePercentual", 100)) / 100.0)
+	var validacao: Dictionary = VALIDADOR_MOVIMENTO_3D.validar_movimento(anterior, snapshot, decorrido_ms, velocidade_m_s, PONTE_COORDENADAS_3D.ORIGEM_MUNDO_CLAREIRA, PONTE_COORDENADAS_3D.PIXELS_POR_UNIDADE_PADRAO, Vector2(2400.0, 2400.0), false, true)
+	if not bool(validacao.get("ok", false)):
+		_enviar_correcao_posicao_3d(peer_id, anterior)
+		return
+	var posicao_3d: Vector3 = validacao.get("posicao", anterior)
+	var posicao_2d := PONTE_COORDENADAS_3D.local_3d_para_mundo_2d(posicao_3d)
+	var zona_devastada: Dictionary = _estado_serpente_mundo.get("zonaDevastada", {})
+	var marcas: Array = SISTEMA_SERPENTE_MUNDO.obter_marcas_destruicao_ativas(_estado_serpente_mundo, int(Time.get_unix_time_from_system()))
+	if not SISTEMA_COLISOES_MUNDO.trajeto_valido(posicao_legada, posicao_2d, false, zona_devastada, marcas, true):
+		_enviar_correcao_posicao_3d(peer_id, anterior)
+		return
+	var velocidade_calculada: Vector3 = validacao.get("velocidade_calculada", Vector3.ZERO)
+	var confirmado := CONTRATO_COORDENADAS_3D.criar_snapshot(posicao_3d, float(validacao.get("rotacao_y", 0.0)), velocidade_calculada)
+	if confirmado.is_empty():
+		_enviar_correcao_posicao_3d(peer_id, anterior)
+		return
+	_jogadores_no_mundo[peer_id] = posicao_2d
+	_jogadores_no_mundo_3d[peer_id] = confirmado
+	perfil["x"] = posicao_2d.x
+	perfil["y"] = posicao_2d.y
+	perfil["coordVersion"] = 3
+	perfil["worldX"] = posicao_3d.x
+	perfil["worldY"] = posicao_3d.y
+	perfil["worldZ"] = posicao_3d.z
+	perfil["rotationY"] = float(validacao.get("rotacao_y", 0.0))
+	_perfil_por_peer[peer_id] = perfil
+	if peer_id == multiplayer.get_unique_id():
+		_receber_posicao_jogador_3d(peer_id, confirmado)
+	rpc("_receber_posicao_jogador_3d", peer_id, confirmado)
+
+
+func _enviar_correcao_posicao_3d(peer_id: int, posicao: Vector3) -> void:
+	var snapshot := CONTRATO_COORDENADAS_3D.criar_snapshot(posicao)
+	if peer_id == multiplayer.get_unique_id():
+		_receber_posicao_jogador_3d(peer_id, snapshot)
+	else:
+		rpc_id(peer_id, "_receber_posicao_jogador_3d", peer_id, snapshot)
+
+
+@rpc("authority", "call_remote", "unreliable_ordered")
+func _receber_posicao_jogador_3d(id_jogador: int, snapshot: Dictionary) -> void:
+	var leitura: Dictionary = CONTRATO_COORDENADAS_3D.decodificar_posicao(snapshot)
+	if not bool(leitura.get("ok", false)) or bool(leitura.get("migrado", false)):
+		return
+	if id_jogador == multiplayer.get_unique_id():
+		var posicao: Vector3 = leitura.get("posicao", Vector3.ZERO)
+		atualizar_posicao_local_cache(PONTE_COORDENADAS_3D.local_3d_para_mundo_2d(posicao))
+		perfil_personagem_atual["coordVersion"] = 3
+		perfil_personagem_atual["worldX"] = posicao.x
+		perfil_personagem_atual["worldY"] = posicao.y
+		perfil_personagem_atual["worldZ"] = posicao.z
+		perfil_personagem_atual["rotationY"] = float(leitura.get("rotacao_y", 0.0))
+	jogador_atualizou_posicao_3d.emit(id_jogador, snapshot.duplicate(true))
+
+
 @rpc("any_peer", "call_remote", "unreliable_ordered")
 func solicitar_atualizacao_posicao(posicao_solicitada: Vector2) -> void:
 	if _encerrando_persistencia_global:
@@ -4396,6 +5018,30 @@ func solicitar_atualizacao_posicao(posicao_solicitada: Vector2) -> void:
 		return
 	if not _jogadores_no_mundo.has(id_jogador):
 		return
+	# Em interior, as coordenadas recebidas são locais e nunca atualizam o mapa global.
+	if _estado_espacial_interiores.estados_por_peer.has(id_jogador):
+		var estado_interior: Dictionary = _estado_espacial_interiores.estados_por_peer[id_jogador]
+		if str(estado_interior.get("uid", "")) != uid_sessao or int(estado_interior.get("geracao_sessao", -1)) != geracao_sessao:
+			return
+		var agora_interior_ms := Time.get_ticks_msec()
+		var ultimo_interior_ms := int(_ultimo_pacote_posicao_ms.get(id_jogador, agora_interior_ms))
+		var decorrido_interior_ms := agora_interior_ms - ultimo_interior_ms
+		if decorrido_interior_ms < 35:
+			return
+		_ultimo_pacote_posicao_ms[id_jogador] = agora_interior_ms
+		var movimento_interior: Dictionary = _estado_espacial_interiores.validar_movimento(id_jogador, uid_sessao, geracao_sessao, posicao_solicitada, decorrido_interior_ms, _peer_em_combate_ativo(id_jogador))
+		if not bool(movimento_interior.get("ok", false)):
+			var posicao_interior_confirmada: Vector2 = estado_interior.get("posicao_local", Vector2(120.0, 160.0))
+			rpc_id(id_jogador, "_receber_posicao_jogador", id_jogador, posicao_interior_confirmada)
+			return
+		var perfil_movimento_interior: Dictionary = _perfil_por_peer.get(id_jogador, {})
+		perfil_movimento_interior["estabelecimentoAtual"] = str(estado_interior.get("estabelecimento_id", ""))
+		perfil_movimento_interior["posicaoInteriorX"] = posicao_solicitada.x
+		perfil_movimento_interior["posicaoInteriorY"] = posicao_solicitada.y
+		_perfil_por_peer[id_jogador] = perfil_movimento_interior
+		_publicar_snapshot_interior(str(estado_interior.get("estabelecimento_id", "")))
+		return
+
 	if _peer_em_combate_ativo(id_jogador):
 		# O cliente pode continuar prevendo movimento localmente. Reenvia a última
 		# posição autoritativa para mantê-lo parado durante o combate cooperativo
@@ -4486,6 +5132,76 @@ func _enviar_pedido_converter_moedas(denominacao: String, quantidade: int) -> vo
 @rpc("authority", "call_remote", "reliable")
 func _receber_resultado_conversao_moedas(sucesso: bool, mensagem: String) -> void:
 	resultado_conversao_moedas.emit(sucesso, mensagem)
+## Tratamento da clínica: o servidor confirma localização, preço, recursos e persistência.
+func solicitar_tratamento_clinica() -> void:
+	if estado == EstadoConexao.SERVIDOR and multiplayer.is_server():
+		await _processar_tratamento_clinica(multiplayer.get_unique_id())
+	elif estado == EstadoConexao.CONECTADO:
+		_solicitar_tratamento_clinica.rpc_id(1)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _solicitar_tratamento_clinica() -> void:
+	if _encerrando_persistencia_global or not multiplayer.is_server():
+		return
+	await _processar_tratamento_clinica(multiplayer.get_remote_sender_id())
+
+func _processar_tratamento_clinica(peer_id: int) -> void:
+	if _transacoes_loja_em_andamento.has(peer_id):
+		_enviar_resultado_tratamento_clinica(peer_id, false, "Aguarde a confirmação da transação anterior.")
+		return
+	_transacoes_loja_em_andamento[peer_id] = true
+	await _executar_tratamento_clinica(peer_id)
+	_transacoes_loja_em_andamento.erase(peer_id)
+
+func _executar_tratamento_clinica(peer_id: int) -> void:
+	if not multiplayer.is_server() or not _uid_por_peer.has(peer_id) or not _geracao_sessao_por_peer.has(peer_id) or not _perfil_por_peer.has(peer_id):
+		return
+	var uid := str(_uid_por_peer[peer_id])
+	var geracao := int(_geracao_sessao_por_peer[peer_id])
+	if not _sessao_autenticacao_ativa(peer_id, uid, geracao):
+		return
+	if _peer_em_combate_ativo(peer_id):
+		_enviar_resultado_tratamento_clinica(peer_id, false, "Não é possível receber tratamento durante um combate.")
+		return
+	var estado_interior: Dictionary = _estado_espacial_interiores.estados_por_peer.get(peer_id, {})
+	var posicao_local: Vector2 = estado_interior.get("posicao_local", Vector2(INF, INF))
+	if not SISTEMA_ACESSO_CLINICA.pode_interagir(str(estado_interior.get("estabelecimento_id", "")), posicao_local):
+		_enviar_resultado_tratamento_clinica(peer_id, false, "Aproxime-se de Maelis dentro da clínica.")
+		return
+	var resultado: Dictionary = _repositorio_perfis.tratar_na_clinica(uid)
+	if not bool(resultado.get("ok", false)):
+		_enviar_resultado_tratamento_clinica(peer_id, false, str(resultado.get("erro", "Não foi possível concluir o tratamento.")))
+		return
+	if not await _confirmar_perfil_global(uid):
+		_enviar_resultado_tratamento_clinica(peer_id, false, "O tratamento não foi confirmado na persistência global.")
+		return
+	if not _sessao_autenticacao_ativa(peer_id, uid, geracao):
+		return
+	var perfil := _repositorio_perfis.carregar_ou_criar(uid)
+	if perfil.is_empty():
+		encerrar_servidor_por_falha_persistencia_global("Perfil indisponível após tratamento na clínica: " + uid)
+		return
+	_perfil_por_peer[peer_id] = perfil.duplicate(true)
+	var mensagem := "Tratamento completo: vida e mana restauradas por 25 Bronzhar."
+	if peer_id == multiplayer.get_unique_id():
+		perfil_personagem_atual = perfil.duplicate(true)
+		perfil_personagem_recebido.emit(perfil_personagem_atual)
+		resultado_tratamento_clinica.emit(true, mensagem)
+	else:
+		rpc_id(peer_id, "_receber_perfil_personagem", perfil)
+		rpc_id(peer_id, "_receber_resultado_tratamento_clinica", true, mensagem)
+
+func _enviar_resultado_tratamento_clinica(peer_id: int, sucesso: bool, mensagem: String) -> void:
+	if peer_id == multiplayer.get_unique_id():
+		resultado_tratamento_clinica.emit(sucesso, mensagem)
+	else:
+		rpc_id(peer_id, "_receber_resultado_tratamento_clinica", sucesso, mensagem)
+
+@rpc("authority", "call_remote", "reliable")
+func _receber_resultado_tratamento_clinica(sucesso: bool, mensagem: String) -> void:
+	resultado_tratamento_clinica.emit(sucesso, mensagem)
+
+
 ## Compra na loja de Aurélia: o cliente envia apenas ID e quantidade.
 ## Posição, preço, saldo e conteúdo são validados no servidor.
 func solicitar_compra_loja(item_id: String, quantidade: int = 1) -> void:
@@ -4525,9 +5241,9 @@ func _executar_compra_loja(peer_id: int, item_id: String, quantidade: int) -> vo
 	if _peer_em_combate_ativo(peer_id):
 		_enviar_resultado_compra_loja(peer_id, false, "Não é possível comprar durante um combate.")
 		return
-	var posicao_jogador: Variant = _jogadores_no_mundo.get(peer_id, null)
-	if not (posicao_jogador is Vector2) or not SistemaLojaAurelia.esta_perto_da_loja(posicao_jogador):
-		_enviar_resultado_compra_loja(peer_id, false, "Aproxime-se da barraca do mercador em Aurélia.")
+	var acesso := _validar_acesso_loja_interior(peer_id, item_id, false)
+	if not bool(acesso.get("ok", false)):
+		_enviar_resultado_compra_loja(peer_id, false, str(acesso.get("erro", "Acesso à loja recusado.")))
 		return
 	var resultado: Dictionary = _repositorio_perfis.comprar_item_loja(uid, item_id, quantidade)
 	if not bool(resultado.get("ok", false)):
@@ -4608,9 +5324,9 @@ func _executar_venda_loja(peer_id: int, item_id: String, quantidade: int) -> voi
 	if _peer_em_combate_ativo(peer_id):
 		_enviar_resultado_venda_loja(peer_id, false, "Não é possível vender durante um combate.")
 		return
-	var posicao_jogador: Variant = _jogadores_no_mundo.get(peer_id, null)
-	if not (posicao_jogador is Vector2) or not SistemaLojaAurelia.esta_perto_da_loja(posicao_jogador):
-		_enviar_resultado_venda_loja(peer_id, false, "Aproxime-se da barraca do mercador em Aurélia.")
+	var acesso := _validar_acesso_loja_interior(peer_id, item_id, true)
+	if not bool(acesso.get("ok", false)):
+		_enviar_resultado_venda_loja(peer_id, false, str(acesso.get("erro", "Acesso à loja recusado.")))
 		return
 	var resultado: Dictionary = _repositorio_perfis.vender_item_loja(uid, item_id, quantidade)
 	if not bool(resultado.get("ok", false)):
@@ -4653,6 +5369,43 @@ func _receber_resultado_venda_loja(sucesso: bool, mensagem: String) -> void:
 	resultado_venda_loja.emit(sucesso, mensagem)
 
 
+## Consulta somente de leitura ao catálogo persistido de drops. A resposta é filtrada no servidor.
+func solicitar_catalogo_drops_ferraria() -> void:
+	if estado == EstadoConexao.SERVIDOR:
+		_processar_consulta_catalogo_drops_ferraria(multiplayer.get_unique_id())
+	elif estado == EstadoConexao.CONECTADO:
+		_solicitar_catalogo_drops_ferraria.rpc_id(1)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _solicitar_catalogo_drops_ferraria() -> void:
+	if _encerrando_persistencia_global or not multiplayer.is_server():
+		return
+	_processar_consulta_catalogo_drops_ferraria(multiplayer.get_remote_sender_id())
+
+func _processar_consulta_catalogo_drops_ferraria(peer_id: int) -> void:
+	if not multiplayer.is_server() or not _uid_por_peer.has(peer_id) or not _geracao_sessao_por_peer.has(peer_id):
+		return
+	var uid := str(_uid_por_peer[peer_id])
+	var geracao := int(_geracao_sessao_por_peer[peer_id])
+	if not _sessao_autenticacao_ativa(peer_id, uid, geracao) or _peer_em_combate_ativo(peer_id):
+		return
+	if not _estado_espacial_interiores.estados_por_peer.has(peer_id):
+		return
+	var interior: Dictionary = _estado_espacial_interiores.estados_por_peer[peer_id]
+	var estabelecimento_id := str(interior.get("estabelecimento_id", ""))
+	var posicao_local: Vector2 = interior.get("posicao_local", Vector2.ZERO)
+	if not SISTEMA_ACESSO_OFICINA_INTERIOR.esta_no_alcance(estabelecimento_id, posicao_local):
+		return
+	var catalogo: Array = SistemaDrops.catalogar_fontes_materiais(_repositorio_criaturas.listar_todas_as_criaturas_catalogadas(), 1200)
+	if peer_id == multiplayer.get_unique_id():
+		catalogo_drops_ferraria_recebido.emit(catalogo)
+	else:
+		rpc_id(peer_id, "_receber_catalogo_drops_ferraria", catalogo)
+
+@rpc("authority", "call_remote", "reliable")
+func _receber_catalogo_drops_ferraria(drops: Array) -> void:
+	catalogo_drops_ferraria_recebido.emit(drops)
+
 ## Fabricação autoritativa: o cliente envia apenas o ID da receita.
 func solicitar_fabricacao(receita_id: String) -> void:
 	if estado == EstadoConexao.CONECTADO:
@@ -4669,9 +5422,13 @@ func _enviar_pedido_fabricacao(receita_id: String) -> void:
 	var geracao := int(_geracao_sessao_por_peer[peer_id])
 	if not _sessao_autenticacao_ativa(peer_id, uid, geracao):
 		return
-	var posicao_jogador: Variant = _jogadores_no_mundo.get(peer_id, null)
-	if not (posicao_jogador is Vector2) or not SistemaOficina.esta_perto_da_bancada(posicao_jogador):
-		rpc_id(peer_id, "_receber_resultado_fabricacao", false, "Aproxime-se da Bancada dos Viajantes para fabricar.", {})
+	if not _estado_espacial_interiores.estados_por_peer.has(peer_id):
+		rpc_id(peer_id, "_receber_resultado_fabricacao", false, "Entre na Ferraria de Aurélia para fabricar equipamentos.", {})
+		return
+	var estado_oficina: Dictionary = _estado_espacial_interiores.estados_por_peer[peer_id]
+	var posicao_oficina: Vector2 = estado_oficina.get("posicao_local", Vector2.ZERO)
+	if not SISTEMA_ACESSO_OFICINA_INTERIOR.esta_no_alcance(str(estado_oficina.get("estabelecimento_id", "")), posicao_oficina):
+		rpc_id(peer_id, "_receber_resultado_fabricacao", false, "Aproxime-se da bancada do ferreiro dentro da Ferraria.", {})
 		return
 	var resultado: Dictionary = _repositorio_perfis.fabricar_item(uid, receita_id)
 	if not bool(resultado.get("ok", false)):
@@ -4742,17 +5499,62 @@ func _enviar_pedido_consumivel(item_id: String) -> void:
 func _receber_resultado_consumivel(sucesso: bool, mensagem: String) -> void:
 	resultado_consumivel.emit(sucesso, mensagem)
 
-## Pedido de equipamento: o servidor identifica a conta pelo peer autenticado.
-func solicitar_equipar_item(item_id: String) -> void:
+## Reparos só podem ser solicitados dentro da ferraria, junto à bancada.
+func solicitar_reparo_equipamento(slot: String) -> void:
 	if estado == EstadoConexao.CONECTADO:
-		_enviar_pedido_equipar_item.rpc_id(1, item_id)
+		_enviar_pedido_reparo_equipamento.rpc_id(1, slot)
+	elif estado == EstadoConexao.SERVIDOR and multiplayer.is_server():
+		_processar_pedido_reparo_equipamento(multiplayer.get_unique_id(), slot, false)
+
+func solicitar_reparo_todos_equipamentos() -> void:
+	if estado == EstadoConexao.CONECTADO:
+		_enviar_pedido_reparo_todos_equipamentos.rpc_id(1)
+	elif estado == EstadoConexao.SERVIDOR and multiplayer.is_server():
+		_processar_pedido_reparo_equipamento(multiplayer.get_unique_id(), "", true)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _enviar_pedido_reparo_equipamento(slot: String) -> void:
+	if _encerrando_persistencia_global or not multiplayer.is_server():
+		return
+	_processar_pedido_reparo_equipamento(multiplayer.get_remote_sender_id(), slot, false)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _enviar_pedido_reparo_todos_equipamentos() -> void:
+	if _encerrando_persistencia_global or not multiplayer.is_server():
+		return
+	_processar_pedido_reparo_equipamento(multiplayer.get_remote_sender_id(), "", true)
+
+func _processar_pedido_reparo_equipamento(peer_id: int, slot: String, todos: bool) -> void:
+	if not multiplayer.is_server() or not _uid_por_peer.has(peer_id) or not _geracao_sessao_por_peer.has(peer_id):
+		return
+	if not _jogadores_no_mundo.has(peer_id) or _peer_em_combate_ativo(peer_id):
+		rpc_id(peer_id, "_receber_resultado_equipamento", false, "Não é possível reparar durante o combate ou fora do mundo.", {})
+		return
+	var uid := str(_uid_por_peer.get(peer_id, ""))
+	var geracao := int(_geracao_sessao_por_peer.get(peer_id, -1))
+	if not _sessao_autenticacao_ativa(peer_id, uid, geracao):
+		return
+	if not SistemaOficina.esta_perto_da_bancada(_jogadores_no_mundo[peer_id]):
+		rpc_id(peer_id, "_receber_resultado_equipamento", false, "Aproxime-se da bancada do ferreiro para reparar.", {})
+		return
+	var resultado: Dictionary = _repositorio_perfis.reparar_todos_equipamentos(uid) if todos else _repositorio_perfis.reparar_equipamento(uid, slot)
+	if not bool(resultado.get("ok", false)):
+		rpc_id(peer_id, "_receber_resultado_equipamento", false, str(resultado.get("erro", "Não foi possível reparar.")), {})
+		return
+	resultado["mensagem"] = "Todo o equipamento foi reparado por %d Bronzhar." % int(resultado.get("custoBronze", 0)) if todos and bool(resultado.get("reparados", []).size() > 0) else ("Equipamento reparado por %d Bronzhar." % int(resultado.get("custoBronze", 0)) if bool(resultado.get("reparado", false)) else "Este equipamento já está em perfeito estado.")
+	await _processar_resultado_equipamento(peer_id, uid, geracao, resultado)
+
+## Pedido de equipamento: o servidor identifica a conta pelo peer autenticado.
+func solicitar_equipar_item(item_id: String, instancia_id: String = "") -> void:
+	if estado == EstadoConexao.CONECTADO:
+		_enviar_pedido_equipar_item.rpc_id(1, item_id, instancia_id)
 
 func solicitar_desequipar_slot(slot: String) -> void:
 	if estado == EstadoConexao.CONECTADO:
 		_enviar_pedido_desequipar_slot.rpc_id(1, slot)
 
 @rpc("any_peer", "call_remote", "reliable")
-func _enviar_pedido_equipar_item(item_id: String) -> void:
+func _enviar_pedido_equipar_item(item_id: String, instancia_id: String = "") -> void:
 	if _encerrando_persistencia_global:
 		return
 	if not multiplayer.is_server():
@@ -4764,7 +5566,7 @@ func _enviar_pedido_equipar_item(item_id: String) -> void:
 	var geracao_sessao := int(_geracao_sessao_por_peer[peer_id])
 	if not _sessao_autenticacao_ativa(peer_id, uid, geracao_sessao):
 		return
-	var resultado: Dictionary = _repositorio_perfis.equipar_item(uid, item_id)
+	var resultado: Dictionary = _repositorio_perfis.equipar_item(uid, item_id, instancia_id)
 	await _processar_resultado_equipamento(peer_id, uid, geracao_sessao, resultado)
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -4809,7 +5611,7 @@ func _processar_resultado_equipamento(peer_id: int, uid: String, geracao_sessao:
 	_perfil_por_peer[peer_id] = perfil
 	rpc_id(peer_id, "_receber_perfil_personagem", perfil)
 	rpc("_receber_visual_jogador_atualizado", peer_id, _perfil_visual_publico(perfil))
-	rpc_id(peer_id, "_receber_resultado_equipamento", true, "Equipamento atualizado.", resultado.get("equipamentos", {}))
+	rpc_id(peer_id, "_receber_resultado_equipamento", true, str(resultado.get("mensagem", "Equipamento atualizado.")), resultado.get("equipamentos", perfil.get("equipamentos", {})))
 
 @rpc("authority", "call_remote", "reliable")
 func _receber_resultado_equipamento(sucesso: bool, mensagem: String, equipamentos: Dictionary) -> void:
@@ -5048,6 +5850,25 @@ func _publicar_mimicos() -> void:
 ## A criatura nunca é recebida por RPC do cliente.
 ## Ponto interno do host para gerar, validar e persistir uma espécie no catálogo global.
 ## Não é RPC e nunca pode ser chamado por um cliente diretamente.
+## Gera um conjunto de espécies para um contexto real do mapa.
+## Método interno do host; não é RPC e não é executado automaticamente no boot.
+## O contexto deve vir de SISTEMA_AMBIENTES_MUNDO e incluir rank autorizado.
+func solicitar_geracao_populacao_ecossistema_servidor(contexto: Dictionary, quantidade: int = 7) -> Dictionary:
+	if not multiplayer.is_server() or _encerrando_persistencia_global:
+		return {"ok":false,"erro":"Somente o host ativo pode gerar fauna."}
+	if _repositorio_mundo_remoto == null or not _repositorio_mundo_remoto.lease_ativa:
+		return {"ok":false,"erro":"Lease global indisponível; geração de fauna cancelada."}
+	var contexto_validado := contexto.duplicate(true)
+	var ecossistema := str(contexto_validado.get("ecossistemaId", contexto_validado.get("ecosystemId", "")))
+	var bioma := str(contexto_validado.get("bioma", contexto_validado.get("biome", "")))
+	var habitat := str(contexto_validado.get("habitat", ""))
+	var perigo := int(contexto_validado.get("perigoBase", contexto_validado.get("danger", 0)))
+	if ecossistema.is_empty() or bioma.is_empty() or habitat.is_empty() or perigo < 1:
+		return {"ok":false,"erro":"O contexto não representa um habitat válido para gerar fauna."}
+	contexto_validado["rank"] = str(contexto_validado.get("rank", "E"))
+	contexto_validado["danger"] = perigo
+	return await SISTEMA_GERACAO_FAUNA_ECOSSISTEMA.new().gerar_populacao(self, contexto_validado, quantidade)
+
 func solicitar_geracao_criatura_servidor(contexto: Dictionary) -> Dictionary:
 	if not multiplayer.is_server() or _encerrando_persistencia_global:
 		return {"ok":false,"erro":"Somente o host ativo pode solicitar geração."}
@@ -5059,12 +5880,48 @@ func solicitar_geracao_criatura_servidor(contexto: Dictionary) -> Dictionary:
 	var criatura: Variant = geracao.get("criatura", null)
 	if not (criatura is Dictionary):
 		return {"ok":false,"erro":"Resposta do gerador inválida."}
+	# A escolha de família e os modificadores são calculados pelo servidor.
+	# A IA não pode escolher a própria chance de aparecer nem os materiais que concede.
+	var criatura_com_perfil: Dictionary = SISTEMA_ECOLOGIA_FAMILIAS.aplicar_perfil(criatura, contexto)
+	if criatura_com_perfil.is_empty():
+		return {"ok":false,"erro":"Não foi possível aplicar o perfil ecológico anatômico da criatura."}
+	criatura = criatura_com_perfil
 	var registro := registrar_criatura_gerada_servidor(criatura)
 	if not bool(registro.get("ok", false)):
 		return registro
 	if not await _sincronizar_catalogo_criaturas_global():
 		return {"ok":false,"erro":"A espécie foi registrada, mas não houve confirmação da persistência global."}
 	return {"ok":true,"criatura":criatura,"cacheStatus":str(geracao.get("cacheStatus", ""))}
+
+## Atribui territórios às espécies recém-catalogadas que declaram população,
+## sem esperar outro reinício do servidor. A posição é sempre escolhida pelo mapa.
+func _atribuir_territorios_pendentes_fauna() -> void:
+	if not multiplayer.is_server() or _encerrando_persistencia_global:
+		return
+	var grupos_existentes := _repositorio_grupos.listar_todos_grupos()
+	var vagas := maxi(0, LIMITE_GRUPOS_MUNDO - grupos_existentes.size())
+	if vagas <= 0:
+		return
+	var alocacao: Dictionary = SISTEMA_ALOCACAO_TERRITORIOS_ECOLOGICOS.alocar_territorios(_repositorio_criaturas, _repositorio_grupos, vagas)
+	if not bool(alocacao.get("ok", false)):
+		push_warning("FAUNA DINÂMICA: território não alocado nesta tentativa: " + str(alocacao.get("erro", "erro sem detalhe")))
+		return
+	if not bool(alocacao.get("completo", true)):
+		push_warning("FAUNA DINÂMICA: cobertura ainda pendente; sem espaço=%s; limite=%s; sem população=%s; territórios de espécies inválidos=%s; territórios de grupos inválidos=%s." % [
+			str(alocacao.get("semEspaco", [])),
+			str(alocacao.get("pendentesLimite", [])),
+			str(alocacao.get("semConfiguracaoPopulacional", [])),
+			str(alocacao.get("territoriosExistentesInvalidos", [])),
+			str(alocacao.get("territoriosGruposInvalidos", []))
+		])
+	# O catálogo com território precisa ser confirmado globalmente antes de os
+	# grupos correspondentes entrarem no ciclo de sincronização dos fragmentos.
+	if int(alocacao.get("atribuídos", 0)) > 0 and not await _sincronizar_catalogo_criaturas_global():
+		return
+	# Recarrega também quando o território já existia: uma tentativa anterior
+	# pode ter persistido a ficha, mas não concluído a criação do grupo.
+	_carregar_grupos_selvagens()
+	rpc("_receber_grupos_selvagens", _lista_visual_individuos_grupos())
 
 ## Registra uma criatura entregue pelo gerador confiável do servidor.
 ## Esta função nunca é exposta como RPC de cliente.
@@ -5092,10 +5949,9 @@ func registrar_criatura_gerada_servidor(criatura: Dictionary) -> Dictionary:
 		# Repetições seguras também reavaliam o povoamento, sem duplicar o grupo.
 		var ecologia_existente: Dictionary = existente.get("ecologia", {})
 		var populacao_existente: Variant = ecologia_existente.get("populacao", null)
-		var territorio_existente: Variant = ecologia_existente.get("territorio", null)
-		if populacao_existente is Dictionary and not populacao_existente.is_empty() and territorio_existente is Dictionary and not territorio_existente.is_empty():
-			_carregar_grupos_selvagens()
-			rpc("_receber_grupos_selvagens", _lista_visual_individuos_grupos())
+		var territorio_existente: Variant = ecologia_existente.get("territorio", {})
+		if populacao_existente is Dictionary and not populacao_existente.is_empty():
+			_alocacao_fauna_pendente = true
 		return {"ok":true,"duplicada":true,"criatura":existente}
 	var resultado := _repositorio_criaturas.registrar_criatura_gerada(criatura)
 	if not bool(resultado.get("ok", false)):
@@ -5106,10 +5962,11 @@ func registrar_criatura_gerada_servidor(criatura: Dictionary) -> Dictionary:
 	# valida população, território, bioma e limites antes de criar qualquer grupo.
 	var ecologia: Dictionary = criatura.get("ecologia", {})
 	var populacao: Variant = ecologia.get("populacao", null)
-	var territorio: Variant = ecologia.get("territorio", null)
-	if populacao is Dictionary and not populacao.is_empty() and territorio is Dictionary and not territorio.is_empty():
-		_carregar_grupos_selvagens()
-		rpc("_receber_grupos_selvagens", _lista_visual_individuos_grupos())
+	var territorio: Variant = ecologia.get("territorio", {})
+	if populacao is Dictionary and not populacao.is_empty():
+		# O loop principal aplica território e grupo entre ciclos, sem alterar
+		# a coleção enquanto a simulação populacional estiver percorrendo-a.
+		_alocacao_fauna_pendente = true
 	return resultado
 
 ## Coleta de recursos: o cliente envia apenas o ID fixo do ponto.
@@ -5350,6 +6207,105 @@ func _processar_interacao_criatura(peer_id: int, criatura_id: String) -> void:
 	_ultimo_encontro_ms[peer_id] = agora_ms
 
 
+
+## Converte perseguição/emboscada em encontro usando o fluxo normal de combate.
+## A reserva temporal impede que vários ticks iniciem o mesmo encontro repetidamente.
+func _processar_ataques_autonomos_criaturas(agora_unix: int) -> void:
+	if not multiplayer.is_server() or _jogadores_no_mundo.is_empty():
+		return
+	if _ultima_ativacao_ataque_autonomo_ms.size() > 512:
+		var agora_ms_reservas := Time.get_ticks_msec()
+		for chave_antiga in _ultima_ativacao_ataque_autonomo_ms.keys():
+			if int(_ultima_ativacao_ataque_autonomo_ms[chave_antiga]) <= agora_ms_reservas:
+				_ultima_ativacao_ataque_autonomo_ms.erase(chave_antiga)
+	for grupo_id_var in _grupos_mundo_cache.keys():
+		var grupo: Dictionary = _grupos_mundo_cache[grupo_id_var]
+		for individuo_var in grupo.get("individuos", []):
+			if not (individuo_var is Dictionary):
+				continue
+			var individuo: Dictionary = individuo_var
+			var caca: Dictionary = individuo.get("cacaJogador", {}) if individuo.get("cacaJogador", {}) is Dictionary else {}
+			if caca.is_empty() or int(caca.get("expiraUnix", 0)) < agora_unix:
+				continue
+			var estado_caca := str(caca.get("estado", ""))
+			if estado_caca not in ["perseguindo", "emboscando"]:
+				continue
+			var individuo_id := str(individuo.get("individuoId", ""))
+			var uid_alvo := str(caca.get("uidAlvo", ""))
+			if individuo_id.is_empty() or uid_alvo.is_empty():
+				continue
+			var chave_reserva := individuo_id + ":" + uid_alvo
+			if int(_ultima_ativacao_ataque_autonomo_ms.get(chave_reserva, 0)) > Time.get_ticks_msec():
+				continue
+			var peer_alvo := -1
+			for peer_var in _uid_por_peer.keys():
+				var peer_id := int(peer_var)
+				if str(_uid_por_peer.get(peer_id, "")) == uid_alvo:
+					peer_alvo = peer_id
+					break
+			if peer_alvo <= 0 or not _jogadores_no_mundo.has(peer_alvo) or _peer_em_combate_ativo(peer_alvo) or _peer_esta_em_interior(peer_alvo):
+				continue
+			var geracao := int(_geracao_sessao_por_peer.get(peer_alvo, -1))
+			if not _sessao_peer_ativa(peer_alvo, uid_alvo, geracao):
+				continue
+			var posicao_jogador: Vector2 = _jogadores_no_mundo[peer_alvo]
+			var contexto_jogador := SISTEMA_AMBIENTES_MUNDO.obter_contexto(posicao_jogador)
+			if contexto_jogador.is_empty() or str(contexto_jogador.get("habitat", "")) == "urbano" or posicao_jogador.distance_to(Vector2(1260.0, 1010.0)) <= 230.0 or posicao_jogador.distance_to(Vector2(1190.0, 1543.0)) <= 120.0:
+				continue
+			var posicao_dados: Dictionary = individuo.get("posicaoMundo", {}) if individuo.get("posicaoMundo", {}) is Dictionary else {}
+			var posicao_criatura := Vector2(float(posicao_dados.get("x", -10000.0)), float(posicao_dados.get("y", -10000.0)))
+			var alcance_ataque := clampf(float(caca.get("distanciaEngajamento", 34.0)), 18.0, 70.0)
+			var distancia_alvo := posicao_criatura.distance_to(posicao_jogador)
+			if not SISTEMA_COMPORTAMENTO_CRIATURAS.pode_disparar_ataque_autonomo(estado_caca, distancia_alvo, alcance_ataque, true, false, false):
+				continue
+			var especie := _repositorio_criaturas.obter_criatura(str(grupo.get("especieId", "")))
+			var ecologia_especie: Dictionary = especie.get("ecologia", {}) if especie.get("ecologia", {}) is Dictionary else {}
+			var configuracao_caca: Dictionary = ecologia_especie.get("cacaJogadores", {}) if ecologia_especie.get("cacaJogadores", {}) is Dictionary else {}
+			var tempo_preparacao := SISTEMA_COMPORTAMENTO_CRIATURAS.obter_tempo_preparacao_ataque(estado_caca, configuracao_caca)
+			# A reserva cobre a pequena janela de reação e a confirmação cooperativa da Ally.
+			_ultima_ativacao_ataque_autonomo_ms[chave_reserva] = Time.get_ticks_msec() + 8000
+			call_deferred("_executar_ataque_autonomo_criatura", peer_alvo, uid_alvo, geracao, individuo_id, estado_caca, alcance_ataque, tempo_preparacao, chave_reserva)
+
+
+## Aguarda a reação configurada e valida novamente o mundo antes de abrir a batalha.
+## A emboscada mantém-se silenciosa durante a aproximação; a revelação ocorre no bote.
+func _executar_ataque_autonomo_criatura(peer_id: int, uid_alvo: String, geracao: int, individuo_id: String, estado_esperado: String, alcance: float, espera: float, chave_reserva: String) -> void:
+	if espera > 0.0:
+		await get_tree().create_timer(espera).timeout
+	var agora_ms := Time.get_ticks_msec()
+	if not _sessao_peer_ativa(peer_id, uid_alvo, geracao) or not _jogadores_no_mundo.has(peer_id) or _peer_em_combate_ativo(peer_id) or _peer_esta_em_interior(peer_id):
+		_ultima_ativacao_ataque_autonomo_ms[chave_reserva] = agora_ms + 500
+		return
+	var encontrado := _obter_individuo_grupo_por_id(individuo_id)
+	if encontrado.is_empty():
+		_ultima_ativacao_ataque_autonomo_ms[chave_reserva] = agora_ms + 500
+		return
+	var individuo_atual: Dictionary = encontrado.get("individuo", {})
+	var caca_atual: Dictionary = individuo_atual.get("cacaJogador", {}) if individuo_atual.get("cacaJogador", {}) is Dictionary else {}
+	if str(caca_atual.get("uidAlvo", "")) != uid_alvo or str(caca_atual.get("estado", "")) != estado_esperado:
+		_ultima_ativacao_ataque_autonomo_ms[chave_reserva] = agora_ms + 500
+		return
+	var posicao_atual_dados: Dictionary = individuo_atual.get("posicaoMundo", {}) if individuo_atual.get("posicaoMundo", {}) is Dictionary else {}
+	var posicao_atual := Vector2(float(posicao_atual_dados.get("x", -10000.0)), float(posicao_atual_dados.get("y", -10000.0)))
+	var posicao_alvo: Vector2 = _jogadores_no_mundo[peer_id]
+	var distancia_atual := posicao_atual.distance_to(posicao_alvo)
+	var contexto_alvo := SISTEMA_AMBIENTES_MUNDO.obter_contexto(posicao_alvo)
+	var contexto_criatura := SISTEMA_AMBIENTES_MUNDO.obter_contexto(posicao_atual)
+	var zona_segura := contexto_alvo.is_empty() or str(contexto_alvo.get("habitat", "")) == "urbano" or posicao_alvo.distance_to(Vector2(1260.0, 1010.0)) <= 230.0 or posicao_alvo.distance_to(Vector2(1190.0, 1543.0)) <= 120.0
+	var mesma_regiao := not contexto_alvo.is_empty() and not contexto_criatura.is_empty() and str(contexto_alvo.get("ecossistemaId", "")) == str(contexto_criatura.get("ecossistemaId", "")) and str(contexto_alvo.get("bioma", "")) == str(contexto_criatura.get("bioma", "")) and str(contexto_alvo.get("habitat", "")) == str(contexto_criatura.get("habitat", ""))
+	var pode_atacar := SISTEMA_COMPORTAMENTO_CRIATURAS.pode_disparar_ataque_autonomo(estado_esperado, distancia_atual, alcance, mesma_regiao, zona_segura, _peer_em_combate_ativo(peer_id))
+	if not pode_atacar or not mesma_regiao or distancia_atual > 92.0:
+		_ultima_ativacao_ataque_autonomo_ms[chave_reserva] = agora_ms + 500
+		return
+	var evento_id := "%s:%s:%d" % [individuo_id, uid_alvo, agora_ms]
+	var direcao := signf(posicao_alvo.x - posicao_atual.x)
+	var evento_ataque := {"eventoId":evento_id,"individuoId":individuo_id,"peerAlvo":peer_id,"tipo":"emboscada" if estado_esperado == "emboscando" else "perseguicao","direcao":direcao,"duracao":0.42}
+	# A revelação/bote é enviada em RPC confiável para não depender dos pacotes
+	# de posição não confiáveis e chegar igual a todos que observam o indivíduo.
+	rpc("_receber_evento_ataque_autonomo", evento_ataque)
+	_receber_evento_ataque_autonomo(evento_ataque)
+	_processar_interacao_criatura(peer_id, individuo_id)
+
 func _obter_individuo_grupo_por_id(individuo_id: String) -> Dictionary:
 	for grupo in _grupos_mundo_cache.values():
 		for individuo in grupo.get("individuos", []):
@@ -5362,7 +6318,9 @@ func _montar_encontro_individuos_grupo(grupo: Dictionary, centro: Vector2, conte
 	var especie := _repositorio_criaturas.obter_criatura(especie_id)
 	if especie.is_empty():
 		return []
+	var grupo_id := str(grupo.get("grupoId", ""))
 	var candidatos: Array = []
+	var ids_candidatos := PackedStringArray()
 	for individuo in grupo.get("individuos", []):
 		if not bool(individuo.get("vivo", false)):
 			continue
@@ -5373,25 +6331,35 @@ func _montar_encontro_individuos_grupo(grupo: Dictionary, centro: Vector2, conte
 			continue
 		var distancia := centro.distance_to(posicao)
 		if distancia <= 150.0:
-			candidatos.append({"individuo":individuo.duplicate(true),"distancia":distancia})
-	candidatos.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.get("distancia", INF)) < float(b.get("distancia", INF)))
-	var resultado: Array = []
+			var copia_individuo: Dictionary = individuo.duplicate(true)
+			candidatos.append(copia_individuo)
+			ids_candidatos.append(str(copia_individuo.get("individuoId", "")))
+	if candidatos.is_empty():
+		return []
+	ids_candidatos.sort()
+	# A formação é estável para o mesmo grupo e conjunto local de indivíduos.
+	# Não depende de sorteio no cliente nem muda a cada jogador que se aproxima.
+	var semente_formacao := int(hash(grupo_id + ":" + ",".join(ids_candidatos))) & 0x7fffffff
+	var grupo_local := grupo.duplicate(true)
+	grupo_local["individuos"] = candidatos
+	var formacao := SISTEMA_SELECAO_ENCONTROS.montar_encontro_grupo(grupo_local, especie, semente_formacao, 10)
+	if not bool(formacao.get("ok", false)):
+		push_warning("Não foi possível montar a formação ecológica do grupo %s: %s" % [grupo_id, str(formacao.get("erro", ""))])
+		return []
 	var ciclo := _obter_contexto_celeste_servidor()
-	for candidato in candidatos.slice(0, 3):
-		var individuo: Dictionary = candidato.get("individuo", {})
-		var criatura := especie.duplicate(true)
+	var resultado: Array = []
+	for combatente in formacao.get("individuos", []):
+		var criatura: Dictionary = combatente.duplicate(true)
+		var individuo: Dictionary = criatura.get("dadosIndividuo", {})
 		criatura["especieId"] = especie_id
-		criatura["grupoId"] = str(grupo.get("grupoId", ""))
-		criatura["individuoId"] = str(individuo.get("individuoId", ""))
-		criatura["liderNato"] = bool(individuo.get("liderNato", false))
-		criatura["atributos"] = individuo.get("atributos", {}).duplicate(true)
-		criatura["posicaoMundo"] = individuo.get("posicaoMundo", {}).duplicate(true)
 		criatura["periodoRecompensa"] = str(ciclo.get("periodo", "dia"))
+		criatura["posicaoMundo"] = individuo.get("posicaoMundo", {}).duplicate(true)
+		criatura["liderNato"] = bool(individuo.get("liderNato", false))
+		var atributos_individuo: Dictionary = criatura.get("atributos", {})
 		for atributo in ["vidaMaxima", "ataque", "defesa", "manaMaxima", "agilidade", "poderMagico"]:
-			if criatura["atributos"].has(atributo):
-				criatura[atributo] = int(criatura["atributos"][atributo])
-		var vida_maxima_individuo := maxi(1, int(criatura.get("vidaMaxima", 1)))
-		criatura["vida"] = clampi(int(individuo.get("vidaAtual", vida_maxima_individuo)), 1, vida_maxima_individuo)
+			if atributos_individuo.has(atributo):
+				criatura[atributo] = int(atributos_individuo[atributo])
+		criatura["vida"] = clampi(int(individuo.get("vidaAtual", criatura.get("vidaMaxima", 1))), 1, maxi(1, int(criatura.get("vidaMaxima", 1))))
 		resultado.append(criatura)
 	return resultado
 
@@ -5403,8 +6371,8 @@ func iniciar_encontro_cooperativo_grupo_servidor(peer_id: int, criaturas: Array,
 	var geracao_iniciador := int(_geracao_sessao_por_peer.get(peer_id, -1))
 	if not _sessao_peer_ativa(peer_id, uid_iniciador, geracao_iniciador):
 		return {"sucesso":false,"erro":"A sessão não está mais ativa."}
-	if criaturas.is_empty() or criaturas.size() > 3:
-		return {"sucesso":false,"erro":"O encontro precisa conter de uma a três criaturas vivas."}
+	if criaturas.is_empty() or criaturas.size() > 10:
+		return {"sucesso":false,"erro":"O encontro precisa conter de uma a dez criaturas vivas."}
 	var sala: Dictionary = _salas_publicas.obter_sala_do_jogador(peer_id)
 	var codigo_sala_encontro := str(sala.get("codigo", ""))
 	var jogadores: Array = sala.get("jogadores", [])
@@ -5430,7 +6398,19 @@ func iniciar_encontro_cooperativo_grupo_servidor(peer_id: int, criaturas: Array,
 	var criaturas_atualizadas := _montar_encontro_individuos_grupo(grupo_atual, posicao_criatura, contexto_alvo)
 	if criaturas_atualizadas.is_empty():
 		return {"sucesso":false,"erro":"O grupo de criaturas mudou e não pode mais iniciar este encontro."}
-	criaturas = criaturas_atualizadas
+	var criaturas_livres: Array = []
+	var alvo_livre := false
+	for criatura_candidata in criaturas_atualizadas:
+		var grupo_candidato := str(criatura_candidata.get("grupoId", ""))
+		var individuo_candidato := str(criatura_candidata.get("individuoId", ""))
+		if _reservas_encontros.esta_reservado(grupo_candidato, individuo_candidato, peer_id, uid_iniciador, int(Time.get_unix_time_from_system())):
+			continue
+		criaturas_livres.append(criatura_candidata)
+		if individuo_candidato == id_encontro:
+			alvo_livre = true
+	if not alvo_livre or criaturas_livres.is_empty():
+		return {"sucesso":false,"erro":"Essa criatura já está participando de outro encontro."}
+	criaturas = criaturas_livres
 	var peers_proximos := _listar_peers_proximos_criatura(peer_id, posicao_criatura, 260.0, true, id_encontro)
 	if peers_proximos.size() < 2:
 		return {"sucesso":false,"erro":"Pelo menos dois integrantes da Ally precisam estar próximos."}
@@ -5457,10 +6437,30 @@ func iniciar_encontro_cooperativo_grupo_servidor(peer_id: int, criaturas: Array,
 			"armaId":arma_id,
 			"maestriaArmas":perfil.get("maestriaArmas", {}).duplicate(true) if perfil.get("maestriaArmas", {}) is Dictionary else {}
 		})
+	var grupo_reserva_id := str(criaturas[0].get("grupoId", ""))
+	var individuos_reserva: Array = []
+	for criatura_reserva in criaturas:
+		if str(criatura_reserva.get("grupoId", "")) != grupo_reserva_id:
+			return {"sucesso":false,"erro":"O encontro precisa usar indivíduos do mesmo grupo."}
+		individuos_reserva.append(str(criatura_reserva.get("individuoId", "")))
+	var reserva_cooperativa := {
+		"grupoId":grupo_reserva_id,
+		"individuos":individuos_reserva,
+		"uid":uid_iniciador,
+		"peerId":peer_id
+	}
+	if grupo_reserva_id.is_empty() or not _reservas_encontros.reservar(grupo_reserva_id, individuos_reserva, uid_iniciador, peer_id, int(Time.get_unix_time_from_system()), DURACAO_RESERVA_ALLY_SEGUNDOS):
+		return {"sucesso":false,"erro":"Outro encontro acabou de reservar essas criaturas. Tente novamente."}
 	var principal: Dictionary = primeira.duplicate(true)
 	principal["inimigos"] = criaturas.duplicate(true)
+	var experiencia_total_encontro := 0
+	for criatura_recompensa in criaturas:
+		experiencia_total_encontro += maxi(0, int(criatura_recompensa.get("experienciaBase", 0)))
+	principal["experienciaBase"] = experiencia_total_encontro
+	principal["reservaEncontro"] = reserva_cooperativa
 	var resultado: Dictionary = _salas_publicas.registrar_encontro(peer_id, principal, participantes)
 	if not bool(resultado.get("sucesso", false)):
+		_reservas_encontros.liberar(grupo_reserva_id, individuos_reserva, uid_iniciador, peer_id)
 		return resultado
 	if not await _confirmar_salas_globais():
 		return {"sucesso": false, "erro": "O encontro do grupo não foi confirmado no mundo global."}
@@ -5548,6 +6548,51 @@ func _listar_peers_proximos_criatura(peer_id: int, posicao_criatura: Vector2, ra
 		)
 	return resultado
 
+func _reconstruir_reservas_encontros_ally() -> int:
+	var reconstruidas := 0
+	var agora_unix := int(Time.get_unix_time_from_system())
+	for sala_persistida in _salas_publicas.exportar_estado_persistente():
+		if not (sala_persistida is Dictionary):
+			continue
+		var estado_sala: Dictionary = sala_persistida.get("estadoAventura", {})
+		var encontro_sala: Dictionary = estado_sala.get("encontro", {})
+		if not bool(encontro_sala.get("ativo", false)):
+			continue
+		var dados_recompensa: Dictionary = encontro_sala.get("dadosRecompensa", {})
+		var reserva: Dictionary = dados_recompensa.get("reservaEncontro", {})
+		if reserva.is_empty():
+			continue
+		if _reservas_encontros.reservar(str(reserva.get("grupoId", "")), reserva.get("individuos", []), str(reserva.get("uid", "")), int(reserva.get("peerId", -1)), agora_unix, DURACAO_RESERVA_ALLY_SEGUNDOS):
+			reconstruidas += 1
+		else:
+			push_error("Reserva persistente de fauna Ally conflitante na sala %s." % str(sala_persistida.get("codigo", "")))
+	return reconstruidas
+
+func _renovar_reserva_encontro_ally(codigo_sala: String) -> bool:
+	var sala := _salas_publicas.obter_sala(codigo_sala)
+	var encontro: Dictionary = sala.get("estadoAventura", {}).get("encontro", {})
+	if not bool(encontro.get("ativo", false)):
+		return true
+	var dados_recompensa: Dictionary = encontro.get("dadosRecompensa", {})
+	var reserva: Dictionary = dados_recompensa.get("reservaEncontro", {})
+	if reserva.is_empty():
+		return true
+	var grupo_id := str(reserva.get("grupoId", ""))
+	var individuos: Array = reserva.get("individuos", [])
+	var uid := str(reserva.get("uid", ""))
+	var peer_reserva := int(reserva.get("peerId", -1))
+	var agora_unix := int(Time.get_unix_time_from_system())
+	if _reservas_encontros.renovar(grupo_id, individuos, uid, peer_reserva, agora_unix, DURACAO_RESERVA_ALLY_SEGUNDOS):
+		return true
+	return _reservas_encontros.reservar(grupo_id, individuos, uid, peer_reserva, agora_unix, DURACAO_RESERVA_ALLY_SEGUNDOS)
+
+func _liberar_reserva_encontro_ally(encontro: Dictionary) -> void:
+	var dados_recompensa: Dictionary = encontro.get("dadosRecompensa", {})
+	var reserva: Dictionary = dados_recompensa.get("reservaEncontro", {})
+	if reserva.is_empty():
+		return
+	_reservas_encontros.liberar(str(reserva.get("grupoId", "")), reserva.get("individuos", []), str(reserva.get("uid", "")), int(reserva.get("peerId", -1)))
+
 func _notificar_erro_interacao_criatura(peer_id: int, mensagem: String) -> void:
 	if peer_id == multiplayer.get_unique_id():
 		erro_combate.emit(mensagem)
@@ -5598,13 +6643,23 @@ func tentar_iniciar_encontro_servidor(
 	var semente := int(Time.get_ticks_usec()) ^ (peer_id * 7919)
 	var posicao_encontro: Vector2 = _jogadores_no_mundo[peer_id]
 	var marcas_ativas := SISTEMA_SERPENTE_MUNDO.obter_marcas_destruicao_ativas(_estado_serpente_mundo, int(Time.get_unix_time_from_system()))
+	var contexto_lunar_encontro: Dictionary = SISTEMA_CICLO_NOTURNO.criar_contexto_por_tempo_unix(int(Time.get_unix_time_from_system()), _semente_mundo_celeste).get("ecologiaLunar", {})
+	contexto_lunar_encontro["estadoChefes"] = _estado_descobertas_lunares.get("chefes", {}).duplicate(true)
 	var criatura := SISTEMA_SELECAO_ENCONTROS.selecionar(
 		catalogo, ecossistema_id, bioma, perigo_autoritativo, permitir_chefe, semente, periodo,
-		posicao_encontro, marcas_ativas, int(Time.get_unix_time_from_system()), str(contexto_ambiente.get("habitat", ""))
+		posicao_encontro, marcas_ativas, int(Time.get_unix_time_from_system()), str(contexto_ambiente.get("habitat", "")),
+		contexto_lunar_encontro
 	)
 	if criatura.is_empty():
 		return false
+	if bool(criatura.get("chefeMundial", false)):
+		var chefe_id := str(criatura.get("estadoChefeGlobalId", criatura.get("id", "")))
+		var estado_chefe: Dictionary = _estado_descobertas_lunares.get("chefes", {}).get(chefe_id, {})
+		if str(estado_chefe.get("estado", "")) != "vivo" and not await atualizar_chefe_lunar_global(chefe_id, "vivo", peer_id):
+			return false
 	if not iniciar_combate_servidor(peer_id, criatura):
+		if bool(criatura.get("chefeMundial", false)):
+			await atualizar_chefe_lunar_global(str(criatura.get("estadoChefeGlobalId", criatura.get("id", ""))), "descoberto", peer_id)
 		return false
 	_ultimo_encontro_ms[peer_id] = agora_ms
 	return true
@@ -5646,6 +6701,8 @@ func tentar_iniciar_encontro_grupo_servidor(
 		for individuo in grupo.get("individuos", []):
 			if not bool(individuo.get("vivo", false)):
 				continue
+			if _reservas_encontros.esta_reservado(str(grupo.get("grupoId", "")), str(individuo.get("individuoId", "")), peer_id, str(_uid_por_peer.get(peer_id, "")), int(Time.get_unix_time_from_system())):
+				continue
 			var dados_posicao: Dictionary = individuo.get("posicaoMundo", {})
 			var posicao := Vector2(float(dados_posicao.get("x", -10000.0)), float(dados_posicao.get("y", -10000.0)))
 			var contexto_individuo := SISTEMA_AMBIENTES_MUNDO.obter_contexto(posicao)
@@ -5662,31 +6719,19 @@ func tentar_iniciar_encontro_grupo_servidor(
 		var distancia_grupo := float(candidatos_grupo[0].get("distancia", INF))
 		if distancia_grupo < menor_distancia:
 			menor_distancia = distancia_grupo
-			melhor_grupo = {"grupo":grupo.duplicate(true),"individuos":candidatos_grupo.slice(0, 3)}
+			melhor_grupo = {"grupo":grupo.duplicate(true),"centro":posicao_jogador}
 	if melhor_grupo.is_empty():
 		return false
-	var encontros: Array = []
 	var grupo_encontrado: Dictionary = melhor_grupo.get("grupo", {})
-	var especie_id := str(grupo_encontrado.get("especieId", ""))
-	var especie := _repositorio_criaturas.obter_criatura(especie_id)
-	if especie.is_empty():
-		return false
-	for candidato in melhor_grupo.get("individuos", []):
-		var individuo: Dictionary = candidato.get("individuo", {})
-		var encontro := especie.duplicate(true)
-		encontro["especieId"] = especie_id
-		encontro["grupoId"] = str(grupo_encontrado.get("grupoId", ""))
-		encontro["individuoId"] = str(individuo.get("individuoId", ""))
-		encontro["liderNato"] = bool(individuo.get("liderNato", false))
-		encontro["atributos"] = individuo.get("atributos", {}).duplicate(true)
-		encontros.append(encontro)
+	var centro_encontro: Vector2 = melhor_grupo.get("centro", posicao_jogador)
+	var encontros := _montar_encontro_individuos_grupo(grupo_encontrado, centro_encontro, contexto_jogador)
 	return iniciar_combate_grupo_servidor(peer_id, encontros)
 
-## Inicia uma batalha com até três indivíduos reais do mesmo grupo ecológico.
+## Inicia uma batalha com até dez indivíduos reais do mesmo grupo ecológico.
 func iniciar_combate_grupo_servidor(peer_id: int, criaturas_servidor: Array) -> bool:
 	if not multiplayer.is_server() or _encerrando_persistencia_global or not _uid_por_peer.has(peer_id) or not _perfil_por_peer.has(peer_id):
 		return false
-	if _peer_em_combate_ativo(peer_id) or not _jogadores_no_mundo.has(peer_id) or criaturas_servidor.is_empty() or criaturas_servidor.size() > 3:
+	if _peer_em_combate_ativo(peer_id) or not _jogadores_no_mundo.has(peer_id) or criaturas_servidor.is_empty() or criaturas_servidor.size() > 10:
 		return false
 	var contexto_ciclo := _obter_contexto_celeste_servidor()
 	var criaturas_catalogadas: Array = []
@@ -5708,7 +6753,15 @@ func iniciar_combate_grupo_servidor(peer_id: int, criaturas_servidor: Array) -> 
 		criatura_combate["grupoId"] = str(criatura_servidor.get("grupoId", ""))
 		criatura_combate["individuoId"] = str(criatura_servidor.get("individuoId", ""))
 		criatura_combate["liderNato"] = bool(criatura_servidor.get("liderNato", false))
-		if not SISTEMA_CICLO_NOTURNO.criatura_disponivel(criatura_combate, str(contexto_ciclo.get("periodo", "dia"))):
+		criatura_combate["vida"] = maxi(1, int(criatura_servidor.get("vida", criatura_combate.get("vidaMaxima", 1))))
+		criatura_combate["dadosIndividuo"] = criatura_servidor.get("dadosIndividuo", {}).duplicate(true) if criatura_servidor.get("dadosIndividuo", {}) is Dictionary else {}
+		for campo_individual in ["mutacoes", "formaAtualId", "historicoIndividuo", "identidadeVisual", "anatomia", "partesCorporais", "padroesAtaque", "tipoCorpo", "porte", "elemento", "atributos"]:
+			if criatura_servidor.has(campo_individual):
+				var valor_individual: Variant = criatura_servidor[campo_individual]
+				criatura_combate[campo_individual] = valor_individual.duplicate(true) if valor_individual is Dictionary or valor_individual is Array else valor_individual
+		if not criatura_combate["dadosIndividuo"].is_empty():
+			criatura_combate["lider"] = bool(criatura_servidor.get("liderDoGrupo", false))
+		if not SISTEMA_CICLO_NOTURNO.criatura_disponivel(criatura_combate, str(contexto_ciclo.get("periodo", "dia")), contexto_ciclo.get("ecologiaLunar", {})):
 			return false
 		criaturas_catalogadas.append(criatura_combate)
 		if primeira_criatura.is_empty():
@@ -5722,7 +6775,17 @@ func iniciar_combate_grupo_servidor(peer_id: int, criaturas_servidor: Array) -> 
 		var descoberta := _repositorio_criaturas.registrar_descoberta(uid, str(criatura.get("id", "")))
 		if not bool(descoberta.get("ok", false)):
 			return false
-	_combates_por_peer[peer_id] = {"estado":estado_inicial,"criatura":primeira_criatura,"criaturas":criaturas_catalogadas,"uidSessao":str(_uid_por_peer.get(peer_id, "")),"geracaoSessao":int(_geracao_sessao_por_peer.get(peer_id, -1))}
+	var reserva_grupo_id := str(criaturas_catalogadas[0].get("grupoId", ""))
+	var ids_individuos_reservados: Array = []
+	for criatura_reservada in criaturas_catalogadas:
+		var grupo_individuo := str(criatura_reservada.get("grupoId", ""))
+		var id_individuo := str(criatura_reservada.get("individuoId", ""))
+		if grupo_individuo != reserva_grupo_id or id_individuo.is_empty():
+			return false
+		ids_individuos_reservados.append(id_individuo)
+	if reserva_grupo_id.is_empty() or not _reservas_encontros.reservar(reserva_grupo_id, ids_individuos_reservados, uid, peer_id, int(Time.get_unix_time_from_system())):
+		return false
+	_combates_por_peer[peer_id] = {"estado":estado_inicial,"criatura":primeira_criatura,"criaturas":criaturas_catalogadas,"reservaEncontro":{"grupoId":reserva_grupo_id,"individuos":ids_individuos_reservados,"peerId":peer_id},"uidSessao":str(_uid_por_peer.get(peer_id, "")),"geracaoSessao":int(_geracao_sessao_por_peer.get(peer_id, -1))}
 	rpc_id(peer_id, "_receber_estado_combate", estado_inicial)
 	return true
 
@@ -5761,7 +6824,7 @@ func iniciar_combate_servidor(peer_id: int, criatura_servidor: Dictionary) -> bo
 	var perfil: Dictionary = _perfil_por_peer[peer_id]
 	# O combate usa exatamente o mesmo relógio acelerado, dia e fenômeno do mundo compartilhado.
 	var contexto_ciclo := _obter_contexto_celeste_servidor()
-	if not SISTEMA_CICLO_NOTURNO.criatura_disponivel(criatura_combate, str(contexto_ciclo.get("periodo", "dia"))):
+	if not SISTEMA_CICLO_NOTURNO.criatura_disponivel(criatura_combate, str(contexto_ciclo.get("periodo", "dia")), contexto_ciclo.get("ecologiaLunar", {})):
 		return false
 	var estado_inicial := SistemaCombate.criar_estado(perfil, criatura_combate, contexto_ciclo)
 	if estado_inicial.is_empty():
@@ -6313,6 +7376,8 @@ func _enviar_comando_companheiro(modo: String, ordem: String, alvo_id: String = 
 		rpc_id(peer_id, "_receber_erro_combate", "Comandos de companheiro não podem ser usados em duelos PvP.")
 		return
 	var sessao: Dictionary = _combates_por_peer[peer_id]
+	if not _renovar_reserva_encontro_combate(peer_id, sessao):
+		return
 	var estado_atual: Dictionary = sessao.get("estado", {})
 	var resultado := SistemaCombate.aplicar_comando_companheiro(estado_atual, modo, ordem, alvo_id)
 	if not bool(resultado.get("ok", false)):
@@ -6329,6 +7394,8 @@ func _processar_acao_pve_peer(peer_id: int, acao: String, alvo_selecionado_id: S
 		return
 	var sessao: Dictionary = _combates_por_peer.get(peer_id, {})
 	if sessao.is_empty() or str(sessao.get("uidSessao", "")) != uid_sessao or int(sessao.get("geracaoSessao", -1)) != geracao_sessao:
+		return
+	if not _renovar_reserva_encontro_combate(peer_id, sessao):
 		return
 	var estado_atual: Dictionary = sessao.get("estado", {})
 	var efeito_consumivel := ""
@@ -6384,6 +7451,28 @@ func _processar_acao_pve_peer(peer_id: int, acao: String, alvo_selecionado_id: S
 		_enviar_erro_combate_peer(peer_id, str(resultado.get("erro", "Não foi possível executar a ação.")))
 		return
 	var novo_estado: Dictionary = resultado["estado"]
+	# Durabilidade é persistida após CADA ação válida, não apenas no fim do combate.
+	# Assim, desconexões, fugas e encerramentos inesperados não apagam desgaste já sofrido.
+	var durabilidades_combate: Dictionary = novo_estado.get("jogador", {}).get("durabilidadeEquipamentos", {})
+	if not durabilidades_combate.is_empty():
+		var desgaste_salvo: Dictionary = _repositorio_perfis.registrar_durabilidade_combate(uid_sessao, durabilidades_combate)
+		if not bool(desgaste_salvo.get("ok", false)):
+			encerrar_servidor_por_falha_persistencia_global("Não foi possível persistir o desgaste do combate: " + uid_sessao)
+			_enviar_erro_combate_peer(peer_id, "O desgaste não foi confirmado no servidor. O combate foi interrompido por segurança.")
+			_liberar_reserva_encontro_combate(peer_id, sessao)
+			_combates_por_peer.erase(peer_id)
+			return
+		if not await _confirmar_perfil_global(uid_sessao):
+			encerrar_servidor_por_falha_persistencia_global("Durabilidade de equipamento não confirmada no estado global: " + uid_sessao)
+			return
+		if not _sessao_peer_ativa(peer_id, uid_sessao, geracao_sessao):
+			return
+		var perfil_com_durabilidade: Dictionary = _repositorio_perfis.carregar_ou_criar(uid_sessao)
+		if perfil_com_durabilidade.is_empty():
+			encerrar_servidor_por_falha_persistencia_global("Perfil indisponível após persistir durabilidade: " + uid_sessao)
+			return
+		_perfil_por_peer[peer_id] = perfil_com_durabilidade
+		_enviar_perfil_peer(peer_id, perfil_com_durabilidade)
 	var jogador_estado_maestria: Dictionary = novo_estado.get("jogador", {})
 	var arma_maestria_id := str(jogador_estado_maestria.get("armaId", ""))
 	if not arma_maestria_id.is_empty() and novo_estado.has("maestriaArmasAtualizada"):
@@ -6411,6 +7500,7 @@ func _processar_acao_pve_peer(peer_id: int, acao: String, alvo_selecionado_id: S
 	var salvo: bool = _repositorio_perfis.registrar_recursos_combate(uid, int(estado_jogador.get("vida", 0)), int(estado_jogador.get("mana", 0)), derrotado)
 	if not salvo:
 		_enviar_erro_combate_peer(peer_id, "Não foi possível salvar os recursos da batalha. O resultado foi encerrado sem conceder recompensas.")
+		_liberar_reserva_encontro_combate(peer_id, sessao)
 		_combates_por_peer.erase(peer_id)
 		return
 	var perfil_atualizado: Dictionary = _repositorio_perfis.carregar_ou_criar(uid)
@@ -6426,6 +7516,20 @@ func _processar_acao_pve_peer(peer_id: int, acao: String, alvo_selecionado_id: S
 			if indice < inimigos_finais.size() and int(inimigos_finais[indice].get("vida", 0)) <= 0:
 				continue
 			var criatura_sobrevivente: Dictionary = criaturas_da_batalha[indice]
+			var inimigo_sobrevivente_estado: Dictionary = inimigos_finais[indice] if indice < inimigos_finais.size() else {}
+			var grupo_sobrevivente_id := str(criatura_sobrevivente.get("grupoId", ""))
+			var individuo_sobrevivente_id := str(criatura_sobrevivente.get("individuoId", ""))
+			if not grupo_sobrevivente_id.is_empty() and not individuo_sobrevivente_id.is_empty():
+				var memoria_sobrevivencia := _repositorio_grupos.registrar_sobrevivencia_combate(
+					grupo_sobrevivente_id, individuo_sobrevivente_id,
+					"pve_%s_%d" % [str(sessao.get("id", peer_id)), int(Time.get_ticks_usec())],
+					[uid], inimigo_sobrevivente_estado, int(Time.get_unix_time_from_system())
+				)
+				if not bool(memoria_sobrevivencia.get("ok", false)):
+					push_error("Não foi possível persistir ferimentos da criatura que venceu o jogador: " + str(memoria_sobrevivencia.get("erro", "")))
+				else:
+					_grupos_mundo_cache[grupo_sobrevivente_id] = memoria_sobrevivencia.get("grupo", {})
+					rpc("_receber_grupos_selvagens", _lista_visual_individuos_grupos())
 			var evolucao_sobrevivente := _repositorio_criaturas.registrar_vitoria_sobre_jogador(uid, str(criatura_sobrevivente.get("id", "")), posicao_derrota)
 			if not bool(evolucao_sobrevivente.get("ok", false)):
 				push_error("Não foi possível salvar a vitória e a evolução da criatura sobrevivente.")
@@ -6456,7 +7560,12 @@ func _processar_acao_pve_peer(peer_id: int, acao: String, alvo_selecionado_id: S
 		var perfil_para_companheiro: Dictionary = _perfil_por_peer.get(peer_id, {})
 		var companheiro_ativo_id := str(perfil_para_companheiro.get("invocacaoAtivaId", ""))
 		var removeu_presenca_gerada := false
-		for criatura_derrotada in criaturas_da_batalha:
+		var inimigos_estado_recompensa: Array = novo_estado.get("inimigos", []).duplicate(true)
+		if inimigos_estado_recompensa.is_empty():
+			inimigos_estado_recompensa.append(novo_estado.get("inimigo", {}).duplicate(true))
+		for indice_criatura in range(criaturas_da_batalha.size()):
+			var criatura_derrotada: Dictionary = criaturas_da_batalha[indice_criatura].duplicate(true)
+			var inimigo_derrotado_estado: Dictionary = inimigos_estado_recompensa[indice_criatura] if indice_criatura < inimigos_estado_recompensa.size() else {}
 			var criatura_derrotada_id := str(criatura_derrotada.get("id", ""))
 			var registro_derrota := _repositorio_criaturas.registrar_derrota(uid, criatura_derrotada_id)
 			if not bool(registro_derrota.get("ok", false)):
@@ -6476,7 +7585,12 @@ func _processar_acao_pve_peer(peer_id: int, acao: String, alvo_selecionado_id: S
 				else:
 					push_warning("A essência da criatura não foi absorvida pelo companheiro: " + str(essencia.get("erro", "")))
 			xp_concedido += SISTEMA_CICLO_NOTURNO.calcular_experiencia(int(criatura_derrotada.get("experienciaBase", 0)), periodo_recompensa, criatura_derrotada)
-			drops.append_array(await concluir_combate_e_conceder_drops(peer_id, criatura_derrotada, {"periodo":periodo_recompensa}))
+			var contexto_drops := {"periodo":periodo_recompensa}
+			if not inimigo_derrotado_estado.is_empty():
+				contexto_drops["partesDanificadas"] = inimigo_derrotado_estado.get("partesDanificadas", []).duplicate(true)
+				contexto_drops["partesIntactas"] = inimigo_derrotado_estado.get("partesIntactas", []).duplicate(true)
+				contexto_drops["danoPorParte"] = inimigo_derrotado_estado.get("danoPorParte", {}).duplicate(true)
+			drops.append_array(await concluir_combate_e_conceder_drops(peer_id, criatura_derrotada, contexto_drops))
 			if not _sessao_peer_ativa(peer_id, uid_sessao, geracao_sessao):
 				return
 		if removeu_presenca_gerada:
@@ -6587,8 +7701,36 @@ func _processar_acao_pve_peer(peer_id: int, acao: String, alvo_selecionado_id: S
 	var combate_final: Dictionary = _combates_por_peer.get(peer_id, {})
 	if str(combate_final.get("uidSessao", "")) != uid_sessao or int(combate_final.get("geracaoSessao", -1)) != geracao_sessao:
 		return
+	_liberar_reserva_encontro_combate(peer_id, combate_final)
 	_combates_por_peer.erase(peer_id)
 	_enviar_combate_finalizado_peer(peer_id, status, drops)
+
+
+func _liberar_reserva_encontro_combate(peer_id: int, sessao: Dictionary) -> void:
+	var reserva: Dictionary = sessao.get("reservaEncontro", {})
+	if reserva.is_empty():
+		return
+	_reservas_encontros.liberar(str(reserva.get("grupoId", "")), reserva.get("individuos", []), str(sessao.get("uidSessao", "")), peer_id)
+
+func _renovar_reserva_encontro_combate(peer_id: int, sessao: Dictionary) -> bool:
+	var reserva: Dictionary = sessao.get("reservaEncontro", {})
+	if reserva.is_empty():
+		return true
+	var grupo_id := str(reserva.get("grupoId", ""))
+	var individuos: Array = reserva.get("individuos", [])
+	var uid := str(sessao.get("uidSessao", ""))
+	var agora_unix := int(Time.get_unix_time_from_system())
+	if _reservas_encontros.renovar(grupo_id, individuos, uid, peer_id, agora_unix):
+		return true
+	# Se a reserva expirou sem concorrência, recupera-a; se outro jogador já
+	# entrou no lugar, encerra esta sessão para impedir duas batalhas sobre os mesmos.
+	if _reservas_encontros.reservar(grupo_id, individuos, uid, peer_id, agora_unix):
+		return true
+	_liberar_reserva_encontro_combate(peer_id, sessao)
+	_combates_por_peer.erase(peer_id)
+	_enviar_erro_combate_peer(peer_id, "O encontro foi encerrado porque as criaturas já estão reservadas em outra batalha.")
+	_enviar_combate_finalizado_peer(peer_id, "cancelado", [])
+	return false
 
 func _enviar_erro_combate_peer(peer_id: int, mensagem: String) -> void:
 	if peer_id == multiplayer.get_unique_id():
@@ -6731,45 +7873,81 @@ func _carregar_grupos_selvagens() -> void:
 			continue
 		_grupos_mundo_cache[id_existente] = grupo_existente
 		total_individuos += vivos_grupo
-	var ecossistemas := REPOSITORIO_CRIATURAS.ECOSSISTEMAS
-	for ecossistema_id in ecossistemas:
+	# Itera o catálogo completo, não apenas a lista histórica de ecossistemas.
+	# Assim, uma espécie de um ecossistema novo não fica invisível ao povoamento.
+	var catalogo_completo := _repositorio_criaturas.listar_todas_as_criaturas_catalogadas()
+	catalogo_completo.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return str(a.get("id", "")) < str(b.get("id", ""))
+	)
+	for criatura in catalogo_completo:
 		if _grupos_mundo_cache.size() >= LIMITE_GRUPOS_MUNDO or total_individuos >= LIMITE_INDIVIDUOS_MUNDO:
 			break
-		for criatura in _repositorio_criaturas.listar_criaturas_do_ecossistema(str(ecossistema_id)):
-			if _grupos_mundo_cache.size() >= LIMITE_GRUPOS_MUNDO or total_individuos >= LIMITE_INDIVIDUOS_MUNDO:
-				break
-			var ecologia: Dictionary = criatura.get("ecologia", {})
-			var populacao: Dictionary = ecologia.get("populacao", {})
-			var territorio: Dictionary = ecologia.get("territorio", {})
-			if populacao.is_empty() or territorio.is_empty():
-				continue
-			var grupo_id := str(territorio.get("grupoId", str(criatura.get("id", "")) + "_" + str(criatura.get("bioma", ""))))
-			if _grupos_mundo_cache.has(grupo_id):
-				continue
-			var centro_territorio: Dictionary = territorio.get("centro", {})
-			var posicao_territorio := Vector2(float(centro_territorio.get("x", -1.0)), float(centro_territorio.get("y", -1.0)))
-			var contexto_territorio := SISTEMA_AMBIENTES_MUNDO.obter_contexto(posicao_territorio)
-			if not SISTEMA_AMBIENTES_MUNDO.contexto_corresponde_a_especie(contexto_territorio, criatura):
-				continue
-			var quantidade_inicial := int(populacao.get("quantidadeInicial", 0))
-			if quantidade_inicial <= 0 or quantidade_inicial > LIMITE_INDIVIDUOS_GRUPO_MUNDO:
-				continue
-			# O limite global precisa considerar o grupo inteiro antes da criação;
-			# testar apenas "total < limite" permitia ultrapassagem no último grupo.
-			if total_individuos + quantidade_inicial > LIMITE_INDIVIDUOS_MUNDO:
-				continue
-			var limite_restante := mini(LIMITE_INDIVIDUOS_GRUPO_MUNDO, LIMITE_INDIVIDUOS_MUNDO - total_individuos)
-			var criado := _repositorio_grupos.criar_grupo_para_criatura(str(criatura.get("id", "")), -1, limite_restante)
-			if not bool(criado.get("ok", false)):
-				continue
-			var grupo: Dictionary = criado.get("grupo", {})
-			var individuos_criados: Array = grupo.get("individuos", [])
-			var vivos_criados := 0
-			for individuo_criado in individuos_criados:
-				if bool(individuo_criado.get("vivo", true)):
-					vivos_criados += 1
-			_grupos_mundo_cache[grupo_id] = grupo
-			total_individuos += vivos_criados
+		var ecologia: Dictionary = criatura.get("ecologia", {})
+		var populacao: Dictionary = ecologia.get("populacao", {})
+		var territorio: Dictionary = ecologia.get("territorio", {})
+		if populacao.is_empty() or territorio.is_empty():
+			continue
+		var grupo_id := str(territorio.get("grupoId", str(criatura.get("id", "")) + "_" + str(criatura.get("bioma", ""))))
+		if _grupos_mundo_cache.has(grupo_id):
+			continue
+		var centro_territorio: Dictionary = territorio.get("centro", {})
+		var posicao_territorio := Vector2(float(centro_territorio.get("x", -1.0)), float(centro_territorio.get("y", -1.0)))
+		var contexto_territorio := SISTEMA_AMBIENTES_MUNDO.obter_contexto(posicao_territorio)
+		if not SISTEMA_AMBIENTES_MUNDO.contexto_corresponde_a_especie(contexto_territorio, criatura):
+			continue
+		var quantidade_inicial := int(populacao.get("quantidadeInicial", 0))
+		if quantidade_inicial <= 0 or quantidade_inicial > LIMITE_INDIVIDUOS_GRUPO_MUNDO:
+			continue
+		# O limite global precisa considerar o grupo inteiro antes da criação;
+		# testar apenas "total < limite" permitia ultrapassagem no último grupo.
+		if total_individuos + quantidade_inicial > LIMITE_INDIVIDUOS_MUNDO:
+			continue
+		var limite_restante := mini(LIMITE_INDIVIDUOS_GRUPO_MUNDO, LIMITE_INDIVIDUOS_MUNDO - total_individuos)
+		var criado := _repositorio_grupos.criar_grupo_para_criatura(str(criatura.get("id", "")), -1, limite_restante)
+		if not bool(criado.get("ok", false)):
+			continue
+		var grupo: Dictionary = criado.get("grupo", {})
+		var individuos_criados: Array = grupo.get("individuos", [])
+		var vivos_criados := 0
+		for individuo_criado in individuos_criados:
+			if bool(individuo_criado.get("vivo", true)):
+				vivos_criados += 1
+		_grupos_mundo_cache[grupo_id] = grupo
+		total_individuos += vivos_criados
+	# A auditoria é deliberadamente após a tentativa de povoamento: distingue
+	# espécies apenas catalogadas das que já têm grupo e indivíduos vivos.
+	var auditoria_fauna := SISTEMA_ALOCACAO_TERRITORIOS_ECOLOGICOS.auditar_cobertura(_repositorio_criaturas, _repositorio_grupos, _grupos_mundo_cache.values())
+	if bool(auditoria_fauna.get("ok", false)):
+		# O resumo estruturado registra a demanda real por ecossistema no log do
+		# servidor, sem estimar espécies ou territórios a partir do catálogo visual.
+		print("AUDITORIA FAUNA POR ECOSSISTEMA: " + JSON.stringify(auditoria_fauna.get("resumoPorEcossistema", {})))
+		# A capacidade usa centros amostrados em grade e círculos completos sem
+		# sobreposição: é um limite conservador para orientar expansão do habitat.
+		var capacidade_territorial: Dictionary = SISTEMA_ALOCACAO_TERRITORIOS_ECOLOGICOS.auditar_capacidade_territorial(_repositorio_criaturas, _repositorio_grupos, 48.0)
+		if bool(capacidade_territorial.get("ok", false)):
+			print("CAPACIDADE TERRITORIAL POR ECOSSISTEMA: " + JSON.stringify(capacidade_territorial.get("porEcossistema", {})))
+		else:
+			push_warning("CAPACIDADE TERRITORIAL: auditoria não concluída: " + str(capacidade_territorial.get("erro", "erro sem detalhe")))
+	if bool(auditoria_fauna.get("ok", false)) and not bool(auditoria_fauna.get("completo", false)):
+		push_warning("AUDITORIA FAUNA: catálogo=%d; grupos com indivíduos=%d; vivos=%d; sem configuração=%s; sem território=%s; território inválido=%s; sem grupo=%s; sem indivíduos vivos=%s; territórios de grupo inválidos=%s; indivíduos fora do habitat=%s." % [
+			int(auditoria_fauna.get("especiesCatalogadas", 0)),
+			int(auditoria_fauna.get("especiesComGrupoPopulado", 0)),
+			int(auditoria_fauna.get("individuosVivos", 0)),
+			str(auditoria_fauna.get("semConfiguracaoPopulacional", [])),
+			str(auditoria_fauna.get("semTerritorio", [])),
+			str(auditoria_fauna.get("territorioInvalido", [])),
+			str(auditoria_fauna.get("semGrupoPersistido", [])),
+			str(auditoria_fauna.get("semIndividuosVivos", [])),
+			str(auditoria_fauna.get("territoriosDeGrupoInvalidos", [])),
+			str(auditoria_fauna.get("individuosForaHabitat", []))
+		])
+	elif bool(auditoria_fauna.get("ok", false)):
+		print("AUDITORIA FAUNA COMPLETA: %d espécies com grupo ativo, %d grupos ativos (%d persistidos) e %d indivíduos vivos." % [
+			int(auditoria_fauna.get("especiesComGrupoPopulado", 0)),
+			int(auditoria_fauna.get("gruposAtivos", 0)),
+			int(auditoria_fauna.get("gruposPersistidos", 0)),
+			int(auditoria_fauna.get("individuosVivos", 0))
+		])
 	_ultima_atualizacao_grupos_ms = Time.get_ticks_msec()
 	_ultima_gravacao_grupos_ms = _ultima_atualizacao_grupos_ms
 
@@ -6821,16 +7999,31 @@ func _lista_visual_individuos_grupos() -> Array:
 		for individuo in grupo.get("individuos", []):
 			var p: Dictionary = individuo.get("posicaoMundo", {})
 			var eh_lider := str(individuo.get("individuoId", "")) == lider_id and bool(individuo.get("vivo", true))
-			var identidade_visual: Dictionary = dados_lider.get("identidadeVisual", {}) if eh_lider else {}
-			if eh_lider and identidade_visual.is_empty():
-				identidade_visual = SISTEMA_LIDERES.criar_identidade_visual(
-					str(grupo.get("grupoId", "")),
-					str(individuo.get("individuoId", "")),
-					bool(individuo.get("liderNato", false))
-				)
+			var identidade_visual: Dictionary = especie.get("identidadeVisual", {}).duplicate(true) if especie.get("identidadeVisual", {}) is Dictionary else {}
+			if eh_lider:
+				var visual_lider: Dictionary = dados_lider.get("identidadeVisual", {}).duplicate(true) if dados_lider.get("identidadeVisual", {}) is Dictionary else {}
+				if visual_lider.is_empty():
+					visual_lider = SISTEMA_LIDERES.criar_identidade_visual(
+						str(grupo.get("grupoId", "")),
+						str(individuo.get("individuoId", "")),
+						bool(individuo.get("liderNato", false))
+					)
+				identidade_visual.merge(visual_lider, true)
 			resultado.append({
 				"id":str(individuo.get("individuoId", "")),
 				"nome":nome_especie,
+				"especieId":str(especie.get("id", grupo.get("especieId", "criatura"))),
+				"ecossistemaId":str(grupo.get("ecossistemaId", especie.get("ecossistemaId", ""))),
+				"bioma":str(grupo.get("bioma", especie.get("bioma", ""))),
+				"habitat":str(grupo.get("habitat", especie.get("habitat", ""))),
+				"raridade":str(especie.get("raridade", "comum")),
+				"rank":str(especie.get("rank", "E")),
+				"tipoCorpo":str(especie.get("tipoCorpo", especie.get("categoriaCorpo", ""))),
+				"familiaVisualId":str(especie.get("familiaVisualId", "")),
+				"grupoAnatomico":str(especie.get("grupoAnatomico", "")),
+				"chanceAparicaoPercentual":float(especie.get("chanceAparicaoPercentual", 0.0)),
+				"anatomia":(especie.get("anatomia", {}) if especie.get("anatomia", {}) is Dictionary else {}).duplicate(true),
+				"porte":str(especie.get("porte", especie.get("anatomia", {}).get("porte", "medio") if especie.get("anatomia", {}) is Dictionary else "medio")),
 				"chefe":false,
 				"lider":eh_lider,
 				"titulo":"Líder do grupo" if eh_lider else "",
@@ -6838,11 +8031,290 @@ func _lista_visual_individuos_grupos() -> Array:
 				"identidadeVisual":identidade_visual.duplicate(true),
 				"auraLider":eh_lider and bool(identidade_visual.get("auraAtiva", false)),
 				"morto":not bool(individuo.get("vivo", true)),
-				"mutacoes":[],
+				"mutacoes":individuo.get("mutacoes", []).duplicate(true),
 				"comportamento":str(individuo.get("estadoMundo", "acompanhando_grupo")),
 				"posicao":Vector2(float(p.get("x", 0.0)), float(p.get("y", 0.0)))
 			})
 	return resultado
+
+
+
+## Atualiza a intenção de caça no servidor usando somente posições confirmadas.
+## Não inicia combate: prepara o estado que o movimento do grupo consome.
+func _atualizar_intencoes_caca_jogadores(grupo: Dictionary, agora_unix: int) -> Dictionary:
+	if grupo.is_empty() or _jogadores_no_mundo.is_empty():
+		return grupo
+	var formacao_ativa: Dictionary = grupo.get("formacaoTatica", {}) if grupo.get("formacaoTatica", {}) is Dictionary else {}
+	if not formacao_ativa.is_empty() and int(formacao_ativa.get("expiraUnix", 0)) >= agora_unix:
+		return grupo
+	var especie_id := str(grupo.get("especieId", ""))
+	var especie := _repositorio_criaturas.obter_criatura(especie_id)
+	if especie.is_empty():
+		return grupo
+	var ecologia: Dictionary = especie.get("ecologia", {}) if especie.get("ecologia", {}) is Dictionary else {}
+	var percepcao: Dictionary = ecologia.get("percepcaoJogador", {}) if ecologia.get("percepcaoJogador", {}) is Dictionary else {}
+	if percepcao.is_empty():
+		return grupo
+	var individuos: Array = grupo.get("individuos", []).duplicate(true)
+	var resposta_alerta := _avaliar_alerta_tatico_grupo(grupo, especie, individuos, agora_unix)
+	if not resposta_alerta.is_empty():
+		return resposta_alerta.get("grupo", grupo)
+	var mudou := false
+	var marcas_ativas := SISTEMA_SERPENTE_MUNDO.obter_marcas_destruicao_ativas(_estado_serpente_mundo, agora_unix)
+	for indice in range(individuos.size()):
+		var individuo: Dictionary = individuos[indice]
+		if not bool(individuo.get("vivo", true)) or bool(individuo.get("domesticado", false)):
+			continue
+		var posicao_dados: Dictionary = individuo.get("posicaoMundo", {}) if individuo.get("posicaoMundo", {}) is Dictionary else {}
+		var posicao_criatura := Vector2(float(posicao_dados.get("x", -10000.0)), float(posicao_dados.get("y", -10000.0)))
+		if posicao_criatura.x < 0.0 or posicao_criatura.y < 0.0:
+			continue
+		var caca_anterior: Dictionary = individuo.get("cacaJogador", {}) if individuo.get("cacaJogador", {}) is Dictionary else {}
+		var configuracao_caca: Dictionary = ecologia.get("cacaJogadores", {}) if ecologia.get("cacaJogadores", {}) is Dictionary else {}
+		var duracao_maxima_caca := clampi(int(configuracao_caca.get("duracaoMaximaPerseguicao", 45)), 10, 120)
+		if not caca_anterior.is_empty() and agora_unix - int(caca_anterior.get("iniciadoUnix", agora_unix)) >= duracao_maxima_caca:
+			individuo["bloqueioCacaUid"] = str(caca_anterior.get("uidAlvo", ""))
+			individuo["bloqueioCacaAteUnix"] = agora_unix + 30
+			individuo.erase("cacaJogador")
+			caca_anterior.clear()
+			mudou = true
+		var melhor_decisao: Dictionary = {}
+		var melhor_uid := ""
+		var melhor_posicao := Vector2.ZERO
+		var menor_distancia := INF
+		var contexto_criatura := SISTEMA_AMBIENTES_MUNDO.obter_contexto(posicao_criatura)
+		if contexto_criatura.is_empty():
+			continue
+		for peer_var in _jogadores_no_mundo.keys():
+			var peer_id := int(peer_var)
+			if not _uid_por_peer.has(peer_id) or not _perfil_por_peer.has(peer_id) or _peer_em_combate_ativo(peer_id) or _peer_esta_em_interior(peer_id):
+				continue
+			var uid := str(_uid_por_peer.get(peer_id, ""))
+			if str(individuo.get("bloqueioCacaUid", "")) == uid and int(individuo.get("bloqueioCacaAteUnix", 0)) > agora_unix:
+				continue
+			var geracao := int(_geracao_sessao_por_peer.get(peer_id, -1))
+			if uid.is_empty() or not _sessao_peer_ativa(peer_id, uid, geracao):
+				continue
+			var posicao_jogador: Vector2 = _jogadores_no_mundo[peer_id]
+			var contexto_jogador := SISTEMA_AMBIENTES_MUNDO.obter_contexto(posicao_jogador)
+			if contexto_jogador.is_empty():
+				continue
+			var habitat_jogador := str(contexto_jogador.get("habitat", ""))
+			if habitat_jogador == "urbano" or posicao_jogador.distance_to(Vector2(1260.0, 1010.0)) <= 230.0 or posicao_jogador.distance_to(Vector2(1190.0, 1543.0)) <= 120.0:
+				continue
+			if str(contexto_criatura.get("ecossistemaId", "")) != str(contexto_jogador.get("ecossistemaId", "")) or str(contexto_criatura.get("bioma", "")) != str(contexto_jogador.get("bioma", "")) or str(contexto_criatura.get("habitat", "")) != habitat_jogador:
+				continue
+			var distancia := posicao_criatura.distance_to(posicao_jogador)
+			var alcance_visao := clampf(float(percepcao.get("visao", 110.0)), 0.0, 450.0)
+			var alcance_audicao := clampf(float(percepcao.get("audicao", 0.0)), 0.0, 450.0)
+			var alcance_olfato := clampf(float(percepcao.get("olfato", 0.0)), 0.0, 450.0)
+			if distancia > maxf(alcance_visao, maxf(alcance_audicao, alcance_olfato)) or distancia >= menor_distancia:
+				continue
+			var exigir_terra := str(contexto_criatura.get("terreno", "terrestre")) != "aquatico"
+			var linha_visao := SISTEMA_COLISOES_MUNDO.trajeto_valido(posicao_criatura, posicao_jogador, true, _estado_serpente_mundo.get("zonaDevastada", {}), marcas_ativas, exigir_terra)
+			var ultimo_movimento_ms := int(_ultimo_pacote_posicao_ms.get(peer_id, 0))
+			var idade_movimento_ms := Time.get_ticks_msec() - ultimo_movimento_ms if ultimo_movimento_ms > 0 else 2147483647
+			var jogador_faz_ruido := idade_movimento_ms <= 1200
+			var rastro_detectavel := idade_movimento_ms <= 5000
+			var dados_criatura := individuo.duplicate(true)
+			dados_criatura["ecologia"] = ecologia
+			var decisao := SISTEMA_COMPORTAMENTO_CRIATURAS.avaliar_percepcao_jogador(
+				dados_criatura,
+				{"uid":uid},
+				{"distancia":distancia,"linhaVisao":linha_visao,"jogadorFazRuido":jogador_faz_ruido,"rastroDetectavel":rastro_detectavel,"jogadorNoTerritorio":SISTEMA_MOVIMENTO_GRUPOS.posicao_dentro_do_territorio(grupo, posicao_jogador),"habitat":habitat_jogador,"agoraUnix":agora_unix}
+			)
+			if not bool(decisao.get("detectou", false)) or str(decisao.get("estado", "")) not in ["perseguindo", "emboscando", "evitando_ameaca"]:
+				continue
+			menor_distancia = distancia
+			melhor_decisao = decisao
+			melhor_uid = uid
+			melhor_posicao = posicao_jogador
+		if not melhor_decisao.is_empty():
+			var estado_decisao := str(melhor_decisao.get("estado", "perseguindo"))
+			var estado_caca := "recuando" if estado_decisao == "evitando_ameaca" else estado_decisao
+			var novo_estado := {
+				"estado":estado_caca,
+				"uidAlvo":melhor_uid,
+				"posicaoAlvo":{"x":melhor_posicao.x,"y":melhor_posicao.y},
+				"motivo":str(melhor_decisao.get("motivo", "")),
+				"severidadeTrauma":int(melhor_decisao.get("severidadeTrauma", 0)),
+				"sentido":str(melhor_decisao.get("sentido", "visao")),
+				"velocidade":clampf(float(configuracao_caca.get("velocidadePerseguicao", 30.0)), 12.0, 55.0),
+				"distanciaEngajamento":clampf(float(configuracao_caca.get("distanciaEngajamento", 34.0)), 18.0, 70.0),
+				"iniciadoUnix":int(caca_anterior.get("iniciadoUnix", agora_unix)) if str(caca_anterior.get("uidAlvo", "")) == melhor_uid else agora_unix,
+				"expiraUnix":agora_unix + 5
+			}
+			if caca_anterior != novo_estado:
+				individuo["cacaJogador"] = novo_estado
+				mudou = true
+		elif individuo.has("cacaJogador"):
+			# Sem percepção válida, interrompe a perseguição: não segue um alvo que
+			# entrou em combate, saiu do habitat, desconectou ou alcançou área segura.
+			individuo.erase("cacaJogador")
+			mudou = true
+		individuos[indice] = individuo
+		# Uma criatura que detecta e decide perseguir/emboscar pode avisar o grupo.
+		# O intervalo evita repetir o mesmo chamado em cada tick de movimento.
+		if not melhor_decisao.is_empty() and str(melhor_decisao.get("estado", "")) != "evitando_ameaca" and agora_unix - int(individuo.get("ultimoSinalCulturalUnix", 0)) >= 20:
+			var sinal_cultural: Dictionary = {}
+			match str(melhor_decisao.get("sentido", "")):
+				"visao":
+					sinal_cultural = {"som":"chamado_curto_de_alarme","gesto":"postura_de_alerta"}
+				"audicao":
+					sinal_cultural = {"som":"chamado_de_alarme"}
+				"olfato":
+					sinal_cultural = {"rastro":"trilha_de_perigo"}
+			if not sinal_cultural.is_empty():
+				var alcance_sinal := clampf(float(ecologia.get("alcanceSinalCultural", percepcao.get("audicao", 90.0))), 24.0, 180.0)
+				var propagacao := SISTEMA_COMPORTAMENTO_CRIATURAS.propagar_sinal_cultural(
+					individuos,
+					str(individuo.get("individuoId", "")),
+					especie_id,
+					sinal_cultural,
+					"jogador_hostil",
+					posicao_criatura,
+					alcance_sinal,
+					agora_unix
+				)
+				if bool(propagacao.get("ok", false)):
+					individuos = propagacao.get("individuos", individuos)
+					individuo = individuos[indice]
+					individuo["ultimoSinalCulturalUnix"] = agora_unix
+					individuos[indice] = individuo
+					mudou = true
+					# O mesmo chamado pode atravessar a fronteira do grupo.
+					# O repositório só entrega a grupos conhecidos, próximos e do mesmo ecossistema.
+					var grupo_origem_id := str(grupo.get("grupoId", ""))
+					var alcance_grupos := clampf(float(ecologia.get("alcanceSinalCulturalGrupos", 180.0)), 60.0, 350.0)
+					var grupos_ecossistema := _repositorio_grupos.listar_grupos_do_ecossistema(str(grupo.get("ecossistemaId", "")))
+					for grupo_destino in grupos_ecossistema:
+						var destino_id := str(grupo_destino.get("grupoId", ""))
+						if destino_id.is_empty() or destino_id == grupo_origem_id:
+							continue
+						_repositorio_grupos.transmitir_alerta_perigo(
+							grupo_origem_id,
+							destino_id,
+							"predador",
+							agora_unix,
+							alcance_grupos,
+							sinal_cultural
+						)
+	if mudou:
+		grupo["individuos"] = individuos
+	return grupo
+
+
+
+## Um alerta indireto observado por um membro vira formação defensiva no servidor.
+## Não cria perseguição: a decisão usa percepção real, sessão autenticada e região válida.
+func _avaliar_alerta_tatico_grupo(grupo: Dictionary, especie: Dictionary, individuos: Array, agora_unix: int) -> Dictionary:
+	if grupo.is_empty() or especie.is_empty() or individuos.is_empty():
+		return {}
+	var ecologia: Dictionary = especie.get("ecologia", {}) if especie.get("ecologia", {}) is Dictionary else {}
+	var percepcao: Dictionary = ecologia.get("percepcaoJogador", {}) if ecologia.get("percepcaoJogador", {}) is Dictionary else {}
+	if percepcao.is_empty():
+		return {}
+	var melhor_uid := ""
+	var melhor_posicao := Vector2.ZERO
+	var menor_distancia := INF
+	var marcas_ativas := SISTEMA_SERPENTE_MUNDO.obter_marcas_destruicao_ativas(_estado_serpente_mundo, agora_unix)
+	for peer_var in _jogadores_no_mundo.keys():
+		var peer_id := int(peer_var)
+		if not _uid_por_peer.has(peer_id) or not _perfil_por_peer.has(peer_id) or _peer_em_combate_ativo(peer_id) or _peer_esta_em_interior(peer_id):
+			continue
+		var uid := str(_uid_por_peer.get(peer_id, ""))
+		var geracao := int(_geracao_sessao_por_peer.get(peer_id, -1))
+		if uid.is_empty() or not _sessao_peer_ativa(peer_id, uid, geracao):
+			continue
+		var posicao_jogador: Vector2 = _jogadores_no_mundo[peer_id]
+		var contexto_jogador := SISTEMA_AMBIENTES_MUNDO.obter_contexto(posicao_jogador)
+		if contexto_jogador.is_empty():
+			continue
+		var habitat := str(contexto_jogador.get("habitat", ""))
+		if habitat == "urbano" or posicao_jogador.distance_to(Vector2(1260.0, 1010.0)) <= 230.0 or posicao_jogador.distance_to(Vector2(1190.0, 1543.0)) <= 120.0:
+			continue
+		var encontrou_alerta := false
+		var distancia_alerta := INF
+		for individuo in individuos:
+			if not (individuo is Dictionary) or not bool(individuo.get("vivo", false)) or bool(individuo.get("domesticado", false)):
+				continue
+			var dados_posicao: Dictionary = individuo.get("posicaoMundo", {}) if individuo.get("posicaoMundo", {}) is Dictionary else {}
+			var posicao_criatura := Vector2(float(dados_posicao.get("x", -10000.0)), float(dados_posicao.get("y", -10000.0)))
+			if posicao_criatura.x < 0.0 or posicao_criatura.y < 0.0:
+				continue
+			var contexto_criatura := SISTEMA_AMBIENTES_MUNDO.obter_contexto(posicao_criatura)
+			if contexto_criatura.is_empty() or str(contexto_criatura.get("ecossistemaId", "")) != str(contexto_jogador.get("ecossistemaId", "")) or str(contexto_criatura.get("bioma", "")) != str(contexto_jogador.get("bioma", "")) or str(contexto_criatura.get("habitat", "")) != habitat:
+				continue
+			var distancia := posicao_criatura.distance_to(posicao_jogador)
+			if distancia >= menor_distancia:
+				continue
+			var exigir_terra := str(contexto_criatura.get("terreno", "terrestre")) != "aquatico"
+			var linha_visao := SISTEMA_COLISOES_MUNDO.trajeto_valido(posicao_criatura, posicao_jogador, true, _estado_serpente_mundo.get("zonaDevastada", {}), marcas_ativas, exigir_terra)
+			var ultimo_movimento_ms := int(_ultimo_pacote_posicao_ms.get(peer_id, 0))
+			var idade_movimento_ms := Time.get_ticks_msec() - ultimo_movimento_ms if ultimo_movimento_ms > 0 else 2147483647
+			var dados_criatura: Dictionary = individuo.duplicate(true)
+			dados_criatura["ecologia"] = ecologia
+			var decisao := SISTEMA_COMPORTAMENTO_CRIATURAS.avaliar_percepcao_jogador(
+				dados_criatura, {"uid":uid},
+				{"distancia":distancia,"linhaVisao":linha_visao,"jogadorFazRuido":idade_movimento_ms <= 1200,"rastroDetectavel":idade_movimento_ms <= 5000,"jogadorNoTerritorio":SISTEMA_MOVIMENTO_GRUPOS.posicao_dentro_do_territorio(grupo, posicao_jogador),"habitat":habitat,"agoraUnix":agora_unix}
+			)
+			if bool(decisao.get("alertaGrupo", false)):
+				encontrou_alerta = true
+				distancia_alerta = minf(distancia_alerta, distancia)
+		if encontrou_alerta and distancia_alerta < menor_distancia:
+			melhor_uid = uid
+			melhor_posicao = posicao_jogador
+			menor_distancia = distancia_alerta
+	if melhor_uid.is_empty():
+		return {}
+	var protegido_id := ""
+	var menor_vitalidade := INF
+	for individuo in individuos:
+		if not (individuo is Dictionary) or not bool(individuo.get("vivo", false)) or bool(individuo.get("domesticado", false)):
+			continue
+		var id_individuo := str(individuo.get("individuoId", ""))
+		if id_individuo.is_empty():
+			continue
+		if str(individuo.get("faseVida", "adulto")) == "filhote":
+			protegido_id = id_individuo
+			break
+		var vida_maxima := maxf(1.0, float(individuo.get("vidaMaxima", individuo.get("atributos", {}).get("vidaMaxima", 1.0))))
+		var vitalidade := clampf(float(individuo.get("vida", vida_maxima)) / vida_maxima, 0.0, 1.0)
+		if vitalidade < menor_vitalidade:
+			menor_vitalidade = vitalidade
+			protegido_id = id_individuo
+	var resposta := SISTEMA_COMPORTAMENTO_CRIATURAS.avaliar_resposta_alerta_grupo(individuos, protegido_id, melhor_posicao, melhor_uid, agora_unix)
+	if not bool(resposta.get("alerta", false)):
+		return {}
+	var territorio: Dictionary = grupo.get("territorio", {}) if grupo.get("territorio", {}) is Dictionary else {}
+	var centro_dados: Dictionary = territorio.get("centro", {}) if territorio.get("centro", {}) is Dictionary else {}
+	var centro_protegido := Vector2(float(centro_dados.get("x", melhor_posicao.x)), float(centro_dados.get("y", melhor_posicao.y)))
+	for membro in individuos:
+		if not (membro is Dictionary) or str(membro.get("individuoId", "")) != protegido_id:
+			continue
+		var posicao_protegido: Dictionary = membro.get("posicaoMundo", {}) if membro.get("posicaoMundo", {}) is Dictionary else {}
+		var x_protegido := float(posicao_protegido.get("x", centro_protegido.x))
+		var y_protegido := float(posicao_protegido.get("y", centro_protegido.y))
+		if is_finite(x_protegido) and is_finite(y_protegido) and x_protegido >= 0.0 and y_protegido >= 0.0:
+			centro_protegido = Vector2(x_protegido, y_protegido)
+		break
+	var raio := clampf(float(territorio.get("raio", 45.0)) * 0.35, 14.0, 48.0)
+	var resultado_grupo := grupo.duplicate(true)
+	resultado_grupo["individuos"] = resposta.get("individuos", individuos)
+	resultado_grupo["formacaoTatica"] = {
+		"tipo":"defesa",
+		"centroAmeaca":{"x":melhor_posicao.x,"y":melhor_posicao.y},
+		"centroProtegido":{"x":centro_protegido.x,"y":centro_protegido.y},
+		"individuoProtegidoId":protegido_id,
+		"vigiaIndividuoId":str(resposta.get("vigiaIndividuoId", "")),
+		"uidAlvo":melhor_uid,
+		"origemAlerta":str(resposta.get("origemAlerta", "relato_grupo")),
+		"raio":raio,
+		"expiraUnix":agora_unix + 8,
+		"concluida":false
+	}
+	resultado_grupo["estadoAlertaAtual"] = "vigilancia_coordenada"
+	return {"grupo":resultado_grupo,"uidAlvo":melhor_uid,"origemAlerta":str(resposta.get("origemAlerta", "relato_grupo"))}
 
 func _atualizar_grupos_selvagens(agora_ms: int) -> void:
 	if agora_ms - _ultima_atualizacao_grupos_ms < INTERVALO_GRUPOS_SELVAJENS_MS:
@@ -6862,6 +8334,8 @@ func _atualizar_grupos_selvagens(agora_ms: int) -> void:
 	var atualizacoes: Array = []
 	for grupo_id in _grupos_mundo_cache.keys():
 		var grupo: Dictionary = _grupos_mundo_cache[grupo_id]
+		grupo = _atualizar_intencoes_caca_jogadores(grupo, int(Time.get_unix_time_from_system()))
+		_grupos_mundo_cache[grupo_id] = grupo
 		if not grupo.get("alertasRecebidos", []).is_empty():
 			var reacao_alerta := _repositorio_grupos.processar_alertas_recebidos(str(grupo_id))
 			if bool(reacao_alerta.get("ok", false)):
@@ -6876,6 +8350,7 @@ func _atualizar_grupos_selvagens(agora_ms: int) -> void:
 			atualizacoes.append(atualizacao)
 	if not atualizacoes.is_empty():
 		rpc("_receber_posicoes_grupos_selvagens", atualizacoes)
+	_processar_ataques_autonomos_criaturas(int(Time.get_unix_time_from_system()))
 	_processar_combate_ecologico(agora_ms)
 	if not await _processar_ciclo_alimentar(agora_ms):
 		return
@@ -7250,6 +8725,15 @@ func _dados_visuais_criatura(criatura: Dictionary) -> Dictionary:
 		"chefe":bool(criatura.get("chefe", false)),
 		"raridade":str(criatura.get("raridade", "comum")),
 		"mutacoes":evolucao.get("mutacoes", []).duplicate(true),
+		"especieId":str(criatura.get("especieId", criatura.get("id", ""))),
+		"tipoCorpo":str(criatura.get("tipoCorpo", criatura.get("categoriaCorpo", ""))),
+		"familiaVisualId":str(criatura.get("familiaVisualId", "")),
+		"grupoAnatomico":str(criatura.get("grupoAnatomico", "")),
+		"chanceAparicaoPercentual":float(criatura.get("chanceAparicaoPercentual", 0.0)),
+		"anatomia":(criatura.get("anatomia", {}) if criatura.get("anatomia", {}) is Dictionary else {}).duplicate(true),
+		"porte":str(criatura.get("porte", "medio")),
+		"estadoAnatomicoPartes":(criatura.get("estadoAnatomicoPartes", {}) if criatura.get("estadoAnatomicoPartes", {}) is Dictionary else {}).duplicate(true),
+		"adaptacaoFerimentos":(criatura.get("adaptacaoFerimentos", {}) if criatura.get("adaptacaoFerimentos", {}) is Dictionary else {}).duplicate(true),
 		"comportamento":str(criatura.get("estadoMundo", "vagando")),
 		"posicao":Vector2(float(posicao.get("x", 0.0)), float(posicao.get("y", 0.0)))
 	}
@@ -7280,6 +8764,8 @@ func _atualizar_criaturas_persistentes(agora_ms: int) -> void:
 				contexto = contexto_ecologico
 		var decisao := SISTEMA_COMPORTAMENTO_CRIATURAS.decidir(criatura, contexto)
 		var comportamento := str(decisao.get("estado", "vagando"))
+		var adaptacao_anatomica := SISTEMA_COMPORTAMENTO_CRIATURAS.avaliar_adaptacao_anatomica(criatura)
+		criatura["adaptacaoFerimentos"] = adaptacao_anatomica.duplicate(true)
 		var jogador_alvo: Vector2 = contexto.get("posicaoAlvo", posicao)
 		var marcas_ativas := SISTEMA_SERPENTE_MUNDO.obter_marcas_destruicao_ativas(_estado_serpente_mundo, int(Time.get_unix_time_from_system()))
 		var direcao_cicatriz := SISTEMA_SELECAO_ENCONTROS.calcular_direcao_fuga_cicatriz(marcas_ativas, posicao, int(Time.get_unix_time_from_system()))
@@ -7302,10 +8788,22 @@ func _atualizar_criaturas_persistentes(agora_ms: int) -> void:
 			var angulo := rng.randf_range(0.0, TAU)
 			var distancia := rng.randf_range(35.0, RAIO_VAGAR_CRIATURA)
 			alvo = origem + Vector2(cos(angulo), sin(angulo)) * distancia
+		var ajuste_lesao := SISTEMA_COMPORTAMENTO_CRIATURAS.ajustar_alvo_por_lesao(criatura, posicao, jogador_alvo, bool(contexto.get("ameacaPresente", false)))
+		var estado_tatico_lesao := str(ajuste_lesao.get("estado", ""))
+		if not estado_tatico_lesao.is_empty():
+			alvo = ajuste_lesao.get("alvo", alvo)
+			comportamento = estado_tatico_lesao
 		alvo.x = clampf(alvo.x, 8.0, 2392.0)
 		alvo.y = clampf(alvo.y, 8.0, 1592.0)
 		var deslocamento := alvo - posicao
-		var velocidade := VELOCIDADE_CRIATURA_ERRANTE * float(decisao.get("multiplicadorVelocidade", 1.0))
+		var multiplicador_base := float(decisao.get("multiplicadorVelocidade", 1.0))
+		var multiplicador_ferimento := float(adaptacao_anatomica.get("multiplicadorMovimento", 1.0))
+		if bool(adaptacao_anatomica.get("manterNoSolo", false)) and comportamento == SISTEMA_COMPORTAMENTO_CRIATURAS.CACANDO:
+			comportamento = SISTEMA_COMPORTAMENTO_CRIATURAS.FUGINDO
+			var recuo := posicao - jogador_alvo
+			if recuo.length_squared() > 0.01:
+				alvo = posicao + recuo.normalized() * 105.0
+		var velocidade := VELOCIDADE_CRIATURA_ERRANTE * multiplicador_base * multiplicador_ferimento
 		var passo := velocidade * delta_segundos
 		if deslocamento.length() > passo and passo > 0.0:
 			posicao += deslocamento.normalized() * passo
@@ -7399,6 +8897,10 @@ func _calcular_forca_comparativa(dados: Dictionary, jogador: bool) -> float:
 	return nivel * 5.0 + float(dados.get("ataque", 0)) + float(dados.get("defesa", 0)) + float(dados.get("agilidade", 0)) + float(dados.get("poderMagico", 0)) + vida / 10.0 + mana / 10.0
 
 @rpc("authority", "call_remote", "reliable")
+func _receber_evento_ataque_autonomo(evento: Dictionary) -> void:
+	ataque_autonomo_criatura_recebido.emit(evento.duplicate(true))
+
+@rpc("authority", "call_remote", "reliable")
 func _receber_grupos_selvagens(individuos: Array) -> void:
 	grupos_selvagens_publicos_cache = individuos.duplicate(true)
 	grupos_selvagens_recebidos.emit(grupos_selvagens_publicos_cache.duplicate(true))
@@ -7431,10 +8933,14 @@ func _atualizar_ciclo_celeste_autoritativo() -> void:
 			anuncio["mundoId"] = SISTEMA_SALAS.ID_MUNDO_COMPARTILHADO
 			anuncio["escopo"] = "global"
 			rpc("_receber_anuncio_celeste", anuncio)
+			call_deferred("_persistir_pistas_anuncio_lunar", anuncio)
 	# Publica o relógio uma vez por segundo para que todos vejam o mesmo horário e céu.
 	var agora_ms := Time.get_ticks_msec()
 	if agora_ms - _ultimo_envio_relogio_ms >= 1000:
 		_ultimo_envio_relogio_ms = agora_ms
+		contexto["servidorUnixMs"] = int(Time.get_unix_time_from_system() * 1000.0)
+		_contexto_celeste_atual = contexto.duplicate(true)
+		_contexto_celeste_publico_cache = contexto.duplicate(true)
 		rpc("_receber_relogio_mundo", contexto)
 		relogio_mundo_atualizado.emit(contexto.duplicate(true))
 
@@ -7549,12 +9055,171 @@ func registrar_evento_mundo(evento: Dictionary) -> Dictionary:
 func _receber_eventos_mundo(eventos: Array) -> void:
 	eventos_mundo_atualizados.emit(eventos.duplicate(true))
 
+func _persistir_pistas_anuncio_lunar(anuncio: Dictionary) -> void:
+	var evento_id := str(anuncio.get("eventoId", "")).split("+", false)[0]
+	var chefe: Dictionary = SISTEMA_ECOLOGIA_LUNAR.obter_chefe_lunar(evento_id)
+	var pista: Dictionary = anuncio.get("pistaAmbiental", {}) if anuncio.get("pistaAmbiental", {}) is Dictionary else {}
+	if chefe.is_empty() or pista.is_empty():
+		return
+	await registrar_pista_chefe_lunar(str(chefe.get("id", "")), pista)
+
+func _carregar_descobertas_lunares_global() -> bool:
+	if _repositorio_mundo_remoto == null or not _repositorio_mundo_remoto.lease_ativa:
+		return false
+	var remoto: Dictionary = await _repositorio_mundo_remoto.carregar_documento("world_lunar_ecology")
+	if not _repositorio_mundo_remoto.lease_ativa or not bool(remoto.get("ok", false)):
+		return false
+	var revisao := int(remoto.get("revisao", -1))
+	if revisao < 0:
+		return false
+	if revisao == 0:
+		_estado_descobertas_lunares = SISTEMA_DESCobERTAS_LUNARES.criar_documento()
+		var salvo: Dictionary = await _repositorio_mundo_remoto.salvar_documento("world_lunar_ecology", _estado_descobertas_lunares, 0)
+		if not _repositorio_mundo_remoto.lease_ativa or not bool(salvo.get("ok", false)):
+			return false
+		revisao = int(salvo.get("revisao", -1))
+	else:
+		var payload = remoto.get("payload", null)
+		if not SISTEMA_DESCobERTAS_LUNARES.documento_valido(payload):
+			return false
+		_estado_descobertas_lunares = payload.duplicate(true)
+	_revisao_descobertas_lunares = revisao
+	return revisao > 0
+
+func _mesclar_documentos_descobertas_lunares(base: Dictionary, entrada: Dictionary) -> Dictionary:
+	if not SISTEMA_DESCobERTAS_LUNARES.documento_valido(base):
+		return entrada.duplicate(true)
+	if not SISTEMA_DESCobERTAS_LUNARES.documento_valido(entrada):
+		return base.duplicate(true)
+	var resultado := base.duplicate(true)
+	for dia in entrada.get("noites", {}):
+		resultado["noites"][dia] = entrada["noites"][dia].duplicate(true)
+	for criatura_id in entrada.get("descobertas", {}):
+		var nova: Dictionary = entrada["descobertas"][criatura_id].duplicate(true)
+		if not resultado["descobertas"].has(criatura_id):
+			resultado["descobertas"][criatura_id] = nova
+			continue
+		var antiga: Dictionary = resultado["descobertas"][criatura_id]
+		var descobridores: Array = antiga.get("descobridores", []).duplicate()
+		for uid in nova.get("descobridores", []):
+			if not descobridores.has(uid):
+				descobridores.append(uid)
+		antiga["descobridores"] = descobridores.slice(-100)
+		antiga["totalDescobridores"] = maxi(maxi(int(antiga.get("totalDescobridores", 0)), int(nova.get("totalDescobridores", 0))), descobridores.size())
+		resultado["descobertas"][criatura_id] = antiga
+	for chefe_id in entrada.get("chefes", {}):
+		var novo_chefe: Dictionary = entrada["chefes"][chefe_id].duplicate(true)
+		if not resultado["chefes"].has(chefe_id):
+			resultado["chefes"][chefe_id] = novo_chefe
+			continue
+		var chefe_atual: Dictionary = resultado["chefes"][chefe_id]
+		var pistas_unicas: Array = chefe_atual.get("pistas", []).duplicate()
+		for pista_id in novo_chefe.get("pistas", []):
+			if not pistas_unicas.has(pista_id):
+				pistas_unicas.append(pista_id)
+		var mais_recente := int(novo_chefe.get("atualizadoUnix", novo_chefe.get("ultimaPistaUnix", 0))) >= int(chefe_atual.get("atualizadoUnix", chefe_atual.get("ultimaPistaUnix", 0)))
+		if mais_recente:
+			for chave in novo_chefe:
+				chefe_atual[chave] = novo_chefe[chave]
+		chefe_atual["pistas"] = pistas_unicas.slice(-8)
+		chefe_atual["proximoRespawnUnix"] = maxi(int(chefe_atual.get("proximoRespawnUnix", 0)), int(novo_chefe.get("proximoRespawnUnix", 0)))
+		resultado["chefes"][chefe_id] = chefe_atual
+	for chefe_id in entrada.get("pistas", {}):
+		var nova_pista: Dictionary = entrada["pistas"][chefe_id]
+		var pista_atual: Dictionary = resultado["pistas"].get(chefe_id, {})
+		if int(nova_pista.get("estagio", 0)) >= int(pista_atual.get("estagio", 0)):
+			resultado["pistas"][chefe_id] = nova_pista.duplicate(true)
+	return resultado
+
+func _salvar_descobertas_lunares_global(novo_estado: Dictionary) -> bool:
+	if not _repositorio_mundo_remoto.lease_ativa or not SISTEMA_DESCobERTAS_LUNARES.documento_valido(novo_estado):
+		return false
+	if _gravacao_descobertas_lunares_em_andamento:
+		_fila_descobertas_lunares.append(novo_estado.duplicate(true))
+		return true
+	_gravacao_descobertas_lunares_em_andamento = true
+	var estado_pendente := novo_estado.duplicate(true)
+	while true:
+		var estado_gravar := _mesclar_documentos_descobertas_lunares(_estado_descobertas_lunares, estado_pendente)
+		var revisao_anterior := _revisao_descobertas_lunares
+		var salvo: Dictionary = await _repositorio_mundo_remoto.salvar_documento("world_lunar_ecology", estado_gravar, revisao_anterior)
+		if not _repositorio_mundo_remoto.lease_ativa or not bool(salvo.get("ok", false)):
+			_gravacao_descobertas_lunares_em_andamento = false
+			encerrar_servidor_por_falha_persistencia_global("Falha ao persistir estado de descobertas lunares.")
+			return false
+		var nova_revisao := int(salvo.get("revisao", -1))
+		if nova_revisao <= revisao_anterior:
+			_gravacao_descobertas_lunares_em_andamento = false
+			encerrar_servidor_por_falha_persistencia_global("Revisão inválida no estado lunar.")
+			return false
+		_revisao_descobertas_lunares = nova_revisao
+		_estado_descobertas_lunares = estado_gravar.duplicate(true)
+		rpc("_receber_ecologia_lunar_global", _estado_descobertas_lunares)
+		ecologia_lunar_global_atualizada.emit(_estado_descobertas_lunares.duplicate(true))
+		if _fila_descobertas_lunares.is_empty():
+			break
+		estado_pendente = _fila_descobertas_lunares.pop_front()
+	_gravacao_descobertas_lunares_em_andamento = false
+	return true
+
+func registrar_descoberta_lunar(peer_id: int, criatura_id: String, dia_mundo: int) -> bool:
+	if not multiplayer.is_server() or not _uid_por_peer.has(peer_id):
+		return false
+	var uid := str(_uid_por_peer[peer_id])
+	var novo := SISTEMA_DESCobERTAS_LUNARES.registrar_descoberta(_estado_descobertas_lunares, criatura_id, uid, dia_mundo, int(Time.get_unix_time_from_system()))
+	if novo.is_empty():
+		return false
+	return await _salvar_descobertas_lunares_global(novo)
+
+func atualizar_chefe_lunar_global(chefe_id: String, estado_novo: String, peer_id: int = 0) -> bool:
+	if not multiplayer.is_server():
+		return false
+	var uid := str(_uid_por_peer.get(peer_id, "")) if peer_id > 0 else ""
+	var novo := SISTEMA_DESCobERTAS_LUNARES.atualizar_chefe(_estado_descobertas_lunares, chefe_id, estado_novo, int(Time.get_unix_time_from_system()), uid)
+	if novo.is_empty():
+		return false
+	return await _salvar_descobertas_lunares_global(novo)
+
+func registrar_pista_chefe_lunar(chefe_id: String, pista: Dictionary) -> bool:
+	if not multiplayer.is_server():
+		return false
+	var chefe_atual: Dictionary = _estado_descobertas_lunares.get("chefes", {}).get(chefe_id, {})
+	var pistas_anteriores: Array = chefe_atual.get("pistas", [])
+	var estagio := mini(pistas_anteriores.size(), 2)
+	if pistas_anteriores.size() >= 3:
+		return false
+	var evento_id := ""
+	for candidato in SISTEMA_ECOLOGIA_LUNAR.PERFIS_LUNARES:
+		var definicao: Dictionary = SISTEMA_ECOLOGIA_LUNAR.obter_chefe_lunar(str(candidato))
+		if str(definicao.get("id", "")) == chefe_id:
+			evento_id = str(candidato)
+			break
+	var agora := int(Time.get_unix_time_from_system())
+	var pista_progressiva := SISTEMA_ECOLOGIA_LUNAR.gerar_pista_ambiental(evento_id, estagio, agora) if not evento_id.is_empty() else pista.duplicate(true)
+	if pista_progressiva.is_empty():
+		return false
+	var novo := SISTEMA_DESCobERTAS_LUNARES.registrar_pista(_estado_descobertas_lunares, chefe_id, pista_progressiva, agora)
+	if novo.is_empty():
+		return false
+	return await _salvar_descobertas_lunares_global(novo)
+
+@rpc("authority", "call_remote", "reliable")
+func _receber_ecologia_lunar_global(estado_global: Dictionary) -> void:
+	if not SISTEMA_DESCobERTAS_LUNARES.documento_valido(estado_global):
+		return
+	_estado_descobertas_lunares = estado_global.duplicate(true)
+	ecologia_lunar_global_atualizada.emit(_estado_descobertas_lunares.duplicate(true))
+
+func obter_ecologia_lunar_global() -> Dictionary:
+	return _estado_descobertas_lunares.duplicate(true)
+
 ## Calcula o contexto usando a mesma semente persistida durante toda a vida do mundo.
 func _obter_contexto_celeste_servidor() -> Dictionary:
 	var agora_unix := int(Time.get_unix_time_from_system())
 	var contexto := SISTEMA_CICLO_NOTURNO.criar_contexto_por_tempo_unix(agora_unix, _semente_mundo_celeste)
 	contexto["mundoId"] = SISTEMA_SALAS.ID_MUNDO_COMPARTILHADO
 	contexto["escopo"] = "global"
+	contexto["servidorUnixMs"] = int(Time.get_unix_time_from_system() * 1000.0)
 	return contexto
 
 ## A semente não muda quando o processo reinicia: os fenômenos previstos para cada dia permanecem iguais.
@@ -7672,6 +9337,12 @@ func _contexto_relogio_global_valido(contexto: Dictionary) -> bool:
 		return false
 	if not (contexto.get("hora", null) is int) or not (contexto.get("dia", null) is int):
 		return false
+	# O timestamp é opcional para compatibilidade com snapshots antigos,
+	# mas, quando enviado, precisa ser um Unix ms positivo e inteiro.
+	if contexto.has("servidorUnixMs"):
+		var timestamp_servidor = contexto.get("servidorUnixMs")
+		if not (timestamp_servidor is int) or int(timestamp_servidor) <= 0:
+			return false
 	var hora := int(contexto["hora"])
 	var dia := int(contexto["dia"])
 	if hora < 0 or hora > 23 or dia < 1:
@@ -7704,8 +9375,125 @@ func _contexto_relogio_global_valido(contexto: Dictionary) -> bool:
 func _receber_relogio_mundo(contexto: Dictionary) -> void:
 	if not _contexto_relogio_global_valido(contexto):
 		return
+	var referencia_servidor := int(contexto.get("servidorUnixMs", 0))
+	if referencia_servidor > 0 and not _relogio_ntp_sincronizado:
+		_relogio_servidor_unix_ms_referencia = referencia_servidor
+		_relogio_servidor_ticks_ms_referencia = Time.get_ticks_msec()
 	_contexto_celeste_publico_cache = contexto.duplicate(true)
 	relogio_mundo_atualizado.emit(_contexto_celeste_publico_cache.duplicate(true))
+
+## Solicita amostras periódicas na mesma conexão ENet usada pelo jogo.
+## O relógio civil fornece t1/t4; o tempo monotônico mede a duração real.
+func _atualizar_solicitacao_amostra_relogio_cliente() -> void:
+	if estado != EstadoConexao.CONECTADO:
+		return
+	# O estado lógico pode permanecer CONECTADO por um breve intervalo após
+	# o transporte ENet cair. Não acumule amostras nem envie RPC sem peer ativo.
+	var peer: MultiplayerPeer = multiplayer.multiplayer_peer
+	if peer == null or peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
+		return
+	var agora_ticks := Time.get_ticks_msec()
+	if agora_ticks < _proxima_amostra_relogio_cliente_ticks_ms:
+		return
+	_proxima_amostra_relogio_cliente_ticks_ms = agora_ticks + INTERVALO_AMOSTRA_RELOGIO_CLIENTE_MS
+	_id_amostra_relogio_cliente += 1
+	var instante_cliente_unix := int(Time.get_unix_time_from_system() * 1000.0)
+	_amostras_relogio_pendentes[_id_amostra_relogio_cliente] = {"t1UnixMs": instante_cliente_unix, "ticksEnvioMs": agora_ticks}
+	var ids_pendentes: Array = _amostras_relogio_pendentes.keys()
+	ids_pendentes.sort()
+	while ids_pendentes.size() > 8:
+		_amostras_relogio_pendentes.erase(ids_pendentes.pop_front())
+	_solicitar_amostra_relogio.rpc_id(1, _id_amostra_relogio_cliente, instante_cliente_unix)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _solicitar_amostra_relogio(id_amostra: int, t1_cliente_unix_ms: int) -> void:
+	if not multiplayer.is_server() or id_amostra <= 0 or t1_cliente_unix_ms <= 0:
+		return
+	var peer_id := multiplayer.get_remote_sender_id()
+	if peer_id <= 1:
+		return
+	var agora_ticks := Time.get_ticks_msec()
+	var ultima_amostra := int(_ultima_amostra_relogio_peer_ms.get(peer_id, -INTERVALO_MINIMO_AMOSTRA_RELOGIO_PEER_MS))
+	if agora_ticks - ultima_amostra < INTERVALO_MINIMO_AMOSTRA_RELOGIO_PEER_MS:
+		return
+	_ultima_amostra_relogio_peer_ms[peer_id] = agora_ticks
+	var t2_servidor_unix_ms := int(Time.get_unix_time_from_system() * 1000.0)
+	var t3_servidor_unix_ms := int(Time.get_unix_time_from_system() * 1000.0)
+	_responder_amostra_relogio.rpc_id(peer_id, id_amostra, t1_cliente_unix_ms, t2_servidor_unix_ms, t3_servidor_unix_ms)
+
+@rpc("authority", "call_remote", "reliable")
+func _responder_amostra_relogio(id_amostra: int, t1_cliente_unix_ms: int, t2_servidor_unix_ms: int, t3_servidor_unix_ms: int) -> void:
+	if multiplayer.is_server() or not _amostras_relogio_pendentes.has(id_amostra):
+		return
+	var pendente: Dictionary = _amostras_relogio_pendentes[id_amostra]
+	_amostras_relogio_pendentes.erase(id_amostra)
+	if int(pendente.get("t1UnixMs", 0)) != t1_cliente_unix_ms:
+		return
+	var t4_cliente_unix_ms := int(Time.get_unix_time_from_system() * 1000.0)
+	var t4_cliente_ticks_ms := Time.get_ticks_msec()
+	var duracao_monotonica := t4_cliente_ticks_ms - int(pendente.get("ticksEnvioMs", t4_cliente_ticks_ms))
+	var amostra := SISTEMA_AMOSTRA_RELOGIO.avaliar_amostra(t1_cliente_unix_ms, t2_servidor_unix_ms, t3_servidor_unix_ms, t4_cliente_unix_ms, duracao_monotonica)
+	if not bool(amostra.get("valida", false)):
+		return
+	amostra["t4ClienteUnixMs"] = t4_cliente_unix_ms
+	amostra["t4ClienteTicksMs"] = t4_cliente_ticks_ms
+	amostra["idAmostra"] = id_amostra
+	_amostras_relogio_ntp.append(amostra)
+	while _amostras_relogio_ntp.size() > 8:
+		_amostras_relogio_ntp.pop_front()
+	var melhor := SISTEMA_AMOSTRA_RELOGIO.escolher_melhor_amostra(_amostras_relogio_ntp)
+	if not melhor.is_empty():
+		_aplicar_amostra_relogio_ntp(melhor)
+
+## A primeira amostra NTP substitui a âncora aproximada do snapshot.
+## Correções seguintes são limitadas para não provocar saltos no relógio do jogo.
+func _aplicar_amostra_relogio_ntp(amostra: Dictionary) -> void:
+	var ticks_amostra := int(amostra.get("t4ClienteTicksMs", -1))
+	var unix_cliente_amostra := int(amostra.get("t4ClienteUnixMs", 0))
+	var deslocamento := int(amostra.get("deslocamentoServidorMs", 0))
+	if ticks_amostra < 0 or unix_cliente_amostra <= 0:
+		return
+	var alvo_servidor_na_amostra := unix_cliente_amostra + deslocamento
+	if not _relogio_ntp_sincronizado or _relogio_servidor_unix_ms_referencia <= 0:
+		_relogio_servidor_unix_ms_referencia = alvo_servidor_na_amostra
+		_relogio_servidor_ticks_ms_referencia = ticks_amostra
+		_relogio_ntp_sincronizado = true
+		return
+	var estimativa_atual_na_amostra := SISTEMA_RELOGIO_SERVIDOR.estimar_agora_unix_ms(_relogio_servidor_unix_ms_referencia, _relogio_servidor_ticks_ms_referencia, ticks_amostra)
+	if estimativa_atual_na_amostra <= 0:
+		return
+	var diferenca := alvo_servidor_na_amostra - estimativa_atual_na_amostra
+	var correcao := clampi(diferenca, -50, 50)
+	var agora_ticks := Time.get_ticks_msec()
+	var agora_estimado := SISTEMA_RELOGIO_SERVIDOR.estimar_agora_unix_ms(_relogio_servidor_unix_ms_referencia, _relogio_servidor_ticks_ms_referencia, agora_ticks)
+	if agora_estimado <= 0:
+		return
+	_relogio_servidor_unix_ms_referencia = agora_estimado + correcao
+	_relogio_servidor_ticks_ms_referencia = agora_ticks
+
+## Retorna o horário estimado do servidor usando tempo monotônico após a sincronização.
+## Não depende de ajustes manuais no relógio civil do aparelho cliente.
+func obter_tempo_servidor_unix_ms() -> int:
+	if multiplayer.multiplayer_peer != null and multiplayer.is_server():
+		return int(Time.get_unix_time_from_system() * 1000.0)
+	if _relogio_servidor_unix_ms_referencia <= 0:
+		return 0
+	return SISTEMA_RELOGIO_SERVIDOR.estimar_agora_unix_ms(
+		_relogio_servidor_unix_ms_referencia,
+		_relogio_servidor_ticks_ms_referencia,
+		Time.get_ticks_msec()
+	)
+
+## -1 indica que ainda não existe uma âncora válida; zero significa evento recém-criado.
+func calcular_tempo_decorrido_evento_servidor_ms(instante_evento_unix_ms: int) -> int:
+	if instante_evento_unix_ms <= 0:
+		return -1
+	return SISTEMA_RELOGIO_SERVIDOR.calcular_decorrido_evento_ms(
+		instante_evento_unix_ms,
+		_relogio_servidor_unix_ms_referencia,
+		_relogio_servidor_ticks_ms_referencia,
+		Time.get_ticks_msec()
+	)
 
 func obter_contexto_celeste_publico() -> Dictionary:
 	if not _contexto_celeste_publico_cache.is_empty():
@@ -7730,6 +9518,15 @@ func concluir_atividade_e_conceder_recompensas(peer_id: int, origem_id: String, 
 	# A semente é criada exclusivamente no servidor.
 	contexto["semente"] = int(Time.get_ticks_usec()) ^ (peer_id * 7919)
 	var resultados: Array = SistemaDrops.resolver_tabela(tabela, origem_id, contexto)
+	if contexto.has("origemCriaturaNome"):
+		for resultado_drop in resultados:
+			if str(resultado_drop.get("categoria", "material")) != "material":
+				continue
+			resultado_drop["origemCriaturaNome"] = str(contexto.get("origemCriaturaNome", "Criatura desconhecida"))
+			resultado_drop["origemEcossistemaId"] = str(contexto.get("origemEcossistemaId", ""))
+			resultado_drop["origemBioma"] = str(contexto.get("origemBioma", ""))
+			resultado_drop["origemHabitat"] = str(contexto.get("origemHabitat", ""))
+			resultado_drop["chanceDropPercentual"] = snappedf(clampf(float(resultado_drop.get("chanceFinal", 0.0)) * 100.0, 0.0, 100.0), 0.01)
 	var obtidos: Array = []
 	for tentativa in resultados:
 		if bool(tentativa.get("obtido", false)):
@@ -7769,6 +9566,10 @@ func concluir_combate_e_conceder_drops(peer_id: int, criatura: Dictionary, conte
 	var contexto := contexto_batalha.duplicate(true)
 	contexto["classeId"] = str(perfil.get("classeId", ""))
 	contexto["sorte"] = float(perfil.get("sorte", 0.0))
+	contexto["origemCriaturaNome"] = str(criatura.get("nome", "Criatura desconhecida"))
+	contexto["origemEcossistemaId"] = str(criatura.get("ecossistemaId", ""))
+	contexto["origemBioma"] = str(criatura.get("bioma", ""))
+	contexto["origemHabitat"] = str(criatura.get("habitat", ""))
 	var tabela: Array = criatura.get("tabelaDrops", []).duplicate(true)
 	var entrada_moeda := SistemaDrops.criar_entrada_moeda_criatura(criatura, contexto)
 	if not entrada_moeda.is_empty():
@@ -7777,12 +9578,17 @@ func concluir_combate_e_conceder_drops(peer_id: int, criatura: Dictionary, conte
 		var ovo := SistemaDrops.criar_entrada_ovo(criatura)
 		if not ovo.is_empty():
 			tabela.append(ovo)
-	return await concluir_atividade_e_conceder_recompensas(
+	var resultados: Array = await concluir_atividade_e_conceder_recompensas(
 		peer_id,
 		str(criatura.get("id", "")),
 		tabela,
 		contexto
 	)
+	if not resultados.is_empty() and str(criatura.get("categoria", "")) in ["criatura_lunar", "chefe_mundial"]:
+		await registrar_descoberta_lunar(peer_id, str(criatura.get("id", "")), int(_contexto_celeste_atual.get("dia", 1)))
+		if bool(criatura.get("chefeMundial", false)):
+			await atualizar_chefe_lunar_global(str(criatura.get("estadoChefeGlobalId", criatura.get("id", ""))), "derrotado", peer_id)
+	return resultados
 
 
 ## Deriva os atributos de movimento no servidor a partir do perfil e do equipamento salvo.

@@ -10,6 +10,7 @@ const SISTEMA_CUIDADO_PARENTAL = preload("res://scripts/sistema_cuidado_parental
 const SISTEMA_LIDER_NATO = preload("res://scripts/sistema_lider_nato.gd")
 const SISTEMA_MIGRACAO = preload("res://scripts/sistema_migracao_coordenadas.gd")
 const SISTEMA_AMBIENTES_MUNDO = preload("res://scripts/sistema_ambientes_mundo.gd")
+const ALOCADOR_TERRITORIOS = preload("res://scripts/sistema_alocacao_territorios_ecologicos.gd")
 const CAMINHO_PADRAO := "user://dados/grupos_criaturas.json"
 const LIMITE_ARQUIVO := 32 * 1024 * 1024
 const CAMPOS_ATRIBUTOS := ["vidaMaxima", "ataque", "defesa", "manaMaxima", "agilidade", "poderMagico"]
@@ -28,11 +29,13 @@ func criar_grupo_para_criatura(criatura_id: String, agora_unix: int = -1, limite
 		return {"ok":false,"erro":"A espécie ainda não existe no catálogo global."}
 	var ecologia: Dictionary = criatura.get("ecologia", {})
 	var config = ecologia.get("populacao", null)
+	if config is Dictionary and not str(criatura.get("familiaVisualId", "")).is_empty():
+		config = SISTEMA_POPULACAO.configurar_por_familia(config, str(criatura.get("familiaVisualId", "")))
 	var territorio = ecologia.get("territorio", {})
 	if not (config is Dictionary) or not SISTEMA_POPULACAO.validar_configuracao(config):
 		return {"ok":false,"erro":"A espécie não declarou uma configuração populacional válida."}
-	if not _territorio_valido(territorio):
-		return {"ok":false,"erro":"A espécie precisa declarar um território válido antes de formar um grupo."}
+	if not _territorio_valido(territorio) or not ALOCADOR_TERRITORIOS.validar_candidato(criatura, Vector2(float(territorio.get("centro", {}).get("x", -1.0)), float(territorio.get("centro", {}).get("y", -1.0))), float(territorio.get("raio", 0.0))):
+		return {"ok":false,"erro":"A espécie precisa declarar um território ativo, integralmente compatível com sua ecologia."}
 	var grupo_id := str(territorio.get("grupoId", criatura_id + "_" + str(criatura.get("bioma", "")))).strip_edges()
 	if grupo_id.is_empty() or grupo_id.length() > 160:
 		return {"ok":false,"erro":"Identificador de grupo inválido."}
@@ -216,6 +219,32 @@ func avancar_grupo(grupo_id: String, agora_unix: int, alimento_disponivel: float
 	}
 
 ## Faz a fauna abandonar uma área devastada, usando somente rotas de migração declaradas pela espécie.
+## Dá prioridade a rotas que já retiraram este grupo de uma zona perigosa.
+## O aprendizado só vale para a mesma origem ecológica e expira após 30 dias.
+func pontuar_rota_migracao_aprendida(grupo: Dictionary, rota: Dictionary, agora_unix: int) -> float:
+	var rota_id := str(rota.get("id", ""))
+	if rota_id.is_empty():
+		return 0.0
+	var memorias: Variant = grupo.get("memoriaRotasSeguras", [])
+	if not (memorias is Array):
+		return 0.0
+	var melhor_pontuacao := 0.0
+	for memoria in memorias:
+		if not (memoria is Dictionary) or str(memoria.get("rotaId", "")) != rota_id:
+			continue
+		if str(memoria.get("ecossistemaOrigemId", "")) != str(grupo.get("ecossistemaId", "")) or str(memoria.get("biomaOrigem", "")) != str(grupo.get("bioma", "")):
+			continue
+		var ultima_utilizacao := int(memoria.get("ultimaUtilizacaoUnix", 0))
+		var expiracao := int(memoria.get("expiraUnix", 0))
+		if ultima_utilizacao <= 0 or ultima_utilizacao > agora_unix or expiracao <= agora_unix:
+			continue
+		var sucessos := clampi(int(memoria.get("sucessos", 0)), 0, 20)
+		var idade := maxi(0, agora_unix - ultima_utilizacao)
+		var recencia := 1.0 - clampf(float(idade) / 2592000.0, 0.0, 1.0)
+		melhor_pontuacao = maxf(melhor_pontuacao, float(sucessos) * 1.0 + recencia * 0.5)
+	return melhor_pontuacao
+
+
 func fugir_da_devastacao(grupo_id: String, centro_zona: Vector2, raio_zona: float, agora_unix: int) -> Dictionary:
 	if grupo_id.is_empty() or raio_zona <= 0.0 or raio_zona > 2000.0:
 		return {"ok":false,"erro":"Zona de devastação inválida."}
@@ -230,7 +259,11 @@ func fugir_da_devastacao(grupo_id: String, centro_zona: Vector2, raio_zona: floa
 	var raio_atual := float(territorio_atual.get("raio", 0.0))
 	if centro_atual.x < 0.0 or centro_atual.y < 0.0 or centro_atual.distance_to(centro_zona) > raio_zona + raio_atual:
 		return {"ok":true,"fugiu":false,"motivo":"fora_da_area"}
-	for rota in grupo.get("rotasMigracao", []):
+	var rotas_disponiveis: Array = grupo.get("rotasMigracao", []).duplicate(true) if grupo.get("rotasMigracao", []) is Array else []
+	rotas_disponiveis.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return pontuar_rota_migracao_aprendida(grupo, a, agora_unix) > pontuar_rota_migracao_aprendida(grupo, b, agora_unix)
+	)
+	for rota in rotas_disponiveis:
 		if not (rota is Dictionary):
 			continue
 		var destino: Dictionary = rota.get("territorio", {})
@@ -243,7 +276,7 @@ func fugir_da_devastacao(grupo_id: String, centro_zona: Vector2, raio_zona: floa
 		var rota_id := str(rota.get("id", ""))
 		if rota_id.is_empty() or ecossistema_novo.is_empty() or bioma_novo.is_empty() or habitat_novo.is_empty():
 			continue
-		if centro_novo.x < 0.0 or centro_novo.x > 2400.0 or centro_novo.y < 0.0 or centro_novo.y > 1600.0 or raio_novo < 20.0 or raio_novo > 1000.0:
+		if centro_novo.x < 0.0 or centro_novo.x > 2400.0 or centro_novo.y < 0.0 or centro_novo.y > 2400.0 or raio_novo < 20.0 or raio_novo > 1000.0:
 			continue
 		if centro_novo.distance_to(centro_zona) <= raio_zona + raio_novo:
 			continue
@@ -295,6 +328,7 @@ func fugir_da_devastacao(grupo_id: String, centro_zona: Vector2, raio_zona: floa
 		grupo["individuos"] = individuos_novos if validar_terreno else _posicionar_individuos_migracao_legada(individuos, centro_atual, centro_novo, raio_novo)
 		var territorio_origem := territorio_atual.duplicate(true)
 		var ecossistema_anterior := str(grupo.get("ecossistemaId", ""))
+		var bioma_anterior := str(grupo.get("bioma", ""))
 		var retorno_existente: Dictionary = grupo.get("retornoDevastacao", {})
 		if retorno_existente.is_empty():
 			grupo["retornoDevastacao"] = {
@@ -311,6 +345,32 @@ func fugir_da_devastacao(grupo_id: String, centro_zona: Vector2, raio_zona: floa
 		grupo["ultimaMigracaoUnix"] = agora_unix
 		grupo["atualizadoUnix"] = agora_unix
 		grupo["ultimaMigracao"] = {"rotaId":rota_id,"motivo":"sopro_primordial","ecossistemaAnterior":ecossistema_anterior,"horarioUnix":agora_unix}
+		# Só registra aprendizado depois que o destino passou por todas as validações
+		# ecológicas e a migração coletiva foi realmente concluída.
+		var memorias_rotas: Array = grupo.get("memoriaRotasSeguras", []).duplicate(true) if grupo.get("memoriaRotasSeguras", []) is Array else []
+		var indice_memoria_rota := -1
+		for indice_memoria in range(memorias_rotas.size()):
+			var memoria_rota: Dictionary = memorias_rotas[indice_memoria]
+			if str(memoria_rota.get("rotaId", "")) == rota_id and str(memoria_rota.get("ecossistemaOrigemId", "")) == ecossistema_anterior and str(memoria_rota.get("biomaOrigem", "")) == bioma_anterior:
+				indice_memoria_rota = indice_memoria
+				break
+		var registro_rota := {
+			"rotaId":rota_id,
+			"ecossistemaOrigemId":ecossistema_anterior,
+			"biomaOrigem":bioma_anterior,
+			"biomaDestino":bioma_novo,
+			"sucessos":1,
+			"ultimaUtilizacaoUnix":agora_unix,
+			"expiraUnix":agora_unix + 2592000,
+			"origemAprendizado":"experiencia_coletiva"
+		}
+		if indice_memoria_rota >= 0:
+			var memoria_atualizada: Dictionary = memorias_rotas[indice_memoria_rota]
+			registro_rota["sucessos"] = mini(20, int(memoria_atualizada.get("sucessos", 0)) + 1)
+			memorias_rotas[indice_memoria_rota] = registro_rota
+		else:
+			memorias_rotas.append(registro_rota)
+		grupo["memoriaRotasSeguras"] = memorias_rotas.slice(maxi(0, memorias_rotas.size() - 12))
 		grupos[grupo_id] = grupo
 		banco["grupos"] = grupos
 		if not _gravar_banco(banco):
@@ -389,7 +449,7 @@ func retornar_da_devastacao(grupo_id: String, marcas_ativas: Array, agora_unix: 
 	var centro_dados: Dictionary = destino.get("centro", {})
 	var centro_destino := Vector2(float(centro_dados.get("x", -1.0)), float(centro_dados.get("y", -1.0)))
 	var raio_destino := float(destino.get("raio", 0.0))
-	if centro_destino.x < 0.0 or centro_destino.x > 2400.0 or centro_destino.y < 0.0 or centro_destino.y > 1600.0 or raio_destino < 20.0 or raio_destino > 1000.0:
+	if centro_destino.x < 0.0 or centro_destino.x > 2400.0 or centro_destino.y < 0.0 or centro_destino.y > 2400.0 or raio_destino < 20.0 or raio_destino > 1000.0:
 		return {"ok":false,"erro":"Território original inválido; retorno bloqueado."}
 	for marca in marcas_ativas:
 		if not (marca is Dictionary) or int(marca.get("expiraUnix", 0)) <= agora_unix:
@@ -501,15 +561,77 @@ func registrar_perseguicao_de_fauna_migrante(grupo_presa_id: String, agora_unix:
 		var perseguicao_atual: Dictionary = predador.get("perseguicaoAtual", {})
 		if str(perseguicao_atual.get("grupoAlvoId", "")) == grupo_presa_id:
 			continue
+		# A preferência só é calculada a partir de tentativas contra esta espécie,
+		# neste ecossistema e bioma; o grupo não generaliza para presas desconhecidas.
+		var memoria_cacada_bruta: Variant = predador.get("memoriaCacada", [])
+		var memoria_cacada: Array = memoria_cacada_bruta if memoria_cacada_bruta is Array else []
+		var aprendizado_caca: Dictionary = SISTEMA_COMPORTAMENTO.avaliar_aprendizado_cacada(
+			memoria_cacada, str(especie_presa.get("id", "")),
+			str(predador.get("ecossistemaId", "")), str(predador.get("bioma", "")), agora_unix
+		)
+		var estrategia_caca := "perseguir"
+		if bool(aprendizado_caca.get("temAprendizado", false)):
+			var preferencia_caca := str(aprendizado_caca.get("estrategiaPreferida", ""))
+			var quantidade_cacadores := 0
+			for membro_cacador in predador.get("individuos", []):
+				if bool(membro_cacador.get("vivo", true)) and not bool(membro_cacador.get("domesticado", false)):
+					quantidade_cacadores += 1
+			var razao_forca_caca := _calcular_forca_territorial(predador) / maxf(1.0, _calcular_forca_territorial(presa))
+			if preferencia_caca == "interceptar" and quantidade_cacadores >= 2 and razao_forca_caca >= 0.65:
+				estrategia_caca = "interceptar"
+			else:
+				estrategia_caca = "rastrear"
+		predador["estrategiaCacaAtual"] = {
+			"estrategia":estrategia_caca,
+			"especiePresaId":str(especie_presa.get("id", "")),
+			"confiancaAprendizado":float(aprendizado_caca.get("confianca", 0.0)),
+			"origemAprendizado":"experiencia_direta" if int(aprendizado_caca.get("experienciasDiretas", 0)) > 0 else ("herdado" if bool(aprendizado_caca.get("temAprendizado", false)) else "instinto"),
+			"horarioUnix":agora_unix
+		}
 		var centro_predador_dados: Dictionary = predador.get("territorio", {}).get("centro", {})
 		var centro_predador := Vector2(float(centro_predador_dados.get("x", -10000.0)), float(centro_predador_dados.get("y", -10000.0)))
 		if centro_predador.distance_to(centro_destino) > 1800.0:
 			continue
+		# Distribui funções entre adultos vivos. O papel não concede conhecimento:
+		# cada membro recebe apenas uma posição tática relativa ao alvo observado.
+		var membros_caca: Array = predador.get("individuos", []).duplicate(true)
+		var cacadores_aptos: Array[int] = []
+		for indice_cacador in range(membros_caca.size()):
+			var membro_cacador: Dictionary = membros_caca[indice_cacador]
+			var estado_cacador := str(membro_cacador.get("estadoFisico", membro_cacador.get("estadoMundo", ""))).to_lower()
+			if bool(membro_cacador.get("vivo", true)) and not bool(membro_cacador.get("domesticado", false)) and not bool(membro_cacador.get("incapacitado", false)) and not bool(membro_cacador.get("desmaiado", false)) and estado_cacador not in ["incapacitado", "desmaiado"] and str(membro_cacador.get("faseVida", "adulto")) != "filhote":
+				membro_cacador.erase("desistiuCacaAlvoId")
+				membro_cacador.erase("observacaoCacaAlvoId")
+				membro_cacador.erase("observacaoCacaAteUnix")
+				membro_cacador.erase("observacaoCacaConcluida")
+				membros_caca[indice_cacador] = membro_cacador
+				cacadores_aptos.append(indice_cacador)
+		var perfil_caca := str(ecologia_predador.get("perfilCaca", "individual"))
+		var papeis_especie: Array[String] = SISTEMA_COMPORTAMENTO.selecionar_papeis_caca(perfil_caca, estrategia_caca, cacadores_aptos.size())
+		for ordem_cacador in range(cacadores_aptos.size()):
+			var indice_membro := cacadores_aptos[ordem_cacador]
+			var membro: Dictionary = membros_caca[indice_membro]
+			membro["papelCacaAtual"] = papeis_especie[ordem_cacador] if ordem_cacador < papeis_especie.size() else "acompanhar_sem_cercar"
+			membro["alvoCacaGrupoId"] = grupo_presa_id
+			membros_caca[indice_membro] = membro
+		predador["individuos"] = membros_caca
+		predador["formacaoTatica"] = {
+			"tipo":"caca_coordenada",
+			"estrategia":estrategia_caca,
+			"perfilCaca":perfil_caca,
+			"centroAlvo":{"x":centro_destino.x,"y":centro_destino.y},
+			"grupoAlvoId":grupo_presa_id,
+			"expiraUnix":agora_unix + 180,
+			"papeisAtribuidos":cacadores_aptos.size()
+		}
 		predador["perseguicaoAtual"] = {
 			"grupoAlvoId":grupo_presa_id,
 			"especieAlvoId":str(especie_presa.get("id", "")),
 			"centroAlvo":{"x":centro_destino.x,"y":centro_destino.y},
 			"motivo":"presa_deslocada_pela_devastacao",
+			"estrategia":estrategia_caca,
+			"confiancaAprendizado":float(aprendizado_caca.get("confianca", 0.0)),
+			"origemAprendizado":str(predador.get("estrategiaCacaAtual", {}).get("origemAprendizado", "instinto")),
 			"iniciadaUnix":agora_unix,
 			"estado":"rastreando"
 		}
@@ -539,19 +661,23 @@ func avancar_perseguicoes(delta_segundos: float, agora_unix: int, recuperar_offl
 		var predador_id := str(predador_id_var)
 		var predador: Dictionary = grupos[predador_id].duplicate(true)
 		var perseguicao: Dictionary = predador.get("perseguicaoAtual", {})
-		if str(perseguicao.get("estado", "")) not in ["rastreando", "seguindo"]:
+		if str(perseguicao.get("estado", "")) not in ["rastreando", "seguindo", "interceptando"]:
 			continue
 		var alvo_id := str(perseguicao.get("grupoAlvoId", ""))
 		if alvo_id.is_empty() or not grupos.has(alvo_id):
 			perseguicao["estado"] = "perdeu_rastro"
 			perseguicao["encerradaUnix"] = agora_unix
 			predador["perseguicaoAtual"] = perseguicao
-			if grupos.has(alvo_id):
-				_registrar_aprendizado_cacada(predador, grupos[alvo_id], "perdeu_rastro", agora_unix)
+			var presa_desaparecida: Dictionary = grupos[alvo_id] if grupos.has(alvo_id) else {"especieId":str(perseguicao.get("especieAlvoId", ""))}
+			if not str(presa_desaparecida.get("especieId", "")).is_empty():
+				_registrar_aprendizado_cacada(predador, presa_desaparecida, "perdeu_rastro", agora_unix)
 			grupos[predador_id] = predador
 			houve_mudanca = true
 			continue
 		var presa: Dictionary = grupos[alvo_id]
+		predador = _adaptar_predador_a_resposta_presa(predador, presa, agora_unix, predador_id)
+		perseguicao = predador.get("perseguicaoAtual", {})
+		predador = _reorganizar_papeis_caca(predador, alvo_id, agora_unix)
 		var delta_perseguicao := delta_segundos
 		if recuperar_offline:
 			var ultima_perseguicao := int(perseguicao.get("ultimaAtualizacaoUnix", perseguicao.get("iniciadaUnix", agora_unix)))
@@ -562,13 +688,23 @@ func avancar_perseguicoes(delta_segundos: float, agora_unix: int, recuperar_offl
 			if delta_perseguicao <= 0.0:
 				continue
 		if str(presa.get("ecossistemaId", "")) != str(predador.get("ecossistemaId", "")):
-			perseguicao["estado"] = "presa_escapou_de_ecossistema"
-			perseguicao["encerradaUnix"] = agora_unix
-			predador["perseguicaoAtual"] = perseguicao
-			_registrar_aprendizado_cacada(predador, presa, "presa_escapou_de_ecossistema", agora_unix)
-			grupos[predador_id] = predador
-			houve_mudanca = true
-			continue
+			# Uma perseguição iniciada ao rastrear uma presa migrante pode atravessar
+			# a fronteira ecológica somente quando a migração comprova a origem do predador.
+			var migracao_presa: Dictionary = presa.get("ultimaMigracao", {}) if presa.get("ultimaMigracao", {}) is Dictionary else {}
+			var migracao_autorizada := (
+				str(perseguicao.get("motivo", "")) == "presa_deslocada_pela_devastacao"
+				and str(migracao_presa.get("ecossistemaAnterior", "")) == str(predador.get("ecossistemaId", ""))
+				and int(migracao_presa.get("horarioUnix", 0)) > 0
+				and int(migracao_presa.get("horarioUnix", 0)) <= agora_unix
+			)
+			if not migracao_autorizada:
+				perseguicao["estado"] = "presa_escapou_de_ecossistema"
+				perseguicao["encerradaUnix"] = agora_unix
+				predador["perseguicaoAtual"] = perseguicao
+				_registrar_aprendizado_cacada(predador, presa, "presa_escapou_de_ecossistema", agora_unix)
+				grupos[predador_id] = predador
+				houve_mudanca = true
+				continue
 		var presa_viva := false
 		for individuo_presa in presa.get("individuos", []):
 			if bool(individuo_presa.get("vivo", true)):
@@ -587,9 +723,27 @@ func avancar_perseguicoes(delta_segundos: float, agora_unix: int, recuperar_offl
 		var centro_dados: Dictionary = territorio.get("centro", {})
 		var centro_atual := Vector2(float(centro_dados.get("x", -1.0)), float(centro_dados.get("y", -1.0)))
 		var raio := float(territorio.get("raio", 0.0))
-		if centro_alvo.x < 0.0 or centro_alvo.x > 2400.0 or centro_alvo.y < 0.0 or centro_alvo.y > 1600.0 or centro_atual.x < 0.0 or raio < 20.0:
+		if centro_alvo.x < 0.0 or centro_alvo.x > 2400.0 or centro_alvo.y < 0.0 or centro_alvo.y > 2400.0 or centro_atual.x < 0.0 or raio < 20.0:
 			continue
-		var distancia := centro_atual.distance_to(centro_alvo)
+		var estrategia_perseguicao := str(perseguicao.get("estrategia", "perseguir"))
+		var ponto_movimento := centro_alvo
+		var interceptacao_valida := false
+		if estrategia_perseguicao == "interceptar":
+			var ultima_posicao_dados: Dictionary = perseguicao.get("ultimaPosicaoAlvo", {})
+			var ultima_posicao := Vector2(float(ultima_posicao_dados.get("x", centro_alvo.x)), float(ultima_posicao_dados.get("y", centro_alvo.y)))
+			var ultima_amostra := int(perseguicao.get("ultimaAmostraAlvoUnix", 0))
+			var intervalo_amostras := float(agora_unix - ultima_amostra)
+			if ultima_amostra > 0 and intervalo_amostras > 0.0 and intervalo_amostras <= 120.0:
+				var previsao: Dictionary = SISTEMA_COMPORTAMENTO.calcular_ponto_interceptacao(centro_alvo, ultima_posicao, intervalo_amostras, 4.0, 36.0)
+				if bool(previsao.get("valido", false)):
+					ponto_movimento = previsao.get("ponto", centro_alvo)
+					interceptacao_valida = true
+					var velocidade_alvo_estimada: Vector2 = previsao.get("velocidade", Vector2.ZERO)
+					perseguicao["velocidadeAlvoEstimado"] = {"x":velocidade_alvo_estimada.x,"y":velocidade_alvo_estimada.y}
+					perseguicao["pontoInterceptacao"] = {"x":ponto_movimento.x,"y":ponto_movimento.y}
+			perseguicao["ultimaPosicaoAlvo"] = {"x":centro_alvo.x,"y":centro_alvo.y}
+			perseguicao["ultimaAmostraAlvoUnix"] = agora_unix
+		var distancia := centro_atual.distance_to(ponto_movimento)
 		var distancia_alcance := raio + float(presa.get("territorio", {}).get("raio", 0.0)) + 20.0
 		if distancia <= distancia_alcance:
 			perseguicao["estado"] = "alcancou_alvo"
@@ -604,28 +758,108 @@ func avancar_perseguicoes(delta_segundos: float, agora_unix: int, recuperar_offl
 		var velocidade := clampf(float(especie.get("ecologia", {}).get("velocidadePerseguicao", 48.0)), 8.0, 120.0)
 		var distancia_ate_alcance := maxf(0.0, distancia - distancia_alcance)
 		var passo := minf(distancia_ate_alcance, velocidade * delta_perseguicao)
-		var deslocamento := (centro_alvo - centro_atual).normalized() * passo
+		var deslocamento := (ponto_movimento - centro_atual).normalized() * passo
 		var novo_centro := centro_atual + deslocamento
 		territorio["centro"] = {"x":novo_centro.x,"y":novo_centro.y}
 		predador["territorio"] = territorio
-		var individuos: Array = predador.get("individuos", [])
+		var formacao_caca: Dictionary = predador.get("formacaoTatica", {})
+		if str(formacao_caca.get("tipo", "")) == "caca_coordenada":
+			formacao_caca["centroAlvo"] = {"x":ponto_movimento.x,"y":ponto_movimento.y}
+			formacao_caca["expiraUnix"] = agora_unix + 30
+			predador["formacaoTatica"] = formacao_caca
+		var individuos: Array = predador.get("individuos", []).duplicate(true)
+		var soma_posicoes := Vector2.ZERO
+		var total_posicoes := 0
 		for indice in range(individuos.size()):
 			var individuo: Dictionary = individuos[indice].duplicate(true)
+			if not bool(individuo.get("vivo", true)):
+				continue
 			var posicao_dados: Dictionary = individuo.get("posicaoMundo", {})
-			var posicao := Vector2(float(posicao_dados.get("x", centro_atual.x)), float(posicao_dados.get("y", centro_atual.y))) + deslocamento
-			individuo["posicaoMundo"] = {"x":posicao.x,"y":posicao.y}
-			if bool(individuo.get("vivo", true)):
-				individuo["estadoMundo"] = "perseguindo_presa"
+			var posicao_atual := Vector2(float(posicao_dados.get("x", centro_atual.x)), float(posicao_dados.get("y", centro_atual.y)))
+			var personalidade_bruta: Variant = individuo.get("personalidadeCaca", {})
+			var personalidade: Dictionary = personalidade_bruta if personalidade_bruta is Dictionary else {}
+			var papel := str(individuo.get("papelCacaAtual", "acompanhar_sem_cercar"))
+			var falhas_individuais := int(individuo.get("falhasCacaConsecutivas", perseguicao.get("falhasSeguidas", 0)))
+			var postura: Dictionary = SISTEMA_COMPORTAMENTO.avaliar_postura_caca_individual(personalidade, papel, falhas_individuais, int(formacao_caca.get("papeisAtribuidos", individuos.size())))
+			var alvo_individual_id := alvo_id
+			var observacao_alvo := str(individuo.get("observacaoCacaAlvoId", ""))
+			var observacao_ate := int(individuo.get("observacaoCacaAteUnix", 0))
+			if observacao_alvo != alvo_individual_id:
+				observacao_ate = 0
+				individuo.erase("observacaoCacaAteUnix")
+				individuo.erase("observacaoCacaConcluida")
+				individuo.erase("desistiuCacaAlvoId")
+				individuo["observacaoCacaAlvoId"] = alvo_individual_id
+			if bool(postura.get("deveAbandonar", false)):
+				individuo["estadoMundo"] = "recuando_da_cacada"
+				individuo["desistiuCacaAlvoId"] = alvo_individual_id
+				individuo.erase("alvoCacaGrupoId")
+				individuo.erase("papelCacaAtual")
+				var vetor_recuo := posicao_atual - ponto_movimento
+				if vetor_recuo.length_squared() < 0.01:
+					vetor_recuo = Vector2.RIGHT.rotated(float(indice) * 2.399963)
+				var alvo_recuo := ponto_movimento + vetor_recuo.normalized() * 112.0
+				var passo_recuo := minf(posicao_atual.distance_to(alvo_recuo), velocidade * delta_perseguicao)
+				if passo_recuo > 0.0:
+					posicao_atual += (alvo_recuo - posicao_atual).normalized() * passo_recuo
+			elif str(individuo.get("desistiuCacaAlvoId", "")) == alvo_individual_id:
+				individuo["estadoMundo"] = "recuando_da_cacada"
+				var vetor_saida := posicao_atual - ponto_movimento
+				if vetor_saida.length_squared() < 0.01:
+					vetor_saida = Vector2.RIGHT.rotated(float(indice) * 2.399963)
+				var ponto_saida := ponto_movimento + vetor_saida.normalized() * 112.0
+				var passo_saida := minf(posicao_atual.distance_to(ponto_saida), velocidade * delta_perseguicao)
+				if passo_saida > 0.0:
+					posicao_atual += (ponto_saida - posicao_atual).normalized() * passo_saida
+			else:
+				if observacao_ate <= 0 and not bool(individuo.get("observacaoCacaConcluida", false)):
+					var tempo_observacao := int(ceil(float(postura.get("tempoObservacao", 0.0))))
+					if tempo_observacao > 0:
+						observacao_ate = agora_unix + tempo_observacao
+						individuo["observacaoCacaAteUnix"] = observacao_ate
+						individuo["estadoMundo"] = "observando_presa"
+				if observacao_ate > agora_unix:
+					individuo["posicaoMundo"] = {"x":posicao_atual.x,"y":posicao_atual.y}
+					individuos[indice] = individuo
+					soma_posicoes += posicao_atual
+					total_posicoes += 1
+					continue
+				if observacao_ate > 0:
+					individuo.erase("observacaoCacaAteUnix")
+					individuo["observacaoCacaConcluida"] = true
+				var vetor_alvo := ponto_movimento - posicao_atual
+				if vetor_alvo.length_squared() < 0.01:
+					vetor_alvo = Vector2.RIGHT
+				var direcao_alvo := vetor_alvo.normalized()
+				var lateral_alvo := Vector2(-direcao_alvo.y, direcao_alvo.x)
+				var lado := -1.0 if indice % 2 == 0 else 1.0
+				var deslocamento_lateral := float(postura.get("deslocamentoLateral", 0.0)) * lado
+				var alvo_posicional := ponto_movimento - direcao_alvo * float(postura.get("distanciaAproximacao", 54.0)) + lateral_alvo * deslocamento_lateral
+				var distancia_individual := posicao_atual.distance_to(alvo_posicional)
+				var passo_individual := minf(distancia_individual, velocidade * delta_perseguicao * float(postura.get("ritmoAproximacao", 1.0)))
+				if passo_individual > 0.0:
+					posicao_atual += (alvo_posicional - posicao_atual).normalized() * passo_individual
+				individuo["estadoMundo"] = "observando_presa" if distancia_individual <= 8.0 else "perseguindo_presa"
+				if distancia_individual <= 8.0:
+					individuo["observacaoCacaConcluida"] = true
+			individuo["posicaoMundo"] = {"x":posicao_atual.x,"y":posicao_atual.y}
 			individuos[indice] = individuo
+			soma_posicoes += posicao_atual
+			total_posicoes += 1
 		predador["individuos"] = individuos
+		if total_posicoes > 0:
+			var centro_individual := soma_posicoes / float(total_posicoes)
+			territorio["centro"] = {"x":centro_individual.x,"y":centro_individual.y}
+			predador["territorio"] = territorio
 		if passo + 0.01 >= distancia_ate_alcance:
 			perseguicao["estado"] = "alcancou_alvo"
 			var segundos_ate_alcance := distancia_ate_alcance / velocidade
 			perseguicao["alcancouUnix"] = agora_unix - int(maxf(0.0, delta_perseguicao - segundos_ate_alcance))
 		else:
-			perseguicao["estado"] = "seguindo"
+			perseguicao["estado"] = "interceptando" if estrategia_perseguicao == "interceptar" and interceptacao_valida else "seguindo"
 			perseguicao["ultimaAtualizacaoUnix"] = agora_unix
 		perseguicao["centroAlvo"] = {"x":centro_alvo.x,"y":centro_alvo.y}
+		perseguicao["pontoMovimentoAtual"] = {"x":ponto_movimento.x,"y":ponto_movimento.y}
 		predador["perseguicaoAtual"] = perseguicao
 		predador["atualizadoUnix"] = agora_unix
 		grupos[predador_id] = predador
@@ -730,9 +964,16 @@ func reagir_ameaca_ecologica(grupo_presa_id: String, grupo_predador_id: String, 
 		presa.get("memoriaEcologica", []), presa.get("individuos", []), agora_unix
 	)
 	var memoria_ecologica := _limpar_memoria_ecologica(memoria_ecologica_base, agora_unix)
+	var memoria_anatomica_defensiva: Dictionary = SISTEMA_COMPORTAMENTO.avaliar_memoria_anatomica_defensiva(
+		memoria_ecologica, str(presa.get("ecossistemaId", "")), str(presa.get("bioma", "")), agora_unix
+	)
 	var estrategia_predador: Dictionary = predador.get("estrategiaCacaAtual", {})
 	var assinatura_tatica := str(estrategia_predador.get("estrategia", ""))
 	var memoria_reconhecida := _memoria_reconhece_ameaca(memoria_ecologica, str(especie_predadora.get("id", "")), str(presa.get("ecossistemaId", "")), str(presa.get("bioma", "")))
+	var contratativa_predador: Dictionary = SISTEMA_COMPORTAMENTO.avaliar_contratativa_predador(
+		memoria_ecologica, str(especie_predadora.get("id", "")),
+		str(presa.get("ecossistemaId", "")), str(presa.get("bioma", "")), agora_unix
+	)
 	var prudencia_media := 1.0
 	var protecao_social_media := 1.0
 	var coragem_individual_media := 1.0
@@ -757,6 +998,9 @@ func reagir_ameaca_ecologica(grupo_presa_id: String, grupo_predador_id: String, 
 	var defesa_cultural := _forca_tradicao_cultural(presa, "defesa_territorial", agora_unix)
 	prudencia_media = minf(1.30, prudencia_media + float(vigilia_cultural) * 0.025)
 	protecao_social_media = minf(1.30, protecao_social_media + float(maxi(caca_cooperativa_cultural, defesa_cultural)) * 0.025)
+	if bool(memoria_anatomica_defensiva.get("temAprendizado", false)):
+		prudencia_media = minf(1.30, prudencia_media + float(memoria_anatomica_defensiva.get("bonusPrudencia", 0.0)))
+		protecao_social_media = minf(1.30, protecao_social_media + float(memoria_anatomica_defensiva.get("bonusProtecaoSocial", 0.0)))
 	var decisao: Dictionary = SISTEMA_COMPORTAMENTO.decidir_reacao_presa(
 		forca_presa, forca_predador,
 		float(personalidade.get("coragem", 1.0)) * coragem_individual_media,
@@ -766,6 +1010,10 @@ func reagir_ameaca_ecologica(grupo_presa_id: String, grupo_predador_id: String, 
 	)
 	if memoria_reconhecida:
 		decisao = SISTEMA_COMPORTAMENTO.ajustar_reacao_com_memoria(decisao, tem_rota, tem_aliado_proximo)
+	if bool(contratativa_predador.get("aprendeu", false)):
+		decisao["contratativaAprendida"] = str(contratativa_predador.get("contratativa", ""))
+		decisao["taticaPredadorReconhecida"] = str(contratativa_predador.get("taticaPredador", ""))
+		decisao["motivo"] = str(decisao.get("motivo", "")) + " A presa reconheceu uma tática recorrente desta espécie predadora."
 	var acao := str(decisao.get("acao", "defender"))
 	if acao == "fugir":
 		var centro_atual_dados: Dictionary = presa.get("territorio", {}).get("centro", {})
@@ -780,7 +1028,7 @@ func reagir_ameaca_ecologica(grupo_presa_id: String, grupo_predador_id: String, 
 			var novo_ecossistema := str(rota.get("ecossistemaId", ""))
 			if str(rota.get("id", "")).is_empty() or novo_ecossistema.is_empty() or str(rota.get("bioma", "")).is_empty() or str(rota.get("habitat", "")).is_empty():
 				continue
-			if centro_novo.x < 0.0 or centro_novo.x > 2400.0 or centro_novo.y < 0.0 or centro_novo.y > 1600.0 or raio_novo < 20.0 or raio_novo > 1000.0:
+			if centro_novo.x < 0.0 or centro_novo.x > 2400.0 or centro_novo.y < 0.0 or centro_novo.y > 2400.0 or raio_novo < 20.0 or raio_novo > 1000.0:
 				continue
 			var ocupado := false
 			for outro_id in grupos:
@@ -829,6 +1077,23 @@ func reagir_ameaca_ecologica(grupo_presa_id: String, grupo_predador_id: String, 
 			if bool(membro.get("vivo", false)):
 				membro["estadoMundo"] = "defendendo_com_aliados" if acao == "defender_com_aliados" else "defendendo_grupo"
 			presa["individuos"][i] = membro
+	var contratativa_aplicavel := str(contratativa_predador.get("contratativa", ""))
+	if contratativa_aplicavel in ["romper_cerco", "mudar_trajeto", "vigilia_antecipada", "manter_coesao", "proteger_individuos_isolados"] and acao != "fugir":
+		var centro_predador_evasao: Dictionary = predador.get("territorio", {}).get("centro", {})
+		var centro_presa_evasao: Dictionary = presa.get("territorio", {}).get("centro", {})
+		presa["formacaoTatica"] = {
+			"tipo":"evasao_tatica_presa",
+			"contratativa":contratativa_aplicavel,
+			"centroPredador":{"x":float(centro_predador_evasao.get("x", -1.0)),"y":float(centro_predador_evasao.get("y", -1.0))},
+			"centroAlvo":{"x":float(centro_presa_evasao.get("x", -1.0)),"y":float(centro_presa_evasao.get("y", -1.0))},
+			"expiraUnix":agora_unix + 30
+		}
+		acao = "evasao_tatica"
+		for i in range(presa.get("individuos", []).size()):
+			var membro_evasao: Dictionary = presa["individuos"][i].duplicate(true)
+			if bool(membro_evasao.get("vivo", false)):
+				membro_evasao["estadoMundo"] = "executando_contratativa_ecologica"
+			presa["individuos"][i] = membro_evasao
 	if acao in ["defender", "defender_com_aliados"]:
 		var centro_predador_dados: Dictionary = predador.get("territorio", {}).get("centro", {})
 		var individuo_vulneravel: Dictionary = {}
@@ -853,13 +1118,17 @@ func reagir_ameaca_ecologica(grupo_presa_id: String, grupo_predador_id: String, 
 				"centroProtegido":{"x":float(centro_protegido.get("x", -1.0)),"y":float(centro_protegido.get("y", -1.0))},
 				"individuoProtegidoId":str(individuo_vulneravel.get("individuoId", "")),
 				"centroAmeaca":{"x":float(centro_predador_dados.get("x", -1.0)),"y":float(centro_predador_dados.get("y", -1.0))},
-				"raio":clampf(24.0 + float(defesa_cultural) * 2.0, 24.0, 34.0),"expiraUnix":agora_unix + 45 + defesa_cultural * 9
+				"raio":clampf(24.0 + float(defesa_cultural) * 2.0, 24.0, 34.0),"expiraUnix":agora_unix + 45 + defesa_cultural * 9,
+				"prioridadeProtecaoAnatomica":str(memoria_anatomica_defensiva.get("postura", "normal")),
+				"partesConhecidasVulneraveis":memoria_anatomica_defensiva.get("partesConhecidas", []).duplicate(true)
 			}
 		else:
 			presa["formacaoTatica"] = {
 				"tipo":"defesa",
 				"centroAmeaca":{"x":float(centro_predador_dados.get("x", -1.0)),"y":float(centro_predador_dados.get("y", -1.0))},
-				"raio":26.0,"expiraUnix":agora_unix + 45
+				"raio":26.0,"expiraUnix":agora_unix + 45,
+				"prioridadeProtecaoAnatomica":str(memoria_anatomica_defensiva.get("postura", "normal")),
+				"partesConhecidasVulneraveis":memoria_anatomica_defensiva.get("partesConhecidas", []).duplicate(true)
 			}
 	else:
 		presa.erase("formacaoTatica")
@@ -877,13 +1146,196 @@ func reagir_ameaca_ecologica(grupo_presa_id: String, grupo_predador_id: String, 
 	_aplicar_experiencia_temperamento(presa, "ameaca", grupo_predador_id, agora_unix)
 	_registrar_experiencia_cultural(presa, "ameaca", grupo_predador_id, agora_unix)
 	_registrar_vinculos_coletivos(presa, "ameaca", grupo_predador_id, agora_unix)
-	presa["reacaoAmeacaAtual"] = {"grupoPredadorId":grupo_predador_id,"acao":acao,"motivo":str(decisao.get("motivo", "")),"horarioUnix":agora_unix,"forcaRelativa":snappedf(forca_presa / maxf(1.0, forca_predador), 0.01),"ameacaReconhecida":memoria_reconhecida}
+	presa["reacaoAmeacaAtual"] = {"grupoPredadorId":grupo_predador_id,"acao":acao,"motivo":str(decisao.get("motivo", "")),"horarioUnix":agora_unix,"forcaRelativa":snappedf(forca_presa / maxf(1.0, forca_predador), 0.01),"ameacaReconhecida":memoria_reconhecida,"memoriaAnatomicaAplicada":bool(memoria_anatomica_defensiva.get("temAprendizado", false)),"prioridadeProtecaoAnatomica":str(memoria_anatomica_defensiva.get("postura", "normal")),"contratativaAprendida":str(contratativa_predador.get("contratativa", "")),"taticaPredadorReconhecida":str(contratativa_predador.get("taticaPredador", ""))}
 	presa["atualizadoUnix"] = agora_unix
 	grupos[grupo_presa_id] = presa
 	banco["grupos"] = grupos
 	if not _gravar_banco(banco):
 		return {"ok":false,"erro":"Não foi possível persistir a reação da presa."}
 	return {"ok":true,"acao":acao,"grupo":presa.duplicate(true),"reacao":decisao}
+
+
+## O predador registra uma contra-tática observada e muda a formação sem repetir a mesma reação.
+## Cada reação da presa só é processada uma vez, mesmo com vários ticks de perseguição.
+func _adaptar_predador_a_resposta_presa(predador_original: Dictionary, presa: Dictionary, agora_unix: int, grupo_predador_id: String) -> Dictionary:
+	var predador: Dictionary = predador_original.duplicate(true)
+	var reacao: Dictionary = presa.get("reacaoAmeacaAtual", {})
+	if str(reacao.get("grupoPredadorId", "")) != grupo_predador_id:
+		return predador
+	var contra_tatica := str(reacao.get("contratativaAprendida", ""))
+	var horario_reacao := int(reacao.get("horarioUnix", 0))
+	var perseguicao: Dictionary = predador.get("perseguicaoAtual", {})
+	if contra_tatica.is_empty() or horario_reacao <= 0 or horario_reacao > agora_unix:
+		return predador
+	var chave_reacao := str(perseguicao.get("grupoAlvoId", "")) + "|" + str(horario_reacao) + "|" + contra_tatica
+	if str(perseguicao.get("ultimaRespostaPresaProcessada", "")) == chave_reacao:
+		return predador
+	var memoria_bruta: Variant = predador.get("memoriaContraTaticas", [])
+	var memoria: Array = memoria_bruta.duplicate(true) if memoria_bruta is Array else []
+	var especie_presa_id := str(presa.get("especieId", ""))
+	var registro_existente := false
+	for registro in memoria:
+		if str(registro.get("especiePresaId", "")) == especie_presa_id and str(registro.get("ecossistemaId", "")) == str(predador.get("ecossistemaId", "")) and str(registro.get("bioma", "")) == str(predador.get("bioma", "")) and str(registro.get("contraTatica", "")) == contra_tatica and int(registro.get("horarioUnix", 0)) == horario_reacao:
+			registro_existente = true
+			break
+	if not registro_existente:
+		memoria.append({"especiePresaId":especie_presa_id,"ecossistemaId":str(predador.get("ecossistemaId", "")),"bioma":str(predador.get("bioma", "")),"contraTatica":contra_tatica,"táticaPredadorAnterior":str(perseguicao.get("estrategia", "perseguir")),"horarioUnix":horario_reacao})
+	while memoria.size() > 10:
+		memoria.pop_front()
+	predador["memoriaContraTaticas"] = memoria
+	_registrar_aprendizado_individual_predador(predador, presa, contra_tatica, horario_reacao, agora_unix)
+	var aprendizado: Dictionary = SISTEMA_COMPORTAMENTO.avaliar_adaptacao_predador_contra_presa(memoria, especie_presa_id, str(predador.get("ecossistemaId", "")), str(predador.get("bioma", "")), agora_unix)
+	if bool(aprendizado.get("aprendeu", false)):
+		var especie_predador: Dictionary = repositorio_criaturas.obter_criatura(str(predador.get("especieId", "")))
+		var ecologia_predador: Dictionary = especie_predador.get("ecologia", {})
+		var perfil := str(ecologia_predador.get("perfilCaca", "individual"))
+		var estrategia_nova := str(aprendizado.get("estrategia", "perseguir"))
+		var quantidade_aptos := 0
+		for membro in predador.get("individuos", []):
+			var estado := str(membro.get("estadoFisico", membro.get("estadoMundo", ""))).to_lower()
+			if bool(membro.get("vivo", true)) and not bool(membro.get("domesticado", false)) and not bool(membro.get("incapacitado", false)) and not bool(membro.get("desmaiado", false)) and estado not in ["incapacitado", "desmaiado"] and str(membro.get("faseVida", "adulto")) != "filhote" and str(membro.get("desistiuCacaAlvoId", "")) != str(predador.get("perseguicaoAtual", {}).get("grupoAlvoId", "")):
+				quantidade_aptos += 1
+		if estrategia_nova == "interceptar" and (quantidade_aptos < 2 or perfil == "individual"):
+			estrategia_nova = "rastrear"
+		if estrategia_nova == "cercar" and (quantidade_aptos < 2 or perfil == "individual"):
+			estrategia_nova = "perseguir"
+		if estrategia_nova == "flanquear" and (quantidade_aptos < 2 or perfil == "individual"):
+			estrategia_nova = "perseguir"
+		perseguicao["estrategia"] = estrategia_nova
+		perseguicao["adaptacaoContraPresa"] = str(aprendizado.get("respostaMaisComum", contra_tatica))
+		perseguicao["confiancaAdaptacao"] = float(aprendizado.get("confianca", 0.0))
+		predador["estrategiaCacaAtual"] = {"estrategia":estrategia_nova,"especiePresaId":especie_presa_id,"origemAprendizado":"experiencia_direta","horarioUnix":agora_unix,"respostaPresaObservada":contra_tatica}
+		var formacao: Dictionary = predador.get("formacaoTatica", {})
+		if str(formacao.get("tipo", "")) == "caca_coordenada":
+			formacao["estrategia"] = estrategia_nova
+			formacao["atualizadaUnix"] = agora_unix
+			formacao["adaptacaoContraPresa"] = contra_tatica
+			predador["formacaoTatica"] = formacao
+	perseguicao["ultimaRespostaPresaProcessada"] = chave_reacao
+	predador["perseguicaoAtual"] = perseguicao
+	predador["adaptacaoEcologicaAtual"] = {"especiePresaId":especie_presa_id,"contraTaticaObservada":contra_tatica,"estrategiaEscolhida":str(perseguicao.get("estrategia", "perseguir")),"horarioUnix":agora_unix}
+	return predador
+
+## Registra quem observou a reação da presa e compartilha um relato menos confiável com o restante do bando.
+## A experiência direta nunca é rebaixada por relatos posteriores; o conhecimento permanece no indivíduo persistido em D1.
+func _registrar_aprendizado_individual_predador(predador: Dictionary, presa: Dictionary, contra_tatica: String, horario_reacao: int, agora_unix: int) -> void:
+	var membros: Array = predador.get("individuos", []).duplicate(true)
+	if membros.is_empty():
+		return
+	var centro_dados: Dictionary = presa.get("territorio", {}).get("centro", {})
+	var centro_presa := Vector2(float(centro_dados.get("x", -1.0)), float(centro_dados.get("y", -1.0)))
+	var indice_observador := -1
+	var menor_distancia := INF
+	for i in range(membros.size()):
+		var membro: Dictionary = membros[i]
+		var estado := str(membro.get("estadoFisico", membro.get("estadoMundo", ""))).to_lower()
+		if not bool(membro.get("vivo", true)) or bool(membro.get("domesticado", false)) or bool(membro.get("incapacitado", false)) or bool(membro.get("desmaiado", false)) or estado in ["incapacitado", "desmaiado"] or str(membro.get("faseVida", "adulto")) == "filhote":
+			continue
+		var posicao: Dictionary = membro.get("posicaoMundo", {})
+		var ponto := Vector2(float(posicao.get("x", centro_presa.x)), float(posicao.get("y", centro_presa.y)))
+		var distancia := ponto.distance_to(centro_presa) if centro_presa.x >= 0.0 else float(i)
+		if distancia < menor_distancia:
+			menor_distancia = distancia
+			indice_observador = i
+	if indice_observador < 0:
+		return
+	var especie_presa := str(presa.get("especieId", ""))
+	var ecossistema := str(predador.get("ecossistemaId", ""))
+	var bioma := str(predador.get("bioma", ""))
+	var evento_id := str(presa.get("grupoId", "")) + "|" + str(horario_reacao) + "|" + contra_tatica
+	for i in range(membros.size()):
+		var membro: Dictionary = membros[i].duplicate(true)
+		var memoria_bruta: Variant = membro.get("memoriaTaticaIndividual", [])
+		var memorias: Array = memoria_bruta.duplicate(true) if memoria_bruta is Array else []
+		var direta := i == indice_observador
+		var duplicada := false
+		for lembranca in memorias:
+			if str(lembranca.get("eventoId", "")) == evento_id:
+				duplicada = true
+				break
+		if not duplicada:
+			memorias.append({
+				"eventoId":evento_id,
+				"especiePresaId":especie_presa,
+				"ecossistemaId":ecossistema,
+				"bioma":bioma,
+				"contraTatica":contra_tatica,
+				"origemAprendizado":"experiencia_direta" if direta else "relato_do_bando",
+				"confianca":1.0 if direta else 0.4,
+				"horarioUnix":horario_reacao,
+				"expiraUnix":horario_reacao + 604800
+			})
+		while memorias.size() > 12:
+			memorias.pop_front()
+		membro["memoriaTaticaIndividual"] = memorias
+		var avaliacao: Dictionary = SISTEMA_COMPORTAMENTO.avaliar_estrategia_tatica_individual(memorias, especie_presa, ecossistema, bioma, agora_unix)
+		if bool(avaliacao.get("aprendeu", false)):
+			membro["estrategiaCacaIndividual"] = {
+				"estrategia":str(avaliacao.get("estrategia", "perseguir")),
+				"origemAprendizado":str(avaliacao.get("origemAprendizado", "relato_do_bando")),
+				"confianca":float(avaliacao.get("confianca", 0.0)),
+				"especiePresaId":especie_presa,
+				"horarioUnix":agora_unix
+			}
+		membros[i] = membro
+	predador["individuos"] = membros
+
+
+## Reorganiza a equipe quando um caçador morre, fica incapacitado ou deixa de ser elegível.
+## O papel de interceptador só existe quando a estratégia e o tamanho do bando permitem.
+func _reorganizar_papeis_caca(predador: Dictionary, grupo_alvo_id: String, agora_unix: int) -> Dictionary:
+	var perseguicao: Dictionary = predador.get("perseguicaoAtual", {})
+	var formacao: Dictionary = predador.get("formacaoTatica", {})
+	if str(formacao.get("tipo", "")) != "caca_coordenada":
+		return predador
+	var membros: Array = predador.get("individuos", []).duplicate(true)
+	var aptos: Array[int] = []
+	for i in range(membros.size()):
+		var membro: Dictionary = membros[i]
+		var estado := str(membro.get("estadoFisico", membro.get("estadoMundo", ""))).to_lower()
+		if bool(membro.get("vivo", true)) and not bool(membro.get("domesticado", false)) and not bool(membro.get("incapacitado", false)) and not bool(membro.get("desmaiado", false)) and estado not in ["incapacitado", "desmaiado"] and str(membro.get("faseVida", "adulto")) != "filhote" and str(membro.get("desistiuCacaAlvoId", "")) != grupo_alvo_id:
+			aptos.append(i)
+	for i in range(membros.size()):
+		var membro: Dictionary = membros[i]
+		membro.erase("papelCacaAtual")
+		if str(membro.get("alvoCacaGrupoId", "")) == grupo_alvo_id:
+			membro.erase("alvoCacaGrupoId")
+		membros[i] = membro
+	var papeis_recalculados: Array[String] = SISTEMA_COMPORTAMENTO.selecionar_papeis_caca(str(formacao.get("perfilCaca", "individual")), str(perseguicao.get("estrategia", "perseguir")), aptos.size())
+	for ordem in range(aptos.size()):
+		var indice := aptos[ordem]
+		var membro: Dictionary = membros[indice]
+		var papel_base := papeis_recalculados[ordem] if ordem < papeis_recalculados.size() else "acompanhar_sem_cercar"
+		var aprendizado_individual: Dictionary = membro.get("estrategiaCacaIndividual", {})
+		var horario_aprendizado := int(aprendizado_individual.get("horarioUnix", 0))
+		var estrategia_individual := str(aprendizado_individual.get("estrategia", ""))
+		var alvo_aprendizado := str(aprendizado_individual.get("especiePresaId", ""))
+		var confianca_individual := float(aprendizado_individual.get("confianca", 0.0))
+		var origem_individual := str(aprendizado_individual.get("origemAprendizado", ""))
+		var estrategia_valida := estrategia_individual in ["rastrear", "flanquear", "interceptar", "cercar", "perseguir"]
+		var aprendizado_vigente := horario_aprendizado > 0 and horario_aprendizado <= agora_unix and agora_unix - horario_aprendizado <= 604800 and alvo_aprendizado == str(perseguicao.get("especieAlvoId", "")) and origem_individual in ["experiencia_direta", "relato_do_bando"] and confianca_individual >= 0.4
+		var estrategia_aplicada := estrategia_individual if estrategia_valida and aprendizado_vigente else str(perseguicao.get("estrategia", "perseguir"))
+		var personalidade_caca: Dictionary = membro.get("personalidadeCaca", {}).duplicate(true) if membro.get("personalidadeCaca", {}) is Dictionary else {}
+		estrategia_aplicada = SISTEMA_COMPORTAMENTO.ajustar_estrategia_por_personalidade_caca(
+			estrategia_aplicada, personalidade_caca, str(formacao.get("perfilCaca", "individual")), aptos.size()
+		)
+		if estrategia_valida and aprendizado_vigente:
+			membro["origemEstrategiaIndividual"] = origem_individual
+		else:
+			membro.erase("origemEstrategiaIndividual")
+		if not personalidade_caca.is_empty() or (estrategia_valida and aprendizado_vigente):
+			papel_base = SISTEMA_COMPORTAMENTO.selecionar_papel_caca_individual(estrategia_aplicada, str(formacao.get("perfilCaca", "individual")), aptos.size())
+			membro["estrategiaIndividualAplicada"] = estrategia_aplicada
+		else:
+			membro.erase("estrategiaIndividualAplicada")
+		membro["papelCacaAtual"] = papel_base
+		membro["alvoCacaGrupoId"] = grupo_alvo_id
+		membros[indice] = membro
+	predador["individuos"] = membros
+	formacao["papeisAtribuidos"] = aptos.size()
+	formacao["atualizadaUnix"] = agora_unix
+	predador["formacaoTatica"] = formacao
+	return predador
 
 
 ## Registra aprendizado somente após uma caçada real que terminou em fuga ou perda de rastro.
@@ -909,6 +1361,18 @@ func _registrar_aprendizado_cacada(predador: Dictionary, presa: Dictionary, resu
 	while memoria.size() > 10:
 		memoria.pop_front()
 	predador["memoriaCacada"] = memoria
+	var perseguicao: Dictionary = predador.get("perseguicaoAtual", {}).duplicate(true)
+	var grupo_alvo_id := str(perseguicao.get("grupoAlvoId", ""))
+	if resultado in ["perdeu_rastro", "presa_escapou_de_ecossistema"] and not grupo_alvo_id.is_empty():
+		var membros: Array = predador.get("individuos", []).duplicate(true)
+		for indice_membro in range(membros.size()):
+			var membro: Dictionary = membros[indice_membro].duplicate(true)
+			if str(membro.get("alvoCacaGrupoId", "")) != grupo_alvo_id or not bool(membro.get("vivo", true)):
+				continue
+			membro["falhasCacaConsecutivas"] = mini(3, int(membro.get("falhasCacaConsecutivas", 0)) + 1)
+			membro["ultimaFalhaCacaUnix"] = agora_unix
+			membros[indice_membro] = membro
+		predador["individuos"] = membros
 
 ## Mantém apenas lembranças recentes e válidas; o grupo não conhece ameaças que nunca encontrou.
 func _limpar_memoria_ecologica(memoria: Array, agora_unix: int) -> Array:
@@ -922,7 +1386,8 @@ func _limpar_memoria_ecologica(memoria: Array, agora_unix: int) -> Array:
 		var validade := 2592000 if herdado else 604800
 		if referencia_tempo <= 0 or referencia_tempo > agora_unix or agora_unix - referencia_tempo > validade:
 			continue
-		if str(registro.get("especiePredadoraId", "")).is_empty() or str(registro.get("ecossistemaId", "")).is_empty():
+		var alerta_indireto := str(registro.get("tipo", "")) == "alerta_perigo" and str(registro.get("perigo", "")) in ["predador", "incendio", "devastacao", "invasor"]
+		if (str(registro.get("especiePredadoraId", "")).is_empty() and not alerta_indireto) or str(registro.get("ecossistemaId", "")).is_empty():
 			continue
 		limpa.append(registro.duplicate(true))
 	while limpa.size() > 10:
@@ -963,7 +1428,7 @@ func salvar_movimento_grupo(grupo_id: String, individuos_atualizados: Array, ago
 		if not (posicao is Dictionary):
 			return false
 		var ponto := Vector2(float(posicao.get("x", -1.0)), float(posicao.get("y", -1.0)))
-		if ponto.x < 0.0 or ponto.x > 2400.0 or ponto.y < 0.0 or ponto.y > 1600.0:
+		if ponto.x < 0.0 or ponto.x > 2400.0 or ponto.y < 0.0 or ponto.y > 2400.0:
 			return false
 		var territorio: Dictionary = grupo.get("territorio", {})
 		var centro_dados: Dictionary = territorio.get("centro", {})
@@ -981,6 +1446,236 @@ func salvar_movimento_grupo(grupo_id: String, individuos_atualizados: Array, ago
 	grupos[grupo_id] = grupo
 	banco["grupos"] = grupos
 	return _gravar_banco(banco)
+
+## Persiste um indivíduo que venceu um encontro contra jogadores sem recriá-lo.
+## Mantém ferimentos anatômicos e memória hostil no mesmo registro ecológico.
+## O ID do encontro torna a operação idempotente em caso de reconexão/repetição.
+func registrar_sobrevivencia_combate(grupo_id: String, individuo_id: String, encontro_id: String, jogadores_uids: Array, estado_combate: Dictionary, agora_unix: int = -1) -> Dictionary:
+	if grupo_id.is_empty() or individuo_id.is_empty() or encontro_id.strip_edges().is_empty() or encontro_id.length() > 160:
+		return {"ok":false,"erro":"Identidade da sobrevivência inválida."}
+	if jogadores_uids.is_empty() or jogadores_uids.size() > 4 or estado_combate.is_empty():
+		return {"ok":false,"erro":"Participantes ou estado de combate inválidos."}
+	var banco := _ler_banco()
+	var grupos: Dictionary = banco.get("grupos", {})
+	if not grupos.has(grupo_id):
+		return {"ok":false,"erro":"Grupo da criatura sobrevivente não encontrado."}
+	var grupo: Dictionary = grupos[grupo_id].duplicate(true)
+	var individuos: Array = grupo.get("individuos", [])
+	var indice_alvo := -1
+	for i in range(individuos.size()):
+		if str(individuos[i].get("individuoId", "")) == individuo_id:
+			indice_alvo = i
+			break
+	if indice_alvo < 0:
+		return {"ok":false,"erro":"Indivíduo sobrevivente não pertence ao grupo."}
+	var alvo: Dictionary = individuos[indice_alvo].duplicate(true)
+	if not bool(alvo.get("vivo", false)) or bool(alvo.get("domesticado", false)):
+		return {"ok":false,"erro":"O indivíduo não está vivo e livre para registrar a sobrevivência."}
+	var historico: Array = alvo.get("historicoCombateJogadores", []).duplicate(true) if alvo.get("historicoCombateJogadores", []) is Array else []
+	for registro in historico:
+		if str(registro.get("encontroId", "")) == encontro_id:
+			return {"ok":true,"grupo":grupo.duplicate(true),"individuo":alvo.duplicate(true),"duplicado":true}
+	var instante := agora_unix if agora_unix >= 0 else int(Time.get_unix_time_from_system())
+	var anatomia_bruta: Variant = estado_combate.get("estadoAnatomicoPartes", {})
+	if anatomia_bruta is Dictionary and not anatomia_bruta.is_empty():
+		alvo["estadoAnatomicoPartes"] = anatomia_bruta.duplicate(true)
+	var partes_feridas_observaveis: Array[String] = []
+	var partes_danificadas_brutas: Variant = estado_combate.get("partesDanificadas", [])
+	if partes_danificadas_brutas is Array:
+		for parte_var in partes_danificadas_brutas:
+			var parte_id := str(parte_var).strip_edges()
+			if not parte_id.is_empty() and not partes_feridas_observaveis.has(parte_id):
+				partes_feridas_observaveis.append(parte_id)
+	if anatomia_bruta is Dictionary:
+		for parte_var in anatomia_bruta.keys():
+			var estado_parte: Variant = anatomia_bruta[parte_var]
+			if estado_parte is Dictionary and str(estado_parte.get("estado", "")) in ["ferido", "destruido", "amputado"]:
+				var parte_id := str(parte_var)
+				if not partes_feridas_observaveis.has(parte_id):
+					partes_feridas_observaveis.append(parte_id)
+	for campo in ["eventosAnatomicos", "partesDanificadas", "partesIntactas", "danoPorParte"]:
+		var valor: Variant = estado_combate.get(campo, null)
+		if valor is Dictionary or valor is Array:
+			alvo[campo] = valor.duplicate(true)
+	var vida_maxima := maxi(1, int(alvo.get("atributos", {}).get("vidaMaxima", estado_combate.get("vidaMaxima", 1))))
+	var vida_restante := clampi(int(estado_combate.get("vida", alvo.get("vidaAtual", vida_maxima))), 1, vida_maxima)
+	alvo["vidaAtual"] = vida_restante
+	var ferimentos: Variant = alvo.get("estadoAnatomicoPartes", {})
+	var possui_ferimento: bool = vida_restante < vida_maxima or (ferimentos is Dictionary and not ferimentos.is_empty())
+	alvo["feridoAposCombate"] = possui_ferimento
+	alvo["sobreviveuACombateJogadores"] = true
+	alvo["ultimaVitoriaSobreJogadoresUnix"] = instante
+
+	var uids_validos: Array[String] = []
+	for uid_var in jogadores_uids:
+		var uid := str(uid_var).strip_edges()
+		if not uid.is_empty() and uid.length() <= 128 and not uids_validos.has(uid):
+			uids_validos.append(uid)
+	if uids_validos.is_empty():
+		return {"ok":false,"erro":"Nenhum jogador válido foi registrado como ameaça."}
+	# Uma sobrevivência realmente difícil deixa uma lembrança espacial e dos invasores envolvidos.
+	# O registro não é criado por vitórias fáceis: exige pouca vida ou múltiplos ferimentos.
+	var proporcao_vida := float(vida_restante) / float(vida_maxima)
+	if proporcao_vida <= 0.55 or partes_feridas_observaveis.size() >= 2:
+		var memorias_trauma: Array = alvo.get("memoriasTraumaExploracao", []).duplicate(true) if alvo.get("memoriasTraumaExploracao", []) is Array else []
+		var posicao_trauma: Dictionary = alvo.get("posicaoMundo", {}) if alvo.get("posicaoMundo", {}) is Dictionary else {}
+		var x_trauma := float(posicao_trauma.get("x", -1.0))
+		var y_trauma := float(posicao_trauma.get("y", -1.0))
+		var severidade_trauma := 3 if proporcao_vida <= 0.25 else (2 if proporcao_vida <= 0.55 or partes_feridas_observaveis.size() >= 3 else 1)
+		if x_trauma >= 0.0 and y_trauma >= 0.0 and x_trauma <= 2400.0 and y_trauma <= 1600.0:
+			var registro_trauma := {
+				"encontroId":encontro_id,
+				"horarioUnix":instante,
+				"expiraUnix":instante + 604800,
+				"jogadoresUids":uids_validos.duplicate(),
+				"centroEvitacao":{"x":x_trauma,"y":y_trauma},
+				"raioEvitacao":90.0 + float(severidade_trauma) * 35.0,
+				"severidade":severidade_trauma,
+				"origemAprendizado":"experiencia_direta"
+			}
+			memorias_trauma.append(registro_trauma)
+			alvo["memoriasTraumaExploracao"] = memorias_trauma.slice(maxi(0, memorias_trauma.size() - 5))
+	
+
+	historico.append({"encontroId":encontro_id,"horarioUnix":instante,"jogadoresUids":uids_validos,"vidaRestante":vida_restante,"ferido":possui_ferimento})
+	alvo["historicoCombateJogadores"] = historico.slice(maxi(0, historico.size() - 20))
+	var memoria_hostil: Array = alvo.get("memoriaAmeacasJogadores", []).duplicate(true) if alvo.get("memoriaAmeacasJogadores", []) is Array else []
+	for uid in uids_validos:
+		var encontrado := false
+		for indice_memoria_hostil in range(memoria_hostil.size()):
+			var memoria: Dictionary = memoria_hostil[indice_memoria_hostil]
+			if str(memoria.get("uid", "")) == uid:
+				memoria["ultimaAmeacaUnix"] = instante
+				memoria["encontros"] = mini(999, int(memoria.get("encontros", 0)) + 1)
+				memoria["origemAprendizado"] = "experiencia_direta"
+				memoria.erase("expiraUnix")
+				memoria.erase("confianca")
+				memoria_hostil[indice_memoria_hostil] = memoria
+				encontrado = true
+				break
+		if not encontrado:
+			memoria_hostil.append({"uid":uid,"primeiraAmeacaUnix":instante,"ultimaAmeacaUnix":instante,"encontros":1,"origemAprendizado":"experiencia_direta"})
+	alvo["memoriaAmeacasJogadores"] = memoria_hostil.slice(maxi(0, memoria_hostil.size() - 20))
+	# O sobrevivente transmite um alerta limitado aos membros vivos do próprio grupo.
+	# O relato não transfere a raiva pessoal: os aliados reconhecem o UID, mas não
+	# iniciam hostilidade automática sem uma experiência direta ou outra motivação.
+	var memoria_grupo: Array = grupo.get("memoriaAmeacasJogadores", []).duplicate(true) if grupo.get("memoriaAmeacasJogadores", []) is Array else []
+	for uid in uids_validos:
+		var indice_memoria_grupo := -1
+		for indice_memoria in range(memoria_grupo.size()):
+			if str(memoria_grupo[indice_memoria].get("uid", "")) == uid:
+				indice_memoria_grupo = indice_memoria
+				break
+		var relato := {
+			"uid":uid, "origemAprendizado":"experiencia_direta",
+			"origemIndividuoId":individuo_id, "ultimaAmeacaUnix":instante,
+			"expiraUnix":instante + 86400, "encontros":1
+		}
+		if indice_memoria_grupo >= 0:
+			var memoria_existente: Dictionary = memoria_grupo[indice_memoria_grupo]
+			relato["primeiraAmeacaUnix"] = int(memoria_existente.get("primeiraAmeacaUnix", instante))
+			relato["encontros"] = mini(999, int(memoria_existente.get("encontros", 0)) + 1)
+			memoria_grupo[indice_memoria_grupo] = relato
+		else:
+			relato["primeiraAmeacaUnix"] = instante
+			memoria_grupo.append(relato)
+	grupo["memoriaAmeacasJogadores"] = memoria_grupo.slice(maxi(0, memoria_grupo.size() - 20))
+	# O grupo aprende com o ferimento observado, sem receber a raiva pessoal
+	# do sobrevivente. Filhotes poderão herdar apenas o aviso ecológico indireto.
+	if not partes_feridas_observaveis.is_empty():
+		var memoria_ecologica: Array = grupo.get("memoriaEcologica", []).duplicate(true) if grupo.get("memoriaEcologica", []) is Array else []
+		var chave_observacao := "ferimento_jogador:" + encontro_id
+		var observacao_existente := false
+		for registro_observado in memoria_ecologica:
+			if str(registro_observado.get("encontroId", "")) == encontro_id and str(registro_observado.get("tipo", "")) == "alerta_perigo":
+				observacao_existente = true
+				break
+		if not observacao_existente:
+			memoria_ecologica.append({
+				"tipo":"alerta_perigo",
+				"perigo":"invasor",
+				"origemAprendizado":"observacao_de_ferimento",
+				"origemIndividuoId":individuo_id,
+				"encontroId":encontro_id,
+				"ecossistemaId":str(grupo.get("ecossistemaId", "")),
+				"bioma":str(grupo.get("bioma", "")),
+				"partesDanificadasObservadas":partes_feridas_observaveis.duplicate(),
+				"horarioUnix":instante
+			})
+		grupo["memoriaEcologica"] = memoria_ecologica.slice(maxi(0, memoria_ecologica.size() - 50))
+	for indice_membro in range(individuos.size()):
+		if indice_membro == indice_alvo:
+			continue
+		var membro: Dictionary = individuos[indice_membro].duplicate(true)
+		if not bool(membro.get("vivo", false)) or bool(membro.get("domesticado", false)):
+			continue
+		var memoria_membro: Array = membro.get("memoriaAmeacasJogadores", []).duplicate(true) if membro.get("memoriaAmeacasJogadores", []) is Array else []
+		for uid in uids_validos:
+			var indice_relato := -1
+			for indice_registro in range(memoria_membro.size()):
+				var registro_membro: Dictionary = memoria_membro[indice_registro]
+				if str(registro_membro.get("uid", "")) == uid and str(registro_membro.get("origemAprendizado", "")) == "relato_grupo":
+					indice_relato = indice_registro
+					break
+			var novo_relato := {
+				"uid":uid, "origemAprendizado":"relato_grupo",
+				"origemIndividuoId":individuo_id, "ultimaAmeacaUnix":instante,
+				"expiraUnix":instante + 86400, "confianca":0.55
+			}
+			if indice_relato >= 0:
+				var relato_anterior: Dictionary = memoria_membro[indice_relato]
+				novo_relato["primeiraAmeacaUnix"] = int(relato_anterior.get("primeiraAmeacaUnix", instante))
+				memoria_membro[indice_relato] = novo_relato
+			else:
+				novo_relato["primeiraAmeacaUnix"] = instante
+				memoria_membro.append(novo_relato)
+		membro["memoriaAmeacasJogadores"] = memoria_membro.slice(maxi(0, memoria_membro.size() - 20))
+		individuos[indice_membro] = membro
+	# O próprio sobrevivente registra as regiões feridas como experiência direta.
+	# A memória persiste mesmo depois da recuperação física, mas não altera anatomia nem HP.
+	if not partes_feridas_observaveis.is_empty():
+		var aprendizado_individual: Array = alvo.get("aprendizadoAnatomicoIndividual", []).duplicate(true) if alvo.get("aprendizadoAnatomicoIndividual", []) is Array else []
+		for parte_observada in partes_feridas_observaveis:
+			var indice_memoria := -1
+			for i in range(aprendizado_individual.size()):
+				if str(aprendizado_individual[i].get("parteId", "")) == parte_observada:
+					indice_memoria = i
+					break
+			var memoria_parte := {
+				"parteId":parte_observada,
+				"encontros":1,
+				"ultimaExperienciaUnix":instante,
+				"origemAprendizado":"experiencia_direta",
+				"confianca":1.0
+			}
+			if indice_memoria >= 0:
+				var memoria_anterior: Dictionary = aprendizado_individual[indice_memoria]
+				memoria_parte["encontros"] = mini(99, int(memoria_anterior.get("encontros", 0)) + 1)
+				memoria_parte["primeiraExperienciaUnix"] = int(memoria_anterior.get("primeiraExperienciaUnix", memoria_anterior.get("ultimaExperienciaUnix", instante)))
+			else:
+				memoria_parte["primeiraExperienciaUnix"] = instante
+				aprendizado_individual.append(memoria_parte)
+			if indice_memoria >= 0:
+				aprendizado_individual[indice_memoria] = memoria_parte
+		alvo["aprendizadoAnatomicoIndividual"] = aprendizado_individual.slice(maxi(0, aprendizado_individual.size() - 12))
+	var personalidade: Dictionary = alvo.get("personalidadeIndividual", {}).duplicate(true) if alvo.get("personalidadeIndividual", {}) is Dictionary else {}
+	# Usa apenas vitórias anteriores já registradas; a atual é acrescentada ao histórico depois.
+	personalidade = SISTEMA_COMPORTAMENTO.evoluir_personalidade_apos_sobrevivencia(
+		personalidade, proporcao_vida, partes_feridas_observaveis.size(), historico.size()
+	)
+	alvo["personalidadeIndividual"] = personalidade
+	alvo["estadoEmocional"] = "furioso" if possui_ferimento else "hostil"
+	alvo["raivaContraJogadores"] = clampf(float(alvo.get("raivaContraJogadores", 0.0)) + 0.25, 0.0, 1.0)
+	alvo["raivaExpiraUnix"] = instante + 1800
+	individuos[indice_alvo] = alvo
+	grupo["individuos"] = individuos
+	grupo["atualizadoUnix"] = instante
+	grupos[grupo_id] = grupo
+	banco["grupos"] = grupos
+	if not _gravar_banco(banco):
+		return {"ok":false,"erro":"Não foi possível persistir os ferimentos e a memória da criatura sobrevivente."}
+	return {"ok":true,"grupo":grupo.duplicate(true),"individuo":alvo.duplicate(true),"duplicado":false}
+
 
 ## Retira um indivíduo domesticado do grupo, preservando o registro histórico.
 func registrar_domesticacao_individuo(grupo_id: String, individuo_id: String, agora_unix: int = -1) -> Dictionary:
@@ -1126,6 +1821,189 @@ func registrar_derrota_em_combate(grupo_id: String, individuo_id: String, uid_ve
 		return {"ok":false,"erro":"Não foi possível salvar a criatura derrotada."}
 	return {"ok":true,"grupo":grupo.duplicate(true),"individuo":alvo.duplicate(true)}
 
+
+## Aplica aprendizado de caça somente quando uma presa morre após confronto ecológico válido.
+## A confirmação é ligada ao alvo e ao encontro recente; cada caçador evolui com seu próprio estado físico.
+func _registrar_resultado_cacada_ecologica(grupos: Dictionary, grupo_presa_id: String, individuo_presa_id: String, agora_unix: int) -> bool:
+	if not grupos.has(grupo_presa_id):
+		return false
+	var presa: Dictionary = grupos[grupo_presa_id]
+	var confronto: Dictionary = presa.get("ultimoConfrontoEcologico", {})
+	var grupo_predador_id := str(confronto.get("grupoPredadorId", ""))
+	var instante_confronto := int(confronto.get("horarioUnix", 0))
+	if grupo_predador_id.is_empty() or grupo_predador_id == grupo_presa_id or not grupos.has(grupo_predador_id):
+		return false
+	if str(confronto.get("individuoAlvoId", "")) != individuo_presa_id or instante_confronto <= 0 or instante_confronto > agora_unix or agora_unix - instante_confronto > 1800:
+		return false
+	var predador: Dictionary = grupos[grupo_predador_id].duplicate(true)
+	var perseguicao: Dictionary = predador.get("perseguicaoAtual", {})
+	if str(perseguicao.get("grupoAlvoId", "")) != grupo_presa_id or str(perseguicao.get("estado", "")) != "confronto_iniciado" or str(perseguicao.get("ultimoAlvoIndividuoId", "")) != individuo_presa_id:
+		return false
+	var membros: Array = predador.get("individuos", []).duplicate(true)
+	var participantes := 0
+	for indice in range(membros.size()):
+		var membro: Dictionary = membros[indice].duplicate(true)
+		if not bool(membro.get("vivo", false)) or bool(membro.get("domesticado", false)):
+			continue
+		var participou := str(membro.get("alvoCacaGrupoId", "")) == grupo_presa_id
+		if not participou:
+			continue
+		var atributos: Dictionary = membro.get("atributos", {})
+		var vida_maxima := maxi(1, int(atributos.get("vidaMaxima", 1)))
+		var vida_atual := clampi(int(membro.get("vidaAtual", vida_maxima)), 0, vida_maxima)
+		var proporcao_vida := float(vida_atual) / float(vida_maxima)
+		var partes_feridas := 0
+		var anatomia: Variant = membro.get("estadoAnatomicoPartes", {})
+		if anatomia is Dictionary:
+			for parte in anatomia.values():
+				if parte is Dictionary and str(parte.get("estado", "")) in ["ferido", "destruido", "amputado"]:
+					partes_feridas += 1
+		var resultado := "cacada_limpa"
+		if proporcao_vida <= 0.25:
+			resultado = "cacada_quase_falha"
+		elif proporcao_vida < 0.80 or partes_feridas > 0:
+			resultado = "cacada_com_ferimentos"
+		var personalidade_base: Variant = membro.get("personalidadeCaca", membro.get("personalidadeIndividual", {}))
+		var personalidade: Dictionary = personalidade_base.duplicate(true) if personalidade_base is Dictionary else {}
+		var historico_base: Variant = membro.get("historicoExperienciasCaca", [])
+		var historico: Array = historico_base.duplicate(true) if historico_base is Array else []
+		var evento_id := grupo_predador_id + ":" + grupo_presa_id + ":" + individuo_presa_id + ":" + str(agora_unix) + ":" + str(membro.get("individuoId", indice))
+		var evolucao := SISTEMA_COMPORTAMENTO.evoluir_personalidade_caca_individual(personalidade, resultado, proporcao_vida, partes_feridas, evento_id, historico, agora_unix)
+		membro["personalidadeCaca"] = evolucao.get("personalidade", personalidade)
+		membro["historicoExperienciasCaca"] = evolucao.get("historico", historico)
+		membro["falhasCacaConsecutivas"] = 0
+		membro.erase("ultimaFalhaCacaUnix")
+		membro["ultimaExperienciaCaca"] = {"resultado":resultado,"grupoPresaId":grupo_presa_id,"especiePresaId":str(presa.get("especieId", "")),"horarioUnix":agora_unix}
+		membros[indice] = membro
+		participantes += 1
+	if participantes <= 0:
+		return false
+	predador["individuos"] = membros
+	perseguicao["estado"] = "presa_derrotada"
+	perseguicao["resultadoCacada"] = "sucesso"
+	perseguicao["encerradaUnix"] = agora_unix
+	predador["perseguicaoAtual"] = perseguicao
+	predador["ultimaCacadaEcologica"] = {"grupoPresaId":grupo_presa_id,"individuoPresaId":individuo_presa_id,"horarioUnix":agora_unix,"participantes":participantes}
+	predador["atualizadoUnix"] = agora_unix
+	grupos[grupo_predador_id] = predador
+	return true
+
+
+## Distribui a primeira refeição somente aos caçadores que participaram do abate confirmado.
+## A dieta precisa declarar a presa; membros feridos evitam a disputa e não consomem.
+func _registrar_alimentacao_pos_cacada(grupos: Dictionary, grupo_presa_id: String, individuo_presa_id: String, agora_unix: int) -> bool:
+	if not grupos.has(grupo_presa_id):
+		return false
+	var presa: Dictionary = grupos[grupo_presa_id].duplicate(true)
+	var confronto: Dictionary = presa.get("ultimoConfrontoEcologico", {})
+	var grupo_predador_id := str(confronto.get("grupoPredadorId", ""))
+	if grupo_predador_id.is_empty() or not grupos.has(grupo_predador_id):
+		return false
+	var predador: Dictionary = grupos[grupo_predador_id].duplicate(true)
+	var perseguicao: Dictionary = predador.get("perseguicaoAtual", {})
+	if str(perseguicao.get("estado", "")) != "presa_derrotada" or str(perseguicao.get("grupoAlvoId", "")) != grupo_presa_id or str(perseguicao.get("ultimoAlvoIndividuoId", "")) != individuo_presa_id:
+		return false
+	var especie_predadora: Dictionary = repositorio_criaturas.obter_criatura(str(predador.get("especieId", "")))
+	var ecologia_predador: Dictionary = especie_predadora.get("ecologia", {})
+	var especie_presa_id := str(presa.get("especieId", ""))
+	var dieta: Array = ecologia_predador.get("especiesPresas", [])
+	var consumo_dia := maxf(0.0, float(ecologia_predador.get("consumoCarcacaPorIndividuoDia", 0.0)))
+	if especie_presa_id.is_empty() or not dieta.has(especie_presa_id) or consumo_dia <= 0.0:
+		return false
+	var individuos_presa: Array = presa.get("individuos", []).duplicate(true)
+	var indice_presa := -1
+	for i in range(individuos_presa.size()):
+		if str(individuos_presa[i].get("individuoId", "")) == individuo_presa_id:
+			indice_presa = i
+			break
+	if indice_presa < 0:
+		return false
+	var alvo_presa: Dictionary = individuos_presa[indice_presa].duplicate(true)
+	var carcaca: Dictionary = alvo_presa.get("carcaca", {}).duplicate(true)
+	var quantidade := maxf(0.0, float(carcaca.get("quantidade", 0.0)))
+	if quantidade <= 0.0:
+		return false
+	var refeicoes: Dictionary = carcaca.get("gruposQueSeAlimentaram", {}).duplicate(true)
+	var chave_refeicao := grupo_predador_id + "|" + individuo_presa_id
+	if bool(refeicoes.get(chave_refeicao, false)):
+		return false
+	var posicao_carcaca: Dictionary = carcaca.get("posicaoMundo", {})
+	var ponto_carcaca := Vector2(float(posicao_carcaca.get("x", -1.0)), float(posicao_carcaca.get("y", -1.0)))
+	if ponto_carcaca.x < 0.0 or ponto_carcaca.y < 0.0:
+		return false
+	var membros: Array = predador.get("individuos", []).duplicate(true)
+	var candidatos: Array = []
+	for indice in range(membros.size()):
+		var membro: Dictionary = membros[indice].duplicate(true)
+		if not bool(membro.get("vivo", false)) or bool(membro.get("domesticado", false)) or str(membro.get("alvoCacaGrupoId", "")) != grupo_presa_id:
+			continue
+		var posicao: Dictionary = membro.get("posicaoMundo", {})
+		var ponto := Vector2(float(posicao.get("x", -10000.0)), float(posicao.get("y", -10000.0)))
+		if ponto.distance_to(ponto_carcaca) > 180.0:
+			continue
+		var atributos: Dictionary = membro.get("atributos", {})
+		var vida_maxima := maxf(1.0, float(atributos.get("vidaMaxima", 1.0)))
+		var vida_relativa := clampf(float(membro.get("vidaAtual", vida_maxima)) / vida_maxima, 0.0, 1.0)
+		if vida_relativa <= 0.55 or str(membro.get("faseVida", "adulto")) == "filhote":
+			membro["estadoAlimentacao"] = "evitando_disputa"
+			membro["estadoMundo"] = "observando_carcaca"
+			membros[indice] = membro
+			continue
+		var personalidade: Dictionary = membro.get("personalidadeCaca", {})
+		var lider_id := str(predador.get("liderAtual", {}).get("individuoId", ""))
+		candidatos.append({
+			"indice":indice,
+			"lider":str(membro.get("individuoId", "")) == lider_id,
+			"agressividade":float(personalidade.get("agressividade", 1.0)),
+			"coragem":float(personalidade.get("coragem", 1.0)),
+			"individuoId":str(membro.get("individuoId", ""))
+		})
+	candidatos.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if bool(a.get("lider", false)) != bool(b.get("lider", false)):
+			return bool(a.get("lider", false))
+		var pressao_a := float(a.get("agressividade", 1.0)) + float(a.get("coragem", 1.0)) * 0.5
+		var pressao_b := float(b.get("agressividade", 1.0)) + float(b.get("coragem", 1.0)) * 0.5
+		if not is_equal_approx(pressao_a, pressao_b):
+			return pressao_a > pressao_b
+		return str(a.get("individuoId", "")) < str(b.get("individuoId", ""))
+	)
+	var porcao_por_individuo := clampf(consumo_dia / 6.0, 0.05, 2.0)
+	var total_consumido := 0.0
+	for candidato in candidatos:
+		if quantidade <= 0.0:
+			break
+		var indice_membro := int(candidato.get("indice", -1))
+		if indice_membro < 0 or indice_membro >= membros.size():
+			continue
+		var membro: Dictionary = membros[indice_membro].duplicate(true)
+		var porcao := minf(quantidade, porcao_por_individuo)
+		quantidade -= porcao
+		total_consumido += porcao
+		membro["estadoAlimentacao"] = "alimentando"
+		membro["estadoMundo"] = "alimentando_carcaca"
+		membro["ordemAlimentacao"] = int(candidatos.find(candidato)) + 1
+		membro["quantidadeConsumidaCarcaca"] = porcao
+		membro["ultimaAlimentacaoEcologica"] = {"grupoPresaId":grupo_presa_id,"individuoPresaId":individuo_presa_id,"horarioUnix":agora_unix}
+		membros[indice_membro] = membro
+	if total_consumido <= 0.0:
+		return false
+	carcaca["quantidade"] = quantidade
+	carcaca["ultimaAtualizacaoUnix"] = agora_unix
+	if total_consumido > 0.0:
+		carcaca["grupoDominanteId"] = grupo_predador_id
+		carcaca["ultimaRefeicaoGrupoUnix"] = agora_unix
+	refeicoes[chave_refeicao] = true
+	carcaca["gruposQueSeAlimentaram"] = refeicoes
+	alvo_presa["carcaca"] = carcaca
+	individuos_presa[indice_presa] = alvo_presa
+	presa["individuos"] = individuos_presa
+	predador["individuos"] = membros
+	predador["ultimaRefeicaoEcologica"] = {"grupoPresaId":grupo_presa_id,"individuoPresaId":individuo_presa_id,"quantidade":total_consumido,"horarioUnix":agora_unix}
+	predador["atualizadoUnix"] = agora_unix
+	grupos[grupo_presa_id] = presa
+	grupos[grupo_predador_id] = predador
+	return true
+
 ## Aplica dano calculado pelo servidor; morte ecológica reduz a população e pode trocar o líder.
 func aplicar_dano_ecologico(grupo_id: String, individuo_id: String, dano: int, agora_unix: int = -1) -> Dictionary:
 	if dano <= 0 or dano > 100000000:
@@ -1177,6 +2055,8 @@ func aplicar_dano_ecologico(grupo_id: String, individuo_id: String, dano: int, a
 	if vida_restante <= 0:
 		_registrar_luto_em_grupos(grupos, grupo_id, individuo_id, int(alvo["morteUnix"]), "combate_ecologico")
 		grupo = grupos[grupo_id]
+		if _registrar_resultado_cacada_ecologica(grupos, grupo_id, individuo_id, int(alvo["morteUnix"])):
+			_registrar_alimentacao_pos_cacada(grupos, grupo_id, individuo_id, int(alvo["morteUnix"]))
 	banco["grupos"] = grupos
 	if not _gravar_banco(banco):
 		return {"ok":false,"erro":"Falha ao persistir dano ecológico."}
@@ -1224,7 +2104,7 @@ func avaliar_migracao_por_escassez(grupo_id: String, alimento_disponivel: float,
 		var rota_id := str(rota.get("id", ""))
 		if rota_id.is_empty() or ecossistema_novo.is_empty() or bioma_novo.is_empty() or habitat_novo.is_empty():
 			continue
-		if centro_novo.x < 0.0 or centro_novo.x > 2400.0 or centro_novo.y < 0.0 or centro_novo.y > 1600.0 or raio_novo < 20.0 or raio_novo > 1000.0:
+		if centro_novo.x < 0.0 or centro_novo.x > 2400.0 or centro_novo.y < 0.0 or centro_novo.y > 2400.0 or raio_novo < 20.0 or raio_novo > 1000.0:
 			continue
 		if centro_novo.distance_to(centro_atual) < 1.0:
 			continue
@@ -1284,7 +2164,7 @@ func avaliar_migracao_por_escassez(grupo_id: String, alimento_disponivel: float,
 				direcao = direcao.normalized()
 			var raio_defensor := float(defensor.get("territorio", {}).get("raio", 0.0))
 			var centro_recuo := centro_novo + direcao * (raio_novo + raio_defensor + 12.0)
-			var pode_recuar := centro_recuo.x >= raio_defensor and centro_recuo.x <= 2400.0 - raio_defensor and centro_recuo.y >= raio_defensor and centro_recuo.y <= 1600.0 - raio_defensor
+			var pode_recuar := centro_recuo.x >= raio_defensor and centro_recuo.x <= 2400.0 - raio_defensor and centro_recuo.y >= raio_defensor and centro_recuo.y <= 2400.0 - raio_defensor
 			if not pode_recuar or _territorio_tem_conflito(grupos, grupo_id, grupo_ocupante_id, ecossistema_novo, centro_recuo, raio_defensor):
 				grupos[grupo_ocupante_id] = defensor
 				grupos[grupo_id] = grupo
@@ -2681,7 +3561,7 @@ func _atualizar_relacao_unilateral(grupo: Dictionary, outro_id: String, tipo: St
 
 ## Compartilha um alerta apenas com grupos conhecidos e próximos no mesmo ecossistema.
 ## O servidor calcula a proximidade; o cliente não escolhe destinatários nem localização.
-func transmitir_alerta_perigo(grupo_origem_id: String, grupo_destino_id: String, tipo_perigo: String, agora_unix: int = -1, alcance: float = 350.0) -> Dictionary:
+func transmitir_alerta_perigo(grupo_origem_id: String, grupo_destino_id: String, tipo_perigo: String, agora_unix: int = -1, alcance: float = 350.0, sinal_cultural_override: Dictionary = {}) -> Dictionary:
 	if grupo_origem_id == grupo_destino_id or tipo_perigo not in ["predador", "incendio", "devastacao", "invasor"]:
 		return {"ok":false,"entregue":false,"erro":"Alerta inválido."}
 	if not is_finite(alcance) or alcance <= 0.0 or alcance > 1000.0:
@@ -2712,7 +3592,7 @@ func transmitir_alerta_perigo(grupo_origem_id: String, grupo_destino_id: String,
 			return {"ok":true,"entregue":false,"motivo":"alerta_repetido"}
 	alertas = alertas.filter(func(a): return instante - int(a.get("horarioUnix", 0)) <= 600)
 	var perfil_origem: Dictionary = origem.get("culturaGrupo", {}).get("perfilEspecie", {})
-	var sinal_emitido: Dictionary = perfil_origem.get("linguagemSinais", {}).duplicate(true)
+	var sinal_emitido: Dictionary = sinal_cultural_override.duplicate(true) if not sinal_cultural_override.is_empty() else perfil_origem.get("linguagemSinais", {}).duplicate(true)
 	alertas.append({"grupoOrigemId":grupo_origem_id,"especieOrigemId":str(origem.get("especieId", "")),"tipo":tipo_perigo,"sinalCultural":sinal_emitido,"centro":{"x":centro_origem["x"],"y":centro_origem["y"]},"distancia":snappedf(distancia, 0.1),"horarioUnix":instante,"expiraUnix":instante + 600})
 	destino["alertasRecebidos"] = alertas.slice(maxi(0, alertas.size() - 20))
 	var memoria: Array = destino.get("memoriaEcologica", [])
@@ -2759,7 +3639,7 @@ func processar_alertas_recebidos(grupo_id: String, agora_unix: int = -1) -> Dict
 	var centro_dados: Dictionary = alerta.get("centro", {})
 	var x := float(centro_dados.get("x", -1.0))
 	var y := float(centro_dados.get("y", -1.0))
-	if not is_finite(x) or not is_finite(y) or x < 0.0 or y < 0.0 or x > 2400.0 or y > 1600.0:
+	if not is_finite(x) or not is_finite(y) or x < 0.0 or y < 0.0 or x > 2400.0 or y > 2400.0:
 		return {"ok":true,"reagiu":false,"motivo":"localizacao_invalida","grupo":grupo}
 	var centro_grupo := _centro_grupo_alerta(grupo)
 	if not bool(centro_grupo.get("valido", false)):
@@ -2798,6 +3678,42 @@ func processar_alertas_recebidos(grupo_id: String, agora_unix: int = -1) -> Dict
 	}
 	grupo["ultimoAlertaProcessadoId"] = chave
 	grupo["estadoAlertaAtual"] = "fugindo_de_perigo" if fugir else "reforcando_defesa"
+	# Uma ameaça interrompe a refeição individualmente: prudentes e vulneráveis recuam;
+	# indivíduos corajosos podem abandonar a comida, mas permanecem como defensores.
+	var membros_refeicao: Array = grupo.get("individuos", []).duplicate(true)
+	var reagiram_refeicao := 0
+	for indice_membro in range(membros_refeicao.size()):
+		var membro: Dictionary = membros_refeicao[indice_membro].duplicate(true)
+		if not bool(membro.get("vivo", false)) or str(membro.get("estadoAlimentacao", "")) not in ["alimentando", "observando_carcaca", "evitando_disputa"]:
+			continue
+		var personalidade_individual: Dictionary = membro.get("personalidadeIndividual", {})
+		var personalidade_caca: Dictionary = membro.get("personalidadeCaca", {})
+		var vida_atual := float(membro.get("vidaAtual", 1.0))
+		var atributos_membro: Dictionary = membro.get("atributos", {})
+		var vida_maxima := maxf(1.0, float(atributos_membro.get("vidaMaxima", vida_atual)))
+		var vulneravel := str(membro.get("faseVida", "adulto")) == "filhote" or vida_atual / vida_maxima <= 0.55
+		var prudencia_individual := clampf(float(personalidade_individual.get("prudencia", 1.0)), 0.70, 1.50)
+		var coragem_individual := clampf(float(personalidade_caca.get("coragem", personalidade_individual.get("coragem", 1.0))), 0.70, 1.50)
+		var agressividade_individual := clampf(float(personalidade_caca.get("agressividade", personalidade_individual.get("agressividade", 1.0))), 0.70, 1.50)
+		var defender := not vulneravel and prudencia_individual <= 1.12 and coragem_individual >= 1.12 and agressividade_individual >= 1.05
+		if fugir and not defender:
+			membro["estadoAlimentacao"] = "refeicao_interrompida_recuando"
+			membro["estadoMundo"] = "recuando_de_perigo"
+			membro["posturaAmeacaCarcaca"] = "recuar"
+		elif defender:
+			membro["estadoAlimentacao"] = "defendendo_carcaca"
+			membro["estadoMundo"] = "protegendo_carcaca"
+			membro["posturaAmeacaCarcaca"] = "defender"
+		else:
+			membro["estadoAlimentacao"] = "refeicao_interrompida_vigilante"
+			membro["estadoMundo"] = "vigiando_ameaca_carcaca"
+			membro["posturaAmeacaCarcaca"] = "vigiar"
+		membro["ultimaInterrupcaoRefeicao"] = {"grupoAmeacaId":origem_id,"tipoAmeaca":tipo,"horarioUnix":instante,"vulneravel":vulneravel,"prudencia":prudencia_individual}
+		membros_refeicao[indice_membro] = membro
+		reagiram_refeicao += 1
+	if reagiram_refeicao > 0:
+		grupo["individuos"] = membros_refeicao
+		grupo["ultimaInterrupcaoRefeicao"] = {"grupoAmeacaId":origem_id,"tipoAmeaca":tipo,"horarioUnix":instante,"individuosAfetados":reagiram_refeicao}
 	grupos[grupo_id] = grupo
 	banco["grupos"] = grupos
 	if not _gravar_banco(banco):
@@ -2816,7 +3732,7 @@ func _centro_grupo_alerta(grupo: Dictionary) -> Dictionary:
 			continue
 		var x := float(dados.get("x", -1.0))
 		var y := float(dados.get("y", -1.0))
-		if not is_finite(x) or not is_finite(y) or x < 0.0 or y < 0.0 or x > 2400.0 or y > 1600.0:
+		if not is_finite(x) or not is_finite(y) or x < 0.0 or y < 0.0 or x > 2400.0 or y > 2400.0:
 			continue
 		soma += Vector2(x, y)
 		quantidade += 1
@@ -2936,14 +3852,158 @@ func processar_carcacas_ecologicas(agora_unix: int) -> Dictionary:
 	for id_consumidor in disponibilidade.keys():
 		if not bool(encontrou_carcaca.get(id_consumidor, false)):
 			disponibilidade[id_consumidor] = 0.0
+	# Grupos com dieta compatível podem disputar carcaças já reclamadas por outra matilha.
+	# A avaliação é feita no ciclo ecológico do servidor, não depende de uma chamada visual.
+	if _processar_disputas_carcacas_ecologicas(grupos, especies, agora_unix):
+		alterou = true
 	if alterou:
 		banco["grupos"] = grupos
 		if not _gravar_banco(banco):
-			return {"ok":false,"erro":"Não foi possível salvar a decomposição e o consumo das carcaças."}
+			return {"ok":false,"erro":"Não foi possível salvar a decomposição, as disputas e o consumo das carcaças."}
 	var lista: Array = []
 	for grupo in grupos.values():
 		lista.append(grupo.duplicate(true))
-	return {"ok":true,"disponibilidadePorEspecie":disponibilidade,"grupos":lista}
+	return {"ok":true,"alterou":alterou,"disponibilidadePorEspecie":disponibilidade,"grupos":lista}
+
+
+## Resolve disputas de posse no ciclo ecológico. A decisão considera dieta, distância,
+## saúde, idade e temperamento; a carcaça continua sendo uma única reserva persistente.
+func _processar_disputas_carcacas_ecologicas(grupos: Dictionary, especies: Dictionary, agora_unix: int) -> bool:
+	var alterou := false
+	for grupo_presa_id in grupos.keys():
+		var grupo_presa: Dictionary = grupos[grupo_presa_id].duplicate(true)
+		var individuos_presa: Array = grupo_presa.get("individuos", []).duplicate(true)
+		for indice_presa in range(individuos_presa.size()):
+			var individuo_presa: Dictionary = individuos_presa[indice_presa].duplicate(true)
+			var carcaca: Dictionary = individuo_presa.get("carcaca", {}).duplicate(true)
+			if carcaca.is_empty() or float(carcaca.get("quantidade", 0.0)) <= 0.0:
+				continue
+			var dominante_id := str(carcaca.get("grupoDominanteId", ""))
+			if dominante_id.is_empty() or not grupos.has(dominante_id):
+				continue
+			if agora_unix - int(carcaca.get("ultimaDisputaUnix", 0)) < 60:
+				continue
+			var posicao_dados: Dictionary = carcaca.get("posicaoMundo", individuo_presa.get("posicaoMundo", {}))
+			var ponto_carcaca := Vector2(float(posicao_dados.get("x", -1.0)), float(posicao_dados.get("y", -1.0)))
+			if ponto_carcaca.x < 0.0 or ponto_carcaca.y < 0.0 or ponto_carcaca.x > 2400.0 or ponto_carcaca.y > 2400.0:
+				continue
+			var dono: Dictionary = grupos[dominante_id].duplicate(true)
+			var especie_dono: Dictionary = especies.get(str(dono.get("especieId", "")), {})
+			var dieta_dono: Array = especie_dono.get("ecologia", {}).get("especiesPresas", []) + especie_dono.get("ecologia", {}).get("especiesNecrófagas", [])
+			var forca_dono := _avaliar_forca_disputa_carcaca(dono, ponto_carcaca, dieta_dono, str(carcaca.get("especieId", "")))
+			var melhor_rival_id := ""
+			var melhor_forca := 0.0
+			var melhor_avaliacao: Dictionary = {}
+			for rival_id in grupos.keys():
+				if str(rival_id) == dominante_id:
+					continue
+				var rival: Dictionary = grupos[rival_id]
+				if str(rival.get("ecossistemaId", "")) != str(grupo_presa.get("ecossistemaId", "")):
+					continue
+				var especie_rival: Dictionary = especies.get(str(rival.get("especieId", "")), {})
+				var ecologia_rival: Dictionary = especie_rival.get("ecologia", {})
+				var dieta_rival: Array = ecologia_rival.get("especiesPresas", []) + ecologia_rival.get("especiesNecrófagas", [])
+				if not dieta_rival.has(str(carcaca.get("especieId", ""))):
+					continue
+				var avaliacao := _avaliar_forca_disputa_carcaca(rival, ponto_carcaca, dieta_rival, str(carcaca.get("especieId", "")))
+				if float(avaliacao.get("forca", 0.0)) > melhor_forca:
+					melhor_forca = float(avaliacao.get("forca", 0.0))
+					melhor_rival_id = str(rival_id)
+					melhor_avaliacao = avaliacao
+			if melhor_rival_id.is_empty():
+				continue
+			var rival: Dictionary = grupos[melhor_rival_id].duplicate(true)
+			var forca_atual := float(forca_dono.get("forca", 0.0))
+			var forca_rival := float(melhor_avaliacao.get("forca", 0.0))
+			var agressividade_rival := float(melhor_avaliacao.get("agressividade", 1.0))
+			var coragem_rival := float(melhor_avaliacao.get("coragem", 1.0))
+			var prudencia_rival := float(melhor_avaliacao.get("prudencia", 1.0))
+			var tenta_roubar := forca_rival >= maxf(0.5, forca_atual * 1.15) and agressividade_rival >= 1.05 and coragem_rival >= 1.0 and prudencia_rival <= 1.25
+			var resultado := "rival_recuou"
+			if tenta_roubar:
+				resultado = "carcaca_roubada"
+				carcaca["grupoDominanteId"] = melhor_rival_id
+				carcaca["ultimaRefeicaoGrupoUnix"] = agora_unix
+				var membros_dono: Array = dono.get("individuos", []).duplicate(true)
+				for i in range(membros_dono.size()):
+					var membro_dono: Dictionary = membros_dono[i].duplicate(true)
+					if not bool(membro_dono.get("vivo", false)):
+						continue
+					if str(membro_dono.get("estadoAlimentacao", "")) in ["alimentando", "defendendo_carcaca", "observando_carcaca"]:
+						membro_dono["estadoAlimentacao"] = "refeicao_interrompida_recuando"
+						membro_dono["estadoMundo"] = "recuando_de_perigo"
+						membro_dono["ultimaDisputaCarcaca"] = {"resultado":"perdeu_recurso","grupoRivalId":melhor_rival_id,"horarioUnix":agora_unix}
+					membros_dono[i] = membro_dono
+				dono["individuos"] = membros_dono
+				var membros_rival: Array = rival.get("individuos", []).duplicate(true)
+				for i in range(membros_rival.size()):
+					var membro_rival: Dictionary = membros_rival[i].duplicate(true)
+					if bool(membro_rival.get("vivo", false)) and not bool(membro_rival.get("domesticado", false)) and float(membro_rival.get("vidaAtual", 1.0)) > float(membro_rival.get("atributos", {}).get("vidaMaxima", 1.0)) * 0.55 and str(membro_rival.get("faseVida", "adulto")) != "filhote":
+						membro_rival["estadoAlimentacao"] = "alimentando"
+						membro_rival["estadoMundo"] = "alimentando_carcaca"
+						membro_rival["ultimaDisputaCarcaca"] = {"resultado":"obteve_recurso","grupoRivalId":dominante_id,"horarioUnix":agora_unix}
+					membros_rival[i] = membro_rival
+				rival["individuos"] = membros_rival
+			else:
+				var membros_rival_recuo: Array = rival.get("individuos", []).duplicate(true)
+				for i in range(membros_rival_recuo.size()):
+					var membro_rival_recuo: Dictionary = membros_rival_recuo[i].duplicate(true)
+					if bool(membro_rival_recuo.get("vivo", false)):
+						membro_rival_recuo["estadoAlimentacao"] = "evitando_disputa"
+						membro_rival_recuo["estadoMundo"] = "observando_carcaca"
+						membro_rival_recuo["ultimaDisputaCarcaca"] = {"resultado":"recuou_sem_confronto","grupoRivalId":dominante_id,"horarioUnix":agora_unix}
+					membros_rival_recuo[i] = membro_rival_recuo
+				rival["individuos"] = membros_rival_recuo
+			carcaca["ultimaDisputaUnix"] = agora_unix
+			carcaca["ultimaDisputa"] = {"grupoDefensorId":dominante_id,"grupoRivalId":melhor_rival_id,"resultado":resultado,"forcaDefensor":forca_atual,"forcaRival":forca_rival,"horarioUnix":agora_unix}
+			var historico: Array = carcaca.get("historicoDisputas", [])
+			historico.append(carcaca["ultimaDisputa"].duplicate(true))
+			carcaca["historicoDisputas"] = historico.slice(maxi(0, historico.size() - 12))
+			individuo_presa["carcaca"] = carcaca
+			individuos_presa[indice_presa] = individuo_presa
+			grupos[dominante_id] = dono
+			grupos[melhor_rival_id] = rival
+			alterou = true
+		grupo_presa["individuos"] = individuos_presa
+		grupos[grupo_presa_id] = grupo_presa
+	return alterou
+
+## Mede somente indivíduos vivos e próximos da carcaça; filhotes e feridos
+## pesam menos, enquanto coragem/agressividade e prudência alteram a disposição.
+func _avaliar_forca_disputa_carcaca(grupo: Dictionary, ponto_carcaca: Vector2, dieta: Array, especie_presa_id: String) -> Dictionary:
+	var especie_id := str(grupo.get("especieId", ""))
+	if especie_id.is_empty() or not dieta.has(especie_presa_id):
+		return {"forca":0.0,"agressividade":1.0,"coragem":1.0,"prudencia":1.0}
+	var total := 0.0
+	var agressividade_total := 0.0
+	var coragem_total := 0.0
+	var prudencia_total := 0.0
+	var quantidade := 0
+	for membro in grupo.get("individuos", []):
+		if not bool(membro.get("vivo", false)) or bool(membro.get("domesticado", false)):
+			continue
+		var posicao: Dictionary = membro.get("posicaoMundo", {})
+		var ponto := Vector2(float(posicao.get("x", -10000.0)), float(posicao.get("y", -10000.0)))
+		if ponto.distance_to(ponto_carcaca) > 180.0:
+			continue
+		var atributos: Dictionary = membro.get("atributos", {})
+		var vida_maxima := maxf(1.0, float(atributos.get("vidaMaxima", 1.0)))
+		var vida := clampf(float(membro.get("vidaAtual", vida_maxima)) / vida_maxima, 0.0, 1.0)
+		var personalidade_individual: Dictionary = membro.get("personalidadeIndividual", {})
+		var personalidade_caca: Dictionary = membro.get("personalidadeCaca", {})
+		var agressividade := clampf(float(personalidade_caca.get("agressividade", personalidade_individual.get("agressividade", 1.0))), 0.70, 1.50)
+		var coragem := clampf(float(personalidade_caca.get("coragem", personalidade_individual.get("coragem", 1.0))), 0.70, 1.50)
+		var prudencia := clampf(float(personalidade_individual.get("prudencia", 1.0)), 0.70, 1.50)
+		var fator_idade := 0.45 if str(membro.get("faseVida", "adulto")) == "filhote" else 1.0
+		var fator_saude := 0.35 if vida <= 0.25 else (0.65 if vida <= 0.55 else 1.0)
+		total += fator_idade * fator_saude * (0.65 + agressividade * 0.20 + coragem * 0.15)
+		agressividade_total += agressividade
+		coragem_total += coragem
+		prudencia_total += prudencia
+		quantidade += 1
+	if quantidade == 0:
+		return {"forca":0.0,"agressividade":1.0,"coragem":1.0,"prudencia":1.0}
+	return {"forca":total,"quantidade":quantidade,"agressividade":agressividade_total / float(quantidade),"coragem":coragem_total / float(quantidade),"prudencia":prudencia_total / float(quantidade)}
 
 func _criar_carcarca(individuo: Dictionary, criatura: Dictionary, agora_unix: int) -> Dictionary:
 	if criatura.is_empty():
@@ -2993,6 +4053,9 @@ func _criar_individuo(grupo: Dictionary, criatura: Dictionary, rng: RandomNumber
 	var aprendizado_defensivo_herdado := SISTEMA_COMPORTAMENTO.selecionar_aprendizado_defensivo_herdado(
 		grupo.get("memoriaEcologica", []), agora_heranca
 	) if filhote else []
+	var aprendizado_anatomico_herdado := SISTEMA_COMPORTAMENTO.selecionar_aprendizado_anatomico_herdado(
+		grupo.get("individuos", []), agora_heranca
+	) if filhote else []
 	var individuo_id := str(grupo.get("grupoId", "grupo")) + "_ind_" + str(numero)
 	var rituais_preferidos := ["dança_de_aproximacao", "oferta_de_alimento", "canto_de_pareamento", "exibicao_de_territorio"]
 	var semente_ritual := absi(hash(individuo_id + ":ritual:" + str(grupo.get("culturaGrupo", {}).get("perfilEspecie", {}).get("especieId", ""))))
@@ -3016,12 +4079,13 @@ func _criar_individuo(grupo: Dictionary, criatura: Dictionary, rng: RandomNumber
 		"vivo":true,
 		"posicaoMundo":{
 			"x":clampf(float(centro.get("x", 0.0)) + cos(angulo) * distancia, 0.0, 2400.0),
-			"y":clampf(float(centro.get("y", 0.0)) + sin(angulo) * distancia, 0.0, 1600.0)
+			"y":clampf(float(centro.get("y", 0.0)) + sin(angulo) * distancia, 0.0, 2400.0)
 		},
 		"nascimentoUnix":int(grupo.get("atualizadoUnix", grupo.get("criadoUnix", 0))) if filhote else int(grupo.get("criadoUnix", 0)) - int(float(grupo.get("idadeMaturidadeDias", 7.0)) * 86400.0),
 		"faseVida":"filhote" if filhote else "adulto",
 		"aprendizadoHerdado":aprendizado_herdado,
 		"aprendizadoDefensivoHerdado":aprendizado_defensivo_herdado,
+		"aprendizadoAnatomicoHerdado":aprendizado_anatomico_herdado,
 		"tradicoesCulturaisHerdadas":grupo.get("culturaGrupo", {}).get("tradicoes", []).duplicate(true),
 		"rivalidadesHerdadas":grupo.get("culturaGrupo", {}).get("rivalidadesHereditarias", []).duplicate(true),
 		"perfilCulturalHerdado":grupo.get("culturaGrupo", {}).get("perfilEspecie", {}).duplicate(true),
@@ -3029,25 +4093,19 @@ func _criar_individuo(grupo: Dictionary, criatura: Dictionary, rng: RandomNumber
 		"geracaoCultural":int(grupo.get("culturaGrupo", {}).get("geracao", 1)) + (1 if filhote else 0)
 	}
 
-## Quando o centro do território pertence ao habitat declarado, cada indivíduo
-## nasce em um ponto que também pertence a esse habitat. Territórios de dados
-## legados/incompletos continuam com o comportamento anterior e são filtrados
-## pelo validador global antes de entrar no mundo.
+## Todo nascimento, inclusive a população inicial, é sorteado em ponto do habitat.
+## Territórios antigos com centro incompatível são bloqueados na criação do grupo;
+## nunca deslocamos indivíduos para coordenadas aleatórias fora da ecologia.
 func _sortear_posicao_compativel(centro: Vector2, raio: float, criatura: Dictionary, rng: RandomNumberGenerator) -> Vector2:
-	var contexto_centro := SISTEMA_AMBIENTES_MUNDO.obter_contexto(centro)
-	if not SISTEMA_AMBIENTES_MUNDO.contexto_corresponde_a_especie(contexto_centro, criatura):
-		var angulo_legado := rng.randf_range(0.0, TAU)
-		var distancia_legado := sqrt(rng.randf()) * raio
-		return centro + Vector2(cos(angulo_legado), sin(angulo_legado)) * distancia_legado
-	for tentativa in range(64):
+	if not ALOCADOR_TERRITORIOS.validar_candidato(criatura, centro, raio):
+		return centro
+	for tentativa in range(128):
 		var angulo := rng.randf_range(0.0, TAU)
 		var distancia := sqrt(rng.randf()) * raio
 		var candidata := centro + Vector2(cos(angulo), sin(angulo)) * distancia
-		if candidata.x < 0.0 or candidata.x > 2400.0 or candidata.y < 0.0 or candidata.y > 1600.0:
-			continue
-		var contexto := SISTEMA_AMBIENTES_MUNDO.obter_contexto(candidata)
-		if SISTEMA_AMBIENTES_MUNDO.contexto_corresponde_a_especie(contexto, criatura):
+		if ALOCADOR_TERRITORIOS.validar_ponto_habitat(criatura, candidata):
 			return candidata
+	# O centro foi validado antes de criar o grupo e é sempre um ponto seguro.
 	return centro
 
 func _equipamentos_lider_validos(valor: Variant) -> Array:
@@ -3072,7 +4130,7 @@ func _territorio_valido(territorio: Variant) -> bool:
 	var x := float(centro.get("x", -1.0))
 	var y := float(centro.get("y", -1.0))
 	var raio := float(territorio.get("raio", 0.0))
-	return x >= 0.0 and x <= 2400.0 and y >= 0.0 and y <= 1600.0 and raio > 0.0 and raio <= 1000.0
+	return x >= 0.0 and x <= 2400.0 and y >= 0.0 and y <= 2400.0 and raio > 0.0 and raio <= 1000.0
 
 ## A fauna é dividida em 16 fragmentos estáveis para respeitar o limite de 900 KB
 ## por documento remoto. O hash usa bytes UTF-8 e não depende do hash aleatório da sessão.

@@ -73,6 +73,45 @@ func _initialize() -> void:
 	var marca_recuperando := [{"x":100.0,"y":100.0,"raio":100.0,"intensidade":0.2,"criadoUnix":1000,"expiraUnix":2800}]
 	if Selecao.calcular_influencia_destruicao(marca_recuperando, Vector2(100.0,100.0), 1900) >= 0.85:
 		_falhar("A fauna não começou a retornar durante a recuperação gradual."); return
+
+	var especie_grupal := {"id":"lobos_teste","ecologia":{"formacaoCombate":{"tipo":"matilha","minimo":2,"maximo":5}}}
+	var grupo_persistido := {"grupoId":"matilha_teste","especieId":"lobos_teste","liderAtual":{"individuoId":"lobo_02"},"individuos":[
+		{"individuoId":"lobo_01","vivo":true,"atributos":{"vidaMaxima":80},"mutacoes":[]},
+		{"individuoId":"lobo_02","vivo":true,"atributos":{"vidaMaxima":110},"mutacoes":[{"id":"pelagem_cristalina"}]},
+		{"individuoId":"lobo_03","vivo":true,"atributos":{"vidaMaxima":75}},
+		{"individuoId":"lobo_04","vivo":false,"atributos":{"vidaMaxima":75}},
+		{"individuoId":"lobo_05","vivo":true,"atributos":{"vidaMaxima":90}}
+	]}
+	var formacao := Selecao.montar_encontro_grupo(grupo_persistido, especie_grupal, 20261207)
+	if not bool(formacao.get("ok", false)) or int(formacao.get("quantidade", 0)) < 2 or int(formacao.get("quantidade", 0)) > 4:
+		_falhar("A formação não respeitou o intervalo declarado e os indivíduos vivos."); return
+	var ids_encontro := {}
+	var encontrou_lider := false
+	var encontrou_mutacao := false
+	for combatente in formacao.get("individuos", []):
+		var id_combatente := str(combatente.get("individuoId", ""))
+		if ids_encontro.has(id_combatente):
+			_falhar("O mesmo indivíduo entrou duas vezes no encontro."); return
+		ids_encontro[id_combatente] = true
+		encontrou_lider = encontrou_lider or bool(combatente.get("liderDoGrupo", false))
+		encontrou_mutacao = encontrou_mutacao or not combatente.get("mutacoes", []).is_empty()
+	if not encontrou_lider or not encontrou_mutacao or ids_encontro.has("lobo_04"):
+		_falhar("A formação perdeu líder/mutação ou incluiu indivíduo morto."); return
+	var repeticao_formacao := Selecao.montar_encontro_grupo(grupo_persistido, especie_grupal, 20261207)
+	if formacao.get("individuos", []) != repeticao_formacao.get("individuos", []):
+		_falhar("A mesma semente não reproduziu a formação persistida."); return
+	var formacao_invalida := Selecao.montar_encontro_grupo(
+		{"grupoId":"grupo_invalido","especieId":"lobos_teste","individuos":[{"individuoId":"lobo_x","vivo":true}]},
+		{"id":"lobos_teste","ecologia":{"formacaoCombate":{"tipo":"solitario","minimo":1,"maximo":1}}},
+		7
+	)
+	if bool(formacao_invalida.get("ok", false)):
+		_falhar("A seleção aceitou um tipo de formação social não reconhecido."); return
+	var especie_solitaria := {"id":"dragao_teste","ecologia":{}}
+	var grupo_dragao := {"grupoId":"dragao_solitario","especieId":"dragao_teste","individuos":[{"individuoId":"dragao_01","vivo":true},{"individuoId":"dragao_02","vivo":true}]}
+	var encontro_dragao := Selecao.montar_encontro_grupo(grupo_dragao, especie_solitaria, 5)
+	if not bool(encontro_dragao.get("ok", false)) or int(encontro_dragao.get("quantidade", 0)) != 1:
+		_falhar("Espécie sem formação social declarada deve permanecer solitária."); return
 	print("TESTE DE SELEÇÃO DE ENCONTROS: aprovado.")
 	quit(0)
 

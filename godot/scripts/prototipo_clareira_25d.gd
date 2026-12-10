@@ -1,11 +1,16 @@
 extends Node3D
-## Piloto visual isolado de uma pequena área da Clareira Inicial em 2.5D.
-## Não altera a simulação 2D, a geografia autoritativa nem o multiplayer.
+## Camada de mundo 2.5D usada pela cena principal para terreno, ambiente e atores.
+## A simulação 2D permanece autoritativa durante a migração visual, sem duplicar movimento ou rede.
 
 const TAMANHO_TERRENO := 120.0
 const PONTE_ATORES_25D = preload("res://scripts/ponte_atores_25d.gd")
 const ORIGEM_MUNDO_2D_25D := Vector2(1190.0, 1400.0)
-const PIXELS_POR_UNIDADE_25D := 20.0
+const CATALOGO_CIDADE_AURELIA = preload("res://scripts/sistema_estabelecimentos_aurelia.gd")
+const RAIO_ENTRADA_CAMERA_CIDADE_MUNDO_2D := 168.0
+const RAIO_SAIDA_CAMERA_CIDADE_MUNDO_2D := 190.0
+const TAMANHO_CAMERA_EXPLORACAO := 32.0
+const TAMANHO_CAMERA_CIDADE := 25.0
+const PIXELS_POR_UNIDADE_25D := 10.0
 const SUBDIVISOES := 120
 const RAIO_CLAREIRA := 5.4
 const PONTOS_RIACHO_UMIDADE := [
@@ -77,6 +82,8 @@ var contexto_ciclo_visual: Dictionary = {
 var _ambiente_visual: Environment
 var _luz_principal_visual: DirectionalLight3D
 var _camera_25d: Camera3D
+var _peso_camera_cidade := 0.0
+var _camera_dentro_cidade := false
 var particulas_ambiente: CPUParticles3D
 var _avatar_personagem_25d: Node2D
 var _viewport_avatar_personagem_25d: SubViewport
@@ -86,7 +93,13 @@ var _origem_jogador_2d_25d: Node2D
 var _ator_jogador_2d_externo: Node2D
 var _jogadores_remotos_25d: Dictionary = {}
 var _criaturas_persistentes_25d: Dictionary = {}
+var _npcs_25d: Dictionary = {}
+var _acumulador_sync_criaturas_25d := 0.0
+const INTERVALO_SYNC_CRIATURAS_25D := 0.10
 var _gerenciador_regioes_25d: Node3D
+# Guarda os elementos estáticos do cenário-piloto para que não sejam
+# renderizados em duplicidade quando o streaming regional assumir a paisagem.
+var _elementos_paisagem_piloto: Array[Node] = []
 var _alvo_cor_fundo := Color("#344b39")
 var _alvo_cor_ambiente := Color("#d4dfc8")
 var _alvo_cor_nevoa := Color("#a7b79a")
@@ -137,6 +150,51 @@ func _ready() -> void:
 	_criar_galhos_caidos()
 	_criar_manchas_lodo_margem()
 	_criar_touceiras_juncos_riacho()
+	_registrar_paisagem_piloto_isolada()
+
+
+## Registra apenas os elementos 3D estáticos criados pelo piloto.
+## Câmera, ponte de atores, avatar, luz e partículas permanecem ativos no mapa regional.
+func _registrar_paisagem_piloto_isolada() -> void:
+	_elementos_paisagem_piloto.clear()
+	var manter: Array[String] = [
+		"LuzPrincipal",
+		"Camera3D",
+		"Particulas_Ambiente",
+		"PonteAtores25D",
+		"Personagem_2_5D"
+	]
+	for filho in get_children():
+		if filho is Node3D and not manter.has(filho.name):
+			_elementos_paisagem_piloto.append(filho)
+
+
+func _definir_paisagem_piloto_visivel(visivel: bool) -> void:
+	for raiz in _elementos_paisagem_piloto:
+		if is_instance_valid(raiz):
+			_definir_visibilidade_visual_recursiva(raiz, visivel)
+
+
+func _definir_visibilidade_visual_recursiva(no: Node, visivel: bool) -> void:
+	if no is VisualInstance3D:
+		(no as VisualInstance3D).visible = visivel
+	for filho in no.get_children():
+		_definir_visibilidade_visual_recursiva(filho, visivel)
+
+
+func obter_quantidade_visuais_paisagem_piloto_visiveis() -> int:
+	var total := 0
+	for raiz in _elementos_paisagem_piloto:
+		if is_instance_valid(raiz):
+			total += _contar_visuais_visiveis_recursivo(raiz)
+	return total
+
+
+func _contar_visuais_visiveis_recursivo(no: Node) -> int:
+	var total := 1 if no is VisualInstance3D and (no as VisualInstance3D).visible else 0
+	for filho in no.get_children():
+		total += _contar_visuais_visiveis_recursivo(filho)
+	return total
 
 
 
@@ -150,11 +208,14 @@ func definir_simulacao_visual_ativa(ativa: bool) -> void:
 	for registro in _jogadores_remotos_25d.values():
 		var viewport := registro.get("viewport") as SubViewport
 		if is_instance_valid(viewport):
-			viewport.render_target_update_mode = modo_atualizacao
+			# A atualização individual é decidida pela visibilidade na câmera.
+			# O avatar local mantém o ciclo completo de animação.
+			viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	for registro in _criaturas_persistentes_25d.values():
 		var viewport := registro.get("viewport") as SubViewport
 		if is_instance_valid(viewport):
-			viewport.render_target_update_mode = modo_atualizacao
+			# Criaturas também usam atualização seletiva pela câmera.
+			viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 
 
 func _preparar_materiais() -> void:
@@ -218,7 +279,7 @@ func _criar_ambiente() -> void:
 	var camera := _camera_25d
 	camera.name = "Camera3D"
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = 38.0
+	camera.size = 32.0
 	camera.position = Vector3(0.0, 23.0, 24.0)
 	camera.near = 0.1
 	camera.far = 100.0
@@ -267,11 +328,26 @@ func _criar_particulas_ambiente() -> void:
 func _process(delta: float) -> void:
 	_tempo_vento += delta
 	_atualizar_vento_arvores()
+	# Se a origem de um jogador remoto desaparecer sem evento explícito de saída,
+	# descarte também o avatar e o SubViewport para não acumular recursos.
+	for id_remoto in _jogadores_remotos_25d.keys():
+		var registro_remoto: Dictionary = _jogadores_remotos_25d[id_remoto]
+		var origem_remota: Variant = registro_remoto.get("origem")
+		if not is_instance_valid(origem_remota):
+			remover_jogador_remoto_2d(str(id_remoto))
 	# Mantém o visual 3D acompanhando o ator autoritativo mesmo quando a
 	# movimentação ocorre em outro subsistema (rede, knockback ou teleporte).
 	if is_instance_valid(_ator_jogador_2d_externo) and is_instance_valid(_ponte_atores_25d):
 		_ponte_atores_25d.sincronizar_ator("jogador_local", maxf(delta, 1.0 / 120.0))
-	_atualizar_camera_25d()
+	_atualizar_camera_25d(delta)
+	_atualizar_renderizacao_avatares_remotos()
+	# Estados de anatomia, ataques e locomoção são copiados em frequência
+	# controlada; a simulação continua no ator autoritativo e não é duplicada.
+	_acumulador_sync_criaturas_25d += delta
+	if _acumulador_sync_criaturas_25d >= INTERVALO_SYNC_CRIATURAS_25D:
+		_acumulador_sync_criaturas_25d = fmod(_acumulador_sync_criaturas_25d, INTERVALO_SYNC_CRIATURAS_25D)
+		for id_criatura in _criaturas_persistentes_25d.keys():
+			atualizar_criatura_persistente_2d(str(id_criatura))
 	if is_instance_valid(_gerenciador_regioes_25d) and is_instance_valid(_ator_jogador_2d_externo):
 		_gerenciador_regioes_25d.call("atualizar_regioes", _ator_jogador_2d_externo.global_position)
 	if _ambiente_visual == null or _luz_principal_visual == null:
@@ -291,7 +367,57 @@ func _process(delta: float) -> void:
 	_luz_principal_visual.rotation_degrees = _luz_principal_visual.rotation_degrees.lerp(_alvo_rotacao_luz, peso)
 
 
+func _atualizar_renderizacao_avatares_remotos() -> void:
+	# Cada peer e criatura possui um SubViewport animado. Renderizar entidades
+	# fora da câmera desperdiça GPU; a simulação autoritativa continua ativa.
+	if not is_instance_valid(_camera_25d):
+		return
+	var retangulo_base := get_viewport().get_visible_rect()
+	for registro in _jogadores_remotos_25d.values():
+		_atualizar_viewport_por_visibilidade(registro, retangulo_base)
+	for registro in _criaturas_persistentes_25d.values():
+		_atualizar_viewport_por_visibilidade(registro, retangulo_base)
+
+
+func _atualizar_viewport_por_visibilidade(registro: Dictionary, retangulo_base: Rect2) -> void:
+	var visual_ref: Variant = registro.get("visual")
+	var viewport_ref: Variant = registro.get("viewport")
+	if not is_instance_valid(visual_ref) or not is_instance_valid(viewport_ref):
+		return
+	var visual := visual_ref as Node3D
+	var viewport := viewport_ref as SubViewport
+	var atras_camera := _camera_25d.is_position_behind(visual.global_position)
+	var ponto_tela := Vector2.ZERO
+	if not atras_camera:
+		ponto_tela = _camera_25d.unproject_position(visual.global_position)
+	var atualmente_ativo := viewport.render_target_update_mode == SubViewport.UPDATE_ALWAYS
+	var visivel := _deve_atualizar_viewport_por_visibilidade(
+		ponto_tela, atras_camera, atualmente_ativo, retangulo_base
+	)
+	var modo := SubViewport.UPDATE_ALWAYS if visivel else SubViewport.UPDATE_DISABLED
+	if viewport.render_target_update_mode != modo:
+		viewport.render_target_update_mode = modo
+
+
+func _deve_atualizar_viewport_por_visibilidade(
+	ponto_tela: Vector2,
+	atras_camera: bool,
+	atualmente_ativo: bool,
+	retangulo_base: Rect2
+) -> bool:
+	# Histerese evita alternância de renderização quando a entidade oscila
+	# junto à borda: desligar exige sair de 144 px; reativar exige entrar em 96 px.
+	if atras_camera:
+		return false
+	var margem := 144.0 if atualmente_ativo else 96.0
+	return retangulo_base.grow(margem).has_point(ponto_tela)
+
+
 func _atualizar_vento_arvores() -> void:
+	# Quando o mapa regional assume a paisagem, somente a vegetação regional
+	# recebe vento. Os modelos estáticos do piloto ficam ocultos até a reversão.
+	if is_instance_valid(_gerenciador_regioes_25d):
+		return
 	# Rajadas lentas e localizadas: copas e vegetação baixa respondem em
 	# fases diferentes, sem balançar como um conjunto mecânico sincronizado.
 	for registro in _arvores_vento:
@@ -362,6 +488,12 @@ func atualizar_contexto_visual(novo_contexto: Dictionary) -> void:
 
 
 func _altura_terreno(x: float, z: float) -> float:
+	# Quando o mapa regional está ativo, personagens locais e remotos usam
+	# exatamente o relevo da região que está sendo exibida. O mundo 2D continua
+	# autoritativo; esta consulta só altera a altura da representação visual.
+	if is_instance_valid(_gerenciador_regioes_25d):
+		return float(_gerenciador_regioes_25d.call("obter_altura_local_3d", Vector2(x, z)))
+	# No piloto isolado, preserva o perfil orgânico próprio da Clareira Inicial.
 	# A borda da clareira é irregular e levemente alongada, como um espaço
 	# aberto pela própria floresta, não um círculo perfeito desenhado no chão.
 	# Toda a deformação vem de ruído contínuo: evitamos ondas senoidais que
@@ -746,7 +878,7 @@ func _criar_avatar_personagem_25d() -> void:
 	var sprite := Sprite3D.new()
 	sprite.name = "AvatarPixelado_3D"
 	sprite.texture = viewport_avatar.get_texture()
-	sprite.pixel_size = 0.045
+	sprite.pixel_size = 0.10
 	sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	sprite.shaded = true
 	sprite.position = Vector3(0.0, 1.62, 0.0)
@@ -771,12 +903,81 @@ func _criar_avatar_personagem_25d() -> void:
 
 
 
+## NPCs mantêm sua origem/interação 2D, mas recebem avatar renderizado em 3D.
+## A cópia visual vive num SubViewport; nenhuma lógica de diálogo é duplicada.
+func registrar_npc_2d(id_npc: String, origem: Node2D, avatar_origem: Node2D, titulo: String = "") -> bool:
+	var id := id_npc.strip_edges()
+	if id.is_empty() or not is_instance_valid(origem) or not is_instance_valid(avatar_origem) or not is_instance_valid(_ponte_atores_25d):
+		return false
+	remover_npc_2d(id)
+	var viewport_avatar := SubViewport.new()
+	viewport_avatar.name = "ViewportNPC25D_" + str(abs(id.hash()))
+	viewport_avatar.size = Vector2i(112, 112)
+	viewport_avatar.transparent_bg = true
+	viewport_avatar.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	viewport_avatar.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	add_child(viewport_avatar)
+	var raiz := Node2D.new()
+	raiz.position = Vector2(56.0, 78.0)
+	viewport_avatar.add_child(raiz)
+	var avatar_visual := avatar_origem.duplicate(true) as Node2D
+	if avatar_visual == null:
+		viewport_avatar.queue_free()
+		return false
+	avatar_visual.name = "AvatarNPC25D"
+	raiz.add_child(avatar_visual)
+	var visual := Node3D.new()
+	visual.name = "NPC25D_" + str(abs(id.hash()))
+	var sprite := Sprite3D.new()
+	sprite.texture = viewport_avatar.get_texture()
+	sprite.pixel_size = 0.10
+	sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	sprite.shaded = true
+	sprite.position = Vector3(0.0, 1.45, 0.0)
+	sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	visual.add_child(sprite)
+	if not titulo.strip_edges().is_empty():
+		var placa := Label3D.new()
+		placa.text = titulo
+		placa.font_size = 28
+		placa.pixel_size = 0.004
+		placa.position = Vector3(0.0, 2.05, 0.0)
+		placa.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		visual.add_child(placa)
+	add_child(visual)
+	if not _ponte_atores_25d.registrar_ator("npc:" + id, origem, visual, avatar_visual, Callable(self, "_altura_terreno")):
+		visual.queue_free()
+		viewport_avatar.queue_free()
+		return false
+	_npcs_25d[id] = {"visual": visual, "viewport": viewport_avatar}
+	return true
+
+
+func remover_npc_2d(id_npc: String) -> void:
+	var id := id_npc.strip_edges()
+	if not _npcs_25d.has(id):
+		return
+	_ponte_atores_25d.remover_ator("npc:" + id, false)
+	var registro: Dictionary = _npcs_25d[id]
+	_npcs_25d.erase(id)
+	for chave in ["visual", "viewport"]:
+		var no := registro.get(chave) as Node
+		if is_instance_valid(no):
+			no.queue_free()
+
+
 func registrar_jogador_remoto_2d(id_jogador: String, ator: Node2D, perfil: Dictionary = {}) -> bool:
 	var id := id_jogador.strip_edges()
 	if id.is_empty() or not is_instance_valid(ator) or not is_instance_valid(_ponte_atores_25d):
 		return false
 	if _jogadores_remotos_25d.has(id):
-		return atualizar_perfil_jogador_remoto_2d(id, perfil)
+		var registro_existente: Dictionary = _jogadores_remotos_25d[id]
+		var origem_existente := registro_existente.get("origem") as Node2D
+		if is_instance_valid(origem_existente) and origem_existente == ator:
+			return atualizar_perfil_jogador_remoto_2d(id, perfil)
+		# Mesmo ID pode voltar após reconexão. Não reutilize um avatar ligado
+		# ao Node2D antigo: remova a representação anterior e crie uma nova.
+		remover_jogador_remoto_2d(id)
 	var viewport_avatar := SubViewport.new()
 	viewport_avatar.name = "ViewportAvatarRemoto_%s" % id
 	viewport_avatar.size = Vector2i(96, 96)
@@ -798,7 +999,7 @@ func registrar_jogador_remoto_2d(id_jogador: String, ator: Node2D, perfil: Dicti
 	var sprite := Sprite3D.new()
 	sprite.name = "AvatarPixeladoRemoto3D"
 	sprite.texture = viewport_avatar.get_texture()
-	sprite.pixel_size = 0.045
+	sprite.pixel_size = 0.10
 	sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	sprite.shaded = true
 	sprite.position = Vector3(0.0, 1.62, 0.0)
@@ -813,9 +1014,10 @@ func registrar_jogador_remoto_2d(id_jogador: String, ator: Node2D, perfil: Dicti
 
 
 func atualizar_perfil_jogador_remoto_2d(id_jogador: String, perfil: Dictionary) -> bool:
-	if not _jogadores_remotos_25d.has(id_jogador):
+	var id := id_jogador.strip_edges()
+	if id.is_empty() or not _jogadores_remotos_25d.has(id):
 		return false
-	var registro: Dictionary = _jogadores_remotos_25d[id_jogador]
+	var registro: Dictionary = _jogadores_remotos_25d[id]
 	var avatar := registro.get("avatar") as Node2D
 	if not is_instance_valid(avatar):
 		return false
@@ -824,11 +1026,12 @@ func atualizar_perfil_jogador_remoto_2d(id_jogador: String, perfil: Dictionary) 
 
 
 func remover_jogador_remoto_2d(id_jogador: String) -> void:
-	if not _jogadores_remotos_25d.has(id_jogador):
+	var id := id_jogador.strip_edges()
+	if id.is_empty() or not _jogadores_remotos_25d.has(id):
 		return
-	_ponte_atores_25d.remover_ator("jogador_remoto:" + id_jogador)
-	var registro: Dictionary = _jogadores_remotos_25d[id_jogador]
-	_jogadores_remotos_25d.erase(id_jogador)
+	_ponte_atores_25d.remover_ator("jogador_remoto:" + id)
+	var registro: Dictionary = _jogadores_remotos_25d[id]
+	_jogadores_remotos_25d.erase(id)
 	for chave in ["visual", "viewport"]:
 		var no: Node = registro.get(chave) as Node
 		if is_instance_valid(no):
@@ -845,12 +1048,19 @@ func registrar_criatura_persistente_2d(id_criatura: String, origem: Node2D) -> b
 	if id.is_empty() or not is_instance_valid(origem) or not is_instance_valid(_ponte_atores_25d):
 		return false
 	if _criaturas_persistentes_25d.has(id):
-		return atualizar_criatura_persistente_2d(id)
+		var registro_existente: Dictionary = _criaturas_persistentes_25d[id]
+		var origem_existente := registro_existente.get("origem") as Node2D
+		if is_instance_valid(origem_existente) and origem_existente == origem:
+			return atualizar_criatura_persistente_2d(id)
+		# Uma criatura persistente pode reaparecer com o mesmo ID após
+		# reconstrução/reconexão. O proxy antigo não pode continuar ligado
+		# à origem anterior: substitua a representação e a ponte de ator.
+		remover_criatura_persistente_2d(id)
 	var viewport_criatura := SubViewport.new()
 	viewport_criatura.name = "ViewportCriatura25D_" + str(abs(id.hash()))
 	viewport_criatura.size = Vector2i(128, 128)
 	viewport_criatura.transparent_bg = true
-	viewport_criatura.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	viewport_criatura.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	viewport_criatura.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
 	add_child(viewport_criatura)
 	var raiz := Node2D.new()
@@ -874,16 +1084,26 @@ func registrar_criatura_persistente_2d(id_criatura: String, origem: Node2D) -> b
 	var proxy_script := load("res://scripts/criatura_errante_visual.gd")
 	var proxy := proxy_script.new() as Node2D
 	proxy.name = "ProxyCriatura25D"
+	# A origem é a única responsável por avançar timers, inércia e pegadas.
+	if proxy.has_method("definir_controle_visual_externo"):
+		proxy.call("definir_controle_visual_externo", true)
 	raiz.add_child(proxy)
-	if origem.has_method("get"):
-		for propriedade in ["nome_criatura", "eh_chefe", "eh_lider", "esta_morta", "mutacoes", "comportamento", "identidade_visual", "aura_lider", "titulo_lider", "especie_id", "habitat", "bioma"]:
-			proxy.set(propriedade, origem.get(propriedade))
-	proxy.queue_redraw()
+	var propriedades_visuais := _obter_propriedades_visuais_compativeis(origem, proxy)
+	_sincronizar_dados_visuais_criatura(origem, proxy, propriedades_visuais)
+	# O viewport nasce desativado para evitar renderização contínua. Solicita
+	# um quadro inicial após receber a identidade e o estado visual da origem.
+	viewport_criatura.render_target_update_mode = SubViewport.UPDATE_ONCE
 	if not _ponte_atores_25d.registrar_ator("criatura:" + id, origem, visual, proxy, Callable(self, "_altura_terreno")):
 		visual.queue_free()
 		viewport_criatura.queue_free()
 		return false
-	_criaturas_persistentes_25d[id] = {"origem": origem, "visual": visual, "viewport": viewport_criatura, "proxy": proxy}
+	_criaturas_persistentes_25d[id] = {
+		"origem": origem,
+		"visual": visual,
+		"viewport": viewport_criatura,
+		"proxy": proxy,
+		"propriedades_visuais": propriedades_visuais
+	}
 	return true
 
 
@@ -895,11 +1115,66 @@ func atualizar_criatura_persistente_2d(id_criatura: String) -> bool:
 	var proxy := registro.get("proxy") as Node2D
 	if not is_instance_valid(origem) or not is_instance_valid(proxy):
 		return false
-	for propriedade in ["nome_criatura", "eh_chefe", "eh_lider", "esta_morta", "mutacoes", "comportamento", "identidade_visual", "aura_lider", "titulo_lider", "especie_id", "habitat", "bioma"]:
-		proxy.set(propriedade, origem.get(propriedade))
-	proxy.queue_redraw()
+	var propriedades_visuais: Array = registro.get("propriedades_visuais", [])
+	# Uma lista vazia também é um resultado válido: atores sem propriedades
+	# visuais próprias não devem reconstruir property_list a cada ciclo de 100 ms.
+	if not registro.has("propriedades_visuais"):
+		propriedades_visuais = _obter_propriedades_visuais_compativeis(origem, proxy)
+		registro["propriedades_visuais"] = propriedades_visuais
+	_sincronizar_dados_visuais_criatura(origem, proxy, propriedades_visuais)
+	# A política de visibilidade é a única responsável pelo modo de
+	# renderização. Forçar UPDATE_ONCE aqui reativava quadros de criaturas
+	# fora da câmera e interrompia a animação contínua das que estavam visíveis.
 	return true
 
+
+func _obter_propriedades_visuais_compativeis(origem: Node2D, proxy: Node2D) -> Array[String]:
+	# A lista é validada uma vez por registro, não em cada ciclo de 100 ms.
+	var propriedades_visuais: Array[String] = [
+		"nome_criatura", "eh_chefe", "eh_lider", "esta_morta", "mutacoes",
+		"comportamento", "identidade_visual", "aura_lider", "titulo_lider",
+		"especie_id", "habitat", "bioma", "tipo_corpo", "porte_visual",
+		"ecossistema_id", "estado_anatomico_partes", "_estado_voo_visual",
+		"_altitude_voo_visual", "_ataque_aereo_visual", "_perfil_voo_visual",
+		"_estilo_queda_visual", "_queda_impacto_cenario", "_queda_onda_impacto",
+		"_eventos_quebra_visual", "_tempo_quebra_visual", "_duracao_quebra_visual", "_direcao_quebra_visual",
+		"_tempo_reacao_anatomica", "_duracao_reacao_anatomica", "_tipo_reacao_anatomica",
+		"_intensidade_reacao_anatomica", "_direcao_reacao_anatomica",
+		"_tempo_ataque_autonomo", "_duracao_ataque_autonomo", "_tipo_ataque_autonomo",
+		"_perfil_ataque_autonomo", "_parte_preparacao_ataque", "_evento_preparacao_ataque",
+		"_direcao_ataque_autonomo", "_eventos_ataque_autonomo",
+		"_tempo_impacto_especial", "_duracao_impacto_especial", "_parte_impacto_especial",
+		"_animacao_impacto_especial", "_direcao_impacto_especial", "_eventos_impacto_especial",
+		"_alvo_posicao_visual", "_tem_alvo_posicao_visual", "_velocidade_visual",
+		"_tempo_sem_alvo_visual", "_direcao_visual", "_impulso_arranque_visual",
+		"_forca_frenagem_visual", "_inclinacao_curva_visual", "_deslizamento_visual",
+		"_impacto_solo_visual", "_marcas_pisadas_visuais", "_distancia_passo_visual",
+		"_indice_pata_passo_visual"
+	]
+	var nomes_origem: Dictionary = {}
+	var nomes_destino: Dictionary = {}
+	for item in origem.get_property_list():
+		nomes_origem[str(item.get("name", ""))] = true
+	for item in proxy.get_property_list():
+		nomes_destino[str(item.get("name", ""))] = true
+	var compativeis: Array[String] = []
+	for propriedade in propriedades_visuais:
+		if nomes_origem.has(propriedade) and nomes_destino.has(propriedade):
+			compativeis.append(propriedade)
+	return compativeis
+
+
+func _sincronizar_dados_visuais_criatura(origem: Node2D, proxy: Node2D, propriedades_visuais: Array) -> void:
+	# A lista de propriedades já foi validada no registro da criatura. Assim,
+	# o ciclo periódico não reconstrói property_list nem mapas de nomes.
+	for propriedade in propriedades_visuais:
+		var valor: Variant = origem.get(propriedade)
+		# Arrays e dicionários do ator autoritativo nunca são compartilhados com
+		# o proxy: o desenho atualiza pegadas e históricos temporários localmente.
+		if valor is Dictionary or valor is Array:
+			valor = valor.duplicate(true)
+		proxy.set(propriedade, valor)
+	proxy.queue_redraw()
 
 func remover_criatura_persistente_2d(id_criatura: String) -> void:
 	if not _criaturas_persistentes_25d.has(id_criatura):
@@ -985,20 +1260,36 @@ func sincronizar_posicao_jogador_2d(
 	_atualizar_camera_25d()
 
 
-func _atualizar_camera_25d() -> void:
+func deve_usar_camera_cidade(posicao_mundo_2d: Vector2, ja_dentro: bool = false) -> bool:
+	if not is_finite(posicao_mundo_2d.x) or not is_finite(posicao_mundo_2d.y):
+		return false
+	var limite := RAIO_SAIDA_CAMERA_CIDADE_MUNDO_2D if ja_dentro else RAIO_ENTRADA_CAMERA_CIDADE_MUNDO_2D
+	return posicao_mundo_2d.distance_to(CATALOGO_CIDADE_AURELIA.CENTRO_CIDADE_MUNDO_2D) <= limite
+
+
+func _atualizar_camera_25d(delta: float = 1.0 / 60.0) -> void:
 	if not is_instance_valid(_camera_25d) or not is_instance_valid(_personagem_visual_25d):
 		return
-	# Atualiza a transformação global imediatamente após sincronizar o ator;
-	# o mesmo método é usado no _process para movimento, rede e teleporte.
+	# A passagem pelo portão altera o enquadramento gradualmente. A câmera
+	# continua acompanhando o personagem e não restringe sua movimentação.
+	var posicao_mundo_2d := obter_posicao_mundo_2d_do_avatar()
+	_camera_dentro_cidade = deve_usar_camera_cidade(posicao_mundo_2d, _camera_dentro_cidade)
+	var alvo_peso := 1.0 if _camera_dentro_cidade else 0.0
+	var suavizacao := 1.0 - exp(-maxf(delta, 1.0 / 120.0) / 0.58)
+	_peso_camera_cidade = lerpf(_peso_camera_cidade, alvo_peso, suavizacao)
 	var alvo_camera := _personagem_visual_25d.global_position
-	_camera_25d.global_position = alvo_camera + Vector3(0.0, 23.0, 24.0)
+	var deslocamento_exploracao := Vector3(0.0, 23.0, 24.0)
+	var deslocamento_cidade := Vector3(0.0, 18.0, 19.0)
+	var deslocamento := deslocamento_exploracao.lerp(deslocamento_cidade, _peso_camera_cidade)
+	_camera_25d.size = lerpf(TAMANHO_CAMERA_EXPLORACAO, TAMANHO_CAMERA_CIDADE, _peso_camera_cidade)
+	_camera_25d.global_position = alvo_camera + deslocamento
 	_camera_25d.look_at(alvo_camera + Vector3(0.0, 0.8, 0.0), Vector3.UP)
 
 
 
 
-## Ativa a apresentação regional sem substituir a autoridade 2D.
-## O modo fica opt-in até a validação visual de cada bioma.
+## Ativa o terreno regional 2.5D usado pela cena principal.
+## O streaming segue a posição autoritativa do jogador e mantém a simulação/rede existente.
 func ativar_mapa_regional_25d(ativo: bool) -> bool:
 	if ativo:
 		if not is_instance_valid(_gerenciador_regioes_25d):
@@ -1009,20 +1300,40 @@ func ativar_mapa_regional_25d(ativo: bool) -> bool:
 			_gerenciador_regioes_25d = Node3D.new()
 			_gerenciador_regioes_25d.set_script(script_regioes)
 			_gerenciador_regioes_25d.name = "GerenciadorRegioesTerreno25D"
+			# 2.400 px do mapa autoritativo representam 240 unidades 3D.
+			_gerenciador_regioes_25d.set("origem_mundo_2d", ORIGEM_MUNDO_2D_25D)
+			_gerenciador_regioes_25d.set("pixels_por_unidade", PIXELS_POR_UNIDADE_25D)
+			# O spawn local é (0, 12): a fase X de 12 desloca a fronteira
+			# para o centro da célula, enquanto Z já está no centro da região.
+			# Manter Z sem deslocamento evita empurrar o jogador para uma borda.
+			_gerenciador_regioes_25d.set("deslocamento_grade_regional_3d", Vector2(12.0, 0.0))
 			add_child(_gerenciador_regioes_25d)
 		var terreno_antigo := get_node_or_null("Terreno") as MeshInstance3D
 		if is_instance_valid(terreno_antigo):
 			terreno_antigo.visible = false
+		# O piloto isolado possui seu próprio HeightMap. Mantê-lo ativo junto
+		# das nove colisões regionais cria superfícies físicas sobrepostas e pode
+		# fazer consultas atingirem a altura do cenário antigo.
+		var colisao_antiga := get_node_or_null("ColisaoTerreno/CollisionShape3D") as CollisionShape3D
+		if is_instance_valid(colisao_antiga):
+			colisao_antiga.set_deferred("disabled", true)
 		var posicao_atual := _ator_jogador_2d_externo.global_position if is_instance_valid(_ator_jogador_2d_externo) else ORIGEM_MUNDO_2D_25D
 		_gerenciador_regioes_25d.call("atualizar_regioes", posicao_atual)
+		# A malha regional já foi gerada para a posição autoritativa. Esconde
+		# os meshes do estudo isolado para evitar árvores, pedras e água duplicadas.
+		_definir_paisagem_piloto_visivel(false)
 		return true
 	if is_instance_valid(_gerenciador_regioes_25d):
 		_gerenciador_regioes_25d.call("limpar_regioes")
 		_gerenciador_regioes_25d.queue_free()
 		_gerenciador_regioes_25d = null
+	_definir_paisagem_piloto_visivel(true)
 	var terreno_restaurado := get_node_or_null("Terreno") as MeshInstance3D
 	if is_instance_valid(terreno_restaurado):
 		terreno_restaurado.visible = true
+	var colisao_restaurada := get_node_or_null("ColisaoTerreno/CollisionShape3D") as CollisionShape3D
+	if is_instance_valid(colisao_restaurada):
+		colisao_restaurada.set_deferred("disabled", false)
 	return true
 
 

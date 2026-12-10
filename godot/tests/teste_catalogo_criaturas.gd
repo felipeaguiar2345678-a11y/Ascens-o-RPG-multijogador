@@ -28,7 +28,7 @@ func _initialize() -> void:
 		"detalhePath":"user://criaturas/detalhe.png",
 		"habilidades":[{"id":"brasa_viva","nome":"Brasa Viva"}],
 		"chefe":true,
-		"tabelaDrops":[{"itemId":"cinza_teste","nome":"Cinza","raridade":"comum","chance":0.5}]
+		"tabelaDrops":[{"itemId":"cinza_teste","nome":"Cinza","categoria":"material","familiaMaterialId":"essencia_arcana","raridade":"comum","chance":0.5,"quantidadeMinima":1,"quantidadeMaxima":1},{"itemId":"osso_teste","nome":"Osso","categoria":"material","familiaMaterialId":"osso","raridade":"comum","chance":0.3,"quantidadeMinima":1,"quantidadeMaxima":1},{"itemId":"tecido_teste","nome":"Tecido","categoria":"material","familiaMaterialId":"tecido","raridade":"comum","chance":0.2,"quantidadeMinima":1,"quantidadeMaxima":1}]
 	}
 	if not repositorio.validar_criatura(criatura):
 		_falhar("Rejeitou uma criatura gerada com dados válidos.")
@@ -138,6 +138,104 @@ func _initialize() -> void:
 	snapshot_invalido["criaturas"]["criatura_ci_unica"]["rank"] = "Z"
 	if repositorio_novo.importar_estado_persistente(snapshot_invalido):
 		_falhar("Aceitou substituir o catálogo por um snapshot remoto inválido.")
+		return
+	# A anatomia declarada é parte do contrato persistido da espécie, não só da UI da Ferraria.
+	var criatura_anatomica := criatura.duplicate(true)
+	criatura_anatomica["id"] = "criatura_ci_anatomica"
+	criatura_anatomica["anatomia"] = {"partesCorporais":["pele", "ossos", "nucleo"]}
+	criatura_anatomica["tabelaDrops"] = [
+		{"itemId":"couro_anatomico","categoria":"material","familiaMaterialId":"couro","raridade":"comum","parteCorporal":"pele","chance":0.5},
+		{"itemId":"osso_anatomico","categoria":"material","familiaMaterialId":"osso","raridade":"comum","parteCorporal":"ossos","chance":0.3},
+		{"itemId":"essencia_anatomica","categoria":"material","familiaMaterialId":"essencia_arcana","raridade":"comum","parteCorporal":"nucleo","chance":0.2}
+	]
+	if not repositorio.validar_criatura(criatura_anatomica):
+		_falhar("Rejeitou uma espécie com anatomia e materiais coerentes.")
+		return
+	# Habilidades estruturadas ligam a animação e o ataque a partes reais da anatomia.
+	var criatura_com_habilidade := criatura_anatomica.duplicate(true)
+	criatura_com_habilidade["habilidades"] = [{
+		"id":"sopro_de_cinzas",
+		"nome":"Sopro de Cinzas",
+		"parteAtaque":"nucleo",
+		"partesNecessarias":["nucleo"],
+		"animacaoId":"sopro_conico",
+		"perfilImpacto":"sopro_elemental",
+		"tipoAlcance":"area",
+		"tempoPreparacao":0.8,
+		"custoVigor":18,
+		"recuperacao":1.4,
+		"estadosPermitidos":["agressivo", "enfurecido"]
+	}]
+	if not repositorio.validar_criatura(criatura_com_habilidade):
+		_falhar("Rejeitou metadados válidos de uma habilidade anatômica.")
+		return
+	var habilidade_invalida := criatura_com_habilidade.duplicate(true)
+	habilidade_invalida["habilidades"][0]["parteAtaque"] = "asa"
+	if repositorio.validar_criatura(habilidade_invalida):
+		_falhar("Aceitou habilidade que depende de uma parte ausente da criatura.")
+		return
+	habilidade_invalida = criatura_com_habilidade.duplicate(true)
+	habilidade_invalida["habilidades"][0]["tipoAlcance"] = "alcance_inventado"
+	if repositorio.validar_criatura(habilidade_invalida):
+		_falhar("Aceitou tipo de alcance não reconhecido.")
+		return
+	habilidade_invalida = criatura_com_habilidade.duplicate(true)
+	habilidade_invalida["habilidades"][0]["tempoPreparacao"] = -0.5
+	if repositorio.validar_criatura(habilidade_invalida):
+		_falhar("Aceitou tempo de preparação negativo.")
+		return
+	habilidade_invalida = criatura_com_habilidade.duplicate(true)
+	habilidade_invalida["habilidades"].append(criatura_com_habilidade["habilidades"][0].duplicate(true))
+	if repositorio.validar_criatura(habilidade_invalida):
+		_falhar("Aceitou IDs duplicados de habilidades na mesma espécie.")
+		return
+	var anatomia_invalida := criatura_anatomica.duplicate(true)
+	anatomia_invalida["tabelaDrops"][0]["parteCorporal"] = "presas"
+	if repositorio.validar_criatura(anatomia_invalida):
+		_falhar("Aceitou drop vindo de uma parte ausente da anatomia.")
+		return
+	anatomia_invalida = criatura_anatomica.duplicate(true)
+	anatomia_invalida["tabelaDrops"][0]["familiaMaterialId"] = "osso"
+	if repositorio.validar_criatura(anatomia_invalida):
+		_falhar("Aceitou material de família incompatível com a parte corporal.")
+		return
+	anatomia_invalida = criatura_anatomica.duplicate(true)
+	anatomia_invalida["tabelaDrops"][0]["parteCorporal"] = ""
+	if repositorio.validar_criatura(anatomia_invalida):
+		_falhar("Aceitou material sem parte corporal em espécie com anatomia declarada.")
+		return
+	# Rank E só pode fornecer material comum; equipamento segue sua raridade própria.
+	var criatura_rank_e := criatura.duplicate(true)
+	criatura_rank_e["rank"] = "E"
+	criatura_rank_e["tabelaDrops"].append({"itemId":"reliquia_unica_teste","categoria":"equipamento","raridade":"unico","chance":0.01})
+	if not repositorio.validar_criatura(criatura_rank_e):
+		_falhar("Rejeitou equipamento raro sem material acima do teto do rank E.")
+		return
+	criatura_rank_e["tabelaDrops"][0]["raridade"] = "incomum"
+	if repositorio.validar_criatura(criatura_rank_e):
+		_falhar("Aceitou material incomum acima do teto de rank E.")
+		return
+	var criatura_rank_d := criatura.duplicate(true)
+	criatura_rank_d["rank"] = "D"
+	criatura_rank_d["tabelaDrops"][0]["raridade"] = "incomum"
+	if not repositorio.validar_criatura(criatura_rank_d):
+		_falhar("Rejeitou material incomum permitido para rank D.")
+		return
+	# A raridade máxima de materiais acompanha o rank também no catálogo Godot.
+	var criatura_rank := criatura.duplicate(true)
+	criatura_rank["rank"] = "C"
+	criatura_rank["tabelaDrops"][0]["raridade"] = "raro"
+	if not repositorio.validar_criatura(criatura_rank):
+		_falhar("Rejeitou material raro permitido para rank C.")
+		return
+	criatura_rank["tabelaDrops"][0]["raridade"] = "epico"
+	if repositorio.validar_criatura(criatura_rank):
+		_falhar("Aceitou material épico acima do teto de rank C.")
+		return
+	criatura_rank["rank"] = "SS"
+	criatura_rank["tabelaDrops"][0]["raridade"] = "divino"
+	if not repositorio.validar_criatura(criatura_rank):
+		_falhar("Rejeitou material divino no teto de rank SS.")
 		return
 	print("TESTE DE CATÁLOGO DE CRIATURAS: aprovado.")
 	quit(0)

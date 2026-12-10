@@ -1,6 +1,7 @@
 extends SceneTree
 const RepositorioCriaturas = preload("res://scripts/repositorio_criaturas_servidor.gd")
 const RepositorioGrupos = preload("res://scripts/repositorio_grupos_criaturas_servidor.gd")
+const SistemaMovimento = preload("res://scripts/sistema_movimento_grupos.gd")
 
 func _initialize() -> void:
 	var sufixo := str(Time.get_ticks_usec())
@@ -13,13 +14,13 @@ func _initialize() -> void:
 		"rank":"E","raridade":"comum","nivel":1,"vidaMaxima":2000,"ataque":200,
 		"defesa":2,"manaMaxima":0,"agilidade":3,"poderMagico":0,
 		"experienciaBase":1,"perigo":1,"ecossistemaId":"floresta_arcana",
-		"bioma":"bosque","habitat":"clareira","habilidades":[],"chefe":false,"tabelaDrops":[],
+		"bioma":"bosque","habitat":"floresta","habilidades":[],"chefe":false,"tabelaDrops":[{"itemId":"material_tecido_teste","categoria":"material","familiaMaterialId":"tecido","raridade":"comum","chance":0.4,"quantidadeMinima":1,"quantidadeMaxima":2},{"itemId":"material_osso_teste","categoria":"material","familiaMaterialId":"osso","raridade":"comum","chance":0.25,"quantidadeMinima":1,"quantidadeMaxima":1},{"itemId":"material_essencia_teste","categoria":"material","familiaMaterialId":"essencia_arcana","raridade":"comum","chance":0.1,"quantidadeMinima":1,"quantidadeMaxima":1}],
 		"ecologia":{
 			"populacao":{"quantidadeInicial":3,"minima":1,"maxima":8,"nascimentosPorDia":0.0,"mortesPorDia":0.0},
-			"territorio":{"grupoId":"grupo_migrante_teste","centro":{"x":100.0,"y":100.0},"raio":60.0},
+			"territorio":{"grupoId":"grupo_migrante_teste","centro":{"x":400.0,"y":900.0},"raio":60.0},
 			"rotasMigracao":[{
-				"id":"rota_bosque_leste","ecossistemaId":"floresta_arcana","bioma":"bosque_leste","habitat":"vale_umido",
-				"territorio":{"grupoId":"grupo_migrante_teste_leste","centro":{"x":500.0,"y":500.0},"raio":70.0}
+				"id":"rota_planicie_imperial","ecossistemaId":"central","bioma":"planicie","habitat":"planicie",
+				"territorio":{"grupoId":"grupo_migrante_teste_leste","centro":{"x":1200.0,"y":1500.0},"raio":70.0}
 			}]
 		}
 	}
@@ -27,17 +28,22 @@ func _initialize() -> void:
 		"id":"guardiao_teste","nome":"Guardião","descricao":"Espécie residente resistente e pacífica para sobreviver à disputa e cooperar depois.",
 		"rank":"E","raridade":"comum","nivel":1,"vidaMaxima":2000,"ataque":0,
 		"defesa":0,"manaMaxima":0,"agilidade":0,"poderMagico":0,
-		"experienciaBase":1,"perigo":1,"ecossistemaId":"floresta_arcana",
-		"bioma":"bosque_leste","habitat":"vale_umido","habilidades":[],"chefe":false,"tabelaDrops":[],
+		"experienciaBase":1,"perigo":1,"ecossistemaId":"central",
+		"bioma":"planicie","habitat":"planicie","habilidades":[],"chefe":false,"tabelaDrops":[{"itemId":"material_tecido_teste","categoria":"material","familiaMaterialId":"tecido","raridade":"comum","chance":0.4,"quantidadeMinima":1,"quantidadeMaxima":2},{"itemId":"material_osso_teste","categoria":"material","familiaMaterialId":"osso","raridade":"comum","chance":0.25,"quantidadeMinima":1,"quantidadeMaxima":1},{"itemId":"material_essencia_teste","categoria":"material","familiaMaterialId":"essencia_arcana","raridade":"comum","chance":0.1,"quantidadeMinima":1,"quantidadeMaxima":1}],
 		"ecologia":{
 			"populacao":{"quantidadeInicial":3,"minima":1,"maxima":8,"nascimentosPorDia":0.0,"mortesPorDia":0.0},
-			"territorio":{"grupoId":"grupo_guardiao_teste","centro":{"x":500.0,"y":500.0},"raio":70.0}
+			"territorio":{"grupoId":"grupo_guardiao_teste","centro":{"x":1200.0,"y":1500.0},"raio":70.0}
 		}
 	}
 	for especie in [criatura, guardiao]:
 		var registro := catalogo.registrar_criatura_gerada(especie)
 		if not bool(registro.get("ok", false)):
-			_falhar("Não registrou espécie de teste: " + str(registro.get("erro", ""))); return
+			var sem_ecologia: Dictionary = especie.duplicate(true)
+			sem_ecologia.erase("ecologia")
+			var sem_drops: Dictionary = especie.duplicate(true)
+			sem_drops.erase("tabelaDrops")
+			var detalhes := "validacao=" + str(catalogo.validar_criatura(especie)) + ", sem_ecologia=" + str(catalogo.validar_criatura(sem_ecologia)) + ", sem_drops=" + str(catalogo.validar_criatura(sem_drops)) + ", ecologia=" + str(RepositorioCriaturas.SISTEMA_ECOLOGIA.validar_ecologia(especie.get("ecologia", null), str(especie.get("id", ""))))
+			_falhar("Não registrou espécie de teste: " + str(registro.get("erro", "")) + " | " + detalhes); return
 	var criado := grupos.criar_grupo_para_criatura("migrante_teste", 1000)
 	if not bool(criado.get("ok", false)):
 		_falhar("Não criou grupo migrante: " + str(criado.get("erro", ""))); return
@@ -57,7 +63,7 @@ func _initialize() -> void:
 		_falhar("Não registrou a disputa e a vitória do grupo migrante."); return
 	var grupo_residente: Dictionary = grupos.obter_grupo("grupo_guardiao_teste")
 	var centro_residente: Dictionary = grupo_residente.get("territorio", {}).get("centro", {})
-	if Vector2(float(centro_residente.get("x", 500.0)), float(centro_residente.get("y", 500.0))).distance_to(Vector2(500.0, 500.0)) < 100.0:
+	if Vector2(float(centro_residente.get("x", 500.0)), float(centro_residente.get("y", 500.0))).distance_to(Vector2(1200.0, 1500.0)) < 100.0:
 		_falhar("O grupo residente não recuou após perder a disputa."); return
 	var relacao_migrante: Dictionary = grupos.obter_grupo("grupo_migrante_teste").get("relacoesGrupos", {}).get("grupo_guardiao_teste", {})
 	if str(relacao_migrante.get("estado", "")) != "neutro" and str(relacao_migrante.get("estado", "")) != "rival":
@@ -68,7 +74,7 @@ func _initialize() -> void:
 	guardiao_social["id"] = "guardiao_social_teste"
 	guardiao_social["nome"] = "Guardião Social"
 	guardiao_social["ecologia"]["territorio"]["grupoId"] = "grupo_guardiao_social_teste"
-	guardiao_social["ecologia"]["territorio"]["centro"] = {"x":550.0,"y":500.0}
+	guardiao_social["ecologia"]["territorio"]["centro"] = {"x":1500.0,"y":1500.0}
 	var registro_social := catalogo.registrar_criatura_gerada(guardiao_social)
 	if not bool(registro_social.get("ok", false)):
 		_falhar("Não registrou a espécie residente para o teste social."); return
@@ -252,15 +258,15 @@ func _initialize() -> void:
 	for membro_vencedor in grupo.get("individuos", []):
 		if bool(membro_vencedor.get("vivo", false)) and float(membro_vencedor.get("moralMultiplicador", 1.0)) < 1.19:
 			_falhar("Um integrante vivo não recebeu o aumento individual de moral."); return
-	if str(grupo.get("bioma", "")) != "bosque_leste" or str(grupo.get("habitat", "")) != "vale_umido":
+	if str(grupo.get("bioma", "")) != "planicie" or str(grupo.get("habitat", "")) != "planicie":
 		_falhar("Não atualizou o bioma e habitat de destino."); return
 	for individuo in grupo.get("individuos", []):
 		var p: Dictionary = individuo.get("posicaoMundo", {})
-		var distancia := Vector2(float(p.get("x", -1.0)), float(p.get("y", -1.0))).distance_to(Vector2(500.0, 500.0))
+		var distancia := Vector2(float(p.get("x", -1.0)), float(p.get("y", -1.0))).distance_to(Vector2(1200.0, 1500.0))
 		if distancia > 65.1:
 			_falhar("Um indivíduo ficou fora do novo território."); return
 	var reaberto = RepositorioGrupos.new(caminho_grupos, catalogo)
-	if str(reaberto.obter_grupo("grupo_migrante_teste").get("bioma", "")) != "bosque_leste":
+	if str(reaberto.obter_grupo("grupo_migrante_teste").get("bioma", "")) != "planicie":
 		_falhar("A migração não persistiu após reabrir o repositório."); return
 	var recuperacao := reaberto.avaliar_migracao_por_escassez("grupo_migrante_teste", 1.0, 1180)
 	if int(recuperacao["grupo"].get("ciclosEscassezAlimentar", -1)) != 0:
@@ -306,10 +312,10 @@ func _initialize() -> void:
 	especie_fuga["id"] = "fauna_fuga_devastacao_teste"
 	especie_fuga["nome"] = "Fauna de Fuga"
 	especie_fuga["ecologia"] = especie_fuga["ecologia"].duplicate(true)
-	especie_fuga["ecologia"]["territorio"] = {"grupoId":"grupo_fuga_devastacao_teste","centro":{"x":100.0,"y":100.0},"raio":60.0}
+	especie_fuga["ecologia"]["territorio"] = {"grupoId":"grupo_fuga_devastacao_teste","centro":{"x":400.0,"y":900.0},"raio":60.0}
 	especie_fuga["ecologia"]["rotasMigracao"] = [{
-		"id":"rota_refugio_teste","ecossistemaId":"floresta_arcana","bioma":"refugio","habitat":"vale_seguro",
-		"territorio":{"grupoId":"grupo_fuga_devastacao_teste_refugio","centro":{"x":900.0,"y":900.0},"raio":70.0}
+		"id":"rota_refugio_teste","ecossistemaId":"central","bioma":"planicie","habitat":"planicie",
+		"territorio":{"grupoId":"grupo_fuga_devastacao_teste_refugio","centro":{"x":1450.0,"y":1700.0},"raio":70.0}
 	}]
 	if not bool(catalogo.registrar_criatura_gerada(especie_fuga).get("ok", false)):
 		_falhar("Não registrou espécie de teste para fuga da devastação."); return
@@ -319,28 +325,80 @@ func _initialize() -> void:
 	especie_predadora["id"] = "predador_rastreador_teste"
 	especie_predadora["nome"] = "Predador Rastreador"
 	especie_predadora["ecologia"] = {
-		"populacao":{"quantidadeInicial":2,"minima":1,"maxima":6,"nascimentosPorDia":0.0,"mortesPorDia":0.0},
-		"territorio":{"grupoId":"grupo_predador_rastreador_teste","centro":{"x":300.0,"y":100.0},"raio":50.0},
-		"especiesPresas":["fauna_fuga_devastacao_teste"]
+		"populacao":{"quantidadeInicial":4,"minima":1,"maxima":6,"nascimentosPorDia":0.0,"mortesPorDia":0.0},
+		"territorio":{"grupoId":"grupo_predador_rastreador_teste","centro":{"x":400.0,"y":1100.0},"raio":50.0},
+		"especiesPresas":["fauna_fuga_devastacao_teste"],
+		"perfilCaca":"bando_terrestre"
 	}
 	if not bool(catalogo.registrar_criatura_gerada(especie_predadora).get("ok", false)):
 		_falhar("Não registrou predador rastreador no catálogo."); return
 	if not bool(grupos.criar_grupo_para_criatura("predador_rastreador_teste", 2050).get("ok", false)):
 		_falhar("Não criou grupo de predadores rastreadores."); return
-	var fuga := grupos.fugir_da_devastacao("grupo_fuga_devastacao_teste", Vector2(100.0, 100.0), 120.0, 2100)
+	var fuga := grupos.fugir_da_devastacao("grupo_fuga_devastacao_teste", Vector2(400.0, 900.0), 120.0, 2100)
 	if not bool(fuga.get("ok", false)) or not bool(fuga.get("fugiu", false)):
 		_falhar("Grupo selvagem não fugiu por uma rota segura declarada."); return
 	var grupo_fugido: Dictionary = fuga.get("grupo", {})
-	if str(grupo_fugido.get("bioma", "")) != "refugio" or str(grupo_fugido.get("ultimaMigracao", {}).get("motivo", "")) != "sopro_primordial":
+	if str(grupo_fugido.get("bioma", "")) != "planicie" or str(grupo_fugido.get("ultimaMigracao", {}).get("motivo", "")) != "sopro_primordial":
 		_falhar("A fuga não atualizou o habitat e o motivo da migração."); return
 	for individuo_fugido in grupo_fugido.get("individuos", []):
 		if bool(individuo_fugido.get("vivo", true)) and str(individuo_fugido.get("estadoMundo", "")) != "fugindo_da_devastacao":
 			_falhar("Os indivíduos vivos não receberam o estado de fuga."); return
+	var banco_aprendizado_caca: Dictionary = grupos._ler_banco()
+	var grupos_aprendizado_caca: Dictionary = banco_aprendizado_caca.get("grupos", {})
+	var predador_com_memoria: Dictionary = grupos_aprendizado_caca["grupo_predador_rastreador_teste"].duplicate(true)
+	predador_com_memoria["memoriaCacada"] = [{
+		"especiePresaId":str(grupo_fugido.get("especieId", "")),
+		"ecossistemaId":str(predador_com_memoria.get("ecossistemaId", "")),
+		"bioma":str(predador_com_memoria.get("bioma", "")),
+		"estrategiaAnterior":"perseguir",
+		"resultado":"presa_escapou_de_ecossistema",
+		"horarioUnix":2140
+	}]
+	grupos_aprendizado_caca["grupo_predador_rastreador_teste"] = predador_com_memoria
+	banco_aprendizado_caca["grupos"] = grupos_aprendizado_caca
+	if not grupos._gravar_banco(banco_aprendizado_caca):
+		_falhar("Não preparou a memória de caça do predador."); return
 	var rastreamento := grupos.registrar_perseguicao_de_fauna_migrante("grupo_fuga_devastacao_teste", 2150)
 	if not bool(rastreamento.get("ok", false)) or rastreamento.get("perseguidores", []).size() != 1:
 		_falhar("O predador com dieta declarada não iniciou o rastreamento da presa deslocada."); return
 	var predador_atualizado: Dictionary = grupos.obter_grupo("grupo_predador_rastreador_teste")
 	var perseguicao: Dictionary = predador_atualizado.get("perseguicaoAtual", {})
+	if str(perseguicao.get("estrategia", "")) != "interceptar" or str(predador_atualizado.get("estrategiaCacaAtual", {}).get("estrategia", "")) != "interceptar":
+		_falhar("O predador ignorou sua memória de fuga migratória ao escolher a interceptação."); return
+	var papeis_caca: Array = []
+	for membro_teste in predador_atualizado.get("individuos", []):
+		papeis_caca.append(str(membro_teste.get("papelCacaAtual", "")))
+	if not papeis_caca.has("rastreador") or not papeis_caca.has("interceptador"):
+		_falhar("O bando não distribuiu rastreador e interceptador entre seus adultos."); return
+	var grupo_movimento_caca: Dictionary = predador_atualizado.duplicate(true)
+	grupo_movimento_caca["formacaoTatica"]["expiraUnix"] = int(Time.get_unix_time_from_system()) + 120
+	var movimento_caca := SistemaMovimento.avancar(grupo_movimento_caca, 1.0, 991)
+	if not bool(movimento_caca.get("ok", false)):
+		_falhar("A formação coordenada não avançou no sistema de movimento individual."); return
+	var comportamentos_caca: Array = []
+	for atualizacao_caca in movimento_caca.get("atualizacoes", []):
+		comportamentos_caca.append(str(atualizacao_caca.get("comportamento", "")))
+	if not comportamentos_caca.has("rastreando_presa") or not comportamentos_caca.has("interceptando_presa"):
+		_falhar("Os papéis do bando não produziram movimentos individuais distintos."); return
+	var grupo_com_membro_incapacitado: Dictionary = predador_atualizado.duplicate(true)
+	grupo_com_membro_incapacitado["individuos"][0]["incapacitado"] = true
+	var reorganizado_caca: Dictionary = grupos._reorganizar_papeis_caca(grupo_com_membro_incapacitado, "grupo_fuga_devastacao_teste", 2201)
+	var papeis_reorganizados: Array = []
+	var quantidade_aptos_esperada := 0
+	var incapacitado_sem_papel := false
+	for membro_reorganizado in reorganizado_caca.get("individuos", []):
+		var apto_reorganizado := bool(membro_reorganizado.get("vivo", true)) and not bool(membro_reorganizado.get("incapacitado", false)) and not bool(membro_reorganizado.get("desmaiado", false)) and str(membro_reorganizado.get("faseVida", "adulto")) != "filhote" and not bool(membro_reorganizado.get("domesticado", false))
+		if apto_reorganizado:
+			quantidade_aptos_esperada += 1
+			var papel_reorganizado := str(membro_reorganizado.get("papelCacaAtual", ""))
+			if papel_reorganizado.is_empty():
+				_falhar("Um caçador apto ficou sem função após a reorganização."); return
+			papeis_reorganizados.append(papel_reorganizado)
+		elif bool(membro_reorganizado.get("incapacitado", false)) or bool(membro_reorganizado.get("desmaiado", false)):
+			incapacitado_sem_papel = incapacitado_sem_papel or not membro_reorganizado.has("papelCacaAtual")
+	var formacao_reorganizada: Dictionary = reorganizado_caca.get("formacaoTatica", {})
+	if quantidade_aptos_esperada <= 0 or papeis_reorganizados.size() != quantidade_aptos_esperada or int(formacao_reorganizada.get("papeisAtribuidos", -1)) != quantidade_aptos_esperada or not incapacitado_sem_papel:
+		_falhar("O bando não redistribuiu as funções exclusivamente entre os caçadores aptos."); return
 	if str(perseguicao.get("grupoAlvoId", "")) != "grupo_fuga_devastacao_teste" or str(perseguicao.get("estado", "")) != "rastreando":
 		_falhar("O estado persistente de perseguição não aponta para o grupo deslocado."); return
 	var antes_perseguicao: Dictionary = grupos.obter_grupo("grupo_predador_rastreador_teste")
@@ -353,7 +411,24 @@ func _initialize() -> void:
 	if Vector2(float(centro_depois.get("x", 0.0)), float(centro_depois.get("y", 0.0))).distance_to(Vector2(float(centro_antes.get("x", 0.0)), float(centro_antes.get("y", 0.0)))) <= 0.0:
 		_falhar("O território do predador não avançou durante a perseguição."); return
 	if str(depois_perseguicao.get("perseguicaoAtual", {}).get("estado", "")) != "seguindo":
-		_falhar("O predador não registrou o estado de seguimento."); return
+		_falhar("O predador não registrou o estado de seguimento antes de observar movimento da presa."); return
+	# A presa desloca seu centro real entre duas amostras; a previsão deve mirar à frente.
+	var banco_presa_em_movimento: Dictionary = grupos._ler_banco()
+	var grupos_presa_em_movimento: Dictionary = banco_presa_em_movimento.get("grupos", {})
+	var presa_em_movimento: Dictionary = grupos_presa_em_movimento["grupo_fuga_devastacao_teste"].duplicate(true)
+	presa_em_movimento["territorio"]["centro"] = {"x":1520.0,"y":1750.0}
+	grupos_presa_em_movimento["grupo_fuga_devastacao_teste"] = presa_em_movimento
+	banco_presa_em_movimento["grupos"] = grupos_presa_em_movimento
+	if not grupos._gravar_banco(banco_presa_em_movimento):
+		_falhar("Não atualizou a posição observada da presa para testar interceptação."); return
+	var avancou_interceptando := grupos.avancar_perseguicoes(2.0, 2220)
+	if not bool(avancou_interceptando.get("ok", false)):
+		_falhar("O predador não avançou durante a interceptação."); return
+	var predador_interceptando: Dictionary = grupos.obter_grupo("grupo_predador_rastreador_teste")
+	var perseguicao_interceptando: Dictionary = predador_interceptando.get("perseguicaoAtual", {})
+	var ponto_interceptacao: Dictionary = perseguicao_interceptando.get("pontoInterceptacao", {})
+	if str(perseguicao_interceptando.get("estado", "")) != "interceptando" or float(ponto_interceptacao.get("x", 0.0)) <= 1520.0:
+		_falhar("O predador não projetou um ponto de encontro à frente da presa em movimento."); return
 	var confronto_antecipado := reaberto.registrar_confronto_ecologico(
 		"grupo_predador_rastreador_teste", "grupo_fuga_devastacao_teste", "alvo_inexistente", 2250
 	)

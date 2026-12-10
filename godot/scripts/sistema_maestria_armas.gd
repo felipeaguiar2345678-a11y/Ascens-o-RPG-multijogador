@@ -1,6 +1,8 @@
 extends RefCounted
 class_name SistemaMaestriaArmas
 
+const IdentidadeOnePiece = preload("res://scripts/sistema_identidade_armas_one_piece.gd")
+
 ## Maestria individual, calculada e validada no servidor.
 const NIVEL_MAXIMO := 50
 const XP_POR_ACERTO := 10
@@ -57,6 +59,12 @@ static func progresso(maestrias: Dictionary, arma_id: String) -> Dictionary:
 	var nivel := int(registro["nivel"])
 	var xp_atual := int(registro["experienciaNoNivel"])
 	var xp_necessario := _xp_proximo_nivel(nivel) if nivel < NIVEL_MAXIMO else 0
+	var identidade_arma := IdentidadeOnePiece.obter_perfil(arma_id)
+	var desbloqueios_arma := []
+	for marco_arma in [{"nivel":5,"id":"rastro_assinatura","nome":"Rastro da arma"},{"nivel":10,"id":"passiva_refinada","nome":"Passiva refinada"},{"nivel":20,"id":"tecnica_assinatura","nome":"Técnica de assinatura"},{"nivel":35,"id":"aura_dominada","nome":"Aura dominada"},{"nivel":50,"id":"maestria_absoluta","nome":"Maestria absoluta"}]:
+		var marco_desbloqueio: Dictionary = marco_arma.duplicate(true)
+		marco_desbloqueio["desbloqueado"] = nivel >= int(marco_desbloqueio["nivel"])
+		desbloqueios_arma.append(marco_desbloqueio)
 	return {
 		"armaId":arma_id,
 		"nivel":nivel,
@@ -67,7 +75,13 @@ static func progresso(maestrias: Dictionary, arma_id: String) -> Dictionary:
 		"progresso":float(xp_atual) / float(maxi(1, xp_necessario)) if xp_necessario > 0 else 1.0,
 		"multiplicadorDano":multiplicador_dano(nivel),
 		"bonusDanoPercentual":int(round((multiplicador_dano(nivel) - 1.0) * 100.0)),
-		"marcoMaestria":obter_marco(nivel)
+		"marcoMaestria":obter_marco(nivel),
+		"identidadeArma":identidade_arma,
+		"acabamentoArma":str(identidade_arma.get("acabamento", "")),
+		"passivaArma":str(identidade_arma.get("passiva", "")),
+		"tecnicaArma":str(identidade_arma.get("tecnica", "")),
+		"corAssinatura":str(identidade_arma.get("cor", "")),
+		"desbloqueiosArma":desbloqueios_arma
 	}
 
 static func obter_marco(nivel: int) -> Dictionary:

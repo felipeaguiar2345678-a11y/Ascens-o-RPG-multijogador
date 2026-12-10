@@ -31,6 +31,9 @@ func _initialize() -> void:
 	var estado_privado: Dictionary = snapshot_privado.get("estado", {}).duplicate(true)
 	var encontro_privado: Dictionary = estado_privado.get("encontro", {}).duplicate(true)
 	var combate_privado: Dictionary = encontro_privado.get("combate", {}).duplicate(true)
+	var dados_recompensa_privados: Dictionary = encontro_privado.get("dadosRecompensa", {}).duplicate(true)
+	dados_recompensa_privados["reservaEncontro"] = {"grupoId":"grupo-teste","individuos":["individuo-1"],"uid":"uid-a","peerId":10}
+	encontro_privado["dadosRecompensa"] = dados_recompensa_privados
 	combate_privado["supremaParticipanteUid"] = "uid-a"
 	combate_privado["maestriaArmasAtualizada"] = {"uid-a":{"espada":{"nivel":7}}}
 	combate_privado["uidMaiorDano"] = "uid-a"
@@ -38,6 +41,16 @@ func _initialize() -> void:
 	estado_privado["encontro"] = encontro_privado
 	if not bool(sistema.atualizar_estado_aventura(10, estado_privado, int(snapshot_privado.get("revisao", -1))).get("sucesso", false)):
 		_falhar("Não foi possível preparar os metadados privados do combate.")
+		return
+	var salas_reconstruidas = Salas.new()
+	var restauracao_salas: Dictionary = salas_reconstruidas.restaurar_estado_persistente(sistema.exportar_estado_persistente())
+	if not bool(restauracao_salas.get("sucesso", false)):
+		_falhar("A reserva de fauna não sobreviveu à exportação e restauração da sala.")
+		return
+	var estado_restaurado: Dictionary = salas_reconstruidas.obter_sala("PUB234").get("estadoAventura", {})
+	var reserva_restaurada: Dictionary = estado_restaurado.get("encontro", {}).get("dadosRecompensa", {}).get("reservaEncontro", {})
+	if str(reserva_restaurada.get("uid", "")) != "uid-a" or not reserva_restaurada.get("individuos", []).has("individuo-1"):
+		_falhar("A reserva persistente não foi reconstruída com sua identidade e indivíduos.")
 		return
 	var snapshot_a: Dictionary = sistema.obter_snapshot_publico(10)
 	var snapshot_b: Dictionary = sistema.obter_snapshot_publico(11)
@@ -64,6 +77,14 @@ func _initialize() -> void:
 		if combate_publico.has("uidMaiorDano") or combate_publico.has("supremaParticipanteUid") or combate_publico.has("maestriaArmasAtualizada"):
 			_falhar("Um UID ou dicionário interno do servidor vazou para o snapshot público.")
 			return
+	var dados_publicos_a: Dictionary = snapshot_a.get("estado", {}).get("encontro", {}).get("dadosRecompensa", {})
+	if dados_publicos_a.has("reservaEncontro"):
+		_falhar("O snapshot público expôs UID e peer proprietário da reserva de fauna.")
+		return
+	var dados_internos_reserva: Dictionary = sistema.obter_estado_aventura(10).get("estado", {}).get("encontro", {}).get("dadosRecompensa", {})
+	if not dados_internos_reserva.has("reservaEncontro") or str(dados_internos_reserva["reservaEncontro"].get("uid", "")) != "uid-a":
+		_falhar("A filtragem pública removeu a reserva do estado interno do servidor.")
+		return
 	var combate_interno: Dictionary = sistema.obter_estado_aventura(10).get("estado", {}).get("encontro", {}).get("combate", {})
 	if str(combate_interno.get("supremaParticipanteUid", "")) != "uid-a" or not combate_interno.has("maestriaArmasAtualizada") or str(combate_interno.get("uidMaiorDano", "")) != "uid-a":
 		_falhar("A filtragem pública alterou os dados internos necessários ao servidor.")

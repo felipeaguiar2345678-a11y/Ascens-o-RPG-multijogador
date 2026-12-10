@@ -1,15 +1,16 @@
 extends RefCounted
 class_name SistemaMoedas
 
-## Economia em cinco denominações. Cada nível vale 100 unidades do nível anterior.
-const DENOMINACOES := ["bronze", "ferro", "ouro", "diamante", "jade"]
+## Cinco denominações conversíveis e uma moeda ancestral especial não conversível.
+const DENOMINACOES_CONVERSIVEIS := ["bronze", "ferro", "ouro", "diamante", "jade"]
+const DENOMINACOES := ["bronze", "ferro", "ouro", "diamante", "jade", "ankhar"]
 const NOMES_EXIBICAO := {
 	"bronze":"Bronzhar", "ferro":"Ferrak", "ouro":"Auréon",
-	"diamante":"Diamyr", "jade":"Jaderys"
+	"diamante":"Diamyr", "jade":"Jaderys", "ankhar":"Ankhar"
 }
 const SIMBOLOS := {
 	"bronze":"⛨", "ferro":"⚒", "ouro":"☼",
-	"diamante":"◈", "jade":"❖"
+	"diamante":"◈", "jade":"❖", "ankhar":"⟁"
 }
 
 static func nome_exibicao(denominacao: String) -> String:
@@ -32,7 +33,7 @@ const VALOR_EM_BRONZE := {
 }
 
 static func criar_saldo_vazio() -> Dictionary:
-	return {"bronze":0,"ferro":0,"ouro":0,"diamante":0,"jade":0}
+	return {"bronze":0,"ferro":0,"ouro":0,"diamante":0,"jade":0,"ankhar":0}
 
 static func normalizar(saldo_recebido) -> Dictionary:
 	var saldo := criar_saldo_vazio()
@@ -50,20 +51,20 @@ static func value_is_integer_number(valor) -> bool:
 static func valor_total_em_bronze(saldo_recebido) -> int:
 	var saldo := normalizar(saldo_recebido)
 	var total: int = 0
-	for denominacao in DENOMINACOES:
+	for denominacao in DENOMINACOES_CONVERSIVEIS:
 		total += int(saldo[denominacao]) * int(VALOR_EM_BRONZE[denominacao])
 	return total
 
 static func converter(saldo_recebido, denominacao_origem: String, quantidade: int) -> Dictionary:
-	var indice := DENOMINACOES.find(denominacao_origem)
-	if indice < 0 or indice >= DENOMINACOES.size() - 1:
+	var indice := DENOMINACOES_CONVERSIVEIS.find(denominacao_origem)
+	if indice < 0 or indice >= DENOMINACOES_CONVERSIVEIS.size() - 1:
 		return {"ok":false,"erro":"Essa moeda não possui uma denominação superior."}
 	if quantidade < 100 or quantidade % 100 != 0:
 		return {"ok":false,"erro":"A conversão exige múltiplos de 100 moedas."}
 	var saldo := normalizar(saldo_recebido)
 	if int(saldo[denominacao_origem]) < quantidade:
 		return {"ok":false,"erro":"Saldo insuficiente para essa conversão."}
-	var denominacao_destino: String = DENOMINACOES[indice + 1]
+	var denominacao_destino: String = DENOMINACOES_CONVERSIVEIS[indice + 1]
 	var recebidas := quantidade / 100
 	if int(saldo[denominacao_destino]) + recebidas > LIMITE_SALDO:
 		return {"ok":false,"erro":"O limite da moeda superior seria ultrapassado."}

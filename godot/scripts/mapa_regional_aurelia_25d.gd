@@ -1,8 +1,10 @@
 extends Node3D
-## Panorama regional 2.5D: primeira composição completa com Aurélia no centro.
-## É uma visualização de desenvolvimento; não substitui a simulação 2D autoritativa.
+## Base terrestre regional 2.5D: Aurélia, Floresta Arcana e Clareira Inicial.
+## Oceano e Jormungandr serão integrados em fases posteriores; não são instanciados aqui.
+## A simulação 2D continua autoritativa até a migração completa.
 
 const GEOMETRIA = preload("res://scripts/sistema_geometria_mundo.gd")
+const CATALOGO_ESTABELECIMENTOS = preload("res://scripts/sistema_estabelecimentos_aurelia.gd")
 const ESCALA_X := 0.038
 const ESCALA_Z := 0.032
 const NIVEL_MAR := -1.05
@@ -63,8 +65,8 @@ func _ready() -> void:
 	_ruido.noise_type = FastNoiseLite.TYPE_SIMPLEX
 	_ruido.fractal_octaves = 3
 	_criar_ambiente()
-	_criar_oceano()
 	_criar_continentes()
+	_criar_corredor_terrestre_inicial()
 	_criar_regioes_visuais()
 	_criar_camera()
 
@@ -158,7 +160,7 @@ void fragment() {
 
 
 func _criar_continentes() -> void:
-	for continente in GEOMETRIA.obter_continentes():
+	for continente in GEOMETRIA.obter_continentes_mini_versao():
 		var id := str(continente.get("id", ""))
 		var pontos: PackedVector2Array = continente.get("pontos", PackedVector2Array())
 		if id.is_empty() or pontos.size() < 3:
@@ -178,17 +180,22 @@ func _criar_continentes() -> void:
 		espuma.name = "Espuma_Costeira"
 		raiz.add_child(espuma)
 
-	# O deserto é uma sub-região das Terras Ocidentais, não um sexto continente.
-	for regiao in GEOMETRIA.obter_regioes_bioma():
-		var pontos_deserto: PackedVector2Array = regiao.get("pontos", PackedVector2Array())
-		var deserto := _criar_malha_superficie(
-			pontos_deserto,
-			"ocidente",
-			_material_terreno(TEXTURA_DESERTO),
-			0.065
-		)
-		deserto.name = "Deserto_Ancestral_Malha"
-		add_child(deserto)
+func _criar_corredor_terrestre_inicial() -> void:
+	# Istmo de terreno contínuo: liga a borda sul da Floresta Arcana
+	# à costa norte de Aurélia sem desenhar estrada ou trilha artificial.
+	var pontos := GEOMETRIA.obter_corredor_terrestre_mini_versao()
+	if pontos.size() < 3:
+		push_error("O istmo natural da mini versão não possui geometria válida.")
+		return
+	var istmo := _criar_malha_superficie(
+		pontos,
+		"ocidente",
+		_material_terreno(TEXTURA_FLORESTA),
+		0.025
+	)
+	istmo.name = "Istmo_Natural_Floresta_Aurelia"
+	istmo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	add_child(istmo)
 
 
 func _textura_continente(id: String) -> Texture2D:
@@ -430,18 +437,18 @@ func _cor_falesia(id: String, ponto: Vector2) -> Color:
 
 
 func _criar_regioes_visuais() -> void:
+	# A mini versão apresenta somente a floresta, Aurélia e a Clareira Inicial.
+	# Os métodos dos outros biomas permanecem no código para a versão final,
+	# mas não são instanciados nem exibidos nesta entrega.
 	_criar_arvores_ocidente()
 	_criar_arvores_misticas_floresta()
 	_criar_vegetacao_baixa_floresta()
-	_criar_montanhas_gelidas()
+	_criar_cobertura_natural_floresta()
+	_criar_vegetacao_distribuida_inicial()
 	_criar_cidade_aurelia()
-	_criar_vilas_imperiais()
 	_criar_rios_regionais()
 	_criar_lago_aurelia()
 	_criar_clareira_inicial()
-	_criar_deserto_ancestral()
-	_criar_regiao_das_sombras()
-	_criar_regiao_central()
 	_criar_rotulos_regionais()
 
 
@@ -480,6 +487,10 @@ func _criar_arvores_ocidente() -> void:
 		Vector2(1050, 1660), Vector2(1000, 1530), Vector2(1510, 1135)
 	]
 	for indice in range(posicoes_imperiais.size()):
+		# Mantém uma área de respiro ao redor do acampamento e do ponto de surgimento.
+		# A clareira precisa continuar legível mesmo quando a câmera se aproxima.
+		if posicoes_imperiais[indice].distance_to(Vector2(1190.0, 1520.0)) < 220.0:
+			continue
 		var raiz := Node3D.new()
 		raiz.name = "Arvore_Imperio_%02d" % indice
 		raiz.position = _mapear_posicao("imperio", posicoes_imperiais[indice], 0.015)
@@ -593,6 +604,147 @@ func _criar_vegetacao_baixa_floresta() -> void:
 		raiz.add_child(planta)
 		add_child(raiz)
 
+## Cobertura de solo em pequenos agrupamentos, para quebrar a repetição do gramado.
+## A distribuição é determinística e respeita o lago, os rios e as áreas habitadas.
+func _criar_cobertura_natural_floresta() -> void:
+	var indice := 0
+	for y in range(930, 1390, 86):
+		for x in range(285, 900, 86):
+			var ponto := Vector2(
+				float(x) + sin(float(x * 3 + y) * 0.021) * 19.0,
+				float(y) + cos(float(x - y * 5) * 0.017) * 17.0
+			)
+			if posmod(x * 5 + y * 7, 5) == 0:
+				continue
+			if not GEOMETRIA.posicao_na_mini_versao(ponto, 10.0):
+				continue
+			if ponto.distance_to(Vector2(1260.0, 1010.0)) < 275.0:
+				continue
+			if ponto.distance_to(Vector2(1190.0, 1520.0)) < 250.0:
+				continue
+			if _perto_de_curso_dagua_mapa(ponto, 52.0):
+				continue
+			var modelo := MODELOS_FOLHAGENS[posmod(indice * 3 + x + y, MODELOS_FOLHAGENS.size())]
+			var cobertura := modelo.instantiate() as Node3D
+			if cobertura == null:
+				continue
+			var raiz := Node3D.new()
+			raiz.name = "Cobertura_Solo_Floresta_%03d" % indice
+			raiz.position = _mapear_posicao("ocidente", ponto, 0.025)
+			raiz.rotation.y = float(posmod(x * 11 + y * 13, 628)) * 0.01
+			var escala := 0.10 + float(posmod(x + y * 3, 5)) * 0.025
+			cobertura.scale = Vector3(escala, escala, escala)
+			raiz.add_child(cobertura)
+			add_child(raiz)
+			indice += 1
+
+
+## Vegetação adicional determinística para preencher os setores distantes do spawn.
+## A distribuição é calculada uma única vez na montagem do mapa, nunca por frame.
+## Cada árvore respeita a costa ativa e evita cidade, clareira, lago e leitos dos rios.
+func _criar_vegetacao_distribuida_inicial() -> void:
+	_adicionar_maciço_arvores(
+		"ocidente",
+		Vector2(220.0, 760.0),
+		Vector2(940.0, 1460.0),
+		74.0,
+		"Arvore_Floresta_Expansao_",
+		0.36,
+		0.58,
+		0
+	)
+	_adicionar_maciço_arvores(
+		"imperio",
+		Vector2(970.0, 1160.0),
+		Vector2(1710.0, 1830.0),
+		74.0,
+		"Arvore_Imperio_Expansao_",
+		0.30,
+		0.49,
+		37
+	)
+
+
+func _adicionar_maciço_arvores(
+	regiao: String,
+	inicio: Vector2,
+	fim: Vector2,
+	passo: float,
+	prefixo: String,
+	escala_minima: float,
+	escala_maxima: float,
+	semente: int
+) -> void:
+	if passo < 48.0 or inicio.x >= fim.x or inicio.y >= fim.y:
+		return
+	var indice_arvore := 0
+	var indice_celula := 0
+	for y in range(roundi(inicio.y), roundi(fim.y), roundi(passo)):
+		for x in range(roundi(inicio.x), roundi(fim.x), roundi(passo)):
+			indice_celula += 1
+			# Alternância irregular, porém reproduzível entre todas as máquinas.
+			if posmod(x * 7 + y * 11 + semente, 4) == 0:
+				continue
+			var deslocamento := Vector2(
+				 sin(float(x * 13 + y * 3 + semente) * 0.017) * 17.0,
+				 cos(float(x * 5 - y * 9 + semente) * 0.013) * 17.0
+			)
+			var ponto := Vector2(float(x), float(y)) + deslocamento
+			if not GEOMETRIA.posicao_na_mini_versao(ponto, 22.0):
+				continue
+			if ponto.distance_to(Vector2(1260.0, 1010.0)) < 250.0:
+				continue
+			if ponto.distance_to(Vector2(1190.0, 1520.0)) < 220.0:
+				continue
+			if ponto.distance_to(Vector2(1540.0, 920.0)) < 185.0:
+				continue
+			if _perto_de_curso_dagua_mapa(ponto, 38.0):
+				continue
+			var modelo_indice := posmod(indice_celula + semente, MODELOS_ARVORES.size())
+			var instancia := MODELOS_ARVORES[modelo_indice].instantiate() as Node3D
+			if instancia == null:
+				continue
+			var raiz := Node3D.new()
+			raiz.name = prefixo + "%03d" % indice_arvore
+			raiz.position = _mapear_posicao(regiao, ponto, 0.018)
+			raiz.rotation.y = float(posmod(indice_celula * 37 + semente, 628)) * 0.01
+			var variacao := float(posmod(indice_celula * 19 + semente, 100)) / 100.0
+			var escala := lerpf(escala_minima, escala_maxima, variacao)
+			instancia.scale = Vector3(escala * 0.94, escala * 1.12, escala)
+			_aplicar_materiais_arvore_mapa(instancia, indice_celula + semente)
+			raiz.add_child(instancia)
+			add_child(raiz)
+			indice_arvore += 1
+
+
+func _perto_de_curso_dagua_mapa(ponto: Vector2, margem: float) -> bool:
+	var rios: Array[PackedVector2Array] = [
+		PackedVector2Array([
+			Vector2(755, 810), Vector2(830, 885), Vector2(850, 970),
+			Vector2(805, 1050), Vector2(770, 1135), Vector2(835, 1210)
+		]),
+		PackedVector2Array([
+			Vector2(1460, 790), Vector2(1510, 850), Vector2(1550, 920),
+			Vector2(1590, 1010), Vector2(1610, 1110), Vector2(1595, 1230),
+			Vector2(1555, 1350), Vector2(1530, 1450)
+		])
+	]
+	for rio in rios:
+		for indice in range(rio.size() - 1):
+			if _distancia_ponto_segmento_mapa(ponto, rio[indice], rio[indice + 1]) < margem:
+				return true
+	return false
+
+
+func _distancia_ponto_segmento_mapa(ponto: Vector2, a: Vector2, b: Vector2) -> float:
+	var segmento := b - a
+	var comprimento_quadrado := segmento.length_squared()
+	if comprimento_quadrado <= 0.0001:
+		return ponto.distance_to(a)
+	var proporcao := clampf((ponto - a).dot(segmento) / comprimento_quadrado, 0.0, 1.0)
+	return ponto.distance_to(a + segmento * proporcao)
+
+
 func _criar_montanhas_gelidas() -> void:
 	var picos: Array[Dictionary] = [
 		{"p": Vector2(1050, 510), "r": 2.0, "h": 4.3},
@@ -678,6 +830,17 @@ func _criar_cidade_aurelia() -> void:
 	cidade.position = _mapear_posicao("imperio", Vector2(1260, 1010), 0.045)
 	cidade.scale = Vector3(1.34, 1.34, 1.34)
 	add_child(cidade)
+	var distrito_residencial := Node3D.new()
+	distrito_residencial.name = "Distrito_Residencial"
+	cidade.add_child(distrito_residencial)
+	var distrito_comercial := Node3D.new()
+	distrito_comercial.name = "Distrito_Comercial"
+	cidade.add_child(distrito_comercial)
+	var distrito_civico := Node3D.new()
+	distrito_civico.name = "Distrito_Civico"
+	cidade.add_child(distrito_civico)
+	_criar_estabelecimentos_aurelia(cidade)
+	_criar_praca_portao_aurelia(cidade)
 
 	# Anel de muralhas com torres espaçadas, deixando as entradas legíveis.
 	for indice in range(18):
@@ -765,14 +928,321 @@ func _criar_cidade_aurelia() -> void:
 		var arte_casa := ARTE_CASA_AURELIA_01 if posmod(indice, 2) == 0 else ARTE_CASA_AURELIA_02
 		var tamanho := 0.0125 + float(posmod(indice * 3, 3)) * 0.001
 		_criar_sprite_aurelia(
-			cidade,
+			distrito_residencial,
 			"Casa_Ilustrada_%02d" % indice,
 			arte_casa,
 			posicao + Vector3(0.0, 1.25, 0.0),
 			tamanho
 		)
+	# O núcleo cívico recebe uma marca arquitetônica própria, separada das moradias.
+	var marco_civico := MeshInstance3D.new()
+	marco_civico.name = "Marco_Civico_Aurelia"
+	var coluna_civica := CylinderMesh.new()
+	coluna_civica.top_radius = 0.12
+	coluna_civica.bottom_radius = 0.18
+	coluna_civica.height = 1.15
+	coluna_civica.radial_segments = 12
+	marco_civico.mesh = coluna_civica
+	marco_civico.position = Vector3(0.0, 0.58, -2.05)
+	marco_civico.material_override = _material_solido(Color("#c8b58e"), 0.62)
+	distrito_civico.add_child(marco_civico)
+	var emblema_civico := MeshInstance3D.new()
+	emblema_civico.name = "Emblema_Civico_Aurelia"
+	var esfera_civica := SphereMesh.new()
+	esfera_civica.radius = 0.22
+	esfera_civica.height = 0.44
+	emblema_civico.mesh = esfera_civica
+	emblema_civico.position = Vector3(0.0, 1.28, -2.05)
+	emblema_civico.material_override = _material_solido(Color("#d8b75d"), 0.3, Color("#bd8d32"), 0.28)
+	distrito_civico.add_child(emblema_civico)
+
 	# O nome principal já aparece no rótulo do Império; removemos o segundo texto
 	# para não atravessar visualmente o castelo.
+
+
+
+
+## Pequeno núcleo comercial: bancas físicas que poderão receber vendedores e inventário.
+## A geometria é leve e modular; não cria NPCs fictícios nem interações ainda.
+## Cada serviço ocupa uma construção própria, posicionada pelo catálogo compartilhado.
+## A fachada e a porta 3D representam o mesmo ponto de entrada usado pelo mundo 2D.
+func _criar_estabelecimentos_aurelia(cidade: Node3D) -> void:
+	var distritos: Dictionary = {
+		"oficios": "Distrito_Oficios",
+		"cura": "Distrito_Cura",
+		"comercio": "Distrito_Comercial",
+		"aventureiros": "Distrito_Aventureiros",
+		"cultura": "Distrito_Cultural",
+		"residencial": "Distrito_Residencial"
+	}
+	var raizes: Dictionary = {}
+	for distrito_id in distritos:
+		var nome_no := str(distritos[distrito_id])
+		var raiz := cidade.get_node_or_null(nome_no) as Node3D
+		if raiz == null:
+			raiz = Node3D.new()
+			raiz.name = nome_no
+			cidade.add_child(raiz)
+		raizes[str(distrito_id)] = raiz
+	for registro in CATALOGO_ESTABELECIMENTOS.listar_estabelecimentos():
+		var id := str(registro.get("id", ""))
+		var distrito_id := str(registro.get("distrito", ""))
+		if id.is_empty() or not raizes.has(distrito_id):
+			push_error("Estabelecimento sem distrito visual válido: " + id)
+			continue
+		var centro := CATALOGO_ESTABELECIMENTOS.obter_posicao_estabelecimento_3d(id)
+		if not is_finite(centro.x) or not is_finite(centro.z):
+			push_error("Estabelecimento sem coordenadas 3D: " + id)
+			continue
+		# Converte as coordenadas do catálogo para o mesmo plano X/Z do mapa
+		# regional, respeitando a escala visual da capital e o ponto de porta 2D.
+		var centro_2d := CATALOGO_ESTABELECIMENTOS.CENTRO_CIDADE_MUNDO_2D + Vector2(centro.x, centro.z) * CATALOGO_ESTABELECIMENTOS.ESCALA_3D_POR_PIXEL
+		var porta_2d := CATALOGO_ESTABELECIMENTOS.obter_posicao_porta_mundo_2d(id)
+		var escala_cidade := cidade.scale
+		var deslocamento_porta := Vector2(
+			(porta_2d.x - centro_2d.x) * ESCALA_X / escala_cidade.x,
+			(porta_2d.y - centro_2d.y) * ESCALA_Z / escala_cidade.z
+		)
+		var distancia_porta := deslocamento_porta.length()
+		if distancia_porta <= 0.2:
+			push_error("Porta 3D sem afastamento válido do prédio: " + id)
+			continue
+		var predio := Node3D.new()
+		predio.name = id
+		predio.position = Vector3(
+			(centro_2d.x - CATALOGO_ESTABELECIMENTOS.CENTRO_CIDADE_MUNDO_2D.x) * ESCALA_X / escala_cidade.x,
+			0.0,
+			(centro_2d.y - CATALOGO_ESTABELECIMENTOS.CENTRO_CIDADE_MUNDO_2D.y) * ESCALA_Z / escala_cidade.z
+		)
+		predio.rotation.y = atan2(deslocamento_porta.x, deslocamento_porta.y)
+		raizes[distrito_id].add_child(predio)
+		var largura := 2.35
+		var profundidade := (distancia_porta - 0.13) * 2.0
+		var altura := 2.05
+		var cor_parede := Color("#c8b99a")
+		var cor_telhado := Color("#704b3e")
+		match id:
+			"aurelia_ferraria":
+				cor_parede = Color("#81766b")
+				cor_telhado = Color("#493d38")
+			"aurelia_clinica":
+				cor_parede = Color("#d7d5bd")
+				cor_telhado = Color("#78958b")
+			"aurelia_mercado_armas":
+				cor_parede = Color("#b99a77")
+				cor_telhado = Color("#76513d")
+			"aurelia_mercado_armaduras":
+				cor_parede = Color("#b9b6a7")
+				cor_telhado = Color("#526a72")
+			"aurelia_alquimia":
+				cor_parede = Color("#c4b18c")
+				cor_telhado = Color("#62754d")
+			"aurelia_guilda":
+				largura = 2.75
+				altura = 2.35
+				cor_parede = Color("#a88b67")
+				cor_telhado = Color("#58453a")
+			"aurelia_biblioteca":
+				cor_parede = Color("#c6b99f")
+				cor_telhado = Color("#66547b")
+			"aurelia_estalagem":
+				largura = 2.65
+				altura = 2.2
+				cor_parede = Color("#c7a77e")
+				cor_telhado = Color("#8a573b")
+		_criar_predio_local(predio, Vector3.ZERO, largura, profundidade, altura, 1.05, cor_parede, cor_telhado, false)
+		var moldura := MeshInstance3D.new()
+		moldura.name = "Moldura_Porta"
+		var moldura_mesh := BoxMesh.new()
+		moldura_mesh.size = Vector3(0.92, 1.72, 0.18)
+		moldura.mesh = moldura_mesh
+		moldura.position = Vector3(0.0, 0.88, profundidade * 0.5 + 0.025)
+		moldura.material_override = _material_solido(Color("#d9c9a8"))
+		predio.add_child(moldura)
+		var porta := MeshInstance3D.new()
+		porta.name = "Porta_Fechada"
+		var porta_mesh := BoxMesh.new()
+		porta_mesh.size = Vector3(0.68, 1.48, 0.10)
+		porta.mesh = porta_mesh
+		porta.position = Vector3(0.0, 0.77, profundidade * 0.5 + 0.13)
+		porta.material_override = _material_solido(Color("#493329"), 0.92)
+		predio.add_child(porta)
+		var puxador := MeshInstance3D.new()
+		puxador.name = "Puxador_Porta"
+		var puxador_mesh := SphereMesh.new()
+		puxador_mesh.radius = 0.055
+		puxador_mesh.height = 0.11
+		puxador.mesh = puxador_mesh
+		puxador.position = Vector3(0.21, 0.78, profundidade * 0.5 + 0.20)
+		puxador.material_override = _material_solido(Color("#d5ad55"), 0.28)
+		predio.add_child(puxador)
+		for lado in [-1.0, 1.0]:
+			var janela := MeshInstance3D.new()
+			janela.name = "Janela_" + ("Esquerda" if lado < 0.0 else "Direita")
+			var vidro := BoxMesh.new()
+			vidro.size = Vector3(0.38, 0.52, 0.07)
+			janela.mesh = vidro
+			janela.position = Vector3(lado * largura * 0.34, 1.25, profundidade * 0.5 + 0.045)
+			janela.material_override = _material_solido(Color("#78959a"), 0.22, Color("#527b82"), 0.12)
+			predio.add_child(janela)
+		var placa := Label3D.new()
+		placa.name = "Identificacao_Estabelecimento"
+		placa.text = str(registro.get("nome", id))
+		placa.font_size = 30
+		placa.position = Vector3(0.0, altura + 0.48, profundidade * 0.5 + 0.08)
+		placa.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		placa.modulate = Color("#f4e4bd")
+		placa.outline_size = 6
+		predio.add_child(placa)
+		var ponto_entrada := Marker3D.new()
+		ponto_entrada.name = "Ponto_Entrada"
+		ponto_entrada.position = Vector3(0.0, 0.0, profundidade * 0.5 + 0.13)
+		predio.add_child(ponto_entrada)
+		predio.set_meta("estabelecimento_id", id)
+		predio.set_meta("cena_interior", str(registro.get("cena_interior", "")))
+
+
+## Praça externa da entrada principal: água, iluminação e detalhes de escala urbana.
+## Tudo permanece como geometria 3D real dentro da capital, sem placas ou trilhas artificiais.
+func _criar_praca_portao_aurelia(cidade: Node3D) -> void:
+	var praca := Node3D.new()
+	praca.name = "Praca_Externa_Portao"
+	praca.position = Vector3(0.0, 0.0, 6.35)
+	cidade.add_child(praca)
+
+	# Pavimentação em placas individuais, com juntas discretas e leitura radial.
+	for indice in range(12):
+		var angulo := TAU * float(indice) / 12.0
+		var placa := MeshInstance3D.new()
+		placa.name = "Laje_Pavimento_Praca_%02d" % indice
+		var malha_placa := BoxMesh.new()
+		malha_placa.size = Vector3(0.72, 0.075, 0.34)
+		placa.mesh = malha_placa
+		placa.position = Vector3(cos(angulo) * 1.72, 0.055, sin(angulo) * 1.72)
+		placa.rotation.y = angulo
+		placa.material_override = _material_solido(Color("#b9a889") if posmod(indice, 2) == 0 else Color("#a99778"), 0.92)
+		praca.add_child(placa)
+
+	# Quatro canteiros baixos marcam a borda da praça sem bloquear o portão.
+	for indice in range(4):
+		var angulo := TAU * float(indice) / 4.0 + PI * 0.25
+		var canteiro := Node3D.new()
+		canteiro.name = "Canteiro_Praca_%02d" % indice
+		canteiro.position = Vector3(cos(angulo) * 2.55, 0.0, sin(angulo) * 2.55)
+		praca.add_child(canteiro)
+
+		var borda := MeshInstance3D.new()
+		var base_canteiro := CylinderMesh.new()
+		base_canteiro.top_radius = 0.42
+		base_canteiro.bottom_radius = 0.46
+		base_canteiro.height = 0.18
+		base_canteiro.radial_segments = 16
+		borda.mesh = base_canteiro
+		borda.position.y = 0.09
+		borda.material_override = _material_solido(Color("#8e8067"), 0.95)
+		canteiro.add_child(borda)
+
+		var terra := MeshInstance3D.new()
+		var disco_terra := CylinderMesh.new()
+		disco_terra.top_radius = 0.35
+		disco_terra.bottom_radius = 0.35
+		disco_terra.height = 0.035
+		disco_terra.radial_segments = 16
+		terra.mesh = disco_terra
+		terra.position.y = 0.19
+		terra.material_override = _material_solido(Color("#554b37"), 1.0)
+		canteiro.add_child(terra)
+
+		var arbusto := MODELOS_ARBUSTOS[posmod(indice, MODELOS_ARBUSTOS.size())].instantiate() as Node3D
+		if arbusto != null:
+			arbusto.name = "Arbusto_Canteiro"
+			arbusto.position.y = 0.18
+			arbusto.scale = Vector3(0.095, 0.095, 0.095)
+			canteiro.add_child(arbusto)
+
+	var bacia := MeshInstance3D.new()
+	bacia.name = "Bacia_Fonte_Aurelia"
+	var base_bacia := CylinderMesh.new()
+	base_bacia.top_radius = 1.08
+	base_bacia.bottom_radius = 1.16
+	base_bacia.height = 0.22
+	base_bacia.radial_segments = 32
+	bacia.mesh = base_bacia
+	bacia.position.y = 0.11
+	bacia.material_override = _material_solido(Color("#b7a17d"), 0.72)
+	praca.add_child(bacia)
+
+	var agua := MeshInstance3D.new()
+	agua.name = "Agua_Fonte_Aurelia"
+	var disco_agua := CylinderMesh.new()
+	disco_agua.top_radius = 0.91
+	disco_agua.bottom_radius = 0.91
+	disco_agua.height = 0.035
+	disco_agua.radial_segments = 32
+	agua.mesh = disco_agua
+	agua.position.y = 0.235
+	agua.material_override = _material_solido(Color("#4b9ca5"), 0.2, Color("#347f91"), 0.16)
+	praca.add_child(agua)
+
+	var coluna := MeshInstance3D.new()
+	coluna.name = "Coluna_Fonte_Aurelia"
+	var haste := CylinderMesh.new()
+	haste.top_radius = 0.16
+	haste.bottom_radius = 0.23
+	haste.height = 0.78
+	haste.radial_segments = 12
+	coluna.mesh = haste
+	coluna.position.y = 0.61
+	coluna.material_override = _material_solido(Color("#d2bd94"), 0.58)
+	praca.add_child(coluna)
+
+	var orbe := MeshInstance3D.new()
+	orbe.name = "Orbe_Fonte_Aurelia"
+	var esfera := SphereMesh.new()
+	esfera.radius = 0.22
+	esfera.height = 0.44
+	esfera.radial_segments = 16
+	esfera.rings = 8
+	orbe.mesh = esfera
+	orbe.position.y = 1.12
+	orbe.material_override = _material_solido(Color("#d9bd72"), 0.24, Color("#d9a94b"), 0.42)
+	praca.add_child(orbe)
+
+	for indice in range(4):
+		var angulo := TAU * float(indice) / 4.0 + PI * 0.25
+		var luminaria := Node3D.new()
+		luminaria.name = "Luminaria_Praca_%02d" % indice
+		luminaria.position = Vector3(cos(angulo) * 1.72, 0.0, sin(angulo) * 1.72)
+		praca.add_child(luminaria)
+
+		var poste := MeshInstance3D.new()
+		var malha_poste := CylinderMesh.new()
+		malha_poste.top_radius = 0.045
+		malha_poste.bottom_radius = 0.075
+		malha_poste.height = 0.92
+		malha_poste.radial_segments = 8
+		poste.mesh = malha_poste
+		poste.position.y = 0.46
+		poste.material_override = _material_solido(Color("#604832"), 0.88)
+		luminaria.add_child(poste)
+
+		var lampiao := MeshInstance3D.new()
+		var vidro := SphereMesh.new()
+		vidro.radius = 0.13
+		vidro.height = 0.26
+		vidro.radial_segments = 12
+		vidro.rings = 6
+		lampiao.mesh = vidro
+		lampiao.position.y = 0.99
+		lampiao.material_override = _material_solido(Color("#f3c875"), 0.28, Color("#f6b84d"), 1.15)
+		luminaria.add_child(lampiao)
+
+		var luz := OmniLight3D.new()
+		luz.position.y = 1.0
+		luz.light_color = Color("#ffd28a")
+		luz.light_energy = 0.34
+		luz.omni_range = 2.4
+		luminaria.add_child(luz)
 
 
 func _criar_sprite_aurelia(
@@ -1492,12 +1962,8 @@ func _criar_filete_lava(pai: Node3D, pontos: PackedVector3Array, raio: float) ->
 		pai.add_child(trecho)
 
 func _criar_rotulos_regionais() -> void:
-	_criar_rotulo("MONTANHAS GÉLIDAS", Vector2(1300, 710), 0.85, Color("#e8f0ec"))
 	_criar_rotulo("FLORESTA ARCANA", Vector2(560, 1350), 0.9, Color("#e4edc9"))
-	_criar_rotulo("DESERTO ANCESTRAL", Vector2(570, 1850), 0.82, Color("#f0d39f"))
-	_criar_rotulo("IMPÉRIO DE AURÉLIA", Vector2(1510, 1420), 1.0, Color("#f5dfae"))
-	_criar_rotulo("REGIÃO DAS SOMBRAS", Vector2(1900, 1730), 0.86, Color("#e4d3f2"))
-	_criar_rotulo("REGIÃO CENTRAL", Vector2(1180, 2100), 0.88, Color("#e3ebc9"))
+	_criar_rotulo("AURÉLIA", Vector2(1510, 1420), 1.0, Color("#f5dfae"))
 	_criar_rotulo("CLAREIRA INICIAL", Vector2(1080, 1620), 0.58, Color("#f2edc5"))
 
 

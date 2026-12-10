@@ -1,0 +1,77 @@
+name: Validar entrada e criação de personagem
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/sincronizacao-altura-atores-25d
+    paths:
+      - "godot/scenes/**"
+      - "godot/scripts/**"
+      - "godot/tests/teste_fluxo_entrada_miniversao.gd"
+      - "godot/tests/teste_abertura_direta_criacao.gd"
+      - "godot/tests/teste_perspectivas_personagem.gd"
+      - ".github/workflows/validar-entrada-personagem.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validar-entrada-personagem-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  entrada:
+    name: Testar login, criação e entrada no mundo
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Instalar Godot 4.7.2
+        run: |
+          curl -L --fail --retry 3 \
+            "https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip" \
+            -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.7.2-stable_linux.x86_64
+          sudo ln -sf /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 /usr/local/bin/godot
+          godot --version
+
+      - name: Importar recursos do projeto
+        run: godot --headless --editor --path godot --quit
+
+      - name: Testar abertura direta da criação
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p /tmp/ascensao-diagnostico
+          timeout --signal=TERM --kill-after=15s 120s \
+            godot --headless --path godot --script res://tests/teste_abertura_direta_criacao.gd \
+            2>&1 | tee /tmp/ascensao-diagnostico/criacao-direta.log
+
+      - name: Testar identidade visual nas perspectivas de exploração e combate
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout --signal=TERM --kill-after=15s 120s \
+            godot --headless --path godot --script res://tests/teste_perspectivas_personagem.gd \
+            2>&1 | tee /tmp/ascensao-diagnostico/perspectivas-personagem.log
+
+      - name: Testar login até entrada no mundo
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout --signal=TERM --kill-after=15s 180s \
+            godot --headless --path godot --script res://tests/teste_fluxo_entrada_miniversao.gd \
+            2>&1 | tee /tmp/ascensao-diagnostico/fluxo-entrada.log
+
+      - name: Publicar diagnósticos mesmo em caso de falha
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: diagnostico-entrada-personagem
+          path: /tmp/ascensao-diagnostico/
+          if-no-files-found: warn
+          retention-days: 7

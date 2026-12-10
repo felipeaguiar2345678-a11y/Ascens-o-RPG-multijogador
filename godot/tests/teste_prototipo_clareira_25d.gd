@@ -18,6 +18,22 @@ func _executar() -> void:
 	root.add_child(piloto)
 	await process_frame
 
+	# O avatar precisa ter presença legível na escala da câmera 2.5D.
+	# A textura continua vindo do avatar oficial e conserva a escala racial.
+	var personagem_visual := piloto.get_node_or_null("Personagem_2_5D") as Node3D
+	var sprite_avatar := personagem_visual.get_node_or_null("AvatarPixelado_3D") as Sprite3D if is_instance_valid(personagem_visual) else null
+	var avatar_oficial := piloto.get("_avatar_personagem_25d") as Node2D
+	var camera_25d := piloto.get_node_or_null("Camera3D") as Camera3D
+	if camera_25d == null or not is_equal_approx(camera_25d.size, 32.0):
+		_falhar("A câmera 2.5D precisa aproximar o avatar sem perder o enquadramento amplo da clareira.")
+		return
+	if sprite_avatar == null or sprite_avatar.texture == null or not is_equal_approx(sprite_avatar.pixel_size, 0.10):
+		_falhar("O avatar 2.5D precisa manter tamanho legível na câmera, sem perder sua textura oficial.")
+		return
+	if avatar_oficial == null or not is_equal_approx(avatar_oficial.scale.y, 1.0):
+		_falhar("O avatar humano padrão perdeu a altura anatômica ao ser apresentado em 2.5D.")
+		return
+
 	var particulas := piloto.get("particulas_ambiente") as CPUParticles3D
 	if particulas == null or particulas.get_parent() != piloto or particulas.name != "Particulas_Ambiente":
 		_falhar("A clareira precisa manter uma referência válida ao sistema de partículas atmosféricas.")
@@ -306,8 +322,21 @@ func _executar() -> void:
 		_falhar("A câmera superior inclinada não foi criada.")
 		return
 	var camera := piloto.get_node("Camera3D") as Camera3D
-	if camera.size < 36.0 or camera.size > 40.0:
-		_falhar("O enquadramento amplo deve mostrar a clareira e as copas sem cortes.")
+	if not is_equal_approx(camera.size, 32.0):
+		_falhar("A câmera externa deve manter o enquadramento 2.5D aprovado para a exploração.")
+		return
+	var centro_cidade := Vector2(1260.0, 1010.0)
+	if not bool(piloto.call("deve_usar_camera_cidade", centro_cidade + Vector2(168.0, 0.0), false)):
+		_falhar("A câmera deve iniciar a transição ao cruzar o limite do portão de Aurélia.")
+		return
+	if bool(piloto.call("deve_usar_camera_cidade", centro_cidade + Vector2(174.0, 0.0), false)):
+		_falhar("A câmera não deve antecipar a transição antes de atravessar o portão.")
+		return
+	if not bool(piloto.call("deve_usar_camera_cidade", centro_cidade + Vector2(185.0, 0.0), true)):
+		_falhar("A câmera deve preservar o modo cidade durante a pequena margem de retorno.")
+		return
+	if bool(piloto.call("deve_usar_camera_cidade", centro_cidade + Vector2(191.0, 0.0), true)):
+		_falhar("A câmera deve retornar suavemente ao modo de exploração após deixar Aurélia.")
 		return
 	var personagem_25d := piloto.get_node_or_null("Personagem_2_5D") as Node3D
 	if personagem_25d == null:
@@ -336,7 +365,7 @@ func _executar() -> void:
 		return
 
 	# A posição 2D continua sendo a origem autoritativa: 100 px para leste
-	# e 100 px para norte precisam virar +5 X e -5 Z no espaço local 3D.
+	# e 100 px para norte precisam virar +10 X e -10 Z no espaço local 3D.
 	piloto.sincronizar_posicao_jogador_2d(Vector2(1290.0, 1300.0), 0.8, Vector2.RIGHT)
 	if origem_autoritativa.global_position != Vector2(1290.0, 1300.0):
 		_falhar("A sincronização visual não pode deslocar a origem 2D que representa o estado do mundo.")
@@ -354,7 +383,7 @@ func _executar() -> void:
 	piloto.sincronizar_posicao_jogador_2d(Vector2(1290.0, 1300.0), 0.8, Vector2.RIGHT)
 	await process_frame
 	var posicao_visual_3d: Vector3 = personagem_25d.position
-	if absf(posicao_visual_3d.x - 5.0) > 0.001 or absf(posicao_visual_3d.z + 5.0) > 0.001:
+	if absf(posicao_visual_3d.x - 10.0) > 0.001 or absf(posicao_visual_3d.z + 10.0) > 0.001:
 		_falhar("A conversão 2D para 3D não preservou escala ou orientação dos eixos.")
 		return
 	var posicao_recuperada: Vector2 = piloto.obter_posicao_mundo_2d_do_avatar()

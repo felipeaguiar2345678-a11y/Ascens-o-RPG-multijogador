@@ -45,17 +45,17 @@ func _initialize() -> void:
 	if not Validacao.posicao_valida(Vector2(1190.0, 1520.0), Vector2(1200.0, 1520.0), 100, 165.0, Vector2(2400.0, 2400.0), false, true):
 		_falhar("O movimento em terra firme foi rejeitado.")
 		return
-	if Colisoes.trajeto_valido(Vector2(930.0, 1385.0), Vector2(990.0, 1385.0), false, {}, [], true):
-		_falhar("O personagem atravessou a pé o canal que antes tinha uma ponte.")
+	if not Validacao.posicao_inicial_valida(Vector2(955.0, 1250.0), Vector2(2400.0, 2400.0), false, true):
+		_falhar("O istmo natural entre a floresta e Aurélia foi rejeitado.")
 		return
-	if Validacao.posicao_valida(Vector2(930.0, 1385.0), Vector2(955.0, 1385.0), 100, 165.0, Vector2(2400.0, 2400.0), false, true):
-		_falhar("O jogador pôde avançar a pé para dentro do canal marítimo.")
+	if not Colisoes.trajeto_valido(Vector2(945.0, 1300.0), Vector2(980.0, 1300.0), false, {}, [], true):
+		_falhar("O trajeto terrestre pelo istmo natural foi bloqueado.")
 		return
-	if Colisoes.trajeto_valido(Vector2(930.0, 1385.0), Vector2(1000.0, 1385.0), false, {}, [], true):
-		_falhar("O jogador recebeu permissão para atravessar o canal fora da ponte.")
+	if Validacao.posicao_inicial_valida(Vector2(1950.0, 1400.0), Vector2(2400.0, 2400.0), false, true):
+		_falhar("Uma posição na Região das Sombras foi aceita na mini versão.")
 		return
-	if Colisoes.trajeto_valido(Vector2(945.0, 1300.0), Vector2(990.0, 1300.0), false, {}, [], true):
-		_falhar("O antigo corredor da ponte ocidental continua caminhável.")
+	if Colisoes.trajeto_valido(Vector2(945.0, 1300.0), Vector2(955.0, 1050.0), false, {}, [], true):
+		_falhar("O jogador recebeu permissão para sair do corredor e entrar no mar.")
 		return
 
 	# O guarda ocupa o lado do portão, sem bloquear o corredor de entrada da cidade.

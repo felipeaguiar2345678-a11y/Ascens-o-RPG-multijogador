@@ -6,6 +6,11 @@ on:
   push:
     branches:
       - main
+      - feature/agua-regional-25d
+      - feature/migracao-mundo-25d
+      - feature/colisao-regional-25d
+      - feature/sincronizacao-altura-atores-25d
+      - feature/mundo-principal-25d
     paths:
       - ".github/workflows/captura-visual.yml"
       - "godot/**"
@@ -21,7 +26,7 @@ jobs:
   capturar:
     name: Renderizar mundo no Godot
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - name: Baixar projeto
         uses: actions/checkout@v4
@@ -61,6 +66,61 @@ jobs:
               for _i in range(8):
                   await process_frame
 
+              # O modo 2.5D não é opcional na cena de produção: a captura falha
+              # se a camada estiver apenas instanciada, escondida ou sem streaming.
+              var apresentacao_25d := mundo.get_node_or_null("ApresentacaoMundo25D") as CanvasLayer
+              if apresentacao_25d == null or not apresentacao_25d.visible or apresentacao_25d.layer <= 0:
+                  push_error("A cena principal não está apresentando o mundo em 2.5D.")
+                  quit(1)
+                  return
+              var container_25d := apresentacao_25d.get_node_or_null("ContainerVisual25D") as SubViewportContainer
+              if container_25d == null or container_25d.mouse_filter != Control.MOUSE_FILTER_IGNORE or container_25d.size.x < 640.0 or container_25d.size.y < 360.0:
+                  push_error("A composição 2.5D não ocupa a tela ou está interceptando os controles.")
+                  quit(1)
+                  return
+              var viewport_25d := apresentacao_25d.get("viewport_mundo") as SubViewport
+              var piloto_25d := apresentacao_25d.get("piloto") as Node3D
+              if viewport_25d == null or viewport_25d.render_target_update_mode != SubViewport.UPDATE_ALWAYS or viewport_25d.get_camera_3d() == null or piloto_25d == null:
+                  push_error("O SubViewport 2.5D não está renderizando uma câmera 3D válida.")
+                  quit(1)
+                  return
+              var gerenciador_25d := piloto_25d.get("_gerenciador_regioes_25d") as Node3D
+              if not is_instance_valid(gerenciador_25d) or int(gerenciador_25d.call("obter_quantidade_regioes_carregadas")) < 9:
+                  push_error("O terreno regional 2.5D não carregou a janela 3x3 da cena principal.")
+                  quit(1)
+                  return
+              var jogador_25d := mundo.get("jogador") as Node2D
+              if jogador_25d == null:
+                  push_error("A cena principal não possui o ator 2D autoritativo.")
+                  quit(1)
+                  return
+              var posicao_visual_25d: Vector2 = apresentacao_25d.call("obter_posicao_visual_jogador")
+              if posicao_visual_25d.distance_to(jogador_25d.global_position) > 0.001:
+                  push_error("O avatar 2.5D não acompanha a posição autoritativa.")
+                  quit(1)
+                  return
+              print("DIAG_25D layer=%d visible=true viewport=%s camera=true regions=%d actor_delta=%.4f" % [
+                  apresentacao_25d.layer,
+                  str(viewport_25d.size),
+                  int(gerenciador_25d.call("obter_quantidade_regioes_carregadas")),
+                  posicao_visual_25d.distance_to(jogador_25d.global_position)
+              ])
+              await RenderingServer.frame_post_draw
+              await process_frame
+              await RenderingServer.frame_post_draw
+              var imagem_25d := viewport_25d.get_texture().get_image()
+              if imagem_25d.is_empty() or imagem_25d.get_width() < 640 or imagem_25d.get_height() < 360:
+                  push_error("O SubViewport 2.5D não produziu uma textura válida.")
+                  quit(1)
+                  return
+              var destino_25d := OS.get_environment("GITHUB_WORKSPACE").path_join("artifacts/ascensao-subviewport-25d.png")
+              var erro_25d := imagem_25d.save_png(destino_25d)
+              if erro_25d != OK:
+                  push_error("Falha ao salvar a imagem 2.5D separada: %s" % erro_25d)
+                  quit(1)
+                  return
+              print("DIAG_25D_TEXTURE=%s size=%s" % [destino_25d, str(imagem_25d.get_size())])
+
               # A captura automatizada não conecta ao servidor. Os contextos são
               # injetados somente nesta instância para revisar luz diurna e noturna.
               var contexto_dia := {
@@ -92,15 +152,70 @@ jobs:
                       ceu.call("atualizar_contexto", contexto_dia)
                   if iluminacao != null:
                       iluminacao.call("atualizar_contexto", contexto_dia)
-              await create_timer(22.0).timeout
+              print("ETAPA_CAPTURA=aguardando_cena_diurna")
+              for _i in range(3):
+                  await process_frame
+              print("ETAPA_CAPTURA=salvando_cena_diurna")
+              await RenderingServer.frame_post_draw
               if not _salvar_captura("ascensao-mundo-real.png"):
                   quit(1)
                   return
 
+              # Confirma que a textura 2.5D é a própria imagem composta da tela
+              # principal; não basta capturar uma cena 3D que fique escondida.
+              var imagem_final_25d := root.get_texture().get_image()
+              if imagem_final_25d.is_empty() or imagem_25d.is_empty():
+                  push_error("A captura composta ou a textura interna 2.5D ficou vazia.")
+                  quit(1)
+                  return
+              var pontos_composicao_25d := [
+                  Vector2(100.0, 80.0), Vector2(220.0, 80.0),
+                  Vector2(400.0, 80.0), Vector2(470.0, 160.0),
+                  Vector2(260.0, 260.0), Vector2(380.0, 280.0),
+                  Vector2(200.0, 190.0), Vector2(300.0, 100.0),
+                  Vector2(420.0, 240.0), Vector2(150.0, 150.0)
+              ]
+              var correspondencias_25d := 0
+              for ponto_subviewport: Vector2 in pontos_composicao_25d:
+                  var ponto_tela := Vector2i(
+                      clampi(roundi(ponto_subviewport.x * float(imagem_final_25d.get_width()) / float(imagem_25d.get_width())), 0, imagem_final_25d.get_width() - 1),
+                      clampi(roundi(ponto_subviewport.y * float(imagem_final_25d.get_height()) / float(imagem_25d.get_height())), 0, imagem_final_25d.get_height() - 1)
+                  )
+                  var ponto_subviewport_int := Vector2i(roundi(ponto_subviewport.x), roundi(ponto_subviewport.y))
+                  var cor_subviewport := imagem_25d.get_pixelv(ponto_subviewport_int)
+                  var cor_tela := imagem_final_25d.get_pixelv(ponto_tela)
+                  var diferenca_cor := Vector3(cor_subviewport.r, cor_subviewport.g, cor_subviewport.b).distance_to(Vector3(cor_tela.r, cor_tela.g, cor_tela.b))
+                  if diferenca_cor <= 0.08:
+                      correspondencias_25d += 1
+              print("DIAG_25D_COMPOSITE=%d/%d" % [correspondencias_25d, pontos_composicao_25d.size()])
+              if correspondencias_25d < 8:
+                  push_error("A imagem final não está mostrando a camada 2.5D em pelo menos 80%% dos pontos visíveis.")
+                  quit(1)
+                  return
+
+              # Captura também o mapa-múndi aberto, para revisar a interface
+              # cartográfica real em vez de avaliar apenas o HUD durante o jogo.
+              var interface_mapa := mundo.get_node_or_null("InterfaceMapaMundo/MapaCircular")
+              if interface_mapa == null or not interface_mapa.has_method("_abrir_mapa"):
+                  push_error("A interface cartográfica real não foi encontrada para captura.")
+                  quit(1)
+                  return
+              interface_mapa.call("_abrir_mapa")
+              for _i in range(3):
+                  await process_frame
+              if not _salvar_captura("ascensao-mapa-mundi.png"):
+                  quit(1)
+                  return
+              interface_mapa.call("_fechar_mapa")
+              await process_frame
+
               if mundo.has_method("_capturar_contexto_visual"):
                   mundo.call("_capturar_contexto_visual", contexto_noite)
-              # Aguarda o fade atmosférico completo (o jogo usa transição de ~7 s).
-              await create_timer(22.0).timeout
+              # Aguarda a transição atmosférica completa, não apenas três frames.
+              print("ETAPA_CAPTURA=aguardando_cena_noturna")
+              await create_timer(7.2).timeout
+              await RenderingServer.frame_post_draw
+              print("ETAPA_CAPTURA=salvando_cena_noturna")
               if not _salvar_captura("ascensao-mundo-noturno.png"):
                   quit(1)
                   return
@@ -123,8 +238,9 @@ jobs:
                   {"nome": "ascensao-aurelia.png", "posicao": Vector2(1260.0, 1010.0)}
               ]
               for vista in vistas_biomas:
+                  print("ETAPA_CAPTURA=bioma:%s" % str(vista["nome"]))
                   jogador_captura.global_position = vista["posicao"]
-                  for _i in range(60):
+                  for _i in range(3):
                       await process_frame
                   await create_timer(0.35).timeout
                   if not _salvar_captura(str(vista["nome"])):
@@ -149,17 +265,30 @@ jobs:
               return true
           GDSCRIPT
           GODOT=/tmp/godot/Godot_v4.7.2-stable_linux.x86_64
-          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 "$GODOT" --path godot --script /tmp/capturar_mundo.gd
+          timeout 300s xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 "$GODOT" --verbose --path godot --script /tmp/capturar_mundo.gd
+
+      - name: Publicar imediatamente as capturas do mundo e do mapa-múndi
+        uses: actions/upload-artifact@v4
+        with:
+          name: captura-mapa-mundi-ascensao
+          path: artifacts/*.png
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Capturar o piloto isolado 2.5D
         run: |
           GODOT=/tmp/godot/Godot_v4.7.2-stable_linux.x86_64
-          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 "$GODOT" --path godot --script res://tools/capturar_piloto_clareira_25d.gd
+          timeout 360s xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 "$GODOT" --verbose --path godot --script res://tools/capturar_piloto_clareira_25d.gd
 
       - name: Capturar o gerenciador regional 2.5D
         run: |
           GODOT=/tmp/godot/Godot_v4.7.2-stable_linux.x86_64
-          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 "$GODOT" --path godot --script res://tools/capturar_mapa_regional_25d.gd
+          timeout 360s xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 "$GODOT" --verbose --path godot --script res://tools/capturar_mapa_regional_25d.gd
+
+      - name: Capturar Aurélia na escala da câmera de cidade
+        run: |
+          GODOT=/tmp/godot/Godot_v4.7.2-stable_linux.x86_64
+          timeout 180s xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 "$GODOT" --verbose --path godot --script res://tools/capturar_aurelia_camera_cidade_25d.gd
 
       - name: Publicar captura como artefato
         uses: actions/upload-artifact@v4

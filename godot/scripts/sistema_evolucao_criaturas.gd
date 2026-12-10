@@ -102,3 +102,118 @@ static func _recalcular_atributos(criatura: Dictionary) -> void:
 		var multiplicador := 1.0 + (bonus_total + float(bonus_mutacoes.get(atributo, 0.0))) / 100.0
 		criatura[atributo] = maxi(0, int(round(float(valor_base) * multiplicador)))
 	criatura["evolucao"] = evolucao
+
+
+## Transformação de batalha configurada por espécie/forma.
+## Cada forma pode declarar sua própria sequência visual e suas fases bloqueantes.
+static func iniciar_transformacao_batalha(criatura: Dictionary, forma_id: String, turnos_sequencia: int = -1) -> Dictionary:
+	var resultado := criatura.duplicate(true)
+	var id_forma := forma_id.strip_edges()
+	if id_forma.is_empty():
+		return {"ok":false,"erro":"Forma de transformação inválida."}
+	var formas: Variant = resultado.get("formasCombate", [])
+	if not (formas is Array):
+		return {"ok":false,"erro":"A criatura não possui formas de combate registradas."}
+	var forma_encontrada: Dictionary = {}
+	for forma in formas:
+		if forma is Dictionary and str(forma.get("id", "")) == id_forma:
+			forma_encontrada = forma.duplicate(true)
+			break
+	if forma_encontrada.is_empty():
+		return {"ok":false,"erro":"A forma solicitada não pertence à identidade desta criatura."}
+	var estado_atual: Dictionary = resultado.get("transformacaoBatalha", {})
+	if not estado_atual.is_empty() and bool(estado_atual.get("concluida", false)):
+		return {"ok":false,"erro":"Esta transformação já foi concluída."}
+	if not estado_atual.is_empty() and bool(estado_atual.get("emAndamento", false)):
+		return {"ok":false,"erro":"Esta criatura já está transformando."}
+	var sequencia: Dictionary = forma_encontrada.get("sequenciaTransformacao", resultado.get("sequenciaTransformacao", {})).duplicate(true)
+	if sequencia.is_empty():
+		return {"ok":false,"erro":"A forma precisa declarar sua própria sequência de transformação; não existe animação genérica obrigatória."}
+	for campo_obrigatorio in ["id", "estadoInicial", "eventoInicio", "eventoContinua", "eventoFinal", "animacaoId", "bloqueiaAcao", "faseBloqueante", "turnos"]:
+		if not sequencia.has(campo_obrigatorio):
+			return {"ok":false,"erro":"A sequência específica não declarou o campo obrigatório: " + campo_obrigatorio}
+	for campo_texto in ["id", "estadoInicial", "eventoInicio", "eventoContinua", "eventoFinal", "animacaoId", "faseBloqueante"]:
+		if str(sequencia.get(campo_texto, "")).strip_edges().is_empty():
+			return {"ok":false,"erro":"A sequência específica contém um identificador ou estado vazio: " + campo_texto}
+	if not (sequencia.get("bloqueiaAcao") is bool) or int(sequencia.get("turnos", 0)) < 1 or int(sequencia.get("turnos", 0)) > 4:
+		return {"ok":false,"erro":"A sequência específica possui bloqueio ou duração inválidos."}
+	var estado_inicial := str(sequencia.get("estadoInicial", "preparando"))
+	var duracao_configurada := int(sequencia.get("turnos", 1))
+	var turnos := clampi(turnos_sequencia if turnos_sequencia > 0 else duracao_configurada, 1, 4)
+	if estado_inicial.is_empty():
+		return {"ok":false,"erro":"A sequência de transformação não possui estado inicial."}
+	var individuo_id := str(resultado.get("individuoId", resultado.get("id", "criatura")))
+	var turno_atual := int(resultado.get("turnoBatalha", 0))
+	var evento_id := "%s:%s:%d" % [individuo_id, id_forma, turno_atual]
+	resultado["transformacaoBatalha"] = {
+		"id":str(sequencia.get("id", "transformacao_especie")),
+		"estado":estado_inicial,
+		"estadoInicial":estado_inicial,
+		"faseBloqueante":str(sequencia.get("faseBloqueante", estado_inicial)),
+		"bloqueiaAcao":bool(sequencia.get("bloqueiaAcao", true)),
+		"emAndamento":true,
+		"concluida":false,
+		"formaAlvoId":id_forma,
+		"turnosRestantes":turnos,
+		"turnosTotais":turnos,
+		"eventoId":evento_id,
+		"eventoInicio":str(sequencia.get("eventoInicio", "inicio_transformacao")),
+		"eventoContinua":str(sequencia.get("eventoContinua", "transformacao_continua")),
+		"eventoFinal":str(sequencia.get("eventoFinal", "transformacao_concluida")),
+		"animacaoId":str(sequencia.get("animacaoId", "transformacao_" + id_forma)),
+		"efeitosVisuais":sequencia.get("efeitosVisuais", []).duplicate(true) if sequencia.get("efeitosVisuais", []) is Array else [],
+		"formaAlvo":forma_encontrada
+	}
+	return {"ok":true,"criatura":resultado,"evento":str(resultado["transformacaoBatalha"]["eventoInicio"]),"eventoId":evento_id,"animacaoId":str(resultado["transformacaoBatalha"]["animacaoId"])}
+
+
+## Avança uma etapa por turno. A sequência decide o evento e se a criatura perde a ação.
+static func avancar_transformacao_batalha(criatura: Dictionary) -> Dictionary:
+	var resultado := criatura.duplicate(true)
+	var transformacao: Dictionary = resultado.get("transformacaoBatalha", {})
+	if not bool(transformacao.get("emAndamento", false)):
+		return {"ok":false,"erro":"A criatura não está em transformação."}
+	var restantes := maxi(0, int(transformacao.get("turnosRestantes", 0)) - 1)
+	transformacao["turnosRestantes"] = restantes
+	if restantes > 0:
+		resultado["transformacaoBatalha"] = transformacao
+		return {
+			"ok":true,"criatura":resultado,
+			"evento":str(transformacao.get("eventoContinua", "transformacao_continua")),
+			"eventoId":str(transformacao.get("eventoId", "")),
+			"animacaoId":str(transformacao.get("animacaoId", "")),
+			"turnosRestantes":restantes,
+			"criaturaPodeAtacar":not bool(transformacao.get("bloqueiaAcao", true))
+		}
+	var forma: Dictionary = transformacao.get("formaAlvo", {})
+	if forma.is_empty():
+		return {"ok":false,"erro":"A forma de evolução não está registrada."}
+	for chave in ["nome", "vidaMaxima", "ataque", "defesa", "agilidade", "poderMagico", "manaMaxima", "elemento", "imagemId", "identidadeVisual", "anatomia", "partesCorporais", "padroesAtaque", "habilidades", "porte", "tipoCorpo"]:
+		if forma.has(chave):
+			resultado[chave] = forma[chave].duplicate(true) if forma[chave] is Array or forma[chave] is Dictionary else forma[chave]
+	if forma.has("vidaMaxima"):
+		resultado["vida"] = mini(maxi(1, int(forma["vidaMaxima"])), maxi(1, int(resultado.get("vida", 1))))
+	resultado["formaAtualId"] = str(forma.get("id", ""))
+	var evento_final := str(transformacao.get("eventoFinal", "transformacao_concluida"))
+	transformacao["estado"] = "concluida"
+	transformacao["emAndamento"] = false
+	transformacao["concluida"] = true
+	transformacao["turnosRestantes"] = 0
+	transformacao["formaAlvo"] = {}
+	resultado["transformacaoBatalha"] = transformacao
+	resultado["turnoBatalha"] = int(resultado.get("turnoBatalha", 0)) + 1
+	return {
+		"ok":true,"criatura":resultado,"evento":evento_final,
+		"eventoId":str(transformacao.get("eventoId", "")),
+		"animacaoId":str(transformacao.get("animacaoId", "")),
+		"criaturaPodeAtacar":true
+	}
+
+
+static func criatura_pode_agir_na_batalha(criatura: Dictionary) -> bool:
+	var transformacao: Dictionary = criatura.get("transformacaoBatalha", {})
+	if not bool(transformacao.get("emAndamento", false)):
+		return true
+	if not bool(transformacao.get("bloqueiaAcao", true)):
+		return true
+	return str(transformacao.get("estado", "")) != str(transformacao.get("faseBloqueante", ""))

@@ -45,8 +45,37 @@ func _initialize() -> void:
 	if dois.is_empty() or dois.get("inimigos", []).size() != 2:
 		_falhar("Não criou batalha com dois inimigos.")
 		return
-	if not Combate.criar_estado_grupo(perfil, criaturas + [criaturas[0]], {}).is_empty():
-		_falhar("Aceitou mais de três inimigos.")
+	var dez_criaturas: Array = []
+	for indice in range(10):
+		var membro: Dictionary = criaturas[indice % criaturas.size()].duplicate(true)
+		membro["individuoId"] = "grupo_%d" % indice
+		dez_criaturas.append(membro)
+	var estado_dez := Combate.criar_estado_grupo(perfil, dez_criaturas, {"periodo":"dia"})
+	if estado_dez.is_empty() or estado_dez.get("inimigos", []).size() != 10:
+		_falhar("Não criou um encontro com dez indivíduos distintos.")
+		return
+	if not Combate.criar_estado_grupo(perfil, dez_criaturas + [criaturas[0]], {}).is_empty():
+		_falhar("Aceitou mais de dez inimigos.")
+		return
+	var individuo_com_dano := {
+		"id":"lobo_especie",
+		"especieId":"lobo_especie",
+		"grupoId":"matilha_01",
+		"individuoId":"lobo_individuo_01",
+		"nome":"Lobo Mutante",
+		"vidaMaxima":120,
+		"vida":57,
+		"ataque":12,
+		"defesa":4,
+		"mutacoes":[{"id":"pelagem_cristalina"}],
+		"formaAtualId":"lobo_abissal",
+		"identidadeVisual":{"padrao":"cristal"},
+		"anatomia":{"partesCorporais":[{"id":"presa"}]}
+	}
+	var estado_individual := Combate.criar_estado_grupo(perfil, [individuo_com_dano], {"periodo":"dia"})
+	var inimigo_individual: Dictionary = estado_individual.get("inimigos", [])[0] if not estado_individual.is_empty() else {}
+	if int(inimigo_individual.get("vida", 0)) != 57 or str(inimigo_individual.get("individuoId", "")) != "lobo_individuo_01" or str(inimigo_individual.get("mutacoes", [])[0].get("id", "")) != "pelagem_cristalina" or str(inimigo_individual.get("formaAtualId", "")) != "lobo_abissal":
+		_falhar("O combate perdeu vida atual, mutação ou forma individual.")
 		return
 	print("TESTE DE COMBATE EM GRUPO: aprovado.")
 	quit(0)

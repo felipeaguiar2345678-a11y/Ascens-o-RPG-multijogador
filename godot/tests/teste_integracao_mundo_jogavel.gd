@@ -5,6 +5,8 @@ extends SceneTree
 const CENA_MUNDO := "res://scenes/mundo_principal.tscn"
 const SistemaLojaAurelia = preload("res://scripts/sistema_loja_aurelia.gd")
 const SistemaGuardaAurelia = preload("res://scripts/sistema_guarda_aurelia.gd")
+const SistemaColetaRecursos = preload("res://scripts/sistema_coleta_recursos.gd")
+const Coordenadas25D = preload("res://scripts/ponte_coordenadas_25d.gd")
 
 func _initialize() -> void:
 	call_deferred("_executar")
@@ -69,6 +71,85 @@ func _executar() -> void:
 	await process_frame
 	await process_frame
 
+	# A entrada no mundo externo precisa mostrar o 2.5D regional como imagem
+	# principal, não apenas instanciar o componente ou validar o piloto isolado.
+	var apresentacao_25d := mundo.get_node_or_null("ApresentacaoMundo25D") as CanvasLayer
+	if apresentacao_25d == null or not apresentacao_25d.visible or apresentacao_25d.layer <= 0:
+		_falhar("O mundo externo não iniciou com a apresentação 2.5D visível acima do canvas antigo.")
+		mundo.free()
+		return
+	var container_visual_25d := apresentacao_25d.get_node_or_null("ContainerVisual25D") as SubViewportContainer
+	if container_visual_25d == null or container_visual_25d.mouse_filter != Control.MOUSE_FILTER_IGNORE or container_visual_25d.size.x < 640.0 or container_visual_25d.size.y < 360.0:
+		_falhar("A composição 2.5D não ocupa a tela ou está interceptando os controles.")
+		mundo.free()
+		return
+	var viewport_mundo_25d := apresentacao_25d.get("viewport_mundo") as SubViewport
+	var piloto_25d := apresentacao_25d.get("piloto") as Node3D
+	var escala_renderizacao_25d := clampf(float(apresentacao_25d.get("escala_renderizacao")), 1.0, 2.0)
+	var resolucao_logica_25d := get_root().get_visible_rect().size
+	var resolucao_esperada_25d := Vector2i(
+		ceili(resolucao_logica_25d.x * escala_renderizacao_25d),
+		ceili(resolucao_logica_25d.y * escala_renderizacao_25d)
+	)
+	if viewport_mundo_25d == null or viewport_mundo_25d.size.x < resolucao_esperada_25d.x or viewport_mundo_25d.size.y < resolucao_esperada_25d.y:
+		_falhar("O mundo 2.5D está sendo ampliado de uma textura abaixo da resolução configurada.")
+		mundo.free()
+		return
+	if container_visual_25d.scale.distance_to(Vector2.ONE / escala_renderizacao_25d) > 0.01:
+		_falhar("A composição 2.5D não está compensando a escala da renderização de alta resolução.")
+		mundo.free()
+		return
+	if viewport_mundo_25d == null or viewport_mundo_25d.render_target_update_mode != SubViewport.UPDATE_ALWAYS or viewport_mundo_25d.get_camera_3d() == null or piloto_25d == null:
+		_falhar("A camada 2.5D está visível, mas não possui câmera e renderização 3D ativas.")
+		mundo.free()
+		return
+	var gerenciador_25d := piloto_25d.get("_gerenciador_regioes_25d") as Node3D
+	if not is_instance_valid(gerenciador_25d):
+		_falhar("O terreno regional 2.5D não assumiu a paisagem da cena principal.")
+		mundo.free()
+		return
+	var jogador_25d := mundo.get_node_or_null("Jogador") as CharacterBody2D
+	if jogador_25d == null:
+		_falhar("O ator 2D autoritativo não está disponível para a ponte visual 2.5D.")
+		mundo.free()
+		return
+	var deslocamento_grade_25d: Vector2 = gerenciador_25d.get("deslocamento_grade_regional_3d")
+	if deslocamento_grade_25d.distance_to(Vector2(12.0, 0.0)) > 0.001:
+		_falhar("A fase da grade regional não está alinhada à coordenada local real do spawn.")
+		mundo.free()
+		return
+	var origem_mundo_25d: Vector2 = gerenciador_25d.get("origem_mundo_2d")
+	var pixels_por_unidade_25d := float(gerenciador_25d.get("pixels_por_unidade"))
+	var local_jogador_25d: Vector3 = Coordenadas25D.mundo_2d_para_local_3d(
+		jogador_25d.global_position,
+		origem_mundo_25d,
+		pixels_por_unidade_25d
+	)
+	var chave_jogador_25d: Vector2i = gerenciador_25d.call(
+		"_chave_regiao_local", Vector2(local_jogador_25d.x, local_jogador_25d.z)
+	)
+	var origem_regiao_jogador_25d: Vector2 = gerenciador_25d.call("_origem_local_regiao", chave_jogador_25d)
+	var centro_regiao_jogador_25d := Vector2(local_jogador_25d.x, local_jogador_25d.z) - origem_regiao_jogador_25d
+	if centro_regiao_jogador_25d.distance_to(Vector2(12.0, 12.0)) > 0.05:
+		_falhar("O jogador não está centralizado na região 2.5D; a câmera pode enxergar fora da janela carregada.")
+		mundo.free()
+		return
+	var quantidade_regioes_25d := int(gerenciador_25d.call("obter_quantidade_regioes_carregadas"))
+	if quantidade_regioes_25d < 9:
+		_falhar("O streaming regional 2.5D não carregou a janela 3x3 ao redor do jogador.")
+		mundo.free()
+		return
+	var fogueira_25d := gerenciador_25d.find_child("Fogueira_Clareira_Inicial", true, false) as Node3D
+	if fogueira_25d == null or fogueira_25d.get_node_or_null("Luz_Fogueira") == null:
+		_falhar("A fogueira de descanso não possui representação 3D visível na Clareira Inicial.")
+		mundo.free()
+		return
+	var posicao_visual_25d: Vector2 = apresentacao_25d.call("obter_posicao_visual_jogador")
+	if posicao_visual_25d.distance_to(jogador_25d.global_position) > 0.001:
+		_falhar("O avatar 2.5D não está na mesma coordenada do jogador autoritativo.")
+		mundo.free()
+		return
+
 	if not mundo.is_inside_tree() or not mundo.is_visible_in_tree():
 		_falhar("O mundo principal não ficou visível dentro da árvore de cenas.")
 		mundo.free()
@@ -77,6 +158,12 @@ func _executar() -> void:
 	var jogador := mundo.get_node_or_null("Jogador") as CharacterBody2D
 	if jogador == null:
 		_falhar("O jogador não foi criado ao entrar no mundo.")
+		mundo.free()
+		return
+	var rede_multiplayer := root.get_node_or_null("RedeMultiplayer")
+	var perfil_personagem: Dictionary = rede_multiplayer.get("perfil_personagem_atual") if is_instance_valid(rede_multiplayer) else {}
+	if perfil_personagem.is_empty() and jogador.global_position.distance_to(Vector2(1190.0, 1520.0)) > 0.01:
+		_falhar("O nascimento padrão não respeita a coordenada canônica da Clareira Inicial.")
 		mundo.free()
 		return
 
@@ -125,18 +212,48 @@ func _executar() -> void:
 		_falhar("O botão de acesso à mochila não foi criado.")
 		mundo.free()
 		return
-	if botao_mochila.anchor_top != 0.0 or botao_mochila.offset_top < 160.0 or botao_mochila.custom_minimum_size.x > 96.0 or botao_mochila.custom_minimum_size.y > 34.0:
+	if botao_mochila.anchor_top != 0.0 or botao_mochila.offset_top < 160.0 or botao_mochila.custom_minimum_size.distance_to(Vector2(32.0, 32.0)) > 0.01 or botao_mochila.text != "▤":
 		_falhar("O atalho da mochila voltou a ocupar o centro ou a cobrir a área de exploração.")
+		mundo.free()
+		return
+	var painel_coleta := mundo.get("painel_coleta_recursos") as PanelContainer
+	var botao_coletar := mundo.get("botao_coletar_recurso") as Button
+	var texto_coleta := mundo.get("texto_coleta_recursos") as Label
+	if painel_coleta == null or botao_coletar == null or texto_coleta == null:
+		_falhar("A interface compacta de coleta não foi integrada ao mundo.")
+		mundo.free()
+		return
+	var nos_coleta: Array = SistemaColetaRecursos.listar_nos()
+	if nos_coleta.is_empty():
+		_falhar("O mundo jogável não possui recursos visuais disponíveis para coleta.")
+		mundo.free()
+		return
+	var posicao_original_coleta := jogador.global_position
+	var primeiro_recurso: Dictionary = nos_coleta[0]
+	jogador.global_position = Vector2(float(primeiro_recurso["x"]), float(primeiro_recurso["y"]))
+	mundo.call("_atualizar_interface_coleta_recursos")
+	if not painel_coleta.visible or botao_coletar.disabled or not texto_coleta.text.contains(str(primeiro_recurso["nome"])):
+		_falhar("A aproximação de um recurso não abriu o aviso contextual de coleta.")
+		mundo.free()
+		return
+	jogador.global_position = posicao_original_coleta
+	mundo.call("_atualizar_interface_coleta_recursos")
+
+	var painel_contratos := mundo.get("painel_contratos_guilda") as PanelContainer
+	var botao_contratos := mundo.get("botao_contratos_guilda") as Button
+	var lista_contratos := mundo.get("lista_contratos_guilda") as VBoxContainer
+	if painel_contratos == null or botao_contratos == null or lista_contratos == null:
+		_falhar("A interface de contratos opcionais de Orven não foi integrada ao mundo.")
+		mundo.free()
+		return
+	if mundo.get("painel_viajante_clareira") != null or mundo.get("botao_missoes_viajante") != null or mundo.get("lista_missoes_viajante") != null:
+		_falhar("A interface removida de Iren ainda está presente no mundo.")
 		mundo.free()
 		return
 
 	var mercador := mundo.get_node_or_null("MercadorAurelia") as Node2D
-	if mercador == null or mercador.get_node_or_null("AvatarMercador") == null:
-		_falhar("O mercador de Aurélia não foi adicionado com seu avatar.")
-		mundo.free()
-		return
-	if mercador.global_position.distance_to(SistemaLojaAurelia.POSICAO_MERCADOR) > 0.1:
-		_falhar("O mercador visual não está alinhado à posição autoritativa da loja.")
+	if mercador == null or mercador.get_node_or_null("AvatarMercador") == null or mercador.visible:
+		_falhar("O antigo ponto de comércio externo deve permanecer oculto; o atendimento agora ocorre dentro do mercado.")
 		mundo.free()
 		return
 	var painel_loja := mundo.get_node_or_null("InterfaceLojaAurelia/PainelMercador") as PanelContainer
@@ -162,8 +279,16 @@ func _executar() -> void:
 	var posicao_original := jogador.global_position
 	jogador.global_position = mercador.global_position
 	await process_frame
+	if painel_loja.visible:
+		_falhar("O painel de comércio abriu na rua, fora do estabelecimento.")
+		mundo.free()
+		return
+	mundo.set("estabelecimento_atual_id", "aurelia_mercado_armas")
+	jogador.global_position = Vector2(120.0, 78.0)
+	mundo.call("_ao_interacao_servico_interior", "aurelia_mercado_armas")
+	await process_frame
 	if not painel_loja.visible:
-		_falhar("O painel da loja não abriu quando o jogador se aproximou do mercador.")
+		_falhar("O painel da loja não abriu após interagir com o armeiro dentro do mercado.")
 		mundo.free()
 		return
 
@@ -173,8 +298,12 @@ func _executar() -> void:
 			for controle in linha.get_children():
 				if controle is Button:
 					quantidade_botoes_compra += 1
-	if quantidade_botoes_compra != SistemaLojaAurelia.listar_produtos().size():
-		_falhar("A loja não exibiu todos os produtos do catálogo de compra.")
+	var quantidade_armas_catalogo := 0
+	for produto_catalogo in SistemaLojaAurelia.listar_produtos():
+		if str(produto_catalogo.get("categoria", "")) == "arma":
+			quantidade_armas_catalogo += 1
+	if quantidade_botoes_compra != quantidade_armas_catalogo:
+		_falhar("O mercado de armas não exibiu todos os produtos de sua categoria.")
 		mundo.free()
 		return
 
@@ -217,11 +346,12 @@ func _executar() -> void:
 			for controle_compra in linha_compra.get_children():
 				if controle_compra is Button:
 					quantidade_botoes_restaurados += 1
-	if alternar_modo.text != "Vender materiais" or quantidade_botoes_restaurados != SistemaLojaAurelia.listar_produtos().size():
+	if alternar_modo.text != "Vender materiais" or quantidade_botoes_restaurados != quantidade_armas_catalogo:
 		_falhar("O mercador não restaurou corretamente o catálogo de compra.")
 		mundo.free()
 		return
 
+	mundo.set("estabelecimento_atual_id", "")
 	jogador.global_position = posicao_original
 	await process_frame
 	if painel_loja.visible:
@@ -273,7 +403,7 @@ func _executar() -> void:
 		mundo.free()
 		return
 
-	print("MUNDO JOGAVEL OK: cena visível, jogador, avatar, câmera ativa, Tiled com %d objetos e %d células, mochila compacta, mercador e guarda de Aurélia interativos." % [
+	print("MUNDO JOGAVEL OK: cena visível, jogador, avatar, câmera ativa, Tiled com %d objetos e %d células, mochila compacta, comércio interno e guarda de Aurélia interativos." % [
 		int(mapa.get("quantidade_objetos")),
 		int(mapa.get("quantidade_celulas_terreno"))
 	])

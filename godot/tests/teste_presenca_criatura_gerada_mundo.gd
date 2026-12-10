@@ -14,11 +14,14 @@ func _initialize() -> void:
 		"vidaMaxima":80,"ataque":8,"defesa":4,"manaMaxima":0,
 		"agilidade":7,"poderMagico":0,"experienciaBase":4,"perigo":5,
 		"ecossistemaId":"floresta_arcana","bioma":"bosque","habitat":"floresta",
-		"habilidades":[],"tabelaDrops":[],"chefe":false
+		"habilidades":[],"tabelaDrops":[{"itemId":"material_tecido_teste","categoria":"material","familiaMaterialId":"tecido","raridade":"comum","chance":0.4,"quantidadeMinima":1,"quantidadeMaxima":2},{"itemId":"material_osso_teste","categoria":"material","familiaMaterialId":"osso","raridade":"comum","chance":0.25,"quantidadeMinima":1,"quantidadeMaxima":1},{"itemId":"material_essencia_teste","categoria":"material","familiaMaterialId":"essencia_arcana","raridade":"comum","chance":0.1,"quantidadeMinima":1,"quantidadeMaxima":1}],"chefe":false
 	}
 	var registro := repositorio.registrar_criatura_gerada(criatura)
 	if not bool(registro.get("ok", false)):
-		_falhar("Não registrou a espécie gerada.")
+		var preparada: Dictionary = Repositorio.SISTEMA_SERPENTE_MUNDO.preparar_criatura_gerada(criatura)
+		var SistemaDrops = preload("res://scripts/sistema_drops.gd")
+		var detalhes := "validacao=" + str(repositorio.validar_criatura(preparada)) + ", drops=" + str(SistemaDrops.validar_tabela_criatura(preparada.get("tabelaDrops", []))) + ", ecologia=" + str(Repositorio.SISTEMA_ECOLOGIA.validar_ecologia(preparada.get("ecologia", null), str(preparada.get("id", "")))) + ", raridade=" + str(preparada.get("raridade", "")) + ", rank=" + str(preparada.get("rank", ""))
+		_falhar("Não registrou a espécie gerada: " + str(registro.get("erro", "")) + " | " + detalhes)
 		return
 
 	# A criatura precisa aparecer no mapa antes de acumular vitórias sobre jogadores.

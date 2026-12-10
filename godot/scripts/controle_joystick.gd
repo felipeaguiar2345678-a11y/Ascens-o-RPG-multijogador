@@ -2,7 +2,7 @@ extends Control
 
 signal direcao_alterada(direcao: Vector2)
 
-@export var raio: float = 58.0
+@export var raio: float = 46.0
 var pressionado := false
 var id_toque := -1
 var direcao := Vector2.ZERO
@@ -13,23 +13,32 @@ func _ready() -> void:
 	queue_redraw()
 
 func _gui_input(event: InputEvent) -> void:
+	var evento_processado := false
 	if event is InputEventScreenTouch:
 		if event.pressed and not pressionado:
 			pressionado = true
 			id_toque = event.index
 			_atualizar_direcao(event.position)
+			evento_processado = true
 		elif not event.pressed and pressionado and event.index == id_toque:
 			_finalizar_toque()
+			evento_processado = true
 	elif event is InputEventScreenDrag and pressionado and event.index == id_toque:
 		_atualizar_direcao(event.position)
+		evento_processado = true
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			pressionado = true
 			_atualizar_direcao(event.position)
 		else:
 			_finalizar_toque()
+		evento_processado = true
 	elif event is InputEventMouseMotion and pressionado and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		_atualizar_direcao(event.position)
+		evento_processado = true
+
+	if evento_processado:
+		accept_event()
 
 func _atualizar_direcao(posicao: Vector2) -> void:
 	var centro := size * 0.5
@@ -37,7 +46,6 @@ func _atualizar_direcao(posicao: Vector2) -> void:
 	direcao = deslocamento.limit_length(raio) / raio
 	direcao_alterada.emit(direcao)
 	queue_redraw()
-	accept_event()
 
 func _finalizar_toque() -> void:
 	pressionado = false
@@ -45,7 +53,6 @@ func _finalizar_toque() -> void:
 	direcao = Vector2.ZERO
 	direcao_alterada.emit(Vector2.ZERO)
 	queue_redraw()
-	accept_event()
 
 func _draw() -> void:
 	var centro := size * 0.5

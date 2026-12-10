@@ -12,6 +12,11 @@ on:
       - main
       - godot-migracao-definitiva
       - felipe-aguiar-multiplayer
+      - feature/agua-regional-25d
+      - feature/migracao-mundo-25d
+      - feature/colisao-regional-25d
+      - feature/sincronizacao-altura-atores-25d
+      - feature/mundo-principal-25d
       - lunp-mega-combate
     paths:
       - "godot/**"
@@ -55,10 +60,18 @@ jobs:
         run: |
           godot --headless --editor --path godot --quit
           godot --headless --path godot --quit-after 5
+      - name: Validar ancoragem e pivôs de empunhadura das armas
+        run: timeout --signal=TERM --kill-after=10s 60s godot --headless --path godot --script res://tests/teste_apresentacao_arma.gd
+
       - name: Verificar compilação dos scripts críticos
         run: |
           godot --headless --path godot --check-only --script res://scripts/repositorio_grupos_criaturas_servidor.gd
           godot --headless --path godot --check-only --script res://scripts/rede_multiplayer.gd
+          godot --headless --path godot --check-only --script res://scripts/avatar_personagem.gd
+          godot --headless --path godot --check-only --script res://scripts/cidade_aurelia_25d.gd
+          godot --headless --path godot --check-only --script res://scripts/gerenciador_regioes_terreno_25d.gd
+          godot --headless --path godot --check-only --script res://scripts/sistema_ambientes_mundo.gd
+          godot --headless --path godot --check-only --script res://scripts/apresentacao_interior_estabelecimento.gd
 
       - name: Executar todos os testes automatizados
         shell: bash
@@ -75,7 +88,10 @@ jobs:
           echo "Foram encontrados ${#testes[@]} testes."
           for arquivo in "${testes[@]}"; do
             nome="${arquivo#godot/tests/}"
-            if [ "$nome" = "teste_lease_renovacao.gd" ]; then
+            # A simulação de oito biomas reconstrói HeightMaps completos e
+            # consulta a física real; executá-la separadamente evita cortá-la
+            # pelo limite genérico de 60 s aplicado aos testes unitários.
+            if [ "$nome" = "teste_lease_renovacao.gd" ] || [ "$nome" = "teste_colisao_regional_25d.gd" ] || [ "$nome" = "teste_integracao_mundo_jogavel.gd" ]; then
               continue
             fi
             echo "::group::Executando ${nome}"
@@ -91,7 +107,20 @@ jobs:
             echo "::endgroup::"
           done
 
-          echo "Todos os testes compatíveis com --script terminaram sem erro."
+          echo "Todos os testes unitários terminaram sem erro."
+
+      - name: Validar integração completa do mundo jogável 2.5D
+        run: timeout --signal=TERM --kill-after=30s 240s godot --headless --path godot --script res://tests/teste_integracao_mundo_jogavel.gd
+
+      - name: Validar colisões HeightMap 2.5D em oito áreas do mundo
+        run: timeout --signal=TERM --kill-after=30s 360s godot --headless --path godot --script res://tests/teste_colisao_regional_25d.gd
+
+      - name: Renderizar capturas dos oito interiores para inspeção visual
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri
+          mkdir -p /tmp/ascensao-interiores
+          timeout 120s xvfb-run -a godot --path godot --rendering-method gl_compatibility --script res://tools/capturar_interiores_aurelia.gd
 
       - name: Validar espera de renovação da lease
         run: timeout 60s godot --headless --path godot res://tests/teste_lease_renovacao.tscn
@@ -118,6 +147,15 @@ jobs:
 
       - name: Validar imagem do servidor dedicado ARM64 (Oracle Ampere)
         run: docker buildx build --pull --platform linux/arm64 --load -f godot/Dockerfile.servidor -t ascensao-do-soberano-servidor:ci-arm64 .
+
+      - name: Publicar capturas visuais como artefato de auditoria
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: interiores-aurelia-${{ github.sha }}
+          path: /tmp/ascensao-interiores/*.png
+          if-no-files-found: warn
+          retention-days: 7
 
 # Revalidacao automatica do aprendizado social individual.
 

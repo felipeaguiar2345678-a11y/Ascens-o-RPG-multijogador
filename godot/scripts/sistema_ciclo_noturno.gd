@@ -6,6 +6,7 @@ const MULTIPLICADOR_ATRIBUTOS_NOTURNOS := 1.5
 const MULTIPLICADOR_XP_NOTURNO := 1.5
 const MULTIPLICADOR_CHANCE_DROP_NOTURNO := 1.5
 const MULTIPLICADOR_QUANTIDADE_DROP_NOTURNO := 1.25
+const SISTEMA_ECOLOGIA_LUNAR = preload("res://scripts/sistema_ecologia_lunar.gd")
 
 ## Relógio acelerado compartilhado: ciclo completo de 3h30 (2h de dia + 1h30 noturna).
 const DURACAO_DIA_SEGUNDOS := 7200
@@ -43,6 +44,7 @@ static func criar_contexto_por_tempo_unix(segundos_unix: int, semente_mundo: int
 		"noturno":esta_no_periodo_noturno(periodo),
 		"faseLunar":fase_lunar_por_dia(dia_mundo),
 		"eventoCeleste":evento,
+		"ecologiaLunar":SISTEMA_ECOLOGIA_LUNAR.criar_contexto_lunar(periodo, evento, dia_mundo),
 		"segundoNoCiclo":segundo_no_ciclo,
 		"minutoNoCiclo":minuto_no_ciclo,
 		"duracaoCicloSegundos":DURACAO_CICLO_SEGUNDOS
@@ -62,7 +64,7 @@ static func periodo_por_hora(hora: int) -> String:
 static func esta_no_periodo_noturno(periodo: String) -> bool:
 	return ["crepusculo", "noite", "madrugada"].has(periodo)
 
-static func criatura_disponivel(criatura: Dictionary, periodo: String) -> bool:
+static func criatura_disponivel(criatura: Dictionary, periodo: String, contexto_celeste: Dictionary = {}) -> bool:
 	if periodo == "indefinido" or periodo.is_empty():
 		return false
 	var atividade := str(criatura.get("periodoAtividade", criatura.get("atividade", "qualquer"))).to_lower()
@@ -74,6 +76,8 @@ static func criatura_disponivel(criatura: Dictionary, periodo: String) -> bool:
 	if atividade in ["diurna", "dia"] and esta_no_periodo_noturno(periodo):
 		return false
 	if atividade in ["crepuscular", "crepusculo"] and not ["crepusculo", "madrugada"].has(periodo):
+		return false
+	if not SISTEMA_ECOLOGIA_LUNAR.criatura_disponivel_no_evento(criatura, periodo, contexto_celeste):
 		return false
 	return true
 
@@ -137,12 +141,16 @@ const EVENTOS_CELESTES := [
 static func evento_celeste_por_dia(dia_mundo: int, semente_mundo: int = 20261122) -> Dictionary:
 	if dia_mundo < 1:
 		return _evento_celeste_vazio()
-	var rng := RandomNumberGenerator.new()
-	rng.seed = int(hash("%d:%d:eventos_celestes" % [semente_mundo, dia_mundo]))
+	# Uma única rolagem por início de noite; a probabilidade do fenômeno
+	# é independente do tempo de respawn de qualquer criatura ou chefe.
+	var ids := SISTEMA_ECOLOGIA_LUNAR.sortear_eventos_inicio_noite(semente_mundo, dia_mundo)
+	if ids.is_empty():
+		return _evento_celeste_vazio()
 	var sorteados: Array[Dictionary] = []
 	for definicao in EVENTOS_CELESTES:
-		if rng.randf() < float(definicao["chance"]):
+		if str(definicao.get("id", "")) == str(ids[0]):
 			sorteados.append(definicao)
+			break
 	if sorteados.is_empty():
 		return _evento_celeste_vazio()
 	return _combinar_eventos_celestes(sorteados)
@@ -210,6 +218,7 @@ static func criar_anuncio_inicio_noite(contexto: Dictionary, periodo_anterior: S
 		"mensagem":str(evento.get("mensagemInicio", "Algo mudou no céu. Esta noite não será comum.")),
 		"raridade":str(evento.get("raridade", "incomum")),
 		"eventoId":str(evento.get("id", "nenhum")),
+		"pistaAmbiental":SISTEMA_ECOLOGIA_LUNAR.gerar_pista_ambiental(str(evento.get("id", "nenhum")).split("+", false)[0], 0, int(contexto.get("dia", 1))),
 		"multiplicadorAparicao":float(evento.get("multiplicadorAparicao", 1.0)),
 		"multiplicadorXP":float(evento.get("multiplicadorXP", 1.0)),
 		"multiplicadorDrop":float(evento.get("multiplicadorDrop", 1.0))
@@ -224,5 +233,6 @@ static func criar_contexto(hora_autoritativa: int, dia_mundo: int = 1, semente_m
 		"periodo":periodo,
 		"noturno":esta_no_periodo_noturno(periodo),
 		"faseLunar":fase_lunar_por_dia(dia_mundo),
-		"eventoCeleste":evento
+		"eventoCeleste":evento,
+		"ecologiaLunar":SISTEMA_ECOLOGIA_LUNAR.criar_contexto_lunar(periodo, evento, dia_mundo)
 	}

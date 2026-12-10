@@ -8,6 +8,7 @@ func _initialize() -> void:
 	_testar_progressao_individual()
 	_testar_bonus_de_dano()
 	_testar_marcos_de_tecnica()
+	_testar_progressao_assinatura_one_piece()
 	_testar_todas_as_raridades()
 	_testar_compatibilidade_de_classes()
 	_testar_efeito_e_maestria_em_grupo()
@@ -32,6 +33,16 @@ func _testar_bonus_de_dano() -> void:
 	assert(Maestria.aplicar_bonus_dano(100, 2) == 101)
 	assert(Maestria.aplicar_bonus_dano(100, 50) == 129)
 	assert(is_equal_approx(Maestria.multiplicador_dano(50), 1.294))
+
+func _testar_progressao_assinatura_one_piece() -> void:
+	var inicial := Maestria.progresso({}, "yoru")
+	assert(str(inicial.get("acabamentoArma", "")) == "kokuto_mihawk")
+	assert(str(inicial.get("passivaArma", "")) == "Kokuto Permanente")
+	assert(not bool(inicial["desbloqueiosArma"][2]["desbloqueado"]))
+	var mestre := Maestria.progresso({"yoru":{"nivel":20,"experiencia":0}}, "yoru")
+	assert(bool(mestre["desbloqueiosArma"][2]["desbloqueado"]))
+	assert(str(mestre.get("tecnicaArma", "")) == "Corte do Horizonte Negro")
+	assert(str(mestre.get("corAssinatura", "")) == "#c6a4f4")
 
 func _testar_marcos_de_tecnica() -> void:
 	var antes_do_primeiro: Dictionary = Maestria.obter_marco(4)

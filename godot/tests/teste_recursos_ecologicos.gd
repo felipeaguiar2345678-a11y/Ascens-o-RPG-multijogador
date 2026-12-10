@@ -15,6 +15,16 @@ class CatalogoCriaturasTeste:
 			}
 		}]
 
+class CatalogoCompartilhadoTeste:
+	extends RefCounted
+	var parametros_incompativeis := false
+	func listar_todas_as_criaturas_catalogadas() -> Array:
+		var segunda_capacidade := 120.0 if parametros_incompativeis else 100.0
+		return [
+			{"id":"cervo","ecologia":{"recursosAmbientais":[{"id":"flora_compartilhada","capacidade":100.0,"quantidadeInicial":50.0,"recuperacaoPorDia":10.0,"consumoPorIndividuoDia":2.0,"especiesConsumidoras":["cervo"]}]}},
+			{"id":"coelho","ecologia":{"recursosAmbientais":[{"id":"flora_compartilhada","capacidade":segunda_capacidade,"quantidadeInicial":50.0,"recuperacaoPorDia":10.0,"consumoPorIndividuoDia":2.0,"especiesConsumidoras":["coelho"]}]}}
+		]
+
 func _initialize() -> void:
 	var configs := [{
 		"id":"frutos_da_floresta","capacidade":100.0,"quantidadeInicial":20.0,
@@ -23,7 +33,45 @@ func _initialize() -> void:
 	}]
 	if not Recursos.validar_configuracoes(configs):
 		_falhar("Configuração ambiental válida foi rejeitada."); return
+	var catalogo_compartilhado := CatalogoCompartilhadoTeste.new()
+	var repo_compartilhado := RepositorioRecursos.new("user://nao_usado_compartilhado.json", catalogo_compartilhado)
+	var pools_compartilhados := repo_compartilhado.obter_configuracoes_compartilhadas()
+	if pools_compartilhados.size() != 1 or pools_compartilhados[0].get("especiesConsumidoras", []).size() != 2:
+		_falhar("O repositório não consolidou os consumidores de um pool compartilhado."); return
+	catalogo_compartilhado.parametros_incompativeis = true
+	if not repo_compartilhado.obter_configuracoes_compartilhadas().is_empty():
+		_falhar("O repositório aceitou espécies com parâmetros divergentes para o mesmo pool."); return
+	var catalogo_amplo := []
+	for indice_fonte in range(40):
+		catalogo_amplo.append({
+			"id":"fonte_habitat_%02d" % indice_fonte,
+			"capacidade":100.0,
+			"quantidadeInicial":50.0,
+			"recuperacaoPorDia":5.0,
+			"consumoPorIndividuoDia":1.0,
+			"especiesConsumidoras":["especie_%02d" % indice_fonte]
+		})
+	if not Recursos.validar_configuracoes(catalogo_amplo):
+		_falhar("O catálogo rejeitou mais de 32 pools válidos de habitats distintos."); return
 	var estado := Recursos.criar_estado(configs, 1000)
+	var estado_legado := {"recursos":{"frutos_da_floresta":{"quantidade":12.0,"ultimaAtualizacaoUnix":900}}}
+	var configs_migrados := configs.duplicate(true)
+	configs_migrados.append({
+		"id":"biomassa_aquatica","capacidade":150.0,"quantidadeInicial":100.0,
+		"recuperacaoPorDia":12.0,"consumoPorIndividuoDia":2.5,
+		"especiesConsumidoras":["peixe_teste"]
+	})
+	var migracao := Recursos.migrar_estado_configuracoes(estado_legado, configs_migrados, 1000)
+	if not bool(migracao.get("ok", false)):
+		_falhar("A migração aditiva de fontes ambientais falhou."); return
+	var estado_migrado: Dictionary = migracao.get("estado", {})
+	if absf(float(estado_migrado.get("recursos", {}).get("frutos_da_floresta", {}).get("quantidade", -1.0)) - 12.0) > 0.001:
+		_falhar("A migração não preservou o estoque antigo."); return
+	if absf(float(estado_migrado.get("recursos", {}).get("biomassa_aquatica", {}).get("quantidade", -1.0)) - 100.0) > 0.001:
+		_falhar("A nova fonte não recebeu o estoque inicial configurado."); return
+	var estado_desconhecido := {"recursos":{"fonte_estranha":{"quantidade":1.0,"ultimaAtualizacaoUnix":900}}}
+	if bool(Recursos.migrar_estado_configuracoes(estado_desconhecido, configs_migrados, 1000).get("ok", false)):
+		_falhar("A migração descartou silenciosamente uma fonte desconhecida."); return
 	var proibido := Recursos.consumir_unidades(estado, configs, "frutos_da_floresta", "lobo", 1.0)
 	if bool(proibido.get("ok", false)):
 		_falhar("Espécie sem dieta declarada consumiu o recurso."); return

@@ -6,17 +6,21 @@ const PET_SCENE: PackedScene = preload("res://scenes/companheiro.tscn")
 const BOSS_SCENE: PackedScene = preload("res://scenes/guardiao_jormungandr.tscn")
 const INTERFACE_EQUIPAMENTOS = preload("res://scripts/interface_inventario_equipamentos.gd")
 const CRIATURA_ERRANTE_VISUAL = preload("res://scripts/criatura_errante_visual.gd")
-const SISTEMA_DIALOGO_VIAJANTE = preload("res://scripts/sistema_dialogo_viajante.gd")
 const INTERFACE_INTERACAO_JOGADOR = preload("res://scripts/interface_interacao_jogador.gd")
 const INTERFACE_MAPA_MUNDO = preload("res://scripts/interface_mapa_mundo.gd")
 const SISTEMA_COLETA_RECURSOS = preload("res://scripts/sistema_coleta_recursos.gd")
 const SISTEMA_OFICINA = preload("res://scripts/sistema_oficina.gd")
+const SISTEMA_ACESSO_OFICINA_INTERIOR = preload("res://scripts/sistema_acesso_oficina_estabelecimento.gd")
 const RECURSO_ARVORE_COLETA: Texture2D = preload("res://assets/biomas/recurso_arvore_coleta.svg")
 const RECURSO_ERVA_COLETA: Texture2D = preload("res://assets/biomas/recurso_erva_coleta.svg")
 const RECURSO_FUNGO_COLETA: Texture2D = preload("res://assets/biomas/recurso_fungo_coleta.svg")
 const MAPA_TILED_SCRIPT = preload("res://scripts/mapa_tiled_runtime.gd")
 const SISTEMA_LOJA_AURELIA = preload("res://scripts/sistema_loja_aurelia.gd")
 const SISTEMA_GUARDA_AURELIA = preload("res://scripts/sistema_guarda_aurelia.gd")
+const SISTEMA_ESTABELECIMENTOS_AURELIA = preload("res://scripts/sistema_estabelecimentos_aurelia.gd")
+const SISTEMA_CONHECIMENTO_BIBLIOTECA = preload("res://scripts/sistema_conhecimento_biblioteca.gd")
+const APRESENTACAO_INTERIOR = preload("res://scripts/apresentacao_interior_estabelecimento.gd")
+const SISTEMA_TRANSICOES_ESTABELECIMENTOS = preload("res://scripts/sistema_transicoes_estabelecimentos.gd")
 
 const TAMANHO_MUNDO := Vector2(2400.0, 2400.0)
 const Geometria = preload("res://scripts/sistema_geometria_mundo.gd")
@@ -79,6 +83,7 @@ func _obter_textura_arvore_arcana(indice: int) -> Texture2D:
 var mapa_bioma_tiled: Node2D
 var jogador: CharacterBody2D
 var apresentacao_mundo_25d: CanvasLayer
+var camada_erro_mundo_25d: CanvasLayer
 var companheiro: CharacterBody2D
 var painel_companheiro_hud: Label
 var _ultimo_resumo_companheiro := ""
@@ -95,6 +100,7 @@ var painel_indicador_lunar: PanelContainer
 var texto_indicador_lunar: Label
 var animacao_evento_celeste: Tween
 var jogadores_remotos: Dictionary = {}
+var vidas_visuais_remotas: Dictionary = {}
 var _malhas_geograficas: Dictionary = {}
 var interface_interacao_jogador: CanvasLayer
 var criaturas_persistentes: Dictionary = {}
@@ -119,6 +125,11 @@ var painel_descanso_clareira: PanelContainer
 var texto_descanso_clareira: Label
 var botao_descansar_clareira: Button
 var aguardando_descanso_clareira := false
+var janela_biblioteca_aurelia: Window
+var campo_pesquisa_biblioteca: LineEdit
+var texto_resultado_biblioteca: RichTextLabel
+var dialogo_estalagem_aurelia: ConfirmationDialog
+var descanso_estalagem_pendente := false
 var painel_placa_clareira: PanelContainer
 var texto_placa_clareira: Label
 var botao_placa_clareira: Button
@@ -130,16 +141,12 @@ var botao_abrigos_clareira: Button
 var abrigo_clareira_atual := -1
 var abrigo_clareira_expandido := false
 var estava_perto_abrigos_clareira := false
-var viajante_clareira: Node2D
-var painel_viajante_clareira: PanelContainer
-var texto_viajante_clareira: Label
-var botao_viajante_clareira: Button
-var viajante_em_conversa := false
-var etapa_conversa_viajante := 0
-var estava_perto_viajante_clareira := false
-var botao_missoes_viajante: Button
-var lista_missoes_viajante: VBoxContainer
-var aguardando_missoes_viajante := false
+var painel_contratos_guilda: PanelContainer
+var texto_contratos_guilda: Label
+var botao_contratos_guilda: Button
+var lista_contratos_guilda: VBoxContainer
+var npc_missoes_atual := "orven_guilda"
+var aguardando_contratos_guilda := false
 var mercador_aurelia: Node2D
 var guarda_aurelia: Node2D
 var painel_guarda_aurelia: PanelContainer
@@ -154,13 +161,24 @@ var botao_alternar_modo_loja_aurelia: Button
 var botoes_acao_loja_aurelia: Array[Button] = []
 var modo_venda_loja_aurelia := false
 var aguardando_transacao_loja_aurelia := false
+var servico_loja_aberto := false
 var estava_perto_loja_aurelia := false
+var painel_clinica: PanelContainer
+var texto_estado_clinica: Label
+var botao_tratamento_clinica: Button
+var tratamento_clinica_pendente := false
 var painel_coleta_recursos: PanelContainer
 var texto_coleta_recursos: Label
 var botao_coletar_recurso: Button
 var recurso_proximo_id := ""
 var aguardando_coleta_recurso := false
 var _transicao_para_ally_em_andamento := false
+var botao_entrada_estabelecimento: Button
+var estabelecimento_proximo_id := ""
+var estabelecimento_atual_id := ""
+var apresentacao_interior: CanvasLayer
+var snapshot_interior_pendente: Array = []
+var aguardando_transicao_estabelecimento := false
 
 var tempo_animacao_agua := 0.0
 var acumulador_redesenho_agua := 0.0
@@ -179,10 +197,12 @@ func _process(delta: float) -> void:
 	_atualizar_interface_domesticacao()
 	_atualizar_interface_placa_clareira()
 	_atualizar_interface_abrigos_clareira()
-	_atualizar_interface_viajante_clareira()
+	_atualizar_interface_contratos_guilda()
 	_atualizar_interface_guarda_aurelia()
 	_atualizar_interface_loja_aurelia()
+	_atualizar_interface_clinica()
 	_atualizar_interface_coleta_recursos()
+	_atualizar_interacao_estabelecimentos()
 	var ataque: Dictionary = estado_serpente_publico.get("ataquePreparando", {})
 	var sopro_preparando := str(ataque.get("id", "")) == "sopro_primordial"
 	var instante_devastacao := int(estado_serpente_publico.get("ultimaDevastacaoUnix", 0))
@@ -198,26 +218,37 @@ func _process(delta: float) -> void:
 		queue_redraw()
 
 func _ready() -> void:
+	print("MUNDO_DIAG 01: inicio de _ready")
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	# Vegetação posicionada em mapa Tiled desenhado à mão; não usa dispersão aleatória.
 	mapa_bioma_tiled = MAPA_TILED_SCRIPT.new() as Node2D
 	mapa_bioma_tiled.name = "VegetacaoMapaTiled"
 	add_child(mapa_bioma_tiled)
+	print("MUNDO_DIAG 02: vegetacao Tiled adicionada")
 	interface_interacao_jogador = INTERFACE_INTERACAO_JOGADOR.new()
 	add_child(interface_interacao_jogador)
 	jogador = PLAYER_SCENE.instantiate() as CharacterBody2D
-	jogador.position = Vector2(1190, 1400)
+	# Posição canônica da Clareira Inicial; mantém o ator alinhado à grade 2.5D.
+	jogador.position = Vector2(1190, 1520)
 	var snapshot: Dictionary = RedeMultiplayer.perfil_personagem_atual
 	if not snapshot.is_empty():
 		var perfil = PerfilPersonagem.new()
 		if perfil.carregar_snapshot(snapshot, RedeMultiplayer.uid_autenticado):
 			jogador.position = perfil.posicao_mundo
 	add_child(jogador)
+	print("MUNDO_DIAG 03: jogador e avatar adicionados")
+	estabelecimento_atual_id = str(snapshot.get("estabelecimentoAtual", ""))
+	if SISTEMA_ESTABELECIMENTOS_AURELIA.ESTABELECIMENTOS.has(estabelecimento_atual_id):
+		jogador.position = Vector2(float(snapshot.get("posicaoInteriorX", 120.0)), float(snapshot.get("posicaoInteriorY", 160.0)))
+		jogador.definir_modo_interior(true)
+	else:
+		estabelecimento_atual_id = ""
 	apresentacao_mundo_25d = get_node_or_null("ApresentacaoMundo25D") as CanvasLayer
 	if is_instance_valid(apresentacao_mundo_25d) and apresentacao_mundo_25d.has_method("conectar_ator_jogador_2d"):
 		if not bool(apresentacao_mundo_25d.call("conectar_ator_jogador_2d", jogador)):
 			push_warning("A apresentação 2.5D não conectou o personagem local; o mundo 2D continua como apresentação ativa.")
 	_adicionar_serpente_do_mundo()
+	print("MUNDO_DIAG 04: serpente do mundo adicionada")
 
 	var camera := jogador.get_node("Camera2D") as Camera2D
 	camera.limit_left = 0
@@ -230,6 +261,7 @@ func _ready() -> void:
 	_configurar_companheiro_ativo(snapshot)
 	_criar_hud_companheiro()
 	_atualizar_hud_companheiro(snapshot)
+	print("MUNDO_DIAG 05: HUD de companheiro configurado")
 
 	RedeMultiplayer.jogador_entrou_com_perfil_visual.connect(_adicionar_jogador_remoto)
 	RedeMultiplayer.perfil_personagem_recebido.connect(_ao_receber_perfil_companheiro)
@@ -243,14 +275,20 @@ func _ready() -> void:
 	RedeMultiplayer.anuncio_celeste_recebido.connect(_mostrar_anuncio_evento_celeste)
 	RedeMultiplayer.estado_serpente_mundo_atualizado.connect(_receber_estado_serpente)
 	RedeMultiplayer.aventura_sala_atualizada.connect(_ao_receber_aventura_sala)
+	if not RedeMultiplayer.resultado_transicao_estabelecimento.is_connected(_ao_resultado_transicao_estabelecimento):
+		RedeMultiplayer.resultado_transicao_estabelecimento.connect(_ao_resultado_transicao_estabelecimento)
+	if not RedeMultiplayer.interior_estabelecimento_atualizado.is_connected(_ao_snapshot_interior_estabelecimento):
+		RedeMultiplayer.interior_estabelecimento_atualizado.connect(_ao_snapshot_interior_estabelecimento)
 	_receber_estado_serpente(RedeMultiplayer.obter_estado_serpente_mundo_publico())
 	RedeMultiplayer.grupos_selvagens_recebidos.connect(_carregar_individuos_grupos)
 	RedeMultiplayer.posicoes_grupos_selvagens_atualizadas.connect(_atualizar_posicoes_grupos)
+	RedeMultiplayer.ataque_autonomo_criatura_recebido.connect(_ao_receber_ataque_autonomo_criatura)
 	# A resposta inicial pode chegar antes desta cena conectar os sinais.
 	# Reaplica os últimos snapshots em cache para não entrar num mundo sem fauna.
 	_carregar_criaturas_persistentes(RedeMultiplayer.obter_criaturas_persistentes_publicas())
 	_carregar_individuos_grupos(RedeMultiplayer.obter_grupos_selvagens_publicos())
 	_carregar_mimicos(RedeMultiplayer.obter_mimicos_publicos())
+	print("MUNDO_DIAG 06: snapshots de criaturas carregados")
 
 	_adicionar_joystick()
 	if RedeMultiplayer.esta_em_sala_cooperativa():
@@ -259,6 +297,7 @@ func _ready() -> void:
 	_adicionar_interface_recompensas()
 	_adicionar_interface_domesticacao()
 	_adicionar_interface_serpente()
+	print("MUNDO_DIAG 07: interfaces de combate, recompensa, domesticacao e serpente adicionadas")
 	var interface_equipamentos = INTERFACE_EQUIPAMENTOS.new()
 	interface_equipamentos.name = "InterfaceInventarioEquipamentos"
 	add_child(interface_equipamentos)
@@ -268,20 +307,139 @@ func _ready() -> void:
 	_criar_ceu_mundo()
 	_criar_interface_descanso_clareira()
 	RedeMultiplayer.resultado_descanso_clareira.connect(_ao_resultado_descanso_clareira)
-	RedeMultiplayer.resultado_missoes_npc.connect(_ao_receber_dados_missoes_npc)
+	RedeMultiplayer.resultado_missoes_npc.connect(_ao_receber_dados_missoes_guilda)
 	_criar_interface_placa_clareira()
 	_criar_interface_abrigos_clareira()
-	_criar_viajante_clareira()
-	_criar_interface_viajante_clareira()
+	_criar_interface_contratos_guilda()
 	_criar_guarda_aurelia()
 	_criar_interface_guarda_aurelia()
 	_criar_mercador_aurelia()
 	_criar_interface_loja_aurelia()
+	_criar_interface_clinica()
 	_criar_interface_coleta_recursos()
+	_criar_interface_portas_estabelecimentos()
+	print("MUNDO_DIAG 08: interfaces de mundo e estabelecimentos adicionadas")
+	if not estabelecimento_atual_id.is_empty():
+		_abrir_apresentacao_interior(estabelecimento_atual_id)
 	RedeMultiplayer.resultado_coleta_recurso.connect(_ao_resultado_coleta_recurso)
 	RedeMultiplayer.resultado_compra_loja.connect(_ao_resultado_compra_loja)
 	RedeMultiplayer.resultado_venda_loja.connect(_ao_resultado_venda_loja)
+	RedeMultiplayer.resultado_tratamento_clinica.connect(_ao_resultado_tratamento_clinica)
 	queue_redraw()
+	# O mundo externo passa a priorizar a apresentação 2.5D regional.
+	# Interiores mantêm sua própria cena; a simulação/rede continua no ator 2D autoritativo.
+	if estabelecimento_atual_id.is_empty():
+		if definir_apresentacao_25d_ativa(true, true):
+			print("MUNDO_DIAG 10: apresentação regional 2.5D ativada")
+			_registrar_npcs_apresentacao_25d()
+		else:
+			push_warning("MUNDO_DIAG: mundo 2.5D bloqueado até a inicialização; exibindo tela de retentativa, sem revelar o mundo antigo.")
+	queue_redraw()
+	print("MUNDO_DIAG 09: _ready concluido")
+
+
+## Registra NPCs já criados após o SubViewport 2.5D estar ativo.
+## A origem 2D conserva diálogos e interações; somente o avatar é duplicado para renderização.
+func _registrar_npcs_apresentacao_25d() -> void:
+	if not is_instance_valid(apresentacao_mundo_25d) or not apresentacao_mundo_25d.has_method("registrar_npc_2d"):
+		return
+	if is_instance_valid(guarda_aurelia):
+		var avatar_guarda := guarda_aurelia.get_node_or_null("AvatarGuarda") as Node2D
+		if is_instance_valid(avatar_guarda) and not bool(apresentacao_mundo_25d.call("registrar_npc_2d", "guarda_aurelia", guarda_aurelia, avatar_guarda, "Guarda • Aurélia")):
+			push_warning("O guarda não foi registrado na apresentação 2.5D.")
+
+
+## Ativação explícita e segura da apresentação 2.5D.
+## O mundo 2D permanece como autoridade; falhas mantêm a apresentação atual.
+func definir_apresentacao_25d_ativa(ativa: bool, usar_mapa_regional: bool = false) -> bool:
+	if not is_instance_valid(apresentacao_mundo_25d):
+		if ativa:
+			_mostrar_erro_mundo_25d()
+		return false
+	if ativa:
+		# Não cobrir interiores: eles possuem apresentação e coordenadas próprias.
+		if not estabelecimento_atual_id.is_empty():
+			return false
+		if not apresentacao_mundo_25d.has_method("definir_apresentacao_ativa"):
+			_mostrar_erro_mundo_25d()
+			return false
+		apresentacao_mundo_25d.call("definir_apresentacao_ativa", true)
+		if not apresentacao_mundo_25d.visible:
+			_mostrar_erro_mundo_25d()
+			return false
+		if usar_mapa_regional:
+			if not apresentacao_mundo_25d.has_method("definir_mapa_regional_25d"):
+				apresentacao_mundo_25d.call("definir_apresentacao_ativa", false)
+				_mostrar_erro_mundo_25d()
+				return false
+			if not bool(apresentacao_mundo_25d.call("definir_mapa_regional_25d", true)):
+				# Uma falha regional bloqueia a entrada; o cenário 2D antigo
+				# nunca é revelado como fallback visual.
+				apresentacao_mundo_25d.call("definir_mapa_regional_25d", false)
+				apresentacao_mundo_25d.call("definir_apresentacao_ativa", false)
+				_mostrar_erro_mundo_25d()
+				return false
+		_ocultar_erro_mundo_25d()
+		return true
+	# Desliga primeiro o terreno regional e suspende o SubViewport.
+	if apresentacao_mundo_25d.has_method("definir_mapa_regional_25d"):
+		apresentacao_mundo_25d.call("definir_mapa_regional_25d", false)
+	if apresentacao_mundo_25d.has_method("definir_apresentacao_ativa"):
+		apresentacao_mundo_25d.call("definir_apresentacao_ativa", false)
+	return true
+
+
+func _mostrar_erro_mundo_25d() -> void:
+	if is_instance_valid(camada_erro_mundo_25d):
+		return
+	var camada := CanvasLayer.new()
+	camada.name = "ErroInicializacaoMundo25D"
+	camada.layer = 100
+	var fundo := ColorRect.new()
+	fundo.name = "FundoOpaco"
+	fundo.color = Color("#101914")
+	fundo.mouse_filter = Control.MOUSE_FILTER_STOP
+	fundo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	camada.add_child(fundo)
+	var centralizador := CenterContainer.new()
+	centralizador.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fundo.add_child(centralizador)
+	var coluna := VBoxContainer.new()
+	coluna.custom_minimum_size = Vector2(280.0, 0.0)
+	coluna.add_theme_constant_override("separation", 16)
+	coluna.alignment = BoxContainer.ALIGNMENT_CENTER
+	centralizador.add_child(coluna)
+	var titulo := Label.new()
+	titulo.text = "Mundo temporariamente indisponível"
+	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	titulo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	titulo.add_theme_font_size_override("font_size", 21)
+	titulo.add_theme_color_override("font_color", Color("#f0dfb8"))
+	coluna.add_child(titulo)
+	var mensagem := Label.new()
+	mensagem.text = "Não foi possível iniciar a região 2.5D. O mundo antigo não será exibido como alternativa."
+	mensagem.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mensagem.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	mensagem.add_theme_font_size_override("font_size", 14)
+	mensagem.add_theme_color_override("font_color", Color("#d1d8cf"))
+	coluna.add_child(mensagem)
+	var tentar_novamente := Button.new()
+	tentar_novamente.text = "Tentar novamente"
+	tentar_novamente.custom_minimum_size = Vector2(0.0, 46.0)
+	tentar_novamente.pressed.connect(_tentar_ativar_mundo_25d)
+	coluna.add_child(tentar_novamente)
+	add_child(camada)
+	camada_erro_mundo_25d = camada
+
+
+func _ocultar_erro_mundo_25d() -> void:
+	if is_instance_valid(camada_erro_mundo_25d):
+		camada_erro_mundo_25d.queue_free()
+	camada_erro_mundo_25d = null
+
+
+func _tentar_ativar_mundo_25d() -> void:
+	definir_apresentacao_25d_ativa(true, true)
 
 
 func _desenhar_recursos_coletaveis() -> void:
@@ -295,7 +453,12 @@ func _desenhar_recursos_coletaveis() -> void:
 				textura = RECURSO_ERVA_COLETA
 			_:
 				textura = RECURSO_FUNGO_COLETA
-		draw_texture_rect(textura, Rect2(posicao + Vector2(-25.0, -42.0), Vector2(50.0, 50.0)), false)
+		var escala := clampf(float(no.get("escalaVisual", 1.0)), 0.8, 1.2)
+		var tamanho := Vector2(50.0, 50.0) * escala
+		var deslocamento_vertical := -42.0 * escala
+		var variacao := int(no.get("variacaoVisual", 1))
+		var tom := Color(0.96 + float(variacao) * 0.02, 0.97 + float(variacao % 2) * 0.015, 0.95 + float((variacao + 1) % 2) * 0.02, 1.0)
+		draw_texture_rect(textura, Rect2(posicao + Vector2(-tamanho.x * 0.5, deslocamento_vertical), tamanho), false, tom)
 
 
 
@@ -412,6 +575,7 @@ func _criar_mercador_aurelia() -> void:
 	mercador_aurelia = Node2D.new()
 	mercador_aurelia.name = "MercadorAurelia"
 	mercador_aurelia.position = SISTEMA_LOJA_AURELIA.POSICAO_MERCADOR
+	mercador_aurelia.visible = false # Os comerciantes agora existem apenas dentro dos estabelecimentos.
 	mercador_aurelia.z_index = roundi(mercador_aurelia.position.y / 8.0) + 1
 
 	var avatar := preload("res://scripts/avatar_personagem.gd").new() as Node2D
@@ -566,6 +730,10 @@ func _reconstruir_lista_loja_aurelia() -> void:
 	for produto in SISTEMA_LOJA_AURELIA.listar_produtos():
 		if not (produto is Dictionary):
 			continue
+		var categoria := str(produto.get("categoria", ""))
+		var categoria_permitida := "arma" if estabelecimento_atual_id == "aurelia_mercado_armas" else ("equipamento" if estabelecimento_atual_id == "aurelia_mercado_armaduras" else "consumivel")
+		if categoria != categoria_permitida:
+			continue
 		var linha := HBoxContainer.new()
 		linha.add_theme_constant_override("separation", 2)
 		var nome_produto := Label.new()
@@ -590,11 +758,14 @@ func _reconstruir_lista_loja_aurelia() -> void:
 func _atualizar_interface_loja_aurelia() -> void:
 	if not is_instance_valid(painel_loja_aurelia) or not is_instance_valid(jogador) or not is_instance_valid(mercador_aurelia):
 		return
-	var perto := jogador.global_position.distance_to(mercador_aurelia.global_position) <= SISTEMA_LOJA_AURELIA.DISTANCIA_LOJA
-	if not perto and estava_perto_loja_aurelia and is_instance_valid(texto_estado_loja_aurelia):
-		texto_estado_loja_aurelia.text = "Aproxime-se para negociar."
+	var estabelecimento_comercio := estabelecimento_atual_id in ["aurelia_mercado_armas", "aurelia_mercado_armaduras", "aurelia_alquimia"]
+	var perto := estabelecimento_comercio and jogador.global_position.distance_to(Vector2(120.0, 78.0)) <= 58.0
+	if not perto:
+		servico_loja_aberto = false
+		if estava_perto_loja_aurelia and is_instance_valid(texto_estado_loja_aurelia):
+			texto_estado_loja_aurelia.text = "Aproxime-se do comerciante."
 	estava_perto_loja_aurelia = perto
-	painel_loja_aurelia.visible = perto
+	painel_loja_aurelia.visible = perto and servico_loja_aberto
 
 
 func _preparar_botoes_loja_aurelia() -> void:
@@ -608,7 +779,7 @@ func _preparar_botoes_loja_aurelia() -> void:
 func _solicitar_compra_loja_aurelia(item_id: String) -> void:
 	if aguardando_transacao_loja_aurelia or not is_instance_valid(jogador) or not is_instance_valid(mercador_aurelia):
 		return
-	if jogador.global_position.distance_to(mercador_aurelia.global_position) > SISTEMA_LOJA_AURELIA.DISTANCIA_LOJA or item_id.is_empty():
+	if estabelecimento_atual_id not in ["aurelia_mercado_armas", "aurelia_mercado_armaduras", "aurelia_alquimia"] or jogador.global_position.distance_to(Vector2(120.0, 78.0)) > 58.0 or item_id.is_empty():
 		return
 	aguardando_transacao_loja_aurelia = true
 	texto_estado_loja_aurelia.text = "Confirmando compra com o mercador..."
@@ -619,7 +790,7 @@ func _solicitar_compra_loja_aurelia(item_id: String) -> void:
 func _solicitar_venda_loja_aurelia(item_id: String, quantidade: int) -> void:
 	if aguardando_transacao_loja_aurelia or not is_instance_valid(jogador) or not is_instance_valid(mercador_aurelia):
 		return
-	if jogador.global_position.distance_to(mercador_aurelia.global_position) > SISTEMA_LOJA_AURELIA.DISTANCIA_LOJA or item_id.is_empty():
+	if estabelecimento_atual_id not in ["aurelia_mercado_armas", "aurelia_mercado_armaduras"] or jogador.global_position.distance_to(Vector2(120.0, 78.0)) > 58.0 or item_id.is_empty():
 		return
 	aguardando_transacao_loja_aurelia = true
 	texto_estado_loja_aurelia.text = "Confirmando venda com o mercador..."
@@ -643,58 +814,89 @@ func _ao_resultado_venda_loja(sucesso: bool, mensagem: String) -> void:
 	_preparar_botoes_loja_aurelia()
 
 
-func _criar_interface_coleta_recursos() -> void:
-	var camada := CanvasLayer.new()
-	camada.name = "InterfaceColetaRecursos"
-	camada.layer = 18
-	add_child(camada)
-	painel_coleta_recursos = PanelContainer.new()
-	painel_coleta_recursos.anchor_left = 1.0
-	painel_coleta_recursos.anchor_right = 1.0
-	painel_coleta_recursos.anchor_top = 1.0
-	painel_coleta_recursos.anchor_bottom = 1.0
-	painel_coleta_recursos.offset_left = -224.0
-	painel_coleta_recursos.offset_right = -14.0
-	painel_coleta_recursos.offset_top = -88.0
-	painel_coleta_recursos.offset_bottom = -18.0
-	painel_coleta_recursos.visible = false
+func _criar_interface_clinica() -> void:
+	var camada := get_node_or_null("InterfaceLojaAurelia") as CanvasLayer
+	if not is_instance_valid(camada):
+		return
+	painel_clinica = PanelContainer.new()
+	painel_clinica.name = "PainelClinicaMaelis"
+	painel_clinica.position = Vector2(14.0, 72.0)
+	painel_clinica.custom_minimum_size = Vector2(200.0, 82.0)
+	painel_clinica.visible = false
 	var estilo := StyleBoxFlat.new()
-	estilo.bg_color = Color("#18231f", 0.96)
-	estilo.border_color = Color("#b99a5b", 0.9)
+	estilo.bg_color = Color("#202a32", 0.97)
+	estilo.border_color = Color("#8eb8bd", 0.94)
 	estilo.set_border_width_all(1)
-	estilo.set_corner_radius_all(9)
-	estilo.content_margin_left = 7
-	estilo.content_margin_right = 7
+	estilo.set_corner_radius_all(10)
+	estilo.content_margin_left = 5
+	estilo.content_margin_right = 5
 	estilo.content_margin_top = 4
 	estilo.content_margin_bottom = 4
-	painel_coleta_recursos.add_theme_stylebox_override("panel", estilo)
-	camada.add_child(painel_coleta_recursos)
-	var linha := HBoxContainer.new()
-	linha.add_theme_constant_override("separation", 7)
-	painel_coleta_recursos.add_child(linha)
-	texto_coleta_recursos = Label.new()
-	texto_coleta_recursos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	texto_coleta_recursos.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	texto_coleta_recursos.add_theme_font_size_override("font_size", 9)
-	texto_coleta_recursos.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	linha.add_child(texto_coleta_recursos)
-	botao_coletar_recurso = Button.new()
-	botao_coletar_recurso.text = "Coletar"
-	botao_coletar_recurso.custom_minimum_size = Vector2(66.0, 30.0)
-	botao_coletar_recurso.add_theme_font_size_override("font_size", 10)
-	botao_coletar_recurso.pressed.connect(_solicitar_coleta_recurso)
-	linha.add_child(botao_coletar_recurso)
+	painel_clinica.add_theme_stylebox_override("panel", estilo)
+	camada.add_child(painel_clinica)
+	var coluna := VBoxContainer.new()
+	coluna.add_theme_constant_override("separation", 3)
+	painel_clinica.add_child(coluna)
+	var titulo := Label.new()
+	titulo.text = "CLÍNICA • MAELIS"
+	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	titulo.add_theme_font_size_override("font_size", 9)
+	titulo.add_theme_color_override("font_color", Color("#b9e1df"))
+	coluna.add_child(titulo)
+	texto_estado_clinica = Label.new()
+	texto_estado_clinica.text = "Tratamento completo restaura vida e mana."
+	texto_estado_clinica.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	texto_estado_clinica.add_theme_font_size_override("font_size", 7)
+	coluna.add_child(texto_estado_clinica)
+	botao_tratamento_clinica = Button.new()
+	botao_tratamento_clinica.text = "Tratar • 25 Bronzhar"
+	botao_tratamento_clinica.custom_minimum_size = Vector2(0.0, 22.0)
+	botao_tratamento_clinica.add_theme_font_size_override("font_size", 8)
+	botao_tratamento_clinica.pressed.connect(_solicitar_tratamento_clinica)
+	coluna.add_child(botao_tratamento_clinica)
+
+
+func _atualizar_interface_clinica() -> void:
+	if not is_instance_valid(painel_clinica) or not is_instance_valid(jogador):
+		return
+	var perto := estabelecimento_atual_id == "aurelia_clinica" and jogador.global_position.distance_to(Vector2(120.0, 78.0)) <= 58.0
+	painel_clinica.visible = perto and painel_clinica.visible
+	if not perto:
+		tratamento_clinica_pendente = false
+		if is_instance_valid(botao_tratamento_clinica):
+			botao_tratamento_clinica.disabled = false
+
+
+func _solicitar_tratamento_clinica() -> void:
+	if tratamento_clinica_pendente or estabelecimento_atual_id != "aurelia_clinica" or not is_instance_valid(jogador):
+		return
+	if jogador.global_position.distance_to(Vector2(120.0, 78.0)) > 58.0:
+		return
+	tratamento_clinica_pendente = true
+	botao_tratamento_clinica.disabled = true
+	texto_estado_clinica.text = "Maelis está preparando o tratamento..."
+	RedeMultiplayer.solicitar_tratamento_clinica()
+
+
+func _ao_resultado_tratamento_clinica(sucesso: bool, mensagem: String) -> void:
+	tratamento_clinica_pendente = false
+	if is_instance_valid(texto_estado_clinica):
+		texto_estado_clinica.text = mensagem
+	if is_instance_valid(botao_tratamento_clinica):
+		botao_tratamento_clinica.disabled = false
+
+
+func _criar_interface_coleta_recursos() -> void:
+	var interface := preload("res://scripts/interface_coleta_recursos.gd")
+	var elementos: Dictionary = interface.criar(self, _solicitar_coleta_recurso)
+	painel_coleta_recursos = elementos["painel"]
+	texto_coleta_recursos = elementos["texto"]
+	botao_coletar_recurso = elementos["botao"]
 
 func _atualizar_interface_coleta_recursos() -> void:
 	if not is_instance_valid(painel_coleta_recursos) or not is_instance_valid(jogador):
 		return
-	var melhor: Dictionary = {}
-	var menor_distancia := 130.0
-	for no in SISTEMA_COLETA_RECURSOS.listar_nos():
-		var distancia := jogador.global_position.distance_to(Vector2(float(no["x"]), float(no["y"])))
-		if distancia < menor_distancia:
-			menor_distancia = distancia
-			melhor = no
+	var melhor: Dictionary = SISTEMA_COLETA_RECURSOS.obter_mais_proximo(jogador.global_position, 130.0)
 	if melhor.is_empty():
 		recurso_proximo_id = ""
 		painel_coleta_recursos.visible = false
@@ -712,7 +914,7 @@ func _atualizar_interface_coleta_recursos() -> void:
 	else:
 		texto_coleta_recursos.text = "%s disponível" % str(melhor["nome"])
 		botao_coletar_recurso.text = "Coletar"
-		botao_coletar_recurso.disabled = aguardando_coleta_recurso or menor_distancia > SISTEMA_COLETA_RECURSOS.DISTANCIA_COLETA
+		botao_coletar_recurso.disabled = aguardando_coleta_recurso or jogador.global_position.distance_to(Vector2(float(melhor["x"]), float(melhor["y"]))) > SISTEMA_COLETA_RECURSOS.DISTANCIA_COLETA
 
 func _atualizar_profundidade_atores() -> void:
 	# O pé do sprite define sua profundidade: árvores ficam atrás ou à frente conforme o Y.
@@ -753,47 +955,50 @@ func _criar_interface_descanso_clareira() -> void:
 	painel_descanso_clareira.anchor_right = 0.5
 	painel_descanso_clareira.anchor_top = 1.0
 	painel_descanso_clareira.anchor_bottom = 1.0
-	painel_descanso_clareira.anchor_left = 0.0
-	painel_descanso_clareira.anchor_right = 0.0
-	painel_descanso_clareira.offset_left = 194.0
-	painel_descanso_clareira.offset_right = 360.0
-	painel_descanso_clareira.offset_top = -92.0
-	painel_descanso_clareira.offset_bottom = -24.0
+	painel_descanso_clareira.offset_left = -68.0
+	painel_descanso_clareira.offset_right = 68.0
+	painel_descanso_clareira.offset_top = -60.0
+	painel_descanso_clareira.offset_bottom = -20.0
+	painel_descanso_clareira.custom_minimum_size = Vector2(136.0, 40.0)
 	painel_descanso_clareira.visible = false
 	var estilo_descanso := StyleBoxFlat.new()
 	estilo_descanso.bg_color = Color("#18231f", 0.94)
 	estilo_descanso.border_color = Color("#b99a5b", 0.88)
 	estilo_descanso.set_border_width_all(1)
-	estilo_descanso.set_corner_radius_all(10)
-	estilo_descanso.content_margin_left = 8
-	estilo_descanso.content_margin_right = 8
-	estilo_descanso.content_margin_top = 5
-	estilo_descanso.content_margin_bottom = 5
+	estilo_descanso.set_corner_radius_all(20)
+	estilo_descanso.content_margin_left = 4
+	estilo_descanso.content_margin_right = 4
+	estilo_descanso.content_margin_top = 3
+	estilo_descanso.content_margin_bottom = 3
 	painel_descanso_clareira.add_theme_stylebox_override("panel", estilo_descanso)
 	camada.add_child(painel_descanso_clareira)
-	var coluna := VBoxContainer.new()
-	coluna.add_theme_constant_override("separation", 3)
-	painel_descanso_clareira.add_child(coluna)
+	var linha := HBoxContainer.new()
+	linha.add_theme_constant_override("separation", 4)
+	painel_descanso_clareira.add_child(linha)
 	texto_descanso_clareira = Label.new()
-	texto_descanso_clareira.text = "Recupere forças na fogueira."
+	texto_descanso_clareira.text = "Fogueira"
+	texto_descanso_clareira.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	texto_descanso_clareira.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	texto_descanso_clareira.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	texto_descanso_clareira.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	texto_descanso_clareira.add_theme_font_size_override("font_size", 9)
-	coluna.add_child(texto_descanso_clareira)
+	texto_descanso_clareira.add_theme_font_size_override("font_size", 8)
+	linha.add_child(texto_descanso_clareira)
 	botao_descansar_clareira = Button.new()
 	botao_descansar_clareira.text = "Descansar"
-	botao_descansar_clareira.add_theme_font_size_override("font_size", 10)
+	botao_descansar_clareira.custom_minimum_size = Vector2(62.0, 26.0)
+	botao_descansar_clareira.add_theme_font_size_override("font_size", 8)
+	botao_descansar_clareira.focus_mode = Control.FOCUS_NONE
 	var estilo_botao_descanso := StyleBoxFlat.new()
 	estilo_botao_descanso.bg_color = Color("#344b39")
 	estilo_botao_descanso.border_color = Color("#a88d58")
 	estilo_botao_descanso.set_border_width_all(1)
-	estilo_botao_descanso.set_corner_radius_all(8)
+	estilo_botao_descanso.set_corner_radius_all(13)
 	botao_descansar_clareira.add_theme_stylebox_override("normal", estilo_botao_descanso)
 	var estilo_botao_descanso_hover := estilo_botao_descanso.duplicate() as StyleBoxFlat
 	estilo_botao_descanso_hover.bg_color = Color("#486448")
 	botao_descansar_clareira.add_theme_stylebox_override("hover", estilo_botao_descanso_hover)
 	botao_descansar_clareira.pressed.connect(_solicitar_descanso_clareira)
-	coluna.add_child(botao_descansar_clareira)
+	linha.add_child(botao_descansar_clareira)
 
 func _atualizar_interface_descanso_clareira() -> void:
 	if not is_instance_valid(painel_descanso_clareira) or not is_instance_valid(jogador):
@@ -813,11 +1018,17 @@ func _solicitar_descanso_clareira() -> void:
 
 func _ao_resultado_descanso_clareira(sucesso: bool, mensagem: String) -> void:
 	aguardando_descanso_clareira = false
-	texto_descanso_clareira.text = mensagem
-	botao_descansar_clareira.disabled = false
+	if is_instance_valid(texto_descanso_clareira):
+		texto_descanso_clareira.text = mensagem
+	if is_instance_valid(botao_descansar_clareira):
+		botao_descansar_clareira.disabled = false
 	if abrigo_clareira_atual == 0 and is_instance_valid(texto_abrigos_clareira) and is_instance_valid(botao_abrigos_clareira):
 		texto_abrigos_clareira.text = mensagem
 		botao_abrigos_clareira.disabled = false
+	if descanso_estalagem_pendente and is_instance_valid(dialogo_estalagem_aurelia):
+		descanso_estalagem_pendente = false
+		dialogo_estalagem_aurelia.dialog_text = mensagem
+		dialogo_estalagem_aurelia.popup_centered(Vector2i(440, 200))
 
 func _criar_interface_placa_clareira() -> void:
 	var camada := CanvasLayer.new()
@@ -964,126 +1175,79 @@ func _usar_abrigo_clareira() -> void:
 	abrigo_clareira_expandido = not abrigo_clareira_expandido
 	_atualizar_texto_abrigo_clareira()
 
-func _criar_viajante_clareira() -> void:
-	viajante_clareira = Node2D.new()
-	viajante_clareira.name = "IrenViajante"
-	viajante_clareira.position = Vector2(1370.0, 1510.0)
-	viajante_clareira.z_index = 4
-	var avatar_script = preload("res://scripts/avatar_personagem.gd")
-	var avatar = avatar_script.new()
-	avatar.name = "AvatarViajante"
-	avatar.configurar({
-		"racaId":"humano",
-		"sexo":"feminino",
-		"aparenciaId":"ruivo",
-		"anatomiaRacial":{"altura":1.0,"porte":"medio","orelhas":"humanas"},
-		"equipamentos":{"torso":"peitoral_couro","pernas":"calcas_couro","pes":"botas_caminhante","costas":"manto_viajante"}
-	})
-	viajante_clareira.add_child(avatar)
-	var nome := Label.new()
-	nome.text = "Iren • Viajante"
-	nome.position = Vector2(-38.0, -39.0)
-	nome.add_theme_font_size_override("font_size", 9)
-	nome.add_theme_color_override("font_color", Color("#f2dfb6"))
-	nome.add_theme_color_override("font_shadow_color", Color("#241d18"))
-	nome.add_theme_constant_override("shadow_offset_x", 1)
-	nome.add_theme_constant_override("shadow_offset_y", 1)
-	viajante_clareira.add_child(nome)
-	add_child(viajante_clareira)
 
-
-func _criar_interface_viajante_clareira() -> void:
+func _criar_interface_contratos_guilda() -> void:
 	var camada := CanvasLayer.new()
-	camada.name = "InteracaoViajanteClareira"
+	camada.name = "InteracaoContratosGuilda"
 	camada.layer = 19
 	add_child(camada)
-	painel_viajante_clareira = PanelContainer.new()
-	painel_viajante_clareira.anchor_left = 0.5
-	painel_viajante_clareira.anchor_right = 0.5
-	painel_viajante_clareira.anchor_top = 1.0
-	painel_viajante_clareira.anchor_bottom = 1.0
-	painel_viajante_clareira.offset_left = -158.0
-	painel_viajante_clareira.offset_right = 158.0
-	painel_viajante_clareira.offset_top = -340.0
-	painel_viajante_clareira.offset_bottom = -72.0
-	painel_viajante_clareira.visible = false
-	camada.add_child(painel_viajante_clareira)
+	painel_contratos_guilda = PanelContainer.new()
+	painel_contratos_guilda.anchor_left = 0.5
+	painel_contratos_guilda.anchor_right = 0.5
+	painel_contratos_guilda.anchor_top = 1.0
+	painel_contratos_guilda.anchor_bottom = 1.0
+	painel_contratos_guilda.offset_left = -158.0
+	painel_contratos_guilda.offset_right = 158.0
+	painel_contratos_guilda.offset_top = -340.0
+	painel_contratos_guilda.offset_bottom = -72.0
+	painel_contratos_guilda.visible = false
+	camada.add_child(painel_contratos_guilda)
 	var coluna := VBoxContainer.new()
 	coluna.add_theme_constant_override("separation", 5)
-	painel_viajante_clareira.add_child(coluna)
-	texto_viajante_clareira = Label.new()
-	texto_viajante_clareira.text = "Uma viajante descansa entre as árvores, perto do riacho."
-	texto_viajante_clareira.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	texto_viajante_clareira.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	texto_viajante_clareira.add_theme_font_size_override("font_size", 11)
-	coluna.add_child(texto_viajante_clareira)
-	botao_viajante_clareira = Button.new()
-	botao_viajante_clareira.text = "Conversar"
-	botao_viajante_clareira.pressed.connect(_alternar_conversa_viajante_clareira)
-	coluna.add_child(botao_viajante_clareira)
-	botao_missoes_viajante = Button.new()
-	botao_missoes_viajante.text = "Consultar missões"
-	botao_missoes_viajante.pressed.connect(_solicitar_missoes_viajante)
-	coluna.add_child(botao_missoes_viajante)
-	lista_missoes_viajante = VBoxContainer.new()
-	lista_missoes_viajante.add_theme_constant_override("separation", 3)
-	coluna.add_child(lista_missoes_viajante)
+	painel_contratos_guilda.add_child(coluna)
+	texto_contratos_guilda = Label.new()
+	texto_contratos_guilda.text = "Orven organiza os contratos da guilda."
+	texto_contratos_guilda.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	texto_contratos_guilda.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	texto_contratos_guilda.add_theme_font_size_override("font_size", 11)
+	coluna.add_child(texto_contratos_guilda)
+	botao_contratos_guilda = Button.new()
+	botao_contratos_guilda.text = "Consultar contratos"
+	botao_contratos_guilda.pressed.connect(_solicitar_contratos_guilda)
+	coluna.add_child(botao_contratos_guilda)
+	lista_contratos_guilda = VBoxContainer.new()
+	lista_contratos_guilda.add_theme_constant_override("separation", 3)
+	coluna.add_child(lista_contratos_guilda)
 
 
-func _atualizar_interface_viajante_clareira() -> void:
-	if not is_instance_valid(painel_viajante_clareira) or not is_instance_valid(jogador) or not is_instance_valid(viajante_clareira):
+func _atualizar_interface_contratos_guilda() -> void:
+	if not is_instance_valid(painel_contratos_guilda) or not is_instance_valid(jogador):
 		return
-	var perto := jogador.global_position.distance_to(viajante_clareira.global_position) <= 92.0
-	if not perto and estava_perto_viajante_clareira:
-		viajante_em_conversa = false
-		etapa_conversa_viajante = 0
-		texto_viajante_clareira.text = "Uma viajante descansa entre as árvores, perto do riacho."
-		botao_viajante_clareira.text = "Conversar"
-		aguardando_missoes_viajante = false
-		botao_missoes_viajante.disabled = false
-		for filho in lista_missoes_viajante.get_children():
+	var perto_de_orven := estabelecimento_atual_id == "aurelia_guilda" and jogador.global_position.distance_to(Vector2(120.0, 78.0)) <= 58.0
+	painel_contratos_guilda.visible = perto_de_orven
+	var camada_missoes := get_node_or_null("InteracaoContratosGuilda") as CanvasLayer
+	if is_instance_valid(camada_missoes):
+		camada_missoes.layer = 115 if perto_de_orven else 19
+	if not perto_de_orven:
+		aguardando_contratos_guilda = false
+		botao_contratos_guilda.disabled = false
+		for filho in lista_contratos_guilda.get_children():
 			filho.queue_free()
-	estava_perto_viajante_clareira = perto
-	painel_viajante_clareira.visible = perto
 
-
-func _alternar_conversa_viajante_clareira() -> void:
-	var resultado: Dictionary = SISTEMA_DIALOGO_VIAJANTE.avancar(etapa_conversa_viajante)
-	if not bool(resultado.get("continuar", false)):
-		viajante_em_conversa = false
-		etapa_conversa_viajante = 0
-		texto_viajante_clareira.text = "Iren ajeita a mochila e observa a copa das árvores."
-		botao_viajante_clareira.text = "Conversar"
+func _solicitar_contratos_guilda() -> void:
+	if aguardando_contratos_guilda:
 		return
-	viajante_em_conversa = true
-	etapa_conversa_viajante = int(resultado.get("etapa", 0))
-	texto_viajante_clareira.text = str(resultado.get("texto", ""))
-	botao_viajante_clareira.text = str(resultado.get("botao", "Continuar"))
+	aguardando_contratos_guilda = true
+	botao_contratos_guilda.disabled = true
+	texto_contratos_guilda.text = "Orven consulta os registros da guilda..."
+	RedeMultiplayer.solicitar_dados_missoes_npc(npc_missoes_atual)
 
-func _solicitar_missoes_viajante() -> void:
-	if aguardando_missoes_viajante:
+func _ao_receber_dados_missoes_guilda(dados: Dictionary) -> void:
+	aguardando_contratos_guilda = false
+	if not is_instance_valid(lista_contratos_guilda) or not is_instance_valid(botao_contratos_guilda):
 		return
-	aguardando_missoes_viajante = true
-	botao_missoes_viajante.disabled = true
-	texto_viajante_clareira.text = "Iren procura em suas anotações..."
-	RedeMultiplayer.solicitar_dados_missoes_npc("iren_viajante")
-
-func _ao_receber_dados_missoes_npc(dados: Dictionary) -> void:
-	aguardando_missoes_viajante = false
-	if not is_instance_valid(lista_missoes_viajante) or not is_instance_valid(botao_missoes_viajante):
-		return
-	botao_missoes_viajante.disabled = false
-	for filho in lista_missoes_viajante.get_children():
+	botao_contratos_guilda.disabled = false
+	for filho in lista_contratos_guilda.get_children():
 		filho.queue_free()
 	var ofertas: Array = dados.get("ofertas", [])
 	var ativas: Array = dados.get("ativas", [])
 	var mensagem := str(dados.get("mensagem", ""))
 	if not mensagem.is_empty():
-		texto_viajante_clareira.text = mensagem
+		texto_contratos_guilda.text = mensagem
 	elif ofertas.is_empty() and ativas.is_empty():
-		texto_viajante_clareira.text = "Iren folheia suas anotações. No momento, não tem nenhuma proposta para você."
+		texto_contratos_guilda.text = "Orven não tem novas propostas para você."
 	else:
-		texto_viajante_clareira.text = "IREN • Caminhos e compromissos"
+		texto_contratos_guilda.text = "ORVEN • Contratos da guilda"
 	for oferta in ofertas:
 		if not (oferta is Dictionary):
 			continue
@@ -1099,14 +1263,14 @@ func _ao_receber_dados_missoes_npc(dados: Dictionary) -> void:
 		var acoes := HBoxContainer.new()
 		var aceitar := Button.new()
 		aceitar.text = "Aceitar"
-		aceitar.pressed.connect(_executar_acao_missao_viajante.bind(str(oferta.get("id", "")), "aceitar"))
+		aceitar.pressed.connect(_executar_acao_contrato_guilda.bind(str(oferta.get("id", "")), "aceitar"))
 		acoes.add_child(aceitar)
 		var recusar := Button.new()
 		recusar.text = "Recusar"
-		recusar.pressed.connect(_executar_acao_missao_viajante.bind(str(oferta.get("id", "")), "recusar"))
+		recusar.pressed.connect(_executar_acao_contrato_guilda.bind(str(oferta.get("id", "")), "recusar"))
 		acoes.add_child(recusar)
 		bloco.add_child(acoes)
-		lista_missoes_viajante.add_child(bloco)
+		lista_contratos_guilda.add_child(bloco)
 	for missao in ativas:
 		if not (missao is Dictionary):
 			continue
@@ -1125,7 +1289,7 @@ func _ao_receber_dados_missoes_npc(dados: Dictionary) -> void:
 			var local_objetivo := str(objetivo.get("alvoId", ""))
 			var quantidade_objetivo := int(objetivo.get("quantidade", 1))
 			var atual_objetivo := int(progresso.get(id_objetivo, 0))
-			var nome_objetivo := "Visitar a placa da trilha" if local_objetivo == "placa_clareira" else ("Visitar o abrigo dos viajantes" if local_objetivo == "abrigo_viajante" else local_objetivo.replace("_", " ").capitalize())
+			var nome_objetivo := "Visitar a placa da trilha" if local_objetivo == "placa_clareira" else ("Visitar o abrigo dos viajantes" if local_objetivo == "abrigo_viajante" else ("Visitar o abrigo do vigia" if local_objetivo == "abrigo_vigia" else ("Visitar o abrigo de materiais" if local_objetivo == "abrigo_materiais" else local_objetivo.replace("_", " ").capitalize())))
 			if tipo_objetivo == "visitar_local":
 				var linha_objetivo := Label.new()
 				linha_objetivo.text = "%s  %d/%d" % [("✓" if atual_objetivo >= quantidade_objetivo else "○"), atual_objetivo, quantidade_objetivo]
@@ -1139,21 +1303,21 @@ func _ao_receber_dados_missoes_npc(dados: Dictionary) -> void:
 		if str(missao.get("status", "")) == "objetivos_concluidos":
 			var concluir := Button.new()
 			concluir.text = "Concluir e receber recompensa"
-			concluir.pressed.connect(_executar_acao_missao_viajante.bind(str(missao.get("id", "")), "concluir"))
+			concluir.pressed.connect(_executar_acao_contrato_guilda.bind(str(missao.get("id", "")), "concluir"))
 			bloco_ativa.add_child(concluir)
 		elif str(missao.get("status", "")) == "em_andamento":
 			var abandonar := Button.new()
 			abandonar.text = "Abandonar missão"
-			abandonar.pressed.connect(_executar_acao_missao_viajante.bind(str(missao.get("id", "")), "abandonar"))
+			abandonar.pressed.connect(_executar_acao_contrato_guilda.bind(str(missao.get("id", "")), "abandonar"))
 			bloco_ativa.add_child(abandonar)
-		lista_missoes_viajante.add_child(bloco_ativa)
+		lista_contratos_guilda.add_child(bloco_ativa)
 
-func _executar_acao_missao_viajante(missao_id: String, acao: String) -> void:
-	if aguardando_missoes_viajante or missao_id.is_empty():
+func _executar_acao_contrato_guilda(missao_id: String, acao: String) -> void:
+	if aguardando_contratos_guilda or missao_id.is_empty():
 		return
-	aguardando_missoes_viajante = true
-	botao_missoes_viajante.disabled = true
-	RedeMultiplayer.solicitar_acao_missao_npc("iren_viajante", missao_id, acao)
+	aguardando_contratos_guilda = true
+	botao_contratos_guilda.disabled = true
+	RedeMultiplayer.solicitar_acao_missao_npc(npc_missoes_atual, missao_id, acao)
 
 
 func _ao_receber_perfil_companheiro(perfil: Dictionary) -> void:
@@ -1677,18 +1841,16 @@ func _desenhar_poligono_com_textura(pontos: PackedVector2Array, textura: Texture
 
 
 func _desenhar_continentes() -> void:
-	var continentes: Array = Geometria.obter_continentes()
+	var continentes: Array = Geometria.obter_continentes_mini_versao()
 	for continente in continentes:
 		var pontos: PackedVector2Array = continente["pontos"]
 		var cor: Color = continente["cor"]
 		var id := str(continente.get("id", ""))
 		_desenhar_poligono_com_textura(pontos, _obter_textura_terreno_continente(id), cor, 0.86, "continente_" + id)
 
-	# O Deserto Ancestral ocupa o sul das Terras Ocidentais; não é outro continente.
-	for regiao in Geometria.obter_regioes_bioma():
-		var pontos_regiao: PackedVector2Array = regiao.get("pontos", PackedVector2Array())
-		var id_regiao := str(regiao.get("id", "bioma"))
-		_desenhar_poligono_com_textura(pontos_regiao, TEXTURA_DESERTO_ANCESTRAL, Color("#b18a55"), 0.91, "bioma_" + id_regiao)
+
+	var corredor := Geometria.obter_corredor_terrestre_mini_versao()
+	_desenhar_poligono_com_textura(corredor, TEXTURA_FLORESTA_ARCANA, Color("#4d7048"), 0.88, "istmo_natural_floresta_aurelia")
 
 	# Camadas de areia, água rasa e espuma acompanham a costa validada pelo servidor.
 	for continente in continentes:
@@ -1702,31 +1864,25 @@ func _desenhar_continentes() -> void:
 
 
 func _draw() -> void:
-	# O Mar Eterno separa cinco massas terrestres dentro do anel de Jǫrmungandr.
+	# O mapa da mini versão apresenta somente Aurélia e a Floresta Arcana dentro do anel de Jǫrmungandr.
 	draw_rect(Rect2(Vector2.ZERO, TAMANHO_MUNDO), Color("#143b4b"), true)
 	draw_texture_rect(TEXTURA_OCEANO_MAR_ETRNO, Rect2(Vector2.ZERO, TAMANHO_MUNDO), true, Color.WHITE)
 	_desenhar_continentes()
 	# Detalhes legados permanecem alinhados às coordenadas migradas do mundo.
 	draw_set_transform(Vector2(0.0, 400.0), 0.0, Vector2.ONE)
 	_desenhar_terreno()
-	_desenhar_marcos_visuais_biomas()
 	# Textura contínua e discreta quebra a aparência de cor chapada do terreno.
 	# Árvores e sub-bosque vêm do mapa Tiled, com posicionamento autoral e corredores livres.
 	_desenhar_recursos_coletaveis()
 	_desenhar_clareira_inicial()
 	_desenhar_aurelia()
 	_desenhar_rotulos()
-	_desenhar_rios_e_arena()
+	_desenhar_rios_regiao_inicial()
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	_desenhar_margem_oceano()
 	_desenhar_sopro_e_devastacao_serpente()
 	_desenhar_marcas_destruicao_mundo()
 	_desenhar_luzes_locais_noturnas()
-	# Ondas costeiras discretas dão leitura de escala ao Mar Eterno.
-	for i in range(48):
-		var angulo := TAU * float(i) / 48.0
-		var centro := Geometria.CENTRO_MUNDO + Vector2(cos(angulo), sin(angulo)) * (Geometria.RAIO_TERRA + 34.0)
-		draw_arc(centro, 12.0, angulo - 0.8, angulo + 0.8, 8, Color("#8bb8b0", 0.5), 2.0, true)
 
 
 
@@ -2028,14 +2184,14 @@ func _desenhar_sopro_e_devastacao_serpente() -> void:
 				draw_circle(fumaca, 9.0 + fase * 19.0, Color("#667078", 0.20 * (1.0 - fase)))
 
  
-func _desenhar_rios_e_arena() -> void:
+func _desenhar_rios_regiao_inicial() -> void:
 	# Rio sinuoso liga as terras altas ao lago e segue para a costa sul.
 	var curva_rio := Curve2D.new()
 	curva_rio.bake_interval = 12.0
 	var pontos_rio := PackedVector2Array([
-		Vector2(1510, 690), Vector2(1430, 820), Vector2(1320, 930),
-		Vector2(1370, 1060), Vector2(1280, 1190), Vector2(1320, 1350),
-		Vector2(1190, 1510), Vector2(1110, 1660)
+		Vector2(1460, 790), Vector2(1510, 850), Vector2(1550, 920),
+		Vector2(1590, 1010), Vector2(1610, 1110), Vector2(1595, 1230),
+		Vector2(1555, 1350), Vector2(1530, 1450)
 	])
 	for i in range(pontos_rio.size()):
 		var anterior: Vector2 = pontos_rio[maxi(i - 1, 0)]
@@ -2127,22 +2283,10 @@ func _desenhar_rios_e_arena() -> void:
 			var cintilacao := 0.55 + 0.45 * sin(tempo_animacao_agua * 1.7 + float(reflexo) * 1.9)
 			var cor_reflexo := Color(cor_lunar.r, cor_lunar.g, cor_lunar.b, clampf(forca_reflexo * cintilacao * 0.46, 0.0, 0.82))
 			draw_line(ponto_reflexo - normal_reflexo * largura_reflexo, ponto_reflexo + normal_reflexo * largura_reflexo, cor_reflexo, 1.5, true)
-	# Arena costeira da cabeça: clareira ampla, reconhecível e separada do corpo.
-	var arena := Vector2(1200, -130)
-	draw_circle(arena, 118.0, Color("#4b5747"))
-	draw_circle(arena, 105.0, Color("#9a8965"))
-	draw_arc(arena, 91.0, 0.0, TAU, 48, Color("#d7c18c"), 5.0, true)
-	draw_arc(arena, 72.0, 0.0, TAU, 48, Color("#665b45"), 2.0, true)
-	for i in range(8):
-		var angulo := TAU * float(i) / 8.0
-		var marco := arena + Vector2(cos(angulo), sin(angulo)) * 86.0
-		draw_circle(marco, 6.0, Color("#d4c28e"))
-	var fonte := ThemeDB.fallback_font
-	if fonte != null:
-		draw_string(fonte, Vector2(1095, 10), "ARENA DA CABEÇA", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#f1d9a2"))
 
 func _desenhar_margem_oceano() -> void:
-	# Máscara em setores cobre qualquer detalhe antigo que ultrapasse a costa circular.
+	# A máscara circular continua apenas como limite de segurança para apagar
+	# resíduos do terreno legado; ela não deve parecer a costa do continente.
 	var centro := Geometria.CENTRO_MUNDO
 	var raio_interno := Geometria.RAIO_TERRA + 2.0
 	var raio_externo := 1800.0
@@ -2155,12 +2299,41 @@ func _desenhar_margem_oceano() -> void:
 			centro + Vector2(cos(a1), sin(a1)) * raio_externo,
 			centro + Vector2(cos(a1), sin(a1)) * raio_interno
 		]), Color("#173b49"))
-	var costa := PackedVector2Array()
-	for i in range(97):
-		var angulo := TAU * float(i) / 96.0
-		costa.append(centro + Vector2(cos(angulo), sin(angulo)) * Geometria.RAIO_TERRA)
-	draw_polyline(costa, Color("#c2b47e"), 13.0, true)
-	draw_polyline(costa, Color("#6f9b91"), 5.0, true)
+
+	# Recoloca as costas reais por cima da máscara: areia, água rasa e espuma
+	# acompanham cada enseada e cada promontório, em vez de formar um círculo.
+	for continente in Geometria.obter_continentes_mini_versao():
+		var pontos: PackedVector2Array = continente.get("pontos", PackedVector2Array())
+		if pontos.size() < 4:
+			continue
+		var contorno := pontos.duplicate()
+		contorno.append(pontos[0])
+		draw_polyline(contorno, Color("#0b2934", 0.94), 38.0, true)
+		draw_polyline(contorno, Color("#b99a6b", 0.98), 27.0, true)
+		draw_polyline(contorno, Color("#6fa9a3", 0.86), 17.0, true)
+		draw_polyline(contorno, Color("#e6d8b1", 0.76), 5.0, true)
+
+		# Pequenas cristas de onda ficam sempre no lado marítimo da costa.
+		var centro_massa := Vector2.ZERO
+		for ponto in pontos:
+			centro_massa += ponto
+		centro_massa /= float(pontos.size())
+		for indice in range(0, pontos.size(), 8):
+			var a := pontos[indice]
+			var b := pontos[(indice + 1) % pontos.size()]
+			var tangente := (b - a).normalized()
+			if tangente.length_squared() < 0.001:
+				continue
+			var normal := Vector2(-tangente.y, tangente.x)
+			var meio := (a + b) * 0.5
+			if normal.dot(meio - centro_massa) < 0.0:
+				normal = -normal
+			var fase := 0.5 + 0.5 * sin(tempo_animacao_agua * 1.35 + float(indice) * 0.73)
+			var origem_onda := meio + normal * (27.0 + fase * 5.0)
+			var comprimento := 8.0 + float(indice % 4) * 2.0
+			var crista := tangente * comprimento
+			draw_line(origem_onda - crista, origem_onda + crista, Color(0.72, 0.88, 0.86, 0.22 + fase * 0.20), 2.0, true)
+			draw_line(origem_onda + normal * 5.0 - crista * 0.55, origem_onda + normal * 5.0 + crista * 0.55, Color(0.78, 0.91, 0.88, 0.12 + fase * 0.12), 1.0, true)
 
 
 func _desenhar_marcos_visuais_biomas() -> void:
@@ -2498,10 +2671,298 @@ func _desenhar_floresta_detalhada() -> void:
 		draw_texture_rect(FUNGOS_ARCANOS, Rect2(cogumelo + Vector2(-31.0, -44.0) * escala_fungo, Vector2(62.0, 50.0) * escala_fungo), false, cor_subbosque)
 
 
+
+func _criar_interface_portas_estabelecimentos() -> void:
+	var camada := CanvasLayer.new()
+	camada.name = "InterfacePortasEstabelecimentos"
+	camada.layer = 25
+	add_child(camada)
+	botao_entrada_estabelecimento = Button.new()
+	botao_entrada_estabelecimento.name = "EntrarEstabelecimento"
+	botao_entrada_estabelecimento.anchor_left = 1.0
+	botao_entrada_estabelecimento.anchor_right = 1.0
+	botao_entrada_estabelecimento.anchor_top = 1.0
+	botao_entrada_estabelecimento.anchor_bottom = 1.0
+	botao_entrada_estabelecimento.offset_left = -166.0
+	botao_entrada_estabelecimento.offset_right = -18.0
+	botao_entrada_estabelecimento.offset_top = -74.0
+	botao_entrada_estabelecimento.offset_bottom = -24.0
+	botao_entrada_estabelecimento.custom_minimum_size = Vector2(148.0, 50.0)
+	botao_entrada_estabelecimento.text = "Entrar"
+	botao_entrada_estabelecimento.visible = false
+	botao_entrada_estabelecimento.add_theme_font_size_override("font_size", 12)
+	botao_entrada_estabelecimento.add_theme_color_override("font_color", Color("#f4dfb2"))
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color("#18231f", 0.96)
+	normal.border_color = Color("#b99a5b", 0.92)
+	normal.set_border_width_all(1)
+	normal.set_corner_radius_all(10)
+	normal.content_margin_left = 8
+	normal.content_margin_right = 8
+	normal.content_margin_top = 5
+	normal.content_margin_bottom = 5
+	botao_entrada_estabelecimento.add_theme_stylebox_override("normal", normal)
+	var pressionado := normal.duplicate() as StyleBoxFlat
+	pressionado.bg_color = Color("#30443a", 0.98)
+	botao_entrada_estabelecimento.add_theme_stylebox_override("pressed", pressionado)
+	botao_entrada_estabelecimento.add_theme_stylebox_override("hover", pressionado)
+	botao_entrada_estabelecimento.pressed.connect(_solicitar_entrada_estabelecimento_proximo)
+	camada.add_child(botao_entrada_estabelecimento)
+
+
+func _atualizar_interacao_estabelecimentos() -> void:
+	if not is_instance_valid(jogador):
+		return
+	if not estabelecimento_atual_id.is_empty():
+		if is_instance_valid(apresentacao_interior):
+			apresentacao_interior.call("atualizar_posicao_local", jogador.global_position)
+			if not aguardando_transicao_estabelecimento and bool(apresentacao_interior.call("esta_na_area_de_saida", jogador.global_position)):
+				_solicitar_saida_estabelecimento()
+		if is_instance_valid(botao_entrada_estabelecimento):
+			botao_entrada_estabelecimento.visible = false
+		return
+	if aguardando_transicao_estabelecimento or not is_instance_valid(botao_entrada_estabelecimento):
+		return
+	var melhor_id := ""
+	var menor_distancia := SISTEMA_TRANSICOES_ESTABELECIMENTOS.DISTANCIA_MAXIMA_PORTA_2D
+	for id in SISTEMA_ESTABELECIMENTOS_AURELIA.listar_ids():
+		var porta: Vector2 = SISTEMA_ESTABELECIMENTOS_AURELIA.obter_posicao_porta_mundo_2d(id)
+		var distancia := jogador.global_position.distance_to(porta)
+		if distancia <= menor_distancia:
+			menor_distancia = distancia
+			melhor_id = id
+	estabelecimento_proximo_id = melhor_id
+	botao_entrada_estabelecimento.visible = not melhor_id.is_empty()
+	if not melhor_id.is_empty():
+		var dados := SISTEMA_ESTABELECIMENTOS_AURELIA.obter_estabelecimento(melhor_id)
+		botao_entrada_estabelecimento.text = "Entrar · " + str(dados.get("nome", "Estabelecimento"))
+
+
+func _solicitar_entrada_estabelecimento_proximo() -> void:
+	if estabelecimento_proximo_id.is_empty() or aguardando_transicao_estabelecimento:
+		return
+	aguardando_transicao_estabelecimento = true
+	botao_entrada_estabelecimento.disabled = true
+	jogador.set_physics_process(false)
+	RedeMultiplayer.solicitar_entrar_estabelecimento(estabelecimento_proximo_id)
+
+
+func _solicitar_saida_estabelecimento() -> void:
+	if estabelecimento_atual_id.is_empty() or aguardando_transicao_estabelecimento:
+		return
+	aguardando_transicao_estabelecimento = true
+	jogador.set_physics_process(false)
+	RedeMultiplayer.solicitar_sair_estabelecimento()
+
+
+func _ao_resultado_transicao_estabelecimento(sucesso: bool, mensagem: String, id: String, posicao: Vector2) -> void:
+	if not aguardando_transicao_estabelecimento:
+		return
+	aguardando_transicao_estabelecimento = false
+	if not sucesso:
+		jogador.set_physics_process(true)
+		if is_instance_valid(botao_entrada_estabelecimento):
+			botao_entrada_estabelecimento.disabled = false
+			botao_entrada_estabelecimento.text = mensagem
+			botao_entrada_estabelecimento.visible = estabelecimento_atual_id.is_empty()
+		push_warning("Transição de estabelecimento recusada: " + mensagem)
+		return
+	if estabelecimento_atual_id.is_empty():
+		estabelecimento_atual_id = id
+		jogador.global_position = posicao
+		jogador.definir_modo_interior(true)
+		jogador.set_physics_process(true)
+		if not _abrir_apresentacao_interior(id):
+			push_error("O servidor autorizou a entrada, mas a apresentação 3D não pôde ser criada. Solicitando retorno seguro.")
+			jogador.set_physics_process(false)
+			aguardando_transicao_estabelecimento = true
+			RedeMultiplayer.solicitar_sair_estabelecimento()
+			return
+		if is_instance_valid(botao_entrada_estabelecimento):
+			botao_entrada_estabelecimento.visible = false
+	else:
+		if id != estabelecimento_atual_id:
+			push_warning("O servidor confirmou uma saída de estabelecimento diferente do interior atual.")
+			return
+		if is_instance_valid(apresentacao_interior):
+			apresentacao_interior.call("desmontar")
+			apresentacao_interior.queue_free()
+		apresentacao_interior = null
+		estabelecimento_atual_id = ""
+		jogador.definir_modo_interior(false)
+		jogador.global_position = posicao
+		jogador.set_physics_process(true)
+		snapshot_interior_pendente.clear()
+		if is_instance_valid(botao_entrada_estabelecimento):
+			botao_entrada_estabelecimento.disabled = false
+
+
+func _abrir_apresentacao_interior(id: String) -> bool:
+	var nova_apresentacao := APRESENTACAO_INTERIOR.new() as CanvasLayer
+	add_child(nova_apresentacao)
+	if not bool(nova_apresentacao.call("configurar", id, jogador)):
+		nova_apresentacao.queue_free()
+		return false
+	apresentacao_interior = nova_apresentacao
+	if not nova_apresentacao.interacao_servico_solicitada.is_connected(_ao_interacao_servico_interior):
+		nova_apresentacao.interacao_servico_solicitada.connect(_ao_interacao_servico_interior)
+	var camada_loja := get_node_or_null("InterfaceLojaAurelia") as CanvasLayer
+	if is_instance_valid(camada_loja):
+		camada_loja.layer = 120
+	if not snapshot_interior_pendente.is_empty():
+		apresentacao_interior.call("atualizar_snapshot", snapshot_interior_pendente)
+	return true
+
+
+
+func _ao_interacao_servico_interior(id: String) -> void:
+	if id != estabelecimento_atual_id:
+		return
+	if id != "aurelia_clinica" and is_instance_valid(painel_clinica):
+		painel_clinica.visible = false
+	if id == "aurelia_clinica":
+		painel_clinica.visible = true
+		texto_estado_clinica.text = "Restauração completa de vida e mana por 25 Bronzhar."
+		botao_tratamento_clinica.disabled = tratamento_clinica_pendente
+		return
+	if id == "aurelia_ferraria":
+		var interface_mochila := get_node_or_null("InterfaceInventarioEquipamentos")
+		if interface_mochila == null or not interface_mochila.has_method("abrir_oficina"):
+			push_warning("A interface da Ferraria não está disponível.")
+			return
+		if not bool(interface_mochila.call("abrir_oficina")):
+			push_warning("A bancada da Ferraria ainda não está ao alcance.")
+		return
+	if id == "aurelia_guilda":
+		npc_missoes_atual = "orven_guilda"
+		var camada_missoes := get_node_or_null("InteracaoViajanteClareira") as CanvasLayer
+		if is_instance_valid(camada_missoes):
+			camada_missoes.layer = 115
+		painel_contratos_guilda.anchor_left = 0.5
+		painel_contratos_guilda.anchor_right = 0.5
+		painel_contratos_guilda.offset_left = -158.0
+		painel_contratos_guilda.offset_right = 158.0
+		painel_contratos_guilda.visible = true
+		texto_contratos_guilda.text = "Orven organiza os contratos da guilda."
+		_solicitar_contratos_guilda()
+		return
+	if id == "aurelia_biblioteca":
+		_abrir_dialogo_biblioteca_aurelia()
+		return
+	if id == "aurelia_estalagem":
+		_abrir_dialogo_estalagem_aurelia()
+		return
+	if id in ["aurelia_mercado_armas", "aurelia_mercado_armaduras", "aurelia_alquimia"]:
+		servico_loja_aberto = true
+		modo_venda_loja_aurelia = false
+		botao_alternar_modo_loja_aurelia.visible = id in ["aurelia_mercado_armas", "aurelia_mercado_armaduras"]
+		botao_alternar_modo_loja_aurelia.text = "Vender materiais"
+		texto_estado_loja_aurelia.text = "Comércio de " + str(SISTEMA_ESTABELECIMENTOS_AURELIA.obter_estabelecimento(id).get("nome", "Aurélia"))
+		_reconstruir_lista_loja_aurelia()
+		_preparar_botoes_loja_aurelia()
+		painel_loja_aurelia.visible = true
+		return
+	push_warning("O NPC está posicionado; os serviços deste estabelecimento ainda aguardam integração funcional: " + id)
+
+
+func _abrir_dialogo_biblioteca_aurelia() -> void:
+	if not is_instance_valid(janela_biblioteca_aurelia):
+		janela_biblioteca_aurelia = Window.new()
+		janela_biblioteca_aurelia.name = "BibliotecaConhecimentoAurelia"
+		janela_biblioteca_aurelia.title = "Biblioteca de Aurélia • Selen"
+		janela_biblioteca_aurelia.size = Vector2i(540, 420)
+		janela_biblioteca_aurelia.min_size = Vector2i(360, 300)
+		var coluna := VBoxContainer.new()
+		coluna.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		coluna.add_theme_constant_override("separation", 8)
+		janela_biblioteca_aurelia.add_child(coluna)
+		var introducao := Label.new()
+		introducao.text = "Consulte os volumes ou pesquise assuntos conhecidos."
+		introducao.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		coluna.add_child(introducao)
+		campo_pesquisa_biblioteca = LineEdit.new()
+		campo_pesquisa_biblioteca.placeholder_text = "Pesquisar: floresta, colossal, eclipse..."
+		campo_pesquisa_biblioteca.text_submitted.connect(func(_texto: String) -> void: _pesquisar_conhecimento_biblioteca())
+		coluna.add_child(campo_pesquisa_biblioteca)
+		var botao_pesquisar := Button.new()
+		botao_pesquisar.text = "Pesquisar conhecimento"
+		botao_pesquisar.pressed.connect(_pesquisar_conhecimento_biblioteca)
+		coluna.add_child(botao_pesquisar)
+		texto_resultado_biblioteca = RichTextLabel.new()
+		texto_resultado_biblioteca.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		texto_resultado_biblioteca.fit_content = false
+		texto_resultado_biblioteca.scroll_active = true
+		texto_resultado_biblioteca.bbcode_enabled = true
+		coluna.add_child(texto_resultado_biblioteca)
+		add_child(janela_biblioteca_aurelia)
+	_pesquisar_conhecimento_biblioteca()
+	janela_biblioteca_aurelia.popup_centered(Vector2i(540, 420))
+
+
+func _pesquisar_conhecimento_biblioteca() -> void:
+	if not is_instance_valid(texto_resultado_biblioteca):
+		return
+	var termo := campo_pesquisa_biblioteca.text if is_instance_valid(campo_pesquisa_biblioteca) else ""
+	var resultados: Array[Dictionary] = SISTEMA_CONHECIMENTO_BIBLIOTECA.pesquisar(termo)
+	if resultados.is_empty():
+		texto_resultado_biblioteca.text = "Selen não encontrou um volume com esse assunto. Tente palavras como floresta, criaturas, Aurélia ou eclipse."
+		return
+	var conteudo := ""
+	for livro in resultados:
+		conteudo += "[b]" + str(livro.get("titulo", "Volume sem título")) + "[/b]\n"
+		conteudo += str(livro.get("conteudo", "")) + "\n\n"
+	texto_resultado_biblioteca.text = conteudo
+
+
+func _abrir_dialogo_estalagem_aurelia() -> void:
+	if not is_instance_valid(dialogo_estalagem_aurelia):
+		dialogo_estalagem_aurelia = ConfirmationDialog.new()
+		dialogo_estalagem_aurelia.name = "DialogoEstalagemAurelia"
+		dialogo_estalagem_aurelia.title = "Estalagem de Aurélia"
+		dialogo_estalagem_aurelia.get_ok_button().text = "Descansar"
+		dialogo_estalagem_aurelia.add_button("Conversar com Mira", false, "socializar")
+		dialogo_estalagem_aurelia.confirmed.connect(_solicitar_descanso_estalagem)
+		dialogo_estalagem_aurelia.custom_action.connect(_ao_socializar_estalagem)
+		add_child(dialogo_estalagem_aurelia)
+	dialogo_estalagem_aurelia.dialog_text = "Mira oferece um lugar tranquilo para recuperar as forças.\n\nAo descansar, sua vida e mana serão restauradas. O pedido é validado pelo servidor e respeita o intervalo de descanso."
+	dialogo_estalagem_aurelia.popup_centered(Vector2i(440, 240))
+
+
+func _ao_socializar_estalagem(acao: String) -> void:
+	if acao != "socializar" or not is_instance_valid(dialogo_estalagem_aurelia):
+		return
+	dialogo_estalagem_aurelia.dialog_text = "Mira sorri enquanto organiza as mesas.\n\n\"Aurélia parece tranquila hoje, mas a Floresta Arcana nunca dorme. Já ouvi viajantes dizerem que as criaturas mudam quando a lua se transforma. Se voltar de uma expedição, venha contar o que encontrou.\""
+	dialogo_estalagem_aurelia.popup_centered(Vector2i(440, 240))
+
+
+func _solicitar_descanso_estalagem() -> void:
+	if aguardando_descanso_clareira:
+		return
+	if RedeMultiplayer.estado != RedeMultiplayer.EstadoConexao.CONECTADO and RedeMultiplayer.estado != RedeMultiplayer.EstadoConexao.SERVIDOR:
+		dialogo_estalagem_aurelia.dialog_text = "A estalagem só pode registrar seu descanso enquanto você estiver conectado ao mundo compartilhado."
+		dialogo_estalagem_aurelia.popup_centered(Vector2i(440, 200))
+		return
+	aguardando_descanso_clareira = true
+	descanso_estalagem_pendente = true
+	dialogo_estalagem_aurelia.dialog_text = "Mira prepara o quarto. Aguardando confirmação do servidor..."
+	RedeMultiplayer.solicitar_descanso_clareira()
+
+
+func _ao_snapshot_interior_estabelecimento(estado: Dictionary) -> void:
+	var id := str(estado.get("estabelecimento_id", ""))
+	if id.is_empty():
+		return
+	snapshot_interior_pendente = estado.get("jogadores", []).duplicate(true)
+	if id == estabelecimento_atual_id and is_instance_valid(apresentacao_interior):
+		apresentacao_interior.call("atualizar_snapshot", snapshot_interior_pendente)
+
+
 func _atualizar_proximidade_oficina() -> void:
 	var interface_mochila := get_node_or_null("InterfaceInventarioEquipamentos")
-	if interface_mochila != null and interface_mochila.has_method("definir_oficina_disponivel") and is_instance_valid(jogador):
-		interface_mochila.definir_oficina_disponivel(SISTEMA_OFICINA.esta_perto_da_bancada(jogador.global_position))
+	if interface_mochila == null or not interface_mochila.has_method("definir_oficina_disponivel") or not is_instance_valid(jogador):
+		return
+	var perto_da_bancada := SISTEMA_ACESSO_OFICINA_INTERIOR.esta_no_alcance(estabelecimento_atual_id, jogador.global_position)
+	interface_mochila.definir_oficina_disponivel(perto_da_bancada)
 
 func _desenhar_clareira_inicial() -> void:
 	var centro := Vector2(1190.0, 1120.0)
@@ -2661,10 +3122,10 @@ func _desenhar_rotulos() -> void:
 	var fonte := ThemeDB.fallback_font
 	if fonte == null:
 		return
-	draw_string(fonte, Vector2(1160, 365), "LAGO DE AURELIA", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("#e5e7d0"))
-	draw_string(fonte, Vector2(1175, 865), "AURELIA", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color("#fff0cf"))
+	draw_string(fonte, Vector2(1160, 365), "LAGO DE AURÉLIA", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("#e5e7d0"))
+	draw_string(fonte, Vector2(1175, 865), "AURÉLIA", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color("#fff0cf"))
 	draw_string(fonte, Vector2(250, 360), "FLORESTA ARCANA", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("#d4e0bd"))
-	draw_string(fonte, Vector2(1850, 1260), "CAMPOS CENTRAIS", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("#d4e0bd"))
+	draw_string(fonte, Vector2(1080, 1120), "CLAREIRA INICIAL", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#e5efc9"))
 
 
 func _carregar_jogadores_remotos(lista: Array) -> void:
@@ -2682,6 +3143,7 @@ func _adicionar_jogador_remoto(id_jogador: int, posicao: Vector2, perfil_visual:
 	var avatar = avatar_script.new()
 	avatar.name = "AvatarPersonagem"
 	avatar.configurar(perfil_visual)
+	vidas_visuais_remotas[id_jogador] = int(perfil_visual.get("vida", -1))
 	remoto.add_child(avatar)
 	var identificacao := Label.new()
 	identificacao.name = "IdentificacaoSocial"
@@ -2731,8 +3193,14 @@ func _atualizar_perfil_visual_remoto(id_jogador: int, perfil_visual: Dictionary)
 		return
 	var remoto: Node2D = jogadores_remotos[id_jogador]
 	var avatar := remoto.get_node_or_null("AvatarPersonagem")
+	var vida_anterior := int(vidas_visuais_remotas.get(id_jogador, perfil_visual.get("vida", -1)))
+	var vida_atual := int(perfil_visual.get("vida", vida_anterior))
 	if avatar != null:
 		avatar.configurar(perfil_visual)
+		if vida_anterior >= 0 and vida_atual < vida_anterior and avatar.has_method("reagir_a_dano"):
+			var intensidade := clampf(float(vida_anterior - vida_atual) / 18.0, 0.35, 3.0)
+			avatar.call("reagir_a_dano", intensidade, Vector2(-1.0, -0.35))
+	vidas_visuais_remotas[id_jogador] = vida_atual
 	if is_instance_valid(apresentacao_mundo_25d) and apresentacao_mundo_25d.has_method("atualizar_perfil_jogador_remoto_2d"):
 		apresentacao_mundo_25d.call("atualizar_perfil_jogador_remoto_2d", str(id_jogador), perfil_visual)
 
@@ -2743,7 +3211,12 @@ func _atualizar_posicao_jogador_remoto(id_jogador: int, posicao: Vector2) -> voi
 		return
 	if jogadores_remotos.has(id_jogador):
 		var remoto: Node2D = jogadores_remotos[id_jogador]
+		var deslocamento := posicao - remoto.position
 		remoto.position = posicao
+		var avatar := remoto.get_node_or_null("AvatarPersonagem")
+		if avatar != null and avatar.has_method("definir_movimento"):
+			var intensidade := clampf(deslocamento.length() / 18.0, 0.0, 1.0)
+			avatar.call("definir_movimento", intensidade, deslocamento)
 	else:
 		_adicionar_jogador_remoto(id_jogador, posicao)
 
@@ -2752,6 +3225,7 @@ func _remover_jogador_remoto(id_jogador: int) -> void:
 		return
 	var remoto: Node = jogadores_remotos[id_jogador]
 	jogadores_remotos.erase(id_jogador)
+	vidas_visuais_remotas.erase(id_jogador)
 	if is_instance_valid(apresentacao_mundo_25d) and apresentacao_mundo_25d.has_method("remover_jogador_remoto_2d"):
 		apresentacao_mundo_25d.call("remover_jogador_remoto_2d", str(id_jogador))
 	if is_instance_valid(remoto):
@@ -2809,12 +3283,31 @@ func _atualizar_posicoes_criaturas(atualizacoes: Array) -> void:
 				apresentacao_mundo_25d.call("atualizar_criatura_persistente_2d", id)
 
 func _carregar_individuos_grupos(lista: Array) -> void:
+	# Este RPC é um snapshot completo e autoritativo dos indivíduos dos grupos.
+	# Reconcilia o conjunto para não deixar fantasmas após remoção de grupos.
+	var ids_presentes: Dictionary = {}
 	for dados in lista:
 		if not (dados is Dictionary):
 			continue
+		var id_individuo := str(dados.get("id", "")).strip_edges()
+		if id_individuo.is_empty():
+			continue
+		var id_visual := "grupo:" + id_individuo
+		ids_presentes[id_visual] = true
 		var copia: Dictionary = dados.duplicate(true)
-		copia["id"] = "grupo:" + str(copia.get("id", ""))
+		copia["id"] = id_visual
 		_adicionar_ou_atualizar_criatura_persistente(copia)
+	var ids_antigos: Array = criaturas_persistentes.keys()
+	for id_antigo_var in ids_antigos:
+		var id_antigo := str(id_antigo_var)
+		if not id_antigo.begins_with("grupo:") or ids_presentes.has(id_antigo):
+			continue
+		var entidade_antiga: Node2D = criaturas_persistentes.get(id_antigo) as Node2D
+		criaturas_persistentes.erase(id_antigo)
+		if is_instance_valid(apresentacao_mundo_25d) and apresentacao_mundo_25d.has_method("remover_criatura_persistente_2d"):
+			apresentacao_mundo_25d.call("remover_criatura_persistente_2d", id_antigo)
+		if is_instance_valid(entidade_antiga):
+			entidade_antiga.queue_free()
 
 func _atualizar_posicoes_grupos(atualizacoes: Array) -> void:
 	for dados in atualizacoes:
@@ -2829,6 +3322,26 @@ func _atualizar_posicoes_grupos(atualizacoes: Array) -> void:
 		entidade.call("definir_lider", bool(dados.get("lider", false)), dados.get("identidadeVisual", {}))
 		if is_instance_valid(apresentacao_mundo_25d):
 			apresentacao_mundo_25d.call("atualizar_criatura_persistente_2d", id)
+
+func _ao_receber_ataque_autonomo_criatura(evento: Dictionary) -> void:
+	var individuo_id := str(evento.get("individuoId", "")).strip_edges()
+	var evento_id := str(evento.get("eventoId", "")).strip_edges()
+	if individuo_id.is_empty() or evento_id.is_empty():
+		return
+	var peer_alvo := int(evento.get("peerAlvo", -1))
+	if peer_alvo == multiplayer.get_unique_id():
+		var interface_combate := get_node_or_null("InterfaceCombate")
+		if is_instance_valid(interface_combate) and interface_combate.has_method("definir_abertura_ataque"):
+			interface_combate.call("definir_abertura_ataque", evento)
+	var entidade: Node = criaturas_persistentes.get("grupo:" + individuo_id)
+	if not is_instance_valid(entidade) or not entidade.has_method("executar_ataque_autonomo"):
+		return
+	entidade.call("executar_ataque_autonomo", str(evento.get("tipo", "perseguicao")), evento_id, float(evento.get("direcao", 1.0)), float(evento.get("duracao", 0.42)))
+	# O evento chega fora do ciclo de snapshots de posição. Atualiza o proxy
+	# imediatamente para que a representação 2.5D receba o mesmo telegráfico/
+	# bote confirmado pelo servidor, sem esperar a próxima atualização de rede.
+	if is_instance_valid(apresentacao_mundo_25d):
+		apresentacao_mundo_25d.call("atualizar_criatura_persistente_2d", "grupo:" + individuo_id)
 
 func _ao_interagir_criatura(criatura_id: String) -> void:
 	var id := criatura_id.strip_edges()

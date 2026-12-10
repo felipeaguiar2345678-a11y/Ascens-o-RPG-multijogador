@@ -53,6 +53,7 @@ var _zoom_camera_original := Vector2.ONE
 var _offset_camera_original := Vector2.ZERO
 var _combate_visual_iniciado := false
 var _transicao_em_andamento := false
+var _abertura_ataque_pendente: Dictionary = {}
 
 func _ready() -> void:
 	layer = 20
@@ -544,6 +545,16 @@ func _animar_transicao_saida() -> void:
 	_combate_visual_iniciado = false
 	_transicao_em_andamento = false
 
+## O evento chega antes do estado inicial do combate. Se a transição já começou,
+## aplica-o imediatamente; caso contrário, guarda-o até o palco criar os atores.
+func definir_abertura_ataque(evento: Dictionary) -> void:
+	if evento.is_empty():
+		return
+	if _combate_visual_iniciado and is_instance_valid(palco) and palco.has_method("reproduzir_abertura_ataque"):
+		palco.call("reproduzir_abertura_ataque", evento)
+	else:
+		_abertura_ataque_pendente = evento.duplicate(true)
+
 func _ao_atualizar_combate(estado: Dictionary) -> void:
 	var primeiro_estado_visual := not _combate_visual_iniciado
 	combate_ativo = str(estado.get("status", "")) == "em_andamento"
@@ -573,6 +584,9 @@ func _ao_atualizar_combate(estado: Dictionary) -> void:
 	if alvo_selecionado_id.is_empty() or not _alvo_ainda_vivo(inimigos, alvo_selecionado_id):
 		alvo_selecionado_id = str(estado.get("alvoSelecionadoId", ""))
 	palco.configurar_grupo(jogador, inimigos, alvo_selecionado_id, estado.get("invocacao", {}))
+	if not _abertura_ataque_pendente.is_empty():
+		palco.call("reproduzir_abertura_ataque", _abertura_ataque_pendente)
+		_abertura_ataque_pendente.clear()
 	var companheiro_disponivel := _atualizar_visibilidade_painel_companheiro(estado)
 	var modo_pet := str(estado.get("modoCompanheiro", "equilibrado"))
 	var carga_combo := clampi(int(estado.get("cargaCombo", 0)), 0, 3)
@@ -587,8 +601,11 @@ func _ao_atualizar_combate(estado: Dictionary) -> void:
 		if not ataque_visual.is_empty():
 			var ataque_com_origem := ataque_visual.duplicate(true)
 			ataque_com_origem["origemNome"] = str(inimigo_aviso.get("nome", "Criatura"))
+			ataque_com_origem["origemId"] = str(inimigo_aviso.get("id", ""))
 			ataques_visuais.append(ataque_com_origem)
 	palco.configurar_ataques_telegrafados(ataques_visuais)
+	var impactos_especiais: Array = estado.get("ataquesEspeciaisExecutados", []) if estado.get("ataquesEspeciaisExecutados", []) is Array else []
+	palco.registrar_ataques_especiais_executados(impactos_especiais)
 	_atualizar_botao_habilidade(jogador)
 	var efeito_arma_normal: Dictionary = estado.get("efeitoAtaqueArma", {})
 	if not efeito_arma_normal.is_empty():
@@ -773,6 +790,25 @@ func _atualizar_painel_inimigos(inimigos: Array) -> void:
 		vida.custom_minimum_size.x = 58
 		vida.text = "%d/%d" % [int(inimigo.get("vida", 0)), int(inimigo.get("vidaMaxima", 1))]
 		linha.add_child(vida)
+		var ataque_pendente: Dictionary = inimigo.get("ataqueEspecialPreparando", {}) if inimigo.get("ataqueEspecialPreparando", {}) is Dictionary else {}
+		if not ataque_pendente.is_empty():
+			var linha_quebra := HBoxContainer.new()
+			linha_quebra.add_theme_constant_override("separation", 5)
+			grupo_inimigo.add_child(linha_quebra)
+			var nome_carga := Label.new()
+			var turnos_restantes := maxi(1, int(ataque_pendente.get("turnosCargaRestantes", ataque_pendente.get("turnosCarga", 1))))
+			nome_carga.text = "⚡ %s · %dT" % [str(ataque_pendente.get("nome", "Golpe carregado")), turnos_restantes]
+			nome_carga.custom_minimum_size.x = 112
+			nome_carga.add_theme_font_size_override("font_size", 10)
+			nome_carga.add_theme_color_override("font_color", Color("#f0c36e"))
+			linha_quebra.add_child(nome_carga)
+			var quebra_maxima := maxi(0, int(ataque_pendente.get("barraQuebraMaxima", 0)))
+			if quebra_maxima > 0:
+				var barra_quebra := _criar_barra(Color("#d59a4c"))
+				barra_quebra.max_value = quebra_maxima
+				barra_quebra.value = clampi(int(ataque_pendente.get("barraQuebraAtual", quebra_maxima)), 0, quebra_maxima)
+				linha_quebra.add_child(barra_quebra)
+
 		var efeitos_status: Array = inimigo.get("efeitosStatus", []) if inimigo.get("efeitosStatus", []) is Array else []
 		var efeitos_texto := formatar_efeitos_status(efeitos_status)
 		if not efeitos_texto.is_empty():

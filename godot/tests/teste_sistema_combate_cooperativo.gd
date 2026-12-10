@@ -68,6 +68,106 @@ func _initialize() -> void:
 	if int(membro_defendido.get("vida", 0)) >= 90:
 		_falhar("A criatura não respondeu ao turno de defesa.")
 		return
+	# Ataque carregado forte: a barra é aberta no turno inimigo e pode ser rompida pelo próximo aliado.
+	var criatura_carregada := criatura.duplicate(true)
+	criatura_carregada["vidaMaxima"] = 10000
+	criatura_carregada["vida"] = 10000
+	criatura_carregada["turnoAtaqueEspecial"] = 1
+	criatura_carregada["padroesAtaque"] = [{
+		"id":"impacto_colossal",
+		"nome":"Impacto Colossal",
+		"danoMultiplicador":2.6,
+		"preparando":true,
+		"turnosCarga":1,
+		"permiteQuebra":true,
+		"resistenciaQuebra":25
+	}]
+	var equipe_quebra := [
+		{"uid":"uid-a","nome":"Aventureiro","vida":100,"vidaMaxima":100,"ataque":10,"defesa":0,"agilidade":0},
+		{"uid":"uid-b","nome":"Aliada","vida":100,"vidaMaxima":100,"ataque":600,"defesa":0,"agilidade":0}
+	]
+	var estado_carregado: Dictionary = Combate.criar_estado(criatura_carregada, equipe_quebra)
+	var inicio_carga: Dictionary = Combate.executar_acao(estado_carregado, "uid-a", Combate.ACAO_DEFENDER, 2001)
+	if not bool(inicio_carga.get("ok", false)):
+		_falhar("A equipe não conseguiu iniciar a sequência de ataque carregado.")
+		return
+	var criatura_em_carga: Dictionary = inicio_carga.get("estado", {}).get("criatura", {})
+	var ataque_pendente: Dictionary = criatura_em_carga.get("ataqueEspecialPreparando", {})
+	if str(ataque_pendente.get("id", "")) != "impacto_colossal" or int(ataque_pendente.get("barraQuebraMaxima", 0)) <= 0:
+		_falhar("O combate cooperativo não abriu a barra de ruptura do ataque forte.")
+		return
+	var ruptura_coop: Dictionary = Combate.executar_acao(inicio_carga.get("estado", {}), "uid-b", Combate.ACAO_ATAQUE, 2002)
+	if not bool(ruptura_coop.get("ok", false)):
+		_falhar("O segundo aliado não conseguiu atacar durante o carregamento.")
+		return
+	var estado_rompido: Dictionary = ruptura_coop.get("estado", {})
+	var criatura_rompida: Dictionary = estado_rompido.get("criatura", {})
+	if not criatura_rompida.has("eventoQuebraVisual") or not criatura_rompida.get("ataqueEspecialPreparando", {}).is_empty():
+		_falhar("A equipe não interrompeu o ataque carregado nem registrou a queda visual.")
+		return
+	var evento_quebra_coop: Dictionary = criatura_rompida.get("eventoQuebraVisual", {})
+	var id_evento_quebra := str(evento_quebra_coop.get("eventoId", ""))
+	if id_evento_quebra.is_empty() or str(evento_quebra_coop.get("estilo", "")) != "debatendo_chao" or float(evento_quebra_coop.get("duracao", 0.0)) <= 0.0:
+		_falhar("A ruptura cooperativa precisa preservar ID, estilo e duração do evento visual autoritativo.")
+		return
+	# O estado que segue para a sala/D1 e para os snapshots deve preservar o evento integral.
+	var estado_serializado_coop: Variant = JSON.parse_string(JSON.stringify(estado_rompido))
+	if not estado_serializado_coop is Dictionary:
+		_falhar("O estado cooperativo da ruptura não sobreviveu à serialização do snapshot.")
+		return
+	var evento_snapshot_coop: Dictionary = estado_serializado_coop.get("criatura", {}).get("eventoQuebraVisual", {})
+	var evento_preservado := (
+		str(evento_snapshot_coop.get("eventoId", "")) == id_evento_quebra
+		and str(evento_snapshot_coop.get("estilo", "")) == str(evento_quebra_coop.get("estilo", ""))
+		and is_equal_approx(float(evento_snapshot_coop.get("duracao", -1.0)), float(evento_quebra_coop.get("duracao", -2.0)))
+		and is_equal_approx(float(evento_snapshot_coop.get("direcao", 0.0)), float(evento_quebra_coop.get("direcao", 1.0)))
+		and int(evento_snapshot_coop.get("criadoEmUnixMs", 0)) == int(evento_quebra_coop.get("criadoEmUnixMs", -1))
+	)
+	if not evento_preservado:
+		_falhar("O snapshot serializado perdeu ou alterou campos do evento visual da ruptura cooperativa: %s" % JSON.stringify(evento_snapshot_coop))
+		return
+	var segundo_snapshot_coop: Variant = JSON.parse_string(JSON.stringify(estado_serializado_coop))
+	var evento_repetido_coop: Dictionary = segundo_snapshot_coop.get("criatura", {}).get("eventoQuebraVisual", {})
+	if str(evento_repetido_coop.get("eventoId", "")) != id_evento_quebra:
+		_falhar("Snapshots repetidos do mesmo combate devem manter o mesmo ID, sem criar uma nova ruptura.")
+		return
+	var texto_quebra := " ".join(estado_rompido.get("historico", []).map(func(item): return str(item)))
+	if not texto_quebra.contains("se debate no chão"):
+		_falhar("A interrupção cooperativa não registrou a reação de queda e debate da criatura.")
+		return
+	# Em encontros com vários indivíduos, cada criatura carrega e pode ser interrompida de forma independente.
+	var criaturas_carregadas: Array = []
+	for indice_carregado in range(2):
+		var criatura_grupo := criatura_carregada.duplicate(true)
+		criatura_grupo["id"] = "guardiao_%d" % indice_carregado
+		criatura_grupo["individuoId"] = "guardiao_%d" % indice_carregado
+		criaturas_carregadas.append(criatura_grupo)
+	var estado_grupo_carregado: Dictionary = Combate.criar_estado_grupo(criaturas_carregadas, equipe_quebra)
+	var inicio_cargas_grupo: Dictionary = Combate.executar_acao(estado_grupo_carregado, "uid-a", Combate.ACAO_DEFENDER, 2011)
+	if not bool(inicio_cargas_grupo.get("ok", false)):
+		_falhar("O grupo não conseguiu iniciar as preparações independentes.")
+		return
+	var inimigos_carregando: Array = inicio_cargas_grupo.get("estado", {}).get("inimigos", [])
+	if inimigos_carregando.size() != 2 or inimigos_carregando.any(func(inimigo): return int(inimigo.get("ataqueEspecialPreparando", {}).get("barraQuebraMaxima", 0)) <= 0):
+		_falhar("Cada indivíduo do grupo deveria possuir sua própria barra de ruptura.")
+		return
+	var ruptura_alvo_grupo: Dictionary = Combate.executar_acao(inicio_cargas_grupo.get("estado", {}), "uid-b", Combate.ACAO_ATAQUE, 2012, "guardiao_0")
+	if not bool(ruptura_alvo_grupo.get("ok", false)):
+		_falhar("A equipe não conseguiu atacar um indivíduo durante a preparação do grupo.")
+		return
+	var inimigos_apos_ruptura: Array = ruptura_alvo_grupo.get("estado", {}).get("inimigos", [])
+	var primeiro_rompido: Dictionary = inimigos_apos_ruptura[0] if inimigos_apos_ruptura.size() > 0 else {}
+	var segundo_independente: Dictionary = inimigos_apos_ruptura[1] if inimigos_apos_ruptura.size() > 1 else {}
+	if not primeiro_rompido.has("eventoQuebraVisual") or not segundo_independente.get("ataqueEspecialPreparando", {}).is_empty():
+		_falhar("A ruptura de um indivíduo não foi isolada do ataque carregado do outro.")
+		return
+	var evento_individual_grupo: Dictionary = primeiro_rompido.get("eventoQuebraVisual", {})
+	if str(evento_individual_grupo.get("eventoId", "")).is_empty() or str(evento_individual_grupo.get("estilo", "")) != "debatendo_chao":
+		_falhar("A ruptura em grupo não gerou um evento visual identificado para o indivíduo correto.")
+		return
+	if segundo_independente.has("eventoQuebraVisual") and str(segundo_independente.get("eventoQuebraVisual", {}).get("eventoId", "")) == str(evento_individual_grupo.get("eventoId", "")):
+		_falhar("Duas criaturas não podem compartilhar a identidade de um evento de ruptura individual.")
+		return
 	var criatura_fraca := criatura.duplicate(true)
 	criatura_fraca["vidaMaxima"] = 1
 	var estado_vitoria: Dictionary = Combate.criar_estado(criatura_fraca, equipe)
@@ -161,6 +261,36 @@ func _initialize() -> void:
 	var retomada_final: Dictionary = Combate.marcar_reconectado(turno_final.get("estado", {}), "uid-a")
 	if int(retomada_final.get("indiceTurno", -1)) != 0 or bool(retomada_final.get("aguardandoReconexao", true)):
 		_falhar("O combate não retomou o turno quando um aliado vivo reconectou.")
+		return
+	var criaturas_grupo: Array = []
+	for indice_grupo in range(10):
+		criaturas_grupo.append({
+			"id":"especie_lobo",
+			"especieId":"especie_lobo",
+			"grupoId":"matilha_teste",
+			"individuoId":"lobo_%02d" % indice_grupo,
+			"nome":"Lobo %d" % indice_grupo,
+			"rank":"C",
+			"nivel":12,
+			"vida":80 + indice_grupo,
+			"vidaMaxima":100 + indice_grupo,
+			"ataque":8,
+			"defesa":2,
+			"mutacoes":[{"id":"pelagem_%02d" % indice_grupo}],
+			"identidadeVisual":{"padrao":"lobo_%02d" % indice_grupo},
+			"anatomia":{"partesCorporais":[{"id":"cabeca","vida":100}]},
+			"formaAtualId":"forma_base"
+		})
+	var estado_dez: Dictionary = Combate.criar_estado_grupo(criaturas_grupo, equipe)
+	if estado_dez.is_empty() or estado_dez.get("inimigos", []).size() != 10:
+		_falhar("O combate cooperativo não aceitou dez indivíduos reais.")
+		return
+	var decimo: Dictionary = estado_dez["inimigos"][9]
+	if str(decimo.get("individuoId", "")) != "lobo_09" or int(decimo.get("vida", 0)) != 89 or str(decimo.get("mutacoes", [])[0].get("id", "")) != "pelagem_09" or str(decimo.get("formaAtualId", "")) != "forma_base":
+		_falhar("O décimo indivíduo perdeu HP, mutação ou forma atual ao entrar no combate cooperativo.")
+		return
+	if not Combate.criar_estado_grupo(criaturas_grupo + [criaturas_grupo[0]], equipe).is_empty():
+		_falhar("O combate cooperativo aceitou mais de dez indivíduos.")
 		return
 	print("OK: combate cooperativo, turnos, defesa, vitória, derrota, desconexão, espera e reconexão.")
 	quit(0)

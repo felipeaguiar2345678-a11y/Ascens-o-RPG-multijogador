@@ -9,7 +9,7 @@ const RAIO_COLISAO := 12.0
 const FALAS: Array[String] = [
 	"Bem-vindo a Aurélia. Pode entrar; mantenha o portão livre para os viajantes.",
 	"O mercado fica na praça, próximo ao castelo. O mercador vende poções e equipamento para iniciantes.",
-	"Se procura tarefas, Iren costuma descansar perto da estrada na Clareira Inicial. As missões são opcionais.",
+	"Se procura tarefas, fale com Orven na Guilda de Aurélia. Os contratos são opcionais e você pode explorá-los no seu próprio ritmo.",
 	"A Floresta Arcana começa além da clareira. Observe o nível das criaturas e prepare poções antes de se afastar."
 ]
 

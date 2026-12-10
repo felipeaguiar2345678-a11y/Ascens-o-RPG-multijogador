@@ -6,7 +6,7 @@ config_version=5
 config/name="Ascensão do Soberano"
 run/main_scene="res://scenes/conexao_multiplayer.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
-config/description="RPG 2D exclusivamente online, em mundo multiplayer persistente."
+config/description="RPG online multiplayer persistente com mundo explorável em apresentação 2.5D."
 
 [display]
 window/size/viewport_width=640

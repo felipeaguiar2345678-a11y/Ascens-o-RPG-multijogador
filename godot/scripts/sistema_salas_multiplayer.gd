@@ -248,8 +248,8 @@ func registrar_encontro(peer_id: int, encontro_servidor: Dictionary, participant
 	var inimigos_encontro: Array = encontro_servidor.get("inimigos", []) if encontro_servidor.get("inimigos", []) is Array else []
 	var encontro_em_grupo := not inimigos_encontro.is_empty()
 	var criatura_principal: Dictionary = inimigos_encontro[0] if encontro_em_grupo and inimigos_encontro[0] is Dictionary else encontro_servidor
-	if encontro_em_grupo and inimigos_encontro.size() > 3:
-		return {"sucesso": false, "erro": "Um encontro cooperativo pode conter no máximo três criaturas."}
+	if encontro_em_grupo and inimigos_encontro.size() > 10:
+		return {"sucesso": false, "erro": "Um encontro cooperativo pode conter no máximo dez criaturas."}
 	var id := str(criatura_principal.get("id", "")).strip_edges()
 	var nome := str(criatura_principal.get("nome", "")).strip_edges()
 	var rank := str(criatura_principal.get("rank", "")).to_upper()
@@ -407,6 +407,10 @@ func obter_snapshot_publico(peer_id: int) -> Dictionary:
 	var snapshot: Dictionary = obter_estado_aventura(peer_id)
 	var estado_publico: Dictionary = snapshot.get("estado", {}).duplicate(true)
 	var encontro_publico: Dictionary = estado_publico.get("encontro", {}).duplicate(true)
+	# A reserva de fauna contém UID e peer proprietário; nunca deve ser exposta aos clientes.
+	var dados_recompensa_publicos: Dictionary = encontro_publico.get("dadosRecompensa", {}).duplicate(true)
+	dados_recompensa_publicos.erase("reservaEncontro")
+	encontro_publico["dadosRecompensa"] = dados_recompensa_publicos
 	var combate_publico: Dictionary = encontro_publico.get("combate", {}).duplicate(true)
 	var uid_membro := str(sala.get("uidPorPeer", {}).get(str(peer_id), ""))
 	var participante_do_combate := false
@@ -434,8 +438,8 @@ func obter_snapshot_publico(peer_id: int) -> Dictionary:
 		combate_publico.erase("maestriaArmasAtualizada")
 		combate_publico["turnoDoCliente"] = uid_turno == uid_membro
 		encontro_publico["combate"] = combate_publico
-		estado_publico["encontro"] = encontro_publico
-		snapshot["estado"] = estado_publico
+	estado_publico["encontro"] = encontro_publico
+	snapshot["estado"] = estado_publico
 	return snapshot
 
 func obter_estado_aventura(peer_id: int) -> Dictionary:

@@ -12,6 +12,7 @@ const DERROTA := "derrota"
 const CatalogoArmasOnePiece = preload("res://scripts/catalogo_armas_one_piece.gd")
 const SistemaMaestriaArmas = preload("res://scripts/sistema_maestria_armas.gd")
 const Equipamentos = preload("res://scripts/sistema_equipamentos.gd")
+const SistemaCombate = preload("res://scripts/sistema_combate.gd")
 const SistemaSupremas = preload("res://scripts/sistema_supremas_one_piece.gd")
 const SistemaSupremasClasses = preload("res://scripts/sistema_supremas_classes.gd")
 const ACAO_SUPREMA_CLASSE := "suprema_classe"
@@ -101,6 +102,40 @@ static func _registrar_contribuicao(membro: Dictionary, criatura: Dictionary, da
 	contribuicoes[criatura_id] = registro
 	membro["contribuicaoPorCriatura"] = contribuicoes
 
+static func _partes_corpo_criatura(criatura: Dictionary) -> Array:
+	var anatomia: Variant = criatura.get("anatomia", {})
+	if anatomia is Dictionary and anatomia.get("partesCorporais", []) is Array:
+		return anatomia.get("partesCorporais", []).duplicate(true)
+	var partes_legadas: Variant = criatura.get("partesCorporais", [])
+	return partes_legadas.duplicate(true) if partes_legadas is Array else []
+
+static func anexar_estado_anatomico_recompensas(criaturas_originais: Array, combate: Dictionary) -> Array:
+	var criaturas: Array = criaturas_originais.duplicate(true)
+	var estados: Array = combate.get("inimigos", []) if combate.get("inimigos", []) is Array else []
+	if estados.is_empty() and combate.get("criatura", {}) is Dictionary:
+		estados = [combate.get("criatura", {})]
+	var estado_por_individuo: Dictionary = {}
+	for estado_inimigo in estados:
+		if not (estado_inimigo is Dictionary):
+			continue
+		for chave_estado in [str(estado_inimigo.get("id", "")).strip_edges(), str(estado_inimigo.get("individuoId", "")).strip_edges()]:
+			if not chave_estado.is_empty():
+				estado_por_individuo[chave_estado] = estado_inimigo
+	for criatura in criaturas:
+		if not (criatura is Dictionary):
+			continue
+		var id_individuo := str(criatura.get("individuoId", "")).strip_edges()
+		var id_especie := str(criatura.get("id", "")).strip_edges()
+		var estado_individuo: Dictionary = estado_por_individuo.get(id_individuo, {})
+		if estado_individuo.is_empty():
+			estado_individuo = estado_por_individuo.get(id_especie, {})
+		if estado_individuo.is_empty():
+			continue
+		criatura["partesDanificadas"] = estado_individuo.get("partesDanificadas", []).duplicate(true)
+		criatura["partesIntactas"] = estado_individuo.get("partesIntactas", []).duplicate(true)
+		criatura["danoPorParte"] = estado_individuo.get("danoPorParte", {}).duplicate(true)
+	return criaturas
+
 static func criar_estado(criatura: Dictionary, participantes: Array) -> Dictionary:
 	if criatura.is_empty() or participantes.size() < 2 or participantes.size() > 4:
 		return {}
@@ -154,11 +189,12 @@ static func criar_estado(criatura: Dictionary, participantes: Array) -> Dictiona
 	var primeiro := _proximo_vivo(membros, -1)
 	if primeiro < 0:
 		return {}
-	return {
+	var resultado := {
 		"status": EM_ANDAMENTO,
 		"supremaEventoId": "",
 		"criatura": {
 			"id": str(criatura.get("id", "")),
+			"individuoId": str(criatura.get("individuoId", "")),
 			"nome": str(criatura.get("nome", "Criatura")),
 			"rank": str(criatura.get("rank", "E")),
 			"nivel": int(criatura.get("nivel", 1)),
@@ -168,7 +204,11 @@ static func criar_estado(criatura: Dictionary, participantes: Array) -> Dictiona
 			"defesa": clampi(int(criatura.get("defesa", 0)), 0, 1000000),
 			"imagemId": str(criatura.get("imagemId", "")),
 			"iconePath": str(criatura.get("iconePath", "")),
-			"detalhePath": str(criatura.get("detalhePath", ""))
+			"detalhePath": str(criatura.get("detalhePath", "")),
+			"partesCorporais": _partes_corpo_criatura(criatura),
+			"danoPorParte": {},
+			"partesDanificadas": [],
+			"partesIntactas": []
 		},
 		"participantes": membros,
 		"indiceTurno": primeiro,
@@ -176,11 +216,17 @@ static func criar_estado(criatura: Dictionary, participantes: Array) -> Dictiona
 		"historico": ["A equipe encontrou %s." % str(criatura.get("nome", "uma criatura"))]
 	}
 
+	for campo_combate in ["padroesAtaque", "tipoCorpo", "porte", "elemento", "chefeMundial", "eventoCelesteExclusivo", "faseLunarChefe", "indicePadraoAtaque", "turnoAtaqueEspecial", "contadorQuedasQuebra", "resistenciaAoImpacto"]:
+		if criatura.has(campo_combate):
+			var valor_combate: Variant = criatura[campo_combate]
+			resultado["criatura"][campo_combate] = valor_combate.duplicate(true) if valor_combate is Dictionary or valor_combate is Array else valor_combate
+	return resultado
 
-## Cria encontro cooperativo contra até três indivíduos reais.
+
+## Cria encontro cooperativo contra até dez indivíduos reais.
 ## O primeiro inimigo mantém o campo legado "criatura" para clientes antigos.
 static func criar_estado_grupo(criaturas: Array, participantes: Array) -> Dictionary:
-	if criaturas.is_empty() or criaturas.size() > 3:
+	if criaturas.is_empty() or criaturas.size() > 10:
 		return {}
 	var estado := criar_estado(criaturas[0], participantes)
 	if estado.is_empty():
@@ -199,7 +245,7 @@ static func criar_estado_grupo(criaturas: Array, participantes: Array) -> Dictio
 		if not ["E", "D", "C", "B", "A", "S", "SS", "SSS"].has(rank):
 			return {}
 		ids[id] = true
-		inimigos.append({
+		var inimigo_estado := {
 			"id": id,
 			"especieId": str(criatura.get("especieId", criatura.get("id", ""))),
 			"grupoId": str(criatura.get("grupoId", "")),
@@ -213,8 +259,17 @@ static func criar_estado_grupo(criaturas: Array, participantes: Array) -> Dictio
 			"defesa": clampi(int(criatura.get("defesa", 0)), 0, 1000000),
 			"imagemId": str(criatura.get("imagemId", "")),
 			"iconePath": str(criatura.get("iconePath", "")),
-			"detalhePath": str(criatura.get("detalhePath", ""))
-		})
+			"detalhePath": str(criatura.get("detalhePath", "")),
+			"partesCorporais": _partes_corpo_criatura(criatura),
+			"danoPorParte": {},
+			"partesDanificadas": [],
+			"partesIntactas": []
+		}
+		for campo_visual in ["mutacoes", "identidadeVisual", "anatomia", "formaAtualId", "tipoCorpo", "porte", "elemento", "padroesAtaque", "dadosIndividuo", "lider", "chefeMundial", "eventoCelesteExclusivo", "faseLunarChefe", "indicePadraoAtaque", "turnoAtaqueEspecial", "contadorQuedasQuebra", "resistenciaAoImpacto"]:
+			if criatura.has(campo_visual):
+				var valor_visual: Variant = criatura[campo_visual]
+				inimigo_estado[campo_visual] = valor_visual.duplicate(true) if valor_visual is Dictionary or valor_visual is Array else valor_visual
+		inimigos.append(inimigo_estado)
 	estado["inimigos"] = inimigos
 	estado["alvoSelecionadoId"] = str(inimigos[0].get("id", ""))
 	estado["criatura"] = inimigos[0].duplicate(true)
@@ -296,6 +351,10 @@ static func executar_acao(estado_original: Dictionary, uid: String, acao: String
 		if not bool(resultado_suprema.get("ok", false)):
 			return resultado_suprema
 		criatura = resultado_suprema["inimigos"][0]
+		criatura = SistemaCombate.registrar_danos_anatomicos([criatura], resultado_suprema.get("danos", []), rng, historico)[0]
+		for dano_suprema in resultado_suprema.get("danos", []):
+			if int(dano_suprema.get("dano", 0)) > 0:
+				SistemaCombate._aplicar_dano_barra_quebra(criatura, int(dano_suprema.get("dano", 0)), historico)
 		membro["suprema"] = resultado_suprema["estadoSuprema"]
 		estado["supremaExecutada"] = resultado_suprema["efeitoVisual"].duplicate(true)
 		estado["supremaEventoId"] = str(Time.get_ticks_usec())
@@ -313,6 +372,10 @@ static func executar_acao(estado_original: Dictionary, uid: String, acao: String
 		if not bool(resultado_classe.get("ok", false)):
 			return resultado_classe
 		criatura = resultado_classe["inimigos"][0]
+		criatura = SistemaCombate.registrar_danos_anatomicos([criatura], resultado_classe.get("danos", []), rng, historico)[0]
+		for dano_classe in resultado_classe.get("danos", []):
+			if int(dano_classe.get("dano", 0)) > 0:
+				SistemaCombate._aplicar_dano_barra_quebra(criatura, int(dano_classe.get("dano", 0)), historico)
 		membro["supremasClasse"] = resultado_classe["estadoSupremasClasse"]
 		var cura_classe := int(round(float(membro.get("vidaMaxima", 1)) * float(resultado_classe.get("curaJogador", 0)) / 100.0))
 		membro["vida"] = mini(int(membro.get("vidaMaxima", 1)), int(membro.get("vida", 0)) + cura_classe)
@@ -341,6 +404,8 @@ static func executar_acao(estado_original: Dictionary, uid: String, acao: String
 		var maestria_atual := SistemaMaestriaArmas.progresso(membro.get("maestriaArmas", {}), str(membro.get("armaId", "")))
 		dano = SistemaMaestriaArmas.aplicar_bonus_dano(dano, int(maestria_atual.get("nivel", 1)))
 		criatura["vida"] = maxi(0, int(criatura.get("vida", 0)) - dano)
+		criatura = SistemaCombate.registrar_impacto_anatomico(criatura, dano, rng, historico)
+		SistemaCombate._aplicar_dano_barra_quebra(criatura, dano, historico)
 		membro["danoCausado"] = int(membro.get("danoCausado", 0)) + dano
 		_registrar_contribuicao(membro, criatura, dano)
 		var progresso_maestria := SistemaMaestriaArmas.registrar_acerto(membro.get("maestriaArmas", {}), str(membro.get("armaId", "")))
@@ -383,13 +448,18 @@ static func executar_acao(estado_original: Dictionary, uid: String, acao: String
 				participante_final["estadoCombate"] = "vivo"
 		historico.append("%s foi derrotada! Todos os participantes recebem direito às recompensas." % criatura.get("nome", "A criatura"))
 	else:
-		var dano_inimigo := maxi(1, int(criatura.get("ataque", 1)) + rng.randi_range(0, 4) - int(membro.get("defesa", 0)))
+		var resposta_especial := _resolver_resposta_especial_cooperativa(estado, criatura, rng, historico)
+		var multiplicador_inimigo := float(resposta_especial.get("multiplicador", 1.0))
+		var resposta_sem_dano := bool(resposta_especial.get("preparando", false)) or bool(resposta_especial.get("interrompido", false)) or not str(resposta_especial.get("acaoAerea", "")).is_empty()
+		var dano_inimigo := 0 if resposta_sem_dano else maxi(1, int(round((float(criatura.get("ataque", 1)) + rng.randi_range(0, 4)) * multiplicador_inimigo)) - int(membro.get("defesa", 0)))
 		if bool(membro.get("defendendo", false)):
 			dano_inimigo = maxi(1, int(ceil(float(dano_inimigo) * 0.5)))
 		elif bool(membro.get("esquivando", false)):
 			var chance := clampf(float(membro.get("agilidade", 0)) / 100.0, 0.05, 0.65)
 			if rng.randf() < chance:
 				dano_inimigo = 0
+		if resposta_sem_dano:
+			dano_inimigo = 0
 		var escudo_membro := maxi(0, int(membro.get("escudoSuprema", 0)))
 		if escudo_membro > 0:
 			var absorvido_membro := mini(escudo_membro, dano_inimigo)
@@ -482,7 +552,16 @@ static func _executar_acao_grupo(estado_original: Dictionary, uid: String, acao:
 		var resultado_suprema_grupo := SistemaSupremas.executar(membro.get("suprema", {}), inimigos, alvo_id)
 		if not bool(resultado_suprema_grupo.get("ok", false)):
 			return resultado_suprema_grupo
-		inimigos = resultado_suprema_grupo["inimigos"]
+		inimigos = SistemaCombate.registrar_danos_anatomicos(resultado_suprema_grupo["inimigos"], resultado_suprema_grupo.get("danos", []), rng, historico)
+		for dano_suprema_grupo in resultado_suprema_grupo.get("danos", []):
+			if int(dano_suprema_grupo.get("dano", 0)) <= 0:
+				continue
+			for indice_quebra in range(inimigos.size()):
+				if str(inimigos[indice_quebra].get("id", "")) == str(dano_suprema_grupo.get("id", "")):
+					var alvo_quebra: Dictionary = inimigos[indice_quebra]
+					SistemaCombate._aplicar_dano_barra_quebra(alvo_quebra, int(dano_suprema_grupo.get("dano", 0)), historico)
+					inimigos[indice_quebra] = alvo_quebra
+					break
 		membro["suprema"] = resultado_suprema_grupo["estadoSuprema"]
 		estado["supremaExecutada"] = resultado_suprema_grupo["efeitoVisual"].duplicate(true)
 		estado["supremaEventoId"] = str(Time.get_ticks_usec())
@@ -507,7 +586,16 @@ static func _executar_acao_grupo(estado_original: Dictionary, uid: String, acao:
 		var resultado_classe_grupo := SistemaSupremasClasses.executar(membro.get("supremasClasse", {}), acao, inimigos, alvo_id, membro.get("suprema", {}))
 		if not bool(resultado_classe_grupo.get("ok", false)):
 			return resultado_classe_grupo
-		inimigos = resultado_classe_grupo["inimigos"]
+		inimigos = SistemaCombate.registrar_danos_anatomicos(resultado_classe_grupo["inimigos"], resultado_classe_grupo.get("danos", []), rng, historico)
+		for dano_classe_grupo in resultado_classe_grupo.get("danos", []):
+			if int(dano_classe_grupo.get("dano", 0)) <= 0:
+				continue
+			for indice_quebra_classe in range(inimigos.size()):
+				if str(inimigos[indice_quebra_classe].get("id", "")) == str(dano_classe_grupo.get("id", "")):
+					var alvo_quebra_classe: Dictionary = inimigos[indice_quebra_classe]
+					SistemaCombate._aplicar_dano_barra_quebra(alvo_quebra_classe, int(dano_classe_grupo.get("dano", 0)), historico)
+					inimigos[indice_quebra_classe] = alvo_quebra_classe
+					break
 		membro["supremasClasse"] = resultado_classe_grupo["estadoSupremasClasse"]
 		var cura_classe_grupo := int(round(float(membro.get("vidaMaxima", 1)) * float(resultado_classe_grupo.get("curaJogador", 0)) / 100.0))
 		membro["vida"] = mini(int(membro.get("vidaMaxima", 1)), int(membro.get("vida", 0)) + cura_classe_grupo)
@@ -539,6 +627,8 @@ static func _executar_acao_grupo(estado_original: Dictionary, uid: String, acao:
 		var maestria_atual := SistemaMaestriaArmas.progresso(membro.get("maestriaArmas", {}), str(membro.get("armaId", "")))
 		dano = SistemaMaestriaArmas.aplicar_bonus_dano(dano, int(maestria_atual.get("nivel", 1)))
 		alvo["vida"] = maxi(0, int(alvo.get("vida", 0)) - dano)
+		alvo = SistemaCombate.registrar_impacto_anatomico(alvo, dano, rng, historico)
+		SistemaCombate._aplicar_dano_barra_quebra(alvo, dano, historico)
 		membro["danoCausado"] = int(membro.get("danoCausado", 0)) + dano
 		_registrar_contribuicao(membro, alvo, dano)
 		var progresso_maestria := SistemaMaestriaArmas.registrar_acerto(membro.get("maestriaArmas", {}), str(membro.get("armaId", "")))
@@ -594,13 +684,18 @@ static func _executar_acao_grupo(estado_original: Dictionary, uid: String, acao:
 		for inimigo in inimigos:
 			if int(inimigo.get("vida", 0)) <= 0:
 				continue
-			var dano_inimigo := maxi(1, int(inimigo.get("ataque", 1)) + rng.randi_range(0, 4) - int(membro.get("defesa", 0)))
+			var resposta_especial_grupo := _resolver_resposta_especial_cooperativa(estado, inimigo, rng, historico)
+			var multiplicador_inimigo_grupo := float(resposta_especial_grupo.get("multiplicador", 1.0))
+			var resposta_sem_dano_grupo := bool(resposta_especial_grupo.get("preparando", false)) or bool(resposta_especial_grupo.get("interrompido", false)) or not str(resposta_especial_grupo.get("acaoAerea", "")).is_empty()
+			var dano_inimigo := 0 if resposta_sem_dano_grupo else maxi(1, int(round((float(inimigo.get("ataque", 1)) + rng.randi_range(0, 4)) * multiplicador_inimigo_grupo)) - int(membro.get("defesa", 0)))
 			if bool(membro.get("defendendo", false)):
 				dano_inimigo = maxi(1, int(ceil(float(dano_inimigo) * 0.5)))
 			elif bool(membro.get("esquivando", false)):
 				var chance := clampf(float(membro.get("agilidade", 0)) / 100.0, 0.05, 0.65)
 				if rng.randf() < chance:
 					dano_inimigo = 0
+			if resposta_sem_dano_grupo:
+				dano_inimigo = 0
 			dano_total_recebido += dano_inimigo
 			if dano_inimigo > 0:
 				historico.append("%s atingiu %s causando %d de dano." % [inimigo.get("nome", "A criatura"), membro.get("nome", "Aventureiro"), dano_inimigo])
@@ -663,6 +758,29 @@ static func _executar_acao_grupo(estado_original: Dictionary, uid: String, acao:
 
 ## Divide a experiência entre todos os participantes originais e marca o maior dano
 ## como único destinatário dos drops. O desempate mantém a ordem original da equipe.
+## Executa o mesmo ciclo de golpes carregados do combate individual, mas dentro do estado cooperativo autoritativo.
+## Cada criatura mantém sua própria preparação, barra de ruptura e evento visual.
+static func _resolver_resposta_especial_cooperativa(estado: Dictionary, inimigo: Dictionary, rng: RandomNumberGenerator, historico: Array) -> Dictionary:
+	var especial := SistemaCombate._obter_ataque_especial_para_impacto(inimigo, historico)
+	if bool(especial.get("preparando", false)):
+		if not inimigo.has("ataqueEspecialPreparando"):
+			especial = SistemaCombate._iniciar_barra_quebra(especial, inimigo)
+		inimigo["ataqueEspecialPreparando"] = especial.duplicate(true)
+		var barra_maxima := int(especial.get("barraQuebraMaxima", 0))
+		if barra_maxima > 0:
+			historico.append("%s começa a carregar %s! Ataquem para romper a preparação (%d/%d)." % [inimigo.get("nome", "A criatura"), especial.get("nome", "um ataque poderoso"), int(especial.get("barraQuebraAtual", barra_maxima)), barra_maxima])
+		else:
+			historico.append("%s começa a carregar %s! Este golpe não possui barra de ruptura." % [inimigo.get("nome", "A criatura"), especial.get("nome", "um ataque poderoso")])
+		return {"preparando":true,"multiplicador":1.0}
+	if bool(especial.get("interrompido", false)):
+		return especial
+	if not especial.is_empty():
+		SistemaCombate._registrar_ataque_especial_executado(estado, inimigo, especial)
+		if not str(especial.get("nome", "")).is_empty():
+			historico.append("%s libera %s!" % [inimigo.get("nome", "A criatura"), especial.get("nome", "o ataque carregado")])
+	return especial
+
+
 ## Mapeia apenas armas One Piece; armas comuns não recebem efeitos especiais.
 static func _obter_efeito_ataque_arma(arma_id: String, maestria: Dictionary = {}) -> Dictionary:
 	var arma: Dictionary = CatalogoArmasOnePiece.obter(arma_id)

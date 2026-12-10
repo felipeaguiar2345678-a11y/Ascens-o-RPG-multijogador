@@ -53,6 +53,45 @@ func _initialize() -> void:
 	if mutante.mutacoes.size() != 4 or mutante.eh_lider:
 		_falhar("As mutações persistentes não foram carregadas separadamente da liderança.")
 		return
+	var aracnideo := Visual.new()
+	aracnideo.configurar({
+		"id":"grupo:aranha_arcana_01",
+		"nome":"Aranha Arcana",
+		"especieId":"aranha_arcana",
+		"ecossistemaId":"floresta_arcana",
+		"bioma":"bosque_nevoento",
+		"habitat":"copa_arvores",
+		"raridade":"raro",
+		"rank":"C"
+	})
+	root.add_child(aracnideo)
+	if aracnideo.especie_id != "aranha_arcana" or aracnideo.obter_familia_visual() != "inseto" or aracnideo.habitat != "copa_arvores" or aracnideo.bioma != "bosque_nevoento":
+		_falhar("O visual não preservou a identidade ecológica recebida no snapshot do grupo.")
+		return
+	var elemental := Visual.new()
+	elemental.configurar({"id":"grupo:golem_cristal","nome":"Golem de Cristal","especieId":"golem_cristal","habitat":"caverna","bioma":"montanha"})
+	root.add_child(elemental)
+	if elemental.obter_familia_visual() != "mineral":
+		_falhar("A espécie mineral foi reduzida à silhueta quadrúpede genérica.")
+		return
+	var predador_caverna := Visual.new()
+	predador_caverna.configurar({"id":"predador_caverna","nome":"Predador da Caverna","especieId":"predador_caverna","habitat":"caverna","bioma":"montanha"})
+	root.add_child(predador_caverna)
+	if predador_caverna.obter_familia_visual() != "quadrupede":
+		_falhar("A palavra caverna foi confundida com a família ave.")
+		return
+	var ave_fenix := Visual.new()
+	ave_fenix.configurar({"id":"ave_fenix","nome":"Fênix","especieId":"ave_de_fogo","habitat":"ninho_aereo","bioma":"montanha"})
+	root.add_child(ave_fenix)
+	if ave_fenix.obter_familia_visual() != "ave":
+		_falhar("A classificação por token não reconheceu uma espécie explicitamente aviária.")
+		return
+	var planador := Visual.new()
+	planador.configurar({"id":"planador_do_ninho","nome":"Planador","especieId":"planador_arcano","habitat":"ninho_aereo","bioma":"montanha"})
+	root.add_child(planador)
+	if planador.obter_familia_visual() != "ave":
+		_falhar("A pista de habitat aéreo deixou de reconhecer uma espécie sem nome aviário.")
+		return
 	await process_frame
 	print("TESTE VISUAL DE LÍDERES, AURAS E MUTAÇÕES: aprovado.")
 	quit(0)

@@ -7,6 +7,8 @@ const SistemaMoedas = preload("res://scripts/sistema_moedas.gd")
 const TEMA_VISUAL = preload("res://scripts/tema_visual.gd")
 const ApresentacaoArma = preload("res://scripts/apresentacao_arma.gd")
 const SistemaOficina = preload("res://scripts/sistema_oficina.gd")
+const Durabilidade = preload("res://scripts/sistema_durabilidade_equipamentos.gd")
+const MolduraRaridade = preload("res://scripts/moldura_raridade_equipamento.gd")
 
 var painel: PanelContainer
 var lista_inventario: VBoxContainer
@@ -19,10 +21,12 @@ var seletor_moeda: OptionButton
 var quantidade_moeda: SpinBox
 var botao_converter: Button
 var lista_oficina: VBoxContainer
+var painel_oficina: PanelContainer
 var botao_abrir: Button
 var _perfil: Dictionary = {}
 var _rede_multiplayer
 var _oficina_disponivel := false
+var _catalogo_drops_ferraria: Array = []
 
 func _ready() -> void:
 	_criar_interface()
@@ -33,34 +37,38 @@ func _ready() -> void:
 		_rede_multiplayer.resultado_conversao_moedas.connect(_ao_resultado_conversao_moedas)
 		_rede_multiplayer.resultado_selecao_invocacao.connect(_ao_resultado_selecao_invocacao)
 		_rede_multiplayer.resultado_fabricacao.connect(_ao_resultado_fabricacao)
+		_rede_multiplayer.catalogo_drops_ferraria_recebido.connect(_ao_receber_catalogo_drops_ferraria)
 		_rede_multiplayer.resultado_consumivel.connect(_ao_resultado_consumivel)
 		if not _rede_multiplayer.perfil_personagem_atual.is_empty():
 			_ao_receber_perfil(_rede_multiplayer.perfil_personagem_atual)
 
 func _criar_interface() -> void:
 	botao_abrir = Button.new()
-	botao_abrir.text = "Mochila"
+	botao_abrir.text = "▤"
+	botao_abrir.tooltip_text = "Mochila"
 	TEMA_VISUAL.aplicar(botao_abrir)
 	# A mochila fica junto aos controles cartográficos, fora do centro de exploração.
-	botao_abrir.custom_minimum_size = Vector2(88, 30)
+	botao_abrir.custom_minimum_size = Vector2(32, 32)
 	botao_abrir.anchor_left = 1.0
 	botao_abrir.anchor_right = 1.0
 	botao_abrir.anchor_top = 0.0
 	botao_abrir.anchor_bottom = 0.0
-	botao_abrir.offset_left = -104.0
-	botao_abrir.offset_right = -16.0
+	botao_abrir.offset_left = -60.0
+	botao_abrir.offset_right = -28.0
 	botao_abrir.offset_top = 174.0
-	botao_abrir.offset_bottom = 204.0
-	botao_abrir.add_theme_font_size_override("font_size", 9)
+	botao_abrir.offset_bottom = 206.0
+	botao_abrir.add_theme_font_size_override("font_size", 18)
+	botao_abrir.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	botao_abrir.focus_mode = Control.FOCUS_NONE
 	var estilo_mochila := StyleBoxFlat.new()
 	estilo_mochila.bg_color = Color("#18231f", 0.96)
 	estilo_mochila.border_color = Color("#b99a5b", 0.9)
 	estilo_mochila.set_border_width_all(1)
-	estilo_mochila.set_corner_radius_all(9)
-	estilo_mochila.content_margin_left = 5
-	estilo_mochila.content_margin_right = 5
-	estilo_mochila.content_margin_top = 3
-	estilo_mochila.content_margin_bottom = 3
+	estilo_mochila.set_corner_radius_all(16)
+	estilo_mochila.content_margin_left = 0
+	estilo_mochila.content_margin_right = 0
+	estilo_mochila.content_margin_top = 0
+	estilo_mochila.content_margin_bottom = 0
 	botao_abrir.add_theme_stylebox_override("normal", estilo_mochila)
 	var estilo_mochila_hover := estilo_mochila.duplicate() as StyleBoxFlat
 	estilo_mochila_hover.bg_color = Color("#304737", 0.98)
@@ -101,7 +109,8 @@ func _criar_interface() -> void:
 	var linha_conversao := HBoxContainer.new()
 	coluna.add_child(linha_conversao)
 	seletor_moeda = OptionButton.new()
-	for moeda in ["bronze", "ferro", "ouro", "diamante"]:
+	for indice_moeda in range(SistemaMoedas.DENOMINACOES_CONVERSIVEIS.size()):
+		var moeda: String = SistemaMoedas.DENOMINACOES_CONVERSIVEIS[indice_moeda]
 		seletor_moeda.add_item(SistemaMoedas.nome_com_simbolo(moeda))
 		seletor_moeda.set_item_metadata(seletor_moeda.item_count - 1, moeda)
 	seletor_moeda.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -162,29 +171,72 @@ func _criar_interface() -> void:
 	lista_inventario.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rolagem_itens.add_child(lista_inventario)
 
-	var titulo_oficina := Label.new()
-	titulo_oficina.text = "Oficina dos Viajantes"
-	titulo_oficina.add_theme_font_size_override("font_size", 13)
-	coluna.add_child(titulo_oficina)
-	var descricao_oficina := Label.new()
-	descricao_oficina.text = "Fabrique equipamentos usando materiais coletados."
-	descricao_oficina.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	descricao_oficina.add_theme_font_size_override("font_size", 10)
-	coluna.add_child(descricao_oficina)
-	var rolagem_oficina := ScrollContainer.new()
-	rolagem_oficina.custom_minimum_size = Vector2(0, 112)
-	rolagem_oficina.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	coluna.add_child(rolagem_oficina)
-	lista_oficina = VBoxContainer.new()
-	lista_oficina.add_theme_constant_override("separation", 4)
-	lista_oficina.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rolagem_oficina.add_child(lista_oficina)
+	_criar_painel_oficina()
 
+
+func _criar_painel_oficina() -> void:
+	painel_oficina = PanelContainer.new()
+	painel_oficina.name = "PainelFerraria"
+	TEMA_VISUAL.aplicar(painel_oficina)
+	painel_oficina.anchor_left = 0.5
+	painel_oficina.anchor_right = 0.5
+	painel_oficina.anchor_top = 0.5
+	painel_oficina.anchor_bottom = 0.5
+	painel_oficina.offset_left = -150.0
+	painel_oficina.offset_right = 150.0
+	painel_oficina.offset_top = -190.0
+	painel_oficina.offset_bottom = 190.0
+	painel_oficina.visible = false
+	painel_oficina.z_index = 130
+	add_child(painel_oficina)
+
+	var coluna_oficina := VBoxContainer.new()
+	coluna_oficina.add_theme_constant_override("separation", 6)
+	painel_oficina.add_child(coluna_oficina)
+	var titulo := Label.new()
+	titulo.text = "FERRARIA DE AURÉLIA"
+	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	titulo.add_theme_font_size_override("font_size", 15)
+	coluna_oficina.add_child(titulo)
+	var descricao := Label.new()
+	descricao.text = "Bram trabalha na bancada. Escolha uma receita; os materiais serão consumidos somente após a confirmação do servidor."
+	descricao.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	descricao.add_theme_font_size_override("font_size", 10)
+	coluna_oficina.add_child(descricao)
+	var rolagem := ScrollContainer.new()
+	rolagem.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	rolagem.custom_minimum_size = Vector2(0.0, 250.0)
+	coluna_oficina.add_child(rolagem)
+	lista_oficina = VBoxContainer.new()
+	lista_oficina.add_theme_constant_override("separation", 5)
+	lista_oficina.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rolagem.add_child(lista_oficina)
 	mensagem = Label.new()
-	mensagem.text = "As alterações são confirmadas pelo servidor."
+	mensagem.text = "Receitas e materiais serão conferidos no servidor."
 	mensagem.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	mensagem.add_theme_font_size_override("font_size", 11)
-	coluna.add_child(mensagem)
+	mensagem.add_theme_font_size_override("font_size", 10)
+	coluna_oficina.add_child(mensagem)
+	var fechar := Button.new()
+	fechar.text = "Fechar"
+	fechar.pressed.connect(func() -> void: painel_oficina.visible = false)
+	coluna_oficina.add_child(fechar)
+
+func abrir_oficina() -> bool:
+	if not _oficina_disponivel or not is_instance_valid(painel_oficina):
+		return false
+	_atualizar_oficina()
+	painel_oficina.visible = true
+	if is_instance_valid(_rede_multiplayer):
+		_rede_multiplayer.solicitar_catalogo_drops_ferraria()
+	return true
+
+func _ao_receber_catalogo_drops_ferraria(drops: Array) -> void:
+	_catalogo_drops_ferraria.clear()
+	for entrada in drops:
+		if entrada is Dictionary and not str(entrada.get("familiaMaterialId", "")).is_empty():
+			_catalogo_drops_ferraria.append(entrada.duplicate(true))
+	if is_instance_valid(painel_oficina) and painel_oficina.visible:
+		_atualizar_oficina()
 
 func _alternar_painel() -> void:
 	painel.visible = not painel.visible
@@ -197,6 +249,8 @@ func _ao_receber_perfil(dados: Dictionary) -> void:
 	_atualizar_carteira()
 	if is_instance_valid(painel) and painel.visible:
 		_atualizar_tela()
+	elif is_instance_valid(painel_oficina) and painel_oficina.visible:
+		_atualizar_oficina()
 
 func definir_oficina_disponivel(disponivel: bool) -> void:
 	if _oficina_disponivel == disponivel:
@@ -204,6 +258,8 @@ func definir_oficina_disponivel(disponivel: bool) -> void:
 	_oficina_disponivel = disponivel
 	if is_instance_valid(lista_oficina):
 		_atualizar_oficina()
+	if not disponivel and is_instance_valid(painel_oficina):
+		painel_oficina.visible = false
 
 func _atualizar_oficina() -> void:
 	if not is_instance_valid(lista_oficina):
@@ -211,14 +267,59 @@ func _atualizar_oficina() -> void:
 	_limpar(lista_oficina)
 	if not _oficina_disponivel:
 		var aviso := Label.new()
-		aviso.text = "Aproxime-se da Bancada dos Viajantes na Clareira para fabricar."
+		aviso.text = "Entre na Ferraria de Aurélia e aproxime-se da bancada do ferreiro para fabricar."
 		aviso.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		aviso.add_theme_font_size_override("font_size", 10)
 		lista_oficina.add_child(aviso)
 		return
+	# Integridade e reparos: custos calculados a partir das peças reais equipadas.
+	var equipamentos: Dictionary = _perfil.get("equipamentos", {})
+	var durabilidades: Dictionary = Durabilidade.normalizar(_perfil.get("durabilidadeEquipamentos", {}), equipamentos)
+	var titulo_integridade := Label.new()
+	titulo_integridade.text = "Integridade do equipamento"
+	titulo_integridade.add_theme_font_size_override("font_size", 12)
+	lista_oficina.add_child(titulo_integridade)
+	var custo_total_reparo := 0
+	for slot in Durabilidade.SLOTS_DURAVEIS:
+		var item_id := str(equipamentos.get(slot, ""))
+		if item_id.is_empty():
+			continue
+		var item := SistemaEquipamentos.obter(item_id)
+		if item.is_empty():
+			continue
+		var estado := Durabilidade.obter_estado(durabilidades, slot, item_id)
+		var atual := int(estado.get("atual", 100))
+		var custo_item := Durabilidade.calcular_custo_reparo(item, atual)
+		custo_total_reparo += custo_item
+		var linha_reparo := HBoxContainer.new()
+		var detalhe_reparo := Label.new()
+		detalhe_reparo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		detalhe_reparo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		detalhe_reparo.add_theme_font_size_override("font_size", 9)
+		detalhe_reparo.text = "%s • %d%% • %s" % [str(item.get("nome", item_id)), atual, Durabilidade.classificar_estado(atual).replace("_", " ").capitalize()]
+		linha_reparo.add_child(detalhe_reparo)
+		var reparar := Button.new()
+		reparar.text = "Reparar %d" % custo_item if custo_item > 0 else "Íntegro"
+		reparar.disabled = custo_item <= 0
+		reparar.add_theme_font_size_override("font_size", 9)
+		reparar.pressed.connect(_solicitar_reparo_item.bind(slot, custo_item))
+		linha_reparo.add_child(reparar)
+		lista_oficina.add_child(linha_reparo)
+	var reparar_tudo := Button.new()
+	reparar_tudo.text = "Reparar conjunto • %d Bronzhar" % custo_total_reparo
+	reparar_tudo.disabled = custo_total_reparo <= 0
+	reparar_tudo.pressed.connect(_solicitar_reparo_completo.bind(custo_total_reparo))
+	lista_oficina.add_child(reparar_tudo)
+	var aviso_reparo := Label.new()
+	aviso_reparo.text = "A durabilidade reduz dano e defesa; peças críticas podem falhar. Reparos são cobrados em Bronzhar."
+	aviso_reparo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	aviso_reparo.add_theme_font_size_override("font_size", 9)
+	lista_oficina.add_child(aviso_reparo)
+
 	var inventario: Array = _perfil.get("inventario", [])
 	for receita in SistemaOficina.listar_receitas():
 		var validacao := SistemaOficina.validar_inventario(inventario, str(receita["id"]))
+		var fontes_receita := SistemaOficina.listar_fontes_materiais_receita(_catalogo_drops_ferraria, str(receita["id"]))
 		var linha := VBoxContainer.new()
 		var titulo := Label.new()
 		titulo.text = str(receita["nome"])
@@ -227,8 +328,50 @@ func _atualizar_oficina() -> void:
 		var custo := Label.new()
 		var partes: Array[String] = []
 		for material in receita.get("materiais", []):
-			partes.append("%d × %s" % [int(material["quantidade"]), str(material["itemId"]).replace("_", " ").capitalize()])
-		custo.text = "Materiais: " + " • ".join(partes)
+			var familia := str(material.get("familiaMaterialId", "material"))
+			var raridade_minima := str(material.get("raridadeMinima", "comum")).capitalize()
+			partes.append("%d × %s (%s+)" % [int(material["quantidade"]), familia.replace("_", " ").capitalize(), raridade_minima])
+		var detalhes_origem: Array[String] = []
+		for material in receita.get("materiais", []):
+			var familia := str(material.get("familiaMaterialId", ""))
+			var raridade_minima := str(material.get("raridadeMinima", "comum")).to_lower()
+			var indice_raridade_minima := SistemaOficina.RARIDADES_ORDEM.find(raridade_minima)
+			var origens_catalogo: Array[String] = []
+			var quantidade_possuida := 0
+			for item in inventario:
+				if str(item.get("categoria", "")) != "material" or str(item.get("familiaMaterialId", "")) != familia:
+					continue
+				var indice_item := SistemaOficina.RARIDADES_ORDEM.find(str(item.get("raridade", "comum")).to_lower())
+				if indice_item < 0 or indice_item < indice_raridade_minima:
+					continue
+				quantidade_possuida += int(item.get("quantidade", 0))
+			for fonte in fontes_receita:
+				if str(fonte.get("familiaMaterialId", "")) != familia:
+					continue
+				var detalhe_fonte := "%s — %s / %s" % [
+					str(fonte.get("criaturaNome", "Criatura")),
+					str(fonte.get("bioma", "bioma desconhecido")),
+					str(fonte.get("habitat", "habitat desconhecido"))
+				]
+				var parte_origem := str(fonte.get("parteCorporal", ""))
+				if not parte_origem.is_empty():
+					detalhe_fonte += " • origem anatômica: " + parte_origem.replace("_", " ")
+				detalhe_fonte += " • %s (%s) • Rank %s Nv %d • %.2f%% base • qtd. %d–%d" % [
+					str(fonte.get("itemNome", "Material")),
+					str(fonte.get("raridade", "comum")).capitalize(),
+					str(fonte.get("rank", "E")),
+					int(fonte.get("nivel", 1)),
+					float(fonte.get("chanceBasePercentual", 0.0)),
+					int(fonte.get("quantidadeMinima", 1)),
+					int(fonte.get("quantidadeMaxima", 1))
+				]
+				if bool(fonte.get("chefe", false)):
+					detalhe_fonte += " • CHEFE"
+				if not origens_catalogo.has(detalhe_fonte):
+					origens_catalogo.append(detalhe_fonte)
+			var situacao_catalogo := ", ".join(origens_catalogo) if not origens_catalogo.is_empty() else "nenhum monstro catalogado com esse drop"
+			detalhes_origem.append("%s: %d/%d • caçar: %s" % [familia.replace("_", " ").capitalize(), quantidade_possuida, int(material["quantidade"]), situacao_catalogo])
+		custo.text = "Drops necessários: " + " • ".join(partes) + "\n" + "\n".join(detalhes_origem)
 		custo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		custo.add_theme_font_size_override("font_size", 9)
 		linha.add_child(custo)
@@ -239,6 +382,20 @@ func _atualizar_oficina() -> void:
 		fabricar.pressed.connect(_solicitar_fabricacao.bind(str(receita["id"])))
 		linha.add_child(fabricar)
 		lista_oficina.add_child(linha)
+
+func _solicitar_reparo_item(slot: String, custo: int) -> void:
+	if not _oficina_disponivel or not is_instance_valid(_rede_multiplayer):
+		mensagem.text = "Aproxime-se da bancada do ferreiro."
+		return
+	mensagem.text = "Solicitando reparo de %s por %d Bronzhar..." % [slot.replace("_", " "), custo]
+	_rede_multiplayer.solicitar_reparo_equipamento(slot)
+
+func _solicitar_reparo_completo(custo: int) -> void:
+	if not _oficina_disponivel or not is_instance_valid(_rede_multiplayer):
+		mensagem.text = "Aproxime-se da bancada do ferreiro."
+		return
+	mensagem.text = "Solicitando reparo completo por %d Bronzhar..." % custo
+	_rede_multiplayer.solicitar_reparo_todos_equipamentos()
 
 func _solicitar_fabricacao(receita_id: String) -> void:
 	if not is_instance_valid(_rede_multiplayer):
@@ -349,11 +506,16 @@ func _atualizar_tela() -> void:
 			lista_invocacoes.add_child(texto_xp)
 
 	var equipamentos: Dictionary = _perfil.get("equipamentos", {})
+	var durabilidades: Dictionary = Durabilidade.normalizar(_perfil.get("durabilidadeEquipamentos", {}), equipamentos)
 	for slot in SistemaEquipamentos.SLOTS:
 		var item_id := str(equipamentos.get(slot, ""))
 		var linha := HBoxContainer.new()
 		linha.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var miniatura_equipada := _criar_miniatura_arma(item_id, Vector2(38, 38))
+		var raridade_equipada := _obter_raridade_item(item_id)
+		var atual_visual_equipado := 100
+		if Durabilidade.SLOTS_DURAVEIS.has(slot) and not item_id.is_empty():
+			atual_visual_equipado = int(Durabilidade.obter_estado(durabilidades, slot, item_id).get("atual", 100))
+		var miniatura_equipada := _criar_miniatura_com_moldura(item_id, Vector2(38, 38), raridade_equipada, atual_visual_equipado)
 		if miniatura_equipada != null:
 			linha.add_child(miniatura_equipada)
 		var rotulo := Label.new()
@@ -368,6 +530,20 @@ func _atualizar_tela() -> void:
 			retirar.pressed.connect(_solicitar_desequipar.bind(slot))
 			linha.add_child(retirar)
 		lista_equipados.add_child(linha)
+		if Durabilidade.SLOTS_DURAVEIS.has(slot) and not item_id.is_empty():
+			var estado_durabilidade := Durabilidade.obter_estado(durabilidades, slot, item_id)
+			var atual := int(estado_durabilidade.get("atual", 100))
+			var integridade := ProgressBar.new()
+			integridade.custom_minimum_size = Vector2(0, 6)
+			integridade.max_value = 100
+			integridade.value = atual
+			integridade.show_percentage = false
+			lista_equipados.add_child(integridade)
+			var texto_integridade := Label.new()
+			texto_integridade.text = "Integridade: %d%% • %s" % [atual, Durabilidade.classificar_estado(atual).replace("_", " ").capitalize()]
+			texto_integridade.add_theme_font_size_override("font_size", 9)
+			texto_integridade.add_theme_color_override("font_color", Color("#e58b75") if atual <= 25 else (Color("#d9b56d") if atual <= 50 else Color("#a9c6a0")))
+			lista_equipados.add_child(texto_integridade)
 
 	var inventario: Array = _perfil.get("inventario", [])
 	if inventario.is_empty():
@@ -387,7 +563,13 @@ func _atualizar_tela() -> void:
 		var linha_item := HBoxContainer.new()
 		linha_item.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var categoria_item := str(item.get("categoria", "")).to_lower()
-		var miniatura_item := _criar_miniatura_arma(item_id, Vector2(44, 44))
+		var raridade_item := str(item.get("raridade", _obter_raridade_item(item_id)))
+		var durabilidade_item_visual := 100
+		if not SistemaEquipamentos.obter(item_id).is_empty():
+			var id_instancia_visual := str(item.get("instanciaId", ""))
+			var historico_visual: Dictionary = _perfil.get("durabilidadeInstancias", {})
+			durabilidade_item_visual = int(historico_visual.get(id_instancia_visual, {}).get("atual", 100))
+		var miniatura_item := _criar_miniatura_com_moldura(item_id, Vector2(44, 44), raridade_item, durabilidade_item_visual)
 		if miniatura_item != null:
 			linha_item.add_child(miniatura_item)
 		var descricao := Label.new()
@@ -403,6 +585,11 @@ func _atualizar_tela() -> void:
 				str(item.get("nome", _nome_item(item_id))), quantidade,
 				str(item.get("raridade", "comum")).capitalize()
 			]
+			if not SistemaEquipamentos.obter(item_id).is_empty():
+				var instancia_id := str(item.get("instanciaId", ""))
+				var historico_instancias: Dictionary = _perfil.get("durabilidadeInstancias", {})
+				var estado_instancia: Dictionary = historico_instancias.get(instancia_id, {"atual":100})
+				descricao.text += " • %d%% integridade • Cópia %s" % [int(estado_instancia.get("atual", 100)), instancia_id.substr(maxi(0, instancia_id.length() - 6))]
 		descricao.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		descricao.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		descricao.add_theme_font_size_override("font_size", 11)
@@ -421,25 +608,48 @@ func _atualizar_tela() -> void:
 			chocar.pressed.connect(_solicitar_chocar_ovo.bind(item_id))
 			linha_item.add_child(chocar)
 		if not SistemaEquipamentos.obter(item_id).is_empty():
+			var instancia_id := str(item.get("instanciaId", ""))
+			var instancias_equipadas: Dictionary = _perfil.get("instanciasEquipamento", {})
+			var ja_equipada := not instancia_id.is_empty() and instancias_equipadas.values().has(instancia_id)
 			var equipar := Button.new()
-			equipar.text = "Usar"
-			equipar.custom_minimum_size = Vector2(58, 30)
-			equipar.pressed.connect(_solicitar_equipar.bind(item_id))
+			equipar.text = "Equipado" if ja_equipada else "Usar"
+			equipar.disabled = ja_equipada
+			equipar.custom_minimum_size = Vector2(68, 30)
+			equipar.pressed.connect(_solicitar_equipar.bind(item_id, instancia_id))
 			linha_item.add_child(equipar)
 		lista_inventario.add_child(linha_item)
+		if categoria_item == "material":
+			var origem_nome := str(item.get("origemCriaturaNome", "")).strip_edges()
+			var origem_bioma := str(item.get("origemBioma", "")).strip_edges()
+			var origem_parte := str(item.get("parteCorporal", "")).strip_edges()
+			var detalhes_origem: Array[String] = []
+			if not origem_nome.is_empty():
+				detalhes_origem.append(origem_nome)
+			if not origem_bioma.is_empty():
+				detalhes_origem.append(origem_bioma.replace("_", " "))
+			if not origem_parte.is_empty():
+				detalhes_origem.append(origem_parte.replace("_", " "))
+			if not detalhes_origem.is_empty():
+				var linha_origem := Label.new()
+				linha_origem.text = "Origem: " + " • ".join(detalhes_origem)
+				linha_origem.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				linha_origem.add_theme_font_size_override("font_size", 9)
+				linha_origem.modulate = Color("#b9c6ad")
+				lista_inventario.add_child(linha_origem)
 
 func _atualizar_carteira() -> void:
 	if not is_instance_valid(saldo_moedas):
 		return
 	var moedas: Dictionary = _perfil.get("moedas", {})
-	saldo_moedas.text = "%s: %s  •  %s: %s  •  %s: %s\n%s: %s  •  %s: %s" % [
-		SistemaMoedas.nome_com_simbolo("bronze"),
-		_formatar_numero(int(moedas.get("bronze", 0))),
-		SistemaMoedas.nome_com_simbolo("ferro"), _formatar_numero(int(moedas.get("ferro", 0))),
-		SistemaMoedas.nome_com_simbolo("ouro"), _formatar_numero(int(moedas.get("ouro", 0))),
-		SistemaMoedas.nome_com_simbolo("diamante"), _formatar_numero(int(moedas.get("diamante", 0))),
-		SistemaMoedas.nome_com_simbolo("jade"), _formatar_numero(int(moedas.get("jade", 0)))
-	]
+	var linhas_carteira: Array[String] = []
+	for indice_moeda in range(0, SistemaMoedas.DENOMINACOES.size(), 2):
+		var primeira: String = SistemaMoedas.DENOMINACOES[indice_moeda]
+		var linha := "%s: %s" % [SistemaMoedas.nome_com_simbolo(primeira), _formatar_numero(int(moedas.get(primeira, 0)))]
+		if indice_moeda + 1 < SistemaMoedas.DENOMINACOES.size():
+			var segunda: String = SistemaMoedas.DENOMINACOES[indice_moeda + 1]
+			linha += "  •  %s: %s" % [SistemaMoedas.nome_com_simbolo(segunda), _formatar_numero(int(moedas.get(segunda, 0)))]
+		linhas_carteira.append(linha)
+	saldo_moedas.text = "\n".join(linhas_carteira)
 
 func _formatar_numero(valor: int) -> String:
 	return str(valor)
@@ -506,12 +716,12 @@ func _ao_resultado_selecao_invocacao(sucesso: bool, texto: String) -> void:
 		_perfil = _rede_multiplayer.perfil_personagem_atual.duplicate(true)
 		_atualizar_tela()
 
-func _solicitar_equipar(item_id: String) -> void:
+func _solicitar_equipar(item_id: String, instancia_id: String = "") -> void:
 	if _rede_multiplayer.estado != _rede_multiplayer.EstadoConexao.CONECTADO:
 		mensagem.text = "Conecte-se ao mundo para alterar equipamentos."
 		return
 	mensagem.text = "Enviando pedido ao servidor..."
-	_rede_multiplayer.solicitar_equipar_item(item_id)
+	_rede_multiplayer.solicitar_equipar_item(item_id, instancia_id)
 
 func _solicitar_desequipar(slot: String) -> void:
 	if _rede_multiplayer.estado != _rede_multiplayer.EstadoConexao.CONECTADO:
@@ -538,6 +748,48 @@ func _nome_item(item_id: String) -> String:
 func _limpar(container: Node) -> void:
 	for filho in container.get_children():
 		filho.queue_free()
+
+## Paleta de raridade aplicada à moldura da miniatura, sem tingir a arte do item.
+static func cor_moldura_raridade(raridade: String) -> Color:
+	return MolduraRaridade.cor_base(raridade)
+
+func _obter_raridade_item(item_id: String) -> String:
+	for item in _perfil.get("inventario", []):
+		if item is Dictionary and str(item.get("itemId", "")) == item_id:
+			return str(item.get("raridade", "comum"))
+	var dados := SistemaEquipamentos.obter(item_id)
+	return str(dados.get("raridade", "comum"))
+
+## A moldura identifica a raridade; a ilustração original permanece sem alteração.
+func _criar_miniatura_com_moldura(item_id: String, tamanho: Vector2, raridade: String, durabilidade: int = 100) -> Control:
+	var miniatura := _criar_miniatura_arma(item_id, tamanho)
+	if miniatura == null:
+		return null
+	var moldura := MolduraRaridade.new()
+	moldura.configurar(raridade, tamanho)
+	moldura.add_child(miniatura)
+	_aplicar_desgaste_na_miniatura(moldura, durabilidade)
+	return moldura
+
+func _aplicar_desgaste_na_miniatura(moldura: Control, durabilidade: int) -> void:
+	var integridade := clampi(durabilidade, 0, 100)
+	if integridade > 75:
+		return
+	var desgaste := 1.0 - float(integridade) / 100.0
+	var sombra := ColorRect.new()
+	sombra.color = Color(0.20, 0.16, 0.12, 0.10 + desgaste * 0.28)
+	sombra.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	sombra.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	moldura.add_child(sombra)
+	var riscos := Label.new()
+	riscos.text = "╱╲" if integridade > 35 else "╱╲╱"
+	riscos.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	riscos.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	riscos.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	riscos.add_theme_font_size_override("font_size", 10 if integridade > 35 else 12)
+	riscos.add_theme_color_override("font_color", Color(0.13, 0.12, 0.11, 0.38 + desgaste * 0.48))
+	riscos.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	moldura.add_child(riscos)
 
 ## Retorna uma miniatura somente quando há arquivo de arte real registrado.
 ## Itens sem arte final mantêm a linha textual, sem ícone geométrico substituto.

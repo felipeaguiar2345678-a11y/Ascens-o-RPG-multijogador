@@ -124,6 +124,82 @@ static func obter_continentes() -> Array:
 			_continentes_cache[indice] = continente
 	return _continentes_cache
 
+## Geografia ativa da mini versão. A geografia completa acima permanece preservada
+## para a expansão final, mas não deve ser apresentada como conteúdo jogável agora.
+static func obter_continentes_mini_versao() -> Array:
+	var ativos: Array = []
+	for continente in obter_continentes():
+		var id := str(continente.get("id", ""))
+		if id == "ocidente" or id == "imperio":
+			ativos.append(continente)
+	return ativos
+
+
+## Istmo natural que une a costa da Floresta Arcana ao território de Aurélia.
+## Não é estrada: é terreno contínuo com vegetação e relevo próprio.
+static func obter_corredor_terrestre_mini_versao() -> PackedVector2Array:
+	return PackedVector2Array([
+		Vector2(900, 1080), Vector2(930, 1090), Vector2(958, 1120),
+		Vector2(980, 1160), Vector2(995, 1200), Vector2(1000, 1240),
+		Vector2(992, 1280), Vector2(990, 1320), Vector2(995, 1360),
+		Vector2(985, 1400), Vector2(960, 1440), Vector2(925, 1460),
+		Vector2(900, 1435), Vector2(925, 1400), Vector2(935, 1360),
+		Vector2(930, 1320), Vector2(930, 1280), Vector2(935, 1240),
+		Vector2(930, 1200), Vector2(920, 1160), Vector2(905, 1120)
+	])
+
+
+static func posicao_na_mini_versao(posicao: Vector2, margem: float = 0.0) -> bool:
+	if not _vetor_finito(posicao) or not is_finite(margem) or margem < 0.0:
+		return false
+	for continente in obter_continentes_mini_versao():
+		var pontos: PackedVector2Array = continente.get("pontos", PackedVector2Array())
+		if not Geometry2D.is_point_in_polygon(posicao, pontos) or not _respeita_margem(posicao, pontos, margem):
+			continue
+		# A porção árida ocidental permanece reservada à versão final.
+		for regiao in obter_regioes_bioma():
+			if str(regiao.get("id", "")) != "deserto_ancestral":
+				continue
+			var pontos_reservados: PackedVector2Array = regiao.get("pontos", PackedVector2Array())
+			if Geometry2D.is_point_in_polygon(posicao, pontos_reservados):
+				return false
+		return true
+	# O istmo natural é parte do mesmo território explorável.
+	var corredor := obter_corredor_terrestre_mini_versao()
+	if Geometry2D.is_point_in_polygon(posicao, corredor) and _respeita_margem(posicao, corredor, margem):
+		return true
+	return false
+
+
+
+## Classificação explícita do espaço marítimo da primeira versão.
+## O mar navegável ocupa apenas o limite circular e nunca invade massas terrestres
+## reservadas para expansões futuras. Ilhas pequenas serão subtraídas desta área
+## quando seus polígonos forem incorporados ao catálogo de geografia ativa.
+static func posicao_no_mar_navegavel_mini_versao(posicao: Vector2, margem: float = 0.0) -> bool:
+	if not dentro_do_limite_circular(posicao, margem):
+		return false
+	if dentro_do_continente(posicao, margem):
+		return false
+	return true
+
+
+## Ponto válido para desembarque: precisa pertencer ao território terrestre
+## ativo e respeitar a margem da costa para evitar desembarque sobre água.
+static func posicao_desembarque_valida_mini_versao(posicao: Vector2, margem_costa: float = 0.0) -> bool:
+	if not is_finite(margem_costa) or margem_costa < 0.0:
+		return false
+	return posicao_na_mini_versao(posicao, margem_costa)
+
+
+## Distingue terra ativa de terra reservada. Um cliente não pode converter
+## coordenadas de continentes futuros em posições marítimas válidas.
+static func posicao_em_terra_reservada(posicao: Vector2) -> bool:
+	if not dentro_do_continente(posicao):
+		return false
+	return not posicao_na_mini_versao(posicao)
+
+
 static func obter_regioes_bioma() -> Array:
 	## Sub-regiões visuais não criam novas massas de terra nem alteram colisões.
 	if _regioes_bioma_cache.is_empty():
@@ -213,6 +289,23 @@ static func _distancia_ponto_segmento(ponto: Vector2, a: Vector2, b: Vector2) ->
 		return ponto.distance_to(a)
 	var proporcao := clampf((ponto - a).dot(segmento) / comprimento_quadrado, 0.0, 1.0)
 	return ponto.distance_to(a + segmento * proporcao)
+
+
+## Distância assinada até a costa continental: positiva em terra, negativa no mar.
+## Usa os mesmos polígonos suavizados da geografia oficial.
+static func distancia_assinada_a_costa(posicao: Vector2) -> float:
+	if not _vetor_finito(posicao):
+		return -INF
+	var menor_distancia := INF
+	for continente in obter_continentes():
+		var pontos: PackedVector2Array = continente.get("pontos", PackedVector2Array())
+		for indice in range(pontos.size()):
+			var a: Vector2 = pontos[indice]
+			var b: Vector2 = pontos[(indice + 1) % pontos.size()]
+			menor_distancia = minf(menor_distancia, _distancia_ponto_segmento(posicao, a, b))
+	if not is_finite(menor_distancia):
+		return -INF
+	return menor_distancia if dentro_do_continente(posicao) else -menor_distancia
 
 
 static func dentro_do_limite_circular(posicao: Vector2, margem: float = 0.0) -> bool:

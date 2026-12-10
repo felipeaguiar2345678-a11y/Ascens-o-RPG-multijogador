@@ -1,0 +1,14 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/jogador_exploracao_25d.gd" id="1_player"]
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_player"]
+radius = 0.34
+height = 1.65
+
+[node name="JogadorExploracao25D" type="CharacterBody3D"]
+script = ExtResource("1_player")
+
+[node name="ModeloCorpo" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.825, 0)
+mesh = SubResource("CapsuleMesh_player")

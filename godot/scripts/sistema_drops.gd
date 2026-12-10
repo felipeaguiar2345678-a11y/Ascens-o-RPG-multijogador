@@ -63,8 +63,14 @@ static func resolver_tabela(tabela: Array, origem_id: String, contexto: Dictiona
 			quantidade = maxi(1, roundi(float(quantidade) * multiplicador_quantidade * (MULTIPLICADOR_QUANTIDADE_DROP_NOTURNO if noturno else 1.0)))
 		resultados.append({
 			"itemId": item_id,
+			"familiaMaterialId": str(entrada.get("familiaMaterialId", "")),
+			"parteCorporal": str(entrada.get("parteCorporal", "")),
 			"nome": str(entrada.get("nome", item_id)),
 			"categoria": str(entrada.get("categoria", "material")),
+			"equipamentoGerado":entrada.get("equipamentoGerado", {}).duplicate(true) if entrada.get("equipamentoGerado", {}) is Dictionary else {},
+			"familiaVisualOrigem":str(entrada.get("familiaVisualOrigem", "")),
+			"silhuetaVisual":str(entrada.get("silhuetaVisual", "")),
+			"detalhesVisuais":entrada.get("detalhesVisuais", []).duplicate(true) if entrada.get("detalhesVisuais", []) is Array else [],
 			"raridade": raridade,
 			"quantidade": quantidade,
 			"chanceFinal": chance_final,
@@ -187,6 +193,92 @@ static func resolver_tentativas(criatura: Dictionary, contexto: Dictionary = {})
 
 
 ## Compatibilidade: retorna apenas os itens efetivamente obtidos.
+static func catalogar_fontes_materiais(criaturas: Array, limite: int = 1200) -> Array:
+	var catalogo: Array = []
+	var limite_seguro := clampi(limite, 1, 2000)
+	var ranks := ["E", "D", "C", "B", "A", "S", "SS", "SSS"]
+	for criatura in criaturas:
+		if not (criatura is Dictionary):
+			continue
+		var tabela: Array = criatura.get("tabelaDrops", []) if criatura.get("tabelaDrops", []) is Array else []
+		var criatura_id := str(criatura.get("id", "")).strip_edges()
+		if criatura_id.is_empty():
+			continue
+		var rank_criatura := str(criatura.get("rank", "E")).to_upper()
+		var indice_rank := ranks.find(rank_criatura)
+		if indice_rank < 0:
+			continue
+		var raridade_maxima_material := mini(indice_rank, 6) # SS/SSS: divino.
+		for drop in tabela:
+			if not (drop is Dictionary) or str(drop.get("categoria", "material")) != "material":
+				continue
+			var item_id := str(drop.get("itemId", "")).strip_edges()
+			if item_id.is_empty():
+				continue
+			var familia := str(drop.get("familiaMaterialId", "")).to_lower()
+			if not FAMILIAS_MATERIAIS.has(familia):
+				continue
+			var raridade := str(drop.get("raridade", "comum")).to_lower()
+			var indice_raridade := RARIDADES.find(raridade)
+			if indice_raridade < 0 or indice_raridade > raridade_maxima_material:
+				continue
+			var parte_corporal := str(drop.get("parteCorporal", "")).strip_edges().to_lower()
+			if not parte_corporal.is_empty() and not familia_compativel_com_parte(familia, parte_corporal):
+				continue
+			if criatura.has("anatomia"):
+				var anatomia: Variant = criatura.get("anatomia")
+				if not (anatomia is Dictionary):
+					continue
+				var partes_anatomicas: Variant = anatomia.get("partesCorporais", null)
+				if not (partes_anatomicas is Array) or parte_corporal.is_empty() or not partes_anatomicas.has(parte_corporal):
+					continue
+			var chance := float(drop.get("chance", 0.0))
+			var quantidade_minima := int(drop.get("quantidadeMinima", 1))
+			var quantidade_maxima := int(drop.get("quantidadeMaxima", quantidade_minima))
+			if not is_finite(chance) or chance < 0.0 or chance > 1.0:
+				continue
+			if quantidade_minima < 1 or quantidade_maxima < quantidade_minima or quantidade_maxima > 999:
+				continue
+			catalogo.append({
+				"criaturaId":criatura_id,
+				"criaturaNome":str(criatura.get("nome", "Criatura desconhecida")),
+				"ecossistemaId":str(criatura.get("ecossistemaId", "")),
+				"bioma":str(criatura.get("bioma", "")),
+				"habitat":str(criatura.get("habitat", "")),
+				"rank":str(criatura.get("rank", "E")),
+				"nivel":int(criatura.get("nivel", 1)),
+				"chefe":bool(criatura.get("chefe", false)),
+				"itemId":item_id,
+				"itemNome":str(drop.get("nome", drop.get("itemId", "Material"))),
+				"familiaMaterialId":familia,
+				"parteCorporal":parte_corporal,
+				"raridade":raridade,
+				"chanceBasePercentual":snappedf(chance * 100.0, 0.01),
+				"quantidadeMinima":quantidade_minima,
+				"quantidadeMaxima":quantidade_maxima
+			})
+			if catalogo.size() >= limite_seguro:
+				return catalogo
+	return catalogo
+
+static func anexar_metadados_origem(resultados: Array, criatura: Dictionary) -> Array:
+	var nome := str(criatura.get("nome", "Criatura desconhecida"))
+	var criatura_id := str(criatura.get("id", ""))
+	var ecossistema := str(criatura.get("ecossistemaId", ""))
+	var bioma := str(criatura.get("bioma", ""))
+	var habitat := str(criatura.get("habitat", ""))
+	for resultado in resultados:
+		if not (resultado is Dictionary) or str(resultado.get("categoria", "material")) != "material":
+			continue
+		if not criatura_id.is_empty() and str(resultado.get("origemCriaturaId", "")) != criatura_id:
+			continue
+		resultado["origemCriaturaNome"] = nome
+		resultado["origemEcossistemaId"] = ecossistema
+		resultado["origemBioma"] = bioma
+		resultado["origemHabitat"] = habitat
+		resultado["chanceDropPercentual"] = snappedf(clampf(float(resultado.get("chanceFinal", 0.0)) * 100.0, 0.0, 100.0), 0.01)
+	return resultados
+
 static func gerar_drops(criatura: Dictionary, contexto: Dictionary = {}) -> Array:
 	var obtidos: Array = []
 	for tentativa in resolver_tentativas(criatura, contexto):
@@ -206,6 +298,19 @@ static func _multiplicador_condicao(entrada: Dictionary, contexto: Dictionary) -
 		return 1.5
 	return 1.0
 
+const FAMILIAS_MATERIAIS := ["couro", "osso", "presa", "garra", "escama", "chifre", "carapaca", "essencia_arcana", "essencia_elemental", "veneno", "tecido", "cristal"]
+const PARTES_CORPORAIS := ["pele", "escamas", "carapaca", "ossos", "presas", "dentes", "garras", "chifres", "asas", "penas", "plumas", "cauda", "tentaculos", "antenas", "ferrão", "glandulas", "sangue", "nucleo", "olhos", "crista", "barbatanas", "branquias", "tecido_muscular", "cristais", "veneno"]
+const PARTES_POR_FAMILIA := {
+	"couro":["pele"], "osso":["ossos"], "presa":["presas", "dentes"],
+	"garra":["garras"], "escama":["escamas"], "chifre":["chifres"],
+	"carapaca":["carapaca"], "essencia_arcana":["nucleo", "olhos", "sangue", "cristais"],
+	"essencia_elemental":["nucleo", "cristais", "sangue"], "veneno":["glandulas", "veneno"],
+	"tecido":["pele", "penas", "plumas", "tecido_muscular"], "cristal":["cristais"]
+}
+
+static func familia_compativel_com_parte(familia: String, parte: String) -> bool:
+	return PARTES_POR_FAMILIA.has(familia) and PARTES_POR_FAMILIA[familia].has(parte)
+
 static func validar_tabela(tabela: Array) -> bool:
 	for entrada in tabela:
 		if not (entrada is Dictionary):
@@ -214,11 +319,43 @@ static func validar_tabela(tabela: Array) -> bool:
 			return false
 		if not RARIDADES.has(str(entrada.get("raridade", "comum")).to_lower()):
 			return false
+		var categoria := str(entrada.get("categoria", "material")).to_lower()
+		var familia := str(entrada.get("familiaMaterialId", "")).to_lower()
+		if categoria == "material":
+			if not FAMILIAS_MATERIAIS.has(familia):
+				return false
+		elif not familia.is_empty():
+			return false
+		var parte_corporal := str(entrada.get("parteCorporal", "")).strip_edges().to_lower()
+		if not parte_corporal.is_empty() and not PARTES_CORPORAIS.has(parte_corporal):
+			return false
+		if categoria == "material" and not parte_corporal.is_empty() and not familia_compativel_com_parte(familia, parte_corporal):
+			return false
 		var chance := float(entrada.get("chance", -1.0))
-		if chance < 0.0 or chance > 1.0:
+		if not is_finite(chance) or chance < 0.0 or chance > 1.0:
 			return false
-		if int(entrada.get("quantidadeMinima", 1)) < 1:
-			return false
-		if int(entrada.get("quantidadeMaxima", entrada.get("quantidadeMinima", 1))) < int(entrada.get("quantidadeMinima", 1)):
+		var minimo := int(entrada.get("quantidadeMinima", 1))
+		var maximo := int(entrada.get("quantidadeMaxima", minimo))
+		if minimo < 1 or maximo < minimo or maximo > 999:
 			return false
 	return true
+
+
+## Regras específicas para espécies: uma tabela não pode ser registrada
+## sem variedade material suficiente para alimentar a ferraria.
+static func validar_tabela_criatura(tabela: Array) -> bool:
+	if tabela.is_empty() or not validar_tabela(tabela):
+		return false
+	var ids := {}
+	var familias := {}
+	var quantidade_materiais := 0
+	for entrada in tabela:
+		var item_id := str(entrada.get("itemId", "")).strip_edges()
+		var categoria := str(entrada.get("categoria", "material")).to_lower()
+		if ids.has(item_id) or not ["material", "equipamento"].has(categoria):
+			return false
+		ids[item_id] = true
+		if categoria == "material":
+			quantidade_materiais += 1
+			familias[str(entrada.get("familiaMaterialId", "")).to_lower()] = true
+	return quantidade_materiais >= 3 and familias.size() >= 2

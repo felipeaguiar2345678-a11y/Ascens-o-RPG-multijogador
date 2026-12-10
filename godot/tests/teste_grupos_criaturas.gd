@@ -13,16 +13,16 @@ func _initialize() -> void:
 		"rank":"C","raridade":"incomum","nivel":12,
 		"vidaMaxima":240,"ataque":32,"defesa":18,"manaMaxima":20,
 		"agilidade":28,"poderMagico":5,"experienciaBase":30,"perigo":20,
-		"ecossistemaId":"floresta_arcana","bioma":"bosque_nevoento","habitat":"clareira",
+		"ecossistemaId":"floresta_arcana","bioma":"bosque","habitat":"floresta",
 		"habilidades":[{"id":"uivo_sonico","nome":"Uivo Sônico","tipo":"som"},{"id":"passo_fantasma","nome":"Passo Fantasma","tipo":"movimento"}],"chefe":false,
-		"tabelaDrops":[{"itemId":"pelo_lobo","raridade":"comum","chance":0.4}],
+		"tabelaDrops":[{"itemId":"pelo_lobo","categoria":"material","familiaMaterialId":"tecido","raridade":"comum","chance":0.4,"quantidadeMinima":1,"quantidadeMaxima":2},{"itemId":"osso_lobo","categoria":"material","familiaMaterialId":"osso","raridade":"comum","chance":0.25,"quantidadeMinima":1,"quantidadeMaxima":1},{"itemId":"presa_lobo","categoria":"material","familiaMaterialId":"presa","raridade":"incomum","chance":0.15,"quantidadeMinima":1,"quantidadeMaxima":1}],
 		"ecologia":{
 			"grupoReprodutivoId":"canideos_arcana",
 			"populacao":{"quantidadeInicial":4,"minima":2,"maxima":8,"nascimentosPorDia":2.0,"mortesPorDia":1.0},
 			"populacaoMinimaParaLider":3,
 			"equipamentosLider":["espada_ferro","peitoral_malha","anel_poder"],
-			"territorio":{"grupoId":"alcateia_teste","centro":{"x":400.0,"y":300.0},"raio":80.0},
-			"rotasMigracao":[{"id":"rota_refugio_teste","ecossistemaId":"floresta_arcana","bioma":"bosque_refugio","habitat":"vale_seguro","territorio":{"grupoId":"alcateia_refugio","centro":{"x":800.0,"y":700.0},"raio":90.0}}]
+			"territorio":{"grupoId":"alcateia_teste","centro":{"x":400.0,"y":900.0},"raio":80.0},
+			"rotasMigracao":[{"id":"rota_refugio_teste","ecossistemaId":"central","bioma":"planicie","habitat":"planicie","territorio":{"grupoId":"alcateia_refugio","centro":{"x":1100.0,"y":1200.0},"raio":60.0}}]
 		}
 	}
 	if not bool(repositorio_criaturas.registrar_criatura_gerada(criatura).get("ok", false)):
@@ -56,10 +56,95 @@ func _initialize() -> void:
 			_falhar("Indivíduo inicial inválido ou duplicado."); return
 		ids[id] = true
 		var posicao: Dictionary = individuo["posicaoMundo"]
-		if Vector2(posicao.x, posicao.y).distance_to(Vector2(400, 300)) > 80.01:
+		if Vector2(posicao.x, posicao.y).distance_to(Vector2(400, 900)) > 80.01:
 			_falhar("Indivíduo surgiu fora do território."); return
 	if grupo["liderAtual"].is_empty():
 		_falhar("Grupo elegível não recebeu líder natural."); return
+	var individuo_ferido_id := str(grupo["individuos"][0].get("individuoId", ""))
+	var estado_ferido := {
+		"vida":120,
+		"vidaMaxima":300,
+		"estadoAnatomicoPartes":{"cauda":{"estado":"amputado","dano":90,"resistencia":60}},
+		"eventosAnatomicos":[{"eventoId":individuo_ferido_id + ":cauda:90","parteId":"cauda","estadoNovo":"amputado"}],
+		"partesDanificadas":["cauda"],
+		"partesIntactas":["cabeca","pernas"]
+	}
+	var sobrevivencia := grupos.registrar_sobrevivencia_combate("alcateia_teste", individuo_ferido_id, "encontro_ferimento_teste", ["uid_jogador_a","uid_jogador_b"], estado_ferido, 1000)
+	if not bool(sobrevivencia.get("ok", false)):
+		_falhar("Não persistiu a sobrevivência ferida: " + str(sobrevivencia.get("erro", ""))); return
+	var individuo_salvo: Dictionary = grupos.obter_grupo("alcateia_teste").get("individuos", [])[0]
+	var memoria_anatomica_individual: Array = individuo_salvo.get("aprendizadoAnatomicoIndividual", [])
+	var aprendeu_cauda_diretamente := false
+	for memoria_individual in memoria_anatomica_individual:
+		if str(memoria_individual.get("parteId", "")) == "cauda":
+			aprendeu_cauda_diretamente = str(memoria_individual.get("origemAprendizado", "")) == "experiencia_direta" and is_equal_approx(float(memoria_individual.get("confianca", 0.0)), 1.0)
+	if not aprendeu_cauda_diretamente:
+		_falhar("O sobrevivente não conservou a própria experiência anatômica direta."); return
+	var memorias_trauma_individuais: Array = individuo_salvo.get("memoriasTraumaExploracao", [])
+	if memorias_trauma_individuais.size() != 1:
+		_falhar("A sobrevivência com 40% de vida não registrou uma memória traumática espacial."); return
+	var trauma_persistido: Dictionary = memorias_trauma_individuais[0]
+	if not trauma_persistido.get("jogadoresUids", []).has("uid_jogador_a") or int(trauma_persistido.get("expiraUnix", 0)) != 605800 or int(trauma_persistido.get("severidade", 0)) != 2:
+		_falhar("A memória traumática não preservou ameaça, duração e severidade esperadas."); return
+
+	if not bool(individuo_salvo.get("vivo", false)) or not bool(individuo_salvo.get("feridoAposCombate", false)) or str(individuo_salvo.get("estadoAnatomicoPartes", {}).get("cauda", {}).get("estado", "")) != "amputado":
+		_falhar("Ferimento anatômico não permaneceu no mesmo indivíduo sobrevivente."); return
+	if str(individuo_salvo.get("estadoEmocional", "")) != "furioso" or individuo_salvo.get("memoriaAmeacasJogadores", []).size() != 2:
+		_falhar("Memória hostil contra os jogadores não foi registrada."); return
+	var grupo_com_aprendizado: Dictionary = grupos.obter_grupo("alcateia_teste")
+	var memoria_observada: Array = grupo_com_aprendizado.get("memoriaEcologica", [])
+	var observacao_cauda_encontrada := false
+	for registro_observado in memoria_observada:
+		if str(registro_observado.get("encontroId", "")) == "encontro_ferimento_teste":
+			observacao_cauda_encontrada = str(registro_observado.get("perigo", "")) == "invasor" and registro_observado.get("partesDanificadasObservadas", []).has("cauda")
+			break
+	if not observacao_cauda_encontrada:
+		_falhar("O grupo não aprendeu coletivamente qual parte foi ferida pelo invasor."); return
+	var grupo_teste_filhote: Dictionary = grupo_com_aprendizado.duplicate(true)
+	var filhote_aprendizado := grupos._criar_individuo(grupo_teste_filhote, criatura, RandomNumberGenerator.new(), true)
+	var heranca_individual_encontrada := false
+	for memoria_herdada_individual in filhote_aprendizado.get("aprendizadoAnatomicoHerdado", []):
+		if str(memoria_herdada_individual.get("parteId", "")) == "cauda":
+			heranca_individual_encontrada = str(memoria_herdada_individual.get("origemAprendizado", "")) == "heranca_familiar" and float(memoria_herdada_individual.get("confianca", 1.0)) < 1.0
+	if not heranca_individual_encontrada:
+		_falhar("O filhote não recebeu uma versão indireta e menos confiável da experiência individual."); return
+	var heranca_ferimento_encontrada := false
+	for lembranca_herdada in filhote_aprendizado.get("aprendizadoDefensivoHerdado", []):
+		if str(lembranca_herdada.get("perigo", "")) == "invasor":
+			heranca_ferimento_encontrada = str(lembranca_herdada.get("nivelConhecimento", "")) == "indireto" and lembranca_herdada.get("partesDanificadasObservadas", []).has("cauda")
+			break
+	if not heranca_ferimento_encontrada:
+		_falhar("O filhote não herdou o aviso ecológico sobre o ferimento observado."); return
+	var aliado_com_alerta: Dictionary = grupos.obter_grupo("alcateia_teste").get("individuos", [])[1]
+	var alerta_indireto_encontrado := false
+	for alerta in aliado_com_alerta.get("memoriaAmeacasJogadores", []):
+		if str(alerta.get("uid", "")) == "uid_jogador_a" and str(alerta.get("origemAprendizado", "")) == "relato_grupo":
+			alerta_indireto_encontrado = int(alerta.get("expiraUnix", 0)) == 87400
+			break
+	if not alerta_indireto_encontrado or float(aliado_com_alerta.get("raivaContraJogadores", 0.0)) > 0.05:
+		_falhar("O grupo não compartilhou um alerta indireto limitado sem transferir a raiva do sobrevivente."); return
+	var aliado_sobreviveu := grupos.registrar_sobrevivencia_combate(
+		"alcateia_teste", str(aliado_com_alerta.get("individuoId", "")),
+		"encontro_direto_aliado_teste", ["uid_jogador_a"],
+		{"vida":180,"vidaMaxima":300}, 1002
+	)
+	if not bool(aliado_sobreviveu.get("ok", false)):
+		_falhar("Não registrou experiência direta posterior de um membro alertado."); return
+	var memoria_promovida: Array = aliado_sobreviveu.get("individuo", {}).get("memoriaAmeacasJogadores", [])
+	var promoveu_para_direta := false
+	for registro_promovido in memoria_promovida:
+		if str(registro_promovido.get("uid", "")) == "uid_jogador_a":
+			promoveu_para_direta = str(registro_promovido.get("origemAprendizado", "")) == "experiencia_direta" and not registro_promovido.has("expiraUnix")
+			break
+	if not promoveu_para_direta:
+		_falhar("Experiência direta posterior não substituiu corretamente o alerta indireto temporário."); return
+	var repeticao_sobrevivencia := grupos.registrar_sobrevivencia_combate("alcateia_teste", individuo_ferido_id, "encontro_ferimento_teste", ["uid_jogador_a","uid_jogador_b"], estado_ferido, 1001)
+	if not bool(repeticao_sobrevivencia.get("ok", false)) or not bool(repeticao_sobrevivencia.get("duplicado", false)):
+		_falhar("Sobrevivência repetida não foi tratada de forma idempotente."); return
+	var grupos_reabertos_ferimento = RepositorioGrupos.new(caminho, repositorio_criaturas)
+	var individuo_reaberto: Dictionary = grupos_reabertos_ferimento.obter_grupo("alcateia_teste").get("individuos", [])[0]
+	if str(individuo_reaberto.get("estadoAnatomicoPartes", {}).get("cauda", {}).get("estado", "")) != "amputado":
+		_falhar("Ferimento anatômico foi perdido ao reabrir o repositório."); return
 	var movimento := MovimentoGrupos.avancar(grupo, 1.0, 54321)
 	if not bool(movimento.get("ok", false)):
 		_falhar("Não movimentou os indivíduos do grupo."); return
@@ -74,13 +159,32 @@ func _initialize() -> void:
 	posicoes_invalidas[0]["posicaoMundo"] = primeira_posicao
 	if grupos.salvar_movimento_grupo("alcateia_teste", posicoes_invalidas, 1002):
 		_falhar("Aceitou movimento fora do território."); return
-	var fuga := grupos.fugir_da_devastacao("alcateia_teste", Vector2(400.0,300.0), 30.0, 87401)
+	var fuga := grupos.fugir_da_devastacao("alcateia_teste", Vector2(400.0,900.0), 30.0, 87401)
 	if not bool(fuga.get("ok", false)) or not bool(fuga.get("fugiu", false)):
-		_falhar("O grupo não migrou coletivamente para um habitat seguro."); return
+		_falhar("O grupo não migrou coletivamente para um habitat seguro: " + str(fuga)); return
 	grupo = grupos.obter_grupo("alcateia_teste")
-	if str(grupo.get("bioma", "")) != "bosque_refugio" or grupo.get("retornoDevastacao", {}).is_empty():
+	if str(grupo.get("bioma", "")) != "planicie" or grupo.get("retornoDevastacao", {}).is_empty():
 		_falhar("A migração não preservou o habitat de origem para retorno."); return
-	var marca_ainda_ativa := [{"x":400.0,"y":300.0,"raio":30.0,"expiraUnix":90000}]
+	var memoria_rota_coletiva: Array = grupo.get("memoriaRotasSeguras", [])
+	if memoria_rota_coletiva.size() != 1 or str(memoria_rota_coletiva[0].get("origemAprendizado", "")) != "experiencia_coletiva" or int(memoria_rota_coletiva[0].get("sucessos", 0)) != 1:
+		_falhar("O grupo não registrou a rota que comprovadamente o retirou da devastação."); return
+	var grupo_na_origem := grupo.duplicate(true)
+	grupo_na_origem["ecossistemaId"] = str(memoria_rota_coletiva[0].get("ecossistemaOrigemId", ""))
+	grupo_na_origem["bioma"] = str(memoria_rota_coletiva[0].get("biomaOrigem", ""))
+	var rota_aprendida_teste: Dictionary = {}
+	for rota_teste in grupo_na_origem.get("rotasMigracao", []):
+		if str(rota_teste.get("id", "")) == str(fuga.get("rotaId", "")):
+			rota_aprendida_teste = rota_teste
+			break
+	if rota_aprendida_teste.is_empty():
+		_falhar("A rota utilizada não permaneceu identificável no catálogo migratório."); return
+	var pontuacao_rota_aprendida := grupos.pontuar_rota_migracao_aprendida(grupo_na_origem, rota_aprendida_teste, 87402)
+	var rota_desconhecida := {"id":"rota_ainda_nao_testada"}
+	if pontuacao_rota_aprendida <= grupos.pontuar_rota_migracao_aprendida(grupo_na_origem, rota_desconhecida, 87402):
+		_falhar("A rota que já salvou o grupo não recebeu prioridade sobre uma rota sem histórico."); return
+	if grupos.pontuar_rota_migracao_aprendida(grupo_na_origem, rota_aprendida_teste, 87401 + 2592001) > 0.0:
+		_falhar("O aprendizado da rota continuou influenciando a escolha depois de 30 dias."); return
+	var marca_ainda_ativa := [{"x":400.0,"y":900.0,"raio":30.0,"expiraUnix":90000}]
 	var retorno_bloqueado := grupos.retornar_da_devastacao("alcateia_teste", marca_ainda_ativa, 87402)
 	if not bool(retorno_bloqueado.get("ok", false)) or bool(retorno_bloqueado.get("retornou", false)):
 		_falhar("O grupo retornou enquanto o território ainda estava devastado."); return
@@ -91,7 +195,7 @@ func _initialize() -> void:
 	if not bool(retorno.get("ok", false)) or not bool(retorno.get("retornou", false)):
 		_falhar("O grupo não retomou o território após a recuperação."); return
 	grupo = grupos.obter_grupo("alcateia_teste")
-	if str(grupo.get("bioma", "")) != "bosque_nevoento" or not grupo.get("retornoDevastacao", {}).is_empty():
+	if str(grupo.get("bioma", "")) != "bosque" or not grupo.get("retornoDevastacao", {}).is_empty():
 		_falhar("O grupo não restaurou o habitat original corretamente."); return
 	var duplicado := grupos.criar_grupo_para_criatura("especie_grupo_teste", 1000)
 	if bool(duplicado.get("ok", false)):
@@ -142,7 +246,7 @@ func _initialize() -> void:
 	var especie_aliada: Dictionary = criatura.duplicate(true)
 	especie_aliada["id"] = "especie_aliada_teste"
 	especie_aliada["nome"] = "Lobo Aliado"
-	especie_aliada["ecologia"]["territorio"] = {"grupoId":"alcateia_aliada_teste","centro":{"x":430.0,"y":300.0},"raio":70.0}
+	especie_aliada["ecologia"]["territorio"] = {"grupoId":"alcateia_aliada_teste","centro":{"x":430.0,"y":900.0},"raio":70.0}
 	especie_aliada["ecologia"]["velocidadePerseguicao"] = 48.0
 	if not bool(repositorio_criaturas.registrar_criatura_gerada(especie_aliada).get("ok", false)):
 		_falhar("Não registrou espécie aliada."); return
@@ -163,7 +267,7 @@ func _initialize() -> void:
 	var especie_comunidade: Dictionary = criatura.duplicate(true)
 	especie_comunidade["id"] = "especie_comunidade_teste"
 	especie_comunidade["nome"] = "Lobo da Comunidade"
-	especie_comunidade["ecologia"]["territorio"] = {"grupoId":"alcateia_terceira_teste","centro":{"x":600.0,"y":300.0},"raio":65.0}
+	especie_comunidade["ecologia"]["territorio"] = {"grupoId":"alcateia_terceira_teste","centro":{"x":600.0,"y":900.0},"raio":65.0}
 	if not bool(repositorio_criaturas.registrar_criatura_gerada(especie_comunidade).get("ok", false)):
 		_falhar("Não registrou terceira espécie para teste de comunidade."); return
 	var terceira_criada := reaberto.criar_grupo_para_criatura("especie_comunidade_teste", 1000)
@@ -175,7 +279,7 @@ func _initialize() -> void:
 	var grupos_perseguicao: Dictionary = banco_perseguicao.get("grupos", {})
 	var predador_offline: Dictionary = grupos_perseguicao["alcateia_aliada_teste"].duplicate(true)
 	var territorio_predador: Dictionary = predador_offline.get("territorio", {}).duplicate(true)
-	territorio_predador["centro"] = {"x":700.0,"y":300.0}
+	territorio_predador["centro"] = {"x":700.0,"y":900.0}
 	predador_offline["territorio"] = territorio_predador
 	for indice_predador in range(predador_offline.get("individuos", []).size()):
 		var membro_predador: Dictionary = predador_offline["individuos"][indice_predador].duplicate(true)
@@ -312,8 +416,64 @@ func _initialize() -> void:
 	var filhote_rival := reaberto._criar_individuo(grupo_rival, criatura, RandomNumberGenerator.new(), true)
 	if filhote_rival.get("rivalidadesHerdadas", []).is_empty():
 		_falhar("Filhote não herdou memória cultural de rivalidades."); return
+	# Isola a prova de alcance: os testes anteriores podem migrar os grupos e alterar suas posições.
+	# Reposiciona os dois grupos conhecidos em pontos explícitos do mesmo ecossistema.
+	var banco_alerta: Dictionary = reaberto._ler_banco()
+	var grupos_alerta: Dictionary = banco_alerta.get("grupos", {}).duplicate(true)
+	for configuracao_alerta in [{"id":"alcateia_teste","centro":Vector2(400.0, 900.0)},{"id":"alcateia_aliada_teste","centro":Vector2(600.0, 900.0)}]:
+		var grupo_alerta: Dictionary = grupos_alerta.get(str(configuracao_alerta["id"]), {}).duplicate(true)
+		if grupo_alerta.is_empty():
+			_falhar("Grupo necessário para o teste de alcance não existe."); return
+		var membros_alerta: Array = grupo_alerta.get("individuos", []).duplicate(true)
+		if str(configuracao_alerta["id"]) == "alcateia_aliada_teste":
+			var vivos_no_cenario := 0
+			for membro_cenario in membros_alerta:
+				if bool(membro_cenario.get("vivo", false)):
+					vivos_no_cenario += 1
+			if vivos_no_cenario < 3 and not membros_alerta.is_empty():
+				var membro_extra: Dictionary = membros_alerta[0].duplicate(true)
+				membro_extra["individuoId"] = "individuo_cauteloso_teste"
+				membro_extra["vivo"] = true
+				membro_extra["domesticado"] = false
+				membros_alerta.append(membro_extra)
+		var centro_configurado: Vector2 = configuracao_alerta["centro"]
+		var deslocamento_membro := 0
+		for indice_alerta in range(membros_alerta.size()):
+			var membro_alerta: Dictionary = membros_alerta[indice_alerta].duplicate(true)
+			if not bool(membro_alerta.get("vivo", false)):
+				continue
+			membro_alerta["posicaoMundo"] = {"x":centro_configurado.x + float(deslocamento_membro),"y":centro_configurado.y + float(deslocamento_membro)}
+			if str(configuracao_alerta["id"]) == "alcateia_aliada_teste" and deslocamento_membro == 0:
+				membro_alerta["faseVida"] = "adulto"
+				membro_alerta["vidaAtual"] = 20.0
+				membro_alerta["atributos"] = {"vidaMaxima":20.0}
+				membro_alerta["personalidadeCaca"] = {"coragem":1.35,"agressividade":1.25}
+				membro_alerta["estadoAlimentacao"] = "alimentando"
+			elif str(configuracao_alerta["id"]) == "alcateia_aliada_teste" and deslocamento_membro == 2:
+				membro_alerta["faseVida"] = "filhote"
+				membro_alerta["vidaAtual"] = 8.0
+				membro_alerta["atributos"] = {"vidaMaxima":20.0}
+				membro_alerta["estadoAlimentacao"] = "alimentando"
+			elif str(configuracao_alerta["id"]) == "alcateia_aliada_teste" and deslocamento_membro == 4:
+				membro_alerta["faseVida"] = "adulto"
+				membro_alerta["vidaAtual"] = 20.0
+				membro_alerta["atributos"] = {"vidaMaxima":20.0}
+				membro_alerta["personalidadeIndividual"] = {"prudencia":1.45}
+				membro_alerta["personalidadeCaca"] = {"coragem":1.40,"agressividade":1.30}
+				membro_alerta["estadoAlimentacao"] = "alimentando"
+			deslocamento_membro += 2
+			membros_alerta[indice_alerta] = membro_alerta
+		grupo_alerta["individuos"] = membros_alerta
+		var territorio_alerta: Dictionary = grupo_alerta.get("territorio", {}).duplicate(true)
+		territorio_alerta["centro"] = {"x":centro_configurado.x,"y":centro_configurado.y}
+		grupo_alerta["territorio"] = territorio_alerta
+		grupos_alerta[str(configuracao_alerta["id"])] = grupo_alerta
+	banco_alerta["grupos"] = grupos_alerta
+	if not reaberto._gravar_banco(banco_alerta):
+		_falhar("Não conseguiu preparar posições determinísticas para o teste de alerta."); return
 	var agora_alerta := int(Time.get_unix_time_from_system())
-	var alerta := reaberto.transmitir_alerta_perigo("alcateia_teste", "alcateia_aliada_teste", "predador", agora_alerta, 350.0)
+	var sinal_intergrupos := {"som":"chamado_curto_de_alarme","gesto":"postura_de_alerta"}
+	var alerta := reaberto.transmitir_alerta_perigo("alcateia_teste", "alcateia_aliada_teste", "predador", agora_alerta, 350.0, sinal_intergrupos)
 	if not bool(alerta.get("entregue", false)):
 		_falhar("Não entregou alerta a grupo conhecido e próximo: " + str(alerta.get("motivo", ""))); return
 	var grupo_alertado := reaberto.obter_grupo("alcateia_aliada_teste")
@@ -323,6 +483,22 @@ func _initialize() -> void:
 	if not bool(reacao.get("ok", false)) or not bool(reacao.get("reagiu", false)) or str(reacao.get("acao", "")) != "fugir":
 		_falhar("Grupo não reagiu fugindo ao alerta de predador."); return
 	var grupo_em_fuga: Dictionary = reacao["grupo"]
+	var defensor_alimento_encontrado := false
+	var filhote_recuou := false
+	var prudente_recuou := false
+	for membro_reacao in grupo_em_fuga.get("individuos", []):
+		if str(membro_reacao.get("estadoAlimentacao", "")) == "defendendo_carcaca" and str(membro_reacao.get("posturaAmeacaCarcaca", "")) == "defender":
+			defensor_alimento_encontrado = true
+		if str(membro_reacao.get("faseVida", "")) == "filhote" and str(membro_reacao.get("estadoAlimentacao", "")) == "refeicao_interrompida_recuando" and str(membro_reacao.get("estadoMundo", "")) == "recuando_de_perigo":
+			filhote_recuou = true
+		var personalidade_teste: Dictionary = membro_reacao.get("personalidadeIndividual", {})
+		if float(personalidade_teste.get("prudencia", 1.0)) >= 1.4 and str(membro_reacao.get("estadoAlimentacao", "")) == "refeicao_interrompida_recuando":
+			prudente_recuou = true
+	if not defensor_alimento_encontrado or not filhote_recuou or not prudente_recuou:
+		_falhar("A ameaça não separou defesa corajosa, recuo do filhote e cautela individual durante a refeição."); return
+	var interpretacao_intergrupos: Dictionary = grupo_em_fuga.get("ultimoSinalCulturalRecebido", {}).get("interpretacao", {})
+	if str(interpretacao_intergrupos.get("compreensao", "")) != "basica" or str(interpretacao_intergrupos.get("mensagem", "")) != "alerta_de_perigo":
+		_falhar("Grupo de outra espécie não interpretou o chamado como alerta básico."); return
 	var movimento_fuga := MovimentoGrupos.avancar(grupo_em_fuga, 1.0, 123456)
 	if not bool(movimento_fuga.get("ok", false)):
 		_falhar("Movimento de fuga do alerta falhou."); return
@@ -341,6 +517,25 @@ func _initialize() -> void:
 	var desconhecido := reaberto.transmitir_alerta_perigo("alcateia_teste", "grupo_desconhecido", "predador", agora_alerta + 2)
 	if bool(desconhecido.get("ok", false)):
 		_falhar("Aceitou destinatário inexistente."); return
+	var banco_distancia: Dictionary = reaberto._ler_banco()
+	var grupos_distancia: Dictionary = banco_distancia.get("grupos", {}).duplicate(true)
+	var aliado_distancia: Dictionary = grupos_distancia["alcateia_aliada_teste"].duplicate(true)
+	var membros_distancia: Array = aliado_distancia.get("individuos", []).duplicate(true)
+	for indice_distancia in range(membros_distancia.size()):
+		var membro_distancia: Dictionary = membros_distancia[indice_distancia].duplicate(true)
+		var posicao_distancia: Dictionary = membro_distancia.get("posicaoMundo", {}).duplicate(true)
+		posicao_distancia["x"] = 1400.0 + float(indice_distancia) * 5.0
+		posicao_distancia["y"] = 1000.0 + float(indice_distancia) * 5.0
+		membro_distancia["posicaoMundo"] = posicao_distancia
+		membros_distancia[indice_distancia] = membro_distancia
+	aliado_distancia["individuos"] = membros_distancia
+	var territorio_distancia: Dictionary = aliado_distancia.get("territorio", {}).duplicate(true)
+	territorio_distancia["centro"] = {"x":1407.5,"y":1007.5}
+	aliado_distancia["territorio"] = territorio_distancia
+	grupos_distancia["alcateia_aliada_teste"] = aliado_distancia
+	banco_distancia["grupos"] = grupos_distancia
+	if not reaberto._gravar_banco(banco_distancia):
+		_falhar("Não preparou posições distintas para testar o limite de alcance."); return
 	var fora_alcance := reaberto.transmitir_alerta_perigo("alcateia_teste", "alcateia_aliada_teste", "incendio", agora_alerta + 3, 10.0)
 	if bool(fora_alcance.get("entregue", false)) or str(fora_alcance.get("motivo", "")) != "fora_do_alcance":
 		_falhar("Enviou alerta além do alcance permitido."); return
@@ -350,7 +545,7 @@ func _initialize() -> void:
 	especie_fome["id"] = "especie_fome_offline_teste"
 	var ecologia_fome: Dictionary = especie_fome.get("ecologia", {}).duplicate(true)
 	ecologia_fome["populacao"] = {"quantidadeInicial":4,"minima":2,"maxima":8,"nascimentosPorDia":0.0,"mortesPorDia":0.0}
-	ecologia_fome["territorio"] = {"grupoId":"grupo_fome_offline_teste","centro":{"x":1500.0,"y":900.0},"raio":70.0}
+	ecologia_fome["territorio"] = {"grupoId":"grupo_fome_offline_teste","centro":{"x":800.0,"y":1000.0},"raio":70.0}
 	ecologia_fome.erase("rotasMigracao")
 	especie_fome["ecologia"] = ecologia_fome
 	if not bool(repositorio_criaturas.registrar_criatura_gerada(especie_fome).get("ok", false)):
@@ -436,22 +631,22 @@ func _initialize() -> void:
 			if FileAccess.file_exists(arquivo_fragmento):
 				DirAccess.remove_absolute(ProjectSettings.globalize_path(arquivo_fragmento))
 
-	# Um território pode atravessar a fronteira de dois biomas. O centro
-	# válido não autoriza indivíduos a nascerem no bioma vizinho.
+	# Um território encosta na fronteira de dois biomas. Mesmo com o centro
+	# e a borda válidos, cada nascimento precisa respeitar o habitat declarado.
 	const Ambientes = preload("res://scripts/sistema_ambientes_mundo.gd")
-	var contexto_spawn: Dictionary = Ambientes.obter_contexto(Vector2(400.0, 700.0))
+	var contexto_spawn: Dictionary = Ambientes.obter_contexto(Vector2(840.0, 900.0))
 	var especie_fronteira: Dictionary = criatura.duplicate(true)
 	especie_fronteira["id"] = "especie_fronteira_teste"
 	especie_fronteira["ecossistemaId"] = str(contexto_spawn.get("ecossistemaId", ""))
 	especie_fronteira["bioma"] = str(contexto_spawn.get("bioma", ""))
 	especie_fronteira["habitat"] = str(contexto_spawn.get("habitat", ""))
-	especie_fronteira["ecologia"]["territorio"] = {"grupoId":"grupo_fronteira_teste","centro":{"x":400.0,"y":700.0},"raio":500.0}
+	especie_fronteira["ecologia"]["territorio"] = {"grupoId":"grupo_fronteira_teste","centro":{"x":840.0,"y":900.0},"raio":40.0}
 	var registro_fronteira: Dictionary = reaberto.repositorio_criaturas.registrar_criatura_gerada(especie_fronteira)
 	if not bool(registro_fronteira.get("ok", false)):
 		_falhar("Não registrou espécie para testar surgimento na fronteira de biomas: " + str(registro_fronteira.get("erro", "erro desconhecido"))); return
 	var grupo_fronteira := reaberto.criar_grupo_para_criatura("especie_fronteira_teste", 95000)
 	if not bool(grupo_fronteira.get("ok", false)):
-		_falhar("Não criou grupo para testar surgimento em bioma fronteiriço."); return
+		_falhar("Não criou grupo para testar surgimento em bioma fronteiriço: " + str(grupo_fronteira.get("erro", "erro desconhecido"))); return
 	for membro_fronteira in grupo_fronteira["grupo"].get("individuos", []):
 		var dados_posicao: Dictionary = membro_fronteira.get("posicaoMundo", {})
 		var posicao_fronteira := Vector2(float(dados_posicao.get("x", -1.0)), float(dados_posicao.get("y", -1.0)))
@@ -463,7 +658,7 @@ func _initialize() -> void:
 	# terreno incompatível. O servidor deve rejeitar sem alterar o grupo.
 	var especie_rota_invalida: Dictionary = especie_fronteira.duplicate(true)
 	especie_rota_invalida["id"] = "especie_rota_invalida_teste"
-	especie_rota_invalida["ecologia"]["territorio"] = {"grupoId":"grupo_rota_invalida_teste","centro":{"x":400.0,"y":700.0},"raio":65.0}
+	especie_rota_invalida["ecologia"]["territorio"] = {"grupoId":"grupo_rota_invalida_teste","centro":{"x":400.0,"y":900.0},"raio":65.0}
 	especie_rota_invalida["ecologia"]["rotasMigracao"] = [{
 		"id":"rota_terreno_incompativel_teste",
 		"ecossistemaId":str(contexto_spawn.get("ecossistemaId", "")),
@@ -477,12 +672,12 @@ func _initialize() -> void:
 	var grupo_rota_invalida := reaberto.criar_grupo_para_criatura("especie_rota_invalida_teste", 96000)
 	if not bool(grupo_rota_invalida.get("ok", false)):
 		_falhar("Não criou grupo para testar rota ecológica incompatível."); return
-	var tentativa_rota_invalida := reaberto.fugir_da_devastacao("grupo_rota_invalida_teste", Vector2(400.0,700.0), 25.0, 96001)
+	var tentativa_rota_invalida := reaberto.fugir_da_devastacao("grupo_rota_invalida_teste", Vector2(400.0,900.0), 25.0, 96001)
 	if not bool(tentativa_rota_invalida.get("ok", false)) or bool(tentativa_rota_invalida.get("fugiu", false)) or str(tentativa_rota_invalida.get("motivo", "")) != "sem_rota_segura":
 		_falhar("Aceitou uma rota cujo centro pertence a outro bioma."); return
 	var grupo_apos_rota_invalida := reaberto.obter_grupo("grupo_rota_invalida_teste")
 	var centro_preservado: Dictionary = grupo_apos_rota_invalida.get("territorio", {}).get("centro", {})
-	if not grupo_apos_rota_invalida.get("retornoDevastacao", {}).is_empty() or Vector2(float(centro_preservado.get("x", -1.0)), float(centro_preservado.get("y", -1.0))).distance_to(Vector2(400.0,700.0)) > 0.01:
+	if not grupo_apos_rota_invalida.get("retornoDevastacao", {}).is_empty() or Vector2(float(centro_preservado.get("x", -1.0)), float(centro_preservado.get("y", -1.0))).distance_to(Vector2(400.0,900.0)) > 0.01:
 		_falhar("A rejeição da rota inválida alterou o território persistido."); return
 
 	print("TESTE DE GRUPOS SELVAGENS: aprovado.")

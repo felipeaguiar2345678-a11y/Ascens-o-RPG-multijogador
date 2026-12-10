@@ -19,7 +19,7 @@ func _initialize() -> void:
 			"defesa":2,"manaMaxima":0,"agilidade":3,"poderMagico":0,
 			"experienciaBase":1,"perigo":1,"ecossistemaId":"floresta_arcana",
 			"bioma":"bosque","habitat":"clareira","habilidades":[],"chefe":false,
-			"tabelaDrops":[],"ecologia":{
+			"tabelaDrops":[{"itemId":"fibra_foliar_" + especie_id,"categoria":"material","familiaMaterialId":"tecido","raridade":"comum","chance":0.5,"quantidadeMinima":1,"quantidadeMaxima":2},{"itemId":"osso_fino_" + especie_id,"categoria":"material","familiaMaterialId":"osso","raridade":"comum","chance":0.25,"quantidadeMinima":1,"quantidadeMaxima":1},{"itemId":"essencia_verde_" + especie_id,"categoria":"material","familiaMaterialId":"essencia_arcana","raridade":"comum","chance":0.1,"quantidadeMinima":1,"quantidadeMaxima":1}],"ecologia":{
 				"populacao":{"quantidadeInicial":2,"minima":0,"maxima":10,"nascimentosPorDia":1.0,"mortesPorDia":0.0},
 				"territorio":{"grupoId":"grupo_" + especie_id,"centro":{"x":100.0,"y":100.0},"raio":50.0},
 				"recursosAmbientais":[fonte.duplicate(true)]

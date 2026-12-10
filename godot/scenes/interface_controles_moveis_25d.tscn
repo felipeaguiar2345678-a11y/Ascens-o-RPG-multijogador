@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/interface_controles_moveis_25d.gd" id="1_interface"]
+
+[node name="InterfaceControlesMoveis25D" type="CanvasLayer"]
+script = ExtResource("1_interface")
