@@ -8,6 +8,7 @@ const CAMINHO_PILOTO_25D := "res://scenes/prototipo_clareira_25d.tscn"
 @export var iniciar_oculta := true
 
 var viewport_mundo: SubViewport
+var _container_visual_25d: SubViewportContainer
 var piloto: Node3D
 var _ator_autoritativo: Node2D
 var _jogadores_remotos_pendentes: Dictionary = {}
@@ -22,9 +23,20 @@ func _ready() -> void:
 	visible = not iniciar_oculta
 	var container := SubViewportContainer.new()
 	container.name = "ContainerVisual25D"
-	container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# CanvasLayer não é Control: o tamanho explícito evita que o filho fique
+	# com retângulo zero ao herdar somente âncoras sem pai Control.
+	container.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	container.position = Vector2.ZERO
+	container.size = get_viewport().get_visible_rect().size
 	container.stretch = true
+	# A imagem é apenas apresentação; toques devem continuar chegando ao
+	# joystick, HUD, interações e controles da simulação 2D autoritativa.
+	container.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	container.focus_mode = Control.FOCUS_NONE
 	add_child(container)
+	_container_visual_25d = container
+	if not get_viewport().size_changed.is_connected(_ao_redimensionar_viewport_principal):
+		get_viewport().size_changed.connect(_ao_redimensionar_viewport_principal)
 
 	viewport_mundo = SubViewport.new()
 	viewport_mundo.name = "ViewportMundo25D"
@@ -36,6 +48,13 @@ func _ready() -> void:
 	if visible and not _criar_piloto():
 		visible = false
 		_aplicar_estado_visual(false)
+
+
+func _ao_redimensionar_viewport_principal() -> void:
+	if not is_instance_valid(_container_visual_25d):
+		return
+	_container_visual_25d.position = Vector2.ZERO
+	_container_visual_25d.size = get_viewport().get_visible_rect().size
 
 
 func _process(_delta: float) -> void:
