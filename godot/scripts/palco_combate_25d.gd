@@ -6,6 +6,7 @@ const RAIO_ARENA := 5.5
 const ALTURA_CAMERA_MINIMA := 3.2
 const DISTANCIA_CAMERA_MINIMA := 8.5
 const CATALOGO_FAMILIAS = preload("res://scripts/catalogo_familias_criaturas_25d.gd")
+const CRIATURA_VISUAL_2D = preload("res://scripts/criatura_errante_visual.gd")
 
 var camera: Camera3D
 var luz_principal: DirectionalLight3D
@@ -15,6 +16,7 @@ var alvo_em_foco := ""
 var distancia_camera_atual := DISTANCIA_CAMERA_MINIMA
 var altura_maxima_atual := 1.8
 var quantidade_modelos := 0
+var quantidade_projecoes := 0
 
 
 func _ready() -> void:
@@ -86,25 +88,35 @@ func sincronizar_criaturas(lista: Array, alvo_id: String = "") -> void:
 	var presentes: Dictionary = {}
 	var altura_maxima := 1.8
 	var indice_modelo := 0
+	var total_projecoes := 0
 	for bruto in lista:
 		if not bruto is Dictionary:
 			continue
 		var dados: Dictionary = bruto
 		var id := str(dados.get("id", "")).strip_edges()
 		var caminho := str(dados.get("modelo3D", dados.get("modeloVisual3D", ""))).strip_edges()
-		if id.is_empty() or int(dados.get("vida", 1)) <= 0 or not _caminho_modelo_valido(caminho):
+		if id.is_empty() or int(dados.get("vida", 1)) <= 0:
 			continue
+		var modelo_aprovado := _caminho_modelo_valido(caminho)
+		var tipo_visual := "modelo3d" if modelo_aprovado else "projecao2d"
 		presentes[id] = true
 		var ator := atores.get(id) as Node3D
-		if not is_instance_valid(ator) or str(dados_atores.get(id, {}).get("modelo", "")) != caminho:
+		var dados_anteriores: Dictionary = dados_atores.get(id, {})
+		var visual_anterior := str(dados_anteriores.get("tipo_visual", ""))
+		var modelo_anterior := str(dados_anteriores.get("modelo", ""))
+		if not is_instance_valid(ator) or visual_anterior != tipo_visual or (modelo_aprovado and modelo_anterior != caminho):
 			if is_instance_valid(ator):
 				ator.queue_free()
-			ator = _instanciar_modelo(caminho)
+			ator = _instanciar_modelo(caminho) if modelo_aprovado else _instanciar_projecao_criatura(dados)
 			if not is_instance_valid(ator):
+				atores.erase(id)
+				dados_atores.erase(id)
 				continue
-			ator.name = "Criatura3D_" + id.validate_node_name()
+			ator.name = ("Criatura3D_" if modelo_aprovado else "Criatura2DProjetada_") + id.validate_node_name()
 			add_child(ator)
 			atores[id] = ator
+		elif not modelo_aprovado:
+			_sincronizar_projecao_criatura(ator, dados)
 		var porte := str(dados.get("porte", "medio")).to_lower()
 		var familia_id := CATALOGO_FAMILIAS.resolver_familia(dados)
 		var escala_familia := float(CATALOGO_FAMILIAS.obter_perfil(familia_id).get("escala", 1.0))
@@ -114,10 +126,12 @@ func sincronizar_criaturas(lista: Array, alvo_id: String = "") -> void:
 		ator.position = Vector3(pos_x, 0.0, -0.15 if id == alvo_em_foco else -0.9)
 		ator.rotation.y = PI
 		ator.visible = str(dados.get("estadoVoo", "solo")) != "fora_da_arena"
-		var altura_modelo := _obter_altura_real_modelo(ator) * escala
+		var altura_modelo := _obter_altura_real_modelo(ator) * escala if modelo_aprovado else 0.0
 		var altura := maxf(altura_modelo, _altura_porte(porte) * escala)
 		altura_maxima = maxf(altura_maxima, altura)
-		dados_atores[id] = {"modelo":caminho,"porte":porte,"familia":familia_id,"escala":escala}
+		dados_atores[id] = {"modelo":caminho if modelo_aprovado else "", "tipo_visual":tipo_visual,"porte":porte,"familia":familia_id,"escala":escala}
+		if not modelo_aprovado:
+			total_projecoes += 1
 		indice_modelo += 1
 	for id_bruto in atores.keys():
 		var id := str(id_bruto)
@@ -128,8 +142,61 @@ func sincronizar_criaturas(lista: Array, alvo_id: String = "") -> void:
 			atores.erase(id)
 			dados_atores.erase(id)
 	quantidade_modelos = atores.size()
+	quantidade_projecoes = total_projecoes
 	altura_maxima_atual = altura_maxima
 	_atualizar_camera()
+
+
+## Usa a mesma anatomia, mutações e identidade visual do mapa, sem rótulos ou interação.
+## A raiz 3D só posiciona a projeção; não recebe autoridade de combate.
+func _instanciar_projecao_criatura(dados: Dictionary) -> Node3D:
+	var raiz := Node3D.new()
+	var viewport := SubViewport.new()
+	viewport.name = "ViewportCriaturaCombate25D"
+	viewport.size = Vector2i(256, 256)
+	viewport.transparent_bg = true
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	viewport.gui_disable_input = true
+	raiz.add_child(viewport)
+	var palco := Node2D.new()
+	palco.name = "PalcoCriaturaCombate2D"
+	viewport.add_child(palco)
+	var criatura := CRIATURA_VISUAL_2D.new() as Node2D
+	criatura.name = "CriaturaErranteVisual"
+	criatura.call("configurar_visual_combate", dados.duplicate(true), 1.7)
+	criatura.position = Vector2(128.0, 128.0)
+	palco.add_child(criatura)
+	var billboard := Sprite3D.new()
+	billboard.name = "ProjecaoCriaturaCombate"
+	billboard.texture = viewport.get_texture()
+	billboard.pixel_size = 0.025
+	billboard.position = Vector3(0.0, 0.85, 0.0)
+	billboard.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	billboard.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	billboard.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	billboard.shaded = true
+	billboard.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	billboard.set_meta("origem_visual_2d", criatura)
+	raiz.add_child(billboard)
+	raiz.set_meta("hash_perfil_visual_2d", hash(dados))
+	return raiz
+
+
+func _sincronizar_projecao_criatura(raiz: Node3D, dados: Dictionary) -> void:
+	var billboard := raiz.get_node_or_null("ProjecaoCriaturaCombate") as Sprite3D
+	if billboard == null:
+		return
+	var criatura := billboard.get_meta("origem_visual_2d") as Node2D
+	if not is_instance_valid(criatura):
+		return
+	var novo_hash := hash(dados)
+	if int(raiz.get_meta("hash_perfil_visual_2d", -1)) == novo_hash:
+		return
+	if criatura.has_method("atualizar_visual_combate"):
+		criatura.call("atualizar_visual_combate", dados.duplicate(true))
+	else:
+		criatura.call("configurar_visual_combate", dados.duplicate(true), 1.7)
+	raiz.set_meta("hash_perfil_visual_2d", novo_hash)
 
 
 ## Mede a geometria importada para que criaturas com proporções diferentes
