@@ -244,7 +244,7 @@ func _criar_projecao_2d_criatura(entidade: Area3D, dados: Dictionary) -> void:
 	criatura.name = "CriaturaErranteVisual"
 	criatura.set("_mostrar_rotulo", false)
 	criatura.set("_habilitar_interacao", false)
-	criatura.configurar(dados.duplicate(true))
+	criatura.call("configurar", dados.duplicate(true))
 	criatura.position = Vector2(128.0, 128.0)
 	palco.add_child(criatura)
 
