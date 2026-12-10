@@ -32,6 +32,7 @@ func _calcular_altura_por_contexto(contexto: Dictionary, ruido: float, mundo: Ve
 	var habitat := str(contexto.get("habitat", ""))
 	var terreno := str(contexto.get("terreno", ""))
 	var e_agua := terreno == "aquatico" or bool(contexto.get("agua", false))
+	var peso_lagoa_pantano := AMBIENTES.peso_agua_pantano(mundo) if ecossistema == "sombras" else 0.0
 	var altura_perfil: float
 	if e_agua:
 		altura_perfil = -0.24 + ruido * 0.075
@@ -57,6 +58,10 @@ func _calcular_altura_por_contexto(contexto: Dictionary, ruido: float, mundo: Ve
 	# Replica a transição costeira usada pela malha regional. Lagos, rios e
 	# pântanos mantêm seus perfis; somente oceano aberto e litoral continental
 	# participam da mistura gradual entre água e terra.
+	if ecossistema == "sombras" and peso_lagoa_pantano > 0.0:
+		var altura_lama := -0.02 + ruido * 0.20
+		var altura_agua_pantano := -0.24 + ruido * 0.075
+		return lerpf(altura_lama, altura_agua_pantano, peso_lagoa_pantano)
 	if e_agua and habitat != "mar_aberto" and ecossistema != "mar_eternal":
 		return altura_perfil
 	var distancia_costa := GEOMETRIA.distancia_assinada_a_costa(mundo)
