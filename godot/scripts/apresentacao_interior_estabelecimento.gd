@@ -307,7 +307,6 @@ func atualizar_snapshot(jogadores: Array) -> void:
 			avatar.z_index = 19
 			avatares_remotos[peer_id] = avatar
 			perfis_remotos_interior[peer_id] = perfil_visual.duplicate(true)
-			_registrar_entidade_visual("jogador:" + str(peer_id), avatar, perfil_visual)
 			var etiqueta := Label.new()
 			etiqueta.name = "NomeInterior_%d" % peer_id
 			etiqueta.add_theme_font_size_override("font_size", 9)
@@ -317,6 +316,10 @@ func atualizar_snapshot(jogadores: Array) -> void:
 			etiqueta.add_theme_constant_override("shadow_offset_y", 1)
 			camada_atores.add_child(etiqueta)
 			etiquetas_remotas[peer_id] = etiqueta
+		var origem_registro: Object = registro.get("ator_autoritativo", avatar)
+		if not is_instance_valid(origem_registro):
+			origem_registro = avatar
+		_registrar_entidade_visual("jogador:" + str(peer_id), origem_registro, perfil_visual)
 		var posicao: Vector2 = registro.get("posicao_local", Vector2(120.0, 160.0))
 		if posicoes_remotas_interior.has(peer_id):
 			var posicao_anterior: Vector2 = posicoes_remotas_interior[peer_id]
