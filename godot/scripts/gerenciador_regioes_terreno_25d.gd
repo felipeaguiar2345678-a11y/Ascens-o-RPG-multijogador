@@ -461,7 +461,7 @@ func _criar_superficie_agua_regiao(regiao: Node3D, chave: Vector2i) -> void:
 				if contexto_permite_superficie_agua(
 					AMBIENTES.obter_contexto(_posicao_mundo(chave, ponto_borda.x, ponto_borda.y))
 				):
-				 encontrou_agua = true
+				encontrou_agua = true
 					break
 			if encontrou_agua:
 				break
