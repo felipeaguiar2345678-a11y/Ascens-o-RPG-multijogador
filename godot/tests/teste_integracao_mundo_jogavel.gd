@@ -139,6 +139,11 @@ func _executar() -> void:
 		_falhar("O streaming regional 2.5D não carregou a janela 3x3 ao redor do jogador.")
 		mundo.free()
 		return
+	var fogueira_25d := gerenciador_25d.find_child("Fogueira_Clareira_Inicial", true, false) as Node3D
+	if fogueira_25d == null or fogueira_25d.get_node_or_null("Luz_Fogueira") == null:
+		_falhar("A fogueira de descanso não possui representação 3D visível na Clareira Inicial.")
+		mundo.free()
+		return
 	var posicao_visual_25d: Vector2 = apresentacao_25d.call("obter_posicao_visual_jogador")
 	if posicao_visual_25d.distance_to(jogador_25d.global_position) > 0.001:
 		_falhar("O avatar 2.5D não está na mesma coordenada do jogador autoritativo.")
@@ -207,7 +212,7 @@ func _executar() -> void:
 		_falhar("O botão de acesso à mochila não foi criado.")
 		mundo.free()
 		return
-	if botao_mochila.anchor_top != 0.0 or botao_mochila.offset_top < 160.0 or botao_mochila.custom_minimum_size.x > 96.0 or botao_mochila.custom_minimum_size.y > 34.0:
+	if botao_mochila.anchor_top != 0.0 or botao_mochila.offset_top < 160.0 or botao_mochila.custom_minimum_size.distance_to(Vector2(32.0, 32.0)) > 0.01 or botao_mochila.text != "▤":
 		_falhar("O atalho da mochila voltou a ocupar o centro ou a cobrir a área de exploração.")
 		mundo.free()
 		return
