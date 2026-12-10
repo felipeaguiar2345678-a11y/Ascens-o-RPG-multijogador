@@ -141,3 +141,106 @@ A pesquisa não termina quando reunirmos imagens bonitas. Ela termina quando hou
 - teste de importação e desempenho dos assets principais no Godot/Android.
 
 Só então a construção do cenário entra em produção com decisões fundamentadas.
+
+
+---
+
+# Atualização da auditoria — 10/12/2026
+
+## 10. Referências externas verificadas
+
+### 10.1 Toram Nexus — mapa e relações entre áreas
+
+- Mapa: https://toramnexus.com/maps/
+- Guia: https://toramnexus.com/guides/map-database/
+
+A base consultada descreve mapa SVG interativo, dois conjuntos de mundos, busca por mapa/região/monstro/ID e fichas de áreas com portais conectados, monstros, NPCs e drops. A página informa 218 pontos de mapa, 576 referências de áreas e 211 segmentos visuais de estradas.
+
+**Uso no projeto:** estudar topologia, ligações entre áreas, hierarquia de caminhos, posição de hubs, variedade de pontos de interesse e distribuição de encontros. Esses dados são de uma base de fãs não oficial, não um mapa-fonte oficial nem licença de reutilização de conteúdo. Não extrair ou incorporar mapa, imagem, geometria, textura ou recurso de Toram.
+
+### 10.2 Pacotes de construção e cidade
+
+| Referência | Conteúdo observado | Licença declarada na fonte |
+|---|---|---|
+| Quaternius Medieval Village Pack — https://quaternius.com/packs/medievalvillage.html | 44 modelos de edifícios e props medievais | CC0 |
+| Quaternius Medieval Village MegaKit — https://quaternius.itch.io/medieval-village-megakit | kit modular de vila; versão com projeto Godot indicada na página | CC0 |
+| Kenney Fantasy Town Kit — https://kenney.nl/assets/fantasy-town-kit | 160 itens 3D de cidade fantástica | CC0 |
+| Kenney Castle Kit — https://kenney.nl/assets/castle-kit | 75 itens 3D de castelo | CC0 |
+| Kenney Modular Buildings — https://kenney.nl/assets/modular-buildings | 100 peças/variações de edifícios modulares | CC0 |
+| Quaternius Ultimate Fantasy RTS — https://quaternius.com/packs/ultimatefantasyrts.html | 128 modelos de edifícios em estágios e natureza | CC0 |
+
+**Avaliação:** Quaternius e Kenney são candidatos para complementar estruturas, mas não devem ser misturados indiscriminadamente. Primeiro comparar proporções, linguagem de formas, escala de portas/janelas, materiais e acabamento com Fantasy Forge. A escolha pode ser uma biblioteca principal e poucas peças secundárias adaptadas, em vez de uma colagem de estilos.
+
+### 10.3 Pacotes de monstros e personagens
+
+| Referência | Conteúdo declarado | Licença declarada |
+|---|---|---|
+| Quaternius Ultimate Monsters — https://quaternius.com/packs/ultimatemonsters.html | 50 monstros animados | CC0 |
+| Quaternius Cute Animated Monsters — https://quaternius.com/packs/cutemonsters.html | 21 monstros animados e texturizados | CC0 |
+| Quaternius Animated Monster Pack — https://quaternius.com/packs/animatedmonster.html | 4 monstros animados | CC0 |
+| Quaternius RPG Character Pack — https://quaternius.com/packs/rpgcharacters.html | 6 personagens de fantasia rigados, animados e texturizados | CC0 |
+| Quaternius Ultimate Animated Animal Pack — https://quaternius.com/ | animais animados; verificar conteúdo e licença do pacote específico antes de selecionar | confirmar por pacote |
+
+**Avaliação:** Ultimate Monsters é candidato para variedade de inimigos e Cute Animated Monsters pode oferecer criaturas secundárias ou mascotes. Nenhum deles está confirmado como baixado ou integrado neste projeto. A página de cada pacote e o arquivo de licença incluído no download precisam ser arquivados antes do uso.
+
+A licença geral QAL atual de Quaternius permite incorporar assets em produtos comerciais, mas proíbe redistribuir os arquivos de asset isoladamente. A licença específica indicada na página de cada pacote e no arquivo incluído no download prevalece para o pacote selecionado; não assumir que todos os kits são CC0.
+
+### 10.4 Materiais e iluminação
+
+- Poly Haven — https://polyhaven.com/license — a fonte declara CC0 para modelos, texturas e HDRIs, inclusive uso comercial.
+- ambientCG — https://ambientcg.com/ — a página consultada declara CC0 para materiais, HDRIs e modelos.
+
+Uso: materiais de pedra, madeira, terra, telhados, rochas e iluminação de referência. Para Android, priorizar resoluções dimensionadas e evitar HDRI/texturas de alta resolução sem necessidade comprovada.
+
+### 10.5 Regra de licença
+
+A pesquisa de uma página de catálogo não substitui a licença do arquivo efetivamente baixado. Registrar URL, data de verificação, autor, nome exato do pacote, versão e licença contida no download. Não incluir no jogo conteúdo extraído de jogos comerciais ou de fontes sem permissão clara.
+
+## 11. Auditoria concreta do branch atual
+
+Árvore consultada no commit `7f0229909ef13a3afa16c81ac04470c555c2282b`:
+- 764 caminhos no repositório (árvore recursiva completa, sem truncamento).
+- Existe biblioteca de natureza Quaternius em `godot/assets/nature/quaternius/`.
+- A subpasta `megakit` contém modelos glTF/GLB, binários e texturas para árvores, arbustos, trevos, seixos, samambaias, grama, flores, cogumelos e rochas.
+- Existe documentação de créditos que identifica o pacote Stylized Nature MegaKit e a licença CC0.
+- Existem artes vetoriais e texturas em `godot/assets/biomas/` com nomes de árvores, casas, castelo, muralha, portão, ruínas, recursos, terreno e vegetação.
+- Há um atlas de detalhes de terreno e textura webp para floresta.
+- Há arquivos de modelos 3D localizados na árvore do repositório para natureza; a busca por extensões GLB/GLTF/FBX/Blend não encontrou uma biblioteca de criaturas 3D equivalente já integrada.
+- Não foi encontrada uma biblioteca Fantasy Forge extraída dentro da árvore Git consultada. Os quatro arquivos ZIP estão no Dropbox e precisam de inventário interno antes de seleção.
+- O controlador de câmera 3D atual é básico: órbita por arraste e zoom de roda do mouse. Não implementa ainda enquadramento por bounding box de criatura/grupo, colisão de câmera, nem arbitragem robusta de gestos Android.
+- A cena 3D atual instancia um plano de terreno verde, luz, ambiente e cápsula de colisão do jogador. Não representa a cidade, a floresta final, avatar animado ou criaturas.
+
+### Consequência
+
+A base de vegetação é real e reaproveitável, mas os arquivos vetoriais de bioma não equivalem a cenário 3D final. Os pacotes Fantasy Forge ainda não foram inspecionados por dentro. O combate 3D e seus modelos de criaturas ainda precisam de produção/integração. Não declarar a biblioteca de arte completa.
+
+## 12. Seleção inicial recomendada (sujeita a teste de integração)
+
+### Aurélia
+1. Usar Fantasy Forge como primeira biblioteca a auditar para construções de destaque: taverna, abadia/capela, ponte, moinho, estábulo, torre de vigia, poço e casas.
+2. Avaliar Quaternius Medieval Village como conjunto de módulos e props secundários se escala, proporção e estilo combinarem.
+3. Avaliar Kenney Fantasy Town/Castle como alternativa modular, não misturar antes de teste visual lado a lado.
+4. Criar arquitetura autoral de composição: praça, eixo principal, mercado, ferreiro, biblioteca, muralha, portão e castelo. Nenhum kit sozinho define o mapa.
+
+### Floresta Arcana
+1. Reaproveitar árvores e sub-bosque Quaternius já versionados para variação de silhueta.
+2. Auditar Fantasy Forge para árvores ancestrais, samambaias, fungos, flores e vegetação mais singular.
+3. Complementar com rochas, raízes, água e ruínas somente quando mantiverem a mesma linguagem visual.
+4. Compor clareiras e corredores de visão intencionais; evitar distribuição aleatória uniforme.
+
+### Criaturas
+1. Inventariar as criaturas e modelos que já existem nos ZIPs Fantasy Forge, caso incluam fauna/monstros.
+2. Se a biblioteca não cobrir as espécies necessárias, avaliar Quaternius Ultimate Monsters e Cute Animated Monsters por silhueta, rig, clips de animação, materiais, escala e licença.
+3. Criar criaturas autorais ou modificar legalmente modelos permitidos para preencher lacunas e garantir identidade.
+4. Não aceitar um monstro apenas por ter animação: verificar proporção, loop de idle, locomoção, ataque, dano, morte, pivô, rig, colisão e leitura na câmera adaptativa.
+
+## 13. Próximas tarefas técnicas
+
+1. Criar um inventário automatizado do conteúdo interno dos ZIPs Fantasy Forge sem alterar os arquivos originais.
+2. Gerar folhas de contato/miniaturas dos modelos de construção, natureza e criaturas para inspeção visual.
+3. Classificar cada asset como aprovado, candidato, rejeitado por estilo, ou pendente de teste técnico.
+4. Construir uma cena de avaliação no Godot com os mesmos parâmetros de câmera, iluminação e escala para comparar assets de fontes diferentes.
+5. Importar apenas uma pequena seleção de teste; verificar materiais, colisão, rig, animações, LOD, memória e FPS no Android.
+6. Desenhar mapa topológico original de Aurélia e Floresta Arcana com rotas, zonas, landmarks e entradas/saídas antes do mapa de produção.
+
+Nenhum pacote externo adicional foi baixado ou integrado por esta atualização. As fontes acima foram pesquisadas e avaliadas em páginas públicas; download e incorporação permanecem tarefas posteriores de seleção e licença.
