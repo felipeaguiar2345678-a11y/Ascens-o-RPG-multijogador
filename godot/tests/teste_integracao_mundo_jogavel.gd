@@ -114,8 +114,8 @@ func _executar() -> void:
 		mundo.free()
 		return
 	var deslocamento_grade_25d: Vector2 = gerenciador_25d.get("deslocamento_grade_regional_3d")
-	if deslocamento_grade_25d.distance_to(Vector2(12.0, 6.0)) > 0.001:
-		_falhar("A fase da grade 3x3 não está alinhada para centralizar o spawn nos dois eixos da câmera.")
+	if deslocamento_grade_25d.distance_to(Vector2(12.0, 0.0)) > 0.001:
+		_falhar("A fase da grade regional não está alinhada à coordenada local real do spawn.")
 		mundo.free()
 		return
 	var origem_mundo_25d: Vector2 = gerenciador_25d.get("origem_mundo_2d")
