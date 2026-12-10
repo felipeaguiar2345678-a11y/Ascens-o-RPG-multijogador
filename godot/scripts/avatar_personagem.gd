@@ -7,6 +7,8 @@ var sexo := "masculino"
 var aparencia_id := ""
 var equipamentos: Dictionary = {}
 var durabilidades_equipamentos: Dictionary = {}
+## Perfil completo que permite reconstruir uma representação sem duplicar autoridade.
+var _perfil_visual_snapshot: Dictionary = {}
 var _tempo_animacao := 0.0
 var _intensidade_movimento := 0.0
 var _direcao_movimento := Vector2.ZERO
@@ -43,6 +45,12 @@ func definir_movimento(intensidade: float, direcao: Vector2 = Vector2.ZERO) -> v
 			_direcao_movimento.x = -_direcao_movimento.x
 	elif _intensidade_movimento <= 0.01:
 		_direcao_movimento = Vector2.ZERO
+	definir_orientacao_visual(direcao_atual)
+
+
+func definir_orientacao_visual(direcao: String) -> void:
+	if direcao in ["frente", "costas", "esquerda", "direita"]:
+		direcao_atual = direcao
 	if direcao_atual == "esquerda":
 		scale.x = -absf(scale.x)
 	elif direcao_atual == "direita":
@@ -59,6 +67,41 @@ func definir_movimento(intensidade: float, direcao: Vector2 = Vector2.ZERO) -> v
 
 func obter_direcao_atual() -> String:
 	return direcao_atual
+
+
+func obter_perfil_visual_snapshot() -> Dictionary:
+	return _perfil_visual_snapshot.duplicate(true)
+
+
+## Cria apenas uma cópia de apresentação: sem física, autoridade ou entrada.
+func criar_projecao_visual() -> Node2D:
+	if _perfil_visual_snapshot.is_empty():
+		return null
+	var projecao := get_script().new() as Node2D
+	if not is_instance_valid(projecao):
+		return null
+	projecao.call("configurar", _perfil_visual_snapshot.duplicate(true))
+	sincronizar_projecao_visual(projecao)
+	return projecao
+
+
+## Mantém aparência e estado cosmético sincronizados com o avatar autoritativo.
+func sincronizar_projecao_visual(destino: Node2D) -> void:
+	if not is_instance_valid(destino) or destino == self or not destino.has_method("obter_perfil_visual_snapshot"):
+		return
+	var perfil_destino: Dictionary = destino.call("obter_perfil_visual_snapshot")
+	if perfil_destino != _perfil_visual_snapshot:
+		destino.call("configurar", _perfil_visual_snapshot.duplicate(true))
+	destino.set("_tempo_animacao", _tempo_animacao)
+	destino.set("_intensidade_movimento", _intensidade_movimento)
+	destino.set("_direcao_movimento", _direcao_movimento)
+	destino.set("_expressao_atual", _expressao_atual)
+	destino.set("_duracao_expressao", _duracao_expressao)
+	destino.set("_impulso_cabelo", _impulso_cabelo)
+	destino.set("_velocidade_cabelo", _velocidade_cabelo)
+	destino.set("_alvo_cabelo", _alvo_cabelo)
+	destino.call("definir_orientacao_visual", direcao_atual)
+	destino.call("_aplicar_expressao_atual")
 
 
 func _process(delta: float) -> void:
@@ -140,6 +183,7 @@ func _animar_membros_articulados(delta: float) -> void:
 		junta.rotation = ciclo * fase * amplitude * amplitude_raca + recuo
 
 func configurar(perfil: Dictionary) -> void:
+	_perfil_visual_snapshot = perfil.duplicate(true)
 	# A configuração pode ser refeita muitas vezes durante a criação (troca de
 	# raça, sexo ou aparência). Remover imediatamente evita colisões de nomes
 	# com nós que ainda aguardam queue_free() e mantém referências previsíveis.
@@ -190,6 +234,7 @@ func configurar(perfil: Dictionary) -> void:
 	_apresentar_arma_equipada()
 	_criar_camada_costas()
 	_criar_fisica_cabelo()
+	definir_orientacao_visual(direcao_atual)
 
 func _desenhar_corpo() -> void:
 	var pele := Color("#d8a879")
