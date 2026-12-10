@@ -78,7 +78,6 @@ func _initialize() -> void:
 
 	# O protagonista local também conserva a identidade ao alternar ambientes.
 	var protagonista := Node2D.new()
-	var avatar_protagonista_interior := Node2D.new()
 	if not exterior.conectar_ator_jogador_2d(protagonista):
 		_falhar("O protagonista local não foi registrado no exterior.")
 		return
@@ -110,7 +109,6 @@ func _initialize() -> void:
 	ator_exterior.free()
 	avatar_interior.free()
 	protagonista.free()
-	avatar_protagonista_interior.free()
 	quit(0)
 
 
