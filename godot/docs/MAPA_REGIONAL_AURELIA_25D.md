@@ -198,3 +198,32 @@ A primeira camada visual construída para a cidade inclui o arco do portão com 
 - O streaming permanece em janela 3×3 de regiões de 24 unidades; isso é apenas a área carregada ao redor do jogador, não o tamanho total do território.
 - Testes automatizados específicos foram ampliados para verificar a diferença de densidade entre floresta e clareira e impedir cobertura verde genérica em montanhas.
 - **Validação pendente:** a suíte Godot 4.7.2 e as capturas da cena principal/gerenciador regional precisam concluir no branch ativo. Este incremento não aprova o mapa completo nem substitui a inspeção visual e o teste Android.
+
+## Migração total para apresentação 2.5D padrão — 2026-12-10
+
+A partir desta decisão, a apresentação regional 2.5D deixa de ser um piloto opcional e passa a ser a apresentação visual padrão de todo o mundo externo jogável da mini versão. A cena principal deve ativá-la automaticamente ao entrar em uma área externa; o jogador não deve continuar vendo o mapa 2D antigo como apresentação paralela.
+
+### Cobertura visual obrigatória
+
+- Clareira Inicial, incluindo o acampamento e seus arredores.
+- Transição contínua da Clareira para a Floresta Arcana, com densidade de vegetação coerente com cada habitat.
+- Floresta Arcana completa dentro da região inicial explorável, sem substituir a mata por uma textura plana ou por repetição de objetos.
+- Rios, lagos, pântanos, margens, relevo, recursos coletáveis e pontos de interesse seguindo as coordenadas geográficas autoritativas.
+- Aurélia, incluindo portão, praça, fachadas e os oito estabelecimentos catalogados, com aproximação gradual da câmera ao entrar na área urbana.
+- Personagem local, jogadores remotos, criaturas persistentes e NPCs renderizados em 2.5D, mantendo aparência e posição provenientes dos registros reais do jogo.
+
+### Arquitetura preservada
+
+A mudança é da apresentação, não da autoridade da simulação. O mundo 2D continua responsável por coordenadas, movimento, colisões, interações, combate, rede e persistência. A ponte 2D→3D apenas espelha atores reais; o terreno regional 3D fornece a superfície visual e suas consultas de altura para posicionamento dos modelos. Não criar um segundo jogador, uma segunda fauna, um relógio local ou estado paralelo.
+
+O SubViewport 2.5D ocupa a área de jogo e fica acima do canvas antigo. HUD, joystick, inventário e controles continuam interativos e devem permanecer acima da paisagem visual. Interiores mantêm sua própria cena/apresentação e não podem ser cobertos pela camada externa. Se a inicialização do 2.5D falhar, a entrada no mundo deve apresentar um bloqueio/aviso explícito; não deve voltar silenciosamente à arte 2D como se a migração estivesse concluída.
+
+### Critérios para declarar a migração concluída
+
+1. Cena principal iniciando automaticamente com SubViewport 2.5D visível, câmera 3D ativa e gerenciador regional carregando a janela 3×3 ao redor do jogador.
+2. Captura separada da textura interna 2.5D e da imagem final composta com HUD, comprovando que o 2.5D está efetivamente na tela principal.
+3. Testes de movimento, teleporte, reconexão, jogadores remotos, NPCs, criaturas persistentes e preservação das coordenadas autoritativas.
+4. Inspeção visual real da Clareira, Floresta, água e Aurélia na escala normal de jogo e na escala de cidade.
+5. Validação de controles, desempenho e estabilidade em Android.
+
+A ativação automática e o streaming regional já têm cobertura em testes automatizados. Isso, sozinho, não comprova a qualidade visual nem substitui as capturas compostas e o teste no aparelho. Até esses critérios passarem, o trabalho permanece em validação e não se declara a mini versão pronta.
