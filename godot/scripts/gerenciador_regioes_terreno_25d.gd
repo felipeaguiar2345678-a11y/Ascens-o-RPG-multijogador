@@ -515,11 +515,22 @@ func _criar_superficie_agua_regiao(regiao: Node3D, chave: Vector2i) -> void:
 					))
 			if poligono.size() < 3:
 				continue
-			for indice_triangulo in range(1, poligono.size() - 1):
-				_adicionar_triangulo(
-					agua, poligono[0], poligono[indice_triangulo + 1],
-					poligono[indice_triangulo], cor
-				)
+
+			# Casos diagonais alternados são duas manchas independentes. Um
+			# leque único conectaria água através da diagonal terrestre e poderia
+			# preencher um triângulo de terra. Mantemos cada canto molhado isolado.
+			if poligono.size() == 6 and flags[0] and flags[2] and not flags[1] and not flags[3]:
+				_adicionar_triangulo(agua, poligono[0], poligono[5], poligono[1], cor)
+				_adicionar_triangulo(agua, poligono[3], poligono[2], poligono[4], cor)
+			elif poligono.size() == 6 and flags[1] and flags[3] and not flags[0] and not flags[2]:
+				_adicionar_triangulo(agua, poligono[1], poligono[2], poligono[0], cor)
+				_adicionar_triangulo(agua, poligono[4], poligono[5], poligono[3], cor)
+			else:
+				for indice_triangulo in range(1, poligono.size() - 1):
+					_adicionar_triangulo(
+						agua, poligono[0], poligono[indice_triangulo + 1],
+						poligono[indice_triangulo], cor
+					)
 			celulas_agua += 1
 
 	if celulas_agua == 0:
