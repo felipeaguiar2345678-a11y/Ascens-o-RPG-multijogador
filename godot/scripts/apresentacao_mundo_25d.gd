@@ -222,6 +222,16 @@ func registrar_criatura_persistente_2d(id_criatura: String, origem: Node2D) -> b
 		var atual: Dictionary = _criaturas_persistentes_pendentes[id]
 		var origem_atual: Object = instance_from_id(int(atual.get("origem_id", 0)))
 		if is_instance_valid(origem_atual) and origem_atual == origem:
+			if _registro_entidades_visuais.obter_origem(chave_registro) == origem:
+				return true
+			var geracao_reaberta := _proxima_geracao_entidade_visual(chave_registro)
+			if not _registro_entidades_visuais.registrar(chave_registro, origem, geracao_reaberta, "exterior"):
+				return false
+			atual["geracao"] = geracao_reaberta
+			_criaturas_persistentes_pendentes[id] = atual
+			origem.tree_exiting.connect(_ao_sair_origem_criatura.bind(id, origem_id, geracao_reaberta), CONNECT_ONE_SHOT)
+			if is_instance_valid(piloto):
+				return bool(piloto.call("registrar_criatura_persistente_2d", id, origem))
 			return true
 	var geracao := _proxima_geracao_entidade_visual(chave_registro)
 	if not _registro_entidades_visuais.registrar(chave_registro, origem, geracao, "exterior"):
@@ -248,6 +258,21 @@ func remover_criatura_persistente_2d(id_criatura: String) -> void:
 	_criaturas_persistentes_pendentes.erase(id_criatura)
 	if is_instance_valid(piloto):
 		piloto.call("remover_criatura_persistente_2d", id_criatura)
+
+
+## Reabre os vínculos externos após uma apresentação interior ser desmontada.
+## As origens continuam sendo os atores 2D autoritativos já mantidos pelo mundo.
+func revalidar_registros_exteriores() -> void:
+	for id_jogador in _jogadores_remotos_pendentes.keys():
+		var registro_jogador: Dictionary = _jogadores_remotos_pendentes[id_jogador]
+		var origem_jogador: Object = instance_from_id(int(registro_jogador.get("origem_id", 0)))
+		if is_instance_valid(origem_jogador) and origem_jogador is Node2D:
+			registrar_jogador_remoto_2d(str(id_jogador), origem_jogador, registro_jogador.get("perfil", {}))
+	for id_criatura in _criaturas_persistentes_pendentes.keys():
+		var registro_criatura: Dictionary = _criaturas_persistentes_pendentes[id_criatura]
+		var origem_criatura: Object = instance_from_id(int(registro_criatura.get("origem_id", 0)))
+		if is_instance_valid(origem_criatura) and origem_criatura is Node2D:
+			registrar_criatura_persistente_2d(str(id_criatura), origem_criatura)
 
 
 func _proxima_geracao_entidade_visual(chave: String) -> int:
