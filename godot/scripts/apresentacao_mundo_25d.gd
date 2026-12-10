@@ -113,7 +113,10 @@ func conectar_ator_jogador_2d(ator: Node2D) -> bool:
 	if not is_instance_valid(ator):
 		return false
 	_ator_autoritativo = ator
-	var id_visual := "jogador:" + str(multiplayer.get_unique_id())
+	var multiplayer_api := get_multiplayer()
+	if multiplayer_api == null:
+		return false
+	var id_visual := "jogador:" + str(multiplayer_api.get_unique_id())
 	var registro_atual: Dictionary = _registro_entidades_visuais.obter_registro(id_visual)
 	if _registro_entidades_visuais.obter_origem(id_visual) != ator or str(registro_atual.get("ambiente_id", "")) != "exterior":
 		var geracao := _proxima_geracao_entidade_visual(id_visual)
@@ -148,7 +151,9 @@ func registrar_jogador_remoto_2d(id_jogador: String, ator: Node2D, perfil: Dicti
 					return false
 				atual["geracao"] = geracao_reaberta
 				_jogadores_remotos_pendentes[id] = atual
-				ator.tree_exiting.connect(_ao_sair_origem_jogador_remoto.bind(id, origem_id, geracao_reaberta), CONNECT_ONE_SHOT)
+				var callback_saida := _ao_sair_origem_jogador_remoto.bind(id, origem_id, geracao_reaberta)
+				if not ator.tree_exiting.is_connected(callback_saida):
+					ator.tree_exiting.connect(callback_saida, CONNECT_ONE_SHOT)
 			if is_instance_valid(piloto):
 				return bool(piloto.call("atualizar_perfil_jogador_remoto_2d", id, perfil))
 			return true
@@ -158,7 +163,9 @@ func registrar_jogador_remoto_2d(id_jogador: String, ator: Node2D, perfil: Dicti
 	_jogadores_remotos_pendentes[id] = {"origem_id": origem_id, "geracao": geracao, "perfil": perfil.duplicate(true)}
 	# A remoção é vinculada à origem e à geração; uma saída antiga não pode
 	# apagar a representação de uma reconexão mais recente.
-	ator.tree_exiting.connect(_ao_sair_origem_jogador_remoto.bind(id, origem_id, geracao), CONNECT_ONE_SHOT)
+	var callback_saida := _ao_sair_origem_jogador_remoto.bind(id, origem_id, geracao)
+	if not ator.tree_exiting.is_connected(callback_saida):
+		ator.tree_exiting.connect(callback_saida, CONNECT_ONE_SHOT)
 	if not is_instance_valid(piloto):
 		return true
 	return bool(piloto.call("registrar_jogador_remoto_2d", id, ator, perfil))
@@ -229,7 +236,9 @@ func registrar_criatura_persistente_2d(id_criatura: String, origem: Node2D) -> b
 				return false
 			atual["geracao"] = geracao_reaberta
 			_criaturas_persistentes_pendentes[id] = atual
-			origem.tree_exiting.connect(_ao_sair_origem_criatura.bind(id, origem_id, geracao_reaberta), CONNECT_ONE_SHOT)
+			var callback_saida := _ao_sair_origem_criatura.bind(id, origem_id, geracao_reaberta)
+			if not origem.tree_exiting.is_connected(callback_saida):
+				origem.tree_exiting.connect(callback_saida, CONNECT_ONE_SHOT)
 			if is_instance_valid(piloto):
 				return bool(piloto.call("registrar_criatura_persistente_2d", id, origem))
 			return true
@@ -237,7 +246,9 @@ func registrar_criatura_persistente_2d(id_criatura: String, origem: Node2D) -> b
 	if not _registro_entidades_visuais.registrar(chave_registro, origem, geracao, "exterior"):
 		return false
 	_criaturas_persistentes_pendentes[id] = {"origem_id": origem_id, "geracao": geracao}
-	origem.tree_exiting.connect(_ao_sair_origem_criatura.bind(id, origem_id, geracao), CONNECT_ONE_SHOT)
+	var callback_saida := _ao_sair_origem_criatura.bind(id, origem_id, geracao)
+	if not origem.tree_exiting.is_connected(callback_saida):
+		origem.tree_exiting.connect(callback_saida, CONNECT_ONE_SHOT)
 	if not is_instance_valid(piloto):
 		return true
 	return bool(piloto.call("registrar_criatura_persistente_2d", id, origem))
