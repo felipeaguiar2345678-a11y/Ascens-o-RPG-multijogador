@@ -5,6 +5,19 @@ const Gerenciador = preload("res://scripts/gerenciador_regioes_terreno_25d.gd")
 
 func _initialize() -> void:
 	var gerenciador := Gerenciador.new()
+	var uv_borda_leste := gerenciador._uv_solo_regional(Vector2i(0, 0), Vector3(24.0, 0.0, 12.0))
+	var uv_borda_oeste_vizinha := gerenciador._uv_solo_regional(Vector2i(1, 0), Vector3(0.0, 0.0, 12.0))
+	var uv_borda_sul := gerenciador._uv_solo_regional(Vector2i(0, 0), Vector3(12.0, 0.0, 24.0))
+	var uv_borda_norte_vizinha := gerenciador._uv_solo_regional(Vector2i(0, 1), Vector3(12.0, 0.0, 0.0))
+	if uv_borda_leste.distance_to(uv_borda_oeste_vizinha) > 0.0001 or uv_borda_sul.distance_to(uv_borda_norte_vizinha) > 0.0001:
+		_falhar("O padrão procedural de solo não manteve UVs contínuos entre regiões vizinhas.")
+		gerenciador.free()
+		return
+	var shader_solo := load("res://shaders/piso_floresta_25d.gdshader") as Shader
+	if shader_solo == null:
+		_falhar("O shader de solo procedural do piloto não pôde ser carregado.")
+		gerenciador.free()
+		return
 	var floresta := {
 		"ecossistemaId": "floresta_arcana",
 		"bioma": "bosque",
