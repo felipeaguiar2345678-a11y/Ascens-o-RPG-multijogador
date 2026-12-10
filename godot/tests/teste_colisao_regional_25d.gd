@@ -2,6 +2,7 @@ extends SceneTree
 
 const PONTE = preload("res://scripts/ponte_coordenadas_25d.gd")
 const GERENCIADOR = preload("res://scripts/gerenciador_regioes_terreno_25d.gd")
+const SHADER_PISO = preload("res://shaders/piso_floresta_25d.gdshader")
 
 const AREAS := [
 	{"nome":"Clareira","posicao":Vector2(1190.0, 1520.0)},
@@ -37,6 +38,26 @@ func _executar() -> void:
 			_falhar("%s não carregou sua região 2.5D." % area["nome"], gerenciador)
 			return
 		var regiao := regioes[chave] as Node3D
+		var superficie := regiao.get_node_or_null("Superficie") as MeshInstance3D
+		var material_solo := superficie.get_active_material(0) as ShaderMaterial if superficie != null else null
+		if material_solo == null or material_solo.shader != SHADER_PISO:
+			_falhar("%s não recebeu o shader de solo procedural do piloto 2.5D." % area["nome"], gerenciador)
+			return
+		var arrays_superficie: Array = superficie.mesh.surface_get_arrays(0)
+		var uvs_solo: PackedVector2Array = arrays_superficie[Mesh.ARRAY_TEX_UV]
+		if uvs_solo.is_empty():
+			_falhar("%s não recebeu UVs para a textura procedural de solo." % area["nome"], gerenciador)
+			return
+		var uv_minimo := Vector2(INF, INF)
+		var uv_maximo := Vector2(-INF, -INF)
+		for uv: Vector2 in uvs_solo:
+			uv_minimo.x = minf(uv_minimo.x, uv.x)
+			uv_minimo.y = minf(uv_minimo.y, uv.y)
+			uv_maximo.x = maxf(uv_maximo.x, uv.x)
+			uv_maximo.y = maxf(uv_maximo.y, uv.y)
+		if uv_maximo.x - uv_minimo.x < 0.30 or uv_maximo.y - uv_minimo.y < 0.30:
+			_falhar("%s recebeu UVs sem variação espacial suficiente para o detalhe de solo." % area["nome"], gerenciador)
+			return
 		var corpo := regiao.get_node_or_null("ColisaoTerreno25D") as StaticBody3D
 		var forma := corpo.get_node_or_null("FormaTerrenoRegional") as CollisionShape3D if corpo != null else null
 		if corpo == null or forma == null or not (forma.shape is HeightMapShape3D):
