@@ -48,11 +48,15 @@ func _process(_delta: float) -> void:
 		var registro: Dictionary = _jogadores_remotos_pendentes[id_remoto]
 		var origem_objeto: Object = instance_from_id(int(registro.get("origem_id", 0)))
 		if not is_instance_valid(origem_objeto) or not (origem_objeto is Node2D):
+			_registro_entidades_visuais.remover("jogador:" + str(id_remoto), int(registro.get("geracao", 0)))
 			_jogadores_remotos_pendentes.erase(id_remoto)
 	for id_criatura in _criaturas_persistentes_pendentes.keys():
-		var origem_criatura: Object = instance_from_id(int(_criaturas_persistentes_pendentes[id_criatura]))
+		var registro_criatura: Dictionary = _criaturas_persistentes_pendentes[id_criatura]
+		var origem_criatura: Object = instance_from_id(int(registro_criatura.get("origem_id", 0)))
 		if not is_instance_valid(origem_criatura) or not (origem_criatura is Node2D):
+			_registro_entidades_visuais.remover("criatura:" + str(id_criatura), int(registro_criatura.get("geracao", 0)))
 			_criaturas_persistentes_pendentes.erase(id_criatura)
+	_registro_entidades_visuais.limpar_invalidos()
 
 
 func _criar_piloto() -> bool:
