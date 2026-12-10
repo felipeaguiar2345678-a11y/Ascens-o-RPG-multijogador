@@ -140,12 +140,9 @@ static func peso_agua_pantano(posicao_mapa: Vector2) -> float:
 		return 0.0
 	var maior_peso := 0.0
 	for i in range(13):
-		var lagoa := Vector2(1870.0 + float((i * 37) % 200), 1040.0 + float((i * 47) % 320))
-		var relativo := terreno - lagoa
-		var distancia_normalizada := sqrt(pow(relativo.x / 40.6, 2.0) + pow(relativo.y / 25.3, 2.0))
-		# A transição física é mais larga que a borda ecológica binária: a
-		# classificação de habitat pode mudar no limite, mas o relevo deve
-		# interpolar lama/água ao longo de uma margem navegável sem degrau.
+		var distancia_normalizada := _distancia_irregular_lagoa(terreno, i)
+		# A transição física acompanha a margem orgânica e continua mais larga
+		# que a classificação ecológica, preservando uma descida navegável.
 		var peso := 1.0 - smoothstep(0.55, 1.45, distancia_normalizada)
 		maior_peso = maxf(maior_peso, peso)
 	return maior_peso
@@ -153,8 +150,25 @@ static func peso_agua_pantano(posicao_mapa: Vector2) -> float:
 
 static func _esta_em_lagoa_pantano(posicao: Vector2) -> bool:
 	for i in range(13):
-		var lagoa := Vector2(1870.0 + float((i * 37) % 200), 1040.0 + float((i * 47) % 320))
-		var relativo := posicao - lagoa
-		if pow(relativo.x / 40.6, 2.0) + pow(relativo.y / 25.3, 2.0) <= 1.0:
+		if _distancia_irregular_lagoa(posicao, i) <= 1.0:
 			return true
 	return false
+
+
+## Contorno determinístico com variação radial em múltiplas escalas. A mesma
+## função alimenta ecologia e relevo para que a margem visual nunca se separe
+## da água navegável nem repita treze elipses idênticas.
+static func _distancia_irregular_lagoa(posicao: Vector2, indice: int) -> float:
+	var centro := Vector2(
+		1870.0 + float((indice * 37) % 200),
+		1040.0 + float((indice * 47) % 320)
+	)
+	var relativo := posicao - centro
+	var normalizado := Vector2(relativo.x / 40.6, relativo.y / 25.3)
+	var distancia := normalizado.length()
+	if distancia <= 0.0001:
+		return 0.0
+	var angulo := atan2(normalizado.y, normalizado.x)
+	var fase := float(indice) * 1.731
+	var raio := 1.0 + 0.13 * sin(angulo * 3.0 + fase) + 0.075 * cos(angulo * 5.0 - fase * 0.7) + 0.035 * sin(angulo * 8.0 + fase * 1.3)
+	return distancia / raio
