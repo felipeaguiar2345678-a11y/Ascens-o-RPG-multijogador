@@ -6,6 +6,7 @@ extends Node3D
 const ENTIDADE_INTERAGIVEL = preload("res://scripts/entidade_interagivel_3d.gd")
 const PONTE_COORDENADAS = preload("res://scripts/ponte_coordenadas_25d.gd")
 const CATALOGO_FAMILIAS = preload("res://scripts/catalogo_familias_criaturas_25d.gd")
+const CRIATURA_VISUAL_2D = preload("res://scripts/criatura_errante_visual.gd")
 
 @export var pixels_por_unidade := 20.0
 @export var origem_mundo := Vector2(1190.0, 1400.0)
@@ -219,40 +220,68 @@ func _criar_marcador_visual(entidade: Area3D, dados: Dictionary) -> void:
 				entidade.add_child(instancia)
 				entidade.set_meta("modelo_3d_carregado", caminho_modelo)
 				return
-	# Fallback técnico apenas para espécies ainda sem modelo aprovado.
-	var visual := MeshInstance3D.new()
-	visual.name = "VisualProvisorio3D"
-	var malha := CapsuleMesh.new()
-	var porte := str(dados.get("porte", "medio")).to_lower()
-	var escala := 1.0
-	if porte in ["pequeno", "minimo"]:
-		escala = 0.58
-	elif porte in ["grande", "enorme"]:
-		escala = 1.45
-	elif porte in ["colossal", "gigante"]:
-		escala = 2.0
-	malha.radius = 0.34 * escala
-	malha.height = 1.25 * escala
-	visual.mesh = malha
-	visual.position.y = 0.63 * escala
-	var material := StandardMaterial3D.new()
-	if bool(dados.get("chefe", false)):
-		material.albedo_color = Color("#8d3d35")
-	elif bool(dados.get("lider", false)):
-		material.albedo_color = Color("#c49a42")
-	else:
-		material.albedo_color = Color("#647c55")
-	material.roughness = 0.82
-	visual.material_override = material
-	visual.set_meta("visual_provisorio", true)
-	entidade.add_child(visual)
+	# Sem modelo 3D aprovado, reutiliza a criatura anatômica 2D completa.
+	# A textura viva é projetada no espaço 3D; não há cápsula geométrica genérica.
+	_criar_projecao_2d_criatura(entidade, dados)
 
 
 ## Atualiza o modelo quando o snapshot autoritativo troca a forma/estágio da criatura.
 ## O caminho só pode apontar para recursos locais dentro da biblioteca de criaturas.
+func _criar_projecao_2d_criatura(entidade: Area3D, dados: Dictionary) -> void:
+	var viewport := SubViewport.new()
+	viewport.name = "ViewportCriatura25D"
+	viewport.size = Vector2i(256, 256)
+	viewport.transparent_bg = true
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	viewport.gui_disable_input = true
+	entidade.add_child(viewport)
+
+	var palco := Node2D.new()
+	palco.name = "PalcoCriatura2D"
+	viewport.add_child(palco)
+
+	var criatura := CRIATURA_VISUAL_2D.new() as Node2D
+	criatura.name = "CriaturaErranteVisual"
+	criatura.set("_mostrar_rotulo", false)
+	criatura.set("_habilitar_interacao", false)
+	criatura.configurar(dados.duplicate(true))
+	criatura.position = Vector2(128.0, 128.0)
+	palco.add_child(criatura)
+
+	var billboard := Sprite3D.new()
+	billboard.name = "ProjecaoCriatura2D"
+	billboard.texture = viewport.get_texture()
+	billboard.pixel_size = 0.009
+	billboard.position = Vector3(0.0, 1.12, 0.0)
+	billboard.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	billboard.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	billboard.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	billboard.shaded = true
+	billboard.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	billboard.set_meta("origem_visual_2d", criatura)
+	entidade.add_child(billboard)
+	entidade.set_meta("hash_perfil_visual_2d", hash(dados))
+	entidade.set_meta("visual_provisorio", false)
+
+
+func _sincronizar_projecao_2d(entidade: Area3D, dados: Dictionary) -> void:
+	var billboard := entidade.get_node_or_null("ProjecaoCriatura2D") as Sprite3D
+	if billboard == null:
+		return
+	var criatura := billboard.get_meta("origem_visual_2d") as Node2D
+	if not is_instance_valid(criatura):
+		return
+	var novo_hash := hash(dados)
+	if int(entidade.get_meta("hash_perfil_visual_2d", -1)) == novo_hash:
+		return
+	criatura.call("configurar", dados.duplicate(true))
+	entidade.set_meta("hash_perfil_visual_2d", novo_hash)
+
+
 func _sincronizar_modelo_visual(entidade: Area3D, dados: Dictionary, familia_id: String) -> void:
 	var caminho := str(dados.get("modelo3D", dados.get("modeloVisual3D", ""))).strip_edges()
 	if caminho.is_empty() or not caminho.begins_with("res://assets/criaturas/"):
+		_sincronizar_projecao_2d(entidade, dados)
 		return
 	if caminho.get_extension().to_lower() not in ["glb", "gltf", "tscn"] or not ResourceLoader.exists(caminho):
 		return
@@ -268,6 +297,13 @@ func _sincronizar_modelo_visual(entidade: Area3D, dados: Dictionary, familia_id:
 	var visual_antigo := entidade.get_node_or_null("VisualProvisorio3D")
 	if visual_antigo != null:
 		visual_antigo.queue_free()
+	var projecao_antiga := entidade.get_node_or_null("ViewportCriatura25D")
+	if projecao_antiga != null:
+		projecao_antiga.queue_free()
+	var billboard_antigo := entidade.get_node_or_null("ProjecaoCriatura2D")
+	if billboard_antigo != null:
+		billboard_antigo.queue_free()
+	entidade.remove_meta("hash_perfil_visual_2d")
 	var modelo_antigo := entidade.get_node_or_null("ModeloEspecie3D")
 	if modelo_antigo != null:
 		modelo_antigo.queue_free()
