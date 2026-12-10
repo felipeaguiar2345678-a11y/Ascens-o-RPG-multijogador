@@ -423,17 +423,22 @@ func obter_rotulos_cartograficos_ativos() -> Array[Dictionary]:
 		{"texto": "AURÉLIA", "posicao": Vector2(1180, 1080), "cor": Color("#f8e4b7")},
 		{"texto": "CLAREIRA INICIAL", "posicao": Vector2(1100, 1730), "cor": Color("#e5efc9")},
 		{"texto": "LAGO AURÉLIA", "posicao": Vector2(1540, 920), "cor": Color("#d2edf0")},
-		{"texto": "MAR ETERNO", "posicao": Vector2(1450, 650), "cor": Color("#b7dce5")}
+		{"texto": "MAR ETERNO", "posicao": Vector2(1800, 700), "cor": Color("#b7dce5")}
 	]
 
 
 func obter_pontos_relevo_cartografico_ativo() -> Array[Vector2]:
-	return [
+	var candidatos: Array[Vector2] = [
 		Vector2(300, 900), Vector2(390, 840), Vector2(500, 790), Vector2(620, 820),
 		Vector2(740, 875), Vector2(820, 960), Vector2(760, 1040), Vector2(650, 990),
 		Vector2(520, 1080), Vector2(390, 1120), Vector2(300, 1230), Vector2(430, 1320),
 		Vector2(570, 1390), Vector2(720, 1450), Vector2(800, 1570), Vector2(680, 1690)
 	]
+	var ativos: Array[Vector2] = []
+	for ponto in candidatos:
+		if Geometria.posicao_na_mini_versao(ponto):
+			ativos.append(ponto)
+	return ativos
 
 
 func _desenhar_geografia(centro: Vector2, raio: float, escala: float, pan: Vector2, completo: bool) -> void:
