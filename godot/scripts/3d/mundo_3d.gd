@@ -14,6 +14,7 @@ func _ready() -> void:
 
 func _criar_ambiente() -> void:
 	var ambiente := WorldEnvironment.new()
+	ambiente.name = "Ambiente"
 	var configuracao := Environment.new()
 	configuracao.background_mode = Environment.BG_SKY
 	var ceu := Sky.new()
