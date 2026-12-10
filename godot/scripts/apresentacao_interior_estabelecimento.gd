@@ -319,7 +319,8 @@ func atualizar_snapshot(jogadores: Array) -> void:
 			etiquetas_remotas[peer_id] = etiqueta
 		var posicao: Vector2 = registro.get("posicao_local", Vector2(120.0, 160.0))
 		if posicoes_remotas_interior.has(peer_id):
-			var deslocamento: Vector2 = posicao - (posicoes_remotas_interior[peer_id] as Vector2)
+			var posicao_anterior: Vector2 = posicoes_remotas_interior[peer_id]
+			var deslocamento: Vector2 = posicao - posicao_anterior
 			if avatar.has_method("definir_movimento"):
 				avatar.call("definir_movimento", clampf(deslocamento.length() / 18.0, 0.0, 1.0), deslocamento)
 		else:
