@@ -25,7 +25,7 @@ func _executar() -> void:
 		if not is_instance_valid(camera_interior):
 			_falhar("Câmera do interior não foi criada: " + id)
 			return
-		if not is_equal_approx(camera_interior.size, 11.2):
+		if not is_equal_approx(camera_interior.size, 9.6):
 			_falhar("O enquadramento do interior precisa preservar margem para os atores: " + id)
 			return
 		var container := apresentacao.get("container_interior") as SubViewportContainer
