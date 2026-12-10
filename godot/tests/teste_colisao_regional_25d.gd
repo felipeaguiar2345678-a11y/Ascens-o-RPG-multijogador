@@ -21,6 +21,19 @@ func _initialize() -> void:
 
 
 func _executar() -> void:
+	# A orientação esperada deve ser a mesma que o gerador nativo do Godot
+	# produz para a ordem dos triângulos usada no terreno regional.
+	var referencia_normais := SurfaceTool.new()
+	referencia_normais.begin(Mesh.PRIMITIVE_TRIANGLES)
+	referencia_normais.add_vertex(Vector3(0.0, 0.0, 0.0))
+	referencia_normais.add_vertex(Vector3(0.0, 0.0, 1.0))
+	referencia_normais.add_vertex(Vector3(1.0, 0.0, 0.0))
+	referencia_normais.generate_normals()
+	var malha_referencia := referencia_normais.commit()
+	var normais_referencia: PackedVector3Array = malha_referencia.surface_get_arrays(0)[Mesh.ARRAY_NORMAL]
+	print("DIAG_NORMAL_GODOT_PLANO=%s" % str(normais_referencia[0]))
+	var normal_manual_plana := Vector3(0.0, 1.0, 0.0)
+	print("DIAG_NORMAL_MANUAL_PLANO=%s" % str(normal_manual_plana))
 	var gerenciador := GERENCIADOR.new() as Node3D
 	gerenciador.set("deslocamento_grade_regional_3d", Vector2(12.0, 0.0))
 	root.add_child(gerenciador)
