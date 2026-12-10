@@ -1,7 +1,5 @@
-# Verificação automatizada do projeto Godot 4.7.2.
-# Revalidação explícita da distribuição orgânica do bosque 2.5D.
-# O workflow também é validado a cada atualização desta definição.
-# Diagnóstico de persistência de recompensas de missão e validação da interface dinâmica de combate.
+# Validação do projeto Godot 4.7.2 e da fundação do MMORPG 3D.
+# A apresentação 2.5D é histórica e não faz parte da direção atual.
 
 name: Validar projeto Godot
 
@@ -23,24 +21,24 @@ on:
 permissions:
   contents: read
 
-# Mantém no máximo uma validação ativa e uma pendente por branch.
-# Um push novo substitui a pendente, mas não interrompe a suíte ativa;
-# assim, os testes longos chegam ao resultado e a fila não cresce sem limite.
 concurrency:
   group: validar-godot-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   validar:
-    name: Validar projeto Godot 4.7.2 # suíte multiplayer, ecologia e proteção social
+    name: Validar projeto Godot 4.7.2
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - name: Baixar repositório
         uses: actions/checkout@v4
 
-      - name: Validar sintaxe das ferramentas Blender
-        run: python3 -m py_compile godot/tools/blender/exportar_glb_ascensao.py
+      - name: Validar ferramentas Python de auditoria e Blender
+        run: |
+          python3 -m py_compile godot/tools/blender/exportar_glb_ascensao.py
+          python3 -m py_compile godot/tools/auditar_fantasy_forge.py
+          python3 -m unittest discover -s godot/tests -p 'test_*.py' -v
 
       - name: Instalar Godot 4.7.2
         run: |
@@ -56,6 +54,7 @@ jobs:
         run: |
           godot --headless --editor --path godot --quit
           godot --headless --path godot --quit-after 5
+
       - name: Validar cena e fundação da reconstrução 3D
         run: godot --headless --path godot res://tests/teste_reconstrucao_3d.tscn
 
@@ -70,12 +69,10 @@ jobs:
           set -euo pipefail
           shopt -s nullglob
           testes=(godot/tests/teste_*.gd)
-
           if [ "${#testes[@]}" -eq 0 ]; then
             echo "Nenhum teste foi encontrado em godot/tests."
             exit 1
           fi
-
           echo "Foram encontrados ${#testes[@]} testes."
           for arquivo in "${testes[@]}"; do
             nome="${arquivo#godot/tests/}"
@@ -94,7 +91,6 @@ jobs:
             fi
             echo "::endgroup::"
           done
-
           echo "Todos os testes compatíveis com --script terminaram sem erro."
 
       - name: Validar espera de renovação da lease
@@ -120,19 +116,5 @@ jobs:
       - name: Preparar Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Validar imagem do servidor dedicado ARM64 (Oracle Ampere)
+      - name: Validar imagem do servidor dedicado ARM64
         run: docker buildx build --pull --platform linux/arm64 --load -f godot/Dockerfile.servidor -t ascensao-do-soberano-servidor:ci-arm64 .
-
-# Revalidacao automatica do aprendizado social individual.
-
-# Ajuste sobrevivente elegivel.
-
-# Reexecuta a suíte após reforçar o cenário de cooperação ecológica.
-# Revalida o cenário de migração com defensor não agressivo.
-# Revalida entrada/saida cinematografica e restauracao da camera de combate.
-# Revalida camadas visuais de equipamento no avatar da arena e no duelo PvP.
-# Revalida ação adicional em combate individual/grupo e carga da Suprema.
-
-# Revalida equilíbrio de sobrevivência e cooperação após disputa territorial.
-
-# Gate integrado de sessão, sala cooperativa e retomada de combate.
