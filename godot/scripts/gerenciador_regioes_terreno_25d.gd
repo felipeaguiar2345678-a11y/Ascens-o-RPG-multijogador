@@ -445,6 +445,26 @@ func _criar_superficie_agua_regiao(regiao: Node3D, chave: Vector2i) -> void:
 
 	# Rios estreitos podem escapar da triagem; os corredores conhecidos sempre
 	# recebem a malha fina mesmo quando nenhum ponto da triagem caiu no rio.
+	# Uma faixa de água pode cruzar apenas a borda da região e ficar fora dos
+	# centros da grade. Amostrar também o perímetro impede que a malha termine
+	# em um corte reto na emenda entre duas regiões vizinhas.
+	if not encontrou_agua:
+		for indice_borda in range(amostras_triagem + 1):
+			var deslocamento := float(indice_borda) * passo_triagem
+			var pontos_borda := [
+				Vector2(deslocamento, 0.0),
+				Vector2(deslocamento, tamanho_regiao_3d),
+				Vector2(0.0, deslocamento),
+				Vector2(tamanho_regiao_3d, deslocamento)
+			]
+			for ponto_borda in pontos_borda:
+				if contexto_permite_superficie_agua(
+					AMBIENTES.obter_contexto(_posicao_mundo(chave, ponto_borda.x, ponto_borda.y))
+				):
+				 encontrou_agua = true
+					break
+			if encontrou_agua:
+				break
 	if not encontrou_agua and not _regiao_cruza_corredor_agua(chave):
 		return
 
