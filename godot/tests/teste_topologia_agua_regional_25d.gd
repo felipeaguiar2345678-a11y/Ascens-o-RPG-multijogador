@@ -56,7 +56,7 @@ func _executar() -> void:
 	quit(0)
 
 
-func _validar_duas_manchas(vertices: Array[Vector3], quadrantes: Array[Vector2]) -> bool:
+func _validar_duas_manchas(vertices: Array[Vector3], quadrantes: Array) -> bool:
 	if vertices.size() != 6:
 		return false
 	for indice in range(0, vertices.size(), 3):
@@ -67,7 +67,7 @@ func _validar_duas_manchas(vertices: Array[Vector3], quadrantes: Array[Vector2])
 		if normal.y <= 0.0:
 			return false
 		var centro := (a + b + c) / 3.0
-		var quadrante := quadrantes[indice / 3]
+		var quadrante: Vector2 = quadrantes[int(indice / 3)]
 		if quadrante.x < 0.5 and centro.x >= 0.5:
 			return false
 		if quadrante.x > 0.5 and centro.x <= 0.5:
