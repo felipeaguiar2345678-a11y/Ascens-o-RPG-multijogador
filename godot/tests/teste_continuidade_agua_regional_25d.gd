@@ -41,9 +41,11 @@ func _executar() -> void:
 		var inclinacao_z_superior := _inclinacao_z(gerenciador, 12.0, z_fronteira - passo_normal, passo_normal)
 		var inclinacao_z_inferior := _inclinacao_z(gerenciador, 12.0, z_fronteira + passo_normal, passo_normal)
 		if absf(inclinacao_x_esquerda - inclinacao_x_direita) > tolerancia_inclinacao:
+			print("DIAGNOSTICO COSTURA X indice=%d esquerda=%.6f direita=%.6f delta=%.6f x=%.2f z=12.00" % [indice, inclinacao_x_esquerda, inclinacao_x_direita, absf(inclinacao_x_esquerda - inclinacao_x_direita), x_fronteira])
 			_falhar("A inclinacao X divergiu na costura regional (%d)." % indice, gerenciador)
 			return
 		if absf(inclinacao_z_superior - inclinacao_z_inferior) > tolerancia_inclinacao:
+			print("DIAGNOSTICO COSTURA Z indice=%d superior=%.6f inferior=%.6f delta=%.6f x=12.00 z=%.2f" % [indice, inclinacao_z_superior, inclinacao_z_inferior, absf(inclinacao_z_superior - inclinacao_z_inferior), z_fronteira])
 			_falhar("A inclinacao Z divergiu na costura regional (%d)." % indice, gerenciador)
 			return
 
