@@ -9,7 +9,7 @@ const AREAS := [
 	{"nome":"Aurelia","posicao":Vector2(1260.0, 1010.0)},
 	{"nome":"Lago","posicao":Vector2(1530.0, 820.0)},
 	{"nome":"Rio","posicao":Vector2(1320.0, 1330.0)},
-	{"nome":"Pantano","posicao":Vector2(1870.0, 1440.0)},
+	{"nome":"Pantano","posicao":Vector2(1815.0, 1450.0)},
 	{"nome":"Deserto","posicao":Vector2(600.0, 1700.0)},
 	{"nome":"Montanhas","posicao":Vector2(1630.0, 542.0)}
 ]
