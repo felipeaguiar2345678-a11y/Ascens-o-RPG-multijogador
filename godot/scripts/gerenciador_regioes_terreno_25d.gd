@@ -745,7 +745,6 @@ func _criar_vegetacao_regiao(regiao: Node3D, chave: Vector2i) -> void:
 			continue
 		var ecossistema := str(contexto.get("ecossistemaId", ""))
 		var habitat := str(contexto.get("habitat", ""))
-		var densidade_visual := float(contexto.get("densidadeVegetacaoVisual", 0.22))
 		var perfil_visual := obter_perfil_vegetacao_visual(contexto)
 		var limite_arvores := int(perfil_visual.get("arvores", 2))
 		if ecossistema.is_empty():
