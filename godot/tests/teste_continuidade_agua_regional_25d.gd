@@ -32,7 +32,7 @@ func _executar() -> void:
 	# estimada nos dois segmentos de malha que compartilham a fronteira.
 	# Cada derivada usa os vertices da propria regiao e o vertice compartilhado,
 	# reproduzindo a comparacao de normais entre as duas malhas.
-	var passo_normal := gerenciador.tamanho_regiao_3d / float(gerenciador.subdivisoes)
+	var passo_normal: float = float(gerenciador.tamanho_regiao_3d) / float(gerenciador.subdivisoes)
 	var tolerancia_inclinacao := 0.08
 	for indice in range(-3, 4):
 		var x_fronteira: float = float(indice) * float(gerenciador.tamanho_regiao_3d)
