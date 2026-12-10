@@ -114,9 +114,10 @@ func conectar_ator_jogador_2d(ator: Node2D) -> bool:
 		return false
 	_ator_autoritativo = ator
 	var multiplayer_api := get_multiplayer()
-	if multiplayer_api == null:
+	var peer_id := multiplayer_api.get_unique_id() if is_instance_valid(multiplayer_api) else ator.get_multiplayer_authority()
+	if peer_id <= 0:
 		return false
-	var id_visual := "jogador:" + str(multiplayer_api.get_unique_id())
+	var id_visual := "jogador:" + str(peer_id)
 	var registro_atual: Dictionary = _registro_entidades_visuais.obter_registro(id_visual)
 	if _registro_entidades_visuais.obter_origem(id_visual) != ator or str(registro_atual.get("ambiente_id", "")) != "exterior":
 		var geracao := _proxima_geracao_entidade_visual(id_visual)
