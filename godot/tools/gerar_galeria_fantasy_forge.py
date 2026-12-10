@@ -89,7 +89,23 @@ def _encontrar_modelos(raiz: Path) -> list[Path]:
     return sorted(unicos.values(), key=lambda p: p.parent.name.casefold())
 
 
-def _preview(pasta: Path, nome: str) -> Path | None:
+def _preview(pasta: Path, nome: str, metadados: dict[str, Any],
+             raiz: Path) -> Path | None:
+    # A coleção Fantasy Forge mantém os previews centralizados em
+    # FantasyForge/previews; asset.json informa o caminho com barras Windows.
+    arquivos = metadados.get("files", {})
+    declarado = arquivos.get("preview") if isinstance(arquivos, dict) else None
+    candidatos: list[Path] = []
+    if isinstance(declarado, str) and declarado.strip():
+        relativo = Path(declarado.replace("\\\\", "/").replace("\\", "/"))
+        candidatos.extend((raiz / relativo, raiz / "FantasyForge" / relativo,
+                           raiz.parent / relativo))
+    candidatos.extend((raiz / "FantasyForge" / "previews" / f"{nome}{ext}"
+                       for ext in sorted(EXTENSOES_IMAGEM)))
+    for candidato in candidatos:
+        if candidato.is_file() and candidato.suffix.lower() in EXTENSOES_IMAGEM:
+            return candidato
+
     imagens = sorted((p for p in pasta.iterdir()
                       if p.is_file() and p.suffix.lower() in EXTENSOES_IMAGEM),
                      key=lambda p: p.name.casefold())
@@ -114,7 +130,7 @@ def gerar(raiz: Path, saida: Path) -> dict[str, Any]:
     for glb in modelos:
         nome = glb.stem
         metadados = _ler_json(glb.parent / "asset.json")
-        preview = _preview(glb.parent, nome)
+        preview = _preview(glb.parent, nome, metadados, raiz)
         preview_relativo = ""
         if preview:
             destino = pasta_imagens / f"{nome}{preview.suffix.lower()}"
