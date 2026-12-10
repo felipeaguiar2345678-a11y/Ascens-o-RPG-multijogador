@@ -41,9 +41,9 @@ func _executar() -> void:
 		var inclinacao_z_superior := _inclinacao_z(gerenciador, 12.0, z_fronteira - passo_normal, passo_normal)
 		var inclinacao_z_inferior := _inclinacao_z(gerenciador, 12.0, z_fronteira + passo_normal, passo_normal)
 		if absf(inclinacao_x_esquerda - inclinacao_x_direita) > tolerancia_inclinacao:
-			var altura_x_antes := gerenciador.obter_altura_local_3d(Vector2(x_fronteira - passo_normal * 2.0, 12.0))
-			var altura_x_centro := gerenciador.obter_altura_local_3d(Vector2(x_fronteira, 12.0))
-			var altura_x_depois := gerenciador.obter_altura_local_3d(Vector2(x_fronteira + passo_normal * 2.0, 12.0))
+			var altura_x_antes: float = gerenciador.obter_altura_local_3d(Vector2(x_fronteira - passo_normal * 2.0, 12.0))
+			var altura_x_centro: float = gerenciador.obter_altura_local_3d(Vector2(x_fronteira, 12.0))
+			var altura_x_depois: float = gerenciador.obter_altura_local_3d(Vector2(x_fronteira + passo_normal * 2.0, 12.0))
 			var contexto_x_antes: Dictionary = AMBIENTES.obter_contexto(Vector2(1190.0 + (x_fronteira - passo_normal * 2.0) * 10.0, 1520.0))
 			var contexto_x_centro: Dictionary = AMBIENTES.obter_contexto(Vector2(1190.0 + x_fronteira * 10.0, 1520.0))
 			var contexto_x_depois: Dictionary = AMBIENTES.obter_contexto(Vector2(1190.0 + (x_fronteira + passo_normal * 2.0) * 10.0, 1520.0))
