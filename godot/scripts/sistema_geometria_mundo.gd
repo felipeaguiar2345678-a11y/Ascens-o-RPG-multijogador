@@ -291,6 +291,23 @@ static func _distancia_ponto_segmento(ponto: Vector2, a: Vector2, b: Vector2) ->
 	return ponto.distance_to(a + segmento * proporcao)
 
 
+## Distância assinada até a costa continental: positiva em terra, negativa no mar.
+## Usa os mesmos polígonos suavizados da geografia oficial.
+static func distancia_assinada_a_costa(posicao: Vector2) -> float:
+	if not _vetor_finito(posicao):
+		return -INF
+	var menor_distancia := INF
+	for continente in obter_continentes():
+		var pontos: PackedVector2Array = continente.get("pontos", PackedVector2Array())
+		for indice in range(pontos.size()):
+			var a: Vector2 = pontos[indice]
+			var b: Vector2 = pontos[(indice + 1) % pontos.size()]
+			menor_distancia = minf(menor_distancia, _distancia_ponto_segmento(posicao, a, b))
+	if not is_finite(menor_distancia):
+		return -INF
+	return menor_distancia if dentro_do_continente(posicao) else -menor_distancia
+
+
 static func dentro_do_limite_circular(posicao: Vector2, margem: float = 0.0) -> bool:
 	if not _vetor_finito(posicao) or not is_finite(margem) or margem < 0.0:
 		return false
