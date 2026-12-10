@@ -79,11 +79,24 @@ func _executar() -> void:
 		return
 
 	for npc in [iren, guarda, mercador, orven]:
-		if npc.get_node_or_null("FormaInteracao") == null or npc.get_node_or_null("CorpoProvisorio") == null:
-			_falhar("Um NPC não possui área de interação ou representação 3D.")
+		var viewport := npc.get_node_or_null("ViewportAvatar25D") as SubViewport
+		var billboard := npc.get_node_or_null("AvatarProjetado25D") as Sprite3D
+		var avatar := npc.get_meta("avatar_2d") as Node2D
+		var perfil: Dictionary = npc.get_meta("perfil_visual_npc", {})
+		if npc.get_node_or_null("FormaInteracao") == null or not is_instance_valid(viewport) or not is_instance_valid(billboard):
+			_falhar("Um NPC não possui área de interação ou avatar 2D projetado em textura 3D.")
 			return
-		if not bool(npc.get_meta("visual_provisorio", false)):
-			_falhar("Um visual provisório não está marcado corretamente.")
+		if not is_instance_valid(avatar) or avatar.get_script() != preload("res://scripts/avatar_personagem.gd"):
+			_falhar("O NPC não reutiliza o script de aparência do protagonista.")
+			return
+		if str(perfil.get("nome", "")) != str(npc.get("dados_publicos").get("nome", "")):
+			_falhar("O perfil visual do NPC perdeu seu nome público.")
+			return
+		if bool(npc.get_meta("visual_provisorio", true)):
+			_falhar("O NPC continua marcado como cápsula provisória.")
+			return
+		if npc.get_node_or_null("CorpoProvisorio") != null or npc.get_node_or_null("CabecaProvisoria") != null:
+			_falhar("O corpo geométrico provisório ainda está sendo renderizado.")
 			return
 
 	var servicos := [
