@@ -3042,7 +3042,18 @@ func _ao_snapshot_interior_estabelecimento(estado: Dictionary) -> void:
 	var id := str(estado.get("estabelecimento_id", ""))
 	if id.is_empty():
 		return
-	snapshot_interior_pendente = estado.get("jogadores", []).duplicate(true)
+	var jogadores_snapshot: Array = estado.get("jogadores", []).duplicate(true)
+	# O snapshot de rede contém dados serializáveis; a referência ao ator remoto
+	# autoritativo é anexada localmente para o registro visual nunca apontar
+	# para um proxy de apresentação como se fosse a origem de jogo.
+	for indice in range(jogadores_snapshot.size()):
+		if not (jogadores_snapshot[indice] is Dictionary):
+			continue
+		var peer_snapshot := int(jogadores_snapshot[indice].get("peer_id", 0))
+		var ator_remoto: Node2D = jogadores_remotos.get(peer_snapshot) as Node2D
+		if is_instance_valid(ator_remoto):
+			jogadores_snapshot[indice]["ator_autoritativo"] = ator_remoto
+	snapshot_interior_pendente = jogadores_snapshot
 	if id == estabelecimento_atual_id and is_instance_valid(apresentacao_interior):
 		apresentacao_interior.call("atualizar_snapshot", snapshot_interior_pendente)
 
