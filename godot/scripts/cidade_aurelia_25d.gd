@@ -183,7 +183,7 @@ static func construir(pai: Node3D, posicao: Vector3) -> Node3D:
 		)
 		predio.position = posicao_predio
 		predio.rotation.y = -PI * 0.5 - angulo
-		predio.scale = Vector3(2.2, 2.2, 2.2)
+		predio.scale = Vector3.ONE * ESCALA_ESTABELECIMENTO_3D
 		estabelecimentos.add_child(predio)
 
 	var casas_residenciais := Node3D.new()
@@ -327,7 +327,7 @@ static func _criar_estabelecimento(id: String, cor_parede: Color, cor_telhado: C
 
 	var area_porta := Area3D.new()
 	area_porta.name = "AreaEntrada"
-	area_porta.position = Vector3(0.0, 0.9, CATALOGO_ESTABELECIMENTOS.PROFUNDIDADE_AREA_PORTA_3D)
+	area_porta.position = Vector3(0.0, 0.9, CATALOGO_ESTABELECIMENTOS.PROFUNDIDADE_AREA_PORTA_3D / ESCALA_ESTABELECIMENTO_3D)
 	area_porta.collision_layer = 0
 	area_porta.collision_mask = 1
 	area_porta.monitoring = true
@@ -340,7 +340,7 @@ static func _criar_estabelecimento(id: String, cor_parede: Color, cor_telhado: C
 	area_porta.set("dados_publicos", {"estabelecimentoId": id})
 	var alcance := CollisionShape3D.new()
 	var volume := BoxShape3D.new()
-	volume.size = Vector3(1.35, 2.0, 1.5)
+	volume.size = Vector3(0.62, 0.95, 0.75)
 	alcance.shape = volume
 	area_porta.add_child(alcance)
 	raiz.add_child(area_porta)
