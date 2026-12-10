@@ -146,7 +146,7 @@ func configurar(id: String, jogador: CharacterBody2D) -> bool:
 	if is_instance_valid(camera_2d):
 		camera_2d.enabled = false
 	if is_instance_valid(camada_controles):
-		camada_controles.layer = camada_controles_layer_original10
+		camada_controles.layer = camada_controles_layer_original
 	return true
 
 
