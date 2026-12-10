@@ -195,7 +195,7 @@ func configurar(perfil: Dictionary) -> void:
 	_desenhar_corpo()
 	_desenhar_orelhas(str(anatomia.get("orelhas", "humanas")))
 	_desenhar_tracos(anatomia)
-	_desenhar_detalhes_pixel()
+	_desenhar_detalhes_pixel(anatomia)
 	_desenhar_equipamentos()
 	_apresentar_arma_equipada()
 	_criar_camada_costas()
@@ -343,7 +343,7 @@ func _desenhar_cauda(anatomia: Dictionary) -> void:
 		_poligono_em(grupo, "PontaCauda", [Vector2(20, 16), Vector2(25, 15), Vector2(22, 21), Vector2(18, 19)], pelo.lightened(0.12))
 
 
-func _desenhar_detalhes_pixel() -> void:
+func _desenhar_detalhes_pixel(anatomia: Dictionary) -> void:
 	var pele := Color("#d8a879")
 	match raca_id:
 		"elfo": pele = Color("#d5b58e")
@@ -368,18 +368,19 @@ func _desenhar_detalhes_pixel() -> void:
 	# Olhos, sobrancelhas e boca são nós próprios: podem piscar e mudar
 	# de expressão sem redesenhar o corpo nem interferir com a câmera superior.
 	if not "elmo_fechado" in aparencia_id:
-		_criar_tracos_faciais_animados(sombra_pele)
+		_criar_tracos_faciais_animados(sombra_pele, anatomia)
 	_usar_camada_rosto = false
 	# Mantemos a referência à camada para alternar frente/costas/perfil
 	# durante a movimentação; somente a inserção de novos polígonos é desligada.
 	# Detalhes discretos de costura da roupa íntima, sem cinto ou ornamentos.
 	_poligono([Vector2(-4, 9), Vector2(4, 9), Vector2(4, 10), Vector2(-4, 10)], Color("#b8a9c0") if sexo == "feminino" else Color("#9eabb7"))
 
-func _criar_tracos_faciais_animados(sombra_pele: Color) -> void:
+func _criar_tracos_faciais_animados(sombra_pele: Color, anatomia: Dictionary) -> void:
 	var cor_olho := Color("#302c2b")
-	if raca_id == "umbral":
+	var marcas: Array = anatomia.get("marcas", [])
+	if marcas.has("olhos_luminosos"):
 		cor_olho = Color("#8de4e6")
-	elif raca_id == "draconiano":
+	elif marcas.has("olhos_reptilianos"):
 		cor_olho = Color("#e5bd67")
 	for indice in range(2):
 		var olho := Polygon2D.new()
@@ -515,21 +516,22 @@ func _desenhar_orelhas(tipo: String) -> void:
 
 
 func _desenhar_tracos(anatomia: Dictionary) -> void:
-	if raca_id == "orc":
+	var marcas: Array = anatomia.get("marcas", [])
+	if marcas.has("presas"):
 		_poligono([Vector2(-3, -2), Vector2(-2, 1), Vector2(-1, -2)], Color("#f1e8d2"))
 		_poligono([Vector2(1, -2), Vector2(2, 1), Vector2(3, -2)], Color("#f1e8d2"))
-	if raca_id == "draconiano":
+	if marcas.has("escamas_visiveis"):
 		_poligono([Vector2(-6, -1), Vector2(-11, -6), Vector2(-9, 3), Vector2(-5, 5)], Color("#62564f"))
 		_poligono([Vector2(6, -1), Vector2(11, -6), Vector2(9, 3), Vector2(5, 5)], Color("#62564f"))
 		for i in range(3):
 			_poligono([Vector2(-4 + i * 3, 1), Vector2(-3 + i * 3, 0), Vector2(-2 + i * 3, 2)], Color("#d6c18b"))
-	elif raca_id == "fera":
+	if str(anatomia.get("orelhas", "")) == "bestiais":
 		_poligono([Vector2(-4, -8), Vector2(-7, -16), Vector2(-1, -11)], Color("#a87856"))
 		_poligono([Vector2(4, -8), Vector2(7, -16), Vector2(1, -11)], Color("#a87856"))
-	elif raca_id == "silvestre":
+	if marcas.has("marcas_folhas"):
 		_poligono([Vector2(-5, -2), Vector2(-10, -7), Vector2(-4, -5)], Color("#8da66a"))
 		_poligono([Vector2(5, -2), Vector2(10, -7), Vector2(4, -5)], Color("#8da66a"))
-	elif raca_id == "umbral":
+	if marcas.has("olhos_luminosos"):
 		_poligono([Vector2(-3, -5), Vector2(-1, -5), Vector2(-1, -4), Vector2(-3, -4)], Color("#8de4e6"))
 		_poligono([Vector2(1, -5), Vector2(3, -5), Vector2(3, -4), Vector2(1, -4)], Color("#8de4e6"))
 	var chifres := str(anatomia.get("chifres", "nenhum"))
@@ -553,12 +555,11 @@ func _desenhar_tracos(anatomia: Dictionary) -> void:
 			"sombrios_opcionais":
 				_poligono_em(grupo_chifres, "ChifreEsquerdo", [Vector2(-4, -10), Vector2(-8, -16), Vector2(-5, -13), Vector2(-2, -11)], Color("#30283f"))
 				_poligono_em(grupo_chifres, "ChifreDireito", [Vector2(4, -10), Vector2(8, -16), Vector2(5, -13), Vector2(2, -11)], Color("#30283f"))
-	if raca_id == "anao" and sexo == "masculino":
+	if marcas.has("barba_opcional") and sexo == "masculino":
 		_poligono([Vector2(-4, -2), Vector2(-3, 1), Vector2(0, 4), Vector2(3, 1), Vector2(4, -2), Vector2(2, 2), Vector2(-2, 2)], Color("#76503a"))
-	if raca_id == "silvestre":
+	if marcas.has("marcas_folhas"):
 		_poligono([Vector2(-5, 3), Vector2(-8, 1), Vector2(-6, 6)], Color("#8da66a"))
 		_poligono([Vector2(5, 3), Vector2(8, 1), Vector2(6, 6)], Color("#8da66a"))
-	var marcas: Array = anatomia.get("marcas", [])
 	if marcas.has("garras"):
 		var grupo_garras := Node2D.new()
 		grupo_garras.name = "GarrasRaciais"
