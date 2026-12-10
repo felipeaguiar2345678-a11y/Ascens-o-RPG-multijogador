@@ -120,6 +120,20 @@ func registrar_jogador_remoto_2d(id_jogador: String, ator: Node2D, perfil: Dicti
 		return false
 	var origem_id := ator.get_instance_id()
 	var chave_registro := "jogador:" + id
+	# Snapshots repetidos da mesma origem não criam uma nova geração nem
+	# conectam outro callback tree_exiting.
+	if _jogadores_remotos_pendentes.has(id):
+		var atual: Dictionary = _jogadores_remotos_pendentes[id]
+		var origem_atual: Object = instance_from_id(int(atual.get("origem_id", 0)))
+		if is_instance_valid(origem_atual) and origem_atual == ator:
+			var geracao_atual := int(atual.get("geracao", 0))
+			atual["perfil"] = perfil.duplicate(true)
+			_jogadores_remotos_pendentes[id] = atual
+			if not _registro_entidades_visuais.atualizar_perfil(chave_registro, geracao_atual, perfil):
+				return false
+			if is_instance_valid(piloto):
+				return bool(piloto.call("atualizar_perfil_jogador_remoto_2d", id, perfil))
+			return true
 	var geracao := _proxima_geracao_entidade_visual(chave_registro)
 	if not _registro_entidades_visuais.registrar(chave_registro, ator, geracao, "exterior", perfil):
 		return false
@@ -184,6 +198,13 @@ func registrar_criatura_persistente_2d(id_criatura: String, origem: Node2D) -> b
 		return false
 	var origem_id := origem.get_instance_id()
 	var chave_registro := "criatura:" + id
+	# Snapshots ecológicos são frequentes: manter o vínculo enquanto a
+	# instância for a mesma evita gerações e sinais duplicados.
+	if _criaturas_persistentes_pendentes.has(id):
+		var atual: Dictionary = _criaturas_persistentes_pendentes[id]
+		var origem_atual: Object = instance_from_id(int(atual.get("origem_id", 0)))
+		if is_instance_valid(origem_atual) and origem_atual == origem:
+			return true
 	var geracao := _proxima_geracao_entidade_visual(chave_registro)
 	if not _registro_entidades_visuais.registrar(chave_registro, origem, geracao, "exterior"):
 		return false
