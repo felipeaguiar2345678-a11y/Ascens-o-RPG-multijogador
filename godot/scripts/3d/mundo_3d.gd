@@ -522,13 +522,26 @@ func configurar_perfil_personagem(perfil: Dictionary) -> void:
 ## Recupera a última posição persistida sem descartar personagens que já exploraram o mundo.
 ## O fallback mantém o ponto inicial oficial para perfis ainda sem coordenadas salvas.
 func _obter_posicao_legada_perfil(perfil: Dictionary) -> Vector2:
-	var valores: Variant = perfil.get("posicaoMundo", perfil.get("posicao_mundo", {}))
+	# O perfil real persiste a posição validada nos campos de primeiro nível x/y.
+	# posicaoMundo permanece aceito para snapshots antigos ou futuros contratos.
+	var valores: Variant = perfil.get("posicaoMundo", perfil.get("posicao_mundo", null))
+	var x: float = 1190.0
+	var y: float = 1520.0
+	var possui_posicao := false
 	if valores is Dictionary and valores.has("x") and valores.has("y"):
-		var posicao := Vector2(float(valores.get("x", 1190.0)), float(valores.get("y", 1520.0)))
-		if is_finite(posicao.x) and is_finite(posicao.y) and posicao.x >= 0.0 and posicao.y >= 0.0:
-			return posicao
-	if valores is Vector2:
-		return valores
+		x = float(valores["x"])
+		y = float(valores["y"])
+		possui_posicao = true
+	elif valores is Vector2:
+		x = valores.x
+		y = valores.y
+		possui_posicao = true
+	elif perfil.has("x") and perfil.has("y"):
+		x = float(perfil["x"])
+		y = float(perfil["y"])
+		possui_posicao = true
+	if possui_posicao and is_finite(x) and is_finite(y) and x >= 0.0 and x <= 2400.0 and y >= 0.0 and y <= 2400.0:
+		return Vector2(x, y)
 	return Vector2(1190.0, 1520.0)
 
 
