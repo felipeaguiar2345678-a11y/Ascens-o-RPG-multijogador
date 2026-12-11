@@ -16,7 +16,7 @@ on:
       - "godot/**"
       - "cloudflare/**"
       - "docs/PERSISTENCIA_REMOTA_MUNDO.md"
-      - ".github/workflows/validar-godot.yml"
+      - ".github/workflows/**"
 
 permissions:
   contents: read
