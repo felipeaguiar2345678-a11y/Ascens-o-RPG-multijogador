@@ -72,6 +72,34 @@ func _initialize() -> void:
 	if not Gerador.criar_projeto(slime, 5, 914, "forma_invalida", "world").is_empty():
 		_falhar("O gerador aceitou forma inválida com raridade forçada.")
 		return
+	var criatura_loot := {"id":"slime_loot_teste","nome":"Slime de Teste","especieId":"slime","familia":"slimes","rank":"E"}
+	var semente_loot := -1
+	var recompensa_gerada: Dictionary = {}
+	for semente in range(1, 501):
+		var tentativas := SistemaDrops.resolver_tentativas(criatura_loot, {"semente":semente,"periodo":"dia","classeId":"invocador","nivelJogador":5})
+		for recompensa in tentativas:
+			if str(recompensa.get("categoria", "")) == "equipamento" and bool(recompensa.get("obtido", false)):
+				semente_loot = semente
+				recompensa_gerada = recompensa
+				break
+		if not recompensa_gerada.is_empty():
+			break
+	if recompensa_gerada.is_empty():
+		_falhar("A recompensa real de morte não gerou equipamento em 500 sementes de teste.")
+		return
+	var repeticao_loot := SistemaDrops.resolver_tentativas(criatura_loot, {"semente":semente_loot,"periodo":"dia","classeId":"invocador","nivelJogador":5})
+	var mesma_recompensa: Dictionary = {}
+	for recompensa_repetida in repeticao_loot:
+		if str(recompensa_repetida.get("itemId", "")) == str(recompensa_gerada.get("itemId", "")):
+			mesma_recompensa = recompensa_repetida
+			break
+	if mesma_recompensa.is_empty() or str(mesma_recompensa.get("raridade", "")) != str(recompensa_gerada.get("raridade", "")):
+		_falhar("O loot gerado não foi reproduzível com a mesma semente.")
+		return
+	var dados_gerados: Dictionary = recompensa_gerada.get("dadosEquipamento", {})
+	if str(dados_gerados.get("origemCriaturaId", "")) != "slime_loot_teste" or str(dados_gerados.get("materialOrigem", "")) != "gel viscoso de slime":
+		_falhar("A recompensa real do Slime não preservou sua origem gelatinosa.")
+		return
 	print("TESTE DE EQUIPAMENTOS GERADOS POR CRIATURAS: origem, identidade gelatinosa, raridade World, chances por rank, determinismo e limites aprovados.")
 	quit(0)
 
