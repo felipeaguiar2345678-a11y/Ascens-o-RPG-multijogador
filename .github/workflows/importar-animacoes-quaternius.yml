@@ -2,6 +2,11 @@ name: Importar animações gratuitas Quaternius
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - reconstrucao-3d
+    paths:
+      - ".github/workflows/importar-animacoes-quaternius.yml"
 
 permissions:
   contents: write
@@ -69,6 +74,8 @@ jobs:
             done < <(find "/tmp/quaternius/extracted/$pack" -type f \( -iname 'license*' -o -iname 'readme*' \) -print0)
             echo "$pack: $count GLB(s)"
           done
+          python3 godot/tools/auditar_modelos_humanoides_3d.py "$DEST/ual1" --json "$DEST/ual1/auditoria.json" --exigir-humanoide
+          python3 godot/tools/auditar_modelos_humanoides_3d.py "$DEST/ual2" --json "$DEST/ual2/auditoria.json" --exigir-humanoide
           python3 - <<'PY'
           import hashlib, json
           from pathlib import Path
