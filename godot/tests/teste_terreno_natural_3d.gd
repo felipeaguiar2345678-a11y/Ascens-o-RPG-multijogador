@@ -2,10 +2,8 @@ extends SceneTree
 
 const CENA_MUNDO: PackedScene = preload("res://scenes/3d/mundo_3d.tscn")
 
-
 func _initialize() -> void:
 	_testar()
-
 
 func _testar() -> void:
 	var falhas: Array[String] = []
@@ -28,17 +26,29 @@ func _testar() -> void:
 		falhas.append("Shape de colisão do terreno está vazio.")
 
 	if absf(mundo.altura_terreno(12.0, 14.0) - mundo.altura_terreno(68.0, 61.0)) < 0.05:
-		falhas.append("Relevo procedural não apresenta variação entre regiões da clareira.")
+		falhas.append("Relevo procedural não apresenta variação entre regiões.")
+
+	var vegetacao := mundo.get_node_or_null("Vegetacao") as Node3D
+	if vegetacao == null:
+		falhas.append("Agrupador de vegetação 3D não foi criado.")
+	else:
+		for nome in ["ArvoresComuns", "PinheirosAltos", "Arbustos", "GramaAlta"]:
+			var visual := vegetacao.get_node_or_null(nome) as MultiMeshInstance3D
+			if visual == null or visual.multimesh == null or visual.multimesh.instance_count <= 0:
+				falhas.append("Instâncias de vegetação ausentes ou vazias: " + nome)
+	var colisoes := mundo.get_node_or_null("ColisoesVegetacao")
+	if colisoes == null or colisoes.get_child_count() < 8:
+		falhas.append("Colisões dos troncos não foram criadas em quantidade suficiente.")
 
 	if mundo.jogador == null:
 		falhas.append("Jogador não foi instanciado no mundo.")
 	else:
 		var pos := mundo.jogador.global_position
-		var altura_solo := mundo.altura_terreno(pos.x, pos.z)
-		if pos.y <= altura_solo or pos.y > altura_solo + 0.1:
-			falhas.append("Spawn do jogador precisa começar praticamente apoiado no terreno, sem flutuar.")
+		var solo := mundo.altura_terreno(pos.x, pos.z)
+		if pos.y <= solo or pos.y > solo + 0.1:
+			falhas.append("Spawn não começa apoiado no terreno.")
 		if pos.x < 0.0 or pos.x > 80.0 or pos.z < 0.0 or pos.z > 80.0:
-			falhas.append("Spawn do jogador está fora dos limites do terreno.")
+			falhas.append("Spawn fora dos limites do terreno.")
 
 	mundo.queue_free()
 	await process_frame
@@ -47,5 +57,5 @@ func _testar() -> void:
 			push_error(falha)
 		quit(1)
 		return
-	print("OK: terreno procedural 3D, colisão trimesh, relevo variável e spawn alinhado.")
+	print("OK: terreno procedural, vegetação MultiMesh, troncos físicos e spawn alinhado.")
 	quit(0)

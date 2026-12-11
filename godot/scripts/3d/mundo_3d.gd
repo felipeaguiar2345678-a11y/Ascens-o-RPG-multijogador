@@ -5,6 +5,7 @@ const JOGADOR_CENA: PackedScene = preload("res://scenes/3d/jogador_mundo_3d.tscn
 const TAMANHO_MUNDO_METROS: float = 80.0
 const SEGMENTOS_TERRENO: int = 80
 const SEMENTE_TERRENO: int = 73421
+const CAMINHO_NATUREZA := "res://assets/nature/quaternius/megakit/"
 
 var jogador: JogadorMundo3D
 var ruido_terreno := FastNoiseLite.new()
@@ -14,6 +15,7 @@ func _ready() -> void:
 	_configurar_ruido_terreno()
 	_criar_ambiente()
 	_criar_terreno()
+	_criar_vegetacao()
 	_criar_jogador()
 
 
@@ -111,6 +113,147 @@ func _criar_terreno() -> void:
 	corpo.add_child(forma)
 	add_child(corpo)
 
+
+func _criar_vegetacao() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = SEMENTE_TERRENO + 1907
+	var pontos_arvores: Array[Vector3] = []
+	var tentativas := 0
+	while pontos_arvores.size() < 18 and tentativas < 320:
+		tentativas += 1
+		var angulo := rng.randf_range(0.0, TAU)
+		var raio := rng.randf_range(14.0, 36.0)
+		var x := 40.0 + cos(angulo) * raio
+		var z := 40.0 + sin(angulo) * raio
+		if x < 2.0 or x > 78.0 or z < 2.0 or z > 78.0:
+			continue
+		var altura := altura_terreno(x, z)
+		if absf(altura_terreno(x + 0.8, z) - altura) > 0.75 or absf(altura_terreno(x, z + 0.8) - altura) > 0.75:
+			continue
+		var distante := true
+		for existente in pontos_arvores:
+			if Vector2(existente.x, existente.z).distance_to(Vector2(x, z)) < 5.2:
+				distante = false
+				break
+		if distante:
+			pontos_arvores.append(Vector3(x, altura, z))
+
+	var comum := _extrair_malha_gltf(CAMINHO_NATUREZA + "CommonTree_1.gltf")
+	var pinheiro := _extrair_malha_gltf(CAMINHO_NATUREZA + "GiantPine_1.gltf")
+	var arbusto := _extrair_malha_gltf(CAMINHO_NATUREZA + "Bush_Large.gltf")
+	var grama := _extrair_malha_gltf(CAMINHO_NATUREZA + "Grass_Common_Tall.gltf")
+	if comum == null or pinheiro == null or arbusto == null or grama == null:
+		push_warning("Vegetação incompleta: confira os GLTF e os arquivos dependentes.")
+		return
+	var pontos_pinheiros: Array[Vector3] = []
+	var pontos_comuns: Array[Vector3] = []
+	for i in range(pontos_arvores.size()):
+		if i % 4 == 0:
+			pontos_pinheiros.append(pontos_arvores[i])
+		else:
+			pontos_comuns.append(pontos_arvores[i])
+	_criar_multimesh("ArvoresComuns", comum, pontos_comuns, rng, 0.85, 1.18)
+	_criar_multimesh("PinheirosAltos", pinheiro, pontos_pinheiros, rng, 0.82, 1.08)
+	_criar_colisoes_troncos(pontos_arvores)
+
+	var pontos_arbustos: Array[Vector3] = []
+	for i in range(28):
+		var angulo := rng.randf_range(0.0, TAU)
+		var raio := rng.randf_range(9.0, 37.0)
+		var x := 40.0 + cos(angulo) * raio
+		var z := 40.0 + sin(angulo) * raio
+		if x < 1.0 or x > 79.0 or z < 1.0 or z > 79.0 or Vector2(x - 40.0, z - 40.0).length() < 8.5:
+			continue
+		if _perto_de_arvore(pontos_arvores, x, z, 2.0):
+			continue
+		pontos_arbustos.append(Vector3(x, altura_terreno(x, z), z))
+	_criar_multimesh("Arbustos", arbusto, pontos_arbustos, rng, 0.65, 1.15)
+
+	var pontos_grama: Array[Vector3] = []
+	for i in range(72):
+		var x := rng.randf_range(2.0, 78.0)
+		var z := rng.randf_range(2.0, 78.0)
+		var distancia_centro := Vector2(x - 40.0, z - 40.0).length()
+		if distancia_centro > 32.0 or distancia_centro < 6.5:
+			continue
+		if _perto_de_arvore(pontos_arvores, x, z, 1.7):
+			continue
+		pontos_grama.append(Vector3(x, altura_terreno(x, z), z))
+	_criar_multimesh("GramaAlta", grama, pontos_grama, rng, 0.72, 1.12)
+	print("VEGETACAO 3D: %d arvores, %d arbustos e %d tufos de grama." % [pontos_arvores.size(), pontos_arbustos.size(), pontos_grama.size()])
+
+
+func _extrair_malha_gltf(caminho: String) -> Mesh:
+	if not ResourceLoader.exists(caminho):
+		push_warning("Modelo GLTF não encontrado: " + caminho)
+		return null
+	var cena := load(caminho) as PackedScene
+	if cena == null:
+		return null
+	var instancia := cena.instantiate()
+	var encontrada := _encontrar_malha(instancia)
+	var resultado: Mesh = encontrada.mesh if encontrada != null else null
+	instancia.free()
+	return resultado
+
+
+func _encontrar_malha(no: Node) -> MeshInstance3D:
+	if no is MeshInstance3D and (no as MeshInstance3D).mesh != null:
+		return no as MeshInstance3D
+	for filho in no.get_children():
+		var encontrada := _encontrar_malha(filho)
+		if encontrada != null:
+			return encontrada
+	return null
+
+
+func _criar_multimesh(nome: String, malha: Mesh, pontos: Array[Vector3], rng: RandomNumberGenerator, escala_minima: float, escala_maxima: float) -> void:
+	if malha == null or pontos.is_empty():
+		return
+	var agrupador := get_node_or_null("Vegetacao") as Node3D
+	if agrupador == null:
+		agrupador = Node3D.new()
+		agrupador.name = "Vegetacao"
+		add_child(agrupador)
+	var multi := MultiMesh.new()
+	multi.transform_format = MultiMesh.TRANSFORM_3D
+	multi.mesh = malha
+	multi.instance_count = pontos.size()
+	for i in range(pontos.size()):
+		var escala := rng.randf_range(escala_minima, escala_maxima)
+		var rotacao := rng.randf_range(0.0, TAU)
+		var base := Basis(Vector3.UP, rotacao).scaled(Vector3.ONE * escala)
+		multi.set_instance_transform(i, Transform3D(base, pontos[i]))
+	var visual := MultiMeshInstance3D.new()
+	visual.name = nome
+	visual.multimesh = multi
+	agrupador.add_child(visual)
+
+
+func _perto_de_arvore(arvores: Array[Vector3], x: float, z: float, distancia: float) -> bool:
+	for arvore in arvores:
+		if Vector2(arvore.x, arvore.z).distance_to(Vector2(x, z)) < distancia:
+			return true
+	return false
+
+
+func _criar_colisoes_troncos(pontos: Array[Vector3]) -> void:
+	var agrupador := Node3D.new()
+	agrupador.name = "ColisoesVegetacao"
+	add_child(agrupador)
+	for i in range(pontos.size()):
+		var corpo := StaticBody3D.new()
+		corpo.name = "Tronco_%02d" % i
+		corpo.collision_layer = 1
+		corpo.collision_mask = 0
+		corpo.position = pontos[i] + Vector3(0.0, 1.55, 0.0)
+		var colisao := CollisionShape3D.new()
+		var cilindro := CylinderShape3D.new()
+		cilindro.radius = 0.32
+		cilindro.height = 3.1
+		colisao.shape = cilindro
+		corpo.add_child(colisao)
+		agrupador.add_child(corpo)
 
 func _criar_jogador() -> void:
 	jogador = JOGADOR_CENA.instantiate() as JogadorMundo3D

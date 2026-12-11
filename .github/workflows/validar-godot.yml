@@ -98,6 +98,11 @@ jobs:
           godot --headless --path godot --check-only --script res://scripts/3d/mundo_3d.gd
           timeout 60s godot --headless --path godot --script res://tests/teste_terreno_natural_3d.gd
 
+      - name: Validar terreno e vegetação natural 3D
+        run: |
+          godot --headless --path godot --check-only --script res://scripts/3d/mundo_3d.gd
+          timeout 90s godot --headless --path godot --script res://tests/teste_terreno_natural_3d.gd
+
       - name: Validar cena modular do jogador 3D
         run: |
           godot --headless --path godot --check-only --script res://scripts/3d/jogador_3d.gd
