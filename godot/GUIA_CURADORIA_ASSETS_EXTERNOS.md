@@ -201,3 +201,29 @@ A página do criador descreve o conteúdo do MegaKit completo (116 modelos), mas
 - Só identificar um modelo como parte da Standard se ele estiver no inventário extraído.
 - Não pagar pela versão Pro/Source sem autorização explícita.
 Referências consultadas em 11/12/2026: página do criador e itch.io, além da listagem pública da versão Standard no OpenGameArt.
+
+
+## 12. Recebimento e inventário real — Quaternius Standard (11/12/2026)
+
+O arquivo `Stylized Nature MegaKit[Standard].zip` foi recebido e inspecionado diretamente. Não é apenas uma confirmação da página de download.
+
+- Tamanho do ZIP original: 104,088,529 bytes.
+- SHA-256: `298f6732b872e4cf7b30e6e7abf9641c7f6dc6b326df37ac089533ed7e3d58c9`.
+- Licença incluída: `License_Standard.txt`, CC0 1.0 Universal.
+- Criador indicado: Quaternius.
+- Modelos glTF 2.0: 68, cada um com .bin associado e referências de textura locais.
+- O ZIP contém formatos alternativos FBX/OBJ duplicados; para integração Godot foi preparada uma cópia reduzida usando glTF e licença, sem alterar o ZIP original.
+- Contagem conferida: 10 árvores Common/Twisted, 5 pinheiros, 5 árvores mortas, 24 arbustos/plantas/flores/gramíneas/cogumelos/pétalas e 24 pedras/seixos/peças de trilha.
+
+### Curadoria inicial para a Clareira Inicial
+
+- Base de copa: CommonTree e Pine; avaliar TwistedTree como silhueta de destaque.
+- Sub-bosque: Bush, Fern, Grass, Flower, Clover, Plant e Mushroom, com densidade controlada.
+- Bordas e trilha: Rock_Medium, Pebble e RockPath.
+- DeadTree reservado a áreas específicas, não à clareira principal por padrão.
+
+### Pacote de integração preparado
+
+Foi gerada uma cópia de trabalho com 68 glTFs, buffers, texturas referenciadas e licença, além de catálogo JSON e relatório de triagem. O ZIP original permanece preservado fora do projeto. A cópia glTF ainda precisa ser transferida para o VPS/projeto e importada no Godot 4.7.2; nenhum modelo foi declarado aprovado em runtime nesta etapa.
+
+Validações realizadas nesta sessão: 68 arquivos glTF parseados como JSON; 68 modelos encontrados; URI de buffer/textura local e sem caminho externo suspeito; licença presente. Isso não substitui importação Godot, inspeção de materiais/transparência nem benchmark Android.
