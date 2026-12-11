@@ -3,6 +3,10 @@ extends SceneTree
 const Fauna3D = preload("res://scripts/3d/fauna_espacial_3d.gd")
 
 func _initialize() -> void:
+	_testar()
+
+
+func _testar() -> void:
 	var fauna = Fauna3D.new()
 	root.add_child(fauna)
 
@@ -71,8 +75,18 @@ func _initialize() -> void:
 		_falhar(fauna, "A reconciliação removeu entidades de outro tipo ou manteve criatura ausente.")
 		return
 
+	# Simula a remoção de uma âncora por streaming e deixa o SceneTree liberar
+	# o Node antes do próximo ciclo de atualização da fauna.
+	individuo.queue_free()
+	await process_frame
+	fauna._process(0.016)
+	if fauna.quantidade("grupo") != 0:
+		_falhar(fauna, "A fauna não limpou uma referência liberada no ciclo seguinte.")
+		return
+
 	print("TESTE DE FAUNA ESPACIAL 3D: aprovado.")
 	fauna.queue_free()
+	await process_frame
 	quit(0)
 
 
