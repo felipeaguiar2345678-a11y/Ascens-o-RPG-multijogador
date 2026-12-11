@@ -11,6 +11,14 @@ O jogo não pode trocar para a cena 3D como experiência principal enquanto sist
 - O controlador JogadorMundo3D envia snapshots espaciais, enquanto a rede ainda mantém projeções legadas para consumidores não migrados.
 - A integração de interiores 3D possui catálogo e carregador assíncrono, mas as oito cenas internas não existem no repositório e as portas ainda não foram instaladas na cidade 3D.
 
+## Estado da fauna espacial (11/12/2026)
+
+- O mundo 3D recebe snapshots iniciais e atualizações de posição para criaturas persistentes e indivíduos de grupos selvagens.
+- `FaunaEspacial3D` mantém âncoras Node3D identificadas por tipo e ID, converte as coordenadas legadas para o plano XZ e interpola atualizações recebidas do servidor.
+- Referências a nós liberados são verificadas antes de qualquer cast tipado, consulta ou interpolação. A reconciliação remove âncoras ausentes sem apagar entidades de outro tipo.
+- O teste `teste_fauna_espacial_3d.gd` cobre snapshots, IDs, conversão espacial, interpolação, metadados e liberação de âncora durante streaming.
+- **Limite explícito:** as âncoras ainda não instanciam modelos, esqueletos ou animações de criaturas. Não há modelos de criaturas GLTF versionados no diretório de assets do projeto nesta revisão; a integração visual depende da importação e validação dos modelos reais por espécie. Não apresentar âncoras vazias como criaturas concluídas.
+
 ## Ordem obrigatória
 1. **Mundo e jogador:** consolidar escala, navegação, câmera 2.5D, colisão, spawn e streaming regional no mundo 3D.
 2. **Perfil e persistência:** manter criação de personagem, atributos, raça, aparência e posição sem conversão de gameplay para Vector2.
