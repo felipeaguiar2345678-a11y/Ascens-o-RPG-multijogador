@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_MANIFEST = ROOT.parent / "assets" / "catalogos" / "triagem_funcional_v1.json"
+DEFAULT_MANIFEST = ROOT / "assets" / "catalogos" / "triagem_funcional_v1.json"
 
 # ID do catálogo -> descrição curta da referência visual correspondente.
 REFERENCIAS = {
