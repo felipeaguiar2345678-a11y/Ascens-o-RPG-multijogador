@@ -67,3 +67,10 @@ O gerador de equipamentos por criatura sorteia a raridade separadamente da tenta
 O equipamento herda material, elemento, propriedades anatômicas e família visual da criatura. Exemplo: Slimes podem gerar itens de gel viscoso, com translucidez, elasticidade, viscosidade, amortecimento de impacto e efeito de lentidão. Raridades superiores amplificam as propriedades e podem desbloquear comportamentos especiais. O gerador registra a origem da criatura, a espécie, a semente e a raridade.
 
 O valor de raridade World não deve ser apenas um multiplicador numérico: os modelos, efeitos e habilidades exclusivos ainda precisam ser produzidos pelo pipeline visual e validados no combate. A família gelatinosa já está representada nos dados gerados, mas isso não significa que as malhas 3D finais estejam prontas.
+
+
+## Chance de obter equipamento e raridade
+
+A tentativa de obter qualquer equipamento é uma rolagem separada da raridade. Valores iniciais por rank: E 2%, D 2,5%, C 3,5%, B 4,5%, A 6%, S 8%, SS 12%, SSS 16%. Quando a tentativa é bem-sucedida, o gerador sorteia a raridade conforme a tabela de raridade deste documento. Assim, a chance final de World por morte é o produto das duas probabilidades, antes de outros modificadores legítimos de caça. Por exemplo, um rank E com 2% de chance de equipamento e 0,2% de World por equipamento tem 0,004% de chance World por morte, antes de modificadores.
+
+A forma do equipamento (arma, armadura, escudo ou acessório) é escolhida pelo servidor quando não há forma específica definida no contexto da recompensa. O resultado gerado inclui o objeto completo em `dadosEquipamento`, seu ID estável e a origem da criatura. A integração está no motor central `SistemaDrops.resolver_tentativas`; o próximo passo é conectar o objeto completo à concessão transacional do inventário do jogador e à distribuição de loot de grupo.
