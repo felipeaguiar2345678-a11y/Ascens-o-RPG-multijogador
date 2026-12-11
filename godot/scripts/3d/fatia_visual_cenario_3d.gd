@@ -24,12 +24,11 @@ func _ready() -> void:
 	_configurar_ruido()
 	_criar_ambiente()
 	_criar_terreno()
-	_criar_caminho()
 	_criar_detalhes_terreno()
 	_criar_camera()
 	_montar_amostras()
 	print("FATIA VISUAL 3D: %d/%d modelos reais carregados." % [modelos_carregados, AMOSTRAS.size()])
-	print("TERRENO 3D: relevo procedural, caminho integrado e colisão trimesh.")
+	print("TERRENO 3D: relevo procedural livre, sem estradas ou trilhas, e colisão trimesh.")
 	if not modelos_ausentes.is_empty():
 		push_warning("Assets ausentes: " + ", ".join(modelos_ausentes))
 
@@ -132,43 +131,6 @@ func _material_terreno() -> StandardMaterial3D:
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	material.vertex_color_use_as_albedo = false
 	return material
-
-
-func _criar_caminho() -> void:
-	var pontos := PackedVector3Array([
-		Vector3(-1.5, 0.0, 10.0),
-		Vector3(-0.8, 0.0, 7.0),
-		Vector3(1.2, 0.0, 4.0),
-		Vector3(3.8, 0.0, 1.0),
-		Vector3(6.5, 0.0, -2.0),
-		Vector3(9.5, 0.0, -5.2)
-	])
-	var vertices := PackedVector3Array()
-	var indices := PackedInt32Array()
-	var meia_largura := 1.35
-	for i in range(pontos.size()):
-		var anterior: Vector3 = pontos[maxi(i - 1, 0)]
-		var seguinte: Vector3 = pontos[mini(i + 1, pontos.size() - 1)]
-		var direcao := Vector2(seguinte.x - anterior.x, seguinte.z - anterior.z).normalized()
-		var lateral := Vector2(-direcao.y, direcao.x) * meia_largura
-		var p: Vector3 = pontos[i]
-		var esquerda := Vector3(p.x + lateral.x, _altura_terreno(p.x + lateral.x, p.z + lateral.y) + 0.045, p.z + lateral.y)
-		var direita := Vector3(p.x - lateral.x, _altura_terreno(p.x - lateral.x, p.z - lateral.y) + 0.045, p.z - lateral.y)
-		vertices.append(esquerda)
-		vertices.append(direita)
-	for i in range(pontos.size() - 1):
-		var a := i * 2
-		indices.append_array(PackedInt32Array([a, a + 2, a + 1, a + 1, a + 2, a + 3]))
-	var malha := _criar_malha_com_normais(vertices, indices)
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.43, 0.30, 0.18)
-	material.roughness = 1.0
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	malha.surface_set_material(0, material)
-	var caminho := MeshInstance3D.new()
-	caminho.name = "TrilhaDeTerra"
-	caminho.mesh = malha
-	add_child(caminho)
 
 
 func _criar_detalhes_terreno() -> void:
