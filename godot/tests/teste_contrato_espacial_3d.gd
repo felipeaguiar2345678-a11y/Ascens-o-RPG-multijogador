@@ -1,6 +1,7 @@
 extends SceneTree
 
 const CONTRATO = preload("res://scripts/3d/contrato_espacial_3d.gd")
+const ADAPTADOR = preload("res://scripts/3d/adaptador_coordenadas_3d.gd")
 
 
 func _initialize() -> void:
@@ -11,6 +12,14 @@ func _testar() -> void:
 	var falhas: Array[String] = []
 	var posicao := Vector3(12.5, 3.0, -44.25)
 	var velocidade := Vector3(0.0, -2.5, 7.0)
+	var coordenada_legada := Vector2(1350.0, 870.0)
+	var coordenada_espacial := ADAPTADOR.mundo_2d_para_3d(coordenada_legada, 2.4)
+	if not coordenada_espacial.is_equal_approx(Vector3(45.0, 2.4, 29.0)):
+		falhas.append("Conversão de coordenadas legadas para o plano XZ 3D está incorreta.")
+	if not ADAPTADOR.mundo_3d_para_2d(coordenada_espacial).is_equal_approx(coordenada_legada):
+		falhas.append("Projeção temporária do plano XZ para consumidores legados perdeu coordenadas.")
+	if not is_equal_approx(ADAPTADOR.velocidade_2d_para_3d(165.0), 5.5):
+		falhas.append("Conversão de velocidade do jogador para metros por segundo está incorreta.")
 	var snapshot: Dictionary = CONTRATO.criar_snapshot("floresta_arcana", posicao, 1.2, velocidade, false)
 
 	if not CONTRATO.validar_snapshot(snapshot):
