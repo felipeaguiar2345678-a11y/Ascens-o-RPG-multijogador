@@ -65,6 +65,10 @@ func _executar() -> void:
 		falhas.append("Método de ajuste de zoom ausente.")
 
 	if camera != null and jogador != null:
+		laboratorio.set("yaw_camera", 0.0)
+		laboratorio.set("pitch_camera", deg_to_rad(16.0))
+		laboratorio.call("_atualizar_camera")
+		await process_frame
 		var alvo_camera: Vector3 = jogador.global_position + Vector3.UP * 1.45
 		var distancia_sem_obstaculo: float = camera.global_position.distance_to(alvo_camera)
 		var bloqueio := StaticBody3D.new()
