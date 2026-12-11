@@ -10,6 +10,7 @@ const SISTEMA_CUIDADO_PARENTAL = preload("res://scripts/sistema_cuidado_parental
 const SISTEMA_LIDER_NATO = preload("res://scripts/sistema_lider_nato.gd")
 const SISTEMA_MIGRACAO = preload("res://scripts/sistema_migracao_coordenadas.gd")
 const SISTEMA_AMBIENTES_MUNDO = preload("res://scripts/sistema_ambientes_mundo.gd")
+const SISTEMA_VARIANTES = preload("res://scripts/sistema_variantes_criaturas.gd")
 const CAMINHO_PADRAO := "user://dados/grupos_criaturas.json"
 const LIMITE_ARQUIVO := 32 * 1024 * 1024
 const CAMPOS_ATRIBUTOS := ["vidaMaxima", "ataque", "defesa", "manaMaxima", "agilidade", "poderMagico"]
@@ -2970,6 +2971,12 @@ func _criar_carcarca(individuo: Dictionary, criatura: Dictionary, agora_unix: in
 		"posicaoMundo":posicao.duplicate(true)
 	}
 
+static func _semente_estavel_individuo(individuo_id: String) -> int:
+	var acumulador: int = 5381
+	for byte in individuo_id.to_utf8_buffer():
+		acumulador = ((acumulador << 5) + acumulador + int(byte)) & 0x7fffffff
+	return maxi(1, acumulador)
+
 func _criar_individuo(grupo: Dictionary, criatura: Dictionary, rng: RandomNumberGenerator, filhote: bool = true) -> Dictionary:
 	var territorio: Dictionary = grupo.get("territorio", {})
 	var centro: Dictionary = territorio.get("centro", {})
@@ -2983,6 +2990,7 @@ func _criar_individuo(grupo: Dictionary, criatura: Dictionary, rng: RandomNumber
 	var atributos := {}
 	for campo in CAMPOS_ATRIBUTOS:
 		atributos[campo] = int(criatura.get(campo, 0))
+	var atributos_especie_base := atributos.duplicate(true)
 	var lider_nato := filhote and SISTEMA_LIDER_NATO.sortear(rng)
 	if lider_nato:
 		atributos = SISTEMA_LIDER_NATO.aprimorar(atributos)
@@ -2994,6 +3002,17 @@ func _criar_individuo(grupo: Dictionary, criatura: Dictionary, rng: RandomNumber
 		grupo.get("memoriaEcologica", []), agora_heranca
 	) if filhote else []
 	var individuo_id := str(grupo.get("grupoId", "grupo")) + "_ind_" + str(numero)
+	# A variante é resolvida uma única vez por identidade; reinício, migração e
+	# recarga do fragmento preservam o mesmo resultado sem novo sorteio.
+	var semente_variante := _semente_estavel_individuo(individuo_id)
+	var variante := SISTEMA_VARIANTES.gerar_variante(criatura, semente_variante, {
+		"bioma":str(grupo.get("bioma", criatura.get("bioma", ""))),
+		"habitat":str(grupo.get("habitat", criatura.get("habitat", "")))
+	})
+	if SISTEMA_VARIANTES.validar_variante(variante):
+		atributos = SISTEMA_VARIANTES.aplicar_a_atributos(atributos, variante)
+	else:
+		variante = {}
 	var rituais_preferidos := ["dança_de_aproximacao", "oferta_de_alimento", "canto_de_pareamento", "exibicao_de_territorio"]
 	var semente_ritual := absi(hash(individuo_id + ":ritual:" + str(grupo.get("culturaGrupo", {}).get("perfilEspecie", {}).get("especieId", ""))))
 	var ritual_preferido: String = rituais_preferidos[posmod(semente_ritual, rituais_preferidos.size())]
@@ -3009,7 +3028,9 @@ func _criar_individuo(grupo: Dictionary, criatura: Dictionary, rng: RandomNumber
 		"ritualPreferido":ritual_preferido,
 		"personalidadeIndividual":personalidade_individual,
 		"especieId":str(criatura.get("id", "")),
+		"atributosEspecieBase":atributos_especie_base,
 		"atributos":atributos,
+		"variante":variante,
 		"liderNato":lider_nato,
 		"vidaAtual":int(atributos.get("vidaMaxima", 1)),
 		"equipamentoIds":[],
