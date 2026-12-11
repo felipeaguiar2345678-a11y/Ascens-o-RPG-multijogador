@@ -102,6 +102,7 @@ const SISTEMA_AJUDA_ALIMENTAR = preload("res://scripts/sistema_ajuda_alimentar.g
 const SISTEMA_VALIDACAO_MOVIMENTO = preload("res://scripts/sistema_validacao_movimento.gd")
 const CONTRATO_ESPACIAL_3D = preload("res://scripts/3d/contrato_espacial_3d.gd")
 const VALIDACAO_MOVIMENTO_3D = preload("res://scripts/3d/validacao_movimento_3d.gd")
+const ADAPTADOR_COORDENADAS_3D = preload("res://scripts/3d/adaptador_coordenadas_3d.gd")
 const SISTEMA_COLISOES_MUNDO = preload("res://scripts/sistema_colisoes_mundo.gd")
 const REPOSITORIO_RECURSOS_ECOLOGICOS = preload("res://scripts/repositorio_recursos_ecologicos_servidor.gd")
 const SISTEMA_COLETA_RECURSOS = preload("res://scripts/sistema_coleta_recursos.gd")
@@ -179,6 +180,8 @@ var _ultimo_pacote_posicao_ms: Dictionary = {}
 ## Estado espacial paralelo durante a migração dos consumidores legados.
 var _posicoes_espaciais_peer: Dictionary = {}
 var _ultimo_pacote_espacial_ms: Dictionary = {}
+## Peers que já migraram o movimento para a autoridade espacial 3D nesta sessão.
+var _peer_movimento_espacial_ativo: Dictionary = {}
 var _local_visitado_atual_por_peer: Dictionary = {}
 var _ultimo_evento_visita_por_peer: Dictionary = {}
 var _perfil_por_peer: Dictionary = {}
@@ -1766,6 +1769,7 @@ func _ao_jogador_desconectado(id_jogador: int) -> void:
 	_ultimo_pacote_posicao_ms.erase(id_jogador)
 	_posicoes_espaciais_peer.erase(id_jogador)
 	_ultimo_pacote_espacial_ms.erase(id_jogador)
+	_peer_movimento_espacial_ativo.erase(id_jogador)
 	_local_visitado_atual_por_peer.erase(id_jogador)
 	_ultimo_evento_visita_por_peer.erase(id_jogador)
 	_ultimo_descanso_clareira_ms.erase(id_jogador)
@@ -4451,6 +4455,16 @@ func solicitar_atualizacao_posicao(posicao_solicitada: Vector2) -> void:
 		return
 	if not _jogadores_no_mundo.has(id_jogador):
 		return
+	if _peer_movimento_espacial_ativo.has(id_jogador):
+		# Um cliente 3D usa o snapshot espacial como única fonte de movimento.
+		# Pacotes Vector2 tardios ou duplicados não podem sobrescrever a posição 3D.
+		var snapshot_espacial: Dictionary = _posicoes_espaciais_peer.get(id_jogador, {})
+		if CONTRATO_ESPACIAL_3D.validar_snapshot(snapshot_espacial):
+			var posicao_espacial_confirmada := ADAPTADOR_COORDENADAS_3D.mundo_3d_para_2d(
+				CONTRATO_ESPACIAL_3D.posicao_de_snapshot(snapshot_espacial)
+			)
+			rpc_id(id_jogador, "_receber_posicao_jogador", id_jogador, posicao_espacial_confirmada)
+		return
 	if _peer_em_combate_ativo(id_jogador):
 		# O cliente pode continuar prevendo movimento localmente. Reenvia a última
 		# posição autoritativa para mantê-lo parado durante o combate cooperativo
@@ -4531,6 +4545,20 @@ func solicitar_snapshot_espacial(snapshot: Dictionary) -> void:
 		_publicar_snapshot_espacial(peer_id, anterior_snapshot)
 		return
 	var posicao_confirmada := CONTRATO_ESPACIAL_3D.posicao_de_snapshot(snapshot)
+	var posicao_2d_anterior: Vector2 = _jogadores_no_mundo[peer_id]
+	var posicao_2d_confirmada := ADAPTADOR_COORDENADAS_3D.mundo_3d_para_2d(posicao_confirmada)
+	# A autoridade 3D também respeita colisões e zonas bloqueadas já usadas
+	# pelo mundo persistente, enquanto NPCs, fauna e interações são migrados.
+	if not SISTEMA_COLISOES_MUNDO.trajeto_valido(
+		posicao_2d_anterior, posicao_2d_confirmada, false,
+		_estado_serpente_mundo.get("zonaDevastada", {}),
+		SISTEMA_SERPENTE_MUNDO.obter_marcas_destruicao_ativas(
+			_estado_serpente_mundo, int(Time.get_unix_time_from_system())
+		),
+		true
+	):
+		_publicar_snapshot_espacial(peer_id, anterior_snapshot)
+		return
 	var deslocamento := posicao_confirmada - anterior
 	var velocidade_servidor := deslocamento / (float(mini(decorrido_ms, 250)) / 1000.0)
 	var confirmado := CONTRATO_ESPACIAL_3D.criar_snapshot(
@@ -4538,9 +4566,29 @@ func solicitar_snapshot_espacial(snapshot: Dictionary) -> void:
 		float(snapshot.get("rotation_y", 0.0)),
 		velocidade_servidor, bool(snapshot.get("grounded", false))
 	)
+	# A posição 3D passa a ser a fonte autoritativa. A projeção 2D é somente
+	# uma ponte temporária para os sistemas antigos de interação e ecologia.
 	_posicoes_espaciais_peer[peer_id] = confirmado
+	_peer_movimento_espacial_ativo[peer_id] = true
+	_jogadores_no_mundo[peer_id] = posicao_2d_confirmada
 	_ultimo_pacote_espacial_ms[peer_id] = agora_ms
+	if _perfil_por_peer.has(peer_id):
+		var perfil: Dictionary = _perfil_por_peer[peer_id]
+		perfil["x"] = posicao_2d_confirmada.x
+		perfil["y"] = posicao_2d_confirmada.y
+		_perfil_por_peer[peer_id] = perfil
 	_publicar_snapshot_espacial(peer_id, confirmado)
+	# Mantém os clientes legados e os caches de cena sincronizados sem aceitar
+	# que eles controlem o movimento de um peer que já migrou para 3D.
+	if peer_id == multiplayer.get_unique_id():
+		_receber_posicao_jogador(peer_id, posicao_2d_confirmada)
+	else:
+		rpc_id(peer_id, "_receber_posicao_jogador", peer_id, posicao_2d_confirmada)
+	await _registrar_visita_local_confirmada(peer_id, posicao_2d_confirmada)
+	if not _sessao_autenticacao_ativa(peer_id, uid_sessao, geracao_sessao):
+		return
+	if not _jogadores_no_mundo.has(peer_id):
+		return
 
 
 func _publicar_snapshot_espacial(peer_id: int, snapshot: Dictionary) -> void:
