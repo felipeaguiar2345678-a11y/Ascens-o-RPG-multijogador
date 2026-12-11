@@ -85,9 +85,8 @@ func _criar_terreno() -> void:
 func _criar_camera() -> void:
 	var camera := Camera3D.new()
 	camera.name = "CameraFatia"
-	camera.position = Vector3(24.0, 23.0, 31.0)
 	camera.fov = 55.0
-	camera.look_at(Vector3(0.0, 2.0, 0.0), Vector3.UP)
+	camera.look_at_from_position(Vector3(24.0, 23.0, 31.0), Vector3(0.0, 2.0, 0.0), Vector3.UP)
 	camera.current = true
 	add_child(camera)
 
@@ -97,6 +96,9 @@ func _montar_amostras() -> void:
 		var id := str(dados["id"])
 		var caminho := "%s/%s/%s.glb" % [RAIZ_ASSETS, id, id]
 		if not ResourceLoader.exists(caminho):
+			var arquivo_existe := FileAccess.file_exists(caminho)
+			var pasta_existe := DirAccess.dir_exists_absolute(ProjectSettings.globalize_path("%s/%s" % [RAIZ_ASSETS, id]))
+			push_warning("Asset %s: ResourceLoader.exists=false | arquivo=%s | pasta=%s | caminho=%s" % [id, str(arquivo_existe), str(pasta_existe), caminho])
 			modelos_ausentes.append(id)
 			continue
 		var recurso := load(caminho) as PackedScene
