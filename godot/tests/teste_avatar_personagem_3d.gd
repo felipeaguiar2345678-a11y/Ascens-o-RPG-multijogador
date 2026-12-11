@@ -72,8 +72,18 @@ func _executar() -> void:
 	var avatar_feminino: Node3D = AVATAR.new()
 	root.add_child(avatar_feminino)
 	avatar_feminino.configurar(CATALOGO.montar_perfil("feminino", "fem_cabelo_longo", "humano", "guerreiro"))
+	assert(avatar_feminino.get_node_or_null("BaseHumanoide") is Node3D, "Avatar feminino precisa usar a base Innerscene.")
 	assert(avatar_feminino.get_node_or_null("RoupaIntimaInferior") != null, "Avatar feminino precisa de roupa íntima inferior.")
 	assert(avatar_feminino.get_node_or_null("RoupaIntimaSuperior") != null, "Avatar feminino precisa de roupa íntima superior.")
+	var base_feminina := avatar_feminino.get_node("BaseHumanoide")
+	var esqueletos_femininos: Array = []
+	var malhas_femininas: Array = []
+	_coletar_estrutura(base_feminina, esqueletos_femininos, malhas_femininas)
+	assert(not esqueletos_femininos.is_empty() and esqueletos_femininos[0].get_bone_count() == 163, "Base feminina precisa preservar o rig de 163 ossos.")
+	assert(not malhas_femininas.is_empty(), "Base feminina precisa manter malhas esqueléticas.")
+	for malha in malhas_femininas:
+		assert(malha.material_override is StandardMaterial3D, "Base feminina precisa receber material de pele.")
+		assert((malha.material_override as StandardMaterial3D).albedo_color.is_equal_approx(TONS_PELE["humano"]), "Tom de pele feminino não aplicado.")
 	avatar_feminino.free()
 	print("AVATAR 3D: nove raças com bases Innerscene reais, rig de 163 ossos, anatomia racial e roupa íntima inicial validados.")
 	quit(0)
