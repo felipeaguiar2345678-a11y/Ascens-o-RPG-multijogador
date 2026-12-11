@@ -110,7 +110,7 @@ func _montar_galeria() -> void:
 		var caminho := "%s/%s/%s.glb" % [ASSET_ROOT, id, id]
 		if not ResourceLoader.exists(caminho):
 			modelos_ausentes.append(id)
-			_continue
+			continue
 		var recurso := load(caminho) as PackedScene
 		if recurso == null:
 			modelos_ausentes.append(id + " (falha de importação)")
@@ -159,7 +159,8 @@ func _acumular_limites(no: Node, transformacao_pai: Transform3D, acumulador: Dic
 			acumulador["limites"] = limites_malha
 			acumulador["tem"] = true
 		else:
-			acumulador["limites"] = (acumulador["limites"] as AABB).merge(limites_malha)
+			var limites_atuais: AABB = acumulador["limites"]
+			acumulador["limites"] = limites_atuais.merge(limites_malha)
 	for filho in no.get_children():
 		_acumular_limites(filho, transformacao_atual, acumulador)
 
