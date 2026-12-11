@@ -66,6 +66,14 @@ func _testar() -> void:
 	if criatura.get_meta("dados", {}).get("comportamento", "") != "cacando":
 		_falhar(fauna, "O estado comportamental da atualização não foi preservado.")
 		return
+	# Pacotes compactos de movimento não podem apagar a identidade genética.
+	fauna.aplicar_atualizacoes("criatura", [{
+		"id": "criatura_teste",
+		"posicaoMundo": {"x": 630.0, "y": 930.0}
+	}])
+	if absf(criatura.scale.x - float(variante_visual.get("escalaRelativa", 1.0))) > 0.001 or criatura.get_meta("tags_visuais_variante", []) != variante_visual.get("tagsVisuais", []):
+		_falhar(fauna, "Uma atualização espacial compacta apagou escala ou tags da variante.")
+		return
 
 	fauna.aplicar_atualizacoes("grupo", [{
 		"individuoId": "individuo_teste",
