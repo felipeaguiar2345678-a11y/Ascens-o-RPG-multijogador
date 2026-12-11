@@ -218,6 +218,11 @@ func _testar_limite_contribuicao_por_criatura() -> bool:
 		return _falhar("Com 98% e 2% de contribuição, somente o jogador com 98% deve ser elegível ao saque.")
 	if not Combate.atingiu_minimo_dano_para_criatura(membro, "monstro-limite"):
 		return _falhar("O jogador que atingiu exatamente 10% deve ser elegível ao saque.")
+	var overkill := {"uid":"uid-overkill","contribuicaoPorCriatura":{}}
+	Combate._registrar_contribuicao(overkill, criatura, 150)
+	var registro_overkill: Dictionary = overkill.get("contribuicaoPorCriatura", {}).get("monstro-limite", {})
+	if int(registro_overkill.get("dano", 0)) != 100 or float(registro_overkill.get("percentual", 0.0)) != 100.0:
+		return _falhar("O dano contabilizado não pode exceder 100% da vida máxima da criatura.")
 	return true
 
 
@@ -315,6 +320,12 @@ func _testar_grupo_de_tres_criaturas() -> bool:
 	for participante_final in estado.get("participantes", []):
 		if not bool(participante_final.get("elegivelRecompensas", false)):
 			return _falhar("Um participante não recebeu elegibilidade após vitória do grupo.")
+	var elegibilidade_a: Dictionary = estado.get("participantes", [])[0].get("elegibilidadePorCriatura", {})
+	var elegibilidade_b: Dictionary = estado.get("participantes", [])[1].get("elegibilidadePorCriatura", {})
+	if not bool(elegibilidade_a.get("lobo-01", false)) or bool(elegibilidade_a.get("lobo-02", true)) or not bool(elegibilidade_a.get("lobo-03", false)):
+		return _falhar("O jogador A deve receber saque somente das criaturas nas quais atingiu 10%.")
+	if bool(elegibilidade_b.get("lobo-01", true)) or not bool(elegibilidade_b.get("lobo-02", false)) or bool(elegibilidade_b.get("lobo-03", true)):
+		return _falhar("O jogador B deve receber saque somente da criatura na qual atingiu 10%.")
 	return true
 
 
