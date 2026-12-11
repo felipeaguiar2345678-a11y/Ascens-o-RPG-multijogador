@@ -293,18 +293,22 @@ func _criar_vegetacao() -> void:
 			pontos_arvores.append(Vector3(x, altura, z))
 
 	var comum := _extrair_malha_gltf(CAMINHO_NATUREZA + "CommonTree_1.gltf")
+	var betula := _extrair_malha_gltf("res://assets/nature/quaternius/Birch_4GLB.glb")
 	var pinheiro := _extrair_malha_gltf(CAMINHO_NATUREZA + "GiantPine_1.gltf")
 	var arbusto := _extrair_malha_gltf(CAMINHO_NATUREZA + "Bush_Large.gltf")
 	var grama := _extrair_malha_gltf(CAMINHO_NATUREZA + "Grass_Common_Tall.gltf")
-	if comum == null or pinheiro == null or arbusto == null or grama == null:
+	if comum == null or betula == null or pinheiro == null or arbusto == null or grama == null:
 		push_warning("Vegetação incompleta: confira os GLTF e os arquivos dependentes.")
 		return
 
 	var pontos_pinheiros: Array[Vector3] = []
+	var pontos_betulas: Array[Vector3] = []
 	var pontos_comuns: Array[Vector3] = []
 	for i in range(pontos_arvores.size()):
-		if i % 4 == 0:
+		if i % 5 == 0:
 			pontos_pinheiros.append(pontos_arvores[i])
+		elif i % 4 == 0:
+			pontos_betulas.append(pontos_arvores[i])
 		else:
 			pontos_comuns.append(pontos_arvores[i])
 
@@ -344,13 +348,14 @@ func _criar_vegetacao() -> void:
 			var coordenada := Vector2i(x, z)
 			var dados := {
 				"arvores": _filtrar_pontos_chunk(pontos_arvores, coordenada),
+				"betulas": _filtrar_pontos_chunk(pontos_betulas, coordenada),
 				"comuns": _filtrar_pontos_chunk(pontos_comuns, coordenada),
 				"pinheiros": _filtrar_pontos_chunk(pontos_pinheiros, coordenada),
 				"arbustos": _filtrar_pontos_chunk(pontos_arbustos, coordenada),
 				"grama": _filtrar_pontos_chunk(pontos_grama, coordenada)
 			}
 			_dados_vegetacao_chunks[coordenada] = dados
-	_malhas_vegetacao = {"comum": comum, "pinheiro": pinheiro, "arbusto": arbusto, "grama": grama}
+	_malhas_vegetacao = {"comum": comum, "betula": betula, "pinheiro": pinheiro, "arbusto": arbusto, "grama": grama}
 
 
 func _filtrar_pontos_chunk(pontos: Array[Vector3], coordenada: Vector2i) -> Array[Vector3]:
@@ -378,6 +383,7 @@ func _criar_vegetacao_chunk(coordenada: Vector2i) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = SEMENTE_TERRENO + coordenada.x * 92821 + coordenada.y * 68917
 	_criar_multimesh("ArvoresComuns", _malhas_vegetacao.get("comum"), dados.get("comuns", []), rng, 0.85, 1.18)
+	_criar_multimesh("Betulas", _malhas_vegetacao.get("betula"), dados.get("betulas", []), rng, 0.9, 1.2)
 	_criar_multimesh("PinheirosAltos", _malhas_vegetacao.get("pinheiro"), dados.get("pinheiros", []), rng, 0.82, 1.08)
 	_criar_multimesh("Arbustos", _malhas_vegetacao.get("arbusto"), dados.get("arbustos", []), rng, 0.65, 1.15)
 	_criar_multimesh("GramaAlta", _malhas_vegetacao.get("grama"), dados.get("grama", []), rng, 0.72, 1.12)
