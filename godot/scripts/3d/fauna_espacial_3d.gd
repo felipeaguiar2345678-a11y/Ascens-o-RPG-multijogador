@@ -76,7 +76,10 @@ func obter_entidade(tipo: String, id: String) -> Node3D:
 	var chave := _prefixo(tipo) + id
 	if not _entidades.has(chave):
 		return null
-	return _entidades[chave].get("node") as Node3D
+	var referencia_no: Variant = _entidades[chave].get("node")
+	if not is_instance_valid(referencia_no) or not referencia_no is Node3D:
+		return null
+	return referencia_no as Node3D
 
 
 func quantidade(tipo: String = "") -> int:
