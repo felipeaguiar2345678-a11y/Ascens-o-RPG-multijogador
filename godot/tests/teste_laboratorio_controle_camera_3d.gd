@@ -12,8 +12,9 @@ func _executar() -> void:
 		return
 	var laboratorio := recurso.instantiate()
 	root.add_child(laboratorio)
-	await process_frame
-	await physics_frame
+	for _i in range(12):
+		await physics_frame
+		await process_frame
 
 	var jogador := laboratorio.get_node_or_null("Jogador3D") as CharacterBody3D
 	var camera := laboratorio.get_node_or_null("CameraPerspectiva") as Camera3D
@@ -35,6 +36,10 @@ func _executar() -> void:
 		falhas.append("Patamar elevado ausente.")
 	if degrau_baixo == null or degrau_alto == null:
 		falhas.append("Conjunto de degraus ausente.")
+	if jogador != null and not jogador.is_on_floor():
+		falhas.append("Jogador de teste não estabilizou sobre o chão após a gravidade.")
+	if camera != null and jogador != null and camera.global_position.distance_to(jogador.global_position) < 1.0:
+		falhas.append("Câmera não manteve distância de terceira pessoa do jogador.")
 
 	if not falhas.is_empty():
 		for falha in falhas:
