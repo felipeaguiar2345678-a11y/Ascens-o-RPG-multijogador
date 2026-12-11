@@ -46,7 +46,9 @@ func entrar(area_id: String, jogador: CharacterBody3D) -> bool:
 	}
 	_area_pendente = area_id
 	_cena_pendente = caminho
-	_iniciar_carregamento(caminho)
+	if not _iniciar_carregamento(caminho):
+		_retorno_externo.clear()
+		return false
 	return true
 
 func sair_para_exterior() -> bool:
@@ -57,19 +59,23 @@ func sair_para_exterior() -> bool:
 	var caminho_externo := str(_retorno_externo.get("cena_externa", CENA_EXTERNA))
 	if caminho_externo.is_empty() or not ResourceLoader.exists(caminho_externo):
 		transicao_falhou.emit("A cena externa de retorno não está disponível.")
+		_restaurar_retorno = false
 		return false
 	_cena_pendente = caminho_externo
-	_iniciar_carregamento(caminho_externo)
+	if not _iniciar_carregamento(caminho_externo):
+		_restaurar_retorno = false
+		return false
 	return true
 
-func _iniciar_carregamento(caminho: String) -> void:
+func _iniciar_carregamento(caminho: String) -> bool:
 	var erro := ResourceLoader.load_threaded_request(caminho, "PackedScene", true)
 	if erro != OK:
 		transicao_falhou.emit("Não foi possível iniciar o carregamento: " + caminho)
 		_limpar_pendente()
-		return
+		return false
 	_carregando = true
 	transicao_iniciada.emit(_area_pendente)
+	return true
 
 func _process(_delta: float) -> void:
 	if not _carregando:
@@ -111,3 +117,4 @@ func _limpar_pendente() -> void:
 	_carregando = false
 	_area_pendente = ""
 	_cena_pendente = ""
+	_restaurar_retorno = false
