@@ -186,8 +186,8 @@ static func limpar_cache_sessao() -> void:
 
 static func _raridade_por_rank(rank: String) -> String:
 	match rank:
-		"SSS", "SS": return "mitica"
-		"S": return "lendaria"
+		"SSS", "SS": return "mitico"
+		"S": return "lendario"
 		"A", "B": return "epico"
 		"C", "D": return "raro"
 		_: return "comum"
