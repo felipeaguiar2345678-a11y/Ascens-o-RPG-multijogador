@@ -160,6 +160,12 @@ func _initialize() -> void:
 	if int(estatisticas_restauradas.get("totalDescobertas", 0)) != 2 or int(estatisticas_restauradas.get("totalDerrotas", 0)) != 4:
 		_falhar("A restauração global perdeu estatísticas de descoberta ou derrota.")
 		return
+	var snapshot_legado := snapshot_global.duplicate(true)
+	snapshot_legado.erase("individuos")
+	var repositorio_legado = RepositorioCriaturas.new("user://teste_criaturas_legado_%s.json" % str(Time.get_ticks_usec()))
+	if not repositorio_legado.importar_estado_persistente(snapshot_legado) or not repositorio_legado.listar_individuos_da_especie("criatura_ci_unica").is_empty():
+		_falhar("Snapshot legado sem mapa de indivíduos não foi migrado de forma compatível.")
+		return
 	var snapshot_invalido := snapshot_global.duplicate(true)
 	snapshot_invalido["criaturas"]["criatura_ci_unica"]["rank"] = "Z"
 	var snapshot_individuo_invalido := snapshot_global.duplicate(true)
