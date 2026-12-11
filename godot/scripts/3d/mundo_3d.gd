@@ -119,5 +119,5 @@ func _criar_jogador() -> void:
 		return
 	jogador.name = "Jogador3D"
 	var posicao_inicial := AdaptadorCoordenadas3D.mundo_2d_para_3d(Vector2(1190.0, 1520.0))
-	jogador.position = Vector3(posicao_inicial.x, altura_terreno(posicao_inicial.x, posicao_inicial.z) + 1.0, posicao_inicial.z)
+	jogador.position = Vector3(posicao_inicial.x, altura_terreno(posicao_inicial.x, posicao_inicial.z) + 0.03, posicao_inicial.z)
 	add_child(jogador)

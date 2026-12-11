@@ -35,8 +35,8 @@ func _testar() -> void:
 	else:
 		var pos := mundo.jogador.global_position
 		var altura_solo := mundo.altura_terreno(pos.x, pos.z)
-		if pos.y <= altura_solo:
-			falhas.append("Spawn do jogador não começa acima do terreno.")
+		if pos.y <= altura_solo or pos.y > altura_solo + 0.1:
+			falhas.append("Spawn do jogador precisa começar praticamente apoiado no terreno, sem flutuar.")
 		if pos.x < 0.0 or pos.x > 80.0 or pos.z < 0.0 or pos.z > 80.0:
 			falhas.append("Spawn do jogador está fora dos limites do terreno.")
 
