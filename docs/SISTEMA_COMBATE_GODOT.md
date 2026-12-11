@@ -60,3 +60,11 @@ A apresentação é uma primeira versão funcional com controles nativos do Godo
 ## Baú compartilhado e recompensas privadas
 
 Regra de produto definida: a criatura gera no máximo um baú compartilhado, com uma única raridade visível a todos os participantes elegíveis. A abertura concede rolagens de conteúdo independentes por jogador, respeitando o limite de 10% por criatura. A raridade do baú é coletiva; o conteúdo e a persistência dos itens são individuais. A animação sincronizada e a resolução autoritativa do baú ainda precisam ser conectadas ao fluxo de liquidação e testadas em multiplayer real.
+
+
+## Base técnica de raridade de baú
+- `SistemaDrops.validar_probabilidades_bau` valida uma tabela configurada de raridades em frações entre 0 e 1. A soma pode ser inferior a 100%, permitindo que não apareça baú.
+- `SistemaDrops.sortear_raridade_bau` executa uma única rolagem ponderada por criatura e semente; retorna uma raridade ou string vazia. Não há múltiplos baús na mesma morte.
+- Não foram fixadas probabilidades finais de raridade: elas devem vir da configuração de criatura/servidor, sem valores de balanceamento inventados nesta etapa.
+- `SistemaDrops.resolver_tabela` aceita `multiplicadorChanceBau` no contexto, aplicado às chances das recompensas privadas de cada jogador elegível. O valor deve ser derivado da raridade do baú no servidor.
+- Esta etapa cria e testa os mecanismos de probabilidade; ainda não liga a rolagem ao snapshot multiplayer, à cena visual do baú, nem à confirmação de abertura.
