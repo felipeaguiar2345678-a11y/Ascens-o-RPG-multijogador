@@ -3822,13 +3822,19 @@ func _conceder_recompensas_encontro_cooperativo(encontro: Dictionary) -> bool:
 				"periodo":str(criatura.get("periodoRecompensa", "dia")),
 				"nivelPerigo":int(criatura.get("perigo", 0))
 			}
+			var elegibilidade_por_criatura: Dictionary = distribuicao[i].get("elegibilidadePorCriatura", {})
 			for criatura_recompensa in criaturas_recompensa:
 				if not (criatura_recompensa is Dictionary):
 					return false
+				var identidade_individuo := str(criatura_recompensa.get("individuoId", "")).strip_edges()
+				if identidade_individuo.is_empty():
+					identidade_individuo = str(criatura_recompensa.get("id", "")).strip_edges()
+				var elegivel_para_este_individuo := bool(distribuicao[i].get("receberDrops", false)) if elegibilidade_por_criatura.is_empty() else bool(elegibilidade_por_criatura.get(identidade_individuo, false))
+				if not elegivel_para_este_individuo:
+					continue
 				var contexto := contexto_base.duplicate(true)
 				contexto["periodo"] = str(criatura_recompensa.get("periodoRecompensa", contexto_base.get("periodo", "dia")))
 				contexto["nivelPerigo"] = int(criatura_recompensa.get("perigo", contexto_base.get("nivelPerigo", 0)))
-				var identidade_individuo := str(criatura_recompensa.get("individuoId", criatura_recompensa.get("id", "")))
 				contexto["semente"] = (encontro_id.hash() ^ identidade_individuo.hash() ^ uid.hash()) & 0x7fffffff
 				var tabela: Array = criatura_recompensa.get("tabelaDrops", []).duplicate(true) if criatura_recompensa.get("tabelaDrops", []) is Array else []
 				var moeda := SistemaDrops.criar_entrada_moeda_criatura(criatura_recompensa, contexto)
