@@ -85,6 +85,11 @@ jobs:
       - name: Executar teste estrutural do laboratório 3D
         run: timeout 60s godot --headless --path godot --script res://tests/teste_laboratorio_controle_camera_3d.gd
 
+      - name: Validar câmera de terceira pessoa integrada ao mundo 3D
+        run: |
+          godot --headless --path godot --check-only --script res://scripts/3d/camera_3d.gd
+          timeout 60s godot --headless --path godot --script res://tests/teste_camera_terceira_pessoa_3d.gd
+
       - name: Executar todos os testes automatizados
         shell: bash
         run: |
