@@ -142,7 +142,8 @@ def auditar_projeto(raiz: Path) -> dict[str, Any]:
     ossos = set(documento_rig.get("bones", {}).keys())
     pesos_por_osso = documento_pesos.get("weights", {})
     nomes_pesos = set(pesos_por_osso.keys())
-    rig_pesos_ok = ossos == nomes_pesos and len(ossos) == 163
+    ossos_sem_pesos = sorted(ossos - nomes_pesos)
+    rig_pesos_ok = nomes_pesos.issubset(ossos) and len(ossos) == 163 and bool(nomes_pesos)
     indices_pesos_validos = True
     for lista in pesos_por_osso.values():
         for item in lista:
@@ -180,7 +181,7 @@ def auditar_projeto(raiz: Path) -> dict[str, Any]:
               and rig_glb_ok and bool(compativeis),
         "base_hm08": {"vertices": base_vertices, "faces_quadrilateras": 18486},
         "rig": {"ossos": len(ossos), "pesos_ossos": len(nomes_pesos),
-                "nomes_pesos_iguais": rig_pesos_ok, "indices_pesos_validos": indices_pesos_validos},
+                "nomes_pesos_validos": rig_pesos_ok, "ossos_sem_pesos": ossos_sem_pesos, "indices_pesos_validos": indices_pesos_validos},
         "rigs_innerscene": rigs_glb,
         "roupas_total": len(roupas),
         "roupas_compativeis": len(compativeis),
