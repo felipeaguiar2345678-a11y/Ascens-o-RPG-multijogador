@@ -87,6 +87,15 @@ func _testar() -> void:
 	if colisoes_vegetacao != null and colisoes_vegetacao.get_child_count() != 9:
 		falhas.append("As colisões antigas não foram descarregadas com seus chunks.")
 
+	# Força outro ciclo de vento após descarregar os chunks antigos. O ciclo
+	# deve descartar referências liberadas antes de tentar convertê-las ou animá-las.
+	mundo.call("_atualizar_vento", 0.016)
+	for grupo_animacao in mundo.get("_vegetacao_animada"):
+		var referencia_visual: Variant = grupo_animacao.get("visual")
+		if not is_instance_valid(referencia_visual):
+			falhas.append("O ciclo de vento manteve referência inválida após o streaming.")
+			break
+
 	mundo.queue_free()
 	await process_frame
 	if not falhas.is_empty():
