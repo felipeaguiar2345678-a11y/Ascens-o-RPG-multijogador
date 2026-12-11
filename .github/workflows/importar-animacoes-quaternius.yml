@@ -19,7 +19,7 @@ jobs:
   importar:
     name: Baixar e integrar versões Standard CC0
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - name: Baixar repositório
         uses: actions/checkout@v4
@@ -32,17 +32,39 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/quaternius/ual1 /tmp/quaternius/ual2
+          curl_com_retentativa() {
+            local url="$1"
+            shift
+            local tentativa=1
+            local espera=10
+            while true; do
+              if curl --fail --silent --show-error --location \
+                --connect-timeout 30 --max-time 600 \
+                --user-agent "AscensaoDoSoberano-AssetImporter/1.0" \
+                "$@" "$url"; then
+                return 0
+              fi
+              if [ "$tentativa" -ge 6 ]; then
+                echo "::error::Download falhou após $tentativa tentativas: $url"
+                return 1
+              fi
+              echo "::warning::Falha temporária no download (tentativa $tentativa/6). Nova tentativa em ${espera}s."
+              sleep "$espera"
+              tentativa=$((tentativa + 1))
+              espera=$((espera * 2))
+              if [ "$espera" -gt 120 ]; then espera=120; fi
+            done
+          }
           baixar() {
             local game_url="$1"
             local file_id="$2"
             local destino="$3"
             local resposta="/tmp/quaternius/$(basename "$destino").json"
-            curl --fail --silent --show-error --location \
-              --request POST "${game_url}/file/${file_id}?source=game_download&as_props=1" \
-              --output "$resposta"
+            curl_com_retentativa "${game_url}/file/${file_id}?source=game_download&as_props=1" \
+              --request POST --output "$resposta"
             local url
             url="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["url"])' "$resposta")"
-            curl --fail --silent --show-error --location "$url" --output "$destino"
+            curl_com_retentativa "$url" --output "$destino"
             unzip -t "$destino" >/dev/null
             echo "Pacote validado: $destino"
             sha256sum "$destino"
