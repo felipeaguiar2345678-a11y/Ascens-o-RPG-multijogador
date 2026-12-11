@@ -95,6 +95,11 @@ func carregar_ou_criar(uid: String) -> Dictionary:
 		"xRenascimento": 1190.0,
 		"yRenascimento": 1520.0,
 		"aparenciaId": "",
+		"camadaBase": {
+			"id":"roupa_interior_permanente","torso":"camiseta_base_discreta",
+			"pernas":"shorts_base_discretos","permanente":true,"removivel":false,
+			"contaComoEquipamento":false,"defesa":0,"bonusAtributos":{}
+		},
 		"vestimentaInicial": {
 			"id":"trapos_aventureiro","torso":"tunica_remendada","pernas":"calcas_remendadas",
 			"pes":"descalco","defesa":0,"bonusAtributos":{},"naoContaComoEquipamento":true
@@ -250,7 +255,7 @@ func salvar(uid: String, snapshot: Dictionary) -> bool:
 	# Somente campos conhecidos são persistidos; a revisão é controlada aqui.
 	var revisao := revisao_atual + 1
 	var salvo := atual.duplicate(true)
-	for chave in ["nome", "personagemCriado", "sexo", "racaId", "racaNome", "classeId", "classeNome", "descricaoRaca", "descricaoClasse", "afinidadesFisicas", "afinidadesMagicas", "anatomiaRacial", "nivel", "experiencia", "vida", "vidaMaxima", "mana", "manaMaxima", "forca", "inteligencia", "agilidade", "vitalidade", "espirito", "pontoMundoId", "x", "y", "pontoRenascimentoId", "xRenascimento", "yRenascimento", "aparenciaId", "vestimentaInicial", "inventario", "coletaRecursos", "moedas", "missoes", "missoesConcluidas", "equipamentos", "habilidades", "habilidadeInicialId", "habilidadesIniciaisGeradas", "invocacoes", "invocacaoInicialId", "invocacaoAtivaId", "invocacaoInicialGerada", "tentativasDomesticacao", "encontrosRecompensados", "derrotasCooperativasProcessadas", "maestriaArmas"]:
+	for chave in ["nome", "personagemCriado", "sexo", "racaId", "racaNome", "classeId", "classeNome", "descricaoRaca", "descricaoClasse", "afinidadesFisicas", "afinidadesMagicas", "anatomiaRacial", "nivel", "experiencia", "vida", "vidaMaxima", "mana", "manaMaxima", "forca", "inteligencia", "agilidade", "vitalidade", "espirito", "pontoMundoId", "x", "y", "pontoRenascimentoId", "xRenascimento", "yRenascimento", "aparenciaId", "camadaBase", "vestimentaInicial", "inventario", "coletaRecursos", "moedas", "missoes", "missoesConcluidas", "equipamentos", "habilidades", "habilidadeInicialId", "habilidadesIniciaisGeradas", "invocacoes", "invocacaoInicialId", "invocacaoAtivaId", "invocacaoInicialGerada", "tentativasDomesticacao", "encontrosRecompensados", "derrotasCooperativasProcessadas", "maestriaArmas"]:
 		if snapshot.has(chave):
 			salvo[chave] = snapshot[chave]
 	salvo["uid"] = uid
@@ -1273,6 +1278,10 @@ func _snapshot_valido(d: Dictionary) -> bool:
 		return false
 	if bool(d.get("personagemCriado", false)) and not CATALOGO.validar(str(d.get("sexo","")), str(d.get("aparenciaId","")), str(d.get("racaId","")), str(d.get("classeId",""))):
 		return false
+	if bool(d.get("personagemCriado", false)) and d.has("camadaBase"):
+		var camada_base: Dictionary = d.get("camadaBase", {})
+		if str(camada_base.get("id", "")) != "roupa_interior_permanente" or not bool(camada_base.get("permanente", false)) or bool(camada_base.get("removivel", true)) or bool(camada_base.get("contaComoEquipamento", true)) or int(camada_base.get("defesa", -1)) != 0 or not (camada_base.get("bonusAtributos", {}) is Dictionary) or not camada_base.get("bonusAtributos", {}).is_empty():
+			return false
 	var equipamentos: Dictionary = d.get("equipamentos", {})
 	if not equipamentos.is_empty():
 		for slot in equipamentos:

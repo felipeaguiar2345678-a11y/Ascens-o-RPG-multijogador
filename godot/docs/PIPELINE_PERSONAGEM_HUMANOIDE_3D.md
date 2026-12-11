@@ -58,3 +58,13 @@ A detecção é apenas uma triagem. Um candidato só será aceito após conferir
 - [ ] Alturas raciais e proporções são configuráveis.
 - [ ] Modelo mantém desempenho aceitável em Android.
 - [ ] Mesmo rig e aparência são usados no mundo e no combate.
+
+## Camada base permanente e vestimenta inicial
+
+O perfil de personagem distingue três níveis de aparência, sem misturá-los ao inventário:
+
+1. `camadaBase`: cobertura discreta permanente (torso e shorts), não removível, não equipável, sem defesa e sem bônus. Existe sob qualquer roupa e impede que a remoção de armaduras exponha o modelo anatômico.
+2. `vestimentaInicial`: túnica e calças remendadas, pés descalços, sem defesa e sem bônus. É a roupa externa inicial, não ocupa slots de equipamento.
+3. `equipamentos`: slots reais começam vazios. Peças conquistadas passam por cima da roupa ou substituem a parte coberta, conforme o tipo de item.
+
+A camada base agora faz parte do perfil criado e da lista de campos persistidos pelo servidor. A validação rejeita alterações que a tornem removível, equipável ou que lhe atribuam defesa/bônus. A malha 3D específica de roupa íntima e as malhas 3D dos trapos ainda precisam ser produzidas/retargetadas; portanto, as bases anatômicas Innerscene não devem ser exibidas diretamente nem conectadas ao preview 3D até que as duas camadas de cobertura estejam prontas. A UI atual de criação ainda é formulário 2D e não deve ser descrita como preview 3D integrado.

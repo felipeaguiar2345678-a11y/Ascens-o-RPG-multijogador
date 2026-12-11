@@ -76,6 +76,13 @@ func _executar() -> void:
 	if str(trapos.get("id", "")) != "trapos_aventureiro" or int(trapos.get("defesa", -1)) != 0 or not bool(trapos.get("naoContaComoEquipamento", false)):
 		_falhar("O personagem novo não recebeu os trapos iniciais sem defesa.")
 		return
+	var camada_base: Dictionary = criado.get("camadaBase", {})
+	if str(camada_base.get("id", "")) != "roupa_interior_permanente" or not bool(camada_base.get("permanente", false)) or bool(camada_base.get("removivel", true)) or bool(camada_base.get("contaComoEquipamento", true)) or int(camada_base.get("defesa", -1)) != 0:
+		_falhar("A camada base discreta não foi criada como proteção permanente sem atributos.")
+		return
+	if not camada_base.get("bonusAtributos", {}).is_empty():
+		_falhar("A camada base não pode conceder bônus de atributos.")
+		return
 	var equipamento_inicial: Dictionary = criado.get("equipamentos", {})
 	for slot in equipamento_inicial:
 		if not str(equipamento_inicial[slot]).is_empty():
