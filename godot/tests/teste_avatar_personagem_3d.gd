@@ -9,6 +9,15 @@ const LARGURAS := {
 	"umbral":1.0, "gigante":1.32
 }
 
+func _coletar_estrutura(no: Node, esqueletos: Array, malhas_com_skin: Array) -> void:
+	if no is Skeleton3D:
+		esqueletos.append(no)
+	if no is MeshInstance3D and no.mesh != null and no.skin != null:
+		malhas_com_skin.append(no)
+	for filho in no.get_children():
+		_coletar_estrutura(filho, esqueletos, malhas_com_skin)
+
+
 func _initialize() -> void:
 	call_deferred("_executar")
 
@@ -22,13 +31,19 @@ func _executar() -> void:
 		var altura_esperada := float(CATALOGO.ANATOMIA_RACAS[raca]["altura"])
 		assert(is_equal_approx(avatar.scale.y, altura_esperada), "Altura racial incorreta: " + raca)
 		assert(is_equal_approx(avatar.scale.x, float(LARGURAS[raca])), "Largura racial incorreta: " + raca)
-		assert(avatar.get_child_count() >= 9, "Avatar sem partes 3D suficientes: " + raca)
+		assert(avatar.get_node_or_null("BaseHumanoide") is Node3D, "Avatar deve usar a base humanoide real: " + raca)
 		assert(avatar.get_node_or_null("RoupaIntimaInferior") != null, "Personagem deve iniciar com roupa íntima inferior.")
 		assert(avatar.get_node_or_null("RoupaIntimaSuperior") == null, "Avatar masculino não deve receber peça superior feminina.")
 		assert(avatar.get_node_or_null("ArmaduraTorso") == null, "Personagem não pode iniciar equipado com armadura.")
 		assert(avatar.get_node_or_null("Elmo") == null, "Personagem não pode iniciar com elmo.")
-		for parte in avatar.get_children():
-			assert(parte is MeshInstance3D, "Parte do avatar não é malha 3D: " + raca)
+		assert(avatar.get_node_or_null("Torso") == null, "Corpo não pode continuar usando cápsulas provisórias.")
+		var base := avatar.get_node("BaseHumanoide")
+		var esqueletos: Array = []
+		var malhas_com_skin: Array = []
+		_coletar_estrutura(base, esqueletos, malhas_com_skin)
+		assert(not esqueletos.is_empty(), "Base Innerscene precisa manter Skeleton3D: " + raca)
+		assert(esqueletos[0].get_bone_count() == 163, "Rig Innerscene precisa manter 163 ossos: " + raca)
+		assert(not malhas_com_skin.is_empty(), "Base Innerscene precisa manter malha com Skin: " + raca)
 		if raca == "draconiano":
 			assert(avatar.get_node_or_null("ChifreE") != null, "Draconiano precisa de chifres.")
 			assert(avatar.get_node_or_null("AsaE") != null, "Draconiano precisa de asas recolhidas.")
@@ -45,5 +60,5 @@ func _executar() -> void:
 	assert(avatar_feminino.get_node_or_null("RoupaIntimaInferior") != null, "Avatar feminino precisa de roupa íntima inferior.")
 	assert(avatar_feminino.get_node_or_null("RoupaIntimaSuperior") != null, "Avatar feminino precisa de roupa íntima superior.")
 	avatar_feminino.free()
-	print("AVATAR 3D: nove raças, anatomia por porte, proporções por sexo e roupa íntima inicial validados.")
+	print("AVATAR 3D: nove raças com bases Innerscene reais, rig de 163 ossos, anatomia racial e roupa íntima inicial validados.")
 	quit(0)
