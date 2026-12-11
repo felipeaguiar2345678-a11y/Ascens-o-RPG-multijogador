@@ -519,21 +519,38 @@ func configurar_perfil_personagem(perfil: Dictionary) -> void:
 		jogador.configurar_perfil_visual(perfil_personagem)
 
 
+## Recupera a última posição persistida sem descartar personagens que já exploraram o mundo.
+## O fallback mantém o ponto inicial oficial para perfis ainda sem coordenadas salvas.
+func _obter_posicao_legada_perfil(perfil: Dictionary) -> Vector2:
+	var valores: Variant = perfil.get("posicaoMundo", perfil.get("posicao_mundo", {}))
+	if valores is Dictionary and valores.has("x") and valores.has("y"):
+		var posicao := Vector2(float(valores.get("x", 1190.0)), float(valores.get("y", 1520.0)))
+		if is_finite(posicao.x) and is_finite(posicao.y) and posicao.x >= 0.0 and posicao.y >= 0.0:
+			return posicao
+	if valores is Vector2:
+		return valores
+	return Vector2(1190.0, 1520.0)
+
+
 func _criar_jogador() -> void:
 	jogador = JOGADOR_CENA.instantiate() as JogadorMundo3D
 	if jogador == null:
 		push_error("Não foi possível instanciar a cena definitiva do jogador 3D.")
 		return
 	jogador.name = "Jogador3D"
-	var posicao_inicial := AdaptadorCoordenadas3D.mundo_2d_para_3d(Vector2(1190.0, 1520.0))
+	var rede := get_node_or_null("/root/RedeMultiplayer")
+	var perfil_rede: Dictionary = {}
+	if rede != null:
+		var perfil_recebido: Variant = rede.get("perfil_personagem_atual")
+		if perfil_recebido is Dictionary:
+			perfil_rede = perfil_recebido.duplicate(true)
+	var posicao_legada := _obter_posicao_legada_perfil(perfil_rede)
+	var posicao_inicial := AdaptadorCoordenadas3D.mundo_2d_para_3d(posicao_legada)
 	posicao_spawn_inicial_3d = Vector3(posicao_inicial.x, altura_terreno(posicao_inicial.x, posicao_inicial.z) + 0.03, posicao_inicial.z)
 	jogador.position = posicao_spawn_inicial_3d
 	add_child(jogador)
-	var rede := get_node_or_null("/root/RedeMultiplayer")
-	if rede != null:
-		var perfil_rede: Variant = rede.get("perfil_personagem_atual")
-		if perfil_rede is Dictionary and not perfil_rede.is_empty():
-			configurar_perfil_personagem(perfil_rede)
+	if not perfil_rede.is_empty():
+		configurar_perfil_personagem(perfil_rede)
 	var camada_controles := CONTROLES_CENA.instantiate() as CanvasLayer
 	if camada_controles != null:
 		camada_controles.name = "InterfaceControles3D"
