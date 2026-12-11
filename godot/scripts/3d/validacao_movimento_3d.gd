@@ -29,7 +29,7 @@ static func snapshot_valido(
 		return false
 	if not is_finite(altura_minima) or not is_finite(altura_maxima) or altura_minima >= altura_maxima:
 		return false
-	if not _vetor_finito(limites_minimos) or not _vetor_finito(limites_maximos):
+	if not _vetor_finito_2d(limites_minimos) or not _vetor_finito_2d(limites_maximos):
 		return false
 	if limites_minimos.x >= limites_maximos.x or limites_minimos.y >= limites_maximos.y:
 		return false
