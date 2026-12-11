@@ -3838,6 +3838,11 @@ func _conceder_recompensas_encontro_cooperativo(encontro: Dictionary) -> bool:
 					var ovo := SistemaDrops.criar_entrada_ovo(criatura_recompensa)
 					if not ovo.is_empty():
 						tabela.append(ovo)
+				var entrada_equipamento := SistemaDrops.criar_entrada_equipamento_criatura(criatura_recompensa)
+				if not entrada_equipamento.is_empty():
+					tabela.append(entrada_equipamento)
+				contexto["criaturaEquipamento"] = criatura_recompensa.duplicate(true)
+				contexto["nivelJogador"] = clampi(int(perfil.get("nivel", perfil.get("nivelPersonagem", 1))), 1, 100)
 				for resultado_drop in SistemaDrops.resolver_tabela(tabela, str(criatura_recompensa.get("id", "")), contexto):
 					drops_apresentacao.append(resultado_drop.duplicate(true))
 					if bool(resultado_drop.get("obtido", false)):
@@ -7777,6 +7782,11 @@ func concluir_combate_e_conceder_drops(peer_id: int, criatura: Dictionary, conte
 		var ovo := SistemaDrops.criar_entrada_ovo(criatura)
 		if not ovo.is_empty():
 			tabela.append(ovo)
+	var entrada_equipamento := SistemaDrops.criar_entrada_equipamento_criatura(criatura)
+	if not entrada_equipamento.is_empty():
+		tabela.append(entrada_equipamento)
+	contexto["criaturaEquipamento"] = criatura.duplicate(true)
+	contexto["nivelJogador"] = clampi(int(perfil.get("nivel", perfil.get("nivelPersonagem", 1))), 1, 100)
 	return await concluir_atividade_e_conceder_recompensas(
 		peer_id,
 		str(criatura.get("id", "")),
