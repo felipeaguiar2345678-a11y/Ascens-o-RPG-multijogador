@@ -131,8 +131,16 @@ func _initialize() -> void:
 	if repositorio.registrar_nascimento_individuo("criatura_ci_unica", "individuo_ci_001", 11, {}, 5001).get("ok", false):
 		_falhar("Permitiu duplicar a identidade de um indivíduo.")
 		return
+	var lote_nascimentos := repositorio.registrar_nascimentos_simulados("criatura_ci_unica", "tick_populacao_001", 2, 700, {"bioma":"floresta_arcana"}, 5002)
+	if not bool(lote_nascimentos.get("ok", false)) or int(lote_nascimentos.get("criados", -1)) != 2:
+		_falhar("Não converteu os nascimentos simulados em indivíduos persistentes.")
+		return
+	var lote_repetido := repositorio.registrar_nascimentos_simulados("criatura_ci_unica", "tick_populacao_001", 2, 700, {"bioma":"floresta_arcana"}, 5002)
+	if not bool(lote_repetido.get("ok", false)) or int(lote_repetido.get("criados", -1)) != 0 or int(lote_repetido.get("jaExistentes", -1)) != 2:
+		_falhar("Reprocessar o mesmo evento duplicou os nascimentos.")
+		return
 	var nascidos_da_especie := repositorio.listar_individuos_da_especie("criatura_ci_unica")
-	if nascidos_da_especie.size() != 1:
+	if nascidos_da_especie.size() != 3:
 		_falhar("A consulta de indivíduos vivos da espécie retornou quantidade incorreta.")
 		return
 	var snapshot_global := repositorio.exportar_estado_persistente()
@@ -146,7 +154,7 @@ func _initialize() -> void:
 	var criatura_restaurada := repositorio_novo.obter_criatura("criatura_ci_unica")
 	var individuo_restaurado := repositorio_novo.obter_individuo("individuo_ci_001")
 	var estatisticas_restauradas := repositorio_novo.obter_estatisticas("criatura_ci_unica")
-	if criatura_restaurada.is_empty() or int(criatura_restaurada.get("evolucao", {}).get("vitoriasSobreJogadores", 0)) != 1 or individuo_restaurado.is_empty() or str(individuo_restaurado.get("id", "")) != "individuo_ci_001":
+	if criatura_restaurada.is_empty() or int(criatura_restaurada.get("evolucao", {}).get("vitoriasSobreJogadores", 0)) != 1 or individuo_restaurado.is_empty() or str(individuo_restaurado.get("id", "")) != "individuo_ci_001" or repositorio_novo.listar_individuos_da_especie("criatura_ci_unica").size() != 3:
 		_falhar("A restauração global perdeu a espécie ou sua evolução.")
 		return
 	if int(estatisticas_restauradas.get("totalDescobertas", 0)) != 2 or int(estatisticas_restauradas.get("totalDerrotas", 0)) != 4:
