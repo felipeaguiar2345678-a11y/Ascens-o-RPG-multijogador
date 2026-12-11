@@ -3,6 +3,7 @@ extends Control
 const TEMA_VISUAL = preload("res://scripts/tema_visual.gd")
 
 const CATALOGO = preload("res://scripts/catalogo_criacao_personagem.gd")
+const AVATAR_3D = preload("res://scripts/3d/avatar_personagem_3d.gd")
 var campo_nome: LineEdit
 var escolha_sexo: OptionButton
 var escolha_aparencia: OptionButton
@@ -13,6 +14,8 @@ var texto_atributos: Label
 var texto_afinidades: Label
 var texto_estado: Label
 var botao_criar: Button
+var _preview_pivot: Node3D
+var _preview_avatar: Node3D
 var _transicao_para_mundo_em_andamento := false
 
 func _ready() -> void:
@@ -50,6 +53,7 @@ func _montar_interface() -> void:
 	subtitulo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	subtitulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	coluna.add_child(subtitulo)
+	_criar_previa_3d(coluna)
 	_adicionar_rotulo(coluna, "Nome (3 a 20 caracteres)")
 	campo_nome = LineEdit.new()
 	campo_nome.placeholder_text = "Nome do aventureiro"
@@ -64,6 +68,7 @@ func _montar_interface() -> void:
 	coluna.add_child(escolha_sexo)
 	_adicionar_rotulo(coluna, "Aparência")
 	escolha_aparencia = OptionButton.new()
+	escolha_aparencia.item_selected.connect(_atualizar_previa)
 	coluna.add_child(escolha_aparencia)
 	_adicionar_rotulo(coluna, "Raça")
 	escolha_raca = OptionButton.new()
@@ -95,6 +100,74 @@ func _montar_interface() -> void:
 	coluna.add_child(botao_criar)
 	_atualizar_aparencias()
 	_atualizar_previa()
+
+
+func _criar_previa_3d(pai: VBoxContainer) -> void:
+	var moldura := PanelContainer.new()
+	moldura.custom_minimum_size = Vector2(0, 250)
+	pai.add_child(moldura)
+	var recipiente := SubViewportContainer.new()
+	recipiente.stretch = true
+	recipiente.custom_minimum_size = Vector2(0, 250)
+	moldura.add_child(recipiente)
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(480, 420)
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	viewport.transparent_bg = false
+	recipiente.add_child(viewport)
+
+	var mundo_previa := Node3D.new()
+	mundo_previa.name = "MundoPreviaPersonagem3D"
+	viewport.add_child(mundo_previa)
+	var ambiente := WorldEnvironment.new()
+	var configuracao := Environment.new()
+	configuracao.background_mode = Environment.BG_COLOR
+	configuracao.background_color = Color("#18272c")
+	configuracao.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	configuracao.ambient_light_color = Color("#aab9c0")
+	configuracao.ambient_light_energy = 0.85
+	ambiente.environment = configuracao
+	mundo_previa.add_child(ambiente)
+
+	var luz := DirectionalLight3D.new()
+	luz.rotation_degrees = Vector3(-32, -25, 0)
+	luz.light_energy = 1.35
+	luz.shadow_enabled = true
+	mundo_previa.add_child(luz)
+
+	var camera := Camera3D.new()
+	camera.position = Vector3(0, 1.08, -4.6)
+	camera.fov = 35.0
+	camera.current = true
+	mundo_previa.add_child(camera)
+	camera.look_at(Vector3(0, 1.0, 0), Vector3.UP)
+
+	var piso := MeshInstance3D.new()
+	var malha_piso := PlaneMesh.new()
+	malha_piso.size = Vector2(5, 5)
+	piso.mesh = malha_piso
+	piso.position.y = -0.035
+	var material_piso := StandardMaterial3D.new()
+	material_piso.albedo_color = Color("#263b32")
+	material_piso.roughness = 1.0
+	piso.material_override = material_piso
+	mundo_previa.add_child(piso)
+
+	_preview_pivot = Node3D.new()
+	_preview_pivot.name = "RotacaoAvatarPrevia"
+	mundo_previa.add_child(_preview_pivot)
+
+
+func _atualizar_previa_3d(perfil: Dictionary) -> void:
+	if not is_instance_valid(_preview_pivot):
+		return
+	if is_instance_valid(_preview_avatar):
+		_preview_pivot.remove_child(_preview_avatar)
+		_preview_avatar.free()
+	_preview_avatar = AVATAR_3D.new() as Node3D
+	_preview_avatar.name = "AvatarPrevia3D"
+	_preview_pivot.add_child(_preview_avatar)
+	_preview_avatar.call("configurar", perfil)
 
 func _adicionar_rotulo(pai: VBoxContainer, texto: String) -> void:
 	var label := Label.new()
@@ -148,6 +221,7 @@ func _atualizar_previa(_indice: int = 0) -> void:
 	var perfil := CATALOGO.montar_perfil(str(escolha_sexo.get_item_metadata(escolha_sexo.selected)), _id_selecionado(escolha_aparencia), raca_id, classe_id)
 	texto_atributos.text = "ATRIBUTOS INICIAIS\nForça: %d   Inteligência: %d   Agilidade: %d\nVitalidade: %d   Espírito: %d\nVida máxima: %d   Mana máxima: %d" % [perfil["forca"], perfil["inteligencia"], perfil["agilidade"], perfil["vitalidade"], perfil["espirito"], perfil["vidaMaxima"], perfil["manaMaxima"]]
 	texto_afinidades.text = "AFINIDADES FÍSICAS\n%s\n\nAFINIDADES MÁGICAS\n%s" % [", ".join(PackedStringArray(perfil["afinidadesFisicas"])), ", ".join(PackedStringArray(perfil["afinidadesMagicas"]))]
+	_atualizar_previa_3d(perfil)
 
 func _criar_personagem() -> void:
 	var nome := campo_nome.text.strip_edges()
