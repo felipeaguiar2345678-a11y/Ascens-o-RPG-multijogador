@@ -121,6 +121,8 @@ func _initialize() -> void:
 			vivos += 1
 		if int(individuo.get("nascimentoUnix", 0)) > 1000 and int(individuo.get("nascimentoUnix", 0)) < 87400:
 			nascimento_offline_validado = true
+			if not Variantes.validar_variante(individuo.get("variante", {})):
+				_falhar("Filhote do ciclo populacional não recebeu variante persistente válida."); return
 	if vivos != 4:
 		_falhar("Quantidade de indivíduos vivos não corresponde ao estado populacional."); return
 	if not nascimento_offline_validado:
