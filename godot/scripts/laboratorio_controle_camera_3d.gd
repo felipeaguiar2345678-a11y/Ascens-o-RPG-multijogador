@@ -144,7 +144,10 @@ func _criar_mundo_de_teste() -> void:
 	_criar_bloco_colisao("Chao", Vector3(0.0, -0.5, 0.0), Vector3(80.0, 1.0, 80.0), Color("#52734a"))
 	_criar_bloco_colisao("Obstaculo_Esquerdo", Vector3(-4.0, 1.0, -3.0), Vector3(1.4, 2.0, 1.4), Color("#77634c"))
 	_criar_bloco_colisao("Obstaculo_Direito", Vector3(4.0, 0.75, -6.0), Vector3(2.0, 1.5, 2.0), Color("#786b59"))
-	_criar_bloco_colisao("Plataforma_Elevada", Vector3(0.0, 0.35, -11.0), Vector3(8.0, 0.7, 3.0), Color("#6c8053"))
+	_criar_bloco_colisao("Rampa_Teste", Vector3(-7.0, 0.65, -7.0), Vector3(5.0, 0.35, 8.0), Color("#7d795f"), Vector3(deg_to_rad(12.0), 0.0, 0.0))
+	_criar_bloco_colisao("Patamar_Elevado", Vector3(-7.0, 1.55, -11.0), Vector3(5.0, 0.45, 3.0), Color("#6c8053"))
+	_criar_bloco_colisao("Degrau_Baixo", Vector3(7.0, 0.18, -10.0), Vector3(2.5, 0.36, 2.5), Color("#777b62"))
+	_criar_bloco_colisao("Degrau_Alto", Vector3(7.0, 0.58, -13.0), Vector3(2.5, 0.8, 2.5), Color("#777b62"))
 	var texto := Label3D.new()
 	texto.text = "LABORATORIO 3D  |  MOVIMENTO + CAMERA"
 	texto.position = Vector3(0.0, 3.0, -13.0)
@@ -154,10 +157,11 @@ func _criar_mundo_de_teste() -> void:
 	add_child(texto)
 
 
-func _criar_bloco_colisao(nome: String, posicao: Vector3, tamanho: Vector3, cor: Color) -> void:
+func _criar_bloco_colisao(nome: String, posicao: Vector3, tamanho: Vector3, cor: Color, rotacao: Vector3 = Vector3.ZERO) -> void:
 	var corpo := StaticBody3D.new()
 	corpo.name = nome
 	corpo.position = posicao
+	corpo.rotation = rotacao
 	corpo.collision_layer = 1
 	corpo.collision_mask = 1
 	var forma := CollisionShape3D.new()
