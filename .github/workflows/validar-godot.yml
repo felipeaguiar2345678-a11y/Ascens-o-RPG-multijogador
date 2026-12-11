@@ -77,6 +77,11 @@ jobs:
           godot --headless --path godot --check-only --script res://scripts/repositorio_grupos_criaturas_servidor.gd
           godot --headless --path godot --check-only --script res://scripts/rede_multiplayer.gd
 
+      - name: Validar laboratório de controle e câmera 3D
+        run: |
+          godot --headless --path godot --check-only --script res://scripts/laboratorio_controle_camera_3d.gd
+          godot --headless --path godot res://scenes/laboratorio_controle_camera_3d.tscn --quit-after 5
+
       - name: Executar todos os testes automatizados
         shell: bash
         run: |
