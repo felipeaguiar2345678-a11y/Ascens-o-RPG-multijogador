@@ -56,10 +56,22 @@ static func resolver_tabela(tabela: Array, origem_id: String, contexto: Dictiona
 			chance_final *= MULTIPLICADOR_CHANCE_DROP_NOTURNO
 		chance_final *= multiplicador_chance
 		chance_final = clampf(chance_final, 0.0, 1.0)
-		var obtido := rng.randf() < chance_final
+		var categoria := str(entrada.get("categoria", "material"))
+		var chance_world := 0.0
+		var world_obtido := false
+		var obtido := false
+		var chance_resultado := chance_final
+		if categoria == "equipamento_gerado":
+			var criatura_para_chance: Dictionary = contexto.get("criaturaEquipamento", {})
+			chance_world = GERADOR_EQUIPAMENTOS.chance_world_por_rank(criatura_para_chance)
+			world_obtido = rng.randf() < chance_world
+			obtido = world_obtido or rng.randf() < chance_final
+			if world_obtido:
+				chance_resultado = chance_world
+		else:
+			obtido = rng.randf() < chance_final
 		var quantidade := 0
 		var item_gerado: Dictionary = {}
-		var categoria := str(entrada.get("categoria", "material"))
 		var nome_item := str(entrada.get("nome", item_id))
 		if obtido:
 			var minimo := maxi(1, int(entrada.get("quantidadeMinima", 1)))
@@ -73,7 +85,8 @@ static func resolver_tabela(tabela: Array, origem_id: String, contexto: Dictiona
 			if not ["arma", "armadura", "escudo", "acessorio"].has(forma):
 				var formas := ["arma", "armadura", "escudo", "acessorio"]
 				forma = formas[rng.randi_range(0, formas.size() - 1)]
-			item_gerado = GERADOR_EQUIPAMENTOS.criar_drop(criatura_origem, nivel_jogador, rng.randi(), forma)
+			var raridade_forcada := "world" if world_obtido else ""
+			item_gerado = GERADOR_EQUIPAMENTOS.criar_drop(criatura_origem, nivel_jogador, rng.randi(), forma, raridade_forcada, false)
 			if item_gerado.is_empty():
 				obtido = false
 				quantidade = 0
@@ -89,7 +102,7 @@ static func resolver_tabela(tabela: Array, origem_id: String, contexto: Dictiona
 			"categoria": categoria,
 			"raridade": raridade,
 			"quantidade": quantidade,
-			"chanceFinal": chance_final,
+			"chanceFinal": chance_resultado,
 			"obtido": obtido,
 			"resultadoVisual": "sucesso" if obtido else "falha",
 			"origemCriaturaId": origem_id,
