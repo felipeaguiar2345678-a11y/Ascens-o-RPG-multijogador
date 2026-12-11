@@ -1,6 +1,6 @@
 # Pipeline de personagem humanoide 3D
 
-**Status:** preparação técnica; nenhum modelo humanoide externo foi importado ou declarado integrado.
+**Status:** pacote Quaternius Universal Base Characters Standard gratuito baixado, verificado e importado no repositório. As duas bases Superhero (masculina e feminina) passaram pela importação e instanciação headless no Godot 4.7.2. Retarget, inspeção visual, integração no personagem jogável e teste Android continuam pendentes.
 
 ## Fontes candidatas verificadas
 
@@ -12,6 +12,19 @@
    - https://quaternius.com/packs/universalanimationlibrary2.html
 
 As páginas oficiais consultadas anunciam CC0 e uso comercial. Ao baixar, arquivar a licença e a versão efetivamente obtida; não presumir que a licença de um pacote cubra outros assets ou marcas de terceiros.
+
+## Importação Standard concluída
+
+- Origem do pacote: página oficial do Quaternius (itch.io), opção gratuita Standard; a versão Source paga não foi baixada.
+- Integridade do arquivo ZIP: SHA-256 `fdbf1804c90dfc1ea03e992bff7da2dfd1a79318e13270a660180f9308455f40`.
+- O ZIP foi obtido por um espelho público que documenta a cópia byte a byte e foi aceito somente após conferência do SHA-256 esperado.
+- Conteúdo extraído preservado em `godot/assets/characters/quaternius/universal_base_characters/`; 114 arquivos adicionados ao repositório, incluindo formatos, buffers, texturas e licença.
+- Inventário: 18 arquivos glTF, 18 buffers BIN, 48 PNG, 26 FBX e 2 TXT, além do manifesto e relatório de auditoria.
+- As duas bases de corpo completo disponíveis no Standard (Superhero masculino e feminino) foram importadas pelo Godot 4.7.2. Cada uma apresentou 65 ossos e três malhas com Skin.
+- A auditoria automática detectou dez glTF com rig; isso inclui as duas bases e recursos de cabelo/sobrancelha rigados. O pacote de personagens não contém clipes de animação; as animações permanecem nas bibliotecas UAL1/UAL2 já importadas.
+- Teste dedicado: `godot/tests/teste_personagens_base_quaternius.gd`; workflow: `.github/workflows/validar-personagens-base-quaternius.yml`.
+
+A aprovação headless comprova que o Godot consegue importar, instanciar e encontrar os esqueletos/malhas com Skin. Não comprova ainda a aparência final, escala, pose, pesos sem deformação, retarget ou desempenho em Android.
 
 ## Auditoria automatizada
 
