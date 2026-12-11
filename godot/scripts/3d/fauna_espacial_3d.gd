@@ -110,7 +110,7 @@ func _posicao_dos_dados(dados: Dictionary) -> Variant:
 	# O servidor persiste como posicaoMundo; alguns RPCs antigos publicam posicao.
 	for campo in ["posicao", "posicaoMundo"]:
 		if dados.has(campo):
-			var posicao := _posicao_espacial(dados[campo])
+			var posicao: Variant = _posicao_espacial(dados[campo])
 			if posicao != null:
 				return posicao
 	# Atualizações enxutas de grupos também podem trazer x/y na raiz.
