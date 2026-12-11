@@ -49,6 +49,7 @@ func configurar(perfil: Dictionary) -> void:
 	var cabelo := _cor_cabelo(aparencia, pele)
 	var sexo := str(perfil.get("sexo", "masculino"))
 	var tecido := Color("#75634a") if sexo == "masculino" else Color("#806b55")
+	var couro := Color("#60442f")
 	var largura_ombros := fator_porte * (0.92 if sexo == "feminino" else 1.04)
 	var largura_quadril := fator_porte * (1.08 if sexo == "feminino" else 1.0)
 	var metal := Color("#87949e")
