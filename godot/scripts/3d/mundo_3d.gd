@@ -4,6 +4,7 @@ class_name MundoReconstrucao3D
 const JOGADOR_CENA: PackedScene = preload("res://scenes/3d/jogador_mundo_3d.tscn")
 const CONTROLES_CENA: PackedScene = preload("res://scenes/3d/controles_mundo_3d.tscn")
 const AVATAR_REMOTO_3D = preload("res://scripts/3d/avatar_personagem_3d.gd")
+const ContratoEspacial3D = preload("res://scripts/3d/contrato_espacial_3d.gd")
 const TAMANHO_MUNDO_METROS: float = 80.0
 const SEGMENTOS_TERRENO: int = 80
 const SEMENTE_TERRENO: int = 73421
