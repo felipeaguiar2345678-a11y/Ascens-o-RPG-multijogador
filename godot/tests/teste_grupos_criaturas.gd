@@ -2,6 +2,7 @@ extends SceneTree
 const RepositorioCriaturas = preload("res://scripts/repositorio_criaturas_servidor.gd")
 const RepositorioGrupos = preload("res://scripts/repositorio_grupos_criaturas_servidor.gd")
 const MovimentoGrupos = preload("res://scripts/sistema_movimento_grupos.gd")
+const Variantes = preload("res://scripts/sistema_variantes_criaturas.gd")
 
 func _initialize() -> void:
 	var sufixo := str(Time.get_ticks_usec())
@@ -55,11 +56,22 @@ func _initialize() -> void:
 		if id.is_empty() or ids.has(id) or not bool(individuo.get("vivo", false)):
 			_falhar("Indivíduo inicial inválido ou duplicado."); return
 		ids[id] = true
+		var variante_individual: Dictionary = individuo.get("variante", {})
+		if not Variantes.validar_variante(variante_individual) or str(variante_individual.get("especieId", "")) != "especie_grupo_teste":
+			_falhar("Indivíduo inicial não recebeu variante válida da própria espécie."); return
+		if individuo.get("atributosEspecieBase", {}).is_empty() or individuo.get("atributos", {}).is_empty():
+			_falhar("Indivíduo não preservou atributos-base e atributos finais."); return
 		var posicao: Dictionary = individuo["posicaoMundo"]
 		if Vector2(posicao.x, posicao.y).distance_to(Vector2(400, 300)) > 80.01:
 			_falhar("Indivíduo surgiu fora do território."); return
 	if grupo["liderAtual"].is_empty():
 		_falhar("Grupo elegível não recebeu líder natural."); return
+	var grupo_determinismo_a: Dictionary = grupo.duplicate(true)
+	var grupo_determinismo_b: Dictionary = grupo.duplicate(true)
+	var individuo_deterministico_a: Dictionary = grupos._criar_individuo(grupo_determinismo_a, criatura, RandomNumberGenerator.new(), true)
+	var individuo_deterministico_b: Dictionary = grupos._criar_individuo(grupo_determinismo_b, criatura, RandomNumberGenerator.new(), true)
+	if individuo_deterministico_a.get("variante", {}) != individuo_deterministico_b.get("variante", {}) or individuo_deterministico_a.get("atributos", {}) != individuo_deterministico_b.get("atributos", {}):
+		_falhar("A variante individual mudou para a mesma identidade após simular reinício."); return
 	var movimento := MovimentoGrupos.avancar(grupo, 1.0, 54321)
 	if not bool(movimento.get("ok", false)):
 		_falhar("Não movimentou os indivíduos do grupo."); return
