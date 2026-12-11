@@ -80,7 +80,9 @@ func _initialize() -> void:
 		return
 	# Um integrante pode cair e continuar elegível; o sobrevivente ainda conclui o combate.
 	var criatura_quase_derrotada := criatura.duplicate(true)
-	criatura_quase_derrotada["vidaMaxima"] = 2
+	# Três pontos permitem que o primeiro jogador cause 1 e o segundo cause
+	# somente os 2 restantes: o teste verifica contribuição efetiva, sem overkill.
+	criatura_quase_derrotada["vidaMaxima"] = 3
 	criatura_quase_derrotada["defesa"] = 5
 	var equipe_com_um_derrotado := [
 		{"uid":"uid-a","nome":"Aventureiro","vida":1,"vidaMaxima":100,"ataque":1,"defesa":0,"agilidade":0},
