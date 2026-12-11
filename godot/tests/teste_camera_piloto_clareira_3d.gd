@@ -10,8 +10,8 @@ func _initialize() -> void:
 func _executar() -> void:
 	var piloto := CENA_PILOTO.instantiate()
 	root.add_child(piloto)
-	await process_frame
-	await process_frame
+	await physics_frame
+	await physics_frame
 
 	var falhas: Array[String] = []
 	var rig := piloto.get_node_or_null("RigCameraTerceiraPessoa")
