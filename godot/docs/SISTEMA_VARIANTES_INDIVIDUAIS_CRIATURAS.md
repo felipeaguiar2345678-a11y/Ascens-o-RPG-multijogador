@@ -98,4 +98,15 @@ O encontro raro deve ser memorável e legível: silhueta, padrão visual, compor
 6. **Bestiário e testes:** registrar descobertas, validar persistência após reinício/migração/chunk unload e testar pesos estatísticos, mutações incompatíveis, duplicação de IDs e consistência entre clientes.
 
 ### Estado real desta etapa
-O módulo atual é uma primeira fundação isolada e testada por script; não é ainda um sistema de população individual integrado. O sistema populacional existente simula contagens e condições do habitat, mas ainda não cria e persiste um registro completo por nascimento. A próxima integração correta é ligar nascimento → variante → registro individual autoritativo → snapshot 3D, sem misturar o registro individual com o catálogo de espécies.
+
+A geração determinística de variantes continua implementada no módulo isolado. O repositório agora também possui uma primeira integração de persistência individual no catálogo autoritativo do servidor:
+
+- `registrar_nascimento_individuo` recebe espécie existente, ID individual, semente e contexto; resolve a variante uma vez e persiste a variante, atributos base/derivados, bioma, habitat e timestamps.
+- `obter_individuo` e `listar_individuos_da_especie` consultam registros individuais sem confundir indivíduos com espécies.
+- `registrar_nascimentos_simulados` converte a quantidade de nascimentos de um evento populacional em IDs determinísticos e é idempotente para repetição do mesmo evento.
+- Snapshots globais exportam e restauram registros individuais; importação rejeita indivíduos com espécie ausente, variante inválida, estado ou timestamps inconsistentes.
+- O teste do catálogo cobre nascimento, duplicação, lotes repetidos, consulta e restauração em outro repositório.
+
+**Limite importante:** a ponte já recebe a quantidade calculada pelo simulador, mas ainda não está chamada automaticamente pelo ciclo que executa `sistema_populacao_criaturas.avancar`. O chamador autoritativo do servidor ainda precisa consumir o resultado do tick e chamar a ponte uma vez com um `evento_id` estável. Também falta sincronizar os registros no Worker/D1 em armazenamento dimensionado para população grande; o snapshot atual mantém o limite seguro existente de 900 KB, portanto não é a arquitetura final para milhões de indivíduos. A renderização GLTF das tags, crescimento, reprodução hereditária e bestiário também continuam pendentes.
+
+A integração seguinte deve ligar o tick ecológico ao lote idempotente, depois migrar os indivíduos para armazenamento remoto particionado por região/habitat, preservando identidade entre migrações e reinícios. Não declarar a fauna concluída até que variantes sejam renderizadas nos modelos 3D e testadas em multiplayer.
