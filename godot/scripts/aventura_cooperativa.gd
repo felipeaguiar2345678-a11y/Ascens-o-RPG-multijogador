@@ -114,7 +114,7 @@ func _montar_interface() -> void:
 	coluna_drops.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	linha_resumo.add_child(coluna_drops)
 	var titulo_drops := Label.new()
-	titulo_drops.text = "RECOMPENSAS POSSÍVEIS"
+	titulo_drops.text = "DROPS DESTA CRIATURA"
 	titulo_drops.add_theme_font_size_override("font_size", 11)
 	coluna_drops.add_child(titulo_drops)
 	lista_drops_combate = Label.new()
@@ -401,8 +401,14 @@ func _atualizar_painel_combate(encontro: Dictionary) -> void:
 	var drops: Array = encontro.get("dropsPrevistos", [])
 	var linhas_drops: Array[String] = []
 	for drop in drops:
-		if drop is Dictionary:
-			linhas_drops.append("• %s [%s]" % [str(drop.get("nome", "Recompensa")), str(drop.get("raridade", "comum"))])
+		if not (drop is Dictionary):
+			continue
+		var id_criatura_drop := str(drop.get("criaturaId", "")).strip_edges()
+		if not id_criatura_drop.is_empty() and id_criatura_drop != id_alvo_contribuicao:
+			continue
+		var chance_drop := float(drop.get("chancePercentual", 0.0))
+		var chance_texto := " • %.2f%%" % chance_drop if chance_drop > 0.0 else ""
+		linhas_drops.append("• %s [%s]%s" % [str(drop.get("nome", "Recompensa")), str(drop.get("raridade", "comum")), chance_texto])
 	lista_drops_combate.text = "\n".join(linhas_drops) if not linhas_drops.is_empty() else "Nenhum drop catalogado."
 	var meu_turno := bool(combate.get("turnoDoCliente", false))
 	var suprema_turno: Dictionary = membros[indice].get("suprema", {}) if indice >= 0 and indice < membros.size() else {}
