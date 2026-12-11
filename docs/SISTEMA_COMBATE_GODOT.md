@@ -45,3 +45,18 @@ A cena do mundo instancia `interface_combate.gd` como uma camada de interface. E
 A interface não calcula dano, não escolhe criaturas e não concede itens: envia apenas a ação escolhida ao servidor. Ela só aparece quando recebe um estado de combate. O encontro ainda depende de uma lógica confiável do servidor chamar `iniciar_combate_servidor`; esta interface não cria encontros por conta própria.
 
 A apresentação é uma primeira versão funcional com controles nativos do Godot, ainda sem arte pixelada final, animações, efeitos sonoros ou teste real com dois dispositivos conectados.
+
+
+## Elegibilidade individual de saque por criatura
+
+- O mínimo para receber drops é causar pelo menos 10% da vida máxima do indivíduo derrotado.
+- A conta é feita separadamente por UID e ID do indivíduo; dano em outra criatura do mesmo grupo não completa o requisito desta.
+- Exatamente 10% é elegível; 9,99% não é.
+- O dano contabilizado por ataques comuns não excede a vida que a criatura ainda possuía antes do golpe final. Overkill não infla a contribuição.
+- A experiência continua distribuída conforme a regra de XP do encontro; a exigência de 10% controla somente o saque.
+- Em encontros com múltiplas criaturas, o estado registra `elegibilidadePorCriatura`, permitindo liquidar cada tabela de drop somente para os jogadores elegíveis àquele indivíduo.
+- A interface de aventura apresenta o dano e o percentual do alvo selecionado; o identificador individual tem fallback para criaturas legadas sem `individuoId`.
+
+## Baú compartilhado e recompensas privadas
+
+Regra de produto definida: a criatura gera no máximo um baú compartilhado, com uma única raridade visível a todos os participantes elegíveis. A abertura concede rolagens de conteúdo independentes por jogador, respeitando o limite de 10% por criatura. A raridade do baú é coletiva; o conteúdo e a persistência dos itens são individuais. A animação sincronizada e a resolução autoritativa do baú ainda precisam ser conectadas ao fluxo de liquidação e testadas em multiplayer real.
