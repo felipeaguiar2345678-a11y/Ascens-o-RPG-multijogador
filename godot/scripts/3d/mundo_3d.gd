@@ -22,7 +22,6 @@ func _process(delta: float) -> void:
 
 func _atualizar_vento(delta: float) -> void:
 	_tempo_vento += delta
-	var eixo_inclinacao := Vector3(-_direcao_vento.z, 0.0, _direcao_vento.x).normalized()
 	for grupo in _vegetacao_animada:
 		var visual := grupo.get("visual") as MultiMeshInstance3D
 		if not is_instance_valid(visual) or visual.multimesh == null:
@@ -31,11 +30,17 @@ func _atualizar_vento(delta: float) -> void:
 		var amplitude := float(grupo.get("amplitude", 0.0))
 		for i in range(mini(bases.size(), visual.multimesh.instance_count)):
 			var transform_base: Transform3D = bases[i]
-			var fase := float(i) * 1.731 + transform_base.origin.x * 0.19 + transform_base.origin.z * 0.13
-			var rajada := sin(_tempo_vento * 0.78 + fase) * 0.72 + sin(_tempo_vento * 0.31 + fase * 0.63) * 0.28
-			var inclinacao := rajada * amplitude
-			var rotacao_vento := Basis(eixo_inclinacao, inclinacao)
-			visual.multimesh.set_instance_transform(i, Transform3D(rotacao_vento * transform_base.basis, transform_base.origin))
+			var transform_animado := _calcular_transform_vento(transform_base, i, amplitude, _tempo_vento)
+			visual.multimesh.set_instance_transform(i, transform_animado)
+
+
+func _calcular_transform_vento(transform_base: Transform3D, indice: int, amplitude: float, tempo: float) -> Transform3D:
+	var eixo_inclinacao := Vector3(-_direcao_vento.z, 0.0, _direcao_vento.x).normalized()
+	var fase := float(indice) * 1.731 + transform_base.origin.x * 0.19 + transform_base.origin.z * 0.13
+	var rajada := sin(tempo * 0.78 + fase) * 0.72 + sin(tempo * 0.31 + fase * 0.63) * 0.28
+	var inclinacao := rajada * amplitude
+	var rotacao_vento := Basis(eixo_inclinacao, inclinacao)
+	return Transform3D(rotacao_vento * transform_base.basis, transform_base.origin)
 
 
 func _ready() -> void:
@@ -265,13 +270,11 @@ func _criar_multimesh(nome: String, malha: Mesh, pontos: Array[Vector3], rng: Ra
 	visual.name = nome
 	visual.multimesh = multi
 	agrupador.add_child(visual)
-	# Aplica as transformações depois de anexar o MultiMeshInstance3D ao mundo.
-	# Em seguida, captura o estado efetivamente armazenado para a animação de vento.
+	# Guarda as transformações-fonte em memória e envia cada uma ao MultiMesh.
+	# O estado de leitura do RenderingServer não é usado como fonte do teste headless.
 	for i in range(transformacoes_solicitadas.size()):
 		visual.multimesh.set_instance_transform(i, transformacoes_solicitadas[i])
-	var transformacoes_base: Array[Transform3D] = []
-	for i in range(visual.multimesh.instance_count):
-		transformacoes_base.append(visual.multimesh.get_instance_transform(i))
+	var transformacoes_base: Array[Transform3D] = transformacoes_solicitadas.duplicate()
 	var amplitude_vento := 0.035
 	if nome == "Arbustos":
 		amplitude_vento = 0.075
