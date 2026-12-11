@@ -58,6 +58,24 @@ class TestGerarRoupaMakeHuman(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "fora da base"):
             MOD.montar_pesos_por_vertice({"weights":{"root":[[3,1.0]]}}, 3)
 
+    def test_rejeita_vertice_sem_influencia_ossea(self):
+        with self.assertRaisesRegex(ValueError, "sem influência óssea"):
+            MOD.interpolar_pesos([0, 1, 2], [1.0, 0.0, 0.0], [{}, {}, {}])
+
+    def test_normaliza_influencias_de_varios_ossos(self):
+        pesos = MOD.interpolar_pesos(
+            [0, 1, 2],
+            [0.25, 0.25, 0.5],
+            [
+                {"pelvis": 1.0},
+                {"pelvis": 0.5, "spine": 0.5},
+                {"spine": 1.0},
+            ],
+        )
+        self.assertAlmostEqual(sum(pesos.values()), 1.0, places=7)
+        self.assertGreater(pesos["pelvis"], 0.0)
+        self.assertGreater(pesos["spine"], 0.0)
+
 
 if __name__ == "__main__":
     unittest.main()
