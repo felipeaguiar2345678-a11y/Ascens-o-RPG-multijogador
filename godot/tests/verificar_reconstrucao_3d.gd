@@ -38,8 +38,8 @@ func _executar() -> void:
 		_falhar("A câmera de terceira pessoa não está ativa.")
 		return
 
-	var spawn_esperado := AdaptadorCoordenadas3D.mundo_2d_para_3d(Vector2(1190.0, 1520.0), 1.0)
-	if Vector2(posicao_spawn_inicial.x, posicao_spawn_inicial.z).distance_to(Vector2(spawn_esperado.x, spawn_esperado.z)) > 0.05:
+	var spawn_esperado := AdaptadorCoordenadas3D.mundo_2d_para_3d(Vector2(1190.0, 1520.0))
+	if Vector2(mundo.posicao_spawn_inicial_3d.x, mundo.posicao_spawn_inicial_3d.z).distance_to(Vector2(spawn_esperado.x, spawn_esperado.z)) > 0.05:
 		_falhar("A conversão do ponto inicial legado para o mundo 3D está incorreta.")
 		return
 
