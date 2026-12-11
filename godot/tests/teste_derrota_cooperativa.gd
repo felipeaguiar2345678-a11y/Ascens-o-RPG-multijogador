@@ -13,7 +13,7 @@ func _executar() -> void:
 	if ponto_abrigo.is_empty() or posicao_abrigo != Vector2(1096.0, 1485.0):
 		_falhar("O abrigo do viajante não foi reconhecido como ponto seguro canônico.")
 		return
-	if not LocaisMundo.obter_ponto_renascimento("iren_viajante").is_empty():
+	if not LocaisMundo.obter_ponto_renascimento("viajante_clareira").is_empty():
 		_falhar("Um NPC foi classificado incorretamente como ponto de renascimento.")
 		return
 	var repositorio = Repositorio.new()
