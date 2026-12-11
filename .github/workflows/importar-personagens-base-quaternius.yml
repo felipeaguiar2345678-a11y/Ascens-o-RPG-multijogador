@@ -85,10 +85,18 @@ jobs:
                                if "standard" in label.lower() and ".zip" in label.lower()), None)
           if not standard_url:
               html = downloads_html.decode("utf-8", "replace")
-              candidates = re.findall(r'https?://[^"\\s<>]+/file/\\d+[^"\\s<>]*', html)
+              hrefs = re.findall(r'''href=["']([^"']+)["']''', html, flags=re.I)
+              candidates = [urljoin(downloads_final, href) for href in hrefs if "/file/" in href]
+              candidates += [urljoin(downloads_final, match) for match in
+                             re.findall(r'[/][^"\\s<>]{0,160}/file/\\d+[^"\\s<>]*', html)]
               standard_url = next((url for url in candidates if "source" not in url.lower()), None)
           if not standard_url or "/file/" not in standard_url:
-              raise SystemExit("Link do ZIP Standard não foi encontrado na página de downloads oficial.")
+              html = downloads_html.decode("utf-8", "replace")
+              print("URL final da página de downloads:", downloads_final)
+              print("Links encontrados:", json.dumps(parser.items, ensure_ascii=False))
+              marker = html.lower().find("standard")
+              print("Trecho HTML próximo ao nome Standard:", html[max(0, marker-1200):marker+2400] if marker >= 0 else html[:3600])
+              raise SystemExit("Link/ID do ZIP Standard não foi encontrado na página de downloads oficial.")
           parsed = urlparse(standard_url)
           file_id = re.search(r"/file/(\\d+)", parsed.path)
           if not file_id:
