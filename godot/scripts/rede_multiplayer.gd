@@ -4534,7 +4534,7 @@ func solicitar_snapshot_espacial(snapshot: Dictionary) -> void:
 	var anterior := CONTRATO_ESPACIAL_3D.posicao_de_snapshot(anterior_snapshot)
 	var perfil_movimento: Dictionary = _perfil_por_peer.get(peer_id, {})
 	var atributos_movimento := _atributos_efetivos_perfil(perfil_movimento)
-	var velocidade_autorizada := AdaptadorCoordenadas3D.velocidade_2d_para_3d(
+	var velocidade_autorizada := ADAPTADOR_COORDENADAS_3D.velocidade_2d_para_3d(
 		VELOCIDADE_BASE_JOGADOR * (float(atributos_movimento.get("velocidadePercentual", 100)) / 100.0)
 	)
 	if not VALIDACAO_MOVIMENTO_3D.snapshot_valido(
