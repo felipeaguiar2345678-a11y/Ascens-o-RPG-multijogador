@@ -4,7 +4,7 @@ class_name JogadorMundo3D
 const AVATAR_PERSONAGEM_3D = preload("res://scripts/3d/avatar_personagem_3d.gd")
 
 ## Controlador físico do personagem no mundo 3D.
-## O adaptador Vector2 permanece temporariamente apenas para compatibilidade de rede.
+## O jogador transmite apenas snapshots espaciais; a projeção Vector2 é feita no servidor para consumidores legados.
 @export var velocidade_coordenadas_antigas: float = 165.0
 @export var aceleracao: float = 22.0
 @export var desaceleracao: float = 28.0
@@ -104,9 +104,8 @@ func criar_snapshot_espacial() -> Dictionary:
 
 
 func _sincronizar_compatibilidade(delta: float) -> void:
-	# Remover somente quando o servidor aceitar snapshots espaciais v1.
-	# A resolução pelo caminho mantém o controlador compilável em testes isolados
-	# que não instanciam os autoloads do jogo.
+	# O snapshot espacial é o único pacote de movimento deste controlador 3D.
+	# A resolução pelo caminho mantém testes isolados sem autoloads compiláveis.
 	var rede := get_node_or_null("/root/RedeMultiplayer")
 	if rede == null or int(rede.get("estado")) != 2:
 		return
