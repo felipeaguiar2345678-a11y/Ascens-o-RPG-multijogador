@@ -93,6 +93,11 @@ jobs:
       - name: Validar câmera em perspectiva na clareira 3D
         run: timeout 90s godot --headless --path godot --script res://tests/teste_camera_piloto_clareira_3d.gd
 
+      - name: Validar contrato espacial 3D versionado
+        run: |
+          godot --headless --path godot --check-only --script res://scripts/3d/contrato_espacial_3d.gd
+          timeout 60s godot --headless --path godot --script res://tests/teste_contrato_espacial_3d.gd
+
       - name: Executar todos os testes automatizados
         shell: bash
         run: |
