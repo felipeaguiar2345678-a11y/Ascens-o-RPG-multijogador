@@ -1,6 +1,8 @@
 extends CharacterBody3D
 class_name JogadorMundo3D
 
+const AVATAR_PERSONAGEM_3D = preload("res://scripts/3d/avatar_personagem_3d.gd")
+
 ## Controlador físico do personagem no mundo 3D.
 ## O adaptador Vector2 permanece temporariamente apenas para compatibilidade de rede.
 @export var velocidade_coordenadas_antigas: float = 165.0
@@ -39,6 +41,19 @@ func aplicar_modelo_visual(cena_modelo: PackedScene) -> Node3D:
 		return null
 	visual_root.add_child(modelo)
 	return modelo
+
+
+func configurar_perfil_visual(perfil: Dictionary) -> Node3D:
+	for filho in visual_root.get_children():
+		filho.queue_free()
+	var avatar := AVATAR_PERSONAGEM_3D.new() as Node3D
+	if avatar == null:
+		push_error("Não foi possível instanciar o avatar espacial.")
+		return null
+	avatar.name = "AvatarPersonagem3D"
+	visual_root.add_child(avatar)
+	avatar.call("configurar", perfil)
+	return avatar
 
 
 func obter_direcao_movimento(entrada: Vector2) -> Vector3:
