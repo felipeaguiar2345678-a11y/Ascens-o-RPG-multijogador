@@ -32,11 +32,14 @@ func _executar() -> void:
 	for grupo in grupos:
 		var visual := grupo.get("visual") as MultiMeshInstance3D
 		var bases: Array = grupo.get("bases", [])
+		print("DIAGNOSTICO VENTO GRUPO: bases=", bases.size(), " amplitude=", grupo.get("amplitude"), " formato=", visual.multimesh.transform_format if is_instance_valid(visual) and visual.multimesh != null else -1)
 		if not is_instance_valid(visual) or visual.multimesh == null:
 			falhas.append("Grupo de vento sem MultiMesh válido.")
 			continue
 		for i in range(mini(bases.size(), visual.multimesh.instance_count)):
 			visual.multimesh.set_instance_transform(i, bases[i])
+		if not bases.is_empty():
+			print("DIAGNOSTICO VENTO BASE GUARDADA: ", visual.name, " ", bases[0])
 
 	mundo.set("_tempo_vento", 0.0)
 	for nome in nomes:

@@ -255,18 +255,23 @@ func _criar_multimesh(nome: String, malha: Mesh, pontos: Array[Vector3], rng: Ra
 	multi.mesh = malha
 	multi.custom_aabb = AABB(Vector3(0.0, -1.0, 0.0), Vector3(TAMANHO_MUNDO_METROS, 22.0, TAMANHO_MUNDO_METROS))
 	multi.instance_count = pontos.size()
+	var transformacoes_solicitadas: Array[Transform3D] = []
 	for i in range(pontos.size()):
 		var escala := rng.randf_range(escala_minima, escala_maxima)
 		var rotacao := rng.randf_range(0.0, TAU)
 		var base := Basis(Vector3.UP, rotacao).scaled(Vector3.ONE * escala)
-		multi.set_instance_transform(i, Transform3D(base, pontos[i]))
+		transformacoes_solicitadas.append(Transform3D(base, pontos[i]))
 	var visual := MultiMeshInstance3D.new()
 	visual.name = nome
 	visual.multimesh = multi
 	agrupador.add_child(visual)
+	# Aplica as transformações depois de anexar o MultiMeshInstance3D ao mundo.
+	# Em seguida, captura o estado efetivamente armazenado para a animação de vento.
+	for i in range(transformacoes_solicitadas.size()):
+		visual.multimesh.set_instance_transform(i, transformacoes_solicitadas[i])
 	var transformacoes_base: Array[Transform3D] = []
-	for i in range(multi.instance_count):
-		transformacoes_base.append(multi.get_instance_transform(i))
+	for i in range(visual.multimesh.instance_count):
+		transformacoes_base.append(visual.multimesh.get_instance_transform(i))
 	var amplitude_vento := 0.035
 	if nome == "Arbustos":
 		amplitude_vento = 0.075
