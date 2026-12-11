@@ -107,3 +107,17 @@ A convenção Godot usual é X/Z no plano do chão e Y na vertical, mas o projet
 ## 6. O que não foi alterado
 
 Nenhum script de movimento, colisão, rede ou persistência foi substituído nesta etapa. Não há protocolo 3D ativo ainda. Não foram gerados APKs, não houve publicação em produção e nenhum asset foi removido.
+
+## 7. Primeiro validador geométrico 3D — scaffold isolado
+
+Foi adicionado `godot/scripts/sistema_validacao_movimento_3d.gd`, com teste em `godot/tests/teste_validacao_movimento_3d.gd`.
+
+O validador isolado:
+- exige snapshot válido no contrato espacial v1;
+- confere região autorizada e limites tridimensionais explícitos;
+- rejeita tempo inválido, vetores não finitos e limites invertidos;
+- limita crédito temporal a 250 ms;
+- verifica deslocamento horizontal e vertical separadamente;
+- verifica velocidade horizontal e vertical declaradas.
+
+**Limite deliberado:** este componente ainda não está conectado ao RPC nem à simulação do servidor. Ele não valida colisão, apoio real no terreno, navegação, aceleração física, teleporte administrativo nem autoridade da velocidade declarada pelo cliente. Portanto, é uma camada geométrica testável, não um sistema antitrapaça pronto para produção. A integração exige que a velocidade permitida e o estado anterior venham do servidor, e que colisões/terreno sejam consultados na simulação autoritativa.
