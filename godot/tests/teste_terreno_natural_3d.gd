@@ -20,10 +20,17 @@ func _testar() -> void:
 
 	var terreno := mundo.get_node_or_null("TerrenoNatural3D") as Node3D
 	var corpo := mundo.get_node_or_null("ColisaoTerreno") as Node3D
+	var vegetacao := mundo.get_node_or_null("Vegetacao") as Node3D
+	var colisoes_vegetacao := mundo.get_node_or_null("ColisoesVegetacao") as Node3D
 	if terreno == null or terreno.get_child_count() != 9:
-		falhas.append("O streaming precisa manter nove chunks visuais próximos.")
+		falhas.append("O streaming precisa manter nove chunks visuais de terreno.")
 	if corpo == null or corpo.get_child_count() != 9:
-		falhas.append("O streaming precisa manter nove chunks de colisão próximos.")
+		falhas.append("O streaming precisa manter nove chunks de colisão de terreno.")
+	if vegetacao == null or vegetacao.get_child_count() != 9:
+		falhas.append("A vegetação precisa acompanhar os nove chunks ativos.")
+	if colisoes_vegetacao == null or colisoes_vegetacao.get_child_count() != 9:
+		falhas.append("As colisões de troncos precisam acompanhar os nove chunks ativos.")
+
 	if terreno != null and corpo != null:
 		for filho in terreno.get_children():
 			var malha := filho.get_node_or_null("Malha") as MeshInstance3D
@@ -35,27 +42,35 @@ func _testar() -> void:
 			if forma == null or not (forma.shape is HeightMapShape3D):
 				falhas.append("Chunk sem colisão HeightMap: " + filho.name)
 
-		var chunks_antes: Array = mundo.call("obter_chunks_terreno_ativos")
-		mundo.jogador.global_position.x = 45.0
-		mundo.call("atualizar_streaming_terreno", true)
-		var chunks_depois: Array = mundo.call("obter_chunks_terreno_ativos")
-		if chunks_depois.size() != 9 or chunks_depois == chunks_antes:
-			falhas.append("Chunks não foram substituídos ao mudar de setor.")
+	if vegetacao != null:
+		var total_instancias := 0
+		for chunk in vegetacao.get_children():
+			for visual in chunk.get_children():
+				if visual is MultiMeshInstance3D and visual.multimesh != null:
+					total_instancias += visual.multimesh.instance_count
+		if total_instancias <= 0:
+			falhas.append("Os chunks ativos não instanciaram vegetação.")
+	if colisoes_vegetacao != null:
+		var total_troncos := 0
+		for chunk in colisoes_vegetacao.get_children():
+			total_troncos += chunk.get_child_count()
+		if total_troncos <= 0:
+			falhas.append("Nenhuma colisão de tronco foi instanciada nos chunks ativos.")
+
+	var chunks_antes: Array = mundo.call("obter_chunks_terreno_ativos")
+	mundo.jogador.global_position.x = 45.0
+	mundo.call("atualizar_streaming_terreno", true)
+	await process_frame
+	var chunks_depois: Array = mundo.call("obter_chunks_terreno_ativos")
+	if chunks_depois.size() != 9 or chunks_depois == chunks_antes:
+		falhas.append("Chunks do terreno não foram substituídos ao mudar de setor.")
+	if vegetacao != null and vegetacao.get_child_count() != 9:
+		falhas.append("A vegetação antiga não foi descarregada ou a nova não foi carregada.")
+	if colisoes_vegetacao != null and colisoes_vegetacao.get_child_count() != 9:
+		falhas.append("As colisões antigas não foram descarregadas com seus chunks.")
 
 	if absf(mundo.altura_terreno(12.0, 14.0) - mundo.altura_terreno(68.0, 61.0)) < 0.05:
 		falhas.append("Relevo procedural não apresenta variação entre regiões.")
-
-	var vegetacao := mundo.get_node_or_null("Vegetacao") as Node3D
-	if vegetacao == null:
-		falhas.append("Agrupador de vegetação 3D não foi criado.")
-	else:
-		for nome in ["ArvoresComuns", "PinheirosAltos", "Arbustos", "GramaAlta"]:
-			var visual := vegetacao.get_node_or_null(nome) as MultiMeshInstance3D
-			if visual == null or visual.multimesh == null or visual.multimesh.instance_count <= 0:
-				falhas.append("Instâncias de vegetação ausentes ou vazias: " + nome)
-	var colisoes := mundo.get_node_or_null("ColisoesVegetacao")
-	if colisoes == null or colisoes.get_child_count() < 8:
-		falhas.append("Colisões dos troncos não foram criadas em quantidade suficiente.")
 
 	if mundo.jogador == null:
 		falhas.append("Jogador não foi instanciado no mundo.")
@@ -66,7 +81,6 @@ func _testar() -> void:
 			falhas.append("Posição de spawn configurada não corresponde à altura do terreno.")
 		if pos.x < 0.0 or pos.x > 80.0 or pos.z < 0.0 or pos.z > 80.0:
 			falhas.append("Spawn fora dos limites do terreno.")
-
 		if not mundo.jogador.is_on_floor():
 			falhas.append("Jogador não estabilizou sobre a colisão do terreno após doze quadros físicos.")
 		var deslocamento_spawn := Vector2(mundo.jogador.global_position.x, mundo.jogador.global_position.z).distance_to(Vector2(pos.x, pos.z))
@@ -80,5 +94,5 @@ func _testar() -> void:
 			push_error(falha)
 		quit(1)
 		return
-	print("OK: terreno procedural, vegetação MultiMesh, troncos físicos e spawn alinhado.")
+	print("OK: terreno, vegetação MultiMesh e colisões são carregados/descarregados por chunk.")
 	quit(0)
