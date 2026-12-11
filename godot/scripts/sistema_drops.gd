@@ -6,11 +6,11 @@ const MULTIPLICADOR_QUANTIDADE_DROP_NOTURNO := 1.25
 
 ## Motor genérico de recompensas. Não contém inimigos prontos:
 ## cada criatura gerada pela IA fornece sua própria tabelaDrops.
-const RARIDADES := ["comum", "incomum", "raro", "epico", "lendario", "mitico", "divino", "transcendente", "unico"]
+const RARIDADES := ["comum", "incomum", "raro", "epico", "lendario", "mitico", "world", "divino", "transcendente", "unico"]
 const SISTEMA_LIDER_NATO = preload("res://scripts/sistema_lider_nato.gd")
 const MULTIPLICADOR_RARIDADE := {
 	"comum": 1.0, "incomum": 0.72, "raro": 0.42, "epico": 0.20,
-	"lendario": 0.085, "mitico": 0.035, "divino": 0.012,
+	"lendario": 0.085, "mitico": 0.035, "world": 1.0, "divino": 0.012,
 	"transcendente": 0.003, "unico": 0.0005
 }
 
