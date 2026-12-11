@@ -551,6 +551,7 @@ func _criar_jogador() -> void:
 		push_error("Não foi possível instanciar a cena definitiva do jogador 3D.")
 		return
 	jogador.name = "Jogador3D"
+	jogador.add_to_group("jogadores_locais")
 	var rede := get_node_or_null("/root/RedeMultiplayer")
 	var perfil_rede: Dictionary = {}
 	if rede != null:
@@ -575,3 +576,16 @@ func _criar_jogador() -> void:
 			push_error("A camada de controles 3D não contém o joystick esperado.")
 	else:
 		push_error("Não foi possível instanciar os controles móveis do mundo 3D.")
+
+
+## Restaura o ponto externo depois que um interior independente é descarregado.
+func restaurar_jogador_apos_interior(dados: Dictionary) -> void:
+	if not is_instance_valid(jogador):
+		return
+	var posicao: Variant = dados.get("posicao", jogador.global_position)
+	if posicao is Vector3 and is_finite(posicao.x) and is_finite(posicao.y) and is_finite(posicao.z):
+		jogador.global_position = posicao
+	var rotacao: Variant = dados.get("rotacao", jogador.global_rotation)
+	if rotacao is Vector3 and is_finite(rotacao.x) and is_finite(rotacao.y) and is_finite(rotacao.z):
+		jogador.global_rotation = rotacao
+	jogador.regiao_atual = str(dados.get("regiao", "clareira_inicial"))
