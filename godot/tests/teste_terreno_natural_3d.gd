@@ -23,8 +23,8 @@ func _testar() -> void:
 	if terreno == null or terreno.mesh == null:
 		falhas.append("Malha de terreno natural não foi criada.")
 	if corpo == null or corpo.get_node_or_null("ColisaoAltimetrica") == null:
-		falhas.append("Colisão trimesh do terreno não foi criada.")
-	elif (corpo.get_node("ColisaoAltimetrica") as CollisionShape3D).shape is not HeightMapShape3D:
+		falhas.append("Colisão altimétrica do terreno não foi criada.")
+	elif not ((corpo.get_node("ColisaoAltimetrica") as CollisionShape3D).shape is HeightMapShape3D):
 		falhas.append("A colisão do terreno precisa usar HeightMapShape3D.")
 
 	if absf(mundo.altura_terreno(12.0, 14.0) - mundo.altura_terreno(68.0, 61.0)) < 0.05:
