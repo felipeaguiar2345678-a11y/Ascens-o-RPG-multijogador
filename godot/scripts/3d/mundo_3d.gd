@@ -10,6 +10,32 @@ const CAMINHO_NATUREZA := "res://assets/nature/quaternius/megakit/"
 var jogador: JogadorMundo3D
 var posicao_spawn_inicial_3d: Vector3 = Vector3.ZERO
 var ruido_terreno := FastNoiseLite.new()
+var _tempo_vento: float = 0.0
+var _vegetacao_animada: Array[Dictionary] = []
+var _direcao_vento: Vector3 = Vector3(0.82, 0.0, 0.57).normalized()
+
+
+
+func _process(delta: float) -> void:
+	_atualizar_vento(delta)
+
+
+func _atualizar_vento(delta: float) -> void:
+	_tempo_vento += delta
+	var eixo_inclinacao := Vector3(-_direcao_vento.z, 0.0, _direcao_vento.x).normalized()
+	for grupo in _vegetacao_animada:
+		var visual := grupo.get("visual") as MultiMeshInstance3D
+		if not is_instance_valid(visual) or visual.multimesh == null:
+			continue
+		var bases: Array = grupo.get("bases", [])
+		var amplitude := float(grupo.get("amplitude", 0.0))
+		for i in range(mini(bases.size(), visual.multimesh.instance_count)):
+			var transform_base: Transform3D = bases[i]
+			var fase := float(i) * 1.731 + transform_base.origin.x * 0.19 + transform_base.origin.z * 0.13
+			var rajada := sin(_tempo_vento * 0.78 + fase) * 0.72 + sin(_tempo_vento * 0.31 + fase * 0.63) * 0.28
+			var inclinacao := rajada * amplitude
+			var rotacao_vento := Basis(eixo_inclinacao, inclinacao)
+			visual.multimesh.set_instance_transform(i, Transform3D(rotacao_vento * transform_base.basis, transform_base.origin))
 
 
 func _ready() -> void:
@@ -238,6 +264,15 @@ func _criar_multimesh(nome: String, malha: Mesh, pontos: Array[Vector3], rng: Ra
 	visual.name = nome
 	visual.multimesh = multi
 	agrupador.add_child(visual)
+	var transformacoes_base: Array[Transform3D] = []
+	for i in range(multi.instance_count):
+		transformacoes_base.append(multi.get_instance_transform(i))
+	var amplitude_vento := 0.035
+	if nome == "Arbustos":
+		amplitude_vento = 0.075
+	elif nome == "GramaAlta":
+		amplitude_vento = 0.12
+	_vegetacao_animada.append({"visual": visual, "bases": transformacoes_base, "amplitude": amplitude_vento})
 
 
 func _perto_de_arvore(arvores: Array[Vector3], x: float, z: float, distancia: float) -> bool:
