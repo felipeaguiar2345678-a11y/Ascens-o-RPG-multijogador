@@ -178,6 +178,7 @@ static func criar_estado(criatura: Dictionary, participantes: Array) -> Dictiona
 		"supremaEventoId": "",
 		"criatura": {
 			"id": str(criatura.get("id", "")),
+			"individuoId": str(criatura.get("individuoId", criatura.get("id", ""))),
 			"nome": str(criatura.get("nome", "Criatura")),
 			"rank": str(criatura.get("rank", "E")),
 			"nivel": int(criatura.get("nivel", 1)),
