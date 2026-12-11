@@ -8,6 +8,9 @@ const ContratoEspacial3D = preload("res://scripts/3d/contrato_espacial_3d.gd")
 const FaunaEspacial3D = preload("res://scripts/3d/fauna_espacial_3d.gd")
 const TAMANHO_MUNDO_METROS: float = 80.0
 const SEGMENTOS_TERRENO: int = 80
+const TAMANHO_CHUNK_TERRENO: float = 20.0
+const SEGMENTOS_CHUNK_TERRENO: int = 20
+const RAIO_CHUNKS_TERRENO_ATIVOS: int = 1
 const SEMENTE_TERRENO: int = 73421
 const CAMINHO_NATUREZA := "res://assets/nature/quaternius/megakit/"
 
@@ -23,12 +26,18 @@ var _snapshots_espaciais_pendentes: Dictionary = {}
 var _perfis_remotos_pendentes: Dictionary = {}
 var _container_jogadores_remotos: Node3D
 var _fauna_espacial_3d: Node3D
+var _container_terreno_visual: Node3D
+var _container_terreno_colisao: Node3D
+var _chunks_terreno: Dictionary = {}
+var _chunk_central_terreno: Vector2i = Vector2i(-999, -999)
+var _material_terreno_3d: StandardMaterial3D
 
 
 
 func _process(delta: float) -> void:
 	_atualizar_vento(delta)
 	_atualizar_jogadores_remotos(delta)
+	atualizar_streaming_terreno()
 
 
 func _atualizar_vento(delta: float) -> void:
@@ -65,6 +74,7 @@ func _ready() -> void:
 	# ser criadas depois que o relevo e o ruído estiverem prontos.
 	_criar_integracao_fauna_3d()
 	_criar_jogador()
+	atualizar_streaming_terreno(true)
 
 
 func _configurar_ruido_terreno() -> void:
@@ -116,58 +126,127 @@ func _criar_ambiente() -> void:
 
 
 func _criar_terreno() -> void:
+	_container_terreno_visual = Node3D.new()
+	_container_terreno_visual.name = "TerrenoNatural3D"
+	add_child(_container_terreno_visual)
+
+	_container_terreno_colisao = Node3D.new()
+	_container_terreno_colisao.name = "ColisaoTerreno"
+	add_child(_container_terreno_colisao)
+
+	_material_terreno_3d = StandardMaterial3D.new()
+	_material_terreno_3d.albedo_color = Color(0.27, 0.36, 0.20)
+	_material_terreno_3d.roughness = 1.0
+	_material_terreno_3d.cull_mode = BaseMaterial3D.CULL_DISABLED
+
+
+## Mantém somente os chunks próximos ao jogador. O terreno inteiro é determinístico:
+## chunks vizinhos compartilham as mesmas amostras do ruído e não criam emendas.
+func atualizar_streaming_terreno(forcar: bool = false) -> void:
+	if not is_instance_valid(jogador):
+		return
+	var centro := Vector2i(
+		clampi(floori(jogador.global_position.x / TAMANHO_CHUNK_TERRENO), 0, 3),
+		clampi(floori(jogador.global_position.z / TAMANHO_CHUNK_TERRENO), 0, 3)
+	)
+	if not forcar and centro == _chunk_central_terreno:
+		return
+	_chunk_central_terreno = centro
+
+	var desejados: Dictionary = {}
+	for z in range(maxi(0, centro.y - RAIO_CHUNKS_TERRENO_ATIVOS), mini(4, centro.y + RAIO_CHUNKS_TERRENO_ATIVOS + 1)):
+		for x in range(maxi(0, centro.x - RAIO_CHUNKS_TERRENO_ATIVOS), mini(4, centro.x + RAIO_CHUNKS_TERRENO_ATIVOS + 1)):
+			var chave := Vector2i(x, z)
+			desejados[chave] = true
+			if not _chunks_terreno.has(chave):
+				_criar_chunk_terreno(chave)
+
+	for chave in _chunks_terreno.keys():
+		if desejados.has(chave):
+			continue
+		var partes: Dictionary = _chunks_terreno[chave]
+		var visual := partes.get("visual") as Node3D
+		var colisao := partes.get("colisao") as Node3D
+		if is_instance_valid(visual):
+			visual.queue_free()
+		if is_instance_valid(colisao):
+			colisao.queue_free()
+		_chunks_terreno.erase(chave)
+
+
+func _criar_chunk_terreno(coordenada: Vector2i) -> void:
+	var origem_x := float(coordenada.x) * TAMANHO_CHUNK_TERRENO
+	var origem_z := float(coordenada.y) * TAMANHO_CHUNK_TERRENO
+	var largura := SEGMENTOS_CHUNK_TERRENO + 1
 	var vertices := PackedVector3Array()
-	var indices := PackedInt32Array()
 	var alturas := PackedFloat32Array()
-	var largura_vertices := SEGMENTOS_TERRENO + 1
-	for z in range(largura_vertices):
-		for x in range(largura_vertices):
-			var px := TAMANHO_MUNDO_METROS * float(x) / SEGMENTOS_TERRENO
-			var pz := TAMANHO_MUNDO_METROS * float(z) / SEGMENTOS_TERRENO
-			var altura := altura_terreno(px, pz)
+	for z in range(largura):
+		for x in range(largura):
+			var px := float(x) * TAMANHO_CHUNK_TERRENO / SEGMENTOS_CHUNK_TERRENO
+			var pz := float(z) * TAMANHO_CHUNK_TERRENO / SEGMENTOS_CHUNK_TERRENO
+			var altura := altura_terreno(origem_x + px, origem_z + pz)
 			vertices.append(Vector3(px, altura, pz))
 			alturas.append(altura)
 
-	for z in range(SEGMENTOS_TERRENO):
-		for x in range(SEGMENTOS_TERRENO):
-			var a := z * largura_vertices + x
-			var b := a + 1
-			var c := a + largura_vertices
-			var d := c + 1
-			# Ordem dos triângulos voltada para cima (eixo Y).
-			indices.append_array(PackedInt32Array([a, c, b, b, c, d]))
-
 	var ferramenta := SurfaceTool.new()
 	ferramenta.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for indice in indices:
-		ferramenta.add_vertex(vertices[indice])
+	for z in range(SEGMENTOS_CHUNK_TERRENO):
+		for x in range(SEGMENTOS_CHUNK_TERRENO):
+			var a := z * largura + x
+			var b := a + 1
+			var c := a + largura
+			var d := c + 1
+			ferramenta.add_vertex(vertices[a])
+			ferramenta.add_vertex(vertices[c])
+			ferramenta.add_vertex(vertices[b])
+			ferramenta.add_vertex(vertices[b])
+			ferramenta.add_vertex(vertices[c])
+			ferramenta.add_vertex(vertices[d])
 	ferramenta.generate_normals()
 	var malha := ferramenta.commit()
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.27, 0.36, 0.20)
-	material.roughness = 1.0
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	malha.surface_set_material(0, material)
+	malha.surface_set_material(0, _material_terreno_3d)
 
+	var visual := Node3D.new()
+	visual.name = "Chunk_%d_%d" % [coordenada.x, coordenada.y]
 	var terreno := MeshInstance3D.new()
-	terreno.name = "TerrenoNatural3D"
+	terreno.name = "Malha"
 	terreno.mesh = malha
-	add_child(terreno)
+	visual.add_child(terreno)
+	visual.position = Vector3(origem_x, 0.0, origem_z)
+	_container_terreno_visual.add_child(visual)
 
+	var corpo_chunk := Node3D.new()
+	corpo_chunk.name = "Chunk_%d_%d" % [coordenada.x, coordenada.y]
 	var corpo := StaticBody3D.new()
-	corpo.name = "ColisaoTerreno"
+	corpo.name = "Colisao"
 	corpo.collision_layer = 1
 	corpo.collision_mask = 0
 	var forma := CollisionShape3D.new()
-	forma.name = "ColisaoAltimetrica"
-	var mapa_colisao := HeightMapShape3D.new()
-	mapa_colisao.map_width = largura_vertices
-	mapa_colisao.map_depth = largura_vertices
-	mapa_colisao.map_data = alturas
-	forma.shape = mapa_colisao
-	forma.position = Vector3(TAMANHO_MUNDO_METROS * 0.5, 0.0, TAMANHO_MUNDO_METROS * 0.5)
+	forma.name = "Altimetria"
+	var mapa := HeightMapShape3D.new()
+	mapa.map_width = largura
+	mapa.map_depth = largura
+	mapa.map_data = alturas
+	forma.shape = mapa
+	forma.position = Vector3(TAMANHO_CHUNK_TERRENO * 0.5, 0.0, TAMANHO_CHUNK_TERRENO * 0.5)
 	corpo.add_child(forma)
-	add_child(corpo)
+	corpo_chunk.add_child(corpo)
+	corpo_chunk.position = Vector3(origem_x, 0.0, origem_z)
+	_container_terreno_colisao.add_child(corpo_chunk)
+
+	_chunks_terreno[coordenada] = {"visual": visual, "colisao": corpo_chunk}
+
+
+func obter_quantidade_chunks_terreno() -> int:
+	return _chunks_terreno.size()
+
+
+func obter_chunks_terreno_ativos() -> Array[Vector2i]:
+	var resultado: Array[Vector2i] = []
+	for chave in _chunks_terreno.keys():
+		resultado.append(chave)
+	resultado.sort()
+	return resultado
 
 
 func _criar_vegetacao() -> void:
