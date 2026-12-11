@@ -64,7 +64,8 @@ func _criar_ambiente() -> void:
 	ambiente.sky = ceu
 	ambiente.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	ambiente.ambient_light_color = Color(0.72, 0.77, 0.72)
-	ambiente.ambient_light_energy = 0.8
+	ambiente.ambient_light_energy = 1.0
+	ambiente.reflected_light_source = Environment.REFLECTION_SOURCE_BG
 	ambiente.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	ambiente.ssao_enabled = true
 	ambiente.ssao_radius = 1.4
@@ -98,12 +99,7 @@ func _criar_terreno() -> void:
 			var d := c + 1
 			indices.append_array(PackedInt32Array([a, c, b, b, c, d]))
 
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = vertices
-	arrays[Mesh.ARRAY_INDEX] = indices
-	var malha := ArrayMesh.new()
-	malha.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var malha := _criar_malha_com_normais(vertices, indices)
 	malha.surface_set_material(0, _material_terreno())
 	var terreno := MeshInstance3D.new()
 	terreno.name = "TerrenoOrganico"
@@ -118,10 +114,22 @@ func _criar_terreno() -> void:
 	add_child(corpo)
 
 
+func _criar_malha_com_normais(vertices: PackedVector3Array, indices: PackedInt32Array) -> ArrayMesh:
+	# SurfaceTool calcula normais explícitas para iluminação correta.
+	# Os vértices são enviados na ordem dos índices, formando triângulos independentes.
+	var ferramenta := SurfaceTool.new()
+	ferramenta.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for indice in indices:
+		ferramenta.add_vertex(vertices[indice])
+	ferramenta.generate_normals()
+	return ferramenta.commit()
+
+
 func _material_terreno() -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.25, 0.34, 0.22)
+	material.albedo_color = Color(0.34, 0.43, 0.27)
 	material.roughness = 1.0
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	material.vertex_color_use_as_albedo = false
 	return material
 
@@ -151,15 +159,11 @@ func _criar_caminho() -> void:
 	for i in range(pontos.size() - 1):
 		var a := i * 2
 		indices.append_array(PackedInt32Array([a, a + 2, a + 1, a + 1, a + 2, a + 3]))
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = vertices
-	arrays[Mesh.ARRAY_INDEX] = indices
-	var malha := ArrayMesh.new()
-	malha.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var malha := _criar_malha_com_normais(vertices, indices)
 	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.34, 0.25, 0.15)
+	material.albedo_color = Color(0.43, 0.30, 0.18)
 	material.roughness = 1.0
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	malha.surface_set_material(0, material)
 	var caminho := MeshInstance3D.new()
 	caminho.name = "TrilhaDeTerra"
