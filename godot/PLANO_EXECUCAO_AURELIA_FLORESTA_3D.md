@@ -117,3 +117,52 @@ O portão exige:
 - Não comprar assets/serviços.
 - Não excluir nem sobrescrever Original, LOD1, LOD2, Blender ou previews.
 - Não declarar uma fase concluída apenas porque seu documento, protótipo ou teste estrutural existe.
+
+
+## 6. Política de produção — sem protótipos descartáveis
+
+A exigência do projeto é produzir conteúdo próximo da qualidade final desde a primeira região. Isso não significa prometer ausência absoluta de bugs; significa reduzir retrabalho estrutural, evitar conteúdo falso-final e corrigir problemas na origem.
+
+### 6.1 O que é proibido como entrega de conteúdo
+- Não substituir cidade, floresta, personagens, criaturas ou interiores por primitivas, cápsulas, sprites planos, placeholders, maquetes ou terreno procedural genérico.
+- Não aprovar uma área por screenshot promocional, galeria de assets, cena sandbox ou mockup.
+- Não criar uma "versão temporária" que precise ser descartada para chegar ao jogo final.
+- Não multiplicar árvores/edifícios repetidos sem composição artística, variação de escala/silhueta, materiais e distribuição coerente.
+- Não chamar uma coleção de modelos importados de mundo construído.
+
+### 6.2 Padrão de produção desde o primeiro ativo
+Cada ativo que entrar no mundo deve ser tratado como candidato a permanecer no jogo final:
+- proveniência e licença registradas;
+- escala, orientação, pivô, materiais, texturas e rig verificados;
+- LODs/otimizações derivados sem destruir a fonte;
+- colisão e navegação compatíveis com a geometria;
+- animações e estados de interação quando necessários;
+- orçamento de memória e desempenho para Android;
+- integração com iluminação, clima, áudio e identidade visual do bioma;
+- identificação estável para streaming, persistência e multiplayer.
+
+Ativos externos de qualidade insuficiente não entram no cenário final só para preencher espaço. Devem ser substituídos por arte original ou outro ativo aprovado, sem apagar as fontes já preservadas.
+
+### 6.3 Definição de pronto de cada área
+Aurélia e cada subárea da Floresta Arcana só serão consideradas concluídas quando tiverem:
+1. direção de arte própria e composição ambiental final;
+2. geometria 3D e materiais coerentes em todas as distâncias relevantes;
+3. iluminação diurna/noturna, atmosfera e áudio ambiental;
+4. colisões, navegação, limites e transições validados;
+5. pontos de interesse, objetos interativos e conteúdo real;
+6. NPCs/criaturas/recursos conectados ao domínio de jogo;
+7. streaming e persistência compatíveis com o mundo compartilhado;
+8. desempenho medido no hardware-alvo e qualidade escalável;
+9. revisão visual em execução, não apenas no editor.
+
+### 6.4 Como trabalhar sem antecipar a bateria final
+A construção deve ocorrer por fatias de produção completas e reaproveitáveis, não por protótipos descartáveis. Cada fatia pode receber verificações técnicas internas necessárias para evitar acumular defeitos, mas não será apresentada como teste de gameplay/aceite final. A bateria de gameplay com dois jogadores começa somente quando o conjunto integrado estiver construído.
+
+### 6.5 Estratégia de redução de erros
+- Fazer auditoria de dependências e contratos antes de substituir sistemas existentes.
+- Manter fronteiras claras entre apresentação, domínio, rede e persistência.
+- Fazer alterações pequenas e revisáveis, com rollback por commit.
+- Usar validações automatizadas durante a construção para detectar regressões cedo, sem confundi-las com o aceite final.
+- Não migrar coordenadas, protocolo, banco ou cena principal sem plano de compatibilidade e caminho de retorno.
+- Registrar explicitamente o que está implementado, integrado, validado em execução e ainda pendente.
+
