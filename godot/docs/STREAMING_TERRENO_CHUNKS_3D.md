@@ -10,7 +10,7 @@ O jogador mantém ativos apenas os chunks dentro de um raio de um chunk ao redor
 - colisões de troncos agrupadas no mesmo setor;
 - descarregamento conjunto de terreno, vegetação instanciada e colisões quando sai do raio.
 
-Os pontos de vegetação são gerados deterministicamente e particionados por coordenada de chunk. As malhas GLTF são carregadas como recursos compartilhados; o que entra e sai do streaming são as instâncias visuais e físicas. O vento continua animando apenas os MultiMeshes ativos, e as referências de instâncias já descarregadas são removidas do ciclo de atualização.
+Os pontos de vegetação são gerados deterministicamente e particionados por coordenada de chunk. As malhas GLTF são carregadas como recursos compartilhados; o que entra e sai do streaming são as instâncias visuais e físicas. O vento anima apenas os MultiMeshes ativos. Ao descarregar um chunk, o ciclo valida a referência ainda como Variant antes de qualquer cast tipado, remove nós já liberados e ignora MultiMeshes ausentes. O teste de terreno força um novo ciclo de vento depois da troca de setor para proteger esse caminho contra regressões.
 
 A atualização é disparada quando o jogador muda de setor. Não é criada uma malha única para os 80 x 80 metros inteiros.
 
