@@ -8,6 +8,7 @@ const LIMITE_ARQUIVO := 16 * 1024 * 1024
 const CATALOGO = preload("res://scripts/catalogo_criacao_personagem.gd")
 const SistemaDrops = preload("res://scripts/sistema_drops.gd")
 const SistemaEquipamentos = preload("res://scripts/sistema_equipamentos.gd")
+const CatalogoArmasOnePiece = preload("res://scripts/catalogo_armas_one_piece.gd")
 const SistemaMigracao = preload("res://scripts/sistema_migracao_coordenadas.gd")
 const SistemaHabilidadeInicial = preload("res://scripts/sistema_habilidade_inicial.gd")
 const SistemaInvocacoes = preload("res://scripts/sistema_invocacoes.gd")
@@ -749,6 +750,23 @@ func fabricar_item(uid: String, receita_id: String) -> Dictionary:
 
 ## Consome uma poção em combate sem alterar os recursos da batalha.
 ## Vida e mana são controladas pelo estado de combate e salvas ao terminar a luta.
+## Fabricação especial da Tripla Katana: valida e consome as três armas, concedendo o resultado
+## no mesmo salvamento do perfil. Deve ser chamada somente pelo fluxo autorizado do ferreiro.
+func fabricar_tripla_katana(uid: String) -> Dictionary:
+	if not _uid_valido(uid):
+		return {"ok":false,"erro":"Conta inválida."}
+	var perfil := carregar_ou_criar(uid)
+	if perfil.is_empty() or not bool(perfil.get("personagemCriado", false)):
+		return {"ok":false,"erro":"Personagem não encontrado."}
+	var inventario: Array = perfil.get("inventario", []).duplicate(true)
+	var fabricacao := CatalogoArmasOnePiece.consumir_receita_tripla(inventario)
+	if not bool(fabricacao.get("ok", false)):
+		return fabricacao
+	perfil["inventario"] = fabricacao["inventario"]
+	if not salvar(uid, perfil):
+		return {"ok":false,"erro":"A fabricação não foi salva; as três espadas continuam no inventário."}
+	return {"ok":true,"perfil":perfil.duplicate(true),"item":fabricacao["equipamento"],"nomeReceita":"Tripla Katana"}
+
 func consumir_consumivel_combate(uid: String, item_id: String) -> Dictionary:
 	if not _uid_valido(uid):
 		return {"ok":false,"erro":"Conta inválida."}
