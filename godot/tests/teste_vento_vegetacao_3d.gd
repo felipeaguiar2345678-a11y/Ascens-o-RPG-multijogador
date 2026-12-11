@@ -31,8 +31,9 @@ func _executar() -> void:
 			continue
 		transformacoes_iniciais[nome] = visual.multimesh.get_instance_transform(0)
 
-	for quadro in range(36):
-		await process_frame
+	# SceneTree.process_frame não garante um intervalo de tempo estável em headless.
+	# Aplicamos um delta explícito para testar deterministicamente a função usada por _process.
+	mundo.call("_atualizar_vento", 0.37)
 
 	for nome in nomes:
 		var visual := vegetacao.get_node_or_null(nome) as MultiMeshInstance3D
