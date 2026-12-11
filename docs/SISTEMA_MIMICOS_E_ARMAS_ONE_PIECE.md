@@ -69,7 +69,7 @@ O arquivo `user://dados/piedade_mimicos.json` persiste os contadores por UID no 
 
 O catálogo-base contém 49 entradas: 11 comuns, 14 raras, 13 lendárias, 6 míticas e 5 supremas. Gryphon e Kikoku estão na categoria Mítica e têm `especialSupremo=true`. Armas Míticas e Supremas recebem o Especial Supremo; armas de outras raridades não recebem essa mecânica.
 
-A Tripla Katana é uma receita de combinação, não um drop: exige Wado Ichimonji + Sandai Kitetsu + Enma, consome as três peças numa transação de inventário no servidor e ocupa um único espaço. A função de validação da receita apenas verifica os materiais; o consumo transacional ainda precisa ser conectado ao serviço de inventário.
+A Tripla Katana é uma receita de combinação, não um drop: exige Wado Ichimonji + Sandai Kitetsu + Enma, consome as três peças numa transação de inventário no servidor e ocupa um único espaço. O catálogo agora prepara o consumo em uma cópia isolada do inventário, valida as três armas e bloqueia fabricação duplicada. O repositório de personagens possui `fabricar_tripla_katana`, que salva o consumo das três armas e a concessão da Tripla Katana na mesma gravação do perfil. Ainda falta conectar esse método ao RPC/UI do ferreiro e validar a localização do NPC antes de liberar a receita aos jogadores.
 
 ## Escopo desta atualização
 
