@@ -15,7 +15,6 @@ const RAIO_JOYSTICK_TOQUE := 82.0
 
 var jogador: CharacterBody3D
 var camera: Camera3D
-var pivô_camera: Node3D
 var distancia_camera := DISTANCIA_CAMERA_INICIAL
 var yaw_camera := 0.0
 var pitch_camera := deg_to_rad(16.0)
@@ -209,9 +208,6 @@ func _criar_jogador() -> void:
 
 
 func _criar_camera() -> void:
-	pivô_camera = Node3D.new()
-	pivô_camera.name = "PivoCameraTerceiraPessoa"
-	add_child(pivô_camera)
 	camera = Camera3D.new()
 	camera.name = "CameraPerspectiva"
 	camera.projection = Camera3D.PROJECTION_PERSPECTIVE
@@ -234,7 +230,7 @@ func _configurar_teclado() -> void:
 	_adicionar_acao_tecla("move_right", KEY_RIGHT)
 
 
-func _adicionar_acao_tecla(acao: String, tecla: Key) -> void:
+func _adicionar_acao_tecla(acao: String, tecla: int) -> void:
 	if not InputMap.has_action(acao):
 		InputMap.add_action(acao)
 	var evento := InputEventKey.new()
