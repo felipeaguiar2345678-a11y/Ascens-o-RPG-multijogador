@@ -41,8 +41,8 @@ func _initialize() -> void:
 	if recompensas_atividade.size() != 3 or str(recompensas_atividade[0].get("origemCriaturaId", "")) != "baú_teste":
 		_falhar("A tabela universal não preservou a origem da atividade.")
 		return
-	if apenas_obtidos.size() != 1 or str(apenas_obtidos[0].get("itemId", "")) != "gema_garantida":
-		_falhar("A função de compatibilidade não filtrou somente recompensas obtidas.")
+	if apenas_obtidos.size() != 2 or str(apenas_obtidos[0].get("itemId", "")) != "gema_garantida" or str(apenas_obtidos[1].get("itemId", "")) != "lamina_world_slime":
+		_falhar("A função de compatibilidade não filtrou corretamente as recompensas obtidas, incluindo World.")
 		return
 	var criatura_ovo := {"id":"lobo_arcano_gerado","nome":"Lobo Arcano","rank":"D","raridade":"raro","vidaMaxima":400,"ataque":80,"defesa":40,"agilidade":60,"poderMagico":20,"especieId":"lobo_arcano","imagemId":"lobo_arcano_visual","habilidades":[{"id":"mordida_arcana"}]}
 	var entrada_ovo := SistemaDrops.criar_entrada_ovo(criatura_ovo)
@@ -58,11 +58,11 @@ func _initialize() -> void:
 		return
 	var tabela_ovo := SistemaDrops.resolver_tentativas(criatura_ovo, {"semente":9876,"periodo":"dia","classeId":"guerreiro"})
 	var tabela_invocador := SistemaDrops.resolver_tentativas(criatura_ovo, {"semente":9876,"periodo":"dia","classeId":"invocador"})
-	if tabela_ovo.size() != 1 or str(tabela_ovo[0].get("categoria", "")) != "ovo":
-		_falhar("Classes não Invocador devem receber tentativa de ovo.")
+	if tabela_ovo.size() != 2 or str(tabela_ovo[0].get("categoria", "")) != "ovo":
+		_falhar("Classes não Invocador devem receber tentativa de ovo e equipamento da criatura.")
 		return
-	if not tabela_invocador.is_empty():
-		_falhar("Invocador não deve receber tentativa de ovo.")
+	if tabela_invocador.size() != 1 or str(tabela_invocador[0].get("categoria", "")) not in ["equipamento_gerado", "equipamento"]:
+		_falhar("Invocador não deve receber ovo, mas deve receber tentativa de equipamento.")
 		return
 	print("TESTE DA ROLETA DE DROPS: sucessos, falhas, probabilidades extremas e filtro de inventário aprovados.")
 	quit(0)
