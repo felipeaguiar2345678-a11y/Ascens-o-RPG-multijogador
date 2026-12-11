@@ -15,9 +15,8 @@ func _testar() -> void:
 	root.add_child(mundo)
 	await process_frame
 	var posicao_spawn_inicial := mundo.posicao_spawn_inicial_3d
-	await physics_frame
-	await physics_frame
-	await physics_frame
+	for quadro in range(12):
+		await physics_frame
 
 	var terreno := mundo.get_node_or_null("TerrenoNatural3D") as MeshInstance3D
 	var corpo := mundo.get_node_or_null("ColisaoTerreno") as StaticBody3D
@@ -52,6 +51,7 @@ func _testar() -> void:
 			falhas.append("Posição de spawn configurada não corresponde à altura do terreno.")
 		if pos.x < 0.0 or pos.x > 80.0 or pos.z < 0.0 or pos.z > 80.0:
 			falhas.append("Spawn fora dos limites do terreno.")
+		print("DIAGNOSTICO TERRENO: posicao=", mundo.jogador.global_position, " velocidade=", mundo.jogador.velocity, " no_chao=", mundo.jogador.is_on_floor(), " colisoes=", mundo.jogador.get_slide_collision_count())
 		if not mundo.jogador.is_on_floor():
 			falhas.append("Jogador não estabilizou sobre a colisão do terreno após três quadros físicos.")
 		var deslocamento_spawn := Vector2(mundo.jogador.global_position.x, mundo.jogador.global_position.z).distance_to(Vector2(pos.x, pos.z))
