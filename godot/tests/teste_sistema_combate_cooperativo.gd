@@ -102,7 +102,7 @@ func _initialize() -> void:
 	if not bool(queda_reconectada.get("participantes", [])[0].get("conectado", false)) or int(queda_reconectada.get("indiceTurno", -1)) != 1:
 		_falhar("Um integrante derrotado não conseguiu reconectar sem roubar o turno do sobrevivente.")
 		return
-	var ataque_sobrevivente: Dictionary = Combate.executar_acao(estado_apos_queda, "uid-b", Combate.ACAO_ATAQUE, 42)
+	var ataque_sobrevivente: Dictionary = Combate.executar_acao(queda_reconectada, "uid-b", Combate.ACAO_ATAQUE, 42)
 	if not bool(ataque_sobrevivente.get("ok", false)) or str(ataque_sobrevivente.get("estado", {}).get("status", "")) != Combate.VITORIA:
 		_falhar("O sobrevivente não conseguiu concluir o combate após a queda do parceiro.")
 		return
@@ -114,7 +114,7 @@ func _initialize() -> void:
 		_falhar("O sobrevivente não foi marcado como elegível às recompensas.")
 		return
 	if str(ataque_sobrevivente.get("estado", {}).get("uidMaiorDano", "")) != "uid-b" or int(participantes_vitoria[1].get("danoCausado", 0)) <= int(participantes_vitoria[0].get("danoCausado", 0)):
-		_falhar("O motor não preservou a contribuição individual de dano para a distribuição futura de recompensas.")
+		_falhar("Contribuição individual inconsistente: maior=%s, uidA=%d, uidB=%d." % [str(ataque_sobrevivente.get("estado", {}).get("uidMaiorDano", "")), int(participantes_vitoria[0].get("danoCausado", 0)), int(participantes_vitoria[1].get("danoCausado", 0))])
 		return
 	var criatura_forte := criatura.duplicate(true)
 	criatura_forte["ataque"] = 1000
