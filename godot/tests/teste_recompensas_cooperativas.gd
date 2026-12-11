@@ -107,7 +107,7 @@ func _executar() -> void:
 		"dadosEquipamento":dados_equipamento
 	}]
 	var uid_equipamento_direto := "ci_equip_direto_" + sufixo
-	if repositorio_recuperado.criar_personagem(uid_equipamento_direto, "Teste Equipamento Direto", "masculino", "masc_cabelo_curto", "humano", "guerreiro").is_empty():
+	if repositorio_recuperado.criar_personagem(uid_equipamento_direto, "Teste Gear Direto", "masculino", "masc_cabelo_curto", "humano", "guerreiro").is_empty():
 		_falhar("Não criou perfil para testar persistência de equipamento direto.")
 		return
 	if not repositorio_recuperado.conceder_drops(uid_equipamento_direto, drop_equipamento):
@@ -119,7 +119,7 @@ func _executar() -> void:
 		_falhar("O inventário não persistiu os dados anatômicos do equipamento gerado.")
 		return
 	var uid_equipamento_coop := "ci_equip_coop_" + sufixo
-	if repositorio_recuperado.criar_personagem(uid_equipamento_coop, "Teste Equipamento Coop", "masculino", "masc_cabelo_curto", "humano", "guerreiro").is_empty():
+	if repositorio_recuperado.criar_personagem(uid_equipamento_coop, "Teste Gear Coop", "masculino", "masc_cabelo_curto", "humano", "guerreiro").is_empty():
 		_falhar("Não criou perfil para testar persistência cooperativa de equipamento.")
 		return
 	var concessao_equipamento_coop := repositorio_recuperado.conceder_recompensa_encontro(uid_equipamento_coop, "encontro-equip-" + sufixo, 0, drop_equipamento, 100, 50)
