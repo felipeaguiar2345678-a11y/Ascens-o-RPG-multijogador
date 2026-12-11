@@ -88,6 +88,49 @@ func _executar() -> void:
 		if int(perfil_final.get("experiencia", -1)) != int(distribuicao[i].get("experiencia", 0)) or (perfil_final.get("inventario", []) as Array).size() != inventario.size():
 			_falhar("A retomada duplicou XP ou itens.") 
 			return
+	var dados_equipamento := {
+		"id":"gerado_slime_gelatina_arma_world_n5_s999",
+		"nome":"World: Espada Gelatinosa",
+		"raridade":"world",
+		"dano":30,
+		"materialOrigem":"gel viscoso de slime",
+		"familiaVisual":"gel_translucido",
+		"propriedadesAnatomicas":{"elasticidade":3.1,"viscosidade":2.48,"translucidez":true}
+	}
+	var drop_equipamento := [{
+		"itemId":str(dados_equipamento.get("id", "")),
+		"nome":str(dados_equipamento.get("nome", "")),
+		"categoria":"equipamento",
+		"raridade":"world",
+		"quantidade":1,
+		"origemCriaturaId":"slime_azul",
+		"dadosEquipamento":dados_equipamento
+	}]
+	var uid_equipamento_direto := "ci_equip_direto_" + sufixo
+	if repositorio_recuperado.criar_personagem(uid_equipamento_direto, "Teste Gear Direto", "masculino", "masc_cabelo_curto", "humano", "guerreiro").is_empty():
+		_falhar("Não criou perfil para testar persistência de equipamento direto.")
+		return
+	if not repositorio_recuperado.conceder_drops(uid_equipamento_direto, drop_equipamento):
+		_falhar("Não concedeu equipamento World pelo fluxo direto de drops.")
+		return
+	var perfil_equipamento_direto: Dictionary = repositorio_recuperado.carregar_ou_criar(uid_equipamento_direto)
+	var inventario_direto: Array = perfil_equipamento_direto.get("inventario", [])
+	if inventario_direto.size() != 1 or str(inventario_direto[0].get("dadosEquipamento", {}).get("materialOrigem", "")) != "gel viscoso de slime":
+		_falhar("O inventário não persistiu os dados anatômicos do equipamento gerado.")
+		return
+	var uid_equipamento_coop := "ci_equip_coop_" + sufixo
+	if repositorio_recuperado.criar_personagem(uid_equipamento_coop, "Teste Gear Coop", "masculino", "masc_cabelo_curto", "humano", "guerreiro").is_empty():
+		_falhar("Não criou perfil para testar persistência cooperativa de equipamento.")
+		return
+	var concessao_equipamento_coop := repositorio_recuperado.conceder_recompensa_encontro(uid_equipamento_coop, "encontro-equip-" + sufixo, 0, drop_equipamento, 100, 50)
+	if not bool(concessao_equipamento_coop.get("ok", false)):
+		_falhar("Não concedeu equipamento World no fluxo de combate cooperativo.")
+		return
+	var perfil_equipamento_coop: Dictionary = repositorio_recuperado.carregar_ou_criar(uid_equipamento_coop)
+	var inventario_coop: Array = perfil_equipamento_coop.get("inventario", [])
+	if inventario_coop.size() != 1 or str(inventario_coop[0].get("dadosEquipamento", {}).get("familiaVisual", "")) != "gel_translucido":
+		_falhar("A recompensa cooperativa perdeu os dados visuais do equipamento.")
+		return
 	# A penalidade de derrota também precisa ser idempotente após uma retomada.
 	var uid_derrota := "ci_recompensa_derrota_" + sufixo
 	var perfil_derrota: Dictionary = repositorio_recuperado.criar_personagem(uid_derrota, "Teste Derrota", "masculino", "masc_cabelo_curto", "humano", "guerreiro")

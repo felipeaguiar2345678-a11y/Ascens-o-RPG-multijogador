@@ -3,7 +3,7 @@
 **Revisão:** 02/12/2026  
 **Projeto-alvo:** Godot 4.7.2 · Android · renderizador Compatibility (GL)
 
-Este documento registra ferramentas externas avaliadas para melhorar a qualidade visual sem sacrificar compatibilidade, desempenho ou a identidade visual do jogo. A escolha de uma ferramenta não significa que um recurso já esteja produzido ou integrado.
+Este documento registra ferramentas externas avaliadas para melhorar a qualidade visual sem sacrificar compatibilidade, desempenho ou a identidade visual do jogo. A escolha de uma ferramenta não significa que um recurso já esteja produzido ou integrado.\n\n> **Diretriz atualizada:** o usuário aprovou a reconstrução como MMORPG 3D. A recomendação antiga de manter exploração 2D/2.5D está superada. O renderer Compatibility é a configuração técnica atual do projeto, não uma decisão de limitar o jogo a 2.5D. O alvo é mundo, personagens, criaturas e combate 3D; comparar renderizadores e medir Android antes de definir a configuração gráfica final.
 
 ## Princípios inegociáveis
 
@@ -13,7 +13,7 @@ Este documento registra ferramentas externas avaliadas para melhorar a qualidade
 - Preservar a arquitetura multiplayer e a autoridade do servidor.
 - Priorizar ferramentas gratuitas, formatos abertos e recursos com licença verificável.
 - Não contratar serviços, comprar plugins ou consumir geração paga sem autorização explícita.
-- Não converter o projeto inteiro para 3D nem trocar o renderizador sem prova técnica e medição em Android.
+- Construir o jogo como MMORPG 3D; não trocar o renderizador sem prova técnica e medição em Android.
 
 ## Ferramentas aprovadas para avaliação
 
@@ -70,7 +70,7 @@ A hipótese mais promissora para preservar a identidade é produzir personagens 
 3. ser apresentado no combate pela câmera desejada, sem parecer outro modelo;
 4. continuar leve e estável no renderer Compatibility em Android.
 
-Esse teste é uma prova de pipeline, não uma autorização para converter todo o mundo para 3D. A exploração pode continuar 2D/2.5D se essa for a solução que oferecer melhor leitura e desempenho.
+Esse teste é uma prova de pipeline para o MMORPG 3D completo. Se algum recurso auxiliar usar representação simplificada por desempenho, isso não altera a perspectiva 3D do mundo, dos personagens, das criaturas e do combate.
 
 ## Renderização e compatibilidade Android
 

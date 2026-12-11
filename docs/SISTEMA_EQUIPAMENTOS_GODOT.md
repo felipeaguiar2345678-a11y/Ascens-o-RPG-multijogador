@@ -58,3 +58,31 @@ O cálculo não grava os valores derivados na ficha-base, evitando que bônus se
 ## Mobilidade aplicada à exploração
 
 A velocidade local do personagem agora é recalculada quando o perfil chega do servidor e quando o equipamento muda. O servidor também calcula o limite de deslocamento permitido usando os mesmos equipamentos persistidos, portanto o cliente não escolhe o próprio multiplicador de velocidade. A margem de tolerância de rede existente permanece. Isso integra o peso da armadura à exploração; defesa e atributos efetivos ficam preparados para o futuro combate, ainda não implementado.
+
+
+## Loot de equipamento por raridade e origem anatômica
+
+O motor de recompensa agora conecta a morte da criatura ao gerador de equipamentos. O servidor cria a tentativa de equipamento, sorteia a raridade e envia o objeto gerado ao repositório de perfil. O inventário persiste o ID e o objeto completo em `dadosEquipamento`, incluindo material de origem, família visual, efeito, atributos e propriedades anatômicas.
+
+A chance World é uma rolagem direta por morte, não depende de primeiro obter um equipamento comum. Valores-base: E 0,2%, D 0,25%, C 0,3%, B 0,4%, A 0,5%, S 1%, SS 2,5% e SSS 5%. Assim, até um Slime fraco pode entregar um World, com chance muito rara, enquanto criaturas de rank elevado têm uma chance significativamente maior.
+
+Se a rolagem World não acontecer, o servidor faz uma tentativa normal de equipamento: E 2%, D 2,5%, C 3,5%, B 4,5%, A 6%, S 8%, SS 12% e SSS 16%. Se essa tentativa funcionar, a raridade é sorteada entre Comum, Incomum, Raro, Épico, Lendário e Mítico, sem uma segunda possibilidade World. Os modificadores de noite e liderança podem afetar a tentativa normal; não alteram a chance-base World.
+
+O equipamento herda material, elemento, propriedades anatômicas e família visual da criatura. Exemplo: Slimes podem gerar itens de gel viscoso, com translucidez, elasticidade, viscosidade, amortecimento de impacto e efeito de lentidão. Raridades superiores amplificam propriedades e podem desbloquear comportamentos especiais. A forma (arma, armadura, escudo ou acessório) é escolhida pelo servidor quando não é definida pelo contexto da recompensa.
+
+A integração está ligada aos caminhos de recompensa de combate solo e cooperativo. A persistência do perfil mantém os dados gerados no inventário. Os modelos 3D modulares, efeitos visuais finais e habilidades exclusivas World ainda precisam ser produzidos e validados; os campos de dados, por si só, não significam que essas malhas e efeitos já existam.
+
+## Probabilidades de referência
+
+| Rank | World por morte | Tentativa normal de equipamento |
+|---|---:|---:|
+| E | **0,2%** | 2% |
+| D | 0,25% | 2,5% |
+| C | 0,3% | 3,5% |
+| B | 0,4% | 4,5% |
+| A | **0,5%** | 6% |
+| S | 1% | 8% |
+| SS | 2,5% | 12% |
+| SSS | 5% | 16% |
+
+As probabilidades são valores iniciais de balanceamento e devem ser simuladas e ajustadas com telemetria da economia do servidor. World e equipamento normal são resultados separados, para que a chance World declarada corresponda à chance por morte.

@@ -1,6 +1,7 @@
 extends SceneTree
 
 const RepositorioCriaturas = preload("res://scripts/repositorio_criaturas_servidor.gd")
+const VariantesTeste = preload("res://scripts/sistema_variantes_criaturas.gd")
 
 func _initialize() -> void:
 	var caminho := "user://teste_criaturas_%s.json" % str(Time.get_ticks_usec())
@@ -118,6 +119,30 @@ func _initialize() -> void:
 		_falhar("Não persistiu o estado evolutivo da criatura sobrevivente.")
 		return
 	# Um servidor novo restaura espécies, evolução e estatísticas sem o arquivo local antigo.
+	# O nascimento resolve variante uma única vez e persiste o indivíduo junto do catálogo.
+	var nascimento := repositorio.registrar_nascimento_individuo("criatura_ci_unica", "individuo_ci_001", 918273, {"bioma":"floresta_arcana","noite":true,"faseLunar":"lua_cheia","chanceMutacao":0.8}, 5000)
+	if not bool(nascimento.get("ok", false)):
+		_falhar("Não registrou nascimento individual com variante.")
+		return
+	var individuo := repositorio.obter_individuo("individuo_ci_001")
+	if individuo.is_empty() or str(individuo.get("especieId", "")) != "criatura_ci_unica" or not VariantesTeste.validar_variante(individuo.get("variante", {})):
+		_falhar("O indivíduo persistido perdeu espécie ou variante válida.")
+		return
+	if repositorio.registrar_nascimento_individuo("criatura_ci_unica", "individuo_ci_001", 11, {}, 5001).get("ok", false):
+		_falhar("Permitiu duplicar a identidade de um indivíduo.")
+		return
+	var lote_nascimentos := repositorio.registrar_nascimentos_simulados("criatura_ci_unica", "tick_populacao_001", 2, 700, {"bioma":"floresta_arcana"}, 5002)
+	if not bool(lote_nascimentos.get("ok", false)) or int(lote_nascimentos.get("criados", -1)) != 2:
+		_falhar("Não converteu os nascimentos simulados em indivíduos persistentes.")
+		return
+	var lote_repetido := repositorio.registrar_nascimentos_simulados("criatura_ci_unica", "tick_populacao_001", 2, 700, {"bioma":"floresta_arcana"}, 5002)
+	if not bool(lote_repetido.get("ok", false)) or int(lote_repetido.get("criados", -1)) != 0 or int(lote_repetido.get("jaExistentes", -1)) != 2:
+		_falhar("Reprocessar o mesmo evento duplicou os nascimentos.")
+		return
+	var nascidos_da_especie := repositorio.listar_individuos_da_especie("criatura_ci_unica")
+	if nascidos_da_especie.size() != 3:
+		_falhar("A consulta de indivíduos vivos da espécie retornou quantidade incorreta.")
+		return
 	var snapshot_global := repositorio.exportar_estado_persistente()
 	if snapshot_global.is_empty():
 		_falhar("Não exportou o catálogo completo para persistência global.")
@@ -127,15 +152,27 @@ func _initialize() -> void:
 		_falhar("Um servidor novo não conseguiu restaurar o catálogo global.")
 		return
 	var criatura_restaurada := repositorio_novo.obter_criatura("criatura_ci_unica")
+	var individuo_restaurado := repositorio_novo.obter_individuo("individuo_ci_001")
 	var estatisticas_restauradas := repositorio_novo.obter_estatisticas("criatura_ci_unica")
-	if criatura_restaurada.is_empty() or int(criatura_restaurada.get("evolucao", {}).get("vitoriasSobreJogadores", 0)) != 1:
+	if criatura_restaurada.is_empty() or int(criatura_restaurada.get("evolucao", {}).get("vitoriasSobreJogadores", 0)) != 1 or individuo_restaurado.is_empty() or str(individuo_restaurado.get("id", "")) != "individuo_ci_001" or repositorio_novo.listar_individuos_da_especie("criatura_ci_unica").size() != 3:
 		_falhar("A restauração global perdeu a espécie ou sua evolução.")
 		return
 	if int(estatisticas_restauradas.get("totalDescobertas", 0)) != 2 or int(estatisticas_restauradas.get("totalDerrotas", 0)) != 4:
 		_falhar("A restauração global perdeu estatísticas de descoberta ou derrota.")
 		return
+	var snapshot_legado := snapshot_global.duplicate(true)
+	snapshot_legado.erase("individuos")
+	var repositorio_legado = RepositorioCriaturas.new("user://teste_criaturas_legado_%s.json" % str(Time.get_ticks_usec()))
+	if not repositorio_legado.importar_estado_persistente(snapshot_legado) or not repositorio_legado.listar_individuos_da_especie("criatura_ci_unica").is_empty():
+		_falhar("Snapshot legado sem mapa de indivíduos não foi migrado de forma compatível.")
+		return
 	var snapshot_invalido := snapshot_global.duplicate(true)
 	snapshot_invalido["criaturas"]["criatura_ci_unica"]["rank"] = "Z"
+	var snapshot_individuo_invalido := snapshot_global.duplicate(true)
+	snapshot_individuo_invalido["individuos"]["individuo_ci_001"]["variante"]["raridadeIndividuo"] = "impossivel"
+	if repositorio_novo.importar_estado_persistente(snapshot_individuo_invalido):
+		_falhar("Aceitou snapshot com variante individual inválida.")
+		return
 	if repositorio_novo.importar_estado_persistente(snapshot_invalido):
 		_falhar("Aceitou substituir o catálogo por um snapshot remoto inválido.")
 		return

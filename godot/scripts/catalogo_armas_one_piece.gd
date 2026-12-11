@@ -77,3 +77,53 @@ static func validar_receita_tripla(inventario: Dictionary) -> Dictionary:
 		if int(inventario.get(id, 0)) < 1:
 			return {"ok": false, "faltando": id, "mensagem": "Falta possuir %s para combinar a Tripla Katana." % str(obter(id).get("nome", id))}
 	return {"ok": true, "consumir": exigidas, "equipamento": obter("tripla_katana")}
+
+## Prepara o consumo de forma isolada; o repositório salva o resultado em uma única gravação.
+static func consumir_receita_tripla(inventario_atual: Array) -> Dictionary:
+	var validacao := validar_receita_tripla(_contar_armas_receita(inventario_atual))
+	if not bool(validacao.get("ok", false)):
+		return validacao
+	for item in inventario_atual:
+		if str(item.get("itemId", "")) == "tripla_katana":
+			return {"ok":false,"erro":"A Tripla Katana já foi fabricada."}
+	var inventario := inventario_atual.duplicate(true)
+	for id in validacao["consumir"]:
+		var restante := 1
+		for indice in range(inventario.size() - 1, -1, -1):
+			var item: Dictionary = inventario[indice]
+			if str(item.get("itemId", "")) != str(id) or str(item.get("categoria", "")) != "arma":
+				continue
+			var quantidade := int(item.get("quantidade", 1))
+			if quantidade < 1:
+				continue
+			var retirar := mini(quantidade, restante)
+			quantidade -= retirar
+			restante -= retirar
+			if quantidade == 0:
+				inventario.remove_at(indice)
+			else:
+				item["quantidade"] = quantidade
+			if restante == 0:
+				break
+		if restante > 0:
+			return {"ok":false,"erro":"Inventário mudou durante a validação; fabricação cancelada."}
+	var equipamento: Dictionary = validacao["equipamento"].duplicate(true)
+	inventario.append({
+		"itemId":"tripla_katana",
+		"nome":str(equipamento.get("nome", "Tripla Katana")),
+		"categoria":"arma",
+		"raridade":"suprema",
+		"quantidade":1,
+		"origem":"fabricacao_ferreiro"
+	})
+	return {"ok":true,"inventario":inventario,"equipamento":equipamento}
+
+static func _contar_armas_receita(inventario: Array) -> Dictionary:
+	var contagem := {"wado_ichimonji":0,"sandai_kitetsu":0,"enma":0}
+	for item in inventario:
+		if not (item is Dictionary) or str(item.get("categoria", "")) != "arma":
+			continue
+		var id := str(item.get("itemId", ""))
+		if contagem.has(id):
+			contagem[id] += maxi(0, int(item.get("quantidade", 1)))
+	return contagem

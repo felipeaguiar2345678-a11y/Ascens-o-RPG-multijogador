@@ -1,0 +1,37 @@
+{
+  "origem": "Innerscene 3D Parts Library",
+  "licenca": "CC0 1.0 Universal (domínio público)",
+  "fonte": "Adaptado de MakeHuman CC0 assets",
+  "uso": "Livre para uso, modificação e redistribuição, inclusive comercial, sem atribuição obrigatória.",
+  "observacao": "Bases anatômicas neutras sem roupa e sem cabelo. Não exibir diretamente no jogo: vestir com trapos iniciais e validar privacidade visual antes da integração.",
+  "modelos": {
+    "masculina": {
+      "arquivo": "base_masculina.glb",
+      "bytes": 4498248,
+      "sha256": "86c7cdfa989924b45e2e5110c131a4a4e6251ceb4e71246be68e468f3a32ca86",
+      "nodes": 166,
+      "meshes": 2,
+      "skins": 1,
+      "joints_por_skin": [
+        163
+      ],
+      "triangulos_estimados_pela_fonte": 109000,
+      "formato": "glTF Binary 2.0",
+      "escala": "metros"
+    },
+    "feminina": {
+      "arquivo": "base_feminina.glb",
+      "bytes": 4497424,
+      "sha256": "7e45ef5ef58d4e6a3aa17ef4078cb5ffb02c3964cef67c393973a6d4c0a8cbf8",
+      "nodes": 166,
+      "meshes": 2,
+      "skins": 1,
+      "joints_por_skin": [
+        163
+      ],
+      "triangulos_estimados_pela_fonte": 109000,
+      "formato": "glTF Binary 2.0",
+      "escala": "metros"
+    }
+  }
+}

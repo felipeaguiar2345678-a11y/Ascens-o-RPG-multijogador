@@ -1,3 +1,13 @@
+> **ATUALIZAÇÃO DE DIREÇÃO — 11/12/2026**
+>
+> A direção vigente do produto é **MMORPG 3D integral**, conforme `godot/ARQUITETURA_RECONSTRUCAO_3D.md`, `godot/DIRETRIZES_INTEGRADAS_MUNDO_3D.md` e `godot/ESCOPO_VERSAO_JOGAVEL_AURELIA_FLORESTA.md`. As menções históricas a 2D/2.5D abaixo descrevem etapas antigas e não autorizam continuar a apresentação 2.5D como produto final.
+>
+> **Ordem de trabalho atual:** construir primeiro Aurélia e Floresta Arcana como um único mundo 3D conectado e jogável; integrar personagem, cidade, interiores essenciais, ecologia, criaturas, coleta, combate, serviços, multiplayer e persistência; só depois iniciar a bateria de testes de gameplay e o teste entre dois jogadores. Testes automatizados de CI que já estejam em execução podem terminar, mas não serão tratados como aceite do jogo completo.
+>
+> **Não reduzir o escopo a uma clareira de demonstração.** A clareira é apenas uma subárea inicial da região. Também não usar sprites 2D em planos como substitutos finais de construções, árvores ou personagens 3D. Preservar assets originais e trabalhar em `reconstrucao-3d`; não alterar produção, trocar a cena principal nem gerar APK.
+>
+> **Regra de conclusão:** documentação, cena sandbox, importação isolada ou teste headless não significam que Aurélia/Floresta estejam prontas. Uma área só será considerada pronta quando geometria, arte 3D, colisões, navegação, interações, conteúdo, sincronização e persistência estiverem integrados.
+
 # Roadmap de construção do mundo vivo
 
 Este arquivo é o quadro de execução do plano preservado integralmente em `PLANO_MUNDO_EXPLORAVEL_E_BONITO.md`. Ele registra fatos do repositório, estado das etapas, critérios de aprovação e próximas ações. Atualize o quadro a cada avanço; não marque uma região como concluída só por ter novos objetos ou texturas.
@@ -223,7 +233,7 @@ Ferramentas não substituem direção de arte. Cada recurso produzido deve ter u
 - `teste_integracao_mundo_jogavel.gd` alterna os dois modos, verifica os materiais disponíveis e os preços mostrados, e confirma que o catálogo completo de compras é restaurado ao voltar ao modo Comprar.
 - A captura real do workflow `47194778139` (commit `7d79bd0bccab88bed1872854979567cb53f74388`) foi publicada. O painel compacto fica no canto superior esquerdo; o seletor Comprar/Vender mantém os produtos em uma lista rolável. A mochila permanece compacta abaixo dos controles do mapa. O teste de runtime alterna para o modo de venda com materiais reais de inventário e retorna ao catálogo de compras.
 - O mapa jogável continua sendo a cena principal 2D, com Clareira Inicial, trecho da Floresta Arcana e área central de Aurélia. O comércio funciona; a cidade ainda precisa de mais NPCs e interações, e sua arte deve ser refinada sem bloquear circulação ou esconder construções.
-- O guarda do portão leste de Aurélia foi adicionado com avatar oficial, armadura, espada e escudo. O diálogo opcional orienta o jogador sobre o mercado, Iren e a Floresta Arcana, sem iniciar uma missão obrigatória. Sua colisão é parte do mesmo sistema autoritativo usado pelo servidor e mantém a passagem lateral livre.
+- O guarda do portão leste de Aurélia foi adicionado com avatar oficial, armadura, espada e escudo. O diálogo opcional orienta o jogador sobre o mercado, viajante e a Floresta Arcana, sem iniciar uma missão obrigatória. Sua colisão é parte do mesmo sistema autoritativo usado pelo servidor e mantém a passagem lateral livre.
 - O teste `teste_integracao_mundo_jogavel.gd` confirma a presença do guarda, a abertura/fechamento do diálogo por proximidade e as falas de orientação. O teste `teste_validacao_movimento.gd` confirma que o personagem não atravessa o guarda e que o espaço livre ao lado continua caminhável.
 - A primeira posição do guarda, ao sul do portão, ficou parcialmente encoberta pela vegetação na captura. Ele foi movido para o portão leste em `(1450, 1060)`; a captura real do workflow `47192163044` mostra o corpo e a identificação visíveis sem bloquear a praça. Imagem revisada: `/mnt/data/captura-guarda-portao-leste/ascensao-aurelia.png`.
 - O workflow `47192163062`, no commit `cea1b37bc77ef6828c50f31f7c78363757a126a4`, concluiu com sucesso: importação, compilação, todos os testes automatizados, lease, Worker em dry-run sem publicação, API global e builds Docker x86_64/ARM64. O guarda, portanto, está validado no código e nos testes automatizados.

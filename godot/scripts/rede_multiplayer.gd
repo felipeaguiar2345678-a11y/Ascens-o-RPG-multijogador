@@ -12,6 +12,8 @@ signal jogador_entrou_no_mundo(id_jogador: int, posicao: Vector2)
 signal jogador_entrou_com_perfil_visual(id_jogador: int, posicao: Vector2, perfil_visual: Dictionary)
 signal jogador_atualizou_perfil_visual(id_jogador: int, perfil_visual: Dictionary)
 signal jogador_atualizou_posicao(id_jogador: int, posicao: Vector2)
+signal jogador_atualizou_posicao_espacial(id_jogador: int, snapshot: Dictionary)
+signal estado_inicial_espacial_recebido(jogadores: Array)
 signal jogador_saiu_do_mundo(id_jogador: int)
 signal autenticacao_concluida(uid: String, email: String)
 signal autenticacao_falhou(mensagem: String)
@@ -98,6 +100,10 @@ const SISTEMA_SERPENTE_MUNDO = preload("res://scripts/sistema_serpente_mundo.gd"
 const REPOSITORIO_SERPENTE = preload("res://scripts/repositorio_serpente_mundo_servidor.gd")
 const SISTEMA_AJUDA_ALIMENTAR = preload("res://scripts/sistema_ajuda_alimentar.gd")
 const SISTEMA_VALIDACAO_MOVIMENTO = preload("res://scripts/sistema_validacao_movimento.gd")
+const CONTRATO_ESPACIAL_3D = preload("res://scripts/3d/contrato_espacial_3d.gd")
+const REGISTRO_INTERACOES_ESPACIAIS_3D = preload("res://scripts/3d/registro_interacoes_espaciais_3d.gd")
+const VALIDACAO_MOVIMENTO_3D = preload("res://scripts/3d/validacao_movimento_3d.gd")
+const ADAPTADOR_COORDENADAS_3D = preload("res://scripts/3d/adaptador_coordenadas_3d.gd")
 const SISTEMA_COLISOES_MUNDO = preload("res://scripts/sistema_colisoes_mundo.gd")
 const REPOSITORIO_RECURSOS_ECOLOGICOS = preload("res://scripts/repositorio_recursos_ecologicos_servidor.gd")
 const SISTEMA_COLETA_RECURSOS = preload("res://scripts/sistema_coleta_recursos.gd")
@@ -132,6 +138,7 @@ const DURACAO_CONVITE_PVP_MS := 30000
 const POSICAO_CABECA_SERPENTE := Vector2(1200.0, 80.0)
 const CUSTO_MAGIA_SERPENTE := 10
 
+var _registro_interacoes_espaciais_3d = REGISTRO_INTERACOES_ESPACIAIS_3D.new()
 var estado: EstadoConexao = EstadoConexao.DESCONECTADO
 var endereco_servidor: String = ""
 var token_firebase: String = ""
@@ -172,6 +179,11 @@ var porta_servidor: int = PORTA_PADRAO
 var _peer: ENetMultiplayerPeer
 var _jogadores_no_mundo: Dictionary = {}
 var _ultimo_pacote_posicao_ms: Dictionary = {}
+## Estado espacial paralelo durante a migração dos consumidores legados.
+var _posicoes_espaciais_peer: Dictionary = {}
+var _ultimo_pacote_espacial_ms: Dictionary = {}
+## Peers que já migraram o movimento para a autoridade espacial 3D nesta sessão.
+var _peer_movimento_espacial_ativo: Dictionary = {}
 var _local_visitado_atual_por_peer: Dictionary = {}
 var _ultimo_evento_visita_por_peer: Dictionary = {}
 var _perfil_por_peer: Dictionary = {}
@@ -1245,9 +1257,9 @@ func _registrar_missoes_iniciais() -> void:
 	var ofertas: Array[Dictionary] = [
 		{
 			"id": "conhecendo_a_clareira",
-			"npcId": "iren_viajante",
+			"npcId": "viajante_clareira",
 			"titulo": "Conhecendo a Clareira",
-			"descricao": "Iren pede que você conheça dois pontos importantes da Clareira Inicial. Visite a placa da trilha e o abrigo dos viajantes; depois volte para contar o que encontrou.",
+			"descricao": "O Viajante da Clareira pede que você conheça dois pontos importantes da Clareira Inicial. Visite a placa da trilha e o abrigo dos viajantes; depois volte para contar o que encontrou.",
 			"dificuldade": "facil",
 			"objetivos": [
 				{"id": "visitar_placa", "tipo": "visitar_local", "alvoId": "placa_clareira", "quantidade": 1},
@@ -1347,7 +1359,7 @@ func concluir_missao_mundo(peer_id: int, missao_id: String) -> Dictionary:
 		return {"ok": false, "erro": "Jogador não autenticado ou indisponível."}
 	return await _sincronizar_resultado_missao_peer(peer_id, _servico_missoes_mundo.concluir_e_pagar(str(_uid_por_peer[peer_id]), missao_id))
 
-const POSICAO_IREN_MISSOES := Vector2(1370.0, 1510.0)
+const POSICAO_VIAJANTE_CLAREIRA_MISSOES := Vector2(1370.0, 1510.0)
 const DISTANCIA_INTERACAO_MISSOES := 92.0
 
 func solicitar_dados_missoes_npc(npc_id: String) -> void:
@@ -1376,19 +1388,64 @@ func _solicitar_acao_missao_npc(npc_id: String, missao_id: String, acao: String)
 	if multiplayer.is_server():
 		_processar_acao_missao_npc(multiplayer.get_remote_sender_id(), npc_id, missao_id, acao)
 
-func _peer_pode_interagir_com_iren(peer_id: int) -> bool:
+## Reproduz no servidor a mesma função determinística de altura usada pelo terreno 3D.
+## O alvo nunca herda a altura enviada pelo jogador: isso impediria validar desníveis.
+func _altura_terreno_clareira_servidor(x: float, z: float) -> float:
+	var ruido := FastNoiseLite.new()
+	ruido.seed = 73421
+	ruido.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	ruido.frequency = 0.035
+	ruido.fractal_octaves = 4
+	ruido.fractal_lacunarity = 2.0
+	ruido.fractal_gain = 0.42
+	var distancia_centro := Vector2(x - 40.0, z - 40.0).length()
+	var ondulacao := ruido.get_noise_2d(x, z) * 1.05
+	var borda := smoothstep(25.0, 56.0, distancia_centro)
+	var colinas := ruido.get_noise_2d(x * 0.42 + 91.0, z * 0.42 - 37.0) * 0.72
+	return ondulacao + borda * (0.25 + colinas)
+
+
+func _peer_pode_interagir_com_viajante_clareira(peer_id: int) -> bool:
 	if not multiplayer.is_server() or _servico_missoes_mundo == null:
 		return false
 	if not _uid_por_peer.has(peer_id) or not _perfil_por_peer.has(peer_id) or not _jogadores_no_mundo.has(peer_id):
 		return false
 	if not bool(_perfil_por_peer[peer_id].get("personagemCriado", false)) or _peer_em_combate_ativo(peer_id):
 		return false
+
+	# Clientes já migrados para o controlador 3D são validados exclusivamente
+	# pelo snapshot espacial confirmado pelo servidor. Nunca use a posição que
+	# o pedido de interação poderia tentar declarar.
+	if bool(_peer_movimento_espacial_ativo.get(peer_id, false)):
+		if not _posicoes_espaciais_peer.has(peer_id):
+			return false
+		var snapshot: Dictionary = _posicoes_espaciais_peer[peer_id]
+		if not CONTRATO_ESPACIAL_3D.validar_snapshot(snapshot):
+			return false
+		var alvo_x := POSICAO_VIAJANTE_CLAREIRA_MISSOES.x / ADAPTADOR_COORDENADAS_3D.UNIDADES_POR_METRO
+		var alvo_z := POSICAO_VIAJANTE_CLAREIRA_MISSOES.y / ADAPTADOR_COORDENADAS_3D.UNIDADES_POR_METRO
+		var altura_alvo := _altura_terreno_clareira_servidor(alvo_x, alvo_z)
+		var posicao_alvo := Vector3(alvo_x, altura_alvo, alvo_z)
+		if _registro_interacoes_espaciais_3d.obter_alvo("npc:viajante_clareira").is_empty():
+			if not _registro_interacoes_espaciais_3d.registrar_alvo(
+				"npc:viajante_clareira",
+				"npc",
+				"clareira_inicial",
+				posicao_alvo,
+				DISTANCIA_INTERACAO_MISSOES / ADAPTADOR_COORDENADAS_3D.UNIDADES_POR_METRO,
+				{"mission_npc_id": "viajante_clareira"}
+			):
+				return false
+		return _registro_interacoes_espaciais_3d.pode_interagir("npc:viajante_clareira", snapshot)
+
+	# Compatibilidade temporária para clientes ainda não migrados; será
+	# removida quando o fluxo principal deixar de aceitar o mundo 2D.
 	var posicao: Vector2 = _jogadores_no_mundo[peer_id]
-	return posicao.distance_to(POSICAO_IREN_MISSOES) <= DISTANCIA_INTERACAO_MISSOES
+	return posicao.distance_to(POSICAO_VIAJANTE_CLAREIRA_MISSOES) <= DISTANCIA_INTERACAO_MISSOES
 
 func _processar_consulta_missoes_npc(peer_id: int, npc_id: String) -> void:
-	if npc_id != "iren_viajante" or not _peer_pode_interagir_com_iren(peer_id):
-		_enviar_dados_missoes_npc(peer_id, [], [], "Aproxime-se de Iren para conversar.")
+	if npc_id != "viajante_clareira" or not _peer_pode_interagir_com_viajante_clareira(peer_id):
+		_enviar_dados_missoes_npc(peer_id, [], [], "Aproxime-se do Viajante da Clareira para conversar.")
 		return
 	var uid := str(_uid_por_peer[peer_id])
 	var ofertas: Array = _servico_missoes_mundo.listar_ofertas(uid, npc_id)
@@ -1396,8 +1453,8 @@ func _processar_consulta_missoes_npc(peer_id: int, npc_id: String) -> void:
 	_enviar_dados_missoes_npc(peer_id, ofertas, ativas, "")
 
 func _processar_acao_missao_npc(peer_id: int, npc_id: String, missao_id: String, acao: String) -> void:
-	if npc_id != "iren_viajante" or not _peer_pode_interagir_com_iren(peer_id):
-		_enviar_dados_missoes_npc(peer_id, [], [], "Aproxime-se de Iren e saia de qualquer combate.")
+	if npc_id != "viajante_clareira" or not _peer_pode_interagir_com_viajante_clareira(peer_id):
+		_enviar_dados_missoes_npc(peer_id, [], [], "Aproxime-se do Viajante da Clareira e saia de qualquer combate.")
 		return
 	if missao_id.strip_edges().is_empty() or missao_id.length() > 128 or not ["aceitar", "recusar", "abandonar", "concluir"].has(acao):
 		_enviar_dados_missoes_npc(peer_id, [], [], "Ação de missão inválida.")
@@ -1757,6 +1814,9 @@ func _ao_jogador_desconectado(id_jogador: int) -> void:
 	_ultimo_encontro_ms.erase(id_jogador)
 	_jogadores_no_mundo.erase(id_jogador)
 	_ultimo_pacote_posicao_ms.erase(id_jogador)
+	_posicoes_espaciais_peer.erase(id_jogador)
+	_ultimo_pacote_espacial_ms.erase(id_jogador)
+	_peer_movimento_espacial_ativo.erase(id_jogador)
 	_local_visitado_atual_por_peer.erase(id_jogador)
 	_ultimo_evento_visita_por_peer.erase(id_jogador)
 	_ultimo_descanso_clareira_ms.erase(id_jogador)
@@ -2116,15 +2176,27 @@ func _adicionar_jogador_autenticado(id_jogador: int) -> void:
 		perfil["y"] = posicao.y
 		_perfil_por_peer[id_jogador] = perfil
 	var lista_existente: Array = []
+	var lista_espacial_existente: Array = []
 	for id_existente in _jogadores_no_mundo:
 		lista_existente.append({"id": int(id_existente), "posicao": _jogadores_no_mundo[id_existente], "perfil": _perfil_visual_publico(_perfil_por_peer.get(id_existente, {}))})
+		if _posicoes_espaciais_peer.has(id_existente):
+			lista_espacial_existente.append({
+				"id": int(id_existente),
+				"snapshot": _posicoes_espaciais_peer[id_existente].duplicate(true)
+			})
 	_jogadores_no_mundo[id_jogador] = posicao
 	_ultimo_pacote_posicao_ms[id_jogador] = Time.get_ticks_msec()
+	var posicao_3d := Vector3(posicao.x / 30.0, 1.0, posicao.y / 30.0)
+	_posicoes_espaciais_peer[id_jogador] = CONTRATO_ESPACIAL_3D.criar_snapshot(
+		"clareira_inicial", posicao_3d, 0.0, Vector3.ZERO, false
+	)
+	_ultimo_pacote_espacial_ms[id_jogador] = Time.get_ticks_msec()
 	await _registrar_visita_local_confirmada(id_jogador, posicao)
 	if not _sessao_autenticacao_ativa(id_jogador, uid_sessao, geracao_sessao):
 		return
 	_ultima_gravacao_ms[id_jogador] = Time.get_ticks_msec()
 	rpc_id(id_jogador, "_receber_estado_inicial", lista_existente)
+	rpc_id(id_jogador, "_receber_estado_inicial_espacial", lista_espacial_existente)
 	rpc_id(id_jogador, "_receber_criaturas_persistentes", _lista_visual_criaturas())
 	rpc_id(id_jogador, "_receber_mimicos", _repositorio_mimicos.listar_ativos())
 	rpc_id(id_jogador, "_receber_grupos_selvagens", _lista_visual_individuos_grupos())
@@ -2133,6 +2205,7 @@ func _adicionar_jogador_autenticado(id_jogador: int) -> void:
 	if not _sessao_autenticacao_ativa(id_jogador, uid_sessao, geracao_sessao):
 		return
 	rpc("_receber_jogador_entrou", id_jogador, posicao, _perfil_visual_publico(perfil))
+	_publicar_snapshot_espacial(id_jogador, _posicoes_espaciais_peer[id_jogador])
 
 
 ## O estado global não pertence a uma sala: todo cliente autenticado recebe o
@@ -3822,13 +3895,19 @@ func _conceder_recompensas_encontro_cooperativo(encontro: Dictionary) -> bool:
 				"periodo":str(criatura.get("periodoRecompensa", "dia")),
 				"nivelPerigo":int(criatura.get("perigo", 0))
 			}
+			var elegibilidade_por_criatura: Dictionary = distribuicao[i].get("elegibilidadePorCriatura", {})
 			for criatura_recompensa in criaturas_recompensa:
 				if not (criatura_recompensa is Dictionary):
 					return false
+				var identidade_individuo := str(criatura_recompensa.get("individuoId", "")).strip_edges()
+				if identidade_individuo.is_empty():
+					identidade_individuo = str(criatura_recompensa.get("id", "")).strip_edges()
+				var elegivel_para_este_individuo := bool(distribuicao[i].get("receberDrops", false)) if elegibilidade_por_criatura.is_empty() else bool(elegibilidade_por_criatura.get(identidade_individuo, false))
+				if not elegivel_para_este_individuo:
+					continue
 				var contexto := contexto_base.duplicate(true)
 				contexto["periodo"] = str(criatura_recompensa.get("periodoRecompensa", contexto_base.get("periodo", "dia")))
 				contexto["nivelPerigo"] = int(criatura_recompensa.get("perigo", contexto_base.get("nivelPerigo", 0)))
-				var identidade_individuo := str(criatura_recompensa.get("individuoId", criatura_recompensa.get("id", "")))
 				contexto["semente"] = (encontro_id.hash() ^ identidade_individuo.hash() ^ uid.hash()) & 0x7fffffff
 				var tabela: Array = criatura_recompensa.get("tabelaDrops", []).duplicate(true) if criatura_recompensa.get("tabelaDrops", []) is Array else []
 				var moeda := SistemaDrops.criar_entrada_moeda_criatura(criatura_recompensa, contexto)
@@ -3838,6 +3917,11 @@ func _conceder_recompensas_encontro_cooperativo(encontro: Dictionary) -> bool:
 					var ovo := SistemaDrops.criar_entrada_ovo(criatura_recompensa)
 					if not ovo.is_empty():
 						tabela.append(ovo)
+				var entrada_equipamento := SistemaDrops.criar_entrada_equipamento_criatura(criatura_recompensa)
+				if not entrada_equipamento.is_empty():
+					tabela.append(entrada_equipamento)
+				contexto["criaturaEquipamento"] = criatura_recompensa.duplicate(true)
+				contexto["nivelJogador"] = clampi(int(perfil.get("nivel", perfil.get("nivelPersonagem", 1))), 1, 100)
 				for resultado_drop in SistemaDrops.resolver_tabela(tabela, str(criatura_recompensa.get("id", "")), contexto):
 					drops_apresentacao.append(resultado_drop.duplicate(true))
 					if bool(resultado_drop.get("obtido", false)):
@@ -3923,6 +4007,16 @@ func _processar_derrota_total_encontro_cooperativo(codigo_sala: String, encontro
 					)
 					_jogadores_no_mundo[peer_id_atual] = posicao_renascimento
 					_ultimo_pacote_posicao_ms[peer_id_atual] = Time.get_ticks_msec()
+					var renascimento_3d := Vector3(
+						posicao_renascimento.x / 30.0, 1.0,
+						posicao_renascimento.y / 30.0
+					)
+					var snapshot_renascimento := CONTRATO_ESPACIAL_3D.criar_snapshot(
+						"clareira_inicial", renascimento_3d, 0.0, Vector3.ZERO, false
+					)
+					_posicoes_espaciais_peer[peer_id_atual] = snapshot_renascimento
+					_ultimo_pacote_espacial_ms[peer_id_atual] = Time.get_ticks_msec()
+					_publicar_snapshot_espacial(peer_id_atual, snapshot_renascimento)
 					rpc("_receber_posicao_jogador", peer_id_atual, posicao_renascimento)
 					if peer_id_atual == multiplayer.get_unique_id():
 						_receber_posicao_jogador(peer_id_atual, posicao_renascimento)
@@ -4085,6 +4179,11 @@ func obter_chave_firebase() -> String:
 @rpc("authority", "call_remote", "reliable")
 func _receber_estado_inicial(jogadores: Array) -> void:
 	estado_inicial_recebido.emit(jogadores)
+
+@rpc("authority", "call_remote", "reliable")
+func _receber_estado_inicial_espacial(jogadores: Array) -> void:
+	estado_inicial_espacial_recebido.emit(jogadores.duplicate(true))
+
 
 @rpc("authority", "call_remote", "reliable")
 func _receber_jogador_entrou(id_jogador: int, posicao: Vector2, perfil_visual: Dictionary) -> void:
@@ -4298,6 +4397,13 @@ func enviar_posicao_jogador(posicao: Vector2) -> void:
 	if estado == EstadoConexao.CONECTADO:
 		solicitar_atualizacao_posicao.rpc_id(1, posicao)
 
+
+## Envia o snapshot 3D versionado. O caminho Vector2 permanece temporariamente
+## ativo para os sistemas de mundo que ainda não foram migrados.
+func enviar_snapshot_espacial(snapshot: Dictionary) -> void:
+	if estado == EstadoConexao.CONECTADO and CONTRATO_ESPACIAL_3D.validar_snapshot(snapshot):
+		solicitar_snapshot_espacial.rpc_id(1, snapshot)
+
 func solicitar_descanso_clareira() -> void:
 	if estado == EstadoConexao.SERVIDOR:
 		_processar_descanso_clareira(multiplayer.get_unique_id())
@@ -4396,6 +4502,16 @@ func solicitar_atualizacao_posicao(posicao_solicitada: Vector2) -> void:
 		return
 	if not _jogadores_no_mundo.has(id_jogador):
 		return
+	if _peer_movimento_espacial_ativo.has(id_jogador):
+		# Um cliente 3D usa o snapshot espacial como única fonte de movimento.
+		# Pacotes Vector2 tardios ou duplicados não podem sobrescrever a posição 3D.
+		var snapshot_espacial: Dictionary = _posicoes_espaciais_peer.get(id_jogador, {})
+		if CONTRATO_ESPACIAL_3D.validar_snapshot(snapshot_espacial):
+			var posicao_espacial_confirmada := ADAPTADOR_COORDENADAS_3D.mundo_3d_para_2d(
+				CONTRATO_ESPACIAL_3D.posicao_de_snapshot(snapshot_espacial)
+			)
+			rpc_id(id_jogador, "_receber_posicao_jogador", id_jogador, posicao_espacial_confirmada)
+		return
 	if _peer_em_combate_ativo(id_jogador):
 		# O cliente pode continuar prevendo movimento localmente. Reenvia a última
 		# posição autoritativa para mantê-lo parado durante o combate cooperativo
@@ -4439,6 +4555,103 @@ func solicitar_atualizacao_posicao(posicao_solicitada: Vector2) -> void:
 		perfil["y"] = posicao_confirmada.y
 		_perfil_por_peer[id_jogador] = perfil
 	rpc("_receber_posicao_jogador", id_jogador, posicao_confirmada)
+
+@rpc("any_peer", "call_remote", "unreliable_ordered")
+func solicitar_snapshot_espacial(snapshot: Dictionary) -> void:
+	if _encerrando_persistencia_global or not multiplayer.is_server():
+		return
+	var peer_id := multiplayer.get_remote_sender_id()
+	if not _uid_por_peer.has(peer_id) or not _geracao_sessao_por_peer.has(peer_id):
+		return
+	var uid_sessao := str(_uid_por_peer[peer_id])
+	var geracao_sessao := int(_geracao_sessao_por_peer[peer_id])
+	if not _sessao_autenticacao_ativa(peer_id, uid_sessao, geracao_sessao):
+		return
+	if not _jogadores_no_mundo.has(peer_id) or not _posicoes_espaciais_peer.has(peer_id):
+		return
+	if _peer_em_combate_ativo(peer_id):
+		_publicar_snapshot_espacial(peer_id, _posicoes_espaciais_peer[peer_id])
+		return
+	var agora_ms := Time.get_ticks_msec()
+	var ultimo_ms := int(_ultimo_pacote_espacial_ms.get(peer_id, agora_ms))
+	var decorrido_ms := agora_ms - ultimo_ms
+	if decorrido_ms < 35:
+		return
+	var anterior_snapshot: Dictionary = _posicoes_espaciais_peer[peer_id]
+	var anterior := CONTRATO_ESPACIAL_3D.posicao_de_snapshot(anterior_snapshot)
+	var perfil_movimento: Dictionary = _perfil_por_peer.get(peer_id, {})
+	var atributos_movimento := _atributos_efetivos_perfil(perfil_movimento)
+	var velocidade_autorizada := ADAPTADOR_COORDENADAS_3D.velocidade_2d_para_3d(
+		VELOCIDADE_BASE_JOGADOR * (float(atributos_movimento.get("velocidadePercentual", 100)) / 100.0)
+	)
+	if not VALIDACAO_MOVIMENTO_3D.snapshot_valido(
+		anterior, snapshot, "clareira_inicial", decorrido_ms,
+		velocidade_autorizada, -8.0, 24.0,
+		Vector2.ZERO, Vector2(80.0, 80.0)
+	):
+		_publicar_snapshot_espacial(peer_id, anterior_snapshot)
+		return
+	var posicao_confirmada := CONTRATO_ESPACIAL_3D.posicao_de_snapshot(snapshot)
+	var posicao_2d_anterior: Vector2 = _jogadores_no_mundo[peer_id]
+	var posicao_2d_confirmada := ADAPTADOR_COORDENADAS_3D.mundo_3d_para_2d(posicao_confirmada)
+	# A autoridade 3D também respeita colisões e zonas bloqueadas já usadas
+	# pelo mundo persistente, enquanto NPCs, fauna e interações são migrados.
+	if not SISTEMA_COLISOES_MUNDO.trajeto_valido(
+		posicao_2d_anterior, posicao_2d_confirmada, false,
+		_estado_serpente_mundo.get("zonaDevastada", {}),
+		SISTEMA_SERPENTE_MUNDO.obter_marcas_destruicao_ativas(
+			_estado_serpente_mundo, int(Time.get_unix_time_from_system())
+		),
+		true
+	):
+		_publicar_snapshot_espacial(peer_id, anterior_snapshot)
+		return
+	var deslocamento := posicao_confirmada - anterior
+	var velocidade_servidor := deslocamento / (float(mini(decorrido_ms, 250)) / 1000.0)
+	var confirmado := CONTRATO_ESPACIAL_3D.criar_snapshot(
+		"clareira_inicial", posicao_confirmada,
+		float(snapshot.get("rotation_y", 0.0)),
+		velocidade_servidor, bool(snapshot.get("grounded", false))
+	)
+	# A posição 3D passa a ser a fonte autoritativa. A projeção 2D é somente
+	# uma ponte temporária para os sistemas antigos de interação e ecologia.
+	_posicoes_espaciais_peer[peer_id] = confirmado
+	_peer_movimento_espacial_ativo[peer_id] = true
+	_jogadores_no_mundo[peer_id] = posicao_2d_confirmada
+	_ultimo_pacote_espacial_ms[peer_id] = agora_ms
+	if _perfil_por_peer.has(peer_id):
+		var perfil: Dictionary = _perfil_por_peer[peer_id]
+		perfil["x"] = posicao_2d_confirmada.x
+		perfil["y"] = posicao_2d_confirmada.y
+		_perfil_por_peer[peer_id] = perfil
+	_publicar_snapshot_espacial(peer_id, confirmado)
+	# Mantém os clientes legados e os caches de cena sincronizados sem aceitar
+	# que eles controlem o movimento de um peer que já migrou para 3D.
+	if peer_id == multiplayer.get_unique_id():
+		_receber_posicao_jogador(peer_id, posicao_2d_confirmada)
+	else:
+		rpc_id(peer_id, "_receber_posicao_jogador", peer_id, posicao_2d_confirmada)
+	await _registrar_visita_local_confirmada(peer_id, posicao_2d_confirmada)
+	if not _sessao_autenticacao_ativa(peer_id, uid_sessao, geracao_sessao):
+		return
+	if not _jogadores_no_mundo.has(peer_id):
+		return
+
+
+func _publicar_snapshot_espacial(peer_id: int, snapshot: Dictionary) -> void:
+	if not multiplayer.is_server() or not CONTRATO_ESPACIAL_3D.validar_snapshot(snapshot):
+		return
+	if peer_id == multiplayer.get_unique_id():
+		_receber_snapshot_espacial(peer_id, snapshot)
+	rpc("_receber_snapshot_espacial", peer_id, snapshot)
+
+
+@rpc("authority", "call_remote", "unreliable_ordered")
+func _receber_snapshot_espacial(peer_id: int, snapshot: Dictionary) -> void:
+	if not CONTRATO_ESPACIAL_3D.validar_snapshot(snapshot):
+		return
+	jogador_atualizou_posicao_espacial.emit(peer_id, snapshot.duplicate(true))
+
 
 @rpc("authority", "call_remote", "reliable")
 func _receber_perfil_personagem(dados: Dictionary) -> void:
@@ -7777,6 +7990,11 @@ func concluir_combate_e_conceder_drops(peer_id: int, criatura: Dictionary, conte
 		var ovo := SistemaDrops.criar_entrada_ovo(criatura)
 		if not ovo.is_empty():
 			tabela.append(ovo)
+	var entrada_equipamento := SistemaDrops.criar_entrada_equipamento_criatura(criatura)
+	if not entrada_equipamento.is_empty():
+		tabela.append(entrada_equipamento)
+	contexto["criaturaEquipamento"] = criatura.duplicate(true)
+	contexto["nivelJogador"] = clampi(int(perfil.get("nivel", perfil.get("nivelPersonagem", 1))), 1, 100)
 	return await concluir_atividade_e_conceder_recompensas(
 		peer_id,
 		str(criatura.get("id", "")),

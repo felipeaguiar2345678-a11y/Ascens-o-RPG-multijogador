@@ -8,6 +8,7 @@ const LIMITE_ARQUIVO := 16 * 1024 * 1024
 const CATALOGO = preload("res://scripts/catalogo_criacao_personagem.gd")
 const SistemaDrops = preload("res://scripts/sistema_drops.gd")
 const SistemaEquipamentos = preload("res://scripts/sistema_equipamentos.gd")
+const CatalogoArmasOnePiece = preload("res://scripts/catalogo_armas_one_piece.gd")
 const SistemaMigracao = preload("res://scripts/sistema_migracao_coordenadas.gd")
 const SistemaHabilidadeInicial = preload("res://scripts/sistema_habilidade_inicial.gd")
 const SistemaInvocacoes = preload("res://scripts/sistema_invocacoes.gd")
@@ -95,6 +96,15 @@ func carregar_ou_criar(uid: String) -> Dictionary:
 		"xRenascimento": 1190.0,
 		"yRenascimento": 1520.0,
 		"aparenciaId": "",
+		"camadaBase": {
+			"id":"roupa_interior_permanente","torso":"camiseta_base_discreta",
+			"pernas":"shorts_base_discretos","permanente":true,"removivel":false,
+			"contaComoEquipamento":false,"defesa":0,"bonusAtributos":{}
+		},
+		"vestimentaInicial": {
+			"id":"trapos_aventureiro","torso":"tunica_remendada","pernas":"calcas_remendadas",
+			"pes":"descalco","defesa":0,"bonusAtributos":{},"naoContaComoEquipamento":true
+		},
 		"inventario": [],
 		"coletaRecursos": {},
 		"moedas": SistemaMoedas.criar_saldo_vazio(),
@@ -246,7 +256,7 @@ func salvar(uid: String, snapshot: Dictionary) -> bool:
 	# Somente campos conhecidos são persistidos; a revisão é controlada aqui.
 	var revisao := revisao_atual + 1
 	var salvo := atual.duplicate(true)
-	for chave in ["nome", "personagemCriado", "sexo", "racaId", "racaNome", "classeId", "classeNome", "descricaoRaca", "descricaoClasse", "afinidadesFisicas", "afinidadesMagicas", "anatomiaRacial", "nivel", "experiencia", "vida", "vidaMaxima", "mana", "manaMaxima", "forca", "inteligencia", "agilidade", "vitalidade", "espirito", "pontoMundoId", "x", "y", "pontoRenascimentoId", "xRenascimento", "yRenascimento", "aparenciaId", "inventario", "coletaRecursos", "moedas", "missoes", "missoesConcluidas", "equipamentos", "habilidades", "habilidadeInicialId", "habilidadesIniciaisGeradas", "invocacoes", "invocacaoInicialId", "invocacaoAtivaId", "invocacaoInicialGerada", "tentativasDomesticacao", "encontrosRecompensados", "derrotasCooperativasProcessadas", "maestriaArmas"]:
+	for chave in ["nome", "personagemCriado", "sexo", "racaId", "racaNome", "classeId", "classeNome", "descricaoRaca", "descricaoClasse", "afinidadesFisicas", "afinidadesMagicas", "anatomiaRacial", "nivel", "experiencia", "vida", "vidaMaxima", "mana", "manaMaxima", "forca", "inteligencia", "agilidade", "vitalidade", "espirito", "pontoMundoId", "x", "y", "pontoRenascimentoId", "xRenascimento", "yRenascimento", "aparenciaId", "camadaBase", "vestimentaInicial", "inventario", "coletaRecursos", "moedas", "missoes", "missoesConcluidas", "equipamentos", "habilidades", "habilidadeInicialId", "habilidadesIniciaisGeradas", "invocacoes", "invocacaoInicialId", "invocacaoAtivaId", "invocacaoInicialGerada", "tentativasDomesticacao", "encontrosRecompensados", "derrotasCooperativasProcessadas", "maestriaArmas"]:
 		if snapshot.has(chave):
 			salvo[chave] = snapshot[chave]
 	salvo["uid"] = uid
@@ -670,7 +680,8 @@ func conceder_drops(uid: String, drops: Array) -> bool:
 				"raridade": raridade,
 				"quantidade": quantidade,
 				"origemCriaturaId": str(drop.get("origemCriaturaId", "")),
-				"modeloCompanheiro": drop.get("modeloCompanheiro", {})
+				"modeloCompanheiro": drop.get("modeloCompanheiro", {}),
+				"dadosEquipamento": drop.get("dadosEquipamento", {}).duplicate(true) if drop.get("dadosEquipamento", {}) is Dictionary else {}
 			})
 	perfil["inventario"] = inventario
 	return salvar(uid, perfil)
@@ -739,6 +750,23 @@ func fabricar_item(uid: String, receita_id: String) -> Dictionary:
 
 ## Consome uma poção em combate sem alterar os recursos da batalha.
 ## Vida e mana são controladas pelo estado de combate e salvas ao terminar a luta.
+## Fabricação especial da Tripla Katana: valida e consome as três armas, concedendo o resultado
+## no mesmo salvamento do perfil. Deve ser chamada somente pelo fluxo autorizado do ferreiro.
+func fabricar_tripla_katana(uid: String) -> Dictionary:
+	if not _uid_valido(uid):
+		return {"ok":false,"erro":"Conta inválida."}
+	var perfil := carregar_ou_criar(uid)
+	if perfil.is_empty() or not bool(perfil.get("personagemCriado", false)):
+		return {"ok":false,"erro":"Personagem não encontrado."}
+	var inventario: Array = perfil.get("inventario", []).duplicate(true)
+	var fabricacao := CatalogoArmasOnePiece.consumir_receita_tripla(inventario)
+	if not bool(fabricacao.get("ok", false)):
+		return fabricacao
+	perfil["inventario"] = fabricacao["inventario"]
+	if not salvar(uid, perfil):
+		return {"ok":false,"erro":"A fabricação não foi salva; as três espadas continuam no inventário."}
+	return {"ok":true,"perfil":perfil.duplicate(true),"item":fabricacao["equipamento"],"nomeReceita":"Tripla Katana"}
+
 func consumir_consumivel_combate(uid: String, item_id: String) -> Dictionary:
 	if not _uid_valido(uid):
 		return {"ok":false,"erro":"Conta inválida."}
@@ -1097,7 +1125,7 @@ func conceder_recompensa_encontro(uid: String, encontro_id: String, experiencia:
 				encontrado = true
 				break
 		if not encontrado:
-			inventario.append({"itemId":item_id,"nome":str(drop.get("nome", item_id)),"categoria":str(drop.get("categoria", "material")),"raridade":raridade,"quantidade":quantidade,"origemCriaturaId":str(drop.get("origemCriaturaId", "")),"modeloCompanheiro":drop.get("modeloCompanheiro", {})})
+			inventario.append({"itemId":item_id,"nome":str(drop.get("nome", item_id)),"categoria":str(drop.get("categoria", "material")),"raridade":raridade,"quantidade":quantidade,"origemCriaturaId":str(drop.get("origemCriaturaId", "")),"modeloCompanheiro":drop.get("modeloCompanheiro", {}),"dadosEquipamento":drop.get("dadosEquipamento", {}).duplicate(true) if drop.get("dadosEquipamento", {}) is Dictionary else {}})
 	perfil["experiencia"] = int(perfil.get("experiencia", 0)) + experiencia
 	perfil["inventario"] = inventario
 	perfil["moedas"] = moedas
@@ -1269,6 +1297,14 @@ func _snapshot_valido(d: Dictionary) -> bool:
 		return false
 	if bool(d.get("personagemCriado", false)) and not CATALOGO.validar(str(d.get("sexo","")), str(d.get("aparenciaId","")), str(d.get("racaId","")), str(d.get("classeId",""))):
 		return false
+	if bool(d.get("personagemCriado", false)) and d.has("camadaBase"):
+		var camada_base: Dictionary = d.get("camadaBase", {})
+		if str(camada_base.get("id", "")) != "roupa_interior_permanente" or not bool(camada_base.get("permanente", false)) or bool(camada_base.get("removivel", true)) or bool(camada_base.get("contaComoEquipamento", true)) or int(camada_base.get("defesa", -1)) != 0 or not (camada_base.get("bonusAtributos", {}) is Dictionary) or not camada_base.get("bonusAtributos", {}).is_empty():
+			return false
+	if bool(d.get("personagemCriado", false)) and d.has("vestimentaInicial"):
+		var trapos: Dictionary = d.get("vestimentaInicial", {})
+		if str(trapos.get("id", "")) != "trapos_aventureiro" or str(trapos.get("torso", "")) != "tunica_remendada" or str(trapos.get("pernas", "")) != "calcas_remendadas" or str(trapos.get("pes", "")) != "descalco" or int(trapos.get("defesa", -1)) != 0 or not bool(trapos.get("naoContaComoEquipamento", false)) or not (trapos.get("bonusAtributos", {}) is Dictionary) or not trapos.get("bonusAtributos", {}).is_empty():
+			return false
 	var equipamentos: Dictionary = d.get("equipamentos", {})
 	if not equipamentos.is_empty():
 		for slot in equipamentos:

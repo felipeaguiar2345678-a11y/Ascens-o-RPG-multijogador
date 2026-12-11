@@ -1,0 +1,3403 @@
+{
+  "schema": "ascensao.asset_triage.v1",
+  "versao": 1,
+  "branch": "reconstrucao-3d",
+  "fonte": {
+    "arquivo": "assets/catalogos/catalago.json",
+    "sha256_ou_blob_sha": "40c7c1a1cde8242cb4beba356722a19a762bc633",
+    "quantidade_registros": 144
+  },
+  "objetivo": "Camada complementar de triagem funcional. Não altera nem substitui o catálogo de origem e não aprova automaticamente nenhum asset para produção.",
+  "regras": [
+    "Preservar todos os arquivos originais, LODs e fontes Blender.",
+    "A categoria original é mantida para rastreabilidade.",
+    "Classificações são propostas; itens com revisao_manual=true exigem inspeção visual e técnica.",
+    "Nenhum asset é considerado integrado ao Godot apenas por constar neste manifesto.",
+    "Antes de uso no jogo, verificar licença, geometria, materiais, texturas, rig, animações, colisões, escala, LODs e desempenho Android."
+  ],
+  "resumo": {
+    "total": 144,
+    "revisao_manual": 77,
+    "por_categoria": {
+      "revisao_manual": 43,
+      "criatura": 20,
+      "arquitetura": 15,
+      "objeto_cenario": 4,
+      "estrutura_cenario": 3,
+      "objeto_interativo": 16,
+      "maquinaria_cenario": 8,
+      "criatura_montaria": 2,
+      "criatura_companheiro": 1,
+      "equipamento": 5,
+      "arma_equipamento": 9,
+      "decoracao_escultura": 3,
+      "decoracao": 2,
+      "personagem_humanoide": 7,
+      "veiculo_cenario": 1,
+      "escultura_decorativa": 2,
+      "objeto_ou_escultura": 2,
+      "vegetacao": 1
+    }
+  },
+  "assets": [
+    {
+      "id": "aether_geode",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/aether_geode/aether_geode.glb",
+      "preview": "previews/aether_geode.png",
+      "tamanho_bytes": 1606480,
+      "dimensoes_m": [
+        1.2593,
+        1.2939,
+        1.3199
+      ],
+      "animacoes": [
+        "Awaken",
+        "Resonance"
+      ],
+      "descricao_origem": "Broken basalt geode with a modeled mineral interior, faceted quartz clusters and levitating resonance fragments.",
+      "categoria_funcional_proposta": "revisao_manual",
+      "subtipo_proposto": "tipo_a_confirmar",
+      "confianca": "baixa",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "alchemy_cantilever_field_case",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/alchemy_cantilever_field_case/alchemy_cantilever_field_case.glb",
+      "preview": "previews/alchemy_cantilever_field_case.png",
+      "tamanho_bytes": 11719988,
+      "dimensoes_m": [
+        1.5093,
+        0.48,
+        0.6526
+      ],
+      "animacoes": [
+        "Fold",
+        "LidClose",
+        "LidOpen",
+        "Unfold"
+      ],
+      "descricao_origem": "A leather-clad hardwood field case with two horizontal six-cell reagent trays. Eight real parallelogram links raise and spread the trays, then open two separate lids. Twelve hollow glass reagent bottles, liquid menisci, corks, a real mortar cavity, pestle and parchment. Unfold/Fold/LidOpen/LidClose.",
+      "categoria_funcional_proposta": "revisao_manual",
+      "subtipo_proposto": "tipo_a_confirmar",
+      "confianca": "baixa",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "ancient_oak",
+      "categoria_original": "Vegetação",
+      "arquivo_glb": "FantasyForge/assets/ancient_oak/ancient_oak.glb",
+      "preview": "previews/ancient_oak.png",
+      "tamanho_bytes": 3406260,
+      "dimensoes_m": [
+        4.7506,
+        5.2272,
+        4.8295
+      ],
+      "animacoes": [
+        "Gust",
+        "Wind"
+      ],
+      "descricao_origem": "Gnarled hardwood tree with buttress roots, layered boughs, modeled leaves and two branch wind motions.",
+      "categoria_funcional_proposta": "revisao_manual",
+      "subtipo_proposto": "tipo_a_confirmar",
+      "confianca": "baixa",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "aquatic_01_spectral_jellyfish",
+      "categoria_original": "Criaturas",
+      "arquivo_glb": "FantasyForge/assets/aquatic_01_spectral_jellyfish/aquatic_01_spectral_jellyfish.glb",
+      "preview": "previews/aquatic_01_spectral_jellyfish.png",
+      "tamanho_bytes": 1195040,
+      "dimensoes_m": [
+        0.9558,
+        0.9558,
+        1.066
+      ],
+      "animacoes": [
+        "Contract",
+        "Idle",
+        "Swim"
+      ],
+      "descricao_origem": "A translucent double-surface medusa bell with eight luminous radial canals, eight continuously skinned stinging tentacles and four ruffled oral arms. A 53-joint armature drives umbrella contraction and travelling tentacle motion. Swim, Idle and Contract clips.",
+      "categoria_funcional_proposta": "criatura",
+      "subtipo_proposto": "aquatica_medusa",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "aquatic_02_abyssal_leech",
+      "categoria_original": "Criaturas",
+      "arquivo_glb": "FantasyForge/assets/aquatic_02_abyssal_leech/aquatic_02_abyssal_leech.glb",
+      "preview": "previews/aquatic_02_abyssal_leech.png",
+      "tamanho_bytes": 4291436,
+      "dimensoes_m": [
+        0.2867,
+        1.372,
+        0.1922
+      ],
+      "animacoes": [
+        "Bite",
+        "Crawl",
+        "Rear"
+      ],
+      "descricao_origem": "A continuous annulated muscular body with explicit blended spine skinning, wet mottled skin, posterior sucker and a four-quadrant tooth-lined anterior sucker. Thirteen real deform joints drive crawling, rearing and a contracting bite. Crawl, Rear and Bite clips.",
+      "categoria_funcional_proposta": "criatura",
+      "subtipo_proposto": "aquatica_sanguessuga",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "arched_oak_door",
+      "categoria_original": "Construções",
+      "arquivo_glb": "FantasyForge/assets/arched_oak_door/arched_oak_door.glb",
+      "preview": "previews/arched_oak_door.png",
+      "tamanho_bytes": 5969260,
+      "dimensoes_m": [
+        2.43,
+        0.732,
+        3.1893
+      ],
+      "animacoes": [
+        "Close",
+        "Open"
+      ],
+      "descricao_origem": "Heavy arched oak leaf, individually shaped planks, forged strap hinges, ring handle, stone voussoirs. Left hinge pivot; Open and Close clips.",
+      "categoria_funcional_proposta": "arquitetura",
+      "subtipo_proposto": "porta",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "armored_cave_crab",
+      "categoria_original": "Criaturas",
+      "arquivo_glb": "FantasyForge/assets/armored_cave_crab/armored_cave_crab.glb",
+      "preview": "previews/armored_cave_crab.png",
+      "tamanho_bytes": 5226848,
+      "dimensoes_m": [
+        1.82,
+        1.4874,
+        0.6675
+      ],
+      "animacoes": [
+        "Idle",
+        "Threaten",
+        "Walk"
+      ],
+      "descricao_origem": "An organic armored crab with a continuous sculpted carapace, eight weighted three-joint walking legs, two articulated toothed pincers, eye stalks, antennae and a 37-bone rig. Walk/Threaten/Idle clips.",
+      "categoria_funcional_proposta": "criatura",
+      "subtipo_proposto": "crustaceo_ou_artropode",
+      "confianca": "media",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "armored_centipede",
+      "categoria_original": "Criaturas",
+      "arquivo_glb": "FantasyForge/assets/armored_centipede/armored_centipede.glb",
+      "preview": "previews/armored_centipede.png",
+      "tamanho_bytes": 8106004,
+      "dimensoes_m": [
+        0.9623,
+        3.3612,
+        0.3765
+      ],
+      "animacoes": [
+        "Coil",
+        "Threaten",
+        "Walk"
+      ],
+      "descricao_origem": "A twelve-segment fantasy centipede with continuous flexible underside, overlapping dorsal chitin plates, twenty-four three-joint legs, segmented antennae and working venom claws. A 91-bone rig drives metachronal Walk/Coil/Threaten clips.",
+      "categoria_funcional_proposta": "criatura",
+      "subtipo_proposto": "crustaceo_ou_artropode",
+      "confianca": "media",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "ashen_direwolf",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/ashen_direwolf/ashen_direwolf.glb",
+      "preview": "previews/ashen_direwolf.png",
+      "tamanho_bytes": 13433432,
+      "dimensoes_m": [
+        0.6014,
+        2.5351,
+        1.4979
+      ],
+      "animacoes": [
+        "Howl",
+        "Idle",
+        "Run",
+        "Walk"
+      ],
+      "descricao_origem": "A large canine with a continuous furred torso/neck/tail, angular dog skull, cupped ears and hinged jaw with a real mouth cavity. Four continuous digitigrade legs, grasping paws and claws use a 37-bone rig. Idle/Walk/Run/Howl are in-place clips with solved four-paw support phases.",
+      "categoria_funcional_proposta": "criatura",
+      "subtipo_proposto": "lobo_predador",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "auric_scarab",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/auric_scarab/auric_scarab.glb",
+      "preview": "previews/auric_scarab.png",
+      "tamanho_bytes": 4672632,
+      "dimensoes_m": [
+        1.4391,
+        1.285,
+        0.7125
+      ],
+      "animacoes": [
+        "Deploy",
+        "Flight",
+        "Idle",
+        "Walk"
+      ],
+      "descricao_origem": "Six-legged artifact with hollow split elytra, engraved shell ribs, deployable membrane wings, antennae, articulated legs and hinged mandibles.",
+      "categoria_funcional_proposta": "criatura",
+      "subtipo_proposto": "inseto_hostil",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "basalt_sentinel",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/basalt_sentinel/basalt_sentinel.glb",
+      "preview": "previews/basalt_sentinel.png",
+      "tamanho_bytes": 3952488,
+      "dimensoes_m": [
+        1.6,
+        0.61,
+        2.38
+      ],
+      "animacoes": [
+        "Idle",
+        "Slam",
+        "Stride"
+      ],
+      "descricao_origem": "Heavy articulated stone guardian with carved plate segments, bronze rune bindings, a luminous heart, and idle, stride and slam motions. Rigid articulated construction.",
+      "categoria_funcional_proposta": "criatura",
+      "subtipo_proposto": "guardiao_golem",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "blacksmith_bellows",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/blacksmith_bellows/blacksmith_bellows.glb",
+      "preview": "previews/blacksmith_bellows.png",
+      "tamanho_bytes": 6326232,
+      "dimensoes_m": [
+        1.42,
+        2.7323,
+        2.0383
+      ],
+      "animacoes": [
+        "Idle",
+        "Pump"
+      ],
+      "descricao_origem": "A working leather forge bellows in a braced oak rack: stitched gussets, brass nozzle, iron tie bars and hinged upper board. Pump and Idle clips.",
+      "categoria_funcional_proposta": "revisao_manual",
+      "subtipo_proposto": "tipo_a_confirmar",
+      "confianca": "baixa",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "building_border_watchtower",
+      "categoria_original": "Construções",
+      "arquivo_glb": "FantasyForge/assets/building_border_watchtower/building_border_watchtower.glb",
+      "preview": "previews/building_border_watchtower.png",
+      "tamanho_bytes": 16036404,
+      "dimensoes_m": [
+        6.05,
+        6.05,
+        9.65
+      ],
+      "animacoes": [
+        "BannerWind",
+        "DoorClose",
+        "DoorOpen",
+        "HatchClose",
+        "HatchOpen",
+        "WatchBell"
+      ],
+      "descricao_origem": "One original hollow 4.5 m stone border tower, an interior 32-step spiral stair, a bracketed timber guard gallery beneath a hipped shingle roof, paired heavy floor hatches, hollow swinging watch bell and genuinely skinned heraldic fabric. Human-scale clearances are checked on evaluated geometry and actual GLBs.",
+      "categoria_funcional_proposta": "arquitetura",
+      "subtipo_proposto": "torre_vigia",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "building_coastal_lighthouse",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/building_coastal_lighthouse/building_coastal_lighthouse.glb",
+      "preview": "previews/building_coastal_lighthouse.png",
+      "tamanho_bytes": 14426816,
+      "dimensoes_m": [
+        8.0644,
+        8.89,
+        11.39
+      ],
+      "animacoes": [
+        "BeaconRotate",
+        "DoorClose",
+        "DoorOpen",
+        "FogBell",
+        "LanternDoorOpen",
+        "ShuttersClose",
+        "ShuttersOpen"
+      ],
+      "descricao_origem": "One original tapering hollow stone lighthouse on a tideworn rock shelf, real arched entrance and windows, a thirty-six-step interior spiral, a glazed octagonal lantern and round outer gallery. A clockwork parabolic mirror and stepped Fresnel optic rotate around a moderate luminous mantle. No volumetric light-beam mesh is included.",
+      "categoria_funcional_proposta": "arquitetura",
+      "subtipo_proposto": "farol",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "building_dwarven_mine_gate",
+      "categoria_original": "Construções",
+      "arquivo_glb": "FantasyForge/assets/building_dwarven_mine_gate/building_dwarven_mine_gate.glb",
+      "preview": "previews/building_dwarven_mine_gate.png",
+      "tamanho_bytes": 10359224,
+      "dimensoes_m": [
+        7.6251,
+        6.541,
+        6.54
+      ],
+      "animacoes": [
+        "CloseDoors",
+        "CloseVent",
+        "LowerGrate",
+        "OpenDoors",
+        "RaiseGrate",
+        "Ventilate"
+      ],
+      "descricao_origem": "One original continuous natural rock entrance with a real four-metre excavated and timber-shored tunnel, carved dwarven portal, heavy swinging doors, a counterweighted hoisted grate, actual moving cable spans and compatible mine rails. Independent demonstration clips explicitly clear the other barrier.",
+      "categoria_funcional_proposta": "arquitetura",
+      "subtipo_proposto": "entrada_mina",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "building_elven_glasshouse",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/building_elven_glasshouse/building_elven_glasshouse.glb",
+      "preview": "previews/building_elven_glasshouse.png",
+      "tamanho_bytes": 7819568,
+      "dimensoes_m": [
+        5.96,
+        5.1615,
+        4.8
+      ],
+      "animacoes": [
+        "Breeze",
+        "CloseDoors",
+        "CloseVents",
+        "OpenDoors",
+        "Ventilate"
+      ],
+      "descricao_origem": "One original hexagonal elven conservatory on a walkable terrace, with organic timber and patinated bronze ribs, genuinely transparent single-sheet PBR glazing, paired glass entrance doors, five outward-opening clerestory windows, an opening roof lantern and articulated living plants. Architecture and included planting are new; no older prop meshes are reused.",
+      "categoria_funcional_proposta": "arquitetura",
+      "subtipo_proposto": "estufa_elfica",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "building_forest_abbey_chapel",
+      "categoria_original": "Construções",
+      "arquivo_glb": "FantasyForge/assets/building_forest_abbey_chapel/building_forest_abbey_chapel.glb",
+      "preview": "previews/building_forest_abbey_chapel.png",
+      "tamanho_bytes": 13513180,
+      "dimensoes_m": [
+        7.3,
+        10,
+        10
+      ],
+      "animacoes": [
+        "AbbeyBell",
+        "AltarConceal",
+        "AltarReveal",
+        "DoorsClose",
+        "DoorsOpen",
+        "ShuttersClose",
+        "ShuttersOpen"
+      ],
+      "descricao_origem": "One original modest forest chapel with a true nave, rounded altar apse, authored amber-and-green stained glass, a walkable timber choir and guarded stair, an open belfry with a real swinging hollow bell, great arched double doors and a secret altar compartment. Roofs are thin closed slate sections with exposed timber ribs. No earlier building mesh is reused.",
+      "categoria_funcional_proposta": "arquitetura",
+      "subtipo_proposto": "capela",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "building_moonlit_mausoleum",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/building_moonlit_mausoleum/building_moonlit_mausoleum.glb",
+      "preview": "previews/building_moonlit_mausoleum.png",
+      "tamanho_bytes": 10593652,
+      "dimensoes_m": [
+        5.86,
+        7.58,
+        7.26
+      ],
+      "animacoes": [
+        "CryptClose",
+        "CryptOpen",
+        "DoorClose",
+        "DoorOpen",
+        "LampSway",
+        "SarcophagusClose",
+        "SarcophagusOpen"
+      ],
+      "descricao_origem": "One complete original Gothic stone mausoleum: a real hollow ribbed pointed vault, buttresses, true leaded stained-glass lancet openings, recessed burial niches, a hollow carved-effigy sarcophagus, hinged portal leaves and a functioning iron crypt grate. No earlier prop meshes are reused; all fittings belong to this single building.",
+      "categoria_funcional_proposta": "arquitetura",
+      "subtipo_proposto": "mausoleu",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "building_rivergate_stone_bridge",
+      "categoria_original": "Construções",
+      "arquivo_glb": "FantasyForge/assets/building_rivergate_stone_bridge/building_rivergate_stone_bridge.glb",
+      "preview": "previews/building_rivergate_stone_bridge.png",
+      "tamanho_bytes": 12044312,
+      "dimensoes_m": [
+        23,
+        7.38,
+        7.01
+      ],
+      "animacoes": [
+        "BridgeClose",
+        "BridgeOpen",
+        "DeckLock",
+        "TrafficBarrierClose",
+        "TrafficBarrierOpen",
+        "WarningBell"
+      ],
+      "descricao_origem": "An original 23 metre river bridge with two genuine stone arches and a counterweighted, gear-driven, twin wooden bascule span. Both leaves rise 88 degrees to pass the complete coastal_sloop including oars and mast. Sliding centre locks, safe road barriers and a hollow warning bell form six coordinated clips. Origin is the waterline; bank decks are exactly Z=3 m.",
+      "categoria_funcional_proposta": "arquitetura",
+      "subtipo_proposto": "ponte",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "building_riverside_boathouse",
+      "categoria_original": "Construções",
+      "arquivo_glb": "FantasyForge/assets/building_riverside_boathouse/building_riverside_boathouse.glb",
+      "preview": "previews/building_riverside_boathouse.png",
+      "tamanho_bytes": 15151764,
+      "dimensoes_m": [
+        11.18,
+        11.45,
+        11.085
+      ],
+      "animacoes": [
+        "GangwayDeploy",
+        "GateClose",
+        "GateOpen",
+        "HoistCycle",
+        "ShuttersClose",
+        "ShuttersOpen",
+        "TrolleyTravel"
+      ],
+      "descricao_origem": "An original tall timber river workshop with a genuinely open water slip, full-rig coastal-sloop gate, piled dry side decks, a working loft and stair, opening shutters, rolling overhead hoist and folding boarding gangway. No boat or water plane is included.",
+      "categoria_funcional_proposta": "arquitetura",
+      "subtipo_proposto": "casa_barcos",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "building_riverside_watermill",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/building_riverside_watermill/building_riverside_watermill.glb",
+      "preview": "previews/building_riverside_watermill.png",
+      "tamanho_bytes": 16560616,
+      "dimensoes_m": [
+        7.766,
+        10.37,
+        8.26
+      ],
+      "animacoes": [
+        "DoorsClose",
+        "DoorsOpen",
+        "HopperClose",
+        "HopperOpen",
+        "MillOperate",
+        "ShuttersCycle",
+        "SluiceCycle"
+      ],
+      "descricao_origem": "One original two-storey riverbank mill: a genuinely traversable stone and timber house, overshot bucket wheel on a through-wall shaft, crown pit wheel and perpendicular lantern pinion driving an annular runner stone, an upper grain hopper with a hollow feed chute, real stair and working sluice. No water surface is exported.",
+      "categoria_funcional_proposta": "arquitetura",
+      "subtipo_proposto": "moinho_agua",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "building_wayfarer_stables",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/building_wayfarer_stables/building_wayfarer_stables.glb",
+      "preview": "previews/building_wayfarer_stables.png",
+      "tamanho_bytes": 15415424,
+      "dimensoes_m": [
+        9.26,
+        8.23,
+        5.935
+      ],
+      "animacoes": [
+        "CloseLoftHatch",
+        "CloseStalls",
+        "CloseUpperDoors",
+        "LoftHatch",
+        "OpenStalls",
+        "SignWind",
+        "UpperDoors"
+      ],
+      "descricao_origem": "One original stone-and-cedar stable building with three full-size horse stalls, independent Dutch gate halves, feeders, drinking troughs, a real hay loft and accessible guarded exterior stair. All doorways and loft openings are genuine voids.",
+      "categoria_funcional_proposta": "arquitetura",
+      "subtipo_proposto": "estabulo",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "building_wayfarer_tavern",
+      "categoria_original": "Construções",
+      "arquivo_glb": "FantasyForge/assets/building_wayfarer_tavern/building_wayfarer_tavern.glb",
+      "preview": "previews/building_wayfarer_tavern.png",
+      "tamanho_bytes": 19930744,
+      "dimensoes_m": [
+        6.98,
+        9.2665,
+        8.305
+      ],
+      "animacoes": [
+        "DoorClose",
+        "DoorOpen",
+        "RoofInspect",
+        "ShuttersClose",
+        "ShuttersOpen",
+        "SignWind"
+      ],
+      "descricao_origem": "One complete 6×8 m two-story stone and half-timbered tavern with genuinely hollow rooms, human-scale entrance, a clearance-checked staircase and upper floor opening. Individual shingles, glazed shuttered windows, chained Cyrillic sign, hearth, bar and benches are part of this building asset.",
+      "categoria_funcional_proposta": "arquitetura",
+      "subtipo_proposto": "taverna",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "camp_battle_banner",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/camp_battle_banner/camp_battle_banner.glb",
+      "preview": "previews/camp_battle_banner.png",
+      "tamanho_bytes": 5696284,
+      "dimensoes_m": [
+        1.4854,
+        0.6543,
+        3.28
+      ],
+      "animacoes": [
+        "Calm",
+        "Gust",
+        "Wind"
+      ],
+      "descricao_origem": "Tall timber battle standard with spear finial, woven sun device and a continuous 18-bone canvas grid. All leading-edge vertices remain attached to the pole during wind and gust clips.",
+      "categoria_funcional_proposta": "objeto_cenario",
+      "subtipo_proposto": "equipamento_acampamento",
+      "confianca": "media",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "camp_canvas_pavilion",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/camp_canvas_pavilion/camp_canvas_pavilion.glb",
+      "preview": "previews/camp_canvas_pavilion.png",
+      "tamanho_bytes": 6345160,
+      "dimensoes_m": [
+        3.5218,
+        3.702,
+        2.5546
+      ],
+      "animacoes": [
+        "CloseEntry",
+        "OpenEntry",
+        "Wind"
+      ],
+      "descricao_origem": "Weathered canvas pavilion with a closed sagging pitched roof, timber ridgeframe, pegged guy ropes, independently opening skinned entrance flaps and pinned-edge wind deformation.",
+      "categoria_funcional_proposta": "objeto_cenario",
+      "subtipo_proposto": "equipamento_acampamento",
+      "confianca": "media",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "camp_folding_chair",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/camp_folding_chair/camp_folding_chair.glb",
+      "preview": "previews/camp_folding_chair.png",
+      "tamanho_bytes": 5157040,
+      "dimensoes_m": [
+        0.5076,
+        0.572,
+        0.9452
+      ],
+      "animacoes": [
+        "Fold",
+        "Idle",
+        "Unfold"
+      ],
+      "descricao_origem": "Calculated crossed-leg chair with grounded feet, translating seat rails, solid canvas seat/back and independently skinned accordion folds. Fold/unfold preserve the fabric connection to both side rails.",
+      "categoria_funcional_proposta": "objeto_cenario",
+      "subtipo_proposto": "equipamento_acampamento",
+      "confianca": "media",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "camp_rope_hammock",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/camp_rope_hammock/camp_rope_hammock.glb",
+      "preview": "previews/camp_rope_hammock.png",
+      "tamanho_bytes": 4676396,
+      "dimensoes_m": [
+        3.34,
+        1.13,
+        1.515
+      ],
+      "animacoes": [
+        "Settle",
+        "Sway"
+      ],
+      "descricao_origem": "Sagging woven hammock between two carved timber A-supports. Main swing is around the actual suspension line; cloth flex keeps both spreader edges fixed, with modeled rope fan nets and hems.",
+      "categoria_funcional_proposta": "objeto_cenario",
+      "subtipo_proposto": "equipamento_acampamento",
+      "confianca": "media",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "cave_bat_familiar",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/cave_bat_familiar/cave_bat_familiar.glb",
+      "preview": "previews/cave_bat_familiar.png",
+      "tamanho_bytes": 4435404,
+      "dimensoes_m": [
+        2.202,
+        0.2969,
+        1.0447
+      ],
+      "animacoes": [
+        "Flight",
+        "FoldWings",
+        "HangIdle"
+      ],
+      "descricao_origem": "An organic bat with a continuous sculpted head and torso, cupped ears, five wing digits per side, weighted scalloped membranes, hind claws and a 21-bone rig. Flight/FoldWings/HangIdle clips.",
+      "categoria_funcional_proposta": "criatura",
+      "subtipo_proposto": "morcego_familiar",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "chain_drawbridge",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/chain_drawbridge/chain_drawbridge.glb",
+      "preview": "previews/chain_drawbridge.png",
+      "tamanho_bytes": 8150968,
+      "dimensoes_m": [
+        3.6,
+        3.945,
+        3.815
+      ],
+      "animacoes": [
+        "Lower",
+        "Raise"
+      ],
+      "descricao_origem": "A hinged oak drawbridge with iron cross straps, side chain assemblies, capstan drums and machicolated stone piers. Raise/Lower clips.",
+      "categoria_funcional_proposta": "estrutura_cenario",
+      "subtipo_proposto": "ponte_levadica",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "clockwork_cargo_lift",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/clockwork_cargo_lift/clockwork_cargo_lift.glb",
+      "preview": "previews/clockwork_cargo_lift.png",
+      "tamanho_bytes": 5994616,
+      "dimensoes_m": [
+        2.525,
+        1.53,
+        4.0417
+      ],
+      "animacoes": [
+        "Lift",
+        "Lower",
+        "OpenGate"
+      ],
+      "descricao_origem": "A freestanding oak-and-iron goods lift with brass gear train, cable drums, guide rails, plank platform and sliding safety gate. Lift/Lower/OpenGate clips.",
+      "categoria_funcional_proposta": "objeto_interativo",
+      "subtipo_proposto": "instrumento_mecanico_ou_otico",
+      "confianca": "media",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "coastal_sloop",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/coastal_sloop/coastal_sloop.glb",
+      "preview": "previews/coastal_sloop.png",
+      "tamanho_bytes": 13361604,
+      "dimensoes_m": [
+        6.0543,
+        6.5492,
+        6.7531
+      ],
+      "animacoes": [
+        "Bob",
+        "Row",
+        "RudderTurn",
+        "SailWind"
+      ],
+      "descricao_origem": "An original 6.5 metre open clinker-built coastal sloop with a closed hollow oak shell, internal bent frames and removable bilge sole, true stepped mast, gaff mainsail with pinned skeletal canvas, shrouds/deadeyes, working paired oars and stern rudder/tiller. The origin is the design waterline rather than the keel bottom.",
+      "categoria_funcional_proposta": "revisao_manual",
+      "subtipo_proposto": "tipo_a_confirmar",
+      "confianca": "baixa",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "counterweight_trebuchet",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/counterweight_trebuchet/counterweight_trebuchet.glb",
+      "preview": "previews/counterweight_trebuchet.png",
+      "tamanho_bytes": 7703940,
+      "dimensoes_m": [
+        2.73,
+        5.2635,
+        3.794
+      ],
+      "animacoes": [
+        "Fire",
+        "Reset"
+      ],
+      "descricao_origem": "A braced oak siege engine with an independently hinged stone counterweight, winding drum, rope sling, leather pouch and launched stone. Fire/Reset clips.",
+      "categoria_funcional_proposta": "maquinaria_cenario",
+      "subtipo_proposto": "arma_de_cerco",
+      "confianca": "media",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "creature_bay_saddle_horse",
+      "categoria_original": "Criaturas",
+      "arquivo_glb": "FantasyForge/assets/creature_bay_saddle_horse/creature_bay_saddle_horse.glb",
+      "preview": "previews/creature_bay_saddle_horse.png",
+      "tamanho_bytes": 11230556,
+      "dimensoes_m": [
+        0.875,
+        3.0373,
+        2.1057
+      ],
+      "animacoes": [
+        "Gallop",
+        "Graze",
+        "Idle",
+        "Trot",
+        "Walk"
+      ],
+      "descricao_origem": "A bay riding horse with equine scapulae, powerful chest/croup, four solid hooves, long face and horizontal pupils. Closed volumetric mane and tail are truly skinned. Fitted aged leather tack, wool pad, steel stirrups and a RiderSeat bone support game riders; no loose reins.",
+      "categoria_funcional_proposta": "criatura_montaria",
+      "subtipo_proposto": "cavalo",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "creature_crypt_revenant",
+      "categoria_original": "Criaturas",
+      "arquivo_glb": "FantasyForge/assets/creature_crypt_revenant/creature_crypt_revenant.glb",
+      "preview": "previews/creature_crypt_revenant.png",
+      "tamanho_bytes": 14099004,
+      "dimensoes_m": [
+        1.3462,
+        0.4103,
+        1.8476
+      ],
+      "animacoes": [
+        "Collapse",
+        "Guard",
+        "Idle",
+        "Rise",
+        "Slash",
+        "Walk"
+      ],
+      "descricao_origem": "An original anatomical skeleton warrior with real orbital/nasal cavities, articulated mandible and teeth, vertebral canals, paired ribs surrounding an empty thorax, fenestrated pelvis, paired forearm/shin bones, individual phalanges and old corroded equipment. Authored 56-joint rig with rigid bone skins and blended torn cloth.",
+      "categoria_funcional_proposta": "criatura",
+      "subtipo_proposto": "morto_vivo",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "creature_emerald_serpent",
+      "categoria_original": "Criaturas",
+      "arquivo_glb": "FantasyForge/assets/creature_emerald_serpent/creature_emerald_serpent.glb",
+      "preview": "previews/creature_emerald_serpent.png",
+      "tamanho_bytes": 5298744,
+      "dimensoes_m": [
+        0.338,
+        3.5,
+        0.2247
+      ],
+      "animacoes": [
+        "Idle",
+        "Slither",
+        "Strike"
+      ],
+      "descricao_origem": "Continuous scaled body bound to a 12-bone spine, separate hinged jaw, forked tongue and fangs. Skeletal Slither, Idle, and Strike animations with smooth blended skin weights.",
+      "categoria_funcional_proposta": "criatura",
+      "subtipo_proposto": "serpente",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "creature_highland_gryphon",
+      "categoria_original": "Criaturas",
+      "arquivo_glb": "FantasyForge/assets/creature_highland_gryphon/creature_highland_gryphon.glb",
+      "preview": "previews/creature_highland_gryphon.png",
+      "tamanho_bytes": 15381928,
+      "dimensoes_m": [
+        1.6323,
+        4.7042,
+        2.3452
+      ],
+      "animacoes": [
+        "Flight",
+        "Idle",
+        "Land",
+        "Roar",
+        "Takeoff",
+        "Walk"
+      ],
+      "descricao_origem": "A living six-limbed gryphon with a continuous ivory-feather-to-tawny-fur torso, eagle head and four-digit foretalons, muscular feline hindquarters/paws, long lion tail and two layered feather wings. Authored 67-bone skin, contact-solved quadruped walk and six distinct clips.",
+      "categoria_funcional_proposta": "criatura_montaria",
+      "subtipo_proposto": "grifo",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "creature_ironbound_mimic",
+      "categoria_original": "Criaturas",
+      "arquivo_glb": "FantasyForge/assets/creature_ironbound_mimic/creature_ironbound_mimic.glb",
+      "preview": "previews/creature_ironbound_mimic.png",
+      "tamanho_bytes": 10992904,
+      "dimensoes_m": [
+        1.4616,
+        1.9311,
+        2.1581
+      ],
+      "animacoes": [
+        "Awaken",
+        "Chomp",
+        "IdleDisguised",
+        "Scuttle"
+      ],
+      "descricao_origem": "Aged hollow ironbound coffer that disguises four muscular skinned limbs beneath folding base aprons. Real lid hinge, interleaved curved ivory fangs, retracting knothole eyes and a long forked skinned tongue. Analytic limb poses keep the claws on the floor during disguise/awakening.",
+      "categoria_funcional_proposta": "criatura",
+      "subtipo_proposto": "mimico",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "creature_knotted_ent",
+      "categoria_original": "Criaturas",
+      "arquivo_glb": "FantasyForge/assets/creature_knotted_ent/creature_knotted_ent.glb",
+      "preview": "previews/creature_knotted_ent.png",
+      "tamanho_bytes": 6201704,
+      "dimensoes_m": [
+        2.6814,
+        0.9286,
+        3.3039
+      ],
+      "animacoes": [
+        "Awaken",
+        "Idle",
+        "RootSlam",
+        "SlowStride"
+      ],
+      "descricao_origem": "Three-meter living knotted trunk with an actual hollow bark mouth, recessed green eyes, branching arms and five twig fingers per hand. Heavy rooted legs and a 30-bone skin support breathing, pinned-foot march, ground-reaching root slam and unfolding from a crouch.",
+      "categoria_funcional_proposta": "criatura",
+      "subtipo_proposto": "ente_arvore",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "creature_kraken_tendril",
+      "categoria_original": "Criaturas",
+      "arquivo_glb": "FantasyForge/assets/creature_kraken_tendril/creature_kraken_tendril.glb",
+      "preview": "previews/creature_kraken_tendril.png",
+      "tamanho_bytes": 8437852,
+      "dimensoes_m": [
+        0.5105,
+        0.5151,
+        2.45
+      ],
+      "animacoes": [
+        "Curl",
+        "Idle",
+        "Lash"
+      ],
+      "descricao_origem": "Continuous muscular sea-monster limb, twelve connected deform bones, dual rows of sculpted suction cups, dermal folds and skeletal Curl, Lash and Idle actions.",
+      "categoria_funcional_proposta": "criatura",
+      "subtipo_proposto": "tentaculo_kraken",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "creature_moon_antler_stag",
+      "categoria_original": "Criaturas",
+      "arquivo_glb": "FantasyForge/assets/creature_moon_antler_stag/creature_moon_antler_stag.glb",
+      "preview": "previews/creature_moon_antler_stag.png",
+      "tamanho_bytes": 9229516,
+      "dimensoes_m": [
+        1.2548,
+        2.6117,
+        2.9037
+      ],
+      "animacoes": [
+        "Alert",
+        "Graze",
+        "Idle",
+        "Trot",
+        "Walk"
+      ],
+      "descricao_origem": "An adult noble stag with continuous torso/neck/skull and short tail, four cervid legs with eight separate cloven hoof halves, twelve-tined smooth branched antlers, cupped ears, horizontal pupils, subtle painted moon crescents and a pale chest. A genuine 40-bone skin drives Idle/Walk/Trot/Graze/Alert with hoof support and grazing-neck IK.",
+      "categoria_funcional_proposta": "criatura",
+      "subtipo_proposto": "cervo_magico",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "creature_mossback_troll",
+      "categoria_original": "Criaturas",
+      "arquivo_glb": "FantasyForge/assets/creature_mossback_troll/creature_mossback_troll.glb",
+      "preview": "previews/creature_mossback_troll.png",
+      "tamanho_bytes": 13196408,
+      "dimensoes_m": [
+        2.632,
+        1.4226,
+        3.1994
+      ],
+      "animacoes": [
+        "ClubSmash",
+        "Idle",
+        "Roar",
+        "Stagger",
+        "Walk"
+      ],
+      "descricao_origem": "An adult massive forest troll with a connected fleshy body, long powerful arms, short supporting legs, a true deforming jaw/oral cavity, sparse rooted back moss and a new oak battle bough. Authored Idle, Walk, ClubSmash, Roar and Stagger skeletal clips. AI-assisted single-image surfaces remain approximate.",
+      "categoria_funcional_proposta": "criatura",
+      "subtipo_proposto": "troll",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "creature_raven_familiar",
+      "categoria_original": "Criaturas",
+      "arquivo_glb": "FantasyForge/assets/creature_raven_familiar/creature_raven_familiar.glb",
+      "preview": "previews/creature_raven_familiar.png",
+      "tamanho_bytes": 9772464,
+      "dimensoes_m": [
+        0.5266,
+        1.2824,
+        0.8105
+      ],
+      "animacoes": [
+        "Call",
+        "Flight",
+        "Idle",
+        "Land",
+        "Takeoff",
+        "Walk"
+      ],
+      "descricao_origem": "A large corvid with a continuous torso/neck/skull, heavy keratin beak, shaggy throat, wedge tail and layered closed 3D remiges and coverts. A genuine 52-bone skeleton folds the wings and drives six independent clips, grounded walking toes, takeoff and landing.",
+      "categoria_funcional_proposta": "criatura_companheiro",
+      "subtipo_proposto": "corvo",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "creature_red_fox",
+      "categoria_original": "Criaturas",
+      "arquivo_glb": "FantasyForge/assets/creature_red_fox/creature_red_fox.glb",
+      "preview": "previews/creature_red_fox.png",
+      "tamanho_bytes": 4429436,
+      "dimensoes_m": [
+        0.28,
+        1.8054,
+        0.6454
+      ],
+      "animacoes": [
+        "CurlSleep",
+        "Idle",
+        "Pounce",
+        "Run",
+        "Wake",
+        "Walk"
+      ],
+      "descricao_origem": "A lightweight red fox with a narrow face, large pointed ears, black stocking legs and a luxuriant white-tipped tail. New closed vulpine skin, closed aggregated fur, real skeletal gait and pounce/curl-sleep/wake actions.",
+      "categoria_funcional_proposta": "criatura",
+      "subtipo_proposto": "raposa",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "dungeon_spike_trap",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/dungeon_spike_trap/dungeon_spike_trap.glb",
+      "preview": "previews/dungeon_spike_trap.png",
+      "tamanho_bytes": 5151576,
+      "dimensoes_m": [
+        1.88,
+        1.954,
+        1.184
+      ],
+      "animacoes": [
+        "Arm",
+        "Reset",
+        "Trigger"
+      ],
+      "descricao_origem": "A recessed basalt pressure plate with brass inlay, iron lattice and twelve rising square-section spikes. Trigger/Reset/Arm clips.",
+      "categoria_funcional_proposta": "objeto_interativo",
+      "subtipo_proposto": "armadilha",
+      "confianca": "media",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "elder_marsh_wyvern",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/elder_marsh_wyvern/elder_marsh_wyvern.glb",
+      "preview": "previews/elder_marsh_wyvern.png",
+      "tamanho_bytes": 7795944,
+      "dimensoes_m": [
+        5.704,
+        5.5906,
+        2.2724
+      ],
+      "animacoes": [
+        "Flight",
+        "GroundIdle",
+        "Land",
+        "Roar"
+      ],
+      "descricao_origem": "A four-limbed wyvern with two digitigrade hind legs and two five-fingered forelimb wings, a continuous scaled neck/torso/tail, articulated jaw and actual dark mouth cavity, curved teeth, horns and talons. A 55-bone rig drives GroundIdle/Flight/Land/Roar; all joint animation uses rotations, preserving bone lengths.",
+      "categoria_funcional_proposta": "criatura",
+      "subtipo_proposto": "wyvern",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "equipment_01_oil_torch",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/equipment_01_oil_torch/equipment_01_oil_torch.glb",
+      "preview": "previews/equipment_01_oil_torch.png",
+      "tamanho_bytes": 6461712,
+      "dimensoes_m": [
+        0.156,
+        0.156,
+        0.845
+      ],
+      "animacoes": [
+        "Extinguish",
+        "Flicker",
+        "Ignite"
+      ],
+      "descricao_origem": "A refillable iron oil torch with riveted bronze reservoir, braided wick, protective forged cage and layered animated flame geometry. Flicker, extinguish and ignite clips.",
+      "categoria_funcional_proposta": "equipamento",
+      "subtipo_proposto": "ferramenta_iluminacao",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "equipment_02_expedition_backpack",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/equipment_02_expedition_backpack/equipment_02_expedition_backpack.glb",
+      "preview": "previews/equipment_02_expedition_backpack.png",
+      "tamanho_bytes": 6409376,
+      "dimensoes_m": [
+        0.53,
+        0.308,
+        0.674
+      ],
+      "animacoes": [
+        "Close",
+        "Open",
+        "Pickup"
+      ],
+      "descricao_origem": "Weathered saddle-leather expedition pack with stitched leather panels, functional opening top flap, brass buckles, shoulder loops, side pouches and a rolled wool blanket. Open, close and pickup clips.",
+      "categoria_funcional_proposta": "equipamento",
+      "subtipo_proposto": "mochila",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "equipment_03_knight_bascinet",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/equipment_03_knight_bascinet/equipment_03_knight_bascinet.glb",
+      "preview": "previews/equipment_03_knight_bascinet.png",
+      "tamanho_bytes": 4895048,
+      "dimensoes_m": [
+        0.2959,
+        0.3953,
+        0.4065
+      ],
+      "animacoes": [
+        "Impact",
+        "Visor_Close",
+        "Visor_Open"
+      ],
+      "descricao_origem": "An anatomically shaped steel helmet with an open face shell, pivoting pointed visor, true eye openings, breathing perforations, bronze rolled trim and leather chin straps. Open, close and impact clips.",
+      "categoria_funcional_proposta": "equipamento",
+      "subtipo_proposto": "armadura_cabeca",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "equipment_04_brass_compass",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/equipment_04_brass_compass/equipment_04_brass_compass.glb",
+      "preview": "previews/equipment_04_brass_compass.png",
+      "tamanho_bytes": 7009092,
+      "dimensoes_m": [
+        0.32,
+        0.4054,
+        0.3929
+      ],
+      "animacoes": [
+        "Close",
+        "Open",
+        "Seek_North"
+      ],
+      "descricao_origem": "An engraved brass pocket compass with hinged embossed lid, ivory compass rose, red-and-steel balanced needle, brass spindle, degree ticks and a retaining bail. Lid open/close and seek north clips.",
+      "categoria_funcional_proposta": "equipamento",
+      "subtipo_proposto": "ferramenta_navegacao",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "equipment_05_potion_carousel",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/equipment_05_potion_carousel/equipment_05_potion_carousel.glb",
+      "preview": "previews/equipment_05_potion_carousel.png",
+      "tamanho_bytes": 5529508,
+      "dimensoes_m": [
+        0.464,
+        0.464,
+        0.469
+      ],
+      "animacoes": [
+        "Display_Spin",
+        "Remove_Bottle",
+        "Select_Next"
+      ],
+      "descricao_origem": "Six glass reagent bottles in an iron and walnut travelling carousel. Individually coloured liquids, corks, neck wire cages, brass labels and leather carry bail. Select, spin and remove bottle clips.",
+      "categoria_funcional_proposta": "equipamento",
+      "subtipo_proposto": "suporte_pocoes",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "equipment_06_hunting_recurve",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/equipment_06_hunting_recurve/equipment_06_hunting_recurve.glb",
+      "preview": "previews/equipment_06_hunting_recurve.png",
+      "tamanho_bytes": 6954684,
+      "dimensoes_m": [
+        0.0632,
+        0.774,
+        1.337
+      ],
+      "animacoes": [
+        "Draw",
+        "Loose",
+        "Relax"
+      ],
+      "descricao_origem": "A horn-and-yew recurve bow with shaped laminated limbs, leather grip, nocked fletched arrow and linen string spans that follow the moving tips. Draw, loose and relax clips.",
+      "categoria_funcional_proposta": "arma_equipamento",
+      "subtipo_proposto": "arco",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "fieldcraft_01_ornate_padlock",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/fieldcraft_01_ornate_padlock/fieldcraft_01_ornate_padlock.glb",
+      "preview": "previews/fieldcraft_01_ornate_padlock.png",
+      "tamanho_bytes": 4583064,
+      "dimensoes_m": [
+        0.18,
+        0.3117,
+        0.19
+      ],
+      "animacoes": [
+        "Lock",
+        "Turn_Key",
+        "Unlock"
+      ],
+      "descricao_origem": "A bronze warded lock with raised scrollwork, a working inserted skeleton key and a forged iron shackle that lifts and swivels open. Unlock, Lock and Turn_Key clips.",
+      "categoria_funcional_proposta": "objeto_interativo",
+      "subtipo_proposto": "ferramenta_campo",
+      "confianca": "media",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "fieldcraft_02_fishing_rod",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/fieldcraft_02_fishing_rod/fieldcraft_02_fishing_rod.glb",
+      "preview": "previews/fieldcraft_02_fishing_rod.png",
+      "tamanho_bytes": 9071756,
+      "dimensoes_m": [
+        0.238,
+        0.1471,
+        1.6809
+      ],
+      "animacoes": [
+        "Reel",
+        "Relax",
+        "Tension"
+      ],
+      "descricao_origem": "A tapered yew fishing rod with real six-joint skinning, bronze line guides, a rotating spool and crank, linen line, cork float and forged hook. Reel, Tension and Relax clips.",
+      "categoria_funcional_proposta": "objeto_interativo",
+      "subtipo_proposto": "ferramenta_campo",
+      "confianca": "media",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "fieldcraft_03_spring_jaw_trap",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/fieldcraft_03_spring_jaw_trap/fieldcraft_03_spring_jaw_trap.glb",
+      "preview": "previews/fieldcraft_03_spring_jaw_trap.png",
+      "tamanho_bytes": 3667600,
+      "dimensoes_m": [
+        0.782,
+        0.3777,
+        0.1185
+      ],
+      "animacoes": [
+        "Set",
+        "Test_Plate",
+        "Trigger"
+      ],
+      "descricao_origem": "A forged game trap with two articulated toothed half-round jaws, a pressure plate, coil springs, crossbar, release dog and a short anchor chain. Trigger, Set and Test_Plate clips.",
+      "categoria_funcional_proposta": "objeto_interativo",
+      "subtipo_proposto": "ferramenta_campo",
+      "confianca": "media",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "fieldcraft_04_arcane_parchment",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/fieldcraft_04_arcane_parchment/fieldcraft_04_arcane_parchment.glb",
+      "preview": "previews/fieldcraft_04_arcane_parchment.png",
+      "tamanho_bytes": 4784964,
+      "dimensoes_m": [
+        0.53,
+        0.1449,
+        0.1501
+      ],
+      "animacoes": [
+        "Read",
+        "Roll",
+        "Unroll"
+      ],
+      "descricao_origem": "An actual continuously skinned parchment spiral with a 24-joint articulated roll, inked borders, itinerary marks and a winding cartographic route. Unroll, Roll and Read clips unfold the curved sheet.",
+      "categoria_funcional_proposta": "objeto_interativo",
+      "subtipo_proposto": "ferramenta_campo",
+      "confianca": "media",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "fieldcraft_05_clockwork_musicbox",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/fieldcraft_05_clockwork_musicbox/fieldcraft_05_clockwork_musicbox.glb",
+      "preview": "previews/fieldcraft_05_clockwork_musicbox.png",
+      "tamanho_bytes": 8017056,
+      "dimensoes_m": [
+        0.49,
+        0.462,
+        0.5306
+      ],
+      "animacoes": [
+        "Close",
+        "Open",
+        "Play"
+      ],
+      "descricao_origem": "A hollow rosewood music casket with an engraved hinged lid, exposed brass cylinder, comb teeth, wind-up key and a rising articulated miniature dancer. Open, Play and Close clips.",
+      "categoria_funcional_proposta": "objeto_interativo",
+      "subtipo_proposto": "ferramenta_campo",
+      "confianca": "media",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "fieldcraft_06_tavern_tap_barrel",
+      "categoria_original": "Construções",
+      "arquivo_glb": "FantasyForge/assets/fieldcraft_06_tavern_tap_barrel/fieldcraft_06_tavern_tap_barrel.glb",
+      "preview": "previews/fieldcraft_06_tavern_tap_barrel.png",
+      "tamanho_bytes": 5408884,
+      "dimensoes_m": [
+        0.494,
+        0.537,
+        0.5795
+      ],
+      "animacoes": [
+        "Close_Tap",
+        "Drip",
+        "Pour"
+      ],
+      "descricao_origem": "A coopered oak barrel with shaped individual stave seams, iron hoops, end boards, bronze spigot, rotating valve handle and animated water flow. Pour, Close_Tap and Drip clips.",
+      "categoria_funcional_proposta": "objeto_interativo",
+      "subtipo_proposto": "barril_torneira",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": "Corrigido: objeto interativo de taverna, não edifício."
+    },
+    {
+      "id": "fortress_portcullis",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/fortress_portcullis/fortress_portcullis.glb",
+      "preview": "previews/fortress_portcullis.png",
+      "tamanho_bytes": 6262832,
+      "dimensoes_m": [
+        3.58,
+        1.08,
+        3.59
+      ],
+      "animacoes": [
+        "Lower",
+        "Raise"
+      ],
+      "descricao_origem": "Blackened iron sliding gate inside a heavy stone frame, spear finials, bronze lifting chains and wheel pulleys. Raise/Lower clips.",
+      "categoria_funcional_proposta": "estrutura_cenario",
+      "subtipo_proposto": "grade_portao",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "geared_fortress_gate",
+      "categoria_original": "Construções",
+      "arquivo_glb": "FantasyForge/assets/geared_fortress_gate/geared_fortress_gate.glb",
+      "preview": "previews/geared_fortress_gate.png",
+      "tamanho_bytes": 8328596,
+      "dimensoes_m": [
+        3.44,
+        1.22,
+        3.31
+      ],
+      "animacoes": [
+        "Close",
+        "Crank",
+        "Open"
+      ],
+      "descricao_origem": "A double oak fortress gate with squared stone piers, studded planks, bronze hinge gears, overhead drive train and a wall crank. Open/Close/Crank clips.",
+      "categoria_funcional_proposta": "arquitetura",
+      "subtipo_proposto": "portao_mecanico",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "geared_water_pump",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/geared_water_pump/geared_water_pump.glb",
+      "preview": "previews/geared_water_pump.png",
+      "tamanho_bytes": 6772908,
+      "dimensoes_m": [
+        1.965,
+        1.19,
+        1.883
+      ],
+      "animacoes": [
+        "Prime",
+        "Pump"
+      ],
+      "descricao_origem": "A cast-iron piston pump with bronze cylinder sleeve, open crank gearing, flywheel, articulated linkage, oak mounting frame and flanged outlet. Pump and Prime clips.",
+      "categoria_funcional_proposta": "revisao_manual",
+      "subtipo_proposto": "tipo_a_confirmar",
+      "confianca": "baixa",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "giant_dragonfly",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/giant_dragonfly/giant_dragonfly.glb",
+      "preview": "previews/giant_dragonfly.png",
+      "tamanho_bytes": 5618992,
+      "dimensoes_m": [
+        2.1543,
+        1.9356,
+        0.5429
+      ],
+      "animacoes": [
+        "Flight",
+        "Idle",
+        "Land"
+      ],
+      "descricao_origem": "An organic giant dragonfly with a continuous segmented abdomen, four reticulated transparent wings, pterostigmas, faceted compound eyes and six three-joint legs. A 36-bone rig drives Flight/Land/Idle clips.",
+      "categoria_funcional_proposta": "criatura",
+      "subtipo_proposto": "inseto_voador",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "grain_millstones",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/grain_millstones/grain_millstones.glb",
+      "preview": "previews/grain_millstones.png",
+      "tamanho_bytes": 9279040,
+      "dimensoes_m": [
+        2.1588,
+        2.491,
+        2.72
+      ],
+      "animacoes": [
+        "Idle",
+        "Milling"
+      ],
+      "descricao_origem": "Horizontal runner and bed stones in a stave drum, oak grain hopper, vibrating feed shoe, modeled radial furrows, side drive and flour chute with a woven sack. Milling/Idle clips.",
+      "categoria_funcional_proposta": "maquinaria_cenario",
+      "subtipo_proposto": "moinho_pedras",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "guild_screw_press",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/guild_screw_press/guild_screw_press.glb",
+      "preview": "previews/guild_screw_press.png",
+      "tamanho_bytes": 5063920,
+      "dimensoes_m": [
+        1.45,
+        1.22,
+        2.51
+      ],
+      "animacoes": [
+        "Press",
+        "Release",
+        "SlideBed"
+      ],
+      "descricao_origem": "An oak-framed embossing press with a modeled helical bronze screw, cross handle, iron platen, sliding print bed and engraved metal matrix. Press/Release/SlideBed clips.",
+      "categoria_funcional_proposta": "revisao_manual",
+      "subtipo_proposto": "tipo_a_confirmar",
+      "confianca": "baixa",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "hamlet_windmill",
+      "categoria_original": "Construções",
+      "arquivo_glb": "FantasyForge/assets/hamlet_windmill/hamlet_windmill.glb",
+      "preview": "previews/hamlet_windmill.png",
+      "tamanho_bytes": 8372028,
+      "dimensoes_m": [
+        4.24,
+        2.452,
+        5.18
+      ],
+      "animacoes": [
+        "Gust",
+        "Mill"
+      ],
+      "descricao_origem": "A tapered stone tower with cedar cap, oak windshaft, four lattice-and-canvas sails and bronze hub fittings. Mill and Gust clips.",
+      "categoria_funcional_proposta": "arquitetura",
+      "subtipo_proposto": "moinho_vento",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "hearth_spinning_wheel",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/hearth_spinning_wheel/hearth_spinning_wheel.glb",
+      "preview": "previews/hearth_spinning_wheel.png",
+      "tamanho_bytes": 5565796,
+      "dimensoes_m": [
+        1.529,
+        1.05,
+        1.7736
+      ],
+      "animacoes": [
+        "SlowSpin",
+        "Spin"
+      ],
+      "descricao_origem": "Traditional flax spinning wheel: turned posts, treadle, cord belt, flyer and spindle, wheel spokes and wound bobbin. Spin and SlowSpin clips.",
+      "categoria_funcional_proposta": "revisao_manual",
+      "subtipo_proposto": "tipo_a_confirmar",
+      "confianca": "baixa",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "idol_bronze_raven",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/idol_bronze_raven/idol_bronze_raven.glb",
+      "preview": "previews/idol_bronze_raven.png",
+      "tamanho_bytes": 5618940,
+      "dimensoes_m": [
+        1.0948,
+        0.709,
+        1.085
+      ],
+      "animacoes": [
+        "Display",
+        "Flap",
+        "Watch"
+      ],
+      "descricao_origem": "Articulated cast bronze raven with overlapping chased breast/wing/tail feathers, hooked upper beak, polished eyes and separate head/wing pivots.",
+      "categoria_funcional_proposta": "decoracao_escultura",
+      "subtipo_proposto": "estatua_ou_reliquia",
+      "confianca": "media",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "idol_crouching_gargoyle",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/idol_crouching_gargoyle/idol_crouching_gargoyle.glb",
+      "preview": "previews/idol_crouching_gargoyle.png",
+      "tamanho_bytes": 4958784,
+      "dimensoes_m": [
+        2.4926,
+        1.2663,
+        1.46
+      ],
+      "animacoes": [
+        "StoneRoar",
+        "WingFold",
+        "WingSpread"
+      ],
+      "descricao_origem": "Continuous carved stone beast with muscular crouching anatomy, hooked horns, individual claws, ribbed bat membranes and separate wing/jaw pivots.",
+      "categoria_funcional_proposta": "decoracao_escultura",
+      "subtipo_proposto": "estatua_ou_reliquia",
+      "confianca": "media",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "idol_dragon_skull_reliquary",
+      "categoria_original": "Criaturas",
+      "arquivo_glb": "FantasyForge/assets/idol_dragon_skull_reliquary/idol_dragon_skull_reliquary.glb",
+      "preview": "previews/idol_dragon_skull_reliquary.png",
+      "tamanho_bytes": 8336496,
+      "dimensoes_m": [
+        1.22,
+        1.58,
+        1.1736
+      ],
+      "animacoes": [
+        "JawClose",
+        "JawOpen",
+        "RelicAwaken"
+      ],
+      "descricao_origem": "Fenestrated dragon skull with true open orbital arches, long maxillary bones, hooked temporal horns, individual teeth and a hinged lower jaw around a suspended relic.",
+      "categoria_funcional_proposta": "decoracao",
+      "subtipo_proposto": "relicario_cranio_dragao",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "idol_royal_sarcophagus",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/idol_royal_sarcophagus/idol_royal_sarcophagus.glb",
+      "preview": "previews/idol_royal_sarcophagus.png",
+      "tamanho_bytes": 4629060,
+      "dimensoes_m": [
+        1.0045,
+        2.255,
+        0.9229
+      ],
+      "animacoes": [
+        "Awaken",
+        "CloseLid",
+        "OpenLid"
+      ],
+      "descricao_origem": "True hollow tapered stone sarcophagus with a reclining sculpted royal effigy, crossed arms, carved drapery and heavy sliding lid on telescopic bronze runners.",
+      "categoria_funcional_proposta": "decoracao_escultura",
+      "subtipo_proposto": "estatua_ou_reliquia",
+      "confianca": "media",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "ironwatch_knight",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/ironwatch_knight/ironwatch_knight.glb",
+      "preview": "previews/ironwatch_knight.png",
+      "tamanho_bytes": 10126348,
+      "dimensoes_m": [
+        1.0347,
+        0.5191,
+        1.882
+      ],
+      "animacoes": [
+        "Guard",
+        "Idle",
+        "SwordSwing",
+        "Walk"
+      ],
+      "descricao_origem": "An adult plate-armored knight, 1.89 m body height, with a closed bascinet, curved breastplate and articulated limb armor, chainmail at joints, leather fittings and a split cloth tabard. Original sword, named hand-grip bones and a 33-bone biped skin. Idle/Walk/SwordSwing/Guard clips.",
+      "categoria_funcional_proposta": "personagem_humanoide",
+      "subtipo_proposto": "inimigo_armadurado",
+      "confianca": "media",
+      "revisao_manual": true,
+      "observacao": "Modelo humanoide; validar se será inimigo, NPC ou guarda."
+    },
+    {
+      "id": "kelp_cluster",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/kelp_cluster/kelp_cluster.glb",
+      "preview": "previews/kelp_cluster.png",
+      "tamanho_bytes": 3854620,
+      "dimensoes_m": [
+        1.0365,
+        1.048,
+        3.0071
+      ],
+      "animacoes": [
+        "Current",
+        "Surge"
+      ],
+      "descricao_origem": "Five long corrugated kelp blades with individual midribs, tapered stipes and a tangled holdfast anchored to a rock. A 31-bone weighted rig drives traveling Current/Surge motions while the roots stay fixed.",
+      "categoria_funcional_proposta": "revisao_manual",
+      "subtipo_proposto": "tipo_a_confirmar",
+      "confianca": "baixa",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "lantern_spider",
+      "categoria_original": "Criaturas",
+      "arquivo_glb": "FantasyForge/assets/lantern_spider/lantern_spider.glb",
+      "preview": "previews/lantern_spider.png",
+      "tamanho_bytes": 4770528,
+      "dimensoes_m": [
+        1.4391,
+        1.0341,
+        0.7545
+      ],
+      "animacoes": [
+        "Alert",
+        "Idle",
+        "Walk"
+      ],
+      "descricao_origem": "Eight-legged brass survey automaton with an internal aether lamp, segmented cage abdomen, focusing optics, mechanical fangs, pistons and alert gait.",
+      "categoria_funcional_proposta": "criatura",
+      "subtipo_proposto": "aracnideo",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "market_wayfarer_stall",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/market_wayfarer_stall/market_wayfarer_stall.glb",
+      "preview": "previews/market_wayfarer_stall.png",
+      "tamanho_bytes": 10197176,
+      "dimensoes_m": [
+        2.602,
+        1.561,
+        2.77
+      ],
+      "animacoes": [
+        "Breeze",
+        "CloseDrawers",
+        "OpenDrawers",
+        "ShuttersClose",
+        "ShuttersOpen"
+      ],
+      "descricao_origem": "Original timber market furniture with framed twin drawers, real hollow display jars, a woven basket of dimpled apples, wooden produce trays, two hinged rear shutters and a striped canvas canopy. Twenty-five cloth joints pin all four roof edges while the scalloped valance flutters. Breeze/OpenDrawers/CloseDrawers/ShuttersOpen/ShuttersClose.",
+      "categoria_funcional_proposta": "estrutura_cenario",
+      "subtipo_proposto": "banca_mercado",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "marsh_moonwater_iris",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/marsh_moonwater_iris/marsh_moonwater_iris.glb",
+      "preview": "previews/marsh_moonwater_iris.png",
+      "tamanho_bytes": 4645800,
+      "dimensoes_m": [
+        0.8539,
+        0.8859,
+        1.0287
+      ],
+      "animacoes": [
+        "Bloom",
+        "Breeze",
+        "Gust"
+      ],
+      "descricao_origem": "A distinct original wetland flower clump: three purple-and-gold blooms, each with three downward falls and three upright standards, two protected buds, a ribbed seed capsule and twenty-four sword leaves. Rooted wind, stronger gust and an opening flower action. Fantasy cultivar, not a species-identification model.",
+      "categoria_funcional_proposta": "revisao_manual",
+      "subtipo_proposto": "tipo_a_confirmar",
+      "confianca": "baixa",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "marsh_typha_cluster",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/marsh_typha_cluster/marsh_typha_cluster.glb",
+      "preview": "previews/marsh_typha_cluster.png",
+      "tamanho_bytes": 5245892,
+      "dimensoes_m": [
+        1.1923,
+        0.9186,
+        1.7833
+      ],
+      "animacoes": [
+        "Breeze",
+        "Gust"
+      ],
+      "descricao_origem": "Ten rooted Typha shoots with long keeled leaves, five closed cylindrical seed heads, detailed seed florets and dry lower leaf sheaths. Two different looping wind strengths. No ground patch is included.",
+      "categoria_funcional_proposta": "revisao_manual",
+      "subtipo_proposto": "tipo_a_confirmar",
+      "confianca": "baixa",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "masked_veil_mage",
+      "categoria_original": "Criaturas",
+      "arquivo_glb": "FantasyForge/assets/masked_veil_mage/masked_veil_mage.glb",
+      "preview": "previews/masked_veil_mage.png",
+      "tamanho_bytes": 5158132,
+      "dimensoes_m": [
+        0.9843,
+        0.5013,
+        2.151
+      ],
+      "animacoes": [
+        "Cast",
+        "Defend",
+        "Idle",
+        "Walk"
+      ],
+      "descricao_origem": "An adult masked mage with a continuously skinned folded robe, scalloped embroidered mantle, broad lined hood, complete ivory mask, belted sash, articulated gloved hands and an original crystal staff. A 33-bone biped rig drives Idle/Walk/Cast/Defend clips.",
+      "categoria_funcional_proposta": "personagem_humanoide",
+      "subtipo_proposto": "mago_funcao_pendente",
+      "confianca": "media",
+      "revisao_manual": true,
+      "observacao": "Manter como personagem humanoide; decidir posteriormente se atua como NPC, inimigo ou personagem especial."
+    },
+    {
+      "id": "merchant_wagon",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/merchant_wagon/merchant_wagon.glb",
+      "preview": "previews/merchant_wagon.png",
+      "tamanho_bytes": 6270728,
+      "dimensoes_m": [
+        2.55,
+        5.212,
+        1.773
+      ],
+      "animacoes": [
+        "OpenGate",
+        "Roll",
+        "Steer"
+      ],
+      "descricao_origem": "Four spoked iron-tyred wheels, steering front bogie, oak plank bed, rear gate, driver bench and drawbar. Roll/Steer/OpenGate clips.",
+      "categoria_funcional_proposta": "veiculo_cenario",
+      "subtipo_proposto": "carroca",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "mill_waterwheel",
+      "categoria_original": "Construções",
+      "arquivo_glb": "FantasyForge/assets/mill_waterwheel/mill_waterwheel.glb",
+      "preview": "previews/mill_waterwheel.png",
+      "tamanho_bytes": 4755540,
+      "dimensoes_m": [
+        3.11,
+        2.69,
+        3.18
+      ],
+      "animacoes": [
+        "Start",
+        "Turn"
+      ],
+      "descricao_origem": "A timber undershot wheel with paired iron tyres, radial mortised spokes, sixteen paddle buckets and stone bearing trestles. Turn and Start clips.",
+      "categoria_funcional_proposta": "maquinaria_cenario",
+      "subtipo_proposto": "roda_dagua",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "mining_ore_tipcart",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/mining_ore_tipcart/mining_ore_tipcart.glb",
+      "preview": "previews/mining_ore_tipcart.png",
+      "tamanho_bytes": 10736480,
+      "dimensoes_m": [
+        1.355,
+        2.47,
+        1.403
+      ],
+      "animacoes": [
+        "Reset",
+        "Roll",
+        "SafetyRelease",
+        "Tip"
+      ],
+      "descricao_origem": "A metre-scale original mine wagon with a closed hollow riveted steel tub, front/rear trunnion bearings, four flanged rail wheels, laminated leaf springs, a sliding safety pin and a release lever. Tip/Reset/SafetyRelease/Roll. The tub is intentionally empty for game-supplied ore; Roll is an in-place cycle.",
+      "categoria_funcional_proposta": "maquinaria_cenario",
+      "subtipo_proposto": "equipamento_mineracao",
+      "confianca": "media",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "mining_rail_turntable",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/mining_rail_turntable/mining_rail_turntable.glb",
+      "preview": "previews/mining_rail_turntable.png",
+      "tamanho_bytes": 10613420,
+      "dimensoes_m": [
+        5.3,
+        5.3,
+        0.665
+      ],
+      "animacoes": [
+        "LockRelease",
+        "Reset",
+        "Turn180",
+        "Turn90"
+      ],
+      "descricao_origem": "A 3 metre mine turntable with individually clipped ash deck planks, two running rails, an under-deck iron truss, radial locking pin through four actual rim bores, stone bearing pit, four fixed track approaches and a hand capstan. Sized for the Iron Vein tipcart. Turn90/Reset/Turn180/LockRelease; the pin withdraws before rotation and inserts only at a matching hole.",
+      "categoria_funcional_proposta": "maquinaria_cenario",
+      "subtipo_proposto": "equipamento_mineracao",
+      "confianca": "media",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "mining_twin_roller_crusher",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/mining_twin_roller_crusher/mining_twin_roller_crusher.glb",
+      "preview": "previews/mining_twin_roller_crusher.png",
+      "tamanho_bytes": 9454560,
+      "dimensoes_m": [
+        1.5,
+        1.835,
+        3.0726
+      ],
+      "animacoes": [
+        "CloseHopper",
+        "Crush",
+        "OpenHopper",
+        "Reverse"
+      ],
+      "descricao_origem": "A hand-cranked fantasy mine crusher with two opposed fluted rollers and matched twenty-tooth involute gears, a spoke flywheel, split timber/iron frame, hollow top-and-bottom feed hopper, hinged cover and open discharge chute. Crush/Reverse/OpenHopper/CloseHopper. Empty feed path for game-supplied ore; no rock fracture simulation is included.",
+      "categoria_funcional_proposta": "maquinaria_cenario",
+      "subtipo_proposto": "equipamento_mineracao",
+      "confianca": "media",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "mooncap_colony",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/mooncap_colony/mooncap_colony.glb",
+      "preview": "previews/mooncap_colony.png",
+      "tamanho_bytes": 4393436,
+      "dimensoes_m": [
+        1.1,
+        0.9,
+        1.149
+      ],
+      "animacoes": [
+        "Gust",
+        "Spore_drift",
+        "Wind"
+      ],
+      "descricao_origem": "Five sculpted mushrooms with rolled caps, radiating gills, frilled collars and drifting luminescent spores.",
+      "categoria_funcional_proposta": "revisao_manual",
+      "subtipo_proposto": "tipo_a_confirmar",
+      "confianca": "baixa",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "nautical_01_anchor_windlass",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/nautical_01_anchor_windlass/nautical_01_anchor_windlass.glb",
+      "preview": "previews/nautical_01_anchor_windlass.png",
+      "tamanho_bytes": 7012884,
+      "dimensoes_m": [
+        1.37,
+        0.65,
+        0.918
+      ],
+      "animacoes": [
+        "Pay_Out",
+        "Retrieve"
+      ],
+      "descricao_origem": "An oak-and-iron horizontal ship windlass with ratchet gear, winding drum, forged chain, hand crank and a fluked anchor. Retrieve and pay-out animate the drum, crank, chain and anchor.",
+      "categoria_funcional_proposta": "objeto_interativo",
+      "subtipo_proposto": "equipamento_naval",
+      "confianca": "media",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "nautical_02_ship_wheel",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/nautical_02_ship_wheel/nautical_02_ship_wheel.glb",
+      "preview": "previews/nautical_02_ship_wheel.png",
+      "tamanho_bytes": 6809992,
+      "dimensoes_m": [
+        1.052,
+        0.625,
+        1.526
+      ],
+      "animacoes": [
+        "Centre",
+        "Turn_Port",
+        "Turn_Starboard"
+      ],
+      "descricao_origem": "An eight-spoked ships helm with turned oak spokes, interlocking curved rim, bronze hub, steel axle and a reinforced wooden pedestal. Turn port, turn starboard and centre.",
+      "categoria_funcional_proposta": "objeto_interativo",
+      "subtipo_proposto": "equipamento_naval",
+      "confianca": "media",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "nautical_03_navigator_sextant",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/nautical_03_navigator_sextant/nautical_03_navigator_sextant.glb",
+      "preview": "previews/nautical_03_navigator_sextant.png",
+      "tamanho_bytes": 4984832,
+      "dimensoes_m": [
+        0.3868,
+        0.1435,
+        0.4035
+      ],
+      "animacoes": [
+        "Inspect",
+        "Measure",
+        "Reset"
+      ],
+      "descricao_origem": "A functional sector-frame navigational sextant with pierced bronze frame, graduated sixty-degree arc, rotating index arm, index mirror, horizon mirror, telescope and micrometer drum. Measure, reset and inspect clips.",
+      "categoria_funcional_proposta": "objeto_interativo",
+      "subtipo_proposto": "equipamento_naval",
+      "confianca": "media",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "nautical_04_telescoping_spyglass",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/nautical_04_telescoping_spyglass/nautical_04_telescoping_spyglass.glb",
+      "preview": "previews/nautical_04_telescoping_spyglass.png",
+      "tamanho_bytes": 5778752,
+      "dimensoes_m": [
+        0.24,
+        0.4332,
+        0.9909
+      ],
+      "animacoes": [
+        "Collapse",
+        "Extend",
+        "Lens_Cap"
+      ],
+      "descricao_origem": "A four-section telescoping brass spyglass with leather-sheathed main barrel, polished sliding tubes, bezel rings, blue objective lens and a folding objective cap. Extend, collapse and lens-cap clips.",
+      "categoria_funcional_proposta": "objeto_interativo",
+      "subtipo_proposto": "equipamento_naval",
+      "confianca": "media",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "nautical_05_captains_lockbox",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/nautical_05_captains_lockbox/nautical_05_captains_lockbox.glb",
+      "preview": "previews/nautical_05_captains_lockbox.png",
+      "tamanho_bytes": 6817880,
+      "dimensoes_m": [
+        0.54,
+        0.385,
+        0.351
+      ],
+      "animacoes": [
+        "Close",
+        "Open",
+        "Unlatch"
+      ],
+      "descricao_origem": "A compact iron-bound sea chest with dark oak panels, brass corner protectors, double over-centre latches, leather carry handle and a sealed hinged lid. Unlatch, open and close clips.",
+      "categoria_funcional_proposta": "objeto_interativo",
+      "subtipo_proposto": "equipamento_naval",
+      "confianca": "media",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "nautical_06_bronze_watch_bell",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/nautical_06_bronze_watch_bell/nautical_06_bronze_watch_bell.glb",
+      "preview": "previews/nautical_06_bronze_watch_bell.png",
+      "tamanho_bytes": 5825020,
+      "dimensoes_m": [
+        0.73,
+        0.424,
+        0.8675
+      ],
+      "animacoes": [
+        "Ring",
+        "Settle",
+        "Toll"
+      ],
+      "descricao_origem": "A cast bronze ship bell with a true hollow shell, raised inscription beads, independent iron clapper, rope pull and a rocking yoke in a weathered oak belfry. Ring, toll and settle clips.",
+      "categoria_funcional_proposta": "objeto_interativo",
+      "subtipo_proposto": "equipamento_naval",
+      "confianca": "media",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "neural_01_gryphon_guardian",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/neural_01_gryphon_guardian/neural_01_gryphon_guardian.glb",
+      "preview": "previews/neural_01_gryphon_guardian.png",
+      "tamanho_bytes": 5230252,
+      "dimensoes_m": [
+        1.3006,
+        1.1993,
+        2.2
+      ],
+      "animacoes": [
+        "Awaken",
+        "Hover",
+        "Inspect"
+      ],
+      "descricao_origem": "Textured sculptural game prop reconstructed by Stable Fast 3D from an AI-generated reference. Fine relief and hidden surfaces are approximate. Includes a subtle skinned head awakening, hovering and inspection clips.",
+      "categoria_funcional_proposta": "escultura_decorativa",
+      "subtipo_proposto": "estatua_grifo",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": "Peça escultórica/decorativa; não tratar como criatura viva."
+    },
+    {
+      "id": "neural_02_dwarven_bust",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/neural_02_dwarven_bust/neural_02_dwarven_bust.glb",
+      "preview": "previews/neural_02_dwarven_bust.png",
+      "tamanho_bytes": 5322752,
+      "dimensoes_m": [
+        1.4594,
+        1.1273,
+        1.65
+      ],
+      "animacoes": [
+        "Awaken",
+        "Hover",
+        "Inspect"
+      ],
+      "descricao_origem": "Textured sculptural game prop reconstructed by Stable Fast 3D from an AI-generated reference. Fine relief and hidden surfaces are approximate. Includes a subtle skinned head awakening, hovering and inspection clips.",
+      "categoria_funcional_proposta": "escultura_decorativa",
+      "subtipo_proposto": "busto_anao",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": "Peça escultórica/decorativa; não tratar como criatura viva."
+    },
+    {
+      "id": "neural_03_dragon_reliquary",
+      "categoria_original": "Criaturas",
+      "arquivo_glb": "FantasyForge/assets/neural_03_dragon_reliquary/neural_03_dragon_reliquary.glb",
+      "preview": "previews/neural_03_dragon_reliquary.png",
+      "tamanho_bytes": 5855476,
+      "dimensoes_m": [
+        1.5366,
+        1.413,
+        1.8
+      ],
+      "animacoes": [
+        "Awaken",
+        "Hover",
+        "Inspect"
+      ],
+      "descricao_origem": "Textured sculptural game prop reconstructed by Stable Fast 3D from an AI-generated reference. Fine relief and hidden surfaces are approximate. Includes a subtle skinned head awakening, hovering and inspection clips.",
+      "categoria_funcional_proposta": "decoracao",
+      "subtipo_proposto": "relicario_dragao",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": "Peça escultórica/decorativa; não tratar como criatura viva."
+    },
+    {
+      "id": "neural_04_dwarven_anvil",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/neural_04_dwarven_anvil/neural_04_dwarven_anvil.glb",
+      "preview": "previews/neural_04_dwarven_anvil.png",
+      "tamanho_bytes": 9172296,
+      "dimensoes_m": [
+        0.912,
+        0.8589,
+        1.2629
+      ],
+      "animacoes": [
+        "Flurry",
+        "Inspect",
+        "Strike"
+      ],
+      "descricao_origem": "An AI-assisted engraved anvil on a timber stump, augmented with a fitted flat steel striking pad and a fully authored articulated forging hammer. Strike, Flurry and Inspect clips.",
+      "categoria_funcional_proposta": "objeto_ou_escultura",
+      "subtipo_proposto": "revisar_descricao_e_preview",
+      "confianca": "baixa",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "neural_05_astral_clock",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/neural_05_astral_clock/neural_05_astral_clock.glb",
+      "preview": "previews/neural_05_astral_clock.png",
+      "tamanho_bytes": 8452308,
+      "dimensoes_m": [
+        0.856,
+        0.6092,
+        0.95
+      ],
+      "animacoes": [
+        "Inspect",
+        "Timekeeping",
+        "WindUp"
+      ],
+      "descricao_origem": "An AI-assisted ornate mantel clock with an intentionally hand-free reference dial, augmented with real three-dimensional hour and minute hands, spindle and a side winding key. Timekeeping, WindUp and Inspect clips.",
+      "categoria_funcional_proposta": "objeto_ou_escultura",
+      "subtipo_proposto": "revisar_descricao_e_preview",
+      "confianca": "baixa",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "neural_06_orc_mercenary",
+      "categoria_original": "Criaturas",
+      "arquivo_glb": "FantasyForge/assets/neural_06_orc_mercenary/neural_06_orc_mercenary.glb",
+      "preview": "previews/neural_06_orc_mercenary.png",
+      "tamanho_bytes": 5090716,
+      "dimensoes_m": [
+        1.1846,
+        0.5316,
+        1.9481
+      ],
+      "animacoes": [
+        "Idle",
+        "Punch",
+        "Threaten",
+        "Walk"
+      ],
+      "descricao_origem": "An adult orc NPC reconstructed from an AI-generated A-pose reference, with a real 30-bone humanoid skeleton and continuous blended skinning. Idle, in-place Walk, Punch and Threaten clips; left/right hand-grip joints. Facial and finger surfaces are approximate.",
+      "categoria_funcional_proposta": "personagem_humanoide",
+      "subtipo_proposto": "orc_mercenario",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "neural_07_ranger_heroine",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/neural_07_ranger_heroine/neural_07_ranger_heroine.glb",
+      "preview": "previews/neural_07_ranger_heroine.png",
+      "tamanho_bytes": 11402596,
+      "dimensoes_m": [
+        1.4165,
+        0.6498,
+        1.7497
+      ],
+      "animacoes": [
+        "Aim",
+        "Idle",
+        "Shoot",
+        "Walk"
+      ],
+      "descricao_origem": "An adult woman ranger NPC reconstructed from an AI-generated clothed A-pose reference, with a real 30-bone humanoid skeleton and continuous blended skinning. Idle, in-place Walk, Aim and Shoot clips; a reused functional hunting bow is attached to her left grip joint, with a solved string hand. Facial and finger surfaces are approximate.",
+      "categoria_funcional_proposta": "personagem_humanoide",
+      "subtipo_proposto": "arqueira_ranger",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "neural_08_dwarf_forgemaster",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/neural_08_dwarf_forgemaster/neural_08_dwarf_forgemaster.glb",
+      "preview": "previews/neural_08_dwarf_forgemaster.png",
+      "tamanho_bytes": 12889332,
+      "dimensoes_m": [
+        0.956,
+        0.5536,
+        1.3997
+      ],
+      "animacoes": [
+        "HammerStrike",
+        "Idle",
+        "Salute",
+        "Walk"
+      ],
+      "descricao_origem": "An adult dwarf smith NPC reconstructed from an AI-generated A-pose reference, with a real 30-bone dwarf skeleton and continuous blended skinning. Idle, in-place Walk, HammerStrike and Salute clips; a separately authored forging hammer follows the right grip socket. The strike uses a solved arm trajectory. Facial and finger surfaces are approximate.",
+      "categoria_funcional_proposta": "personagem_humanoide",
+      "subtipo_proposto": "ferreiro_anao",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "neural_09_wayfarer_merchant",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/neural_09_wayfarer_merchant/neural_09_wayfarer_merchant.glb",
+      "preview": "previews/neural_09_wayfarer_merchant.png",
+      "tamanho_bytes": 6223460,
+      "dimensoes_m": [
+        0.9926,
+        0.4872,
+        1.8494
+      ],
+      "animacoes": [
+        "Idle",
+        "Offer",
+        "Walk",
+        "Welcome"
+      ],
+      "descricao_origem": "An adult travelling merchant reconstructed from an AI-generated A-pose reference, with a true 33-joint humanoid/coat rig and continuous blended skinning. Idle, in-place Walk, friendly Offer and Welcome clips. An apple reused from the Wayfarer market stall rests on the open right palm; the left hand greets. Face and finger surfaces remain approximate.",
+      "categoria_funcional_proposta": "personagem_humanoide",
+      "subtipo_proposto": "mercador",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "neural_10_elven_alchemist",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/neural_10_elven_alchemist/neural_10_elven_alchemist.glb",
+      "preview": "previews/neural_10_elven_alchemist.png",
+      "tamanho_bytes": 7954164,
+      "dimensoes_m": [
+        0.9425,
+        0.4696,
+        1.8796
+      ],
+      "animacoes": [
+        "Idle",
+        "InspectVial",
+        "Pour",
+        "Salute",
+        "Walk"
+      ],
+      "descricao_origem": "An adult elven alchemist with a true articulated humanoid rig and five purposeful clips. New hollow glass flask, removable tethered stopper and receiving beaker: the Pour action removes the stopper, picks up the beaker, changes real liquid volumes and pours a gravity-level stream. Single-image external face, hands and unseen details remain approximate.",
+      "categoria_funcional_proposta": "personagem_humanoide",
+      "subtipo_proposto": "alquimista_elfa",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "northern_spruce",
+      "categoria_original": "Vegetação",
+      "arquivo_glb": "FantasyForge/assets/northern_spruce/northern_spruce.glb",
+      "preview": "previews/northern_spruce.png",
+      "tamanho_bytes": 10427892,
+      "dimensoes_m": [
+        3.4462,
+        3.596,
+        6.1844
+      ],
+      "animacoes": [
+        "Gust",
+        "Wind"
+      ],
+      "descricao_origem": "A dense irregular spruce with eighteen rooted whorls, 126 boughs, hundreds of lateral shoots, thousands of geometric needles, a tapered leader and hanging scaled cones. Wind/Gust clips.",
+      "categoria_funcional_proposta": "revisao_manual",
+      "subtipo_proposto": "tipo_a_confirmar",
+      "confianca": "baixa",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "oasis_royal_date_palm",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/oasis_royal_date_palm/oasis_royal_date_palm.glb",
+      "preview": "previews/oasis_royal_date_palm.png",
+      "tamanho_bytes": 7884492,
+      "dimensoes_m": [
+        5.1698,
+        5.7466,
+        6.3368
+      ],
+      "animacoes": [
+        "Breeze",
+        "Gust"
+      ],
+      "descricao_origem": "A gently leaning six-metre date palm with layered rhomboid old leaf bases, eighteen arched pinnate fronds, 1008 closed leaflets, fresh crown spears and four hanging ripe-date clusters. Three-stage frond skins, fixed root sleeve and two looping wind strengths.",
+      "categoria_funcional_proposta": "vegetacao",
+      "subtipo_proposto": "palmeira",
+      "confianca": "media",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "observatory_brass_refractor",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/observatory_brass_refractor/observatory_brass_refractor.glb",
+      "preview": "previews/observatory_brass_refractor.png",
+      "tamanho_bytes": 9579352,
+      "dimensoes_m": [
+        1.2593,
+        1.5181,
+        1.9663
+      ],
+      "animacoes": [
+        "CapClose",
+        "CapOpen",
+        "Elevate",
+        "Focus",
+        "Pan"
+      ],
+      "descricao_origem": "A working floor-standing astronomical refractor on a braced hardwood tripod. Genuine hollow main tube and focuser, clear doublet lens, hinged dust cap, altitude worm gear and geared rack focus. Pan, Elevate, Focus, CapOpen and CapClose.",
+      "categoria_funcional_proposta": "objeto_interativo",
+      "subtipo_proposto": "instrumento_mecanico_ou_otico",
+      "confianca": "media",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "obsidian_scorpion",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/obsidian_scorpion/obsidian_scorpion.glb",
+      "preview": "previews/obsidian_scorpion.png",
+      "tamanho_bytes": 4925008,
+      "dimensoes_m": [
+        1.4391,
+        2.0546,
+        1.4668
+      ],
+      "animacoes": [
+        "Idle",
+        "Sting",
+        "Threaten",
+        "Walk"
+      ],
+      "descricao_origem": "Blackened articulated guardian with 7-joint armored tail, bronze segment edging, hooked stinger, working chelae and alternating walking legs.",
+      "categoria_funcional_proposta": "criatura",
+      "subtipo_proposto": "aracnideo",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "pendulum_axe_arch",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/pendulum_axe_arch/pendulum_axe_arch.glb",
+      "preview": "previews/pendulum_axe_arch.png",
+      "tamanho_bytes": 5213676,
+      "dimensoes_m": [
+        2.53,
+        1.065,
+        3.6391
+      ],
+      "animacoes": [
+        "Swing",
+        "Trigger"
+      ],
+      "descricao_origem": "A sharpened crescent axe hanging from a bronze journal in a cut-stone dungeon arch, with forged shaft, sharpened edge and riveted cheeks. Swing/Trigger clips.",
+      "categoria_funcional_proposta": "revisao_manual",
+      "subtipo_proposto": "tipo_a_confirmar",
+      "confianca": "baixa",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "relic_alchemy_still",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/relic_alchemy_still/relic_alchemy_still.glb",
+      "preview": "previews/relic_alchemy_still.png",
+      "tamanho_bytes": 6443008,
+      "dimensoes_m": [
+        1.34,
+        0.76,
+        1.135
+      ],
+      "animacoes": [
+        "Distill",
+        "PressureRelease"
+      ],
+      "descricao_origem": "Bench-top copper distillation apparatus with retort flask, helical condenser, pressure dial, wheel valve, catch vessel and moving bubbles.",
+      "categoria_funcional_proposta": "revisao_manual",
+      "subtipo_proposto": "tipo_a_confirmar",
+      "confianca": "baixa",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "relic_celestial_orrery",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/relic_celestial_orrery/relic_celestial_orrery.glb",
+      "preview": "previews/relic_celestial_orrery.png",
+      "tamanho_bytes": 9925284,
+      "dimensoes_m": [
+        1.39,
+        1.2135,
+        1.835
+      ],
+      "animacoes": [
+        "Alignment",
+        "CelestialCycle"
+      ],
+      "descricao_origem": "Engraved bronze observatory instrument with orthogonal graduated rings, eccentric planet arms and independent celestial motion.",
+      "categoria_funcional_proposta": "revisao_manual",
+      "subtipo_proposto": "tipo_a_confirmar",
+      "confianca": "baixa",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "relic_chronicle_hourglass",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/relic_chronicle_hourglass/relic_chronicle_hourglass.glb",
+      "preview": "previews/relic_chronicle_hourglass.png",
+      "tamanho_bytes": 6479984,
+      "dimensoes_m": [
+        0.66,
+        0.66,
+        1.198
+      ],
+      "animacoes": [
+        "Inspect",
+        "Invert",
+        "SandFall"
+      ],
+      "descricao_origem": "Turned walnut hourglass with chased brass galleries, hollow glass bulbs, flowing sand and central-pivot inversion.",
+      "categoria_funcional_proposta": "revisao_manual",
+      "subtipo_proposto": "tipo_a_confirmar",
+      "confianca": "baixa",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "relic_ironbound_chest",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/relic_ironbound_chest/relic_ironbound_chest.glb",
+      "preview": "previews/relic_ironbound_chest.png",
+      "tamanho_bytes": 6208092,
+      "dimensoes_m": [
+        1.63,
+        1.03,
+        1.2779
+      ],
+      "animacoes": [
+        "Close",
+        "LockedRattle",
+        "Open"
+      ],
+      "descricao_origem": "Hollow oak strongbox with arched plank lid, inset velvet floor, forged straps, paired hinges and working lid.",
+      "categoria_funcional_proposta": "revisao_manual",
+      "subtipo_proposto": "tipo_a_confirmar",
+      "confianca": "baixa",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "relic_moonwell_portal",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/relic_moonwell_portal/relic_moonwell_portal.glb",
+      "preview": "previews/relic_moonwell_portal.png",
+      "tamanho_bytes": 3843656,
+      "dimensoes_m": [
+        2.67,
+        1.015,
+        2.647
+      ],
+      "animacoes": [
+        "Activate",
+        "Deactivate",
+        "PortalIdle"
+      ],
+      "descricao_origem": "Dressed stone gateway with wedge-shaped voussoirs, inset bronze runes, broken surface chips and suspended rotating aether fragments.",
+      "categoria_funcional_proposta": "revisao_manual",
+      "subtipo_proposto": "tipo_a_confirmar",
+      "confianca": "baixa",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "relic_ritual_brazier",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/relic_ritual_brazier/relic_ritual_brazier.glb",
+      "preview": "previews/relic_ritual_brazier.png",
+      "tamanho_bytes": 4567276,
+      "dimensoes_m": [
+        0.9,
+        0.892,
+        1.323
+      ],
+      "animacoes": [
+        "Extinguish",
+        "FireLoop",
+        "Ignite"
+      ],
+      "descricao_origem": "Blackened iron fire bowl with three scrolled supports, oxidized rim, fuel bed and individually animated modeled flame tongues.",
+      "categoria_funcional_proposta": "revisao_manual",
+      "subtipo_proposto": "tipo_a_confirmar",
+      "confianca": "baixa",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "relic_sun_iris",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/relic_sun_iris/relic_sun_iris.glb",
+      "preview": "previews/relic_sun_iris.png",
+      "tamanho_bytes": 6173292,
+      "dimensoes_m": [
+        0.91,
+        0.91,
+        0.6455
+      ],
+      "animacoes": [
+        "OpenIris",
+        "RelicHover",
+        "SealIris"
+      ],
+      "descricao_origem": "Octagonal treasure mechanism with overlapping articulated iris blades, exposed hinges and a hovering faceted inner relic.",
+      "categoria_funcional_proposta": "objeto_interativo",
+      "subtipo_proposto": "reliquia_mecanismo_floral",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": "Corrigido: mecanismo/reliquia, não vegetação."
+    },
+    {
+      "id": "relic_thorn_grimoire",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/relic_thorn_grimoire/relic_thorn_grimoire.glb",
+      "preview": "previews/relic_thorn_grimoire.png",
+      "tamanho_bytes": 5112984,
+      "dimensoes_m": [
+        0.783,
+        0.56,
+        0.269
+      ],
+      "animacoes": [
+        "Close",
+        "Open",
+        "ReadAndTurn"
+      ],
+      "descricao_origem": "Leather-bound working codex with individual leaves, raised spine bands, brass cornerwork, hinge-correct cover and turning illuminated page.",
+      "categoria_funcional_proposta": "revisao_manual",
+      "subtipo_proposto": "tipo_a_confirmar",
+      "confianca": "baixa",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "relic_watch_lantern",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/relic_watch_lantern/relic_watch_lantern.glb",
+      "preview": "previews/relic_watch_lantern.png",
+      "tamanho_bytes": 4257792,
+      "dimensoes_m": [
+        0.58,
+        0.5023,
+        1.242
+      ],
+      "animacoes": [
+        "Extinguish",
+        "Firelight",
+        "Swing"
+      ],
+      "descricao_origem": "Forged six-sided hanging lantern with glass panels, rolled roof seams, candle, moving bail and independently animated flame.",
+      "categoria_funcional_proposta": "revisao_manual",
+      "subtipo_proposto": "tipo_a_confirmar",
+      "confianca": "baixa",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "rotating_training_dummy",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/rotating_training_dummy/rotating_training_dummy.glb",
+      "preview": "previews/rotating_training_dummy.png",
+      "tamanho_bytes": 5897360,
+      "dimensoes_m": [
+        2.2096,
+        1.37,
+        2.6308
+      ],
+      "animacoes": [
+        "Hit",
+        "Idle",
+        "Spin"
+      ],
+      "descricao_origem": "A straw-and-leather training dummy on a rotating oak spindle, with an iron-rimmed shield, wooden practice sword, padded target and sprung recoil. Spin/Hit/Idle clips.",
+      "categoria_funcional_proposta": "revisao_manual",
+      "subtipo_proposto": "tipo_a_confirmar",
+      "confianca": "baixa",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "royal_fern",
+      "categoria_original": "Vegetação",
+      "arquivo_glb": "FantasyForge/assets/royal_fern/royal_fern.glb",
+      "preview": "previews/royal_fern.png",
+      "tamanho_bytes": 2649604,
+      "dimensoes_m": [
+        1.309,
+        1.706,
+        0.9982
+      ],
+      "animacoes": [
+        "Gust",
+        "Wind"
+      ],
+      "descricao_origem": "Botanically structured crown of compound fronds with paired curved leaflets, furled young shoots and independent wind pivots.",
+      "categoria_funcional_proposta": "revisao_manual",
+      "subtipo_proposto": "tipo_a_confirmar",
+      "confianca": "baixa",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "sanctum_chamber_organ",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/sanctum_chamber_organ/sanctum_chamber_organ.glb",
+      "preview": "previews/sanctum_chamber_organ.png",
+      "tamanho_bytes": 8251240,
+      "dimensoes_m": [
+        2.035,
+        0.933,
+        2.1333
+      ],
+      "animacoes": [
+        "CloseFallboard",
+        "OpenFallboard",
+        "PlayChorale"
+      ],
+      "descricao_origem": "Compact timber and brass organ with eleven open flue pipes, articulated ivory keys, a hinged fallboard and working side accordion bellows.",
+      "categoria_funcional_proposta": "revisao_manual",
+      "subtipo_proposto": "tipo_a_confirmar",
+      "confianca": "baixa",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "sanctum_crystal_fountain",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/sanctum_crystal_fountain/sanctum_crystal_fountain.glb",
+      "preview": "previews/sanctum_crystal_fountain.png",
+      "tamanho_bytes": 3972888,
+      "dimensoes_m": [
+        1.6,
+        1.6,
+        1.712
+      ],
+      "animacoes": [
+        "Awaken",
+        "Dormant",
+        "WaterFlow"
+      ],
+      "descricao_origem": "Two-tier carved stone fountain with a cut crystal power source, four bronze spouts, curved water streams and independently moving concentric surface rings.",
+      "categoria_funcional_proposta": "revisao_manual",
+      "subtipo_proposto": "tipo_a_confirmar",
+      "confianca": "baixa",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "sanctum_folding_lectern",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/sanctum_folding_lectern/sanctum_folding_lectern.glb",
+      "preview": "previews/sanctum_folding_lectern.png",
+      "tamanho_bytes": 5929580,
+      "dimensoes_m": [
+        0.8036,
+        0.6076,
+        1.2421
+      ],
+      "animacoes": [
+        "FoldStand",
+        "OpenBookSupport",
+        "UnfoldStand"
+      ],
+      "descricao_origem": "Portable crossed-leg brass reading stand with actual scissor pivots, two opening V-support panels, lip rails and pinned parchment strips.",
+      "categoria_funcional_proposta": "revisao_manual",
+      "subtipo_proposto": "tipo_a_confirmar",
+      "confianca": "baixa",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "sanctum_shattered_obelisk",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/sanctum_shattered_obelisk/sanctum_shattered_obelisk.glb",
+      "preview": "previews/sanctum_shattered_obelisk.png",
+      "tamanho_bytes": 3662980,
+      "dimensoes_m": [
+        1.036,
+        1.0182,
+        2.33
+      ],
+      "animacoes": [
+        "Awaken",
+        "Converge",
+        "Levitate"
+      ],
+      "descricao_origem": "Five separately levitating hewn-stone strata with engraved luminous runes, bronze stabilization hoops and orbiting fragments.",
+      "categoria_funcional_proposta": "revisao_manual",
+      "subtipo_proposto": "tipo_a_confirmar",
+      "confianca": "baixa",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "sanctum_sixfold_puzzle",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/sanctum_sixfold_puzzle/sanctum_sixfold_puzzle.glb",
+      "preview": "previews/sanctum_sixfold_puzzle.png",
+      "tamanho_bytes": 10790168,
+      "dimensoes_m": [
+        0.86,
+        0.86,
+        1.076
+      ],
+      "animacoes": [
+        "Seal",
+        "SolveRows",
+        "Unlock"
+      ],
+      "descricao_origem": "Six independent stone-and-brass face plates with 54 inset rune tiles, genuine row pivots, unfolding panels and a revealed suspended aether core.",
+      "categoria_funcional_proposta": "revisao_manual",
+      "subtipo_proposto": "tipo_a_confirmar",
+      "confianca": "baixa",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "sanctum_temple_gong",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/sanctum_temple_gong/sanctum_temple_gong.glb",
+      "preview": "previews/sanctum_temple_gong.png",
+      "tamanho_bytes": 6092756,
+      "dimensoes_m": [
+        2.348,
+        0.7,
+        2.257
+      ],
+      "animacoes": [
+        "Resonate",
+        "Strike"
+      ],
+      "descricao_origem": "Hammered stepped bronze gong hung from a carved timber frame, with a leather-bound articulated striker and decaying swing.",
+      "categoria_funcional_proposta": "revisao_manual",
+      "subtipo_proposto": "tipo_a_confirmar",
+      "confianca": "baixa",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "siege_bronze_bombard",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/siege_bronze_bombard/siege_bronze_bombard.glb",
+      "preview": "previews/siege_bronze_bombard.png",
+      "tamanho_bytes": 9844636,
+      "dimensoes_m": [
+        2.352,
+        3.9166,
+        1.6996
+      ],
+      "animacoes": [
+        "Elevate",
+        "Fire",
+        "Roll"
+      ],
+      "descricao_origem": "An original hollow bronze bombard on a scarf-jointed ash carriage. Real trunnion apertures, twelve-spoke iron-tyred wheels, a coupled two-part elevation jack, blind smooth bore, trail ammunition tray and detachable geometric muzzle flash. Fire / Elevate / Roll; Roll is an in-place transport cycle.",
+      "categoria_funcional_proposta": "maquinaria_cenario",
+      "subtipo_proposto": "arma_de_cerco",
+      "confianca": "media",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "suspended_dungeon_cage",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/suspended_dungeon_cage/suspended_dungeon_cage.glb",
+      "preview": "previews/suspended_dungeon_cage.png",
+      "tamanho_bytes": 5655940,
+      "dimensoes_m": [
+        3.01,
+        1.5215,
+        3.53
+      ],
+      "animacoes": [
+        "CloseDoor",
+        "OpenDoor",
+        "Sway"
+      ],
+      "descricao_origem": "An iron cage hung from a linked chain beneath an oak crossbeam, with barred hinged door, bronze lock, peaked iron crown and plank floor. Sway/OpenDoor/CloseDoor clips.",
+      "categoria_funcional_proposta": "revisao_manual",
+      "subtipo_proposto": "tipo_a_confirmar",
+      "confianca": "baixa",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "tavern_apothecary_cabinet",
+      "categoria_original": "Construções",
+      "arquivo_glb": "FantasyForge/assets/tavern_apothecary_cabinet/tavern_apothecary_cabinet.glb",
+      "preview": "previews/tavern_apothecary_cabinet.png",
+      "tamanho_bytes": 6210712,
+      "dimensoes_m": [
+        1.14,
+        0.612,
+        1.715
+      ],
+      "animacoes": [
+        "CloseDoors",
+        "LockedRattle",
+        "OpenDoors"
+      ],
+      "descricao_origem": "Freestanding carved oak potion cabinet with two hinged glazed doors, real interior shelves, bottle collection and brass lockwork.",
+      "categoria_funcional_proposta": "revisao_manual",
+      "subtipo_proposto": "tipo_a_confirmar",
+      "confianca": "baixa",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "tavern_court_lute",
+      "categoria_original": "Construções",
+      "arquivo_glb": "FantasyForge/assets/tavern_court_lute/tavern_court_lute.glb",
+      "preview": "previews/tavern_court_lute.png",
+      "tamanho_bytes": 6444608,
+      "dimensoes_m": [
+        0.4601,
+        0.2619,
+        1.3951
+      ],
+      "animacoes": [
+        "Inspect",
+        "Strum"
+      ],
+      "descricao_origem": "Pear-shaped ribbed bowl lute with open rose soundhole, eight fixed-end vibrating strings, frets and carved tuning head.",
+      "categoria_funcional_proposta": "revisao_manual",
+      "subtipo_proposto": "tipo_a_confirmar",
+      "confianca": "baixa",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "tavern_enchanted_chess",
+      "categoria_original": "Construções",
+      "arquivo_glb": "FantasyForge/assets/tavern_enchanted_chess/tavern_enchanted_chess.glb",
+      "preview": "previews/tavern_enchanted_chess.png",
+      "tamanho_bytes": 9870852,
+      "dimensoes_m": [
+        0.93,
+        0.93,
+        0.2906
+      ],
+      "animacoes": [
+        "BlackKnightC6",
+        "KingWarning",
+        "WhitePawnE4"
+      ],
+      "descricao_origem": "Complete 32-piece carved chess set on inlaid walnut and stone board; individual lathed and sculpted pieces with legal opening move animations.",
+      "categoria_funcional_proposta": "revisao_manual",
+      "subtipo_proposto": "tipo_a_confirmar",
+      "confianca": "baixa",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "tavern_merchants_balance",
+      "categoria_original": "Construções",
+      "arquivo_glb": "FantasyForge/assets/tavern_merchants_balance/tavern_merchants_balance.glb",
+      "preview": "previews/tavern_merchants_balance.png",
+      "tamanho_bytes": 4222084,
+      "dimensoes_m": [
+        1.244,
+        0.52,
+        0.8
+      ],
+      "animacoes": [
+        "BalanceSway",
+        "WeighAndSettle"
+      ],
+      "descricao_origem": "Functional equal-arm balance with fulcrum knife-edge, compensated hanging pans, three-chain suspension, stacked coins and calibrated weights.",
+      "categoria_funcional_proposta": "revisao_manual",
+      "subtipo_proposto": "tipo_a_confirmar",
+      "confianca": "baixa",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "tavern_silverleaf_harp",
+      "categoria_original": "Construções",
+      "arquivo_glb": "FantasyForge/assets/tavern_silverleaf_harp/tavern_silverleaf_harp.glb",
+      "preview": "previews/tavern_silverleaf_harp.png",
+      "tamanho_bytes": 5856584,
+      "dimensoes_m": [
+        0.925,
+        0.308,
+        1.3584
+      ],
+      "animacoes": [
+        "Arpeggio",
+        "Inspect"
+      ],
+      "descricao_origem": "Carved walnut harp with a continuous diagonal resonator, scroll neck, gilt forepillar, tuning pins and nineteen vibrating fixed-end strings.",
+      "categoria_funcional_proposta": "revisao_manual",
+      "subtipo_proposto": "tipo_a_confirmar",
+      "confianca": "baixa",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "tavern_witches_cauldron",
+      "categoria_original": "Construções",
+      "arquivo_glb": "FantasyForge/assets/tavern_witches_cauldron/tavern_witches_cauldron.glb",
+      "preview": "previews/tavern_witches_cauldron.png",
+      "tamanho_bytes": 3564120,
+      "dimensoes_m": [
+        0.7652,
+        0.7315,
+        0.9638
+      ],
+      "animacoes": [
+        "BubbleLoop",
+        "CloseLid",
+        "HandleSway",
+        "LiftLid"
+      ],
+      "descricao_origem": "Hollow cast iron cooking pot with claw feet, pivoted bail, a removable domed lid and animated bubbling green broth.",
+      "categoria_funcional_proposta": "revisao_manual",
+      "subtipo_proposto": "tipo_a_confirmar",
+      "confianca": "baixa",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "thornberry_bramble",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/thornberry_bramble/thornberry_bramble.glb",
+      "preview": "previews/thornberry_bramble.png",
+      "tamanho_bytes": 4692844,
+      "dimensoes_m": [
+        2.6336,
+        2.4533,
+        1.5052
+      ],
+      "animacoes": [
+        "Gust",
+        "Wind"
+      ],
+      "descricao_origem": "A dense six-cane bramble with continuous arching stems, hooked thorns, compound serrated leaves, twig pedicels, red fruits and pointed calyxes. Wind/Gust clips.",
+      "categoria_funcional_proposta": "revisao_manual",
+      "subtipo_proposto": "tipo_a_confirmar",
+      "confianca": "baixa",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "thornroot_vine",
+      "categoria_original": "Vegetação",
+      "arquivo_glb": "FantasyForge/assets/thornroot_vine/thornroot_vine.glb",
+      "preview": "previews/thornroot_vine.png",
+      "tamanho_bytes": 3058672,
+      "dimensoes_m": [
+        0.5633,
+        0.4413,
+        2.1312
+      ],
+      "animacoes": [
+        "Coil",
+        "Strike"
+      ],
+      "descricao_origem": "Articulated climbing thorn vine with overlapping bark sheaths, sharp recurved thorns, folded leaves and coiling animations.",
+      "categoria_funcional_proposta": "revisao_manual",
+      "subtipo_proposto": "tipo_a_confirmar",
+      "confianca": "baixa",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "torsion_ballista",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/torsion_ballista/torsion_ballista.glb",
+      "preview": "previews/torsion_ballista.png",
+      "tamanho_bytes": 6533344,
+      "dimensoes_m": [
+        3.3554,
+        2.558,
+        2.055
+      ],
+      "animacoes": [
+        "Aim",
+        "Fire",
+        "Reload"
+      ],
+      "descricao_origem": "Swivelling medieval ballista with twisted torsion skeins, carved oak stock, iron-reinforced bow arms, sliding carriage and a loaded quarrel. Fire/Reload/Aim clips.",
+      "categoria_funcional_proposta": "maquinaria_cenario",
+      "subtipo_proposto": "arma_de_cerco",
+      "confianca": "media",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "treadle_grindstone",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/treadle_grindstone/treadle_grindstone.glb",
+      "preview": "previews/treadle_grindstone.png",
+      "tamanho_bytes": 5886504,
+      "dimensoes_m": [
+        1.33,
+        1.1793,
+        1.9015
+      ],
+      "animacoes": [
+        "Sharpen",
+        "SpinDown"
+      ],
+      "descricao_origem": "A sandstone sharpening wheel on a mortised oak bench, iron flywheel, eccentric crank, treadle and brass drip reservoir. Sharpen and SpinDown clips.",
+      "categoria_funcional_proposta": "revisao_manual",
+      "subtipo_proposto": "tipo_a_confirmar",
+      "confianca": "baixa",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "treadle_weaving_loom",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/treadle_weaving_loom/treadle_weaving_loom.glb",
+      "preview": "previews/treadle_weaving_loom.png",
+      "tamanho_bytes": 5769744,
+      "dimensoes_m": [
+        1.65,
+        1.66,
+        1.72
+      ],
+      "animacoes": [
+        "Beat",
+        "Weave"
+      ],
+      "descricao_origem": "An oak floor loom with warp threads, two alternating heddle frames, cloth beam, red woven fabric, shuttle and hinged beater. Weave and Beat clips.",
+      "categoria_funcional_proposta": "revisao_manual",
+      "subtipo_proposto": "tipo_a_confirmar",
+      "confianca": "baixa",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "water_garden_white_lily",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/water_garden_white_lily/water_garden_white_lily.glb",
+      "preview": "previews/water_garden_white_lily.png",
+      "tamanho_bytes": 6028892,
+      "dimensoes_m": [
+        1.2979,
+        1.4113,
+        0.2941
+      ],
+      "animacoes": [
+        "Bloom",
+        "Breeze",
+        "Close",
+        "Float"
+      ],
+      "descricao_origem": "Five individually notched, thick leaves with radial veins and mottling; a three-whorl white flower, modeled golden stamens, sepals and submerged petioles. Float, Breeze, Bloom and Close. Origin is the waterline; no water surface is included.",
+      "categoria_funcional_proposta": "revisao_manual",
+      "subtipo_proposto": "tipo_a_confirmar",
+      "confianca": "baixa",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "weapons_01_royal_longsword",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/weapons_01_royal_longsword/weapons_01_royal_longsword.glb",
+      "preview": "previews/weapons_01_royal_longsword.png",
+      "tamanho_bytes": 6112176,
+      "dimensoes_m": [
+        0.4357,
+        0.1092,
+        1.325
+      ],
+      "animacoes": [
+        "Attack",
+        "Inspect"
+      ],
+      "descricao_origem": "A fullered steel hand-and-a-half sword with swept quillons, oxblood leather, brass wire binding, pierced pommel and turquoise heraldic stone. Rigid attack and inspect clips.",
+      "categoria_funcional_proposta": "arma_equipamento",
+      "subtipo_proposto": "espada",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "weapons_02_frost_rune_axe",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/weapons_02_frost_rune_axe/weapons_02_frost_rune_axe.glb",
+      "preview": "previews/weapons_02_frost_rune_axe.png",
+      "tamanho_bytes": 5922740,
+      "dimensoes_m": [
+        0.5623,
+        0.1165,
+        0.9238
+      ],
+      "animacoes": [
+        "Attack",
+        "Heavy_Cleave",
+        "Inspect"
+      ],
+      "descricao_origem": "A forged bearded axe with a continuous sculpted cutting silhouette, pale edge, rune inlay, iron bands, wooden haft and stitched dark leather. Attack, inspect and rune pulse clips.",
+      "categoria_funcional_proposta": "arma_equipamento",
+      "subtipo_proposto": "machado",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "weapons_03_dwarven_warhammer",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/weapons_03_dwarven_warhammer/weapons_03_dwarven_warhammer.glb",
+      "preview": "previews/weapons_03_dwarven_warhammer.png",
+      "tamanho_bytes": 7416400,
+      "dimensoes_m": [
+        0.644,
+        0.215,
+        0.955
+      ],
+      "animacoes": [
+        "Attack",
+        "Ground_Slam",
+        "Inspect"
+      ],
+      "descricao_origem": "Heavy dwarven warhammer: stepped iron striking blocks, fluted bronze core, engraved endplates, iron pommel and a reinforced walnut haft. Attack, heavy slam and inspect.",
+      "categoria_funcional_proposta": "arma_equipamento",
+      "subtipo_proposto": "martelo_guerra",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "weapons_04_eclipse_dagger",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/weapons_04_eclipse_dagger/weapons_04_eclipse_dagger.glb",
+      "preview": "previews/weapons_04_eclipse_dagger.png",
+      "tamanho_bytes": 5778480,
+      "dimensoes_m": [
+        0.219,
+        0.0684,
+        0.6119
+      ],
+      "animacoes": [
+        "Draw",
+        "Inspect",
+        "Stab"
+      ],
+      "descricao_origem": "A moon-curved ritual blade with a two-plane edge, blackened steel fuller, ivory grip, bronze filigree and a garnet-coloured hilt stone. Stab, inspect and draw.",
+      "categoria_funcional_proposta": "arma_equipamento",
+      "subtipo_proposto": "adaga",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "weapons_05_siege_crossbow",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/weapons_05_siege_crossbow/weapons_05_siege_crossbow.glb",
+      "preview": "previews/weapons_05_siege_crossbow.png",
+      "tamanho_bytes": 7070260,
+      "dimensoes_m": [
+        0.9949,
+        1.154,
+        0.1754
+      ],
+      "animacoes": [
+        "Fire",
+        "Reload"
+      ],
+      "descricao_origem": "Functional fantasy crossbow with walnut tiller, laminated steel prod, linen string, steel stirrup, rolling nut, trigger, bolt groove and fletched quarrel. Fire and reload articulate the mechanism.",
+      "categoria_funcional_proposta": "arma_equipamento",
+      "subtipo_proposto": "besta",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "weapons_06_sunwarden_shield",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/weapons_06_sunwarden_shield/weapons_06_sunwarden_shield.glb",
+      "preview": "previews/weapons_06_sunwarden_shield.png",
+      "tamanho_bytes": 7209620,
+      "dimensoes_m": [
+        0.68,
+        0.267,
+        0.99
+      ],
+      "animacoes": [
+        "Block",
+        "Hit_Recoil",
+        "Inspect"
+      ],
+      "descricao_origem": "A curved oak kite shield, iron perimeter, radial bronze sun heraldry, riveted boss and functional rear hand grip with leather forearm strap. Block, recoil and inspect animations.",
+      "categoria_funcional_proposta": "arma_equipamento",
+      "subtipo_proposto": "escudo",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "weapons_07_astromancer_staff",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/weapons_07_astromancer_staff/weapons_07_astromancer_staff.glb",
+      "preview": "previews/weapons_07_astromancer_staff.png",
+      "tamanho_bytes": 7737748,
+      "dimensoes_m": [
+        0.41,
+        0.362,
+        1.845
+      ],
+      "animacoes": [
+        "Cast",
+        "Channel",
+        "Idle_Orbit"
+      ],
+      "descricao_origem": "A tall carved walnut staff crowned by an articulated bronze armillary sphere, faceted suspended crystal, meridian rings and star markers. Channel, cast and idle orbital animation.",
+      "categoria_funcional_proposta": "arma_equipamento",
+      "subtipo_proposto": "cajado",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "weapons_08_penitent_flail",
+      "categoria_original": "Props e outros",
+      "arquivo_glb": "FantasyForge/assets/weapons_08_penitent_flail/weapons_08_penitent_flail.glb",
+      "preview": "previews/weapons_08_penitent_flail.png",
+      "tamanho_bytes": 7647848,
+      "dimensoes_m": [
+        0.6848,
+        0.346,
+        0.656
+      ],
+      "animacoes": [
+        "Idle_Pendulum",
+        "Inspect",
+        "Swing"
+      ],
+      "descricao_origem": "A single-headed fighting flail with a leather-bound handle, ten individually articulated alternating chain links, an iron mace head and forged conical spikes. Pendulum idle and combat swing.",
+      "categoria_funcional_proposta": "arma_equipamento",
+      "subtipo_proposto": "mangual",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    },
+    {
+      "id": "weeping_willow",
+      "categoria_original": "Vegetação",
+      "arquivo_glb": "FantasyForge/assets/weeping_willow/weeping_willow.glb",
+      "preview": "previews/weeping_willow.png",
+      "tamanho_bytes": 5196096,
+      "dimensoes_m": [
+        5.0908,
+        4.9056,
+        5.2788
+      ],
+      "animacoes": [
+        "Gust",
+        "Wind"
+      ],
+      "descricao_origem": "A dense willow with a furrowed leaning trunk, flared surface roots, ten rooted wind boughs, two hundred drooping whips and thousands of individually shaped lanceolate leaves with botanical UVs. Wind/Gust clips.",
+      "categoria_funcional_proposta": "revisao_manual",
+      "subtipo_proposto": "tipo_a_confirmar",
+      "confianca": "baixa",
+      "revisao_manual": true,
+      "observacao": "Classificação preliminar pelo nome; conferir preview, descrição completa, GLB e fonte Blender antes de aprovar."
+    },
+    {
+      "id": "winch_stone_well",
+      "categoria_original": "Construções",
+      "arquivo_glb": "FantasyForge/assets/winch_stone_well/winch_stone_well.glb",
+      "preview": "previews/winch_stone_well.png",
+      "tamanho_bytes": 7616536,
+      "dimensoes_m": [
+        2.79,
+        1.9588,
+        3.31
+      ],
+      "animacoes": [
+        "DrawWater",
+        "LowerBucket"
+      ],
+      "descricao_origem": "Mortared fieldstone well, shingled timber roof, wooden winch, coiled hemp rope, hollow stave bucket. DrawWater and LowerBucket clips.",
+      "categoria_funcional_proposta": "arquitetura",
+      "subtipo_proposto": "poco_guincho",
+      "confianca": "alta",
+      "revisao_manual": false,
+      "observacao": ""
+    }
+  ]
+}

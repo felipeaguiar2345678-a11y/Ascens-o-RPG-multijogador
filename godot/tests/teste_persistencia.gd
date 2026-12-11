@@ -72,6 +72,39 @@ func _executar() -> void:
 	if criado.is_empty() or not bool(criado.get("personagemCriado", false)) or str(criado.get("nome", "")) != "Teste Heroi":
 		_falhar("Não criou o personagem com os dados permitidos.")
 		return
+	var trapos: Dictionary = criado.get("vestimentaInicial", {})
+	if str(trapos.get("id", "")) != "trapos_aventureiro" or int(trapos.get("defesa", -1)) != 0 or not bool(trapos.get("naoContaComoEquipamento", false)):
+		_falhar("O personagem novo não recebeu os trapos iniciais sem defesa.")
+		return
+	var camada_base: Dictionary = criado.get("camadaBase", {})
+	if str(camada_base.get("id", "")) != "roupa_interior_permanente" or not bool(camada_base.get("permanente", false)) or bool(camada_base.get("removivel", true)) or bool(camada_base.get("contaComoEquipamento", true)) or int(camada_base.get("defesa", -1)) != 0:
+		_falhar("A camada base discreta não foi criada como proteção permanente sem atributos.")
+		return
+	if not camada_base.get("bonusAtributos", {}).is_empty():
+		_falhar("A camada base não pode conceder bônus de atributos.")
+		return
+	var camada_base_invalida := criado.duplicate(true)
+	camada_base_invalida["camadaBase"]["removivel"] = true
+	if repositorio.salvar(uid_novo, camada_base_invalida):
+		_falhar("O servidor aceitou remover a camada de cobertura permanente.")
+		return
+	var trapos_invalidos := criado.duplicate(true)
+	trapos_invalidos["vestimentaInicial"]["defesa"] = 10
+	if repositorio.salvar(uid_novo, trapos_invalidos):
+		_falhar("O servidor aceitou defesa nos trapos iniciais.")
+		return
+	var perfil_salvo_camadas: Dictionary = repositorio.carregar_ou_criar(uid_novo)
+	if not perfil_salvo_camadas.has("camadaBase") or not perfil_salvo_camadas.has("vestimentaInicial"):
+		_falhar("As camadas de vestuário não sobreviveram à persistência.")
+		return
+	var equipamento_inicial: Dictionary = criado.get("equipamentos", {})
+	for slot in equipamento_inicial:
+		if not str(equipamento_inicial[slot]).is_empty():
+			_falhar("Personagem recém-criado recebeu equipamento no slot " + str(slot))
+			return
+	if CatalogoCriacaoPersonagem.opcoes_aparencia("masculino").has("masc_elmo_leve"):
+		_falhar("A criação ainda oferece elmo como aparência inicial.")
+		return
 
 	# Perfil individual exportado deve ter chave opaca estável e round-trip validado.
 	var chave_personagem := Repositorio.chave_documento_global(uid_novo)
@@ -107,7 +140,7 @@ func _executar() -> void:
 			"status": "em_andamento",
 			"dificuldade": "media",
 			"iniciadaEmUnix": int(Time.get_unix_time_from_system()),
-			"npcId": "iren_viajante",
+			"npcId": "viajante_clareira",
 			"titulo": "Rastros na trilha",
 			"progresso": {"visitar_trilha": 1}
 		}

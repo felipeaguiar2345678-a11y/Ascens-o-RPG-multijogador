@@ -6,7 +6,7 @@ config_version=5
 config/name="Ascensão do Soberano"
 run/main_scene="res://scenes/conexao_multiplayer.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
-config/description="RPG 2D exclusivamente online, em mundo multiplayer persistente."
+config/description="MMORPG 3D online, em mundo aberto compartilhado e persistente. A reconstrução 3D está em andamento."
 
 [display]
 window/size/viewport_width=640
@@ -17,6 +17,7 @@ window/stretch/mode="canvas_items"
 
 [autoload]
 RedeMultiplayer="*res://scripts/rede_multiplayer.gd"
+GerenciadorAreas3D="*res://scripts/3d/gerenciador_areas_3d.gd"
 
 [rendering]
 renderer/rendering_method="gl_compatibility"

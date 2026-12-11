@@ -1,7 +1,5 @@
-# Verificação automatizada do projeto Godot 4.7.2.
-# Revalidação explícita da distribuição orgânica do bosque 2.5D.
-# O workflow também é validado a cada atualização desta definição.
-# Diagnóstico de persistência de recompensas de missão e validação da interface dinâmica de combate.
+# Validação do projeto Godot 4.7.2 e da fundação do MMORPG 3D.
+# A apresentação 2.5D é histórica e não faz parte da direção atual.
 
 name: Validar projeto Godot
 
@@ -11,35 +9,46 @@ on:
     branches:
       - main
       - godot-migracao-definitiva
+      - reconstrucao-3d
       - felipe-aguiar-multiplayer
       - lunp-mega-combate
     paths:
       - "godot/**"
       - "cloudflare/**"
       - "docs/PERSISTENCIA_REMOTA_MUNDO.md"
-      - ".github/workflows/validar-godot.yml"
+      - ".github/workflows/**"
 
 permissions:
   contents: read
 
-# Mantém no máximo uma validação ativa e uma pendente por branch.
-# Um push novo substitui a pendente, mas não interrompe a suíte ativa;
-# assim, os testes longos chegam ao resultado e a fila não cresce sem limite.
 concurrency:
   group: validar-godot-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   validar:
-    name: Validar projeto Godot 4.7.2 # suíte multiplayer, ecologia e proteção social
+    name: Validar projeto Godot 4.7.2
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - name: Baixar repositório
         uses: actions/checkout@v4
 
-      - name: Validar sintaxe das ferramentas Blender
-        run: python3 -m py_compile godot/tools/blender/exportar_glb_ascensao.py
+      - name: Validar ferramentas Python de auditoria e Blender
+        run: |
+          python3 -m py_compile godot/tools/blender/exportar_glb_ascensao.py
+          python3 -m py_compile godot/tools/auditar_fantasy_forge.py
+          python3 -m py_compile godot/tools/auditar_modelos_humanoides_3d.py
+          python3 -m py_compile godot/tools/auditar_roupas_makehuman.py
+          python3 -m py_compile godot/tools/gerar_roupa_makehuman.py
+          python3 godot/tools/auditar_roupas_makehuman.py --project-root .
+          python3 godot/tools/gerar_roupa_makehuman.py --project-root . --output /tmp/ascensao-roupas-hm08
+          python3 -m py_compile godot/tools/gerar_galeria_fantasy_forge.py
+          python3 -m py_compile godot/tools/smoke_test_glb_godot.py
+          python3 -m py_compile godot/tools/validar_mapeamento_referencias.py
+          python3 godot/tools/validar_mapeamento_referencias.py
+          python3 godot/tools/smoke_test_glb_godot.py --help
+          python3 -m unittest discover -s godot/tests -p 'test_*.py' -v
 
       - name: Instalar Godot 4.7.2
         run: |
@@ -55,10 +64,67 @@ jobs:
         run: |
           godot --headless --editor --path godot --quit
           godot --headless --path godot --quit-after 5
+
+      - name: Validar cena e fundação da reconstrução 3D
+        run: godot --headless --path godot res://tests/teste_reconstrucao_3d.tscn
+
+      - name: Abrir galeria 3D isolada em modo headless
+        run: godot --headless --path godot res://scenes/3d/galeria_assets_3d.tscn --quit-after 3
+
+      - name: Validar inicialização da fatia visual 3D isolada
+        run: |
+          godot --headless --path godot --check-only --script res://scripts/3d/fatia_visual_cenario_3d.gd
+          godot --headless --path godot res://scenes/3d/fatia_visual_cenario_3d.tscn --quit-after 3
+
       - name: Verificar compilação dos scripts críticos
         run: |
+          godot --headless --path godot --check-only --script res://scripts/3d/galeria_assets_3d.gd
           godot --headless --path godot --check-only --script res://scripts/repositorio_grupos_criaturas_servidor.gd
           godot --headless --path godot --check-only --script res://scripts/rede_multiplayer.gd
+
+      - name: Validar laboratório de controle e câmera 3D
+        run: |
+          godot --headless --path godot --check-only --script res://scripts/laboratorio_controle_camera_3d.gd
+          godot --headless --path godot res://scenes/laboratorio_controle_camera_3d.tscn --quit-after 5
+
+      - name: Executar teste estrutural do laboratório 3D
+        run: timeout 60s godot --headless --path godot --script res://tests/teste_laboratorio_controle_camera_3d.gd
+
+      - name: Validar câmera de terceira pessoa integrada ao mundo 3D
+        run: |
+          godot --headless --path godot --check-only --script res://scripts/3d/camera_3d.gd
+          timeout 60s godot --headless --path godot --script res://tests/teste_camera_terceira_pessoa_3d.gd
+
+      - name: Validar câmera em perspectiva na clareira 3D
+        run: timeout 90s godot --headless --path godot --script res://tests/teste_camera_piloto_clareira_3d.gd
+
+      - name: Validar terreno e vegetação natural 3D
+        run: |
+          godot --headless --path godot --check-only --script res://scripts/3d/mundo_3d.gd
+          timeout 90s godot --headless --path godot --script res://tests/teste_terreno_natural_3d.gd
+
+      - name: Validar prévia 3D no criador de personagem
+        run: timeout 60s godot --headless --path godot res://scenes/criacao_personagem.tscn --quit-after 2
+
+      - name: Validar avatar espacial por raça e anatomia
+        run: |
+          godot --headless --path godot --check-only --script res://scripts/3d/avatar_personagem_3d.gd
+          timeout 60s godot --headless --path godot --script res://tests/teste_avatar_personagem_3d.gd
+
+      - name: Validar cena modular do jogador 3D
+        run: |
+          godot --headless --path godot --check-only --script res://scripts/3d/jogador_3d.gd
+          timeout 60s godot --headless --path godot --script res://tests/teste_jogador_mundo_3d.gd
+
+      - name: Validar joystick móvel integrado ao jogador 3D
+        run: |
+          godot --headless --path godot --check-only --script res://scripts/3d/controle_toque_3d.gd
+          timeout 60s godot --headless --path godot --script res://tests/teste_controle_toque_3d.gd
+
+      - name: Validar contrato espacial 3D versionado
+        run: |
+          godot --headless --path godot --check-only --script res://scripts/3d/contrato_espacial_3d.gd
+          timeout 60s godot --headless --path godot --script res://tests/teste_contrato_espacial_3d.gd
 
       - name: Executar todos os testes automatizados
         shell: bash
@@ -66,12 +132,10 @@ jobs:
           set -euo pipefail
           shopt -s nullglob
           testes=(godot/tests/teste_*.gd)
-
           if [ "${#testes[@]}" -eq 0 ]; then
             echo "Nenhum teste foi encontrado em godot/tests."
             exit 1
           fi
-
           echo "Foram encontrados ${#testes[@]} testes."
           for arquivo in "${testes[@]}"; do
             nome="${arquivo#godot/tests/}"
@@ -90,7 +154,6 @@ jobs:
             fi
             echo "::endgroup::"
           done
-
           echo "Todos os testes compatíveis com --script terminaram sem erro."
 
       - name: Validar espera de renovação da lease
@@ -116,19 +179,23 @@ jobs:
       - name: Preparar Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Validar imagem do servidor dedicado ARM64 (Oracle Ampere)
+      - name: Validar imagem do servidor dedicado ARM64
         run: docker buildx build --pull --platform linux/arm64 --load -f godot/Dockerfile.servidor -t ascensao-do-soberano-servidor:ci-arm64 .
 
-# Revalidacao automatica do aprendizado social individual.
-
-# Ajuste sobrevivente elegivel.
-
-# Reexecuta a suíte após reforçar o cenário de cooperação ecológica.
-# Revalida o cenário de migração com defensor não agressivo.
-# Revalida entrada/saida cinematografica e restauracao da camera de combate.
-# Revalida camadas visuais de equipamento no avatar da arena e no duelo PvP.
-# Revalida ação adicional em combate individual/grupo e carga da Suprema.
-
-# Revalida equilíbrio de sobrevivência e cooperação após disputa territorial.
-
-# Gate integrado de sessão, sala cooperativa e retomada de combate.
+      - name: Exigir modelos reais na galeria visual 3D
+        shell: bash
+        run: |
+          set -euo pipefail
+          galeria_log="/tmp/galeria-assets-3d.log"
+          fatia_log="/tmp/fatia-visual-3d.log"
+          godot --headless --path godot res://scenes/3d/galeria_assets_3d.tscn --quit-after 3 2>&1 | tee "$galeria_log"
+          godot --headless --path godot res://scenes/3d/fatia_visual_cenario_3d.tscn --quit-after 3 2>&1 | tee "$fatia_log"
+          grep -Fq "GALERIA 3D: 18/18 modelos carregados." "$galeria_log" || {
+            echo "::error::Galeria 3D incompleta. São obrigatórios 18/18 modelos reais e suas dependências."
+            exit 1
+          }
+          grep -Fq "FATIA VISUAL 3D: 4/4 modelos reais carregados." "$fatia_log" || {
+            echo "::error::Fatia visual incompleta. São obrigatórios 4/4 modelos reais."
+            exit 1
+          }
+          echo "Galeria e fatia visual: todos os modelos reais foram carregados."

@@ -150,9 +150,10 @@ func _mostrar_eclosao(invocacao: Dictionary, mensagem: String) -> void:
 			titulo.text = "✦ UM NOVO VÍNCULO DESPERTOU ✦"
 			simbolo_revelacao.scale = Vector2.ONE
 	)
-	if raridade in ["lendario", "mítico", "mitico", "ancestral", "unico", "único", "supremo"]:
+	if raridade in ["world", "lendario", "mítico", "mitico", "ancestral", "unico", "único", "supremo"]:
+		var cor_brilho := Color("#ff536b") if raridade == "world" else Color(1.0, 0.88, 0.58)
 		var brilho := create_tween().set_loops(3)
-		brilho.tween_property(painel, "modulate", Color(1.0, 0.88, 0.58), 0.24)
+		brilho.tween_property(painel, "modulate", cor_brilho, 0.24)
 		brilho.tween_property(painel, "modulate", Color.WHITE, 0.3)
 
 func _ao_combate_finalizado(status: String, drops: Array) -> void:
@@ -204,15 +205,22 @@ func _revelar_resultados(linhas: Array[Label], dados: Array[Dictionary]) -> void
 		var drop: Dictionary = dados[indice]
 		var obtido := bool(drop.get("obtido", false))
 		var chance := clampf(float(drop.get("chanceFinal", 0.0)) * 100.0, 0.0, 100.0)
+		var raridade := str(drop.get("raridade", "comum")).to_lower()
 		var texto := ("✓  " if obtido else "X  ") + str(drop.get("nome", drop.get("itemId", "Recompensa")))
+		if obtido and raridade == "world":
+			texto = "✦ WORLD ✦  " + texto
 		if obtido:
 			texto += " ×%d" % int(drop.get("quantidade", 1))
 		texto += "   •   chance %.2f%%" % chance
 		linhas[indice].text = texto
-		linhas[indice].add_theme_color_override("font_color", _cor_raridade(str(drop.get("raridade", "comum"))) if obtido else Color("#a49b91"))
+		linhas[indice].add_theme_color_override("font_color", _cor_raridade(raridade) if obtido else Color("#a49b91"))
 		var revelar := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		revelar.tween_property(linhas[indice], "scale", Vector2(1.025, 1.025), 0.12)
 		revelar.tween_property(linhas[indice], "scale", Vector2.ONE, 0.12)
+		if obtido and raridade == "world":
+			var brilho_world := create_tween().set_loops(3)
+			brilho_world.tween_property(linhas[indice], "modulate", Color("#ff536b"), 0.18)
+			brilho_world.tween_property(linhas[indice], "modulate", Color.WHITE, 0.22)
 
 
 func _mostrar_mensagem(cabecalho: String, texto: String, cor: Color) -> void:
@@ -281,5 +289,6 @@ func _cor_raridade(raridade: String) -> Color:
 		"epico", "épico": return Color("#c39aff")
 		"lendario", "lendária": return Color("#f1c56f")
 		"mitico", "mítico", "ancestral": return Color("#f18cbd")
+		"world": return Color("#ff536b")
 		"unico", "único", "supremo": return Color("#ff8b73")
 		_: return Color("#e8dfc9")

@@ -1,0 +1,748 @@
+extends Node3D
+class_name MundoReconstrucao3D
+
+const JOGADOR_CENA: PackedScene = preload("res://scenes/3d/jogador_mundo_3d.tscn")
+const CONTROLES_CENA: PackedScene = preload("res://scenes/3d/controles_mundo_3d.tscn")
+const AVATAR_REMOTO_3D = preload("res://scripts/3d/avatar_personagem_3d.gd")
+const ContratoEspacial3D = preload("res://scripts/3d/contrato_espacial_3d.gd")
+const FaunaEspacial3D = preload("res://scripts/3d/fauna_espacial_3d.gd")
+const TAMANHO_MUNDO_METROS: float = 80.0
+const SEGMENTOS_TERRENO: int = 80
+const TAMANHO_CHUNK_TERRENO: float = 20.0
+const SEGMENTOS_CHUNK_TERRENO: int = 20
+const RAIO_CHUNKS_TERRENO_ATIVOS: int = 1
+const SEMENTE_TERRENO: int = 73421
+const CAMINHO_NATUREZA := "res://assets/nature/quaternius/megakit/"
+
+var jogador: JogadorMundo3D
+var perfil_personagem: Dictionary = {}
+var posicao_spawn_inicial_3d: Vector3 = Vector3.ZERO
+var ruido_terreno := FastNoiseLite.new()
+var _tempo_vento: float = 0.0
+var _vegetacao_animada: Array[Dictionary] = []
+var _direcao_vento: Vector3 = Vector3(0.82, 0.0, 0.57).normalized()
+var _jogadores_remotos: Dictionary = {}
+var _snapshots_espaciais_pendentes: Dictionary = {}
+var _perfis_remotos_pendentes: Dictionary = {}
+var _container_jogadores_remotos: Node3D
+var _fauna_espacial_3d: Node3D
+var _container_terreno_visual: Node3D
+var _container_terreno_colisao: Node3D
+var _chunks_terreno: Dictionary = {}
+var _chunk_central_terreno: Vector2i = Vector2i(-999, -999)
+var _material_terreno_3d: StandardMaterial3D
+var _container_vegetacao: Node3D
+var _container_colisoes_vegetacao: Node3D
+var _agrupador_vegetacao_atual: Node3D
+var _agrupador_colisoes_atual: Node3D
+var _chunks_vegetacao: Dictionary = {}
+var _dados_vegetacao_chunks: Dictionary = {}
+var _malhas_vegetacao: Dictionary = {}
+
+
+
+func _process(delta: float) -> void:
+	_atualizar_vento(delta)
+	_atualizar_jogadores_remotos(delta)
+	atualizar_streaming_terreno()
+
+
+func _atualizar_vento(delta: float) -> void:
+	_tempo_vento += delta
+	for indice_grupo in range(_vegetacao_animada.size() - 1, -1, -1):
+		var grupo: Dictionary = _vegetacao_animada[indice_grupo]
+		# Não faça cast tipado antes de validar: referências a nós já liberados
+		# podem disparar "Trying to cast a freed object" no Godot.
+		var referencia_visual: Variant = grupo.get("visual")
+		if not is_instance_valid(referencia_visual) or not referencia_visual is MultiMeshInstance3D:
+			_vegetacao_animada.remove_at(indice_grupo)
+			continue
+		var visual := referencia_visual as MultiMeshInstance3D
+		var multimesh := visual.multimesh
+		if multimesh == null:
+			_vegetacao_animada.remove_at(indice_grupo)
+			continue
+		var bases: Array = grupo.get("bases", [])
+		var amplitude := float(grupo.get("amplitude", 0.0))
+		for indice_instancia in range(mini(bases.size(), multimesh.instance_count)):
+			var transform_base: Transform3D = bases[indice_instancia]
+			var transform_animado := _calcular_transform_vento(transform_base, indice_instancia, amplitude, _tempo_vento)
+			multimesh.set_instance_transform(indice_instancia, transform_animado)
+
+
+func _calcular_transform_vento(transform_base: Transform3D, indice: int, amplitude: float, tempo: float) -> Transform3D:
+	var eixo_inclinacao := Vector3(-_direcao_vento.z, 0.0, _direcao_vento.x).normalized()
+	var fase := float(indice) * 1.731 + transform_base.origin.x * 0.19 + transform_base.origin.z * 0.13
+	var rajada := sin(tempo * 0.78 + fase) * 0.72 + sin(tempo * 0.31 + fase * 0.63) * 0.28
+	var inclinacao := rajada * amplitude
+	var rotacao_vento := Basis(eixo_inclinacao, inclinacao)
+	return Transform3D(rotacao_vento * transform_base.basis, transform_base.origin)
+
+
+func _ready() -> void:
+	_conectar_rede_multiplayer()
+	_criar_container_jogadores_remotos()
+	_configurar_ruido_terreno()
+	_criar_ambiente()
+	_criar_terreno()
+	_criar_vegetacao()
+	# As âncoras da fauna consultam a altura do terreno; portanto, só podem
+	# ser criadas depois que o relevo e o ruído estiverem prontos.
+	_criar_integracao_fauna_3d()
+	_criar_jogador()
+	atualizar_streaming_terreno(true)
+
+
+func _configurar_ruido_terreno() -> void:
+	ruido_terreno.seed = SEMENTE_TERRENO
+	ruido_terreno.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	ruido_terreno.frequency = 0.035
+	ruido_terreno.fractal_octaves = 4
+	ruido_terreno.fractal_lacunarity = 2.0
+	ruido_terreno.fractal_gain = 0.42
+
+
+func altura_terreno(x: float, z: float) -> float:
+	# Relevo baixo e caminhável na clareira; a borda sobe gradualmente
+	# para formar limites naturais sem desenhar estradas ou muros.
+	var distancia_centro := Vector2(x - 40.0, z - 40.0).length()
+	var ondulacao := ruido_terreno.get_noise_2d(x, z) * 1.05
+	var borda := smoothstep(25.0, 56.0, distancia_centro)
+	var colinas := ruido_terreno.get_noise_2d(x * 0.42 + 91.0, z * 0.42 - 37.0) * 0.72
+	return ondulacao + borda * (0.25 + colinas)
+
+
+func _criar_ambiente() -> void:
+	var ambiente := WorldEnvironment.new()
+	ambiente.name = "Ambiente"
+	var configuracao := Environment.new()
+	configuracao.background_mode = Environment.BG_SKY
+	var ceu := Sky.new()
+	var material_ceu := ProceduralSkyMaterial.new()
+	material_ceu.sky_top_color = Color(0.12, 0.22, 0.34)
+	material_ceu.sky_horizon_color = Color(0.55, 0.65, 0.72)
+	material_ceu.ground_bottom_color = Color(0.08, 0.10, 0.08)
+	material_ceu.ground_horizon_color = Color(0.35, 0.40, 0.32)
+	ceu.sky_material = material_ceu
+	configuracao.sky = ceu
+	configuracao.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	configuracao.ambient_light_color = Color(0.62, 0.68, 0.72)
+	configuracao.ambient_light_energy = 0.7
+	configuracao.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	ambiente.environment = configuracao
+	add_child(ambiente)
+
+	var sol := DirectionalLight3D.new()
+	sol.name = "LuzSolar"
+	sol.rotation_degrees = Vector3(-48.0, -32.0, 0.0)
+	sol.light_energy = 1.1
+	sol.shadow_enabled = true
+	sol.directional_shadow_max_distance = 85.0
+	add_child(sol)
+
+
+func _criar_terreno() -> void:
+	_container_terreno_visual = Node3D.new()
+	_container_terreno_visual.name = "TerrenoNatural3D"
+	add_child(_container_terreno_visual)
+
+	_container_terreno_colisao = Node3D.new()
+	_container_terreno_colisao.name = "ColisaoTerreno"
+	add_child(_container_terreno_colisao)
+
+	_material_terreno_3d = StandardMaterial3D.new()
+	_material_terreno_3d.albedo_color = Color(0.27, 0.36, 0.20)
+	_material_terreno_3d.roughness = 1.0
+	_material_terreno_3d.cull_mode = BaseMaterial3D.CULL_DISABLED
+
+
+## Mantém somente os chunks próximos ao jogador. O terreno inteiro é determinístico:
+## chunks vizinhos compartilham as mesmas amostras do ruído e não criam emendas.
+func atualizar_streaming_terreno(forcar: bool = false) -> void:
+	if not is_instance_valid(jogador):
+		return
+	var centro := Vector2i(
+		clampi(floori(jogador.global_position.x / TAMANHO_CHUNK_TERRENO), 0, 3),
+		clampi(floori(jogador.global_position.z / TAMANHO_CHUNK_TERRENO), 0, 3)
+	)
+	if not forcar and centro == _chunk_central_terreno:
+		return
+	_chunk_central_terreno = centro
+
+	var desejados: Dictionary = {}
+	for z in range(maxi(0, centro.y - RAIO_CHUNKS_TERRENO_ATIVOS), mini(4, centro.y + RAIO_CHUNKS_TERRENO_ATIVOS + 1)):
+		for x in range(maxi(0, centro.x - RAIO_CHUNKS_TERRENO_ATIVOS), mini(4, centro.x + RAIO_CHUNKS_TERRENO_ATIVOS + 1)):
+			var chave := Vector2i(x, z)
+			desejados[chave] = true
+			if not _chunks_terreno.has(chave):
+				_criar_chunk_terreno(chave)
+			if not _chunks_vegetacao.has(chave):
+				_criar_vegetacao_chunk(chave)
+
+	for chave in _chunks_terreno.keys():
+		if desejados.has(chave):
+			continue
+		var partes: Dictionary = _chunks_terreno[chave]
+		_descarregar_vegetacao_chunk(chave)
+		var visual := partes.get("visual") as Node3D
+		var colisao := partes.get("colisao") as Node3D
+		if is_instance_valid(visual):
+			visual.queue_free()
+		if is_instance_valid(colisao):
+			colisao.queue_free()
+		_chunks_terreno.erase(chave)
+
+
+func _criar_chunk_terreno(coordenada: Vector2i) -> void:
+	var origem_x := float(coordenada.x) * TAMANHO_CHUNK_TERRENO
+	var origem_z := float(coordenada.y) * TAMANHO_CHUNK_TERRENO
+	var largura := SEGMENTOS_CHUNK_TERRENO + 1
+	var vertices := PackedVector3Array()
+	var alturas := PackedFloat32Array()
+	for z in range(largura):
+		for x in range(largura):
+			var px := float(x) * TAMANHO_CHUNK_TERRENO / SEGMENTOS_CHUNK_TERRENO
+			var pz := float(z) * TAMANHO_CHUNK_TERRENO / SEGMENTOS_CHUNK_TERRENO
+			var altura := altura_terreno(origem_x + px, origem_z + pz)
+			vertices.append(Vector3(px, altura, pz))
+			alturas.append(altura)
+
+	var ferramenta := SurfaceTool.new()
+	ferramenta.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for z in range(SEGMENTOS_CHUNK_TERRENO):
+		for x in range(SEGMENTOS_CHUNK_TERRENO):
+			var a := z * largura + x
+			var b := a + 1
+			var c := a + largura
+			var d := c + 1
+			ferramenta.add_vertex(vertices[a])
+			ferramenta.add_vertex(vertices[c])
+			ferramenta.add_vertex(vertices[b])
+			ferramenta.add_vertex(vertices[b])
+			ferramenta.add_vertex(vertices[c])
+			ferramenta.add_vertex(vertices[d])
+	ferramenta.generate_normals()
+	var malha := ferramenta.commit()
+	malha.surface_set_material(0, _material_terreno_3d)
+
+	var visual := Node3D.new()
+	visual.name = "Chunk_%d_%d" % [coordenada.x, coordenada.y]
+	var terreno := MeshInstance3D.new()
+	terreno.name = "Malha"
+	terreno.mesh = malha
+	visual.add_child(terreno)
+	visual.position = Vector3(origem_x, 0.0, origem_z)
+	_container_terreno_visual.add_child(visual)
+
+	var corpo_chunk := Node3D.new()
+	corpo_chunk.name = "Chunk_%d_%d" % [coordenada.x, coordenada.y]
+	var corpo := StaticBody3D.new()
+	corpo.name = "Colisao"
+	corpo.collision_layer = 1
+	corpo.collision_mask = 0
+	var forma := CollisionShape3D.new()
+	forma.name = "Altimetria"
+	var mapa := HeightMapShape3D.new()
+	mapa.map_width = largura
+	mapa.map_depth = largura
+	mapa.map_data = alturas
+	forma.shape = mapa
+	forma.position = Vector3(TAMANHO_CHUNK_TERRENO * 0.5, 0.0, TAMANHO_CHUNK_TERRENO * 0.5)
+	corpo.add_child(forma)
+	corpo_chunk.add_child(corpo)
+	corpo_chunk.position = Vector3(origem_x, 0.0, origem_z)
+	_container_terreno_colisao.add_child(corpo_chunk)
+
+	_chunks_terreno[coordenada] = {"visual": visual, "colisao": corpo_chunk}
+
+
+func obter_quantidade_chunks_terreno() -> int:
+	return _chunks_terreno.size()
+
+
+func obter_chunks_terreno_ativos() -> Array[Vector2i]:
+	var resultado: Array[Vector2i] = []
+	for chave in _chunks_terreno.keys():
+		resultado.append(chave)
+	resultado.sort()
+	return resultado
+
+
+func _criar_vegetacao() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = SEMENTE_TERRENO + 1907
+	var pontos_arvores: Array[Vector3] = []
+	var tentativas := 0
+	while pontos_arvores.size() < 18 and tentativas < 320:
+		tentativas += 1
+		var angulo := rng.randf_range(0.0, TAU)
+		var raio := rng.randf_range(14.0, 36.0)
+		var x := 40.0 + cos(angulo) * raio
+		var z := 40.0 + sin(angulo) * raio
+		if x < 2.0 or x > 78.0 or z < 2.0 or z > 78.0:
+			continue
+		var altura := altura_terreno(x, z)
+		if absf(altura_terreno(x + 0.8, z) - altura) > 0.75 or absf(altura_terreno(x, z + 0.8) - altura) > 0.75:
+			continue
+		var distante := true
+		for existente in pontos_arvores:
+			if Vector2(existente.x, existente.z).distance_to(Vector2(x, z)) < 5.2:
+				distante = false
+				break
+		if distante:
+			pontos_arvores.append(Vector3(x, altura, z))
+
+	var comum := _extrair_malha_gltf(CAMINHO_NATUREZA + "CommonTree_1.gltf")
+	var pinheiro := _extrair_malha_gltf(CAMINHO_NATUREZA + "GiantPine_1.gltf")
+	var arbusto := _extrair_malha_gltf(CAMINHO_NATUREZA + "Bush_Large.gltf")
+	var grama := _extrair_malha_gltf(CAMINHO_NATUREZA + "Grass_Common_Tall.gltf")
+	if comum == null or pinheiro == null or arbusto == null or grama == null:
+		push_warning("Vegetação incompleta: confira os GLTF e os arquivos dependentes.")
+		return
+
+	var pontos_pinheiros: Array[Vector3] = []
+	var pontos_comuns: Array[Vector3] = []
+	for i in range(pontos_arvores.size()):
+		if i % 4 == 0:
+			pontos_pinheiros.append(pontos_arvores[i])
+		else:
+			pontos_comuns.append(pontos_arvores[i])
+
+	var pontos_arbustos: Array[Vector3] = []
+	for i in range(28):
+		var angulo := rng.randf_range(0.0, TAU)
+		var raio := rng.randf_range(9.0, 37.0)
+		var x := 40.0 + cos(angulo) * raio
+		var z := 40.0 + sin(angulo) * raio
+		if x < 1.0 or x > 79.0 or z < 1.0 or z > 79.0 or Vector2(x - 40.0, z - 40.0).length() < 8.5:
+			continue
+		if _perto_de_arvore(pontos_arvores, x, z, 2.0):
+			continue
+		pontos_arbustos.append(Vector3(x, altura_terreno(x, z), z))
+
+	var pontos_grama: Array[Vector3] = []
+	for i in range(72):
+		var x := rng.randf_range(2.0, 78.0)
+		var z := rng.randf_range(2.0, 78.0)
+		var distancia_centro := Vector2(x - 40.0, z - 40.0).length()
+		if distancia_centro > 32.0 or distancia_centro < 6.5:
+			continue
+		if _perto_de_arvore(pontos_arvores, x, z, 1.7):
+			continue
+		pontos_grama.append(Vector3(x, altura_terreno(x, z), z))
+
+	_container_vegetacao = Node3D.new()
+	_container_vegetacao.name = "Vegetacao"
+	add_child(_container_vegetacao)
+	_container_colisoes_vegetacao = Node3D.new()
+	_container_colisoes_vegetacao.name = "ColisoesVegetacao"
+	add_child(_container_colisoes_vegetacao)
+
+	_dados_vegetacao_chunks.clear()
+	for z in range(4):
+		for x in range(4):
+			var coordenada := Vector2i(x, z)
+			var dados := {
+				"arvores": _filtrar_pontos_chunk(pontos_arvores, coordenada),
+				"comuns": _filtrar_pontos_chunk(pontos_comuns, coordenada),
+				"pinheiros": _filtrar_pontos_chunk(pontos_pinheiros, coordenada),
+				"arbustos": _filtrar_pontos_chunk(pontos_arbustos, coordenada),
+				"grama": _filtrar_pontos_chunk(pontos_grama, coordenada)
+			}
+			_dados_vegetacao_chunks[coordenada] = dados
+	_malhas_vegetacao = {"comum": comum, "pinheiro": pinheiro, "arbusto": arbusto, "grama": grama}
+
+
+func _filtrar_pontos_chunk(pontos: Array[Vector3], coordenada: Vector2i) -> Array[Vector3]:
+	var resultado: Array[Vector3] = []
+	var minimo_x := float(coordenada.x) * TAMANHO_CHUNK_TERRENO
+	var minimo_z := float(coordenada.y) * TAMANHO_CHUNK_TERRENO
+	for ponto in pontos:
+		if ponto.x >= minimo_x and ponto.x < minimo_x + TAMANHO_CHUNK_TERRENO and ponto.z >= minimo_z and ponto.z < minimo_z + TAMANHO_CHUNK_TERRENO:
+			resultado.append(ponto)
+	return resultado
+
+
+func _criar_vegetacao_chunk(coordenada: Vector2i) -> void:
+	if not _dados_vegetacao_chunks.has(coordenada) or _chunks_vegetacao.has(coordenada):
+		return
+	var dados: Dictionary = _dados_vegetacao_chunks[coordenada]
+	var visual_chunk := Node3D.new()
+	visual_chunk.name = "VegetacaoChunk_%d_%d" % [coordenada.x, coordenada.y]
+	_container_vegetacao.add_child(visual_chunk)
+	var colisao_chunk := Node3D.new()
+	colisao_chunk.name = "ColisoesChunk_%d_%d" % [coordenada.x, coordenada.y]
+	_container_colisoes_vegetacao.add_child(colisao_chunk)
+	_agrupador_vegetacao_atual = visual_chunk
+	_agrupador_colisoes_atual = colisao_chunk
+	var rng := RandomNumberGenerator.new()
+	rng.seed = SEMENTE_TERRENO + coordenada.x * 92821 + coordenada.y * 68917
+	_criar_multimesh("ArvoresComuns", _malhas_vegetacao.get("comum"), dados.get("comuns", []), rng, 0.85, 1.18)
+	_criar_multimesh("PinheirosAltos", _malhas_vegetacao.get("pinheiro"), dados.get("pinheiros", []), rng, 0.82, 1.08)
+	_criar_multimesh("Arbustos", _malhas_vegetacao.get("arbusto"), dados.get("arbustos", []), rng, 0.65, 1.15)
+	_criar_multimesh("GramaAlta", _malhas_vegetacao.get("grama"), dados.get("grama", []), rng, 0.72, 1.12)
+	_criar_colisoes_troncos(dados.get("arvores", []))
+	_chunks_vegetacao[coordenada] = {"visual": visual_chunk, "colisao": colisao_chunk}
+
+
+func _descarregar_vegetacao_chunk(coordenada: Vector2i) -> void:
+	if not _chunks_vegetacao.has(coordenada):
+		return
+	var dados: Dictionary = _chunks_vegetacao[coordenada]
+	var visual := dados.get("visual") as Node3D
+	var colisao := dados.get("colisao") as Node3D
+	if is_instance_valid(visual):
+		visual.queue_free()
+	if is_instance_valid(colisao):
+		colisao.queue_free()
+	_chunks_vegetacao.erase(coordenada)
+
+
+func _extrair_malha_gltf(caminho: String) -> Mesh:
+	if not ResourceLoader.exists(caminho):
+		push_warning("Modelo GLTF não encontrado: " + caminho)
+		return null
+	var cena := load(caminho) as PackedScene
+	if cena == null:
+		return null
+	var instancia := cena.instantiate()
+	var encontrada := _encontrar_malha(instancia)
+	var resultado: Mesh = encontrada.mesh if encontrada != null else null
+	instancia.free()
+	return resultado
+
+
+func _encontrar_malha(no: Node) -> MeshInstance3D:
+	if no is MeshInstance3D and (no as MeshInstance3D).mesh != null:
+		return no as MeshInstance3D
+	for filho in no.get_children():
+		var encontrada := _encontrar_malha(filho)
+		if encontrada != null:
+			return encontrada
+	return null
+
+
+func _criar_multimesh(nome: String, malha: Mesh, pontos: Array[Vector3], rng: RandomNumberGenerator, escala_minima: float, escala_maxima: float) -> void:
+	if malha == null or pontos.is_empty():
+		return
+	var agrupador := _agrupador_vegetacao_atual
+	if not is_instance_valid(agrupador):
+		return
+	var multi := MultiMesh.new()
+	multi.transform_format = MultiMesh.TRANSFORM_3D
+	multi.mesh = malha
+	multi.custom_aabb = AABB(Vector3(0.0, -1.0, 0.0), Vector3(TAMANHO_MUNDO_METROS, 22.0, TAMANHO_MUNDO_METROS))
+	multi.instance_count = pontos.size()
+	var transformacoes_solicitadas: Array[Transform3D] = []
+	for i in range(pontos.size()):
+		var escala := rng.randf_range(escala_minima, escala_maxima)
+		var rotacao := rng.randf_range(0.0, TAU)
+		var base := Basis(Vector3.UP, rotacao).scaled(Vector3.ONE * escala)
+		transformacoes_solicitadas.append(Transform3D(base, pontos[i]))
+	var visual := MultiMeshInstance3D.new()
+	visual.name = nome
+	visual.multimesh = multi
+	agrupador.add_child(visual)
+	# Guarda as transformações-fonte em memória e envia cada uma ao MultiMesh.
+	# O estado de leitura do RenderingServer não é usado como fonte do teste headless.
+	for i in range(transformacoes_solicitadas.size()):
+		visual.multimesh.set_instance_transform(i, transformacoes_solicitadas[i])
+	var transformacoes_base: Array[Transform3D] = transformacoes_solicitadas.duplicate()
+	var amplitude_vento := 0.035
+	if nome == "Arbustos":
+		amplitude_vento = 0.075
+	elif nome == "GramaAlta":
+		amplitude_vento = 0.12
+	_vegetacao_animada.append({"visual": visual, "bases": transformacoes_base, "amplitude": amplitude_vento})
+
+
+func _perto_de_arvore(arvores: Array[Vector3], x: float, z: float, distancia: float) -> bool:
+	for arvore in arvores:
+		if Vector2(arvore.x, arvore.z).distance_to(Vector2(x, z)) < distancia:
+			return true
+	return false
+
+
+func _criar_colisoes_troncos(pontos: Array[Vector3]) -> void:
+	var agrupador := _agrupador_colisoes_atual
+	if not is_instance_valid(agrupador):
+		return
+	for i in range(pontos.size()):
+		var corpo := StaticBody3D.new()
+		corpo.name = "Tronco_%02d" % i
+		corpo.collision_layer = 1
+		corpo.collision_mask = 0
+		corpo.position = pontos[i] + Vector3(0.0, 1.55, 0.0)
+		var colisao := CollisionShape3D.new()
+		var cilindro := CylinderShape3D.new()
+		cilindro.radius = 0.32
+		cilindro.height = 3.1
+		colisao.shape = cilindro
+		corpo.add_child(colisao)
+		agrupador.add_child(corpo)
+
+## Conecta o mundo 3D aos eventos existentes e ao novo fluxo espacial.
+## Os eventos Vector2 servem apenas para criar o avatar/perfil; a posição visual
+## passa a ser dirigida exclusivamente pelo snapshot XYZ validado pelo servidor.
+func _conectar_rede_multiplayer() -> void:
+	var rede := get_node_or_null("/root/RedeMultiplayer")
+	if rede == null:
+		return
+	var conexoes := [
+		["estado_inicial_recebido", Callable(self, "_ao_estado_inicial_recebido")],
+		["estado_inicial_espacial_recebido", Callable(self, "_ao_estado_inicial_espacial_recebido")],
+		["jogador_entrou_com_perfil_visual", Callable(self, "_ao_jogador_entrou")],
+		["jogador_atualizou_perfil_visual", Callable(self, "_ao_perfil_remoto_atualizado")],
+		["jogador_atualizou_posicao_espacial", Callable(self, "_ao_snapshot_remoto_recebido")],
+		["jogador_saiu_do_mundo", Callable(self, "_ao_jogador_saiu")],
+		["criaturas_persistentes_recebidas", Callable(self, "_ao_fauna_inicial_recebida")],
+		["posicoes_criaturas_atualizadas", Callable(self, "_ao_posicoes_fauna_atualizadas")],
+		["grupos_selvagens_recebidos", Callable(self, "_ao_grupos_iniciais_recebidos")],
+		["posicoes_grupos_selvagens_atualizadas", Callable(self, "_ao_posicoes_grupos_atualizadas")]
+	]
+	for item in conexoes:
+		var nome_sinal: String = item[0]
+		var callback: Callable = item[1]
+		if rede.has_signal(nome_sinal) and not rede.is_connected(nome_sinal, callback):
+			rede.connect(nome_sinal, callback)
+
+
+
+## A fauna autoritativa passa a ter âncoras espaciais no mundo 3D.
+## Os modelos visuais reais serão anexados por espécie quando os GLTF forem integrados.
+func _criar_integracao_fauna_3d() -> void:
+	_fauna_espacial_3d = FaunaEspacial3D.new()
+	_fauna_espacial_3d.name = "FaunaEspacial3D"
+	add_child(_fauna_espacial_3d)
+	var rede := get_node_or_null("/root/RedeMultiplayer")
+	if rede == null:
+		return
+	if rede.has_method("obter_criaturas_persistentes_publicas"):
+		_ao_fauna_inicial_recebida(rede.call("obter_criaturas_persistentes_publicas"))
+	if rede.has_method("obter_grupos_selvagens_publicos"):
+		_ao_grupos_iniciais_recebidos(rede.call("obter_grupos_selvagens_publicos"))
+
+
+func _ao_fauna_inicial_recebida(lista: Array) -> void:
+	if is_instance_valid(_fauna_espacial_3d):
+		_fauna_espacial_3d.call("substituir_lista", "criatura", lista)
+
+
+func _ao_grupos_iniciais_recebidos(lista: Array) -> void:
+	if is_instance_valid(_fauna_espacial_3d):
+		_fauna_espacial_3d.call("substituir_lista", "grupo", lista)
+
+
+func _ao_posicoes_fauna_atualizadas(atualizacoes: Array) -> void:
+	if is_instance_valid(_fauna_espacial_3d):
+		_fauna_espacial_3d.call("aplicar_atualizacoes", "criatura", atualizacoes)
+
+
+func _ao_posicoes_grupos_atualizadas(atualizacoes: Array) -> void:
+	if is_instance_valid(_fauna_espacial_3d):
+		_fauna_espacial_3d.call("aplicar_atualizacoes", "grupo", atualizacoes)
+
+
+func _criar_container_jogadores_remotos() -> void:
+	_container_jogadores_remotos = Node3D.new()
+	_container_jogadores_remotos.name = "JogadoresRemotos3D"
+	add_child(_container_jogadores_remotos)
+
+
+func _ao_estado_inicial_recebido(jogadores: Array) -> void:
+	for item in jogadores:
+		if not item is Dictionary:
+			continue
+		var id_jogador := int(item.get("id", 0))
+		var perfil: Dictionary = item.get("perfil", {})
+		if id_jogador > 0 and not perfil.is_empty():
+			_perfis_remotos_pendentes[id_jogador] = perfil.duplicate(true)
+			_criar_ou_atualizar_avatar_remoto(id_jogador, perfil)
+
+
+func _ao_estado_inicial_espacial_recebido(jogadores: Array) -> void:
+	for item in jogadores:
+		if not item is Dictionary:
+			continue
+		_ao_snapshot_remoto_recebido(
+			int(item.get("id", 0)), item.get("snapshot", {})
+		)
+
+
+func _ao_jogador_entrou(id_jogador: int, _posicao_legada: Vector2, perfil: Dictionary) -> void:
+	if id_jogador <= 0 or perfil.is_empty():
+		return
+	_perfis_remotos_pendentes[id_jogador] = perfil.duplicate(true)
+	_criar_ou_atualizar_avatar_remoto(id_jogador, perfil)
+
+
+func _ao_perfil_remoto_atualizado(id_jogador: int, perfil: Dictionary) -> void:
+	if id_jogador <= 0 or perfil.is_empty():
+		return
+	_perfis_remotos_pendentes[id_jogador] = perfil.duplicate(true)
+	_criar_ou_atualizar_avatar_remoto(id_jogador, perfil)
+
+
+func _criar_ou_atualizar_avatar_remoto(id_jogador: int, perfil: Dictionary) -> void:
+	var rede := get_node_or_null("/root/RedeMultiplayer")
+	if rede != null and id_jogador == int(rede.get_multiplayer().get_unique_id()):
+		return
+	if not _jogadores_remotos.has(id_jogador):
+		var ator := Node3D.new()
+		ator.name = "JogadorRemoto_%d" % id_jogador
+		var avatar := AVATAR_REMOTO_3D.new() as Node3D
+		if avatar == null:
+			ator.free()
+			return
+		avatar.name = "Avatar"
+		ator.add_child(avatar)
+		_container_jogadores_remotos.add_child(ator)
+		_jogadores_remotos[id_jogador] = {
+			"node": ator,
+			"target_position": Vector3.ZERO,
+			"target_rotation": 0.0,
+			"has_snapshot": false
+		}
+	avatar_configurar_remoto(id_jogador, perfil)
+	if _snapshots_espaciais_pendentes.has(id_jogador):
+		_aplicar_snapshot_ao_ator_remoto(id_jogador, _snapshots_espaciais_pendentes[id_jogador])
+
+
+func avatar_configurar_remoto(id_jogador: int, perfil: Dictionary) -> void:
+	var estado: Dictionary = _jogadores_remotos.get(id_jogador, {})
+	var ator := estado.get("node") as Node3D
+	if not is_instance_valid(ator):
+		return
+	var avatar := ator.get_node_or_null("Avatar")
+	if avatar != null:
+		avatar.call("configurar", perfil)
+
+
+func _ao_snapshot_remoto_recebido(id_jogador: int, snapshot: Dictionary) -> void:
+	if id_jogador <= 0 or not snapshot is Dictionary or not ContratoEspacial3D.validar_snapshot(snapshot):
+		return
+	var rede := get_node_or_null("/root/RedeMultiplayer")
+	if rede != null and id_jogador == int(rede.get_multiplayer().get_unique_id()):
+		return
+	_snapshots_espaciais_pendentes[id_jogador] = snapshot.duplicate(true)
+	_aplicar_snapshot_ao_ator_remoto(id_jogador, snapshot)
+
+
+func _aplicar_snapshot_ao_ator_remoto(id_jogador: int, snapshot: Dictionary) -> void:
+	if not _jogadores_remotos.has(id_jogador) or not ContratoEspacial3D.validar_snapshot(snapshot):
+		return
+	var estado: Dictionary = _jogadores_remotos[id_jogador]
+	estado["target_position"] = ContratoEspacial3D.posicao_de_snapshot(snapshot)
+	estado["target_rotation"] = float(snapshot.get("rotation_y", 0.0))
+	estado["has_snapshot"] = true
+	_jogadores_remotos[id_jogador] = estado
+	var ator := estado.get("node") as Node3D
+	if is_instance_valid(ator) and not bool(estado.get("initialized", false)):
+		ator.global_position = estado["target_position"]
+		ator.rotation.y = float(estado["target_rotation"])
+		estado["initialized"] = true
+		_jogadores_remotos[id_jogador] = estado
+
+
+func _atualizar_jogadores_remotos(delta: float) -> void:
+	for id_jogador in _jogadores_remotos.keys():
+		var estado: Dictionary = _jogadores_remotos[id_jogador]
+		if not bool(estado.get("has_snapshot", false)):
+			continue
+		var ator := estado.get("node") as Node3D
+		if not is_instance_valid(ator):
+			_jogadores_remotos.erase(id_jogador)
+			continue
+		var fator := 1.0 - exp(-14.0 * delta)
+		ator.global_position = ator.global_position.lerp(estado["target_position"], fator)
+		ator.rotation.y = lerp_angle(
+			ator.rotation.y, float(estado["target_rotation"]), fator
+		)
+
+
+func _ao_jogador_saiu(id_jogador: int) -> void:
+	_snapshots_espaciais_pendentes.erase(id_jogador)
+	_perfis_remotos_pendentes.erase(id_jogador)
+	var estado: Dictionary = _jogadores_remotos.get(id_jogador, {})
+	var ator := estado.get("node") as Node3D
+	if is_instance_valid(ator):
+		ator.queue_free()
+	_jogadores_remotos.erase(id_jogador)
+
+
+func configurar_perfil_personagem(perfil: Dictionary) -> void:
+	perfil_personagem = perfil.duplicate(true)
+	if is_instance_valid(jogador):
+		jogador.configurar_perfil_visual(perfil_personagem)
+
+
+## Recupera a última posição persistida sem descartar personagens que já exploraram o mundo.
+## O fallback mantém o ponto inicial oficial para perfis ainda sem coordenadas salvas.
+func _obter_posicao_legada_perfil(perfil: Dictionary) -> Vector2:
+	# O perfil real persiste a posição validada nos campos de primeiro nível x/y.
+	# posicaoMundo permanece aceito para snapshots antigos ou futuros contratos.
+	var valores: Variant = perfil.get("posicaoMundo", perfil.get("posicao_mundo", null))
+	var x: float = 1190.0
+	var y: float = 1520.0
+	var possui_posicao := false
+	if valores is Dictionary and valores.has("x") and valores.has("y"):
+		x = float(valores["x"])
+		y = float(valores["y"])
+		possui_posicao = true
+	elif valores is Vector2:
+		x = valores.x
+		y = valores.y
+		possui_posicao = true
+	elif perfil.has("x") and perfil.has("y"):
+		x = float(perfil["x"])
+		y = float(perfil["y"])
+		possui_posicao = true
+	if possui_posicao and is_finite(x) and is_finite(y) and x >= 0.0 and x <= 2400.0 and y >= 0.0 and y <= 2400.0:
+		return Vector2(x, y)
+	return Vector2(1190.0, 1520.0)
+
+
+func _criar_jogador() -> void:
+	jogador = JOGADOR_CENA.instantiate() as JogadorMundo3D
+	if jogador == null:
+		push_error("Não foi possível instanciar a cena definitiva do jogador 3D.")
+		return
+	jogador.name = "Jogador3D"
+	jogador.add_to_group("jogadores_locais")
+	var rede := get_node_or_null("/root/RedeMultiplayer")
+	var perfil_rede: Dictionary = {}
+	if rede != null:
+		var perfil_recebido: Variant = rede.get("perfil_personagem_atual")
+		if perfil_recebido is Dictionary:
+			perfil_rede = perfil_recebido.duplicate(true)
+	var posicao_legada := _obter_posicao_legada_perfil(perfil_rede)
+	var posicao_inicial := AdaptadorCoordenadas3D.mundo_2d_para_3d(posicao_legada)
+	posicao_spawn_inicial_3d = Vector3(posicao_inicial.x, altura_terreno(posicao_inicial.x, posicao_inicial.z) + 0.03, posicao_inicial.z)
+	jogador.position = posicao_spawn_inicial_3d
+	add_child(jogador)
+	if not perfil_rede.is_empty():
+		configurar_perfil_personagem(perfil_rede)
+	var camada_controles := CONTROLES_CENA.instantiate() as CanvasLayer
+	if camada_controles != null:
+		camada_controles.name = "InterfaceControles3D"
+		add_child(camada_controles)
+		var joystick := camada_controles.get_node_or_null("Joystick") as ControleToqueMovimento3D
+		if joystick != null:
+			joystick.definir_jogador(jogador)
+		else:
+			push_error("A camada de controles 3D não contém o joystick esperado.")
+	else:
+		push_error("Não foi possível instanciar os controles móveis do mundo 3D.")
+
+
+## Restaura o ponto externo depois que um interior independente é descarregado.
+func restaurar_jogador_apos_interior(dados: Dictionary) -> void:
+	if not is_instance_valid(jogador):
+		return
+	var posicao: Variant = dados.get("posicao", jogador.global_position)
+	if posicao is Vector3 and is_finite(posicao.x) and is_finite(posicao.y) and is_finite(posicao.z):
+		jogador.global_position = posicao
+	var rotacao: Variant = dados.get("rotacao", jogador.global_rotation)
+	if rotacao is Vector3 and is_finite(rotacao.x) and is_finite(rotacao.y) and is_finite(rotacao.z):
+		jogador.global_rotation = rotacao
+	jogador.regiao_atual = str(dados.get("regiao", "clareira_inicial"))

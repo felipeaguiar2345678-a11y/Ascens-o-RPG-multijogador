@@ -77,6 +77,7 @@ var contexto_ciclo_visual: Dictionary = {
 var _ambiente_visual: Environment
 var _luz_principal_visual: DirectionalLight3D
 var _camera_25d: Camera3D
+var _camera_rig_3d: Node3D
 var particulas_ambiente: CPUParticles3D
 var _avatar_personagem_25d: Node2D
 var _viewport_avatar_personagem_25d: SubViewport
@@ -214,18 +215,19 @@ func _criar_ambiente() -> void:
 	_luz_principal_visual.shadow_blur = 1.2
 	add_child(_luz_principal_visual)
 
+	# O piloto usa a mesma câmera de terceira pessoa destinada à arquitetura 3D.
+	# O rig é reposicionado no personagem pelo método _atualizar_camera_25d.
+	_camera_rig_3d = Node3D.new()
+	_camera_rig_3d.name = "RigCameraTerceiraPessoa"
+	_camera_rig_3d.set_script(preload("res://scripts/3d/camera_3d.gd"))
 	_camera_25d = Camera3D.new()
-	var camera := _camera_25d
-	camera.name = "Camera3D"
-	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = 38.0
-	camera.position = Vector3(0.0, 23.0, 24.0)
-	camera.near = 0.1
-	camera.far = 100.0
-	add_child(camera)
-	# Node3D.look_at exige que a câmera já esteja dentro do SceneTree.
-	camera.look_at(Vector3(0.0, 0.0, 0.0), Vector3.UP)
-	camera.make_current()
+	_camera_25d.name = "Camera3D"
+	_camera_25d.projection = Camera3D.PROJECTION_PERSPECTIVE
+	_camera_25d.near = 0.1
+	_camera_25d.far = 180.0
+	_camera_rig_3d.add_child(_camera_25d)
+	add_child(_camera_rig_3d)
+	_camera_25d.make_current()
 
 
 func _criar_particulas_ambiente() -> void:
@@ -986,13 +988,11 @@ func sincronizar_posicao_jogador_2d(
 
 
 func _atualizar_camera_25d() -> void:
-	if not is_instance_valid(_camera_25d) or not is_instance_valid(_personagem_visual_25d):
+	if not is_instance_valid(_camera_rig_3d) or not is_instance_valid(_personagem_visual_25d):
 		return
-	# Atualiza a transformação global imediatamente após sincronizar o ator;
-	# o mesmo método é usado no _process para movimento, rede e teleporte.
-	var alvo_camera := _personagem_visual_25d.global_position
-	_camera_25d.global_position = alvo_camera + Vector3(0.0, 23.0, 24.0)
-	_camera_25d.look_at(alvo_camera + Vector3(0.0, 0.8, 0.0), Vector3.UP)
+	# O rig acompanha o personagem; órbita, zoom, inclinação e colisão ficam
+	# sob responsabilidade do controlador reutilizável de terceira pessoa.
+	_camera_rig_3d.global_position = _personagem_visual_25d.global_position
 
 
 

@@ -1,0 +1,118 @@
+name: Baixar roupas MakeHuman CC0
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - reconstrucao-3d
+    paths:
+      - ".github/workflows/baixar-roupas-makehuman-cc0.yml"
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: baixar-roupas-makehuman-cc0
+  cancel-in-progress: false
+
+jobs:
+  baixar:
+    name: Baixar e preservar fontes de roupas CC0
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+        with:
+          ref: reconstrucao-3d
+          fetch-depth: 0
+
+      - name: Baixar pacotes oficiais CC0
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="godot/assets/clothing/makehuman"
+          mkdir -p "$base/_source" "$base/pants01" "$base/shirts01"
+          curl --fail --location --retry 4 --retry-all-errors \
+            "https://files.makehumancommunity.org/asset_packs/pants01/pants01_cc0.zip" \
+            --output "$base/_source/pants01_cc0.zip"
+          curl --fail --location --retry 4 --retry-all-errors \
+            "https://files.makehumancommunity.org/asset_packs/shirts01/shirts01_cc0.zip" \
+            --output "$base/_source/shirts01_cc0.zip"
+          for archive in "$base"/_source/*.zip; do
+            unzip -Z1 "$archive" > "$archive.files.txt"
+            if grep -Eq '(^/|(^|/)\.\.(/|$))' "$archive.files.txt"; then
+              echo "Caminho inseguro encontrado no arquivo: $archive"
+              exit 1
+            fi
+            echo "=== $archive ==="
+            sha256sum "$archive"
+            du -h "$archive"
+            sed -n '1,100p' "$archive.files.txt"
+          done
+          unzip -oq "$base/_source/pants01_cc0.zip" -d "$base/pants01"
+          unzip -oq "$base/_source/shirts01_cc0.zip" -d "$base/shirts01"
+          find "$base" -type f ! -name "INVENTARIO_ARQUIVOS.txt" -printf '%p\t%s bytes\n' | sort > "$base/INVENTARIO_ARQUIVOS.txt.tmp"
+          mv "$base/INVENTARIO_ARQUIVOS.txt.tmp" "$base/INVENTARIO_ARQUIVOS.txt"
+          sha256sum "$base/_source/"*.zip > "$base/SHA256SUMS.txt"
+
+      - name: Registrar licenças e limites de uso
+        shell: bash
+        run: |
+          cat > godot/assets/clothing/makehuman/README.md <<'EOF'
+          # Roupas MakeHuman — fontes originais preservadas
+
+          Pacotes baixados dos espelhos oficiais MakeHuman Community:
+
+          - pants01_cc0.zip: https://files.makehumancommunity.org/asset_packs/pants01/pants01_cc0.zip
+          - shirts01_cc0.zip: https://files.makehumancommunity.org/asset_packs/shirts01/shirts01_cc0.zip
+
+          As páginas oficiais classificam os itens de ambos os pacotes como CC0:
+          - https://static.makehumancommunity.org/assets/assetpacks/pants01.html
+          - https://static.makehumancommunity.org/assets/assetpacks/shirts01.html
+
+          Conteúdo preservado em _source/ (ZIP original) e nas pastas extraídas.
+          Nenhum arquivo original é editado ou descartado.
+
+          Importante: os arquivos MakeHuman não são, por si só, roupas prontas para Godot.
+          O formato, ajuste ao corpo, pesos de skinning, rig, escala e exportação GLB
+          precisam ser auditados e adaptados antes de qualquer exibição no jogo.
+          Não aplicar essas peças diretamente às bases Innerscene sem validar o rig.
+          EOF
+
+      - name: Verificar tamanho dos arquivos individuais
+        shell: bash
+        run: |
+          set -euo pipefail
+          if find godot/assets/clothing/makehuman -type f -size +95M -print -quit | grep -q .; then
+            echo "Arquivo individual excede o limite preventivo de 95 MiB."
+            exit 1
+          fi
+
+      - name: Commit dos arquivos CC0 preservados
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add godot/assets/clothing/makehuman
+          if git diff --cached --quiet; then
+            echo "Os pacotes já estão atualizados; nenhum commit necessário."
+          else
+            git commit -m "Adicionar fontes de roupas MakeHuman CC0"
+            git push origin "HEAD:reconstrucao-3d"
+          fi
+
+      - name: Disparar validação do commit com os assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail-with-body --silent --show-error --request POST \
+            --header "Accept: application/vnd.github+json" \
+            --header "Authorization: Bearer $GH_TOKEN" \
+            --header "X-GitHub-Api-Version: 2022-11-28" \
+            --data '{"ref":"reconstrucao-3d"}' \
+            "https://api.github.com/repos/felipeaguiar2345678-a11y/Ascens-o-RPG-multijogador/actions/workflows/validar-godot.yml/dispatches"

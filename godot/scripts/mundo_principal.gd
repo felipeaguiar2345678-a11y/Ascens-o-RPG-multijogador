@@ -966,7 +966,7 @@ func _usar_abrigo_clareira() -> void:
 
 func _criar_viajante_clareira() -> void:
 	viajante_clareira = Node2D.new()
-	viajante_clareira.name = "IrenViajante"
+	viajante_clareira.name = "ViajanteClareira"
 	viajante_clareira.position = Vector2(1370.0, 1510.0)
 	viajante_clareira.z_index = 4
 	var avatar_script = preload("res://scripts/avatar_personagem.gd")
@@ -981,7 +981,7 @@ func _criar_viajante_clareira() -> void:
 	})
 	viajante_clareira.add_child(avatar)
 	var nome := Label.new()
-	nome.text = "Iren • Viajante"
+	nome.text = "Viajante"
 	nome.position = Vector2(-38.0, -39.0)
 	nome.add_theme_font_size_override("font_size", 9)
 	nome.add_theme_color_override("font_color", Color("#f2dfb6"))
@@ -1052,7 +1052,7 @@ func _alternar_conversa_viajante_clareira() -> void:
 	if not bool(resultado.get("continuar", false)):
 		viajante_em_conversa = false
 		etapa_conversa_viajante = 0
-		texto_viajante_clareira.text = "Iren ajeita a mochila e observa a copa das árvores."
+		texto_viajante_clareira.text = "O viajante ajeita a mochila e observa a copa das árvores."
 		botao_viajante_clareira.text = "Conversar"
 		return
 	viajante_em_conversa = true
@@ -1065,8 +1065,8 @@ func _solicitar_missoes_viajante() -> void:
 		return
 	aguardando_missoes_viajante = true
 	botao_missoes_viajante.disabled = true
-	texto_viajante_clareira.text = "Iren procura em suas anotações..."
-	RedeMultiplayer.solicitar_dados_missoes_npc("iren_viajante")
+	texto_viajante_clareira.text = "O viajante procura em suas anotações..."
+	RedeMultiplayer.solicitar_dados_missoes_npc("viajante_clareira")
 
 func _ao_receber_dados_missoes_npc(dados: Dictionary) -> void:
 	aguardando_missoes_viajante = false
@@ -1081,9 +1081,9 @@ func _ao_receber_dados_missoes_npc(dados: Dictionary) -> void:
 	if not mensagem.is_empty():
 		texto_viajante_clareira.text = mensagem
 	elif ofertas.is_empty() and ativas.is_empty():
-		texto_viajante_clareira.text = "Iren folheia suas anotações. No momento, não tem nenhuma proposta para você."
+		texto_viajante_clareira.text = "O viajante folheia suas anotações. No momento, não tem nenhuma proposta para você."
 	else:
-		texto_viajante_clareira.text = "IREN • Caminhos e compromissos"
+		texto_viajante_clareira.text = "VIAJANTE • Caminhos e compromissos"
 	for oferta in ofertas:
 		if not (oferta is Dictionary):
 			continue
@@ -1153,7 +1153,7 @@ func _executar_acao_missao_viajante(missao_id: String, acao: String) -> void:
 		return
 	aguardando_missoes_viajante = true
 	botao_missoes_viajante.disabled = true
-	RedeMultiplayer.solicitar_acao_missao_npc("iren_viajante", missao_id, acao)
+	RedeMultiplayer.solicitar_acao_missao_npc("viajante_clareira", missao_id, acao)
 
 
 func _ao_receber_perfil_companheiro(perfil: Dictionary) -> void:

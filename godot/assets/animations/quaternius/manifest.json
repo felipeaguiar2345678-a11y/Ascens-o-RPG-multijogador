@@ -1,0 +1,64 @@
+{
+  "source": "Quaternius Universal Animation Library Standard + Standard 2",
+  "license": "CC0-1.0 (retain each package's included license/readme)",
+  "tiers": [
+    "Standard only; no Pro or Source content"
+  ],
+  "assets": [
+    {
+      "path": "ual1/License.txt",
+      "bytes": 332,
+      "sha256": "6d01f55c6e4c49a2c9963e147e561945ae2c83958c8ca667d90a6bffdbfac061"
+    },
+    {
+      "path": "ual1/README.txt",
+      "bytes": 702,
+      "sha256": "ccd02718886b5a57f10f0a8911a38cfe10c36880e1d6dfa3445923fba32d2a72"
+    },
+    {
+      "path": "ual1/UAL1_Standard.glb",
+      "bytes": 7618436,
+      "sha256": "69591853d817488edaa8fd9bf8fc1d821eaeaf789f8627b3cd23b41c4ed67997"
+    },
+    {
+      "path": "ual1/UAL1_Standard_RM.glb",
+      "bytes": 7620504,
+      "sha256": "be684571ed655a1b892c2c07e6e2aeca053b606c442d34004adaf1d944090d01"
+    },
+    {
+      "path": "ual1/auditoria.json",
+      "bytes": 3474,
+      "sha256": "34cf04008956b9a84c1bc6a04e50a217e41c3f1a39b19bb962d6bc409bbb411b"
+    },
+    {
+      "path": "ual2/License.txt",
+      "bytes": 332,
+      "sha256": "6d01f55c6e4c49a2c9963e147e561945ae2c83958c8ca667d90a6bffdbfac061"
+    },
+    {
+      "path": "ual2/Mannequin_F.glb",
+      "bytes": 1442824,
+      "sha256": "2ee6cc3fe888d9b144afa8cc4b2ab7bfc5d13a0d5b7548df777f61f64ad65fa6"
+    },
+    {
+      "path": "ual2/README.txt",
+      "bytes": 275,
+      "sha256": "3447416d55d5cf3a82311c4941578068d544cc4cfa1d49a6a26a28c98b96c393"
+    },
+    {
+      "path": "ual2/UAL2_Standard.glb",
+      "bytes": 8091444,
+      "sha256": "8cee20ab1bc55130092447e810e26df22dd2803eccc54f52137a7d54d7ab88a8"
+    },
+    {
+      "path": "ual2/UAL2_Standard_RM.glb",
+      "bytes": 8095936,
+      "sha256": "814eee878f82934992d3ea746c539df25e981487109c591f5efbb8dd03286f99"
+    },
+    {
+      "path": "ual2/auditoria.json",
+      "bytes": 4115,
+      "sha256": "878176edbe93f0db1b27a073ed95db733c08ced6617065bfc7f13fe2200fad32"
+    }
+  ]
+}
