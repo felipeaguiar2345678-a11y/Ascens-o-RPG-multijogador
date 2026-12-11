@@ -40,8 +40,8 @@ const DISTRIBUICAO_RARIDADE := {
 }
 const RARIDADES := ["comum", "incomum", "raro", "epico", "lendario", "mitico", "world"]
 
-static func criar_drop(criatura: Dictionary, nivel_jogador: int, semente: int = 0, forma: String = "arma") -> Dictionary:
-	var raridade := sortear_raridade(criatura, semente)
+static func criar_drop(criatura: Dictionary, nivel_jogador: int, semente: int = 0, forma: String = "arma", raridade_forcada: String = "", incluir_world: bool = true) -> Dictionary:
+	var raridade := raridade_forcada.to_lower() if not raridade_forcada.is_empty() else sortear_raridade(criatura, semente, incluir_world)
 	if raridade.is_empty():
 		return {}
 	var item := criar_projeto(criatura, nivel_jogador, semente, forma, raridade)
@@ -53,24 +53,34 @@ static func criar_drop(criatura: Dictionary, nivel_jogador: int, semente: int = 
 	return item
 
 
-static func sortear_raridade(criatura: Dictionary, semente: int) -> String:
+static func sortear_raridade(criatura: Dictionary, semente: int, incluir_world: bool = true) -> String:
 	var distribuicao := _distribuicao_para_criatura(criatura)
 	if distribuicao.is_empty():
 		return ""
 	var rng := RandomNumberGenerator.new()
 	rng.seed = semente
-	var rolagem := rng.randf()
+	var total := 1.0 if incluir_world else 1.0 - float(distribuicao.get("world", 0.0))
+	var rolagem := rng.randf() * total
 	var acumulado := 0.0
 	for raridade in RARIDADES:
+		if raridade == "world" and not incluir_world:
+			continue
 		acumulado += float(distribuicao.get(raridade, 0.0))
 		if rolagem < acumulado:
 			return raridade
-	return "world"
+	return "world" if incluir_world else "mitico"
+
+
+static func chance_world_por_rank(criatura: Dictionary) -> float:
+	return chance_raridade(criatura, "world")
 
 
 static func chance_raridade(criatura: Dictionary, raridade: String) -> float:
 	var distribuicao := _distribuicao_para_criatura(criatura)
-	return float(distribuicao.get(raridade.to_lower(), 0.0))
+	var chance := float(distribuicao.get(raridade.to_lower(), 0.0))
+	if raridade.to_lower() != "world":
+		chance /= maxf(0.000001, 1.0 - float(distribuicao.get("world", 0.0)))
+	return chance
 
 
 static func criar_projeto(criatura: Dictionary, nivel_jogador: int, semente: int = 0, forma: String = "arma", raridade_forcada: String = "") -> Dictionary:
