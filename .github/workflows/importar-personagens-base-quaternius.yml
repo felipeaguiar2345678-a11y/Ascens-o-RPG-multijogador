@@ -31,124 +31,18 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 - <<'PY'
-          from html.parser import HTMLParser
-          from urllib.parse import urljoin, urlparse, urlencode
-          from urllib.request import Request, build_opener, HTTPCookieProcessor
-          from urllib.error import HTTPError, URLError
-          from http.cookiejar import CookieJar
-          import hashlib, json, re, sys, time
-
-          BASE = "https://quaternius.itch.io/universal-base-characters"
-          EXPECTED_SHA256 = "fdbf1804c90dfc1ea03e992bff7da2dfd1a79318e13270a660180f9308455f40"
-          opener = build_opener(HTTPCookieProcessor(CookieJar()))
-          headers = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36",
-                     "Accept": "text/html,application/xhtml+xml,application/json,*/*",
-                     "Referer": BASE}
-
-          def open_retry(req, timeout=120):
-              for attempt in range(6):
-                  try:
-                      return opener.open(req, timeout=timeout)
-                  except HTTPError as error:
-                      if error.code != 429 or attempt == 5:
-                          raise
-                      wait = 15 * (attempt + 1)
-                      print(f"itch.io limitou temporariamente (429); aguardando {wait}s antes da nova tentativa.")
-                      time.sleep(wait)
-                  except URLError:
-                      if attempt == 5:
-                          raise
-                      time.sleep(5 * (attempt + 1))
-
-          def get(url):
-              req = Request(url, headers=headers)
-              with open_retry(req, timeout=120) as response:
-                  return response.geturl(), response.read()
-
-          class Links(HTMLParser):
-              def __init__(self):
-                  super().__init__()
-                  self.items = []
-                  self.current = None
-              def handle_starttag(self, tag, attrs):
-                  if tag == "a":
-                      attrs = dict(attrs)
-                      self.current = [attrs.get("href", ""), ""]
-              def handle_data(self, data):
-                  if self.current is not None:
-                      self.current[1] += data
-              def handle_endtag(self, tag):
-                  if tag == "a" and self.current is not None:
-                      self.items.append(tuple(self.current))
-                      self.current = None
-
-          _, game_html = get(BASE)
-          parser = Links()
-          parser.feed(game_html.decode("utf-8", "replace"))
-          purchase_url = next((urljoin(BASE, href) for href, label in parser.items
-                               if "/purchase" in href), BASE + "/purchase")
-          purchase_final, purchase_html = get(purchase_url)
-          purchase_text = purchase_html.decode("utf-8", "replace")
-          action_match = re.search(r'action="([^"]+)"', purchase_text, flags=re.I)
-          csrf_match = re.search(r'name="csrf_token"[^>]*value="([^"]*)"', purchase_text, flags=re.I)
-          if not csrf_match:
-              csrf_match = re.search(r'<meta[^>]*name="csrf_token"[^>]*value="([^"]*)"', purchase_text, flags=re.I)
-          if not action_match or not csrf_match:
-              raise SystemExit("Não foi possível identificar o formulário gratuito/CSRF do itch.io.")
-          form_url = urljoin(purchase_final, action_match.group(1))
-          form_data = urlencode({"csrf_token": csrf_match.group(1), "source": "", "medium": "",
-                                 "initiator": "popup", "bp": "", "price": "0.00"}).encode()
-          form_req = Request(form_url, data=form_data,
-                             headers={**headers, "Content-Type": "application/x-www-form-urlencoded",
-                                      "Origin": "https://itch.io", "Referer": purchase_final},
-                             method="POST")
-          with open_retry(form_req, timeout=120) as response:
-              downloads_final, downloads_html = response.geturl(), response.read()
-          parser = Links()
-          parser.feed(downloads_html.decode("utf-8", "replace"))
-          standard_url = next((urljoin(downloads_final, href) for href, label in parser.items
-                               if "standard" in label.lower() and ".zip" in label.lower()), None)
-          if not standard_url:
-              html = downloads_html.decode("utf-8", "replace")
-              hrefs = re.findall(r'''href=["']([^"']+)["']''', html, flags=re.I)
-              candidates = [urljoin(downloads_final, href) for href in hrefs if "/file/" in href]
-              candidates += [urljoin(downloads_final, match) for match in
-                             re.findall(r'[/][^"\\s<>]{0,160}/file/\\d+[^"\\s<>]*', html)]
-              standard_url = next((url for url in candidates if "source" not in url.lower()), None)
-          if not standard_url or "/file/" not in standard_url:
-              html = downloads_html.decode("utf-8", "replace")
-              print("URL final da página de downloads:", downloads_final)
-              print("Links encontrados:", json.dumps(parser.items, ensure_ascii=False))
-              marker = html.lower().find("standard")
-              print("Trecho HTML próximo ao nome Standard:", html[max(0, marker-1200):marker+2400] if marker >= 0 else html[:3600])
-              raise SystemExit("Link/ID do ZIP Standard não foi encontrado na página de downloads oficial.")
-          parsed = urlparse(standard_url)
-          file_id = re.search(r"/file/(\\d+)", parsed.path)
-          if not file_id:
-              raise SystemExit("ID do arquivo Standard não foi reconhecido.")
-          api_url = f"{parsed.scheme}://{parsed.netloc}{parsed.path}?source=game_download&as_props=1"
-          req = Request(api_url, data=b"", headers={**headers, "Content-Type": "application/x-www-form-urlencoded"}, method="POST")
-          with open_retry(req, timeout=120) as response:
-              payload = json.loads(response.read().decode("utf-8"))
-          signed_url = payload.get("url")
-          if not signed_url:
-              raise SystemExit("itch.io não retornou URL de download para o pacote gratuito.")
-          req = Request(signed_url, headers=headers)
-          with open_retry(req, timeout=240) as response, open("/tmp/Universal-Base-Characters-Standard.zip", "wb") as output:
-              while True:
-                  chunk = response.read(1024 * 1024)
-                  if not chunk:
-                      break
-                  output.write(chunk)
-          digest = hashlib.sha256(open("/tmp/Universal-Base-Characters-Standard.zip", "rb").read()).hexdigest()
-          print(json.dumps({"source": BASE, "tier": "Standard (free)", "file_id": file_id.group(1),
-                            "bytes": __import__("os").path.getsize("/tmp/Universal-Base-Characters-Standard.zip"),
-                            "sha256": digest}, indent=2))
-          if digest != EXPECTED_SHA256:
-              raise SystemExit("SHA-256 diferente do pacote Standard previamente identificado; interrompendo para não importar conteúdo inesperado.")
-          PY
-          unzip -t /tmp/Universal-Base-Characters-Standard.zip >/dev/null
+          URL="https://github.com/WaviestSun/atelier-packs/releases/download/packs-2/Universal-Base-Characters-Standard.zip"
+          DEST="/tmp/Universal-Base-Characters-Standard.zip"
+          EXPECTED="fdbf1804c90dfc1ea03e992bff7da2dfd1a79318e13270a660180f9308455f40"
+          curl --fail --location --retry 5 --retry-all-errors --retry-delay 5 "$URL" --output "$DEST"
+          ACTUAL="$(sha256sum "$DEST" | awk '{print $1}')"
+          echo "Origem oficial do pacote: https://quaternius.itch.io/universal-base-characters"
+          echo "Espelho CC0 com cópia byte a byte verificada por SHA-256."
+          echo "Esperado: $EXPECTED"
+          echo "Obtido:   $ACTUAL"
+          test "$ACTUAL" = "$EXPECTED" || { echo "::error::SHA-256 divergente; pacote rejeitado."; exit 1; }
+          unzip -t "$DEST" >/dev/null
+          ls -lh "$DEST"
 
       - name: Extrair e preservar arquivos originais do pacote Standard
         shell: bash
