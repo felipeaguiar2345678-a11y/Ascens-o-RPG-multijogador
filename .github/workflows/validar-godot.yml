@@ -108,6 +108,11 @@ jobs:
           godot --headless --path godot --check-only --script res://scripts/3d/jogador_3d.gd
           timeout 60s godot --headless --path godot --script res://tests/teste_jogador_mundo_3d.gd
 
+      - name: Validar joystick móvel integrado ao jogador 3D
+        run: |
+          godot --headless --path godot --check-only --script res://scripts/3d/controle_toque_3d.gd
+          timeout 60s godot --headless --path godot --script res://tests/teste_controle_toque_3d.gd
+
       - name: Validar contrato espacial 3D versionado
         run: |
           godot --headless --path godot --check-only --script res://scripts/3d/contrato_espacial_3d.gd
