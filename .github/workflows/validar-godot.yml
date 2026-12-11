@@ -104,7 +104,7 @@ jobs:
           timeout 90s godot --headless --path godot --script res://tests/teste_terreno_natural_3d.gd
 
       - name: Validar prévia 3D no criador de personagem
-        run: godot --headless --path godot --check-only --script res://scripts/criacao_personagem.gd
+        run: timeout 60s godot --headless --path godot res://scenes/criacao_personagem.tscn --quit-after 2
 
       - name: Validar avatar espacial por raça e anatomia
         run: |
