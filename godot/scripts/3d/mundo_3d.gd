@@ -31,6 +31,13 @@ var _container_terreno_colisao: Node3D
 var _chunks_terreno: Dictionary = {}
 var _chunk_central_terreno: Vector2i = Vector2i(-999, -999)
 var _material_terreno_3d: StandardMaterial3D
+var _container_vegetacao: Node3D
+var _container_colisoes_vegetacao: Node3D
+var _agrupador_vegetacao_atual: Node3D
+var _agrupador_colisoes_atual: Node3D
+var _chunks_vegetacao: Dictionary = {}
+var _dados_vegetacao_chunks: Dictionary = {}
+var _malhas_vegetacao: Dictionary = {}
 
 
 
@@ -42,9 +49,11 @@ func _process(delta: float) -> void:
 
 func _atualizar_vento(delta: float) -> void:
 	_tempo_vento += delta
-	for grupo in _vegetacao_animada:
+	for i in range(_vegetacao_animada.size() - 1, -1, -1):
+		var grupo: Dictionary = _vegetacao_animada[i]
 		var visual := grupo.get("visual") as MultiMeshInstance3D
 		if not is_instance_valid(visual) or visual.multimesh == null:
+			_vegetacao_animada.remove_at(i)
 			continue
 		var bases: Array = grupo.get("bases", [])
 		var amplitude := float(grupo.get("amplitude", 0.0))
@@ -160,11 +169,14 @@ func atualizar_streaming_terreno(forcar: bool = false) -> void:
 			desejados[chave] = true
 			if not _chunks_terreno.has(chave):
 				_criar_chunk_terreno(chave)
+			if not _chunks_vegetacao.has(chave):
+				_criar_vegetacao_chunk(chave)
 
 	for chave in _chunks_terreno.keys():
 		if desejados.has(chave):
 			continue
 		var partes: Dictionary = _chunks_terreno[chave]
+		_descarregar_vegetacao_chunk(chave)
 		var visual := partes.get("visual") as Node3D
 		var colisao := partes.get("colisao") as Node3D
 		if is_instance_valid(visual):
@@ -280,6 +292,7 @@ func _criar_vegetacao() -> void:
 	if comum == null or pinheiro == null or arbusto == null or grama == null:
 		push_warning("Vegetação incompleta: confira os GLTF e os arquivos dependentes.")
 		return
+
 	var pontos_pinheiros: Array[Vector3] = []
 	var pontos_comuns: Array[Vector3] = []
 	for i in range(pontos_arvores.size()):
@@ -287,9 +300,6 @@ func _criar_vegetacao() -> void:
 			pontos_pinheiros.append(pontos_arvores[i])
 		else:
 			pontos_comuns.append(pontos_arvores[i])
-	_criar_multimesh("ArvoresComuns", comum, pontos_comuns, rng, 0.85, 1.18)
-	_criar_multimesh("PinheirosAltos", pinheiro, pontos_pinheiros, rng, 0.82, 1.08)
-	_criar_colisoes_troncos(pontos_arvores)
 
 	var pontos_arbustos: Array[Vector3] = []
 	for i in range(28):
@@ -302,7 +312,6 @@ func _criar_vegetacao() -> void:
 		if _perto_de_arvore(pontos_arvores, x, z, 2.0):
 			continue
 		pontos_arbustos.append(Vector3(x, altura_terreno(x, z), z))
-	_criar_multimesh("Arbustos", arbusto, pontos_arbustos, rng, 0.65, 1.15)
 
 	var pontos_grama: Array[Vector3] = []
 	for i in range(72):
@@ -314,8 +323,72 @@ func _criar_vegetacao() -> void:
 		if _perto_de_arvore(pontos_arvores, x, z, 1.7):
 			continue
 		pontos_grama.append(Vector3(x, altura_terreno(x, z), z))
-	_criar_multimesh("GramaAlta", grama, pontos_grama, rng, 0.72, 1.12)
-	print("VEGETACAO 3D: %d arvores, %d arbustos e %d tufos de grama." % [pontos_arvores.size(), pontos_arbustos.size(), pontos_grama.size()])
+
+	_container_vegetacao = Node3D.new()
+	_container_vegetacao.name = "Vegetacao"
+	add_child(_container_vegetacao)
+	_container_colisoes_vegetacao = Node3D.new()
+	_container_colisoes_vegetacao.name = "ColisoesVegetacao"
+	add_child(_container_colisoes_vegetacao)
+
+	_dados_vegetacao_chunks.clear()
+	for z in range(4):
+		for x in range(4):
+			var coordenada := Vector2i(x, z)
+			var dados := {
+				"arvores": _filtrar_pontos_chunk(pontos_arvores, coordenada),
+				"comuns": _filtrar_pontos_chunk(pontos_comuns, coordenada),
+				"pinheiros": _filtrar_pontos_chunk(pontos_pinheiros, coordenada),
+				"arbustos": _filtrar_pontos_chunk(pontos_arbustos, coordenada),
+				"grama": _filtrar_pontos_chunk(pontos_grama, coordenada)
+			}
+			_dados_vegetacao_chunks[coordenada] = dados
+	_malhas_vegetacao = {"comum": comum, "pinheiro": pinheiro, "arbusto": arbusto, "grama": grama}
+
+
+func _filtrar_pontos_chunk(pontos: Array[Vector3], coordenada: Vector2i) -> Array[Vector3]:
+	var resultado: Array[Vector3] = []
+	var minimo_x := float(coordenada.x) * TAMANHO_CHUNK_TERRENO
+	var minimo_z := float(coordenada.y) * TAMANHO_CHUNK_TERRENO
+	for ponto in pontos:
+		if ponto.x >= minimo_x and ponto.x < minimo_x + TAMANHO_CHUNK_TERRENO and ponto.z >= minimo_z and ponto.z < minimo_z + TAMANHO_CHUNK_TERRENO:
+			resultado.append(ponto)
+	return resultado
+
+
+func _criar_vegetacao_chunk(coordenada: Vector2i) -> void:
+	if not _dados_vegetacao_chunks.has(coordenada) or _chunks_vegetacao.has(coordenada):
+		return
+	var dados: Dictionary = _dados_vegetacao_chunks[coordenada]
+	var visual_chunk := Node3D.new()
+	visual_chunk.name = "VegetacaoChunk_%d_%d" % [coordenada.x, coordenada.y]
+	_container_vegetacao.add_child(visual_chunk)
+	var colisao_chunk := Node3D.new()
+	colisao_chunk.name = "ColisoesChunk_%d_%d" % [coordenada.x, coordenada.y]
+	_container_colisoes_vegetacao.add_child(colisao_chunk)
+	_agrupador_vegetacao_atual = visual_chunk
+	_agrupador_colisoes_atual = colisao_chunk
+	var rng := RandomNumberGenerator.new()
+	rng.seed = SEMENTE_TERRENO + coordenada.x * 92821 + coordenada.y * 68917
+	_criar_multimesh("ArvoresComuns", _malhas_vegetacao.get("comum"), dados.get("comuns", []), rng, 0.85, 1.18)
+	_criar_multimesh("PinheirosAltos", _malhas_vegetacao.get("pinheiro"), dados.get("pinheiros", []), rng, 0.82, 1.08)
+	_criar_multimesh("Arbustos", _malhas_vegetacao.get("arbusto"), dados.get("arbustos", []), rng, 0.65, 1.15)
+	_criar_multimesh("GramaAlta", _malhas_vegetacao.get("grama"), dados.get("grama", []), rng, 0.72, 1.12)
+	_criar_colisoes_troncos(dados.get("arvores", []))
+	_chunks_vegetacao[coordenada] = {"visual": visual_chunk, "colisao": colisao_chunk}
+
+
+func _descarregar_vegetacao_chunk(coordenada: Vector2i) -> void:
+	if not _chunks_vegetacao.has(coordenada):
+		return
+	var dados: Dictionary = _chunks_vegetacao[coordenada]
+	var visual := dados.get("visual") as Node3D
+	var colisao := dados.get("colisao") as Node3D
+	if is_instance_valid(visual):
+		visual.queue_free()
+	if is_instance_valid(colisao):
+		colisao.queue_free()
+	_chunks_vegetacao.erase(coordenada)
 
 
 func _extrair_malha_gltf(caminho: String) -> Mesh:
@@ -345,11 +418,9 @@ func _encontrar_malha(no: Node) -> MeshInstance3D:
 func _criar_multimesh(nome: String, malha: Mesh, pontos: Array[Vector3], rng: RandomNumberGenerator, escala_minima: float, escala_maxima: float) -> void:
 	if malha == null or pontos.is_empty():
 		return
-	var agrupador := get_node_or_null("Vegetacao") as Node3D
-	if agrupador == null:
-		agrupador = Node3D.new()
-		agrupador.name = "Vegetacao"
-		add_child(agrupador)
+	var agrupador := _agrupador_vegetacao_atual
+	if not is_instance_valid(agrupador):
+		return
 	var multi := MultiMesh.new()
 	multi.transform_format = MultiMesh.TRANSFORM_3D
 	multi.mesh = malha
@@ -386,9 +457,9 @@ func _perto_de_arvore(arvores: Array[Vector3], x: float, z: float, distancia: fl
 
 
 func _criar_colisoes_troncos(pontos: Array[Vector3]) -> void:
-	var agrupador := Node3D.new()
-	agrupador.name = "ColisoesVegetacao"
-	add_child(agrupador)
+	var agrupador := _agrupador_colisoes_atual
+	if not is_instance_valid(agrupador):
+		return
 	for i in range(pontos.size()):
 		var corpo := StaticBody3D.new()
 		corpo.name = "Tronco_%02d" % i
