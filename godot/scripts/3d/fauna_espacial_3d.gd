@@ -88,7 +88,7 @@ func quantidade(tipo: String = "") -> int:
 
 
 func _configurar_entidade(chave: String, tipo: String, dados: Dictionary) -> void:
-	var destino := _posicao_espacial(dados.get("posicao", null))
+	var destino: Variant = _posicao_espacial(dados.get("posicao", null))
 	if destino == null:
 		return
 	var estado: Dictionary = _entidades.get(chave, {})
