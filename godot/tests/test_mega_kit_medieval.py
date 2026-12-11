@@ -17,7 +17,7 @@ class TestAuditoriaMegaKitMedieval(unittest.TestCase):
         archive_path = root / "kit.zip"
         with zipfile.ZipFile(archive_path, "w") as archive:
             archive.writestr("Kit/License_Standard.txt", "CC0 1.0")
-            archive.writestr("Kit/glTF/Teste.bin", b"\\x00\\x01")
+            archive.writestr("Kit/glTF/Teste.bin", b"\x00\x01")
             archive.writestr("Kit/glTF/Textura.png", b"PNG")
             gltf = {
                 "asset": {"version": "2.0"},
