@@ -83,6 +83,20 @@ func _executar() -> void:
 	if not camada_base.get("bonusAtributos", {}).is_empty():
 		_falhar("A camada base não pode conceder bônus de atributos.")
 		return
+	var camada_base_invalida := criado.duplicate(true)
+	camada_base_invalida["camadaBase"]["removivel"] = true
+	if repositorio.salvar(uid_novo, camada_base_invalida):
+		_falhar("O servidor aceitou remover a camada de cobertura permanente.")
+		return
+	var trapos_invalidos := criado.duplicate(true)
+	trapos_invalidos["vestimentaInicial"]["defesa"] = 10
+	if repositorio.salvar(uid_novo, trapos_invalidos):
+		_falhar("O servidor aceitou defesa nos trapos iniciais.")
+		return
+	var perfil_salvo_camadas: Dictionary = repositorio.carregar_ou_criar(uid_novo)
+	if not perfil_salvo_camadas.has("camadaBase") or not perfil_salvo_camadas.has("vestimentaInicial"):
+		_falhar("As camadas de vestuário não sobreviveram à persistência.")
+		return
 	var equipamento_inicial: Dictionary = criado.get("equipamentos", {})
 	for slot in equipamento_inicial:
 		if not str(equipamento_inicial[slot]).is_empty():

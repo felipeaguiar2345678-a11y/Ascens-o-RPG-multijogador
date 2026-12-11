@@ -1282,6 +1282,10 @@ func _snapshot_valido(d: Dictionary) -> bool:
 		var camada_base: Dictionary = d.get("camadaBase", {})
 		if str(camada_base.get("id", "")) != "roupa_interior_permanente" or not bool(camada_base.get("permanente", false)) or bool(camada_base.get("removivel", true)) or bool(camada_base.get("contaComoEquipamento", true)) or int(camada_base.get("defesa", -1)) != 0 or not (camada_base.get("bonusAtributos", {}) is Dictionary) or not camada_base.get("bonusAtributos", {}).is_empty():
 			return false
+	if bool(d.get("personagemCriado", false)) and d.has("vestimentaInicial"):
+		var trapos: Dictionary = d.get("vestimentaInicial", {})
+		if str(trapos.get("id", "")) != "trapos_aventureiro" or str(trapos.get("torso", "")) != "tunica_remendada" or str(trapos.get("pernas", "")) != "calcas_remendadas" or str(trapos.get("pes", "")) != "descalco" or int(trapos.get("defesa", -1)) != 0 or not bool(trapos.get("naoContaComoEquipamento", false)) or not (trapos.get("bonusAtributos", {}) is Dictionary) or not trapos.get("bonusAtributos", {}).is_empty():
+			return false
 	var equipamentos: Dictionary = d.get("equipamentos", {})
 	if not equipamentos.is_empty():
 		for slot in equipamentos:

@@ -71,16 +71,6 @@ static func montar_perfil(sexo: String, aparencia: String, raca: String, classe:
 		"agilidade":atributos["agilidade"],"vitalidade":atributos["vitalidade"],
 		"espirito":atributos["espirito"],"vidaMaxima":vida_maxima,"vida":vida_maxima,
 		"manaMaxima":mana_maxima,"mana":mana_maxima,
-		"camadaBase":{
-			"id":"roupa_interior_permanente",
-			"torso":"camiseta_base_discreta",
-			"pernas":"shorts_base_discretos",
-			"permanente":true,
-			"removivel":false,
-			"contaComoEquipamento":false,
-			"defesa":0,
-			"bonusAtributos":{}
-		},
 		"vestimentaInicial":{
 			"id":"trapos_aventureiro",
 			"torso":"tunica_remendada",
