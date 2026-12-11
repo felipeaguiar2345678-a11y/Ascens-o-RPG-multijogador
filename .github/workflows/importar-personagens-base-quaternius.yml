@@ -1,0 +1,172 @@
+name: Importar personagens-base gratuitos Quaternius
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - reconstrucao-3d
+    paths:
+      - ".github/workflows/importar-personagens-base-quaternius.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: importar-personagens-base-quaternius
+  cancel-in-progress: false
+
+jobs:
+  importar:
+    name: Baixar Standard CC0, preservar originais e auditar rigs
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+        with:
+          ref: reconstrucao-3d
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Baixar exclusivamente o arquivo Standard gratuito
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from urllib.parse import urljoin, urlparse
+          from urllib.request import Request, build_opener, HTTPCookieProcessor
+          from http.cookiejar import CookieJar
+          import hashlib, json, re, sys
+
+          BASE = "https://quaternius.itch.io/universal-base-characters"
+          EXPECTED_SHA256 = "fdbf1804c90dfc1ea03e992bff7da2dfd1a79318e13270a660180f9308455f40"
+          opener = build_opener(HTTPCookieProcessor(CookieJar()))
+          headers = {"User-Agent": "Mozilla/5.0 (compatible; AscensaoDoSoberanoAssetImporter/1.0)"}
+
+          def get(url):
+              req = Request(url, headers=headers)
+              with opener.open(req, timeout=90) as response:
+                  return response.geturl(), response.read()
+
+          class Links(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.items = []
+                  self.current = None
+              def handle_starttag(self, tag, attrs):
+                  if tag == "a":
+                      attrs = dict(attrs)
+                      self.current = [attrs.get("href", ""), ""]
+              def handle_data(self, data):
+                  if self.current is not None:
+                      self.current[1] += data
+              def handle_endtag(self, tag):
+                  if tag == "a" and self.current is not None:
+                      self.items.append(tuple(self.current))
+                      self.current = None
+
+          _, game_html = get(BASE)
+          parser = Links()
+          parser.feed(game_html.decode("utf-8", "replace"))
+          purchase_url = next((urljoin(BASE, href) for href, label in parser.items
+                               if "/purchase" in href), BASE + "/purchase")
+          purchase_final, purchase_html = get(purchase_url)
+          parser = Links()
+          parser.feed(purchase_html.decode("utf-8", "replace"))
+          download_entry = next((urljoin(purchase_final, href) for href, label in parser.items
+                                 if "no thanks" in label.lower() or
+                                    "take me to the downloads" in label.lower()), None)
+          if not download_entry:
+              raise SystemExit("Não foi possível localizar o acesso gratuito 'No thanks' na página oficial.")
+          downloads_final, downloads_html = get(download_entry)
+          parser = Links()
+          parser.feed(downloads_html.decode("utf-8", "replace"))
+          standard_url = next((urljoin(downloads_final, href) for href, label in parser.items
+                               if "standard" in label.lower() and ".zip" in label.lower()), None)
+          if not standard_url:
+              html = downloads_html.decode("utf-8", "replace")
+              candidates = re.findall(r'https?://[^"\\s<>]+/file/\\d+[^"\\s<>]*', html)
+              standard_url = next((url for url in candidates if "source" not in url.lower()), None)
+          if not standard_url or "/file/" not in standard_url:
+              raise SystemExit("Link do ZIP Standard não foi encontrado na página de downloads oficial.")
+          parsed = urlparse(standard_url)
+          file_id = re.search(r"/file/(\\d+)", parsed.path)
+          if not file_id:
+              raise SystemExit("ID do arquivo Standard não foi reconhecido.")
+          api_url = f"{parsed.scheme}://{parsed.netloc}{parsed.path}?source=game_download&as_props=1"
+          req = Request(api_url, data=b"", headers={**headers, "Content-Type": "application/x-www-form-urlencoded"}, method="POST")
+          with opener.open(req, timeout=90) as response:
+              payload = json.loads(response.read().decode("utf-8"))
+          signed_url = payload.get("url")
+          if not signed_url:
+              raise SystemExit("itch.io não retornou URL de download para o pacote gratuito.")
+          req = Request(signed_url, headers=headers)
+          with opener.open(req, timeout=180) as response, open("/tmp/Universal-Base-Characters-Standard.zip", "wb") as output:
+              while True:
+                  chunk = response.read(1024 * 1024)
+                  if not chunk:
+                      break
+                  output.write(chunk)
+          digest = hashlib.sha256(open("/tmp/Universal-Base-Characters-Standard.zip", "rb").read()).hexdigest()
+          print(json.dumps({"source": BASE, "tier": "Standard (free)", "file_id": file_id.group(1),
+                            "bytes": __import__("os").path.getsize("/tmp/Universal-Base-Characters-Standard.zip"),
+                            "sha256": digest}, indent=2))
+          if digest != EXPECTED_SHA256:
+              raise SystemExit("SHA-256 diferente do pacote Standard previamente identificado; interrompendo para não importar conteúdo inesperado.")
+          PY
+          unzip -t /tmp/Universal-Base-Characters-Standard.zip >/dev/null
+
+      - name: Extrair e preservar arquivos originais do pacote Standard
+        shell: bash
+        run: |
+          set -euo pipefail
+          DEST="godot/assets/characters/quaternius/universal_base_characters"
+          mkdir -p "$DEST"
+          unzip -q /tmp/Universal-Base-Characters-Standard.zip -d /tmp/quaternius-base
+          cp -a /tmp/quaternius-base/. "$DEST/"
+          echo "Arquivos extraídos:"
+          find "$DEST" -type f | sort
+          python3 godot/tools/auditar_modelos_humanoides_3d.py "$DEST" --json "$DEST/auditoria_humanoides.json" --exigir-humanoide
+          python3 - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          root = Path("godot/assets/characters/quaternius/universal_base_characters")
+          files = []
+          for path in sorted(root.rglob("*")):
+              if path.is_file() and path.name != "manifest.json":
+                  files.append({"path": path.relative_to(root).as_posix(),
+                                "bytes": path.stat().st_size,
+                                "sha256": hashlib.sha256(path.read_bytes()).hexdigest()})
+          manifest = {
+              "source": "https://quaternius.itch.io/universal-base-characters",
+              "publisher": "Quaternius",
+              "package": "Universal Base Characters Standard",
+              "tier": "Standard gratuito; Source/Pro não baixados",
+              "license": "CC0-1.0 (manter o arquivo de licença original do pacote)",
+              "expected_archive_sha256": "fdbf1804c90dfc1ea03e992bff7da2dfd1a79318e13270a660180f9308455f40",
+              "files": files
+          }
+          (root / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n")
+          print(json.dumps({"files": len(files), "manifest": str(root / "manifest.json")}, indent=2))
+          PY
+
+      - name: Preservar ZIP original integral como artefato
+        uses: actions/upload-artifact@v4
+        with:
+          name: quaternius-universal-base-characters-standard-original
+          path: /tmp/Universal-Base-Characters-Standard.zip
+          retention-days: 90
+
+      - name: Commit dos modelos e arquivos originais extraídos
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add godot/assets/characters/quaternius/universal_base_characters
+          if git diff --cached --quiet; then
+            echo "Os modelos Standard já estão integrados; nenhum commit necessário."
+          else
+            git commit -m "Importar personagens-base gratuitos Quaternius Standard"
+            git push origin HEAD:reconstrucao-3d
+          fi
