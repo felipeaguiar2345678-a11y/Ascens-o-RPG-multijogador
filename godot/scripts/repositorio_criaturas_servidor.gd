@@ -213,6 +213,8 @@ func registrar_nascimento_individuo(especie_id: String, individuo_id: String, se
 func registrar_nascimentos_simulados(especie_id: String, evento_id: String, quantidade: int, semente_base: int, contexto: Dictionary = {}, agora_unix: int = -1) -> Dictionary:
 	if evento_id.is_empty() or evento_id.length() > 64 or not evento_id.is_valid_filename() or quantidade < 0 or quantidade > 1000:
 		return {"ok":false,"erro":"Evento ou quantidade de nascimentos inválidos."}
+	if (especie_id + "__" + evento_id + "__" + str(maxi(0, quantidade - 1))).length() > 128:
+		return {"ok":false,"erro":"A combinação de espécie e evento excede o limite do identificador individual."}
 	if obter_criatura(especie_id).is_empty():
 		return {"ok":false,"erro":"A espécie-base não existe no catálogo."}
 	var criados := 0
