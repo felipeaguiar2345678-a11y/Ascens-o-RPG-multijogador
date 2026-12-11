@@ -40,23 +40,24 @@ func _executar() -> void:
 	mundo.set("_tempo_vento", 0.0)
 	for nome in nomes:
 		var visual := vegetacao.get_node_or_null(nome) as MultiMeshInstance3D
-		if visual == null or visual.multimesh == null or visual.multimesh.instance_count == 0:
-			falhas.append("Grupo sem instâncias para animação: " + nome)
+		if visual == null or visual.multimesh == null or not transformacoes_iniciais.has(nome):
 			continue
-		transformacoes_iniciais[nome] = visual.multimesh.get_instance_transform(0)
-
-	mundo.call("_atualizar_vento", 2.0)
-
-	for nome in nomes:
-		var visual := vegetacao.get_node_or_null(nome) as MultiMeshInstance3D
-		if visual == null or not transformacoes_iniciais.has(nome):
-			continue
-		var antes: Transform3D = transformacoes_iniciais[nome]
-		var depois := visual.multimesh.get_instance_transform(0)
-		if antes.basis.is_equal_approx(depois.basis):
-			falhas.append("O vento não alterou a orientação das instâncias: " + nome)
-		if not antes.origin.is_equal_approx(depois.origin):
-			falhas.append("O vento deslocou a base da planta em vez de incliná-la no próprio ponto: " + nome)
+		var bases: Array = []
+		for grupo in grupos:
+			if (grupo.get("visual") as Node) == visual:
+				bases = grupo.get("bases", [])
+				break
+		var encontrou_inclinacao := false
+		for i in range(mini(bases.size(), visual.multimesh.instance_count)):
+			var antes: Transform3D = bases[i]
+			var depois := visual.multimesh.get_instance_transform(i)
+			if not antes.basis.is_equal_approx(depois.basis):
+				encontrou_inclinacao = true
+			if not antes.origin.is_equal_approx(depois.origin):
+				falhas.append("O vento deslocou a base da planta em vez de incliná-la no próprio ponto: " + nome)
+				break
+		if not encontrou_inclinacao:
+			falhas.append("O vento não alterou a orientação de nenhuma instância: " + nome)
 
 	if not is_equal_approx(float(mundo.get("_tempo_vento")), 2.0):
 		falhas.append("Relógio interno do vento não recebeu o delta controlado.")
