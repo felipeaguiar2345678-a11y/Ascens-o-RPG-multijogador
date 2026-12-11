@@ -1,31 +1,32 @@
 extends Node3D
-## Galeria técnica isolada para inspeção simultânea dos 18 modelos das referências.
-## Não é a cena do mundo e não substitui a validação de escala/interiores em gameplay.
+## Galeria técnica dos modelos 3D reais já versionados no projeto.
+## A biblioteca FantasyForge/arquitetura permanece uma integração separada; esta
+## galeria não finge que esses pacotes externos já estão presentes no repositório.
 
-const ASSET_ROOT := "res://assets/FantasyForge/assets"
+const ASSET_ROOT := "res://assets/nature/quaternius/megakit"
 const COLUNAS := 6
 const ESPACAMENTO := 6.0
 const EXTENSAO_ALVO := 2.6
 
 const MODELOS: Array[Dictionary] = [
-	{"id": "winch_stone_well", "nome": "Poço com guincho"},
-	{"id": "tavern_witches_cauldron", "nome": "Caldeirão"},
-	{"id": "tavern_silverleaf_harp", "nome": "Harpa"},
-	{"id": "tavern_merchants_balance", "nome": "Balança"},
-	{"id": "tavern_enchanted_chess", "nome": "Xadrez"},
-	{"id": "tavern_court_lute", "nome": "Alaúde"},
-	{"id": "tavern_apothecary_cabinet", "nome": "Armário"},
-	{"id": "building_riverside_watermill", "nome": "Moinho d'água"},
-	{"id": "hamlet_windmill", "nome": "Moinho de vento"},
-	{"id": "geared_fortress_gate", "nome": "Portão mecânico"},
-	{"id": "fieldcraft_06_tavern_tap_barrel", "nome": "Barril com torneira"},
-	{"id": "building_wayfarer_tavern", "nome": "Taverna"},
-	{"id": "building_wayfarer_stables", "nome": "Estábulo"},
-	{"id": "building_rivergate_stone_bridge", "nome": "Ponte de pedra"},
-	{"id": "building_forest_abbey_chapel", "nome": "Capela"},
-	{"id": "building_dwarven_mine_gate", "nome": "Entrada da mina"},
-	{"id": "building_border_watchtower", "nome": "Torre de vigia"},
-	{"id": "arched_oak_door", "nome": "Porta em arco"}
+	{"id": "CommonTree_1", "nome": "Árvore comum 1"},
+	{"id": "CommonTree_2", "nome": "Árvore comum 2"},
+	{"id": "CommonTree_4", "nome": "Árvore comum 4"},
+	{"id": "GiantPine_1", "nome": "Pinheiro gigante"},
+	{"id": "Pine_1", "nome": "Pinheiro"},
+	{"id": "TallThick_1", "nome": "Árvore alta"},
+	{"id": "Bush_Large", "nome": "Arbusto grande"},
+	{"id": "Bush_Long_1", "nome": "Arbusto alongado 1"},
+	{"id": "Bush_Long_2", "nome": "Arbusto alongado 2"},
+	{"id": "Clover_1", "nome": "Trevo 1"},
+	{"id": "Clover_2", "nome": "Trevo 2"},
+	{"id": "Fern_1", "nome": "Samambaia 1"},
+	{"id": "Fern_2", "nome": "Samambaia 2"},
+	{"id": "Grass_Common_Short", "nome": "Grama baixa"},
+	{"id": "Grass_Common_Tall", "nome": "Grama alta"},
+	{"id": "Flower_1_Group", "nome": "Flores silvestres 1"},
+	{"id": "Flower_3_Group", "nome": "Flores silvestres 3"},
+	{"id": "Mushroom_Common", "nome": "Cogumelo comum"}
 ]
 
 var modelos_carregados := 0
@@ -107,7 +108,7 @@ func _montar_galeria() -> void:
 	for indice in range(MODELOS.size()):
 		var dados: Dictionary = MODELOS[indice]
 		var id := str(dados["id"])
-		var caminho := "%s/%s/%s.glb" % [ASSET_ROOT, id, id]
+		var caminho := "%s/%s.gltf" % [ASSET_ROOT, id]
 		if not ResourceLoader.exists(caminho):
 			modelos_ausentes.append(id)
 			continue
