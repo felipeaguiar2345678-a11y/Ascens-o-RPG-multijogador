@@ -102,6 +102,7 @@ const SISTEMA_AJUDA_ALIMENTAR = preload("res://scripts/sistema_ajuda_alimentar.g
 const SISTEMA_VALIDACAO_MOVIMENTO = preload("res://scripts/sistema_validacao_movimento.gd")
 const CONTRATO_ESPACIAL_3D = preload("res://scripts/3d/contrato_espacial_3d.gd")
 const CONTRATO_INTERACAO_ESPACIAL_3D = preload("res://scripts/3d/contrato_interacao_espacial_3d.gd")
+const REGISTRO_INTERACOES_ESPACIAIS_3D = preload("res://scripts/3d/registro_interacoes_espaciais_3d.gd")
 const VALIDACAO_MOVIMENTO_3D = preload("res://scripts/3d/validacao_movimento_3d.gd")
 const ADAPTADOR_COORDENADAS_3D = preload("res://scripts/3d/adaptador_coordenadas_3d.gd")
 const SISTEMA_COLISOES_MUNDO = preload("res://scripts/sistema_colisoes_mundo.gd")
@@ -138,6 +139,7 @@ const DURACAO_CONVITE_PVP_MS := 30000
 const POSICAO_CABECA_SERPENTE := Vector2(1200.0, 80.0)
 const CUSTO_MAGIA_SERPENTE := 10
 
+var _registro_interacoes_espaciais_3d = REGISTRO_INTERACOES_ESPACIAIS_3D.new()
 var estado: EstadoConexao = EstadoConexao.DESCONECTADO
 var endereco_servidor: String = ""
 var token_firebase: String = ""
@@ -1426,13 +1428,17 @@ func _peer_pode_interagir_com_viajante_clareira(peer_id: int) -> bool:
 		var alvo_z := POSICAO_VIAJANTE_CLAREIRA_MISSOES.y / ADAPTADOR_COORDENADAS_3D.UNIDADES_POR_METRO
 		var altura_alvo := _altura_terreno_clareira_servidor(alvo_x, alvo_z)
 		var posicao_alvo := Vector3(alvo_x, altura_alvo, alvo_z)
-		return CONTRATO_INTERACAO_ESPACIAL_3D.validar_proximidade(
-			str(snapshot.get("region_id", "")),
-			posicao_jogador,
-			"clareira_inicial",
-			posicao_alvo,
-			DISTANCIA_INTERACAO_MISSOES / ADAPTADOR_COORDENADAS_3D.UNIDADES_POR_METRO
-		)
+		if _registro_interacoes_espaciais_3d.obter_alvo("npc:viajante_clareira").is_empty():
+			if not _registro_interacoes_espaciais_3d.registrar_alvo(
+				"npc:viajante_clareira",
+				"npc",
+				"clareira_inicial",
+				posicao_alvo,
+				DISTANCIA_INTERACAO_MISSOES / ADAPTADOR_COORDENADAS_3D.UNIDADES_POR_METRO,
+				{"mission_npc_id": "viajante_clareira"}
+			):
+				return false
+		return _registro_interacoes_espaciais_3d.pode_interagir("npc:viajante_clareira", snapshot)
 
 	# Compatibilidade temporária para clientes ainda não migrados; será
 	# removida quando o fluxo principal deixar de aceitar o mundo 2D.
