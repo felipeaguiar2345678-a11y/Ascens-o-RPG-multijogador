@@ -4,6 +4,7 @@ extends RefCounted
 const CAMINHO_PADRAO := "user://dados/criaturas_online.json"
 const LIMITE_ARQUIVO := 32 * 1024 * 1024
 const SISTEMA_EVOLUCAO = preload("res://scripts/sistema_evolucao_criaturas.gd")
+const SISTEMA_VARIANTES = preload("res://scripts/sistema_variantes_criaturas.gd")
 const SISTEMA_ECOLOGIA = preload("res://scripts/sistema_ecologia_criaturas.gd")
 const SISTEMA_MIGRACAO = preload("res://scripts/sistema_migracao_coordenadas.gd")
 const SISTEMA_SERPENTE_MUNDO = preload("res://scripts/sistema_serpente_mundo.gd")
@@ -155,6 +156,96 @@ func validar_criatura(d: Dictionary) -> bool:
 	if d.has("chefe") and not (d["chefe"] is bool):
 		return false
 	if not SISTEMA_ECOLOGIA.validar_ecologia(d.get("ecologia", null), id):
+		return false
+	return true
+
+## Cria um indivíduo persistente a partir de uma espécie já catalogada.
+## Este método deve ser chamado exclusivamente pela autoridade do servidor no nascimento.
+func registrar_nascimento_individuo(especie_id: String, individuo_id: String, semente: int, contexto: Dictionary = {}, agora_unix: int = -1) -> Dictionary:
+	if individuo_id.is_empty() or individuo_id.length() > 128 or not individuo_id.is_valid_filename():
+		return {"ok":false,"erro":"Identificador individual inválido."}
+	var especie := obter_criatura(especie_id)
+	if especie.is_empty():
+		return {"ok":false,"erro":"A espécie-base não existe no catálogo."}
+	var banco := _ler_banco()
+	if banco.is_empty() and FileAccess.file_exists(caminho_arquivo):
+		return {"ok":false,"erro":"Catálogo inválido; nascimento bloqueado para proteger os dados."}
+	var individuos: Dictionary = banco.get("individuos", {})
+	if individuos.has(individuo_id):
+		return {"ok":false,"erro":"O indivíduo já foi registrado.","duplicado":true}
+	var contexto_geracao := contexto.duplicate(true)
+	if not contexto_geracao.has("bioma"):
+		contexto_geracao["bioma"] = str(especie.get("bioma", ""))
+	var variante := SISTEMA_VARIANTES.gerar_variante(especie, semente, contexto_geracao)
+	if not SISTEMA_VARIANTES.validar_variante(variante):
+		return {"ok":false,"erro":"A variante individual gerada não passou pela validação."}
+	var atributos_base := {
+		"vidaMaxima":int(especie.get("vidaMaxima", 1)),
+		"ataque":int(especie.get("ataque", 0)),
+		"defesa":int(especie.get("defesa", 0)),
+		"manaMaxima":int(especie.get("manaMaxima", 0)),
+		"agilidade":int(especie.get("agilidade", 0)),
+		"poderMagico":int(especie.get("poderMagico", 0))
+	}
+	var agora := agora_unix if agora_unix >= 0 else int(Time.get_unix_time_from_system())
+	var registro := {
+		"id":individuo_id,
+		"especieId":especie_id,
+		"semente":semente,
+		"variante":variante,
+		"atributosBase":atributos_base,
+		"atributosAtuais":SISTEMA_VARIANTES.aplicar_a_atributos(atributos_base, variante),
+		"estadoVida":"vivo",
+		"idadeDias":0.0,
+		"bioma":str(contexto_geracao.get("bioma", especie.get("bioma", ""))),
+		"habitat":str(contexto_geracao.get("habitat", especie.get("habitat", ""))),
+		"criadoUnix":agora,
+		"ultimaAtualizacaoUnix":agora
+	}
+	individuos[individuo_id] = registro
+	banco["individuos"] = individuos
+	if not _gravar_banco(banco):
+		return {"ok":false,"erro":"Não foi possível persistir o nascimento individual."}
+	return {"ok":true,"individuo":registro.duplicate(true)}
+
+func obter_individuo(individuo_id: String) -> Dictionary:
+	var banco := _ler_banco()
+	var individuos: Dictionary = banco.get("individuos", {})
+	var registro: Dictionary = individuos.get(individuo_id, {})
+	return registro.duplicate(true)
+
+func listar_individuos_da_especie(especie_id: String, somente_vivos: bool = true) -> Array:
+	var banco := _ler_banco()
+	var individuos: Dictionary = banco.get("individuos", {})
+	var resultado: Array = []
+	for individuo_id in individuos:
+		var registro = individuos[individuo_id]
+		if not (registro is Dictionary) or str(registro.get("especieId", "")) != especie_id:
+			continue
+		if somente_vivos and str(registro.get("estadoVida", "")) != "vivo":
+			continue
+		resultado.append(registro.duplicate(true))
+	return resultado
+
+static func _validar_registro_individual(individuo_id: String, registro: Variant, criaturas: Dictionary) -> bool:
+	if not (registro is Dictionary) or individuo_id.is_empty() or individuo_id.length() > 128 or not individuo_id.is_valid_filename():
+		return false
+	if str(registro.get("id", "")) != individuo_id:
+		return false
+	var especie_id := str(registro.get("especieId", ""))
+	if not criaturas.has(especie_id):
+		return false
+	var variante = registro.get("variante", {})
+	if not (variante is Dictionary) or not SISTEMA_VARIANTES.validar_variante(variante) or str(variante.get("especieId", "")) != especie_id:
+		return false
+	if not ["vivo", "morto"].has(str(registro.get("estadoVida", ""))):
+		return false
+	if not (registro.get("atributosBase", {}) is Dictionary) or not (registro.get("atributosAtuais", {}) is Dictionary):
+		return false
+	if int(registro.get("criadoUnix", -1)) < 0 or int(registro.get("ultimaAtualizacaoUnix", -1)) < int(registro.get("criadoUnix", -1)):
+		return false
+	var idade := float(registro.get("idadeDias", -1.0))
+	if not is_finite(idade) or idade < 0.0 or idade > 100000.0:
 		return false
 	return true
 
@@ -476,6 +567,8 @@ func exportar_estado_persistente() -> Dictionary:
 	if banco.is_empty() and FileAccess.file_exists(caminho_arquivo):
 		return {}
 	var snapshot := banco.duplicate(true)
+	if not (snapshot.get("individuos", {}) is Dictionary):
+		return {}
 	if JSON.stringify(snapshot).to_utf8_buffer().size() > 900000:
 		push_error("Catálogo global de criaturas excedeu o limite seguro de 900 KB; gravação remota bloqueada.")
 		return {}
@@ -487,9 +580,10 @@ func importar_estado_persistente(payload: Variant) -> bool:
 		return false
 	var criaturas = payload.get("criaturas", null)
 	var estatisticas = payload.get("estatisticas", null)
-	if not (criaturas is Dictionary) or not (estatisticas is Dictionary):
+	var individuos = payload.get("individuos", {})
+	if not (criaturas is Dictionary) or not (estatisticas is Dictionary) or not (individuos is Dictionary):
 		return false
-	if criaturas.size() > 100000 or estatisticas.size() > 100000:
+	if criaturas.size() > 100000 or estatisticas.size() > 100000 or individuos.size() > 100000:
 		return false
 	var copia: Dictionary = payload.duplicate(true)
 	for id_var in copia.criaturas.keys():
@@ -497,6 +591,11 @@ func importar_estado_persistente(payload: Variant) -> bool:
 		var criatura = copia.criaturas[id_var]
 		if not (criatura is Dictionary) or str(criatura.get("id", "")) != id or not validar_criatura(criatura):
 			push_error("Catálogo remoto contém criatura inválida: " + id)
+			return false
+	for individuo_id_var in copia.individuos.keys():
+		var individuo_id := str(individuo_id_var)
+		if not _validar_registro_individual(individuo_id, copia.individuos[individuo_id_var], copia.criaturas):
+			push_error("Snapshot remoto contém indivíduo inválido: " + individuo_id)
 			return false
 	for id_var in copia.estatisticas.keys():
 		var id := str(id_var)
@@ -534,7 +633,7 @@ func _ler_banco() -> Dictionary:
 	if FileAccess.file_exists(backup):
 		var copia := _ler_arquivo(backup)
 		return _migrar_coordenadas_banco(copia) if not copia.is_empty() else {}
-	return {"versao":1,"versaoCoordenadas":SISTEMA_MIGRACAO.VERSAO_COORDENADAS,"criaturas":{},"estatisticas":{}}
+	return {"versao":1,"versaoCoordenadas":SISTEMA_MIGRACAO.VERSAO_COORDENADAS,"criaturas":{},"estatisticas":{},"individuos":{}}
 
 func _migrar_coordenadas_banco(banco: Dictionary) -> Dictionary:
 	if int(banco.get("versaoCoordenadas", 0)) >= SISTEMA_MIGRACAO.VERSAO_COORDENADAS:
