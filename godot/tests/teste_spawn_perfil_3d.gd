@@ -43,7 +43,7 @@ func _testar() -> void:
 	_verificar_posicao(
 		mundo.call("_obter_posicao_legada_perfil", {}),
 		POSICAO_INICIAL,
-	"perfil sem posição",
+		"perfil sem posição",
 		falhas
 	)
 
