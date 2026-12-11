@@ -12,6 +12,7 @@ const SENSIBILIDADE_ORBITA := 0.006
 const SENSIBILIDADE_ZOOM := 0.7
 const ALTURA_ALVO_CAMERA := 1.45
 const RAIO_JOYSTICK_TOQUE := 82.0
+const SENSIBILIDADE_PINCA_ZOOM := 0.012
 
 var jogador: CharacterBody3D
 var camera: Camera3D
@@ -20,6 +21,11 @@ var yaw_camera := 0.0
 var pitch_camera := deg_to_rad(16.0)
 var arrastando_mouse := false
 var id_toque_movimento := -1
+var id_toque_camera_primario := -1
+var id_toque_camera_secundario := -1
+var posicao_toque_camera_primario := Vector2.ZERO
+var posicao_toque_camera_secundario := Vector2.ZERO
+var distancia_pinça_anterior := 0.0
 var origem_toque_movimento := Vector2.ZERO
 var vetor_toque_movimento := Vector2.ZERO
 var camera_inicializada := false
@@ -85,9 +91,25 @@ func _unhandled_input(event: InputEvent) -> void:
 			id_toque_movimento = toque.index
 			origem_toque_movimento = toque.position
 			vetor_toque_movimento = Vector2.ZERO
+		elif toque.pressed and toque.position.x >= get_viewport().get_visible_rect().size.x * 0.48:
+			if id_toque_camera_primario == -1:
+				id_toque_camera_primario = toque.index
+				posicao_toque_camera_primario = toque.position
+			elif id_toque_camera_secundario == -1 and toque.index != id_toque_camera_primario:
+				id_toque_camera_secundario = toque.index
+				posicao_toque_camera_secundario = toque.position
+				distancia_pinça_anterior = posicao_toque_camera_primario.distance_to(posicao_toque_camera_secundario)
 		elif not toque.pressed and toque.index == id_toque_movimento:
 			id_toque_movimento = -1
 			vetor_toque_movimento = Vector2.ZERO
+		elif not toque.pressed and toque.index == id_toque_camera_secundario:
+			id_toque_camera_secundario = -1
+			distancia_pinça_anterior = 0.0
+		elif not toque.pressed and toque.index == id_toque_camera_primario:
+			id_toque_camera_primario = id_toque_camera_secundario
+			posicao_toque_camera_primario = posicao_toque_camera_secundario
+			id_toque_camera_secundario = -1
+			distancia_pinça_anterior = 0.0
 	elif event is InputEventScreenDrag:
 		var arrasto := event as InputEventScreenDrag
 		if arrasto.index == id_toque_movimento:
@@ -96,8 +118,15 @@ func _unhandled_input(event: InputEvent) -> void:
 			vetor_toque_movimento = Vector2(clampf(deslocamento.x, -1.0, 1.0), clampf(-deslocamento.y, -1.0, 1.0))
 			if vetor_toque_movimento.length() > 1.0:
 				vetor_toque_movimento = vetor_toque_movimento.normalized()
-		elif arrasto.position.x >= get_viewport().get_visible_rect().size.x * 0.48:
-			_orbitar_camera(arrasto.relative)
+		elif arrasto.index == id_toque_camera_primario:
+			posicao_toque_camera_primario = arrasto.position
+			if id_toque_camera_secundario != -1:
+				_atualizar_zoom_por_pinca()
+			else:
+				_orbitar_camera(arrasto.relative)
+		elif arrasto.index == id_toque_camera_secundario:
+			posicao_toque_camera_secundario = arrasto.position
+			_atualizar_zoom_por_pinca()
 
 
 func _orbitar_camera(deslocamento: Vector2) -> void:
@@ -107,6 +136,16 @@ func _orbitar_camera(deslocamento: Vector2) -> void:
 
 func _ajustar_zoom(delta_distancia: float) -> void:
 	distancia_camera = clampf(distancia_camera + delta_distancia, DISTANCIA_CAMERA_MINIMA, DISTANCIA_CAMERA_MAXIMA)
+
+
+func _atualizar_zoom_por_pinca() -> void:
+	if id_toque_camera_primario == -1 or id_toque_camera_secundario == -1:
+		return
+	var distancia_atual := posicao_toque_camera_primario.distance_to(posicao_toque_camera_secundario)
+	if distancia_pinça_anterior > 0.0:
+		# Abrir os dedos aproxima a câmera; fechar os dedos afasta.
+		_ajustar_zoom((distancia_pinça_anterior - distancia_atual) * SENSIBILIDADE_PINCA_ZOOM)
+	distancia_pinça_anterior = distancia_atual
 
 
 func _atualizar_camera() -> void:
