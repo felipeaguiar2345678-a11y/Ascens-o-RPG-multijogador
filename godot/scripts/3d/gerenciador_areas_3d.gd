@@ -41,7 +41,8 @@ func entrar(area_id: String, jogador: CharacterBody3D) -> bool:
 	_retorno_externo = {
 		"posicao": jogador.global_position,
 		"rotacao": jogador.global_rotation,
-		"regiao": jogador.regiao_atual
+		"regiao": jogador.regiao_atual,
+		"cena_externa": get_tree().current_scene.scene_file_path
 	}
 	_area_pendente = area_id
 	_cena_pendente = caminho
@@ -53,8 +54,12 @@ func sair_para_exterior() -> bool:
 		return false
 	_restaurar_retorno = true
 	_area_pendente = "aurelia"
-	_cena_pendente = CENA_EXTERNA
-	_iniciar_carregamento(CENA_EXTERNA)
+	var caminho_externo := str(_retorno_externo.get("cena_externa", CENA_EXTERNA))
+	if caminho_externo.is_empty() or not ResourceLoader.exists(caminho_externo):
+		transicao_falhou.emit("A cena externa de retorno não está disponível.")
+		return false
+	_cena_pendente = caminho_externo
+	_iniciar_carregamento(caminho_externo)
 	return true
 
 func _iniciar_carregamento(caminho: String) -> void:
