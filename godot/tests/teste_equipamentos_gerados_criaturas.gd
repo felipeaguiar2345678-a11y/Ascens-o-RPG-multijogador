@@ -81,6 +81,34 @@ func _initialize() -> void:
 	if drop_a != drop_b or not bool(drop_a.get("dropGeradoNoServidor", false)):
 		_falhar("A rolagem de raridade não foi determinística/identificada como autoritativa.")
 		return
+	var tabela_world_direto := [{
+		"itemId":"equipamento_world_teste",
+		"nome":"Equipamento de teste",
+		"categoria":"equipamento_gerado",
+		"raridade":"comum",
+		"chance":0.0,
+		"quantidadeMinima":1,
+		"quantidadeMaxima":1,
+		"ignorarMultiplicadorRaridade":true
+	}]
+	var world_real: Dictionary = {}
+	for semente_world in range(1, 5001):
+		var resultado_world := SistemaDrops.resolver_tabela(tabela_world_direto, "slime_azul", {
+			"semente":semente_world,
+			"periodo":"dia",
+			"criaturaEquipamento":slime,
+			"nivelJogador":5,
+			"classeId":"invocador"
+		})
+		if not resultado_world.is_empty() and bool(resultado_world[0].get("obtido", false)) and str(resultado_world[0].get("raridade", "")) == "world":
+			world_real = resultado_world[0]
+			break
+	if world_real.is_empty():
+		_falhar("A rolagem World direta por morte não foi encontrada em 5000 sementes.")
+		return
+	if not is_equal_approx(float(world_real.get("chanceFinal", 0.0)), 0.002) or str(world_real.get("dadosEquipamento", {}).get("materialOrigem", "")) != "gel viscoso de slime":
+		_falhar("O World direto não preservou chance-base e identidade gelatinosa do Slime.")
+		return
 	if not Gerador.criar_projeto(slime, 5, 914, "forma_invalida", "world").is_empty():
 		_falhar("O gerador aceitou forma inválida com raridade forçada.")
 		return
