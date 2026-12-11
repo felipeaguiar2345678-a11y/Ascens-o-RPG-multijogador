@@ -3,6 +3,7 @@ class_name MundoReconstrucao3D
 
 const JOGADOR_CENA: PackedScene = preload("res://scenes/3d/jogador_mundo_3d.tscn")
 const CONTROLES_CENA: PackedScene = preload("res://scenes/3d/controles_mundo_3d.tscn")
+const AVATAR_REMOTO_3D = preload("res://scripts/3d/avatar_personagem_3d.gd")
 const TAMANHO_MUNDO_METROS: float = 80.0
 const SEGMENTOS_TERRENO: int = 80
 const SEMENTE_TERRENO: int = 73421
@@ -15,11 +16,16 @@ var ruido_terreno := FastNoiseLite.new()
 var _tempo_vento: float = 0.0
 var _vegetacao_animada: Array[Dictionary] = []
 var _direcao_vento: Vector3 = Vector3(0.82, 0.0, 0.57).normalized()
+var _jogadores_remotos: Dictionary = {}
+var _snapshots_espaciais_pendentes: Dictionary = {}
+var _perfis_remotos_pendentes: Dictionary = {}
+var _container_jogadores_remotos: Node3D
 
 
 
 func _process(delta: float) -> void:
 	_atualizar_vento(delta)
+	_atualizar_jogadores_remotos(delta)
 
 
 func _atualizar_vento(delta: float) -> void:
@@ -46,6 +52,8 @@ func _calcular_transform_vento(transform_base: Transform3D, indice: int, amplitu
 
 
 func _ready() -> void:
+	_conectar_rede_multiplayer()
+	_criar_container_jogadores_remotos()
 	_configurar_ruido_terreno()
 	_criar_ambiente()
 	_criar_terreno()
@@ -309,6 +317,155 @@ func _criar_colisoes_troncos(pontos: Array[Vector3]) -> void:
 		colisao.shape = cilindro
 		corpo.add_child(colisao)
 		agrupador.add_child(corpo)
+
+## Conecta o mundo 3D aos eventos existentes e ao novo fluxo espacial.
+## Os eventos Vector2 servem apenas para criar o avatar/perfil; a posição visual
+## passa a ser dirigida exclusivamente pelo snapshot XYZ validado pelo servidor.
+func _conectar_rede_multiplayer() -> void:
+	var rede := get_node_or_null("/root/RedeMultiplayer")
+	if rede == null:
+		return
+	var conexoes := [
+		["estado_inicial_recebido", Callable(self, "_ao_estado_inicial_recebido")],
+		["estado_inicial_espacial_recebido", Callable(self, "_ao_estado_inicial_espacial_recebido")],
+		["jogador_entrou_com_perfil_visual", Callable(self, "_ao_jogador_entrou")],
+		["jogador_atualizou_perfil_visual", Callable(self, "_ao_perfil_remoto_atualizado")],
+		["jogador_atualizou_posicao_espacial", Callable(self, "_ao_snapshot_remoto_recebido")],
+		["jogador_saiu_do_mundo", Callable(self, "_ao_jogador_saiu")]
+	]
+	for item in conexoes:
+		var nome_sinal: String = item[0]
+		var callback: Callable = item[1]
+		if rede.has_signal(nome_sinal) and not rede.is_connected(nome_sinal, callback):
+			rede.connect(nome_sinal, callback)
+
+
+func _criar_container_jogadores_remotos() -> void:
+	_container_jogadores_remotos = Node3D.new()
+	_container_jogadores_remotos.name = "JogadoresRemotos3D"
+	add_child(_container_jogadores_remotos)
+
+
+func _ao_estado_inicial_recebido(jogadores: Array) -> void:
+	for item in jogadores:
+		if not item is Dictionary:
+			continue
+		var id_jogador := int(item.get("id", 0))
+		var perfil: Dictionary = item.get("perfil", {})
+		if id_jogador > 0 and not perfil.is_empty():
+			_perfis_remotos_pendentes[id_jogador] = perfil.duplicate(true)
+			_criar_ou_atualizar_avatar_remoto(id_jogador, perfil)
+
+
+func _ao_estado_inicial_espacial_recebido(jogadores: Array) -> void:
+	for item in jogadores:
+		if not item is Dictionary:
+			continue
+		_ao_snapshot_remoto_recebido(
+			int(item.get("id", 0)), item.get("snapshot", {})
+		)
+
+
+func _ao_jogador_entrou(id_jogador: int, _posicao_legada: Vector2, perfil: Dictionary) -> void:
+	if id_jogador <= 0 or perfil.is_empty():
+		return
+	_perfis_remotos_pendentes[id_jogador] = perfil.duplicate(true)
+	_criar_ou_atualizar_avatar_remoto(id_jogador, perfil)
+
+
+func _ao_perfil_remoto_atualizado(id_jogador: int, perfil: Dictionary) -> void:
+	if id_jogador <= 0 or perfil.is_empty():
+		return
+	_perfis_remotos_pendentes[id_jogador] = perfil.duplicate(true)
+	_criar_ou_atualizar_avatar_remoto(id_jogador, perfil)
+
+
+func _criar_ou_atualizar_avatar_remoto(id_jogador: int, perfil: Dictionary) -> void:
+	var rede := get_node_or_null("/root/RedeMultiplayer")
+	if rede != null and id_jogador == int(rede.get_multiplayer().get_unique_id()):
+		return
+	if not _jogadores_remotos.has(id_jogador):
+		var ator := Node3D.new()
+		ator.name = "JogadorRemoto_%d" % id_jogador
+		var avatar := AVATAR_REMOTO_3D.new() as Node3D
+		if avatar == null:
+			ator.free()
+			return
+		avatar.name = "Avatar"
+		ator.add_child(avatar)
+		_container_jogadores_remotos.add_child(ator)
+		_jogadores_remotos[id_jogador] = {
+			"node": ator,
+			"target_position": Vector3.ZERO,
+			"target_rotation": 0.0,
+			"has_snapshot": false
+		}
+	avatar_configurar_remoto(id_jogador, perfil)
+	if _snapshots_espaciais_pendentes.has(id_jogador):
+		_aplicar_snapshot_ao_ator_remoto(id_jogador, _snapshots_espaciais_pendentes[id_jogador])
+
+
+func avatar_configurar_remoto(id_jogador: int, perfil: Dictionary) -> void:
+	var estado: Dictionary = _jogadores_remotos.get(id_jogador, {})
+	var ator := estado.get("node") as Node3D
+	if not is_instance_valid(ator):
+		return
+	var avatar := ator.get_node_or_null("Avatar")
+	if avatar != null:
+		avatar.call("configurar", perfil)
+
+
+func _ao_snapshot_remoto_recebido(id_jogador: int, snapshot: Dictionary) -> void:
+	if id_jogador <= 0 or not snapshot is Dictionary or not ContratoEspacial3D.validar_snapshot(snapshot):
+		return
+	var rede := get_node_or_null("/root/RedeMultiplayer")
+	if rede != null and id_jogador == int(rede.get_multiplayer().get_unique_id()):
+		return
+	_snapshots_espaciais_pendentes[id_jogador] = snapshot.duplicate(true)
+	_aplicar_snapshot_ao_ator_remoto(id_jogador, snapshot)
+
+
+func _aplicar_snapshot_ao_ator_remoto(id_jogador: int, snapshot: Dictionary) -> void:
+	if not _jogadores_remotos.has(id_jogador) or not ContratoEspacial3D.validar_snapshot(snapshot):
+		return
+	var estado: Dictionary = _jogadores_remotos[id_jogador]
+	estado["target_position"] = ContratoEspacial3D.posicao_de_snapshot(snapshot)
+	estado["target_rotation"] = float(snapshot.get("rotation_y", 0.0))
+	estado["has_snapshot"] = true
+	_jogadores_remotos[id_jogador] = estado
+	var ator := estado.get("node") as Node3D
+	if is_instance_valid(ator) and not bool(estado.get("initialized", false)):
+		ator.global_position = estado["target_position"]
+		ator.rotation.y = float(estado["target_rotation"])
+		estado["initialized"] = true
+		_jogadores_remotos[id_jogador] = estado
+
+
+func _atualizar_jogadores_remotos(delta: float) -> void:
+	for id_jogador in _jogadores_remotos.keys():
+		var estado: Dictionary = _jogadores_remotos[id_jogador]
+		if not bool(estado.get("has_snapshot", false)):
+			continue
+		var ator := estado.get("node") as Node3D
+		if not is_instance_valid(ator):
+			_jogadores_remotos.erase(id_jogador)
+			continue
+		var fator := 1.0 - exp(-14.0 * delta)
+		ator.global_position = ator.global_position.lerp(estado["target_position"], fator)
+		ator.rotation.y = lerp_angle(
+			ator.rotation.y, float(estado["target_rotation"]), fator
+		)
+
+
+func _ao_jogador_saiu(id_jogador: int) -> void:
+	_snapshots_espaciais_pendentes.erase(id_jogador)
+	_perfis_remotos_pendentes.erase(id_jogador)
+	var estado: Dictionary = _jogadores_remotos.get(id_jogador, {})
+	var ator := estado.get("node") as Node3D
+	if is_instance_valid(ator):
+		ator.queue_free()
+	_jogadores_remotos.erase(id_jogador)
+
 
 func configurar_perfil_personagem(perfil: Dictionary) -> void:
 	perfil_personagem = perfil.duplicate(true)
