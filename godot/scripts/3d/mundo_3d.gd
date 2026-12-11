@@ -49,18 +49,18 @@ func _process(delta: float) -> void:
 
 func _atualizar_vento(delta: float) -> void:
 	_tempo_vento += delta
-	for i in range(_vegetacao_animada.size() - 1, -1, -1):
-		var grupo: Dictionary = _vegetacao_animada[i]
+	for indice_grupo in range(_vegetacao_animada.size() - 1, -1, -1):
+		var grupo: Dictionary = _vegetacao_animada[indice_grupo]
 		var visual := grupo.get("visual") as MultiMeshInstance3D
 		if not is_instance_valid(visual) or visual.multimesh == null:
-			_vegetacao_animada.remove_at(i)
+			_vegetacao_animada.remove_at(indice_grupo)
 			continue
 		var bases: Array = grupo.get("bases", [])
 		var amplitude := float(grupo.get("amplitude", 0.0))
-		for i in range(mini(bases.size(), visual.multimesh.instance_count)):
-			var transform_base: Transform3D = bases[i]
-			var transform_animado := _calcular_transform_vento(transform_base, i, amplitude, _tempo_vento)
-			visual.multimesh.set_instance_transform(i, transform_animado)
+		for indice_instancia in range(mini(bases.size(), visual.multimesh.instance_count)):
+			var transform_base: Transform3D = bases[indice_instancia]
+			var transform_animado := _calcular_transform_vento(transform_base, indice_instancia, amplitude, _tempo_vento)
+			visual.multimesh.set_instance_transform(indice_instancia, transform_animado)
 
 
 func _calcular_transform_vento(transform_base: Transform3D, indice: int, amplitude: float, tempo: float) -> Transform3D:
