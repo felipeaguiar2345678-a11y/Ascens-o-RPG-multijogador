@@ -150,9 +150,10 @@ func _mostrar_eclosao(invocacao: Dictionary, mensagem: String) -> void:
 			titulo.text = "✦ UM NOVO VÍNCULO DESPERTOU ✦"
 			simbolo_revelacao.scale = Vector2.ONE
 	)
-	if raridade in ["lendario", "mítico", "mitico", "ancestral", "unico", "único", "supremo"]:
+	if raridade in ["world", "lendario", "mítico", "mitico", "ancestral", "unico", "único", "supremo"]:
+		var cor_brilho := Color("#ff536b") if raridade == "world" else Color(1.0, 0.88, 0.58)
 		var brilho := create_tween().set_loops(3)
-		brilho.tween_property(painel, "modulate", Color(1.0, 0.88, 0.58), 0.24)
+		brilho.tween_property(painel, "modulate", cor_brilho, 0.24)
 		brilho.tween_property(painel, "modulate", Color.WHITE, 0.3)
 
 func _ao_combate_finalizado(status: String, drops: Array) -> void:
@@ -281,5 +282,6 @@ func _cor_raridade(raridade: String) -> Color:
 		"epico", "épico": return Color("#c39aff")
 		"lendario", "lendária": return Color("#f1c56f")
 		"mitico", "mítico", "ancestral": return Color("#f18cbd")
+		"world": return Color("#ff536b")
 		"unico", "único", "supremo": return Color("#ff8b73")
 		_: return Color("#e8dfc9")
