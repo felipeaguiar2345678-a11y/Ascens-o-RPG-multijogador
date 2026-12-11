@@ -1,6 +1,6 @@
 # Registro de interações espaciais 3D
 
-O RegistroInteracoesEspaciais3D mantém no servidor os alvos que podem receber interação no mundo 3D.
+O RegistroInteracoesEspaciais3D mantém no servidor os alvos que podem receber interação no mundo 3D. O Viajante da Clareira já utiliza esse registro no fluxo real de consulta e ação de missões; seu alvo é registrado sob demanda com posição calculada pela altura autoritativa do terreno.
 
 ## Tipos aceitos
 
