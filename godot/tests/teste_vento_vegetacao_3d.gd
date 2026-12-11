@@ -24,20 +24,34 @@ func _executar() -> void:
 
 	var falhas: Array[String] = []
 	var nomes := ["ArvoresComuns", "PinheirosAltos", "Arbustos", "GramaAlta"]
+	# A vegetação é carregada por streaming: o primeiro raio de chunks não
+	# precisa conter todas as categorias. O teste percorre os 16 chunks para
+	# validar o catálogo completo sem exigir que tudo fique carregado em jogo.
+	for z in range(4):
+		for x in range(4):
+			mundo.call("_criar_vegetacao_chunk", Vector2i(x, z))
+	await process_frame
+	mundo.call("_atualizar_vento", 0.0)
 	var grupos: Array = mundo.get("_vegetacao_animada")
-	if grupos.size() != nomes.size():
-		falhas.append("Quantidade de grupos animados não corresponde às quatro categorias de vegetação.")
+	var visuais_por_nome: Dictionary = {}
+	for grupo in grupos:
+		var referencia_visual: Variant = grupo.get("visual")
+		if not is_instance_valid(referencia_visual) or not referencia_visual is MultiMeshInstance3D:
+			continue
+		var visual := referencia_visual as MultiMeshInstance3D
+		if visual.multimesh != null and visual.multimesh.instance_count > 0:
+			visuais_por_nome[visual.name] = visual
 
 	mundo.set("_tempo_vento", 0.0)
 	for nome in nomes:
-		var visual := vegetacao.get_node_or_null(nome) as MultiMeshInstance3D
-		if visual == null or visual.multimesh == null or visual.multimesh.instance_count == 0:
-			falhas.append("Grupo sem instâncias para animação: " + nome)
+		var visual := visuais_por_nome.get(nome) as MultiMeshInstance3D
+		if visual == null:
+			falhas.append("Categoria sem instâncias animáveis em todos os chunks: " + nome)
 			continue
 
 		var grupo_encontrado: Dictionary = {}
 		for grupo in grupos:
-			if (grupo.get("visual") as Node) == visual:
+			if grupo.get("visual") == visual:
 				grupo_encontrado = grupo
 				break
 		if grupo_encontrado.is_empty():
