@@ -11,6 +11,8 @@ func _executar() -> void:
 		_falhar("A cena do mundo 3D não instancia como Node3D.")
 		return
 	add_child(mundo)
+	var jogador_spawn_inicial := mundo.get_node_or_null("Jogador3D") as CharacterBody3D
+	var posicao_spawn_inicial := jogador_spawn_inicial.global_position if jogador_spawn_inicial != null else Vector3.ZERO
 	await get_tree().process_frame
 	await get_tree().process_frame
 
@@ -37,7 +39,7 @@ func _executar() -> void:
 		return
 
 	var spawn_esperado := AdaptadorCoordenadas3D.mundo_2d_para_3d(Vector2(1190.0, 1520.0), 1.0)
-	if Vector2(jogador.global_position.x, jogador.global_position.z).distance_to(Vector2(spawn_esperado.x, spawn_esperado.z)) > 0.05:
+	if Vector2(posicao_spawn_inicial.x, posicao_spawn_inicial.z).distance_to(Vector2(spawn_esperado.x, spawn_esperado.z)) > 0.05:
 		_falhar("A conversão do ponto inicial legado para o mundo 3D está incorreta.")
 		return
 

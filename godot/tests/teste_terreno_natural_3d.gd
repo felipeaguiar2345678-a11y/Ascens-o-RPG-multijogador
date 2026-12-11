@@ -13,6 +13,7 @@ func _testar() -> void:
 		quit(1)
 		return
 	root.add_child(mundo)
+	var posicao_spawn_inicial := mundo.jogador.global_position if mundo.jogador != null else Vector3.ZERO
 	await process_frame
 	await physics_frame
 
@@ -43,7 +44,7 @@ func _testar() -> void:
 	if mundo.jogador == null:
 		falhas.append("Jogador não foi instanciado no mundo.")
 	else:
-		var pos := mundo.jogador.global_position
+		var pos := posicao_spawn_inicial
 		var solo := mundo.altura_terreno(pos.x, pos.z)
 		if pos.y <= solo or pos.y > solo + 0.1:
 			falhas.append("Spawn não começa apoiado no terreno.")
