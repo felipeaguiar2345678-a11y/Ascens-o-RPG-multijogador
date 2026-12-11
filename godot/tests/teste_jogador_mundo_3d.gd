@@ -44,6 +44,14 @@ func _testar() -> void:
 		falhas.append("Jogador 3D não aplicou o perfil espacial recebido.")
 	elif not is_equal_approx(avatar.scale.y, 1.35):
 		falhas.append("Avatar do jogador não preservou a altura racial do gigante.")
+	var colisao_gigante := jogador.get_node("Colisao") as CollisionShape3D
+	var forma_gigante := colisao_gigante.shape as CapsuleShape3D
+	if forma_gigante == null:
+		falhas.append("Colisão do gigante deixou de ser uma cápsula.")
+	elif not is_equal_approx(forma_gigante.height, 1.8 * 1.35):
+		falhas.append("Colisão física não acompanhou a altura do gigante.")
+	elif not is_equal_approx(colisao_gigante.position.y, forma_gigante.height * 0.5):
+		falhas.append("Centro da colisão não foi reposicionado após escalar o gigante.")
 
 	var snapshot: Dictionary = jogador.criar_snapshot_espacial()
 	if not CONTRATO.validar_snapshot(snapshot):
