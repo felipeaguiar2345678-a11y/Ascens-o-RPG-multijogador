@@ -13,6 +13,7 @@ var _toque_ativo: int = -1
 var _vetor_joystick: Vector2 = Vector2.ZERO
 var _centro: Vector2 = Vector2.ZERO
 var _raio: float = 58.0
+const ZONA_MORTA := 0.12
 
 
 func _ready() -> void:
@@ -39,13 +40,15 @@ func _atualizar_geometria() -> void:
 
 
 func _draw() -> void:
-	if _toque_ativo == -1:
-		return
-	draw_circle(_centro, _raio, Color(0.035, 0.055, 0.045, 0.38))
-	draw_arc(_centro, _raio, 0.0, TAU, 48, Color(0.78, 0.84, 0.72, 0.72), 2.0, true)
-	var pino := _centro + _vetor_joystick * _raio
-	draw_circle(pino, _raio * 0.36, Color(0.78, 0.84, 0.72, 0.78))
-	draw_arc(pino, _raio * 0.36, 0.0, TAU, 32, Color(0.96, 0.97, 0.90, 0.9), 1.5, true)
+	# A base fica visível mesmo sem toque para indicar a área de movimento.
+	var ativo := _toque_ativo != -1
+	var alpha_base := 0.30 if ativo else 0.14
+	draw_circle(_centro, _raio, Color(0.035, 0.055, 0.045, alpha_base))
+	draw_arc(_centro, _raio, 0.0, TAU, 48, Color(0.78, 0.84, 0.72, 0.72 if ativo else 0.38), 2.0, true)
+	var pino := _centro + _vetor_joystick * _raio if ativo else _centro
+	var alpha_pino := 0.78 if ativo else 0.22
+	draw_circle(pino, _raio * 0.36, Color(0.78, 0.84, 0.72, alpha_pino))
+	draw_arc(pino, _raio * 0.36, 0.0, TAU, 32, Color(0.96, 0.97, 0.90, 0.9 if ativo else 0.35), 1.5, true)
 
 
 func _input(event: InputEvent) -> void:
@@ -71,7 +74,9 @@ func _pode_iniciar(posicao: Vector2) -> bool:
 
 func _atualizar_joystick(posicao: Vector2) -> void:
 	var deslocamento := posicao - _centro
-	_vetor_joystick = (deslocamento / _raio).limit_length(1.0)
+	var vetor := deslocamento / _raio
+	# Evita microdeslocamentos acidentais em telas pequenas.
+	_vetor_joystick = Vector2.ZERO if vetor.length() < ZONA_MORTA else vetor.limit_length(1.0)
 	_aplicar_direcao()
 	queue_redraw()
 
