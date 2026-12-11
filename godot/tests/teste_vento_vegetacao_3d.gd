@@ -40,6 +40,15 @@ func _executar() -> void:
 	mundo.set("_tempo_vento", 0.0)
 	for nome in nomes:
 		var visual := vegetacao.get_node_or_null(nome) as MultiMeshInstance3D
+		if visual == null or visual.multimesh == null or visual.multimesh.instance_count == 0:
+			falhas.append("Grupo sem instâncias para animação: " + nome)
+			continue
+		transformacoes_iniciais[nome] = visual.multimesh.get_instance_transform(0)
+
+	mundo.call("_atualizar_vento", 2.0)
+
+	for nome in nomes:
+		var visual := vegetacao.get_node_or_null(nome) as MultiMeshInstance3D
 		if visual == null or visual.multimesh == null or not transformacoes_iniciais.has(nome):
 			continue
 		var bases: Array = []
