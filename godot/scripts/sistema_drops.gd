@@ -8,6 +8,7 @@ const MULTIPLICADOR_QUANTIDADE_DROP_NOTURNO := 1.25
 ## Motor genérico de recompensas. Não contém inimigos prontos:
 ## cada criatura gerada pela IA fornece sua própria tabelaDrops.
 const RARIDADES := ["comum", "incomum", "raro", "epico", "lendario", "mitico", "world", "divino", "transcendente", "unico"]
+const RARIDADES_BAU := ["comum", "incomum", "raro", "epico", "lendario", "mitico", "world", "divino", "transcendente", "unico"]
 const CHANCE_EQUIPAMENTO_POR_RANK := {"E":0.02,"D":0.025,"C":0.035,"B":0.045,"A":0.06,"S":0.08,"SS":0.12,"SSS":0.16}
 const SISTEMA_LIDER_NATO = preload("res://scripts/sistema_lider_nato.gd")
 const MULTIPLICADOR_RARIDADE := {
@@ -28,6 +29,9 @@ static func resolver_tabela(tabela: Array, origem_id: String, contexto: Dictiona
 	var resultados: Array = []
 	var lider_nato := bool(contexto.get("liderNato", false))
 	var multiplicador_chance := SISTEMA_LIDER_NATO.MULTIPLICADOR_CHANCE_DROPS if lider_nato else 1.0
+	# O bônus vem da raridade do baú compartilhado, mas é aplicado separadamente
+	# em cada rolagem privada. O servidor fornece o valor configurado no evento.
+	multiplicador_chance *= clampf(float(contexto.get("multiplicadorChanceBau", 1.0)), 0.0, 5.0)
 	var multiplicador_quantidade := SISTEMA_LIDER_NATO.MULTIPLICADOR_QUANTIDADE_DROPS if lider_nato else 1.0
 	var periodo := str(contexto.get("periodo", "dia"))
 	var noturno := preload("res://scripts/sistema_ciclo_noturno.gd").esta_no_periodo_noturno(periodo)
@@ -283,3 +287,33 @@ static func validar_tabela(tabela: Array) -> bool:
 		if int(entrada.get("quantidadeMaxima", entrada.get("quantidadeMinima", 1))) < int(entrada.get("quantidadeMinima", 1)):
 			return false
 	return true
+
+
+## Sorteia no máximo uma raridade de baú por criatura.
+## As probabilidades são frações (0.0 a 1.0); a soma pode ser menor que 1,
+## representando a chance de a criatura não gerar baú. A função é determinística
+## quando recebe uma semente e não inventa probabilidades padrão.
+static func validar_probabilidades_bau(probabilidades: Dictionary) -> bool:
+	var soma := 0.0
+	for raridade in probabilidades.keys():
+		var chave := str(raridade).strip_edges().to_lower()
+		if not RARIDADES_BAU.has(chave):
+			return false
+		var chance := float(probabilidades[raridade])
+		if chance < 0.0 or chance > 1.0:
+			return false
+		soma += chance
+	return soma <= 1.000001
+
+static func sortear_raridade_bau(probabilidades: Dictionary, semente: int) -> String:
+	if not validar_probabilidades_bau(probabilidades):
+		return ""
+	var rng := RandomNumberGenerator.new()
+	rng.seed = semente if semente != 0 else 1
+	var rolagem := rng.randf()
+	var acumulada := 0.0
+	for raridade in RARIDADES_BAU:
+		acumulada += float(probabilidades.get(raridade, 0.0))
+		if rolagem < acumulada:
+			return raridade
+	return ""
