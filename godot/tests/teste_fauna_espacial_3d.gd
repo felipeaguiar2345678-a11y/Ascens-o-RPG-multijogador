@@ -79,6 +79,9 @@ func _testar() -> void:
 	# o Node antes do próximo ciclo de atualização da fauna.
 	individuo.queue_free()
 	await process_frame
+	if fauna.obter_entidade("grupo", "individuo_teste") != null:
+		_falhar(fauna, "A consulta retornou uma âncora que já foi liberada.")
+		return
 	fauna._process(0.016)
 	if fauna.quantidade("grupo") != 0:
 		_falhar(fauna, "A fauna não limpou uma referência liberada no ciclo seguinte.")
