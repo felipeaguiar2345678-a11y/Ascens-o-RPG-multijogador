@@ -38,7 +38,41 @@ func _initialize() -> void:
 	if not Gerador.criar_projeto(dragao, 12, 445, "forma_invalida").is_empty():
 		_falhar("O gerador aceitou uma forma de equipamento inválida.")
 		return
-	print("TESTE DE EQUIPAMENTOS GERADOS POR CRIATURAS: origem, tema, cache determinístico e limites aprovados.")
+
+	var slime := {"id":"slime_azul","nome":"Slime Azul","especieId":"slime","familia":"slimes","rank":"E"}
+	var espada_slime := Gerador.criar_projeto(slime, 5, 912, "arma", "world")
+	if str(espada_slime.get("elemento", "")) != "gelatina" or str(espada_slime.get("materialOrigem", "")) != "gel viscoso de slime":
+		_falhar("Equipamento de Slime não herdou sua matéria gelatinosa.")
+		return
+	if str(espada_slime.get("efeitoEspecial", "")) != "lentidao_viscosa" or not bool(espada_slime.get("propriedadesAnatomicas", {}).get("absorveForma", false)):
+		_falhar("A propriedade gelatinosa World não foi aplicada.")
+		return
+	if not str(espada_slime.get("nome", "")).begins_with("World:"):
+		_falhar("Equipamento World não recebeu identidade de raridade.")
+		return
+	var armadura_slime := Gerador.criar_projeto(slime, 5, 913, "armadura", "raro")
+	if str(armadura_slime.get("familiaVisual", "")) != "gel_translucido" or not bool(armadura_slime.get("propriedadesAnatomicas", {}).get("translucidez", false)):
+		_falhar("A armadura gelatinosa perdeu sua família visual/material.")
+		return
+
+	var chance_world_e := Gerador.chance_raridade(slime, "world")
+	var chance_world_a := Gerador.chance_raridade({"id":"slime_raro","rank":"A"}, "world")
+	var chance_world_sss := Gerador.chance_raridade({"id":"boss_ancestral","rank":"SSS"}, "world")
+	if not is_equal_approx(chance_world_e, 0.002) or not is_equal_approx(chance_world_a, 0.005):
+		_falhar("Chance World de criatura fraca deve iniciar em 0,2% e chegar a 0,5% no rank A.")
+		return
+	if chance_world_sss <= chance_world_a:
+		_falhar("Criaturas de rank SSS precisam ter chance World maior que criaturas fracas.")
+		return
+	var drop_a := Gerador.criar_drop(slime, 5, 12001, "arma")
+	var drop_b := Gerador.criar_drop(slime, 5, 12001, "arma")
+	if drop_a != drop_b or not bool(drop_a.get("dropGeradoNoServidor", false)):
+		_falhar("A rolagem de raridade não foi determinística/identificada como autoritativa.")
+		return
+	if not Gerador.criar_projeto(slime, 5, 914, "forma_invalida", "world").is_empty():
+		_falhar("O gerador aceitou forma inválida com raridade forçada.")
+		return
+	print("TESTE DE EQUIPAMENTOS GERADOS POR CRIATURAS: origem, identidade gelatinosa, raridade World, chances por rank, determinismo e limites aprovados.")
 	quit(0)
 
 func _falhar(mensagem: String) -> void:
