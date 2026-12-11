@@ -137,11 +137,11 @@ Esta seção registra candidatos pesquisados em páginas primárias. A seleção
 
 - Página oficial: https://quaternius.com/packs/stylizednaturemegakit
 - Página de download: https://quaternius.itch.io/stylized-nature-megakit
-- 116 modelos anunciados: 40 árvores, 35 plantas/flores, 27 rochas e outros elementos naturais.
+- O pacote completo anuncia 116 modelos: 40 árvores, 35 plantas/flores, 27 rochas e outros elementos naturais. **Atenção: o ZIP Standard gratuito é uma seleção parcial, não os 116 modelos completos.** A listagem pública da versão Standard identifica 68 modelos; confirmar o inventário real após baixar o ZIP.
 - Modelos texturizados; variações de folhas.
 - Formatos FBX, OBJ, Blend e glTF.
 - Licença indicada pelo criador: CC0.
-- A versão Standard aparece como download de preço livre (99 MB); a versão Pro (172 MB) e Source (684 MB) têm valores mínimos pagos na página consultada. A Source inclui projeto de engine/shaders e fontes Blender, mas não é requisito para começar.
+- A versão Standard aparece como download de preço livre (99 MB); a versão Pro (172 MB) requer pagamento mínimo de US$ 9,99 e Source (684 MB), US$ 14,99 na página consultada. A Source inclui projetos de engine/shaders e fontes Blender, mas não é requisito para começar.
 - A página do criador informa implementação Source para Godot, Unity URP e Unreal; a página de itch lista Godot 4.2.2 como versão usada na Source. Isso não garante compatibilidade integral com Godot 4.7.2: testar importação e shaders.
 
 **Decisão:** começar avaliando a versão Standard gratuita, sem compra. Inspecionar a lista de arquivos e selecionar árvores, arbustos, flores, plantas rasteiras e rochas que combinem com a FantasyForge. Não importar os 116 modelos indiscriminadamente.
@@ -191,3 +191,13 @@ Esta seção registra candidatos pesquisados em páginas primárias. A seleção
 
 - Godot 4.7 MultiMeshInstance3D: https://docs.godotengine.org/en/4.7/classes/class_multimeshinstance3d.html
 - Godot 4.7 MultiMesh e limitações de culling: https://docs.godotengine.org/en/4.7/tutorials/performance/using_multimesh.html
+
+
+### Retificação de inventário — Standard versus pacote completo
+
+A página do criador descreve o conteúdo do MegaKit completo (116 modelos), mas o download Standard gratuito não deve ser anunciado como contendo todos eles. A listagem pública da versão Standard informa 68 modelos. Portanto:
+- Não planejar produção assumindo 40 árvores + 35 plantas/flores + 27 rochas no ZIP Standard.
+- Após receber o ZIP, contar e catalogar os arquivos reais; registrar quantidade por categoria e formatos efetivamente presentes.
+- Só identificar um modelo como parte da Standard se ele estiver no inventário extraído.
+- Não pagar pela versão Pro/Source sem autorização explícita.
+Referências consultadas em 11/12/2026: página do criador e itch.io, além da listagem pública da versão Standard no OpenGameArt.
