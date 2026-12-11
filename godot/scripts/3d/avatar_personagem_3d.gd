@@ -5,6 +5,11 @@ class_name AvatarPersonagem3D
 ## o personagem renderizado no mundo e no preview é composto por geometria 3D.
 var perfil_aplicado: Dictionary = {}
 
+const BASES_HUMANOIDES := {
+	"masculino": preload("res://assets/characters/innerscene/base_humanoide/base_masculina.glb"),
+	"feminino": preload("res://assets/characters/innerscene/base_humanoide/base_feminina.glb")
+}
+
 const PELES := {
 	"humano": Color("#c9956d"), "elfo": Color("#d6b58f"),
 	"anao": Color("#a97858"), "orc": Color("#668b55"),
@@ -50,20 +55,12 @@ func configurar(perfil: Dictionary) -> void:
 	var sexo := str(perfil.get("sexo", "masculino"))
 	var tecido := Color("#75634a") if sexo == "masculino" else Color("#806b55")
 	var couro := Color("#60442f")
-	var largura_ombros := fator_porte * (0.92 if sexo == "feminino" else 1.04)
-	var largura_quadril := fator_porte * (1.08 if sexo == "feminino" else 1.0)
 	var metal := Color("#87949e")
-	# O personagem começa com roupa íntima simples, nunca com armadura ou roupa de aventura.
-	_parte_capsula("Torso", Vector3(0, 1.08, 0), Vector3(0.27 * largura_ombros, 0.42, 0.17), pele)
-	_parte_capsula("Quadril", Vector3(0, 0.76, 0), Vector3(0.22 * largura_quadril, 0.2, 0.15), pele)
-	_parte_caixa("RoupaIntimaInferior", Vector3(0, 0.76, -0.015), Vector3(0.34 * largura_quadril, 0.16, 0.25), tecido)
+	# Usa a malha humanoide real com rig de 163 ossos; a camada inicial de roupa permanece obrigatória.
+	_adicionar_base_humanoide(sexo, fator_porte)
+	_parte_caixa("RoupaIntimaInferior", Vector3(0, 0.76, -0.015), Vector3(0.34 * fator_porte, 0.16, 0.25), tecido)
 	if sexo == "feminino":
-		_parte_caixa("RoupaIntimaSuperior", Vector3(0, 1.12, -0.015), Vector3(0.43 * largura_ombros, 0.16, 0.28), tecido)
-	_parte_capsula("Cabeca", Vector3(0, 1.66, 0), Vector3(0.17, 0.2, 0.16), pele)
-	_parte_capsula("BracoE", Vector3(-0.34 * largura_ombros, 1.12, 0), Vector3(0.085 * fator_porte, 0.31, 0.085), pele)
-	_parte_capsula("BracoD", Vector3(0.34 * largura_ombros, 1.12, 0), Vector3(0.085 * fator_porte, 0.31, 0.085), pele)
-	_parte_capsula("PernaE", Vector3(-0.12 * largura_quadril, 0.39, 0), Vector3(0.105 * fator_porte, 0.34, 0.11), pele)
-	_parte_capsula("PernaD", Vector3(0.12 * largura_quadril, 0.39, 0), Vector3(0.105 * fator_porte, 0.34, 0.11), pele)
+		_parte_caixa("RoupaIntimaSuperior", Vector3(0, 1.12, -0.015), Vector3(0.43 * fator_porte, 0.16, 0.28), tecido)
 	if not ("careca" in aparencia):
 		_parte_capsula("Cabelo", Vector3(0, 1.82, -0.015), Vector3(0.18, 0.075, 0.17), cabelo)
 	if "longo" in aparencia or "rabo_cavalo" in aparencia:
@@ -73,8 +70,6 @@ func configurar(perfil: Dictionary) -> void:
 		_parte_capsula("TrancaD", Vector3(0.17, 1.48, 0.015), Vector3(0.035, 0.25, 0.035), cabelo)
 	if "cicatriz" in aparencia:
 		_parte_caixa("Cicatriz", Vector3(0.045, 1.68, -0.158), Vector3(0.018, 0.09, 0.012), Color("#8e4d48"), Vector3(0, 0, -0.35))
-	_parte_caixa("OlhoE", Vector3(-0.065, 1.68, -0.158), Vector3(0.035, 0.018, 0.012), Color("#302c2b"))
-	_parte_caixa("OlhoD", Vector3(0.065, 1.68, -0.158), Vector3(0.035, 0.018, 0.012), Color("#302c2b"))
 	if raca == "umbral":
 		for olho in ["OlhoE", "OlhoD"]:
 			var malha_olho := get_node_or_null(olho) as MeshInstance3D
@@ -85,6 +80,46 @@ func configurar(perfil: Dictionary) -> void:
 		_parte_capsula("EscamasOmbroD", Vector3(0.22, 1.32, -0.08), Vector3(0.07, 0.12, 0.06), Color("#62564f"))
 	_aplicar_tracos_raciais(raca, anatomia, pele, couro)
 	_aplicar_equipamentos(perfil.get("equipamentos", {}), metal, couro)
+
+func _adicionar_base_humanoide(sexo: String, fator_porte: float) -> void:
+	var cena: PackedScene = BASES_HUMANOIDES.get(sexo, BASES_HUMANOIDES["masculino"])
+	var base := cena.instantiate() as Node3D
+	if base == null:
+		push_error("A base humanoide Innerscene precisa ter raiz Node3D.")
+		return
+	base.name = "BaseHumanoide"
+	base.scale = Vector3(fator_porte, 1.0, fator_porte)
+	add_child(base)
+	var limites := _obter_limites_locais(base)
+	if limites.size.length_squared() > 0.0001:
+		base.position = Vector3(
+			-limites.position.x - limites.size.x * 0.5,
+			-limites.position.y,
+			-limites.position.z - limites.size.z * 0.5
+		)
+
+
+func _obter_limites_locais(raiz: Node3D) -> AABB:
+	var acumulador := {"tem": false, "limites": AABB()}
+	_acumular_limites(raiz, Transform3D.IDENTITY, acumulador)
+	return acumulador["limites"]
+
+
+func _acumular_limites(no: Node, transformacao_pai: Transform3D, acumulador: Dictionary) -> void:
+	var transformacao_atual := transformacao_pai
+	if no is Node3D:
+		transformacao_atual = transformacao_pai * (no as Node3D).transform
+	if no is MeshInstance3D and (no as MeshInstance3D).mesh != null:
+		var limites_malha := (no as MeshInstance3D).get_aabb() * transformacao_atual
+		if not acumulador["tem"]:
+			acumulador["limites"] = limites_malha
+			acumulador["tem"] = true
+		else:
+			var limites_atuais: AABB = acumulador["limites"]
+			acumulador["limites"] = limites_atuais.merge(limites_malha)
+	for filho in no.get_children():
+		_acumular_limites(filho, transformacao_atual, acumulador)
+
 
 func _material(cor: Color) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
