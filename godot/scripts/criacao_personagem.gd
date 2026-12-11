@@ -19,12 +19,15 @@ var _preview_avatar: Node3D
 var _transicao_para_mundo_em_andamento := false
 
 func _ready() -> void:
-	RedeMultiplayer.perfil_personagem_recebido.connect(_ao_receber_perfil)
-	RedeMultiplayer.erro_conexao.connect(_ao_erro)
+	var rede := get_node_or_null("/root/RedeMultiplayer")
+	if rede != null:
+		rede.perfil_personagem_recebido.connect(_ao_receber_perfil)
+		rede.erro_conexao.connect(_ao_erro)
 	_montar_interface()
-	var perfil: Dictionary = RedeMultiplayer.perfil_personagem_atual
-	if not perfil.is_empty():
-		_ao_receber_perfil(perfil)
+	if rede != null:
+		var perfil: Dictionary = rede.get("perfil_personagem_atual")
+		if not perfil.is_empty():
+			_ao_receber_perfil(perfil)
 
 func _montar_interface() -> void:
 	TEMA_VISUAL.aplicar(self)
@@ -237,7 +240,12 @@ func _criar_personagem() -> void:
 		return
 	botao_criar.disabled = true
 	texto_estado.text = "Enviando escolhas para validação do servidor..."
-	RedeMultiplayer.solicitar_criacao_personagem(nome, sexo, aparencia, raca, classe)
+	var rede := get_node_or_null("/root/RedeMultiplayer")
+	if rede == null:
+		botao_criar.disabled = false
+		texto_estado.text = "A conexão com o servidor não está disponível."
+		return
+	rede.call("solicitar_criacao_personagem", nome, sexo, aparencia, raca, classe)
 
 func _ao_receber_perfil(dados: Dictionary) -> void:
 	if bool(dados.get("personagemCriado", false)):
