@@ -375,12 +375,17 @@ func _atualizar_painel_combate(encontro: Dictionary) -> void:
 	barra_vida_criatura.value = clampi(int(alvo_atual.get("vida", 0)), 0, maxi(1, int(alvo_atual.get("vidaMaxima", 1))))
 	var ranking: Array = membros.duplicate(true)
 	ranking.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		var ca: Dictionary = a.get("contribuicaoPorCriatura", {}).get(str(alvo_atual.get("individuoId", alvo_atual.get("id", ""))), {})
-		var cb: Dictionary = b.get("contribuicaoPorCriatura", {}).get(str(alvo_atual.get("individuoId", alvo_atual.get("id", ""))), {})
+		var id_criatura_ranking := str(alvo_atual.get("individuoId", "")).strip_edges()
+		if id_criatura_ranking.is_empty():
+			id_criatura_ranking = str(alvo_atual.get("id", "")).strip_edges()
+		var ca: Dictionary = a.get("contribuicaoPorCriatura", {}).get(id_criatura_ranking, {})
+		var cb: Dictionary = b.get("contribuicaoPorCriatura", {}).get(id_criatura_ranking, {})
 		return int(ca.get("dano", 0)) > int(cb.get("dano", 0))
 	)
 	var linhas_dano: Array[String] = []
-	var id_alvo_contribuicao := str(alvo_atual.get("individuoId", alvo_atual.get("id", "")))
+	var id_alvo_contribuicao := str(alvo_atual.get("individuoId", "")).strip_edges()
+	if id_alvo_contribuicao.is_empty():
+		id_alvo_contribuicao = str(alvo_atual.get("id", "")).strip_edges()
 	for posicao in range(ranking.size()):
 		var contribuinte: Dictionary = ranking[posicao]
 		var registros: Dictionary = contribuinte.get("contribuicaoPorCriatura", {})
