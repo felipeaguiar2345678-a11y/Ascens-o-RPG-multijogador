@@ -1,17 +1,17 @@
-# Plano de execução — Aurélia e Floresta Arcana em 3D
+# Plano de execução — Aurélia primeiro, Floresta Arcana depois
 
 **Branch:** `reconstrucao-3d`  
 **Motor:** Godot 4.7.2  
-**Objetivo:** construir a primeira versão jogável completa antes da bateria de testes de gameplay.  
+**Objetivo:** construir Aurélia como primeira área definitiva e funcional do MMORPG; somente depois iniciar a construção da Floresta Arcana. A bateria de testes de gameplay acontece após as duas áreas e os sistemas compartilhados estarem integrados.  
 **Estado inicial:** planejamento de execução criado; as etapas abaixo ainda não estão concluídas.
 
 ## 1. Resultado obrigatório
 
-Entregar uma única experiência 3D compartilhada em que o jogador possa entrar, criar/recuperar seu personagem, chegar à praça de Aurélia, encontrar outro jogador, usar os serviços centrais, atravessar os portões e explorar a Floresta Arcana. Na floresta, deve encontrar criaturas e recursos, iniciar combates por turnos sem sair do mundo, obter recompensas e retornar à cidade com inventário e progresso persistidos.
+Entregar primeiro Aurélia como cidade 3D definitiva, viva, explorável e funcional: o jogador entra, cria/recupera seu personagem, chega à praça, encontra outros jogadores, utiliza os serviços, explora ruas e interiores e interage com NPCs. A cidade deve nascer sobre uma arquitetura que permita sua expansão para o mundo aberto. Só depois de Aurélia atingir seu portão de conclusão começa a construção da Floresta Arcana, conectada à cidade e integrada ao mesmo mundo compartilhado.
 
-A Clareira Inicial será uma subárea do mundo, não o mundo inteiro. A cidade e a floresta não serão cenas desconectadas que reiniciam o personagem; a transição deverá preservar estado, sessão e posição.
+A Clareira Inicial será uma subárea futura da região externa, não o mundo inteiro. Aurélia será construída primeiro; a ligação física e técnica com a floresta será preparada sem antecipar a produção da floresta. Cidade e áreas externas não poderão reiniciar personagem, sessão ou progresso.
 
-## 2. Ordem de construção — não iniciar teste de gameplay antes do conteúdo integrado
+## 2. Ordem obrigatória — cidade antes da floresta; gameplay final só depois da integração
 
 ### Fase A — inventário e pipeline 3D
 - [ ] Auditar os assets efetivamente presentes na branch, identificando formato, licença, escala, pivôs, materiais, rigs e animações.
@@ -22,29 +22,34 @@ A Clareira Inicial será uma subárea do mundo, não o mundo inteiro. A cidade e
 
 **Saída:** biblioteca 3D disponível e reproduzível no projeto, sem fontes perdidas ou dependências apenas na VPS.
 
-### Fase B — geografia conectada
-- [ ] Calibrar a conversão do sistema legado para o espaço 3D: origem, centro, escala, spawn e limites.
-- [ ] Construir terreno 3D com relevo, materiais, água, margens, encostas, cavernas/passagens e colisões.
+### Fase B — Aurélia: construção física e identidade da cidade (primeira entrega de mundo)
+- [ ] Calibrar escala humana, origem, orientação, coordenadas, spawn e limites da área urbana.
+- [ ] Definir planta urbana própria inspirada na sensação de escala e exploração de cidades de MMORPG como Toram, sem copiar mapas ou construções.
+- [ ] Construir terreno urbano 3D, relevo, fundações, muros, muralhas, portões, praça central, ruas, vielas, escadarias e silhueta do castelo.
+- [ ] Construir fachadas e edifícios com identidade arquitetônica consistente, variação visual e escala realista; nada de fachadas planas usadas como substituto de edifícios.
+- [ ] Planejar circulação de jogadores, pontos de encontro, áreas de descanso, mirantes, fontes, iluminação e marcos de navegação.
+- [ ] Construir a borda da cidade e reservar a conexão geográfica para a futura região externa, sem iniciar a produção da Floresta Arcana.
+- [ ] Preparar setores urbanos, colisões, navegação e streaming sem quebrar a continuidade do mundo.
+
+**Saída:** Aurélia fisicamente construída em 3D, com identidade visual própria, escala coerente e espaço urbano explorável.
+
+
+
+### Fase D — Floresta Arcana (só depois do Portão de Aurélia)
+- [ ] Iniciar esta fase somente após a construção física e funcional de Aurélia e seu portão de conclusão.
+- [ ] Construir a geografia 3D conectada a Aurélia: terreno com relevo, água, margens, encostas, cavernas/passagens e colisões.
 - [ ] Compor a Clareira Inicial e seus arredores sem estradas rurais ou trilhas artificiais.
 - [ ] Construir a Floresta Arcana com subáreas reconhecíveis: bosque antigo, clareiras, curso d'água, ruínas, áreas de coleta, zonas raras/noturnas e marco narrativo.
-- [ ] Construir Aurélia com muralhas, portões, praça, ruas internas, castelo/silhueta urbana, casas e áreas de serviço.
 - [ ] Fazer a transição cidade–floresta sem teleporte de gameplay, sem duplicar mundo e sem quebrar a sessão.
 - [ ] Preparar streaming por setores/regiões com pré-carregamento e persistência global.
+- [ ] Definir zonas ecológicas no servidor por espécie, habitat, nível, densidade, horário, clima, fase lunar, respawn e persistência.
+- [ ] Instanciar criaturas com modelos 3D, rigs, animações, colisões e estados de IA; o mesmo modelo/identidade deve ser usado no mundo e no combate.
+- [ ] Integrar criaturas comuns, raras, variantes, elites e encontros extraordinários, sem confundir raridade com dificuldade.
+- [ ] Integrar rastros, sons, pistas ambientais, coleta de ervas, fungos e materiais.
+- [ ] Compartilhar a mesma entidade de criatura/recurso entre jogadores próximos.
+- [ ] Preservar a possibilidade de encontros raros ou perigosos na área inicial, sem transformar toda a área em zona de morte inevitável.
 
-**Saída:** geografia 3D explorável e contínua, com colisão e navegação coerentes.
-
-### Fase C — Aurélia funcional
-- [ ] Praça central e ponto de encontro multiplayer.
-- [ ] Ferreiro: visualizar/comparar/equipar, reparar e fabricar receitas suportadas; Tripla Katana consome Wado Ichimonji, Sandai Kitetsu e Enma.
-- [ ] Comércio: comprar/vender com moeda e inventário persistentes.
-- [ ] Biblioteca: consulta de criaturas, regiões e fenômenos; aprendizado/treino das habilidades conforme sistema de classes existente.
-- [ ] NPCs com identidade, rotina, diálogo contextual e missões opcionais; nenhuma missão obrigatória bloqueia a exploração.
-- [ ] Interiores essenciais acessíveis por portas reais, começando pelos serviços que fazem parte do ciclo de jogo.
-- [ ] Portões e objetos animados com estado autoritativo, não apenas animação local.
-
-**Saída:** cidade onde os serviços realmente funcionam e o jogador tem motivo para retornar.
-
-### Fase D — Floresta viva
+**Saída:** Floresta Arcana conectada a Aurélia, com exploração ecológica que produz encontros, recursos e descobertas persistentes.
 - [ ] Definir zonas ecológicas no servidor por espécie, habitat, nível, densidade, horário, clima, fase lunar, respawn e persistência.
 - [ ] Instanciar criaturas com modelos 3D, rigs, animações, colisões e estados de IA; o mesmo modelo/identidade deve ser usado no mundo e no combate.
 - [ ] Integrar criaturas comuns, raras, variantes, elites e encontros extraordinários, sem confundir raridade com dificuldade.
@@ -90,14 +95,15 @@ A Clareira Inicial será uma subárea do mundo, não o mundo inteiro. A cidade e
 Não iniciar a bateria de gameplay/teste com dois jogadores até todas as saídas A–G estarem integradas em uma build de desenvolvimento. Antes disso, podem ocorrer verificações pontuais de importação/compilação necessárias para construir, mas não serão apresentadas como teste de jogo completo.
 
 O portão exige:
-1. Aurélia e Floresta Arcana visíveis e exploráveis em 3D.
+1. Aurélia construída, visível e explorável em 3D.
 2. Avatar real ligado à criação/recuperação de personagem.
-3. Serviços essenciais de Aurélia funcionais.
-4. Criaturas, recursos e zonas ecológicas funcionais na floresta.
-5. Combate, recompensas e fabricação conectados.
-6. Rede e persistência integradas.
-7. Controles móveis e HUD funcionais.
-8. Evidência visual do jogo em execução; headless/estrutura isolada não basta.
+3. Serviços essenciais e interiores de Aurélia funcionais.
+4. Portão de Aurélia concluído e aprovado antes de iniciar a Floresta Arcana.
+5. Floresta Arcana construída, conectada e explorável em 3D, com criaturas, recursos e zonas ecológicas funcionais.
+6. Combate, recompensas e fabricação conectados.
+7. Rede e persistência integradas.
+8. Controles móveis e HUD funcionais.
+9. Evidência visual do jogo em execução; headless/estrutura isolada não basta.
 
 ## 4. Estado conhecido ao abrir este plano
 
