@@ -13,6 +13,7 @@ signal jogador_entrou_com_perfil_visual(id_jogador: int, posicao: Vector2, perfi
 signal jogador_atualizou_perfil_visual(id_jogador: int, perfil_visual: Dictionary)
 signal jogador_atualizou_posicao(id_jogador: int, posicao: Vector2)
 signal jogador_atualizou_posicao_espacial(id_jogador: int, snapshot: Dictionary)
+signal estado_inicial_espacial_recebido(jogadores: Array)
 signal jogador_saiu_do_mundo(id_jogador: int)
 signal autenticacao_concluida(uid: String, email: String)
 signal autenticacao_falhou(mensagem: String)
@@ -2124,8 +2125,14 @@ func _adicionar_jogador_autenticado(id_jogador: int) -> void:
 		perfil["y"] = posicao.y
 		_perfil_por_peer[id_jogador] = perfil
 	var lista_existente: Array = []
+	var lista_espacial_existente: Array = []
 	for id_existente in _jogadores_no_mundo:
 		lista_existente.append({"id": int(id_existente), "posicao": _jogadores_no_mundo[id_existente], "perfil": _perfil_visual_publico(_perfil_por_peer.get(id_existente, {}))})
+		if _posicoes_espaciais_peer.has(id_existente):
+			lista_espacial_existente.append({
+				"id": int(id_existente),
+				"snapshot": _posicoes_espaciais_peer[id_existente].duplicate(true)
+			})
 	_jogadores_no_mundo[id_jogador] = posicao
 	_ultimo_pacote_posicao_ms[id_jogador] = Time.get_ticks_msec()
 	var posicao_3d := Vector3(posicao.x / 30.0, 1.0, posicao.y / 30.0)
@@ -2138,6 +2145,7 @@ func _adicionar_jogador_autenticado(id_jogador: int) -> void:
 		return
 	_ultima_gravacao_ms[id_jogador] = Time.get_ticks_msec()
 	rpc_id(id_jogador, "_receber_estado_inicial", lista_existente)
+	rpc_id(id_jogador, "_receber_estado_inicial_espacial", lista_espacial_existente)
 	rpc_id(id_jogador, "_receber_criaturas_persistentes", _lista_visual_criaturas())
 	rpc_id(id_jogador, "_receber_mimicos", _repositorio_mimicos.listar_ativos())
 	rpc_id(id_jogador, "_receber_grupos_selvagens", _lista_visual_individuos_grupos())
@@ -2146,6 +2154,7 @@ func _adicionar_jogador_autenticado(id_jogador: int) -> void:
 	if not _sessao_autenticacao_ativa(id_jogador, uid_sessao, geracao_sessao):
 		return
 	rpc("_receber_jogador_entrou", id_jogador, posicao, _perfil_visual_publico(perfil))
+	_publicar_snapshot_espacial(id_jogador, _posicoes_espaciais_peer[id_jogador])
 
 
 ## O estado global não pertence a uma sala: todo cliente autenticado recebe o
@@ -4119,6 +4128,11 @@ func obter_chave_firebase() -> String:
 @rpc("authority", "call_remote", "reliable")
 func _receber_estado_inicial(jogadores: Array) -> void:
 	estado_inicial_recebido.emit(jogadores)
+
+@rpc("authority", "call_remote", "reliable")
+func _receber_estado_inicial_espacial(jogadores: Array) -> void:
+	estado_inicial_espacial_recebido.emit(jogadores.duplicate(true))
+
 
 @rpc("authority", "call_remote", "reliable")
 func _receber_jogador_entrou(id_jogador: int, posicao: Vector2, perfil_visual: Dictionary) -> void:
