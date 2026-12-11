@@ -9,7 +9,8 @@
   "clip_counts": {
     "ual1": 43,
     "ual2": 43,
-    "unique_clips": 86
+    "clip_entries": 86,
+    "distinct_clip_names": 85
   },
   "runtime_policy": {
     "default_variant": "in_place",

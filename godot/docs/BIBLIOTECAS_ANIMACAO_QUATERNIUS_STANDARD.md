@@ -6,7 +6,7 @@
 
 - Universal Animation Library Standard: 43 clipes.
 - Universal Animation Library 2 Standard: 43 clipes complementares.
-- Total: 86 clipes únicos, cada biblioteca com exportação in-place e Root Motion.
+- Total: 86 clipes (85 nomes distintos; A_TPose aparece nas duas bibliotecas), cada biblioteca com exportação in-place e Root Motion.
 - Rig humanoide: 65 juntas nomeadas.
 - Mannequin_F.glb: referência de malha/rig feminina incluída no pacote 2; não contém animações próprias.
 - Licença: CC0-1.0. Os arquivos de licença e README foram mantidos junto aos assets.
