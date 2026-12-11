@@ -57,11 +57,13 @@ func _calcular_transform_vento(transform_base: Transform3D, indice: int, amplitu
 func _ready() -> void:
 	_conectar_rede_multiplayer()
 	_criar_container_jogadores_remotos()
-	_criar_integracao_fauna_3d()
 	_configurar_ruido_terreno()
 	_criar_ambiente()
 	_criar_terreno()
 	_criar_vegetacao()
+	# As âncoras da fauna consultam a altura do terreno; portanto, só podem
+	# ser criadas depois que o relevo e o ruído estiverem prontos.
+	_criar_integracao_fauna_3d()
 	_criar_jogador()
 
 
