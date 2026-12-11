@@ -72,6 +72,18 @@ func _executar() -> void:
 	if criado.is_empty() or not bool(criado.get("personagemCriado", false)) or str(criado.get("nome", "")) != "Teste Heroi":
 		_falhar("Não criou o personagem com os dados permitidos.")
 		return
+	var trapos: Dictionary = criado.get("vestimentaInicial", {})
+	if str(trapos.get("id", "")) != "trapos_aventureiro" or int(trapos.get("defesa", -1)) != 0 or not bool(trapos.get("naoContaComoEquipamento", false)):
+		_falhar("O personagem novo não recebeu os trapos iniciais sem defesa.")
+		return
+	var equipamento_inicial: Dictionary = criado.get("equipamentos", {})
+	for slot in equipamento_inicial:
+		if not str(equipamento_inicial[slot]).is_empty():
+			_falhar("Personagem recém-criado recebeu equipamento no slot " + str(slot))
+			return
+	if CatalogoCriacaoPersonagem.opcoes_aparencia("masculino").has("masc_elmo_leve"):
+		_falhar("A criação ainda oferece elmo como aparência inicial.")
+		return
 
 	# Perfil individual exportado deve ter chave opaca estável e round-trip validado.
 	var chave_personagem := Repositorio.chave_documento_global(uid_novo)
