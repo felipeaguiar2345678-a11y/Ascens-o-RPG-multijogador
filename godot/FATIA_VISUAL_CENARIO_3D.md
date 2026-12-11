@@ -4,80 +4,62 @@
 **Script:** `res://scripts/3d/fatia_visual_cenario_3d.gd`  
 **Motor:** Godot 4.7.2
 
-Esta bancada instancia quatro GLBs originais para inspeção: Taverna Wayfarer, Carvalho antigo, Portal Moonwell e Lobo das cinzas. Ela usa céu procedural, iluminação direcional, sombras, câmera e colisão de piso. Quando disponíveis, as animações representativas dos modelos são reproduzidas.
+Esta bancada instancia quatro GLBs originais para inspeção: Taverna Wayfarer, Carvalho antigo, Portal Moonwell e Lobo das cinzas. Ela não altera a cena principal e não é o mapa definitivo.
 
-**Importante:** é uma bancada técnica isolada. Não é o mapa definitivo, não é a cena principal e não comprova que o mundo 3D jogável esteja pronto.
+## Estado validado antes da etapa de terreno
 
-## Estado dos assets na VPS
+Em 11/12/2026, a versão anterior da bancada foi executada no VPS com Godot 4.7.2, Xvfb e Mesa llvmpipe. O log informou `FATIA VISUAL 3D: 4/4 modelos reais carregados.` Foi gerada uma captura PNG de 1600 × 900 em `/tmp/ascensao-fatia-visual.png`.
 
-Os quatro GLBs usados nesta bancada estão copiados para dentro do projeto Godot:
+A captura mostrou os quatro modelos numa plataforma plana, com fundo vazio e composição de bancada. Isso confirmou carregamento e renderização por software, não qualidade final, desempenho Android ou integração jogável.
+
+## Estado atual no repositório
+
+A versão seguinte do script foi registrada no commit `8faea3a79ca8fc5e1e1cfba06595944ec63f256f` da branch `reconstrucao-3d`. Ela substitui o PlaneMesh plano por uma malha de terreno procedural com relevo suave, cria uma trilha de terra entre a área da taverna e a direção do portal, adiciona pedras de baixo custo visual, cria colisão trimesh para o terreno e ajusta a altura dos quatro modelos ao relevo.
+
+**Atenção:** esta implementação ainda precisa ser importada/atualizada na VPS, compilada pelo Godot, executada e capturada novamente. Não há ainda confirmação visual ou de execução desta nova versão. A captura antiga não representa o novo terreno.
+
+## Assets e arquivos-fonte
+
+Os quatro GLBs usados na bancada estão copiados para dentro do projeto Godot:
 
 `godot/assets/FantasyForge/assets/<id>/<id>.glb`
 
-Os arquivos-fonte Blender correspondentes foram preservados fora da pasta importada do projeto, em:
+Os arquivos-fonte Blender correspondentes foram preservados em:
 
 `/opt/ascensao-3d/_originais_blend/`
 
-Não recrie o antigo link simbólico como etapa obrigatória. A cópia local é o arranjo atualmente validado na VPS. Preserve os GLBs e os originais Blender; não apague nem substitua os arquivos-fonte durante a curadoria.
+Não recrie o antigo link simbólico como etapa obrigatória. Preserve os GLBs e os originais Blender.
 
-Para reimportar os recursos no editor/headless:
+## Atualizar e validar na VPS
+
+Depois de atualizar a branch no worktree:
 
 ```bash
 cd /opt/ascensao-3d
+git pull --ff-only origin reconstrucao-3d
 /opt/tools/godot-4.7.2/godot --headless --editor --path godot --quit
+/opt/tools/godot-4.7.2/godot --headless --path godot --check-only --script res://scripts/3d/fatia_visual_cenario_3d.gd
+/opt/tools/godot-4.7.2/godot --headless --path godot res://scenes/3d/fatia_visual_cenario_3d.tscn --quit-after 3
 ```
 
-## Abrir no editor
+Se a compilação e execução headless passarem, repetir a captura via Xvfb com o script `res://tools/capturar_fatia_visual.gd` e inspecionar a nova imagem.
 
-Abra `scenes/3d/fatia_visual_cenario_3d.tscn` e execute a cena atual (F6). O script imprime quantos dos quatro GLBs foram carregados.
+## Próxima inspeção visual
 
-## Captura de referência validada
+- Verificar se o relevo é suave e não cria ondulações artificiais sob portas ou objetos.
+- Verificar se a trilha está visível, conectada e não flutua sobre o solo.
+- Verificar normais, iluminação e sombras do terreno/caminho.
+- Confirmar que a colisão trimesh acompanha o relevo.
+- Avaliar se as pedras parecem naturais e não bloqueiam os acessos.
+- Reposicionar ou ajustar câmera se os modelos ficarem pequenos demais.
+- Testar no Android real antes de aprovar densidade, iluminação e desempenho.
 
-Em 11/12/2026, a cena foi executada no VPS com Godot 4.7.2, Xvfb e renderização Mesa llvmpipe. O log informou:
+## Limitações ainda não resolvidas
 
-`FATIA VISUAL 3D: 4/4 modelos reais carregados.`
-
-Foi gerada uma captura PNG de 1600 × 900 em `/tmp/ascensao-fatia-visual.png`. Isso comprova que a cena pôde ser renderizada nesse ambiente de software. **Não** comprova desempenho Android, qualidade final, colisões individuais, navegação ou integração multiplayer.
-
-## Avaliação visual da captura
-
-A captura mostrou:
-- A taverna é reconhecível e tem detalhes próprios, mas está isolada e sem contexto de vila.
-- O portal aparece separado dos elementos de cenário; escala e integração ainda precisam de revisão.
-- O lobo ocupa uma área pequena no enquadramento e precisa de revisão de escala/câmera.
-- O terreno é uma superfície plana de inspeção, sem relevo, caminhos, vegetação ou transições naturais.
-- O fundo e a composição ainda têm aparência de bancada, não de região explorável.
-- Iluminação e sombras estão funcionando, mas a composição precisa de ajuste para leitura do espaço jogável.
-
-Esses pontos são observações da captura, não mudanças já implementadas.
-
-## Próxima etapa de produção
-
-Evoluir a bancada para um pequeno trecho de cenário natural da Clareira Inicial, sem declarar esse trecho como mapa definitivo:
-
-1. Criar terreno com relevo suave e silhueta orgânica, em vez de uma placa retangular.
-2. Construir um caminho legível que conecte a área da taverna ao portal e continue para fora do enquadramento.
-3. Compor vegetação em camadas e grupos com variação de escala/rotação; evitar distribuição aleatória que pareça ruído.
-4. Integrar a taverna ao espaço com área de chegada, iluminação local e elementos externos coerentes.
-5. Reposicionar e enquadrar o portal como ponto de interesse do mundo, não como objeto solto.
-6. Revisar escala e enquadramento do lobo para permitir inspeção de sua silhueta sem torná-lo artificialmente gigante.
-7. Recalibrar câmera, céu, luz ambiente e sombras; manter legibilidade em telas móveis.
-8. Medir quantidade de malhas, materiais, texturas, draw calls aproximados, memória e frame time antes de aumentar a densidade de objetos.
-
-### Critérios de aceite da próxima etapa
-
-- A área deve parecer parte de um mundo contínuo, não uma ilha/plataforma isolada.
-- Os elementos devem ter escala e orientação coerentes entre si.
-- O caminho deve ser visualmente contínuo e legível.
-- Vegetação e relevo não podem bloquear portas, acessos ou futuras rotas de navegação.
-- A cena deve abrir e executar no Godot 4.7.2 sem erros.
-- Captura visual nova deve ser inspecionada antes de aprovar a arte.
-- Ainda será necessário testar no Android real; llvmpipe no VPS não substitui esse teste.
-
-## Limitações ainda não validadas
-
-- Aparência dos materiais e texturas em aparelho Android.
-- Orientação, pivôs e escala física final dos modelos.
-- Qualidade e sincronização das animações.
-- Colisões individuais dos objetos, acessos e navegação — a bancada fornece apenas piso físico.
-- Desempenho, memória, aquecimento e estabilidade em aparelhos reais.
+- A bancada continua sem vegetação arbórea distribuída, arbustos e camadas de folhagem.
+- O terreno é procedural de protótipo e precisa de direção artística e revisão visual.
+- O caminho é uma faixa geométrica simples, não um sistema final de estrada/trilha.
+- As pedras são primitivas provisórias para composição, não assets finais.
+- A bancada fornece colisão do terreno, mas não colisões individuais completas nem navegação.
+- A cena não está integrada ao mundo persistente, ao personagem jogável ou ao multiplayer.
+- A execução llvmpipe no VPS não substitui benchmark Android.
