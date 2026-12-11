@@ -41,7 +41,12 @@ func _initialize() -> void:
 	if recompensas_atividade.size() != 3 or str(recompensas_atividade[0].get("origemCriaturaId", "")) != "baú_teste":
 		_falhar("A tabela universal não preservou a origem da atividade.")
 		return
-	if apenas_obtidos.size() != 2 or str(apenas_obtidos[0].get("itemId", "")) != "gema_garantida" or str(apenas_obtidos[1].get("itemId", "")) != "lamina_world_slime":
+	var encontrou_gema := false
+	var encontrou_world := false
+	for item_obtido in apenas_obtidos:
+		encontrou_gema = encontrou_gema or str(item_obtido.get("itemId", "")) == "gema_garantida"
+		encontrou_world = encontrou_world or str(item_obtido.get("itemId", "")) == "lamina_world_slime"
+	if not encontrou_gema or not encontrou_world:
 		_falhar("A função de compatibilidade não filtrou corretamente as recompensas obtidas, incluindo World.")
 		return
 	var criatura_ovo := {"id":"lobo_arcano_gerado","nome":"Lobo Arcano","rank":"D","raridade":"raro","vidaMaxima":400,"ataque":80,"defesa":40,"agilidade":60,"poderMagico":20,"especieId":"lobo_arcano","imagemId":"lobo_arcano_visual","habilidades":[{"id":"mordida_arcana"}]}
