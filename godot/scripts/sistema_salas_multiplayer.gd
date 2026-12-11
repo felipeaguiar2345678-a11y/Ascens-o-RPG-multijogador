@@ -312,7 +312,7 @@ func registrar_encontro(peer_id: int, encontro_servidor: Dictionary, participant
 			if criatura_ovo is Dictionary:
 				var entrada_ovo: Dictionary = preload("res://scripts/sistema_drops.gd").criar_entrada_ovo(criatura_ovo)
 				if not entrada_ovo.is_empty():
-					drops_previstos.append({"nome":str(entrada_ovo.get("nome", "Ovo misterioso")).substr(0, 64), "raridade":str(entrada_ovo.get("raridade", "comum")).substr(0, 24), "categoria":"ovo"})
+					drops_previstos.append({"nome":str(entrada_ovo.get("nome", "Ovo misterioso")).substr(0, 64), "raridade":str(entrada_ovo.get("raridade", "comum")).substr(0, 24), "categoria":"ovo", "criaturaId":str(criatura_ovo.get("individuoId", criatura_ovo.get("id", ""))), "chancePercentual":clampf(float(entrada_ovo.get("chance", 0.0)) * 100.0, 0.0, 100.0)})
 	var encontro := {
 		"ativo": true,
 		"idRecompensa": "%s-%d" % [str(sala.get("codigo", "SALA")), int(Time.get_ticks_usec())],
