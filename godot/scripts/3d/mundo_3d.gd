@@ -2,6 +2,7 @@ extends Node3D
 class_name MundoReconstrucao3D
 
 const JOGADOR_CENA: PackedScene = preload("res://scenes/3d/jogador_mundo_3d.tscn")
+const CONTROLES_CENA: PackedScene = preload("res://scenes/3d/controles_mundo_3d.tscn")
 const TAMANHO_MUNDO_METROS: float = 80.0
 const SEGMENTOS_TERRENO: int = 80
 const SEMENTE_TERRENO: int = 73421
@@ -318,3 +319,14 @@ func _criar_jogador() -> void:
 	posicao_spawn_inicial_3d = Vector3(posicao_inicial.x, altura_terreno(posicao_inicial.x, posicao_inicial.z) + 0.03, posicao_inicial.z)
 	jogador.position = posicao_spawn_inicial_3d
 	add_child(jogador)
+	var camada_controles := CONTROLES_CENA.instantiate() as CanvasLayer
+	if camada_controles != null:
+		camada_controles.name = "InterfaceControles3D"
+		add_child(camada_controles)
+		var joystick := camada_controles.get_node_or_null("Joystick") as ControleToqueMovimento3D
+		if joystick != null:
+			joystick.definir_jogador(jogador)
+		else:
+			push_error("A camada de controles 3D não contém o joystick esperado.")
+	else:
+		push_error("Não foi possível instanciar os controles móveis do mundo 3D.")
