@@ -23,7 +23,21 @@ func _executar() -> void:
 
 	var falhas: Array[String] = []
 	var nomes := ["ArvoresComuns", "PinheirosAltos", "Arbustos", "GramaAlta"]
+	var grupos: Array = mundo.get("_vegetacao_animada")
 	var transformacoes_iniciais: Dictionary = {}
+
+	# Restaura a pose-base e fixa o relógio para que o teste não dependa
+	# da frequência de _process nem da temporização do runner headless.
+	for grupo in grupos:
+		var visual := grupo.get("visual") as MultiMeshInstance3D
+		var bases: Array = grupo.get("bases", [])
+		if not is_instance_valid(visual) or visual.multimesh == null:
+			falhas.append("Grupo de vento sem MultiMesh válido.")
+			continue
+		for i in range(mini(bases.size(), visual.multimesh.instance_count)):
+			visual.multimesh.set_instance_transform(i, bases[i])
+
+	mundo.set("_tempo_vento", 0.0)
 	for nome in nomes:
 		var visual := vegetacao.get_node_or_null(nome) as MultiMeshInstance3D
 		if visual == null or visual.multimesh == null or visual.multimesh.instance_count == 0:
@@ -31,9 +45,7 @@ func _executar() -> void:
 			continue
 		transformacoes_iniciais[nome] = visual.multimesh.get_instance_transform(0)
 
-	# SceneTree.process_frame não garante um intervalo de tempo estável em headless.
-	# Aplicamos um delta explícito para testar deterministicamente a função usada por _process.
-	mundo.call("_atualizar_vento", 0.37)
+	mundo.call("_atualizar_vento", 2.0)
 
 	for nome in nomes:
 		var visual := vegetacao.get_node_or_null(nome) as MultiMeshInstance3D
@@ -46,8 +58,8 @@ func _executar() -> void:
 		if not antes.origin.is_equal_approx(depois.origin):
 			falhas.append("O vento deslocou a base da planta em vez de incliná-la no próprio ponto: " + nome)
 
-	if mundo.get("_tempo_vento") <= 0.0:
-		falhas.append("Relógio interno do vento não avançou.")
+	if not is_equal_approx(float(mundo.get("_tempo_vento")), 2.0):
+		falhas.append("Relógio interno do vento não recebeu o delta controlado.")
 
 	mundo.queue_free()
 	await process_frame
