@@ -1,58 +1,69 @@
-# Equipamentos originados das criaturas
+# Sistema de equipamentos — Godot
 
-## Regra de design
+## Implementado nesta etapa
 
-Cada espécie pode originar materiais e equipamentos próprios. O equipamento herda a anatomia, a matéria, a afinidade e as propriedades funcionais da criatura. A raridade é uma rolagem separada da identidade do material: uma criatura fraca pode, rarissimamente, produzir um item World, enquanto criaturas de rank alto têm distribuição muito mais favorável.
+- Catálogo de armas físicas, mágicas e híbridas.
+- Armas de uma mão e de duas mãos.
+- Escudos leves, médios, pesados e arcanos.
+- Armaduras leves, médias e pesadas em cabeça, torso, pernas, mãos e pés, além de capa/manto.
+- Acessórios: um anel, um colar, bracelete e cinto.
+- Inventário persistente e espaços equipados guardados no perfil do personagem.
+- Equipar e desequipar passam por pedidos multiplayer confiáveis; o servidor identifica o peer autenticado, verifica posse e regras, persiste e devolve o perfil atualizado.
+- Verificação de posse do item no inventário antes de equipar.
+- Cálculo inicial de defesa, peso, penalidade de agilidade e redução de velocidade.
 
-O servidor executa a rolagem e persiste o resultado. O cliente nunca escolhe raridade, atributos, material ou recompensa.
+## Regras de mãos
 
-## Raridades e probabilidades iniciais
+- Arma de uma mão pode ser usada sozinha.
+- Arma de uma mão pode combinar com escudo na mão secundária.
+- Arma de duas mãos ocupa a mão principal e reserva a secundária.
+- Arma pesada do catálogo usa duas mãos.
+- Escudo só pode ser equipado pelas classes corpo a corpo definidas no sistema (Guerreiro, Cavaleiro, Assassino e Monge).
+- A mão secundária é reservada para escudo.
 
-As probabilidades abaixo são condicionais: representam a raridade **depois que uma tentativa de equipamento já foi concedida**. A chance de cair algum equipamento é uma rolagem separada, controlada pela tabela de drops da criatura.
+## Categorias e efeitos
 
-| Rank de origem | Comum | Incomum | Raro | Épico | Lendário | Mítico | World |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| E | 60% | 22% | 12% | 4,5% | 1% | 0,3% | **0,2%** |
-| D | 52% | 23% | 14% | 7% | 2,5% | 1,25% | 0,25% |
-| C | 44% | 24% | 16% | 10% | 3,5% | 2,2% | 0,3% |
-| B | 36% | 23% | 18% | 13% | 5,5% | 4,1% | 0,4% |
-| A | 28% | 21% | 19% | 16% | 8% | 7,5% | **0,5%** |
-| S | 22% | 20% | 19% | 18% | 10% | 10% | 1% |
-| SS | 18% | 18% | 19% | 18% | 12% | 12,5% | 2,5% |
-| SSS | 15% | 17% | 18% | 18% | 13% | 14% | 5% |
+- Armadura leve: menor peso e menor penalidade de mobilidade.
+- Armadura média: equilíbrio entre proteção e peso.
+- Armadura pesada: defesa maior, peso elevado e penalidade maior conforme a força do personagem.
+- Classes não têm bloqueio geral de armaduras leves/médias/pesadas; o impacto é calculado pelo peso e atributos.
+- O catálogo inclui armas mágicas além de cajados e varinhas: foice arcana, orbe, grimório, corrente etérea, espada rúnica, lança elemental e arco híbrido.
 
-Cada linha totaliza 100%. São parâmetros iniciais de balanceamento, não promessas de frequência observada. A chance de World para criaturas fracas começa em 0,2%; no rank A é 0,5%. Criaturas S/SS/SSS recebem probabilidades maiores. O ajuste futuro deve considerar dados de economia, frequência de abate, tamanho do grupo e quantidade de itens gerados.
+## Anatomia racial e aparência
 
-## Duas rolagens independentes
+Equipamentos são armazenados em espaços próprios, separados dos dados raciais. O sistema não substitui nem apaga o campo de anatomia racial do personagem. A representação visual de peças vestidas em sprites modulares ainda precisa ser desenvolvida; nesta fase as regras e persistência estão implementadas, mas o avatar ainda não renderiza todas as peças.
 
-1. O motor de drops decide se haverá uma tentativa de equipamento.
-2. Se houver, o gerador sorteia a raridade conforme o rank de origem.
-3. O projeto do item é gerado a partir da forma escolhida, semente, espécie e raridade.
-4. O servidor valida e persiste o identificador, origem, propriedades, atributos e semente.
-5. O inventário só recebe o item após a validação da recompensa.
+## Limitações e próximos passos
 
-Assim, 0,2% significa chance de World entre equipamentos gerados, e não 0,2% de chance de qualquer criatura derrubar um item.
+- O catálogo atual é uma base inicial e pode crescer com itens gerados pela IA.
+- Bônus de atributos de acessórios já são descritos no catálogo, mas ainda precisam ser somados ao cálculo geral de atributos em combate.
+- Afinidade/classe e requisitos de atributo podem ganhar regras mais granulares sem proibir escolhas criativas.
+- Ainda falta interface visual de inventário/equipamento e animação/camadas de sprites.
+- Não existe integração com combate real ainda; o combate por turnos é uma etapa futura.
 
-## Identidade anatômica: exemplo dos Slimes
 
-A família gelatinosa usa material de origem `gel viscoso de slime`, família visual `gel_translucido` e efeito `lentidao_viscosa`. As propriedades incluem elasticidade, viscosidade, translucidez, amortecimento de impacto e lentidão. Em raridades Mítica e World, a gelatina pode absorver formas de maneira mais pronunciada.
+## Aparência visual no avatar
+O avatar procedural agora desenha camadas para armadura de torso, capacete, pernas, luvas/manoplas, botas, capa, arma principal, escudo e acessórios visíveis. O personagem recém-criado usa roupa íntima simples; as peças de armadura aparecem apenas quando equipadas. As camadas são limitadas à silhueta do corpo para preservar traços raciais como chifres, orelhas, asas e caudas. Quando o servidor confirma uma troca, o próprio avatar recebe o novo perfil; os demais jogadores também recebem a atualização cosmética pública e veem a mudança.
 
-Exemplos de aplicação:
-- Armas: lâminas ou maças flexíveis que transmitem impacto e viscosidade.
-- Escudos: superfícies elásticas que amortecem golpes.
-- Armaduras: proteção translúcida que absorve parte do impacto.
-- Acessórios: bônus ligados à elasticidade, recuperação ou resistência.
+Esses desenhos são protótipos geométricos, não sprites pixel art finais. Ainda falta criar sprites modulares detalhados, animações e variações visuais por material/raridade. Bônus de acessórios e penalidades ainda precisam ser consolidados nos atributos efetivos usados pelo combate.
 
-O material não deve ser apenas uma textura azul aplicada a qualquer modelo. A forma, silhueta, animação e efeito devem comunicar a origem gelatinosa. Outros grupos de criaturas terão famílias próprias: escamas dracônicas, carapaças, quitina, ossos, penas, cristais, pelos, madeira viva, tecidos e essências.
 
-## World não é apenas número maior
+## Atributos efetivos e bônus de equipamento
 
-Um item World deve ter identidade própria: aparência, comportamento visual e pelo menos uma propriedade ou habilidade diferenciada. Não basta multiplicar o dano e trocar a cor. As habilidades precisam ser validadas por limites de combate, custos, duração, resistência e contrajogo.
+A função `calcular_atributos_efetivos` parte dos atributos-base do perfil e soma os bônus dos itens realmente equipados e reconhecidos pelo catálogo. Anel, colar, bracelete e cinto já afetam seus atributos correspondentes; bônus futuros de equipamentos também podem ser adicionados ao campo `bonus` de cada item. A defesa, o peso, a penalidade de agilidade e o percentual de velocidade são retornados como valores derivados.
 
-## Limitações ainda existentes
+O cálculo não grava os valores derivados na ficha-base, evitando que bônus sejam somados repetidamente a cada atualização. Equipamentos desconhecidos são ignorados. A penalidade de armadura é calculada usando a força efetiva. A integração com o cálculo de dano, movimento e combate ainda depende da implementação do sistema de combate autoritativo no servidor.
 
-- O gerador de dados e a família gelatinosa estão sendo preparados; isso não significa que os modelos 3D de todas as peças estejam prontos.
-- O renderizador modular precisa transformar `familiaVisual` e `propriedadesAnatomicas` em malhas, materiais e efeitos reais.
-- A rolagem de raridade precisa ser conectada à concessão real de recompensas de combate.
-- As probabilidades precisam de simulação estatística e telemetria antes do balanceamento final.
-- O inventário, a distribuição de grupo e a persistência global precisam validar o resultado no servidor.
+
+## Mobilidade aplicada à exploração
+
+A velocidade local do personagem agora é recalculada quando o perfil chega do servidor e quando o equipamento muda. O servidor também calcula o limite de deslocamento permitido usando os mesmos equipamentos persistidos, portanto o cliente não escolhe o próprio multiplicador de velocidade. A margem de tolerância de rede existente permanece. Isso integra o peso da armadura à exploração; defesa e atributos efetivos ficam preparados para o futuro combate, ainda não implementado.
+
+
+## Loot de equipamento por raridade e origem anatômica
+
+O gerador de equipamentos por criatura sorteia a raridade separadamente da tentativa de drop. A tabela de raridade é condicionada ao rank da criatura e inclui World. Criaturas rank E têm 0,2% de chance World por tentativa de equipamento; rank A tem 0,5%. Criaturas de ranks superiores têm chances progressivamente maiores. Essas são probabilidades condicionais, não a chance de a criatura derrubar qualquer equipamento.
+
+O equipamento herda material, elemento, propriedades anatômicas e família visual da criatura. Exemplo: Slimes podem gerar itens de gel viscoso, com translucidez, elasticidade, viscosidade, amortecimento de impacto e efeito de lentidão. Raridades superiores amplificam as propriedades e podem desbloquear comportamentos especiais. O gerador registra a origem da criatura, a espécie, a semente e a raridade.
+
+O valor de raridade World não deve ser apenas um multiplicador numérico: os modelos, efeitos e habilidades exclusivos ainda precisam ser produzidos pelo pipeline visual e validados no combate. A família gelatinosa já está representada nos dados gerados, mas isso não significa que as malhas 3D finais estejam prontas.
