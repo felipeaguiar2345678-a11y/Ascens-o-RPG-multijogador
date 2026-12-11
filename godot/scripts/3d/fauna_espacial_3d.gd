@@ -12,10 +12,11 @@ func _process(delta: float) -> void:
 	var fator := 1.0 - exp(-12.0 * delta)
 	for chave in _entidades.keys():
 		var estado: Dictionary = _entidades[chave]
-		var no := estado.get("node") as Node3D
-		if not is_instance_valid(no):
+		var referencia_no: Variant = estado.get("node")
+		if not is_instance_valid(referencia_no) or not referencia_no is Node3D:
 			_entidades.erase(chave)
 			continue
+		var no := referencia_no as Node3D
 		if bool(estado.get("temAlvo", false)):
 			no.position = no.position.lerp(estado.get("alvo", no.position), fator)
 
@@ -55,9 +56,10 @@ func aplicar_atualizacoes(tipo: String, atualizacoes: Array) -> void:
 			_configurar_entidade(chave, tipo, dados)
 			continue
 		var estado: Dictionary = _entidades[chave]
-		var no := estado.get("node") as Node3D
-		if not is_instance_valid(no):
+		var referencia_no: Variant = estado.get("node")
+		if not is_instance_valid(referencia_no) or not referencia_no is Node3D:
 			continue
+		var no := referencia_no as Node3D
 		var destino: Variant = _posicao_dos_dados(dados)
 		if destino != null:
 			estado["alvo"] = _ajustar_altura(destino)
@@ -93,8 +95,11 @@ func _configurar_entidade(chave: String, tipo: String, dados: Dictionary) -> voi
 	if destino == null:
 		return
 	var estado: Dictionary = _entidades.get(chave, {})
-	var no := estado.get("node") as Node3D
-	if not is_instance_valid(no):
+	var referencia_no: Variant = estado.get("node")
+	var no: Node3D
+	if is_instance_valid(referencia_no) and referencia_no is Node3D:
+		no = referencia_no as Node3D
+	else:
 		no = Node3D.new()
 		no.name = ("Criatura_" if tipo == "criatura" else "Individuo_") + chave.get_slice(":", 1)
 		add_child(no)
@@ -153,7 +158,7 @@ func _prefixo(tipo: String) -> String:
 
 func _remover_entidade(chave: String) -> void:
 	var estado: Dictionary = _entidades.get(chave, {})
-	var no := estado.get("node") as Node3D
-	if is_instance_valid(no):
-		no.queue_free()
+	var referencia_no: Variant = estado.get("node")
+	if is_instance_valid(referencia_no) and referencia_no is Node3D:
+		(referencia_no as Node3D).queue_free()
 	_entidades.erase(chave)
