@@ -17,6 +17,7 @@ window/stretch/mode="canvas_items"
 
 [autoload]
 RedeMultiplayer="*res://scripts/rede_multiplayer.gd"
+GerenciadorAreas3D="*res://scripts/3d/gerenciador_areas_3d.gd"
 
 [rendering]
 renderer/rendering_method="gl_compatibility"
