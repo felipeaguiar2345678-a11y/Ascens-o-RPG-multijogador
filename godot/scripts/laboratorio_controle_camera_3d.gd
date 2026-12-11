@@ -25,7 +25,7 @@ var id_toque_camera_primario := -1
 var id_toque_camera_secundario := -1
 var posicao_toque_camera_primario := Vector2.ZERO
 var posicao_toque_camera_secundario := Vector2.ZERO
-var distancia_pinça_anterior := 0.0
+var distancia_pinca_anterior := 0.0
 var origem_toque_movimento := Vector2.ZERO
 var vetor_toque_movimento := Vector2.ZERO
 var camera_inicializada := false
@@ -98,18 +98,18 @@ func _unhandled_input(event: InputEvent) -> void:
 			elif id_toque_camera_secundario == -1 and toque.index != id_toque_camera_primario:
 				id_toque_camera_secundario = toque.index
 				posicao_toque_camera_secundario = toque.position
-				distancia_pinça_anterior = posicao_toque_camera_primario.distance_to(posicao_toque_camera_secundario)
+				distancia_pinca_anterior = posicao_toque_camera_primario.distance_to(posicao_toque_camera_secundario)
 		elif not toque.pressed and toque.index == id_toque_movimento:
 			id_toque_movimento = -1
 			vetor_toque_movimento = Vector2.ZERO
 		elif not toque.pressed and toque.index == id_toque_camera_secundario:
 			id_toque_camera_secundario = -1
-			distancia_pinça_anterior = 0.0
+			distancia_pinca_anterior = 0.0
 		elif not toque.pressed and toque.index == id_toque_camera_primario:
 			id_toque_camera_primario = id_toque_camera_secundario
 			posicao_toque_camera_primario = posicao_toque_camera_secundario
 			id_toque_camera_secundario = -1
-			distancia_pinça_anterior = 0.0
+			distancia_pinca_anterior = 0.0
 	elif event is InputEventScreenDrag:
 		var arrasto := event as InputEventScreenDrag
 		if arrasto.index == id_toque_movimento:
@@ -142,10 +142,10 @@ func _atualizar_zoom_por_pinca() -> void:
 	if id_toque_camera_primario == -1 or id_toque_camera_secundario == -1:
 		return
 	var distancia_atual := posicao_toque_camera_primario.distance_to(posicao_toque_camera_secundario)
-	if distancia_pinça_anterior > 0.0:
+	if distancia_pinca_anterior > 0.0:
 		# Abrir os dedos aproxima a câmera; fechar os dedos afasta.
-		_ajustar_zoom((distancia_pinça_anterior - distancia_atual) * SENSIBILIDADE_PINCA_ZOOM)
-	distancia_pinça_anterior = distancia_atual
+		_ajustar_zoom((distancia_pinca_anterior - distancia_atual) * SENSIBILIDADE_PINCA_ZOOM)
+	distancia_pinca_anterior = distancia_atual
 
 
 func _atualizar_camera() -> void:
