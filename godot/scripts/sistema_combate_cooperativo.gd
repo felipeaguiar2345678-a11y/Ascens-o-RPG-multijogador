@@ -455,6 +455,7 @@ static func executar_acao(estado_original: Dictionary, uid: String, acao: String
 			estado["indiceTurno"] = proximo
 			estado["aguardandoReconexao"] = false
 	estado["criatura"] = criatura
+	membros[indice] = membro
 	estado["participantes"] = membros
 	while historico.size() > 60:
 		historico.pop_front()
@@ -692,6 +693,7 @@ static func _executar_acao_grupo(estado_original: Dictionary, uid: String, acao:
 	else:
 		estado["criatura"] = inimigos[0].duplicate(true)
 	estado["inimigos"] = inimigos
+	membros[indice] = membro
 	estado["participantes"] = membros
 	while historico.size() > 60:
 		historico.pop_front()
