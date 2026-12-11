@@ -23,6 +23,7 @@ A cena não é a cena principal do projeto e não altera o protocolo de rede, o 
 
 - `CharacterBody3D`, `CapsuleShape3D` e `move_and_slide()`.
 - Gravidade e contato com piso.
+- Rampa inclinada, patamar elevado e degraus para avaliar transição de altura e colisão.
 - Movimento horizontal relativo à orientação da câmera.
 - Rotação gradual do personagem na direção do deslocamento.
 - Órbita horizontal e inclinação vertical da câmera.
