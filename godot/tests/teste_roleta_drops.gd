@@ -69,7 +69,33 @@ func _initialize() -> void:
 	if tabela_invocador.size() != 1 or str(tabela_invocador[0].get("categoria", "")) not in ["equipamento_gerado", "equipamento"]:
 		_falhar("Invocador não deve receber ovo, mas deve receber tentativa de equipamento.")
 		return
-	print("TESTE DA ROLETA DE DROPS: sucessos, falhas, probabilidades extremas e filtro de inventário aprovados.")
+	var probabilidades_bau := {"comum":0.70,"raro":0.20,"epico":0.05}
+	if not SistemaDrops.validar_probabilidades_bau(probabilidades_bau):
+		_falhar("A tabela configurável de raridades do baú deveria ser válida.")
+		return
+	var raridade_bau_a := SistemaDrops.sortear_raridade_bau(probabilidades_bau, 44221)
+	var raridade_bau_b := SistemaDrops.sortear_raridade_bau(probabilidades_bau, 44221)
+	if raridade_bau_a != raridade_bau_b:
+		_falhar("O servidor não reproduziu a mesma raridade de baú para a mesma semente.")
+		return
+	if not ["comum","raro","epico",""].has(raridade_bau_a):
+		_falhar("A rolagem escolheu uma raridade de baú que não estava configurada.")
+		return
+	if SistemaDrops.sortear_raridade_bau({"comum":0.8,"raro":0.3}, 44221) != "":
+		_falhar("A rolagem aceitou probabilidades cuja soma ultrapassa 100%.")
+		return
+	if SistemaDrops.sortear_raridade_bau({"comum":0.0,"raro":0.0}, 44221) != "":
+		_falhar("A rolagem gerou baú mesmo quando todas as chances eram zero.")
+		return
+	var contexto_sem_bonus := {"semente":12345,"periodo":"dia"}
+	var contexto_bonus_bau := {"semente":12345,"periodo":"dia","multiplicadorChanceBau":2.0}
+	var tabela_bonus := [{"itemId":"teste_bau","nome":"Teste","categoria":"material","raridade":"comum","chance":0.25,"quantidadeMinima":1,"quantidadeMaxima":1}]
+	var resultado_sem_bonus := SistemaDrops.resolver_tabela(tabela_bonus, "criatura_bau", contexto_sem_bonus)
+	var resultado_com_bonus := SistemaDrops.resolver_tabela(tabela_bonus, "criatura_bau", contexto_bonus_bau)
+	if not is_equal_approx(float(resultado_sem_bonus[0].get("chanceFinal", 0.0)), 0.25) or not is_equal_approx(float(resultado_com_bonus[0].get("chanceFinal", 0.0)), 0.5):
+		_falhar("O multiplicador configurável do baú não foi aplicado às rolagens individuais.")
+		return
+	print("TESTE DA ROLETA DE DROPS: sucessos, falhas, probabilidades, elegibilidade de raridade do baú e bônus individual aprovados.")
 	quit(0)
 
 func _falhar(mensagem: String) -> void:
