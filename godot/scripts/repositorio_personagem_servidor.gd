@@ -679,7 +679,8 @@ func conceder_drops(uid: String, drops: Array) -> bool:
 				"raridade": raridade,
 				"quantidade": quantidade,
 				"origemCriaturaId": str(drop.get("origemCriaturaId", "")),
-				"modeloCompanheiro": drop.get("modeloCompanheiro", {})
+				"modeloCompanheiro": drop.get("modeloCompanheiro", {}),
+				"dadosEquipamento": drop.get("dadosEquipamento", {}).duplicate(true) if drop.get("dadosEquipamento", {}) is Dictionary else {}
 			})
 	perfil["inventario"] = inventario
 	return salvar(uid, perfil)
@@ -1106,7 +1107,7 @@ func conceder_recompensa_encontro(uid: String, encontro_id: String, experiencia:
 				encontrado = true
 				break
 		if not encontrado:
-			inventario.append({"itemId":item_id,"nome":str(drop.get("nome", item_id)),"categoria":str(drop.get("categoria", "material")),"raridade":raridade,"quantidade":quantidade,"origemCriaturaId":str(drop.get("origemCriaturaId", "")),"modeloCompanheiro":drop.get("modeloCompanheiro", {})})
+			inventario.append({"itemId":item_id,"nome":str(drop.get("nome", item_id)),"categoria":str(drop.get("categoria", "material")),"raridade":raridade,"quantidade":quantidade,"origemCriaturaId":str(drop.get("origemCriaturaId", "")),"modeloCompanheiro":drop.get("modeloCompanheiro", {}),"dadosEquipamento":drop.get("dadosEquipamento", {}).duplicate(true) if drop.get("dadosEquipamento", {}) is Dictionary else {}})
 	perfil["experiencia"] = int(perfil.get("experiencia", 0)) + experiencia
 	perfil["inventario"] = inventario
 	perfil["moedas"] = moedas
