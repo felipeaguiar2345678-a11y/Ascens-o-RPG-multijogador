@@ -35,21 +35,34 @@ func configurar(perfil: Dictionary) -> void:
 			largura = 0.86
 		"silvestre":
 			largura = 0.9
+	var fator_porte := 1.0
+	match porte:
+		"esguio", "leve":
+			fator_porte = 0.88
+		"baixo_robusto", "muito_forte", "colossal":
+			fator_porte = 1.18
+		"atletico", "robusto":
+			fator_porte = 1.08
 	scale = Vector3(largura, altura, largura)
 	var pele: Color = PELES.get(raca, PELES["humano"])
 	var aparencia := str(perfil.get("aparenciaId", ""))
 	var cabelo := _cor_cabelo(aparencia, pele)
 	var sexo := str(perfil.get("sexo", "masculino"))
 	var tecido := Color("#75634a") if sexo == "masculino" else Color("#806b55")
-	var couro := Color("#60442f")
+	var largura_ombros := fator_porte * (0.92 if sexo == "feminino" else 1.04)
+	var largura_quadril := fator_porte * (1.08 if sexo == "feminino" else 1.0)
 	var metal := Color("#87949e")
-	_parte_capsula("Torso", Vector3(0, 1.08, 0), Vector3(0.27, 0.42, 0.17), tecido)
-	_parte_capsula("Quadril", Vector3(0, 0.76, 0), Vector3(0.22, 0.2, 0.15), couro)
+	# O personagem começa com roupa íntima simples, nunca com armadura ou roupa de aventura.
+	_parte_capsula("Torso", Vector3(0, 1.08, 0), Vector3(0.27 * largura_ombros, 0.42, 0.17), pele)
+	_parte_capsula("Quadril", Vector3(0, 0.76, 0), Vector3(0.22 * largura_quadril, 0.2, 0.15), pele)
+	_parte_caixa("RoupaIntimaInferior", Vector3(0, 0.76, -0.015), Vector3(0.34 * largura_quadril, 0.16, 0.25), tecido)
+	if sexo == "feminino":
+		_parte_caixa("RoupaIntimaSuperior", Vector3(0, 1.12, -0.015), Vector3(0.43 * largura_ombros, 0.16, 0.28), tecido)
 	_parte_capsula("Cabeca", Vector3(0, 1.66, 0), Vector3(0.17, 0.2, 0.16), pele)
-	_parte_capsula("BracoE", Vector3(-0.34, 1.12, 0), Vector3(0.085, 0.31, 0.085), pele)
-	_parte_capsula("BracoD", Vector3(0.34, 1.12, 0), Vector3(0.085, 0.31, 0.085), pele)
-	_parte_capsula("PernaE", Vector3(-0.12, 0.39, 0), Vector3(0.105, 0.34, 0.11), couro)
-	_parte_capsula("PernaD", Vector3(0.12, 0.39, 0), Vector3(0.105, 0.34, 0.11), couro)
+	_parte_capsula("BracoE", Vector3(-0.34 * largura_ombros, 1.12, 0), Vector3(0.085 * fator_porte, 0.31, 0.085), pele)
+	_parte_capsula("BracoD", Vector3(0.34 * largura_ombros, 1.12, 0), Vector3(0.085 * fator_porte, 0.31, 0.085), pele)
+	_parte_capsula("PernaE", Vector3(-0.12 * largura_quadril, 0.39, 0), Vector3(0.105 * fator_porte, 0.34, 0.11), pele)
+	_parte_capsula("PernaD", Vector3(0.12 * largura_quadril, 0.39, 0), Vector3(0.105 * fator_porte, 0.34, 0.11), pele)
 	if not ("careca" in aparencia):
 		_parte_capsula("Cabelo", Vector3(0, 1.82, -0.015), Vector3(0.18, 0.075, 0.17), cabelo)
 	if "longo" in aparencia or "rabo_cavalo" in aparencia:
