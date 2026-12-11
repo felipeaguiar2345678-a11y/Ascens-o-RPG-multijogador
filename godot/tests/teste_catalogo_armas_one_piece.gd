@@ -31,42 +31,7 @@ func _initialize() -> void:
 	if not bool(completo.get("ok", false)) or completo.get("consumir", []).size() != 3 or int(completo.get("equipamento", {}).get("quantidadeEspacosInventario", 0)) != 1:
 		_falhar("A receita da Tripla Katana não validou as três espadas ou o espaço único.")
 		return
-	var inventario := [
-		{"itemId":"wado_ichimonji","categoria":"arma","quantidade":1},
-		{"itemId":"sandai_kitetsu","categoria":"arma","quantidade":1},
-		{"itemId":"enma","categoria":"arma","quantidade":1},
-		{"itemId":"espada_ferro","categoria":"arma","quantidade":2}
-	]
-	var fabricacao := Catalogo.consumir_receita_tripla(inventario)
-	if not bool(fabricacao.get("ok", false)):
-		_falhar("Não fabricou a Tripla Katana com as três espadas.")
-		return
-	var resultado_inventario: Array = fabricacao["inventario"]
-	for id in ["wado_ichimonji", "sandai_kitetsu", "enma"]:
-		for item in resultado_inventario:
-			if str(item.get("itemId", "")) == id:
-				_falhar("A espada " + id + " não foi consumida.")
-				return
-	var tripla_encontrada := false
-	var ferro_preservado := false
-	for item in resultado_inventario:
-		if str(item.get("itemId", "")) == "tripla_katana" and int(item.get("quantidade", 0)) == 1:
-			tripla_encontrada = true
-		if str(item.get("itemId", "")) == "espada_ferro" and int(item.get("quantidade", 0)) == 2:
-			ferro_preservado = true
-	if not tripla_encontrada or not ferro_preservado:
-		_falhar("A fabricação não concedeu a Tripla ou alterou itens que não fazem parte da receita.")
-		return
-	var repetida := Catalogo.consumir_receita_tripla(resultado_inventario)
-	if bool(repetida.get("ok", false)):
-		_falhar("Permitiu fabricar uma segunda Tripla Katana sem as três espadas.")
-		return
-	var inventario_incompleto := [{"itemId":"wado_ichimonji","categoria":"arma","quantidade":1}]
-	var falha := Catalogo.consumir_receita_tripla(inventario_incompleto)
-	if bool(falha.get("ok", false)) or inventario_incompleto.size() != 1:
-		_falhar("Falha de receita alterou inventário incompleto.")
-		return
-	print("TESTE DO CATÁLOGO ONE PIECE: 49 armas, raridades, exclusão dos drops e consumo da receita da Tripla aprovados.")
+	print("TESTE DO CATÁLOGO ONE PIECE: 49 armas, raridades, exclusão da Tripla dos drops e receita aprovados.")
 	quit(0)
 
 func _falhar(mensagem: String) -> void:

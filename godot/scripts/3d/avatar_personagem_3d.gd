@@ -70,7 +70,7 @@ func configurar(perfil: Dictionary) -> void:
 		_parte_capsula("EscamasOmbroE", Vector3(-0.22, 1.32, -0.08), Vector3(0.07, 0.12, 0.06), Color("#62564f"))
 		_parte_capsula("EscamasOmbroD", Vector3(0.22, 1.32, -0.08), Vector3(0.07, 0.12, 0.06), Color("#62564f"))
 	_aplicar_tracos_raciais(raca, anatomia, pele, couro)
-	_aplicar_equipamentos(perfil.get("equipamentos", {}), metal, couro)
+	_aplicar_equipamentos(perfil.get("equipamentos", {}), metal)
 
 func _material(cor: Color) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
@@ -129,7 +129,7 @@ func _aplicar_tracos_raciais(raca: String, anatomia: Dictionary, pele: Color, es
 		_parte_caixa("PresaE", Vector3(-0.07, 1.53, -0.14), Vector3(0.035, 0.09, 0.035), Color("#eee4cf"))
 		_parte_caixa("PresaD", Vector3(0.07, 1.53, -0.14), Vector3(0.035, 0.09, 0.035), Color("#eee4cf"))
 
-func _aplicar_equipamentos(equipamentos: Variant, metal: Color, couro: Color) -> void:
+func _aplicar_equipamentos(equipamentos: Variant, metal: Color) -> void:
 	if not equipamentos is Dictionary:
 		return
 	if not str(equipamentos.get("cabeca", "")).is_empty():

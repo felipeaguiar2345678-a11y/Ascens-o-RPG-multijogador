@@ -7,7 +7,7 @@ func _initialize() -> void:
 	var estado := {"missoes": {}, "missoesConcluidas": {}}
 	var definicao := {
 		"id": "teste_derrotar_lobos",
-		"npcId": "viajante_clareira",
+		"npcId": "iren_viajante",
 		"titulo": "Rastro na clareira",
 		"descricao": "Confirme duas vitórias contra a criatura de teste.",
 		"dificuldade": "facil",

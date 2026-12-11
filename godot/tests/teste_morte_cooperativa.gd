@@ -37,12 +37,12 @@ func _testar_vitoria_com_companheiro_derrotado() -> void:
 	assert(str(final.status) == Combate.VITORIA, "A equipe deve vencer quando o último inimigo é derrotado.")
 	assert(int(final.participantes[0].vida) == 1, "O integrante derrotado deve retornar com exatamente 1 HP.")
 	assert(str(final.participantes[0].estadoCombate) == "retornando_com_1_hp", "O estado deve identificar o retorno com 1 HP.")
-	assert(not bool(final.participantes[0].elegivelRecompensas), "O integrante derrotado que não causou 10% do dano não deve receber drops.")
+	assert(bool(final.participantes[0].elegivelRecompensas), "O integrante derrotado deve continuar elegível às recompensas.")
 
 	var distribuicao := Combate.calcular_distribuicao_recompensas(final, 100)
 	assert(distribuicao.size() == 2, "A distribuição deve incluir todos os participantes originais.")
 	assert(int(distribuicao[0].experiencia) == 50 and int(distribuicao[1].experiencia) == 50, "O XP deve ser dividido igualmente, inclusive para quem caiu.")
-	assert(not bool(distribuicao[0].receberDrops) and bool(distribuicao[1].receberDrops), "Somente o integrante que atingiu 10% da vida máxima deve receber drops.")
+	assert(bool(distribuicao[0].receberDrops) and bool(distribuicao[1].receberDrops), "Todos os integrantes elegíveis devem receber drops.")
 
 func _testar_derrota_total_da_equipe() -> void:
 	var criatura := {

@@ -65,10 +65,11 @@ func aplicar_atualizacoes(tipo: String, atualizacoes: Array) -> void:
 			estado["alvo"] = _ajustar_altura(destino)
 			estado["temAlvo"] = true
 		var metadados: Dictionary = no.get_meta("dados", {})
-		for campo in ["comportamento", "lider", "identidadeVisual", "estadoMundo", "alvoMundo"]:
+		for campo in ["comportamento", "lider", "identidadeVisual", "estadoMundo", "alvoMundo", "variante", "atributos", "atributosEspecieBase"]:
 			if dados.has(campo):
 				metadados[campo] = dados[campo]
 		no.set_meta("dados", metadados)
+		_aplicar_identidade_variante(no, metadados)
 		_entidades[chave] = estado
 
 
@@ -111,7 +112,22 @@ func _configurar_entidade(chave: String, tipo: String, dados: Dictionary) -> voi
 	no.set_meta("tipo_fauna", tipo)
 	no.set_meta("id_fauna", _id_entidade(tipo, dados))
 	no.set_meta("dados", dados.duplicate(true))
+	_aplicar_identidade_variante(no, dados)
 	_entidades[chave] = {"node": no, "alvo": posicao, "temAlvo": true}
+
+
+func _aplicar_identidade_variante(no: Node3D, dados: Dictionary) -> void:
+	var variante: Variant = dados.get("variante", {})
+	if not variante is Dictionary or variante.is_empty():
+		return
+	if not bool(variante.get("ok", false)):
+		return
+	var escala := clampf(float(variante.get("escalaRelativa", 1.0)), 0.65, 1.8)
+	no.scale = Vector3.ONE * escala
+	no.set_meta("raridade_individuo", str(variante.get("raridadeIndividuo", "comum")))
+	no.set_meta("tags_visuais_variante", variante.get("tagsVisuais", []).duplicate(true))
+	no.set_meta("mutacoes_individuais", variante.get("mutacoes", []).duplicate(true))
+	no.set_meta("identidade_variante", str(variante.get("identidadeVariante", "")))
 
 
 func _posicao_dos_dados(dados: Dictionary) -> Variant:

@@ -302,15 +302,12 @@ func _executar() -> void:
 	if material_prado == null or material_prado.albedo_texture == null or material_prado.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA:
 		_falhar("O prado 3D precisa preservar a transparência da arte vetorial da clareira.")
 		return
-	var rig_camera := piloto.get_node_or_null("RigCameraTerceiraPessoa") as CameraTerceiraPessoa3D
-	if rig_camera == null or rig_camera.camera == null:
-		_falhar("O controlador de câmera de terceira pessoa não foi criado.")
+	if piloto.get_node_or_null("Camera3D") == null:
+		_falhar("A câmera superior inclinada não foi criada.")
 		return
-	if rig_camera.camera.projection != Camera3D.PROJECTION_PERSPECTIVE:
-		_falhar("A câmera da clareira precisa usar perspectiva em terceira pessoa.")
-		return
-	if rig_camera.distancia < rig_camera.distancia_minima or rig_camera.distancia > rig_camera.distancia_maxima:
-		_falhar("A distância inicial da câmera está fora dos limites configurados.")
+	var camera := piloto.get_node("Camera3D") as Camera3D
+	if camera.size < 36.0 or camera.size > 40.0:
+		_falhar("O enquadramento amplo deve mostrar a clareira e as copas sem cortes.")
 		return
 	var personagem_25d := piloto.get_node_or_null("Personagem_2_5D") as Node3D
 	if personagem_25d == null:
@@ -344,14 +341,15 @@ func _executar() -> void:
 	if origem_autoritativa.global_position != Vector2(1290.0, 1300.0):
 		_falhar("A sincronização visual não pode deslocar a origem 2D que representa o estado do mundo.")
 		return
-	if rig_camera.global_position.distance_to(personagem_25d.global_position) > 0.001:
-		_falhar("O rig de terceira pessoa precisa acompanhar a posição visual do jogador.")
+	var camera_seguindo := piloto.get_node("Camera3D") as Camera3D
+	if absf(camera_seguindo.position.x - personagem_25d.position.x) > 0.001 or absf(camera_seguindo.position.z - (personagem_25d.position.z + 24.0)) > 0.001:
+		_falhar("A câmera 2.5D precisa acompanhar a posição projetada do jogador sem alterar sua posição autoritativa.")
 		return
-	# Após novo movimento, o alvo do rig continua preso ao ator projetado.
+	# Após novo movimento e um frame, a câmera deve continuar presa ao ator projetado.
 	piloto.sincronizar_posicao_jogador_2d(Vector2(1390.0, 1350.0), 0.8, Vector2.RIGHT)
 	await process_frame
-	if rig_camera.global_position.distance_to(personagem_25d.global_position) > 0.001:
-		_falhar("O rig de terceira pessoa perdeu o acompanhamento contínuo após o movimento.")
+	if absf(camera_seguindo.position.x - personagem_25d.position.x) > 0.001 or absf(camera_seguindo.position.z - (personagem_25d.position.z + 24.0)) > 0.001:
+		_falhar("A câmera 2.5D perdeu o acompanhamento contínuo após o movimento do jogador.")
 		return
 	piloto.sincronizar_posicao_jogador_2d(Vector2(1290.0, 1300.0), 0.8, Vector2.RIGHT)
 	await process_frame

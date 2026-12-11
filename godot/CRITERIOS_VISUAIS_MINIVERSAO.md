@@ -1,5 +1,3 @@
-> **STATUS: documento histórico parcialmente superado.** Este checklist foi escrito para uma apresentação anterior e contém itens 2D/2.5D (sprites em quatro direções, palco ilustrado e câmera superior inclinada). O usuário aprovou a reconstrução do projeto como MMORPG 3D e rejeitou a parte 2.5D. Portanto, esses itens antigos não definem a apresentação atual. Os requisitos de qualidade, identidade consistente, acabamento real em gameplay, armas/equipamentos, animações, integração e bloqueio de APK continuam válidos quando reinterpretados para modelos 3D. O escopo vigente é `ESCOPO_VERSAO_JOGAVEL_AURELIA_FLORESTA.md` e a direção visual é descrita em `PLANO_RECONSTRUCAO_VISUAL.md` e `PESQUISA_REFERENCIAS_MAPAS_E_ASSETS.md`.
-
 # Critérios visuais obrigatórios — Mini Versão Completa
 
 Este documento é um bloqueio de aceite da mini versão. Não autoriza distribuir APK de teste antes de todos os itens obrigatórios estarem integrados e verificados no jogo executável.

@@ -114,7 +114,7 @@ func _montar_interface() -> void:
 	coluna_drops.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	linha_resumo.add_child(coluna_drops)
 	var titulo_drops := Label.new()
-	titulo_drops.text = "DROPS DESTA CRIATURA"
+	titulo_drops.text = "RECOMPENSAS POSSÍVEIS"
 	titulo_drops.add_theme_font_size_override("font_size", 11)
 	coluna_drops.add_child(titulo_drops)
 	lista_drops_combate = Label.new()
@@ -375,17 +375,12 @@ func _atualizar_painel_combate(encontro: Dictionary) -> void:
 	barra_vida_criatura.value = clampi(int(alvo_atual.get("vida", 0)), 0, maxi(1, int(alvo_atual.get("vidaMaxima", 1))))
 	var ranking: Array = membros.duplicate(true)
 	ranking.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		var id_criatura_ranking := str(alvo_atual.get("individuoId", "")).strip_edges()
-		if id_criatura_ranking.is_empty():
-			id_criatura_ranking = str(alvo_atual.get("id", "")).strip_edges()
-		var ca: Dictionary = a.get("contribuicaoPorCriatura", {}).get(id_criatura_ranking, {})
-		var cb: Dictionary = b.get("contribuicaoPorCriatura", {}).get(id_criatura_ranking, {})
+		var ca: Dictionary = a.get("contribuicaoPorCriatura", {}).get(str(alvo_atual.get("individuoId", alvo_atual.get("id", ""))), {})
+		var cb: Dictionary = b.get("contribuicaoPorCriatura", {}).get(str(alvo_atual.get("individuoId", alvo_atual.get("id", ""))), {})
 		return int(ca.get("dano", 0)) > int(cb.get("dano", 0))
 	)
 	var linhas_dano: Array[String] = []
-	var id_alvo_contribuicao := str(alvo_atual.get("individuoId", "")).strip_edges()
-	if id_alvo_contribuicao.is_empty():
-		id_alvo_contribuicao = str(alvo_atual.get("id", "")).strip_edges()
+	var id_alvo_contribuicao := str(alvo_atual.get("individuoId", alvo_atual.get("id", "")))
 	for posicao in range(ranking.size()):
 		var contribuinte: Dictionary = ranking[posicao]
 		var registros: Dictionary = contribuinte.get("contribuicaoPorCriatura", {})
@@ -401,14 +396,8 @@ func _atualizar_painel_combate(encontro: Dictionary) -> void:
 	var drops: Array = encontro.get("dropsPrevistos", [])
 	var linhas_drops: Array[String] = []
 	for drop in drops:
-		if not (drop is Dictionary):
-			continue
-		var id_criatura_drop := str(drop.get("criaturaId", "")).strip_edges()
-		if not id_criatura_drop.is_empty() and id_criatura_drop != id_alvo_contribuicao:
-			continue
-		var chance_drop := float(drop.get("chancePercentual", 0.0))
-		var chance_texto := " • %.2f%%" % chance_drop if chance_drop > 0.0 else ""
-		linhas_drops.append("• %s [%s]%s" % [str(drop.get("nome", "Recompensa")), str(drop.get("raridade", "comum")), chance_texto])
+		if drop is Dictionary:
+			linhas_drops.append("• %s [%s]" % [str(drop.get("nome", "Recompensa")), str(drop.get("raridade", "comum"))])
 	lista_drops_combate.text = "\n".join(linhas_drops) if not linhas_drops.is_empty() else "Nenhum drop catalogado."
 	var meu_turno := bool(combate.get("turnoDoCliente", false))
 	var suprema_turno: Dictionary = membros[indice].get("suprema", {}) if indice >= 0 and indice < membros.size() else {}

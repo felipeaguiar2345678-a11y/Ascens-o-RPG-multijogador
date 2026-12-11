@@ -19,7 +19,7 @@ func _initialize() -> void:
 
 	var terceira: Dictionary = Dialogo.avancar(int(segunda.get("etapa", 0)))
 	if int(terceira.get("etapa", 0)) != 3 or not str(terceira.get("texto", "")).contains("conhecer lugares"):
-		_falhar("O assunto sobre as viagens de viajante não foi apresentado.")
+		_falhar("O assunto sobre as viagens de Iren não foi apresentado.")
 		return
 
 	var fim: Dictionary = Dialogo.avancar(int(terceira.get("etapa", 0)))
@@ -27,9 +27,9 @@ func _initialize() -> void:
 		_falhar("A conversa não oferece um encerramento limpo.")
 		return
 
-	print("TESTE DO DIÁLOGO DE VIAJANTE: três assuntos opcionais e encerramento aprovados.")
+	print("TESTE DO DIÁLOGO DE IREN: três assuntos opcionais e encerramento aprovados.")
 	quit(0)
 
 func _falhar(mensagem: String) -> void:
-	push_error("TESTE DO DIÁLOGO DE VIAJANTE: " + mensagem)
+	push_error("TESTE DO DIÁLOGO DE IREN: " + mensagem)
 	quit(1)

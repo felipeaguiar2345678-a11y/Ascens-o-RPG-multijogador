@@ -283,9 +283,6 @@ func registrar_encontro(peer_id: int, encontro_servidor: Dictionary, participant
 	for criatura_drop in criaturas_para_drops:
 		if not (criatura_drop is Dictionary):
 			continue
-		var id_criatura_drop := str(criatura_drop.get("individuoId", "")).strip_edges()
-		if id_criatura_drop.is_empty():
-			id_criatura_drop = str(criatura_drop.get("id", "")).strip_edges()
 		var tabela_drops: Array = criatura_drop.get("tabelaDrops", []) if criatura_drop.get("tabelaDrops", []) is Array else []
 		for entrada_drop in tabela_drops:
 			if not (entrada_drop is Dictionary):
@@ -293,15 +290,12 @@ func registrar_encontro(peer_id: int, encontro_servidor: Dictionary, participant
 			var nome_drop := str(entrada_drop.get("nome", entrada_drop.get("itemId", ""))).strip_edges()
 			if nome_drop.is_empty():
 				continue
-			drops_previstos.append({"nome":nome_drop.substr(0, 64), "raridade":str(entrada_drop.get("raridade", "comum")).substr(0, 24), "categoria":str(entrada_drop.get("categoria", "material")).substr(0, 24), "criaturaId":id_criatura_drop, "chancePercentual":clampf(float(entrada_drop.get("chance", 0.0)) * 100.0, 0.0, 100.0)})
+			drops_previstos.append({"nome":nome_drop.substr(0, 64), "raridade":str(entrada_drop.get("raridade", "comum")).substr(0, 24), "categoria":str(entrada_drop.get("categoria", "material")).substr(0, 24)})
 		var entrada_moeda: Dictionary = preload("res://scripts/sistema_drops.gd").criar_entrada_moeda_criatura(criatura_drop)
 		if not entrada_moeda.is_empty():
-			drops_previstos.append({"nome":str(entrada_moeda.get("nome", "Moedas")).substr(0, 64), "raridade":"comum", "categoria":"moeda", "criaturaId":id_criatura_drop, "chancePercentual":clampf(float(entrada_moeda.get("chance", 1.0)) * 100.0, 0.0, 100.0)})
-		var entrada_equipamento: Dictionary = preload("res://scripts/sistema_drops.gd").criar_entrada_equipamento_criatura(criatura_drop)
-		if not entrada_equipamento.is_empty():
-			drops_previstos.append({"nome":"Equipamento gerado da criatura", "raridade":"comum+", "categoria":"equipamento", "criaturaId":id_criatura_drop, "chancePercentual":clampf(float(entrada_equipamento.get("chance", 0.0)) * 100.0, 0.0, 100.0)})
-	# A prévia informa os ovos possíveis; a elegibilidade real é verificada por indivíduo
-	# e por jogador ao liquidar o encontro.
+			drops_previstos.append({"nome":str(entrada_moeda.get("nome", "Moedas")).substr(0, 64), "raridade":"comum", "categoria":"moeda"})
+	# A prévia só anuncia ovos se houver ao menos um integrante elegível na equipe.
+	# O destinatário real continua sendo decidido pelo maior dano ao fim da batalha.
 	var equipe_pode_receber_ovo := false
 	for participante_ovo in participantes:
 		if str(participante_ovo.get("classeId", "")).strip_edges().to_lower() != "invocador":
@@ -312,7 +306,7 @@ func registrar_encontro(peer_id: int, encontro_servidor: Dictionary, participant
 			if criatura_ovo is Dictionary:
 				var entrada_ovo: Dictionary = preload("res://scripts/sistema_drops.gd").criar_entrada_ovo(criatura_ovo)
 				if not entrada_ovo.is_empty():
-					drops_previstos.append({"nome":str(entrada_ovo.get("nome", "Ovo misterioso")).substr(0, 64), "raridade":str(entrada_ovo.get("raridade", "comum")).substr(0, 24), "categoria":"ovo", "criaturaId":str(criatura_ovo.get("individuoId", criatura_ovo.get("id", ""))), "chancePercentual":clampf(float(entrada_ovo.get("chance", 0.0)) * 100.0, 0.0, 100.0)})
+					drops_previstos.append({"nome":str(entrada_ovo.get("nome", "Ovo misterioso")).substr(0, 64), "raridade":str(entrada_ovo.get("raridade", "comum")).substr(0, 24), "categoria":"ovo"})
 	var encontro := {
 		"ativo": true,
 		"idRecompensa": "%s-%d" % [str(sala.get("codigo", "SALA")), int(Time.get_ticks_usec())],

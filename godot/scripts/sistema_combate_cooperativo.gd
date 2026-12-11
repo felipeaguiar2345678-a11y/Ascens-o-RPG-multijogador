@@ -18,7 +18,6 @@ const ACAO_SUPREMA_CLASSE := "suprema_classe"
 const ACAO_SUPREMA_AVANCADA := "suprema_avancada"
 const ACAO_SUPREMA_COMBINADA := "suprema_combinada"
 const ACOES_SUPREMAS_CLASSE := [ACAO_SUPREMA_CLASSE, ACAO_SUPREMA_AVANCADA, ACAO_SUPREMA_COMBINADA]
-const MINIMO_DANO_RECOMPENSA_PERCENTUAL := 10
 
 
 ## Evita que um aliado fora do habitat da criatura ou sem vida entre no encontro.
@@ -86,39 +85,21 @@ static func uid_participa_encontro_ativo(encontro: Dictionary, uid: String) -> b
 static func _registrar_contribuicao(membro: Dictionary, criatura: Dictionary, dano: int) -> void:
 	if dano <= 0:
 		return
-	var criatura_id := str(criatura.get("individuoId", "")).strip_edges()
-	if criatura_id.is_empty():
-		criatura_id = str(criatura.get("id", "")).strip_edges()
+	var criatura_id := str(criatura.get("individuoId", criatura.get("id", ""))).strip_edges()
 	if criatura_id.is_empty():
 		return
 	var vida_maxima := maxi(1, int(criatura.get("vidaMaxima", criatura.get("vida", 1))))
 	var contribuicoes: Dictionary = membro.get("contribuicaoPorCriatura", {}).duplicate(true)
 	var registro: Dictionary = contribuicoes.get(criatura_id, {"dano": 0})
-	var dano_total := mini(vida_maxima, int(registro.get("dano", 0)) + dano)
+	var dano_total := int(registro.get("dano", 0)) + dano
 	var percentual := float(dano_total) * 100.0 / float(vida_maxima)
 	registro["dano"] = dano_total
 	registro["vidaMaxima"] = vida_maxima
 	registro["percentual"] = snappedf(percentual, 0.01)
-	registro["atingiuMinimo"] = dano_total * 100 >= vida_maxima * MINIMO_DANO_RECOMPENSA_PERCENTUAL
+	registro["atingiuMinimo"] = dano_total * 10 >= vida_maxima
 	registro["nomeVerde"] = bool(registro["atingiuMinimo"])
 	contribuicoes[criatura_id] = registro
 	membro["contribuicaoPorCriatura"] = contribuicoes
-
-## A elegibilidade é calculada separadamente para cada indivíduo derrotado.
-static func atingiu_minimo_dano_para_criatura(membro: Dictionary, criatura_id: String) -> bool:
-	var id := criatura_id.strip_edges()
-	if id.is_empty():
-		return false
-	var contribuicoes: Dictionary = membro.get("contribuicaoPorCriatura", {})
-	var registro: Dictionary = contribuicoes.get(id, {})
-	var vida_maxima := int(registro.get("vidaMaxima", 0))
-	var dano := int(registro.get("dano", 0))
-	return vida_maxima > 0 and dano >= 0 and dano * 100 >= vida_maxima * MINIMO_DANO_RECOMPENSA_PERCENTUAL
-
-static func percentual_dano_criatura(membro: Dictionary, criatura_id: String) -> float:
-	var contribuicoes: Dictionary = membro.get("contribuicaoPorCriatura", {})
-	var registro: Dictionary = contribuicoes.get(criatura_id.strip_edges(), {})
-	return snappedf(float(registro.get("dano", 0)) * 100.0 / float(maxi(1, int(registro.get("vidaMaxima", 1)))), 0.01)
 
 static func criar_estado(criatura: Dictionary, participantes: Array) -> Dictionary:
 	if criatura.is_empty() or participantes.size() < 2 or participantes.size() > 4:
@@ -178,7 +159,6 @@ static func criar_estado(criatura: Dictionary, participantes: Array) -> Dictiona
 		"supremaEventoId": "",
 		"criatura": {
 			"id": str(criatura.get("id", "")),
-			"individuoId": str(criatura.get("individuoId", criatura.get("id", ""))),
 			"nome": str(criatura.get("nome", "Criatura")),
 			"rank": str(criatura.get("rank", "E")),
 			"nivel": int(criatura.get("nivel", 1)),
@@ -360,10 +340,9 @@ static func executar_acao(estado_original: Dictionary, uid: String, acao: String
 		var dano := maxi(1, int(membro.get("ataque", 1)) + rng.randi_range(0, 5) - int(criatura.get("defesa", 0)))
 		var maestria_atual := SistemaMaestriaArmas.progresso(membro.get("maestriaArmas", {}), str(membro.get("armaId", "")))
 		dano = SistemaMaestriaArmas.aplicar_bonus_dano(dano, int(maestria_atual.get("nivel", 1)))
-		var dano_aplicado := mini(dano, maxi(0, int(criatura.get("vida", 0))))
-		criatura["vida"] = maxi(0, int(criatura.get("vida", 0)) - dano_aplicado)
-		membro["danoCausado"] = int(membro.get("danoCausado", 0)) + dano_aplicado
-		_registrar_contribuicao(membro, criatura, dano_aplicado)
+		criatura["vida"] = maxi(0, int(criatura.get("vida", 0)) - dano)
+		membro["danoCausado"] = int(membro.get("danoCausado", 0)) + dano
+		_registrar_contribuicao(membro, criatura, dano)
 		var progresso_maestria := SistemaMaestriaArmas.registrar_acerto(membro.get("maestriaArmas", {}), str(membro.get("armaId", "")))
 		membro["maestriaArmas"] = progresso_maestria["maestrias"]
 		estado["maestriaArmasAtualizada"] = {str(membro.get("uid", "")): membro["maestriaArmas"].duplicate(true)}
@@ -395,13 +374,8 @@ static func executar_acao(estado_original: Dictionary, uid: String, acao: String
 				uid_maior_dano = str(participante_dano.get("uid", ""))
 		estado["uidMaiorDano"] = uid_maior_dano
 		estado["maiorDano"] = maxi(0, maior_dano)
-		var criatura_recompensa_id := str(criatura.get("individuoId", "")).strip_edges()
-		if criatura_recompensa_id.is_empty():
-			criatura_recompensa_id = str(criatura.get("id", "")).strip_edges()
 		for participante_final in membros:
-			var elegivel_criatura_final := atingiu_minimo_dano_para_criatura(participante_final, criatura_recompensa_id)
-			participante_final["elegibilidadePorCriatura"] = {criatura_recompensa_id: elegivel_criatura_final}
-			participante_final["elegivelRecompensas"] = elegivel_criatura_final
+			participante_final["elegivelRecompensas"] = true
 			if int(participante_final.get("vida", 0)) <= 0:
 				participante_final["vida"] = 1
 				participante_final["estadoCombate"] = "retornando_com_1_hp"
@@ -455,7 +429,6 @@ static func executar_acao(estado_original: Dictionary, uid: String, acao: String
 			estado["indiceTurno"] = proximo
 			estado["aguardandoReconexao"] = false
 	estado["criatura"] = criatura
-	membros[indice] = membro
 	estado["participantes"] = membros
 	while historico.size() > 60:
 		historico.pop_front()
@@ -565,10 +538,9 @@ static func _executar_acao_grupo(estado_original: Dictionary, uid: String, acao:
 		var dano := maxi(1, int(membro.get("ataque", 1)) + rng.randi_range(0, 5) - int(alvo.get("defesa", 0)))
 		var maestria_atual := SistemaMaestriaArmas.progresso(membro.get("maestriaArmas", {}), str(membro.get("armaId", "")))
 		dano = SistemaMaestriaArmas.aplicar_bonus_dano(dano, int(maestria_atual.get("nivel", 1)))
-		var dano_aplicado_grupo := mini(dano, maxi(0, int(alvo.get("vida", 0))))
-		alvo["vida"] = maxi(0, int(alvo.get("vida", 0)) - dano_aplicado_grupo)
-		membro["danoCausado"] = int(membro.get("danoCausado", 0)) + dano_aplicado_grupo
-		_registrar_contribuicao(membro, alvo, dano_aplicado_grupo)
+		alvo["vida"] = maxi(0, int(alvo.get("vida", 0)) - dano)
+		membro["danoCausado"] = int(membro.get("danoCausado", 0)) + dano
+		_registrar_contribuicao(membro, alvo, dano)
 		var progresso_maestria := SistemaMaestriaArmas.registrar_acerto(membro.get("maestriaArmas", {}), str(membro.get("armaId", "")))
 		membro["maestriaArmas"] = progresso_maestria["maestrias"]
 		estado["maestriaArmasAtualizada"] = {str(membro.get("uid", "")): membro["maestriaArmas"].duplicate(true)}
@@ -610,17 +582,7 @@ static func _executar_acao_grupo(estado_original: Dictionary, uid: String, acao:
 		estado["uidMaiorDano"] = uid_maior_dano
 		estado["maiorDano"] = maxi(0, maior_dano)
 		for participante_final in membros:
-			var elegibilidade_por_criatura: Dictionary = {}
-			var alguma_criatura_elegivel := false
-			for inimigo_final in inimigos:
-				var id_inimigo_final := str(inimigo_final.get("individuoId", "")).strip_edges()
-				if id_inimigo_final.is_empty():
-					id_inimigo_final = str(inimigo_final.get("id", "")).strip_edges()
-				var elegivel_inimigo := atingiu_minimo_dano_para_criatura(participante_final, id_inimigo_final)
-				elegibilidade_por_criatura[id_inimigo_final] = elegivel_inimigo
-				alguma_criatura_elegivel = alguma_criatura_elegivel or elegivel_inimigo
-			participante_final["elegibilidadePorCriatura"] = elegibilidade_por_criatura
-			participante_final["elegivelRecompensas"] = alguma_criatura_elegivel
+			participante_final["elegivelRecompensas"] = true
 			if int(participante_final.get("vida", 0)) <= 0:
 				participante_final["vida"] = 1
 				participante_final["estadoCombate"] = "retornando_com_1_hp"
@@ -693,7 +655,6 @@ static func _executar_acao_grupo(estado_original: Dictionary, uid: String, acao:
 	else:
 		estado["criatura"] = inimigos[0].duplicate(true)
 	estado["inimigos"] = inimigos
-	membros[indice] = membro
 	estado["participantes"] = membros
 	while historico.size() > 60:
 		historico.pop_front()
@@ -782,8 +743,7 @@ static func calcular_distribuicao_recompensas(estado: Dictionary, experiencia_to
 		resultado.append({
 			"uid": uid,
 			"experiencia": base + (1 if indice < resto else 0),
-			"receberDrops": bool(membros[indice].get("elegivelRecompensas", false)),
-			"elegibilidadePorCriatura": membros[indice].get("elegibilidadePorCriatura", {}).duplicate(true) if membros[indice].get("elegibilidadePorCriatura", {}) is Dictionary else {}
+			"receberDrops": bool(membros[indice].get("elegivelRecompensas", false))
 		})
 	return resultado
 

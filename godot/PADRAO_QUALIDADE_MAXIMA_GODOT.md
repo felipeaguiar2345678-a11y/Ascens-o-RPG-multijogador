@@ -1,106 +1,88 @@
-# Padrão técnico de qualidade máxima — MMORPG 3D Ascensão do Soberano
+# Padrão técnico de qualidade máxima — Ascensão do Soberano
 
-**Versão-alvo:** Godot 4.7.2.  
-**Documento complementar:** `ARQUITETURA_RECONSTRUCAO_3D.md`.  
-**Escopo:** cliente 3D mobile, mundo persistente e multiplayer autoritativo.
+Versão-alvo: Godot 4.7.2. Este documento define padrões de implementação, não declara funcionalidades concluídas. Cada recurso precisa ser integrado, testado em dispositivo real e medido.
 
-Este padrão substitui as diretrizes antigas que tratavam a apresentação 2D/2.5D como destino. Os mecanismos antigos podem ser reutilizados; cenas, avatares, câmera, mundo, interface e gameplay visual serão reconstruídos em 3D.
+## Princípio
+Usar os recursos nativos avançados do Godot sempre que agregarem qualidade real: renderização 2D, shaders CanvasItem, iluminação, partículas, animação, física, navegação, áudio, streaming de recursos, profiling e multiplayer. Qualidade não significa ligar todos os efeitos indiscriminadamente: significa escolher o melhor recurso por plataforma, testar e manter uma experiência fluida.
 
-## Princípio de qualidade
+## 1. Renderização e direção visual
+- Manter um perfil Android de ampla compatibilidade como referência mínima.
+- Avaliar o renderer Mobile em aparelhos reais e comparar qualidade, consumo e estabilidade com Compatibility; não migrar sem benchmark e teste de exportação.
+- Não usar Forward+ como requisito do Android.
+- Usar CanvasItem shaders para água, reflexos estilizados, vento em folhagem, brilho mágico, dissolução, dano e efeitos de ambiente.
+- Usar iluminação 2D, sombras e occluders onde a cena se beneficiar; controlar o número de luzes e a área iluminada.
+- Usar partículas GPU quando suportadas e necessárias; manter alternativa leve para aparelhos limitados.
+- Aplicar parallax, camadas de primeiro plano/fundo, neblina por shader e paletas por bioma sem esconder a leitura do cenário.
+- Arte final deve vir de sprites/ilustrações consistentes, com atlas e variações; shader não substitui arte de qualidade.
+- Evitar milhares de primitivas desenhadas a cada frame. Preferir cenas reutilizáveis, sprites, TileMapLayer, atlas, MultiMesh quando adequado e atualizações sob demanda.
 
-Qualidade máxima significa fidelidade visual, legibilidade, estabilidade e desempenho medido. Não significa ativar indiscriminadamente todos os efeitos. Nenhuma primitiva, cápsula de colisão, plano colorido, mockup ou captura do editor conta como arte final ou prova de integração.
+## 2. Mundo e conteúdo
+- Construir terreno com TileMapLayer/TileSet ou cenas modulares conforme o conteúdo; separar chão, detalhes, colisões, decoração e elementos interativos.
+- Usar Y-sort/ordenação por profundidade para personagem, criaturas, vegetação e construções.
+- Definir colisões por forma real e áreas de interação explícitas.
+- Usar NavigationServer2D/NavigationRegion2D para navegação de NPCs e criaturas quando necessário; validar custo e sincronização.
+- Dividir o mundo em regiões/carregamento por proximidade quando a escala crescer; não instanciar todo o conteúdo distante.
+- Variar vegetação, pedras, trilhas, construções, iluminação e pontos de interesse por bioma, com semente determinística compartilhada.
+- Preservar estado persistente e global no servidor; clientes recebem estado e representam visualmente.
 
-## 1. Renderização e plataforma
+## 3. Personagens, criaturas e animação
+- Padronizar rigs/sprites e pivôs para quatro direções, camadas de equipamento e silhuetas por raça.
+- Usar AnimatedSprite2D ou AnimationPlayer/AnimationTree conforme a complexidade; transições suaves entre repouso, caminhada, ataque, dano e derrota.
+- Reutilizar a mesma identidade visual no mundo e no palco de combate.
+- Criar bibliotecas de animação e efeitos reutilizáveis.
+- Usar IK/ossos 2D somente onde melhorarem visivelmente o movimento e forem sustentáveis no Android.
 
-- Comparar Godot Compatibility e Mobile em aparelhos Android reais usando a mesma cena de benchmark.
-- Não exigir Forward+ no Android.
-- Selecionar renderer com base em compatibilidade, frame time, memória, temperatura, consumo, sombras, transparência e qualidade.
-- Criar perfis Econômico, Equilibrado e Alto; os perfis mudam somente apresentação, nunca regras ou resultados de gameplay.
-- Medir CPU/GPU, draw calls, overdraw, memória de vídeo, texturas, partículas, luzes e sombras.
-- Evitar recursos de renderização caros sem ganho visual comprovado no aparelho-alvo.
+## 4. Combate e efeitos
+- Separar lógica autoritativa de combate, apresentação visual e interface.
+- Usar AnimationPlayer, Tween, partículas, shaders e áudio sincronizados com eventos confirmados pelo servidor.
+- Alvos selecionáveis por toque, estados de turno claros, feedback de dano, defesa, quebra de postura, carga e resultado.
+- Efeitos especiais escaláveis por qualidade gráfica, sem alterar dano, chance ou regras do jogo.
 
-## 2. Pipeline de modelos e materiais
-
-- Padronizar escala, unidades, orientação, pivôs, nomes, esqueletos, rigs e convenções de animação.
-- Preservar modelos originais e gerar versões otimizadas/LODs sem sobrescrever a fonte.
-- Auditar licença, integridade, texturas, materiais, animações e dependências antes de importar.
-- Usar compressão de textura adequada a Android e evitar duplicação de materiais/atlas.
-- Criar colisões simples e estáveis separadas da malha visual.
-- Usar instancing/MultiMesh para vegetação e objetos repetidos quando apropriado.
-- Não importar bibliotecas enormes de ativos sem avaliar tamanho, custo e estratégia de armazenamento.
-
-## 3. Mundo 3D e streaming
-
-- Dividir o mundo em regiões/setores com carregamento e descarregamento por proximidade.
-- Separar terreno, decoração, colisões, navegação, iluminação, áudio e entidades interativas.
-- Construir biomas com paleta, relevo, vegetação, rochas, água, trilhas, construções e pontos de interesse próprios.
-- Usar materiais e shaders para terreno, água, vento, clima e efeitos mágicos sem comprometer leitura.
-- Usar occlusion culling, LOD, visibilidade e pooling conforme medições.
-- Manter conteúdo determinístico quando os clientes precisam apresentar o mesmo mundo.
-- Validar limites do mundo, escala, centro, spawn, colisões e navegação contra coordenadas persistidas.
-
-## 4. Personagens e animação
-
-- Avatar deve ter malha 3D real, rig funcional, esqueleto e materiais coerentes.
-- Aparência, raça, anatomia e equipamentos devem refletir o perfil confirmado pelo servidor.
-- Integrar AnimationTree/AnimationPlayer com estados de repouso, locomoção, interação, ataque, dano, defesa e derrota.
-- Usar retargeting e bibliotecas de animação quando compatíveis; revisar deformação, pés, mãos e pivôs.
-- Criaturas e NPCs precisam de silhuetas distintas, animações próprias e escala coerente.
-- A cápsula do CharacterBody3D é colisão, nunca representação visual.
-
-## 5. Câmera e controles móveis
-
-- Câmera terceira pessoa com rotação por toque, inclinação e zoom.
-- Evitar atravessar paredes e obstáculos; usar spring arm/colisão de câmera ou solução equivalente validada.
-- Joystick virtual e gestos de câmera devem ter áreas de toque independentes.
-- UI e controles respeitam safe areas, diferentes proporções e orientação do aparelho.
-- Controles têm resposta imediata e feedback visual/tátil discreto.
-- Movimento deve ser orientado pela câmera e validado pelo servidor; prever apenas visualmente e reconciliar com posição confirmada.
+## 5. Interface e acessibilidade
+- Construir HUD com Control/Container, âncoras e safe areas; adaptar a telas e proporções diferentes.
+- Usar temas, estilos, tipografia legível, ícones consistentes e transições discretas.
+- Controles de toque com áreas generosas, feedback imediato e opções de tamanho/posição quando necessário.
+- Todos os textos do jogo em português.
+- Evitar painéis genéricos e componentes provisórios na versão de aceite.
 
 ## 6. Multiplayer e autoridade
+- Servidor autoritativo para movimento validado, combate, inventário, drops, moedas, eventos globais e persistência.
+- Replicar somente dados necessários; interpolar movimento remoto e limitar frequência de atualizações.
+- Usar RPCs validados, limites de tamanho, controle de frequência e tratamento de desconexão.
+- Efeitos locais podem ser preditivos, mas resultados e recompensas só são confirmados pelo servidor.
+- Testar dois ou mais clientes reais e cenários de latência/perda de conexão.
 
-- Servidor é autoridade para sessão, movimento, combate, inventário, drops, moedas, eventos e persistência.
-- Cliente não pode declarar dano, recompensa, aparência privada, nível ou estado autoritativo.
-- Replicar somente dados necessários, com limites de frequência e payload.
-- Interpolar entidades remotas; suavizar correções sem esconder divergência persistente.
-- Usar snapshots e reconstrução de estado após reconexão.
-- Efeitos preditivos são cosméticos; resultado só é exibido como confirmado após resposta do servidor.
-- Testar latência, perda, reconexão, concorrência e dois ou mais clientes reais.
+## 7. Áudio e atmosfera
+- Usar AudioStreamPlayer/AudioStreamPlayer2D, buses, transições e atenuação por distância.
+- Ambiência específica por bioma e período do dia; sons posicionais de criaturas, água, vento, passos e combate.
+- Evitar sobreposição excessiva e oferecer controle de volume por categoria.
 
-## 7. Combate no mundo aberto
+## 8. Desempenho e qualidade escalável
+- Criar perfis Econômico, Equilibrado e Alto, variando partículas, sombras, luzes, distância de decoração e efeitos.
+- Medir em aparelhos reais: FPS e frame time CPU/GPU, memória, carregamento, aquecimento e consumo.
+- Registrar objetos visíveis, draw calls, partículas, luzes e nós ativos.
+- Usar Godot Profiler, Monitors e contadores de RenderingServer quando disponíveis.
+- Definir metas após medir dispositivos reais; não prometer 60 FPS em todo aparelho.
+- Usar VisibilityNotifier/VisibleOnScreenNotifier, pooling e carregamento assíncrono quando apropriado.
+- Evitar alocação e reconstrução de UI/recursos em _process() sem necessidade.
 
-- Combate por turnos ocorre no mesmo espaço 3D em que o encontro aconteceu.
-- Não trocar para arena, não teletransportar e não congelar o mundo.
-- Jogadores externos continuam se movendo e podem observar; NPCs e criaturas não participantes continuam suas rotinas.
-- Separar domínio de combate, sincronização, animações, efeitos e interface.
-- Animar somente ações confirmadas; feedback visual não altera cálculos ou sorteios do servidor.
-- Aliados entram segundo regras autoritativas e veem o mesmo estado de combate.
+## 9. Pipeline de arte e validação
+- Cada bioma precisa de guia de paleta, escala, silhuetas, iluminação e materiais.
+- Usar atlas/recursos importados e compressão apropriada para Android; validar nitidez de SVG e sprites na resolução real.
+- Capturas automatizadas ajudam a detectar regressões, mas não substituem revisão visual humana.
+- Não aceitar mockup, captura de editor ou arte solta como prova de integração.
+- Validar cena executável, controles, colisões e interação no aparelho.
+- Nenhuma etapa é concluída só porque compila.
 
-## 8. Interface e acessibilidade
+## Ordem de implementação e critérios de aceite
+1. Fundação de renderização e mundo: benchmark Compatibility x Mobile; terreno em camadas; profundidade; vegetação e construções finais. Aceite: gameplay real da Clareira Inicial e Floresta Arcana, leitura visual consistente e desempenho medido.
+2. Personagens e criaturas: quatro direções, equipamento, animações e fauna integrada. Aceite: deslocamento e interação sem placeholders principais.
+3. Combate: palco, animações, efeitos e ciclo de turnos completo. Aceite: combate real jogável e sincronizado.
+4. Interface, áudio e atmosfera: HUD, ciclo dia/noite, clima e som. Aceite: sessão completa legível e estável.
+5. Multiplayer e otimização: clientes simultâneos, persistência, latência e perfis gráficos. Aceite: evidências de testes reais e métricas registradas.
 
-- HUD compacto, português, hierarquia visual clara e informação contextual.
-- Evitar painéis persistentes sem conteúdo relevante e texto que cubra o mundo.
-- Inventário, atributos, diálogos, minimapa, relógio, grupo, combate e menus seguem um tema visual consistente.
-- Usar Control/Container, âncoras, safe areas, navegação por toque e escalonamento tipográfico.
-- Feedback de dano, estado, interação e recompensa deve ser claro sem excesso de efeitos.
-
-## 9. Áudio e atmosfera
-
-- Ambiência por bioma, período do dia e evento celeste.
-- Áudio posicional para passos, água, vento, criaturas, NPCs e combate.
-- Usar buses, atenuação, limites de vozes simultâneas e controle por categoria.
-- Evitar sobreposição e áudio contínuo de objetos distantes/invisíveis.
-
-## 10. Validação e aceite
-
-- Importar e carregar cenas no Godot 4.7.2 sem erros.
-- Testar cenas, scripts, colisões, animações, navegação, interação e controles.
-- Capturas automatizadas detectam regressões, mas não substituem revisão visual humana.
-- Medir em aparelhos reais: frame time, FPS, memória, carregamento, aquecimento e consumo.
-- Testar sessões prolongadas e multiplayer com dois ou mais clientes.
-- Não declarar uma etapa concluída por compilar ou por passar um teste isolado.
-- APK de distribuição só após aceite visual e funcional e autorização explícita.
-
-## Estado
-
-Este documento define critérios; não certifica funcionalidades. O status real e os bloqueios estão em `PLANO_RECONSTRUCAO_VISUAL.md` e `ARQUITETURA_RECONSTRUCAO_3D.md`.
+## Regras de segurança operacional
+- Não alterar servidor de produção, Worker, D1 ou segredos sem autorização específica.
+- Não contratar serviços pagos nem gerar conteúdo com custo sem autorização explícita.
+- Não publicar APK de teste automaticamente a cada commit. Distribuir builds quando houver melhoria integrada que mereça validação.
+- Relatar separadamente: implementado, validado automaticamente, validado em aparelho e ainda pendente.

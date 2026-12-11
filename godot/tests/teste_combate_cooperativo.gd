@@ -185,15 +185,15 @@ func _testar_vitoria_com_companheiro_derrotado() -> bool:
 	if str(estado.get("status", "")) != Combate.VITORIA:
 		return _falhar("A equipe não venceu após o último ataque do companheiro vivo.")
 	var derrotado: Dictionary = estado.get("participantes", [])[0]
-	if int(derrotado.get("vida", 0)) != 1 or bool(derrotado.get("elegivelRecompensas", false)):
-		return _falhar("O companheiro derrotado deve retornar com 1 HP, mas sem saque se não causou 10% do dano.")
+	if int(derrotado.get("vida", 0)) != 1 or not bool(derrotado.get("elegivelRecompensas", false)):
+		return _falhar("O companheiro derrotado não retornou com 1 HP e direito às recompensas.")
 	var distribuicao := Combate.calcular_distribuicao_recompensas(estado, 101)
 	if distribuicao.size() != 2:
 		return _falhar("A experiência não foi distribuída para todos os participantes originais.")
 	if int(distribuicao[0].get("experiencia", 0)) != 51 or int(distribuicao[1].get("experiencia", 0)) != 50:
 		return _falhar("A divisão de experiência não preservou o total e o resto.")
-	if bool(distribuicao[0].get("receberDrops", true)) or not bool(distribuicao[1].get("receberDrops", false)):
-		return _falhar("Somente o integrante que causou pelo menos 10% da vida máxima deve receber drops.")
+	if not bool(distribuicao[0].get("receberDrops", false)) or not bool(distribuicao[1].get("receberDrops", false)):
+		return _falhar("Todos os participantes elegíveis, inclusive quem foi derrotado antes da vitória, devem receber drops.")
 	return true
 
 func _testar_limite_contribuicao_por_criatura() -> bool:
@@ -210,19 +210,6 @@ func _testar_limite_contribuicao_por_criatura() -> bool:
 	Combate._registrar_contribuicao(membro, {"id":"outro-monstro","vidaMaxima":1000}, 100)
 	if not bool(membro.contribuicaoPorCriatura.get("outro-monstro", {}).get("nomeVerde", false)):
 		return _falhar("A contribuição deve ser calculada separadamente para cada monstro.")
-	var jogador_98 := {"uid":"uid-98","contribuicaoPorCriatura":{}}
-	var jogador_2 := {"uid":"uid-2","contribuicaoPorCriatura":{}}
-	Combate._registrar_contribuicao(jogador_98, criatura, 98)
-	Combate._registrar_contribuicao(jogador_2, criatura, 2)
-	if not Combate.atingiu_minimo_dano_para_criatura(jogador_98, "monstro-limite") or Combate.atingiu_minimo_dano_para_criatura(jogador_2, "monstro-limite"):
-		return _falhar("Com 98% e 2% de contribuição, somente o jogador com 98% deve ser elegível ao saque.")
-	if not Combate.atingiu_minimo_dano_para_criatura(membro, "monstro-limite"):
-		return _falhar("O jogador que atingiu exatamente 10% deve ser elegível ao saque.")
-	var overkill := {"uid":"uid-overkill","contribuicaoPorCriatura":{}}
-	Combate._registrar_contribuicao(overkill, criatura, 150)
-	var registro_overkill: Dictionary = overkill.get("contribuicaoPorCriatura", {}).get("monstro-limite", {})
-	if int(registro_overkill.get("dano", 0)) != 100 or float(registro_overkill.get("percentual", 0.0)) != 100.0:
-		return _falhar("O dano contabilizado não pode exceder 100% da vida máxima da criatura.")
 	return true
 
 
@@ -320,12 +307,6 @@ func _testar_grupo_de_tres_criaturas() -> bool:
 	for participante_final in estado.get("participantes", []):
 		if not bool(participante_final.get("elegivelRecompensas", false)):
 			return _falhar("Um participante não recebeu elegibilidade após vitória do grupo.")
-	var elegibilidade_a: Dictionary = estado.get("participantes", [])[0].get("elegibilidadePorCriatura", {})
-	var elegibilidade_b: Dictionary = estado.get("participantes", [])[1].get("elegibilidadePorCriatura", {})
-	if not bool(elegibilidade_a.get("lobo-01", false)) or bool(elegibilidade_a.get("lobo-02", true)) or not bool(elegibilidade_a.get("lobo-03", false)):
-		return _falhar("O jogador A deve receber saque somente das criaturas nas quais atingiu 10%.")
-	if bool(elegibilidade_b.get("lobo-01", true)) or not bool(elegibilidade_b.get("lobo-02", false)) or bool(elegibilidade_b.get("lobo-03", true)):
-		return _falhar("O jogador B deve receber saque somente da criatura na qual atingiu 10%.")
 	return true
 
 
@@ -361,8 +342,8 @@ func _testar_morte_individual_em_grupo_de_criaturas() -> bool:
 	if str(estado.get("status", "")) != Combate.VITORIA:
 		return _falhar("O integrante vivo não conseguiu vencer o grupo após a morte do aliado.")
 	var aliado_derrotado: Dictionary = estado.get("participantes", [])[0]
-	if int(aliado_derrotado.get("vida", 0)) != 1 or bool(aliado_derrotado.get("elegivelRecompensas", false)):
-		return _falhar("O aliado derrotado sem contribuição mínima voltou com 1 HP, mas não deve receber saque.")
+	if int(aliado_derrotado.get("vida", 0)) != 1 or not bool(aliado_derrotado.get("elegivelRecompensas", false)):
+		return _falhar("O aliado derrotado no combate contra grupo não voltou com 1 HP e direito às recompensas.")
 	return true
 
 func _testar_derrota_coletiva_em_grupo_de_criaturas() -> bool:

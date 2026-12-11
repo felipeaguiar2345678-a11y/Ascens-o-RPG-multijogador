@@ -3,7 +3,7 @@ class_name CatalogoCriacaoPersonagem
 
 ## Opções iniciais validadas pelo servidor. Os modificadores são aplicados uma única vez.
 const APARENCIAS := {
-	"masculino": ["masc_cabelo_curto", "masc_cabelo_longo", "masc_trancas", "masc_careca", "masc_cabelo_prateado", "masc_cabelo_ruivo", "masc_cicatriz"],
+	"masculino": ["masc_cabelo_curto", "masc_cabelo_longo", "masc_trancas", "masc_careca", "masc_cabelo_prateado", "masc_cabelo_ruivo", "masc_cicatriz", "masc_elmo_leve"],
 	"feminino": ["fem_cabelo_longo", "fem_cabelo_curto", "fem_trancas", "fem_rabo_cavalo", "fem_cabelo_prateado", "fem_cabelo_ruivo", "fem_cicatriz", "fem_cor_de_lua"]
 }
 const RACAS := {
@@ -71,20 +71,6 @@ static func montar_perfil(sexo: String, aparencia: String, raca: String, classe:
 		"agilidade":atributos["agilidade"],"vitalidade":atributos["vitalidade"],
 		"espirito":atributos["espirito"],"vidaMaxima":vida_maxima,"vida":vida_maxima,
 		"manaMaxima":mana_maxima,"mana":mana_maxima,
-		"vestimentaInicial":{
-			"id":"trapos_aventureiro",
-			"torso":"tunica_remendada",
-			"pernas":"calcas_remendadas",
-			"pes":"descalco",
-			"defesa":0,
-			"bonusAtributos":{},
-			"naoContaComoEquipamento":true
-		},
-		"equipamentos":{
-			"mao_principal":"","mao_secundaria":"","cabeca":"","torso":"",
-			"pernas":"","maos":"","pes":"","costas":"","anel":"","colar":"",
-			"bracelete":"","cinto":""
-		},
 		"defesaPercentual":120 if raca == "gigante" else 100,
 		"velocidadePercentual":88 if raca == "gigante" else 100,
 		"velocidadeAtaquePercentual":92 if raca == "gigante" else 100

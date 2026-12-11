@@ -19,15 +19,12 @@ var _preview_avatar: Node3D
 var _transicao_para_mundo_em_andamento := false
 
 func _ready() -> void:
-	var rede := get_node_or_null("/root/RedeMultiplayer")
-	if rede != null:
-		rede.perfil_personagem_recebido.connect(_ao_receber_perfil)
-		rede.erro_conexao.connect(_ao_erro)
+	RedeMultiplayer.perfil_personagem_recebido.connect(_ao_receber_perfil)
+	RedeMultiplayer.erro_conexao.connect(_ao_erro)
 	_montar_interface()
-	if rede != null:
-		var perfil: Dictionary = rede.get("perfil_personagem_atual")
-		if not perfil.is_empty():
-			_ao_receber_perfil(perfil)
+	var perfil: Dictionary = RedeMultiplayer.perfil_personagem_atual
+	if not perfil.is_empty():
+		_ao_receber_perfil(perfil)
 
 func _montar_interface() -> void:
 	TEMA_VISUAL.aplicar(self)
@@ -142,8 +139,8 @@ func _criar_previa_3d(pai: VBoxContainer) -> void:
 	camera.position = Vector3(0, 1.08, -4.6)
 	camera.fov = 35.0
 	camera.current = true
-	mundo_previa.add_child(camera)
 	camera.look_at(Vector3(0, 1.0, 0), Vector3.UP)
+	mundo_previa.add_child(camera)
 
 	var piso := MeshInstance3D.new()
 	var malha_piso := PlaneMesh.new()
@@ -240,12 +237,7 @@ func _criar_personagem() -> void:
 		return
 	botao_criar.disabled = true
 	texto_estado.text = "Enviando escolhas para validação do servidor..."
-	var rede := get_node_or_null("/root/RedeMultiplayer")
-	if rede == null:
-		botao_criar.disabled = false
-		texto_estado.text = "A conexão com o servidor não está disponível."
-		return
-	rede.call("solicitar_criacao_personagem", nome, sexo, aparencia, raca, classe)
+	RedeMultiplayer.solicitar_criacao_personagem(nome, sexo, aparencia, raca, classe)
 
 func _ao_receber_perfil(dados: Dictionary) -> void:
 	if bool(dados.get("personagemCriado", false)):

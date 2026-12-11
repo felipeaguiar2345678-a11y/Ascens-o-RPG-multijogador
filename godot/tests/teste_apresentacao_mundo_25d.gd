@@ -100,29 +100,23 @@ func _executar() -> void:
 	if apresentacao.obter_posicao_visual_jogador().distance_to(ator.global_position) > 0.001:
 		_falhar("A posição visual não acompanhou o ator autoritativo.")
 		return
-	var camera_3d := viewport.get_camera_3d()
-	var rig_camera := piloto.get_node_or_null("RigCameraTerceiraPessoa") as Node3D
+	var camera_25d := viewport.get_camera_3d()
 	var alvo_visual_3d := piloto.get_node("Personagem_2_5D") as Node3D
-	if camera_3d == null or rig_camera == null or alvo_visual_3d == null:
-		_falhar("A câmera em perspectiva, o rig e o avatar 3D precisam existir durante a exploração.")
-		return
-	if camera_3d.projection != Camera3D.PROJECTION_PERSPECTIVE:
-		_falhar("A apresentação precisa utilizar projeção em perspectiva.")
-		return
-	if rig_camera.global_position.distance_to(alvo_visual_3d.global_position) > 0.01:
-		_falhar("O rig de terceira pessoa precisa acompanhar o personagem autoritativo.")
+	if camera_25d == null or alvo_visual_3d == null or camera_25d.global_position.distance_to(alvo_visual_3d.global_position + Vector3(0.0, 23.0, 24.0)) > 0.01:
+		_falhar("A câmera 2.5D precisa acompanhar o personagem autoritativo durante a exploração.")
 		return
 
 	# Simula deslocamento real do ator de origem (como movimento, teleporte ou
-	# atualização de rede) e confirma que avatar e rig avançam juntos.
+	# atualização de rede) e confirma que avatar e câmera avançam juntos.
 	ator.global_position = Vector2(1510.0, 1605.0)
 	await process_frame
 	await process_frame
 	if apresentacao.obter_posicao_visual_jogador().distance_to(ator.global_position) > 0.001:
-		_falhar("O avatar 3D não acompanhou o deslocamento do ator autoritativo.")
+		_falhar("O avatar 2.5D não acompanhou o deslocamento do ator autoritativo.")
 		return
-	if rig_camera.global_position.distance_to(alvo_visual_3d.global_position) > 0.01:
-		_falhar("O rig de terceira pessoa não acompanhou o personagem após sua movimentação.")
+	var camera_esperada := alvo_visual_3d.global_position + Vector3(0.0, 23.0, 24.0)
+	if camera_25d.global_position.distance_to(camera_esperada) > 0.01:
+		_falhar("A câmera 2.5D não acompanhou o personagem após sua movimentação.")
 		return
 
 	var ponte = piloto.get("_ponte_atores_25d")

@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Fauna3D = preload("res://scripts/3d/fauna_espacial_3d.gd")
+const Variantes = preload("res://scripts/sistema_variantes_criaturas.gd")
 
 func _initialize() -> void:
 	_testar()
@@ -10,11 +11,16 @@ func _testar() -> void:
 	var fauna = Fauna3D.new()
 	root.add_child(fauna)
 
+	var variante_visual := Variantes.gerar_variante({"id":"lobo_teste"}, 918273, {"bioma":"floresta_arcana","chanceMutacao":0.8,"noite":true})
+	if not Variantes.validar_variante(variante_visual):
+		_falhar(fauna, "Não gerou variante válida para o teste visual.")
+		return
 	var lista_criaturas := [{
 		"id": "criatura_teste",
 		"nome": "Lobo de teste",
 		"posicaoMundo": {"x": 300.0, "y": 600.0},
-		"comportamento": "vagando"
+		"comportamento": "vagando",
+		"variante": variante_visual
 	}]
 	var lista_grupos := [{
 		"individuoId": "individuo_teste",
@@ -40,11 +46,18 @@ func _testar() -> void:
 	if criatura.position.distance_to(Vector3(10.0, 0.0, 20.0)) > 0.01:
 		_falhar(fauna, "A conversão de Vector2 para o plano XZ não respeitou a escala 30:1.")
 		return
+	if absf(criatura.scale.x - float(variante_visual.get("escalaRelativa", 1.0))) > 0.001:
+		_falhar(fauna, "A escala relativa da variante não foi aplicada à entidade 3D.")
+		return
+	if str(criatura.get_meta("raridade_individuo", "")) != str(variante_visual.get("raridadeIndividuo", "")) or criatura.get_meta("tags_visuais_variante", []) != variante_visual.get("tagsVisuais", []):
+		_falhar(fauna, "A raridade ou as tags visuais da variante não chegaram aos metadados 3D.")
+		return
 
 	fauna.aplicar_atualizacoes("criatura", [{
 		"id": "criatura_teste",
 		"posicaoMundo": {"x": 600.0, "y": 900.0},
-		"comportamento": "cacando"
+		"comportamento": "cacando",
+		"variante": variante_visual
 	}])
 	fauna._process(1.0)
 	if criatura.position.distance_to(Vector3(20.0, 0.0, 30.0)) > 0.05:

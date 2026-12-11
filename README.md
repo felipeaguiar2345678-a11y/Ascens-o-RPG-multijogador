@@ -21,8 +21,8 @@ As missões são oportunidades narrativas, não uma trilha obrigatória. O jogad
 - O servidor valida identidade, proximidade do NPC, vínculo da missão e estado dos objetivos.
 - Derrotas de criaturas só avançam objetivos depois da vitória confirmada pelo motor de combate.
 - O catálogo de ofertas do mundo é salvo em `user://dados/ofertas_missoes_mundo.json` e recarregado quando o serviço do servidor é recriado.
-- O painel de viajante já consulta ofertas e progresso. **O catálogo ainda não contém uma missão autoral registrada para ela**, portanto a lista pode aparecer vazia. Nenhuma missão fictícia foi inserida para preencher a interface.
-- Visitas à Clareira Inicial, fogueira, placa, abrigos e área de viajante são detectadas pelo servidor a partir de posições de movimento já validadas; há proteção contra repetição contínua do mesmo ponto.
+- O painel de Iren já consulta ofertas e progresso. **O catálogo ainda não contém uma missão autoral registrada para ela**, portanto a lista pode aparecer vazia. Nenhuma missão fictícia foi inserida para preencher a interface.
+- Visitas à Clareira Inicial, fogueira, placa, abrigos e área de Iren são detectadas pelo servidor a partir de posições de movimento já validadas; há proteção contra repetição contínua do mesmo ponto.
 - Coleta de recursos ainda não possui uma interação de colheita do jogador conectada ao inventário; por isso, objetivos de coleta continuam sem evento de progresso até existir essa mecânica real.
 
 ## Validação
