@@ -64,6 +64,26 @@ func _executar() -> void:
 	else:
 		falhas.append("Método de ajuste de zoom ausente.")
 
+	if laboratorio.has_method("_atualizar_zoom_por_pinca"):
+		laboratorio.set("id_toque_camera_primario", 1)
+		laboratorio.set("id_toque_camera_secundario", 2)
+		laboratorio.set("posicao_toque_camera_primario", Vector2(100.0, 100.0))
+		laboratorio.set("posicao_toque_camera_secundario", Vector2(200.0, 100.0))
+		laboratorio.set("distancia_pinca_anterior", 100.0)
+		laboratorio.set("distancia_camera", 6.0)
+		laboratorio.set("posicao_toque_camera_secundario", Vector2(250.0, 100.0))
+		laboratorio.call("_atualizar_zoom_por_pinca")
+		if float(laboratorio.get("distancia_camera")) >= 6.0:
+			falhas.append("Pinça abrindo os dedos não aproximou a câmera.")
+		laboratorio.set("distancia_camera", 2.3)
+		laboratorio.set("distancia_pinca_anterior", 100.0)
+		laboratorio.set("posicao_toque_camera_secundario", Vector2(1200.0, 100.0))
+		laboratorio.call("_atualizar_zoom_por_pinca")
+		if not is_equal_approx(float(laboratorio.get("distancia_camera")), 2.2):
+			falhas.append("Zoom por pinça ultrapassou a distância mínima permitida.")
+	else:
+		falhas.append("Método de zoom por pinça ausente.")
+
 	if camera != null and jogador != null:
 		laboratorio.set("yaw_camera", 0.0)
 		laboratorio.set("pitch_camera", deg_to_rad(16.0))
@@ -94,6 +114,6 @@ func _executar() -> void:
 		quit(1)
 		return
 
-	print("OK: laboratório 3D; personagem no chão, câmera em perspectiva, órbita limitada, zoom limitado e recuo por colisão.")
+	print("OK: laboratório 3D; personagem no chão, câmera em perspectiva, órbita limitada, zoom por roda/pinça limitado e recuo por colisão.")
 	laboratorio.queue_free()
 	quit(0)
