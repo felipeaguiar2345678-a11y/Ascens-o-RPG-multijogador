@@ -50,3 +50,52 @@ Um lobo arcano pode aparecer comum sem mutação; incomum e melanístico; raro c
 Geração determinística, raridade ponderada, compatibilidade de bioma, tags, modificadores e validação estão implementados como módulo isolado com teste automatizado.
 
 Ainda não está conectado ao nascimento da população selvagem, ao registro persistente de indivíduos, ao Worker ou ao carregamento GLTF. Raridade individual e mutações ainda não aparecem visualmente no mundo. A integração exige gravar o resultado no registro autoritativo e aplicar tags aos modelos reais, sem alterar a identidade da espécie.
+
+
+## Como ampliar a variedade sem criar um zoológico artificial de clones
+
+A quantidade de animais não deve depender do número de mutações. O conteúdo é dividido em três escalas independentes:
+
+- **Diversidade de espécies:** novas espécies completas entram no catálogo com anatomia, dieta, predadores, presas, habitat, reprodução, comportamento, rank, raridade global e conjunto de animações. A expansão deve cobrir famílias ecológicas diferentes — herbívoros, pequenos mamíferos, predadores, aves, répteis, anfíbios, insetoides, aquáticos, subterrâneos e criaturas fantásticas — em vez de preencher o mundo com variações de um único tipo.
+- **Diversidade dentro da espécie:** cada indivíduo pode combinar morfologia, pigmentação, porte, sentidos, adaptações, comportamento e linhagem. As combinações são filtradas por anatomia e bioma; um animal sem estrutura compatível não recebe chifres, brânquias ou asas só porque uma tabela sorteou essa mutação.
+- **Diversidade da população:** idade, sexo biológico quando aplicável, fase de vida, condição corporal, ferimentos, estado reprodutivo, hierarquia do grupo e experiência mudam a aparência e a conduta ao longo do tempo sem transformar cada diferença em uma espécie.
+
+O catálogo de espécies deve ser orientado a dados e não a uma lista fixa codificada no sistema de variantes. Adicionar uma espécie nova deve significar adicionar uma definição validada e associar um modelo/rig compatível, não editar a lógica central de sorteio.
+
+## Famílias de variantes planejadas
+
+1. **Fenótipo:** albino, melanístico, leucístico, padrões de manchas/listras, pelagem sazonal, plumagem iridescente, escamas, carapaça e cicatrizes antigas.
+2. **Anatomia compatível:** presas alongadas, chifres ramificados, placas dorsais, cauda especializada, membranas, nadadeiras, garras, crista, membros adaptados e assimetrias naturais.
+3. **Adaptação ambiental:** resistência térmica, visão na penumbra, tolerância à pressão, camuflagem local, reserva de gordura, pulmões/brânquias adaptados e proteção contra venenos.
+4. **Afinidade fantástica:** cristalização arcana, eletricidade, geada, brasa, sombra, luz lunar e ressonância de eclipse. Cada afinidade deve ter custo, limite e contrajogo ecológico.
+5. **Comportamento:** mais territorial, arisco, curioso, oportunista, migratório, social, solitário, protetor de filhotes, necrófago ou caçador de emboscada.
+6. **Desenvolvimento:** filhote, jovem, adulto e ancião; crescimento e envelhecimento persistentes, com efeitos visuais e comportamentais proporcionais.
+7. **Linhagem:** herança parcial de traços dos progenitores, recombinação controlada e mutações raras. Herança não deve garantir cópia perfeita nem permitir empilhar bônus indefinidamente.
+
+## Raridades e descoberta
+
+A raridade da espécie e a raridade do indivíduo são eixos separados. Uma espécie comum pode produzir um exemplar lendário extremamente raro; uma espécie globalmente mítica não precisa fazer todos os seus indivíduos míticos. A raridade também não será sinônimo de aumento bruto de dano: pode representar aparência, comportamento, história, adaptação ou combinação incomum. Quando houver vantagem de combate, ela deve vir acompanhada de custo, vulnerabilidade ou comportamento que permita contrajogo.
+
+O encontro raro deve ser memorável e legível: silhueta, padrão visual, comportamento, som, nome/insígnia de descoberta e registro no bestiário. Não revelar uma criatura apenas com brilho colorido genérico. A descoberta do primeiro exemplar pode ser global, enquanto a recompensa e o mérito de encontro continuam individuais conforme as regras do jogo.
+
+## Regras para evitar explosão combinatória e perda de desempenho
+
+- Não criar um arquivo GLB novo para cada combinação. Reutilizar o modelo-base, materiais, peças modulares, morph targets e animações compatíveis.
+- Cada mutação declara família anatômica, requisitos, exclusões, tags visuais, efeitos de atributos, efeitos de comportamento e custos. O validador verifica compatibilidade antes de aplicar.
+- O visual deve funcionar nos três níveis Original, LOD1 e LOD2. Se um detalhe não existir no LOD distante, sua ausência deve ser deliberada e não pode trocar a identidade do indivíduo.
+- A escala afeta também colisão, alcance, velocidade, câmera e navegação; nunca apenas o tamanho do mesh.
+- A população distante pode ser simulada em lote por habitat. Só indivíduos próximos ou relevantes para jogadores precisam de nós 3D e animação completa.
+- A identidade persistente do indivíduo não pode depender do nó visual ou do chunk carregado. Descarregar e recarregar a região não pode sortear outra mutação.
+- A raridade não altera automaticamente drop, XP ou chance de equipamento. Recompensas seguem anatomia, partes danificadas, tabela de espécie, contexto e regras antiexploit.
+
+## Integração necessária antes de considerar o sistema concluído
+
+1. **Nascimento autoritativo:** a criação de cada indivíduo recebe ID único e semente gerada pelo servidor; o módulo de variantes é chamado uma única vez no nascimento.
+2. **Registro persistente individual:** guardar espécie-base, semente, raridade individual, mutações, linhagem, idade/fase, condição, posição/habitat e versão do esquema. O catálogo de espécies continua separado dos registros dos indivíduos.
+3. **População e ecologia:** o nascimento só ocorre quando habitat, alimento, capacidade, estação e compatibilidade reprodutiva permitem. O contador populacional deve corresponder aos indivíduos registrados e às regras de simulação em lote.
+4. **Replicação multiplayer:** clientes recebem a identidade e a variante já resolvidas pelo servidor; nunca sorteiam ou recalculam raridade localmente.
+5. **Renderização 3D:** mapear tags para materiais, peças, morphs e animações reais. Manter o mesmo indivíduo visualmente reconhecível nos três LODs.
+6. **Bestiário e testes:** registrar descobertas, validar persistência após reinício/migração/chunk unload e testar pesos estatísticos, mutações incompatíveis, duplicação de IDs e consistência entre clientes.
+
+### Estado real desta etapa
+O módulo atual é uma primeira fundação isolada e testada por script; não é ainda um sistema de população individual integrado. O sistema populacional existente simula contagens e condições do habitat, mas ainda não cria e persiste um registro completo por nascimento. A próxima integração correta é ligar nascimento → variante → registro individual autoritativo → snapshot 3D, sem misturar o registro individual com o catálogo de espécies.
