@@ -53,7 +53,20 @@ func configurar_perfil_visual(perfil: Dictionary) -> Node3D:
 	avatar.name = "AvatarPersonagem3D"
 	visual_root.add_child(avatar)
 	avatar.call("configurar", perfil)
+	_ajustar_colisao_para_avatar(avatar)
 	return avatar
+
+
+func _ajustar_colisao_para_avatar(avatar: Node3D) -> void:
+	var colisao := get_node_or_null("Colisao") as CollisionShape3D
+	if colisao == null or not colisao.shape is CapsuleShape3D:
+		return
+	# Cada jogador recebe uma cópia própria para não alterar a cápsula de outras instâncias.
+	var forma := colisao.shape.duplicate() as CapsuleShape3D
+	colisao.shape = forma
+	forma.height = 1.8 * avatar.scale.y
+	forma.radius = 0.32 * avatar.scale.x
+	colisao.position.y = forma.height * 0.5
 
 
 func obter_direcao_movimento(entrada: Vector2) -> Vector3:
