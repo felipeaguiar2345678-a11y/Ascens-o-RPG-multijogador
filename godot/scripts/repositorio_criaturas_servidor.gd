@@ -159,6 +159,37 @@ func validar_criatura(d: Dictionary) -> bool:
 		return false
 	return true
 
+## Monta o registro individual sem persistir; usada por nascimentos unitários e em lote.
+static func _montar_registro_individual(especie: Dictionary, especie_id: String, individuo_id: String, semente: int, contexto: Dictionary, agora: int) -> Dictionary:
+	var contexto_geracao := contexto.duplicate(true)
+	if not contexto_geracao.has("bioma"):
+		contexto_geracao["bioma"] = str(especie.get("bioma", ""))
+	var variante := SISTEMA_VARIANTES.gerar_variante(especie, semente, contexto_geracao)
+	if not SISTEMA_VARIANTES.validar_variante(variante):
+		return {}
+	var atributos_base := {
+		"vidaMaxima":int(especie.get("vidaMaxima", 1)),
+		"ataque":int(especie.get("ataque", 0)),
+		"defesa":int(especie.get("defesa", 0)),
+		"manaMaxima":int(especie.get("manaMaxima", 0)),
+		"agilidade":int(especie.get("agilidade", 0)),
+		"poderMagico":int(especie.get("poderMagico", 0))
+	}
+	return {
+		"id":individuo_id,
+		"especieId":especie_id,
+		"semente":semente,
+		"variante":variante,
+		"atributosBase":atributos_base,
+		"atributosAtuais":SISTEMA_VARIANTES.aplicar_a_atributos(atributos_base, variante),
+		"estadoVida":"vivo",
+		"idadeDias":0.0,
+		"bioma":str(contexto_geracao.get("bioma", especie.get("bioma", ""))),
+		"habitat":str(contexto_geracao.get("habitat", especie.get("habitat", ""))),
+		"criadoUnix":agora,
+		"ultimaAtualizacaoUnix":agora
+	}
+
 ## Cria um indivíduo persistente a partir de uma espécie já catalogada.
 ## Este método deve ser chamado exclusivamente pela autoridade do servidor no nascimento.
 func registrar_nascimento_individuo(especie_id: String, individuo_id: String, semente: int, contexto: Dictionary = {}, agora_unix: int = -1) -> Dictionary:
@@ -173,35 +204,10 @@ func registrar_nascimento_individuo(especie_id: String, individuo_id: String, se
 	var individuos: Dictionary = banco.get("individuos", {})
 	if individuos.has(individuo_id):
 		return {"ok":false,"erro":"O indivíduo já foi registrado.","duplicado":true}
-	var contexto_geracao := contexto.duplicate(true)
-	if not contexto_geracao.has("bioma"):
-		contexto_geracao["bioma"] = str(especie.get("bioma", ""))
-	var variante := SISTEMA_VARIANTES.gerar_variante(especie, semente, contexto_geracao)
-	if not SISTEMA_VARIANTES.validar_variante(variante):
-		return {"ok":false,"erro":"A variante individual gerada não passou pela validação."}
-	var atributos_base := {
-		"vidaMaxima":int(especie.get("vidaMaxima", 1)),
-		"ataque":int(especie.get("ataque", 0)),
-		"defesa":int(especie.get("defesa", 0)),
-		"manaMaxima":int(especie.get("manaMaxima", 0)),
-		"agilidade":int(especie.get("agilidade", 0)),
-		"poderMagico":int(especie.get("poderMagico", 0))
-	}
 	var agora := agora_unix if agora_unix >= 0 else int(Time.get_unix_time_from_system())
-	var registro := {
-		"id":individuo_id,
-		"especieId":especie_id,
-		"semente":semente,
-		"variante":variante,
-		"atributosBase":atributos_base,
-		"atributosAtuais":SISTEMA_VARIANTES.aplicar_a_atributos(atributos_base, variante),
-		"estadoVida":"vivo",
-		"idadeDias":0.0,
-		"bioma":str(contexto_geracao.get("bioma", especie.get("bioma", ""))),
-		"habitat":str(contexto_geracao.get("habitat", especie.get("habitat", ""))),
-		"criadoUnix":agora,
-		"ultimaAtualizacaoUnix":agora
-	}
+	var registro := _montar_registro_individual(especie, especie_id, individuo_id, semente, contexto, agora)
+	if registro.is_empty():
+		return {"ok":false,"erro":"A variante individual gerada não passou pela validação."}
 	individuos[individuo_id] = registro
 	banco["individuos"] = individuos
 	if not _gravar_banco(banco):
@@ -209,31 +215,44 @@ func registrar_nascimento_individuo(especie_id: String, individuo_id: String, se
 	return {"ok":true,"individuo":registro.duplicate(true)}
 
 ## Converte nascimentos calculados pelo simulador em indivíduos persistentes.
-## evento_id identifica de forma estável o tick/evento para que uma repetição seja idempotente.
+## Um único evento grava o lote inteiro atomicamente; repetir evento_id é idempotente.
 func registrar_nascimentos_simulados(especie_id: String, evento_id: String, quantidade: int, semente_base: int, contexto: Dictionary = {}, agora_unix: int = -1) -> Dictionary:
 	if evento_id.is_empty() or evento_id.length() > 64 or not evento_id.is_valid_filename() or quantidade < 0 or quantidade > 1000:
 		return {"ok":false,"erro":"Evento ou quantidade de nascimentos inválidos."}
 	if (especie_id + "__" + evento_id + "__" + str(maxi(0, quantidade - 1))).length() > 128:
 		return {"ok":false,"erro":"A combinação de espécie e evento excede o limite do identificador individual."}
-	if obter_criatura(especie_id).is_empty():
+	var banco := _ler_banco()
+	if banco.is_empty() and FileAccess.file_exists(caminho_arquivo):
+		return {"ok":false,"erro":"Catálogo inválido; lote de nascimentos bloqueado."}
+	var criaturas: Dictionary = banco.get("criaturas", {})
+	var especie: Dictionary = criaturas.get(especie_id, {})
+	if especie.is_empty():
 		return {"ok":false,"erro":"A espécie-base não existe no catálogo."}
+	var individuos: Dictionary = banco.get("individuos", {})
 	var criados := 0
 	var existentes := 0
 	var ids: Array = []
+	var agora := agora_unix if agora_unix >= 0 else int(Time.get_unix_time_from_system())
 	for indice in range(quantidade):
 		var individuo_id := especie_id + "__" + evento_id + "__" + str(indice)
-		var existente := obter_individuo(individuo_id)
-		if not existente.is_empty():
-			if str(existente.get("especieId", "")) != especie_id:
-				return {"ok":false,"erro":"Colisão de identidade individual entre espécies.","criados":criados}
+		var semente := semente_base + indice
+		if individuos.has(individuo_id):
+			var existente: Dictionary = individuos[individuo_id]
+			if str(existente.get("especieId", "")) != especie_id or int(existente.get("semente", 0)) != semente:
+				return {"ok":false,"erro":"Colisão de identidade individual ou semente no evento.","criados":criados,"existentes":existentes}
 			existentes += 1
 			ids.append(individuo_id)
 			continue
-		var resultado := registrar_nascimento_individuo(especie_id, individuo_id, semente_base + indice, contexto, agora_unix)
-		if not bool(resultado.get("ok", false)):
-			return {"ok":false,"erro":str(resultado.get("erro", "Falha ao registrar nascimento.")),"criados":criados,"existentes":existentes}
+		var registro := _montar_registro_individual(especie, especie_id, individuo_id, semente, contexto, agora)
+		if registro.is_empty():
+			return {"ok":false,"erro":"Uma variante do lote não passou pela validação.","criados":criados,"existentes":existentes}
+		individuos[individuo_id] = registro
 		criados += 1
 		ids.append(individuo_id)
+	if criados > 0:
+		banco["individuos"] = individuos
+		if not _gravar_banco(banco):
+			return {"ok":false,"erro":"Não foi possível persistir atomicamente o lote de nascimentos.","criados":0,"existentes":existentes}
 	return {"ok":true,"criados":criados,"jaExistentes":existentes,"individuosIds":ids}
 
 func obter_individuo(individuo_id: String) -> Dictionary:
