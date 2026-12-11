@@ -57,18 +57,6 @@ func _testar() -> void:
 		if total_troncos <= 0:
 			falhas.append("Nenhuma colisão de tronco foi instanciada nos chunks ativos.")
 
-	var chunks_antes: Array = mundo.call("obter_chunks_terreno_ativos")
-	mundo.jogador.global_position.x = 45.0
-	mundo.call("atualizar_streaming_terreno", true)
-	await process_frame
-	var chunks_depois: Array = mundo.call("obter_chunks_terreno_ativos")
-	if chunks_depois.size() != 9 or chunks_depois == chunks_antes:
-		falhas.append("Chunks do terreno não foram substituídos ao mudar de setor.")
-	if vegetacao != null and vegetacao.get_child_count() != 9:
-		falhas.append("A vegetação antiga não foi descarregada ou a nova não foi carregada.")
-	if colisoes_vegetacao != null and colisoes_vegetacao.get_child_count() != 9:
-		falhas.append("As colisões antigas não foram descarregadas com seus chunks.")
-
 	if absf(mundo.altura_terreno(12.0, 14.0) - mundo.altura_terreno(68.0, 61.0)) < 0.05:
 		falhas.append("Relevo procedural não apresenta variação entre regiões.")
 
@@ -86,6 +74,18 @@ func _testar() -> void:
 		var deslocamento_spawn := Vector2(mundo.jogador.global_position.x, mundo.jogador.global_position.z).distance_to(Vector2(pos.x, pos.z))
 		if deslocamento_spawn > 0.75:
 			falhas.append("Jogador sofreu deslocamento horizontal excessivo ao assentar no terreno.")
+
+	var chunks_antes: Array = mundo.call("obter_chunks_terreno_ativos")
+	mundo.jogador.global_position.x = 45.0
+	mundo.call("atualizar_streaming_terreno", true)
+	await process_frame
+	var chunks_depois: Array = mundo.call("obter_chunks_terreno_ativos")
+	if chunks_depois.size() != 9 or chunks_depois == chunks_antes:
+		falhas.append("Chunks do terreno não foram substituídos ao mudar de setor.")
+	if vegetacao != null and vegetacao.get_child_count() != 9:
+		falhas.append("A vegetação antiga não foi descarregada ou a nova não foi carregada.")
+	if colisoes_vegetacao != null and colisoes_vegetacao.get_child_count() != 9:
+		falhas.append("As colisões antigas não foram descarregadas com seus chunks.")
 
 	mundo.queue_free()
 	await process_frame
