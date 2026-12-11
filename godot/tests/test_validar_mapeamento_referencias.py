@@ -13,7 +13,7 @@ SPEC.loader.exec_module(MODULE)
 class TestMapeamentoReferencias(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.manifest_path = Path(__file__).resolve().parents[2].parent / "assets" / "catalogos" / "triagem_funcional_v1.json"
+        cls.manifest_path = Path(__file__).resolve().parents[2] / "assets" / "catalogos" / "triagem_funcional_v1.json"
         cls.manifest = json.loads(cls.manifest_path.read_text(encoding="utf-8"))
 
     def test_manifesto_real_contem_os_18_candidatos(self):
