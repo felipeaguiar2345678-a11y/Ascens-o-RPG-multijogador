@@ -13,8 +13,8 @@ func _testar() -> void:
 		quit(1)
 		return
 	root.add_child(mundo)
-	var posicao_spawn_inicial := mundo.jogador.global_position if mundo.jogador != null else Vector3.ZERO
 	await process_frame
+	var posicao_spawn_inicial := mundo.jogador.global_position if mundo.jogador != null else Vector3.ZERO
 	await physics_frame
 
 	var terreno := mundo.get_node_or_null("TerrenoNatural3D") as MeshInstance3D
