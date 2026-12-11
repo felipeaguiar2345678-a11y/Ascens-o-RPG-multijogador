@@ -1,5 +1,5 @@
 # Validação do projeto Godot 4.7.2 e da fundação do MMORPG 3D.
-# A apresentação 2.5D é histórica e não faz parte da direção atual.
+# Direção visual: mundo 3D com câmera oblíqua 2.5D; UI pode permanecer em 2D.
 
 name: Validar projeto Godot
 
