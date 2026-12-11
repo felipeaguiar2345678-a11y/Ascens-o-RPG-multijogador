@@ -398,7 +398,9 @@ static func executar_acao(estado_original: Dictionary, uid: String, acao: String
 		if criatura_recompensa_id.is_empty():
 			criatura_recompensa_id = str(criatura.get("id", "")).strip_edges()
 		for participante_final in membros:
-			participante_final["elegivelRecompensas"] = atingiu_minimo_dano_para_criatura(participante_final, criatura_recompensa_id)
+			var elegivel_criatura_final := atingiu_minimo_dano_para_criatura(participante_final, criatura_recompensa_id)
+			participante_final["elegibilidadePorCriatura"] = {criatura_recompensa_id: elegivel_criatura_final}
+			participante_final["elegivelRecompensas"] = elegivel_criatura_final
 			if int(participante_final.get("vida", 0)) <= 0:
 				participante_final["vida"] = 1
 				participante_final["estadoCombate"] = "retornando_com_1_hp"
