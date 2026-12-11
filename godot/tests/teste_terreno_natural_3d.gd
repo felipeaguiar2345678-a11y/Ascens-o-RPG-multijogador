@@ -18,14 +18,29 @@ func _testar() -> void:
 	for quadro in range(12):
 		await physics_frame
 
-	var terreno := mundo.get_node_or_null("TerrenoNatural3D") as MeshInstance3D
-	var corpo := mundo.get_node_or_null("ColisaoTerreno") as StaticBody3D
-	if terreno == null or terreno.mesh == null:
-		falhas.append("Malha de terreno natural não foi criada.")
-	if corpo == null or corpo.get_node_or_null("ColisaoAltimetrica") == null:
-		falhas.append("Colisão altimétrica do terreno não foi criada.")
-	elif not ((corpo.get_node("ColisaoAltimetrica") as CollisionShape3D).shape is HeightMapShape3D):
-		falhas.append("A colisão do terreno precisa usar HeightMapShape3D.")
+	var terreno := mundo.get_node_or_null("TerrenoNatural3D") as Node3D
+	var corpo := mundo.get_node_or_null("ColisaoTerreno") as Node3D
+	if terreno == null or terreno.get_child_count() != 9:
+		falhas.append("O streaming precisa manter nove chunks visuais próximos.")
+	if corpo == null or corpo.get_child_count() != 9:
+		falhas.append("O streaming precisa manter nove chunks de colisão próximos.")
+	if terreno != null and corpo != null:
+		for filho in terreno.get_children():
+			var malha := filho.get_node_or_null("Malha") as MeshInstance3D
+			if malha == null or malha.mesh == null:
+				falhas.append("Chunk sem malha de terreno: " + filho.name)
+		for filho in corpo.get_children():
+			var corpo_chunk := filho.get_node_or_null("Colisao") as StaticBody3D
+			var forma := corpo_chunk.get_node_or_null("Altimetria") as CollisionShape3D if corpo_chunk != null else null
+			if forma == null or not (forma.shape is HeightMapShape3D):
+				falhas.append("Chunk sem colisão HeightMap: " + filho.name)
+
+		var chunks_antes: Array = mundo.call("obter_chunks_terreno_ativos")
+		mundo.jogador.global_position.x = 45.0
+		mundo.call("atualizar_streaming_terreno", true)
+		var chunks_depois: Array = mundo.call("obter_chunks_terreno_ativos")
+		if chunks_depois.size() != 9 or chunks_depois == chunks_antes:
+			falhas.append("Chunks não foram substituídos ao mudar de setor.")
 
 	if absf(mundo.altura_terreno(12.0, 14.0) - mundo.altura_terreno(68.0, 61.0)) < 0.05:
 		falhas.append("Relevo procedural não apresenta variação entre regiões.")
