@@ -23,7 +23,7 @@ permissions:
 
 concurrency:
   group: validar-godot-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   validar:
