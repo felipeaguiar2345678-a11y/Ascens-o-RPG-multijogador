@@ -172,3 +172,19 @@ A construção deve ocorrer por fatias de produção completas e reaproveitávei
 - Não migrar coordenadas, protocolo, banco ou cena principal sem plano de compatibilidade e caminho de retorno.
 - Registrar explicitamente o que está implementado, integrado, validado em execução e ainda pendente.
 
+
+
+## 7. Direção detalhada da primeira entrega — Aurélia
+
+A ordem vigente é cidade primeiro, floresta depois. A especificação de produção da cidade está em `docs/AURELIA_CIDADE_3D_PRODUCAO.md`. Ela define a organização urbana, a direção arquitetônica, os interiores, os marcos existentes, o pipeline de ativos e o portão de conclusão.
+
+Auditoria da branch realizada em 2026-12-11:
+- foram encontrados modelos 3D de personagens e natureza, mas nenhum edifício arquitetônico 3D em `godot/assets`;
+- as artes de casas, castelo, muralhas, portão, torre e mercado existentes são SVGs conceituais e não contam como arquitetura final;
+- a cena 3D disponível continua sendo a clareira procedural de 80 × 80 m;
+- a cena panorâmica regional é isolada e não representa cidade jogável;
+- Fantasy Forge ainda não está versionado nesta branch.
+
+A biblioteca gratuita a avaliar primeiro é o trecho gratuito do Quaternius Medieval Village MegaKit, complementado pelo Medieval Village Pack. A licença CC0 e a disponibilidade de formatos 3D estão descritas nas páginas oficiais, mas a quantidade exata de arquivos gratuitos precisa ser conferida no download. Não comprar a versão paga e não presumir que todo o catálogo esteja liberado gratuitamente.
+
+**Próxima entrega de produção:** obter e auditar os arquivos arquitetônicos gratuitos, preservar os originais e então começar a montagem dos setores definitivos de Aurélia. Não iniciar a Floresta Arcana até Aurélia passar seu portão de conclusão.
