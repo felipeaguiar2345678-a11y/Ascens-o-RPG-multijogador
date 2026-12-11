@@ -23,6 +23,19 @@
     "Preserved original source files without modification.",
     "MakeHuman clothing packs use basemesh hm08 and barycentric vertex mappings.",
     "The Innerscene GLB bases have a different subdivided mesh layout; do not apply hm08 clothing mappings directly to those GLBs.",
-    "Use this exact hm08 mesh for the first clothing-fit pipeline, then retarget or transfer skin weights to the selected runtime rig."
-  ]
+    "Use this exact hm08 mesh for the first clothing-fit pipeline, then retarget or transfer skin weights to the selected runtime rig.",
+    "The 163 bone names in the MakeHuman default skeleton match all 163 joints in the Innerscene humanoid GLB rig exactly."
+  ],
+  "weights_file": {
+    "file": "default_weights.mhw",
+    "format": "MakeHuman vertex weights JSON",
+    "git_blob_sha": "66185806afacf87749be8e5cf6dbf66496b2a6b0",
+    "license": "CC0-1.0"
+  },
+  "compatibilidade_rig": {
+    "base_humanoide_innerscene_juntas": 163,
+    "ossos_makehuman_default": 163,
+    "nomes_iguais": 163,
+    "validacao": "Comparação integral dos nomes de juntas do primeiro GLB masculino com os nomes de ossos de default.mhskel; nenhuma junta ausente ou extra."
+  }
 }
