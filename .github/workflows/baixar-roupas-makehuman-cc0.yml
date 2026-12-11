@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: baixar-roupas-makehuman-cc0
@@ -52,7 +53,8 @@ jobs:
           done
           unzip -q "$base/_source/pants01_cc0.zip" -d "$base/pants01"
           unzip -q "$base/_source/shirts01_cc0.zip" -d "$base/shirts01"
-          find "$base" -type f -printf '%p\t%s bytes\n' | sort > "$base/INVENTARIO_ARQUIVOS.txt"
+          find "$base" -type f ! -name "INVENTARIO_ARQUIVOS.txt" -printf '%p\t%s bytes\n' | sort > "$base/INVENTARIO_ARQUIVOS.txt.tmp"
+          mv "$base/INVENTARIO_ARQUIVOS.txt.tmp" "$base/INVENTARIO_ARQUIVOS.txt"
           sha256sum "$base/_source/"*.zip > "$base/SHA256SUMS.txt"
 
       - name: Registrar licenças e limites de uso
@@ -97,7 +99,20 @@ jobs:
           git add godot/assets/clothing/makehuman
           if git diff --cached --quiet; then
             echo "Os pacotes já estão atualizados; nenhum commit necessário."
-            exit 0
+          else
+            git commit -m "Adicionar fontes de roupas MakeHuman CC0"
+            git push origin "HEAD:reconstrucao-3d"
           fi
-          git commit -m "Adicionar fontes de roupas MakeHuman CC0"
-          git push origin "HEAD:reconstrucao-3d"
+
+      - name: Disparar validação do commit com os assets
+        env:
+          GH_TOKEN: \${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail-with-body --silent --show-error --request POST \
+            --header "Accept: application/vnd.github+json" \
+            --header "Authorization: Bearer $GH_TOKEN" \
+            --header "X-GitHub-Api-Version: 2022-11-28" \
+            --data '{"ref":"reconstrucao-3d"}' \
+            "https://api.github.com/repos/felipeaguiar2345678-a11y/Ascens-o-RPG-multijogador/actions/workflows/validar-godot.yml/dispatches"

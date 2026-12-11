@@ -1,0 +1,28 @@
+{
+  "source_repository": "makehumancommunity/makehuman",
+  "source_ref": "master",
+  "source_paths": {
+    "base_mesh": "makehuman/data/3dobjs/base.obj",
+    "rig": "makehuman/data/rigs/default.mhskel",
+    "license": "LICENSE.ASSETS.md"
+  },
+  "license": "CC0-1.0",
+  "base_mesh": {
+    "file": "base.obj",
+    "vertices": 19158,
+    "quads": 18486,
+    "format": "Wavefront OBJ",
+    "git_blob_sha": "d26635e9326e3cca30778fd7b9c00062b03cce09"
+  },
+  "rig": {
+    "file": "default.mhskel",
+    "format": "MakeHuman skeleton metadata",
+    "git_blob_sha": "b02cbecae00143856410d7561adf006d83bf9b3e"
+  },
+  "notes": [
+    "Preserved original source files without modification.",
+    "MakeHuman clothing packs use basemesh hm08 and barycentric vertex mappings.",
+    "The Innerscene GLB bases have a different subdivided mesh layout; do not apply hm08 clothing mappings directly to those GLBs.",
+    "Use this exact hm08 mesh for the first clothing-fit pipeline, then retarget or transfer skin weights to the selected runtime rig."
+  ]
+}
