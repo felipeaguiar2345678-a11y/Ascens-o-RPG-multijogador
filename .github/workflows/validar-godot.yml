@@ -66,6 +66,11 @@ jobs:
       - name: Abrir galeria 3D isolada em modo headless
         run: godot --headless --path godot res://scenes/3d/galeria_assets_3d.tscn --quit-after 3
 
+      - name: Validar inicialização da fatia visual 3D isolada
+        run: |
+          godot --headless --path godot --check-only --script res://scripts/3d/fatia_visual_cenario_3d.gd
+          godot --headless --path godot res://scenes/3d/fatia_visual_cenario_3d.tscn --quit-after 3
+
       - name: Verificar compilação dos scripts críticos
         run: |
           godot --headless --path godot --check-only --script res://scripts/3d/galeria_assets_3d.gd
