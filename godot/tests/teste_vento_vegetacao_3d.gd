@@ -25,6 +25,7 @@ func _executar() -> void:
 	var nomes := ["ArvoresComuns", "PinheirosAltos", "Arbustos", "GramaAlta"]
 	var grupos: Array = mundo.get("_vegetacao_animada")
 	var transformacoes_iniciais: Dictionary = {}
+	print("DIAGNOSTICO VENTO: grupos registrados=", grupos.size())
 
 	# Restaura a pose-base e fixa o relógio para que o teste não dependa
 	# da frequência de _process nem da temporização do runner headless.
@@ -44,6 +45,7 @@ func _executar() -> void:
 			falhas.append("Grupo sem instâncias para animação: " + nome)
 			continue
 		transformacoes_iniciais[nome] = visual.multimesh.get_instance_transform(0)
+		print("DIAGNOSTICO VENTO ANTES: ", nome, " instancias=", visual.multimesh.instance_count, " base0=", visual.multimesh.get_instance_transform(0))
 
 	mundo.call("_atualizar_vento", 2.0)
 
@@ -57,14 +59,18 @@ func _executar() -> void:
 				bases = grupo.get("bases", [])
 				break
 		var encontrou_inclinacao := false
+		var maior_diferenca := 0.0
 		for i in range(mini(bases.size(), visual.multimesh.instance_count)):
 			var antes: Transform3D = bases[i]
 			var depois := visual.multimesh.get_instance_transform(i)
+			var diferenca := (antes.basis.x - depois.basis.x).length() + (antes.basis.y - depois.basis.y).length() + (antes.basis.z - depois.basis.z).length()
+			maior_diferenca = maxf(maior_diferenca, diferenca)
 			if not antes.basis.is_equal_approx(depois.basis):
 				encontrou_inclinacao = true
 			if not antes.origin.is_equal_approx(depois.origin):
 				falhas.append("O vento deslocou a base da planta em vez de incliná-la no próprio ponto: " + nome)
 				break
+		print("DIAGNOSTICO VENTO DEPOIS: ", nome, " mudou=", encontrou_inclinacao, " maior_diferenca=", maior_diferenca, " base0=", visual.multimesh.get_instance_transform(0))
 		if not encontrou_inclinacao:
 			falhas.append("O vento não alterou a orientação de nenhuma instância: " + nome)
 
