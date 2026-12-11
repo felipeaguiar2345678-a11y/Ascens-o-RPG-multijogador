@@ -3,6 +3,7 @@ extends SceneTree
 const Gerador = preload("res://scripts/gerador_equipamentos_criaturas.gd")
 const Catalogo = preload("res://scripts/catalogo_equipamentos_gerados.gd")
 const SistemaEquipamentos = preload("res://scripts/sistema_equipamentos.gd")
+const SistemaDrops = preload("res://scripts/sistema_drops.gd")
 
 func _initialize() -> void:
 	var dragao := {"id":"dragao_chama_azul","nome":"Dragão da Chama Azul","especieId":"dragao","elemento":"fogo","rank":"S"}
