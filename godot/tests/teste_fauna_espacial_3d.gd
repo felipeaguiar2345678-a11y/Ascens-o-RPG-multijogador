@@ -50,6 +50,22 @@ func _initialize() -> void:
 		_falhar(fauna, "O estado comportamental da atualização não foi preservado.")
 		return
 
+	fauna.aplicar_atualizacoes("grupo", [{
+		"individuoId": "individuo_teste",
+		"posicao": {"x": 1200.0, "y": 1500.0},
+		"comportamento": "acompanhando_grupo",
+		"lider": true,
+		"identidadeVisual": {"auraLider": true}
+	}])
+	fauna._process(1.0)
+	if individuo.position.distance_to(Vector3(40.0, 0.0, 50.0)) > 0.05:
+		_falhar(fauna, "A atualização por individuoId não moveu o membro do grupo.")
+		return
+	var dados_individuo: Dictionary = individuo.get_meta("dados", {})
+	if not bool(dados_individuo.get("lider", false)) or not bool(dados_individuo.get("identidadeVisual", {}).get("auraLider", false)):
+		_falhar(fauna, "Os metadados de liderança do grupo não foram preservados.")
+		return
+
 	fauna.substituir_lista("criatura", [])
 	if fauna.quantidade("criatura") != 0 or fauna.quantidade("grupo") != 1:
 		_falhar(fauna, "A reconciliação removeu entidades de outro tipo ou manteve criatura ausente.")
