@@ -82,6 +82,9 @@ jobs:
           godot --headless --path godot --check-only --script res://scripts/laboratorio_controle_camera_3d.gd
           godot --headless --path godot res://scenes/laboratorio_controle_camera_3d.tscn --quit-after 5
 
+      - name: Executar teste estrutural do laboratório 3D
+        run: timeout 60s godot --headless --path godot --script res://tests/teste_laboratorio_controle_camera_3d.gd
+
       - name: Executar todos os testes automatizados
         shell: bash
         run: |
