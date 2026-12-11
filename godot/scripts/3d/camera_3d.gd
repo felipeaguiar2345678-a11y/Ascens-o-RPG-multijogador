@@ -30,10 +30,10 @@ var _camera_inicializada: bool = false
 
 func _ready() -> void:
 	_pitch = inclinacao_inicial
-	_atualizar_camera(true)
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
+	# Consultas ao espaço físico devem ocorrer no ciclo de física do Godot.
 	_atualizar_camera(false, delta)
 
 
