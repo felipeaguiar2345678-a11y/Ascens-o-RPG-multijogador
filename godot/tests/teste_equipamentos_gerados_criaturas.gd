@@ -22,7 +22,7 @@ func _initialize() -> void:
 		_falhar("Rank SSS deve mapear para raridade Mítico no gerador.")
 		return
 	for semente_sem_world in range(1, 300):
-		if Gerador.sortear_raridade(slime, semente_sem_world, false) == "world":
+		if Gerador.sortear_raridade({"id":"slime_azul","rank":"E"}, semente_sem_world, false) == "world":
 			_falhar("A tabela de equipamento normal ainda permite raridade World, que possui rolagem direta separada.")
 			return
 	if str(espada.get("efeitoEspecial", "")) != "brasas" or not str(espada.get("nome", "")).contains("Flamejante"):
