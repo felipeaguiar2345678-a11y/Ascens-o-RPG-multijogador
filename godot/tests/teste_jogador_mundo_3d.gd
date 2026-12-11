@@ -32,6 +32,19 @@ func _testar() -> void:
 		if camera.projection != Camera3D.PROJECTION_PERSPECTIVE:
 			falhas.append("A câmera do jogador não está em perspectiva.")
 
+	var perfil_gigante := {
+		"racaId":"gigante",
+		"aparenciaId":"masc_cabelo_prateado",
+		"sexo":"masculino",
+		"anatomiaRacial":{"altura":1.35,"porte":"colossal","orelhas":"humanas","chifres":"nenhum","asas":"nenhuma","cauda":"nenhuma"},
+		"equipamentos":{"cabeca":"","torso":"","pernas":"","pes":"","mao_principal":"","mao_secundaria":""}
+	}
+	var avatar := jogador.configurar_perfil_visual(perfil_gigante)
+	if avatar == null or avatar.name != "AvatarPersonagem3D":
+		falhas.append("Jogador 3D não aplicou o perfil espacial recebido.")
+	elif not is_equal_approx(avatar.scale.y, 1.35):
+		falhas.append("Avatar do jogador não preservou a altura racial do gigante.")
+
 	var snapshot: Dictionary = jogador.criar_snapshot_espacial()
 	if not CONTRATO.validar_snapshot(snapshot):
 		falhas.append("Jogador não produz snapshot espacial 3D válido.")
