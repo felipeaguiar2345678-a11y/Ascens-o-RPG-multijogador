@@ -1,8 +1,12 @@
 extends Node3D
-## Bancada visual isolada para a primeira fatia de cenário.
-## Usa GLBs originais vinculados localmente; não altera a cena principal.
+## Bancada isolada para validar a composição inicial do cenário 3D.
+## Não altera a cena principal nem substitui os assets originais.
 
 const RAIZ_ASSETS := "res://assets/FantasyForge/assets"
+const LARGURA_TERRENO := 42.0
+const PROFUNDIDADE_TERRENO := 34.0
+const PASSOS_X := 64
+const PASSOS_Z := 52
 
 const AMOSTRAS: Array[Dictionary] = [
 	{"id": "building_wayfarer_tavern", "nome": "Taverna Wayfarer", "pos": Vector3(0.0, 0.0, 0.0), "animacao": "SignWind"},
@@ -13,80 +17,196 @@ const AMOSTRAS: Array[Dictionary] = [
 
 var modelos_carregados := 0
 var modelos_ausentes: Array[String] = []
+var ruido := FastNoiseLite.new()
 
 
 func _ready() -> void:
+	_configurar_ruido()
 	_criar_ambiente()
 	_criar_terreno()
+	_criar_caminho()
+	_criar_detalhes_terreno()
 	_criar_camera()
 	_montar_amostras()
 	print("FATIA VISUAL 3D: %d/%d modelos reais carregados." % [modelos_carregados, AMOSTRAS.size()])
+	print("TERRENO 3D: relevo procedural, caminho integrado e colisão trimesh.")
 	if not modelos_ausentes.is_empty():
-		push_warning("Vincule os GLBs originais para visualizar todas as amostras: " + ", ".join(modelos_ausentes))
+		push_warning("Assets ausentes: " + ", ".join(modelos_ausentes))
+
+
+func _configurar_ruido() -> void:
+	ruido.seed = 73421
+	ruido.frequency = 0.075
+	ruido.fractal_octaves = 3
+	ruido.fractal_lacunarity = 2.0
+	ruido.fractal_gain = 0.42
+
+
+func _altura_terreno(x: float, z: float) -> float:
+	var distancia_centro := Vector2(x, z).length()
+	var ondulacao := ruido.get_noise_2d(x, z) * 0.72
+	var borda := clampf((distancia_centro - 10.0) / 12.0, 0.0, 1.0)
+	return ondulacao + borda * (0.45 + ruido.get_noise_2d(x * 0.55 + 80.0, z * 0.55) * 0.42)
 
 
 func _criar_ambiente() -> void:
 	var mundo := WorldEnvironment.new()
-	mundo.name = "AmbienteFatia"
+	mundo.name = "AmbienteClareira"
 	var ambiente := Environment.new()
 	ambiente.background_mode = Environment.BG_SKY
 	var ceu := Sky.new()
 	var material_ceu := ProceduralSkyMaterial.new()
-	material_ceu.sky_top_color = Color(0.075, 0.16, 0.27)
-	material_ceu.sky_horizon_color = Color(0.58, 0.66, 0.69)
-	material_ceu.ground_bottom_color = Color(0.09, 0.12, 0.09)
-	material_ceu.ground_horizon_color = Color(0.32, 0.39, 0.31)
+	material_ceu.sky_top_color = Color(0.055, 0.13, 0.22)
+	material_ceu.sky_horizon_color = Color(0.48, 0.59, 0.57)
+	material_ceu.ground_bottom_color = Color(0.055, 0.075, 0.055)
+	material_ceu.ground_horizon_color = Color(0.23, 0.32, 0.24)
 	ceu.sky_material = material_ceu
 	ambiente.sky = ceu
 	ambiente.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	ambiente.ambient_light_color = Color(0.68, 0.72, 0.78)
-	ambiente.ambient_light_energy = 0.75
+	ambiente.ambient_light_color = Color(0.72, 0.77, 0.72)
+	ambiente.ambient_light_energy = 0.8
+	ambiente.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	ambiente.ssao_enabled = true
+	ambiente.ssao_radius = 1.4
+	ambiente.ssao_intensity = 1.1
 	mundo.environment = ambiente
 	add_child(mundo)
 
 	var sol := DirectionalLight3D.new()
 	sol.name = "LuzSolar"
 	sol.rotation_degrees = Vector3(-48.0, -32.0, 0.0)
-	sol.light_energy = 1.25
+	sol.light_energy = 1.35
 	sol.shadow_enabled = true
+	sol.directional_shadow_max_distance = 55.0
 	add_child(sol)
-
-	var preenchimento := DirectionalLight3D.new()
-	preenchimento.name = "LuzPreenchimento"
-	preenchimento.rotation_degrees = Vector3(-24.0, 145.0, 0.0)
-	preenchimento.light_energy = 0.35
-	preenchimento.shadow_enabled = false
-	add_child(preenchimento)
 
 
 func _criar_terreno() -> void:
+	var vertices := PackedVector3Array()
+	var indices := PackedInt32Array()
+	for z in range(PASSOS_Z + 1):
+		for x in range(PASSOS_X + 1):
+			var px := -LARGURA_TERRENO * 0.5 + LARGURA_TERRENO * float(x) / PASSOS_X
+			var pz := -PROFUNDIDADE_TERRENO * 0.5 + PROFUNDIDADE_TERRENO * float(z) / PASSOS_Z
+			vertices.append(Vector3(px, _altura_terreno(px, pz), pz))
+
+	for z in range(PASSOS_Z):
+		for x in range(PASSOS_X):
+			var a := z * (PASSOS_X + 1) + x
+			var b := a + 1
+			var c := a + PASSOS_X + 1
+			var d := c + 1
+			indices.append_array(PackedInt32Array([a, c, b, b, c, d]))
+
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var malha := ArrayMesh.new()
+	malha.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	malha.surface_set_material(0, _material_terreno())
 	var terreno := MeshInstance3D.new()
-	terreno.name = "TerrenoDaAmostra"
-	var malha := PlaneMesh.new()
-	malha.size = Vector2(42.0, 34.0)
+	terreno.name = "TerrenoOrganico"
 	terreno.mesh = malha
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.19, 0.27, 0.17)
-	material.roughness = 1.0
-	terreno.material_override = material
 	add_child(terreno)
 
 	var corpo := StaticBody3D.new()
 	corpo.name = "ColisaoTerreno"
 	var colisao := CollisionShape3D.new()
-	var caixa := BoxShape3D.new()
-	caixa.size = Vector3(42.0, 0.2, 34.0)
-	colisao.shape = caixa
-	colisao.position.y = -0.1
+	colisao.shape = malha.create_trimesh_shape()
 	corpo.add_child(colisao)
 	add_child(corpo)
+
+
+func _material_terreno() -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.25, 0.34, 0.22)
+	material.roughness = 1.0
+	material.vertex_color_use_as_albedo = false
+	return material
+
+
+func _criar_caminho() -> void:
+	var pontos := PackedVector3Array([
+		Vector3(-1.5, 0.0, 10.0),
+		Vector3(-0.8, 0.0, 7.0),
+		Vector3(1.2, 0.0, 4.0),
+		Vector3(3.8, 0.0, 1.0),
+		Vector3(6.5, 0.0, -2.0),
+		Vector3(9.5, 0.0, -5.2)
+	])
+	var vertices := PackedVector3Array()
+	var indices := PackedInt32Array()
+	var meia_largura := 1.35
+	for i in range(pontos.size()):
+		var anterior: Vector3 = pontos[maxi(i - 1, 0)]
+		var seguinte: Vector3 = pontos[mini(i + 1, pontos.size() - 1)]
+		var direcao := Vector2(seguinte.x - anterior.x, seguinte.z - anterior.z).normalized()
+		var lateral := Vector2(-direcao.y, direcao.x) * meia_largura
+		var p: Vector3 = pontos[i]
+		var esquerda := Vector3(p.x + lateral.x, _altura_terreno(p.x + lateral.x, p.z + lateral.y) + 0.045, p.z + lateral.y)
+		var direita := Vector3(p.x - lateral.x, _altura_terreno(p.x - lateral.x, p.z - lateral.y) + 0.045, p.z - lateral.y)
+		vertices.append(esquerda)
+		vertices.append(direita)
+	for i in range(pontos.size() - 1):
+		var a := i * 2
+		indices.append_array(PackedInt32Array([a, a + 2, a + 1, a + 1, a + 2, a + 3]))
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var malha := ArrayMesh.new()
+	malha.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.34, 0.25, 0.15)
+	material.roughness = 1.0
+	malha.surface_set_material(0, material)
+	var caminho := MeshInstance3D.new()
+	caminho.name = "TrilhaDeTerra"
+	caminho.mesh = malha
+	add_child(caminho)
+
+
+func _criar_detalhes_terreno() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9173
+	var malha_rocha := SphereMesh.new()
+	malha_rocha.radius = 0.5
+	malha_rocha.height = 0.75
+	malha_rocha.radial_segments = 7
+	malha_rocha.rings = 3
+	var material_rocha := StandardMaterial3D.new()
+	material_rocha.albedo_color = Color(0.27, 0.29, 0.25)
+	material_rocha.roughness = 1.0
+	for i in range(30):
+		var x := rng.randf_range(-19.0, 19.0)
+		var z := rng.randf_range(-15.0, 15.0)
+		if _perto_da_trilha(x, z) or Vector2(x, z).length() < 5.0:
+			continue
+		var rocha := MeshInstance3D.new()
+		rocha.name = "PedraNatural_%02d" % i
+		rocha.mesh = malha_rocha
+		rocha.material_override = material_rocha
+		rocha.position = Vector3(x, _altura_terreno(x, z) + 0.12, z)
+		rocha.scale = Vector3(rng.randf_range(0.35, 1.0), rng.randf_range(0.25, 0.65), rng.randf_range(0.35, 0.9))
+		rocha.rotation.y = rng.randf_range(0.0, TAU)
+		add_child(rocha)
+
+
+func _perto_da_trilha(x: float, z: float) -> bool:
+	var amostras := [Vector2(-1.5, 10.0), Vector2(-0.8, 7.0), Vector2(1.2, 4.0), Vector2(3.8, 1.0), Vector2(6.5, -2.0), Vector2(9.5, -5.2)]
+	var ponto := Vector2(x, z)
+	for amostra in amostras:
+		if ponto.distance_to(amostra) < 2.1:
+			return true
+	return false
 
 
 func _criar_camera() -> void:
 	var camera := Camera3D.new()
 	camera.name = "CameraFatia"
-	camera.fov = 55.0
-	camera.look_at_from_position(Vector3(24.0, 23.0, 31.0), Vector3(0.0, 2.0, 0.0), Vector3.UP)
+	camera.fov = 53.0
+	camera.look_at_from_position(Vector3(25.0, 25.0, 32.0), Vector3(0.0, 1.0, 0.0), Vector3.UP)
 	camera.current = true
 	add_child(camera)
 
@@ -96,9 +216,6 @@ func _montar_amostras() -> void:
 		var id := str(dados["id"])
 		var caminho := "%s/%s/%s.glb" % [RAIZ_ASSETS, id, id]
 		if not ResourceLoader.exists(caminho):
-			var arquivo_existe := FileAccess.file_exists(caminho)
-			var pasta_existe := DirAccess.dir_exists_absolute(ProjectSettings.globalize_path("%s/%s" % [RAIZ_ASSETS, id]))
-			push_warning("Asset %s: ResourceLoader.exists=false | arquivo=%s | pasta=%s | caminho=%s" % [id, str(arquivo_existe), str(pasta_existe), caminho])
 			modelos_ausentes.append(id)
 			continue
 		var recurso := load(caminho) as PackedScene
@@ -109,10 +226,10 @@ func _montar_amostras() -> void:
 		if modelo == null:
 			modelos_ausentes.append(id + " (raiz incompatível)")
 			continue
-
 		var suporte := Node3D.new()
 		suporte.name = "Amostra_" + id
-		suporte.position = dados["pos"]
+		var posicao: Vector3 = dados["pos"]
+		suporte.position = Vector3(posicao.x, _altura_terreno(posicao.x, posicao.z), posicao.z)
 		add_child(suporte)
 		suporte.add_child(modelo)
 		var altura_modelo := _obter_limites(modelo).size.y
