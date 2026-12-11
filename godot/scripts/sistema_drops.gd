@@ -1,12 +1,14 @@
 extends RefCounted
 class_name SistemaDrops
 
+const GERADOR_EQUIPAMENTOS = preload("res://scripts/gerador_equipamentos_criaturas.gd")
 const MULTIPLICADOR_CHANCE_DROP_NOTURNO := 1.5
 const MULTIPLICADOR_QUANTIDADE_DROP_NOTURNO := 1.25
 
 ## Motor genérico de recompensas. Não contém inimigos prontos:
 ## cada criatura gerada pela IA fornece sua própria tabelaDrops.
 const RARIDADES := ["comum", "incomum", "raro", "epico", "lendario", "mitico", "world", "divino", "transcendente", "unico"]
+const CHANCE_EQUIPAMENTO_POR_RANK := {"E":0.02,"D":0.025,"C":0.035,"B":0.045,"A":0.06,"S":0.08,"SS":0.12,"SSS":0.16}
 const SISTEMA_LIDER_NATO = preload("res://scripts/sistema_lider_nato.gd")
 const MULTIPLICADOR_RARIDADE := {
 	"comum": 1.0, "incomum": 0.72, "raro": 0.42, "epico": 0.20,
@@ -56,21 +58,42 @@ static func resolver_tabela(tabela: Array, origem_id: String, contexto: Dictiona
 		chance_final = clampf(chance_final, 0.0, 1.0)
 		var obtido := rng.randf() < chance_final
 		var quantidade := 0
+		var item_gerado: Dictionary = {}
+		var categoria := str(entrada.get("categoria", "material"))
+		var nome_item := str(entrada.get("nome", item_id))
 		if obtido:
 			var minimo := maxi(1, int(entrada.get("quantidadeMinima", 1)))
 			var maximo := clampi(int(entrada.get("quantidadeMaxima", minimo)), minimo, 999)
 			quantidade = rng.randi_range(minimo, maximo)
 			quantidade = maxi(1, roundi(float(quantidade) * multiplicador_quantidade * (MULTIPLICADOR_QUANTIDADE_DROP_NOTURNO if noturno else 1.0)))
+		if obtido and categoria == "equipamento_gerado":
+			var criatura_origem: Dictionary = contexto.get("criaturaEquipamento", {})
+			var nivel_jogador := clampi(int(contexto.get("nivelJogador", 1)), 1, 100)
+			var forma := str(contexto.get("formaEquipamento", ""))
+			if not ["arma", "armadura", "escudo", "acessorio"].has(forma):
+				var formas := ["arma", "armadura", "escudo", "acessorio"]
+				forma = formas[rng.randi_range(0, formas.size() - 1)]
+			item_gerado = GERADOR_EQUIPAMENTOS.criar_drop(criatura_origem, nivel_jogador, rng.randi(), forma)
+			if item_gerado.is_empty():
+				obtido = false
+				quantidade = 0
+			else:
+				item_id = str(item_gerado.get("id", item_id))
+				nome_item = str(item_gerado.get("nome", nome_item))
+				raridade = str(item_gerado.get("raridade", raridade))
+				categoria = "equipamento"
+				quantidade = 1
 		resultados.append({
 			"itemId": item_id,
-			"nome": str(entrada.get("nome", item_id)),
-			"categoria": str(entrada.get("categoria", "material")),
+			"nome": nome_item,
+			"categoria": categoria,
 			"raridade": raridade,
 			"quantidade": quantidade,
 			"chanceFinal": chance_final,
 			"obtido": obtido,
 			"resultadoVisual": "sucesso" if obtido else "falha",
 			"origemCriaturaId": origem_id,
+			"dadosEquipamento": item_gerado,
 			"descoberta": bool(entrada.get("descoberta", false)),
 			"origemLiderNato": lider_nato,
 			"modeloCompanheiro": entrada.get("modeloCompanheiro", {}),
@@ -183,7 +206,32 @@ static func resolver_tentativas(criatura: Dictionary, contexto: Dictionary = {})
 		var ovo := criar_entrada_ovo(criatura)
 		if not ovo.is_empty():
 			tabela.append(ovo)
+	var entrada_equipamento := criar_entrada_equipamento_criatura(criatura)
+	if not entrada_equipamento.is_empty():
+		tabela.append(entrada_equipamento)
+	contexto_drops["criaturaEquipamento"] = criatura.duplicate(true)
 	return resolver_tabela(tabela, str(criatura.get("id", "")), contexto_drops)
+
+
+## Chance de obter uma tentativa de equipamento. A raridade só é sorteada
+## depois da tentativa, pela tabela independente de raridade por rank.
+static func criar_entrada_equipamento_criatura(criatura: Dictionary) -> Dictionary:
+	var rank := str(criatura.get("rank", "E")).to_upper()
+	if not CHANCE_EQUIPAMENTO_POR_RANK.has(rank):
+		return {}
+	var criatura_id := str(criatura.get("id", "")).strip_edges()
+	if criatura_id.is_empty():
+		return {}
+	return {
+		"itemId": "equipamento_origem_criatura",
+		"nome": "Equipamento da criatura",
+		"categoria": "equipamento_gerado",
+		"raridade": "comum",
+		"chance": float(CHANCE_EQUIPAMENTO_POR_RANK[rank]),
+		"quantidadeMinima": 1,
+		"quantidadeMaxima": 1,
+		"ignorarMultiplicadorRaridade": true
+	}
 
 
 ## Compatibilidade: retorna apenas os itens efetivamente obtidos.
