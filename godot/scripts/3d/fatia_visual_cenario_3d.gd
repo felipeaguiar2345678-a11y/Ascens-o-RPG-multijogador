@@ -2,17 +2,17 @@ extends Node3D
 ## Bancada isolada para validar a composição inicial do cenário 3D.
 ## Não altera a cena principal nem substitui os assets originais.
 
-const RAIZ_ASSETS := "res://assets/FantasyForge/assets"
+const RAIZ_ASSETS := "res://assets/nature/quaternius/megakit"
 const LARGURA_TERRENO := 42.0
 const PROFUNDIDADE_TERRENO := 34.0
 const PASSOS_X := 64
 const PASSOS_Z := 52
 
 const AMOSTRAS: Array[Dictionary] = [
-	{"id": "building_wayfarer_tavern", "nome": "Taverna Wayfarer", "pos": Vector3(0.0, 0.0, 0.0), "animacao": "SignWind"},
-	{"id": "ancient_oak", "nome": "Carvalho antigo", "pos": Vector3(-11.0, 0.0, -5.0), "animacao": "Wind"},
-	{"id": "relic_moonwell_portal", "nome": "Portal Moonwell", "pos": Vector3(11.0, 0.0, -7.0), "animacao": "PortalIdle"},
-	{"id": "ashen_direwolf", "nome": "Lobo das cinzas", "pos": Vector3(8.0, 0.0, 7.0), "animacao": "Idle"}
+	{"id": "CommonTree_1", "nome": "Árvore comum", "pos": Vector3(0.0, 0.0, 0.0), "animacao": ""},
+	{"id": "GiantPine_1", "nome": "Pinheiro gigante", "pos": Vector3(-11.0, 0.0, -5.0), "animacao": ""},
+	{"id": "Bush_Large", "nome": "Arbusto grande", "pos": Vector3(11.0, 0.0, -7.0), "animacao": ""},
+	{"id": "Grass_Common_Tall", "nome": "Grama alta", "pos": Vector3(8.0, 0.0, 7.0), "animacao": ""}
 ]
 
 var modelos_carregados := 0
@@ -172,7 +172,7 @@ func _criar_camera() -> void:
 func _montar_amostras() -> void:
 	for dados in AMOSTRAS:
 		var id := str(dados["id"])
-		var caminho := "%s/%s/%s.glb" % [RAIZ_ASSETS, id, id]
+		var caminho := "%s/%s.gltf" % [RAIZ_ASSETS, id]
 		if not ResourceLoader.exists(caminho):
 			modelos_ausentes.append(id)
 			continue
