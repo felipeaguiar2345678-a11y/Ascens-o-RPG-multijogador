@@ -113,9 +113,10 @@ func _montar_amostras() -> void:
 		suporte.position = dados["pos"]
 		add_child(suporte)
 		suporte.add_child(modelo)
+		var altura_modelo := _obter_limites(modelo).size.y
 		_ajustar_base_no_chao(modelo)
 		_tocar_animacao(modelo, str(dados["animacao"]))
-		_adicionar_rotulo(suporte, str(dados["nome"]))
+		_adicionar_rotulo(suporte, str(dados["nome"]), altura_modelo)
 		modelos_carregados += 1
 
 
@@ -167,7 +168,7 @@ func _encontrar_animador(no: Node) -> AnimationPlayer:
 	return null
 
 
-func _adicionar_rotulo(alvo: Node3D, texto: String) -> void:
+func _adicionar_rotulo(alvo: Node3D, texto: String, altura_modelo: float) -> void:
 	var rotulo := Label3D.new()
 	rotulo.name = "Identificacao"
 	rotulo.text = texto
@@ -175,5 +176,5 @@ func _adicionar_rotulo(alvo: Node3D, texto: String) -> void:
 	rotulo.pixel_size = 0.004
 	rotulo.outline_size = 8
 	rotulo.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	rotulo.position = Vector3(0.0, 0.35, 0.0)
+	rotulo.position = Vector3(0.0, altura_modelo + 0.55, 0.0)
 	alvo.add_child(rotulo)
