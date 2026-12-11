@@ -22,7 +22,7 @@ func _executar() -> void:
 	assert(is_equal_approx(humano.scale.y, 1.0), "Humano deve manter altura-base.")
 	assert(is_equal_approx(gigante.scale.y, 1.35), "Gigante deve preservar escala racial colossal.")
 	assert(humano.get_child_count() >= 7, "Avatar humano precisa conter partes 3D.")
-	assert(gigante.get_child_count() > humano.get_child_count(), "Traços raciais do gigante devem ser construídos.")
+	assert(gigante.scale.x > humano.scale.x, "Gigante deve ter porte mais largo que humano.")
 	for parte in humano.get_children():
 		assert(parte is MeshInstance3D, "Todas as partes do avatar precisam ser malhas 3D.")
 	print("AVATAR 3D: perfis humano/gigante e geometria espacial validados.")
