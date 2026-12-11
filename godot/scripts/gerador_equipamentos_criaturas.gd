@@ -95,7 +95,7 @@ static func criar_projeto(criatura: Dictionary, nivel_jogador: int, semente: int
 	var nome := "%s %s de %s" % [str(traco["prefixo"]), str(base["nome"]), nome_criatura]
 	if raridade == "world":
 		nome = "World: %s" % nome
-	var id := "gerado_%s_%s_%s_%s_%d" % [_slug(criatura_id), elemento, forma, raridade, semente]
+	var id := "gerado_%s_%s_%s_%s_n%d_s%d" % [_slug(criatura_id), elemento, forma, raridade, nivel, semente]
 	var item := base.duplicate(true)
 	item["id"] = id
 	item["nome"] = nome
