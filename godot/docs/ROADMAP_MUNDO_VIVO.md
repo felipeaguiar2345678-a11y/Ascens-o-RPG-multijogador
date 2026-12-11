@@ -1,3 +1,13 @@
+> **ATUALIZAÇÃO DE DIREÇÃO — 11/12/2026**
+>
+> A direção vigente do produto é **MMORPG 3D integral**, conforme `godot/ARQUITETURA_RECONSTRUCAO_3D.md`, `godot/DIRETRIZES_INTEGRADAS_MUNDO_3D.md` e `godot/ESCOPO_VERSAO_JOGAVEL_AURELIA_FLORESTA.md`. As menções históricas a 2D/2.5D abaixo descrevem etapas antigas e não autorizam continuar a apresentação 2.5D como produto final.
+>
+> **Ordem de trabalho atual:** construir primeiro Aurélia e Floresta Arcana como um único mundo 3D conectado e jogável; integrar personagem, cidade, interiores essenciais, ecologia, criaturas, coleta, combate, serviços, multiplayer e persistência; só depois iniciar a bateria de testes de gameplay e o teste entre dois jogadores. Testes automatizados de CI que já estejam em execução podem terminar, mas não serão tratados como aceite do jogo completo.
+>
+> **Não reduzir o escopo a uma clareira de demonstração.** A clareira é apenas uma subárea inicial da região. Também não usar sprites 2D em planos como substitutos finais de construções, árvores ou personagens 3D. Preservar assets originais e trabalhar em `reconstrucao-3d`; não alterar produção, trocar a cena principal nem gerar APK.
+>
+> **Regra de conclusão:** documentação, cena sandbox, importação isolada ou teste headless não significam que Aurélia/Floresta estejam prontas. Uma área só será considerada pronta quando geometria, arte 3D, colisões, navegação, interações, conteúdo, sincronização e persistência estiverem integrados.
+
 # Roadmap de construção do mundo vivo
 
 Este arquivo é o quadro de execução do plano preservado integralmente em `PLANO_MUNDO_EXPLORAVEL_E_BONITO.md`. Ele registra fatos do repositório, estado das etapas, critérios de aprovação e próximas ações. Atualize o quadro a cada avanço; não marque uma região como concluída só por ter novos objetos ou texturas.
