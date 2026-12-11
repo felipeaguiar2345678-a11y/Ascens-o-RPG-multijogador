@@ -140,7 +140,7 @@ func _executar() -> void:
 			"status": "em_andamento",
 			"dificuldade": "media",
 			"iniciadaEmUnix": int(Time.get_unix_time_from_system()),
-			"npcId": "iren_viajante",
+			"npcId": "viajante_clareira",
 			"titulo": "Rastros na trilha",
 			"progresso": {"visitar_trilha": 1}
 		}
