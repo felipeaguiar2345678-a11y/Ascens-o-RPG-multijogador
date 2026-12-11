@@ -90,12 +90,16 @@ func criar_snapshot_espacial() -> Dictionary:
 
 func _sincronizar_compatibilidade(delta: float) -> void:
 	# Remover somente quando o servidor aceitar snapshots espaciais v1.
-	if RedeMultiplayer.estado != RedeMultiplayer.EstadoConexao.CONECTADO:
+	# A resolução pelo caminho mantém o controlador compilável em testes isolados
+	# que não instanciam os autoloads do jogo.
+	var rede := get_node_or_null("/root/RedeMultiplayer")
+	if rede == null or int(rede.get("estado")) != 2:
 		return
 	_tempo_sincronizacao += delta
 	if _tempo_sincronizacao < intervalo_sincronizacao:
 		return
 	_tempo_sincronizacao = 0.0
-	RedeMultiplayer.enviar_posicao_jogador(
+	rede.call(
+		"enviar_posicao_jogador",
 		AdaptadorCoordenadas3D.mundo_3d_para_2d(global_position)
 	)
