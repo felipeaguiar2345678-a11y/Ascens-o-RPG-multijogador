@@ -1,0 +1,110 @@
+name: Importar animações gratuitas Quaternius
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: importar-animacoes-quaternius
+  cancel-in-progress: false
+
+jobs:
+  importar:
+    name: Baixar e integrar versões Standard CC0
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+        with:
+          ref: reconstrucao-3d
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Baixar somente os pacotes gratuitos Standard
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/quaternius/ual1 /tmp/quaternius/ual2
+          baixar() {
+            local game_url="$1"
+            local file_id="$2"
+            local destino="$3"
+            local resposta="/tmp/quaternius/$(basename "$destino").json"
+            curl --fail --silent --show-error --location \
+              --request POST "${game_url}/file/${file_id}?source=game_download&as_props=1" \
+              --output "$resposta"
+            local url
+            url="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["url"])' "$resposta")"
+            curl --fail --silent --show-error --location "$url" --output "$destino"
+            unzip -t "$destino" >/dev/null
+            echo "Pacote validado: $destino"
+            sha256sum "$destino"
+          }
+          baixar "https://quaternius.itch.io/universal-animation-library" "17958403" "/tmp/quaternius/Universal-Animation-Library-Standard.zip"
+          baixar "https://quaternius.itch.io/universal-animation-library-2" "17958478" "/tmp/quaternius/Universal-Animation-Library-2-Standard.zip"
+
+      - name: Extrair GLBs, licenças e inventário
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/quaternius/extracted/ual1 /tmp/quaternius/extracted/ual2
+          unzip -q /tmp/quaternius/Universal-Animation-Library-Standard.zip -d /tmp/quaternius/extracted/ual1
+          unzip -q /tmp/quaternius/Universal-Animation-Library-2-Standard.zip -d /tmp/quaternius/extracted/ual2
+          DEST="godot/assets/animations/quaternius"
+          mkdir -p "$DEST/ual1" "$DEST/ual2"
+          for pack in ual1 ual2; do
+            count=0
+            while IFS= read -r -d '' file; do
+              cp "$file" "$DEST/$pack/$(basename "$file")"
+              count=$((count + 1))
+            done < <(find "/tmp/quaternius/extracted/$pack" -type f -iname '*.glb' -print0)
+            if [ "$count" -eq 0 ]; then
+              echo "::error::Nenhum GLB encontrado no pacote $pack"
+              exit 1
+            fi
+            while IFS= read -r -d '' file; do
+              cp "$file" "$DEST/$pack/$(basename "$file")"
+            done < <(find "/tmp/quaternius/extracted/$pack" -type f \( -iname 'license*' -o -iname 'readme*' \) -print0)
+            echo "$pack: $count GLB(s)"
+          done
+          python3 - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          root = Path("godot/assets/animations/quaternius")
+          entries = []
+          for path in sorted(root.rglob("*")):
+              if path.is_file():
+                  entries.append({"path": path.relative_to(root).as_posix(),
+                                  "bytes": path.stat().st_size,
+                                  "sha256": hashlib.sha256(path.read_bytes()).hexdigest()})
+          (root / "manifest.json").write_text(json.dumps({
+              "source": "Quaternius Universal Animation Library Standard + Standard 2",
+              "license": "CC0-1.0 (retain each package's included license/readme)",
+              "tiers": ["Standard only; no Pro or Source content"],
+              "assets": entries
+          }, ensure_ascii=False, indent=2) + "\n")
+          print(json.dumps(entries, ensure_ascii=False, indent=2))
+          PY
+
+      - name: Preservar ZIPs originais como artefato de auditoria
+        uses: actions/upload-artifact@v4
+        with:
+          name: quaternius-standard-originals
+          path: /tmp/quaternius/*.zip
+          retention-days: 90
+
+      - name: Commit dos assets gratuitos no projeto
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add godot/assets/animations/quaternius
+          if git diff --cached --quiet; then
+            echo "Os assets Standard já estão integrados; nenhum commit necessário."
+          else
+            git commit -m "Importar bibliotecas gratuitas de animação Quaternius"
+            git push origin HEAD:reconstrucao-3d
+          fi
