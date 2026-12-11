@@ -135,7 +135,7 @@ static func _resolver_elemento(criatura: Dictionary) -> String:
 		str(criatura.get("especieId", "")), str(criatura.get("familia", ""))
 	]
 	identidade = identidade.to_lower()
-	if identidade.contains("slime") or identidade.contains("slime") or identidade.contains("gelatina"):
+	if identidade.contains("slime") or identidade.contains("gelatina"):
 		return "gelatina"
 	if str(criatura.get("tipo", "")) == "magico":
 		return "arcano"
