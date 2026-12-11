@@ -33,7 +33,7 @@ jobs:
           set -euo pipefail
           python3 - <<'PY'
           from html.parser import HTMLParser
-          from urllib.parse import urljoin, urlparse
+          from urllib.parse import urljoin, urlparse, urlencode
           from urllib.request import Request, build_opener, HTTPCookieProcessor
           from urllib.error import HTTPError, URLError
           from http.cookiejar import CookieJar
@@ -89,14 +89,22 @@ jobs:
           purchase_url = next((urljoin(BASE, href) for href, label in parser.items
                                if "/purchase" in href), BASE + "/purchase")
           purchase_final, purchase_html = get(purchase_url)
-          parser = Links()
-          parser.feed(purchase_html.decode("utf-8", "replace"))
-          download_entry = next((urljoin(purchase_final, href) for href, label in parser.items
-                                 if "no thanks" in label.lower() or
-                                    "take me to the downloads" in label.lower()), None)
-          if not download_entry:
-              raise SystemExit("Não foi possível localizar o acesso gratuito 'No thanks' na página oficial.")
-          downloads_final, downloads_html = get(download_entry)
+          purchase_text = purchase_html.decode("utf-8", "replace")
+          action_match = re.search(r'<form[^>]+action=["']([^"']+)["']', purchase_text, flags=re.I)
+          csrf_match = re.search(r'<input[^>]+name=["']csrf_token["'][^>]+value=["']([^"']*)["']', purchase_text, flags=re.I)
+          if not csrf_match:
+              csrf_match = re.search(r'<meta[^>]+name=["']csrf_token["'][^>]+content=["']([^"']*)["']', purchase_text, flags=re.I)
+          if not action_match or not csrf_match:
+              raise SystemExit("Não foi possível identificar o formulário gratuito/CSRF do itch.io.")
+          form_url = urljoin(purchase_final, action_match.group(1))
+          form_data = urlencode({"csrf_token": csrf_match.group(1), "source": "", "medium": "",
+                                 "initiator": "popup", "bp": "", "price": "0.00"}).encode()
+          form_req = Request(form_url, data=form_data,
+                             headers={**headers, "Content-Type": "application/x-www-form-urlencoded",
+                                      "Origin": "https://itch.io", "Referer": purchase_final},
+                             method="POST")
+          with open_retry(form_req, timeout=120) as response:
+              downloads_final, downloads_html = response.geturl(), response.read()
           parser = Links()
           parser.feed(downloads_html.decode("utf-8", "replace"))
           standard_url = next((urljoin(downloads_final, href) for href, label in parser.items
