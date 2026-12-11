@@ -5,6 +5,7 @@ const JOGADOR_CENA: PackedScene = preload("res://scenes/3d/jogador_mundo_3d.tscn
 const CONTROLES_CENA: PackedScene = preload("res://scenes/3d/controles_mundo_3d.tscn")
 const AVATAR_REMOTO_3D = preload("res://scripts/3d/avatar_personagem_3d.gd")
 const ContratoEspacial3D = preload("res://scripts/3d/contrato_espacial_3d.gd")
+const FaunaEspacial3D = preload("res://scripts/3d/fauna_espacial_3d.gd")
 const TAMANHO_MUNDO_METROS: float = 80.0
 const SEGMENTOS_TERRENO: int = 80
 const SEMENTE_TERRENO: int = 73421
@@ -21,6 +22,7 @@ var _jogadores_remotos: Dictionary = {}
 var _snapshots_espaciais_pendentes: Dictionary = {}
 var _perfis_remotos_pendentes: Dictionary = {}
 var _container_jogadores_remotos: Node3D
+var _fauna_espacial_3d: Node3D
 
 
 
@@ -55,6 +57,7 @@ func _calcular_transform_vento(transform_base: Transform3D, indice: int, amplitu
 func _ready() -> void:
 	_conectar_rede_multiplayer()
 	_criar_container_jogadores_remotos()
+	_criar_integracao_fauna_3d()
 	_configurar_ruido_terreno()
 	_criar_ambiente()
 	_criar_terreno()
@@ -332,13 +335,53 @@ func _conectar_rede_multiplayer() -> void:
 		["jogador_entrou_com_perfil_visual", Callable(self, "_ao_jogador_entrou")],
 		["jogador_atualizou_perfil_visual", Callable(self, "_ao_perfil_remoto_atualizado")],
 		["jogador_atualizou_posicao_espacial", Callable(self, "_ao_snapshot_remoto_recebido")],
-		["jogador_saiu_do_mundo", Callable(self, "_ao_jogador_saiu")]
+		["jogador_saiu_do_mundo", Callable(self, "_ao_jogador_saiu")],
+		["criaturas_persistentes_recebidas", Callable(self, "_ao_fauna_inicial_recebida")],
+		["posicoes_criaturas_atualizadas", Callable(self, "_ao_posicoes_fauna_atualizadas")],
+		["grupos_selvagens_recebidos", Callable(self, "_ao_grupos_iniciais_recebidos")],
+		["posicoes_grupos_selvagens_atualizadas", Callable(self, "_ao_posicoes_grupos_atualizadas")]
 	]
 	for item in conexoes:
 		var nome_sinal: String = item[0]
 		var callback: Callable = item[1]
 		if rede.has_signal(nome_sinal) and not rede.is_connected(nome_sinal, callback):
 			rede.connect(nome_sinal, callback)
+
+
+
+## A fauna autoritativa passa a ter âncoras espaciais no mundo 3D.
+## Os modelos visuais reais serão anexados por espécie quando os GLTF forem integrados.
+func _criar_integracao_fauna_3d() -> void:
+	_fauna_espacial_3d = FaunaEspacial3D.new()
+	_fauna_espacial_3d.name = "FaunaEspacial3D"
+	add_child(_fauna_espacial_3d)
+	var rede := get_node_or_null("/root/RedeMultiplayer")
+	if rede == null:
+		return
+	if rede.has_method("obter_criaturas_persistentes_publicas"):
+		_ao_fauna_inicial_recebida(rede.call("obter_criaturas_persistentes_publicas"))
+	if rede.has_method("obter_grupos_selvagens_publicos"):
+		_ao_grupos_iniciais_recebidos(rede.call("obter_grupos_selvagens_publicos"))
+
+
+func _ao_fauna_inicial_recebida(lista: Array) -> void:
+	if is_instance_valid(_fauna_espacial_3d):
+		_fauna_espacial_3d.call("substituir_lista", "criatura", lista)
+
+
+func _ao_grupos_iniciais_recebidos(lista: Array) -> void:
+	if is_instance_valid(_fauna_espacial_3d):
+		_fauna_espacial_3d.call("substituir_lista", "grupo", lista)
+
+
+func _ao_posicoes_fauna_atualizadas(atualizacoes: Array) -> void:
+	if is_instance_valid(_fauna_espacial_3d):
+		_fauna_espacial_3d.call("aplicar_atualizacoes", "criatura", atualizacoes)
+
+
+func _ao_posicoes_grupos_atualizadas(atualizacoes: Array) -> void:
+	if is_instance_valid(_fauna_espacial_3d):
+		_fauna_espacial_3d.call("aplicar_atualizacoes", "grupo", atualizacoes)
 
 
 func _criar_container_jogadores_remotos() -> void:
