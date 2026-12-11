@@ -51,7 +51,14 @@ func _testar() -> void:
 			falhas.append("Posição de spawn configurada não corresponde à altura do terreno.")
 		if pos.x < 0.0 or pos.x > 80.0 or pos.z < 0.0 or pos.z > 80.0:
 			falhas.append("Spawn fora dos limites do terreno.")
-		print("DIAGNOSTICO TERRENO: posicao=", mundo.jogador.global_position, " velocidade=", mundo.jogador.velocity, " no_chao=", mundo.jogador.is_on_floor(), " colisoes=", mundo.jogador.get_slide_collision_count())
+		print("DIAGNOSTICO TERRENO: spawn=", pos, " atual=", mundo.jogador.global_position, " altura_solo_atual=", mundo.altura_terreno(mundo.jogador.global_position.x, mundo.jogador.global_position.z), " velocidade=", mundo.jogador.velocity, " no_chao=", mundo.jogador.is_on_floor(), " colisoes=", mundo.jogador.get_slide_collision_count())
+		for indice_colisao in range(mundo.jogador.get_slide_collision_count()):
+			var colisao: KinematicCollision3D = mundo.jogador.get_slide_collision(indice_colisao)
+			print("COLISAO JOGADOR: normal=", colisao.get_normal(), " collider=", colisao.get_collider().name if colisao.get_collider() != null else "null")
+		var origem_raio := mundo.jogador.global_position + Vector3(0.0, 5.0, 0.0)
+		var fim_raio := mundo.jogador.global_position - Vector3(0.0, 5.0, 0.0)
+		var parametros_raio := PhysicsRayQueryParameters3D.create(origem_raio, fim_raio)
+		print("RAYCAST TERRENO: ", mundo.get_world_3d().direct_space_state.intersect_ray(parametros_raio))
 		if not mundo.jogador.is_on_floor():
 			falhas.append("Jogador não estabilizou sobre a colisão do terreno após três quadros físicos.")
 		var deslocamento_spawn := Vector2(mundo.jogador.global_position.x, mundo.jogador.global_position.z).distance_to(Vector2(pos.x, pos.z))
