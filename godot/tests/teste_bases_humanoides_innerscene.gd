@@ -1,5 +1,7 @@
 extends SceneTree
 
+const CAMINHO_RIG := "res://assets/characters/makehuman/hm08/default.mhskel"
+
 const MODELOS := {
 	"masculino": "res://assets/characters/innerscene/base_humanoide/base_masculina.glb",
 	"feminino": "res://assets/characters/innerscene/base_humanoide/base_feminina.glb"
@@ -21,6 +23,10 @@ func _coletar(no: Node, esqueletos: Array, malhas: Array) -> void:
 
 func _executar() -> void:
 	var falhas: Array[String] = []
+	var documento_rig := JSON.parse_string(FileAccess.get_file_as_string(CAMINHO_RIG)) as Dictionary
+	var ossos_esperados: Dictionary = documento_rig.get("bones", {})
+	if ossos_esperados.size() != 163:
+		falhas.append("Rig MakeHuman de referência deveria possuir 163 ossos; encontrado: " + str(ossos_esperados.size()))
 	for genero in MODELOS:
 		var caminho: String = MODELOS[genero]
 		var packed := load(caminho) as PackedScene
@@ -39,12 +45,21 @@ func _executar() -> void:
 		var maior_esqueleto := 0
 		for esqueleto in esqueletos:
 			maior_esqueleto = maxi(maior_esqueleto, esqueleto.get_bone_count())
-		if maior_esqueleto < 150:
-			falhas.append("Base " + genero + " deveria manter o rig de 163 ossos; encontrado: " + str(maior_esqueleto))
+		if maior_esqueleto != 163:
+			falhas.append("Base " + genero + " deveria manter exatamente 163 ossos; encontrado: " + str(maior_esqueleto))
+		for esqueleto in esqueletos:
+			for nome_osso in ossos_esperados.keys():
+				if esqueleto.find_bone(str(nome_osso)) < 0:
+					falhas.append("Base " + genero + " não possui o osso compatível com MakeHuman: " + str(nome_osso))
+					break
 		if malhas.is_empty():
 			falhas.append("Base " + genero + " não contém malha com Skin.")
 		else:
-			print("OK: ", genero, " — ", maior_esqueleto, " ossos; ", malhas.size(), " malha(s) com skin.")
+			for malha in malhas:
+				if malha.skin.get_bind_count() != 163:
+					falhas.append("Skin da base " + genero + " não contém os 163 binds do rig.")
+					break
+			print("OK: ", genero, " — ", maior_esqueleto, " ossos compatíveis; ", malhas.size(), " malha(s) com skin.")
 		instancia.queue_free()
 		await process_frame
 	if not falhas.is_empty():
