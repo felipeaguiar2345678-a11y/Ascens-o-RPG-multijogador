@@ -65,6 +65,7 @@ jobs:
 
       - name: Verificar compilação dos scripts críticos
         run: |
+          godot --headless --path godot --check-only --script res://scripts/3d/galeria_assets_3d.gd
           godot --headless --path godot --check-only --script res://scripts/repositorio_grupos_criaturas_servidor.gd
           godot --headless --path godot --check-only --script res://scripts/rede_multiplayer.gd
 
