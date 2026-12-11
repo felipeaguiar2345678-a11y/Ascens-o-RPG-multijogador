@@ -63,6 +63,9 @@ jobs:
       - name: Validar cena e fundação da reconstrução 3D
         run: godot --headless --path godot res://tests/teste_reconstrucao_3d.tscn
 
+      - name: Abrir galeria 3D isolada em modo headless
+        run: godot --headless --path godot res://scenes/3d/galeria_assets_3d.tscn --quit-after 3
+
       - name: Verificar compilação dos scripts críticos
         run: |
           godot --headless --path godot --check-only --script res://scripts/3d/galeria_assets_3d.gd
