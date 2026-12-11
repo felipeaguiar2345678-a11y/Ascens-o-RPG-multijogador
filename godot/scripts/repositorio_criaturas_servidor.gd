@@ -208,6 +208,32 @@ func registrar_nascimento_individuo(especie_id: String, individuo_id: String, se
 		return {"ok":false,"erro":"Não foi possível persistir o nascimento individual."}
 	return {"ok":true,"individuo":registro.duplicate(true)}
 
+## Converte nascimentos calculados pelo simulador em indivíduos persistentes.
+## evento_id identifica de forma estável o tick/evento para que uma repetição seja idempotente.
+func registrar_nascimentos_simulados(especie_id: String, evento_id: String, quantidade: int, semente_base: int, contexto: Dictionary = {}, agora_unix: int = -1) -> Dictionary:
+	if evento_id.is_empty() or evento_id.length() > 64 or not evento_id.is_valid_filename() or quantidade < 0 or quantidade > 1000:
+		return {"ok":false,"erro":"Evento ou quantidade de nascimentos inválidos."}
+	if obter_criatura(especie_id).is_empty():
+		return {"ok":false,"erro":"A espécie-base não existe no catálogo."}
+	var criados := 0
+	var existentes := 0
+	var ids: Array = []
+	for indice in range(quantidade):
+		var individuo_id := especie_id + "__" + evento_id + "__" + str(indice)
+		var existente := obter_individuo(individuo_id)
+		if not existente.is_empty():
+			if str(existente.get("especieId", "")) != especie_id:
+				return {"ok":false,"erro":"Colisão de identidade individual entre espécies.","criados":criados}
+			existentes += 1
+			ids.append(individuo_id)
+			continue
+		var resultado := registrar_nascimento_individuo(especie_id, individuo_id, semente_base + indice, contexto, agora_unix)
+		if not bool(resultado.get("ok", false)):
+			return {"ok":false,"erro":str(resultado.get("erro", "Falha ao registrar nascimento.")),"criados":criados,"existentes":existentes}
+		criados += 1
+		ids.append(individuo_id)
+	return {"ok":true,"criados":criados,"jaExistentes":existentes,"individuosIds":ids}
+
 func obter_individuo(individuo_id: String) -> Dictionary:
 	var banco := _ler_banco()
 	var individuos: Dictionary = banco.get("individuos", {})
