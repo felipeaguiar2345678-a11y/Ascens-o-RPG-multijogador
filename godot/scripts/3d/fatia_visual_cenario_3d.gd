@@ -147,7 +147,8 @@ func _criar_detalhes_terreno() -> void:
 	for i in range(30):
 		var x := rng.randf_range(-19.0, 19.0)
 		var z := rng.randf_range(-15.0, 15.0)
-		if _perto_da_trilha(x, z) or Vector2(x, z).length() < 5.0:
+		# Preserva apenas o espaço central de composição; não há faixa reservada a trilhas.
+		if Vector2(x, z).length() < 5.0:
 			continue
 		var rocha := MeshInstance3D.new()
 		rocha.name = "PedraNatural_%02d" % i
@@ -157,15 +158,6 @@ func _criar_detalhes_terreno() -> void:
 		rocha.scale = Vector3(rng.randf_range(0.35, 1.0), rng.randf_range(0.25, 0.65), rng.randf_range(0.35, 0.9))
 		rocha.rotation.y = rng.randf_range(0.0, TAU)
 		add_child(rocha)
-
-
-func _perto_da_trilha(x: float, z: float) -> bool:
-	var amostras := [Vector2(-1.5, 10.0), Vector2(-0.8, 7.0), Vector2(1.2, 4.0), Vector2(3.8, 1.0), Vector2(6.5, -2.0), Vector2(9.5, -5.2)]
-	var ponto := Vector2(x, z)
-	for amostra in amostras:
-		if ponto.distance_to(amostra) < 2.1:
-			return true
-	return false
 
 
 func _criar_camera() -> void:
