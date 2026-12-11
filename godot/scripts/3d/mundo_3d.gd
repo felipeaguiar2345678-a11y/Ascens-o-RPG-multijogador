@@ -71,12 +71,15 @@ func _criar_ambiente() -> void:
 func _criar_terreno() -> void:
 	var vertices := PackedVector3Array()
 	var indices := PackedInt32Array()
+	var alturas := PackedFloat32Array()
 	var largura_vertices := SEGMENTOS_TERRENO + 1
 	for z in range(largura_vertices):
 		for x in range(largura_vertices):
 			var px := TAMANHO_MUNDO_METROS * float(x) / SEGMENTOS_TERRENO
 			var pz := TAMANHO_MUNDO_METROS * float(z) / SEGMENTOS_TERRENO
-			vertices.append(Vector3(px, altura_terreno(px, pz), pz))
+			var altura := altura_terreno(px, pz)
+			vertices.append(Vector3(px, altura, pz))
+			alturas.append(altura)
 
 	for z in range(SEGMENTOS_TERRENO):
 		for x in range(SEGMENTOS_TERRENO):
@@ -109,8 +112,13 @@ func _criar_terreno() -> void:
 	corpo.collision_layer = 1
 	corpo.collision_mask = 0
 	var forma := CollisionShape3D.new()
-	forma.name = "ColisaoTrimesh"
-	forma.shape = malha.create_trimesh_shape()
+	forma.name = "ColisaoAltimetrica"
+	var mapa_colisao := HeightMapShape3D.new()
+	mapa_colisao.map_width = largura_vertices
+	mapa_colisao.map_depth = largura_vertices
+	mapa_colisao.map_data = alturas
+	forma.shape = mapa_colisao
+	forma.position = Vector3(TAMANHO_MUNDO_METROS * 0.5, 0.0, TAMANHO_MUNDO_METROS * 0.5)
 	corpo.add_child(forma)
 	add_child(corpo)
 
