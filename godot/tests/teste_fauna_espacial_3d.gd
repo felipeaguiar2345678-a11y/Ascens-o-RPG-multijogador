@@ -9,13 +9,13 @@ func _initialize() -> void:
 	var lista_criaturas := [{
 		"id": "criatura_teste",
 		"nome": "Lobo de teste",
-		"posicao": Vector2(300.0, 600.0),
+		"posicaoMundo": {"x": 300.0, "y": 600.0},
 		"comportamento": "vagando"
 	}]
 	var lista_grupos := [{
-		"id": "individuo_teste",
+		"individuoId": "individuo_teste",
 		"nome": "Lobo selvagem",
-		"posicao": Vector2(900.0, 1200.0),
+		"posicaoMundo": {"x": 900.0, "y": 1200.0},
 		"lider": true
 	}]
 	fauna.substituir_lista("criatura", lista_criaturas)
@@ -39,7 +39,7 @@ func _initialize() -> void:
 
 	fauna.aplicar_atualizacoes("criatura", [{
 		"id": "criatura_teste",
-		"posicao": Vector2(600.0, 900.0),
+		"posicaoMundo": {"x": 600.0, "y": 900.0},
 		"comportamento": "cacando"
 	}])
 	fauna._process(1.0)
