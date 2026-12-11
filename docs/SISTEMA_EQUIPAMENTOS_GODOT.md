@@ -62,20 +62,27 @@ A velocidade local do personagem agora é recalculada quando o perfil chega do s
 
 ## Loot de equipamento por raridade e origem anatômica
 
-O gerador de equipamentos por criatura sorteia a raridade separadamente da tentativa de drop. A tabela de raridade é condicionada ao rank da criatura e inclui World. Criaturas rank E têm 0,2% de chance World por tentativa de equipamento; rank A tem 0,5%. Criaturas de ranks superiores têm chances progressivamente maiores. Essas são probabilidades condicionais, não a chance de a criatura derrubar qualquer equipamento.
+O motor de recompensa agora conecta a morte da criatura ao gerador de equipamentos. O servidor cria a tentativa de equipamento, sorteia a raridade e envia o objeto gerado ao repositório de perfil. O inventário persiste o ID e o objeto completo em `dadosEquipamento`, incluindo material de origem, família visual, efeito, atributos e propriedades anatômicas.
 
-O equipamento herda material, elemento, propriedades anatômicas e família visual da criatura. Exemplo: Slimes podem gerar itens de gel viscoso, com translucidez, elasticidade, viscosidade, amortecimento de impacto e efeito de lentidão. Raridades superiores amplificam as propriedades e podem desbloquear comportamentos especiais. O gerador registra a origem da criatura, a espécie, a semente e a raridade.
+A chance World é uma rolagem direta por morte, não depende de primeiro obter um equipamento comum. Valores-base: E 0,2%, D 0,25%, C 0,3%, B 0,4%, A 0,5%, S 1%, SS 2,5% e SSS 5%. Assim, até um Slime fraco pode entregar um World, com chance muito rara, enquanto criaturas de rank elevado têm uma chance significativamente maior.
 
-O valor de raridade World não deve ser apenas um multiplicador numérico: os modelos, efeitos e habilidades exclusivos ainda precisam ser produzidos pelo pipeline visual e validados no combate. A família gelatinosa já está representada nos dados gerados, mas isso não significa que as malhas 3D finais estejam prontas.
+Se a rolagem World não acontecer, o servidor faz uma tentativa normal de equipamento: E 2%, D 2,5%, C 3,5%, B 4,5%, A 6%, S 8%, SS 12% e SSS 16%. Se essa tentativa funcionar, a raridade é sorteada entre Comum, Incomum, Raro, Épico, Lendário e Mítico, sem uma segunda possibilidade World. Os modificadores de noite e liderança podem afetar a tentativa normal; não alteram a chance-base World.
 
+O equipamento herda material, elemento, propriedades anatômicas e família visual da criatura. Exemplo: Slimes podem gerar itens de gel viscoso, com translucidez, elasticidade, viscosidade, amortecimento de impacto e efeito de lentidão. Raridades superiores amplificam propriedades e podem desbloquear comportamentos especiais. A forma (arma, armadura, escudo ou acessório) é escolhida pelo servidor quando não é definida pelo contexto da recompensa.
 
-## Chance de obter equipamento e raridade
+A integração está ligada aos caminhos de recompensa de combate solo e cooperativo. A persistência do perfil mantém os dados gerados no inventário. Os modelos 3D modulares, efeitos visuais finais e habilidades exclusivas World ainda precisam ser produzidos e validados; os campos de dados, por si só, não significam que essas malhas e efeitos já existam.
 
-A tentativa de obter qualquer equipamento é uma rolagem separada da raridade. Valores iniciais por rank: E 2%, D 2,5%, C 3,5%, B 4,5%, A 6%, S 8%, SS 12%, SSS 16%. Quando a tentativa é bem-sucedida, o gerador sorteia a raridade conforme a tabela de raridade deste documento. Assim, a chance final de World por morte é o produto das duas probabilidades, antes de outros modificadores legítimos de caça. Por exemplo, um rank E com 2% de chance de equipamento e 0,2% de World por equipamento tem 0,004% de chance World por morte, antes de modificadores.
+## Probabilidades de referência
 
-A forma do equipamento (arma, armadura, escudo ou acessório) é escolhida pelo servidor quando não há forma específica definida no contexto da recompensa. O resultado gerado inclui o objeto completo em `dadosEquipamento`, seu ID estável e a origem da criatura. A integração está no motor central `SistemaDrops.resolver_tentativas`; o próximo passo é conectar o objeto completo à concessão transacional do inventário do jogador e à distribuição de loot de grupo.
+| Rank | World por morte | Tentativa normal de equipamento |
+|---|---:|---:|
+| E | **0,2%** | 2% |
+| D | 0,25% | 2,5% |
+| C | 0,3% | 3,5% |
+| B | 0,4% | 4,5% |
+| A | **0,5%** | 6% |
+| S | 1% | 8% |
+| SS | 2,5% | 12% |
+| SSS | 5% | 16% |
 
-
-## Interpretação final das chances World
-
-A chance World indicada na tabela é uma chance **direta por morte de criatura**, não uma chance condicional depois de conseguir outro equipamento. O motor faz primeiro a rolagem World (E 0,2%, A 0,5%, ranks superiores progressivamente maiores). Se ela não acontecer, faz a rolagem independente de equipamento normal (E 2%, D 2,5%, C 3,5%, B 4,5%, A 6%, S 8%, SS 12%, SSS 16%). A tabela de raridade normal é sorteada sem World, evitando contar World duas vezes. Portanto, um Slime rank E tem exatamente 0,2% de chance World por morte, além de sua chance de equipamento normal. Os modificadores noturnos e de liderança afetam a tentativa normal, mas não alteram a chance-base World.
+As probabilidades são valores iniciais de balanceamento e devem ser simuladas e ajustadas com telemetria da economia do servidor. World e equipamento normal são resultados separados, para que a chance World declarada corresponda à chance por morte.
