@@ -1393,6 +1393,28 @@ func _peer_pode_interagir_com_viajante_clareira(peer_id: int) -> bool:
 		return false
 	if not bool(_perfil_por_peer[peer_id].get("personagemCriado", false)) or _peer_em_combate_ativo(peer_id):
 		return false
+
+	# Clientes já migrados para o controlador 3D são validados exclusivamente
+	# pelo snapshot espacial confirmado pelo servidor. Nunca use a posição que
+	# o pedido de interação poderia tentar declarar.
+	if bool(_peer_movimento_espacial_ativo.get(peer_id, false)):
+		if not _posicoes_espaciais_peer.has(peer_id):
+			return false
+		var snapshot: Dictionary = _posicoes_espaciais_peer[peer_id]
+		if not CONTRATO_ESPACIAL_3D.validar_snapshot(snapshot):
+			return false
+		var posicao_jogador := CONTRATO_ESPACIAL_3D.posicao_de_snapshot(snapshot)
+		var posicao_alvo := ADAPTADOR_COORDENADAS_3D.mundo_2d_para_3d(POSICAO_VIAJANTE_CLAREIRA_MISSOES, posicao_jogador.y)
+		return CONTRATO_INTERACAO_ESPACIAL_3D.validar_proximidade(
+			str(snapshot.get("region_id", "")),
+			posicao_jogador,
+			"clareira_inicial",
+			posicao_alvo,
+			DISTANCIA_INTERACAO_MISSOES / ADAPTADOR_COORDENADAS_3D.UNIDADES_POR_METRO
+		)
+
+	# Compatibilidade temporária para clientes ainda não migrados; será
+	# removida quando o fluxo principal deixar de aceitar o mundo 2D.
 	var posicao: Vector2 = _jogadores_no_mundo[peer_id]
 	return posicao.distance_to(POSICAO_VIAJANTE_CLAREIRA_MISSOES) <= DISTANCIA_INTERACAO_MISSOES
 
