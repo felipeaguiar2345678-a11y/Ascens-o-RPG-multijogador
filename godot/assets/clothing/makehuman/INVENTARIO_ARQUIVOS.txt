@@ -1,4 +1,6 @@
-godot/assets/clothing/makehuman/INVENTARIO_ARQUIVOS.txt	0 bytes
+godot/assets/clothing/makehuman/INVENTARIO_ARQUIVOS.txt.tmp	0 bytes
+godot/assets/clothing/makehuman/README.md	955 bytes
+godot/assets/clothing/makehuman/SHA256SUMS.txt	245 bytes
 godot/assets/clothing/makehuman/_source/pants01_cc0.zip	21908723 bytes
 godot/assets/clothing/makehuman/_source/pants01_cc0.zip.files.txt	1156 bytes
 godot/assets/clothing/makehuman/_source/shirts01_cc0.zip	24479483 bytes
