@@ -1,0 +1,2 @@
+e4e0ec60db34f279be291a83cfd7b342a7c5cf09bb7676682a5f39f4f6ac4ad9  godot/assets/clothing/makehuman/_source/pants01_cc0.zip
+a5a723b0e84a109bb190fcfeac7f1de4138d875da3e30fe5b3340eac9f38bcd3  godot/assets/clothing/makehuman/_source/shirts01_cc0.zip
