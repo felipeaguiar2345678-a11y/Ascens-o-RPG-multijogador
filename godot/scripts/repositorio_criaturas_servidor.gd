@@ -633,6 +633,8 @@ func importar_estado_persistente(payload: Variant) -> bool:
 	if criaturas.size() > 100000 or estatisticas.size() > 100000 or individuos.size() > 100000:
 		return false
 	var copia: Dictionary = payload.duplicate(true)
+	# Snapshots legados não tinham registros individuais; normaliza para mapa vazio.
+	copia["individuos"] = individuos.duplicate(true)
 	for id_var in copia.criaturas.keys():
 		var id := str(id_var)
 		var criatura = copia.criaturas[id_var]
