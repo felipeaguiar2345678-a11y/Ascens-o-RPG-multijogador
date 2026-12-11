@@ -1,8 +1,7 @@
 extends Node3D
 class_name MundoReconstrucao3D
 
-const JOGADOR_SCRIPT = preload("res://scripts/3d/jogador_3d.gd")
-const CAMERA_SCRIPT = preload("res://scripts/3d/camera_3d.gd")
+const JOGADOR_CENA: PackedScene = preload("res://scenes/3d/jogador_mundo_3d.tscn")
 const TAMANHO_MUNDO_METROS: float = 80.0
 
 var jogador: JogadorMundo3D
@@ -63,26 +62,10 @@ func _criar_terreno() -> void:
 	add_child(corpo)
 
 func _criar_jogador() -> void:
-	jogador = JOGADOR_SCRIPT.new()
+	jogador = JOGADOR_CENA.instantiate() as JogadorMundo3D
+	if jogador == null:
+		push_error("Não foi possível instanciar a cena definitiva do jogador 3D.")
+		return
 	jogador.name = "Jogador3D"
 	jogador.position = AdaptadorCoordenadas3D.mundo_2d_para_3d(Vector2(1190.0, 1520.0), 1.0)
-
-	var colisao := CollisionShape3D.new()
-	colisao.name = "Colisao"
-	var capsula := CapsuleShape3D.new()
-	capsula.radius = 0.3
-	capsula.height = 1.8
-	colisao.shape = capsula
-	colisao.position.y = 0.9
-	jogador.add_child(colisao)
-
-	var rig := CAMERA_SCRIPT.new()
-	rig.name = "CameraRig"
-	jogador.add_child(rig)
-
-	var camera := Camera3D.new()
-	camera.name = "Camera3D"
-	camera.current = true
-	rig.add_child(camera)
-
 	add_child(jogador)
