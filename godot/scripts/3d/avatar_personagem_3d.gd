@@ -1,8 +1,8 @@
 extends Node3D
 class_name AvatarPersonagem3D
 
-## Avatar espacial procedural inicial. A interface de criação continua 2D;
-## o personagem renderizado no mundo e no preview é composto por geometria 3D.
+## Avatar espacial com base humanoide Innerscene. A interface de criação continua 2D;
+## o personagem renderizado no mundo e no preview usa malha 3D esquelética.
 var perfil_aplicado: Dictionary = {}
 
 const BASES_HUMANOIDES := {
@@ -57,7 +57,7 @@ func configurar(perfil: Dictionary) -> void:
 	var couro := Color("#60442f")
 	var metal := Color("#87949e")
 	# Usa a malha humanoide real com rig de 163 ossos; a camada inicial de roupa permanece obrigatória.
-	_adicionar_base_humanoide(sexo, fator_porte)
+	_adicionar_base_humanoide(sexo, fator_porte, pele)
 	_parte_caixa("RoupaIntimaInferior", Vector3(0, 0.76, -0.015), Vector3(0.34 * fator_porte, 0.16, 0.25), tecido)
 	if sexo == "feminino":
 		_parte_caixa("RoupaIntimaSuperior", Vector3(0, 1.12, -0.015), Vector3(0.43 * fator_porte, 0.16, 0.28), tecido)
@@ -81,13 +81,14 @@ func configurar(perfil: Dictionary) -> void:
 	_aplicar_tracos_raciais(raca, anatomia, pele, couro)
 	_aplicar_equipamentos(perfil.get("equipamentos", {}), metal, couro)
 
-func _adicionar_base_humanoide(sexo: String, fator_porte: float) -> void:
+func _adicionar_base_humanoide(sexo: String, fator_porte: float, tom_pele: Color) -> void:
 	var cena: PackedScene = BASES_HUMANOIDES.get(sexo, BASES_HUMANOIDES["masculino"])
 	var base := cena.instantiate() as Node3D
 	if base == null:
 		push_error("A base humanoide Innerscene precisa ter raiz Node3D.")
 		return
 	base.name = "BaseHumanoide"
+	_aplicar_tom_pele(base, tom_pele)
 	base.scale = Vector3(fator_porte, 1.0, fator_porte)
 	add_child(base)
 	var limites := _obter_limites_locais(base)
@@ -97,6 +98,16 @@ func _adicionar_base_humanoide(sexo: String, fator_porte: float) -> void:
 			-limites.position.y,
 			-limites.position.z - limites.size.z * 0.5
 		)
+
+
+func _aplicar_tom_pele(no: Node, tom_pele: Color) -> void:
+	if no is MeshInstance3D and (no as MeshInstance3D).skin != null:
+		var material_pele := StandardMaterial3D.new()
+		material_pele.albedo_color = tom_pele
+		material_pele.roughness = 0.86
+		(no as MeshInstance3D).material_override = material_pele
+	for filho in no.get_children():
+		_aplicar_tom_pele(filho, tom_pele)
 
 
 func _obter_limites_locais(raiz: Node3D) -> AABB:
