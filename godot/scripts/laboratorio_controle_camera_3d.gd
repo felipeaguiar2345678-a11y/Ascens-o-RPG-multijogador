@@ -74,9 +74,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		if mouse.button_index == MOUSE_BUTTON_RIGHT:
 			arrastando_mouse = mouse.pressed
 		elif mouse.pressed and mouse.button_index == MOUSE_BUTTON_WHEEL_UP:
-			distancia_camera = maxf(DISTANCIA_CAMERA_MINIMA, distancia_camera - SENSIBILIDADE_ZOOM)
+			_ajustar_zoom(-SENSIBILIDADE_ZOOM)
 		elif mouse.pressed and mouse.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			distancia_camera = minf(DISTANCIA_CAMERA_MAXIMA, distancia_camera + SENSIBILIDADE_ZOOM)
+			_ajustar_zoom(SENSIBILIDADE_ZOOM)
 	elif event is InputEventMouseMotion and arrastando_mouse:
 		_orbitar_camera((event as InputEventMouseMotion).relative)
 	elif event is InputEventScreenTouch:
@@ -103,6 +103,10 @@ func _unhandled_input(event: InputEvent) -> void:
 func _orbitar_camera(deslocamento: Vector2) -> void:
 	yaw_camera -= deslocamento.x * SENSIBILIDADE_ORBITA
 	pitch_camera = clampf(pitch_camera - deslocamento.y * SENSIBILIDADE_ORBITA, deg_to_rad(-5.0), deg_to_rad(55.0))
+
+
+func _ajustar_zoom(delta_distancia: float) -> void:
+	distancia_camera = clampf(distancia_camera + delta_distancia, DISTANCIA_CAMERA_MINIMA, DISTANCIA_CAMERA_MAXIMA)
 
 
 func _atualizar_camera() -> void:
