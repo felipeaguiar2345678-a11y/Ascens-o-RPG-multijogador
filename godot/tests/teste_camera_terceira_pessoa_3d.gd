@@ -46,6 +46,31 @@ func _executar() -> void:
 	if float(rig.get("distancia")) >= 6.0:
 		falhas.append("Abrir os dedos não aproximou a câmera.")
 
+	# Ao soltar um dedo durante a pinça, o dedo restante deve continuar
+	# controlando a órbita sem deixar um identificador de toque preso.
+	var liberar_primario := InputEventScreenTouch.new()
+	liberar_primario.index = 1
+	liberar_primario.position = Vector2(600.0, 300.0)
+	liberar_primario.pressed = false
+	rig.call("_processar_toque", liberar_primario)
+	if int(rig.get("_toque_primario")) != 2 or int(rig.get("_toque_secundario")) != -1:
+		falhas.append("A câmera não transferiu corretamente o controle ao dedo restante.")
+	var yaw_antes_handoff: float = rig.get("_yaw")
+	var arrasto_restante := InputEventScreenDrag.new()
+	arrasto_restante.index = 2
+	arrasto_restante.position = Vector2(780.0, 310.0)
+	arrasto_restante.relative = Vector2(30.0, 10.0)
+	rig.call("_processar_arrasto_toque", arrasto_restante)
+	if is_equal_approx(float(rig.get("_yaw")), yaw_antes_handoff):
+		falhas.append("O dedo restante não continuou controlando a órbita.")
+	var liberar_final := InputEventScreenTouch.new()
+	liberar_final.index = 2
+	liberar_final.position = Vector2(780.0, 310.0)
+	liberar_final.pressed = false
+	rig.call("_processar_toque", liberar_final)
+	if int(rig.get("_toque_primario")) != -1:
+		falhas.append("A câmera manteve um toque ativo após soltar todos os dedos.")
+
 	rig.call("_alterar_zoom", -100.0)
 	if not is_equal_approx(float(rig.get("distancia")), float(rig.get("distancia_minima"))):
 		falhas.append("Zoom ultrapassou a distância mínima.")
