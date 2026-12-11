@@ -14,6 +14,17 @@ func _initialize() -> void:
 	if str(espada.get("origemCriaturaId", "")) != "dragao_chama_azul" or str(espada.get("elemento", "")) != "fogo":
 		_falhar("O equipamento perdeu a identidade elemental/origem da criatura.")
 		return
+	if str(espada.get("raridade", "")) != "lendario":
+		_falhar("Rank S deve mapear para raridade Lendário no gerador.")
+		return
+	var item_sss := Gerador.criar_projeto({"id":"serpente_ancestral_teste","nome":"Serpente Ancestral","rank":"SSS"}, 80, 446, "arma")
+	if str(item_sss.get("raridade", "")) != "mitico":
+		_falhar("Rank SSS deve mapear para raridade Mítico no gerador.")
+		return
+	for semente_sem_world in range(1, 300):
+		if Gerador.sortear_raridade(slime, semente_sem_world, false) == "world":
+			_falhar("A tabela de equipamento normal ainda permite raridade World, que possui rolagem direta separada.")
+			return
 	if str(espada.get("efeitoEspecial", "")) != "brasas" or not str(espada.get("nome", "")).contains("Flamejante"):
 		_falhar("O tema visual e o efeito não acompanharam a criatura.")
 		return
