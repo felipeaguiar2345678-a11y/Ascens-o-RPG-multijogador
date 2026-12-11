@@ -92,7 +92,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		var arrasto := event as InputEventScreenDrag
 		if arrasto.index == id_toque_movimento:
 			var deslocamento := (arrasto.position - origem_toque_movimento) / RAIO_JOYSTICK_TOQUE
-			vetor_toque_movimento = Vector2(clampf(deslocamento.x, -1.0, 1.0), clampf(deslocamento.y, -1.0, 1.0))
+			# Arrastar o dedo para cima deve produzir avanço, como W / eixo Y negativo.
+			vetor_toque_movimento = Vector2(clampf(deslocamento.x, -1.0, 1.0), clampf(-deslocamento.y, -1.0, 1.0))
 			if vetor_toque_movimento.length() > 1.0:
 				vetor_toque_movimento = vetor_toque_movimento.normalized()
 		elif arrasto.position.x >= get_viewport().get_visible_rect().size.x * 0.48:
