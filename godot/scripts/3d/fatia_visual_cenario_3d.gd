@@ -148,13 +148,23 @@ func _acumular_limites(no: Node, transformacao_pai: Transform3D, acumulador: Dic
 
 
 func _tocar_animacao(raiz: Node, nome: String) -> void:
-	var animador := raiz.find_child("*", true, false) as AnimationPlayer
+	var animador := _encontrar_animador(raiz)
 	if animador == null:
 		return
 	if animador.has_animation(nome):
 		animador.play(nome)
 	elif animador.get_animation_list().size() > 0:
 		animador.play(animador.get_animation_list()[0])
+
+
+func _encontrar_animador(no: Node) -> AnimationPlayer:
+	if no is AnimationPlayer:
+		return no as AnimationPlayer
+	for filho in no.get_children():
+		var encontrado := _encontrar_animador(filho)
+		if encontrado != null:
+			return encontrado
+	return null
 
 
 func _adicionar_rotulo(alvo: Node3D, texto: String) -> void:
