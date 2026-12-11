@@ -168,3 +168,21 @@ jobs:
 
       - name: Validar imagem do servidor dedicado ARM64
         run: docker buildx build --pull --platform linux/arm64 --load -f godot/Dockerfile.servidor -t ascensao-do-soberano-servidor:ci-arm64 .
+
+      - name: Exigir modelos reais na galeria visual 3D
+        shell: bash
+        run: |
+          set -euo pipefail
+          galeria_log="/tmp/galeria-assets-3d.log"
+          fatia_log="/tmp/fatia-visual-3d.log"
+          godot --headless --path godot res://scenes/3d/galeria_assets_3d.tscn --quit-after 3 2>&1 | tee "$galeria_log"
+          godot --headless --path godot res://scenes/3d/fatia_visual_cenario_3d.tscn --quit-after 3 2>&1 | tee "$fatia_log"
+          grep -Fq "GALERIA 3D: 18/18 modelos carregados." "$galeria_log" || {
+            echo "::error::Galeria 3D incompleta. São obrigatórios 18/18 modelos reais e suas dependências."
+            exit 1
+          }
+          grep -Fq "FATIA VISUAL 3D: 4/4 modelos reais carregados." "$fatia_log" || {
+            echo "::error::Fatia visual incompleta. São obrigatórios 4/4 modelos reais."
+            exit 1
+          }
+          echo "Galeria e fatia visual: todos os modelos reais foram carregados."
