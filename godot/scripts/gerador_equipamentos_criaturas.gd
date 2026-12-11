@@ -25,9 +25,8 @@ const FORMAS := {
 	"acessorio": {"nome":"Relicário","tipo":"acessorio","categoria":"reliquia","slot":"bracelete","bonus":{}}
 }
 
-## Probabilidade condicional de raridade quando um equipamento é gerado.
-## Criaturas fracas mantêm uma chance real, mas minúscula, de World: E=0,2% e A=0,5%.
-## Cada linha soma 100%; rank melhora a distribuição sem bloquear raridades altas.
+## World é uma chance direta por morte. As demais raridades são pesos relativos
+## normalizados entre os equipamentos normais; nenhuma faixa bloqueia World.
 const DISTRIBUICAO_RARIDADE := {
 	"E": {"comum":0.600,"incomum":0.220,"raro":0.120,"epico":0.045,"lendario":0.010,"mitico":0.003,"world":0.002},
 	"D": {"comum":0.520,"incomum":0.230,"raro":0.140,"epico":0.070,"lendario":0.025,"mitico":0.0125,"world":0.0025},
@@ -115,6 +114,7 @@ static func criar_projeto(criatura: Dictionary, nivel_jogador: int, semente: int
 	item["origemEspecieId"] = str(criatura.get("especieId", criatura_id))
 	item["elemento"] = elemento
 	item["materialOrigem"] = str(traco["material"])
+	item["chanceWorldPorMorte"] = chance_world_por_rank(criatura)
 	item["atributoPrincipal"] = atributo
 	item["efeitoEspecial"] = str(traco["efeito"])
 	item["familiaVisual"] = str(traco.get("familiaVisual", elemento))
