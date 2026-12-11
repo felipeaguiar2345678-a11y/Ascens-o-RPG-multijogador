@@ -35,7 +35,10 @@ static func validar_snapshot(snapshot: Dictionary) -> bool:
 	for campo in CAMPOS_OBRIGATORIOS:
 		if not snapshot.has(campo):
 			return false
-	if typeof(snapshot["schema_version"]) != TYPE_INT or int(snapshot["schema_version"]) != VERSAO_ESQUEMA:
+	var versao: Variant = snapshot["schema_version"]
+	if (typeof(versao) != TYPE_INT and typeof(versao) != TYPE_FLOAT) or not is_finite(float(versao)):
+		return false
+	if not is_equal_approx(float(versao), float(VERSAO_ESQUEMA)):
 		return false
 	if typeof(snapshot["region_id"]) != TYPE_STRING or str(snapshot["region_id"]).strip_edges().is_empty():
 		return false
