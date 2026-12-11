@@ -114,6 +114,9 @@ func _sincronizar_compatibilidade(delta: float) -> void:
 	if _tempo_sincronizacao < intervalo_sincronizacao:
 		return
 	_tempo_sincronizacao = 0.0
+	var snapshot := criar_snapshot_espacial()
+	rede.call("enviar_snapshot_espacial", snapshot)
+	# Compatibilidade temporária para interações ainda baseadas no plano antigo.
 	rede.call(
 		"enviar_posicao_jogador",
 		AdaptadorCoordenadas3D.mundo_3d_para_2d(global_position)
