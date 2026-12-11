@@ -86,7 +86,6 @@
           "Fixing_Kneeling"
         ],
         "outros": [
-          "A_TPose",
           "Driving_Loop",
           "Pistol_Aim_Down",
           "Pistol_Aim_Neutral",
@@ -94,6 +93,9 @@
           "Pistol_Idle_Loop",
           "Pistol_Reload",
           "Pistol_Shoot"
+        ],
+        "pose_tecnica": [
+          "A_TPose"
         ]
       }
     },
@@ -159,6 +161,9 @@
           "Idle_Rail_Loop",
           "Idle_TalkingPhone_Loop",
           "Yes"
+        ],
+        "pose_tecnica": [
+          "A_TPose"
         ]
       }
     }
