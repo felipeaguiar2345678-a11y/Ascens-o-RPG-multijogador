@@ -6,6 +6,16 @@
   ],
   "assets": [
     {
+      "path": "catalogo_animacoes.json",
+      "bytes": 4456,
+      "sha256": "417e75ed67206b0c7f62cebd7bda5679e605a68423092bac1467a6acfb0ad247"
+    },
+    {
+      "path": "manifest.json",
+      "bytes": 1943,
+      "sha256": "1de212f2647720461f692bfcc61f2e4594e1633154cbb86553297db2f7df9240"
+    },
+    {
       "path": "ual1/License.txt",
       "bytes": 332,
       "sha256": "6d01f55c6e4c49a2c9963e147e561945ae2c83958c8ca667d90a6bffdbfac061"
