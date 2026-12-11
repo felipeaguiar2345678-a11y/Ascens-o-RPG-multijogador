@@ -101,6 +101,7 @@ const REPOSITORIO_SERPENTE = preload("res://scripts/repositorio_serpente_mundo_s
 const SISTEMA_AJUDA_ALIMENTAR = preload("res://scripts/sistema_ajuda_alimentar.gd")
 const SISTEMA_VALIDACAO_MOVIMENTO = preload("res://scripts/sistema_validacao_movimento.gd")
 const CONTRATO_ESPACIAL_3D = preload("res://scripts/3d/contrato_espacial_3d.gd")
+const CONTRATO_INTERACAO_ESPACIAL_3D = preload("res://scripts/3d/contrato_interacao_espacial_3d.gd")
 const VALIDACAO_MOVIMENTO_3D = preload("res://scripts/3d/validacao_movimento_3d.gd")
 const ADAPTADOR_COORDENADAS_3D = preload("res://scripts/3d/adaptador_coordenadas_3d.gd")
 const SISTEMA_COLISOES_MUNDO = preload("res://scripts/sistema_colisoes_mundo.gd")
