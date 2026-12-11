@@ -23,6 +23,10 @@ func _executar() -> void:
 		assert(is_equal_approx(avatar.scale.y, altura_esperada), "Altura racial incorreta: " + raca)
 		assert(is_equal_approx(avatar.scale.x, float(LARGURAS[raca])), "Largura racial incorreta: " + raca)
 		assert(avatar.get_child_count() >= 9, "Avatar sem partes 3D suficientes: " + raca)
+		assert(avatar.get_node_or_null("RoupaIntimaInferior") != null, "Personagem deve iniciar com roupa íntima inferior.")
+		assert(avatar.get_node_or_null("RoupaIntimaSuperior") == null, "Avatar masculino não deve receber peça superior feminina.")
+		assert(avatar.get_node_or_null("ArmaduraTorso") == null, "Personagem não pode iniciar equipado com armadura.")
+		assert(avatar.get_node_or_null("Elmo") == null, "Personagem não pode iniciar com elmo.")
 		for parte in avatar.get_children():
 			assert(parte is MeshInstance3D, "Parte do avatar não é malha 3D: " + raca)
 		if raca == "draconiano":
@@ -34,5 +38,12 @@ func _executar() -> void:
 		if raca == "gigante":
 			assert(is_equal_approx(avatar.scale.y, 1.35), "Gigante deve manter altura colossal.")
 		avatar.free()
-	print("AVATAR 3D: nove raças, alturas, larguras e traços anatômicos validados.")
+
+	var avatar_feminino: Node3D = AVATAR.new()
+	root.add_child(avatar_feminino)
+	avatar_feminino.configurar(CATALOGO.montar_perfil("feminino", "fem_cabelo_longo", "humano", "guerreiro"))
+	assert(avatar_feminino.get_node_or_null("RoupaIntimaInferior") != null, "Avatar feminino precisa de roupa íntima inferior.")
+	assert(avatar_feminino.get_node_or_null("RoupaIntimaSuperior") != null, "Avatar feminino precisa de roupa íntima superior.")
+	avatar_feminino.free()
+	print("AVATAR 3D: nove raças, anatomia por porte, proporções por sexo e roupa íntima inicial validados.")
 	quit(0)
