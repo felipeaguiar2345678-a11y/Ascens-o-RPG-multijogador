@@ -22,8 +22,10 @@ func _testar() -> void:
 
 	var serializado := JSON.stringify(snapshot)
 	var parseado: Variant = JSON.parse_string(serializado)
-	if typeof(parseado) != TYPE_DICTIONARY or not CONTRATO.validar_snapshot(parseado):
-		falhas.append("Snapshot não sobreviveu à serialização JSON.")
+	if typeof(parseado) != TYPE_DICTIONARY:
+		falhas.append("Snapshot não foi recuperado como objeto JSON.")
+	elif not CONTRATO.validar_snapshot(parseado):
+		falhas.append("Snapshot JSON recuperado não passou pela validação.")
 
 	var versao_incompativel := snapshot.duplicate(true)
 	versao_incompativel["schema_version"] = 2
