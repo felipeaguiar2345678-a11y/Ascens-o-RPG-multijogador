@@ -3,6 +3,18 @@ extends SceneTree
 const AVATAR = preload("res://scripts/3d/avatar_personagem_3d.gd")
 const CATALOGO = preload("res://scripts/catalogo_criacao_personagem.gd")
 
+const TONS_PELE := {
+	"humano": Color("#c9956d"),
+	"elfo": Color("#d6b58f"),
+	"anao": Color("#a97858"),
+	"orc": Color("#668b55"),
+	"fera": Color("#b98565"),
+	"draconiano": Color("#817568"),
+	"silvestre": Color("#c6c99a"),
+	"umbral": Color("#75658e"),
+	"gigante": Color("#b58b68")
+}
+
 const LARGURAS := {
 	"humano":1.0, "elfo":0.86, "anao":1.28, "orc":1.18,
 	"fera":1.0, "draconiano":1.18, "silvestre":0.9,
@@ -44,6 +56,9 @@ func _executar() -> void:
 		assert(not esqueletos.is_empty(), "Base Innerscene precisa manter Skeleton3D: " + raca)
 		assert(esqueletos[0].get_bone_count() == 163, "Rig Innerscene precisa manter 163 ossos: " + raca)
 		assert(not malhas_com_skin.is_empty(), "Base Innerscene precisa manter malha com Skin: " + raca)
+		for malha in malhas_com_skin:
+			assert(malha.material_override is StandardMaterial3D, "Malha da raça precisa receber material de pele próprio: " + raca)
+			assert((malha.material_override as StandardMaterial3D).albedo_color.is_equal_approx(TONS_PELE[raca]), "Tom de pele racial incorreto: " + raca)
 		if raca == "draconiano":
 			assert(avatar.get_node_or_null("ChifreE") != null, "Draconiano precisa de chifres.")
 			assert(avatar.get_node_or_null("AsaE") != null, "Draconiano precisa de asas recolhidas.")
