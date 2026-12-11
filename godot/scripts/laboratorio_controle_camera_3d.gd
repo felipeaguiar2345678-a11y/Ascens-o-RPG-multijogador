@@ -22,6 +22,7 @@ var arrastando_mouse := false
 var id_toque_movimento := -1
 var origem_toque_movimento := Vector2.ZERO
 var vetor_toque_movimento := Vector2.ZERO
+var camera_inicializada := false
 
 
 func _ready() -> void:
@@ -117,7 +118,12 @@ func _atualizar_camera() -> void:
 	if not colisao.is_empty():
 		var ponto_colisao: Vector3 = colisao.position
 		posicao_desejada = alvo + (ponto_colisao - alvo).normalized() * maxf(0.35, alvo.distance_to(ponto_colisao) - 0.18)
-	camera.global_position = posicao_desejada
+	if not camera_inicializada:
+		camera.global_position = posicao_desejada
+		camera_inicializada = true
+	else:
+		var suavizacao := 1.0 - exp(-14.0 * get_process_delta_time())
+		camera.global_position = camera.global_position.lerp(posicao_desejada, suavizacao)
 	camera.look_at(alvo, Vector3.UP)
 
 
@@ -216,7 +222,6 @@ func _criar_camera() -> void:
 	camera.far = 180.0
 	camera.current = true
 	add_child(camera)
-	_atualizar_camera()
 
 
 func _configurar_teclado() -> void:
