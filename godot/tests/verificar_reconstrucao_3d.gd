@@ -20,8 +20,8 @@ func _executar() -> void:
 	if mundo.get_node_or_null("LuzSolar") == null:
 		_falhar("A luz direcional do mundo não foi criada.")
 		return
-	if mundo.get_node_or_null("TerrenoBase") == null or mundo.get_node_or_null("ColisaoTerreno") == null:
-		_falhar("O terreno precisa ter malha e colisão.")
+	if mundo.get_node_or_null("TerrenoNatural3D") == null or mundo.get_node_or_null("ColisaoTerreno") == null:
+		_falhar("O terreno procedural 3D precisa ter malha e colisão.")
 		return
 
 	var jogador := mundo.get_node_or_null("Jogador3D") as CharacterBody3D
