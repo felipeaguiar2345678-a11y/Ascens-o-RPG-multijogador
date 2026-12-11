@@ -1387,6 +1387,23 @@ func _solicitar_acao_missao_npc(npc_id: String, missao_id: String, acao: String)
 	if multiplayer.is_server():
 		_processar_acao_missao_npc(multiplayer.get_remote_sender_id(), npc_id, missao_id, acao)
 
+## Reproduz no servidor a mesma função determinística de altura usada pelo terreno 3D.
+## O alvo nunca herda a altura enviada pelo jogador: isso impediria validar desníveis.
+func _altura_terreno_clareira_servidor(x: float, z: float) -> float:
+	var ruido := FastNoiseLite.new()
+	ruido.seed = 73421
+	ruido.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	ruido.frequency = 0.035
+	ruido.fractal_octaves = 4
+	ruido.fractal_lacunarity = 2.0
+	ruido.fractal_gain = 0.42
+	var distancia_centro := Vector2(x - 40.0, z - 40.0).length()
+	var ondulacao := ruido.get_noise_2d(x, z) * 1.05
+	var borda := smoothstep(25.0, 56.0, distancia_centro)
+	var colinas := ruido.get_noise_2d(x * 0.42 + 91.0, z * 0.42 - 37.0) * 0.72
+	return ondulacao + borda * (0.25 + colinas)
+
+
 func _peer_pode_interagir_com_viajante_clareira(peer_id: int) -> bool:
 	if not multiplayer.is_server() or _servico_missoes_mundo == null:
 		return false
@@ -1405,7 +1422,10 @@ func _peer_pode_interagir_com_viajante_clareira(peer_id: int) -> bool:
 		if not CONTRATO_ESPACIAL_3D.validar_snapshot(snapshot):
 			return false
 		var posicao_jogador := CONTRATO_ESPACIAL_3D.posicao_de_snapshot(snapshot)
-		var posicao_alvo := ADAPTADOR_COORDENADAS_3D.mundo_2d_para_3d(POSICAO_VIAJANTE_CLAREIRA_MISSOES, posicao_jogador.y)
+		var alvo_x := POSICAO_VIAJANTE_CLAREIRA_MISSOES.x / ADAPTADOR_COORDENADAS_3D.UNIDADES_POR_METRO
+		var alvo_z := POSICAO_VIAJANTE_CLAREIRA_MISSOES.y / ADAPTADOR_COORDENADAS_3D.UNIDADES_POR_METRO
+		var altura_alvo := _altura_terreno_clareira_servidor(alvo_x, alvo_z)
+		var posicao_alvo := Vector3(alvo_x, altura_alvo, alvo_z)
 		return CONTRATO_INTERACAO_ESPACIAL_3D.validar_proximidade(
 			str(snapshot.get("region_id", "")),
 			posicao_jogador,
