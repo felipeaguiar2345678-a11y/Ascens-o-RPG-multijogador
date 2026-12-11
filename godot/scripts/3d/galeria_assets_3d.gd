@@ -98,9 +98,9 @@ func _criar_camera() -> void:
 	camera.name = "CameraGaleria"
 	camera.position = Vector3(18.0, 20.0, 30.0)
 	camera.fov = 48.0
-	camera.look_at(Vector3(0.0, 0.5, 0.0), Vector3.UP)
 	camera.current = true
 	add_child(camera)
+	camera.look_at(Vector3(0.0, 0.5, 0.0), Vector3.UP)
 
 
 func _montar_galeria() -> void:
