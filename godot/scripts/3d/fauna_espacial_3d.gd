@@ -58,14 +58,15 @@ func aplicar_atualizacoes(tipo: String, atualizacoes: Array) -> void:
 		var no := estado.get("node") as Node3D
 		if not is_instance_valid(no):
 			continue
-		var destino: Variant = _posicao_espacial(dados.get("posicao", null))
+		var destino: Variant = _posicao_dos_dados(dados)
 		if destino != null:
 			estado["alvo"] = _ajustar_altura(destino)
 			estado["temAlvo"] = true
-		if dados.has("comportamento"):
-			var metadados: Dictionary = no.get_meta("dados", {})
-			metadados["comportamento"] = dados["comportamento"]
-			no.set_meta("dados", metadados)
+		var metadados: Dictionary = no.get_meta("dados", {})
+		for campo in ["comportamento", "lider", "identidadeVisual", "estadoMundo", "alvoMundo"]:
+			if dados.has(campo):
+				metadados[campo] = dados[campo]
+		no.set_meta("dados", metadados)
 		_entidades[chave] = estado
 
 
@@ -88,7 +89,7 @@ func quantidade(tipo: String = "") -> int:
 
 
 func _configurar_entidade(chave: String, tipo: String, dados: Dictionary) -> void:
-	var destino: Variant = _posicao_espacial(dados.get("posicao", null))
+	var destino: Variant = _posicao_dos_dados(dados)
 	if destino == null:
 		return
 	var estado: Dictionary = _entidades.get(chave, {})
@@ -103,6 +104,17 @@ func _configurar_entidade(chave: String, tipo: String, dados: Dictionary) -> voi
 	no.set_meta("id_fauna", _id_entidade(tipo, dados))
 	no.set_meta("dados", dados.duplicate(true))
 	_entidades[chave] = {"node": no, "alvo": posicao, "temAlvo": true}
+
+
+func _posicao_dos_dados(dados: Dictionary) -> Variant:
+	# O servidor persiste como posicaoMundo; alguns RPCs antigos publicam posicao.
+	for campo in ["posicao", "posicaoMundo"]:
+		if dados.has(campo):
+			var posicao := _posicao_espacial(dados[campo])
+			if posicao != null:
+				return posicao
+	# Atualizações enxutas de grupos também podem trazer x/y na raiz.
+	return _posicao_espacial(dados)
 
 
 func _posicao_espacial(valor: Variant) -> Variant:
@@ -126,7 +138,7 @@ func _ajustar_altura(posicao: Vector3) -> Vector3:
 
 func _id_entidade(tipo: String, dados: Dictionary) -> String:
 	if tipo == "grupo":
-		return str(dados.get("id", dados.get("individuoId", ""))).strip_edges()
+		return str(dados.get("individuoId", dados.get("id", ""))).strip_edges()
 	return str(dados.get("id", "")).strip_edges()
 
 
