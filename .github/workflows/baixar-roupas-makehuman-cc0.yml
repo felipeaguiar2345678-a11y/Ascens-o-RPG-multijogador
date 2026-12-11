@@ -51,8 +51,8 @@ jobs:
             du -h "$archive"
             sed -n '1,100p' "$archive.files.txt"
           done
-          unzip -q "$base/_source/pants01_cc0.zip" -d "$base/pants01"
-          unzip -q "$base/_source/shirts01_cc0.zip" -d "$base/shirts01"
+          unzip -oq "$base/_source/pants01_cc0.zip" -d "$base/pants01"
+          unzip -oq "$base/_source/shirts01_cc0.zip" -d "$base/shirts01"
           find "$base" -type f ! -name "INVENTARIO_ARQUIVOS.txt" -printf '%p\t%s bytes\n' | sort > "$base/INVENTARIO_ARQUIVOS.txt.tmp"
           mv "$base/INVENTARIO_ARQUIVOS.txt.tmp" "$base/INVENTARIO_ARQUIVOS.txt"
           sha256sum "$base/_source/"*.zip > "$base/SHA256SUMS.txt"
