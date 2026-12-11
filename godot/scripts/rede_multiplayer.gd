@@ -3947,6 +3947,16 @@ func _processar_derrota_total_encontro_cooperativo(codigo_sala: String, encontro
 					)
 					_jogadores_no_mundo[peer_id_atual] = posicao_renascimento
 					_ultimo_pacote_posicao_ms[peer_id_atual] = Time.get_ticks_msec()
+					var renascimento_3d := Vector3(
+						posicao_renascimento.x / 30.0, 1.0,
+						posicao_renascimento.y / 30.0
+					)
+					var snapshot_renascimento := CONTRATO_ESPACIAL_3D.criar_snapshot(
+						"clareira_inicial", renascimento_3d, 0.0, Vector3.ZERO, false
+					)
+					_posicoes_espaciais_peer[peer_id_atual] = snapshot_renascimento
+					_ultimo_pacote_espacial_ms[peer_id_atual] = Time.get_ticks_msec()
+					_publicar_snapshot_espacial(peer_id_atual, snapshot_renascimento)
 					rpc("_receber_posicao_jogador", peer_id_atual, posicao_renascimento)
 					if peer_id_atual == multiplayer.get_unique_id():
 						_receber_posicao_jogador(peer_id_atual, posicao_renascimento)
