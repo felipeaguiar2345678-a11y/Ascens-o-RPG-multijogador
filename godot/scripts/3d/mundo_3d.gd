@@ -218,6 +218,7 @@ func _criar_multimesh(nome: String, malha: Mesh, pontos: Array[Vector3], rng: Ra
 	var multi := MultiMesh.new()
 	multi.transform_format = MultiMesh.TRANSFORM_3D
 	multi.mesh = malha
+	multi.custom_aabb = AABB(Vector3(0.0, -1.0, 0.0), Vector3(TAMANHO_MUNDO_METROS, 22.0, TAMANHO_MUNDO_METROS))
 	multi.instance_count = pontos.size()
 	for i in range(pontos.size()):
 		var escala := rng.randf_range(escala_minima, escala_maxima)
