@@ -17,6 +17,8 @@ func _testar() -> void:
 		falhas.append("Interação válida dentro do alcance foi rejeitada.")
 	if CONTRATO.validar_proximidade("aurelia", jogador, "aurelia", alvo_distante, 3.0):
 		falhas.append("Interação além do alcance foi aceita.")
+	if CONTRATO.validar_proximidade("aurelia", jogador, "aurelia", Vector3(10.0, 6.0, 10.0), 3.0):
+		falhas.append("Interação com desnível vertical fora do alcance foi aceita.")
 	if CONTRATO.validar_proximidade("aurelia", jogador, "floresta_arcana", alvo_perto, 3.0):
 		falhas.append("Interação entre regiões diferentes foi aceita.")
 	if CONTRATO.validar_proximidade("", jogador, "aurelia", alvo_perto, 3.0):
