@@ -9,6 +9,7 @@ const SEMENTE_TERRENO: int = 73421
 const CAMINHO_NATUREZA := "res://assets/nature/quaternius/megakit/"
 
 var jogador: JogadorMundo3D
+var perfil_personagem: Dictionary = {}
 var posicao_spawn_inicial_3d: Vector3 = Vector3.ZERO
 var ruido_terreno := FastNoiseLite.new()
 var _tempo_vento: float = 0.0
@@ -309,6 +310,12 @@ func _criar_colisoes_troncos(pontos: Array[Vector3]) -> void:
 		corpo.add_child(colisao)
 		agrupador.add_child(corpo)
 
+func configurar_perfil_personagem(perfil: Dictionary) -> void:
+	perfil_personagem = perfil.duplicate(true)
+	if is_instance_valid(jogador):
+		jogador.configurar_perfil_visual(perfil_personagem)
+
+
 func _criar_jogador() -> void:
 	jogador = JOGADOR_CENA.instantiate() as JogadorMundo3D
 	if jogador == null:
@@ -319,6 +326,11 @@ func _criar_jogador() -> void:
 	posicao_spawn_inicial_3d = Vector3(posicao_inicial.x, altura_terreno(posicao_inicial.x, posicao_inicial.z) + 0.03, posicao_inicial.z)
 	jogador.position = posicao_spawn_inicial_3d
 	add_child(jogador)
+	var rede := get_node_or_null("/root/RedeMultiplayer")
+	if rede != null:
+		var perfil_rede: Variant = rede.get("perfil_personagem_atual")
+		if perfil_rede is Dictionary and not perfil_rede.is_empty():
+			configurar_perfil_personagem(perfil_rede)
 	var camada_controles := CONTROLES_CENA.instantiate() as CanvasLayer
 	if camada_controles != null:
 		camada_controles.name = "InterfaceControles3D"
