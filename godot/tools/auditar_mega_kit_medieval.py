@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import stat
 import zipfile
 from pathlib import Path, PurePosixPath
 from typing import Any
@@ -14,7 +15,13 @@ EXPECTED_GLTF_COUNT = 176
 
 def _safe_member(name: str) -> bool:
     path = PurePosixPath(name)
-    return not path.is_absolute() and ".." not in path.parts and "" not in path.parts
+    return (
+        not path.is_absolute()
+        and ".." not in path.parts
+        and "" not in path.parts
+        and "\\" not in name
+        and ":" not in path.parts[0]
+    )
 
 
 def audit_archive(archive_path: Path) -> dict[str, Any]:
@@ -25,9 +32,12 @@ def audit_archive(archive_path: Path) -> dict[str, Any]:
         if corrupt:
             raise ValueError(f"ZIP corrompido no membro: {corrupt}")
         members = [info for info in archive.infolist() if not info.is_dir()]
-        unsafe = [info.filename for info in members if not _safe_member(info.filename)]
+        unsafe = [
+            info.filename for info in members
+            if not _safe_member(info.filename) or stat.S_ISLNK(info.external_attr >> 16)
+        ]
         if unsafe:
-            raise ValueError(f"Caminhos inseguros no ZIP: {unsafe[:5]}")
+            raise ValueError(f"Caminhos inseguros ou links simbólicos no ZIP: {unsafe[:5]}")
         roots = {PurePosixPath(info.filename).parts[0] for info in members}
         if len(roots) != 1:
             raise ValueError(f"Esperada uma única pasta raiz, encontradas: {sorted(roots)}")
@@ -121,7 +131,7 @@ def main() -> int:
     report = audit_archive(args.archive)
     if args.manifest:
         args.manifest.parent.mkdir(parents=True, exist_ok=True)
-        args.manifest.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+        args.manifest.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     if args.extract_to:
         count = extract_archive(args.archive, args.extract_to, args.overwrite)
         print(f"Arquivos extraídos/substituídos: {count}")
