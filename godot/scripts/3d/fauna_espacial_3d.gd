@@ -58,7 +58,7 @@ func aplicar_atualizacoes(tipo: String, atualizacoes: Array) -> void:
 		var no := estado.get("node") as Node3D
 		if not is_instance_valid(no):
 			continue
-		var destino := _posicao_espacial(dados.get("posicao", null))
+		var destino: Variant = _posicao_espacial(dados.get("posicao", null))
 		if destino != null:
 			estado["alvo"] = _ajustar_altura(destino)
 			estado["temAlvo"] = true
