@@ -56,6 +56,25 @@ func _run() -> void:
 		_fail("rotação global final não recompôs 60 graus; erro=" + str(rad_to_deg(angular_error)))
 		return
 
+	# Cada segmento deve receber o incremento esperado, não a rotação total repetida.
+	var angulos_esperados := [12.0, 30.0, 60.0]
+	for i in range(3):
+		var pose_global := target.get_bone_global_pose(i + 1)
+		var rotacao_global := pose_global.basis.orthonormalized().get_rotation_quaternion()
+		var angulo_obtido := rad_to_deg(Quaternion.IDENTITY.angle_to(rotacao_global))
+		if absf(angulo_obtido - angulos_esperados[i]) > 0.1:
+			_fail("distribuição cumulativa incorreta no segmento %d: esperado %.2f°, obtido %.2f°" % [i + 1, angulos_esperados[i], angulo_obtido])
+			return
+
+	# A rotação distribuída não pode encurtar nem esticar os segmentos de repouso.
+	for i in range(1, 4):
+		var pai_global := target.get_bone_global_pose(i - 1)
+		var filho_global := target.get_bone_global_pose(i)
+		var comprimento := pai_global.origin.distance_to(filho_global.origin)
+		if absf(comprimento - 1.0) > 0.0001:
+			_fail("comprimento do segmento %d foi alterado: %.6f" % [i, comprimento])
+			return
+
 	# Repetir com a ordem original invertida deve produzir o mesmo resultado.
 	var target_reverse := Skeleton3D.new()
 	target_reverse.name = "TargetReverse"
