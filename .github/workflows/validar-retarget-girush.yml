@@ -49,4 +49,4 @@ jobs:
       - name: Validar correspondências estruturais
         run: |
           set -euo pipefail
-          godot --headless --path godot res://tests/teste_perfil_retarget_girush.gd
+          godot --headless --path godot --script res://tests/teste_perfil_retarget_girush.gd
