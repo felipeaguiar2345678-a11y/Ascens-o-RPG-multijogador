@@ -1,0 +1,43 @@
+name: Auditar anatomia espacial das mãos Girush-Innerscene
+
+on:
+  push:
+    branches: [avatar-girush-preparacao]
+    paths:
+      - ".github/workflows/auditar-maos-girush-innerscene.yml"
+      - "godot/tools/blender/auditar_maos_girush_innerscene.py"
+      - "godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb"
+      - "godot/assets/characters/innerscene/base_humanoide/base_masculina.glb"
+      - "godot/assets/characters/innerscene/base_humanoide/base_feminina.glb"
+permissions:
+  contents: read
+concurrency:
+  group: auditar-maos-girush-innerscene
+  cancel-in-progress: true
+jobs:
+  auditar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: avatar-girush-preparacao
+      - name: Instalar Blender e dependências
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender python3-numpy
+      - name: Auditar cadeias digitais em repouso
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PYTHONPATH="/usr/lib/python3/dist-packages:${PYTHONPATH:-}"
+          blender --background --python godot/tools/blender/auditar_maos_girush_innerscene.py -- --source godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb --male godot/assets/characters/innerscene/base_humanoide/base_masculina.glb --female godot/assets/characters/innerscene/base_humanoide/base_feminina.glb --output /tmp/girush_innerscene_hand_audit.json
+          test -s /tmp/girush_innerscene_hand_audit.json
+          python3 -c 'import json; p=json.load(open("/tmp/girush_innerscene_hand_audit.json")); assert p["passed"] is True; assert len(p["rigs"]) == 3; print("Inventário válido: três rigs, duas mãos por rig")'
+      - name: Publicar relatório
+        uses: actions/upload-artifact@v4
+        with:
+          name: girush-innerscene-hand-spatial-audit
+          path: /tmp/girush_innerscene_hand_audit.json
+          if-no-files-found: error
+          retention-days: 90
