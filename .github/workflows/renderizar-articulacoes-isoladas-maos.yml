@@ -42,7 +42,7 @@ jobs:
             --female godot/assets/characters/innerscene/base_humanoide/base_feminina.glb \
             --rig "${{ matrix.rig }}" \
             --output "/tmp/isolated-hand-joints/${{ matrix.rig }}"
-          python3 -c "import json;d=json.load(open('/tmp/isolated-hand-joints/${{ matrix.rig }}/manifest.json'));n=d['summary']['total_images'];expected=240 if '${{ matrix.rig }}'=='girush_source' else 304;assert n==expected,(n,expected);print('RIG_RENDER_OK',n)"
+          python3 -c "import json;d=json.load(open('/tmp/isolated-hand-joints/${{ matrix.rig }}/manifest.json'));n=d['summary']['total_images'];expected=360 if '${{ matrix.rig }}'=='girush_source' else 456;assert n==expected,(n,expected);print('RIG_RENDER_OK',n)"
       - name: Publicar lote independente (inclui diagnosticos de falha)
         if: always()
         uses: actions/upload-artifact@v4
@@ -70,9 +70,9 @@ jobs:
           import json
           from pathlib import Path
           root=Path("/tmp/isolated-hand-joints")
-          expected={"isolated-hand-joints-girush_source":240,
-                    "isolated-hand-joints-innerscene_masculina":304,
-                    "isolated-hand-joints-innerscene_feminina":304}
+          expected={"isolated-hand-joints-girush_source":360,
+                    "isolated-hand-joints-innerscene_masculina":456,
+                    "isolated-hand-joints-innerscene_feminina":456}
           total=0
           for folder,count in expected.items():
               manifest=root/folder/"manifest.json"
@@ -87,7 +87,7 @@ jobs:
                   raise SystemExit(f"Estado de aprovação inesperado: {folder}")
               total+=len(pngs)
               print(f"{folder}: {len(pngs)} imagens conferidas")
-          if total!=848:
+          if total!=1272:
               raise SystemExit(f"Total incorreto: {total}")
           print("ALL_RIG_BATCHES_VALIDATED",total)
           PY
