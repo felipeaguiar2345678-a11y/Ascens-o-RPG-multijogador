@@ -16,6 +16,7 @@ CHAINS = {
 def parse():
  p=argparse.ArgumentParser()
  for k in ("source","male","female","output"): p.add_argument("--"+k,required=True)
+ p.add_argument("--rig", choices=("all","girush_source","innerscene_masculina","innerscene_feminina"), default="all")
  return p.parse_args(sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else [])
 
 def clear():
@@ -87,7 +88,9 @@ def render_rig(label,path,kind,out):
 
 def main():
  a=parse(); out=Path(a.output); out.mkdir(parents=True,exist_ok=True)
- rigs=[render_rig("girush_source",a.source,"girush",out),render_rig("innerscene_masculina",a.male,"innerscene",out),render_rig("innerscene_feminina",a.female,"innerscene",out)]
+ available={"girush_source":(a.source,"girush"),"innerscene_masculina":(a.male,"innerscene"),"innerscene_feminina":(a.female,"innerscene")}
+ selected=available if a.rig=="all" else {a.rig:available[a.rig]}
+ rigs=[render_rig(label,path,kind,out) for label,(path,kind) in selected.items()]
  total=sum(x["images"] for x in rigs)
  summary={"purpose":"isolated_single_joint_hand_pose_review","blender":bpy.app.version_string,"rotation_degrees":20,"views":["palmar_candidate","lateral_candidate"],"axes":["local_x","local_z"],"signs":[-1,1],"rigs":[{"rig":x["rig"],"images":x["images"],"poses":x["poses"]} for x in rigs],"total_images":total,"approval":"none; individual joint candidates require human visual review"}
  (out/"manifest.json").write_text(json.dumps({"summary":summary,"rigs":rigs},ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
