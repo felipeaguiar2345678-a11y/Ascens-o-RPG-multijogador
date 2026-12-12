@@ -172,6 +172,19 @@ def main():
     if candidates.get("purpose") != "palm_directed_flexion_candidate_audit" or not candidates.get("completed"):
         raise RuntimeError("Relatorio de candidatos incompleto ou com finalidade incorreta")
     by_label = {rig["label"]: rig for rig in candidates["rigs"]}
+    expected_labels = {"girush_source", "innerscene_masculina", "innerscene_feminina"}
+    if set(by_label) != expected_labels:
+        raise RuntimeError("Conjunto de rigs do relatorio nao corresponde aos tres modelos")
+    for label, rig in by_label.items():
+        for side in ("L", "R"):
+            if side not in rig.get("sides", {}):
+                raise RuntimeError(label + ": lado ausente " + side)
+            for key in ("thumb", "a", "b", "c", "d"):
+                entries = rig["sides"][side].get(key, [])
+                if not entries or any(not item.get("best_toward_palm") for item in entries):
+                    raise RuntimeError(label + ": candidatos incompletos em " + side + "/" + key)
+                if any(item["best_toward_palm"].get("axis") not in ("local_x", "local_z") or item["best_toward_palm"].get("sign") not in (-1, 1) for item in entries):
+                    raise RuntimeError(label + ": eixo/sinal invalido em " + side + "/" + key)
     sources = [
         ("girush_source", args.source, "girush"),
         ("innerscene_masculina", args.male, "innerscene"),
