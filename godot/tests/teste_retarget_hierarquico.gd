@@ -92,6 +92,14 @@ func _run() -> void:
 		_fail("frações cuja soma não é 1.0 foram aceitas")
 		return
 
+	# Uma tentativa inválida não pode apagar a configuração válida já carregada.
+	if modifier.configurar(source, invalid):
+		_fail("configuração inválida foi aceita sobre modificador ativo")
+		return
+	if modifier.mapeamentos.size() != mappings.size() or not modifier.aplicar_retarget():
+		_fail("configuração inválida corrompeu o perfil anterior do modificador")
+		return
+
 	# Um chain_id não pode agrupar ossos de destino que sejam irmãos.
 	var disconnected_target := Skeleton3D.new()
 	for bone_name in ["root", "left", "right"]:
