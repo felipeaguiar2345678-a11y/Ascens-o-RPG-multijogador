@@ -157,7 +157,7 @@ func _run() -> void:
 			if clip_path.is_empty():
 				_fail("clip não encontrado: " + clip_data.name)
 				return
-			var count := clip_data.times.size() * BONES.size()
+			var count: int = int(clip_data.times.size()) * BONES.size()
 			expected += count
 			var before := total_passed
 			total_passed += _run_clip(source, player, target, modifier, gender, clip_data, clip_path)
