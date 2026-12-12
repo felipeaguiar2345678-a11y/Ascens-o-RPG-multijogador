@@ -27,7 +27,7 @@ def configure_camera(arm, kind, side, output):
  bones=[arm.data.bones[n] for n in names if n in arm.data.bones]
  if not bones: raise RuntimeError("No hand bones for "+kind+"/"+side)
  points=[world_point(arm,p) for b in bones for p in (b.head_local,b.tail_local)]
- center=sum(points,Vector())/len(points)
+ center=sum(points,Vector((0.0,0.0,0.0)))/len(points)
  wrist_name=("hand001." if kind=="girush" else "wrist.")+side
  wrist=arm.data.bones.get(wrist_name)
  wrist_pos=world_point(arm,wrist.head_local) if wrist else center
@@ -36,7 +36,7 @@ def configure_camera(arm, kind, side, output):
   b=arm.data.bones.get(chain[0])
   if b: finger_roots.append(world_point(arm,b.head_local))
  spread=(finger_roots[0]-finger_roots[-1]) if len(finger_roots)>1 else Vector((1,0,0))
- along=(sum(finger_roots,Vector())/len(finger_roots)-wrist_pos) if finger_roots else Vector((0,1,0))
+ along=(sum(finger_roots,Vector((0.0,0.0,0.0)))/len(finger_roots)-wrist_pos) if finger_roots else Vector((0,1,0))
  normal=along.cross(spread)
  if normal.length<1e-6: normal=Vector((0,-1,0))
  normal.normalize()
