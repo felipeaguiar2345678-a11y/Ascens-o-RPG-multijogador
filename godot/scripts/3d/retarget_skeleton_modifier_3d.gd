@@ -16,7 +16,14 @@ func configurar(origem: Skeleton3D, pares: Array[Dictionary]) -> bool:
 		return false
 	skeleton_origem = origem
 	mapeamentos = pares.duplicate(true)
-	return _validar_mapeamentos()
+	if not _validar_mapeamentos():
+		return false
+	# Garante que os pais sejam aplicados antes dos filhos, mesmo se o perfil
+	# anatômico vier em outra ordem.
+	mapeamentos.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return _profundidade_destino(StringName(a.get("target", ""))) < _profundidade_destino(StringName(b.get("target", "")))
+	)
+	return true
 
 func _validate_bone_names() -> void:
 	_validar_mapeamentos()
@@ -74,6 +81,21 @@ func aplicar_retarget() -> bool:
 
 	ultimo_relatorio = {"aplicados": aplicados, "falhas": falhas, "total": mapeamentos.size()}
 	return falhas.is_empty() and aplicados == mapeamentos.size()
+
+func _profundidade_destino(nome: StringName) -> int:
+	var destino := get_skeleton()
+	if destino == null:
+		return -1
+	var indice := destino.find_bone(nome)
+	if indice < 0:
+		return -1
+	var profundidade := 0
+	var pai := destino.get_bone_parent(indice)
+	while pai >= 0:
+		profundidade += 1
+		pai = destino.get_bone_parent(pai)
+	return profundidade
+
 
 func _validar_mapeamentos() -> bool:
 	var destino := get_skeleton()
