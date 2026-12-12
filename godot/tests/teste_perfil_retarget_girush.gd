@@ -35,6 +35,9 @@ func _testar_animacao_real(player: AnimationPlayer, skeleton: Skeleton3D, nome_e
 		falhas.append("Animação " + nome_esperado + " não foi encontrada no AnimationPlayer do Girush.")
 		return
 	player.stop()
+	# Cada clip começa da pose neutra para não herdar resíduos do clip anterior.
+	skeleton.reset_bone_poses()
+	skeleton.force_update_all_bone_transforms()
 	player.play(nome)
 	player.advance(0.35)
 	skeleton.force_update_all_bone_transforms()
