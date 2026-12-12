@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "status": "spatial_audit_completed_mapping_reassessment_required",
+  "status": "spatial_audit_completed_segment_remapping_required",
   "source_rig": {
     "id": "girush_yw",
     "path": "res://assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb",
@@ -353,7 +353,10 @@
     "Auditoria espacial concluída no workflow 48965712519 e relatório JSON publicado. Fonte Girush em coordenadas centímetro-like; bases Innerscene em metros; todos Z-up e armature world identity.",
     "A altura óssea medida foi aproximadamente 1.759 m no Girush, 1.648 m na base masculina e 1.456 m na feminina. Fatores de altura são apenas candidatos e não devem ser aplicados como escala global sem alinhamento de marcos anatômicos.",
     "A ordem anterior do mapeamento da coluna estava invertida. Foi corrigida como spine05<-Spine1, spine04<-Spine1.001, spine03<-Spine2, spine02<-Spine3, spine01<-Spine3.002; permanece candidata até validação de deformação.",
-    "Cinco cadeias de dedos foram identificadas espacialmente: hand002 como polegar candidato e hand005/009/012/015 como quatro dedos restantes. Não são mapeamentos finais."
+    "Cinco cadeias de dedos foram identificadas espacialmente: hand002 como polegar candidato e hand005/009/012/015 como quatro dedos restantes. Não são mapeamentos finais.",
+    "Revisão do JSON bruto: cinco datablocks de ação, mas NONE é default/placeholder; quatro nomes são candidatos de animação.",
+    "Não mapear Femur apenas para upperleg01 nem Humerus apenas para upperarm01 como equivalência anatômica final. Retargetear cadeias inteiras e distribuir movimento sobre os segmentos de destino.",
+    "A coluna fonte apresenta descontinuidade de repouso aproximada de 2,83 cm entre Spine3 e Spine3.002; há deslocamento na junção clavícula/úmero. Corrigir por alinhamento de rest pose e validar visualmente."
   ],
   "spatial_audit": {
     "artifact": "girush-innerscene-rest-pose-audit",
@@ -401,7 +404,53 @@
       "Spine source chain rises from Spine1 through Spine3.002; target chain rises from spine05 through spine01. The previous profile ordering was reversed and must be reassessed.",
       "The Girush source contains five actions, including run, run_armed and stand_free; the two Innerscene base GLBs contain no actions.",
       "Finger chains can now be ordered by spatial branch layout, but their final assignment still requires animated pose and mesh-deformation validation.",
-      "The audit extracts rest transforms and mesh binding metadata; it does not prove runtime retarget deformation."
-    ]
+      "The audit extracts rest transforms and mesh binding metadata; it does not prove runtime retarget deformation.",
+      "The source action datablock count is five, but NONE is a one-frame default/placeholder; four named entries remain candidates for animation use.",
+      "The Girush spine has a rest-pose discontinuity between Spine3 tail (Z≈154.67 cm) and Spine3.002 head (Z≈157.50 cm), approximately 2.83 cm. The source clavicle-to-humerus junction also has a spatial offset.",
+      "Upper-arm and lower-leg source/destination bone segmentation differs. Retargeting needs chain-level motion distribution across destination bones; one-source-bone-to-one-target-bone mapping would distort articulation.",
+      "The target has three neck bones and a short head bone, while the source has no equivalent neck chain and a longer head bone. Head motion must be distributed or constrained separately."
+    ],
+    "action_inventory": {
+      "total_actions": 5,
+      "usable_actions": [
+        "stand_free",
+        "run",
+        "run_armed",
+        "PoseLib.001"
+      ],
+      "placeholder_or_default_actions": [
+        "NONE"
+      ],
+      "note": "NONE is a one-frame default/placeholder, not a usable character animation."
+    },
+    "segment_chain_analysis": {
+      "source": {
+        "upper_arm_cm": 26.643151,
+        "forearm_cm": 26.132038,
+        "thigh_cm": 44.113003,
+        "lower_leg_cm": 44.2359,
+        "spine_cm": 57.520149
+      },
+      "male_target": {
+        "upper_arm_m": 0.260655,
+        "forearm_m": 0.2748,
+        "thigh_m": 0.44403,
+        "lower_leg_m": 0.4505,
+        "spine_m": 0.523295
+      },
+      "female_target": {
+        "upper_arm_m": 0.233056,
+        "forearm_m": 0.2133,
+        "thigh_m": 0.372295,
+        "lower_leg_m": 0.3935,
+        "spine_m": 0.46476
+      },
+      "implications": [
+        "Source and target arm/leg chains divide total lengths differently; one-to-one bone mapping is not valid for several limb segments.",
+        "Girush Humerus + HumerusRoll is one 26.64 cm upper-arm chain; male upperarm01 + upperarm02 is approximately 26.07 cm but has a different split.",
+        "Girush Femur is 44.11 cm; male upperleg01 + upperleg02 is approximately 44.40 cm. Girush Tibia + Tibia.001 is approximately 44.24 cm; male lowerleg01 + lowerleg02 is approximately 45.05 cm.",
+        "The female base requires its own rest-pose correction and segment distribution."
+      ]
+    }
   }
 }
