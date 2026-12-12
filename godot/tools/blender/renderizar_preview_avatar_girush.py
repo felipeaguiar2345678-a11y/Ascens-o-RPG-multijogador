@@ -92,7 +92,7 @@ def main():
     # Eevee renderiza os nós Principled BSDF e os mapas de textura juntos.
     # Workbench TEXTURE ignorava a cor do material do cabelo (sem imagem),
     # deixando-o branco mesmo quando o material tinha pigmento escuro.
-    scene.render.engine = "BLENDER_EEVEE_NEXT"
+    scene.render.engine = "BLENDER_EEVEE"
     scene.render.resolution_x = 1200
     scene.render.resolution_y = 1200
     scene.render.resolution_percentage = 100
