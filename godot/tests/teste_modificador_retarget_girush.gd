@@ -23,9 +23,10 @@ func _executar() -> void:
 
 	var modifier = ModifierScript.new()
 	destino.add_child(modifier)
+	# Ordem deliberadamente invertida: o modificador deve ordenar pai antes do filho.
 	var pares: Array[Dictionary] = [
-		{"source": "upper_arm", "target": "upper_arm", "retarget_translation": false},
-		{"source": "forearm", "target": "forearm", "retarget_translation": false}
+		{"source": "forearm", "target": "forearm", "retarget_translation": false},
+		{"source": "upper_arm", "target": "upper_arm", "retarget_translation": false}
 	]
 	if not modifier.configurar(origem, pares):
 		push_error("Falha ao configurar modificador sintético.")
