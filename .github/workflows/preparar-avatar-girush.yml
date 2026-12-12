@@ -31,7 +31,9 @@ jobs:
 
       - name: Instalar Blender
         run: |
-          sudo apt-get update
+          # Um repositório Microsoft pré-configurado no runner pode responder 403.
+          # Os índices Ubuntu ainda são atualizados; não deixar esse repositório externo bloquear o Blender.
+          sudo apt-get update -o Acquire::Retries=2 || echo "Aviso: falha em repositório externo; prosseguindo com índices Ubuntu disponíveis."
           sudo apt-get install -y blender python3-numpy libegl1 libgl1 libglx-mesa0 libgl1-mesa-dri
           blender --version
           blender --background --python-expr "import sys, numpy; print('BLENDER_PYTHON=' + sys.version); print('NUMPY=' + numpy.__version__)"
