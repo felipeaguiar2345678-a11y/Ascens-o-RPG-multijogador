@@ -26,17 +26,12 @@ jobs:
         with:
           ref: avatar-girush-preparacao
       - name: Instalar Blender
-        uses: awalsh128/cache-apt-pkgs-action@latest
-        with:
-          packages: blender
-          version: 1.0
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
       - name: Auditar bounds e trajetorias dos pes
         shell: bash
-        run: |
-          set -euo pipefail
-          blender --background --python godot/tools/blender/auditar_escala_contato_girush.py -- \\
-            --input godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb \\
-            --output /tmp/girush_scale_contact_audit.json
+        run: blender --background --python godot/tools/blender/auditar_escala_contato_girush.py -- --input godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb --output /tmp/girush_scale_contact_audit.json
       - name: Publicar relatorio
         uses: actions/upload-artifact@v4
         with:
