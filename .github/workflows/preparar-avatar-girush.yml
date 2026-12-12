@@ -16,7 +16,7 @@ permissions:
 
 concurrency:
   group: preparar-avatar-girush
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   preparar-e-validar:
