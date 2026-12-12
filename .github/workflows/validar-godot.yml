@@ -63,6 +63,7 @@ jobs:
       - name: Importar e validar projeto
         run: |
           set -euo pipefail
+          test -f godot/assets/characters/girush_stylized_humanoid/extracted/.gdignore
           godot --headless --editor --path godot --import --quit
           test -d godot/.godot/imported
           test "$(find godot/.godot/imported -type f | wc -l)" -gt 0
