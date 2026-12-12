@@ -860,6 +860,63 @@
         "Não usar uma escala global única para os dedos: as diferenças relativas entre bases masculina e feminina são distintas.",
         "Validar cada junta isoladamente e depois testar mão aberta, punho fechado e pegada em armas."
       ]
+    },
+    "isolated_hand_joint_audit": {
+      "status": "isolated_skin_response_passed_axis_anatomy_unresolved",
+      "workflow_run_id": 48979990494,
+      "artifact_id": 16619411916,
+      "tests_passed": 318,
+      "blender_version": "5.0.1",
+      "rotation_degrees": 15,
+      "rigs": {
+        "girush_source": {
+          "bones_tested": 30,
+          "tests": 90,
+          "vertices": 3874,
+          "missing_bones": 0,
+          "non_finite_tests": 0,
+          "bones_without_response": 0,
+          "mean_max_displacement_m_by_axis": {
+            "local_x": 0.015713,
+            "local_y": 0.003529,
+            "local_z": 0.015671
+          }
+        },
+        "innerscene_masculina": {
+          "bones_tested": 38,
+          "tests": 114,
+          "vertices": 72771,
+          "missing_bones": 0,
+          "non_finite_tests": 0,
+          "bones_without_response": 0,
+          "mean_max_displacement_m_by_axis": {
+            "local_x": 0.020274,
+            "local_y": 0.005468,
+            "local_z": 0.020026
+          }
+        },
+        "innerscene_feminina": {
+          "bones_tested": 38,
+          "tests": 114,
+          "vertices": 72771,
+          "missing_bones": 0,
+          "non_finite_tests": 0,
+          "bones_without_response": 0,
+          "mean_max_displacement_m_by_axis": {
+            "local_x": 0.016042,
+            "local_y": 0.004383,
+            "local_z": 0.015839
+          }
+        }
+      },
+      "findings": [
+        "Todos os 106 ossos digitais testados responderam em pelo menos um eixo; não houve ossos ausentes nem coordenadas não finitas.",
+        "Os três eixos movimentaram vértices em praticamente todos os casos; a contagem de vértices sozinha não discrimina o eixo anatômico.",
+        "As médias de deslocamento máximo são maiores em X e Z do que em Y nos três rigs, mas isso não identifica o eixo correto sem visualizar a direção da deformação e a orientação local de cada osso.",
+        "A resposta de skinning confirma pesos ativos, não confirma flexão anatômica, identidade dos dedos, volume ou qualidade visual."
+      ],
+      "interpretation": "Auditoria de resposta isolada por osso e eixo. Nenhum eixo foi aprovado como eixo anatômico. É necessário medir direção dos deslocamentos, avaliar bases locais e gerar poses renderizadas para validar mão aberta, punho e pegada.",
+      "next_required": "auditoria de orientação local e poses renderizadas por dedo, com avaliação visual antes de consolidar o mapa anatômico."
     }
   }
 }
