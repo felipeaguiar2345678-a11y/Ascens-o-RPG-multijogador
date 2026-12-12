@@ -24,6 +24,35 @@ def args_cli():
     return parser.parse_args(raw)
 
 
+def action_fcurves(action):
+    """Compatível com ações clássicas e ações em camadas do Blender 4.4+."""
+    encontrados = []
+    legacy = getattr(action, "fcurves", None)
+    if legacy is not None:
+        try:
+            encontrados.extend(list(legacy))
+        except (TypeError, RuntimeError):
+            pass
+    for layer in getattr(action, "layers", []):
+        for strip in getattr(layer, "strips", []):
+            for slot in getattr(action, "slots", []):
+                try:
+                    bag = strip.channelbag(slot)
+                except (AttributeError, TypeError, RuntimeError):
+                    bag = None
+                if bag is not None:
+                    encontrados.extend(list(getattr(bag, "fcurves", [])))
+    # Remove duplicatas mantendo a ordem.
+    saida = []
+    vistos = set()
+    for curve in encontrados:
+        pointer = curve.as_pointer()
+        if pointer not in vistos:
+            vistos.add(pointer)
+            saida.append(curve)
+    return saida
+
+
 def main():
     args = args_cli()
     source = Path(args.source).resolve()
@@ -155,7 +184,28 @@ def main():
             removed_scene_objects.append(obj.name)
             bpy.data.objects.remove(obj, do_unlink=True)
 
-    # Confirma existência de ações; não inventa nem retargeta animações.
+    # Corrige apenas caminhos de animação que apontam para nomes antigos do rig.
+    # As malhas e os nomes dos ossos usados por pesos/vertex groups permanecem intactos.
+    mapa_ossos_animacao = {
+        'pose.bones["Spine3.001"]': 'pose.bones["Spine3.002"]',
+        'pose.bones["hand001.L.001"]': 'pose.bones["hand001.L"]',
+    }
+    animation_track_retargets = []
+    for action in bpy.data.actions:
+        for curve in action_fcurves(action):
+            caminho_original = curve.data_path
+            caminho_novo = caminho_original
+            for antigo, novo in mapa_ossos_animacao.items():
+                caminho_novo = caminho_novo.replace(antigo, novo)
+            if caminho_novo != caminho_original:
+                curve.data_path = caminho_novo
+                animation_track_retargets.append({
+                    "action": action.name,
+                    "from": caminho_original,
+                    "to": caminho_novo,
+                })
+
+    # Confirma existência de ações depois do retarget.
     actions = []
     for action in bpy.data.actions:
         actions.append({
@@ -215,7 +265,7 @@ def main():
         "animation_export_mode": animation_mode,
         "texture_status": texture_report,
         "modifier_changes": modifier_changes,
-        "material_textures_linked": material_texturas,
+        "material_textures_linked": material_texturas,\n        "animation_track_retargets": animation_track_retargets,
         "removed_camera_light_objects": removed_scene_objects,
         "glb_size_bytes": output.stat().st_size,
         "status": "EXPORTED_REQUIRES_GODOT_AND_VISUAL_VALIDATION",
