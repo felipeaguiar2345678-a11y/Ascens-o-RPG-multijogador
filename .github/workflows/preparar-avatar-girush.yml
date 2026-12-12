@@ -1,0 +1,90 @@
+name: Preparar avatar Girush com Blender e validar no Godot
+
+on:
+  push:
+    branches:
+      - avatar-girush-preparacao
+    paths:
+      - ".github/workflows/preparar-avatar-girush.yml"
+      - "godot/tools/blender/preparar_avatar_girush.py"
+      - "godot/tests/teste_avatar_girush_importado.gd"
+      - "godot/tests/teste_avatar_girush_importado.tscn"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: preparar-avatar-girush
+  cancel-in-progress: false
+
+jobs:
+  preparar-e-validar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+        with:
+          ref: avatar-girush-preparacao
+
+      - name: Instalar Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+          blender --version
+
+      - name: Preparar cópia do avatar sem tocar no original
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/girush-work \
+            godot/assets/characters/girush_stylized_humanoid/prepared \
+            godot/assets/characters/girush_stylized_humanoid/source_blend
+          blender --background \
+            --python godot/tools/blender/preparar_avatar_girush.py -- \
+            --source "godot/assets/characters/girush_stylized_humanoid/extracted/baseMesh_A1_(human_YW)_by_Girush.blend" \
+            --work "/tmp/girush-work/girush_human_yw_preparado.blend" \
+            --output "godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb"
+          cp /tmp/girush-work/girush_human_yw_preparado.blend \
+            godot/assets/characters/girush_stylized_humanoid/source_blend/
+          cat > godot/assets/characters/girush_stylized_humanoid/source_blend/.gdignore <<'EOF'
+          # Fontes Blender preservadas; nao importar diretamente no Godot.
+          EOF
+
+      - name: Instalar Godot 4.7.2
+        run: |
+          curl -L --fail --retry 3 \
+            "https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip" \
+            -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.7.2-stable_linux.x86_64
+          sudo ln -sf /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 /usr/local/bin/godot
+          godot --version
+
+      - name: Importar GLB e testar rig e animações no Godot
+        run: |
+          set -euo pipefail
+          godot --headless --editor --path godot --import --quit
+          godot --headless --path godot res://tests/teste_avatar_girush_importado.tscn
+
+      - name: Publicar cópia Blender, GLB e relatório
+        uses: actions/upload-artifact@v4
+        with:
+          name: avatar-girush-preparado
+          path: |
+            /tmp/girush-work/girush_human_yw_preparado.blend
+            godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb
+            godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.report.json
+          retention-days: 90
+
+      - name: Versionar os arquivos preparados na branch experimental
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add \
+            godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb \
+            godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.report.json \
+            godot/assets/characters/girush_stylized_humanoid/source_blend/girush_human_yw_preparado.blend \
+            godot/assets/characters/girush_stylized_humanoid/source_blend/.gdignore
+          git commit -m "Preparar cópia experimental do avatar Girush para Godot"
+          git push origin HEAD:avatar-girush-preparacao
