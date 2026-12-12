@@ -1,0 +1,107 @@
+name: Auditar retargeting anatomico das maos
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [avatar-girush-preparacao]
+    paths:
+      - ".github/workflows/auditar-retargeting-anatomico-maos.yml"
+      - "godot/tools/blender/auditar_maos_girush_innerscene.py"
+      - "godot/tools/blender/auditar_sentido_flexao_maos.py"
+      - "godot/tools/blender/auditar_flexao_dedos_girush_innerscene.py"
+      - "godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb"
+      - "godot/assets/characters/innerscene/base_humanoide/*.glb"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: auditar-retargeting-anatomico-maos
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    name: Auditar tres rigs e cadeias digitais
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: avatar-girush-preparacao
+
+      - name: Instalar Blender
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y blender python3-numpy libegl1 libgl1
+
+      - name: Validar sintaxe dos auditores
+        run: |
+          set -euo pipefail
+          python3 -m py_compile \
+            godot/tools/blender/auditar_maos_girush_innerscene.py \
+            godot/tools/blender/auditar_sentido_flexao_maos.py \
+            godot/tools/blender/auditar_flexao_dedos_girush_innerscene.py
+
+      - name: Inventariar cadeias e marcos de repouso
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/hand-retarget-audit
+          blender --background --python godot/tools/blender/auditar_maos_girush_innerscene.py -- \
+            --source godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb \
+            --male godot/assets/characters/innerscene/base_humanoide/base_masculina.glb \
+            --female godot/assets/characters/innerscene/base_humanoide/base_feminina.glb \
+            --output /tmp/hand-retarget-audit/inventario_cadeias.json
+
+      - name: Medir candidatos de flexao em direcao a palma
+        run: |
+          set -euo pipefail
+          blender --background --python godot/tools/blender/auditar_sentido_flexao_maos.py -- \
+            --source godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb \
+            --male godot/assets/characters/innerscene/base_humanoide/base_masculina.glb \
+            --female godot/assets/characters/innerscene/base_humanoide/base_feminina.glb \
+            --output /tmp/hand-retarget-audit/candidatos_sentido_flexao.json
+
+      - name: Verificar resposta de skinning das cadeias completas
+        run: |
+          set -euo pipefail
+          blender --background --python godot/tools/blender/auditar_flexao_dedos_girush_innerscene.py -- \
+            --source godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb \
+            --male godot/assets/characters/innerscene/base_humanoide/base_masculina.glb \
+            --female godot/assets/characters/innerscene/base_humanoide/base_feminina.glb \
+            --output /tmp/hand-retarget-audit/resposta_cadeias.json
+
+      - name: Validar escopo e integridade dos relatórios
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path("/tmp/hand-retarget-audit")
+          expected = {
+              "inventario_cadeias.json": "hand_digit_rest_pose_spatial_inventory",
+              "candidatos_sentido_flexao.json": "palm_directed_flexion_candidate_audit",
+              "resposta_cadeias.json": "controlled_digit_chain_flexion_and_skin_response",
+          }
+          for filename, purpose in expected.items():
+              path = root / filename
+              data = json.loads(path.read_text(encoding="utf-8"))
+              assert data.get("purpose") == purpose, (filename, data.get("purpose"))
+              assert len(data.get("rigs", [])) == 3, filename
+              assert data.get("interpretation"), filename
+              print("REPORT_OK", filename, "rigs=3")
+          candidates = json.loads((root / "candidatos_sentido_flexao.json").read_text())
+          response = json.loads((root / "resposta_cadeias.json").read_text())
+          assert candidates.get("completed") is True
+          assert response.get("passed") is True and response.get("total_tests") == 90
+          print("HAND_RETARGET_AUDIT_REPORTS_VALIDATED")
+          PY
+
+      - name: Publicar relatórios para revisão humana
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hand-retarget-anatomical-audit
+          path: /tmp/hand-retarget-audit/
+          if-no-files-found: warn
+          retention-days: 90
