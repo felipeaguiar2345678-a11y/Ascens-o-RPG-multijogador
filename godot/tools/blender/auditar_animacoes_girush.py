@@ -162,9 +162,19 @@ def inspect_action(scene, armature, action):
                 "axis_min": [round(min(point[axis] for point in points), 7) for axis in range(3)],
                 "axis_max": [round(max(point[axis] for point in points), 7) for axis in range(3)],
             }
+        root_bone = armature.data.bones[root_name]
+        root_parent = root_bone.parent
         root_motion = {
             "bone": root_name,
-            "coordinate_note": "local channel and armature-space pose translation; units still require source scale calibration",
+            "hierarchy": {
+                "parent": root_parent.name if root_parent else None,
+                "rest_head_armature": [round(float(v), 7) for v in root_bone.head_local],
+                "rest_tail_armature": [round(float(v), 7) for v in root_bone.tail_local],
+                "rest_length": round(float(root_bone.length), 7),
+                "use_local_location": bool(armature.pose.bones[root_name].bone.use_local_location),
+                "inherit_scale": str(armature.pose.bones[root_name].bone.inherit_scale),
+            },
+            "coordinate_note": "local channel and armature-space pose translation; see source_scene_units and armature_transform in report metadata",
             "local_channel": track_metrics(local_points),
             "armature_space": track_metrics(armature_points),
             "samples": root_track,
@@ -206,11 +216,25 @@ def main():
             continue
         reports.append(inspect_action(scene, armature, action))
 
+    scene = bpy.context.scene
     report = {
         "blender_version": bpy.app.version_string,
         "source": str(args.input),
         "armature": armature.name,
         "bone_count": len(armature.data.bones),
+        "source_scene_units": {
+            "unit_system": scene.unit_settings.system,
+            "length_unit": scene.unit_settings.length_unit,
+            "scale_length": float(scene.unit_settings.scale_length),
+            "fps": scene.render.fps,
+            "fps_base": scene.render.fps_base,
+            "effective_fps": float(scene.render.fps) / float(scene.render.fps_base),
+        },
+        "armature_transform": {
+            "world_matrix": [[round(float(armature.matrix_world[row][column]), 7) for column in range(4)] for row in range(4)],
+            "world_scale": [round(float(v), 7) for v in armature.matrix_world.to_scale()],
+            "world_location": [round(float(v), 7) for v in armature.matrix_world.translation],
+        },
         "action_inventory": [
             {"name": action.name, "frame_start": float(action.frame_range[0]),
              "frame_end": float(action.frame_range[1])}
