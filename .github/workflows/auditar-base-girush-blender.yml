@@ -1,0 +1,156 @@
+name: Auditar base Girush com Blender
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - reconstrucao-3d
+    paths:
+      - ".github/workflows/auditar-base-girush-blender.yml"
+      - "godot/assets/characters/girush_stylized_humanoid/extracted/**"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: auditar-base-girush-blender
+  cancel-in-progress: false
+
+jobs:
+  auditar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+        with:
+          ref: reconstrucao-3d
+
+      - name: Instalar Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+
+      - name: Inspecionar arquivo Blender em modo headless
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/girush-audit
+          cat > /tmp/girush-audit/inspect.py <<'PY'
+          import bpy, json, math
+          from pathlib import Path
+          src = Path("godot/assets/characters/girush_stylized_humanoid/extracted/baseMesh_A1_(human_YW)_by_Girush.blend")
+          report = {
+              "source_file": str(src),
+              "blender_version": bpy.app.version_string,
+              "scene": bpy.context.scene.name,
+              "objects": [],
+              "actions": [],
+              "images": [],
+              "armatures": [],
+              "mesh_totals": {"vertices": 0, "edges": 0, "polygons": 0},
+          }
+          for obj in bpy.data.objects:
+              item = {
+                  "name": obj.name, "type": obj.type,
+                  "dimensions": [round(float(v), 5) for v in obj.dimensions],
+                  "location": [round(float(v), 5) for v in obj.location],
+                  "scale": [round(float(v), 5) for v in obj.scale],
+                  "parent": obj.parent.name if obj.parent else None,
+                  "modifiers": [{"name": m.name, "type": m.type,
+                                 "object": m.object.name if getattr(m, "object", None) else None}
+                                for m in obj.modifiers],
+                  "materials": [m.name for m in obj.data.materials if m] if hasattr(obj.data, "materials") else [],
+              }
+              if obj.type == "MESH":
+                  mesh = obj.data
+                  item.update({
+                      "vertices": len(mesh.vertices), "edges": len(mesh.edges),
+                      "polygons": len(mesh.polygons),
+                      "uv_layers": [uv.name for uv in mesh.uv_layers],
+                      "vertex_groups": [g.name for g in obj.vertex_groups],
+                      "armature_modifiers": [m.object.name for m in obj.modifiers
+                                             if m.type == "ARMATURE" and m.object],
+                  })
+                  report["mesh_totals"]["vertices"] += len(mesh.vertices)
+                  report["mesh_totals"]["edges"] += len(mesh.edges)
+                  report["mesh_totals"]["polygons"] += len(mesh.polygons)
+              if obj.type == "ARMATURE":
+                  arm = obj.data
+                  item["bones"] = [{"name": b.name, "parent": b.parent.name if b.parent else None,
+                                    "deform": bool(b.use_deform)} for b in arm.bones]
+                  item["bone_count"] = len(arm.bones)
+                  report["armatures"].append({"name": obj.name, "bone_count": len(arm.bones),
+                                              "bones": item["bones"]})
+              report["objects"].append(item)
+          for action in bpy.data.actions:
+              report["actions"].append({"name": action.name, "frame_range": list(action.frame_range),
+                                        "fcurves": len(action.fcurves) if hasattr(action, "fcurves") else None})
+          for img in bpy.data.images:
+              report["images"].append({"name": img.name, "filepath": img.filepath,
+                                       "size": list(img.size), "packed": bool(img.packed_file)})
+          out = Path("/tmp/girush-audit/relatorio.json")
+          out.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\\n")
+          print(json.dumps({"objects": len(report["objects"]), "armatures": len(report["armatures"]),
+                            "mesh_totals": report["mesh_totals"], "actions": len(report["actions"]),
+                            "images": len(report["images"])}, ensure_ascii=False))
+          PY
+          blender --background --python /tmp/girush-audit/inspect.py
+
+      - name: Gerar relatório legível
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          d=json.loads(Path("/tmp/girush-audit/relatorio.json").read_text())
+          lines=["# Auditoria técnica — Girush YW","",
+                 f"- Blender: {d['blender_version']}",
+                 f"- Cena: {d['scene']}",
+                 f"- Objetos: {len(d['objects'])}",
+                 f"- Malhas: {d['mesh_totals']['vertices']} vértices, {d['mesh_totals']['edges']} arestas, {d['mesh_totals']['polygons']} polígonos",
+                 f"- Armatures: {len(d['armatures'])}",
+                 f"- Ações de animação: {len(d['actions'])}",
+                 f"- Imagens: {len(d['images'])}","",
+                 "## Objetos",""]
+          for o in d["objects"]:
+              lines.append(f"### {o['name']} ({o['type']})")
+              lines.append(f"- Dimensões: {o['dimensions']}; escala: {o['scale']}; pai: {o['parent']}")
+              if o["type"]=="MESH":
+                  lines.append(f"- Geometria: {o['vertices']} vértices / {o['polygons']} polígonos")
+                  lines.append(f"- UV: {', '.join(o['uv_layers']) or 'nenhum'}")
+                  lines.append(f"- Grupos de vértices: {len(o['vertex_groups'])}")
+                  lines.append(f"- Modificadores: {', '.join(m['type'] for m in o['modifiers']) or 'nenhum'}")
+              if o["materials"]: lines.append(f"- Materiais: {', '.join(o['materials'])}")
+              lines.append("")
+          lines += ["## Esqueletos",""]
+          for a in d["armatures"]:
+              lines.append(f"- **{a['name']}**: {a['bone_count']} ossos")
+              lines.append("  - " + ", ".join(b["name"] for b in a["bones"]))
+          lines += ["","## Animações",""]
+          lines += [f"- {a['name']}: frames {a['frame_range']}, curvas {a['fcurves']}" for a in d["actions"]]
+          lines += ["","## Texturas/imagens",""]
+          lines += [f"- {i['name']}: {i['size']} px; empacotada={i['packed']}; caminho={i['filepath']}" for i in d["images"]]
+          lines += ["","## Limites desta auditoria","",
+                    "Este relatório descreve a estrutura interna do arquivo Blender. Não comprova qualidade visual final, deformação correta em movimento, compatibilidade de retarget, nem adequação como avatar final. Esses pontos exigem inspeção visual, testes de pose/animação e importação no Godot."]
+          Path("godot/assets/characters/girush_stylized_humanoid/AUDITORIA_TECNICA.md").write_text("\\n".join(lines)+"\\n")
+          Path("godot/assets/characters/girush_stylized_humanoid/auditoria_blender.json").write_text(json.dumps(d,ensure_ascii=False,indent=2)+"\\n")
+          PY
+
+      - name: Publicar relatórios como artefato
+        uses: actions/upload-artifact@v4
+        with:
+          name: girush-blender-audit
+          path: |
+            godot/assets/characters/girush_stylized_humanoid/AUDITORIA_TECNICA.md
+            godot/assets/characters/girush_stylized_humanoid/auditoria_blender.json
+          retention-days: 90
+
+      - name: Commit dos relatórios de auditoria
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add godot/assets/characters/girush_stylized_humanoid/AUDITORIA_TECNICA.md godot/assets/characters/girush_stylized_humanoid/auditoria_blender.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Auditar estrutura Blender da base humanoide Girush"
+            git push origin HEAD:reconstrucao-3d
+          fi
