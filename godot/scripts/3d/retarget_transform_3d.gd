@@ -38,6 +38,27 @@ static func transferir_pose_global(
 	return Transform3D(base_destino, posicao_destino)
 
 
+## Divide um delta angular de um osso-fonte entre segmentos sucessivos do destino.
+## Os pesos representam a participação de cada segmento no arco total; são normalizados.
+## A composição dos deltas resultantes recompõe a rotação original (mesmo eixo).
+## Não decide anatomia nem escolhe pesos: isso deve vir da auditoria espacial da cadeia.
+static func distribuir_rotacao_cadeia(delta: Quaternion, pesos: Array[float]) -> Array[Quaternion]:
+	var resultado: Array[Quaternion] = []
+	var soma_pesos := 0.0
+	for peso in pesos:
+		if peso < 0.0:
+			return []
+		soma_pesos += peso
+	if pesos.is_empty() or soma_pesos <= 0.000001:
+		return []
+
+	var delta_normalizado := delta.normalized()
+	for peso in pesos:
+		var fracao := peso / soma_pesos
+		resultado.append(Quaternion.IDENTITY.slerp(delta_normalizado, fracao).normalized())
+	return resultado
+
+
 static func transferir_rotacao_local(
 	origem_repouso_global: Transform3D,
 	origem_pose_global: Transform3D,
