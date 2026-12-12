@@ -575,6 +575,24 @@
         106.9121399
       ],
       "use_local_location": true
+    },
+    "source_timing": {
+      "fps": 24,
+      "actions": {
+        "stand_free": {
+          "frames": 20,
+          "duration_seconds": 0.8333333333333334
+        },
+        "run": {
+          "frames": 30,
+          "duration_seconds": 1.25
+        },
+        "run_armed": {
+          "frames": 31,
+          "duration_seconds": 1.2916666666666667
+        }
+      },
+      "note": "Durations use the sampled inclusive frame count divided by 24 FPS; actual looping/playback boundaries must be checked in the Godot importer."
     }
   }
 }
