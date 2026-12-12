@@ -204,6 +204,8 @@ def main():
                     "from": caminho_original,
                     "to": caminho_novo,
                 })
+    if not animation_track_retargets:
+        raise RuntimeError("Nenhuma trilha antiga de osso foi retargetada; validar API das ações do Blender.")
 
     # Confirma existência de ações depois do retarget.
     actions = []
