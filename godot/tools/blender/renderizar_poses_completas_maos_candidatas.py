@@ -214,31 +214,34 @@ def measure_geometry_change(baseline, current):
     return {"vertex_count": len(distances), "moved_vertices": moved, "moved_fraction": round(moved / max(1, len(distances)), 6), "max_displacement": round(max(distances, default=0.0), 9), "mean_displacement": round(sum(distances) / max(1, len(distances)), 9)}
 
 def compare_pose_renders(paths, label):
-    """Detecta poses visualmente repetidas; resposta mecanica nao basta."""
+    """Compara todos os pares e reporta duplicatas sem interromper os demais renders."""
     images = []
     try:
         for path in paths:
             images.append(bpy.data.images.load(str(path), check_existing=False))
         if len(images) < 2:
             raise RuntimeError(label + ": menos de duas poses para comparar")
-        reference = list(images[0].pixels[:])
         comparisons = []
-        for path, image in zip(paths[1:], images[1:]):
-            pixels = image.pixels[:]
-            if len(pixels) != len(reference):
-                raise RuntimeError(label + ": resolucoes divergentes entre poses")
-            changed = 0
-            total_delta = 0.0
-            for offset in range(0, len(reference), 4):
-                delta = max(abs(pixels[offset + channel] - reference[offset + channel]) for channel in range(3))
-                total_delta += sum(abs(pixels[offset + channel] - reference[offset + channel]) for channel in range(3)) / 3.0
-                if delta > 0.015:
-                    changed += 1
-            mean_delta = total_delta / max(1, len(reference) // 4)
-            comparisons.append({"against": Path(path).name, "changed_pixels": changed, "mean_rgb_delta": round(mean_delta, 7)})
-            if changed < 50 or mean_delta < 0.0005:
-                raise RuntimeError(label + ": pose visualmente repetida em " + Path(path).name + " (pixels_alterados=" + str(changed) + ", delta_medio=" + str(round(mean_delta, 7)) + ")")
-        return comparisons
+        duplicates = []
+        for index_a in range(len(images)):
+            for index_b in range(index_a + 1, len(images)):
+                pixels_a = images[index_a].pixels[:]
+                pixels_b = images[index_b].pixels[:]
+                if len(pixels_a) != len(pixels_b):
+                    raise RuntimeError(label + ": resolucoes divergentes entre poses")
+                changed = 0
+                total_delta = 0.0
+                for offset in range(0, len(pixels_a), 4):
+                    delta = max(abs(pixels_b[offset + channel] - pixels_a[offset + channel]) for channel in range(3))
+                    total_delta += sum(abs(pixels_b[offset + channel] - pixels_a[offset + channel]) for channel in range(3)) / 3.0
+                    if delta > 0.015:
+                        changed += 1
+                mean_delta = total_delta / max(1, len(pixels_a) // 4)
+                item = {"image_a": Path(paths[index_a]).name, "image_b": Path(paths[index_b]).name, "changed_pixels": changed, "mean_rgb_delta": round(mean_delta, 7)}
+                comparisons.append(item)
+                if changed < 50 or mean_delta < 0.0005:
+                    duplicates.append(item)
+        return {"comparisons": comparisons, "duplicates": duplicates}
     finally:
         for image in images:
             bpy.data.images.remove(image)
@@ -356,7 +359,10 @@ def main():
         "approval": "none; candidate axis/sign and pose angles require human visual review; sword handle contact and anatomical correctness are not certified",
     }
     (root / "manifest_poses_completas.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print("INTEGRATED_HAND_POSES=" + json.dumps({"total_images": manifest["total_images"], "approval": "pending_human_visual_review"}))
+    duplicates = [{"rig": item["rig"], "side": side, **comparison} for item in results for side, data in item["visual_differences"].items() for comparison in data["duplicates"]]
+    print("INTEGRATED_HAND_POSES=" + json.dumps({"total_images": manifest["total_images"], "duplicate_pairs": len(duplicates), "approval": "pending_human_visual_review"}))
+    if duplicates:
+        raise RuntimeError("Foram detectadas poses visualmente repetidas: " + json.dumps(duplicates, ensure_ascii=False))
 
 
 if __name__ == "__main__":
