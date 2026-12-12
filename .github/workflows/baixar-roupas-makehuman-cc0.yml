@@ -58,7 +58,7 @@ jobs:
           sha256sum "$base/_source/"*.zip > "$base/SHA256SUMS.txt"
 
 
-      - name: Baixar pacotes oficiais CC-BY de roupas íntimas e shorts
+      - name: Baixar pacotes oficiais de roupas íntimas e shorts CC-BY
         shell: bash
         run: |
           set -euo pipefail
@@ -66,10 +66,10 @@ jobs:
           mkdir -p "$base/_source" "$base/underwear02" "$base/underwear03" "$base/pants03"
           baixar_pacote() {
             local pack="$1"
-            local filename="${pack}_cc-by.zip"
+            local filename="$2"
             local destination="$base/_source/$filename"
             local url
-            for mirror in files2.makehumancommunity.org files.makehumancommunity.org; do
+            for mirror in files.makehumancommunity.org files2.makehumancommunity.org; do
               url="https://${mirror}/asset_packs/${pack}/${filename}"
               if curl --fail --location --retry 2 --retry-all-errors --silent --show-error "$url" --output "$destination"; then
                 if unzip -tq "$destination"; then
@@ -81,11 +81,14 @@ jobs:
             echo "Falha ao baixar/verificar $filename nos dois espelhos oficiais."
             return 1
           }
-          baixar_pacote underwear02
-          baixar_pacote underwear03
-          baixar_pacote pants03
-          for pack in underwear02 underwear03 pants03; do
-            archive="$base/_source/${pack}_cc-by.zip"
+          # Os nomes dos ZIPs variam por pacote; usar os links exatos publicados nos catálogos.
+          baixar_pacote underwear02 underwear02_cc0.zip
+          baixar_pacote underwear03 underwear03_cc-by.zip
+          baixar_pacote pants03 pants03_ccby.zip
+          for spec in "underwear02:underwear02_cc0.zip" "underwear03:underwear03_cc-by.zip" "pants03:pants03_ccby.zip"; do
+            pack="${spec%%:*}"
+            filename="${spec#*:}"
+            archive="$base/_source/$filename"
             unzip -Z1 "$archive" > "$archive.files.txt"
             if grep -Eq '(^/|(^|/)\.\.(/|$))' "$archive.files.txt"; then
               echo "Caminho inseguro encontrado no arquivo: $archive"
@@ -111,9 +114,9 @@ jobs:
           - Licenças e catálogos: https://static.makehumancommunity.org/assets/assetpacks/pants01.html e https://static.makehumancommunity.org/assets/assetpacks/shirts01.html
 
           ## Pacotes CC-BY
-          - underwear02_cc-by.zip: https://files.makehumancommunity.org/asset_packs/underwear02/underwear02_cc-by.zip
+          - underwear02_cc0.zip: https://files.makehumancommunity.org/asset_packs/underwear02/underwear02_cc0.zip
           - underwear03_cc-by.zip: https://files.makehumancommunity.org/asset_packs/underwear03/underwear03_cc-by.zip
-          - pants03_cc-by.zip: https://files.makehumancommunity.org/asset_packs/pants03/pants03_cc-by.zip
+          - pants03_ccby.zip: https://files.makehumancommunity.org/asset_packs/pants03/pants03_ccby.zip
           - Catálogos oficiais: https://www.makehumancommunity.org/assets/assetpacks/underwear02.html, https://www.makehumancommunity.org/assets/assetpacks/underwear03.html e https://www.makehumancommunity.org/assets/assetpacks/pants03.html
 
           Os pacotes CC-BY exigem atribuição aos autores originais. Os nomes de autores e itens
