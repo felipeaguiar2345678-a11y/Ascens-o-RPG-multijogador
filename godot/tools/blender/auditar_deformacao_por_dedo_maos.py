@@ -112,6 +112,7 @@ def main():
     report = {
         "purpose": "per_digit_skinning_deformation_audit",
         "rig_count": len(results),
+        "interpretation": "Mede deslocamento ponderado dos vertices associados a cada dedo na pose fist_candidate. Nao comprova anatomia correta nem contato com empunhadura; essas validacoes exigem revisao visual e teste com cabo de espada.",
         "results": results,
         "approval": "none; requires visual review and sword-handle contact validation"
     }
