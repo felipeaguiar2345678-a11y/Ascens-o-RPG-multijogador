@@ -99,8 +99,40 @@ def make_handle(arm, kind, side, digit_data, meshes):
     if axis.length < 1e-6:
         raise RuntimeError("Eixo longitudinal da palma degenerado")
     axis.normalize()
-    # Centro da empunhadura na regiao media da palma, nao no punho nem nas pontas.
-    palm_center = sum((point for point, _ in digit_data["middle"]), Vector((0.0, 0.0, 0.0))) / len(digit_data["middle"])
+
+    # Estima a base da palma pelas cadeias proximais/metacarpais de todos os
+    # dedos, em vez de usar o centro da malha do dedo medio. Isso evita que
+    # uma pose fechada desloque artificialmente o cabo para dentro dos dedos.
+    proximal_names = {
+        CHAINS_NAME: pose_tool.CHAINS[kind][side][CHAINS_NAME][0]
+        for CHAINS_NAME in ("index", "middle", "ring", "little")
+    }
+    proximal_acc = {name: Vector((0.0, 0.0, 0.0)) for name in proximal_names.values()}
+    proximal_weight = {name: 0.0 for name in proximal_names.values()}
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    depsgraph.update()
+    for obj in meshes:
+        evaluated = obj.evaluated_get(depsgraph)
+        evaluated_mesh = evaluated.to_mesh()
+        try:
+            group_names = {group.index: group.name for group in obj.vertex_groups}
+            for vertex in evaluated_mesh.vertices:
+                world = evaluated.matrix_world @ vertex.co
+                for assignment in obj.data.vertices[vertex.index].groups:
+                    name = group_names.get(assignment.group)
+                    if name in proximal_acc and assignment.weight > 0.02:
+                        proximal_acc[name] += world * assignment.weight
+                        proximal_weight[name] += assignment.weight
+        finally:
+            evaluated.to_mesh_clear()
+    proximal_centers = [
+        proximal_acc[name] / proximal_weight[name]
+        for name in proximal_acc if proximal_weight[name] > 1e-8
+    ]
+    if len(proximal_centers) < 3:
+        raise RuntimeError("Bases metacarpais/proximais insuficientes para localizar a palma")
+    proximal_center = sum(proximal_centers, Vector((0.0, 0.0, 0.0))) / len(proximal_centers)
+    palm_center = wrist.lerp(proximal_center, 0.58)
     hand_length = max((point - wrist).length for point in all_points)
     radius = hand_length * 0.105
     length = hand_length * 1.8
@@ -116,18 +148,27 @@ def make_handle(arm, kind, side, digit_data, meshes):
     return handle, palm_center, axis, radius, hand_length
 
 
-def measure_contact(digit_data, center, axis, radius, hand_length):
+def measure_contact(digit_data, center, axis, radius, hand_length, handle_length):
+    # Distancia assinada a um cilindro FINITO, incluindo as duas tampas.
+    # Para pontos internos, a profundidade negativa e a menor distancia ate
+    # a superficie lateral ou uma das tampas.
     results = {}
     tolerance = hand_length * 0.035
+    half_length = handle_length * 0.5
     for digit, values in digit_data.items():
         gaps = []
         weights = []
         for point, weight in values:
             offset = point - center
             axial = offset.dot(axis)
-            radial_vector = offset - axis * axial
-            radial_distance = radial_vector.length
-            gaps.append(radial_distance - radius)
+            radial_distance = (offset - axis * axial).length
+            radial_excess = radial_distance - radius
+            axial_excess = abs(axial) - half_length
+            if radial_excess <= 0.0 and axial_excess <= 0.0:
+                signed_gap = -min(-radial_excess, -axial_excess)
+            else:
+                signed_gap = math.hypot(max(0.0, radial_excess), max(0.0, axial_excess))
+            gaps.append(signed_gap)
             weights.append(weight)
         ordered = sorted(gaps)
         weighted_near = sum(w for gap, w in zip(gaps, weights) if abs(gap) <= tolerance)
@@ -139,8 +180,8 @@ def measure_contact(digit_data, center, axis, radius, hand_length):
             "median_surface_gap": round(ordered[len(ordered)//2], 7),
             "max_surface_gap": round(max(gaps), 7),
             "near_contact_fraction_weighted": round(weighted_near / max(total_weight, 1e-9), 6),
-            "inside_cylinder_fraction_weighted": round(
-                sum(w for gap, w in zip(gaps, weights) if gap < 0) / max(total_weight, 1e-9), 6
+            "inside_finite_cylinder_fraction_weighted": round(
+                sum(w for gap, weight in zip(gaps, weights) if gap < 0) / max(total_weight, 1e-9), 6
             ),
             "tolerance": round(tolerance, 7),
         }
@@ -233,7 +274,7 @@ def main():
                     arm, kind, side, digit_data, meshes
                 )
                 add_handle_material(handle)
-                metrics = measure_contact(digit_data, center, axis, radius, hand_length)
+                metrics = measure_contact(digit_data, center, axis, radius, hand_length, handle.dimensions.z)
                 folder = root / label
                 folder.mkdir(parents=True, exist_ok=True)
                 output = folder / (side + "_" + pose_name + "_handle.png")
@@ -257,8 +298,8 @@ def main():
         "purpose": "temporary_cylinder_hand_grip_contact_audit",
         "rig_count": len(all_results),
         "pose_count": sum(len(side["poses"]) for rig in all_results for side in rig["sides"]),
-        "handle_model": "temporary 48-sided cylinder, axis aligned to wrist-to-finger direction, radius 10.5% of measured hand length",
-        "metric_definition": "Per-digit weighted vertex distance to cylinder surface; near-contact threshold is 3.5% of measured hand length. This is a geometric screening metric, not a watertight collision test.",
+        "handle_model": "temporary finite 48-sided cylinder with end caps, axis aligned to wrist-to-finger direction, radius 10.5% of measured hand length; center estimated from wrist and proximal/metacarpal finger-chain centroids",
+        "metric_definition": "Per-digit weighted signed distance to the finite capped cylinder, including end caps; near-contact threshold is 3.5% of measured hand length. This is a geometric screening metric, not a watertight collision test.",
         "results": all_results,
         "approval": "none; reference handle placement and contact require visual review; no anatomy or final weapon is approved"
     }
