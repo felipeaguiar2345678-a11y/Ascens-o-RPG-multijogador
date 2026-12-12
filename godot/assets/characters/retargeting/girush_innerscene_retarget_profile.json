@@ -917,6 +917,90 @@
       ],
       "interpretation": "Auditoria de resposta isolada por osso e eixo. Nenhum eixo foi aprovado como eixo anatômico. É necessário medir direção dos deslocamentos, avaliar bases locais e gerar poses renderizadas para validar mão aberta, punho e pegada.",
       "next_required": "auditoria de orientação local e poses renderizadas por dedo, com avaliação visual antes de consolidar o mapa anatômico."
+    },
+    "palm_direction_flexion_audit": {
+      "status": "geometric_candidates_recorded_visual_anatomical_approval_pending",
+      "workflow_run_id": 48980548186,
+      "tests_passed": 424,
+      "rigs": {
+        "girush_source": {
+          "bones_tested": 30,
+          "tests": 120,
+          "missing_bones": 0
+        },
+        "innerscene_masculina": {
+          "bones_tested": 38,
+          "tests": 152,
+          "missing_bones": 0
+        },
+        "innerscene_feminina": {
+          "bones_tested": 38,
+          "tests": 152,
+          "missing_bones": 0
+        }
+      },
+      "tested": {
+        "sides": [
+          "L",
+          "R"
+        ],
+        "local_axes": [
+          "local_x",
+          "local_z"
+        ],
+        "signs_degrees": [
+          -15,
+          15
+        ]
+      },
+      "findings": [
+        "Polegar: X local é o candidato geométrico mais consistente nas cadeias examinadas.",
+        "Girush: demais ramos favorecem principalmente Z local, com inversões de sinal entre lados e comportamento misto em articulações do ramo central.",
+        "Innerscene: metacarpos frequentemente favorecem Z e falanges seguintes frequentemente favorecem X; não aplicar um único eixo à cadeia inteira.",
+        "Existem diferenças de sinal entre esquerda e direita; não espelhar sinais automaticamente."
+      ],
+      "metric": "Deslocamento médio ponderado dos vértices projetado na direção estimada da palma.",
+      "limitations": [
+        "A direção estimada da palma e a métrica geométrica não substituem inspeção anatômica.",
+        "Nenhum eixo ou sinal foi aprovado como mapeamento final.",
+        "Volume, colisões, contato entre dedos, punho fechado e pegada de arma continuam pendentes."
+      ],
+      "report": "godot/assets/characters/retargeting/RELATORIO_AUDITORIA_FLEXAO_PALMA.md"
+    },
+    "hand_visual_pose_render": {
+      "status": "render_completed_visual_inspection_pending",
+      "workflow_run_id": 48981664301,
+      "commit": "fd5fe3eb25f9da22d425f99a80aca6efb544df0d",
+      "artifact_name": "girush-innerscene-hand-visual-poses",
+      "total_images": 126,
+      "images_per_rig": 42,
+      "rigs": [
+        "girush_source",
+        "innerscene_masculina",
+        "innerscene_feminina"
+      ],
+      "views": [
+        "camera_aligned_to_estimated_palm_plane"
+      ],
+      "candidate_axes": [
+        "local_x",
+        "local_z"
+      ],
+      "rotation_degrees": 25,
+      "signs_degrees": [
+        -25,
+        25
+      ],
+      "approval": "none; requires human visual review",
+      "required_review": [
+        "open_rest",
+        "isolated_branch_flexion",
+        "left_right_consistency",
+        "volume_and_finger_intersection",
+        "closed_fist",
+        "weapon_grip"
+      ],
+      "note": "A primeira prancha aplica rotação conjunta a todos os ossos de cada ramo; ela seleciona candidatos de eixo/sinal, mas não substitui renderização individual por articulação."
     }
   }
 }
