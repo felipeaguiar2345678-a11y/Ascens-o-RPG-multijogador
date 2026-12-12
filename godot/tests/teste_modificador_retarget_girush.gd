@@ -5,7 +5,6 @@ const ModifierScript = preload("res://scripts/3d/retarget_skeleton_modifier_3d.g
 func _initialize() -> void:
 	call_deferred("_executar")
 
-
 func _executar() -> void:
 	var raiz := Node3D.new()
 	root.add_child(raiz)
@@ -15,9 +14,8 @@ func _executar() -> void:
 	var destino := Skeleton3D.new()
 	destino.name = "Destino"
 	raiz.add_child(destino)
-
-	_criar_rig_sintetico(origem, 0.0, 1.0)
-	_criar_rig_sintetico(destino, 0.0, 1.25)
+	_criar_rig_sintetico(origem, 1.0)
+	_criar_rig_sintetico(destino, 1.25)
 	origem.reset_bone_poses()
 	destino.reset_bone_poses()
 	origem.force_update_all_bone_transforms()
@@ -41,31 +39,44 @@ func _executar() -> void:
 		push_error("Modificador não aplicou todos os pares: %s" % modifier.ultimo_relatorio)
 		quit(1)
 		return
-
 	destino.force_update_all_bone_transforms()
-	var idx := destino.find_bone("upper_arm")
-	var pose := destino.get_bone_global_pose(idx)
-	var rest := destino.get_bone_global_rest(idx)
-	var angulo := pose.basis.get_rotation_quaternion().angle_to(
-		(rest.basis * Basis(rotacao)).get_rotation_quaternion()
-	)
-	if angulo > 0.01:
-		push_error("Rotação de origem não chegou ao osso destino. Erro: %f" % angulo)
+
+	var idx_braco := destino.find_bone("upper_arm")
+	var idx_antebraco := destino.find_bone("forearm")
+	var pose_braco := destino.get_bone_global_pose(idx_braco)
+	var rest_braco := destino.get_bone_global_rest(idx_braco)
+	var pose_antebraco := destino.get_bone_global_pose(idx_antebraco)
+	var esperado_braco := (rest_braco.basis * Basis(rotacao)).get_rotation_quaternion()
+	var erro_braco := pose_braco.basis.get_rotation_quaternion().angle_to(esperado_braco)
+	if erro_braco > 0.01:
+		push_error("Rotação não chegou ao braço destino. Erro: %f" % erro_braco)
 		quit(1)
 		return
-	if pose.origin.distance_to(rest.origin) > 0.001:
-		push_error("O centro articular do destino foi deslocado indevidamente.")
+	if pose_braco.origin.distance_to(rest_braco.origin) > 0.001:
+		push_error("O centro articular do braço foi deslocado indevidamente.")
 		quit(1)
 		return
 
-	print("OK: modificador Skeleton3D sintético aplicou rotação sem deslocar articulação.")
+	var deslocamento_esperado := pose_braco.basis * destino.get_bone_rest(idx_antebraco).origin
+	var posicao_esperada := pose_braco.origin + deslocamento_esperado
+	if pose_antebraco.origin.distance_to(posicao_esperada) > 0.001:
+		push_error("A articulação filha não acompanhou a rotação do pai.")
+		quit(1)
+		return
+	var comprimento_real := pose_antebraco.origin.distance_to(pose_braco.origin)
+	var comprimento_rest := destino.get_bone_rest(idx_antebraco).origin.length()
+	if absf(comprimento_real - comprimento_rest) > 0.001:
+		push_error("O comprimento do segmento destino foi alterado.")
+		quit(1)
+		return
+
+	print("OK: retarget preservou rotação, articulação filha e comprimento do destino.")
 	raiz.queue_free()
 	quit(0)
 
-
-func _criar_rig_sintetico(rig: Skeleton3D, _deslocamento: float, fator: float) -> void:
+func _criar_rig_sintetico(rig: Skeleton3D, fator: float) -> void:
 	var raiz := rig.add_bone("root")
-	rig.set_bone_rest(raiz, Transform3D(Basis.IDENTITY, Vector3.ZERO))
+	rig.set_bone_rest(raiz, Transform3D.IDENTITY)
 	var braco := rig.add_bone("upper_arm")
 	rig.set_bone_parent(braco, raiz)
 	rig.set_bone_rest(braco, Transform3D(Basis.IDENTITY, Vector3(0.0, 1.0 * fator, 0.0)))
