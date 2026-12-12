@@ -153,18 +153,30 @@ jobs:
           deformation_results = deformation.get("results", [])
           assert {item.get("rig") for item in deformation_results} == expected_labels
           expected_digits = {"thumb_candidate", "index", "middle", "ring", "little"}
+          expected_poses = {"relaxed_curl_candidate", "fist_candidate", "pinch_candidate", "sword_grip_candidate"}
+          expected_digits = {"thumb_candidate", "index", "middle", "ring", "little"}
+          metric_keys = ("weighted_displacement", "weight_sum", "influenced_vertices", "mean_weighted_displacement")
           for rig in deformation_results:
               assert set(rig.get("sides", {})) == {"L", "R"}, rig.get("rig")
               for side, side_data in rig["sides"].items():
-                  assert side_data.get("pose") == "fist_candidate"
-                  digits = side_data.get("digits", {})
-                  assert set(digits) == expected_digits, (rig.get("rig"), side, set(digits))
-                  for digit, bones in digits.items():
-                      assert bones, (rig.get("rig"), side, digit)
-                      for bone, metrics in bones.items():
-                          for key in ("weighted_displacement", "weight_sum", "influenced_vertices", "mean_weighted_displacement"):
-                              value = metrics.get(key)
-                              assert isinstance(value, (int, float)) and value >= 0 and value < float("inf"), (rig.get("rig"), side, digit, bone, key, value)
+                  assert side_data.get("pose") == "fist_candidate", (rig.get("rig"), side)
+                  assert set(side_data.get("audited_poses", [])) == expected_poses, (rig.get("rig"), side, side_data.get("audited_poses"))
+                  pose_metrics = side_data.get("pose_metrics", {})
+                  assert set(pose_metrics) == expected_poses, (rig.get("rig"), side, set(pose_metrics))
+                  # O campo legado digits deve continuar coerente com fist_candidate.
+                  assert side_data.get("digits") == pose_metrics["fist_candidate"], (rig.get("rig"), side, "legacy digits mismatch")
+                  for pose_name, pose_data in pose_metrics.items():
+                      assert set(pose_data) == expected_digits, (rig.get("rig"), side, pose_name, set(pose_data))
+                      for digit, bones in pose_data.items():
+                          assert bones, (rig.get("rig"), side, pose_name, digit)
+                          for bone, metrics in bones.items():
+                              for key in metric_keys:
+                                  value = metrics.get(key)
+                                  assert isinstance(value, (int, float)) and value >= 0 and value < float("inf"), (rig.get("rig"), side, pose_name, digit, bone, key, value)
+          assert sum(
+              len(side_data["pose_metrics"]) * sum(len(bones) for bones in side_data["pose_metrics"].values())
+              for rig in deformation_results for side_data in rig["sides"].values()
+          ) > 0, "nenhuma metrica de pose foi validada"
           print("HAND_RETARGET_AUDIT_REPORTS_VALIDATED")
           PY
 
