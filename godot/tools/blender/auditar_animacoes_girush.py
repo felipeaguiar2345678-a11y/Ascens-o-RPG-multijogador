@@ -95,7 +95,8 @@ def inspect_action(scene, armature, action):
             metric["max_location_delta"] = max(metric["max_location_delta"], location_delta)
             metric["max_scale_delta"] = max(metric["max_scale_delta"], scale_delta)
             if (math.degrees(angle) >= ROTATION_EPSILON_DEGREES
-                    or location_delta >= LOCATION_EPSILON\n                    or scale_delta >= SCALE_EPSILON):
+                    or location_delta >= LOCATION_EPSILON
+                    or scale_delta >= SCALE_EPSILON):
                 metric["frames_changed"] += 1
                 frame_changed += 1
         frame_samples.append({"frame": frame, "bones_changed": frame_changed})
