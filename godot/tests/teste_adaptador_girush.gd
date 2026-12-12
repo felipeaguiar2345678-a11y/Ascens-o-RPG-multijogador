@@ -15,14 +15,18 @@ func _ready() -> void:
 	assert(avatar.esqueleto.get_bone_count() == 65, "Quantidade de ossos inesperada.")
 	assert(avatar.possui_animacao("stand_free"), "Idle ausente.")
 	assert(avatar.possui_animacao("run"), "Run ausente.")
-	assert(avatar.obter_ponto_anexo("cabeca") != null, "Anexo de cabeça ausente.")
-	assert(avatar.obter_ponto_anexo("mao_principal") != null, "Anexo da mão principal ausente.")
+	for slot in ["cabeca", "torso", "costas", "mao_principal", "mao_secundaria", "arma_montada", "pe_esquerdo", "pe_direito"]:
+		assert(avatar.obter_ponto_anexo(slot) != null, "Anexo ausente: " + slot)
 	assert(avatar.tocar_animacao("run"), "Não foi possível iniciar run.")
 	await get_tree().process_frame
 	assert(avatar.animacoes.current_animation == "run", "Run não ficou ativa.")
 
+	var inventario_visual := Node3D.new()
+	inventario_visual.name = "InventarioVisualTeste"
+	avatar.add_child(inventario_visual)
 	var arma := Node3D.new()
 	arma.name = "ArmaTeste"
+	inventario_visual.add_child(arma)
 	assert(avatar.equipar("mao_principal", arma), "Não foi possível equipar na mão principal.")
 	assert(arma.get_parent() == avatar.obter_ponto_anexo("mao_principal"), "Arma não foi anexada ao osso da mão.")
 	avatar.remover_equipamento("mao_principal")
