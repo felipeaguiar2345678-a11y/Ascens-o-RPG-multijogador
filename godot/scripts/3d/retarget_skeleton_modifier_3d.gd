@@ -14,9 +14,15 @@ func configurar(origem: Skeleton3D, pares: Array[Dictionary]) -> bool:
 	if origem == null or pares.is_empty():
 		push_error("Retarget: origem e pares anatômicos explícitos são obrigatórios.")
 		return false
+	# Configuração transacional: uma tentativa inválida não pode destruir
+	# um perfil anterior que já estava funcionando.
+	var origem_anterior := skeleton_origem
+	var mapeamentos_anteriores := mapeamentos.duplicate(true)
 	skeleton_origem = origem
 	mapeamentos = pares.duplicate(true)
 	if not _validar_mapeamentos():
+		skeleton_origem = origem_anterior
+		mapeamentos = mapeamentos_anteriores
 		return false
 	# Garante que os pais sejam aplicados antes dos filhos, mesmo se o perfil
 	# anatômico vier em outra ordem.
