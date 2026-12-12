@@ -74,7 +74,7 @@ func _validar() -> void:
 			_falhar("Animação '%s' ausente, vazia ou sem trilhas." % nome_obrigatorio)
 			return
 
-	var teste := animacoes_validas["run"]
+	var teste: Dictionary = animacoes_validas["run"]
 	var animacao_run: Animation = teste["animation"]
 	var player_run: AnimationPlayer = teste["player"]
 	player_run.play("run")
