@@ -4,6 +4,7 @@ Nao altera GLBs nem declara anatomia aprovada; eixo/sinal sao candidatos mensura
 import argparse
 import json
 import math
+import sys
 from pathlib import Path
 
 import bpy
@@ -80,7 +81,7 @@ def parse_args():
     p = argparse.ArgumentParser()
     for key in ("source", "male", "female", "candidates", "output"):
         p.add_argument("--" + key, required=True)
-    return p.parse_args()
+    return p.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else [])
 
 
 def reset_pose(arm):
@@ -146,7 +147,8 @@ def apply_pose(arm, kind, side, pose_name, candidate_rig):
     branches = CHAINS[kind][side]
     candidate_side = candidate_rig["sides"][side]
     for branch, names in branches.items():
-        measurements = {entry["bone"]: entry for entry in candidate_side[branch]}
+        candidate_branch = "thumb" if branch == "thumb_candidate" else branch
+        measurements = {entry["bone"]: entry for entry in candidate_side[candidate_branch]}
         angles = POSES[pose_name][branch]
         for index, name in enumerate(names):
             pb = arm.pose.bones.get(name)
