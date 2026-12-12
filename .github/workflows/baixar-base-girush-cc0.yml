@@ -2,6 +2,11 @@ name: Baixar base humanoide estilizada Girush CC0
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - reconstrucao-3d
+    paths:
+      - ".github/workflows/baixar-base-girush-cc0.yml"
 
 permissions:
   contents: write
