@@ -71,8 +71,9 @@ def main():
         for modifier in list(mesh.modifiers):
             if modifier.type == "ARMATURE":
                 if modifier.object is None:
+                    removed_name = modifier.name
                     mesh.modifiers.remove(modifier)
-                    modifier_changes.append({"mesh": mesh.name, "removed": modifier.name,
+                    modifier_changes.append({"mesh": mesh.name, "removed": removed_name,
                                              "reason": "armature modifier sem alvo"})
                 elif modifier.object == armature:
                     bound.append(modifier)
@@ -84,8 +85,9 @@ def main():
             raise RuntimeError(f"Malha sem vínculo de deformação: {mesh.name}")
         # Mantém o primeiro modificador válido; elimina duplicatas que aplicariam o rig duas vezes.
         for duplicate in bound[1:]:
+            removed_name = duplicate.name
             mesh.modifiers.remove(duplicate)
-            modifier_changes.append({"mesh": mesh.name, "removed": duplicate.name,
+            modifier_changes.append({"mesh": mesh.name, "removed": removed_name,
                                      "reason": "modificador de armature duplicado"})
         if mesh.parent != armature:
             mesh.parent = armature
