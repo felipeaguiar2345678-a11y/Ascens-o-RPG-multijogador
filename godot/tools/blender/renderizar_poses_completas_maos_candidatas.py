@@ -98,31 +98,81 @@ def clear_scene():
 
 
 def configure_camera(arm, kind, side):
+    # Enquadrar pela geometria efetivamente skinnada, nao por arm.matrix_world:
+    # alguns GLBs importam armature e mesh com escalas de objeto diferentes.
     branches = CHAINS[kind][side]
-    bones = [arm.data.bones[n] for chain in branches.values() for n in chain if n in arm.data.bones]
-    points = [arm.matrix_world @ p for b in bones for p in (b.head_local, b.tail_local)]
-    center = sum(points, Vector((0.0, 0.0, 0.0))) / max(1, len(points))
     wrist_name = ("hand001." if kind == "girush" else "wrist.") + side
-    wrist = arm.data.bones.get(wrist_name)
-    wrist_pos = arm.matrix_world @ wrist.head_local if wrist else center
-    roots = [arm.matrix_world @ arm.data.bones[c[0]].head_local for c in branches.values() if c[0] in arm.data.bones]
-    spread = roots[0] - roots[-1] if len(roots) > 1 else Vector((1, 0, 0))
-    along = sum(roots, Vector((0.0, 0.0, 0.0))) / max(1, len(roots)) - wrist_pos
+    branch_points = {name: [] for name in branches}
+    wrist_points = []
+    wanted = {bone for chain in branches.values() for bone in chain}
+    for obj in bpy.context.scene.objects:
+        if obj.type != "MESH":
+            continue
+        group_names = {group.index: group.name for group in obj.vertex_groups}
+        for vertex in obj.data.vertices:
+            world = obj.matrix_world @ vertex.co
+            for assignment in vertex.groups:
+                if assignment.weight <= 0.02:
+                    continue
+                group_name = group_names.get(assignment.group)
+                if group_name in wanted:
+                    for branch, chain in branches.items():
+                        if group_name in chain:
+                            branch_points[branch].append(world.copy())
+                            break
+                elif group_name == wrist_name:
+                    wrist_points.append(world.copy())
+    all_points = [point for points in branch_points.values() for point in points]
+    if not all_points:
+        raise RuntimeError(kind + "/" + side + ": nenhuma geometria ponderada das cadeias foi encontrada")
+    center = sum(all_points, Vector((0.0, 0.0, 0.0))) / len(all_points)
+    centroids = {
+        branch: sum(points, Vector((0.0, 0.0, 0.0))) / len(points)
+        for branch, points in branch_points.items() if points
+    }
+    if len(centroids) < 5:
+        raise RuntimeError(kind + "/" + side + ": faltam grupos de vertices para enquadrar os cinco dedos")
+    wrist_pos = sum(wrist_points, Vector((0.0, 0.0, 0.0))) / len(wrist_points) if wrist_points else center
+    spread = centroids["thumb_candidate"] - centroids["little"]
+    finger_center = sum(list(centroids.values()), Vector((0.0, 0.0, 0.0))) / len(centroids)
+    along = finger_center - wrist_pos
     normal = along.cross(spread)
     if normal.length < 1e-7:
         normal = Vector((0, -1, 0))
     normal.normalize()
+    mins = Vector((min(p[i] for p in all_points) for i in range(3)))
+    maxs = Vector((max(p[i] for p in all_points) for i in range(3)))
+    extent = max((maxs - mins).length, 0.08)
     data = bpy.data.cameras.new("HandPoseCandidateCamera")
     camera = bpy.data.objects.new("HandPoseCandidateCamera", data)
     bpy.context.collection.objects.link(camera)
-    camera.location = center + normal * (0.55 if kind == "girush" else 0.65)
+    camera.location = center + normal * (extent * 2.5)
     camera.rotation_euler = (center - camera.location).to_track_quat("-Z", "Y").to_euler()
     data.type = "ORTHO"
-    data.ortho_scale = 0.24 if kind == "girush" else 0.30
-    data.clip_start = 0.001
-    data.clip_end = 10
+    data.ortho_scale = extent * 1.8
+    data.lens = 50
+    data.clip_start = max(0.0001, extent * 0.001)
+    data.clip_end = extent * 8.0
     bpy.context.scene.camera = camera
     return camera, center, spread.normalized()
+
+
+def validate_render_pixels(path, label):
+    image = bpy.data.images.load(str(path), check_existing=False)
+    try:
+        pixels = image.pixels[:]
+        if len(pixels) < 16:
+            raise RuntimeError(label + ": PNG sem pixels")
+        background = pixels[:3]
+        visible = 0
+        total = len(pixels) // 4
+        for offset in range(4, len(pixels), 4):
+            if max(abs(pixels[offset + channel] - background[channel]) for channel in range(3)) > 0.025:
+                visible += 1
+        if visible < max(100, int(total * 0.001)):
+            raise RuntimeError(label + ": render sem geometria visivel (" + str(visible) + "/" + str(total) + ")")
+    finally:
+        bpy.data.images.remove(image)
 
 
 def setup_render():
@@ -213,6 +263,7 @@ def main():
                 output = folder / (side + "_" + pose_name + ".png")
                 bpy.context.scene.render.filepath = str(output)
                 bpy.ops.render.render(write_still=True)
+                validate_render_pixels(output, label + "/" + side + "/" + pose_name)
                 rig_results.append(str(output))
             bpy.data.objects.remove(camera, do_unlink=True)
         results.append({"rig": label, "images": len(rig_results), "files": rig_results})
