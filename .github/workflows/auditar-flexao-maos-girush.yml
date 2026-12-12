@@ -1,0 +1,51 @@
+name: Auditar flexao anatomica das maos Girush-Innerscene
+
+on:
+  push:
+    branches:
+      - avatar-girush-preparacao
+    paths:
+      - ".github/workflows/auditar-flexao-maos-girush.yml"
+      - "godot/tools/blender/auditar_flexao_dedos_girush_innerscene.py"
+      - "godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb"
+      - "godot/assets/characters/innerscene/base_humanoide/*.glb"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: auditar-flexao-maos-girush
+  cancel-in-progress: true
+
+jobs:
+  hand-flexion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: avatar-girush-preparacao
+      - name: Instalar Blender
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y blender python3-numpy
+      - name: Avaliar flexao das cadeias digitais
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/girush-hands
+          export PYTHONPATH="/usr/lib/python3/dist-packages:${PYTHONPATH:-}"
+          blender --background --python godot/tools/blender/auditar_flexao_dedos_girush_innerscene.py -- \
+            --source godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb \
+            --male godot/assets/characters/innerscene/base_humanoide/base_masculina.glb \
+            --female godot/assets/characters/innerscene/base_humanoide/base_feminina.glb \
+            --output /tmp/girush-hands/hand_flexion.json
+          test -s /tmp/girush-hands/hand_flexion.json
+          python3 -c "import json; d=json.load(open('/tmp/girush-hands/hand_flexion.json')); assert d['passed']; assert d['total_tests'] == 90; print('HAND_FLEXION_OK')"
+      - name: Publicar relatorio
+        uses: actions/upload-artifact@v4
+        with:
+          name: girush-innerscene-hand-flexion
+          path: /tmp/girush-hands/hand_flexion.json
+          if-no-files-found: error
+          retention-days: 90
