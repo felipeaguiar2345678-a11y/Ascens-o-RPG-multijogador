@@ -101,13 +101,13 @@ def configure_camera(arm, kind, side):
     branches = CHAINS[kind][side]
     bones = [arm.data.bones[n] for chain in branches.values() for n in chain if n in arm.data.bones]
     points = [arm.matrix_world @ p for b in bones for p in (b.head_local, b.tail_local)]
-    center = sum(points, Vector()) / max(1, len(points))
+    center = sum(points, Vector((0.0, 0.0, 0.0))) / max(1, len(points))
     wrist_name = ("hand001." if kind == "girush" else "wrist.") + side
     wrist = arm.data.bones.get(wrist_name)
     wrist_pos = arm.matrix_world @ wrist.head_local if wrist else center
     roots = [arm.matrix_world @ arm.data.bones[c[0]].head_local for c in branches.values() if c[0] in arm.data.bones]
     spread = roots[0] - roots[-1] if len(roots) > 1 else Vector((1, 0, 0))
-    along = sum(roots, Vector()) / max(1, len(roots)) - wrist_pos
+    along = sum(roots, Vector((0.0, 0.0, 0.0))) / max(1, len(roots)) - wrist_pos
     normal = along.cross(spread)
     if normal.length < 1e-7:
         normal = Vector((0, -1, 0))
