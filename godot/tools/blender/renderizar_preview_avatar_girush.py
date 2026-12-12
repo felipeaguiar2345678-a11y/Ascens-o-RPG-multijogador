@@ -89,16 +89,10 @@ def main():
     area_luz("Rim_Softbox", ( 0.5, 3.0, 3.2), 1100, 2.2, (0.75, 0.85, 1.0))
 
     scene = bpy.context.scene
-    # Blender 5.0.1 do runner não oferece EEVEE_NEXT; Workbench é estável para inspeção.
-    scene.render.engine = "BLENDER_WORKBENCH"
-    scene.display.shading.light = "STUDIO"
-    # MATERIAL mostra apenas a cor difusa uniforme e escondia as texturas PBR
-    # no PNG de inspeção. TEXTURE usa os mapas de imagem do GLB para que a
-    # revisão visual confira pele, rosto e olhos de verdade.
-    scene.display.shading.color_type = "TEXTURE"
-    scene.display.shading.show_shadows = True
-    scene.display.shading.show_cavity = True
-    scene.display.shading.cavity_type = "WORLD"
+    # Eevee renderiza os nós Principled BSDF e os mapas de textura juntos.
+    # Workbench TEXTURE ignorava a cor do material do cabelo (sem imagem),
+    # deixando-o branco mesmo quando o material tinha pigmento escuro.
+    scene.render.engine = "BLENDER_EEVEE_NEXT"
     scene.render.resolution_x = 1200
     scene.render.resolution_y = 1200
     scene.render.resolution_percentage = 100
