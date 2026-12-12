@@ -1,4 +1,4 @@
-"""Renderiza cada junta digital isoladamente em vistas palmar e lateral."""
+"""Renderiza cada junta digital isoladamente em vistas palmar, lateral e obliqua."""
 import argparse, json, math, sys
 from pathlib import Path
 import bpy
@@ -62,7 +62,7 @@ def camera_for(arm,kind,side,view,surface_points):
  spread=(roots[0]-roots[-1]).normalized()
  along=(sum(roots,Vector((0,0,0)))/len(roots)-wrist_pos).normalized()
  normal=along.cross(spread).normalized()
- direction=normal if view=="palmar_candidate" else spread
+ direction=normal if view=="palmar_candidate" else spread if view=="lateral_candidate" else (normal+spread).normalized()
  mins=Vector((min(p[i] for p in surface_points) for i in range(3)))
  maxs=Vector((max(p[i] for p in surface_points) for i in range(3)))
  center=(mins+maxs)*0.5
@@ -149,7 +149,7 @@ def render_rig(label,path,kind,out):
         baked_obj.color=obj.color[:]
         baked.append(baked_obj)
         obj.hide_render=True
-       for view in ("palmar_candidate","lateral_candidate"):
+       for view in ("palmar_candidate","lateral_candidate","oblique_candidate"):
         cam=camera_for(arm,kind,side,view,surface_points[side])
         filename=f"{side}_{finger}_joint{index+1}_{bone}_{axis}_{'plus' if sign>0 else 'minus'}_{view}.png"
         bpy.context.scene.render.filepath=str(root/filename)
@@ -167,7 +167,7 @@ def render_rig(label,path,kind,out):
   for finger,bones in branches.items():
    for index,bone in enumerate(bones):
     for axis in ("X","Z"):
-     for view in ("palmar_candidate","lateral_candidate"):
+     for view in ("palmar_candidate","lateral_candidate","oblique_candidate"):
       minus=rendered_files[(side,finger,index,bone,axis,-1,view)]
       plus=rendered_files[(side,finger,index,bone,axis,1,view)]
       result=compare_rendered_pose_changes(minus,plus,f"{label}/{side}/{finger}/{bone}/{axis}/{view}",pose_movement[(side,finger,index,bone,axis,-1)],pose_movement[(side,finger,index,bone,axis,1)])
@@ -187,7 +187,7 @@ def main():
  rigs=[render_rig(label,path,kind,out) for label,(path,kind) in selected.items()]
  total=sum(x["images"] for x in rigs)
  errors=[e for rig in rigs for e in rig["validation_errors"]]
- summary={"purpose":"isolated_single_joint_hand_pose_review","blender":bpy.app.version_string,"rotation_degrees":20,"views":["palmar_candidate","lateral_candidate"],"axes":["local_x","local_z"],"signs":[-1,1],"rigs":[{"rig":x["rig"],"images":x["images"],"poses":x["poses"],"visual_checks_passed":sum(1 for c in x["visual_checks"] if c["passed"]),"visual_checks_failed":sum(1 for c in x["visual_checks"] if not c["passed"]),"bones_without_geometric_response":sum(1 for b in x["bone_axis_response"] if b["responsive_axis_sign_tests"]==0)} for x in rigs],"total_images":total,"validation_errors":len(errors),"approval":"none; individual joint candidates require human visual review"}
+ summary={"purpose":"isolated_single_joint_hand_pose_review","blender":bpy.app.version_string,"rotation_degrees":20,"views":["palmar_candidate","lateral_candidate","oblique_candidate"],"axes":["local_x","local_z"],"signs":[-1,1],"rigs":[{"rig":x["rig"],"images":x["images"],"poses":x["poses"],"visual_checks_passed":sum(1 for c in x["visual_checks"] if c["passed"]),"visual_checks_failed":sum(1 for c in x["visual_checks"] if not c["passed"]),"bones_without_geometric_response":sum(1 for b in x["bone_axis_response"] if b["responsive_axis_sign_tests"]==0)} for x in rigs],"total_images":total,"validation_errors":len(errors),"approval":"none; individual joint candidates require human visual review"}
  (out/"manifest.json").write_text(json.dumps({"summary":summary,"rigs":rigs,"validation_errors":errors},ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
  print("ISOLATED_HAND_JOINT_RENDER="+json.dumps(summary,ensure_ascii=False))
  if errors:
