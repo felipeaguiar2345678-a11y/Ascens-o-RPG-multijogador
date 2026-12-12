@@ -1,0 +1,43 @@
+name: Validar distribuição angular do retargeting Girush-Innerscene
+
+on:
+  push:
+    branches: [avatar-girush-preparacao]
+    paths:
+      - ".github/workflows/testar-distribuicao-rotacao-retarget.yml"
+      - "godot/tests/teste_distribuicao_rotacao_retarget.gd"
+      - "godot/scripts/3d/retarget_transform_3d.gd"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testar-distribuicao-rotacao-retarget
+  cancel-in-progress: true
+
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: avatar-girush-preparacao
+      - name: Instalar Godot 4.7.2
+        run: |
+          curl -L --fail --retry 3 "https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip" -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.7.2-stable_linux.x86_64
+          sudo ln -sf /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 /usr/local/bin/godot
+          godot --version
+      - name: Executar regressões de distribuição angular
+        shell: bash
+        run: |
+          set -euo pipefail
+          log=/tmp/retarget-rotation-distribution.log
+          timeout 60s godot --headless --path godot --script res://tests/teste_distribuicao_rotacao_retarget.gd 2>&1 | tee "$log"
+          grep -Fq "RETARGET_ROTATION_DISTRIBUTION_TEST: PASS" "$log"
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|Compile Error:' "$log"; then
+            echo "::error::Godot reportou erro no teste de distribuição angular."
+            exit 1
+          fi
