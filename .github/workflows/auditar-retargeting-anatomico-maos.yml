@@ -78,7 +78,7 @@ jobs:
       - name: Renderizar poses integradas candidatas
         run: |
           set -euo pipefail
-          timeout 20m blender --background --python godot/tools/blender/renderizar_poses_completas_maos_candidatas.py -- --source godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb --male godot/assets/characters/innerscene/base_humanoide/base_masculina.glb --female godot/assets/characters/innerscene/base_humanoide/base_feminina.glb --candidates /tmp/hand-retarget-audit/candidatos_sentido_flexao.json --output /tmp/hand-retarget-audit/poses
+          timeout 20m blender --background --python-exit-code 1 --python godot/tools/blender/renderizar_poses_completas_maos_candidatas.py -- --source godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb --male godot/assets/characters/innerscene/base_humanoide/base_masculina.glb --female godot/assets/characters/innerscene/base_humanoide/base_feminina.glb --candidates /tmp/hand-retarget-audit/candidatos_sentido_flexao.json --output /tmp/hand-retarget-audit/poses
           python3 -c "import json; d=json.load(open('/tmp/hand-retarget-audit/poses/manifest_poses_completas.json')); assert d['purpose']=='integrated_hand_pose_candidate_visual_review' and d['total_images']==24; print('INTEGRATED_HAND_POSES_OK')"
 
       - name: Medir deformacao skinnada por dedo e lado
