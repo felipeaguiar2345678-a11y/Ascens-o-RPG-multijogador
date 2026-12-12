@@ -6,7 +6,7 @@ from mathutils import Quaternion,Vector
 
 CHAINS={
  "girush":{"L":{"thumb":["hand002.L","hand003.L","hand004.L"],"a":["hand005.L","hand007.L","hand008.L"],"b":["hand009.L","hand010.L","hand011.L"],"c":["hand012.L","hand013.L","hand014.L"],"d":["hand015.L","hand016.L","hand017.L"]},"R":{"thumb":["hand002.R","hand003.R","hand004.R"],"a":["hand005.R","hand007.R","hand008.R"],"b":["hand009.R","hand010.R","hand011.R"],"c":["hand012.R","hand013.R","hand014.R"],"d":["hand015.R","hand016.R","hand017.R"]}},
- "innerscene":{"L":{"thumb":["finger1-1.L","finger1-2.L","finger1-3.L"],"a":["metacarpal1.L","finger2-1.L","finger2-2.L","finger2-3.L"],"b":["metacarpal2.L","finger3-1.L","finger3-2.L","finger3-3.L"],"c":["metacarpal3.L","finger4-1.L","finger4-2.L","finger4-3.L"],"d":["metacarpal4.L","finger5-1.L","finger5-2.L","finger5-3.L"]},"R":{"thumb":["finger1-1.R","finger1-2.R","finger1-3.R"],"a":["metacarpal1.R","finger2-1.R","finger2-2.R","finger2-3.R"],"b":["metacarpal2.R","finger3-1.R","finger3-2.R","finger3-3.R"],"c":["metacarpal3.R","finger4-1.R","finger4-2.R","finger4-3.R"],"d":["metacarpal4.R","finger5-1.R","finger5-2.R","finger5-3.R"]}}
+ "innerscene":{"L":{"thumb":["finger1-1.L","finger1-2.L","finger1-3.L"],"a":["metacarpal1.L","finger2-1.L","finger2-2.L","finger2-3.L"],"b":["metacarpal2.L","finger3-1.L","finger3-2.L","finger3-3.L"],"c":["metacarpal3.L","finger4-1.L","finger4-2.L","finger4-3.L"],"d":["metacarpal4.L","finger5-1.L","finger5-2.L","finger5-3.L"]},"R":{"thumb":["finger1-1.R","finger1-2.R","finger1-3.R"],"a":["metacarpal1.R","finger2-1.R","finger2-2.R","finger2-3.R"],"b":["metacarpal2.R","finger3-1.R","finger3-2.R","finger3-3.R"],"c":["metacarpal3.R","finger4-1.R","finger4-2.R","finger4-3.R"],"d":["metacarpal4.R","finger5-1.R","finger5-2.R","finger5-3.R"]}}}
 AXES={"local_x":Vector((1,0,0)),"local_z":Vector((0,0,1))}
 def parse():
  p=argparse.ArgumentParser()
@@ -15,7 +15,7 @@ def parse():
 def clear():
  bpy.ops.object.select_all(action="SELECT");bpy.ops.object.delete(use_global=False)
 def reset(arm):
- for p in arm.pose.bones:p.rotation_mode="QUATERNION";p.rotation_quaternion=Quaternion();p.location=Vector()
+ for p in arm.pose.bones:p.rotation_mode="QUATERNION";p.rotation_quaternion=Quaternion((1.0,0.0,0.0,0.0));p.location=Vector((0.0,0.0,0.0))
  bpy.context.view_layer.update()
 def palm_center(arm,kind,side):
  names=CHAINS[kind][side]
@@ -25,7 +25,7 @@ def palm_center(arm,kind,side):
   if root: roots.append(root.head_local.copy())
  wrist=arm.data.bones.get(("hand001." if kind=="girush" else "wrist.")+side)
  if wrist: roots.append(wrist.head_local.copy())
- return sum(roots,Vector())/max(1,len(roots))
+ return sum(roots,Vector((0.0,0.0,0.0)))/max(1,len(roots))
 def get_mesh_data(meshes,arm):
  data=[]
  for obj in meshes:
