@@ -84,7 +84,7 @@ func _run() -> void:
 	root.add_child(invalid_target)
 	var invalid_modifier := ModifierScript.new()
 	invalid_target.add_child(invalid_modifier)
-	var invalid := [
+	var invalid: Array[Dictionary] = [
 		{"source": "Femur", "target": "a", "chain_id": "bad", "rotation_fraction": 0.2},
 		{"source": "Femur", "target": "b", "chain_id": "bad", "rotation_fraction": 0.2}
 	]
