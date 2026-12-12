@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "status": "mapping_in_progress_not_production_ready",
+  "status": "corrected_inventory_verified_mapping_in_progress",
   "source_rig": {
     "id": "girush_yw",
     "path": "res://assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb",
@@ -25,51 +25,228 @@
       {
         "target": "root",
         "source": "Sacrum",
-        "confidence": "semantic_candidate"
+        "confidence": "semantic_root_candidate_requires_transform_check"
       },
       {
         "target": "pelvis.L",
-        "source": "Sacrum",
-        "confidence": "unresolved_shared_parent"
+        "source": null,
+        "confidence": "unmapped"
       },
       {
         "target": "pelvis.R",
-        "source": "Sacrum",
-        "confidence": "unresolved_shared_parent"
+        "source": null,
+        "confidence": "unmapped"
       }
     ],
     "spine": [
       {
         "target": "spine01",
         "source": "Spine1",
-        "confidence": "high_name_semantics"
+        "confidence": "candidate_hierarchy"
       },
       {
         "target": "spine02",
         "source": "Spine1.001",
-        "confidence": "medium"
+        "confidence": "candidate_hierarchy"
       },
       {
         "target": "spine03",
         "source": "Spine2",
-        "confidence": "medium"
+        "confidence": "candidate_hierarchy"
       },
       {
         "target": "spine04",
         "source": "Spine3",
-        "confidence": "medium"
+        "confidence": "candidate_hierarchy"
       },
       {
         "target": "spine05",
         "source": "Spine3.002",
-        "confidence": "medium"
+        "confidence": "candidate_hierarchy"
       }
     ],
+    "shoulders_arms": [
+      {
+        "target": "clavicle.L",
+        "source": "Clavicle.L",
+        "confidence": "case_insensitive_name_match"
+      },
+      {
+        "target": "clavicle.R",
+        "source": "Clavicle.R",
+        "confidence": "case_insensitive_name_match"
+      },
+      {
+        "target": "upperarm01.L",
+        "source": "Humerus.L",
+        "confidence": "candidate_hierarchy"
+      },
+      {
+        "target": "upperarm02.L",
+        "source": "HumerusRoll.L",
+        "confidence": "candidate_roll_segment"
+      },
+      {
+        "target": "upperarm01.R",
+        "source": "Humerus.R",
+        "confidence": "candidate_hierarchy"
+      },
+      {
+        "target": "upperarm02.R",
+        "source": "HumerusRoll.R",
+        "confidence": "candidate_roll_segment"
+      },
+      {
+        "target": "lowerarm01.L",
+        "source": "LowerArm.L",
+        "confidence": "candidate_hierarchy"
+      },
+      {
+        "target": "lowerarm02.L",
+        "source": "LowerArm.L.001",
+        "confidence": "candidate_hierarchy"
+      },
+      {
+        "target": "lowerarm01.R",
+        "source": "LowerArm.R",
+        "confidence": "candidate_hierarchy"
+      },
+      {
+        "target": "lowerarm02.R",
+        "source": "LowerArm.R.001",
+        "confidence": "candidate_hierarchy"
+      }
+    ],
+    "hands": [
+      {
+        "target": "wrist.L",
+        "source": "hand001.L",
+        "confidence": "candidate_wrist_root"
+      },
+      {
+        "target": "wrist.R",
+        "source": "hand001.R",
+        "confidence": "candidate_wrist_root"
+      }
+    ],
+    "legs": [
+      {
+        "target": "upperleg01.L",
+        "source": "Femur.L",
+        "confidence": "candidate_hierarchy"
+      },
+      {
+        "target": "upperleg02.L",
+        "source": null,
+        "confidence": "unmapped"
+      },
+      {
+        "target": "upperleg01.R",
+        "source": "Femur.R",
+        "confidence": "candidate_hierarchy"
+      },
+      {
+        "target": "upperleg02.R",
+        "source": null,
+        "confidence": "unmapped"
+      },
+      {
+        "target": "lowerleg01.L",
+        "source": "Tibia.L",
+        "confidence": "candidate_hierarchy"
+      },
+      {
+        "target": "lowerleg02.L",
+        "source": "Tibia.L.001",
+        "confidence": "candidate_hierarchy"
+      },
+      {
+        "target": "lowerleg01.R",
+        "source": "Tibia.R",
+        "confidence": "candidate_hierarchy"
+      },
+      {
+        "target": "lowerleg02.R",
+        "source": "Tibia.R.001",
+        "confidence": "candidate_hierarchy"
+      },
+      {
+        "target": "foot.L",
+        "source": "Foot.L",
+        "confidence": "case_insensitive_name_match"
+      },
+      {
+        "target": "foot.R",
+        "source": "Foot.R",
+        "confidence": "case_insensitive_name_match"
+      }
+    ],
+    "fingers": {
+      "status": "unresolved_anatomical_identity",
+      "target_pattern": "finger1-1..finger5-3.[L|R]",
+      "source_chains": {
+        "L": [
+          [
+            "hand005.L",
+            "hand007.L",
+            "hand008.L"
+          ],
+          [
+            "hand009.L",
+            "hand010.L",
+            "hand011.L"
+          ],
+          [
+            "hand012.L",
+            "hand013.L",
+            "hand014.L"
+          ],
+          [
+            "hand015.L",
+            "hand016.L",
+            "hand017.L"
+          ],
+          [
+            "hand002.L",
+            "hand003.L",
+            "hand004.L"
+          ]
+        ],
+        "R": [
+          [
+            "hand005.R",
+            "hand007.R",
+            "hand008.R"
+          ],
+          [
+            "hand009.R",
+            "hand010.R",
+            "hand011.R"
+          ],
+          [
+            "hand012.R",
+            "hand013.R",
+            "hand014.R"
+          ],
+          [
+            "hand015.R",
+            "hand016.R",
+            "hand017.R"
+          ],
+          [
+            "hand002.R",
+            "hand003.R",
+            "hand004.R"
+          ]
+        ]
+      },
+      "note": "Cinco cadeias de três segmentos por mão foram identificadas pela parentagem; não há atribuição polegar/indicador/médio/anelar/mínimo sem coordenadas anatômicas."
+    },
     "neck_head": [
       {
         "target": "head",
         "source": "head",
-        "confidence": "name_match_requires_rest_pose_check"
+        "confidence": "exact_name_match"
       },
       {
         "target": "neck01",
@@ -85,171 +262,33 @@
         "target": "neck03",
         "source": null,
         "confidence": "unmapped"
-      }
-    ],
-    "arms": [
-      {
-        "target": "clavicle.L",
-        "source": "Clavicle.L",
-        "confidence": "high_name_semantics"
       },
       {
-        "target": "clavicle.R",
-        "source": "Clavicle.R",
-        "confidence": "high_name_semantics"
+        "target": "eye.L",
+        "source": "eye.L",
+        "confidence": "exact_name_match"
       },
       {
-        "target": "upperarm01.L",
-        "source": "Humerus.L",
-        "confidence": "high_name_semantics"
+        "target": "eye.R",
+        "source": "eye.R",
+        "confidence": "exact_name_match"
       },
       {
-        "target": "upperarm02.L",
-        "source": "HumerusRoll.L",
-        "confidence": "medium_roll_bone"
-      },
-      {
-        "target": "upperarm01.R",
-        "source": "Humerus.R",
-        "confidence": "high_name_semantics"
-      },
-      {
-        "target": "upperarm02.R",
-        "source": "HumerusRoll.R",
-        "confidence": "medium_roll_bone"
-      },
-      {
-        "target": "lowerarm01.L",
-        "source": "LowerArm.L",
-        "confidence": "high_name_semantics"
-      },
-      {
-        "target": "lowerarm02.L",
-        "source": "LowerArm.L.001",
-        "confidence": "medium"
-      },
-      {
-        "target": "lowerarm01.R",
-        "source": "LowerArm.R",
-        "confidence": "high_name_semantics"
-      },
-      {
-        "target": "lowerarm02.R",
-        "source": "LowerArm.R.001",
-        "confidence": "medium"
-      }
-    ],
-    "hands": [
-      {
-        "target": "wrist.L",
-        "source": "hand001.L",
-        "confidence": "unverified_candidate"
-      },
-      {
-        "target": "wrist.R",
-        "source": "hand001.R",
-        "confidence": "unverified_candidate"
-      }
-    ],
-    "legs": [
-      {
-        "target": "upperleg01.L",
-        "source": "Femur.L",
-        "confidence": "high_name_semantics"
-      },
-      {
-        "target": "upperleg02.L",
+        "target": "jaw",
         "source": null,
-        "confidence": "no_second_thigh_segment_confirmed"
-      },
-      {
-        "target": "upperleg01.R",
-        "source": "Femur.R",
-        "confidence": "high_name_semantics"
-      },
-      {
-        "target": "upperleg02.R",
-        "source": null,
-        "confidence": "no_second_thigh_segment_confirmed"
-      },
-      {
-        "target": "lowerleg01.L",
-        "source": "Tibia.L",
-        "confidence": "high_name_semantics"
-      },
-      {
-        "target": "lowerleg02.L",
-        "source": "Tibia.L.001",
-        "confidence": "medium"
-      },
-      {
-        "target": "lowerleg01.R",
-        "source": "Tibia.R",
-        "confidence": "high_name_semantics"
-      },
-      {
-        "target": "lowerleg02.R",
-        "source": "Tibia.R.001",
-        "confidence": "medium"
-      },
-      {
-        "target": "foot.L",
-        "source": "Foot.L",
-        "confidence": "high_name_semantics"
-      },
-      {
-        "target": "foot.R",
-        "source": "Foot.R",
-        "confidence": "high_name_semantics"
+        "confidence": "unmapped"
       }
     ],
-    "fingers": {
-      "status": "unmapped_until_semantic_identification",
-      "target_pattern": "finger1-1..finger5-3.[L|R]",
-      "source_candidates": [
-        "hand001",
-        "hand002",
-        "hand003",
-        "hand004",
-        "hand005",
-        "hand007",
-        "hand008",
-        "hand009",
-        "hand010",
-        "hand011",
-        "hand012",
-        "hand013",
-        "hand014",
-        "hand015",
-        "hand016",
-        "hand017"
-      ],
-      "note": "65-bone inventory shows hand-prefixed bones but does not establish which chain is thumb/index/middle/ring/little or segment order. Do not auto-map by suffix."
-    },
-    "face": {
-      "status": "partial",
-      "known_shared": [
-        "head",
-        "eye.L",
-        "eye.R"
-      ],
-      "missing_or_unverified": [
-        "jaw",
-        "tongue",
-        "facial_expression_bones",
-        "neck_chain"
-      ]
-    },
     "equipment_sockets": [
       {
         "target": "socket_weapon_hand_r",
-        "source": null,
-        "status": "unmapped"
+        "source": "hand001.R",
+        "status": "candidate_requires_weapon_grip_pose"
       },
       {
         "target": "socket_weapon_hand_l",
-        "source": null,
-        "status": "unmapped"
+        "source": "hand001.L",
+        "status": "candidate_requires_weapon_grip_pose"
       },
       {
         "target": "socket_back_weapon",
@@ -258,8 +297,8 @@
       },
       {
         "target": "socket_head",
-        "source": null,
-        "status": "unmapped"
+        "source": "head",
+        "status": "candidate_requires_orientation_test"
       },
       {
         "target": "socket_waist",
@@ -271,18 +310,21 @@
   "acceptance": {
     "bone_presence_only_is_insufficient": true,
     "required_motion_tests": [
-      "neutral",
-      "walk",
+      "neutral_rest_pose",
+      "stand_free",
       "run",
       "run_armed",
       "arm_raise",
       "elbow_flex",
+      "forearm_pronation_supination",
       "knee_flex",
+      "ankle_flex",
       "crouch",
       "weapon_draw",
       "two_hand_grip",
-      "finger_flex",
-      "head_turn"
+      "each_finger_chain_flex",
+      "head_turn",
+      "jaw_open"
     ],
     "must_check": [
       "joint_center_drift",
@@ -294,9 +336,12 @@
     ]
   },
   "notes": [
-    "Source inventory is based on the committed Girush technical audit (65 bones).",
-    "Target anatomy is based on the MakeHuman HM08 163-bone reference and existing Innerscene base test.",
-    "Several entries are semantic candidates only; spatial/rest-pose verification is still required.",
-    "The original Girush blend, GLB and Innerscene base models must remain untouched."
+    "Inventário exato de Girush extraído de auditoria_blender.json: 65 ossos com parentagem.",
+    "Inventário MakeHuman HM08 extraído de default.mhskel: 163 ossos.",
+    "A comparação oficial existente confirma 3 nomes exatos e 7 equivalências ignorando maiúsculas/minúsculas: head, eye.L/R, Clavicle.L/R, Foot.L/R.",
+    "Os nomes spine01 etc. são do rig DESTINO MakeHuman; Spine1 etc. são do rig FONTE Girush.",
+    "Mapeamentos de membros são candidatos semânticos pela hierarquia; ainda exigem comparação espacial de rest transforms e animação.",
+    "Não atribuir dedos por sufixos hand00x: os cinco ramos existem, mas a identidade de cada dedo precisa ser estabelecida pela posição anatômica.",
+    "Os arquivos originais Girush e Innerscene permanecem preservados."
   ]
 }
