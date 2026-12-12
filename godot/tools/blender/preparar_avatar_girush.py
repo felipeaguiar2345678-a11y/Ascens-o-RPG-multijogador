@@ -57,6 +57,14 @@ def main():
             "filepath": image.filepath,
         })
 
+    armatures = [obj for obj in bpy.data.objects if obj.type == "ARMATURE"]
+    meshes = [obj for obj in bpy.data.objects if obj.type == "MESH"]
+    if len(armatures) != 1:
+        raise RuntimeError(f"Esperado exatamente 1 armature; encontrado {len(armatures)}")
+    armature = armatures[0]
+    if len(armature.data.bones) < 50:
+        raise RuntimeError("Rig inesperadamente pequeno; abortando exportação.")
+
     modifier_changes = []
     for mesh in meshes:
         bound = []
