@@ -131,13 +131,29 @@ jobs:
           antes de qualquer exibição no jogo. Não aplicar peças às bases Innerscene sem validar o rig.
           EOF
 
-      - name: Diagnosticar arquivos acima do limite do GitHub
+      - name: Preservar ZIPs grandes em partes e validar limite do GitHub
         shell: bash
         run: |
           set -euo pipefail
-          oversized="$(find godot/assets/clothing/makehuman -type f -size +95M -printf '%s %p\\n' | sort -nr || true)"
+          base="godot/assets/clothing/makehuman"
+          mkdir -p "$base/_source/parts"
+          : > "$base/_source/ORIGINAL_ARCHIVES_SHA256.txt"
+          for archive in "$base"/_source/*.zip; do
+            [ -f "$archive" ] || continue
+            size="$(stat -c %s "$archive")"
+            sha256sum "$archive" >> "$base/_source/ORIGINAL_ARCHIVES_SHA256.txt"
+            if [ "$size" -gt 99614720 ]; then
+              name="$(basename "$archive")"
+              echo "Dividindo $name em partes de 80 MiB para respeitar o limite do GitHub."
+              split -b 80M -d -a 3 "$archive" "$base/_source/parts/$name.part"
+              cat "$base/_source/parts/$name".part* > "$base/_source/$name.reconstructed"
+              cmp "$archive" "$base/_source/$name.reconstructed"
+              rm "$base/_source/$name.reconstructed" "$archive"
+            fi
+          done
+          oversized="$(find "$base" -type f -size +95M -printf '%s %p\\n' | sort -nr || true)"
           if [ -n "$oversized" ]; then
-            echo "Arquivos acima de 95 MiB (não serão enviados ao Git sem LFS):"
+            echo "Arquivos individuais ainda acima de 95 MiB:"
             while IFS= read -r line; do
               bytes="${line%% *}"
               path="${line#* }"
@@ -145,6 +161,13 @@ jobs:
             done <<< "$oversized"
             exit 1
           fi
+          sha256sum "$base/_source/"*.zip 2>/dev/null > "$base/SHA256SUMS.txt" || true
+          cat > "$base/_source/LEIA-ME_PARTES.txt" <<'EOF'
+          Arquivos ZIP acima do limite do GitHub foram divididos em partes numeradas.
+          Para reconstruir: cat nome.zip.part* > nome.zip
+          Verifique o SHA-256 original em ORIGINAL_ARCHIVES_SHA256.txt.
+          As partes são binariamente idênticas ao ZIP original quando concatenadas.
+          EOF
 
       - name: Commit dos arquivos CC0 e CC-BY preservados
         shell: bash
