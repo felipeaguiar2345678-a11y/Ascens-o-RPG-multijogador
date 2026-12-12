@@ -7,7 +7,8 @@ on:
     paths:
       - ".github/workflows/preparar-avatar-girush.yml"
       - "godot/tools/blender/preparar_avatar_girush.py"
-      - "godot/tools/blender/renderizar_preview_avatar_girush.py"\n      - "godot/tools/blender/auditar_avatar_girush.py"
+      - "godot/tools/blender/renderizar_preview_avatar_girush.py"
+      - "godot/tools/blender/auditar_avatar_girush.py"
       - "godot/tests/teste_avatar_girush_importado.gd"
       - "godot/tests/teste_avatar_girush_importado.tscn"
 
@@ -112,6 +113,7 @@ jobs:
             /tmp/girush-work/girush_human_yw_preparado.blend
             godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb
             godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.report.json
+            godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.audit.json
             godot/assets/characters/girush_stylized_humanoid/previews/girush_human_yw_studio.png
           retention-days: 90
 
@@ -123,6 +125,7 @@ jobs:
           git add \
             godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb \
             godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.report.json \
+            godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.audit.json \
             godot/assets/characters/girush_stylized_humanoid/source_blend/girush_human_yw_preparado.blend \
             godot/assets/characters/girush_stylized_humanoid/source_blend/.gdignore
           git commit -m "Preparar cópia experimental do avatar Girush para Godot"
