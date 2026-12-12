@@ -190,6 +190,39 @@ def validate_render_pixels(path, label):
         bpy.data.images.remove(image)
 
 
+
+def compare_pose_renders(paths, label):
+    """Detecta poses visualmente repetidas; resposta mecanica nao basta."""
+    images = []
+    try:
+        for path in paths:
+            images.append(bpy.data.images.load(str(path), check_existing=False))
+        if len(images) < 2:
+            raise RuntimeError(label + ": menos de duas poses para comparar")
+        reference = list(images[0].pixels[:])
+        comparisons = []
+        for path, image in zip(paths[1:], images[1:]):
+            pixels = image.pixels[:]
+            if len(pixels) != len(reference):
+                raise RuntimeError(label + ": resolucoes divergentes entre poses")
+            changed = 0
+            total_delta = 0.0
+            for offset in range(0, len(reference), 4):
+                delta = max(abs(pixels[offset + channel] - reference[offset + channel]) for channel in range(3))
+                total_delta += sum(abs(pixels[offset + channel] - reference[offset + channel]) for channel in range(3)) / 3.0
+                if delta > 0.015:
+                    changed += 1
+            mean_delta = total_delta / max(1, len(reference) // 4)
+            comparisons.append({"against": Path(path).name, "changed_pixels": changed, "mean_rgb_delta": round(mean_delta, 7)})
+            if changed < 50 or mean_delta < 0.0005:
+                raise RuntimeError(label + ": pose visualmente repetida em " + Path(path).name + " (pixels_alterados=" + str(changed) + ", delta_medio=" + str(round(mean_delta, 7)) + ")")
+        return comparisons
+    finally:
+        for image in images:
+            bpy.data.images.remove(image)
+
+
+
 def setup_render():
     scene = bpy.context.scene
     scene.render.engine = "BLENDER_WORKBENCH"
@@ -269,8 +302,10 @@ def main():
         if not meshes:
             raise RuntimeError(label + ": no skinned mesh")
         rig_results = []
+        side_comparisons = {}
         for side in ("L", "R"):
             camera, _, _ = configure_camera(arm, kind, side)
+            side_paths = []
             for pose_name in POSES:
                 apply_pose(arm, kind, side, pose_name, by_label[label])
                 folder = root / label
@@ -280,8 +315,10 @@ def main():
                 bpy.ops.render.render(write_still=True)
                 validate_render_pixels(output, label + "/" + side + "/" + pose_name)
                 rig_results.append(str(output))
+                side_paths.append(output)
+            side_comparisons[side] = compare_pose_renders(side_paths, label + "/" + side)
             bpy.data.objects.remove(camera, do_unlink=True)
-        results.append({"rig": label, "images": len(rig_results), "files": rig_results})
+        results.append({"rig": label, "images": len(rig_results), "files": rig_results, "visual_differences": side_comparisons})
     manifest = {
         "purpose": "integrated_hand_pose_candidate_visual_review",
         "poses": list(POSES),
