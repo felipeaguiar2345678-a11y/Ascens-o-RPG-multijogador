@@ -164,7 +164,9 @@ def configure_camera(arm, kind, side):
     camera.location = center + normal * (extent * 2.5)
     camera.rotation_euler = (center - camera.location).to_track_quat("-Z", "Y").to_euler()
     data.type = "ORTHO"
-    data.ortho_scale = extent * 1.8
+    # Enquadramento mais proximo: a escala usa a extensao da mao skinnada,
+    # evitando desperdiçar o quadro com espaco vazio ao redor dos dedos.
+    data.ortho_scale = extent * 1.35
     data.lens = 50
     data.clip_start = max(0.0001, extent * 0.001)
     data.clip_end = extent * 8.0
@@ -212,6 +214,23 @@ def measure_geometry_change(baseline, current):
     distances = [(after - before).length for before, after in zip(baseline, current)]
     moved = sum(distance > 1e-7 for distance in distances)
     return {"vertex_count": len(distances), "moved_vertices": moved, "moved_fraction": round(moved / max(1, len(distances)), 6), "max_displacement": round(max(distances, default=0.0), 9), "mean_displacement": round(sum(distances) / max(1, len(distances)), 9)}
+
+
+def capture_pose_rotations(arm, kind, side):
+    """Registra a rotacao realmente aplicada em cada osso digital da pose."""
+    result = {}
+    for branch, names in CHAINS[kind][side].items():
+        result[branch] = {}
+        for name in names:
+            bone = arm.pose.bones.get(name)
+            if bone is None:
+                raise RuntimeError("Osso ausente ao registrar pose: " + name)
+            q = bone.rotation_quaternion
+            result[branch][name] = {
+                "quaternion_wxyz": [round(float(q.w), 8), round(float(q.x), 8), round(float(q.y), 8), round(float(q.z), 8)],
+                "rotation_mode": bone.rotation_mode,
+            }
+    return result
 
 def compare_pose_renders(paths, label):
     """Compara todos os pares e reporta duplicatas sem interromper os demais renders."""
@@ -337,7 +356,12 @@ def main():
             pose_geometry = []
             for pose_name in POSES:
                 apply_pose(arm, kind, side, pose_name, by_label[label])
-                pose_geometry.append({"pose": pose_name, **measure_geometry_change(baseline_geometry, evaluated_mesh_positions(meshes))})
+                bpy.context.view_layer.update()
+                pose_geometry.append({
+                    "pose": pose_name,
+                    **measure_geometry_change(baseline_geometry, evaluated_mesh_positions(meshes)),
+                    "applied_bone_rotations": capture_pose_rotations(arm, kind, side),
+                })
                 folder = root / label
                 folder.mkdir(parents=True, exist_ok=True)
                 output = folder / (side + "_" + pose_name + ".png")
