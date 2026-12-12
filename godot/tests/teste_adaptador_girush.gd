@@ -20,5 +20,28 @@ func _ready() -> void:
 	assert(avatar.tocar_animacao("run"), "Não foi possível iniciar run.")
 	await get_tree().process_frame
 	assert(avatar.animacoes.current_animation == "run", "Run não ficou ativa.")
-	print("ADAPTADOR_GIRUSH_OK: rig, idle/run e anexos de equipamento.")
+
+	var arma := Node3D.new()
+	arma.name = "ArmaTeste"
+	assert(avatar.equipar("mao_principal", arma), "Não foi possível equipar na mão principal.")
+	assert(arma.get_parent() == avatar.obter_ponto_anexo("mao_principal"), "Arma não foi anexada ao osso da mão.")
+	avatar.remover_equipamento("mao_principal")
+	await get_tree().process_frame
+	assert(not is_instance_valid(arma), "Arma removida continuou válida.")
+
+	var item_invalido := Node3D.new()
+	assert(not avatar.equipar("slot_inexistente", item_invalido), "Slot inexistente aceitou equipamento.")
+	item_invalido.free()
+
+	var perfil_gigante := {
+		"racaId": "gigante",
+		"anatomiaRacial": {"altura": 1.3, "porte": "robusto"}
+	}
+	assert(avatar.configurar(perfil_gigante), "Reconfiguração racial falhou.")
+	await get_tree().process_frame
+	assert(is_equal_approx(avatar.modelo.scale.x, 1.28 * 1.08), "Escala horizontal do gigante incorreta.")
+	assert(is_equal_approx(avatar.modelo.scale.y, 1.3), "Altura racial do gigante incorreta.")
+	assert(avatar.obter_ponto_anexo("cabeca") != null, "Anexos não foram recriados após reconfiguração.")
+
+	print("ADAPTADOR_GIRUSH_OK: rig, idle/run, anexos, equipamento, remoção e escala racial.")
 	get_tree().quit()
