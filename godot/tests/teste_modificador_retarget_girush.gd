@@ -88,8 +88,8 @@ func _executar() -> void:
 		quit(1)
 		return
 	destino.force_update_all_bone_transforms()
-	var rotacao_global_final := destino.get_bone_global_pose(idx_mao).basis.get_rotation_quaternion()
 	var idx_mao := destino.find_bone("hand")
+	var rotacao_global_final := destino.get_bone_global_pose(idx_mao).basis.get_rotation_quaternion()
 	var rotacao_global_esperada := destino.get_bone_global_rest(idx_mao).basis.get_rotation_quaternion() * rotacao
 	var erro_cadeia := rotacao_global_final.angle_to(rotacao_global_esperada)
 	if erro_cadeia > 0.01:
