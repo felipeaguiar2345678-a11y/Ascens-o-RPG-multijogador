@@ -77,6 +77,15 @@ def main():
     bpy.ops.import_scene.gltf(filepath=str(Path(a.glb).resolve()))
     meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
     results.append(snapshot("exported_glb", meshes))
+    exported_texture_links = sum(
+        len(entry["images"])
+        for mesh in results[1]["meshes"]
+        for entry in mesh.get("image_texture_nodes", [])
+    )
+    if exported_texture_links < 4:
+        raise RuntimeError(
+            f"GLB exportado sem as texturas esperadas: {exported_texture_links} ligações."
+        )
     report = {"blender_version": bpy.app.version_string, "snapshots": results}
     dest = Path(a.output).resolve()
     dest.parent.mkdir(parents=True, exist_ok=True)
