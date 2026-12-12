@@ -1,0 +1,47 @@
+name: Auditar cadeias inferiores Innerscene
+
+on:
+  push:
+    branches:
+      - avatar-girush-preparacao
+    paths:
+      - ".github/workflows/auditar-cadeias-inferiores-innerscene.yml"
+      - "godot/tools/blender/auditar_cadeias_inferiores_innerscene.py"
+      - "godot/assets/characters/innerscene/base_humanoide/base_masculina.glb"
+      - "godot/assets/characters/innerscene/base_humanoide/base_feminina.glb"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: auditar-cadeias-inferiores-innerscene
+  cancel-in-progress: true
+
+jobs:
+  auditar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: avatar-girush-preparacao
+      - name: Instalar Blender e dependencias
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender python3-numpy
+      - name: Auditar cadeias de pernas e pes
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PYTHONPATH="/usr/lib/python3/dist-packages:${PYTHONPATH:-}"
+          blender --background --python godot/tools/blender/auditar_cadeias_inferiores_innerscene.py -- --male godot/assets/characters/innerscene/base_humanoide/base_masculina.glb --female godot/assets/characters/innerscene/base_humanoide/base_feminina.glb --output /tmp/innerscene_lower_limb_audit.json
+          test -s /tmp/innerscene_lower_limb_audit.json
+          python3 -c 'import json; p=json.load(open("/tmp/innerscene_lower_limb_audit.json")); assert p["passed"] is True; assert len(p["rigs"]) == 2; print("Relatorio valido:", sum(len(r["tests"]) for r in p["rigs"]), "poses avaliadas")'
+      - name: Publicar relatorio
+        uses: actions/upload-artifact@v4
+        with:
+          name: innerscene-lower-limb-chain-audit
+          path: /tmp/innerscene_lower_limb_audit.json
+          if-no-files-found: error
+          retention-days: 90
