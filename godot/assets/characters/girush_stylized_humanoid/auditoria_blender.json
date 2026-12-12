@@ -1,0 +1,1413 @@
+{
+  "source_file": "godot/assets/characters/girush_stylized_humanoid/extracted/baseMesh_A1_(human_YW)_by_Girush.blend",
+  "blender_version": "5.0.1",
+  "scene": "Scene",
+  "objects": [
+    {
+      "name": "Armature",
+      "type": "ARMATURE",
+      "dimensions": [
+        167.23236,
+        106.0387,
+        175.08487
+      ],
+      "location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "parent": null,
+      "modifiers": [],
+      "materials": [],
+      "bones": [
+        {
+          "name": "Sacrum",
+          "parent": null,
+          "deform": true
+        },
+        {
+          "name": "Spine1",
+          "parent": "Sacrum",
+          "deform": true
+        },
+        {
+          "name": "Spine1.001",
+          "parent": "Spine1",
+          "deform": true
+        },
+        {
+          "name": "Spine2",
+          "parent": "Spine1.001",
+          "deform": true
+        },
+        {
+          "name": "Spine3",
+          "parent": "Spine2",
+          "deform": true
+        },
+        {
+          "name": "Spine3.002",
+          "parent": "Spine3",
+          "deform": true
+        },
+        {
+          "name": "head",
+          "parent": "Spine3.002",
+          "deform": true
+        },
+        {
+          "name": "eye.L",
+          "parent": "head",
+          "deform": true
+        },
+        {
+          "name": "eye.R",
+          "parent": "head",
+          "deform": true
+        },
+        {
+          "name": "Clavicle.L",
+          "parent": "Spine3",
+          "deform": true
+        },
+        {
+          "name": "Humerus.L",
+          "parent": "Clavicle.L",
+          "deform": true
+        },
+        {
+          "name": "HumerusRoll.L",
+          "parent": "Humerus.L",
+          "deform": true
+        },
+        {
+          "name": "LowerArm.L",
+          "parent": "HumerusRoll.L",
+          "deform": true
+        },
+        {
+          "name": "LowerArm.L.001",
+          "parent": "LowerArm.L",
+          "deform": true
+        },
+        {
+          "name": "hand001.L",
+          "parent": "LowerArm.L.001",
+          "deform": true
+        },
+        {
+          "name": "hand005.L",
+          "parent": "hand001.L",
+          "deform": true
+        },
+        {
+          "name": "hand007.L",
+          "parent": "hand005.L",
+          "deform": true
+        },
+        {
+          "name": "hand008.L",
+          "parent": "hand007.L",
+          "deform": true
+        },
+        {
+          "name": "hand009.L",
+          "parent": "hand001.L",
+          "deform": true
+        },
+        {
+          "name": "hand010.L",
+          "parent": "hand009.L",
+          "deform": true
+        },
+        {
+          "name": "hand011.L",
+          "parent": "hand010.L",
+          "deform": true
+        },
+        {
+          "name": "hand012.L",
+          "parent": "hand001.L",
+          "deform": true
+        },
+        {
+          "name": "hand013.L",
+          "parent": "hand012.L",
+          "deform": true
+        },
+        {
+          "name": "hand014.L",
+          "parent": "hand013.L",
+          "deform": true
+        },
+        {
+          "name": "hand015.L",
+          "parent": "hand001.L",
+          "deform": true
+        },
+        {
+          "name": "hand016.L",
+          "parent": "hand015.L",
+          "deform": true
+        },
+        {
+          "name": "hand017.L",
+          "parent": "hand016.L",
+          "deform": true
+        },
+        {
+          "name": "hand002.L",
+          "parent": "hand001.L",
+          "deform": true
+        },
+        {
+          "name": "hand003.L",
+          "parent": "hand002.L",
+          "deform": true
+        },
+        {
+          "name": "hand004.L",
+          "parent": "hand003.L",
+          "deform": true
+        },
+        {
+          "name": "Clavicle.R",
+          "parent": "Spine3",
+          "deform": true
+        },
+        {
+          "name": "Humerus.R",
+          "parent": "Clavicle.R",
+          "deform": true
+        },
+        {
+          "name": "HumerusRoll.R",
+          "parent": "Humerus.R",
+          "deform": true
+        },
+        {
+          "name": "LowerArm.R",
+          "parent": "HumerusRoll.R",
+          "deform": true
+        },
+        {
+          "name": "LowerArm.R.001",
+          "parent": "LowerArm.R",
+          "deform": true
+        },
+        {
+          "name": "hand001.R",
+          "parent": "LowerArm.R.001",
+          "deform": true
+        },
+        {
+          "name": "hand005.R",
+          "parent": "hand001.R",
+          "deform": true
+        },
+        {
+          "name": "hand007.R",
+          "parent": "hand005.R",
+          "deform": true
+        },
+        {
+          "name": "hand008.R",
+          "parent": "hand007.R",
+          "deform": true
+        },
+        {
+          "name": "hand009.R",
+          "parent": "hand001.R",
+          "deform": true
+        },
+        {
+          "name": "hand010.R",
+          "parent": "hand009.R",
+          "deform": true
+        },
+        {
+          "name": "hand011.R",
+          "parent": "hand010.R",
+          "deform": true
+        },
+        {
+          "name": "hand012.R",
+          "parent": "hand001.R",
+          "deform": true
+        },
+        {
+          "name": "hand013.R",
+          "parent": "hand012.R",
+          "deform": true
+        },
+        {
+          "name": "hand014.R",
+          "parent": "hand013.R",
+          "deform": true
+        },
+        {
+          "name": "hand015.R",
+          "parent": "hand001.R",
+          "deform": true
+        },
+        {
+          "name": "hand016.R",
+          "parent": "hand015.R",
+          "deform": true
+        },
+        {
+          "name": "hand017.R",
+          "parent": "hand016.R",
+          "deform": true
+        },
+        {
+          "name": "hand002.R",
+          "parent": "hand001.R",
+          "deform": true
+        },
+        {
+          "name": "hand003.R",
+          "parent": "hand002.R",
+          "deform": true
+        },
+        {
+          "name": "hand004.R",
+          "parent": "hand003.R",
+          "deform": true
+        },
+        {
+          "name": "right_sword_mount",
+          "parent": "hand001.R",
+          "deform": true
+        },
+        {
+          "name": "right_sword_mount_end",
+          "parent": "right_sword_mount",
+          "deform": true
+        },
+        {
+          "name": "Sacrum.001",
+          "parent": "Sacrum",
+          "deform": true
+        },
+        {
+          "name": "Femur.L",
+          "parent": "Sacrum.001",
+          "deform": true
+        },
+        {
+          "name": "Tibia.L",
+          "parent": "Femur.L",
+          "deform": true
+        },
+        {
+          "name": "Tibia.L.001",
+          "parent": "Tibia.L",
+          "deform": true
+        },
+        {
+          "name": "Foot.L",
+          "parent": "Tibia.L.001",
+          "deform": true
+        },
+        {
+          "name": "Foot.L.001",
+          "parent": "Foot.L",
+          "deform": true
+        },
+        {
+          "name": "Femur.R",
+          "parent": "Sacrum.001",
+          "deform": true
+        },
+        {
+          "name": "Tibia.R",
+          "parent": "Femur.R",
+          "deform": true
+        },
+        {
+          "name": "Tibia.R.001",
+          "parent": "Tibia.R",
+          "deform": true
+        },
+        {
+          "name": "Foot.R",
+          "parent": "Tibia.R.001",
+          "deform": true
+        },
+        {
+          "name": "Foot.R.001",
+          "parent": "Foot.R",
+          "deform": true
+        },
+        {
+          "name": "genitalia",
+          "parent": "Sacrum.001",
+          "deform": true
+        }
+      ],
+      "bone_count": 65
+    },
+    {
+      "name": "baseMesh1_A1.001",
+      "type": "MESH",
+      "dimensions": [
+        19.8133,
+        20.59928,
+        22.7524
+      ],
+      "location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "parent": "Armature",
+      "modifiers": [
+        {
+          "name": "Mirror",
+          "type": "MIRROR",
+          "object": null
+        },
+        {
+          "name": "Armature",
+          "type": "ARMATURE",
+          "object": null
+        },
+        {
+          "name": "Armature.001",
+          "type": "ARMATURE",
+          "object": "Armature"
+        }
+      ],
+      "materials": [
+        "head"
+      ],
+      "vertices": 367,
+      "edges": 746,
+      "polygons": 379,
+      "uv_layers": [
+        "UVMap"
+      ],
+      "vertex_groups": [
+        "Sacrum",
+        "Spine1",
+        "Spine1.001",
+        "Spine2",
+        "Spine3",
+        "Spine3.002",
+        "head",
+        "eye.L",
+        "eye.R",
+        "Clavicle.L",
+        "Humerus.L",
+        "HumerusRoll.L",
+        "LowerArm.L",
+        "LowerArm.L.001",
+        "hand001.L",
+        "hand005.L",
+        "hand007.L",
+        "hand008.L",
+        "hand009.L",
+        "hand010.L",
+        "hand011.L",
+        "hand012.L",
+        "hand013.L",
+        "hand014.L",
+        "hand015.L",
+        "hand016.L",
+        "hand017.L",
+        "hand002.L",
+        "hand003.L",
+        "hand004.L",
+        "Clavicle.R",
+        "Humerus.R",
+        "HumerusRoll.R",
+        "LowerArm.R",
+        "LowerArm.R.001",
+        "hand001.R",
+        "hand005.R",
+        "hand007.R",
+        "hand008.R",
+        "hand009.R",
+        "hand010.R",
+        "hand011.R",
+        "hand012.R",
+        "hand013.R",
+        "hand014.R",
+        "hand015.R",
+        "hand016.R",
+        "hand017.R",
+        "hand002.R",
+        "hand003.R",
+        "hand004.R",
+        "right_sword_mount",
+        "right_sword_mount_end",
+        "Sacrum.001",
+        "Femur.L",
+        "Tibia.L",
+        "Tibia.L.001",
+        "Foot.L",
+        "Foot.L.001",
+        "Femur.R",
+        "Tibia.R",
+        "Tibia.R.001",
+        "Foot.R",
+        "Foot.R.001",
+        "genitalia"
+      ],
+      "armature_modifiers": [
+        "Armature"
+      ]
+    },
+    {
+      "name": "body.001",
+      "type": "MESH",
+      "dimensions": [
+        168.15501,
+        24.33987,
+        169.08522
+      ],
+      "location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "parent": "Armature",
+      "modifiers": [
+        {
+          "name": "shapeFix",
+          "type": "DISPLACE",
+          "object": null
+        },
+        {
+          "name": "Armature",
+          "type": "ARMATURE",
+          "object": "Armature"
+        }
+      ],
+      "materials": [
+        "body"
+      ],
+      "vertices": 2232,
+      "edges": 4841,
+      "polygons": 2610,
+      "uv_layers": [
+        "UVMap"
+      ],
+      "vertex_groups": [
+        "Sacrum",
+        "Spine1",
+        "Spine2",
+        "Spine3",
+        "Spine3.001",
+        "Spine3.002",
+        "Spine3.004",
+        "eye.L",
+        "eye.R",
+        "Clavicle.L",
+        "Humerus.L",
+        "HumerusRoll.L",
+        "LowerArm.L",
+        "hand001.L",
+        "hand005.L",
+        "hand007.L",
+        "hand008.L",
+        "hand009.L",
+        "hand010.L",
+        "hand011.L",
+        "hand012.L",
+        "hand013.L",
+        "hand014.L",
+        "hand015.L",
+        "hand016.L",
+        "hand017.L",
+        "hand002.L",
+        "hand003.L",
+        "hand004.L",
+        "Clavicle.R",
+        "Humerus.R",
+        "HumerusRoll.R",
+        "LowerArm.R",
+        "hand001.R",
+        "hand005.R",
+        "hand007.R",
+        "hand008.R",
+        "hand009.R",
+        "hand010.R",
+        "hand011.R",
+        "hand012.R",
+        "hand013.R",
+        "hand014.R",
+        "hand015.R",
+        "hand016.R",
+        "hand017.R",
+        "hand002.R",
+        "hand003.R",
+        "hand004.R",
+        "Sacrum.001",
+        "Femur.L",
+        "Tibia.L",
+        "Foot.L",
+        "Foot.L.001",
+        "Femur.R",
+        "Tibia.R",
+        "Foot.R",
+        "Foot.R.001",
+        "genitalia",
+        "Sacrum.003",
+        "Sacrum.004",
+        "head",
+        "Spine1.001",
+        "LowerArm.L.001",
+        "LowerArm.R.001",
+        "Tibia.L.001",
+        "Tibia.R.001",
+        "Sacrum.002"
+      ],
+      "armature_modifiers": [
+        "Armature"
+      ]
+    },
+    {
+      "name": "Camera",
+      "type": "CAMERA",
+      "dimensions": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "location": [
+        7.48113,
+        -6.50764,
+        5.34367
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "parent": null,
+      "modifiers": [],
+      "materials": []
+    },
+    {
+      "name": "eye.L",
+      "type": "MESH",
+      "dimensions": [
+        3.3645,
+        2.30249,
+        3.37886
+      ],
+      "location": [
+        3.3408,
+        -5.24518,
+        173.90057
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "parent": "Armature",
+      "modifiers": [
+        {
+          "name": "Armature",
+          "type": "ARMATURE",
+          "object": "Armature"
+        }
+      ],
+      "materials": [
+        "mat_eye"
+      ],
+      "vertices": 154,
+      "edges": 442,
+      "polygons": 289,
+      "uv_layers": [
+        "UVMap"
+      ],
+      "vertex_groups": [
+        "head",
+        "Sacrum",
+        "Spine1",
+        "Spine1.001",
+        "Spine2",
+        "Spine3",
+        "Spine3.002",
+        "eye.L",
+        "eye.R",
+        "Clavicle.L",
+        "Humerus.L",
+        "HumerusRoll.L",
+        "LowerArm.L",
+        "LowerArm.L.001",
+        "hand001.L",
+        "hand005.L",
+        "hand007.L",
+        "hand008.L",
+        "hand009.L",
+        "hand010.L",
+        "hand011.L",
+        "hand012.L",
+        "hand013.L",
+        "hand014.L",
+        "hand015.L",
+        "hand016.L",
+        "hand017.L",
+        "hand002.L",
+        "hand003.L",
+        "hand004.L",
+        "Clavicle.R",
+        "Humerus.R",
+        "HumerusRoll.R",
+        "LowerArm.R",
+        "LowerArm.R.001",
+        "hand001.R",
+        "hand005.R",
+        "hand007.R",
+        "hand008.R",
+        "hand009.R",
+        "hand010.R",
+        "hand011.R",
+        "hand012.R",
+        "hand013.R",
+        "hand014.R",
+        "hand015.R",
+        "hand016.R",
+        "hand017.R",
+        "hand002.R",
+        "hand003.R",
+        "hand004.R",
+        "right_sword_mount",
+        "right_sword_mount_end",
+        "Sacrum.001",
+        "Femur.L",
+        "Tibia.L",
+        "Tibia.L.001",
+        "Foot.L",
+        "Foot.L.001",
+        "Femur.R",
+        "Tibia.R",
+        "Tibia.R.001",
+        "Foot.R",
+        "Foot.R.001",
+        "genitalia"
+      ],
+      "armature_modifiers": [
+        "Armature"
+      ]
+    },
+    {
+      "name": "eye.R",
+      "type": "MESH",
+      "dimensions": [
+        3.3645,
+        2.30249,
+        3.37886
+      ],
+      "location": [
+        -3.3408,
+        -5.24518,
+        173.90057
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "parent": "Armature",
+      "modifiers": [
+        {
+          "name": "Armature",
+          "type": "ARMATURE",
+          "object": "Armature"
+        }
+      ],
+      "materials": [
+        "Material.000"
+      ],
+      "vertices": 154,
+      "edges": 442,
+      "polygons": 289,
+      "uv_layers": [
+        "UVMap"
+      ],
+      "vertex_groups": [
+        "Sacrum",
+        "Spine1",
+        "Spine1.001",
+        "Spine2",
+        "Spine3",
+        "Spine3.002",
+        "head",
+        "eye.L",
+        "eye.R",
+        "Clavicle.L",
+        "Humerus.L",
+        "HumerusRoll.L",
+        "LowerArm.L",
+        "LowerArm.L.001",
+        "hand001.L",
+        "hand005.L",
+        "hand007.L",
+        "hand008.L",
+        "hand009.L",
+        "hand010.L",
+        "hand011.L",
+        "hand012.L",
+        "hand013.L",
+        "hand014.L",
+        "hand015.L",
+        "hand016.L",
+        "hand017.L",
+        "hand002.L",
+        "hand003.L",
+        "hand004.L",
+        "Clavicle.R",
+        "Humerus.R",
+        "HumerusRoll.R",
+        "LowerArm.R",
+        "LowerArm.R.001",
+        "hand001.R",
+        "hand005.R",
+        "hand007.R",
+        "hand008.R",
+        "hand009.R",
+        "hand010.R",
+        "hand011.R",
+        "hand012.R",
+        "hand013.R",
+        "hand014.R",
+        "hand015.R",
+        "hand016.R",
+        "hand017.R",
+        "hand002.R",
+        "hand003.R",
+        "hand004.R",
+        "right_sword_mount",
+        "right_sword_mount_end",
+        "Sacrum.001",
+        "Femur.L",
+        "Tibia.L",
+        "Tibia.L.001",
+        "Foot.L",
+        "Foot.L.001",
+        "Femur.R",
+        "Tibia.R",
+        "Tibia.R.001",
+        "Foot.R",
+        "Foot.R.001",
+        "genitalia"
+      ],
+      "armature_modifiers": [
+        "Armature"
+      ]
+    },
+    {
+      "name": "hair",
+      "type": "MESH",
+      "dimensions": [
+        27.09752,
+        29.84422,
+        29.22183
+      ],
+      "location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "parent": "Armature",
+      "modifiers": [
+        {
+          "name": "Armature",
+          "type": "ARMATURE",
+          "object": null
+        },
+        {
+          "name": "Triangulate",
+          "type": "TRIANGULATE",
+          "object": null
+        },
+        {
+          "name": "Armature.001",
+          "type": "ARMATURE",
+          "object": "Armature"
+        }
+      ],
+      "materials": [
+        "mat_hair"
+      ],
+      "vertices": 474,
+      "edges": 850,
+      "polygons": 384,
+      "uv_layers": [
+        "UVMap",
+        "UVMap.001"
+      ],
+      "vertex_groups": [
+        "head",
+        "Sacrum",
+        "Spine1",
+        "Spine1.001",
+        "Spine2",
+        "Spine3",
+        "Spine3.002",
+        "eye.L",
+        "eye.R",
+        "Clavicle.L",
+        "Humerus.L",
+        "HumerusRoll.L",
+        "LowerArm.L",
+        "LowerArm.L.001",
+        "hand001.L",
+        "hand005.L",
+        "hand007.L",
+        "hand008.L",
+        "hand009.L",
+        "hand010.L",
+        "hand011.L",
+        "hand012.L",
+        "hand013.L",
+        "hand014.L",
+        "hand015.L",
+        "hand016.L",
+        "hand017.L",
+        "hand002.L",
+        "hand003.L",
+        "hand004.L",
+        "Clavicle.R",
+        "Humerus.R",
+        "HumerusRoll.R",
+        "LowerArm.R",
+        "LowerArm.R.001",
+        "hand001.R",
+        "hand005.R",
+        "hand007.R",
+        "hand008.R",
+        "hand009.R",
+        "hand010.R",
+        "hand011.R",
+        "hand012.R",
+        "hand013.R",
+        "hand014.R",
+        "hand015.R",
+        "hand016.R",
+        "hand017.R",
+        "hand002.R",
+        "hand003.R",
+        "hand004.R",
+        "right_sword_mount",
+        "right_sword_mount_end",
+        "Sacrum.001",
+        "Femur.L",
+        "Tibia.L",
+        "Tibia.L.001",
+        "Foot.L",
+        "Foot.L.001",
+        "Femur.R",
+        "Tibia.R",
+        "Tibia.R.001",
+        "Foot.R",
+        "Foot.R.001",
+        "genitalia"
+      ],
+      "armature_modifiers": [
+        "Armature"
+      ]
+    },
+    {
+      "name": "Lamp",
+      "type": "LIGHT",
+      "dimensions": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "location": [
+        62.88292,
+        -9.94436,
+        165.76694
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "parent": null,
+      "modifiers": [],
+      "materials": []
+    }
+  ],
+  "actions": [
+    {
+      "name": "-.008",
+      "frame_range": [
+        0.0,
+        0.0
+      ],
+      "fcurves": null
+    },
+    {
+      "name": "NONE",
+      "frame_range": [
+        1.0,
+        1.0
+      ],
+      "fcurves": null
+    },
+    {
+      "name": "PoseLib.001",
+      "frame_range": [
+        4.0,
+        10.0
+      ],
+      "fcurves": null
+    },
+    {
+      "name": "run",
+      "frame_range": [
+        1.0,
+        30.0
+      ],
+      "fcurves": null
+    },
+    {
+      "name": "run_armed",
+      "frame_range": [
+        0.0,
+        30.0
+      ],
+      "fcurves": null
+    },
+    {
+      "name": "stand_free",
+      "frame_range": [
+        1.0,
+        20.0
+      ],
+      "fcurves": null
+    }
+  ],
+  "images": [
+    {
+      "name": "baseMesh_A1_body.png",
+      "filepath": "//baseMesh_A1_body.png",
+      "size": [
+        2048,
+        2048
+      ],
+      "packed": false
+    },
+    {
+      "name": "baseMesh_A1_face.png.001",
+      "filepath": "//baseMesh_A1_face.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "packed": false
+    },
+    {
+      "name": "black_eye.png",
+      "filepath": "//black_eye.png",
+      "size": [
+        512,
+        512
+      ],
+      "packed": false
+    },
+    {
+      "name": "black_eye.png.001",
+      "filepath": "//../black_eye.png",
+      "size": [
+        0,
+        0
+      ],
+      "packed": false
+    },
+    {
+      "name": "body_paint",
+      "filepath": "//baseMesh_A1_body_paint.png",
+      "size": [
+        2048,
+        2048
+      ],
+      "packed": false
+    },
+    {
+      "name": "displacemap.png",
+      "filepath": "//baseMesh_A1_body_paint.png",
+      "size": [
+        2048,
+        2048
+      ],
+      "packed": false
+    },
+    {
+      "name": "head",
+      "filepath": "//baseMesh_A1_face.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "packed": false
+    }
+  ],
+  "armatures": [
+    {
+      "name": "Armature",
+      "bone_count": 65,
+      "bones": [
+        {
+          "name": "Sacrum",
+          "parent": null,
+          "deform": true
+        },
+        {
+          "name": "Spine1",
+          "parent": "Sacrum",
+          "deform": true
+        },
+        {
+          "name": "Spine1.001",
+          "parent": "Spine1",
+          "deform": true
+        },
+        {
+          "name": "Spine2",
+          "parent": "Spine1.001",
+          "deform": true
+        },
+        {
+          "name": "Spine3",
+          "parent": "Spine2",
+          "deform": true
+        },
+        {
+          "name": "Spine3.002",
+          "parent": "Spine3",
+          "deform": true
+        },
+        {
+          "name": "head",
+          "parent": "Spine3.002",
+          "deform": true
+        },
+        {
+          "name": "eye.L",
+          "parent": "head",
+          "deform": true
+        },
+        {
+          "name": "eye.R",
+          "parent": "head",
+          "deform": true
+        },
+        {
+          "name": "Clavicle.L",
+          "parent": "Spine3",
+          "deform": true
+        },
+        {
+          "name": "Humerus.L",
+          "parent": "Clavicle.L",
+          "deform": true
+        },
+        {
+          "name": "HumerusRoll.L",
+          "parent": "Humerus.L",
+          "deform": true
+        },
+        {
+          "name": "LowerArm.L",
+          "parent": "HumerusRoll.L",
+          "deform": true
+        },
+        {
+          "name": "LowerArm.L.001",
+          "parent": "LowerArm.L",
+          "deform": true
+        },
+        {
+          "name": "hand001.L",
+          "parent": "LowerArm.L.001",
+          "deform": true
+        },
+        {
+          "name": "hand005.L",
+          "parent": "hand001.L",
+          "deform": true
+        },
+        {
+          "name": "hand007.L",
+          "parent": "hand005.L",
+          "deform": true
+        },
+        {
+          "name": "hand008.L",
+          "parent": "hand007.L",
+          "deform": true
+        },
+        {
+          "name": "hand009.L",
+          "parent": "hand001.L",
+          "deform": true
+        },
+        {
+          "name": "hand010.L",
+          "parent": "hand009.L",
+          "deform": true
+        },
+        {
+          "name": "hand011.L",
+          "parent": "hand010.L",
+          "deform": true
+        },
+        {
+          "name": "hand012.L",
+          "parent": "hand001.L",
+          "deform": true
+        },
+        {
+          "name": "hand013.L",
+          "parent": "hand012.L",
+          "deform": true
+        },
+        {
+          "name": "hand014.L",
+          "parent": "hand013.L",
+          "deform": true
+        },
+        {
+          "name": "hand015.L",
+          "parent": "hand001.L",
+          "deform": true
+        },
+        {
+          "name": "hand016.L",
+          "parent": "hand015.L",
+          "deform": true
+        },
+        {
+          "name": "hand017.L",
+          "parent": "hand016.L",
+          "deform": true
+        },
+        {
+          "name": "hand002.L",
+          "parent": "hand001.L",
+          "deform": true
+        },
+        {
+          "name": "hand003.L",
+          "parent": "hand002.L",
+          "deform": true
+        },
+        {
+          "name": "hand004.L",
+          "parent": "hand003.L",
+          "deform": true
+        },
+        {
+          "name": "Clavicle.R",
+          "parent": "Spine3",
+          "deform": true
+        },
+        {
+          "name": "Humerus.R",
+          "parent": "Clavicle.R",
+          "deform": true
+        },
+        {
+          "name": "HumerusRoll.R",
+          "parent": "Humerus.R",
+          "deform": true
+        },
+        {
+          "name": "LowerArm.R",
+          "parent": "HumerusRoll.R",
+          "deform": true
+        },
+        {
+          "name": "LowerArm.R.001",
+          "parent": "LowerArm.R",
+          "deform": true
+        },
+        {
+          "name": "hand001.R",
+          "parent": "LowerArm.R.001",
+          "deform": true
+        },
+        {
+          "name": "hand005.R",
+          "parent": "hand001.R",
+          "deform": true
+        },
+        {
+          "name": "hand007.R",
+          "parent": "hand005.R",
+          "deform": true
+        },
+        {
+          "name": "hand008.R",
+          "parent": "hand007.R",
+          "deform": true
+        },
+        {
+          "name": "hand009.R",
+          "parent": "hand001.R",
+          "deform": true
+        },
+        {
+          "name": "hand010.R",
+          "parent": "hand009.R",
+          "deform": true
+        },
+        {
+          "name": "hand011.R",
+          "parent": "hand010.R",
+          "deform": true
+        },
+        {
+          "name": "hand012.R",
+          "parent": "hand001.R",
+          "deform": true
+        },
+        {
+          "name": "hand013.R",
+          "parent": "hand012.R",
+          "deform": true
+        },
+        {
+          "name": "hand014.R",
+          "parent": "hand013.R",
+          "deform": true
+        },
+        {
+          "name": "hand015.R",
+          "parent": "hand001.R",
+          "deform": true
+        },
+        {
+          "name": "hand016.R",
+          "parent": "hand015.R",
+          "deform": true
+        },
+        {
+          "name": "hand017.R",
+          "parent": "hand016.R",
+          "deform": true
+        },
+        {
+          "name": "hand002.R",
+          "parent": "hand001.R",
+          "deform": true
+        },
+        {
+          "name": "hand003.R",
+          "parent": "hand002.R",
+          "deform": true
+        },
+        {
+          "name": "hand004.R",
+          "parent": "hand003.R",
+          "deform": true
+        },
+        {
+          "name": "right_sword_mount",
+          "parent": "hand001.R",
+          "deform": true
+        },
+        {
+          "name": "right_sword_mount_end",
+          "parent": "right_sword_mount",
+          "deform": true
+        },
+        {
+          "name": "Sacrum.001",
+          "parent": "Sacrum",
+          "deform": true
+        },
+        {
+          "name": "Femur.L",
+          "parent": "Sacrum.001",
+          "deform": true
+        },
+        {
+          "name": "Tibia.L",
+          "parent": "Femur.L",
+          "deform": true
+        },
+        {
+          "name": "Tibia.L.001",
+          "parent": "Tibia.L",
+          "deform": true
+        },
+        {
+          "name": "Foot.L",
+          "parent": "Tibia.L.001",
+          "deform": true
+        },
+        {
+          "name": "Foot.L.001",
+          "parent": "Foot.L",
+          "deform": true
+        },
+        {
+          "name": "Femur.R",
+          "parent": "Sacrum.001",
+          "deform": true
+        },
+        {
+          "name": "Tibia.R",
+          "parent": "Femur.R",
+          "deform": true
+        },
+        {
+          "name": "Tibia.R.001",
+          "parent": "Tibia.R",
+          "deform": true
+        },
+        {
+          "name": "Foot.R",
+          "parent": "Tibia.R.001",
+          "deform": true
+        },
+        {
+          "name": "Foot.R.001",
+          "parent": "Foot.R",
+          "deform": true
+        },
+        {
+          "name": "genitalia",
+          "parent": "Sacrum.001",
+          "deform": true
+        }
+      ]
+    }
+  ],
+  "mesh_totals": {
+    "vertices": 3381,
+    "edges": 7321,
+    "polygons": 3951
+  }
+}
