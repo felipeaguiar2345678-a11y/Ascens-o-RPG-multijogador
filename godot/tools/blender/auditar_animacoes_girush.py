@@ -1,0 +1,166 @@
+"""Inventaria a movimentação real das ações Girush sem alterar o GLB."""
+import argparse
+import json
+import math
+import sys
+from pathlib import Path
+
+import bpy
+
+
+EXPECTED_ACTIONS = ("stand_free", "run", "run_armed")
+
+
+def arguments():
+    raw = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--input", required=True)
+    parser.add_argument("--output", required=True)
+    return parser.parse_args(raw)
+
+
+def reset_scene():
+    bpy.ops.object.select_all(action="SELECT")
+    bpy.ops.object.delete(use_global=False)
+
+
+def vec_distance(a, b):
+    return math.sqrt(sum((float(x) - float(y)) ** 2 for x, y in zip(a, b)))
+
+
+def quat_angle(a, b):
+    dot = abs(sum(float(x) * float(y) for x, y in zip(a, b)))
+    dot = min(1.0, max(-1.0, dot))
+    return 2.0 * math.acos(dot)
+
+
+def sample_pose(armature):
+    bpy.context.view_layer.update()
+    result = {}
+    for bone in armature.pose.bones:
+        result[bone.name] = {
+            "rotation": tuple(bone.rotation_quaternion),
+            "location": tuple(bone.location),
+            "scale": tuple(bone.scale),
+        }
+    return result
+
+
+def assign_action(armature, action):
+    if armature.animation_data is None:
+        armature.animation_data_create()
+    armature.animation_data.action = action
+    slots = getattr(action, "slots", None)
+    if slots is not None and len(slots):
+        armature.animation_data.action_slot = slots[0]
+
+
+def inspect_action(scene, armature, action):
+    assign_action(armature, action)
+    start, end = action.frame_range
+    first = int(math.floor(start))
+    last = int(math.ceil(end))
+    if last < first:
+        raise RuntimeError(f"Ação {action.name}: intervalo de quadros inválido {action.frame_range}")
+
+    scene.frame_set(first)
+    reference = sample_pose(armature)
+    per_bone = {}
+    frame_samples = []
+    for frame in range(first, last + 1):
+        scene.frame_set(frame)
+        current = sample_pose(armature)
+        frame_changed = 0
+        for name, pose in current.items():
+            base = reference[name]
+            angle = quat_angle(pose["rotation"], base["rotation"])
+            location_delta = vec_distance(pose["location"], base["location"])
+            scale_delta = vec_distance(pose["scale"], base["scale"])
+            metric = per_bone.setdefault(name, {
+                "max_rotation_degrees": 0.0,
+                "max_location_delta": 0.0,
+                "max_scale_delta": 0.0,
+                "frames_changed": 0,
+            })
+            metric["max_rotation_degrees"] = max(metric["max_rotation_degrees"], math.degrees(angle))
+            metric["max_location_delta"] = max(metric["max_location_delta"], location_delta)
+            metric["max_scale_delta"] = max(metric["max_scale_delta"], scale_delta)
+            if angle > 1e-5 or location_delta > 1e-5 or scale_delta > 1e-5:
+                metric["frames_changed"] += 1
+                frame_changed += 1
+        frame_samples.append({"frame": frame, "bones_changed": frame_changed})
+
+    animated = []
+    for name, metric in per_bone.items():
+        if metric["frames_changed"]:
+            animated.append({
+                "bone": name,
+                **{key: round(value, 7) if isinstance(value, float) else value
+                   for key, value in metric.items()},
+            })
+    animated.sort(key=lambda item: item["bone"])
+    return {
+        "name": action.name,
+        "frame_start": first,
+        "frame_end": last,
+        "frame_count": last - first + 1,
+        "animated_bone_count": len(animated),
+        "animated_bones": animated,
+        "frame_samples": frame_samples,
+    }
+
+
+def main():
+    args = arguments()
+    reset_scene()
+    bpy.ops.import_scene.gltf(filepath=str(Path(args.input).resolve()))
+    armatures = [obj for obj in bpy.context.scene.objects if obj.type == "ARMATURE"]
+    if len(armatures) != 1:
+        raise RuntimeError(f"Esperado um armature Girush; encontrados {len(armatures)}")
+    armature = armatures[0]
+    scene = bpy.context.scene
+    all_actions = list(bpy.data.actions)
+    reports = []
+    missing = []
+    for expected in EXPECTED_ACTIONS:
+        action = next((item for item in all_actions if item.name == expected), None)
+        if action is None:
+            missing.append(expected)
+            continue
+        reports.append(inspect_action(scene, armature, action))
+
+    report = {
+        "blender_version": bpy.app.version_string,
+        "source": str(args.input),
+        "armature": armature.name,
+        "bone_count": len(armature.data.bones),
+        "action_inventory": [
+            {"name": action.name, "frame_start": float(action.frame_range[0]),
+             "frame_end": float(action.frame_range[1])}
+            for action in all_actions
+        ],
+        "required_actions": list(EXPECTED_ACTIONS),
+        "missing_required_actions": missing,
+        "actions": reports,
+        "passed": not missing and len(reports) == len(EXPECTED_ACTIONS)
+                  and all(item["animated_bone_count"] > 0 for item in reports),
+        "scope": "source_action_channel_motion_inventory_only_not_target_retarget_validation",
+    }
+    output = Path(args.output).resolve()
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print("GIRUSH_ACTION_AUDIT=" + json.dumps({
+        "passed": report["passed"],
+        "missing": missing,
+        "actions": [{
+            "name": item["name"],
+            "frames": item["frame_count"],
+            "animated_bones": item["animated_bone_count"],
+        } for item in reports],
+    }, ensure_ascii=False))
+    if not report["passed"]:
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    main()
