@@ -135,12 +135,14 @@ def main():
     )
     # Exportar ações separadas, quando suportado pela versão instalada do add-on glTF.
     try:
-        bpy.ops.export_scene.gltf(export_animation_mode="ACTIONS", **export_kwargs)
+        export_result = bpy.ops.export_scene.gltf(export_animation_mode="ACTIONS", **export_kwargs)
         animation_mode = "ACTIONS"
     except TypeError:
-        bpy.ops.export_scene.gltf(**export_kwargs)
+        export_result = bpy.ops.export_scene.gltf(**export_kwargs)
         animation_mode = "DEFAULT_COMPATIBILITY"
 
+    if "FINISHED" not in export_result:
+        raise RuntimeError(f"Exportador glTF não concluiu a operação: {export_result}")
     if not output.is_file() or output.stat().st_size < 10000:
         raise RuntimeError("GLB ausente ou pequeno demais; exportação não considerada válida.")
 
