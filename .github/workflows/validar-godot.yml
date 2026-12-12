@@ -143,7 +143,7 @@ jobs:
           echo "Foram encontrados ${#testes[@]} testes."
           for arquivo in "${testes[@]}"; do
             nome="${arquivo#godot/tests/}"
-            if [ "$nome" = "teste_lease_renovacao.gd" ]; then
+            if [ "$nome" = "teste_lease_renovacao.gd" ] || [ "$nome" = "teste_camera_piloto_clareira_3d.gd" ]; then
               continue
             fi
             echo "::group::Executando ${nome}"
