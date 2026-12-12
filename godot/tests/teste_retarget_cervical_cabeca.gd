@@ -179,7 +179,7 @@ func _run() -> void:
 				player.play(clip_path)
 				player.advance(float(time))
 				source.force_update_all_bone_transforms()
-				var label := gender + " " + clip_data.name + " t=" + str(time)
+				var label: String = gender + " " + str(clip_data.name) + " t=" + str(time)
 				var count := _validate_pose(source, target, modifier, label)
 				if count != CHAIN.size():
 					return
@@ -198,7 +198,7 @@ func _run() -> void:
 			head_pose.basis = head_pose.basis * Basis(Quaternion(turn.axis, deg_to_rad(float(turn.angle))))
 			source.set_bone_pose(head_index, head_pose)
 			source.force_update_all_bone_transforms()
-			var label := gender + " synthetic_head_turn axis=" + str(turn.axis) + " angle=" + str(turn.angle)
+			var label: String = gender + " synthetic_head_turn axis=" + str(turn.axis) + " angle=" + str(turn.angle)
 			var count := _validate_pose(source, target, modifier, label)
 			if count != CHAIN.size():
 				return
