@@ -1,0 +1,124 @@
+name: Baixar base humanoide estilizada Girush CC0
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: baixar-base-girush-cc0
+  cancel-in-progress: false
+
+jobs:
+  baixar-auditar:
+    name: Baixar, preservar e inspecionar pacote original
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout da branch de reconstrução
+        uses: actions/checkout@v4
+        with:
+          ref: reconstrucao-3d
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Instalar extrator 7z
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y p7zip-full
+
+      - name: Encontrar link original e baixar o pacote
+        shell: bash
+        run: |
+          set -euo pipefail
+          PAGE="https://opengameart.org/content/base-rigged-stylized-humanoid-character-yw"
+          FILE="basemesh_a1_human_yw_by_girush.7z"
+          mkdir -p /tmp/girush
+          curl --fail --location --retry 5 --retry-all-errors "$PAGE" -o /tmp/girush/listing.html
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from urllib.parse import urljoin
+          from pathlib import Path
+          class Links(HTMLParser):
+              def __init__(self):
+                  super().__init__(); self.hrefs=[]
+              def handle_starttag(self, tag, attrs):
+                  if tag == "a":
+                      href=dict(attrs).get("href","")
+                      if "basemesh_a1_human_yw_by_girush.7z" in href:
+                          self.hrefs.append(href)
+          parser=Links()
+          parser.feed(Path("/tmp/girush/listing.html").read_text(errors="replace"))
+          if not parser.hrefs:
+              raise SystemExit("Link original do arquivo não encontrado na página OpenGameArt; download interrompido.")
+          url=urljoin("https://opengameart.org", parser.hrefs[0])
+          Path("/tmp/girush/download_url.txt").write_text(url+"\n")
+          print("Link do arquivo localizado na página do autor:", url)
+          PY
+          URL="$(cat /tmp/girush/download_url.txt)"
+          curl --fail --location --retry 5 --retry-all-errors --retry-delay 3 "$URL" -o "/tmp/girush/$FILE"
+          test "$(file -b "/tmp/girush/$FILE" | grep -Eic '7-zip archive')" -gt 0
+          7z t "/tmp/girush/$FILE"
+          sha256sum "/tmp/girush/$FILE" | tee /tmp/girush/SHA256SUMS.txt
+          stat -c 'Tamanho: %s bytes' "/tmp/girush/$FILE"
+
+      - name: Extrair cópia de trabalho e inventariar conteúdo
+        shell: bash
+        run: |
+          set -euo pipefail
+          DEST="godot/assets/characters/girush_stylized_humanoid"
+          mkdir -p "$DEST/source" "$DEST/extracted"
+          cp /tmp/girush/basemesh_a1_human_yw_by_girush.7z "$DEST/source/"
+          cp /tmp/girush/SHA256SUMS.txt "$DEST/source/"
+          7z x /tmp/girush/basemesh_a1_human_yw_by_girush.7z "-o$DEST/extracted" -y
+          find "$DEST/extracted" -type f -printf '%P\t%s bytes\n' | sort > "$DEST/INVENTARIO.txt"
+          cat > "$DEST/ORIGEM_E_LICENCA.md" <<'EOF'
+          # Base Rigged Stylized Humanoid Character (YW)
+
+          - Autor: Girush
+          - Origem: https://opengameart.org/content/base-rigged-stylized-humanoid-character-yw
+          - Arquivo original: basemesh_a1_human_yw_by_girush.7z
+          - Licença declarada na página do asset: CC0
+          - Uso: candidato para avaliação técnica; ainda não aprovado como personagem final.
+          - A página descreve modelo humanoide masculino estilizado, inspirado em anime, texturizado e com rig esquelético.
+          - A licença do asset não elimina direitos de marca, privacidade ou outros direitos de terceiros que possam aparecer em conteúdos externos.
+          - Manter o arquivo original, hash e esta referência junto dos arquivos extraídos.
+          - Não redistribuir nem substituir o pacote por conversões sem preservar a fonte original.
+          EOF
+          python3 - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          root=Path("godot/assets/characters/girush_stylized_humanoid")
+          files=[]
+          for p in sorted(root.rglob("*")):
+              if p.is_file() and p.name != "manifest.json":
+                  files.append({"path":p.relative_to(root).as_posix(),"bytes":p.stat().st_size,
+                                "sha256":hashlib.sha256(p.read_bytes()).hexdigest()})
+          data={"asset":"Base Rigged Stylized Humanoid Character (YW)","author":"Girush",
+                "source":"https://opengameart.org/content/base-rigged-stylized-humanoid-character-yw",
+                "declared_license":"CC0","status":"downloaded_not_yet_approved",
+                "files":files}
+          (root/"manifest.json").write_text(json.dumps(data,ensure_ascii=False,indent=2)+"\n")
+          print(json.dumps({"file_count":len(files),"files":files},ensure_ascii=False,indent=2))
+          PY
+
+      - name: Preservar pacote original como artefato da execução
+        uses: actions/upload-artifact@v4
+        with:
+          name: girush-stylized-humanoid-original-7z
+          path: godot/assets/characters/girush_stylized_humanoid/source/
+          retention-days: 90
+
+      - name: Commit do original, extração e proveniência
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add godot/assets/characters/girush_stylized_humanoid
+          if git diff --cached --quiet; then
+            echo "Conteúdo idêntico já existe; nenhum commit necessário."
+          else
+            git commit -m "Importar base humanoide estilizada Girush CC0 para auditoria"
+            git push origin HEAD:reconstrucao-3d
+          fi
