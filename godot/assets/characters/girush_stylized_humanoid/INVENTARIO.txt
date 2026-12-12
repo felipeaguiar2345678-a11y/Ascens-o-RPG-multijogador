@@ -1,0 +1,8 @@
+baseMesh_A1_(human_YW)_by_Girush.blend	2816156 bytes
+baseMesh_A1_(human_YW)_by_Girush.blend1	2816156 bytes
+baseMesh_A1_body.png	971835 bytes
+baseMesh_A1_body_paint.png	1668692 bytes
+baseMesh_A1_face.png	1504887 bytes
+black_eye.png	57694 bytes
+displacemap.png	111175 bytes
+readme.txt	1447 bytes

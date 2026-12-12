@@ -1,0 +1,69 @@
+{
+  "asset": "Base Rigged Stylized Humanoid Character (YW)",
+  "author": "Girush",
+  "source": "https://opengameart.org/content/base-rigged-stylized-humanoid-character-yw",
+  "declared_license": "CC0",
+  "status": "downloaded_not_yet_approved",
+  "files": [
+    {
+      "path": "INVENTARIO.txt",
+      "bytes": 294,
+      "sha256": "a6569f5d9798bc054f65a3ba11948bd3626d4d32b545352e6597ad379d34089c"
+    },
+    {
+      "path": "ORIGEM_E_LICENCA.md",
+      "bytes": 770,
+      "sha256": "254f16f195e03eb3421ae9c57b01a13ea57c6cbb2667a45a8fd64cce47ae7f99"
+    },
+    {
+      "path": "extracted/baseMesh_A1_(human_YW)_by_Girush.blend",
+      "bytes": 2816156,
+      "sha256": "dd7284f322d29d305d084a7ea11a50328bc15e7fd1c836f7394f53e48a5e39ab"
+    },
+    {
+      "path": "extracted/baseMesh_A1_(human_YW)_by_Girush.blend1",
+      "bytes": 2816156,
+      "sha256": "61737748b94f2fdb8d9fca92f9376544e5208d94650b543a74c0be70d8c228fd"
+    },
+    {
+      "path": "extracted/baseMesh_A1_body.png",
+      "bytes": 971835,
+      "sha256": "fc23f1e876455d34c072dee5da2b494a3385df3e7a3a43b7c2858c4d3199012f"
+    },
+    {
+      "path": "extracted/baseMesh_A1_body_paint.png",
+      "bytes": 1668692,
+      "sha256": "c4a885c976a486748a78ad4394c20212b0872c6c90100cb71ed35c247b00aa01"
+    },
+    {
+      "path": "extracted/baseMesh_A1_face.png",
+      "bytes": 1504887,
+      "sha256": "f7f0011ccd35aba28f0f862bd6f05d90170b64526b1322cf8fb67487775911c2"
+    },
+    {
+      "path": "extracted/black_eye.png",
+      "bytes": 57694,
+      "sha256": "ffaf06351b7cfdcb93757f34306e2f5b65b31b528a274d62c89aadf6fbb85535"
+    },
+    {
+      "path": "extracted/displacemap.png",
+      "bytes": 111175,
+      "sha256": "aefc6a4c23683fdb4f0eecd5ce1b3da30577e040c64f13792ff16abc6105e544"
+    },
+    {
+      "path": "extracted/readme.txt",
+      "bytes": 1447,
+      "sha256": "bbec446d087b292bd688699846d2b4e94b6d0868b1cf5c54fdabd53432539ce5"
+    },
+    {
+      "path": "source/SHA256SUMS.txt",
+      "bytes": 112,
+      "sha256": "819f521a070716b3e26c641c34cf6f9b4ffd549221fecfe1e7216b5738fd4f9f"
+    },
+    {
+      "path": "source/basemesh_a1_human_yw_by_girush.7z",
+      "bytes": 4577846,
+      "sha256": "89b885ce4acb7663c236d4602b4f6e44e3384e153049f897f9b383ceee16aacb"
+    }
+  ]
+}
