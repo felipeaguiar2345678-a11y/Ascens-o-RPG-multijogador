@@ -40,6 +40,7 @@ jobs:
           import bpy, json, math
           from pathlib import Path
           src = Path("godot/assets/characters/girush_stylized_humanoid/extracted/baseMesh_A1_(human_YW)_by_Girush.blend")
+          bpy.ops.wm.open_mainfile(filepath=str(src))
           report = {
               "source_file": str(src),
               "blender_version": bpy.app.version_string,
