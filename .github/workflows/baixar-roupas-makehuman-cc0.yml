@@ -128,12 +128,6 @@ jobs:
           Arquivos MakeHuman não são, por si só, roupas prontas para Godot. Ajuste ao corpo, pesos de skinning, rig, escala, materiais e exportação GLB precisam ser auditados antes de qualquer exibição. Não aplicar peças às bases Innerscene sem validar anatomia e rig.
           EOF
 
-      - name: Atualizar inventário após todos os downloads e extrações
-        shell: bash
-        run: |
-          set -euo pipefail
-          base="godot/assets/clothing/makehuman"
-          find "$base" -type f ! -name "INVENTARIO_ARQUIVOS.txt" ! -name "*.tmp" -printf '%p\\t%s bytes\\n' | sort > "$base/INVENTARIO_ARQUIVOS.txt"
       - name: Preservar ZIPs grandes em partes e validar limite do GitHub
         shell: bash
         run: |
@@ -171,6 +165,13 @@ jobs:
           Verifique o SHA-256 original em ORIGINAL_ARCHIVES_SHA256.txt.
           As partes são binariamente idênticas ao ZIP original quando concatenadas.
           EOF
+
+      - name: Atualizar inventário após todos os downloads e extrações
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="godot/assets/clothing/makehuman"
+          find "$base" -type f ! -name "INVENTARIO_ARQUIVOS.txt" ! -name "*.tmp" -printf '%p\\t%s bytes\\n' | sort > "$base/INVENTARIO_ARQUIVOS.txt"
 
       - name: Commit dos arquivos CC0 e CC-BY preservados
         shell: bash
