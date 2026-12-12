@@ -1,0 +1,217 @@
+"""Renderiza poses integradas candidatas das maos a partir da auditoria de flexao.
+Nao altera GLBs nem declara anatomia aprovada; eixo/sinal sao candidatos mensurados.
+"""
+import argparse
+import json
+import math
+from pathlib import Path
+
+import bpy
+from mathutils import Vector, Quaternion
+
+CHAINS = {
+    "girush": {
+        "L": {
+            "thumb_candidate": ["hand002.L", "hand003.L", "hand004.L"],
+            "index": ["hand005.L", "hand007.L", "hand008.L"],
+            "middle": ["hand009.L", "hand010.L", "hand011.L"],
+            "ring": ["hand012.L", "hand013.L", "hand014.L"],
+            "little": ["hand015.L", "hand016.L", "hand017.L"],
+        },
+        "R": {
+            "thumb_candidate": ["hand002.R", "hand003.R", "hand004.R"],
+            "index": ["hand005.R", "hand007.R", "hand008.R"],
+            "middle": ["hand009.R", "hand010.R", "hand011.R"],
+            "ring": ["hand012.R", "hand013.R", "hand014.R"],
+            "little": ["hand015.R", "hand016.R", "hand017.R"],
+        },
+    },
+    "innerscene": {
+        "L": {
+            "thumb_candidate": ["finger1-1.L", "finger1-2.L", "finger1-3.L"],
+            "index": ["metacarpal1.L", "finger2-1.L", "finger2-2.L", "finger2-3.L"],
+            "middle": ["metacarpal2.L", "finger3-1.L", "finger3-2.L", "finger3-3.L"],
+            "ring": ["metacarpal3.L", "finger4-1.L", "finger4-2.L", "finger4-3.L"],
+            "little": ["metacarpal4.L", "finger5-1.L", "finger5-2.L", "finger5-3.L"],
+        },
+        "R": {
+            "thumb_candidate": ["finger1-1.R", "finger1-2.R", "finger1-3.R"],
+            "index": ["metacarpal1.R", "finger2-1.R", "finger2-2.R", "finger2-3.R"],
+            "middle": ["metacarpal2.R", "finger3-1.R", "finger3-2.R", "finger3-3.R"],
+            "ring": ["metacarpal3.R", "finger4-1.R", "finger4-2.R", "finger4-3.R"],
+            "little": ["metacarpal4.R", "finger5-1.R", "finger5-2.R", "finger5-3.R"],
+        },
+    },
+}
+
+POSES = {
+    "relaxed_curl_candidate": {
+        "thumb_candidate": [10, 15, 10],
+        "index": [12, 18, 14, 10],
+        "middle": [12, 18, 14, 10],
+        "ring": [12, 18, 14, 10],
+        "little": [12, 18, 14, 10],
+    },
+    "fist_candidate": {
+        "thumb_candidate": [25, 38, 28],
+        "index": [12, 38, 52, 38],
+        "middle": [12, 40, 55, 40],
+        "ring": [12, 40, 55, 40],
+        "little": [12, 36, 50, 36],
+    },
+    "pinch_candidate": {
+        "thumb_candidate": [28, 42, 32],
+        "index": [10, 32, 42, 30],
+        "middle": [4, 8, 8, 6],
+        "ring": [4, 8, 8, 6],
+        "little": [4, 8, 8, 6],
+    },
+    "sword_grip_candidate": {
+        "thumb_candidate": [25, 38, 28],
+        "index": [12, 30, 42, 32],
+        "middle": [12, 36, 48, 36],
+        "ring": [12, 36, 48, 36],
+        "little": [12, 32, 44, 32],
+    },
+}
+
+
+def parse_args():
+    p = argparse.ArgumentParser()
+    for key in ("source", "male", "female", "candidates", "output"):
+        p.add_argument("--" + key, required=True)
+    return p.parse_args()
+
+
+def reset_pose(arm):
+    for pb in arm.pose.bones:
+        pb.rotation_mode = "QUATERNION"
+        pb.rotation_quaternion = Quaternion()
+        pb.location = Vector((0, 0, 0))
+    bpy.context.view_layer.update()
+
+
+def clear_scene():
+    bpy.ops.object.select_all(action="SELECT")
+    bpy.ops.object.delete(use_global=False)
+
+
+def configure_camera(arm, kind, side):
+    branches = CHAINS[kind][side]
+    bones = [arm.data.bones[n] for chain in branches.values() for n in chain if n in arm.data.bones]
+    points = [arm.matrix_world @ p for b in bones for p in (b.head_local, b.tail_local)]
+    center = sum(points, Vector()) / max(1, len(points))
+    wrist_name = ("hand001." if kind == "girush" else "wrist.") + side
+    wrist = arm.data.bones.get(wrist_name)
+    wrist_pos = arm.matrix_world @ wrist.head_local if wrist else center
+    roots = [arm.matrix_world @ arm.data.bones[c[0]].head_local for c in branches.values() if c[0] in arm.data.bones]
+    spread = roots[0] - roots[-1] if len(roots) > 1 else Vector((1, 0, 0))
+    along = sum(roots, Vector()) / max(1, len(roots)) - wrist_pos
+    normal = along.cross(spread)
+    if normal.length < 1e-7:
+        normal = Vector((0, -1, 0))
+    normal.normalize()
+    data = bpy.data.cameras.new("HandPoseCandidateCamera")
+    camera = bpy.data.objects.new("HandPoseCandidateCamera", data)
+    bpy.context.collection.objects.link(camera)
+    camera.location = center + normal * (0.55 if kind == "girush" else 0.65)
+    camera.rotation_euler = (center - camera.location).to_track_quat("-Z", "Y").to_euler()
+    data.type = "ORTHO"
+    data.ortho_scale = 0.24 if kind == "girush" else 0.30
+    data.clip_start = 0.001
+    data.clip_end = 10
+    bpy.context.scene.camera = camera
+    return camera, center, spread.normalized()
+
+
+def setup_render():
+    scene = bpy.context.scene
+    scene.render.engine = "BLENDER_WORKBENCH"
+    scene.render.resolution_x = 720
+    scene.render.resolution_y = 720
+    scene.render.resolution_percentage = 100
+    scene.display.shading.light = "STUDIO"
+    scene.display.shading.studio_light = "paint.sl"
+    scene.display.shading.color_type = "MATERIAL"
+    scene.display.shading.show_shadows = True
+    scene.display.shading.show_cavity = True
+    scene.display.shading.cavity_type = "BOTH"
+    scene.render.image_settings.file_format = "PNG"
+    scene.render.film_transparent = False
+    scene.world.color = (0.035, 0.035, 0.035)
+
+
+def apply_pose(arm, kind, side, pose_name, candidate_rig):
+    reset_pose(arm)
+    branches = CHAINS[kind][side]
+    candidate_side = candidate_rig["sides"][side]
+    for branch, names in branches.items():
+        measurements = {entry["bone"]: entry for entry in candidate_side[branch]}
+        angles = POSES[pose_name][branch]
+        for index, name in enumerate(names):
+            pb = arm.pose.bones.get(name)
+            candidate = measurements.get(name)
+            if pb is None or candidate is None:
+                raise RuntimeError("Candidato ausente: " + name)
+            best = candidate["best_toward_palm"]
+            axis_name = best["axis"]
+            axis = {"local_x": Vector((1, 0, 0)), "local_z": Vector((0, 0, 1))}.get(axis_name)
+            if axis is None:
+                raise RuntimeError("Eixo nao suportado: " + str(axis_name))
+            angle = angles[min(index, len(angles) - 1)] * best["sign"]
+            pb.rotation_mode = "QUATERNION"
+            pb.rotation_quaternion = Quaternion(axis, math.radians(angle))
+    bpy.context.view_layer.update()
+
+
+def main():
+    args = parse_args()
+    candidates = json.loads(Path(args.candidates).read_text(encoding="utf-8"))
+    if candidates.get("purpose") != "palm_directed_flexion_candidate_audit" or not candidates.get("completed"):
+        raise RuntimeError("Relatorio de candidatos incompleto ou com finalidade incorreta")
+    by_label = {rig["label"]: rig for rig in candidates["rigs"]}
+    sources = [
+        ("girush_source", args.source, "girush"),
+        ("innerscene_masculina", args.male, "innerscene"),
+        ("innerscene_feminina", args.female, "innerscene"),
+    ]
+    results = []
+    root = Path(args.output)
+    setup_render()
+    for label, source, kind in sources:
+        clear_scene()
+        bpy.ops.import_scene.gltf(filepath=str(Path(source).resolve()))
+        arms = [o for o in bpy.context.scene.objects if o.type == "ARMATURE"]
+        if len(arms) != 1:
+            raise RuntimeError(label + ": armature count=" + str(len(arms)))
+        arm = arms[0]
+        meshes = [o for o in bpy.context.scene.objects if o.type == "MESH" and any(m.type == "ARMATURE" and m.object == arm for m in o.modifiers)]
+        if not meshes:
+            raise RuntimeError(label + ": no skinned mesh")
+        rig_results = []
+        for side in ("L", "R"):
+            camera, _, _ = configure_camera(arm, kind, side)
+            for pose_name in POSES:
+                apply_pose(arm, kind, side, pose_name, by_label[label])
+                folder = root / label
+                folder.mkdir(parents=True, exist_ok=True)
+                output = folder / (side + "_" + pose_name + ".png")
+                bpy.context.scene.render.filepath = str(output)
+                bpy.ops.render.render(write_still=True)
+                rig_results.append(str(output))
+            bpy.data.objects.remove(camera, do_unlink=True)
+        results.append({"rig": label, "images": len(rig_results), "files": rig_results})
+    manifest = {
+        "purpose": "integrated_hand_pose_candidate_visual_review",
+        "poses": list(POSES),
+        "views": ["left_hand_plane_camera", "right_hand_plane_camera"],
+        "total_images": sum(item["images"] for item in results),
+        "results": results,
+        "approval": "none; candidate axis/sign and pose angles require human visual review; sword handle contact and anatomical correctness are not certified",
+    }
+    (root / "manifest_poses_completas.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print("INTEGRATED_HAND_POSES=" + json.dumps({"total_images": manifest["total_images"], "approval": "pending_human_visual_review"}))
+
+
+if __name__ == "__main__":
+    main()
