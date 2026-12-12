@@ -95,6 +95,22 @@ def main():
     arm = armatures[0]
     meshes = [o for o in bpy.context.scene.objects if o.type == "MESH" and o.find_armature() == arm]
     feet = sorted(b.name for b in arm.pose.bones if FOOT_PATTERN.search(b.name))
+    foot_bone_details = {}
+    for name in feet:
+        bone = arm.data.bones[name]
+        chain = []
+        parent = bone.parent
+        while parent is not None:
+            chain.append(parent.name)
+            parent = parent.parent
+        foot_bone_details[name] = {
+            "parent": bone.parent.name if bone.parent else None,
+            "connected": bool(bone.use_connect),
+            "rest_head": vec(arm.matrix_world @ bone.head_local),
+            "rest_tail": vec(arm.matrix_world @ bone.tail_local),
+            "rest_length": round(float(bone.length), 7),
+            "ancestors_nearest_first": chain,
+        }
     bbox = bounds_for_meshes(meshes)
     rest_heads = [arm.matrix_world @ b.head_local for b in arm.data.bones]
     rest_tails = [arm.matrix_world @ b.tail_local for b in arm.data.bones]
@@ -125,6 +141,7 @@ def main():
         "skinned_mesh_bounds_armature_world": bbox,
         "skeleton_rest_bounds_armature_world": skeleton_bounds,
         "candidate_foot_bones_by_name": feet,
+        "candidate_foot_bone_details": foot_bone_details,
         "actions": actions,
         "missing_actions": missing,
         "interpretation": "Bounds and foot trajectories are raw imported coordinates. Bone-name matches are candidates only; contact requires ground-plane calibration and visual review.",
