@@ -3,7 +3,7 @@ extends Node
 const AVATAR_GIRUSH := preload("res://scripts/3d/avatar_girush_3d.gd")
 
 func _ready() -> void:
-	var avatar := AVATAR_GIRUSH.new() as Node3D
+	var avatar: Variant = AVATAR_GIRUSH.new()
 	add_child(avatar)
 	var perfil := {
 		"racaId": "humano",
