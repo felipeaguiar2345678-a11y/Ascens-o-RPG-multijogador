@@ -62,7 +62,10 @@ jobs:
 
       - name: Importar e validar projeto
         run: |
-          godot --headless --editor --path godot --quit
+          set -euo pipefail
+          godot --headless --editor --path godot --import --quit
+          test -d godot/.godot/imported
+          test "$(find godot/.godot/imported -type f | wc -l)" -gt 0
           godot --headless --path godot --quit-after 5
 
       - name: Validar cena e fundação da reconstrução 3D
