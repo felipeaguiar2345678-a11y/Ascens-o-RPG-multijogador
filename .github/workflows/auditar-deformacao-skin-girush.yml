@@ -1,0 +1,50 @@
+name: Auditar resposta de deformacao das malhas Girush-Innerscene
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - avatar-girush-preparacao
+    paths:
+      - ".github/workflows/auditar-deformacao-skin-girush.yml"
+      - "godot/tools/blender/auditar_deformacao_skin_innerscene.py"
+      - "godot/assets/characters/innerscene/base_humanoide/*.glb"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: auditar-deformacao-skin-girush
+  cancel-in-progress: true
+
+jobs:
+  deformation-response:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: avatar-girush-preparacao
+      - name: Instalar Blender e dependencias
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y blender python3-numpy
+          blender --background --python-expr "import sys; sys.path.append('/usr/lib/python3/dist-packages'); import numpy; print('NUMPY_OK=' + numpy.__version__)"
+      - name: Avaliar deformacao real das malhas
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/girush-deformation
+          blender --background --python-expr "import sys; sys.path.append('/usr/lib/python3/dist-packages')" --python godot/tools/blender/auditar_deformacao_skin_innerscene.py -- \
+            --male godot/assets/characters/innerscene/base_humanoide/base_masculina.glb \
+            --female godot/assets/characters/innerscene/base_humanoide/base_feminina.glb \
+            --output /tmp/girush-deformation/deformation_response.json
+          test -s /tmp/girush-deformation/deformation_response.json
+          python3 -c "import json; d=json.load(open('/tmp/girush-deformation/deformation_response.json')); assert d['passed']; assert len(d['rigs']) == 2; print('DEFORMATION_RESPONSE_OK')"
+      - name: Publicar relatorio
+        uses: actions/upload-artifact@v4
+        with:
+          name: girush-innerscene-deformation-response
+          path: /tmp/girush-deformation/deformation_response.json
+          if-no-files-found: error
+          retention-days: 90
