@@ -96,11 +96,44 @@ func _executar() -> void:
 					falhas.append("Innerscene " + genero + " não contém destino anatômico: " + destino)
 			pares_verificados += 1
 
+
+	# O bloco de dedos é aninhado no JSON e não é percorrido pelo loop genérico acima.
+	# Validar explicitamente as cinco cadeias da fonte e os 15 ossos de cada mão no destino.
+	var dedos: Dictionary = grupos.get("fingers", {})
+	var cadeias: Dictionary = dedos.get("source_chains", {})
+	var cadeias_verificadas := 0
+	for lado in ["L", "R"]:
+		var lista: Array = cadeias.get(lado, [])
+		if lista.size() != 5:
+			falhas.append("Girush deveria declarar cinco cadeias de dedos no lado " + lado + ".")
+			continue
+		for cadeia in lista:
+			if not cadeia is Array or cadeia.size() != 3:
+				falhas.append("Cadeia de dedo inválida no lado " + lado + ": " + str(cadeia))
+				continue
+			for nome_osso in cadeia:
+				if girush_skeleton.find_bone(str(nome_osso)) < 0:
+					falhas.append("Girush não contém osso de dedo declarado: " + str(nome_osso))
+				else:
+					cadeias_verificadas += 1
+		for genero in bases:
+			var target_dedos: Skeleton3D = bases[genero]["skeleton"]
+			for dedo in range(1, 6):
+				for segmento in range(1, 4):
+					var nome_destino := "finger%d-%d.%s" % [dedo, segmento, lado]
+					if target_dedos.find_bone(nome_destino) < 0:
+						falhas.append("Innerscene " + genero + " não contém osso de dedo: " + nome_destino)
+			for metacarpo in range(1, 5):
+				var nome_metacarpo := "metacarpal%d.%s" % [metacarpo, lado]
+				if target_dedos.find_bone(nome_metacarpo) < 0:
+					falhas.append("Innerscene " + genero + " não contém metacarpo: " + nome_metacarpo)
+
 	if pares_verificados < 15:
 		falhas.append("Poucos pares anatômicos foram verificados: " + str(pares_verificados))
 
 	print("Auditoria estrutural: Girush=", girush_skeleton.get_bone_count(),
 		" ossos; pares verificados=", pares_verificados,
+		"; ossos de dedos verificados=", cadeias_verificadas,
 		"; bases Innerscene carregadas=", bases.size(), ".")
 	print("ATENÇÃO: esta auditoria verifica presença estrutural, não comprova deformação em movimento.")
 
