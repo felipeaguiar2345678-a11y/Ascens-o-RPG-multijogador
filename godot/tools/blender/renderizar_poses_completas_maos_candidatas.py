@@ -191,6 +191,28 @@ def validate_render_pixels(path, label):
 
 
 
+
+def evaluated_mesh_positions(meshes):
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    depsgraph.update()
+    positions = []
+    for obj in meshes:
+        evaluated = obj.evaluated_get(depsgraph)
+        mesh = evaluated.to_mesh()
+        try:
+            positions.extend(evaluated.matrix_world @ vertex.co for vertex in mesh.vertices)
+        finally:
+            evaluated.to_mesh_clear()
+    return positions
+
+
+def measure_geometry_change(baseline, current):
+    if len(baseline) != len(current):
+        raise RuntimeError("Quantidade de vertices mudou entre poses")
+    distances = [(after - before).length for before, after in zip(baseline, current)]
+    moved = sum(distance > 1e-7 for distance in distances)
+    return {"vertex_count": len(distances), "moved_vertices": moved, "moved_fraction": round(moved / max(1, len(distances)), 6), "max_displacement": round(max(distances, default=0.0), 9), "mean_displacement": round(sum(distances) / max(1, len(distances)), 9)}
+
 def compare_pose_renders(paths, label):
     """Detecta poses visualmente repetidas; resposta mecanica nao basta."""
     images = []
@@ -303,11 +325,16 @@ def main():
             raise RuntimeError(label + ": no skinned mesh")
         rig_results = []
         side_comparisons = {}
+        side_geometry = {}
         for side in ("L", "R"):
+            reset_pose(arm)
+            baseline_geometry = evaluated_mesh_positions(meshes)
             camera, _, _ = configure_camera(arm, kind, side)
             side_paths = []
+            pose_geometry = []
             for pose_name in POSES:
                 apply_pose(arm, kind, side, pose_name, by_label[label])
+                pose_geometry.append({"pose": pose_name, **measure_geometry_change(baseline_geometry, evaluated_mesh_positions(meshes))})
                 folder = root / label
                 folder.mkdir(parents=True, exist_ok=True)
                 output = folder / (side + "_" + pose_name + ".png")
@@ -317,8 +344,9 @@ def main():
                 rig_results.append(str(output))
                 side_paths.append(output)
             side_comparisons[side] = compare_pose_renders(side_paths, label + "/" + side)
+            side_geometry[side] = pose_geometry
             bpy.data.objects.remove(camera, do_unlink=True)
-        results.append({"rig": label, "images": len(rig_results), "files": rig_results, "visual_differences": side_comparisons})
+        results.append({"rig": label, "images": len(rig_results), "files": rig_results, "visual_differences": side_comparisons, "geometry_differences": side_geometry})
     manifest = {
         "purpose": "integrated_hand_pose_candidate_visual_review",
         "poses": list(POSES),
