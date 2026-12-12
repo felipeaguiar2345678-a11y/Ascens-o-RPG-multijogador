@@ -119,6 +119,12 @@ jobs:
           assert poses.get("purpose") == "integrated_hand_pose_candidate_visual_review"
           assert poses.get("total_images") == 24
           assert poses.get("approval", "").startswith("none;")
+          pose_results = poses.get("results", [])
+          assert {item.get("rig") for item in pose_results} == {"girush_source", "innerscene_masculina", "innerscene_feminina"}
+          assert all(item.get("images") == 8 and len(item.get("files", [])) == 8 for item in pose_results)
+          pose_files = [root / "poses" / rig / name for item in pose_results for rig in [item["rig"]] for name in [Path(path).name for path in item["files"]]]
+          assert len(pose_files) == 24 and all(path.is_file() and path.stat().st_size > 0 for path in pose_files), "renders ausentes ou vazios"
+          assert len(list((root / "poses").glob("*/*.png"))) == 24, "quantidade de PNG inesperada"
           assert response.get("passed") is True and response.get("total_tests") == 90
           assert sum(rig.get("tests", 0) for rig in response["rigs"]) == 90
           assert all(not rig.get("failures") for rig in response["rigs"]), "cadeias: falhas por rig"
