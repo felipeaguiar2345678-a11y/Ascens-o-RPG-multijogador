@@ -199,3 +199,5 @@ func _run() -> void:
 	print("REAL_UPPER_BODY_RETARGET_TEST: PASS (" + str(passed) + "/" + str(expected) + " comparações)")
 	print("UPPER_BODY_POLICY: rests e comprimentos do destino preservados; comparação angular relativa à pose de repouso.")
 	quit(0)
+
+# CI trigger: test real upper-limb chains against imported source clips.
