@@ -10,12 +10,13 @@ func _initialize() -> void:
 	_testar_translacao_controlada(falhas)
 	_testar_conversao_global_local(falhas)
 	_testar_distribuicao_cadeia(falhas)
+	_testar_cadeia_eixo_composto(falhas)
 	if not falhas.is_empty():
 		for falha in falhas:
 			push_error(falha)
 		quit(1)
 		return
-	print("OK: núcleo matemático de retarget — 5 grupos de testes aprovados.")
+	print("OK: núcleo matemático de retarget — 7 grupos de testes aprovados.")
 	print("NOTA: testes numéricos sintéticos; ainda não representam deformação de GLB real.")
 	quit(0)
 
@@ -89,3 +90,32 @@ func _testar_distribuicao_cadeia(falhas: Array[String]) -> void:
 	var pesos_invalidos: Array[float] = [1.0, -0.5]
 	if not sem_pesos.is_empty() or not Retarget.distribuir_rotacao_cadeia(delta, pesos_invalidos).is_empty():
 		falhas.append("Distribuição aceitou cadeia vazia ou pesos negativos.")
+
+
+func _testar_cadeia_eixo_composto(falhas: Array[String]) -> void:
+	# Eixo arbitrário (não alinhado aos eixos principais) e pesos desiguais.
+	var eixo := Vector3(1.0, 2.0, -3.0).normalized()
+	var delta := Quaternion(eixo, 2.1)
+	var pesos: Array[float] = [0.2, 0.3, 0.5]
+	var partes := Retarget.distribuir_rotacao_cadeia(delta, pesos)
+	if partes.size() != 3:
+		falhas.append("Cadeia de eixo composto não retornou três segmentos.")
+		return
+	var composta := Quaternion.IDENTITY
+	for i in range(partes.size()):
+		var esperado := Quaternion.IDENTITY.slerp(delta, pesos[i]).normalized()
+		if partes[i].angle_to(esperado) > 0.001:
+			falhas.append("Segmento %d não recebeu a fração angular esperada." % i)
+		composta = composta * partes[i]
+	if composta.angle_to(delta) > 0.001:
+		falhas.append("Cadeia de eixo arbitrário não recompôs a rotação original.")
+
+	# Os pesos são normalizados: [2, 3, 5] deve equivaler a [0.2, 0.3, 0.5].
+	var pesos_nao_normalizados: Array[float] = [2.0, 3.0, 5.0]
+	var partes_normalizadas := Retarget.distribuir_rotacao_cadeia(delta, pesos_nao_normalizados)
+	if partes_normalizadas.size() != partes.size():
+		falhas.append("Normalização dos pesos alterou a quantidade de segmentos.")
+		return
+	for i in range(partes.size()):
+		if partes_normalizadas[i].angle_to(partes[i]) > 0.001:
+			falhas.append("Pesos proporcionais produziram frações diferentes no segmento %d." % i)
