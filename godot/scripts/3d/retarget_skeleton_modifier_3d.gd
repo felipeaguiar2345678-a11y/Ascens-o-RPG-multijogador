@@ -53,7 +53,8 @@ func aplicar_retarget() -> bool:
 		var origem_pose := skeleton_origem.get_bone_global_pose(idx_origem)
 		var destino_repouso := destino.get_bone_global_rest(idx_destino)
 		var destino_pose_global := TransformMath.transferir_pose_global(
-			origem_repouso, origem_pose, destino_repouso, false
+			origem_repouso, origem_pose, destino_repouso, false, 1.0,
+			float(par.get("rotation_fraction", 1.0))
 		)
 
 		# A articulação filha acompanha o pai já retargeteado usando seu offset local de repouso.
@@ -110,18 +111,34 @@ func _validar_mapeamentos() -> bool:
 		return false
 	var vistos_origem: Dictionary = {}
 	var vistos_destino: Dictionary = {}
+	var somas_cadeia: Dictionary = {}
 	for par in mapeamentos:
 		var origem := StringName(par.get("source", ""))
 		var alvo := StringName(par.get("target", ""))
 		if origem == &"" or alvo == &"":
 			push_error("Retarget: par sem nome de origem ou destino.")
 			return false
-		if vistos_origem.has(origem) or vistos_destino.has(alvo):
-			push_error("Retarget: mapeamento duplicado; use distribuição de cadeia dedicada.")
+		var cadeia := String(par.get("chain_id", ""))
+		if vistos_origem.has(origem):
+			if cadeia.is_empty() or String(vistos_origem[origem]) != cadeia:
+				push_error("Retarget: origem repetida exige chain_id explícito compartilhado.")
+				return false
+		if vistos_destino.has(alvo):
+			push_error("Retarget: osso de destino duplicado.")
 			return false
+		if not cadeia.is_empty():
+			var fracao := float(par.get("rotation_fraction", -1.0))
+			if fracao <= 0.0 or fracao > 1.0:
+				push_error("Retarget: rotation_fraction deve estar entre 0 e 1.")
+				return false
+			somas_cadeia[cadeia] = float(somas_cadeia.get(cadeia, 0.0)) + fracao
 		if skeleton_origem.find_bone(origem) < 0 or destino.find_bone(alvo) < 0:
 			push_error("Retarget: osso não encontrado: %s -> %s" % [origem, alvo])
 			return false
-		vistos_origem[origem] = true
+		vistos_origem[origem] = cadeia if not cadeia.is_empty() else "__single__"
 		vistos_destino[alvo] = true
+	for cadeia_id in somas_cadeia:
+		if absf(float(somas_cadeia[cadeia_id]) - 1.0) > 0.001:
+			push_error("Retarget: frações da cadeia %s devem somar 1.0." % cadeia_id)
+			return false
 	return true
