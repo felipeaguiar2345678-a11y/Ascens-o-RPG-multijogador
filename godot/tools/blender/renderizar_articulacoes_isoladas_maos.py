@@ -1,0 +1,95 @@
+"""Renderiza cada junta digital isoladamente em vistas palmar e lateral."""
+import argparse, json, math, sys
+from pathlib import Path
+import bpy
+from mathutils import Vector, Quaternion
+
+CHAINS = {
+ "girush": {
+  "L":{"thumb":["hand002.L","hand003.L","hand004.L"],"index":["hand005.L","hand007.L","hand008.L"],"middle":["hand009.L","hand010.L","hand011.L"],"ring":["hand012.L","hand013.L","hand014.L"],"little":["hand015.L","hand016.L","hand017.L"]},
+  "R":{"thumb":["hand002.R","hand003.R","hand004.R"],"index":["hand005.R","hand007.R","hand008.R"],"middle":["hand009.R","hand010.R","hand011.R"],"ring":["hand012.R","hand013.R","hand014.R"],"little":["hand015.R","hand016.R","hand017.R"]}},
+ "innerscene": {
+  "L":{"thumb":["finger1-1.L","finger1-2.L","finger1-3.L"],"index":["metacarpal1.L","finger2-1.L","finger2-2.L","finger2-3.L"],"middle":["metacarpal2.L","finger3-1.L","finger3-2.L","finger3-3.L"],"ring":["metacarpal3.L","finger4-1.L","finger4-2.L","finger4-3.L"],"little":["metacarpal4.L","finger5-1.L","finger5-2.L","finger5-3.L"]},
+  "R":{"thumb":["finger1-1.R","finger1-2.R","finger1-3.R"],"index":["metacarpal1.R","finger2-1.R","finger2-2.R","finger2-3.R"],"middle":["metacarpal2.R","finger3-1.R","finger3-2.R","finger3-3.R"],"ring":["metacarpal3.R","finger4-1.R","finger4-2.R","finger4-3.R"],"little":["metacarpal4.R","finger5-1.R","finger5-2.R","finger5-3.R"]}}
+}
+
+def parse():
+ p=argparse.ArgumentParser()
+ for k in ("source","male","female","output"): p.add_argument("--"+k,required=True)
+ return p.parse_args(sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else [])
+
+def clear():
+ bpy.ops.object.select_all(action="SELECT"); bpy.ops.object.delete(use_global=False)
+
+def reset(arm):
+ for pb in arm.pose.bones:
+  pb.rotation_mode="QUATERNION"; pb.rotation_quaternion=Quaternion((1,0,0,0)); pb.location=Vector((0,0,0))
+ bpy.context.view_layer.update()
+
+def setup():
+ s=bpy.context.scene; s.render.engine="BLENDER_WORKBENCH"
+ s.render.resolution_x=640; s.render.resolution_y=640; s.render.resolution_percentage=100
+ s.display.shading.light="STUDIO"; s.display.shading.studio_light="paint.sl"
+ s.display.shading.color_type="MATERIAL"; s.display.shading.show_shadows=True
+ s.display.shading.show_cavity=True; s.display.shading.cavity_type="BOTH"
+ s.display.shading.show_specular_highlight=True
+ s.render.image_settings.file_format="PNG"; s.render.film_transparent=False
+ s.world.color=(0.035,0.035,0.035)
+
+def camera_for(arm,kind,side,view):
+ branches=CHAINS[kind][side]; names=[n for c in branches.values() for n in c]
+ bones=[arm.data.bones[n] for n in names if n in arm.data.bones]
+ pts=[arm.matrix_world @ p for b in bones for p in (b.head_local,b.tail_local)]
+ center=sum(pts,Vector((0,0,0)))/len(pts)
+ wrist=arm.data.bones.get(("hand001." if kind=="girush" else "wrist.")+side)
+ wrist_pos=arm.matrix_world @ wrist.head_local if wrist else center
+ roots=[arm.matrix_world @ arm.data.bones[c[0]].head_local for c in branches.values() if arm.data.bones.get(c[0])]
+ spread=(roots[0]-roots[-1]).normalized()
+ along=(sum(roots,Vector((0,0,0)))/len(roots)-wrist_pos).normalized()
+ normal=along.cross(spread).normalized()
+ direction=normal if view=="palmar_candidate" else spread
+ data=bpy.data.cameras.new("JointAuditCamera"); cam=bpy.data.objects.new("JointAuditCamera",data); bpy.context.collection.objects.link(cam)
+ cam.location=center+direction*0.65
+ cam.rotation_euler=(center-cam.location).to_track_quat("-Z","Y").to_euler()
+ data.type="ORTHO"; data.ortho_scale=0.27 if kind=="girush" else 0.34
+ data.clip_start=0.001; data.clip_end=10
+ bpy.context.scene.camera=cam
+ return cam
+
+def render_rig(label,path,kind,out):
+ clear(); bpy.ops.import_scene.gltf(filepath=str(Path(path).resolve()))
+ arms=[o for o in bpy.context.scene.objects if o.type=="ARMATURE"]
+ if len(arms)!=1: raise RuntimeError(label+": armatures="+str(len(arms)))
+ arm=arms[0]
+ meshes=[o for o in bpy.context.scene.objects if o.type=="MESH" and any(m.type=="ARMATURE" and m.object==arm for m in o.modifiers)]
+ if not meshes: raise RuntimeError(label+": no skinned meshes")
+ root=out/label; root.mkdir(parents=True,exist_ok=True); setup()
+ manifest=[]; rendered=0
+ for side,branches in CHAINS[kind].items():
+  for finger,bones in branches.items():
+   for index,bone in enumerate(bones):
+    if arm.data.bones.get(bone) is None: raise RuntimeError("Missing bone: "+bone)
+    for axis in ("X","Z"):
+     vec=Vector((1,0,0)) if axis=="X" else Vector((0,0,1))
+     for sign in (-1,1):
+      reset(arm); pb=arm.pose.bones[bone]; pb.rotation_mode="QUATERNION"
+      pb.rotation_quaternion=Quaternion(vec,math.radians(sign*20))
+      bpy.context.view_layer.update()
+      for view in ("palmar_candidate","lateral_candidate"):
+       cam=camera_for(arm,kind,side,view)
+       filename=f"{side}_{finger}_joint{index+1}_{bone}_{axis}_{'plus' if sign>0 else 'minus'}_{view}.png"
+       bpy.context.scene.render.filepath=str(root/filename)
+       bpy.ops.render.render(write_still=True); rendered+=1
+       manifest.append({"side":side,"digit_candidate":finger,"joint_index":index+1,"bone":bone,"axis":axis,"angle_degrees":sign*20,"view":view,"file":filename,"approval":"pending_visual_review"})
+       bpy.data.objects.remove(cam,do_unlink=True)
+ reset(arm)
+ return {"rig":label,"images":rendered,"poses":len(manifest),"manifest":manifest}
+
+def main():
+ a=parse(); out=Path(a.output); out.mkdir(parents=True,exist_ok=True)
+ rigs=[render_rig("girush_source",a.source,"girush",out),render_rig("innerscene_masculina",a.male,"innerscene",out),render_rig("innerscene_feminina",a.female,"innerscene",out)]
+ total=sum(x["images"] for x in rigs)
+ summary={"purpose":"isolated_single_joint_hand_pose_review","blender":bpy.app.version_string,"rotation_degrees":20,"views":["palmar_candidate","lateral_candidate"],"axes":["local_x","local_z"],"signs":[-1,1],"rigs":[{"rig":x["rig"],"images":x["images"],"poses":x["poses"]} for x in rigs],"total_images":total,"approval":"none; individual joint candidates require human visual review"}
+ (out/"manifest.json").write_text(json.dumps({"summary":summary,"rigs":rigs},ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+ print("ISOLATED_HAND_JOINT_RENDER="+json.dumps(summary,ensure_ascii=False))
+if __name__=="__main__": main()
