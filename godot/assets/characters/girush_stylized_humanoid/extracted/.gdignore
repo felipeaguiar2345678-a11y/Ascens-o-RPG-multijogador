@@ -1,0 +1,2 @@
+# Arquivos-fonte do Blender e texturas de origem. O Godot nao deve importa-los diretamente.
+# A conversao para GLB sera feita em copia de trabalho e validada separadamente.
