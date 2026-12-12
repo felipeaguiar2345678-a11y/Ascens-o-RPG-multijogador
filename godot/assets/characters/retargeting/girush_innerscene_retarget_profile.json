@@ -202,16 +202,6 @@
         "target": "foot.R",
         "source": "Foot.R",
         "confidence": "ankle_to_foot_segment_candidate_hierarchy_confirmed"
-      },
-      {
-        "target": "toe1-1.L",
-        "source": "Foot.L.001",
-        "confidence": "single_source_distal_foot_segment_candidate_requires_toe_distribution"
-      },
-      {
-        "target": "toe1-1.R",
-        "source": "Foot.R.001",
-        "confidence": "single_source_distal_foot_segment_candidate_requires_toe_distribution"
       }
     ],
     "fingers": {
