@@ -73,12 +73,6 @@ func aplicar_retarget() -> bool:
 			else:
 				pai_pose_global = destino.get_bone_global_pose(pai_destino)
 			destino_pose_global.origin = pai_pose_global * destino.get_bone_rest(idx_destino).origin
-			# Em uma cadeia distribuída, cada segmento acrescenta sua fração
-			# à orientação já retargeteada do pai (em vez de reiniciar no repouso global).
-			if not cadeia_id.is_empty():
-				# Cada segmento recebe a fração acumulada no referencial global de repouso.
-				# Isso evita que rests locais não-identidade alterem o eixo/composição da cadeia.
-				# transferir_pose_global já compôs a fração acumulada sobre o rest global do destino.
 		else:
 			destino_pose_global.origin = destino_repouso.origin
 
