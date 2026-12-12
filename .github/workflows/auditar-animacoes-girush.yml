@@ -1,4 +1,5 @@
 name: Auditar movimento das animacoes originais Girush
+# Inclui trajetória do Sacrum em espaço local e do armature.
 
 on:
   workflow_dispatch:
