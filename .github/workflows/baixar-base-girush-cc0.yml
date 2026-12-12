@@ -50,18 +50,31 @@ jobs:
               def handle_starttag(self, tag, attrs):
                   if tag == "a":
                       href=dict(attrs).get("href","")
-                      if "basemesh_a1_human_yw_by_girush.7z" in href:
+                      if href and (".7z" in href.lower() or "download" in href.lower()):
                           self.hrefs.append(href)
           parser=Links()
-          parser.feed(Path("/tmp/girush/listing.html").read_text(errors="replace"))
-          if not parser.hrefs:
-              raise SystemExit("Link original do arquivo não encontrado na página OpenGameArt; download interrompido.")
-          url=urljoin("https://opengameart.org", parser.hrefs[0])
-          Path("/tmp/girush/download_url.txt").write_text(url+"\n")
-          print("Link do arquivo localizado na página do autor:", url)
+          html=Path("/tmp/girush/listing.html").read_text(errors="replace")
+          parser.feed(html)
+          candidates=[urljoin("https://opengameart.org", h) for h in parser.hrefs]
+          candidates=[u for u in candidates if "basemesh_a1_human_yw_by_girush" in u.lower() or u.lower().endswith(".7z")]
+          candidates.append("https://opengameart.org/sites/default/files/basemesh_a1_human_yw_by_girush.7z")
+          candidates=list(dict.fromkeys(candidates))
+          Path("/tmp/girush/candidates.txt").write_text("\\n".join(candidates)+"\\n")
+          print("Candidatos OpenGameArt:", *candidates, sep="\\n")
           PY
-          URL="$(cat /tmp/girush/download_url.txt)"
-          curl --fail --location --retry 5 --retry-all-errors --retry-delay 3 "$URL" -o "/tmp/girush/$FILE"
+          DOWNLOADED=0
+          while IFS= read -r URL; do
+            [ -n "$URL" ] || continue
+            echo "Tentando: $URL"
+            if curl --fail --location --retry 2 --retry-all-errors --retry-delay 2 "$URL" -o "/tmp/girush/$FILE"; then
+              if 7z t "/tmp/girush/$FILE" >/dev/null 2>&1; then
+                DOWNLOADED=1
+                echo "Pacote 7z íntegro encontrado."
+                break
+              fi
+            fi
+          done < /tmp/girush/candidates.txt
+          test "$DOWNLOADED" -eq 1 || { echo "::error::Não foi possível obter arquivo 7z íntegro da origem oficial."; exit 1; }
           test "$(file -b "/tmp/girush/$FILE" | grep -Eic '7-zip archive')" -gt 0
           7z t "/tmp/girush/$FILE"
           sha256sum "/tmp/girush/$FILE" | tee /tmp/girush/SHA256SUMS.txt
