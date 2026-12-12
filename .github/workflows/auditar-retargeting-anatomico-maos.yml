@@ -11,6 +11,7 @@ on:
       - "godot/tools/blender/auditar_flexao_dedos_girush_innerscene.py"
       - "godot/tools/blender/renderizar_poses_completas_maos_candidatas.py"
       - "godot/tools/blender/auditar_deformacao_por_dedo_maos.py"
+      - "godot/tools/blender/auditar_contato_empunhadura_maos.py"
       - "godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb"
       - "godot/assets/characters/innerscene/base_humanoide/*.glb"
 
@@ -86,6 +87,33 @@ jobs:
           set -euo pipefail
           timeout 20m blender --background --python godot/tools/blender/auditar_deformacao_por_dedo_maos.py -- --source godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb --male godot/assets/characters/innerscene/base_humanoide/base_masculina.glb --female godot/assets/characters/innerscene/base_humanoide/base_feminina.glb --candidates /tmp/hand-retarget-audit/candidatos_sentido_flexao.json --output /tmp/hand-retarget-audit/deformacao_por_dedo.json
           python3 -c "import json; d=json.load(open('/tmp/hand-retarget-audit/deformacao_por_dedo.json')); assert d['purpose']=='per_digit_skinning_deformation_audit' and d['rig_count']==3; assert len(d['results'])==3; print('PER_DIGIT_DEFORMATION_REPORT_OK')"
+
+      - name: Auditar contato geometrico com cabo de referencia
+        run: |
+          set -euo pipefail
+          timeout 25m blender --background --python-exit-code 1 --python godot/tools/blender/auditar_contato_empunhadura_maos.py -- --source godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb --male godot/assets/characters/innerscene/base_humanoide/base_masculina.glb --female godot/assets/characters/innerscene/base_humanoide/base_feminina.glb --candidates /tmp/hand-retarget-audit/candidatos_sentido_flexao.json --output /tmp/hand-retarget-audit/empunhadura
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path("/tmp/hand-retarget-audit/empunhadura")
+          data = json.loads((root / "manifest_contato_empunhadura.json").read_text(encoding="utf-8"))
+          assert data["purpose"] == "temporary_cylinder_hand_grip_contact_audit"
+          assert data["rig_count"] == 3 and data["pose_count"] == 24
+          assert data["approval"].startswith("none;")
+          assert len(list(root.glob("*/*.png"))) == 24
+          expected = {"thumb_candidate", "index", "middle", "ring", "little"}
+          for rig in data["results"]:
+              assert len(rig["sides"]) == 2
+              for side in rig["sides"]:
+                  assert len(side["poses"]) == 4
+                  for pose in side["poses"]:
+                      assert set(pose["digits"]) == expected
+                      for digit, metrics in pose["digits"].items():
+                          for key in ("min_surface_gap", "p10_surface_gap", "median_surface_gap", "max_surface_gap", "near_contact_fraction_weighted", "inside_cylinder_fraction_weighted"):
+                              value = metrics[key]
+                              assert isinstance(value, (int, float)) and value == value and abs(value) < float("inf"), (rig["rig"], side["side"], pose["pose"], digit, key, value)
+          print("GRIP_CONTACT_REPORT_VALIDATED")
+          PY
 
       - name: Validar escopo e integridade dos relatórios
         run: |
