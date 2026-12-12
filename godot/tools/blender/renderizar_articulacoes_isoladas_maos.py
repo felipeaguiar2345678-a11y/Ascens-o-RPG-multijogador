@@ -76,6 +76,26 @@ def camera_for(arm,kind,side,view,surface_points):
  bpy.context.scene.camera=cam
  return cam
 
+def evaluated_vertices(meshes):
+ dg=bpy.context.evaluated_depsgraph_get(); dg.update(); points=[]
+ for obj in meshes:
+  ev=obj.evaluated_get(dg); me=ev.to_mesh()
+  try: points.extend(ev.matrix_world @ v.co for v in me.vertices)
+  finally: ev.to_mesh_clear()
+ return points
+
+def assert_rendered_pose_changes(path_a,path_b,context):
+ a=bpy.data.images.load(str(path_a), check_existing=False)
+ b=bpy.data.images.load(str(path_b), check_existing=False)
+ try:
+  if a.size[:] != b.size[:]: raise RuntimeError(context+": image dimensions differ")
+  pa=list(a.pixels); pb=list(b.pixels)
+  delta=max((abs(x-y) for x,y in zip(pa,pb)),default=0.0)
+  changed=sum(1 for x,y in zip(pa,pb) if abs(x-y)>1e-4)
+  if changed==0: raise RuntimeError(context+": opposite rotations produced pixel-identical renders")
+ finally:
+  bpy.data.images.remove(a); bpy.data.images.remove(b)
+
 def render_rig(label,path,kind,out):
  clear(); bpy.ops.import_scene.gltf(filepath=str(Path(path).resolve()))
  arms=[o for o in bpy.context.scene.objects if o.type=="ARMATURE"]
@@ -83,8 +103,14 @@ def render_rig(label,path,kind,out):
  arm=arms[0]
  meshes=[o for o in bpy.context.scene.objects if o.type=="MESH" and any(m.type=="ARMATURE" and m.object==arm for m in o.modifiers)]
  if not meshes: raise RuntimeError(label+": no skinned meshes")
+ arm.hide_render=False; arm.hide_viewport=False
+ for obj in meshes:
+  obj.hide_render=False; obj.hide_viewport=False
+  for mod in obj.modifiers:
+   if mod.type=="ARMATURE" and mod.object==arm:
+    mod.show_render=True; mod.show_viewport=True
  root=out/label; root.mkdir(parents=True,exist_ok=True); setup()
- manifest=[]; rendered=0
+ manifest=[]; rendered=0; rendered_files={}
  surface_points={side:hand_surface_points(arm,meshes,side,kind) for side in CHAINS[kind]}
  for side,branches in CHAINS[kind].items():
   for finger,bones in branches.items():
@@ -96,13 +122,27 @@ def render_rig(label,path,kind,out):
       reset(arm); pb=arm.pose.bones[bone]; pb.rotation_mode="QUATERNION"
       pb.rotation_quaternion=Quaternion(vec,math.radians(sign*20))
       bpy.context.view_layer.update()
+      baseline=evaluated_vertices(meshes)
+      posed=evaluated_vertices(meshes)
+      if len(baseline)!=len(posed): raise RuntimeError(label+"/"+bone+": evaluated vertex count changed")
+      moved=sum((a-b).length>1e-7 for a,b in zip(posed,baseline))
+      if moved==0: raise RuntimeError(label+"/"+bone+": pose did not deform evaluated mesh")
       for view in ("palmar_candidate","lateral_candidate"):
        cam=camera_for(arm,kind,side,view,surface_points[side])
        filename=f"{side}_{finger}_joint{index+1}_{bone}_{axis}_{'plus' if sign>0 else 'minus'}_{view}.png"
        bpy.context.scene.render.filepath=str(root/filename)
        bpy.ops.render.render(write_still=True); rendered+=1
+       rendered_files[(side,finger,index,bone,axis,sign,view)]=root/filename
        manifest.append({"side":side,"digit_candidate":finger,"joint_index":index+1,"bone":bone,"axis":axis,"angle_degrees":sign*20,"view":view,"file":filename,"approval":"pending_visual_review"})
        bpy.data.objects.remove(cam,do_unlink=True)
+ for side,branches in CHAINS[kind].items():
+  for finger,bones in branches.items():
+   for index,bone in enumerate(bones):
+    for axis in ("X","Z"):
+     for view in ("palmar_candidate","lateral_candidate"):
+      minus=rendered_files[(side,finger,index,bone,axis,-1,view)]
+      plus=rendered_files[(side,finger,index,bone,axis,1,view)]
+      assert_rendered_pose_changes(minus,plus,f"{label}/{side}/{finger}/{bone}/{axis}/{view}")
  reset(arm)
  return {"rig":label,"images":rendered,"poses":len(manifest),"manifest":manifest}
 
