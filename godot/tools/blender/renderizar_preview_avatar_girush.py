@@ -92,7 +92,10 @@ def main():
     # Blender 5.0.1 do runner não oferece EEVEE_NEXT; Workbench é estável para inspeção.
     scene.render.engine = "BLENDER_WORKBENCH"
     scene.display.shading.light = "STUDIO"
-    scene.display.shading.color_type = "MATERIAL"
+    # MATERIAL mostra apenas a cor difusa uniforme e escondia as texturas PBR
+    # no PNG de inspeção. TEXTURE usa os mapas de imagem do GLB para que a
+    # revisão visual confira pele, rosto e olhos de verdade.
+    scene.display.shading.color_type = "TEXTURE"
     scene.display.shading.show_shadows = True
     scene.display.shading.show_cavity = True
     scene.display.shading.cavity_type = "WORLD"
