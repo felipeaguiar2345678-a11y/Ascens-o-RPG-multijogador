@@ -183,6 +183,11 @@ def measure_contact(digit_data, center, axis, radius, hand_length, handle_length
             "inside_finite_cylinder_fraction_weighted": round(
                 sum(weight for gap, weight in zip(gaps, weights) if gap < 0) / max(total_weight, 1e-9), 6
             ),
+            # Alias legado mantido para o validador do workflow e consumidores
+            # existentes; ambos os campos representam a mesma métrica finita.
+            "inside_cylinder_fraction_weighted": round(
+                sum(weight for gap, weight in zip(gaps, weights) if gap < 0) / max(total_weight, 1e-9), 6
+            ),
             "tolerance": round(tolerance, 7),
         }
     return results
