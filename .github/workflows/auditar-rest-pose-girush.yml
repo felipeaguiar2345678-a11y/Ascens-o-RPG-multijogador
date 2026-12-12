@@ -8,6 +8,7 @@ on:
     paths:
       - ".github/workflows/auditar-rest-pose-girush.yml"
       - "godot/tools/blender/auditar_rest_pose_retarget.py"
+      - "godot/tools/blender/auditar_pesos_skin_girush.py"
       - "godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb"
       - "godot/assets/characters/innerscene/base_humanoide/*.glb"
 
@@ -43,10 +44,17 @@ jobs:
             --output /tmp/girush-rest-pose/rest_pose_audit.json
           test -s /tmp/girush-rest-pose/rest_pose_audit.json
           python3 -c "import json; p='/tmp/girush-rest-pose/rest_pose_audit.json'; d=json.load(open(p)); assert len(d.get('rigs', [])) == 3; print('AUDIT_JSON_OK=' + ','.join(r['label'] + ':' + str(r['bone_count']) for r in d['rigs']))"
-      - name: Publicar relatório
+      - name: Auditar pesos de skinning
+        run: |
+          set -euo pipefail
+          blender --background --python-expr "import sys; sys.path.append('/usr/lib/python3/dist-packages')" --python godot/tools/blender/auditar_pesos_skin_girush.py -- --source godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb --male godot/assets/characters/innerscene/base_humanoide/base_masculina.glb --female godot/assets/characters/innerscene/base_humanoide/base_feminina.glb --output /tmp/girush-rest-pose/skin_weight_audit.json
+          test -s /tmp/girush-rest-pose/skin_weight_audit.json
+          python3 -c "import json; p='/tmp/girush-rest-pose/skin_weight_audit.json'; d=json.load(open(p)); assert len(d.get('rigs', [])) == 3; print('SKIN_AUDIT_JSON_OK')"
+
+      - name: Publicar relatórios
         uses: actions/upload-artifact@v4
         with:
-          name: girush-innerscene-rest-pose-audit
-          path: /tmp/girush-rest-pose/rest_pose_audit.json
+          name: girush-innerscene-rig-audits
+          path: /tmp/girush-rest-pose/*.json
           if-no-files-found: error
           retention-days: 90
