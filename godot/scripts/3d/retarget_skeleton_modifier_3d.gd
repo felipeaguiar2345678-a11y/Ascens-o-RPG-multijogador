@@ -66,6 +66,18 @@ func aplicar_retarget() -> bool:
 			else:
 				pai_pose_global = destino.get_bone_global_pose(pai_destino)
 			destino_pose_global.origin = pai_pose_global * destino.get_bone_rest(idx_destino).origin
+			# Em uma cadeia distribuída, cada segmento acrescenta sua fração
+			# à orientação já retargeteada do pai (em vez de reiniciar no repouso global).
+			if not String(par.get("chain_id", "")).is_empty():
+				var delta_base := origem_repouso.basis.orthonormalized().inverse() * origem_pose.basis.orthonormalized()
+				var delta_q := delta_base.orthonormalized().get_rotation_quaternion().normalized()
+				var fracao := clampf(float(par.get("rotation_fraction", 1.0)), 0.0, 1.0)
+				var delta_parcial := Basis(Quaternion.IDENTITY.slerp(delta_q, fracao).normalized())
+				destino_pose_global.basis = (
+					pai_pose_global.basis
+					* destino.get_bone_rest(idx_destino).basis
+					* delta_parcial
+				).orthonormalized()
 		else:
 			destino_pose_global.origin = destino_repouso.origin
 
