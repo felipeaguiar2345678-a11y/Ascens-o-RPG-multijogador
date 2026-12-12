@@ -220,6 +220,49 @@ def measure_geometry_change(baseline, current):
     return {"vertex_count": len(distances), "moved_vertices": moved, "moved_fraction": round(moved / max(1, len(distances)), 6), "max_displacement": round(max(distances, default=0.0), 9), "mean_displacement": round(sum(distances) / max(1, len(distances)), 9)}
 
 
+
+def render_evaluated_mesh_snapshot(meshes, output):
+    """Renderiza snapshots da malha ja deformada pelo depsgraph.
+
+    O Workbench pode produzir falsos renders repetidos em alguns rigs quando
+    a malha continua ligada ao Armature modifier durante a renderizacao.
+    O snapshot congela a geometria avaliada da pose atual, sem alterar o GLB.
+    """
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    depsgraph.update()
+    snapshots = []
+    original_visibility = [(obj, obj.hide_render) for obj in meshes]
+    try:
+        for index, source in enumerate(meshes):
+            evaluated = source.evaluated_get(depsgraph)
+            evaluated_mesh = evaluated.to_mesh()
+            try:
+                frozen_mesh = evaluated_mesh.copy()
+                frozen_transform = evaluated.matrix_world.copy()
+            finally:
+                evaluated.to_mesh_clear()
+            snapshot = bpy.data.objects.new("PoseSnapshot_" + str(index), frozen_mesh)
+            bpy.context.collection.objects.link(snapshot)
+            snapshot.matrix_world = frozen_transform
+            for material in source.data.materials:
+                snapshot.data.materials.append(material)
+            snapshots.append(snapshot)
+        for source, _ in original_visibility:
+            source.hide_render = True
+        bpy.context.view_layer.update()
+        bpy.context.scene.render.filepath = str(output)
+        bpy.ops.render.render(write_still=True)
+    finally:
+        for source, was_hidden in original_visibility:
+            source.hide_render = was_hidden
+        for snapshot in snapshots:
+            mesh_data = snapshot.data
+            bpy.data.objects.remove(snapshot, do_unlink=True)
+            if mesh_data.users == 0:
+                bpy.data.meshes.remove(mesh_data)
+        bpy.context.view_layer.update()
+
+
 def capture_pose_rotations(arm, kind, side):
     """Registra a rotacao realmente aplicada em cada osso digital da pose."""
     result = {}
@@ -369,8 +412,9 @@ def main():
                 folder = root / label
                 folder.mkdir(parents=True, exist_ok=True)
                 output = folder / (side + "_" + pose_name + ".png")
-                bpy.context.scene.render.filepath = str(output)
-                bpy.ops.render.render(write_still=True)
+                # Congelar a malha avaliada nesta pose antes do Workbench.
+                # Isso separa a verificacao visual da avaliacao do Armature modifier.
+                render_evaluated_mesh_snapshot(meshes, output)
                 validate_render_pixels(output, label + "/" + side + "/" + pose_name)
                 rig_results.append(str(output))
                 side_paths.append(output)
