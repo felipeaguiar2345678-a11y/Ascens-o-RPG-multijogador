@@ -1,0 +1,45 @@
+name: Auditar escala e contato dos pes Girush
+
+on:
+  push:
+    branches:
+      - avatar-girush-preparacao
+    paths:
+      - ".github/workflows/auditar-escala-contato-girush.yml"
+      - "godot/tools/blender/auditar_escala_contato_girush.py"
+      - "godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: auditar-escala-contato-girush
+  cancel-in-progress: true
+
+jobs:
+  auditar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: avatar-girush-preparacao
+      - name: Instalar Blender
+        uses: awalsh128/cache-apt-pkgs-action@latest
+        with:
+          packages: blender
+          version: 1.0
+      - name: Auditar bounds e trajetorias dos pes
+        shell: bash
+        run: |
+          set -euo pipefail
+          blender --background --python godot/tools/blender/auditar_escala_contato_girush.py -- \\
+            --input godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb \\
+            --output /tmp/girush_scale_contact_audit.json
+      - name: Publicar relatorio
+        uses: actions/upload-artifact@v4
+        with:
+          name: girush-scale-contact-audit
+          path: /tmp/girush_scale_contact_audit.json
+          retention-days: 90
