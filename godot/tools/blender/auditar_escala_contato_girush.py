@@ -132,7 +132,7 @@ def main():
     }
     out = Path(args.output).resolve()
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(report, ensure_ascii=False, indent=2)+"\\n", encoding="utf-8")
+    out.write_text(json.dumps(report, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
     print("GIRUSH_SCALE_CONTACT_AUDIT=" + json.dumps({"passed":report["passed"], "mesh_bounds":bbox,
           "skeleton_bounds":skeleton_bounds, "feet":feet,
           "actions":[{"name":a["name"],"frames":a["frame_count"]} for a in actions]}, ensure_ascii=False))
