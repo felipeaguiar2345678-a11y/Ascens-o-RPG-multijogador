@@ -9,6 +9,7 @@ func _initialize() -> void:
 	_testar_rest_pose_destino(falhas)
 	_testar_translacao_controlada(falhas)
 	_testar_conversao_global_local(falhas)
+	_testar_distribuicao_cadeia(falhas)
 	if not falhas.is_empty():
 		for falha in falhas:
 			push_error(falha)
@@ -70,3 +71,21 @@ func _testar_conversao_global_local(falhas: Array[String]) -> void:
 		falhas.append("Conversão global para local perdeu a posição relativa ao pai.")
 	if recuperado.basis.get_rotation_quaternion().angle_to(local.basis.get_rotation_quaternion()) > 0.001:
 		falhas.append("Conversão global para local perdeu a orientação relativa ao pai.")
+
+
+func _testar_distribuicao_cadeia(falhas: Array[String]) -> void:
+	var delta := Quaternion(Vector3.RIGHT, 1.2)
+	var pesos: Array[float] = [1.0, 2.0, 1.0]
+	var partes := Retarget.distribuir_rotacao_cadeia(delta, pesos)
+	if partes.size() != 3:
+		falhas.append("Distribuição de cadeia não retornou um delta por segmento.")
+		return
+	var composta := Quaternion.IDENTITY
+	for parte in partes:
+		composta = composta * parte
+	if composta.angle_to(delta) > 0.001:
+		falhas.append("A composição dos deltas distribuídos não recompôs a rotação fonte.")
+	var sem_pesos := Retarget.distribuir_rotacao_cadeia(delta, [])
+	var pesos_invalidos: Array[float] = [1.0, -0.5]
+	if not sem_pesos.is_empty() or not Retarget.distribuir_rotacao_cadeia(delta, pesos_invalidos).is_empty():
+		falhas.append("Distribuição aceitou cadeia vazia ou pesos negativos.")
