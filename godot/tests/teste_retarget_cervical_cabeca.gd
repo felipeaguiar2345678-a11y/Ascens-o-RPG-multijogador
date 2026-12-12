@@ -102,7 +102,7 @@ func _mappings() -> Array[Dictionary]:
 		})
 	return result
 
-func _validate_pose(source: Skeleton3D, target: Skeleton3D, modifier, label: String) -> int:
+func _validate_pose(source: Skeleton3D, target: Skeleton3D, modifier, descricao_caso: String) -> int:
 	target.reset_bone_poses()
 	target.force_update_all_bone_transforms()
 	var lengths_before: Dictionary = {}
@@ -110,13 +110,13 @@ func _validate_pose(source: Skeleton3D, target: Skeleton3D, modifier, label: Str
 		var index := target.find_bone(item.target)
 		var parent := target.get_bone_parent(index)
 		if parent < 0:
-			_fail(label + ": destino sem pai em " + item.target)
+			_fail(descricao_caso + ": destino sem pai em " + item.target)
 			return 0
 		lengths_before[item.target] = target.get_bone_global_pose(parent).origin.distance_to(target.get_bone_global_pose(index).origin)
 
 	var source_delta := _delta(source, "head")
 	if not modifier.aplicar_retarget():
-		_fail(label + ": aplicação rejeitada: " + str(modifier.ultimo_relatorio))
+		_fail(descricao_caso + ": aplicação rejeitada: " + str(modifier.ultimo_relatorio))
 		return 0
 	target.force_update_all_bone_transforms()
 
@@ -128,13 +128,13 @@ func _validate_pose(source: Skeleton3D, target: Skeleton3D, modifier, label: Str
 		var actual_delta := _delta(target, item.target)
 		var error := actual_delta.angle_to(expected_delta)
 		if error > ANGLE_TOLERANCE:
-			_fail(label + ": " + item.target + " distribuição acumulada " + str(cumulative) + " erro=" + str(rad_to_deg(error)) + " graus")
+			_fail(descricao_caso + ": " + item.target + " distribuição acumulada " + str(cumulative) + " erro=" + str(rad_to_deg(error)) + " graus")
 			return passed
 		var index := target.find_bone(item.target)
 		var parent := target.get_bone_parent(index)
 		var length_after := target.get_bone_global_pose(parent).origin.distance_to(target.get_bone_global_pose(index).origin)
 		if absf(length_after - float(lengths_before[item.target])) > LENGTH_TOLERANCE:
-			_fail(label + ": comprimento do destino alterado em " + item.target)
+			_fail(descricao_caso + ": comprimento do destino alterado em " + item.target)
 			return passed
 		passed += 1
 	return passed
@@ -179,8 +179,8 @@ func _run() -> void:
 				player.play(clip_path)
 				player.advance(float(time))
 				source.force_update_all_bone_transforms()
-				var label: String = gender + " " + str(clip_data.name) + " t=" + str(time)
-				var count := _validate_pose(source, target, modifier, label)
+				var descricao_caso: String = gender + " " + str(clip_data.name) + " t=" + str(time)
+				var count := _validate_pose(source, target, modifier, descricao_caso)
 				if count != CHAIN.size():
 					return
 				total_passed += count
@@ -198,8 +198,8 @@ func _run() -> void:
 			head_pose.basis = head_pose.basis * Basis(Quaternion(turn.axis, deg_to_rad(float(turn.angle))))
 			source.set_bone_pose(head_index, head_pose)
 			source.force_update_all_bone_transforms()
-			var label: String = gender + " synthetic_head_turn axis=" + str(turn.axis) + " angle=" + str(turn.angle)
-			var count := _validate_pose(source, target, modifier, label)
+			var descricao_caso: String = gender + " synthetic_head_turn axis=" + str(turn.axis) + " angle=" + str(turn.angle)
+			var count := _validate_pose(source, target, modifier, descricao_caso)
 			if count != CHAIN.size():
 				return
 			total_passed += count
