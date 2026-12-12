@@ -40,6 +40,7 @@ func aplicar_retarget() -> bool:
 	# Cache dos transforms globais já resolvidos nesta passada: filhos usam
 	# o pai retargeteado sem depender de uma atualização intermediária do Skeleton3D.
 	var poses_destino_calculadas: Dictionary = {}
+	var fracoes_acumuladas_cadeia: Dictionary = {}
 	for par in mapeamentos:
 		var nome_origem := StringName(par.get("source", ""))
 		var nome_destino := StringName(par.get("target", ""))
@@ -52,9 +53,15 @@ func aplicar_retarget() -> bool:
 		var origem_repouso := skeleton_origem.get_bone_global_rest(idx_origem)
 		var origem_pose := skeleton_origem.get_bone_global_pose(idx_origem)
 		var destino_repouso := destino.get_bone_global_rest(idx_destino)
+		var cadeia_id := String(par.get("chain_id", ""))
+		var fracao_atual := float(par.get("rotation_fraction", 1.0))
+		var fracao_acumulada := fracao_atual
+		if not cadeia_id.is_empty():
+			fracao_acumulada = float(fracoes_acumuladas_cadeia.get(cadeia_id, 0.0)) + fracao_atual
+			fracoes_acumuladas_cadeia[cadeia_id] = fracao_acumulada
 		var destino_pose_global := TransformMath.transferir_pose_global(
 			origem_repouso, origem_pose, destino_repouso, false, 1.0,
-			float(par.get("rotation_fraction", 1.0))
+			fracao_acumulada
 		)
 
 		# A articulação filha acompanha o pai já retargeteado usando seu offset local de repouso.
@@ -68,16 +75,10 @@ func aplicar_retarget() -> bool:
 			destino_pose_global.origin = pai_pose_global * destino.get_bone_rest(idx_destino).origin
 			# Em uma cadeia distribuída, cada segmento acrescenta sua fração
 			# à orientação já retargeteada do pai (em vez de reiniciar no repouso global).
-			if not String(par.get("chain_id", "")).is_empty():
-				var delta_base := origem_repouso.basis.orthonormalized().inverse() * origem_pose.basis.orthonormalized()
-				var delta_q := delta_base.orthonormalized().get_rotation_quaternion().normalized()
-				var fracao := clampf(float(par.get("rotation_fraction", 1.0)), 0.0, 1.0)
-				var delta_parcial := Basis(Quaternion.IDENTITY.slerp(delta_q, fracao).normalized())
-				destino_pose_global.basis = (
-					pai_pose_global.basis
-					* destino.get_bone_rest(idx_destino).basis
-					* delta_parcial
-				).orthonormalized()
+			if not cadeia_id.is_empty():
+				# Cada segmento recebe a fração acumulada no referencial global de repouso.
+				# Isso evita que rests locais não-identidade alterem o eixo/composição da cadeia.
+				# transferir_pose_global já compôs a fração acumulada sobre o rest global do destino.
 		else:
 			destino_pose_global.origin = destino_repouso.origin
 
