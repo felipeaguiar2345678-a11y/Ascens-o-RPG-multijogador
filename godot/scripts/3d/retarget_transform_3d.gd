@@ -18,7 +18,8 @@ static func transferir_pose_global(
 	origem_pose: Transform3D,
 	destino_repouso: Transform3D,
 	permitir_translacao: bool = false,
-	escala_translacao: float = 1.0
+	escala_translacao: float = 1.0,
+	fracao_rotacao: float = 1.0
 ) -> Transform3D:
 	var delta := delta_relativo_repouso(origem_repouso, origem_pose)
 
@@ -26,6 +27,9 @@ static func transferir_pose_global(
 	var rotacao_origem := origem_repouso.basis.orthonormalized()
 	var rotacao_delta := rotacao_origem.inverse() * origem_pose.basis.orthonormalized()
 	rotacao_delta = rotacao_delta.orthonormalized()
+	var delta_quaternion := rotacao_delta.get_rotation_quaternion().normalized()
+	var fracao_segura := clampf(fracao_rotacao, 0.0, 1.0)
+	rotacao_delta = Basis(Quaternion.IDENTITY.slerp(delta_quaternion, fracao_segura).normalized())
 
 	var rotacao_destino := destino_repouso.basis.orthonormalized()
 	var base_destino := (rotacao_destino * rotacao_delta).orthonormalized()
