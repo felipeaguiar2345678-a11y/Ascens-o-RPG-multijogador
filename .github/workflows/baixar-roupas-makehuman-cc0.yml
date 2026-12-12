@@ -131,12 +131,18 @@ jobs:
           antes de qualquer exibição no jogo. Não aplicar peças às bases Innerscene sem validar o rig.
           EOF
 
-      - name: Verificar tamanho dos arquivos individuais
+      - name: Diagnosticar arquivos acima do limite do GitHub
         shell: bash
         run: |
           set -euo pipefail
-          if find godot/assets/clothing/makehuman -type f -size +95M -print -quit | grep -q .; then
-            echo "Arquivo individual excede o limite preventivo de 95 MiB."
+          oversized="$(find godot/assets/clothing/makehuman -type f -size +95M -printf '%s %p\\n' | sort -nr || true)"
+          if [ -n "$oversized" ]; then
+            echo "Arquivos acima de 95 MiB (não serão enviados ao Git sem LFS):"
+            while IFS= read -r line; do
+              bytes="${line%% *}"
+              path="${line#* }"
+              printf '%s bytes | %s\\n' "$bytes" "$path"
+            done <<< "$oversized"
             exit 1
           fi
 
