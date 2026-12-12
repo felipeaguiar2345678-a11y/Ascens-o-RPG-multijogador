@@ -29,13 +29,14 @@ func _localizar_animacao(player: AnimationPlayer, esperado: String) -> String:
 	return ""
 
 
-func _testar_animacao_real(player: AnimationPlayer, skeleton: Skeleton3D, nome: String, falhas: Array[String]) -> void:
+func _testar_animacao_real(player: AnimationPlayer, skeleton: Skeleton3D, nome_esperado: String, falhas: Array[String]) -> void:
+	var nome := _localizar_animacao(player, nome_esperado)
 	if nome.is_empty():
-		falhas.append("Animação stand_free não foi encontrada no AnimationPlayer do Girush.")
+		falhas.append("Animação " + nome_esperado + " não foi encontrada no AnimationPlayer do Girush.")
 		return
 	player.stop()
 	player.play(nome)
-	player.advance(0.25)
+	player.advance(0.35)
 	skeleton.force_update_all_bone_transforms()
 	var ossos_movidos := 0
 	for indice in range(skeleton.get_bone_count()):
@@ -44,9 +45,9 @@ func _testar_animacao_real(player: AnimationPlayer, skeleton: Skeleton3D, nome: 
 		if not pose.is_equal_approx(repouso):
 			ossos_movidos += 1
 	if ossos_movidos == 0:
-		falhas.append("A animação " + nome + " foi iniciada, mas não alterou nenhuma pose óssea.")
+		falhas.append("A animação " + nome_esperado + " foi iniciada, mas não alterou nenhuma pose óssea.")
 	else:
-		print("Animação real ", nome, ": ", ossos_movidos, " ossos com pose diferente do repouso.")
+		print("Animação real ", nome_esperado, " (", nome, "): ", ossos_movidos, " ossos com pose diferente do repouso.")
 
 
 func _instanciar_esqueleto(caminho: String, rotulo: String, falhas: Array[String]) -> Dictionary:
@@ -97,9 +98,7 @@ func _executar() -> void:
 		var nomes_animacao := player_girush.get_animation_list()
 		print("Animações importadas do Girush: ", nomes_animacao)
 		for esperada in ["stand_free", "run", "run_armed"]:
-			if _localizar_animacao(player_girush, esperada).is_empty():
-				falhas.append("Animação obrigatória não encontrada no GLB: " + esperada)
-		_testar_animacao_real(player_girush, girush_skeleton, _localizar_animacao(player_girush, "stand_free"), falhas)
+			_testar_animacao_real(player_girush, girush_skeleton, esperada, falhas)
 
 	var bases: Dictionary = {}
 	for genero in BASES:
