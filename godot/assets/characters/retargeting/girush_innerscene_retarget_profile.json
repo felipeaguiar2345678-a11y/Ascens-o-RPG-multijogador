@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "status": "corrected_inventory_verified_mapping_in_progress",
+  "status": "spatial_audit_completed_mapping_reassessment_required",
   "source_rig": {
     "id": "girush_yw",
     "path": "res://assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb",
@@ -41,28 +41,28 @@
     "spine": [
       {
         "target": "spine01",
-        "source": "Spine1",
-        "confidence": "candidate_hierarchy"
+        "source": "Spine3.002",
+        "confidence": "spatial_order_candidate_corrected_requires_pose_and_deformation_validation"
       },
       {
         "target": "spine02",
-        "source": "Spine1.001",
-        "confidence": "candidate_hierarchy"
+        "source": "Spine3",
+        "confidence": "spatial_order_candidate_corrected_requires_pose_and_deformation_validation"
       },
       {
         "target": "spine03",
         "source": "Spine2",
-        "confidence": "candidate_hierarchy"
+        "confidence": "spatial_order_candidate_corrected_requires_pose_and_deformation_validation"
       },
       {
         "target": "spine04",
-        "source": "Spine3",
-        "confidence": "candidate_hierarchy"
+        "source": "Spine1.001",
+        "confidence": "spatial_order_candidate_corrected_requires_pose_and_deformation_validation"
       },
       {
         "target": "spine05",
-        "source": "Spine3.002",
-        "confidence": "candidate_hierarchy"
+        "source": "Spine1",
+        "confidence": "spatial_order_candidate_corrected_requires_pose_and_deformation_validation"
       }
     ],
     "shoulders_arms": [
@@ -182,10 +182,15 @@
       }
     ],
     "fingers": {
-      "status": "unresolved_anatomical_identity",
+      "status": "spatial_branch_order_candidates_identified_requires_pose_validation",
       "target_pattern": "finger1-1..finger5-3.[L|R]",
       "source_chains": {
         "L": [
+          [
+            "hand002.L",
+            "hand003.L",
+            "hand004.L"
+          ],
           [
             "hand005.L",
             "hand007.L",
@@ -205,14 +210,14 @@
             "hand015.L",
             "hand016.L",
             "hand017.L"
-          ],
-          [
-            "hand002.L",
-            "hand003.L",
-            "hand004.L"
           ]
         ],
         "R": [
+          [
+            "hand002.R",
+            "hand003.R",
+            "hand004.R"
+          ],
           [
             "hand005.R",
             "hand007.R",
@@ -232,15 +237,17 @@
             "hand015.R",
             "hand016.R",
             "hand017.R"
-          ],
-          [
-            "hand002.R",
-            "hand003.R",
-            "hand004.R"
           ]
         ]
       },
-      "note": "Cinco cadeias de três segmentos por mão foram identificadas pela parentagem; não há atribuição polegar/indicador/médio/anelar/mínimo sem coordenadas anatômicas."
+      "proposed_order": [
+        "thumb_candidate",
+        "digit_branch_1",
+        "digit_branch_2",
+        "digit_branch_3",
+        "digit_branch_4"
+      ],
+      "note": "hand002 is the thumb candidate because its branch originates adjacent to the wrist and diverges across the palm; the remaining four chains are ordered by their lateral rest-pose positions. Exact anatomical labels still require pose/deformation checks."
     },
     "neck_head": [
       {
@@ -342,6 +349,59 @@
     "Os nomes spine01 etc. são do rig DESTINO MakeHuman; Spine1 etc. são do rig FONTE Girush.",
     "Mapeamentos de membros são candidatos semânticos pela hierarquia; ainda exigem comparação espacial de rest transforms e animação.",
     "Não atribuir dedos por sufixos hand00x: os cinco ramos existem, mas a identidade de cada dedo precisa ser estabelecida pela posição anatômica.",
-    "Os arquivos originais Girush e Innerscene permanecem preservados."
-  ]
+    "Os arquivos originais Girush e Innerscene permanecem preservados.",
+    "Auditoria espacial concluída no workflow 48965712519 e relatório JSON publicado. Fonte Girush em coordenadas centímetro-like; bases Innerscene em metros; todos Z-up e armature world identity.",
+    "A altura óssea medida foi aproximadamente 1.759 m no Girush, 1.648 m na base masculina e 1.456 m na feminina. Fatores de altura são apenas candidatos e não devem ser aplicados como escala global sem alinhamento de marcos anatômicos.",
+    "A ordem anterior do mapeamento da coluna estava invertida. Foi corrigida como spine05<-Spine1, spine04<-Spine1.001, spine03<-Spine2, spine02<-Spine3, spine01<-Spine3.002; permanece candidata até validação de deformação.",
+    "Cinco cadeias de dedos foram identificadas espacialmente: hand002 como polegar candidato e hand005/009/012/015 como quatro dedos restantes. Não são mapeamentos finais."
+  ],
+  "spatial_audit": {
+    "artifact": "girush-innerscene-rest-pose-audit",
+    "workflow_run_id": 48965712519,
+    "blender_version": "5.0.1",
+    "source_rig": "girush_source",
+    "targets": [
+      "innerscene_masculina",
+      "innerscene_feminina"
+    ],
+    "coordinate_system": {
+      "source_units": "centimeters",
+      "target_units": "meters",
+      "source_up_axis": "Z",
+      "target_up_axis": "Z",
+      "armature_world_matrices": "identity_for_all_three_rigs",
+      "required_conversion": "unit conversion and per-target rest-pose alignment; global scale alone is insufficient"
+    },
+    "rest_pose_height": {
+      "girush_source_m": 1.75907,
+      "innerscene_masculina_m": 1.648358,
+      "innerscene_feminina_m": 1.455981,
+      "height_scale_candidates": {
+        "masculina": 0.9371,
+        "feminina": 0.8277
+      },
+      "note": "Heights measured from the lowest skeletal point to the head bone tail; these are rig-space measurements, not visual mesh measurements."
+    },
+    "source_actions": [
+      "run",
+      "run_armed",
+      "stand_free",
+      "PoseLib.001"
+    ],
+    "skinned_meshes": {
+      "girush_source": 5,
+      "innerscene_masculina": 2,
+      "innerscene_feminina": 2,
+      "note": "Each listed body/character mesh has an Armature modifier and vertex groups; auxiliary Icosphere objects are not skinned."
+    },
+    "observations": [
+      "The source and target rigs use different unit scales: source coordinates are centimeter-like, targets are meter-like.",
+      "The rigs share Z-up orientation and identity armature world matrices.",
+      "The source and target pelvis/torso landmarks do not align under a simple global scale; preserve target proportions and solve root/rest-pose alignment separately.",
+      "Spine source chain rises from Spine1 through Spine3.002; target chain rises from spine05 through spine01. The previous profile ordering was reversed and must be reassessed.",
+      "The Girush source contains five actions, including run, run_armed and stand_free; the two Innerscene base GLBs contain no actions.",
+      "Finger chains can now be ordered by spatial branch layout, but their final assignment still requires animated pose and mesh-deformation validation.",
+      "The audit extracts rest transforms and mesh binding metadata; it does not prove runtime retarget deformation."
+    ]
+  }
 }
