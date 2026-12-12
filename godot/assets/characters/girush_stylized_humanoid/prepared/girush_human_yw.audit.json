@@ -1,0 +1,674 @@
+{
+  "blender_version": "5.0.1",
+  "snapshots": [
+    {
+      "label": "prepared_blend",
+      "mesh_count": 5,
+      "bounds_min": [
+        -84.07749938964844,
+        -8.401823043823242,
+        -1.363120436668396
+      ],
+      "bounds_max": [
+        84.0775146484375,
+        21.572864532470703,
+        189.97348022460938
+      ],
+      "meshes": [
+        {
+          "name": "body.001",
+          "vertices": 2232,
+          "polygons": 2610,
+          "dimensions": [
+            168.15501403808594,
+            24.33987045288086,
+            169.08522033691406
+          ],
+          "bounds_min": [
+            -84.07749938964844,
+            -8.401823043823242,
+            -1.363120436668396
+          ],
+          "bounds_max": [
+            84.0775146484375,
+            15.938047409057617,
+            167.72210693359375
+          ],
+          "hide_render": false,
+          "hide_viewport": false,
+          "hide_get": false,
+          "visible_get": true,
+          "collections": [
+            "Collection 1"
+          ],
+          "materials": [
+            {
+              "name": "body",
+              "diffuse_color": [
+                0.800000011920929,
+                0.800000011920929,
+                0.800000011920929,
+                1.0
+              ],
+              "use_nodes": true,
+              "nodes": [
+                "NodeFrame",
+                "ShaderNodeOutputMaterial",
+                "ShaderNodeBsdfPrincipled",
+                "ShaderNodeOutputMaterial",
+                "ShaderNodeBsdfDiffuse"
+              ]
+            }
+          ],
+          "armature_modifiers": [
+            {
+              "name": "Armature",
+              "target": "Armature"
+            }
+          ],
+          "vertex_groups": 68
+        },
+        {
+          "name": "baseMesh1_A1.001",
+          "vertices": 367,
+          "polygons": 379,
+          "dimensions": [
+            19.81330108642578,
+            20.59927749633789,
+            22.752395629882812
+          ],
+          "bounds_min": [
+            -9.90665054321289,
+            -7.738841533660889,
+            163.15513610839844
+          ],
+          "bounds_max": [
+            9.90665054321289,
+            12.860435485839844,
+            185.90753173828125
+          ],
+          "hide_render": false,
+          "hide_viewport": false,
+          "hide_get": false,
+          "visible_get": true,
+          "collections": [
+            "Collection 1"
+          ],
+          "materials": [
+            {
+              "name": "head",
+              "diffuse_color": [
+                0.800000011920929,
+                0.800000011920929,
+                0.800000011920929,
+                1.0
+              ],
+              "use_nodes": true,
+              "nodes": [
+                "NodeFrame",
+                "ShaderNodeOutputMaterial",
+                "ShaderNodeBsdfPrincipled",
+                "ShaderNodeOutputMaterial",
+                "ShaderNodeBsdfDiffuse"
+              ]
+            }
+          ],
+          "armature_modifiers": [
+            {
+              "name": "Armature.001",
+              "target": "Armature"
+            }
+          ],
+          "vertex_groups": 65
+        },
+        {
+          "name": "hair",
+          "vertices": 474,
+          "polygons": 384,
+          "dimensions": [
+            27.097524642944336,
+            29.844223022460938,
+            29.221832275390625
+          ],
+          "bounds_min": [
+            -14.294727325439453,
+            -8.271358489990234,
+            160.75164794921875
+          ],
+          "bounds_max": [
+            12.802797317504883,
+            21.572864532470703,
+            189.97348022460938
+          ],
+          "hide_render": false,
+          "hide_viewport": false,
+          "hide_get": false,
+          "visible_get": true,
+          "collections": [
+            "Collection 1"
+          ],
+          "materials": [
+            {
+              "name": "mat_hair",
+              "diffuse_color": [
+                0.057805441319942474,
+                0.016807377338409424,
+                0.008568125776946545,
+                1.0
+              ],
+              "use_nodes": true,
+              "nodes": [
+                "NodeFrame",
+                "ShaderNodeOutputMaterial",
+                "ShaderNodeBsdfPrincipled",
+                "ShaderNodeOutputMaterial",
+                "ShaderNodeBsdfDiffuse"
+              ]
+            }
+          ],
+          "armature_modifiers": [
+            {
+              "name": "Armature.001",
+              "target": "Armature"
+            }
+          ],
+          "vertex_groups": 65
+        },
+        {
+          "name": "eye.R",
+          "vertices": 154,
+          "polygons": 289,
+          "dimensions": [
+            3.364499568939209,
+            2.302489995956421,
+            3.3788604736328125
+          ],
+          "bounds_min": [
+            -4.998813629150391,
+            -4.653354644775391,
+            172.2111358642578
+          ],
+          "bounds_max": [
+            -1.6343140602111816,
+            -2.3508646488189697,
+            175.58999633789062
+          ],
+          "hide_render": false,
+          "hide_viewport": false,
+          "hide_get": false,
+          "visible_get": true,
+          "collections": [
+            "Collection 1"
+          ],
+          "materials": [
+            {
+              "name": "Material.000",
+              "diffuse_color": [
+                0.800000011920929,
+                0.800000011920929,
+                0.800000011920929,
+                1.0
+              ],
+              "use_nodes": true,
+              "nodes": [
+                "NodeFrame",
+                "ShaderNodeOutputMaterial",
+                "ShaderNodeBsdfPrincipled",
+                "ShaderNodeOutputMaterial",
+                "ShaderNodeBsdfDiffuse"
+              ]
+            }
+          ],
+          "armature_modifiers": [
+            {
+              "name": "Armature",
+              "target": "Armature"
+            }
+          ],
+          "vertex_groups": 65
+        },
+        {
+          "name": "eye.L",
+          "vertices": 154,
+          "polygons": 289,
+          "dimensions": [
+            3.364499568939209,
+            2.3024895191192627,
+            3.3788604736328125
+          ],
+          "bounds_min": [
+            1.6827911138534546,
+            -4.653349876403809,
+            172.21109008789062
+          ],
+          "bounds_max": [
+            5.047290802001953,
+            -2.350860357284546,
+            175.58995056152344
+          ],
+          "hide_render": false,
+          "hide_viewport": false,
+          "hide_get": false,
+          "visible_get": true,
+          "collections": [
+            "Collection 1"
+          ],
+          "materials": [
+            {
+              "name": "mat_eye",
+              "diffuse_color": [
+                0.800000011920929,
+                0.800000011920929,
+                0.800000011920929,
+                1.0
+              ],
+              "use_nodes": true,
+              "nodes": [
+                "NodeFrame",
+                "ShaderNodeOutputMaterial",
+                "ShaderNodeBsdfPrincipled",
+                "ShaderNodeOutputMaterial",
+                "ShaderNodeBsdfDiffuse"
+              ]
+            }
+          ],
+          "armature_modifiers": [
+            {
+              "name": "Armature",
+              "target": "Armature"
+            }
+          ],
+          "vertex_groups": 65
+        }
+      ],
+      "scene_objects": [
+        {
+          "name": "Armature",
+          "type": "ARMATURE",
+          "hide_render": false,
+          "hide_viewport": false
+        },
+        {
+          "name": "body.001",
+          "type": "MESH",
+          "hide_render": false,
+          "hide_viewport": false
+        },
+        {
+          "name": "baseMesh1_A1.001",
+          "type": "MESH",
+          "hide_render": false,
+          "hide_viewport": false
+        },
+        {
+          "name": "hair",
+          "type": "MESH",
+          "hide_render": false,
+          "hide_viewport": false
+        },
+        {
+          "name": "eye.R",
+          "type": "MESH",
+          "hide_render": false,
+          "hide_viewport": false
+        },
+        {
+          "name": "eye.L",
+          "type": "MESH",
+          "hide_render": false,
+          "hide_viewport": false
+        }
+      ]
+    },
+    {
+      "label": "exported_glb",
+      "mesh_count": 6,
+      "bounds_min": [
+        -83.63764953613281,
+        -8.271023750305176,
+        -1.0
+      ],
+      "bounds_max": [
+        83.63737487792969,
+        21.573081970214844,
+        189.97320556640625
+      ],
+      "meshes": [
+        {
+          "name": "baseMesh1_A1.001",
+          "vertices": 367,
+          "polygons": 673,
+          "dimensions": [
+            9.906709671020508,
+            20.599220275878906,
+            22.75225830078125
+          ],
+          "bounds_min": [
+            -0.0005878537776879966,
+            -7.738539695739746,
+            163.15499877929688
+          ],
+          "bounds_max": [
+            9.906122207641602,
+            12.860679626464844,
+            185.90725708007812
+          ],
+          "hide_render": false,
+          "hide_viewport": false,
+          "hide_get": false,
+          "visible_get": true,
+          "collections": [
+            "Scene Collection"
+          ],
+          "materials": [
+            {
+              "name": "head",
+              "diffuse_color": [
+                0.800000011920929,
+                0.800000011920929,
+                0.800000011920929,
+                1.0
+              ],
+              "use_nodes": true,
+              "nodes": [
+                "ShaderNodeBsdfPrincipled",
+                "ShaderNodeOutputMaterial",
+                "ShaderNodeMix",
+                "ShaderNodeVertexColor"
+              ]
+            }
+          ],
+          "armature_modifiers": [
+            {
+              "name": "Armature",
+              "target": "Armature"
+            }
+          ],
+          "vertex_groups": 65
+        },
+        {
+          "name": "body.001",
+          "vertices": 2716,
+          "polygons": 4406,
+          "dimensions": [
+            167.2750244140625,
+            23.46642303466797,
+            168.6569366455078
+          ],
+          "bounds_min": [
+            -83.63764953613281,
+            -7.949148178100586,
+            -0.9521359801292419
+          ],
+          "bounds_max": [
+            83.63737487792969,
+            15.5172758102417,
+            167.70480346679688
+          ],
+          "hide_render": false,
+          "hide_viewport": false,
+          "hide_get": false,
+          "visible_get": true,
+          "collections": [
+            "Scene Collection"
+          ],
+          "materials": [
+            {
+              "name": "body",
+              "diffuse_color": [
+                0.800000011920929,
+                0.800000011920929,
+                0.800000011920929,
+                1.0
+              ],
+              "use_nodes": true,
+              "nodes": [
+                "ShaderNodeBsdfPrincipled",
+                "ShaderNodeOutputMaterial",
+                "ShaderNodeMix",
+                "ShaderNodeVertexColor"
+              ]
+            }
+          ],
+          "armature_modifiers": [
+            {
+              "name": "Armature",
+              "target": "Armature"
+            }
+          ],
+          "vertex_groups": 65
+        },
+        {
+          "name": "eye.L",
+          "vertices": 154,
+          "polygons": 289,
+          "dimensions": [
+            3.3644907474517822,
+            2.302490472793579,
+            3.37884521484375
+          ],
+          "bounds_min": [
+            1.6823208332061768,
+            -4.653048038482666,
+            172.2108917236328
+          ],
+          "bounds_max": [
+            5.046811580657959,
+            -2.350557565689087,
+            175.58973693847656
+          ],
+          "hide_render": false,
+          "hide_viewport": false,
+          "hide_get": false,
+          "visible_get": true,
+          "collections": [
+            "Scene Collection"
+          ],
+          "materials": [
+            {
+              "name": "mat_eye",
+              "diffuse_color": [
+                0.800000011920929,
+                0.800000011920929,
+                0.800000011920929,
+                1.0
+              ],
+              "use_nodes": true,
+              "nodes": [
+                "ShaderNodeBsdfPrincipled",
+                "ShaderNodeOutputMaterial",
+                "ShaderNodeMix",
+                "ShaderNodeVertexColor"
+              ]
+            }
+          ],
+          "armature_modifiers": [
+            {
+              "name": "Armature",
+              "target": "Armature"
+            }
+          ],
+          "vertex_groups": 65
+        },
+        {
+          "name": "eye.R",
+          "vertices": 154,
+          "polygons": 289,
+          "dimensions": [
+            3.3644912242889404,
+            2.302489757537842,
+            3.37884521484375
+          ],
+          "bounds_min": [
+            -4.999261856079102,
+            -4.653051853179932,
+            172.2108917236328
+          ],
+          "bounds_max": [
+            -1.6347706317901611,
+            -2.35056209564209,
+            175.58973693847656
+          ],
+          "hide_render": false,
+          "hide_viewport": false,
+          "hide_get": false,
+          "visible_get": true,
+          "collections": [
+            "Scene Collection"
+          ],
+          "materials": [
+            {
+              "name": "Material.000",
+              "diffuse_color": [
+                0.800000011920929,
+                0.800000011920929,
+                0.800000011920929,
+                1.0
+              ],
+              "use_nodes": true,
+              "nodes": [
+                "ShaderNodeBsdfPrincipled",
+                "ShaderNodeOutputMaterial",
+                "ShaderNodeMix",
+                "ShaderNodeVertexColor"
+              ]
+            }
+          ],
+          "armature_modifiers": [
+            {
+              "name": "Armature",
+              "target": "Armature"
+            }
+          ],
+          "vertex_groups": 65
+        },
+        {
+          "name": "hair",
+          "vertices": 483,
+          "polygons": 680,
+          "dimensions": [
+            27.09744644165039,
+            29.844104766845703,
+            29.221786499023438
+          ],
+          "bounds_min": [
+            -14.295186042785645,
+            -8.271023750305176,
+            160.7514190673828
+          ],
+          "bounds_max": [
+            12.80225944519043,
+            21.573081970214844,
+            189.97320556640625
+          ],
+          "hide_render": false,
+          "hide_viewport": false,
+          "hide_get": false,
+          "visible_get": true,
+          "collections": [
+            "Scene Collection"
+          ],
+          "materials": [
+            {
+              "name": "mat_hair",
+              "diffuse_color": [
+                0.800000011920929,
+                0.800000011920929,
+                0.800000011920929,
+                1.0
+              ],
+              "use_nodes": true,
+              "nodes": [
+                "ShaderNodeBsdfPrincipled",
+                "ShaderNodeOutputMaterial",
+                "ShaderNodeMix",
+                "ShaderNodeVertexColor"
+              ]
+            }
+          ],
+          "armature_modifiers": [
+            {
+              "name": "Armature",
+              "target": "Armature"
+            }
+          ],
+          "vertex_groups": 65
+        },
+        {
+          "name": "Icosphere",
+          "vertices": 42,
+          "polygons": 80,
+          "dimensions": [
+            1.9021157026290894,
+            1.9999998807907104,
+            2.0
+          ],
+          "bounds_min": [
+            -0.9510578513145447,
+            -0.9999999403953552,
+            -1.0
+          ],
+          "bounds_max": [
+            0.9510578513145447,
+            0.9999999403953552,
+            1.0
+          ],
+          "hide_render": false,
+          "hide_viewport": false,
+          "hide_get": false,
+          "visible_get": false,
+          "collections": [
+            "glTF_not_exported"
+          ],
+          "materials": [],
+          "armature_modifiers": [],
+          "vertex_groups": 0
+        }
+      ],
+      "scene_objects": [
+        {
+          "name": "Armature",
+          "type": "ARMATURE",
+          "hide_render": false,
+          "hide_viewport": false
+        },
+        {
+          "name": "baseMesh1_A1.001",
+          "type": "MESH",
+          "hide_render": false,
+          "hide_viewport": false
+        },
+        {
+          "name": "body.001",
+          "type": "MESH",
+          "hide_render": false,
+          "hide_viewport": false
+        },
+        {
+          "name": "eye.L",
+          "type": "MESH",
+          "hide_render": false,
+          "hide_viewport": false
+        },
+        {
+          "name": "eye.R",
+          "type": "MESH",
+          "hide_render": false,
+          "hide_viewport": false
+        },
+        {
+          "name": "hair",
+          "type": "MESH",
+          "hide_render": false,
+          "hide_viewport": false
+        },
+        {
+          "name": "Icosphere",
+          "type": "MESH",
+          "hide_render": false,
+          "hide_viewport": false
+        }
+      ]
+    }
+  ]
+}\n
