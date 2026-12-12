@@ -827,7 +827,39 @@
         "digit_d": "mínimo candidato",
         "status": "não aprovado; requer inspeção de posições e poses isoladas"
       },
-      "scope": "Auditoria estrutural de flexão conjunta e resposta do skinning. Não aprova identidade anatômica, eixo de flexão, volume, contato entre dedos, pegada de arma ou qualidade visual."
+      "scope": "Auditoria estrutural de flexão conjunta e resposta do skinning. Não aprova identidade anatômica, eixo de flexão, volume, contato entre dedos, pegada de arma ou qualidade visual.",
+      "cross_rig_analysis": {
+        "source_chain_lengths_cm": {
+          "thumb": 13.8403,
+          "index_candidate": 9.6666,
+          "middle_candidate": 9.8657,
+          "ring_candidate": 9.2357,
+          "little_candidate": 7.7477
+        },
+        "innerscene_phalanges_only_cm": {
+          "masculina": {
+            "thumb": 11.66,
+            "index_candidate": 8.1,
+            "middle_candidate": 10,
+            "ring_candidate": 8.9,
+            "little_candidate": 6
+          },
+          "feminina": {
+            "thumb": 9.09,
+            "index_candidate": 6.3,
+            "middle_candidate": 8,
+            "ring_candidate": 7,
+            "little_candidate": 4.7
+          }
+        },
+        "note": "Comprimentos de Innerscene acima excluem o metacarpo dos quatro dedos longos. Valores arredondados do inventário de repouso; diferenças exigem normalização por cadeia e revisão de escala antes do retarget."
+      },
+      "retarget_guidance": [
+        "Não distribuir a rotação de dedo do Girush sobre o metacarpo Innerscene como se fosse uma falange equivalente.",
+        "Manter o metacarpo como estrutura de palma/abertura e retargetar separadamente as três falanges.",
+        "Não usar uma escala global única para os dedos: as diferenças relativas entre bases masculina e feminina são distintas.",
+        "Validar cada junta isoladamente e depois testar mão aberta, punho fechado e pegada em armas."
+      ]
     }
   }
 }
