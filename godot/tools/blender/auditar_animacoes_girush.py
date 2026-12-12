@@ -80,9 +80,29 @@ def inspect_action(scene, armature, action):
     reference = sample_pose(armature)
     per_bone = {}
     frame_samples = []
+    root_name = "Sacrum" if armature.pose.bones.get("Sacrum") else None
+    root_track = []
+    root_reference_armature = None
     for frame in range(first, last + 1):
         scene.frame_set(frame)
         current = sample_pose(armature)
+        if root_name:
+            root_pose = armature.pose.bones[root_name]
+            root_local = current[root_name]["location"]
+            root_armature = tuple(root_pose.matrix.translation)
+            if root_reference_armature is None:
+                root_reference_armature = root_armature
+            root_track.append({
+                "frame": frame,
+                "local_delta_from_first": [
+                    round(float(root_local[axis] - reference[root_name]["location"][axis]), 7)
+                    for axis in range(3)
+                ],
+                "armature_space_delta_from_first": [
+                    round(float(root_armature[axis] - root_reference_armature[axis]), 7)
+                    for axis in range(3)
+                ],
+            })
         frame_changed = 0
         for name, pose in current.items():
             base = reference[name]
@@ -121,6 +141,34 @@ def inspect_action(scene, armature, action):
                    for key, value in metric.items()},
             })
     animated.sort(key=lambda item: item["bone"])
+    root_motion = None
+    if root_track:
+        local_points = [item["local_delta_from_first"] for item in root_track]
+        armature_points = [item["armature_space_delta_from_first"] for item in root_track]
+        def track_metrics(points):
+            distances = [
+                math.sqrt(sum((points[index][axis] - points[index - 1][axis]) ** 2
+                              for axis in range(3)))
+                for index in range(1, len(points))
+            ]
+            magnitudes = [
+                math.sqrt(sum(value * value for value in point))
+                for point in points
+            ]
+            return {
+                "net_delta": points[-1],
+                "path_length": round(sum(distances), 7),
+                "max_distance_from_start": round(max(magnitudes, default=0.0), 7),
+                "axis_min": [round(min(point[axis] for point in points), 7) for axis in range(3)],
+                "axis_max": [round(max(point[axis] for point in points), 7) for axis in range(3)],
+            }
+        root_motion = {
+            "bone": root_name,
+            "coordinate_note": "local channel and armature-space pose translation; units still require source scale calibration",
+            "local_channel": track_metrics(local_points),
+            "armature_space": track_metrics(armature_points),
+            "samples": root_track,
+        }
     return {
         "name": action.name,
         "frame_start": first,
@@ -134,6 +182,7 @@ def inspect_action(scene, armature, action):
             "scale_delta": SCALE_EPSILON,
         },
         "animated_bones": animated,
+        "root_motion": root_motion,
         "frame_samples": frame_samples,
     }
 
