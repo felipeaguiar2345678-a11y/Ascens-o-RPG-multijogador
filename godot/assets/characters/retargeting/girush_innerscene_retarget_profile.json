@@ -705,7 +705,51 @@
         ],
         "rotation_fraction_per_segment": 0.25
       },
-      "scope": "Valida rotação relativa ao repouso, distribuição acumulada e preservação de comprimentos. Não aprova ainda a qualidade visual da deformação da malha."
+      "scope": "Valida rotação relativa ao repouso, distribuição acumulada e preservação de comprimentos. Não aprova ainda a qualidade visual da deformação da malha.",
+      "skin_deformation": {
+        "status": "passed_controlled_skin_response_visual_anatomical_review_pending",
+        "workflow_run_id": 48979511794,
+        "tests_passed": 24,
+        "rigs": {
+          "masculina": {
+            "tests": 12,
+            "bones": [
+              "neck01",
+              "neck02",
+              "neck03",
+              "head"
+            ],
+            "axes": [
+              "local_x",
+              "local_y",
+              "local_z"
+            ]
+          },
+          "feminina": {
+            "tests": 12,
+            "bones": [
+              "neck01",
+              "neck02",
+              "neck03",
+              "head"
+            ],
+            "axes": [
+              "local_x",
+              "local_y",
+              "local_z"
+            ]
+          }
+        },
+        "angles_degrees": {
+          "neck_bones": 15,
+          "head": 20
+        },
+        "criteria": [
+          "vertices_moved_gt_zero",
+          "finite_coordinates"
+        ],
+        "scope": "Confirma que o skinning responde a rotações isoladas. Não avalia ainda volume, dobras, silhueta ou aparência em movimento."
+      }
     }
   }
 }
