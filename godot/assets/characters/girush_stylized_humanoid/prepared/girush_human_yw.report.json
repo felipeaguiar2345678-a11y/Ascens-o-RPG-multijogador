@@ -166,10 +166,150 @@
       "reason": "armature modifier sem alvo"
     }
   ],
+  "material_textures_linked": [
+    {
+      "material": "body",
+      "image": "baseMesh_A1_body.png",
+      "file": "baseMesh_A1_body.png",
+      "size": [
+        2048,
+        2048
+      ]
+    },
+    {
+      "material": "head",
+      "image": "baseMesh_A1_face.png.001",
+      "file": "baseMesh_A1_face.png",
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "material": "mat_eye",
+      "image": "black_eye.png",
+      "file": "black_eye.png",
+      "size": [
+        512,
+        512
+      ]
+    },
+    {
+      "material": "Material.000",
+      "image": "black_eye.png",
+      "file": "black_eye.png",
+      "size": [
+        512,
+        512
+      ]
+    }
+  ],
+  "animation_track_retargets": [
+    {
+      "action": "NONE",
+      "from": "pose.bones[\"Spine3.001\"].location",
+      "to": "pose.bones[\"Spine3.002\"].location"
+    },
+    {
+      "action": "NONE",
+      "from": "pose.bones[\"Spine3.001\"].location",
+      "to": "pose.bones[\"Spine3.002\"].location"
+    },
+    {
+      "action": "NONE",
+      "from": "pose.bones[\"Spine3.001\"].location",
+      "to": "pose.bones[\"Spine3.002\"].location"
+    },
+    {
+      "action": "NONE",
+      "from": "pose.bones[\"Spine3.001\"].rotation_quaternion",
+      "to": "pose.bones[\"Spine3.002\"].rotation_quaternion"
+    },
+    {
+      "action": "NONE",
+      "from": "pose.bones[\"Spine3.001\"].rotation_quaternion",
+      "to": "pose.bones[\"Spine3.002\"].rotation_quaternion"
+    },
+    {
+      "action": "NONE",
+      "from": "pose.bones[\"Spine3.001\"].rotation_quaternion",
+      "to": "pose.bones[\"Spine3.002\"].rotation_quaternion"
+    },
+    {
+      "action": "NONE",
+      "from": "pose.bones[\"Spine3.001\"].rotation_quaternion",
+      "to": "pose.bones[\"Spine3.002\"].rotation_quaternion"
+    },
+    {
+      "action": "NONE",
+      "from": "pose.bones[\"Spine3.001\"].scale",
+      "to": "pose.bones[\"Spine3.002\"].scale"
+    },
+    {
+      "action": "NONE",
+      "from": "pose.bones[\"Spine3.001\"].scale",
+      "to": "pose.bones[\"Spine3.002\"].scale"
+    },
+    {
+      "action": "NONE",
+      "from": "pose.bones[\"Spine3.001\"].scale",
+      "to": "pose.bones[\"Spine3.002\"].scale"
+    },
+    {
+      "action": "NONE",
+      "from": "pose.bones[\"hand001.L.001\"].location",
+      "to": "pose.bones[\"hand001.L\"].location"
+    },
+    {
+      "action": "NONE",
+      "from": "pose.bones[\"hand001.L.001\"].location",
+      "to": "pose.bones[\"hand001.L\"].location"
+    },
+    {
+      "action": "NONE",
+      "from": "pose.bones[\"hand001.L.001\"].location",
+      "to": "pose.bones[\"hand001.L\"].location"
+    },
+    {
+      "action": "NONE",
+      "from": "pose.bones[\"hand001.L.001\"].rotation_quaternion",
+      "to": "pose.bones[\"hand001.L\"].rotation_quaternion"
+    },
+    {
+      "action": "NONE",
+      "from": "pose.bones[\"hand001.L.001\"].rotation_quaternion",
+      "to": "pose.bones[\"hand001.L\"].rotation_quaternion"
+    },
+    {
+      "action": "NONE",
+      "from": "pose.bones[\"hand001.L.001\"].rotation_quaternion",
+      "to": "pose.bones[\"hand001.L\"].rotation_quaternion"
+    },
+    {
+      "action": "NONE",
+      "from": "pose.bones[\"hand001.L.001\"].rotation_quaternion",
+      "to": "pose.bones[\"hand001.L\"].rotation_quaternion"
+    },
+    {
+      "action": "NONE",
+      "from": "pose.bones[\"hand001.L.001\"].scale",
+      "to": "pose.bones[\"hand001.L\"].scale"
+    },
+    {
+      "action": "NONE",
+      "from": "pose.bones[\"hand001.L.001\"].scale",
+      "to": "pose.bones[\"hand001.L\"].scale"
+    },
+    {
+      "action": "NONE",
+      "from": "pose.bones[\"hand001.L.001\"].scale",
+      "to": "pose.bones[\"hand001.L\"].scale"
+    }
+  ],
   "removed_camera_light_objects": [
     "Camera",
     "Lamp"
   ],
-  "glb_size_bytes": 567892,
+  "glb_size_bytes": 3103504,
   "status": "EXPORTED_REQUIRES_GODOT_AND_VISUAL_VALIDATION"
 }

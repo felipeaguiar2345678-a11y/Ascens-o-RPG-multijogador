@@ -56,7 +56,48 @@
                 "ShaderNodeOutputMaterial",
                 "ShaderNodeBsdfPrincipled",
                 "ShaderNodeOutputMaterial",
-                "ShaderNodeBsdfDiffuse"
+                "ShaderNodeBsdfDiffuse",
+                "ShaderNodeTexImage"
+              ],
+              "image_texture_nodes": [
+                {
+                  "node": "Ascensao_Texture_body",
+                  "image": "baseMesh_A1_body.png",
+                  "size": [
+                    2048,
+                    2048
+                  ],
+                  "packed": true,
+                  "colorspace": "sRGB"
+                }
+              ],
+              "node_links": [
+                {
+                  "from_node": "Diffuse BSDF",
+                  "from_socket": "BSDF",
+                  "to_node": "Material Output.001",
+                  "to_socket": "Surface"
+                },
+                {
+                  "from_node": "Ascensao_Texture_body",
+                  "from_socket": "Color",
+                  "to_node": "Principled BSDF",
+                  "to_socket": "Base Color"
+                },
+                {
+                  "from_node": "Principled BSDF",
+                  "from_socket": "BSDF",
+                  "to_node": "Material Output",
+                  "to_socket": "Surface"
+                }
+              ]
+            }
+          ],
+          "image_texture_nodes": [
+            {
+              "material": "body",
+              "images": [
+                "baseMesh_A1_body.png"
               ]
             }
           ],
@@ -109,7 +150,48 @@
                 "ShaderNodeOutputMaterial",
                 "ShaderNodeBsdfPrincipled",
                 "ShaderNodeOutputMaterial",
-                "ShaderNodeBsdfDiffuse"
+                "ShaderNodeBsdfDiffuse",
+                "ShaderNodeTexImage"
+              ],
+              "image_texture_nodes": [
+                {
+                  "node": "Ascensao_Texture_head",
+                  "image": "baseMesh_A1_face.png.001",
+                  "size": [
+                    1024,
+                    1024
+                  ],
+                  "packed": true,
+                  "colorspace": "sRGB"
+                }
+              ],
+              "node_links": [
+                {
+                  "from_node": "Diffuse BSDF",
+                  "from_socket": "BSDF",
+                  "to_node": "Material Output.001",
+                  "to_socket": "Surface"
+                },
+                {
+                  "from_node": "Ascensao_Texture_head",
+                  "from_socket": "Color",
+                  "to_node": "Principled BSDF",
+                  "to_socket": "Base Color"
+                },
+                {
+                  "from_node": "Principled BSDF",
+                  "from_socket": "BSDF",
+                  "to_node": "Material Output",
+                  "to_socket": "Surface"
+                }
+              ]
+            }
+          ],
+          "image_texture_nodes": [
+            {
+              "material": "head",
+              "images": [
+                "baseMesh_A1_face.png.001"
               ]
             }
           ],
@@ -163,7 +245,28 @@
                 "ShaderNodeBsdfPrincipled",
                 "ShaderNodeOutputMaterial",
                 "ShaderNodeBsdfDiffuse"
+              ],
+              "image_texture_nodes": [],
+              "node_links": [
+                {
+                  "from_node": "Principled BSDF",
+                  "from_socket": "BSDF",
+                  "to_node": "Material Output",
+                  "to_socket": "Surface"
+                },
+                {
+                  "from_node": "Diffuse BSDF",
+                  "from_socket": "BSDF",
+                  "to_node": "Material Output.001",
+                  "to_socket": "Surface"
+                }
               ]
+            }
+          ],
+          "image_texture_nodes": [
+            {
+              "material": "mat_hair",
+              "images": []
             }
           ],
           "armature_modifiers": [
@@ -215,7 +318,48 @@
                 "ShaderNodeOutputMaterial",
                 "ShaderNodeBsdfPrincipled",
                 "ShaderNodeOutputMaterial",
-                "ShaderNodeBsdfDiffuse"
+                "ShaderNodeBsdfDiffuse",
+                "ShaderNodeTexImage"
+              ],
+              "image_texture_nodes": [
+                {
+                  "node": "Ascensao_Texture_Material.000",
+                  "image": "black_eye.png",
+                  "size": [
+                    512,
+                    512
+                  ],
+                  "packed": true,
+                  "colorspace": "sRGB"
+                }
+              ],
+              "node_links": [
+                {
+                  "from_node": "Diffuse BSDF",
+                  "from_socket": "BSDF",
+                  "to_node": "Material Output.001",
+                  "to_socket": "Surface"
+                },
+                {
+                  "from_node": "Ascensao_Texture_Material.000",
+                  "from_socket": "Color",
+                  "to_node": "Principled BSDF",
+                  "to_socket": "Base Color"
+                },
+                {
+                  "from_node": "Principled BSDF",
+                  "from_socket": "BSDF",
+                  "to_node": "Material Output",
+                  "to_socket": "Surface"
+                }
+              ]
+            }
+          ],
+          "image_texture_nodes": [
+            {
+              "material": "Material.000",
+              "images": [
+                "black_eye.png"
               ]
             }
           ],
@@ -268,7 +412,48 @@
                 "ShaderNodeOutputMaterial",
                 "ShaderNodeBsdfPrincipled",
                 "ShaderNodeOutputMaterial",
-                "ShaderNodeBsdfDiffuse"
+                "ShaderNodeBsdfDiffuse",
+                "ShaderNodeTexImage"
+              ],
+              "image_texture_nodes": [
+                {
+                  "node": "Ascensao_Texture_mat_eye",
+                  "image": "black_eye.png",
+                  "size": [
+                    512,
+                    512
+                  ],
+                  "packed": true,
+                  "colorspace": "sRGB"
+                }
+              ],
+              "node_links": [
+                {
+                  "from_node": "Diffuse BSDF",
+                  "from_socket": "BSDF",
+                  "to_node": "Material Output.001",
+                  "to_socket": "Surface"
+                },
+                {
+                  "from_node": "Ascensao_Texture_mat_eye",
+                  "from_socket": "Color",
+                  "to_node": "Principled BSDF",
+                  "to_socket": "Base Color"
+                },
+                {
+                  "from_node": "Principled BSDF",
+                  "from_socket": "BSDF",
+                  "to_node": "Material Output",
+                  "to_socket": "Surface"
+                }
+              ]
+            }
+          ],
+          "image_texture_nodes": [
+            {
+              "material": "mat_eye",
+              "images": [
+                "black_eye.png"
               ]
             }
           ],
@@ -374,7 +559,54 @@
                 "ShaderNodeBsdfPrincipled",
                 "ShaderNodeOutputMaterial",
                 "ShaderNodeMix",
-                "ShaderNodeVertexColor"
+                "ShaderNodeVertexColor",
+                "ShaderNodeTexImage"
+              ],
+              "image_texture_nodes": [
+                {
+                  "node": "Image Texture",
+                  "image": "baseMesh_A1_face",
+                  "size": [
+                    1024,
+                    1024
+                  ],
+                  "packed": true,
+                  "colorspace": "sRGB"
+                }
+              ],
+              "node_links": [
+                {
+                  "from_node": "Principled BSDF",
+                  "from_socket": "BSDF",
+                  "to_node": "Material Output",
+                  "to_socket": "Surface"
+                },
+                {
+                  "from_node": "Mix",
+                  "from_socket": "Result",
+                  "to_node": "Principled BSDF",
+                  "to_socket": "Base Color"
+                },
+                {
+                  "from_node": "Color Attribute",
+                  "from_socket": "Color",
+                  "to_node": "Mix",
+                  "to_socket": "B"
+                },
+                {
+                  "from_node": "Image Texture",
+                  "from_socket": "Color",
+                  "to_node": "Mix",
+                  "to_socket": "A"
+                }
+              ]
+            }
+          ],
+          "image_texture_nodes": [
+            {
+              "material": "head",
+              "images": [
+                "baseMesh_A1_face"
               ]
             }
           ],
@@ -426,7 +658,54 @@
                 "ShaderNodeBsdfPrincipled",
                 "ShaderNodeOutputMaterial",
                 "ShaderNodeMix",
-                "ShaderNodeVertexColor"
+                "ShaderNodeVertexColor",
+                "ShaderNodeTexImage"
+              ],
+              "image_texture_nodes": [
+                {
+                  "node": "Image Texture",
+                  "image": "baseMesh_A1_body",
+                  "size": [
+                    2048,
+                    2048
+                  ],
+                  "packed": true,
+                  "colorspace": "sRGB"
+                }
+              ],
+              "node_links": [
+                {
+                  "from_node": "Principled BSDF",
+                  "from_socket": "BSDF",
+                  "to_node": "Material Output",
+                  "to_socket": "Surface"
+                },
+                {
+                  "from_node": "Mix",
+                  "from_socket": "Result",
+                  "to_node": "Principled BSDF",
+                  "to_socket": "Base Color"
+                },
+                {
+                  "from_node": "Color Attribute",
+                  "from_socket": "Color",
+                  "to_node": "Mix",
+                  "to_socket": "B"
+                },
+                {
+                  "from_node": "Image Texture",
+                  "from_socket": "Color",
+                  "to_node": "Mix",
+                  "to_socket": "A"
+                }
+              ]
+            }
+          ],
+          "image_texture_nodes": [
+            {
+              "material": "body",
+              "images": [
+                "baseMesh_A1_body"
               ]
             }
           ],
@@ -478,7 +757,54 @@
                 "ShaderNodeBsdfPrincipled",
                 "ShaderNodeOutputMaterial",
                 "ShaderNodeMix",
-                "ShaderNodeVertexColor"
+                "ShaderNodeVertexColor",
+                "ShaderNodeTexImage"
+              ],
+              "image_texture_nodes": [
+                {
+                  "node": "Image Texture",
+                  "image": "black_eye",
+                  "size": [
+                    512,
+                    512
+                  ],
+                  "packed": true,
+                  "colorspace": "sRGB"
+                }
+              ],
+              "node_links": [
+                {
+                  "from_node": "Principled BSDF",
+                  "from_socket": "BSDF",
+                  "to_node": "Material Output",
+                  "to_socket": "Surface"
+                },
+                {
+                  "from_node": "Mix",
+                  "from_socket": "Result",
+                  "to_node": "Principled BSDF",
+                  "to_socket": "Base Color"
+                },
+                {
+                  "from_node": "Color Attribute",
+                  "from_socket": "Color",
+                  "to_node": "Mix",
+                  "to_socket": "B"
+                },
+                {
+                  "from_node": "Image Texture",
+                  "from_socket": "Color",
+                  "to_node": "Mix",
+                  "to_socket": "A"
+                }
+              ]
+            }
+          ],
+          "image_texture_nodes": [
+            {
+              "material": "mat_eye",
+              "images": [
+                "black_eye"
               ]
             }
           ],
@@ -530,7 +856,54 @@
                 "ShaderNodeBsdfPrincipled",
                 "ShaderNodeOutputMaterial",
                 "ShaderNodeMix",
-                "ShaderNodeVertexColor"
+                "ShaderNodeVertexColor",
+                "ShaderNodeTexImage"
+              ],
+              "image_texture_nodes": [
+                {
+                  "node": "Image Texture",
+                  "image": "black_eye",
+                  "size": [
+                    512,
+                    512
+                  ],
+                  "packed": true,
+                  "colorspace": "sRGB"
+                }
+              ],
+              "node_links": [
+                {
+                  "from_node": "Principled BSDF",
+                  "from_socket": "BSDF",
+                  "to_node": "Material Output",
+                  "to_socket": "Surface"
+                },
+                {
+                  "from_node": "Mix",
+                  "from_socket": "Result",
+                  "to_node": "Principled BSDF",
+                  "to_socket": "Base Color"
+                },
+                {
+                  "from_node": "Color Attribute",
+                  "from_socket": "Color",
+                  "to_node": "Mix",
+                  "to_socket": "B"
+                },
+                {
+                  "from_node": "Image Texture",
+                  "from_socket": "Color",
+                  "to_node": "Mix",
+                  "to_socket": "A"
+                }
+              ]
+            }
+          ],
+          "image_texture_nodes": [
+            {
+              "material": "Material.000",
+              "images": [
+                "black_eye"
               ]
             }
           ],
@@ -583,7 +956,34 @@
                 "ShaderNodeOutputMaterial",
                 "ShaderNodeMix",
                 "ShaderNodeVertexColor"
+              ],
+              "image_texture_nodes": [],
+              "node_links": [
+                {
+                  "from_node": "Principled BSDF",
+                  "from_socket": "BSDF",
+                  "to_node": "Material Output",
+                  "to_socket": "Surface"
+                },
+                {
+                  "from_node": "Mix",
+                  "from_socket": "Result",
+                  "to_node": "Principled BSDF",
+                  "to_socket": "Base Color"
+                },
+                {
+                  "from_node": "Color Attribute",
+                  "from_socket": "Color",
+                  "to_node": "Mix",
+                  "to_socket": "A"
+                }
               ]
+            }
+          ],
+          "image_texture_nodes": [
+            {
+              "material": "mat_hair",
+              "images": []
             }
           ],
           "armature_modifiers": [
@@ -621,6 +1021,7 @@
             "glTF_not_exported"
           ],
           "materials": [],
+          "image_texture_nodes": [],
           "armature_modifiers": [],
           "vertex_groups": 0
         }
