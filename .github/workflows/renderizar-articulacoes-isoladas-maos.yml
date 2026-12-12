@@ -1,0 +1,44 @@
+name: Renderizar articulacoes isoladas das maos
+on:
+  push:
+    branches: [avatar-girush-preparacao]
+    paths:
+      - ".github/workflows/renderizar-articulacoes-isoladas-maos.yml"
+      - "godot/tools/blender/renderizar_articulacoes_isoladas_maos.py"
+      - "godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb"
+      - "godot/assets/characters/innerscene/base_humanoide/*.glb"
+permissions:
+  contents: read
+concurrency:
+  group: renderizar-articulacoes-isoladas-maos
+  cancel-in-progress: true
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: avatar-girush-preparacao
+      - name: Instalar Blender
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y blender python3-numpy libegl1 libgl1
+      - name: Renderizar cada junta isoladamente
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/isolated-hand-joints
+          blender --background --python godot/tools/blender/renderizar_articulacoes_isoladas_maos.py -- \
+            --source godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb \
+            --male godot/assets/characters/innerscene/base_humanoide/base_masculina.glb \
+            --female godot/assets/characters/innerscene/base_humanoide/base_feminina.glb \
+            --output /tmp/isolated-hand-joints
+          python3 -c "import json;d=json.load(open('/tmp/isolated-hand-joints/manifest.json'));assert d['summary']['total_images'] >= 800;print('ISOLATED_JOINT_RENDER_OK',d['summary']['total_images'])"
+      - name: Publicar pranchas
+        uses: actions/upload-artifact@v4
+        with:
+          name: girush-innerscene-isolated-joint-poses
+          path: /tmp/isolated-hand-joints/
+          if-no-files-found: error
+          retention-days: 90
