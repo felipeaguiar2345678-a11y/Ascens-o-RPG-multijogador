@@ -11,13 +11,42 @@ func _initialize() -> void:
 	call_deferred("_executar")
 
 
-func _coletar(no: Node, esqueletos: Array[ Skeleton3D ], malhas: Array[ MeshInstance3D ]) -> void:
+func _coletar(no: Node, esqueletos: Array[Skeleton3D], malhas: Array[MeshInstance3D], players: Array[AnimationPlayer]) -> void:
 	if no is Skeleton3D:
 		esqueletos.append(no)
 	if no is MeshInstance3D and no.mesh != null and no.skin != null:
 		malhas.append(no)
+	if no is AnimationPlayer:
+		players.append(no)
 	for filho in no.get_children():
-		_coletar(filho, esqueletos, malhas)
+		_coletar(filho, esqueletos, malhas, players)
+
+
+func _localizar_animacao(player: AnimationPlayer, esperado: String) -> String:
+	for nome in player.get_animation_list():
+		if nome == esperado or nome.ends_with("/" + esperado) or nome.ends_with(":" + esperado):
+			return nome
+	return ""
+
+
+func _testar_animacao_real(player: AnimationPlayer, skeleton: Skeleton3D, nome: String, falhas: Array[String]) -> void:
+	if nome.is_empty():
+		falhas.append("Animação stand_free não foi encontrada no AnimationPlayer do Girush.")
+		return
+	player.stop()
+	player.play(nome)
+	player.advance(0.25)
+	skeleton.force_update_all_bone_transforms()
+	var ossos_movidos := 0
+	for indice in range(skeleton.get_bone_count()):
+		var pose := skeleton.get_bone_global_pose(indice)
+		var repouso := skeleton.get_bone_global_rest(indice)
+		if not pose.is_equal_approx(repouso):
+			ossos_movidos += 1
+	if ossos_movidos == 0:
+		falhas.append("A animação " + nome + " foi iniciada, mas não alterou nenhuma pose óssea.")
+	else:
+		print("Animação real ", nome, ": ", ossos_movidos, " ossos com pose diferente do repouso.")
 
 
 func _instanciar_esqueleto(caminho: String, rotulo: String, falhas: Array[String]) -> Dictionary:
@@ -28,9 +57,10 @@ func _instanciar_esqueleto(caminho: String, rotulo: String, falhas: Array[String
 	var instancia := packed.instantiate()
 	root.add_child(instancia)
 	await process_frame
-	var esqueletos: Array[ Skeleton3D ] = []
-	var malhas: Array[ MeshInstance3D ] = []
-	_coletar(instancia, esqueletos, malhas)
+	var esqueletos: Array[Skeleton3D] = []
+	var malhas: Array[MeshInstance3D] = []
+	var players: Array[AnimationPlayer] = []
+	_coletar(instancia, esqueletos, malhas, players)
 	if esqueletos.is_empty():
 		falhas.append(rotulo + ": nenhum Skeleton3D encontrado.")
 		instancia.queue_free()
@@ -39,7 +69,7 @@ func _instanciar_esqueleto(caminho: String, rotulo: String, falhas: Array[String
 	for candidato in esqueletos:
 		if candidato.get_bone_count() > principal.get_bone_count():
 			principal = candidato
-	return {"instance": instancia, "skeleton": principal, "meshes": malhas}
+	return {"instance": instancia, "skeleton": principal, "meshes": malhas, "players": players}
 
 
 func _executar() -> void:
@@ -59,6 +89,17 @@ func _executar() -> void:
 		falhas.append("Girush deveria conter 65 ossos; encontrado: " + str(girush_skeleton.get_bone_count()))
 	if (girush["meshes"] as Array).is_empty():
 		falhas.append("Girush não apresentou MeshInstance3D com Skin no import do Godot.")
+	var players_girush: Array = girush.get("players", [])
+	if players_girush.is_empty():
+		falhas.append("Girush não apresentou AnimationPlayer no import do Godot.")
+	else:
+		var player_girush: AnimationPlayer = players_girush[0]
+		var nomes_animacao := player_girush.get_animation_list()
+		print("Animações importadas do Girush: ", nomes_animacao)
+		for esperada in ["stand_free", "run", "run_armed"]:
+			if _localizar_animacao(player_girush, esperada).is_empty():
+				falhas.append("Animação obrigatória não encontrada no GLB: " + esperada)
+		_testar_animacao_real(player_girush, girush_skeleton, _localizar_animacao(player_girush, "stand_free"), falhas)
 
 	var bases: Dictionary = {}
 	for genero in BASES:
