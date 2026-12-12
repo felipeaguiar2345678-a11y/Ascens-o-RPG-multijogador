@@ -26,21 +26,27 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: avatar-girush-preparacao
-      - name: Instalar Blender
+      - name: Instalar Blender e dependências Python
         run: |
+          set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y blender
+          sudo apt-get install -y blender python3-numpy
+          blender --background --python-expr "import sys; sys.path.append('/usr/lib/python3/dist-packages'); import numpy; print('NUMPY_OK=' + numpy.__version__)"
       - name: Extrair transformações de repouso
         run: |
           set -euo pipefail
-          blender --background --python godot/tools/blender/auditar_rest_pose_retarget.py -- \
+          mkdir -p /tmp/girush-rest-pose
+          blender --background --python-expr "import sys; sys.path.append('/usr/lib/python3/dist-packages')" --python godot/tools/blender/auditar_rest_pose_retarget.py -- \
             --source godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb \
             --male godot/assets/characters/innerscene/base_humanoide/base_masculina.glb \
             --female godot/assets/characters/innerscene/base_humanoide/base_feminina.glb \
             --output /tmp/girush-rest-pose/rest_pose_audit.json
+          test -s /tmp/girush-rest-pose/rest_pose_audit.json
+          python3 -c "import json; p='/tmp/girush-rest-pose/rest_pose_audit.json'; d=json.load(open(p)); assert len(d.get('rigs', [])) == 3; print('AUDIT_JSON_OK=' + ','.join(r['label'] + ':' + str(r['bone_count']) for r in d['rigs']))"
       - name: Publicar relatório
         uses: actions/upload-artifact@v4
         with:
           name: girush-innerscene-rest-pose-audit
           path: /tmp/girush-rest-pose/rest_pose_audit.json
+          if-no-files-found: error
           retention-days: 90
