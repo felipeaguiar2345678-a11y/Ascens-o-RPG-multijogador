@@ -31,7 +31,16 @@
         "loop start/end continuity",
         "root-versus-pelvis semantic role"
       ],
-      "rationale": "The source animation audit found zero net root displacement over each complete cycle but substantial intermediate Sacrum trajectory."
+      "rationale": "The source animation audit found zero net root displacement over each complete cycle but substantial intermediate Sacrum trajectory.",
+      "source_bone_hierarchy_parent": null,
+      "unit_conversion": {
+        "source_coordinate_scale": "centimeter_like",
+        "target_coordinate_scale": "meters",
+        "estimated_source_coordinate_to_meters": 0.01,
+        "basis": "rest-pose audit measured Girush skeletal height 1.75907 m across approximately 175.9 source coordinate units",
+        "caveat": "Blender scene metadata reports METRIC scale_length=1.0, but imported armature coordinates are centimeter-like; do not trust scene unit metadata alone."
+      },
+      "interpretation": "Sacrum is the top-level root bone (no parent). Its closed-cycle trajectory is small body/root oscillation in the source clip, not net character travel. Do not copy it to the Innerscene target root by default; validate whether the game movement controller should absorb, suppress, or selectively preserve this oscillation."
     }
   },
   "groups": {
@@ -493,7 +502,8 @@
           0,
           0,
           0
-        ]
+        ],
+        "max_distance_from_start_m_estimate": 0.021269853
       },
       "run": {
         "frames": 30,
@@ -514,7 +524,8 @@
           0.0000072,
           0.2282991,
           0
-        ]
+        ],
+        "max_distance_from_start_m_estimate": 0.029767393
       },
       "run_armed": {
         "frames": 31,
@@ -535,15 +546,35 @@
           0.0000072,
           0.2282991,
           0
-        ]
+        ],
+        "max_distance_from_start_m_estimate": 0.029767393
       }
     },
-    "interpretation": "Closed-cycle root trajectory with substantial intermediate excursion. This alone does not prove that Sacrum is a locomotion root; it may include pelvis/body cycle motion.",
+    "interpretation": "Sacrum is the top-level root bone, not an intermediate pelvis bone. The measured run/run_armed maximum excursion of about 2.977 source coordinates corresponds to about 2.98 cm under the audited centimeter-like rig scale. Each cycle returns to its start, so net travel over a complete loop is zero. Treat this as a root/body oscillation candidate, not world locomotion.",
     "next_validation": [
       "compare Sacrum with parent/root bone hierarchy",
       "measure mesh centroid and foot contacts over the cycle",
       "compare armature-space trajectory with animated root/hips and character displacement",
       "calibrate units and axis before extracting or suppressing motion"
-    ]
+    ],
+    "calibration": {
+      "source_scene_unit_system": "METRIC",
+      "source_scene_length_unit": "METERS",
+      "source_scene_scale_length": 1,
+      "observed_armature_coordinate_convention": "centimeter_like despite scene unit metadata",
+      "conversion_m_per_source_coordinate_unit": 0.01,
+      "derivation": "Girush skeletal height approximately 1.75907 m measured across approximately 175.9 armature coordinate units in the spatial rest-pose audit.",
+      "confidence": "cross-audit scale estimate; verify against skinned mesh bounds and exported GLB node transforms before enabling runtime translation."
+    },
+    "hierarchy": {
+      "parent": null,
+      "rest_length_source_coordinates": 6.6116796,
+      "rest_head_armature": [
+        0,
+        8.1225243,
+        106.9121399
+      ],
+      "use_local_location": true
+    }
   }
 }
