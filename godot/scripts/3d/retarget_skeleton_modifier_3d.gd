@@ -37,6 +37,9 @@ func aplicar_retarget() -> bool:
 		return false
 	var aplicados := 0
 	var falhas: Array[String] = []
+	# Cache dos transforms globais já resolvidos nesta passada: filhos usam
+	# o pai retargeteado sem depender de uma atualização intermediária do Skeleton3D.
+	var poses_destino_calculadas: Dictionary = {}
 	for par in mapeamentos:
 		var nome_origem := StringName(par.get("source", ""))
 		var nome_destino := StringName(par.get("target", ""))
@@ -57,7 +60,10 @@ func aplicar_retarget() -> bool:
 		var pai_destino := destino.get_bone_parent(idx_destino)
 		var pai_pose_global := Transform3D.IDENTITY
 		if pai_destino >= 0:
-			pai_pose_global = destino.get_bone_global_pose(pai_destino)
+			if poses_destino_calculadas.has(pai_destino):
+				pai_pose_global = poses_destino_calculadas[pai_destino]
+			else:
+				pai_pose_global = destino.get_bone_global_pose(pai_destino)
 			destino_pose_global.origin = pai_pose_global * destino.get_bone_rest(idx_destino).origin
 		else:
 			destino_pose_global.origin = destino_repouso.origin
@@ -77,6 +83,7 @@ func aplicar_retarget() -> bool:
 				pai_pose_global, destino_pose_global
 			)
 		destino.set_bone_pose(idx_destino, destino_pose_local)
+		poses_destino_calculadas[idx_destino] = destino_pose_global
 		aplicados += 1
 
 	ultimo_relatorio = {"aplicados": aplicados, "falhas": falhas, "total": mapeamentos.size()}
