@@ -127,7 +127,9 @@ def render_rig(label,path,kind,out):
       posed=evaluated_vertices(meshes)
       if len(baseline)!=len(posed): raise RuntimeError(label+"/"+bone+": evaluated vertex count changed")
       moved=sum((a-b).length>1e-7 for a,b in zip(posed,baseline))
-      pose_movement[(side,finger,index,bone,axis,sign)]=moved\n      bone_axis_response.setdefault((side,finger,index,bone),0)\n      if moved>0: bone_axis_response[(side,finger,index,bone)]+=1
+      pose_movement[(side,finger,index,bone,axis,sign)]=moved
+      bone_axis_response.setdefault((side,finger,index,bone),0)
+      if moved>0: bone_axis_response[(side,finger,index,bone)]+=1
       for view in ("palmar_candidate","lateral_candidate"):
        cam=camera_for(arm,kind,side,view,surface_points[side])
        filename=f"{side}_{finger}_joint{index+1}_{bone}_{axis}_{'plus' if sign>0 else 'minus'}_{view}.png"
