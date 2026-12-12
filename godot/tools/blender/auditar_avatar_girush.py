@@ -72,7 +72,7 @@ def main():
     report = {"blender_version": bpy.app.version_string, "snapshots": results}
     dest = Path(a.output).resolve()
     dest.parent.mkdir(parents=True, exist_ok=True)
-    dest.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    dest.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print("GIRUSH_AUDIT=" + json.dumps({
         "blend_meshes": results[0]["mesh_count"],
         "glb_meshes": results[1]["mesh_count"],
