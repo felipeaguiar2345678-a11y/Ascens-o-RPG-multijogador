@@ -196,12 +196,22 @@
       {
         "target": "foot.L",
         "source": "Foot.L",
-        "confidence": "case_insensitive_name_match"
+        "confidence": "ankle_to_foot_segment_candidate_hierarchy_confirmed"
       },
       {
         "target": "foot.R",
         "source": "Foot.R",
-        "confidence": "case_insensitive_name_match"
+        "confidence": "ankle_to_foot_segment_candidate_hierarchy_confirmed"
+      },
+      {
+        "target": "toe1-1.L",
+        "source": "Foot.L.001",
+        "confidence": "single_source_distal_foot_segment_candidate_requires_toe_distribution"
+      },
+      {
+        "target": "toe1-1.R",
+        "source": "Foot.R.001",
+        "confidence": "single_source_distal_foot_segment_candidate_requires_toe_distribution"
       }
     ],
     "fingers": {
@@ -379,7 +389,8 @@
     "Cinco cadeias de dedos foram identificadas espacialmente: hand002 como polegar candidato e hand005/009/012/015 como quatro dedos restantes. Não são mapeamentos finais.",
     "Revisão do JSON bruto: cinco datablocks de ação, mas NONE é default/placeholder; quatro nomes são candidatos de animação.",
     "Não mapear Femur apenas para upperleg01 nem Humerus apenas para upperarm01 como equivalência anatômica final. Retargetear cadeias inteiras e distribuir movimento sobre os segmentos de destino.",
-    "A coluna fonte apresenta descontinuidade de repouso aproximada de 2,83 cm entre Spine3 e Spine3.002; há deslocamento na junção clavícula/úmero. Corrigir por alinhamento de rest pose e validar visualmente."
+    "A coluna fonte apresenta descontinuidade de repouso aproximada de 2,83 cm entre Spine3 e Spine3.002; há deslocamento na junção clavícula/úmero. Corrigir por alinhamento de rest pose e validar visualmente.",
+    "Auditoria hierárquica dos pés (workflow 48972040793): Foot.L/R são filhos de Tibia.L/R.001; Foot.L.001/R.001 são filhos distais de Foot.L/R. O HM08 possui foot.L/R e cinco cadeias de dedos por lado. Foot.*.001 não deve ser rotulado como dedo específico; requer distribuição de movimento distal e validação de pose/deformação."
   ],
   "spatial_audit": {
     "artifact": "girush-innerscene-rest-pose-audit",
@@ -593,6 +604,83 @@
         }
       },
       "note": "Durations use the sampled inclusive frame count divided by 24 FPS; actual looping/playback boundaries must be checked in the Godot importer."
+    }
+  },
+  "source_foot_chain_audit": {
+    "workflow_run_id": 48972040793,
+    "artifact_id": 16615687853,
+    "status": "hierarchy_audited_semantic_candidates_only",
+    "source_chains": {
+      "L": [
+        "Tibia.L",
+        "Tibia.L.001",
+        "Foot.L",
+        "Foot.L.001"
+      ],
+      "R": [
+        "Tibia.R",
+        "Tibia.R.001",
+        "Foot.R",
+        "Foot.R.001"
+      ]
+    },
+    "interpretation": {
+      "Foot_L_R": "proximal foot/ankle segment: parent is Tibia.*.001; rest head near ankle and tail at distal midfoot/forefoot transition",
+      "Foot_L_001_R_001": "distal continuation candidate: child of Foot.*; rest tail near ground plane and forward along foot axis",
+      "target_difference": "HM08 has one foot bone plus five toe chains per side; Girush exposes two foot-chain segments and no separate five-toe chains by this naming audit.",
+      "rule": "Do not map Foot.*.001 to a specific toe as a final equivalence. Distribute distal-foot motion across target foot/toe structures only after pose and mesh deformation tests."
+    },
+    "foot_bone_details": {
+      "Foot.L": {
+        "parent": "Tibia.L.001",
+        "connected": false,
+        "rest_length_source_units": 13.2313099,
+        "ancestors": [
+          "Tibia.L.001",
+          "Tibia.L",
+          "Femur.L",
+          "Sacrum.001",
+          "Sacrum"
+        ]
+      },
+      "Foot.L.001": {
+        "parent": "Foot.L",
+        "connected": false,
+        "rest_length_source_units": 13.2313137,
+        "ancestors": [
+          "Foot.L",
+          "Tibia.L.001",
+          "Tibia.L",
+          "Femur.L",
+          "Sacrum.001",
+          "Sacrum"
+        ]
+      },
+      "Foot.R": {
+        "parent": "Tibia.R.001",
+        "connected": false,
+        "rest_length_source_units": 13.2313156,
+        "ancestors": [
+          "Tibia.R.001",
+          "Tibia.R",
+          "Femur.R",
+          "Sacrum.001",
+          "Sacrum"
+        ]
+      },
+      "Foot.R.001": {
+        "parent": "Foot.R",
+        "connected": false,
+        "rest_length_source_units": 13.2313194,
+        "ancestors": [
+          "Foot.R",
+          "Tibia.R.001",
+          "Tibia.R",
+          "Femur.R",
+          "Sacrum.001",
+          "Sacrum"
+        ]
+      }
     }
   }
 }
