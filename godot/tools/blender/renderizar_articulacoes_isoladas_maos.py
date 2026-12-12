@@ -133,14 +133,36 @@ def render_rig(label,path,kind,out):
       pose_movement[(side,finger,index,bone,axis,sign)]=moved
       bone_axis_response.setdefault((side,finger,index,bone),0)
       if moved>0: bone_axis_response[(side,finger,index,bone)]+=1
-      for view in ("palmar_candidate","lateral_candidate"):
-       cam=camera_for(arm,kind,side,view,surface_points[side])
-       filename=f"{side}_{finger}_joint{index+1}_{bone}_{axis}_{'plus' if sign>0 else 'minus'}_{view}.png"
-       bpy.context.scene.render.filepath=str(root/filename)
-       bpy.ops.render.render(write_still=True); rendered+=1
-       rendered_files[(side,finger,index,bone,axis,sign,view)]=root/filename
-       manifest.append({"side":side,"digit_candidate":finger,"joint_index":index+1,"bone":bone,"axis":axis,"angle_degrees":sign*20,"view":view,"file":filename,"approval":"pending_visual_review"})
-       bpy.data.objects.remove(cam,do_unlink=True)
+      # Renderizar uma copia da malha ja avaliada pelo depsgraph. Em alguns GLBs,
+      # especialmente no Girush, o Workbench nao refletiu de forma confiavel a
+      # pose do Armature Modifier ao renderizar o objeto original.
+      dg=bpy.context.evaluated_depsgraph_get(); dg.update()
+      baked=[]
+      originals_visibility=[(obj,obj.hide_render) for obj in meshes]
+      try:
+       for obj in meshes:
+        ev=obj.evaluated_get(dg)
+        baked_mesh=bpy.data.meshes.new_from_object(ev,preserve_all_data_layers=True,depsgraph=dg)
+        baked_obj=bpy.data.objects.new(obj.name+"_POSE_BAKED",baked_mesh)
+        bpy.context.collection.objects.link(baked_obj)
+        baked_obj.matrix_world=obj.matrix_world.copy()
+        baked_obj.color=obj.color[:]
+        baked.append(baked_obj)
+        obj.hide_render=True
+       for view in ("palmar_candidate","lateral_candidate"):
+        cam=camera_for(arm,kind,side,view,surface_points[side])
+        filename=f"{side}_{finger}_joint{index+1}_{bone}_{axis}_{'plus' if sign>0 else 'minus'}_{view}.png"
+        bpy.context.scene.render.filepath=str(root/filename)
+        bpy.ops.render.render(write_still=True); rendered+=1
+        rendered_files[(side,finger,index,bone,axis,sign,view)]=root/filename
+        manifest.append({"side":side,"digit_candidate":finger,"joint_index":index+1,"bone":bone,"axis":axis,"angle_degrees":sign*20,"view":view,"file":filename,"approval":"pending_visual_review"})
+        bpy.data.objects.remove(cam,do_unlink=True)
+      finally:
+       for obj,was_hidden in originals_visibility: obj.hide_render=was_hidden
+       for obj in baked:
+        mesh_data=obj.data
+        bpy.data.objects.remove(obj,do_unlink=True)
+        if mesh_data.users==0: bpy.data.meshes.remove(mesh_data)
  for side,branches in CHAINS[kind].items():
   for finger,bones in branches.items():
    for index,bone in enumerate(bones):
