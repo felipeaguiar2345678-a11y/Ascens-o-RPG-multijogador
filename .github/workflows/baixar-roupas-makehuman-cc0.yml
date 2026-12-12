@@ -102,35 +102,38 @@ jobs:
           done
           sha256sum "$base/_source/"*.zip > "$base/SHA256SUMS.txt"
 
-      - name: Registrar licenças CC0 e CC-BY
+      - name: Registrar licenças e créditos por pacote
         shell: bash
         run: |
           cat > godot/assets/clothing/makehuman/README.md <<'EOF'
           # Roupas MakeHuman — fontes originais preservadas
 
-          ## Pacotes CC0
+          ## Pacotes publicados como CC0
           - pants01_cc0.zip: https://files.makehumancommunity.org/asset_packs/pants01/pants01_cc0.zip
           - shirts01_cc0.zip: https://files.makehumancommunity.org/asset_packs/shirts01/shirts01_cc0.zip
-          - Licenças e catálogos: https://static.makehumancommunity.org/assets/assetpacks/pants01.html e https://static.makehumancommunity.org/assets/assetpacks/shirts01.html
 
-          ## Pacotes CC-BY
-          - underwear02_cc0.zip: https://files.makehumancommunity.org/asset_packs/underwear02/underwear02_cc0.zip
+          ## Pacotes publicados como CC-BY
+          - underwear02_cc0.zip: https://files.makehumancommunity.org/asset_packs/underwear02/underwear02_cc0.zip (o nome do ZIP contém cc0, mas o catálogo oficial classifica o pacote como CC-BY)
           - underwear03_cc-by.zip: https://files.makehumancommunity.org/asset_packs/underwear03/underwear03_cc-by.zip
           - pants03_ccby.zip: https://files.makehumancommunity.org/asset_packs/pants03/pants03_ccby.zip
-          - Catálogos oficiais: https://www.makehumancommunity.org/assets/assetpacks/underwear02.html, https://www.makehumancommunity.org/assets/assetpacks/underwear03.html e https://www.makehumancommunity.org/assets/assetpacks/pants03.html
 
-          Os pacotes CC-BY exigem atribuição aos autores originais. Os nomes de autores e itens
-          devem ser preservados a partir dos metadados dos próprios assets e incluídos nos créditos
-          do jogo antes de qualquer distribuição. Não remover avisos de licença nem autoria.
+          Catálogos oficiais: https://static.makehumancommunity.org/assets/assetpacks/pants01.html, https://static.makehumancommunity.org/assets/assetpacks/shirts01.html e https://www.makehumancommunity.org/assets/assetpacks/underwear02.html, https://www.makehumancommunity.org/assets/assetpacks/underwear03.html e https://www.makehumancommunity.org/assets/assetpacks/pants03.html.
 
-          Conteúdo original preservado em _source/ (ZIP e listagens) e nas pastas extraídas.
-          Nenhum arquivo original é editado ou descartado.
+          **A licença do pacote não substitui a licença declarada por cada asset.** Conferir sempre o campo license do manifesto JSON e os comentários do arquivo MHCLO. Por exemplo, punkduck_sport_briefs declara CC BY 3.0, autoria punkduck, e é descrita no catálogo como roupa íntima feminina; não é cueca masculina.
 
-          Importante: arquivos MakeHuman não são, por si só, roupas prontas para Godot.
-          Ajuste ao corpo, pesos de skinning, rig, escala e exportação GLB precisam ser auditados
-          antes de qualquer exibição no jogo. Não aplicar peças às bases Innerscene sem validar o rig.
+          Os assets CC-BY exigem atribuição aos autores originais. Preservar autoria, avisos, metadados e origem; incluir os créditos correspondentes no jogo antes de qualquer distribuição. Não remover avisos nem relicenciar arquivos.
+
+          Conteúdo original preservado em _source/ (ZIPs ou partes reconstruíveis, listagens e hashes) e nas pastas extraídas. Os ZIPs grandes são armazenados em partes; ORIGINAL_ARCHIVES_SHA256.txt registra o hash do ZIP original. A automação verifica a reconstrução binária.
+
+          Arquivos MakeHuman não são, por si só, roupas prontas para Godot. Ajuste ao corpo, pesos de skinning, rig, escala, materiais e exportação GLB precisam ser auditados antes de qualquer exibição. Não aplicar peças às bases Innerscene sem validar anatomia e rig.
           EOF
 
+      - name: Atualizar inventário após todos os downloads e extrações
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="godot/assets/clothing/makehuman"
+          find "$base" -type f ! -name "INVENTARIO_ARQUIVOS.txt" ! -name "*.tmp" -printf '%p\\t%s bytes\\n' | sort > "$base/INVENTARIO_ARQUIVOS.txt"
       - name: Preservar ZIPs grandes em partes e validar limite do GitHub
         shell: bash
         run: |
