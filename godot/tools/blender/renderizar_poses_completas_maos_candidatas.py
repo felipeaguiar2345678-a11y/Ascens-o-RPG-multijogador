@@ -147,7 +147,7 @@ def apply_pose(arm, kind, side, pose_name, candidate_rig):
     branches = CHAINS[kind][side]
     candidate_side = candidate_rig["sides"][side]
     for branch, names in branches.items():
-        candidate_branch = "thumb" if branch == "thumb_candidate" else branch
+        candidate_branch = {"thumb_candidate": "thumb", "index": "a", "middle": "b", "ring": "c", "little": "d"}[branch]
         measurements = {entry["bone"]: entry for entry in candidate_side[candidate_branch]}
         angles = POSES[pose_name][branch]
         for index, name in enumerate(names):
