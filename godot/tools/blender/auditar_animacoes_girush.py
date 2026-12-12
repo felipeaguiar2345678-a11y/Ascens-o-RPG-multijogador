@@ -13,6 +13,10 @@ import bpy
 
 
 EXPECTED_ACTIONS = ("stand_free", "run", "run_armed")
+\n# Filtra ruido numerico do importador GLB/Blender: 0,1 grau, 0,1 mm e 0,01% de escala.
+ROTATION_EPSILON_DEGREES = 0.1
+LOCATION_EPSILON = 1e-4
+SCALE_EPSILON = 1e-4
 
 
 def arguments():
@@ -89,7 +93,7 @@ def inspect_action(scene, armature, action):
             metric["max_rotation_degrees"] = max(metric["max_rotation_degrees"], math.degrees(angle))
             metric["max_location_delta"] = max(metric["max_location_delta"], location_delta)
             metric["max_scale_delta"] = max(metric["max_scale_delta"], scale_delta)
-            if angle > 1e-5 or location_delta > 1e-5 or scale_delta > 1e-5:
+            if (math.degrees(angle) >= ROTATION_EPSILON_DEGREES\n                    or location_delta >= LOCATION_EPSILON\n                    or scale_delta >= SCALE_EPSILON):
                 metric["frames_changed"] += 1
                 frame_changed += 1
         frame_samples.append({"frame": frame, "bones_changed": frame_changed})
@@ -108,7 +112,7 @@ def inspect_action(scene, armature, action):
         "frame_start": first,
         "frame_end": last,
         "frame_count": last - first + 1,
-        "animated_bone_count": len(animated),
+        "animated_bone_count": len(animated),\n        "raw_bone_count_with_numeric_changes": len(per_bone),\n        "noise_thresholds": {\n            "rotation_degrees": ROTATION_EPSILON_DEGREES,\n            "location_blender_units": LOCATION_EPSILON,\n            "scale_delta": SCALE_EPSILON,\n        },
         "animated_bones": animated,
         "frame_samples": frame_samples,
     }
@@ -148,7 +152,7 @@ def main():
         "actions": reports,
         "passed": not missing and len(reports) == len(EXPECTED_ACTIONS)
                   and all(item["animated_bone_count"] > 0 for item in reports),
-        "scope": "source_action_channel_motion_inventory_only_not_target_retarget_validation",
+        "scope": "source_action_channel_motion_inventory_with_numeric_noise_filter_only_not_target_retarget_validation",
     }
     output = Path(args.output).resolve()
     output.parent.mkdir(parents=True, exist_ok=True)
