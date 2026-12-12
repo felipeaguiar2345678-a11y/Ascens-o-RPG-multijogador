@@ -75,8 +75,9 @@ func _executar() -> void:
 	destino.reset_bone_poses()
 	destino.force_update_all_bone_transforms()
 	var cadeia: Array[Dictionary] = [
-		{"source": "upper_arm", "target": "upper_arm", "chain_id": "upper_arm_chain", "rotation_fraction": 0.5},
-		{"source": "upper_arm", "target": "forearm", "chain_id": "upper_arm_chain", "rotation_fraction": 0.5}
+		{"source": "upper_arm", "target": "upper_arm", "chain_id": "upper_arm_chain", "rotation_fraction": 0.2},
+		{"source": "upper_arm", "target": "forearm", "chain_id": "upper_arm_chain", "rotation_fraction": 0.3},
+		{"source": "upper_arm", "target": "hand", "chain_id": "upper_arm_chain", "rotation_fraction": 0.5}
 	]
 	if not modifier.configurar(origem, cadeia):
 		push_error("Modificador rejeitou cadeia anatômica explícita.")
@@ -88,7 +89,8 @@ func _executar() -> void:
 		return
 	destino.force_update_all_bone_transforms()
 	var rotacao_global_final := destino.get_bone_global_pose(idx_antebraco).basis.get_rotation_quaternion()
-	var rotacao_global_esperada := destino.get_bone_global_rest(idx_antebraco).basis.get_rotation_quaternion() * rotacao
+	var idx_mao := destino.find_bone("hand")
+	var rotacao_global_esperada := destino.get_bone_global_rest(idx_mao).basis.get_rotation_quaternion() * rotacao
 	var erro_cadeia := rotacao_global_final.angle_to(rotacao_global_esperada)
 	if erro_cadeia > 0.01:
 		push_error("A cadeia destino não recompôs a rotação-fonte. Erro: %f" % erro_cadeia)
@@ -110,3 +112,7 @@ func _criar_rig_sintetico(rig: Skeleton3D, fator: float) -> void:
 	rig.set_bone_parent(antebraco, braco)
 	var base_antebraco := Basis.IDENTITY if fator <= 1.0 else Basis(Vector3.RIGHT, -0.18)
 	rig.set_bone_rest(antebraco, Transform3D(base_antebraco, Vector3(0.0, 0.8 * fator, 0.0)))
+	var mao := rig.add_bone("hand")
+	rig.set_bone_parent(mao, antebraco)
+	var base_mao := Basis.IDENTITY if fator <= 1.0 else Basis(Vector3.FORWARD, 0.12)
+	rig.set_bone_rest(mao, Transform3D(base_mao, Vector3(0.0, 0.6 * fator, 0.0)))
