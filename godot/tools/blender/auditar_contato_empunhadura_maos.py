@@ -145,7 +145,7 @@ def make_handle(arm, kind, side, digit_data, meshes):
     handle.rotation_mode = "QUATERNION"
     handle.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(axis)
     handle["temporary_reference_only"] = True
-    return handle, palm_center, axis, radius, hand_length
+    return handle, palm_center, axis, radius, hand_length, length
 
 
 def measure_contact(digit_data, center, axis, radius, hand_length, handle_length):
@@ -181,7 +181,7 @@ def measure_contact(digit_data, center, axis, radius, hand_length, handle_length
             "max_surface_gap": round(max(gaps), 7),
             "near_contact_fraction_weighted": round(weighted_near / max(total_weight, 1e-9), 6),
             "inside_finite_cylinder_fraction_weighted": round(
-                sum(w for gap, weight in zip(gaps, weights) if gap < 0) / max(total_weight, 1e-9), 6
+                sum(weight for gap, weight in zip(gaps, weights) if gap < 0) / max(total_weight, 1e-9), 6
             ),
             "tolerance": round(tolerance, 7),
         }
@@ -270,11 +270,11 @@ def main():
                 pose_tool.apply_pose(arm, kind, side, pose_name, by_label[label])
                 bpy.context.view_layer.update()
                 digit_data = digit_points(meshes, side, kind)
-                handle, center, axis, radius, hand_length = make_handle(
+                handle, center, axis, radius, hand_length, handle_length = make_handle(
                     arm, kind, side, digit_data, meshes
                 )
                 add_handle_material(handle)
-                metrics = measure_contact(digit_data, center, axis, radius, hand_length, handle.dimensions.z)
+                metrics = measure_contact(digit_data, center, axis, radius, hand_length, handle_length)
                 folder = root / label
                 folder.mkdir(parents=True, exist_ok=True)
                 output = folder / (side + "_" + pose_name + "_handle.png")
@@ -284,6 +284,7 @@ def main():
                     "handle_axis_world": [round(float(v), 7) for v in axis],
                     "handle_center_world": [round(float(v), 7) for v in center],
                     "handle_radius": round(radius, 7),
+                    "handle_length": round(handle_length, 7),
                     "hand_length": round(hand_length, 7),
                     "contact_tolerance": round(hand_length * 0.035, 7),
                     "digits": metrics,
