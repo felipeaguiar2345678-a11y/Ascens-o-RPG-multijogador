@@ -67,7 +67,9 @@ func equipar(slot: String, item: Node3D) -> bool:
 	if _itens_equipados.has(slot):
 		var anterior := _itens_equipados[slot] as Node3D
 		if is_instance_valid(anterior):
-			anterior.get_parent().remove_child(anterior)
+			var pai_anterior := anterior.get_parent()
+			if pai_anterior != null:
+				pai_anterior.remove_child(anterior)
 			anterior.queue_free()
 	item.transform = Transform3D.IDENTITY
 	ponto.add_child(item)
