@@ -119,10 +119,11 @@ def render_rig(label,path,kind,out):
     for axis in ("X","Z"):
      vec=Vector((1,0,0)) if axis=="X" else Vector((0,0,1))
      for sign in (-1,1):
-      reset(arm); pb=arm.pose.bones[bone]; pb.rotation_mode="QUATERNION"
+      reset(arm)
+      baseline=evaluated_vertices(meshes)
+      pb=arm.pose.bones[bone]; pb.rotation_mode="QUATERNION"
       pb.rotation_quaternion=Quaternion(vec,math.radians(sign*20))
       bpy.context.view_layer.update()
-      baseline=evaluated_vertices(meshes)
       posed=evaluated_vertices(meshes)
       if len(baseline)!=len(posed): raise RuntimeError(label+"/"+bone+": evaluated vertex count changed")
       moved=sum((a-b).length>1e-7 for a,b in zip(posed,baseline))
