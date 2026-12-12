@@ -88,7 +88,8 @@ func _executar() -> void:
 		return
 	destino.force_update_all_bone_transforms()
 	var rotacao_global_final := destino.get_bone_global_pose(idx_antebraco).basis.get_rotation_quaternion()
-	var erro_cadeia := rotacao_global_final.angle_to(rotacao)
+	var rotacao_global_esperada := destino.get_bone_global_rest(idx_antebraco).basis.get_rotation_quaternion() * rotacao
+	var erro_cadeia := rotacao_global_final.angle_to(rotacao_global_esperada)
 	if erro_cadeia > 0.01:
 		push_error("A cadeia destino não recompôs a rotação-fonte. Erro: %f" % erro_cadeia)
 		quit(1)
@@ -103,7 +104,9 @@ func _criar_rig_sintetico(rig: Skeleton3D, fator: float) -> void:
 	rig.set_bone_rest(raiz, Transform3D.IDENTITY)
 	var braco := rig.add_bone("upper_arm")
 	rig.set_bone_parent(braco, raiz)
-	rig.set_bone_rest(braco, Transform3D(Basis.IDENTITY, Vector3(0.0, 1.0 * fator, 0.0)))
+	var base_braco := Basis.IDENTITY if fator <= 1.0 else Basis(Vector3.UP, 0.25)
+	rig.set_bone_rest(braco, Transform3D(base_braco, Vector3(0.0, 1.0 * fator, 0.0)))
 	var antebraco := rig.add_bone("forearm")
 	rig.set_bone_parent(antebraco, braco)
-	rig.set_bone_rest(antebraco, Transform3D(Basis.IDENTITY, Vector3(0.0, 0.8 * fator, 0.0)))
+	var base_antebraco := Basis.IDENTITY if fator <= 1.0 else Basis(Vector3.RIGHT, -0.18)
+	rig.set_bone_rest(antebraco, Transform3D(base_antebraco, Vector3(0.0, 0.8 * fator, 0.0)))
