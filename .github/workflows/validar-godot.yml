@@ -96,7 +96,7 @@ jobs:
           timeout 60s godot --headless --path godot --script res://tests/teste_camera_terceira_pessoa_3d.gd
 
       - name: Validar câmera em perspectiva na clareira 3D
-        run: timeout 120s godot --headless --path godot res://tests/teste_camera_piloto_clareira_3d.tscn --quit-after 5
+        run: timeout 120s godot --headless --path godot res://tests/teste_camera_piloto_clareira_3d.tscn
 
       - name: Validar terreno e vegetação natural 3D
         run: |
