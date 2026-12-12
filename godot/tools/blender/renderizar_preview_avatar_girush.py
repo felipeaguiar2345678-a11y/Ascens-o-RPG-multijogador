@@ -85,7 +85,13 @@ def main():
     area_luz("Rim_Softbox", ( 0.5, 3.0, 3.2), 1100, 2.2, (0.75, 0.85, 1.0))
 
     scene = bpy.context.scene
-    scene.render.engine = "BLENDER_EEVEE_NEXT"
+    # Blender 5.0.1 do runner não oferece EEVEE_NEXT; Workbench é estável para inspeção.
+    scene.render.engine = "BLENDER_WORKBENCH"
+    scene.display.shading.light = "STUDIO"
+    scene.display.shading.color_type = "MATERIAL"
+    scene.display.shading.show_shadows = True
+    scene.display.shading.show_cavity = True
+    scene.display.shading.cavity_type = "WORLD"
     scene.render.resolution_x = 1200
     scene.render.resolution_y = 1200
     scene.render.resolution_percentage = 100
