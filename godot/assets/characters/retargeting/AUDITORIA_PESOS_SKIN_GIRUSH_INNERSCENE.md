@@ -20,7 +20,7 @@
 | Innerscene feminina — base_female_body | 71.695 | 0 | 1,000000 | 1,000000 | 0 | 4 |
 | Innerscene feminina — high-poly | 1.076 | 0 | 1,000000 | 1,000000 | 0 | 3 |
 
-**Totais:** 9 malhas skinned auditadas; 78.416 vértices somados entre as instâncias auditadas; zero vértices sem influência; zero vértices com soma de pesos fora da tolerância; nenhum grupo ponderado sem osso correspondente. Os totais masculino e feminino são apresentados separadamente porque são duas bases distintas, não uma única malha compartilhada.
+**Totais:** 9 malhas skinned auditadas; 149.416 vértices somados entre as instâncias auditadas; zero vértices sem influência; zero vértices com soma de pesos fora da tolerância; nenhum grupo ponderado sem osso correspondente. Os totais masculino e feminino são apresentados separadamente porque são duas bases distintas, não uma única malha compartilhada.
 
 ## Interpretação
 
