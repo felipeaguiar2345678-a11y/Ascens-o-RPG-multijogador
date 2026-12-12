@@ -65,6 +65,53 @@ def main():
     if len(armature.data.bones) < 50:
         raise RuntimeError("Rig inesperadamente pequeno; abortando exportação.")
 
+    # Religa texturas de personagem em materiais PBR simples e compatíveis com glTF.
+    # O pacote original contém imagens empacotadas, mas alguns materiais chegam sem
+    # nós Image Texture conectados ao Principled BSDF.
+    imagens_por_arquivo = {}
+    for image in bpy.data.images:
+        if image.source == "FILE" and image.size[0] > 0 and image.size[1] > 0:
+            imagens_por_arquivo.setdefault(Path(image.filepath).name.lower(), image)
+
+    mapa_texturas = {
+        "head": "baseMesh_A1_face.png",
+        "body": "baseMesh_A1_body.png",
+        "mat_eye": "black_eye.png",
+        "material.000": "black_eye.png",
+    }
+    material_texturas = []
+    for material in bpy.data.materials:
+        arquivo = mapa_texturas.get(material.name.lower())
+        if not arquivo:
+            continue
+        image = imagens_por_arquivo.get(arquivo.lower())
+        if image is None:
+            raise RuntimeError(f"Textura necessária ausente para {material.name}: {arquivo}")
+        material.use_nodes = True
+        nodes = material.node_tree.nodes
+        principled = next((n for n in nodes if n.type == "BSDF_PRINCIPLED"), None)
+        if principled is None:
+            raise RuntimeError(f"Material {material.name} sem Principled BSDF.")
+        texture_node = next((n for n in nodes if n.type == "TEX_IMAGE" and n.image == image), None)
+        if texture_node is None:
+            texture_node = nodes.new("ShaderNodeTexImage")
+            texture_node.name = "Ascensao_Texture_" + material.name
+            texture_node.image = image
+            texture_node.interpolation = "Linear"
+            texture_node.extension = "REPEAT"
+        base_color = principled.inputs.get("Base Color")
+        if base_color is None:
+            raise RuntimeError(f"Material {material.name} sem entrada Base Color.")
+        for link in list(material.node_tree.links):
+            if link.to_node == principled and link.to_socket == base_color:
+                material.node_tree.links.remove(link)
+        material.node_tree.links.new(texture_node.outputs["Color"], base_color)
+        material_texturas.append({"material": material.name, "image": image.name,
+                                  "file": arquivo, "size": list(image.size)})
+
+    if len(material_texturas) < 4:
+        raise RuntimeError(f"Texturas de personagem ligadas insuficientes: {material_texturas}")
+
     modifier_changes = []
     for mesh in meshes:
         bound = []
@@ -159,6 +206,7 @@ def main():
         "animation_export_mode": animation_mode,
         "texture_status": texture_report,
         "modifier_changes": modifier_changes,
+        "material_textures_linked": material_texturas,
         "removed_camera_light_objects": removed_scene_objects,
         "glb_size_bytes": output.stat().st_size,
         "status": "EXPORTED_REQUIRES_GODOT_AND_VISUAL_VALIDATION",
