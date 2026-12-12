@@ -1,0 +1,4 @@
+Arquivos ZIP acima do limite do GitHub foram divididos em partes numeradas.
+Para reconstruir: cat nome.zip.part* > nome.zip
+Verifique o SHA-256 original em ORIGINAL_ARCHIVES_SHA256.txt.
+As partes são binariamente idênticas ao ZIP original quando concatenadas.
