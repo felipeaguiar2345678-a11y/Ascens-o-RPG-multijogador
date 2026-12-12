@@ -86,10 +86,14 @@ func _executar() -> void:
 			if girush_skeleton.find_bone(origem) < 0:
 				falhas.append("Girush não contém osso mapeado: " + origem + " (" + nome_grupo + ")")
 				continue
+			# Sockets são aliases/pontos de anexação, não ossos MakeHuman.
+			# Validamos o osso-fonte que ancora cada socket, sem exigir destino anatômico.
+			if nome_grupo == "equipment_sockets":
+				continue
 			for genero in bases:
 				var target: Skeleton3D = bases[genero]["skeleton"]
 				if target.find_bone(destino) < 0:
-					falhas.append("Innerscene " + genero + " não contém destino: " + destino)
+					falhas.append("Innerscene " + genero + " não contém destino anatômico: " + destino)
 			pares_verificados += 1
 
 	if pares_verificados < 15:
