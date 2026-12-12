@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   render:
-    name: Render \${{ matrix.rig }}
+    name: Render ${{ matrix.rig }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
@@ -33,19 +33,19 @@ jobs:
       - name: Renderizar somente este rig
         run: |
           set -euo pipefail
-          mkdir -p "/tmp/isolated-hand-joints/\${{ matrix.rig }}"
+          mkdir -p "/tmp/isolated-hand-joints/${{ matrix.rig }}"
           blender --background --python godot/tools/blender/renderizar_articulacoes_isoladas_maos.py -- \
             --source godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb \
             --male godot/assets/characters/innerscene/base_humanoide/base_masculina.glb \
             --female godot/assets/characters/innerscene/base_humanoide/base_feminina.glb \
-            --rig "\${{ matrix.rig }}" \
-            --output "/tmp/isolated-hand-joints/\${{ matrix.rig }}"
-          python3 -c "import json;d=json.load(open('/tmp/isolated-hand-joints/\${{ matrix.rig }}/manifest.json'));n=d['summary']['total_images'];expected=240 if '\${{ matrix.rig }}'=='girush_source' else 304;assert n==expected,(n,expected);print('RIG_RENDER_OK',n)"
+            --rig "${{ matrix.rig }}" \
+            --output "/tmp/isolated-hand-joints/${{ matrix.rig }}"
+          python3 -c "import json;d=json.load(open('/tmp/isolated-hand-joints/${{ matrix.rig }}/manifest.json'));n=d['summary']['total_images'];expected=240 if '${{ matrix.rig }}'=='girush_source' else 304;assert n==expected,(n,expected);print('RIG_RENDER_OK',n)"
       - name: Publicar lote independente
         uses: actions/upload-artifact@v4
         with:
-          name: isolated-hand-joints-\${{ matrix.rig }}
-          path: /tmp/isolated-hand-joints/\${{ matrix.rig }}/
+          name: isolated-hand-joints-${{ matrix.rig }}
+          path: /tmp/isolated-hand-joints/${{ matrix.rig }}/
           if-no-files-found: error
           retention-days: 90
 
