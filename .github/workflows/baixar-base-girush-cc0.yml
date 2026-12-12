@@ -59,8 +59,8 @@ jobs:
           candidates=[u for u in candidates if "basemesh_a1_human_yw_by_girush" in u.lower() or u.lower().endswith(".7z")]
           candidates.append("https://opengameart.org/sites/default/files/basemesh_a1_human_yw_by_girush.7z")
           candidates=list(dict.fromkeys(candidates))
-          Path("/tmp/girush/candidates.txt").write_text("\\n".join(candidates)+"\\n")
-          print("Candidatos OpenGameArt:", *candidates, sep="\\n")
+          Path("/tmp/girush/candidates.txt").write_text("\n".join(candidates)+"\n")
+          print("Candidatos OpenGameArt:", *candidates, sep="\n")
           PY
           DOWNLOADED=0
           while IFS= read -r URL; do
