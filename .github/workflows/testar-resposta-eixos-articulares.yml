@@ -1,0 +1,42 @@
+name: Testar resposta dos eixos articulares Girush-Innerscene
+on:
+  push:
+    branches: [avatar-girush-preparacao]
+    paths:
+      - ".github/workflows/testar-resposta-eixos-articulares.yml"
+      - "godot/tools/blender/testar_resposta_eixos_articulares.py"
+      - "godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb"
+      - "godot/assets/characters/innerscene/base_humanoide/base_masculina.glb"
+      - "godot/assets/characters/innerscene/base_humanoide/base_feminina.glb"
+permissions:
+  contents: read
+concurrency:
+  group: testar-resposta-eixos-articulares
+  cancel-in-progress: true
+jobs:
+  testar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: avatar-girush-preparacao
+      - name: Instalar Blender e dependências
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender python3-numpy
+      - name: Medir resposta de skinning em eixos locais
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PYTHONPATH="/usr/lib/python3/dist-packages:${PYTHONPATH:-}"
+          blender --background --python godot/tools/blender/testar_resposta_eixos_articulares.py -- --source godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb --male godot/assets/characters/innerscene/base_humanoide/base_masculina.glb --female godot/assets/characters/innerscene/base_humanoide/base_feminina.glb --output /tmp/innerscene_joint_axis_response.json --angle-deg 25
+          test -s /tmp/innerscene_joint_axis_response.json
+          python3 -c 'import json; p=json.load(open("/tmp/innerscene_joint_axis_response.json")); assert p["passed"] is True; assert len(p["rigs"]) == 3; assert all(r["tests"] and not r["missing_bones"] for r in p["rigs"]); print("Relatório válido: três rigs e testes de resposta")'
+      - name: Publicar relatório
+        uses: actions/upload-artifact@v4
+        with:
+          name: innerscene-joint-axis-response
+          path: /tmp/innerscene_joint_axis_response.json
+          if-no-files-found: error
+          retention-days: 90
