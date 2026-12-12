@@ -86,6 +86,8 @@ func _testar_retarget_com_rig_real(player: AnimationPlayer, origem: Skeleton3D, 
 	for par in candidatos:
 		if origem.find_bone(StringName(par.source)) >= 0 and destino.find_bone(StringName(par.target)) >= 0:
 			pares.append(par)
+	if pares.size() != candidatos.size():
+		falhas.append(rotulo + ": apenas " + str(pares.size()) + "/" + str(candidatos.size()) + " pares candidatos existem nos Skeleton3D reais.")
 	if pares.is_empty():
 		falhas.append(rotulo + ": nenhum par candidato encontrado nos Skeleton3D reais.")
 		player.stop()
@@ -121,11 +123,11 @@ func _testar_retarget_com_rig_real(player: AnimationPlayer, origem: Skeleton3D, 
 			destinos_movidos += 1
 	if fontes_em_movimento == 0:
 		falhas.append(rotulo + ": run não moveu nenhum dos ossos candidatos selecionados.")
-	elif destinos_movidos == 0:
-		falhas.append(rotulo + ": nenhum osso de destino respondeu ao movimento real da fonte.")
+	elif destinos_movidos != fontes_em_movimento:
+		falhas.append(rotulo + ": transferência parcial: " + str(destinos_movidos) + "/" + str(fontes_em_movimento) + " destinos acompanharam ossos-fonte animados.")
 	else:
 		print("Integração real ", rotulo, ": ", destinos_movidos, "/", fontes_em_movimento,
-			" ossos candidatos animados transferidos; ", pares.size(), " pares estruturais disponíveis.")
+			" ossos candidatos animados transferidos; ", pares.size(), "/", candidatos.size(), " pares estruturais disponíveis.")
 	modifier.queue_free()
 	player.stop()
 	origem.reset_bone_poses()
