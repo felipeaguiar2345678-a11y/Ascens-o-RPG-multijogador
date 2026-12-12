@@ -18,7 +18,21 @@
     "preserve_target_proportions": true,
     "retarget_translation": "root_and_major_body_segments_only",
     "unknown_bones": "never_guess; report unresolved",
-    "source_assets_mutable": false
+    "source_assets_mutable": false,
+    "root_motion_handling": {
+      "source_bone": "Sacrum",
+      "current_status": "trajectory_detected_requires_semantic_classification",
+      "default_translation_retarget": false,
+      "rule": "Do not transfer Sacrum local translation directly to target root or pelvis. Preserve target rest position; classify cyclic pelvis/body motion separately from locomotion root motion before extraction.",
+      "locomotion": "Character/world displacement must remain owned by the game movement controller unless a separately calibrated root-motion extraction path is explicitly enabled.",
+      "calibration_required": [
+        "source GLB unit scale",
+        "armature-space axis orientation",
+        "loop start/end continuity",
+        "root-versus-pelvis semantic role"
+      ],
+      "rationale": "The source animation audit found zero net root displacement over each complete cycle but substantial intermediate Sacrum trajectory."
+    }
   },
   "groups": {
     "root_pelvis": [
@@ -452,5 +466,84 @@
         "The female base requires its own rest-pose correction and segment distribution."
       ]
     }
+  },
+  "root_motion_audit": {
+    "workflow_run_id": 48971178707,
+    "artifact_id": 16615561652,
+    "blender_version": "5.0.1",
+    "source_bone": "Sacrum",
+    "unit_note": "Raw Blender units; do not interpret as meters until scale calibration.",
+    "actions": {
+      "stand_free": {
+        "frames": 20,
+        "animated_bones_thresholded": 42,
+        "net_delta": [
+          0,
+          0,
+          0
+        ],
+        "path_length": 4.2539706,
+        "max_distance_from_start": 2.1269853,
+        "armature_space_axis_min": [
+          -2.1269853,
+          0,
+          -0.0000076
+        ],
+        "armature_space_axis_max": [
+          0,
+          0,
+          0
+        ]
+      },
+      "run": {
+        "frames": 30,
+        "animated_bones_thresholded": 26,
+        "net_delta": [
+          0,
+          0,
+          0
+        ],
+        "path_length": 11.9069451,
+        "max_distance_from_start": 2.9767393,
+        "armature_space_axis_min": [
+          0,
+          0,
+          -2.9679718
+        ],
+        "armature_space_axis_max": [
+          0.0000072,
+          0.2282991,
+          0
+        ]
+      },
+      "run_armed": {
+        "frames": 31,
+        "animated_bones_thresholded": 27,
+        "net_delta": [
+          0,
+          0,
+          0
+        ],
+        "path_length": 11.9069451,
+        "max_distance_from_start": 2.9767393,
+        "armature_space_axis_min": [
+          0,
+          0,
+          -2.9679718
+        ],
+        "armature_space_axis_max": [
+          0.0000072,
+          0.2282991,
+          0
+        ]
+      }
+    },
+    "interpretation": "Closed-cycle root trajectory with substantial intermediate excursion. This alone does not prove that Sacrum is a locomotion root; it may include pelvis/body cycle motion.",
+    "next_validation": [
+      "compare Sacrum with parent/root bone hierarchy",
+      "measure mesh centroid and foot contacts over the cycle",
+      "compare armature-space trajectory with animated root/hips and character displacement",
+      "calibrate units and axis before extracting or suppressing motion"
+    ]
   }
 }
