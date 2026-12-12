@@ -672,5 +672,40 @@
         ]
       }
     }
+  },
+  "validation_results": {
+    "neck_head_chain": {
+      "status": "mathematical_pose_transfer_passed_visual_deformation_pending",
+      "workflow_run_id": 48978774604,
+      "test": "res://tests/teste_retarget_cervical_cabeca.gd",
+      "comparisons_passed": 240,
+      "target_bases": [
+        "innerscene_masculina",
+        "innerscene_feminina"
+      ],
+      "animations": [
+        "stand_free",
+        "run",
+        "run_armed"
+      ],
+      "controlled_head_turns_degrees": [
+        32,
+        -27,
+        19
+      ],
+      "angular_tolerance_degrees": 1,
+      "segment_length_tolerance_meters": 0.0001,
+      "distribution": {
+        "source_bone": "head",
+        "target_chain": [
+          "neck01",
+          "neck02",
+          "neck03",
+          "head"
+        ],
+        "rotation_fraction_per_segment": 0.25
+      },
+      "scope": "Valida rotação relativa ao repouso, distribuição acumulada e preservação de comprimentos. Não aprova ainda a qualidade visual da deformação da malha."
+    }
   }
 }
