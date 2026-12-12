@@ -30,6 +30,8 @@ jobs:
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y blender python3-numpy libegl1 libgl1
+      - name: Validar sintaxe Python
+        run: python3 -m py_compile godot/tools/blender/renderizar_articulacoes_isoladas_maos.py
       - name: Renderizar somente este rig
         run: |
           set -euo pipefail
@@ -41,12 +43,13 @@ jobs:
             --rig "${{ matrix.rig }}" \
             --output "/tmp/isolated-hand-joints/${{ matrix.rig }}"
           python3 -c "import json;d=json.load(open('/tmp/isolated-hand-joints/${{ matrix.rig }}/manifest.json'));n=d['summary']['total_images'];expected=240 if '${{ matrix.rig }}'=='girush_source' else 304;assert n==expected,(n,expected);print('RIG_RENDER_OK',n)"
-      - name: Publicar lote independente
+      - name: Publicar lote independente (inclui diagnosticos de falha)
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: isolated-hand-joints-${{ matrix.rig }}
           path: /tmp/isolated-hand-joints/${{ matrix.rig }}/
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 90
 
   validate-combined:
