@@ -35,6 +35,14 @@ def evaluated(meshes):
         ev = obj.evaluated_get(deps)
         me = ev.to_mesh()
         try:
+            original_count = len(obj.data.vertices)
+            evaluated_count = len(me.vertices)
+            if evaluated_count != original_count:
+                raise RuntimeError(
+                    f"{obj.name}: topologia avaliada mudou "
+                    f"({original_count} vertices originais, {evaluated_count} avaliados); "
+                    "nao e seguro mapear deslocamentos por indice de vertice"
+                )
             out.append([ev.matrix_world @ v.co for v in me.vertices])
         finally:
             ev.to_mesh_clear()
