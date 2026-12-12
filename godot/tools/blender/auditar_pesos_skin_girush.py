@@ -43,10 +43,20 @@ def inspect(label, path):
         unweighted = 0
         max_influences = 0
         influence_histogram = {}
+        weight_sum_min = None
+        weight_sum_max = 0.0
+        weight_sum_outliers = 0
+        weight_sum_samples = 0
         for vertex in obj.data.vertices:
             influences = [g for g in vertex.groups if g.weight > 1e-6]
             if not influences:
                 unweighted += 1
+            vertex_weight_sum = sum(float(g.weight) for g in influences)
+            weight_sum_min = vertex_weight_sum if weight_sum_min is None else min(weight_sum_min, vertex_weight_sum)
+            weight_sum_max = max(weight_sum_max, vertex_weight_sum)
+            if influences and abs(vertex_weight_sum - 1.0) > 0.01:
+                weight_sum_outliers += 1
+            weight_sum_samples += 1
             max_influences = max(max_influences, len(influences))
             influence_histogram[str(len(influences))] = influence_histogram.get(str(len(influences)), 0) + 1
             for influence in influences:
@@ -72,6 +82,13 @@ def inspect(label, path):
             "vertices": len(obj.data.vertices),
             "armature_modifier_count": len(modifiers),
             "unweighted_vertices": unweighted,
+            "weight_normalization": {
+                "min_vertex_weight_sum": round(weight_sum_min or 0.0, 6),
+                "max_vertex_weight_sum": round(weight_sum_max, 6),
+                "vertices_outside_1_percent_of_one": weight_sum_outliers,
+                "sampled_vertices": weight_sum_samples,
+                "note": "Weights are reported as imported; no automatic normalization or modification is performed."
+            },
             "max_influences_per_vertex": max_influences,
             "influence_histogram": influence_histogram,
             "groups": groups,
@@ -108,7 +125,8 @@ def main():
             "bones": rig["bone_count"],
             "meshes": len(rig["skinned_meshes"]),
             "unweighted_vertices": sum(m["unweighted_vertices"] for m in rig["skinned_meshes"]),
-            "weighted_groups_without_matching_bone": sum(len(m["weighted_groups_without_matching_bone"]) for m in rig["skinned_meshes"])
+            "weighted_groups_without_matching_bone": sum(len(m["weighted_groups_without_matching_bone"]) for m in rig["skinned_meshes"]),
+            "vertices_outside_1_percent_of_one": sum(m["weight_normalization"]["vertices_outside_1_percent_of_one"] for m in rig["skinned_meshes"])
         })
     print("SKIN_WEIGHT_AUDIT=" + json.dumps(summary))
 
