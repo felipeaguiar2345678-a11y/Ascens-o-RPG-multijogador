@@ -84,15 +84,18 @@ def evaluated_vertices(meshes):
   finally: ev.to_mesh_clear()
  return points
 
-def assert_rendered_pose_changes(path_a,path_b,context,moved_a,moved_b):
+def compare_rendered_pose_changes(path_a,path_b,context,moved_a,moved_b):
  a=bpy.data.images.load(str(path_a), check_existing=False)
  b=bpy.data.images.load(str(path_b), check_existing=False)
  try:
-  if a.size[:] != b.size[:]: raise RuntimeError(context+": image dimensions differ")
+  same_size=a.size[:] == b.size[:]
+  if not same_size:
+   return {"context":context,"same_dimensions":False,"changed_channels":None,"max_channel_delta":None,"moved_vertices_minus":moved_a,"moved_vertices_plus":moved_b,"passed":False,"error":"image dimensions differ"}
   pa=list(a.pixels); pb=list(b.pixels)
   delta=max((abs(x-y) for x,y in zip(pa,pb)),default=0.0)
   changed=sum(1 for x,y in zip(pa,pb) if abs(x-y)>1e-4)
-  if changed==0 and (moved_a>0 or moved_b>0): raise RuntimeError(context+": mesh deformation exists but opposite rotations produced pixel-identical renders")
+  passed=changed>0 or (moved_a==0 and moved_b==0)
+  return {"context":context,"same_dimensions":True,"changed_channels":changed,"max_channel_delta":delta,"moved_vertices_minus":moved_a,"moved_vertices_plus":moved_b,"passed":passed,"error":None if passed else "mesh deformation exists but opposite rotations produced pixel-identical renders"}
  finally:
   bpy.data.images.remove(a); bpy.data.images.remove(b)
 
@@ -110,7 +113,7 @@ def render_rig(label,path,kind,out):
    if mod.type=="ARMATURE" and mod.object==arm:
     mod.show_render=True; mod.show_viewport=True
  root=out/label; root.mkdir(parents=True,exist_ok=True); setup()
- manifest=[]; rendered=0; rendered_files={}; pose_movement={}; bone_axis_response={}
+ manifest=[]; rendered=0; rendered_files={}; pose_movement={}; bone_axis_response={}; visual_checks=[]; validation_errors=[]
  surface_points={side:hand_surface_points(arm,meshes,side,kind) for side in CHAINS[kind]}
  for side,branches in CHAINS[kind].items():
   for finger,bones in branches.items():
@@ -145,9 +148,15 @@ def render_rig(label,path,kind,out):
      for view in ("palmar_candidate","lateral_candidate"):
       minus=rendered_files[(side,finger,index,bone,axis,-1,view)]
       plus=rendered_files[(side,finger,index,bone,axis,1,view)]
-      assert_rendered_pose_changes(minus,plus,f"{label}/{side}/{finger}/{bone}/{axis}/{view}",pose_movement[(side,finger,index,bone,axis,-1)],pose_movement[(side,finger,index,bone,axis,1)])
+      result=compare_rendered_pose_changes(minus,plus,f"{label}/{side}/{finger}/{bone}/{axis}/{view}",pose_movement[(side,finger,index,bone,axis,-1)],pose_movement[(side,finger,index,bone,axis,1)])
+      visual_checks.append(result)
+      if not result["passed"]: validation_errors.append(result["context"]+": "+result["error"])
+ for key,response_count in bone_axis_response.items():
+  side,finger,index,bone=key
+  if response_count==0:
+   validation_errors.append(f"{label}/{side}/{finger}/joint{index+1}/{bone}: no tested local X/Z axis produced geometric skin deformation")
  reset(arm)
- return {"rig":label,"images":rendered,"poses":len(manifest),"manifest":manifest}
+ return {"rig":label,"images":rendered,"poses":len(manifest),"manifest":manifest,"bone_axis_response":[{"side":k[0],"digit_candidate":k[1],"joint_index":k[2]+1,"bone":k[3],"responsive_axis_sign_tests":v} for k,v in bone_axis_response.items()],"visual_checks":visual_checks,"validation_errors":validation_errors}
 
 def main():
  a=parse(); out=Path(a.output); out.mkdir(parents=True,exist_ok=True)
@@ -155,7 +164,10 @@ def main():
  selected=available if a.rig=="all" else {a.rig:available[a.rig]}
  rigs=[render_rig(label,path,kind,out) for label,(path,kind) in selected.items()]
  total=sum(x["images"] for x in rigs)
- summary={"purpose":"isolated_single_joint_hand_pose_review","blender":bpy.app.version_string,"rotation_degrees":20,"views":["palmar_candidate","lateral_candidate"],"axes":["local_x","local_z"],"signs":[-1,1],"rigs":[{"rig":x["rig"],"images":x["images"],"poses":x["poses"]} for x in rigs],"total_images":total,"approval":"none; individual joint candidates require human visual review"}
- (out/"manifest.json").write_text(json.dumps({"summary":summary,"rigs":rigs},ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+ errors=[e for rig in rigs for e in rig["validation_errors"]]
+ summary={"purpose":"isolated_single_joint_hand_pose_review","blender":bpy.app.version_string,"rotation_degrees":20,"views":["palmar_candidate","lateral_candidate"],"axes":["local_x","local_z"],"signs":[-1,1],"rigs":[{"rig":x["rig"],"images":x["images"],"poses":x["poses"],"visual_checks_passed":sum(1 for c in x["visual_checks"] if c["passed"]),"visual_checks_failed":sum(1 for c in x["visual_checks"] if not c["passed"]),"bones_without_geometric_response":sum(1 for b in x["bone_axis_response"] if b["responsive_axis_sign_tests"]==0)} for x in rigs],"total_images":total,"validation_errors":len(errors),"approval":"none; individual joint candidates require human visual review"}
+ (out/"manifest.json").write_text(json.dumps({"summary":summary,"rigs":rigs,"validation_errors":errors},ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
  print("ISOLATED_HAND_JOINT_RENDER="+json.dumps(summary,ensure_ascii=False))
+ if errors:
+  raise RuntimeError(f"{len(errors)} validation error(s); complete manifest and rendered images preserved")
 if __name__=="__main__": main()
