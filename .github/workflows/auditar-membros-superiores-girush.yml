@@ -1,0 +1,53 @@
+name: Auditar anatomia espacial dos membros superiores Girush-Innerscene
+
+on:
+  push:
+    branches:
+      - avatar-girush-preparacao
+    paths:
+      - ".github/workflows/auditar-membros-superiores-girush.yml"
+      - "godot/tools/blender/auditar_membros_superiores_girush.py"
+      - "godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb"
+      - "godot/assets/characters/innerscene/base_humanoide/*.glb"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: auditar-membros-superiores-girush
+  cancel-in-progress: true
+
+jobs:
+  auditar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: avatar-girush-preparacao
+      - name: Instalar Blender e dependencias
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y blender python3-numpy
+          blender --version
+      - name: Extrair hierarquia e marcos anatomicos
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PYTHONPATH="/usr/lib/python3/dist-packages:${PYTHONPATH:-}"
+          blender --background --python godot/tools/blender/auditar_membros_superiores_girush.py -- \
+            --source godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb \
+            --male godot/assets/characters/innerscene/base_humanoide/base_masculina.glb \
+            --female godot/assets/characters/innerscene/base_humanoide/base_feminina.glb \
+            --output /tmp/upper_limb_spatial_audit.json
+          test -s /tmp/upper_limb_spatial_audit.json
+          python3 -c 'import json; d=json.load(open("/tmp/upper_limb_spatial_audit.json")); assert d["passed"] is True and len(d["rigs"]) == 3; print("UPPER_LIMB_AUDIT_REPORT_OK")'
+      - name: Publicar relatorio
+        uses: actions/upload-artifact@v4
+        with:
+          name: girush-upper-limb-spatial-audit
+          path: /tmp/upper_limb_spatial_audit.json
+          if-no-files-found: error
+          retention-days: 90
