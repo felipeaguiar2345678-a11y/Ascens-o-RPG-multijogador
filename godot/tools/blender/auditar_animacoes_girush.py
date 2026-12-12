@@ -115,7 +115,13 @@ def inspect_action(scene, armature, action):
         "frame_start": first,
         "frame_end": last,
         "frame_count": last - first + 1,
-        "animated_bone_count": len(animated),\n        "raw_bone_count_with_numeric_changes": len(per_bone),\n        "noise_thresholds": {\n            "rotation_degrees": ROTATION_EPSILON_DEGREES,\n            "location_blender_units": LOCATION_EPSILON,\n            "scale_delta": SCALE_EPSILON,\n        },
+        "animated_bone_count": len(animated),
+        "raw_bone_count_with_numeric_changes": len(per_bone),
+        "noise_thresholds": {
+            "rotation_degrees": ROTATION_EPSILON_DEGREES,
+            "location_blender_units": LOCATION_EPSILON,
+            "scale_delta": SCALE_EPSILON,
+        },
         "animated_bones": animated,
         "frame_samples": frame_samples,
     }
