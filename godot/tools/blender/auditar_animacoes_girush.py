@@ -47,10 +47,14 @@ def sample_pose(armature):
     bpy.context.view_layer.update()
     result = {}
     for bone in armature.pose.bones:
+        # matrix_basis representa os canais locais independentemente de a ação
+        # ter sido importada em quaternion, Euler ou eixo-ângulo.
+        location, rotation, scale = bone.matrix_basis.decompose()
         result[bone.name] = {
-            "rotation": tuple(bone.rotation_quaternion),
-            "location": tuple(bone.location),
-            "scale": tuple(bone.scale),
+            "rotation": tuple(rotation),
+            "location": tuple(location),
+            "scale": tuple(scale),
+            "rotation_mode": bone.rotation_mode,
         }
     return result
 
@@ -86,13 +90,20 @@ def inspect_action(scene, armature, action):
             location_delta = vec_distance(pose["location"], base["location"])
             scale_delta = vec_distance(pose["scale"], base["scale"])
             metric = per_bone.setdefault(name, {
+                "rotation_mode": pose["rotation_mode"],
                 "max_rotation_degrees": 0.0,
                 "max_location_delta": 0.0,
+                "max_location_delta_vector": [0.0, 0.0, 0.0],
                 "max_scale_delta": 0.0,
                 "frames_changed": 0,
             })
             metric["max_rotation_degrees"] = max(metric["max_rotation_degrees"], math.degrees(angle))
-            metric["max_location_delta"] = max(metric["max_location_delta"], location_delta)
+            if location_delta > metric["max_location_delta"]:
+                metric["max_location_delta"] = location_delta
+                metric["max_location_delta_vector"] = [
+                    round(float(pose["location"][axis] - base["location"][axis]), 7)
+                    for axis in range(3)
+                ]
             metric["max_scale_delta"] = max(metric["max_scale_delta"], scale_delta)
             if (math.degrees(angle) >= ROTATION_EPSILON_DEGREES
                     or location_delta >= LOCATION_EPSILON
