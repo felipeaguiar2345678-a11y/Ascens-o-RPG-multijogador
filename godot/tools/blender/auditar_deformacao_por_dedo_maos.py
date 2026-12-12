@@ -97,22 +97,29 @@ def main():
         for side in ("L", "R"):
             pose_tool.reset_pose(arm)
             baseline = evaluated(meshes)
-            pose_tool.apply_pose(arm, kind, side, "fist_candidate", by_label[label])
-            current = evaluated(meshes)
             per_bone = pose_tool.CHAINS[kind][side]
-            per_digit = {}
-            for digit, bones in per_bone.items():
-                per_digit[digit] = weighted_group_motion(meshes, baseline, current, bones)
+            pose_metrics = {}
+            for pose_name in pose_tool.POSES:
+                pose_tool.apply_pose(arm, kind, side, pose_name, by_label[label])
+                current = evaluated(meshes)
+                per_digit = {}
+                for digit, bones in per_bone.items():
+                    per_digit[digit] = weighted_group_motion(meshes, baseline, current, bones)
+                pose_metrics[pose_name] = per_digit
             sides[side] = {
+                # Mantem o campo legado para consumidores existentes; o relatorio
+                # completo agora inclui todas as quatro poses em pose_metrics.
                 "pose": "fist_candidate",
-                "digits": per_digit,
-                "interpretation": "Deslocamento ponderado por grupo; mede resposta da malha associada ao dedo, nao certifica anatomia."
+                "digits": pose_metrics["fist_candidate"],
+                "pose_metrics": pose_metrics,
+                "audited_poses": list(pose_tool.POSES.keys()),
+                "interpretation": "Deslocamento ponderado por grupo em repouso relativo a cada pose candidata; mede resposta da malha associada ao dedo, nao certifica anatomia nem contato com objeto."
             }
         results.append({"rig": label, "sides": sides})
     report = {
         "purpose": "per_digit_skinning_deformation_audit",
         "rig_count": len(results),
-        "interpretation": "Mede deslocamento ponderado dos vertices associados a cada dedo na pose fist_candidate. Nao comprova anatomia correta nem contato com empunhadura; essas validacoes exigem revisao visual e teste com cabo de espada.",
+        "interpretation": "Mede deslocamento ponderado dos vertices associados a cada dedo nas quatro poses candidatas (relaxed_curl, fist, pinch e sword_grip), em ambos os lados e nos tres rigs. Nao comprova anatomia correta nem contato com empunhadura; essas validacoes exigem revisao visual e teste com cabo de espada.",
         "results": results,
         "approval": "none; requires visual review and sword-handle contact validation"
     }
