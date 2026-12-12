@@ -1,0 +1,50 @@
+name: Validar modificador Skeleton3D de retarget Girush
+
+on:
+  push:
+    branches:
+      - avatar-girush-preparacao
+    paths:
+      - ".github/workflows/validar-modificador-retarget-girush.yml"
+      - "godot/scripts/3d/retarget_skeleton_modifier_3d.gd"
+      - "godot/tests/teste_modificador_retarget_girush.gd"
+      - "godot/scripts/3d/retarget_transform_3d.gd"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validar-modificador-retarget-girush
+  cancel-in-progress: true
+
+jobs:
+  testar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: avatar-girush-preparacao
+
+      - name: Instalar Godot 4.7.2
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -L --fail --retry 3 \
+            "https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip" \
+            -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.7.2-stable_linux.x86_64
+          sudo ln -sf /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 /usr/local/bin/godot
+          godot --version
+
+      - name: Importar projeto
+        run: |
+          set -euo pipefail
+          godot --headless --editor --path godot --import --quit
+
+      - name: Testar modificador com rigs sintéticos
+        run: |
+          set -euo pipefail
+          godot --headless --path godot --script res://tests/teste_modificador_retarget_girush.gd
