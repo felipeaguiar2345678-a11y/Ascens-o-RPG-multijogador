@@ -33,9 +33,32 @@ def snapshot(label, meshes):
                 mats.append(None)
                 continue
             color = list(mat.diffuse_color)
+            nodes = list(mat.node_tree.nodes) if mat.use_nodes and mat.node_tree else []
+            image_nodes = []
+            links = []
+            for node in nodes:
+                if node.type == "TEX_IMAGE":
+                    image = node.image
+                    image_nodes.append({
+                        "node": node.name,
+                        "image": image.name if image else None,
+                        "size": list(image.size) if image else None,
+                        "packed": bool(image and image.packed_file),
+                        "colorspace": image.colorspace_settings.name if image else None,
+                    })
+            if mat.use_nodes and mat.node_tree:
+                for link in mat.node_tree.links:
+                    links.append({
+                        "from_node": link.from_node.name,
+                        "from_socket": link.from_socket.name,
+                        "to_node": link.to_node.name,
+                        "to_socket": link.to_socket.name,
+                    })
             mats.append({"name": mat.name, "diffuse_color": color,
                          "use_nodes": mat.use_nodes,
-                         "nodes": [n.bl_idname for n in mat.node_tree.nodes] if mat.use_nodes and mat.node_tree else []})
+                         "nodes": [n.bl_idname for n in nodes],
+                         "image_texture_nodes": image_nodes,
+                         "node_links": links})
         rows.append({
             "name": obj.name, "vertices": len(obj.data.vertices),
             "polygons": len(obj.data.polygons), "dimensions": list(obj.dimensions),
