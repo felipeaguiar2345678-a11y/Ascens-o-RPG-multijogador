@@ -71,6 +71,29 @@ func _executar() -> void:
 		quit(1)
 		return
 
+	# Segunda passada: uma rotação-fonte é distribuída explicitamente por dois ossos-alvo.
+	destino.reset_bone_poses()
+	destino.force_update_all_bone_transforms()
+	var cadeia: Array[Dictionary] = [
+		{"source": "upper_arm", "target": "upper_arm", "chain_id": "upper_arm_chain", "rotation_fraction": 0.5},
+		{"source": "upper_arm", "target": "forearm", "chain_id": "upper_arm_chain", "rotation_fraction": 0.5}
+	]
+	if not modifier.configurar(origem, cadeia):
+		push_error("Modificador rejeitou cadeia anatômica explícita.")
+		quit(1)
+		return
+	if not modifier.aplicar_retarget():
+		push_error("Modificador não aplicou cadeia distribuída: %s" % modifier.ultimo_relatorio)
+		quit(1)
+		return
+	destino.force_update_all_bone_transforms()
+	var rotacao_global_final := destino.get_bone_global_pose(idx_antebraco).basis.get_rotation_quaternion()
+	var erro_cadeia := rotacao_global_final.angle_to(rotacao)
+	if erro_cadeia > 0.01:
+		push_error("A cadeia destino não recompôs a rotação-fonte. Erro: %f" % erro_cadeia)
+		quit(1)
+		return
+	print("OK: cadeia explícita distribuiu a rotação e recompôs a orientação-fonte.")
 	print("OK: retarget preservou rotação, articulação filha e comprimento do destino.")
 	raiz.queue_free()
 	quit(0)
