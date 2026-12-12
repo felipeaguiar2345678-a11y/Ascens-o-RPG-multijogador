@@ -81,7 +81,7 @@ func _validate_chain(source: Skeleton3D, target: Skeleton3D) -> bool:
 				return false
 	return true
 
-func _run_clip(source: Skeleton3D, player: AnimationPlayer, target: Skeleton3D, modifier: SkeletonModifier3D, gender: String, clip_data: Dictionary, clip_path: String) -> int:
+func _run_clip(source: Skeleton3D, player: AnimationPlayer, target: Skeleton3D, modifier, gender: String, clip_data: Dictionary, clip_path: String) -> int:
 	var passed := 0
 	for time in clip_data.times:
 		player.stop()
@@ -160,7 +160,7 @@ func _run() -> void:
 			var count := clip_data.times.size() * BONES.size()
 			expected += count
 			var before := total_passed
-			total_passed += await _run_clip(source, player, target, modifier, gender, clip_data, clip_path)
+			total_passed += _run_clip(source, player, target, modifier, gender, clip_data, clip_path)
 			if total_passed - before != count:
 				return
 		modifier.queue_free()
