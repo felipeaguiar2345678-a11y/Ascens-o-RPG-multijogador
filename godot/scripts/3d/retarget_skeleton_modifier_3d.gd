@@ -119,6 +119,7 @@ func _validar_mapeamentos() -> bool:
 	var vistos_origem: Dictionary = {}
 	var vistos_destino: Dictionary = {}
 	var somas_cadeia: Dictionary = {}
+	var membros_cadeia: Dictionary = {}
 	for par in mapeamentos:
 		var origem := StringName(par.get("source", ""))
 		var alvo := StringName(par.get("target", ""))
@@ -139,6 +140,14 @@ func _validar_mapeamentos() -> bool:
 				push_error("Retarget: rotation_fraction deve estar entre 0 e 1.")
 				return false
 			somas_cadeia[cadeia] = float(somas_cadeia.get(cadeia, 0.0)) + fracao
+			if not membros_cadeia.has(cadeia):
+				membros_cadeia[cadeia] = { "source": origem, "targets": [] }
+			var grupo: Dictionary = membros_cadeia[cadeia]
+			if StringName(grupo["source"]) != origem:
+				push_error("Retarget: um chain_id só pode distribuir um único osso de origem.")
+				return false
+			grupo["targets"].append(alvo)
+			membros_cadeia[cadeia] = grupo
 		if skeleton_origem.find_bone(origem) < 0 or destino.find_bone(alvo) < 0:
 			push_error("Retarget: osso não encontrado: %s -> %s" % [origem, alvo])
 			return false
@@ -148,4 +157,15 @@ func _validar_mapeamentos() -> bool:
 		if absf(float(somas_cadeia[cadeia_id]) - 1.0) > 0.001:
 			push_error("Retarget: frações da cadeia %s devem somar 1.0." % cadeia_id)
 			return false
+		var grupo: Dictionary = membros_cadeia[cadeia_id]
+		var alvos: Array = grupo["targets"]
+		alvos.sort_custom(func(a: StringName, b: StringName) -> bool:
+			return _profundidade_destino(a) < _profundidade_destino(b)
+		)
+		for i in range(1, alvos.size()):
+			var indice_atual := destino.find_bone(alvos[i])
+			var indice_anterior := destino.find_bone(alvos[i - 1])
+			if destino.get_bone_parent(indice_atual) != indice_anterior:
+				push_error("Retarget: chain_id %s precisa formar uma cadeia contínua pai-filho." % cadeia_id)
+				return false
 	return true
