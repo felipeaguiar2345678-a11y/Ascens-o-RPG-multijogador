@@ -1,17 +1,19 @@
-extends SceneTree
+extends Node
 
-const CENA_PILOTO := preload("res://scenes/prototipo_clareira_25d.tscn")
-
-
-func _initialize() -> void:
+func _ready() -> void:
 	call_deferred("_executar")
 
 
 func _executar() -> void:
-	var piloto := CENA_PILOTO.instantiate()
-	root.add_child(piloto)
-	await physics_frame
-	await physics_frame
+	var cena := load("res://scenes/prototipo_clareira_25d.tscn") as PackedScene
+	if cena == null:
+		push_error("Não foi possível carregar a cena piloto da Clareira.")
+		get_tree().quit(1)
+		return
+	var piloto := cena.instantiate()
+	add_child(piloto)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
 
 	var falhas: Array[String] = []
 	var rig := piloto.get_node_or_null("RigCameraTerceiraPessoa")
@@ -32,9 +34,9 @@ func _executar() -> void:
 		for falha in falhas:
 			push_error(falha)
 		piloto.queue_free()
-		quit(1)
+		get_tree().quit(1)
 		return
 
 	print("OK: clareira 3D utiliza câmera em perspectiva com controlador de terceira pessoa.")
 	piloto.queue_free()
-	quit(0)
+	get_tree().quit(0)
