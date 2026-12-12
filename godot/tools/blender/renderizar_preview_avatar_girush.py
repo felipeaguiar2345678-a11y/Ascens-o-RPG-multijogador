@@ -78,7 +78,9 @@ def main():
         bpy.ops.object.light_add(type="AREA", location=centro + Vector(deslocamento) * escala)
         luz = bpy.context.object
         luz.name = nome
-        luz.data.energy = energia
+        # O GLB do Girush usa dimensões próximas de 190 unidades. Como as luzes e a câmera são posicionadas proporcionalmente à escala do modelo, a potência também precisa crescer quadraticamente para manter a mesma exposição.
+        fator_escala_luz = max(1.0, (escala / 2.0) ** 2)
+        luz.data.energy = energia * fator_escala_luz
         luz.data.shape = "DISK"
         luz.data.size = tamanho * escala
         luz.data.color = cor
@@ -99,8 +101,16 @@ def main():
     scene.render.image_settings.file_format = "PNG"
     scene.render.image_settings.color_mode = "RGBA"
     scene.render.film_transparent = False
-    scene.world.color = (0.025, 0.03, 0.045)
+    if scene.world is None:
+        scene.world = bpy.data.worlds.new("Preview_Studio_World")
+    scene.world.use_nodes = True
+    background = scene.world.node_tree.nodes.get("Background")
+    if background:
+        background.inputs["Color"].default_value = (0.22, 0.25, 0.32, 1.0)
+        background.inputs["Strength"].default_value = 0.35
     scene.view_settings.view_transform = "AgX"
+    scene.view_settings.look = "AgX - Medium High Contrast"
+    scene.view_settings.exposure = 0.65
     scene.render.filepath = str(destino)
     scene.camera.data.lens = 50
     bpy.ops.render.render(write_still=True)
