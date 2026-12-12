@@ -138,8 +138,23 @@ def configure_camera(arm, kind, side):
     along = finger_center - wrist_pos
     normal = along.cross(spread)
     if normal.length < 1e-7:
-        normal = Vector((0, -1, 0))
+        raise RuntimeError(kind + "/" + side + ": nao foi possivel determinar o plano da palma")
     normal.normalize()
+
+    # A normal do produto vetorial tem dois sentidos possiveis. Escolher o
+    # lado oposto ao antebraco evita posicionar a camera atras do tronco,
+    # ocultando a mao em rigs cujos eixos locais espelham esquerda/direita.
+    armature_bone = arm.data.bones.get(wrist_name)
+    if armature_bone is None:
+        raise RuntimeError(kind + "/" + side + ": osso do pulso ausente " + wrist_name)
+    parent = armature_bone.parent
+    if parent is not None:
+        wrist_world = arm.matrix_world @ armature_bone.head_local
+        elbow_world = arm.matrix_world @ parent.head_local
+        forearm_direction = wrist_world - elbow_world
+        if forearm_direction.length > 1e-7 and normal.dot(forearm_direction) < 0:
+            normal.negate()
+
     mins = Vector((min(p[i] for p in all_points) for i in range(3)))
     maxs = Vector((max(p[i] for p in all_points) for i in range(3)))
     extent = max((maxs - mins).length, 0.08)
