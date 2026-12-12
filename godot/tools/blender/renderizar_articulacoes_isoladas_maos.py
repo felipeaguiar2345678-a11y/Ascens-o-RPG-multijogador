@@ -37,23 +37,42 @@ def setup():
  s.render.image_settings.file_format="PNG"; s.render.film_transparent=False
  s.world.color=(0.035,0.035,0.035)
 
-def camera_for(arm,kind,side,view):
+def hand_surface_points(arm,meshes,side,kind):
+ branches=CHAINS[kind][side]
+ bone_names={n for chain in branches.values() for n in chain}
+ bone_names.add(("hand001." if kind=="girush" else "wrist.")+side)
+ points=[]
+ for obj in meshes:
+  selected={g.index for g in obj.vertex_groups if g.name in bone_names}
+  if not selected: continue
+  for vertex in obj.data.vertices:
+   if any(g.group in selected and g.weight>0.015 for g in vertex.groups):
+    points.append(obj.matrix_world @ vertex.co)
+ if len(points)<20:
+  raise RuntimeError(f"{kind}/{side}: only {len(points)} hand-weighted surface vertices; cannot frame review camera")
+ return points
+
+def camera_for(arm,kind,side,view,surface_points):
  branches=CHAINS[kind][side]; names=[n for c in branches.values() for n in c]
  bones=[arm.data.bones[n] for n in names if n in arm.data.bones]
  pts=[arm.matrix_world @ p for b in bones for p in (b.head_local,b.tail_local)]
- center=sum(pts,Vector((0,0,0)))/len(pts)
  wrist=arm.data.bones.get(("hand001." if kind=="girush" else "wrist.")+side)
- wrist_pos=arm.matrix_world @ wrist.head_local if wrist else center
+ wrist_pos=arm.matrix_world @ wrist.head_local if wrist else sum(pts,Vector((0,0,0)))/len(pts)
  roots=[arm.matrix_world @ arm.data.bones[c[0]].head_local for c in branches.values() if arm.data.bones.get(c[0])]
  spread=(roots[0]-roots[-1]).normalized()
  along=(sum(roots,Vector((0,0,0)))/len(roots)-wrist_pos).normalized()
  normal=along.cross(spread).normalized()
  direction=normal if view=="palmar_candidate" else spread
+ mins=Vector((min(p[i] for p in surface_points) for i in range(3)))
+ maxs=Vector((max(p[i] for p in surface_points) for i in range(3)))
+ center=(mins+maxs)*0.5
+ extent=max(maxs[i]-mins[i] for i in range(3))
+ if extent<=1e-5: raise RuntimeError(f"{kind}/{side}: invalid hand surface bounds")
  data=bpy.data.cameras.new("JointAuditCamera"); cam=bpy.data.objects.new("JointAuditCamera",data); bpy.context.collection.objects.link(cam)
- cam.location=center+direction*0.65
+ cam.location=center+direction*max(extent*2.0,0.5)
  cam.rotation_euler=(center-cam.location).to_track_quat("-Z","Y").to_euler()
- data.type="ORTHO"; data.ortho_scale=0.27 if kind=="girush" else 0.34
- data.clip_start=0.001; data.clip_end=10
+ data.type="ORTHO"; data.ortho_scale=max(extent*1.30,0.08)
+ data.clip_start=0.001; data.clip_end=100
  bpy.context.scene.camera=cam
  return cam
 
@@ -66,6 +85,7 @@ def render_rig(label,path,kind,out):
  if not meshes: raise RuntimeError(label+": no skinned meshes")
  root=out/label; root.mkdir(parents=True,exist_ok=True); setup()
  manifest=[]; rendered=0
+ surface_points={side:hand_surface_points(arm,meshes,side,kind) for side in CHAINS[kind]}
  for side,branches in CHAINS[kind].items():
   for finger,bones in branches.items():
    for index,bone in enumerate(bones):
@@ -77,7 +97,7 @@ def render_rig(label,path,kind,out):
       pb.rotation_quaternion=Quaternion(vec,math.radians(sign*20))
       bpy.context.view_layer.update()
       for view in ("palmar_candidate","lateral_candidate"):
-       cam=camera_for(arm,kind,side,view)
+       cam=camera_for(arm,kind,side,view,surface_points[side])
        filename=f"{side}_{finger}_joint{index+1}_{bone}_{axis}_{'plus' if sign>0 else 'minus'}_{view}.png"
        bpy.context.scene.render.filepath=str(root/filename)
        bpy.ops.render.render(write_still=True); rendered+=1
