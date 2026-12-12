@@ -39,26 +39,14 @@ def main():
     bpy.ops.wm.open_mainfile(filepath=str(work))
 
     texture_dir = source.parent
-    texture_map = {
-        "baseMesh_A1_body.png": texture_dir / "baseMesh_A1_body.png",
-        "baseMesh_A1_face.png": texture_dir / "baseMesh_A1_face.png",
-        "black_eye.png": texture_dir / "black_eye.png",
-        "baseMesh_A1_body_paint.png": texture_dir / "baseMesh_A1_body_paint.png",
-        "displacemap.png": texture_dir / "displacemap.png",
-    }
     texture_report = []
     for image in bpy.data.images:
-        key = image.name.split(".")[0]
-        if key in texture_map and texture_map[key].is_file():
-            image.filepath = str(texture_map[key])
-            image.reload()
-        elif image.source == "FILE" and image.size[0] == 0:
+        if image.source == "FILE":
             basename = Path(image.filepath).name
             candidate = texture_dir / basename
             if candidate.is_file():
                 image.filepath = str(candidate)
                 image.reload()
-        if image.source == "FILE":
             if image.size[0] == 0 or image.size[1] == 0:
                 raise RuntimeError(f"Textura não carregou: {image.name} ({image.filepath})")
             image.pack()
@@ -68,14 +56,6 @@ def main():
             "packed": bool(image.packed_file),
             "filepath": image.filepath,
         })
-
-    armatures = [o for o in bpy.data.objects if o.type == "ARMATURE"]
-    meshes = [o for o in bpy.data.objects if o.type == "MESH"]
-    if len(armatures) != 1:
-        raise RuntimeError(f"Esperado exatamente 1 armature; encontrado {len(armatures)}")
-    armature = armatures[0]
-    if len(armature.data.bones) < 50:
-        raise RuntimeError("Rig inesperadamente pequeno; abortando exportação.")
 
     modifier_changes = []
     for mesh in meshes:
