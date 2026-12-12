@@ -1,4 +1,4 @@
-name: Baixar roupas MakeHuman CC0
+name: Baixar roupas MakeHuman CC0 e CC-BY
 
 on:
   workflow_dispatch:
@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   baixar:
-    name: Baixar e preservar fontes de roupas CC0
+    name: Baixar e preservar fontes oficiais de roupas CC0 e CC-BY
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -57,6 +57,77 @@ jobs:
           mv "$base/INVENTARIO_ARQUIVOS.txt.tmp" "$base/INVENTARIO_ARQUIVOS.txt"
           sha256sum "$base/_source/"*.zip > "$base/SHA256SUMS.txt"
 
+
+      - name: Baixar pacotes oficiais CC-BY de roupas íntimas e shorts
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="godot/assets/clothing/makehuman"
+          mkdir -p "$base/_source" "$base/underwear02" "$base/underwear03" "$base/pants03"
+          baixar_pacote() {
+            local pack="$1"
+            local filename="${pack}_cc-by.zip"
+            local destination="$base/_source/$filename"
+            local url
+            for mirror in files2.makehumancommunity.org files.makehumancommunity.org; do
+              url="https://${mirror}/asset_packs/${pack}/${filename}"
+              if curl --fail --location --retry 2 --retry-all-errors --silent --show-error "$url" --output "$destination"; then
+                if unzip -tq "$destination"; then
+                  echo "Pacote válido: $url"
+                  return 0
+                fi
+              fi
+            done
+            echo "Falha ao baixar/verificar $filename nos dois espelhos oficiais."
+            return 1
+          }
+          baixar_pacote underwear02
+          baixar_pacote underwear03
+          baixar_pacote pants03
+          for pack in underwear02 underwear03 pants03; do
+            archive="$base/_source/${pack}_cc-by.zip"
+            unzip -Z1 "$archive" > "$archive.files.txt"
+            if grep -Eq '(^/|(^|/)\.\.(/|$))' "$archive.files.txt"; then
+              echo "Caminho inseguro encontrado no arquivo: $archive"
+              exit 1
+            fi
+            echo "=== $archive ==="
+            sha256sum "$archive"
+            du -h "$archive"
+            sed -n '1,160p' "$archive.files.txt"
+            unzip -oq "$archive" -d "$base/$pack"
+          done
+          sha256sum "$base/_source/"*.zip > "$base/SHA256SUMS.txt"
+
+      - name: Registrar licenças CC0 e CC-BY
+        shell: bash
+        run: |
+          cat > godot/assets/clothing/makehuman/README.md <<'EOF'
+          # Roupas MakeHuman — fontes originais preservadas
+
+          ## Pacotes CC0
+          - pants01_cc0.zip: https://files.makehumancommunity.org/asset_packs/pants01/pants01_cc0.zip
+          - shirts01_cc0.zip: https://files.makehumancommunity.org/asset_packs/shirts01/shirts01_cc0.zip
+          - Licenças e catálogos: https://static.makehumancommunity.org/assets/assetpacks/pants01.html e https://static.makehumancommunity.org/assets/assetpacks/shirts01.html
+
+          ## Pacotes CC-BY
+          - underwear02_cc-by.zip: https://files.makehumancommunity.org/asset_packs/underwear02/underwear02_cc-by.zip
+          - underwear03_cc-by.zip: https://files.makehumancommunity.org/asset_packs/underwear03/underwear03_cc-by.zip
+          - pants03_cc-by.zip: https://files.makehumancommunity.org/asset_packs/pants03/pants03_cc-by.zip
+          - Catálogos oficiais: https://www.makehumancommunity.org/assets/assetpacks/underwear02.html, https://www.makehumancommunity.org/assets/assetpacks/underwear03.html e https://www.makehumancommunity.org/assets/assetpacks/pants03.html
+
+          Os pacotes CC-BY exigem atribuição aos autores originais. Os nomes de autores e itens
+          devem ser preservados a partir dos metadados dos próprios assets e incluídos nos créditos
+          do jogo antes de qualquer distribuição. Não remover avisos de licença nem autoria.
+
+          Conteúdo original preservado em _source/ (ZIP e listagens) e nas pastas extraídas.
+          Nenhum arquivo original é editado ou descartado.
+
+          Importante: arquivos MakeHuman não são, por si só, roupas prontas para Godot.
+          Ajuste ao corpo, pesos de skinning, rig, escala e exportação GLB precisam ser auditados
+          antes de qualquer exibição no jogo. Não aplicar peças às bases Innerscene sem validar o rig.
+          EOF
+
       - name: Registrar licenças e limites de uso
         shell: bash
         run: |
@@ -90,7 +161,7 @@ jobs:
             exit 1
           fi
 
-      - name: Commit dos arquivos CC0 preservados
+      - name: Commit dos arquivos CC0 e CC-BY preservados
         shell: bash
         run: |
           set -euo pipefail
@@ -100,7 +171,7 @@ jobs:
           if git diff --cached --quiet; then
             echo "Os pacotes já estão atualizados; nenhum commit necessário."
           else
-            git commit -m "Adicionar fontes de roupas MakeHuman CC0"
+            git commit -m "Adicionar roupas MakeHuman CC0 e CC-BY"
             git push origin "HEAD:reconstrucao-3d"
           fi
 
