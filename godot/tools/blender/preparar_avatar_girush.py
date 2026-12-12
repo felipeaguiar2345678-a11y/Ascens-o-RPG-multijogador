@@ -106,6 +106,15 @@ def main():
             if link.to_node == principled and link.to_socket == base_color:
                 material.node_tree.links.remove(link)
         material.node_tree.links.new(texture_node.outputs["Color"], base_color)
+        # glTF requer Principled BSDF diretamente na entrada Surface do Material Output.
+        output = next((n for n in nodes if n.type == "OUTPUT_MATERIAL"), None)
+        if output is None:
+            output = nodes.new("ShaderNodeOutputMaterial")
+        surface = output.inputs.get("Surface")
+        for link in list(material.node_tree.links):
+            if link.to_node == output and link.to_socket == surface:
+                material.node_tree.links.remove(link)
+        material.node_tree.links.new(principled.outputs["BSDF"], surface)
         material_texturas.append({"material": material.name, "image": image.name,
                                   "file": arquivo, "size": list(image.size)})
 
