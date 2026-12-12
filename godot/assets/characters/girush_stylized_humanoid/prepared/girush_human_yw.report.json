@@ -1,0 +1,175 @@
+{
+  "source": "/home/runner/work/Ascens-o-RPG-multijogador/Ascens-o-RPG-multijogador/godot/assets/characters/girush_stylized_humanoid/extracted/baseMesh_A1_(human_YW)_by_Girush.blend",
+  "working_blend": "/tmp/girush-work/girush_human_yw_preparado.blend",
+  "output_glb": "/home/runner/work/Ascens-o-RPG-multijogador/Ascens-o-RPG-multijogador/godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb",
+  "blender_version": "5.0.1",
+  "armature": "Armature",
+  "bone_count": 65,
+  "meshes": [
+    {
+      "name": "baseMesh1_A1.001",
+      "vertices": 367,
+      "polygons": 379
+    },
+    {
+      "name": "body.001",
+      "vertices": 2232,
+      "polygons": 2610
+    },
+    {
+      "name": "eye.L",
+      "vertices": 154,
+      "polygons": 289
+    },
+    {
+      "name": "eye.R",
+      "vertices": 154,
+      "polygons": 289
+    },
+    {
+      "name": "hair",
+      "vertices": 474,
+      "polygons": 384
+    }
+  ],
+  "actions_found": [
+    {
+      "name": "-.008",
+      "frame_range": [
+        0.0,
+        0.0
+      ],
+      "is_empty": false,
+      "layers": 1
+    },
+    {
+      "name": "NONE",
+      "frame_range": [
+        1.0,
+        1.0
+      ],
+      "is_empty": false,
+      "layers": 1
+    },
+    {
+      "name": "PoseLib.001",
+      "frame_range": [
+        4.0,
+        10.0
+      ],
+      "is_empty": false,
+      "layers": 1
+    },
+    {
+      "name": "run",
+      "frame_range": [
+        1.0,
+        30.0
+      ],
+      "is_empty": false,
+      "layers": 1
+    },
+    {
+      "name": "run_armed",
+      "frame_range": [
+        0.0,
+        30.0
+      ],
+      "is_empty": false,
+      "layers": 1
+    },
+    {
+      "name": "stand_free",
+      "frame_range": [
+        1.0,
+        20.0
+      ],
+      "is_empty": false,
+      "layers": 1
+    }
+  ],
+  "animation_export_mode": "ACTIONS",
+  "texture_status": [
+    {
+      "name": "baseMesh_A1_body.png",
+      "size": [
+        2048,
+        2048
+      ],
+      "packed": true,
+      "filepath": "/home/runner/work/Ascens-o-RPG-multijogador/Ascens-o-RPG-multijogador/godot/assets/characters/girush_stylized_humanoid/extracted/baseMesh_A1_body.png"
+    },
+    {
+      "name": "baseMesh_A1_face.png.001",
+      "size": [
+        1024,
+        1024
+      ],
+      "packed": true,
+      "filepath": "/home/runner/work/Ascens-o-RPG-multijogador/Ascens-o-RPG-multijogador/godot/assets/characters/girush_stylized_humanoid/extracted/baseMesh_A1_face.png"
+    },
+    {
+      "name": "black_eye.png",
+      "size": [
+        512,
+        512
+      ],
+      "packed": true,
+      "filepath": "/home/runner/work/Ascens-o-RPG-multijogador/Ascens-o-RPG-multijogador/godot/assets/characters/girush_stylized_humanoid/extracted/black_eye.png"
+    },
+    {
+      "name": "black_eye.png.001",
+      "size": [
+        512,
+        512
+      ],
+      "packed": true,
+      "filepath": "/home/runner/work/Ascens-o-RPG-multijogador/Ascens-o-RPG-multijogador/godot/assets/characters/girush_stylized_humanoid/extracted/black_eye.png"
+    },
+    {
+      "name": "body_paint",
+      "size": [
+        2048,
+        2048
+      ],
+      "packed": true,
+      "filepath": "/home/runner/work/Ascens-o-RPG-multijogador/Ascens-o-RPG-multijogador/godot/assets/characters/girush_stylized_humanoid/extracted/baseMesh_A1_body_paint.png"
+    },
+    {
+      "name": "displacemap.png",
+      "size": [
+        2048,
+        2048
+      ],
+      "packed": true,
+      "filepath": "/home/runner/work/Ascens-o-RPG-multijogador/Ascens-o-RPG-multijogador/godot/assets/characters/girush_stylized_humanoid/extracted/baseMesh_A1_body_paint.png"
+    },
+    {
+      "name": "head",
+      "size": [
+        1024,
+        1024
+      ],
+      "packed": true,
+      "filepath": "/home/runner/work/Ascens-o-RPG-multijogador/Ascens-o-RPG-multijogador/godot/assets/characters/girush_stylized_humanoid/extracted/baseMesh_A1_face.png"
+    }
+  ],
+  "modifier_changes": [
+    {
+      "mesh": "baseMesh1_A1.001",
+      "removed": "Armature",
+      "reason": "armature modifier sem alvo"
+    },
+    {
+      "mesh": "hair",
+      "removed": "Armature",
+      "reason": "armature modifier sem alvo"
+    }
+  ],
+  "removed_camera_light_objects": [
+    "Camera",
+    "Lamp"
+  ],
+  "glb_size_bytes": 567892,
+  "status": "EXPORTED_REQUIRES_GODOT_AND_VISUAL_VALIDATION"
+}
