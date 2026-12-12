@@ -161,7 +161,11 @@ def configure_camera(arm, kind, side):
     data = bpy.data.cameras.new("HandPoseCandidateCamera")
     camera = bpy.data.objects.new("HandPoseCandidateCamera", data)
     bpy.context.collection.objects.link(camera)
-    camera.location = center + normal * (extent * 2.5)
+    # Vista obliqua (~35 graus em relacao a normal da palma): uma camera
+    # frontal pode ocultar a flexao que ocorre no plano da palma e produzir
+    # falsos pares de imagens identicas mesmo quando a malha se move.
+    view_direction = (normal * 0.82 + along.normalized() * 0.57).normalized()
+    camera.location = center + view_direction * (extent * 2.5)
     camera.rotation_euler = (center - camera.location).to_track_quat("-Z", "Y").to_euler()
     data.type = "ORTHO"
     # Enquadramento mais proximo: a escala usa a extensao da mao skinnada,
