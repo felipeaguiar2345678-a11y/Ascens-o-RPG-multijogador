@@ -2,12 +2,12 @@
 
 ## Pacotes e licenças de origem
 
-### Pacotes com identificação CC0 na origem (validar licença individual)
+### Pacotes publicados como CC0
 - pants01_cc0.zip: https://files.makehumancommunity.org/asset_packs/pants01/pants01_cc0.zip
 - shirts01_cc0.zip: https://files.makehumancommunity.org/asset_packs/shirts01/shirts01_cc0.zip
-- underwear02_cc0.zip: https://files.makehumancommunity.org/asset_packs/underwear02/underwear02_cc0.zip
 
 ### Pacotes publicados como CC-BY
+- underwear02_cc0.zip: https://files.makehumancommunity.org/asset_packs/underwear02/underwear02_cc0.zip (o nome do arquivo contém `cc0`, mas o catálogo oficial classifica Underwear 02 como CC-BY)
 - underwear03_cc-by.zip: https://files.makehumancommunity.org/asset_packs/underwear03/underwear03_cc-by.zip
 - pants03_ccby.zip: https://files.makehumancommunity.org/asset_packs/pants03/pants03_ccby.zip
 
