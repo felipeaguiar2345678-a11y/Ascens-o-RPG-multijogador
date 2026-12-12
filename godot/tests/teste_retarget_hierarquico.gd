@@ -19,7 +19,7 @@ func _add_chain(skeleton: Skeleton3D, names: Array[String], segment_length: floa
 func _run() -> void:
 	var source := Skeleton3D.new()
 	source.name = "Source"
-	_add_chain(source, ["root", "Femur"], 1.0)
+	_add_chain(source, ["root", "Femur", "Other"], 1.0)
 	var target := Skeleton3D.new()
 	target.name = "Target"
 	_add_chain(target, ["root", "upperleg01", "upperleg02", "upperleg03"], 1.0)
@@ -90,6 +90,37 @@ func _run() -> void:
 	]
 	if invalid_modifier.configurar(source, invalid):
 		_fail("frações cuja soma não é 1.0 foram aceitas")
+		return
+
+	# Um chain_id não pode agrupar ossos de destino que sejam irmãos.
+	var disconnected_target := Skeleton3D.new()
+	for bone_name in ["root", "left", "right"]:
+		disconnected_target.add_bone(bone_name)
+	disconnected_target.set_bone_parent(1, 0)
+	disconnected_target.set_bone_parent(2, 0)
+	root.add_child(disconnected_target)
+	var disconnected_modifier := ModifierScript.new()
+	disconnected_target.add_child(disconnected_modifier)
+	var disconnected: Array[Dictionary] = [
+		{"source": "Femur", "target": "left", "chain_id": "bad_topology", "rotation_fraction": 0.5},
+		{"source": "Femur", "target": "right", "chain_id": "bad_topology", "rotation_fraction": 0.5}
+	]
+	if disconnected_modifier.configurar(source, disconnected):
+		_fail("chain_id com ossos irmãos foi aceito")
+		return
+
+	# Um chain_id também não pode misturar duas origens distintas.
+	var mixed_target := Skeleton3D.new()
+	_add_chain(mixed_target, ["root", "segment_a", "segment_b"], 1.0)
+	root.add_child(mixed_target)
+	var mixed_modifier := ModifierScript.new()
+	mixed_target.add_child(mixed_modifier)
+	var mixed: Array[Dictionary] = [
+		{"source": "Femur", "target": "segment_a", "chain_id": "mixed_source", "rotation_fraction": 0.5},
+		{"source": "Other", "target": "segment_b", "chain_id": "mixed_source", "rotation_fraction": 0.5}
+	]
+	if mixed_modifier.configurar(source, mixed):
+		_fail("chain_id com duas origens distintas foi aceito")
 		return
 
 	print("RETARGET_HIERARCHY_TEST: PASS")
