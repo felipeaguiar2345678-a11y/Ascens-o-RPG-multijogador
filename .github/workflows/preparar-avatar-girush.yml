@@ -11,6 +11,9 @@ on:
       - "godot/tools/blender/auditar_avatar_girush.py"
       - "godot/tests/teste_avatar_girush_importado.gd"
       - "godot/tests/teste_avatar_girush_importado.tscn"
+      - "godot/scripts/3d/avatar_girush_3d.gd"
+      - "godot/tests/teste_adaptador_girush.gd"
+      - "godot/tests/teste_adaptador_girush.tscn"
 
 permissions:
   contents: write
@@ -106,6 +109,8 @@ jobs:
           set -euo pipefail
           godot --headless --path godot res://tests/teste_avatar_girush_importado.tscn --verbose 2>&1 | tee /tmp/godot-avatar-test.log
           echo "TESTE_AVATAR_CONCLUIDO"
+          godot --headless --path godot res://tests/teste_adaptador_girush.tscn --verbose 2>&1 | tee /tmp/godot-adaptador-girush.log
+          echo "TESTE_ADAPTADOR_GIRUSH_CONCLUIDO"
 
       - name: Publicar cópia Blender, GLB, relatório e prévia
         uses: actions/upload-artifact@v4
