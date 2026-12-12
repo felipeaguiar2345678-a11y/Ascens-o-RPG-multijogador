@@ -44,6 +44,14 @@ def snapshot(label, meshes):
             "hide_get": obj.hide_get(), "visible_get": obj.visible_get(),
             "collections": [c.name for c in obj.users_collection],
             "materials": mats,
+            "image_texture_nodes": [
+                {"material": slot.material.name, "images": [
+                    node.image.name for node in slot.material.node_tree.nodes
+                    if node.type == "TEX_IMAGE" and node.image
+                ]}
+                for slot in obj.material_slots if slot.material and slot.material.use_nodes
+                and slot.material.node_tree
+            ],
             "armature_modifiers": [{"name": m.name, "target": m.object.name if m.object else None}
                                    for m in obj.modifiers if m.type == "ARMATURE"],
             "vertex_groups": len(obj.vertex_groups),
