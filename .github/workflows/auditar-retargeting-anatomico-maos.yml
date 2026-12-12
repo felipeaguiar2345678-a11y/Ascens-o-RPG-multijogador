@@ -78,13 +78,13 @@ jobs:
       - name: Renderizar poses integradas candidatas
         run: |
           set -euo pipefail
-          blender --background --python godot/tools/blender/renderizar_poses_completas_maos_candidatas.py -- --source godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb --male godot/assets/characters/innerscene/base_humanoide/base_masculina.glb --female godot/assets/characters/innerscene/base_humanoide/base_feminina.glb --candidates /tmp/hand-retarget-audit/candidatos_sentido_flexao.json --output /tmp/hand-retarget-audit/poses
+          timeout 20m blender --background --python godot/tools/blender/renderizar_poses_completas_maos_candidatas.py -- --source godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb --male godot/assets/characters/innerscene/base_humanoide/base_masculina.glb --female godot/assets/characters/innerscene/base_humanoide/base_feminina.glb --candidates /tmp/hand-retarget-audit/candidatos_sentido_flexao.json --output /tmp/hand-retarget-audit/poses
           python3 -c "import json; d=json.load(open('/tmp/hand-retarget-audit/poses/manifest_poses_completas.json')); assert d['purpose']=='integrated_hand_pose_candidate_visual_review' and d['total_images']==24; print('INTEGRATED_HAND_POSES_OK')"
 
       - name: Medir deformacao skinnada por dedo e lado
         run: |
           set -euo pipefail
-          blender --background --python godot/tools/blender/auditar_deformacao_por_dedo_maos.py -- --source godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb --male godot/assets/characters/innerscene/base_humanoide/base_masculina.glb --female godot/assets/characters/innerscene/base_humanoide/base_feminina.glb --candidates /tmp/hand-retarget-audit/candidatos_sentido_flexao.json --output /tmp/hand-retarget-audit/deformacao_por_dedo.json
+          timeout 20m blender --background --python godot/tools/blender/auditar_deformacao_por_dedo_maos.py -- --source godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb --male godot/assets/characters/innerscene/base_humanoide/base_masculina.glb --female godot/assets/characters/innerscene/base_humanoide/base_feminina.glb --candidates /tmp/hand-retarget-audit/candidatos_sentido_flexao.json --output /tmp/hand-retarget-audit/deformacao_por_dedo.json
           python3 -c "import json; d=json.load(open('/tmp/hand-retarget-audit/deformacao_por_dedo.json')); assert d['purpose']=='per_digit_skinning_deformation_audit' and d['rig_count']==3; assert len(d['results'])==3; print('PER_DIGIT_DEFORMATION_REPORT_OK')"
 
       - name: Validar escopo e integridade dos relatórios
@@ -128,14 +128,43 @@ jobs:
           assert poses.get("total_images") == 24
           assert poses.get("approval", "").startswith("none;")
           pose_results = poses.get("results", [])
-          assert {item.get("rig") for item in pose_results} == {"girush_source", "innerscene_masculina", "innerscene_feminina"}
+          expected_labels = {"girush_source", "innerscene_masculina", "innerscene_feminina"}
+          assert {item.get("rig") for item in pose_results} == expected_labels
           assert all(item.get("images") == 8 and len(item.get("files", [])) == 8 for item in pose_results)
+          duplicate_pairs = [
+              (item["rig"], side, pair.get("image_a"), pair.get("image_b"))
+              for item in pose_results
+              for side, comparison in item.get("visual_differences", {}).items()
+              for pair in comparison.get("duplicates", [])
+          ]
+          assert not duplicate_pairs, ("poses visualmente repetidas", duplicate_pairs)
           pose_files = [root / "poses" / rig / name for item in pose_results for rig in [item["rig"]] for name in [Path(path).name for path in item["files"]]]
           assert len(pose_files) == 24 and all(path.is_file() and path.stat().st_size > 0 for path in pose_files), "renders ausentes ou vazios"
           assert len(list((root / "poses").glob("*/*.png"))) == 24, "quantidade de PNG inesperada"
           assert response.get("passed") is True and response.get("total_tests") == 90
           assert sum(rig.get("tests", 0) for rig in response["rigs"]) == 90
           assert all(not rig.get("failures") for rig in response["rigs"]), "cadeias: falhas por rig"
+
+          deformation = json.loads((root / "deformacao_por_dedo.json").read_text(encoding="utf-8"))
+          assert deformation.get("purpose") == "per_digit_skinning_deformation_audit"
+          assert deformation.get("rig_count") == 3
+          assert deformation.get("interpretation")
+          assert deformation.get("approval", "").startswith("none;")
+          deformation_results = deformation.get("results", [])
+          assert {item.get("rig") for item in deformation_results} == expected_labels
+          expected_digits = {"thumb_candidate", "index", "middle", "ring", "little"}
+          for rig in deformation_results:
+              assert set(rig.get("sides", {})) == {"L", "R"}, rig.get("rig")
+              for side, side_data in rig["sides"].items():
+                  assert side_data.get("pose") == "fist_candidate"
+                  digits = side_data.get("digits", {})
+                  assert set(digits) == expected_digits, (rig.get("rig"), side, set(digits))
+                  for digit, bones in digits.items():
+                      assert bones, (rig.get("rig"), side, digit)
+                      for bone, metrics in bones.items():
+                          for key in ("weighted_displacement", "weight_sum", "influenced_vertices", "mean_weighted_displacement"):
+                              value = metrics.get(key)
+                              assert isinstance(value, (int, float)) and value >= 0 and value < float("inf"), (rig.get("rig"), side, digit, bone, key, value)
           print("HAND_RETARGET_AUDIT_REPORTS_VALIDATED")
           PY
 
