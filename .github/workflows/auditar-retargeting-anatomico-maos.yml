@@ -10,6 +10,7 @@ on:
       - "godot/tools/blender/auditar_sentido_flexao_maos.py"
       - "godot/tools/blender/auditar_flexao_dedos_girush_innerscene.py"
       - "godot/tools/blender/renderizar_poses_completas_maos_candidatas.py"
+      - "godot/tools/blender/auditar_deformacao_por_dedo_maos.py"
       - "godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb"
       - "godot/assets/characters/innerscene/base_humanoide/*.glb"
 
@@ -43,7 +44,8 @@ jobs:
             godot/tools/blender/auditar_maos_girush_innerscene.py \
             godot/tools/blender/auditar_sentido_flexao_maos.py \
             godot/tools/blender/auditar_flexao_dedos_girush_innerscene.py \
-            godot/tools/blender/renderizar_poses_completas_maos_candidatas.py
+            godot/tools/blender/renderizar_poses_completas_maos_candidatas.py \
+            godot/tools/blender/auditar_deformacao_por_dedo_maos.py
 
       - name: Inventariar cadeias e marcos de repouso
         run: |
@@ -78,6 +80,12 @@ jobs:
           set -euo pipefail
           blender --background --python godot/tools/blender/renderizar_poses_completas_maos_candidatas.py -- --source godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb --male godot/assets/characters/innerscene/base_humanoide/base_masculina.glb --female godot/assets/characters/innerscene/base_humanoide/base_feminina.glb --candidates /tmp/hand-retarget-audit/candidatos_sentido_flexao.json --output /tmp/hand-retarget-audit/poses
           python3 -c "import json; d=json.load(open('/tmp/hand-retarget-audit/poses/manifest_poses_completas.json')); assert d['purpose']=='integrated_hand_pose_candidate_visual_review' and d['total_images']==24; print('INTEGRATED_HAND_POSES_OK')"
+
+      - name: Medir deformacao skinnada por dedo e lado
+        run: |
+          set -euo pipefail
+          blender --background --python godot/tools/blender/auditar_deformacao_por_dedo_maos.py -- --source godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb --male godot/assets/characters/innerscene/base_humanoide/base_masculina.glb --female godot/assets/characters/innerscene/base_humanoide/base_feminina.glb --candidates /tmp/hand-retarget-audit/candidatos_sentido_flexao.json --output /tmp/hand-retarget-audit/deformacao_por_dedo.json
+          python3 -c "import json; d=json.load(open('/tmp/hand-retarget-audit/deformacao_por_dedo.json')); assert d['purpose']=='per_digit_skinning_deformation_audit' and d['rig_count']==3; assert len(d['results'])==3; print('PER_DIGIT_DEFORMATION_REPORT_OK')"
 
       - name: Validar escopo e integridade dos relatórios
         run: |
