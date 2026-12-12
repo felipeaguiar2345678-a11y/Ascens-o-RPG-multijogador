@@ -78,10 +78,11 @@ func _executar() -> void:
 			if not par is Dictionary:
 				continue
 			var destino := str(par.get("target", ""))
-			var origem := str(par.get("source", ""))
+			var source_value = par.get("source")
 			var confianca := str(par.get("confidence", ""))
-			if origem.is_empty() or destino.is_empty() or confianca in ["unmapped", "no_second_thigh_segment_confirmed", "unresolved_shared_parent"]:
+			if source_value == null or destino.is_empty() or confianca == "unmapped":
 				continue
+			var origem := str(source_value)
 			if girush_skeleton.find_bone(origem) < 0:
 				falhas.append("Girush não contém osso mapeado: " + origem + " (" + nome_grupo + ")")
 				continue
