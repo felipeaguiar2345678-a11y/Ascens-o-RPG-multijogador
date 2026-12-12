@@ -7,7 +7,7 @@ on:
     paths:
       - ".github/workflows/preparar-avatar-girush.yml"
       - "godot/tools/blender/preparar_avatar_girush.py"
-      - "godot/tools/blender/renderizar_preview_avatar_girush.py"
+      - "godot/tools/blender/renderizar_preview_avatar_girush.py"\n      - "godot/tools/blender/auditar_avatar_girush.py"
       - "godot/tests/teste_avatar_girush_importado.gd"
       - "godot/tests/teste_avatar_girush_importado.tscn"
 
@@ -54,6 +54,17 @@ jobs:
           cat > godot/assets/characters/girush_stylized_humanoid/source_blend/.gdignore <<'EOF'
           # Fontes Blender preservadas; nao importar diretamente no Godot.
           EOF
+
+      - name: Auditar visibilidade e geometria do Blender e GLB
+        run: |
+          set -euo pipefail
+          export PYTHONPATH="/usr/lib/python3/dist-packages:${PYTHONPATH:-}"
+          blender --background \
+            --python godot/tools/blender/auditar_avatar_girush.py -- \
+            --blend "/tmp/girush-work/girush_human_yw_preparado.blend" \
+            --glb "godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb" \
+            --output "godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.audit.json"
+          test -s godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.audit.json
 
       - name: Renderizar prévia visual do GLB
         run: |
