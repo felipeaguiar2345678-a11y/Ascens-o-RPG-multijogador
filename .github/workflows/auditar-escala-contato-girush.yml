@@ -25,16 +25,22 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: avatar-girush-preparacao
-      - name: Instalar Blender
+      - name: Instalar Blender e dependencias Python
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender
+          sudo apt-get install -y blender python3-numpy
       - name: Auditar bounds e trajetorias dos pes
         shell: bash
-        run: blender --background --python godot/tools/blender/auditar_escala_contato_girush.py -- --input godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb --output /tmp/girush_scale_contact_audit.json
+        run: |
+          set -euo pipefail
+          export PYTHONPATH="/usr/lib/python3/dist-packages:${PYTHONPATH:-}"
+          blender --background --python godot/tools/blender/auditar_escala_contato_girush.py -- --input godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb --output /tmp/girush_scale_contact_audit.json
+          test -s /tmp/girush_scale_contact_audit.json
+          python3 -c 'import json; p=json.load(open("/tmp/girush_scale_contact_audit.json")); assert p["passed"] is True; print("Relatorio valido:", len(p["actions"]), "animacoes,", len(p["candidate_foot_bones_by_name"]), "ossos candidatos de pe")'
       - name: Publicar relatorio
         uses: actions/upload-artifact@v4
         with:
           name: girush-scale-contact-audit
           path: /tmp/girush_scale_contact_audit.json
+          if-no-files-found: error
           retention-days: 90
