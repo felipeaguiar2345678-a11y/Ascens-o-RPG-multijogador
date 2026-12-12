@@ -30,8 +30,9 @@ jobs:
       - name: Instalar Blender
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender
+          sudo apt-get install -y blender python3-numpy
           blender --version
+          blender --background --python-expr "import sys, numpy; print('BLENDER_PYTHON=' + sys.version); print('NUMPY=' + numpy.__version__)"
 
       - name: Preparar cópia do avatar sem tocar no original
         run: |
@@ -39,6 +40,7 @@ jobs:
           mkdir -p /tmp/girush-work \
             godot/assets/characters/girush_stylized_humanoid/prepared \
             godot/assets/characters/girush_stylized_humanoid/source_blend
+          export PYTHONPATH="/usr/lib/python3/dist-packages:${PYTHONPATH:-}"
           blender --background \
             --python godot/tools/blender/preparar_avatar_girush.py -- \
             --source "godot/assets/characters/girush_stylized_humanoid/extracted/baseMesh_A1_(human_YW)_by_Girush.blend" \
@@ -46,6 +48,8 @@ jobs:
             --output "godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb"
           test -s godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb
           test -s godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.report.json
+          file godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb
+          ls -lh godot/assets/characters/girush_stylized_humanoid/prepared/
           cp /tmp/girush-work/girush_human_yw_preparado.blend \
             godot/assets/characters/girush_stylized_humanoid/source_blend/
           cat > godot/assets/characters/girush_stylized_humanoid/source_blend/.gdignore <<'EOF'
