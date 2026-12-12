@@ -1,4 +1,8 @@
-"""Inventaria a movimentação real das ações Girush sem alterar o GLB."""
+"""Inventaria a movimentação real das ações Girush sem alterar o GLB.
+
+O relatório compara cada osso com o primeiro quadro de cada ação e não
+presume que nomes de ossos equivalentes sejam retarget anatômico validado.
+"""
 import argparse
 import json
 import math
