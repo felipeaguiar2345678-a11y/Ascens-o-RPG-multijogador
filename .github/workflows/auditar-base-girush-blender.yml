@@ -90,7 +90,7 @@ jobs:
               report["images"].append({"name": img.name, "filepath": img.filepath,
                                        "size": list(img.size), "packed": bool(img.packed_file)})
           out = Path("/tmp/girush-audit/relatorio.json")
-          out.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\\n")
+          out.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
           print(json.dumps({"objects": len(report["objects"]), "armatures": len(report["armatures"]),
                             "mesh_totals": report["mesh_totals"], "actions": len(report["actions"]),
                             "images": len(report["images"])}, ensure_ascii=False))
@@ -132,8 +132,8 @@ jobs:
           lines += [f"- {i['name']}: {i['size']} px; empacotada={i['packed']}; caminho={i['filepath']}" for i in d["images"]]
           lines += ["","## Limites desta auditoria","",
                     "Este relatório descreve a estrutura interna do arquivo Blender. Não comprova qualidade visual final, deformação correta em movimento, compatibilidade de retarget, nem adequação como avatar final. Esses pontos exigem inspeção visual, testes de pose/animação e importação no Godot."]
-          Path("godot/assets/characters/girush_stylized_humanoid/AUDITORIA_TECNICA.md").write_text("\\n".join(lines)+"\\n")
-          Path("godot/assets/characters/girush_stylized_humanoid/auditoria_blender.json").write_text(json.dumps(d,ensure_ascii=False,indent=2)+"\\n")
+          Path("godot/assets/characters/girush_stylized_humanoid/AUDITORIA_TECNICA.md").write_text("\n".join(lines)+"\n")
+          Path("godot/assets/characters/girush_stylized_humanoid/auditoria_blender.json").write_text(json.dumps(d,ensure_ascii=False,indent=2)+"\n")
           PY
 
       - name: Publicar relatórios como artefato
