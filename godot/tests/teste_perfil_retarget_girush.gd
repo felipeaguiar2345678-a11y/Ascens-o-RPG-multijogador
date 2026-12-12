@@ -57,6 +57,8 @@ func _executar() -> void:
 	var girush_skeleton: Skeleton3D = girush["skeleton"]
 	if girush_skeleton.get_bone_count() != 65:
 		falhas.append("Girush deveria conter 65 ossos; encontrado: " + str(girush_skeleton.get_bone_count()))
+	if (girush["meshes"] as Array).is_empty():
+		falhas.append("Girush não apresentou MeshInstance3D com Skin no import do Godot.")
 
 	var bases: Dictionary = {}
 	for genero in BASES:
@@ -67,6 +69,8 @@ func _executar() -> void:
 		var skeleton: Skeleton3D = base["skeleton"]
 		if skeleton.get_bone_count() != 163:
 			falhas.append("Innerscene " + genero + " deveria conter 163 ossos; encontrado: " + str(skeleton.get_bone_count()))
+		if (base["meshes"] as Array).is_empty():
+			falhas.append("Innerscene " + genero + " não apresentou MeshInstance3D com Skin no import do Godot.")
 
 	var grupos: Dictionary = perfil.get("groups", {})
 	var pares_verificados := 0
@@ -134,6 +138,9 @@ func _executar() -> void:
 	print("Auditoria estrutural: Girush=", girush_skeleton.get_bone_count(),
 		" ossos; pares verificados=", pares_verificados,
 		"; ossos de dedos verificados=", cadeias_verificadas,
+		"; malhas com Skin Girush=", (girush["meshes"] as Array).size(),
+		"; malhas com Skin masculina=", ((bases.get("masculina", {}).get("meshes", [])) as Array).size(),
+		"; malhas com Skin feminina=", ((bases.get("feminina", {}).get("meshes", [])) as Array).size(),
 		"; bases Innerscene carregadas=", bases.size(), ".")
 	print("ATENÇÃO: esta auditoria verifica presença estrutural, não comprova deformação em movimento.")
 
