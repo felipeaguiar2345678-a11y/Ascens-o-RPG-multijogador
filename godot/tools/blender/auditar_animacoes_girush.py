@@ -13,7 +13,8 @@ import bpy
 
 
 EXPECTED_ACTIONS = ("stand_free", "run", "run_armed")
-\n# Filtra ruido numerico do importador GLB/Blender: 0,1 grau, 0,1 mm e 0,01% de escala.
+
+# Filtra ruido numerico do importador GLB/Blender: 0,1 grau, 0,1 mm e 0,01% de escala.
 ROTATION_EPSILON_DEGREES = 0.1
 LOCATION_EPSILON = 1e-4
 SCALE_EPSILON = 1e-4
@@ -93,7 +94,8 @@ def inspect_action(scene, armature, action):
             metric["max_rotation_degrees"] = max(metric["max_rotation_degrees"], math.degrees(angle))
             metric["max_location_delta"] = max(metric["max_location_delta"], location_delta)
             metric["max_scale_delta"] = max(metric["max_scale_delta"], scale_delta)
-            if (math.degrees(angle) >= ROTATION_EPSILON_DEGREES\n                    or location_delta >= LOCATION_EPSILON\n                    or scale_delta >= SCALE_EPSILON):
+            if (math.degrees(angle) >= ROTATION_EPSILON_DEGREES
+                    or location_delta >= LOCATION_EPSILON\n                    or scale_delta >= SCALE_EPSILON):
                 metric["frames_changed"] += 1
                 frame_changed += 1
         frame_samples.append({"frame": frame, "bones_changed": frame_changed})
