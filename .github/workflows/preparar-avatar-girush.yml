@@ -31,7 +31,7 @@ jobs:
       - name: Instalar Blender
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender python3-numpy
+          sudo apt-get install -y blender python3-numpy libegl1 libgl1 libglx-mesa0 libgl1-mesa-dri
           blender --version
           blender --background --python-expr "import sys, numpy; print('BLENDER_PYTHON=' + sys.version); print('NUMPY=' + numpy.__version__)"
 
