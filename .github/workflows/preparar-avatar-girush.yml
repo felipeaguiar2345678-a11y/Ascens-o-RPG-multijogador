@@ -78,11 +78,20 @@ jobs:
           sudo ln -sf /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 /usr/local/bin/godot
           godot --version
 
-      - name: Importar GLB e testar rig e animações no Godot
+      - name: Importar recursos no Godot (limite de 5 minutos)
+        timeout-minutes: 5
         run: |
           set -euo pipefail
-          godot --headless --editor --path godot --import --quit
-          godot --headless --path godot res://tests/teste_avatar_girush_importado.tscn
+          godot --headless --editor --path godot --import --quit --verbose 2>&1 | tee /tmp/godot-import.log
+          test -d godot/.godot/imported
+          echo "IMPORTACAO_GODOT_CONCLUIDA"
+
+      - name: Validar rig e animações no Godot (limite de 3 minutos)
+        timeout-minutes: 3
+        run: |
+          set -euo pipefail
+          godot --headless --path godot res://tests/teste_avatar_girush_importado.tscn --verbose 2>&1 | tee /tmp/godot-avatar-test.log
+          echo "TESTE_AVATAR_CONCLUIDO"
 
       - name: Publicar cópia Blender, GLB, relatório e prévia
         uses: actions/upload-artifact@v4
