@@ -7,6 +7,7 @@ on:
     paths:
       - ".github/workflows/preparar-avatar-girush.yml"
       - "godot/tools/blender/preparar_avatar_girush.py"
+      - "godot/tools/blender/renderizar_preview_avatar_girush.py"
       - "godot/tests/teste_avatar_girush_importado.gd"
       - "godot/tests/teste_avatar_girush_importado.tscn"
 
@@ -37,9 +38,7 @@ jobs:
       - name: Preparar cópia do avatar sem tocar no original
         run: |
           set -euo pipefail
-          mkdir -p /tmp/girush-work \
-            godot/assets/characters/girush_stylized_humanoid/prepared \
-            godot/assets/characters/girush_stylized_humanoid/source_blend
+          mkdir -p /tmp/girush-work             godot/assets/characters/girush_stylized_humanoid/prepared             godot/assets/characters/girush_stylized_humanoid/source_blend
           export PYTHONPATH="/usr/lib/python3/dist-packages:${PYTHONPATH:-}"
           blender --background \
             --python godot/tools/blender/preparar_avatar_girush.py -- \
@@ -55,6 +54,19 @@ jobs:
           cat > godot/assets/characters/girush_stylized_humanoid/source_blend/.gdignore <<'EOF'
           # Fontes Blender preservadas; nao importar diretamente no Godot.
           EOF
+
+      - name: Renderizar prévia visual do GLB
+        run: |
+          set -euo pipefail
+          mkdir -p godot/assets/characters/girush_stylized_humanoid/previews
+          export PYTHONPATH="/usr/lib/python3/dist-packages:${PYTHONPATH:-}"
+          blender --background \
+            --python godot/tools/blender/renderizar_preview_avatar_girush.py -- \
+            --input "godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb" \
+            --output "godot/assets/characters/girush_stylized_humanoid/previews/girush_human_yw_studio.png"
+          test -s godot/assets/characters/girush_stylized_humanoid/previews/girush_human_yw_studio.png
+          file godot/assets/characters/girush_stylized_humanoid/previews/girush_human_yw_studio.png
+          ls -lh godot/assets/characters/girush_stylized_humanoid/previews/
 
       - name: Instalar Godot 4.7.2
         run: |
@@ -72,7 +84,7 @@ jobs:
           godot --headless --editor --path godot --import --quit
           godot --headless --path godot res://tests/teste_avatar_girush_importado.tscn
 
-      - name: Publicar cópia Blender, GLB e relatório
+      - name: Publicar cópia Blender, GLB, relatório e prévia
         uses: actions/upload-artifact@v4
         with:
           name: avatar-girush-preparado
@@ -80,6 +92,7 @@ jobs:
             /tmp/girush-work/girush_human_yw_preparado.blend
             godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb
             godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.report.json
+            godot/assets/characters/girush_stylized_humanoid/previews/girush_human_yw_studio.png
           retention-days: 90
 
       - name: Versionar os arquivos preparados na branch experimental
