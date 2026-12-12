@@ -1,5 +1,5 @@
 """Controlled skinning response for local X/Y/Z joint rotations.
-Measures evaluated mesh displacement; does not select anatomical flexion axes.
+Reports displacement in imported Blender scene units; does not select anatomical flexion axes.
 """
 import argparse, json, math, sys
 from pathlib import Path
@@ -57,8 +57,8 @@ def measure(before,after):
   finite=finite and all(math.isfinite(float(c)) for c in b)
  return {"vertex_count":len(before),"moved_vertices":len(moved),
   "moved_fraction":round(len(moved)/max(1,len(before)),6),
-  "max_displacement_m":round(maxd,7),
-  "mean_displacement_all_vertices_m":round(total/max(1,len(before)),7),
+  "max_displacement_scene_units":round(maxd,7),
+  "mean_displacement_all_vertices_scene_units":round(total/max(1,len(before)),7),
   "finite_coordinates":finite}
 
 def reset_pose(arm):
@@ -98,7 +98,7 @@ def main():
  passed=all(not r["missing_bones"] for r in rigs) and bool(tests) and all(t["response"]["finite_coordinates"] for t in tests)
  report={"purpose":"controlled_joint_skinning_axis_response","blender_version":bpy.app.version_string,
   "angle_deg":a.angle_deg,"rigs":rigs,"passed":passed,
-  "interpretation":"Structural response only: measures displacement for isolated local X/Y/Z rotations. Does not identify anatomical flexion axis, prove natural deformation, ground contact, volume preservation, or runtime retarget quality."}
+  "interpretation":"Structural response only: measures displacement in imported Blender scene units for isolated local X/Y/Z rotations. Source and target GLBs use different effective scales, so these values must not be compared as meters. Does not identify anatomical flexion axis, prove natural deformation, ground contact, volume preservation, or runtime retarget quality."}
  out=Path(a.output).resolve(); out.parent.mkdir(parents=True,exist_ok=True)
  out.write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
  print("JOINT_SKINNING_AXIS_TEST="+json.dumps({"passed":passed,
