@@ -68,6 +68,10 @@ def main():
     mirar(camera, centro + Vector((0, 0, altura * 0.03)))
     camera.data.type = "ORTHO"
     camera.data.ortho_scale = max(altura * 1.22, largura * 1.9, escala * 1.15)
+    # O enquadramento ortográfico usa uma câmera distante; ampliar o clipping evita
+    # que modelos grandes fiquem totalmente fora do plano de recorte.
+    camera.data.clip_start = max(0.001, escala * 0.0001)
+    camera.data.clip_end = escala * 30.0
     bpy.context.scene.camera = camera
 
     def area_luz(nome, deslocamento, energia, tamanho, cor):
