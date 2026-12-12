@@ -1,5 +1,6 @@
 extends SceneTree
 
+const ModifierScript = preload("res://scripts/3d/retarget_skeleton_modifier_3d.gd")
 const PERFIL_PATH := "res://assets/characters/retargeting/girush_innerscene_retarget_profile.json"
 const GIRUSH_PATH := "res://assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb"
 const BASES := {
@@ -51,6 +52,85 @@ func _testar_animacao_real(player: AnimationPlayer, skeleton: Skeleton3D, nome_e
 		falhas.append("A animação " + nome_esperado + " foi iniciada, mas não alterou nenhuma pose óssea.")
 	else:
 		print("Animação real ", nome_esperado, " (", nome, "): ", ossos_movidos, " ossos com pose diferente do repouso.")
+
+
+func _testar_retarget_com_rig_real(player: AnimationPlayer, origem: Skeleton3D, destino: Skeleton3D, rotulo: String, falhas: Array[String]) -> void:
+	var clip := _localizar_animacao(player, "run")
+	if clip.is_empty():
+		falhas.append(rotulo + ": clip run ausente para integração real.")
+		return
+	player.stop()
+	origem.reset_bone_poses()
+	destino.reset_bone_poses()
+	origem.force_update_all_bone_transforms()
+	destino.force_update_all_bone_transforms()
+	player.play(clip)
+	player.advance(0.35)
+	origem.force_update_all_bone_transforms()
+
+	# Pares candidatos usados apenas para testar a integração dos dois Skeleton3D reais.
+	# Não são promovidos a mapeamento anatômico definitivo pelo teste.
+	var candidatos: Array[Dictionary] = [
+		{"source": "Humerus.L", "target": "upperarm01.L"},
+		{"source": "Humerus.R", "target": "upperarm01.R"},
+		{"source": "LowerArm.L", "target": "lowerarm01.L"},
+		{"source": "LowerArm.R", "target": "lowerarm01.R"},
+		{"source": "Femur.L", "target": "upperleg01.L"},
+		{"source": "Femur.R", "target": "upperleg01.R"},
+		{"source": "Tibia.L", "target": "lowerleg01.L"},
+		{"source": "Tibia.R", "target": "lowerleg01.R"},
+		{"source": "Spine1", "target": "spine05"},
+		{"source": "head", "target": "head"}
+	]
+	var pares: Array[Dictionary] = []
+	for par in candidatos:
+		if origem.find_bone(StringName(par.source)) >= 0 and destino.find_bone(StringName(par.target)) >= 0:
+			pares.append(par)
+	if pares.is_empty():
+		falhas.append(rotulo + ": nenhum par candidato encontrado nos Skeleton3D reais.")
+		player.stop()
+		return
+
+	var modifier = ModifierScript.new()
+	destino.add_child(modifier)
+	if not modifier.configurar(origem, pares):
+		falhas.append(rotulo + ": modificador rejeitou pares candidatos reais.")
+		modifier.queue_free()
+		player.stop()
+		return
+	if not modifier.aplicar_retarget():
+		falhas.append(rotulo + ": aplicação em Skeleton3D real falhou: " + str(modifier.ultimo_relatorio))
+		modifier.queue_free()
+		player.stop()
+		return
+	destino.force_update_all_bone_transforms()
+
+	var fontes_em_movimento := 0
+	var destinos_movidos := 0
+	for par in pares:
+		var idx_origem := origem.find_bone(StringName(par.source))
+		var idx_destino := destino.find_bone(StringName(par.target))
+		var pose_origem := origem.get_bone_global_pose(idx_origem)
+		var rest_origem := origem.get_bone_global_rest(idx_origem)
+		if pose_origem.is_equal_approx(rest_origem):
+			continue
+		fontes_em_movimento += 1
+		var pose_destino := destino.get_bone_global_pose(idx_destino)
+		var rest_destino := destino.get_bone_global_rest(idx_destino)
+		if not pose_destino.is_equal_approx(rest_destino):
+			destinos_movidos += 1
+	if fontes_em_movimento == 0:
+		falhas.append(rotulo + ": run não moveu nenhum dos ossos candidatos selecionados.")
+	elif destinos_movidos == 0:
+		falhas.append(rotulo + ": nenhum osso de destino respondeu ao movimento real da fonte.")
+	else:
+		print("Integração real ", rotulo, ": ", destinos_movidos, "/", fontes_em_movimento,
+			" ossos candidatos animados transferidos; ", pares.size(), " pares estruturais disponíveis.")
+	modifier.queue_free()
+	player.stop()
+	origem.reset_bone_poses()
+	destino.reset_bone_poses()
+	destino.force_update_all_bone_transforms()
 
 
 func _instanciar_esqueleto(caminho: String, rotulo: String, falhas: Array[String]) -> Dictionary:
@@ -114,6 +194,17 @@ func _executar() -> void:
 			falhas.append("Innerscene " + genero + " deveria conter 163 ossos; encontrado: " + str(skeleton.get_bone_count()))
 		if (base["meshes"] as Array).is_empty():
 			falhas.append("Innerscene " + genero + " não apresentou MeshInstance3D com Skin no import do Godot.")
+
+	# Exercita o modificador com Skeleton3D e animação importados de GLB real.
+	# Os pares continuam candidatos de integração, não anatomia liberada.
+	if not players_girush.is_empty():
+		for genero in bases:
+			var base_real: Dictionary = bases[genero]
+			_testar_retarget_com_rig_real(
+				players_girush[0], girush_skeleton, base_real["skeleton"],
+				"Innerscene " + genero, falhas
+			)
+
 
 	var grupos: Dictionary = perfil.get("groups", {})
 	var pares_verificados := 0
