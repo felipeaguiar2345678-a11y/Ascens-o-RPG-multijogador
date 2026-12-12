@@ -750,6 +750,84 @@
         ],
         "scope": "Confirma que o skinning responde a rotações isoladas. Não avalia ainda volume, dobras, silhueta ou aparência em movimento."
       }
+    },
+    "hand_flexion_audit": {
+      "status": "controlled_branch_skin_response_passed_anatomical_identity_and_cross_rig_scale_pending",
+      "workflow_run_id": 48979667012,
+      "artifact_id": 16619157220,
+      "tests_passed": 90,
+      "rigs": {
+        "girush_source": {
+          "tests": 30,
+          "failures": 0,
+          "vertices_per_pose": 3721
+        },
+        "innerscene_masculina": {
+          "tests": 30,
+          "failures": 0
+        },
+        "innerscene_feminina": {
+          "tests": 30,
+          "failures": 0
+        }
+      },
+      "tested": {
+        "sides": [
+          "L",
+          "R"
+        ],
+        "branches": [
+          "thumb_candidate",
+          "digit_a",
+          "digit_b",
+          "digit_c",
+          "digit_d"
+        ],
+        "local_axes": [
+          "local_x",
+          "local_y",
+          "local_z"
+        ],
+        "rotation_degrees": 20
+      },
+      "chain_lengths_cm": {
+        "girush_source": {
+          "thumb_candidate": 13.84,
+          "digit_a": 9.67,
+          "digit_b": 9.87,
+          "digit_c": 9.24,
+          "digit_d": 7.75
+        },
+        "innerscene_masculina": {
+          "thumb_candidate": 11.66,
+          "digit_a": 16.52,
+          "digit_b": 17.87,
+          "digit_c": 15.63,
+          "digit_d": 11.94
+        },
+        "innerscene_feminina": {
+          "thumb_candidate": 9.09,
+          "digit_a": 12.97,
+          "digit_b": 14.14,
+          "digit_c": 12.31,
+          "digit_d": 9.43
+        }
+      },
+      "findings": [
+        "Todos os ramos digitais testados produziram movimento de vértices e coordenadas finitas.",
+        "Innerscene contém um segmento metacarpal adicional nos quatro dedos não polegares; não forçar correspondência segmento a segmento.",
+        "Comprimentos registrados apresentam diferenças relevantes entre Girush e as duas bases Innerscene; validar escala, hierarquia e pontos anatômicos antes de usar proporções para retarget.",
+        "Rotação conjunta de 20 graus nos ossos do ramo é teste de resposta do skinning, não prova de eixo anatômico correto nem de flexão natural."
+      ],
+      "candidate_semantics": {
+        "thumb_candidate": "polegar candidato",
+        "digit_a": "indicador candidato",
+        "digit_b": "médio candidato",
+        "digit_c": "anelar candidato",
+        "digit_d": "mínimo candidato",
+        "status": "não aprovado; requer inspeção de posições e poses isoladas"
+      },
+      "scope": "Auditoria estrutural de flexão conjunta e resposta do skinning. Não aprova identidade anatômica, eixo de flexão, volume, contato entre dedos, pegada de arma ou qualidade visual."
     }
   }
 }
