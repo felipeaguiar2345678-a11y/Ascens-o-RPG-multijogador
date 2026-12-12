@@ -93,14 +93,14 @@ def make_handle(arm, kind, side, digit_data, meshes):
     for digit in ("index", "middle", "ring", "little"):
         values = digit_data[digit]
         total = sum(weight for _, weight in values)
-        finger_centers.append(sum((point * weight for point, weight in values), Vector()) / max(total, 1e-9))
-    finger_center = sum(finger_centers, Vector()) / len(finger_centers)
+        finger_centers.append(sum((point * weight for point, weight in values), Vector((0.0, 0.0, 0.0))) / max(total, 1e-9))
+    finger_center = sum(finger_centers, Vector((0.0, 0.0, 0.0))) / len(finger_centers)
     axis = finger_center - wrist
     if axis.length < 1e-6:
         raise RuntimeError("Eixo longitudinal da palma degenerado")
     axis.normalize()
     # Centro da empunhadura na regiao media da palma, nao no punho nem nas pontas.
-    palm_center = sum((point for point, _ in digit_data["middle"]), Vector()) / len(digit_data["middle"])
+    palm_center = sum((point for point, _ in digit_data["middle"]), Vector((0.0, 0.0, 0.0))) / len(digit_data["middle"])
     hand_length = max((point - wrist).length for point in all_points)
     radius = hand_length * 0.105
     length = hand_length * 1.8
