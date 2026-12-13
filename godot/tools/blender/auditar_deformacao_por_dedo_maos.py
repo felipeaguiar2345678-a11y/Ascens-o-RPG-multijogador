@@ -22,7 +22,7 @@ SOURCES = [
 
 def args_parse():
     p = argparse.ArgumentParser()
-    for key in ("source", "male", "female", "candidates", "output"):
+    for key in ("source", "male", "female", "candidates", "opposition", "output"):
         p.add_argument("--" + key, required=True)
     return p.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
 
@@ -73,9 +73,15 @@ def weighted_group_motion(meshes, before, after, group_names):
 def main():
     args = args_parse()
     candidate_data = json.loads(Path(args.candidates).read_text(encoding="utf-8"))
+    opposition_data = json.loads(Path(args.opposition).read_text(encoding="utf-8"))
     if candidate_data.get("purpose") != "palm_directed_flexion_candidate_audit" or not candidate_data.get("completed"):
         raise RuntimeError("Relatorio de candidatos ausente ou incompleto")
+    if opposition_data.get("purpose") != "thumb_opposition_axis_candidate_audit" or not opposition_data.get("completed"):
+        raise RuntimeError("Relatorio de oposicao ausente ou incompleto")
     by_label = {r["label"]: r for r in candidate_data["rigs"]}
+    opposition_by_label = {r["label"]: r for r in opposition_data["rigs"]}
+    if set(opposition_by_label) != set(by_label):
+        raise RuntimeError("Rigs divergentes entre flexao e oposicao")
     source_paths = {
         "girush_source": (args.source, "girush"),
         "innerscene_masculina": (args.male, "innerscene"),
@@ -100,7 +106,7 @@ def main():
             per_bone = pose_tool.CHAINS[kind][side]
             pose_metrics = {}
             for pose_name in pose_tool.POSES:
-                pose_tool.apply_pose(arm, kind, side, pose_name, by_label[label])
+                pose_tool.apply_pose(arm, kind, side, pose_name, by_label[label], opposition_by_label[label])
                 current = evaluated(meshes)
                 per_digit = {}
                 for digit, bones in per_bone.items():
@@ -120,6 +126,7 @@ def main():
         "purpose": "per_digit_skinning_deformation_audit",
         "rig_count": len(results),
         "interpretation": "Mede deslocamento ponderado dos vertices associados a cada dedo nas quatro poses candidatas (relaxed_curl, fist, pinch e sword_grip), em ambos os lados e nos tres rigs. Nao comprova anatomia correta nem contato com empunhadura; essas validacoes exigem revisao visual e teste com cabo de espada.",
+        "rotation_composition": "thumb_root: opposition_quaternion @ flexion_quaternion; same composed pose as renderer",
         "results": results,
         "approval": "none; requires visual review and sword-handle contact validation"
     }
