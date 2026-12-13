@@ -1,0 +1,119 @@
+{
+  "title": "Aurélia — planta urbana base",
+  "status": "layout_conceitual_para_construcao_3d",
+  "source_branch": "reconstrucao-3d",
+  "reference_world_anchor": {
+    "x": 1260,
+    "y": 1010,
+    "meaning": "âncora atual da capital; não mover"
+  },
+  "transform": {
+    "svg_viewBox": "0 0 900 780",
+    "origin_svg": {
+      "x": 450,
+      "y": 390
+    },
+    "units_per_svg_pixel": 0.55,
+    "formula": "world_x=1260+(svg_x-450)*0.55; world_y=1010+(svg_y-390)*0.55",
+    "warning": "Escala provisória de planta. Calibrar com avatar, portas e edifícios antes de ligar ao mundo 3D."
+  },
+  "city_concept": {
+    "central_landmark": "castelo-catedral",
+    "urban_structure": "praça central com corredor sul de comércio e ofícios",
+    "rural_roads": false,
+    "city_streets": true,
+    "interiors_loaded_on_demand": true
+  },
+  "points_of_interest": [
+    {
+      "id": "castelo_catedral",
+      "name": "Castelo-Catedral",
+      "role": "marco central",
+      "x": 450,
+      "y": 340,
+      "world_x": 1260,
+      "world_y": 983
+    },
+    {
+      "id": "praca_central",
+      "name": "Praça Central",
+      "role": "ponto social",
+      "x": 450,
+      "y": 450,
+      "world_x": 1260,
+      "world_y": 1043
+    },
+    {
+      "id": "ferreiro",
+      "name": "Ferreiro",
+      "role": "forja, reparo e fabricação",
+      "x": 334,
+      "y": 557,
+      "world_x": 1196,
+      "world_y": 1102
+    },
+    {
+      "id": "mercado",
+      "name": "Mercado",
+      "role": "comércio e materiais",
+      "x": 565,
+      "y": 557,
+      "world_x": 1323,
+      "world_y": 1102
+    },
+    {
+      "id": "biblioteca",
+      "name": "Biblioteca Imperial",
+      "role": "aprendizado e treino de classes",
+      "x": 334,
+      "y": 457,
+      "world_x": 1196,
+      "world_y": 1047
+    },
+    {
+      "id": "estalagem",
+      "name": "Estalagem",
+      "role": "descanso e buff sem avançar o relógio global",
+      "x": 565,
+      "y": 457,
+      "world_x": 1323,
+      "world_y": 1047
+    },
+    {
+      "id": "curandeiro",
+      "name": "Curandeiro",
+      "role": "cura e poções",
+      "x": 334,
+      "y": 357,
+      "world_x": 1196,
+      "world_y": 992
+    },
+    {
+      "id": "taberna",
+      "name": "Taberna",
+      "role": "rumores e encontros",
+      "x": 565,
+      "y": 357,
+      "world_x": 1323,
+      "world_y": 992
+    },
+    {
+      "id": "sede_aventureiros",
+      "name": "Sede dos Aventureiros",
+      "role": "missões opcionais e encontros",
+      "x": 450,
+      "y": 610,
+      "world_x": 1260,
+      "world_y": 1131
+    },
+    {
+      "id": "portao_sul",
+      "name": "Portão Sul",
+      "role": "acesso e guarda",
+      "x": 450,
+      "y": 682,
+      "world_x": 1260,
+      "world_y": 1171
+    }
+  ]
+}
