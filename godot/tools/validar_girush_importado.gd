@@ -1,6 +1,6 @@
 extends SceneTree
 var errors: Array[String] = []
-var stats := {"meshes": 0, "surfaces": 0, "materials": 0, "textures": 0, "skeletons": 0, "players": 0, "animations": []}
+var stats := {"meshes": 0, "surfaces": 0, "materials": 0, "textures": 0, "skeletons": 0, "skeleton_bones": 0, "players": 0, "animations": []}
 func _initialize() -> void:
     call_deferred("_run")
 func _run() -> void:
@@ -15,8 +15,14 @@ func _run() -> void:
         if stats.meshes < 1: errors.append("Nenhuma MeshInstance3D.")
         if stats.surfaces < 1: errors.append("Nenhuma superfície de malha.")
         if stats.skeletons < 1: errors.append("Nenhum Skeleton3D.")
+        if stats.skeleton_bones != 65: errors.append("Esperados 65 ossos; encontrados %d." % stats.skeleton_bones)
         if stats.players < 1: errors.append("Nenhum AnimationPlayer.")
         if stats.animations.is_empty(): errors.append("Nenhuma animação importada.")
+        for required in ["run", "run_armed", "stand_free"]:
+            if not stats.animations.has(required):
+                errors.append("Animação obrigatória ausente: %s." % required)
+        if stats.animations.has("NONE"):
+            errors.append("Ação inválida NONE ainda foi exportada.")
         if stats.materials < 1: errors.append("Nenhum material importado.")
         if stats.textures < 1: errors.append("Nenhuma textura reconhecida.")
         print("GIRUSH_GODOT_STATS ", JSON.stringify(stats))
@@ -45,7 +51,9 @@ func _walk(node: Node) -> void:
                         if base.normal_texture: stats.textures += 1
                         if base.roughness_texture: stats.textures += 1
                         if base.metallic_texture: stats.textures += 1
-    if node is Skeleton3D: stats.skeletons += 1
+    if node is Skeleton3D:
+        stats.skeletons += 1
+        stats.skeleton_bones = maxi(stats.skeleton_bones, (node as Skeleton3D).get_bone_count())
     if node is AnimationPlayer:
         stats.players += 1
         var player := node as AnimationPlayer
