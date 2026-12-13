@@ -2,6 +2,7 @@ import argparse
 import importlib.util
 import json
 import math
+import sys
 from pathlib import Path
 
 import bpy
@@ -11,7 +12,8 @@ def args():
     p=argparse.ArgumentParser()
     for key in ("source","male","female","candidates","opposition","output"):
         p.add_argument("--"+key, required=True)
-    return p.parse_args()
+    argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
+    return p.parse_args(argv)
 
 def matrix_info(matrix):
     return {
