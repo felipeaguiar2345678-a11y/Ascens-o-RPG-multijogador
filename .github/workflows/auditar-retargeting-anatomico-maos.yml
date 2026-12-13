@@ -7,7 +7,8 @@ on:
     paths:
       - ".github/workflows/auditar-retargeting-anatomico-maos.yml"
       - "godot/tools/blender/auditar_maos_girush_innerscene.py"
-      - "godot/tools/blender/auditar_sentido_flexao_maos.py"\n      - "godot/tools/blender/auditar_oposicao_polegar_maos.py"
+      - "godot/tools/blender/auditar_sentido_flexao_maos.py"
+      - "godot/tools/blender/auditar_oposicao_polegar_maos.py"
       - "godot/tools/blender/auditar_flexao_dedos_girush_innerscene.py"
       - "godot/tools/blender/renderizar_poses_completas_maos_candidatas.py"
       - "godot/tools/blender/auditar_deformacao_por_dedo_maos.py"
@@ -148,7 +149,8 @@ jobs:
           root = Path("/tmp/hand-retarget-audit")
           expected = {
               "inventario_cadeias.json": "hand_digit_rest_pose_spatial_inventory",
-              "candidatos_sentido_flexao.json": "palm_directed_flexion_candidate_audit",\n              "candidatos_oposicao_polegar.json": "thumb_opposition_axis_candidate_audit",
+              "candidatos_sentido_flexao.json": "palm_directed_flexion_candidate_audit",
+              "candidatos_oposicao_polegar.json": "thumb_opposition_axis_candidate_audit",
               "resposta_cadeias.json": "controlled_digit_chain_flexion_and_skin_response",
           }
           reports = {}
@@ -168,7 +170,11 @@ jobs:
           assert inventory.get("passed") is True, "inventario: passed != true"
           assert all(not rig.get("missing_bones") for rig in inventory["rigs"]), "inventario: ossos ausentes"
 
-          opposition = reports["candidatos_oposicao_polegar.json"]\n          assert opposition.get("completed") is True and opposition.get("rig_count") == 3\n          assert all(set(rig.get("sides", {})) == {"L", "R"} for rig in opposition["rigs"])\n\n          candidates = reports["candidatos_sentido_flexao.json"]
+          opposition = reports["candidatos_oposicao_polegar.json"]
+          assert opposition.get("completed") is True and opposition.get("rig_count") == 3
+          assert all(set(rig.get("sides", {})) == {"L", "R"} for rig in opposition["rigs"])
+
+          candidates = reports["candidatos_sentido_flexao.json"]
           assert candidates.get("completed") is True, "candidatos: completed != true"
           assert candidates.get("total_cases") == 424, candidates.get("total_cases")
           assert candidates.get("missing_bones") == 0, candidates.get("missing_bones")
