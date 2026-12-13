@@ -495,7 +495,7 @@ def main():
         for comparison in view_data["duplicates"]
     ]
     manifest["duplicate_pairs"] = duplicates
-    (root / "manifest_poses_completas.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    (root / "manifest_poses_completas.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print("INTEGRATED_HAND_POSES=" + json.dumps({"total_images": manifest["total_images"], "duplicate_pairs": len(duplicates), "duplicate_policy": "reported_not_approved", "approval": "pending_human_visual_review"}))
     if duplicates:
         print("WARNING: pares de vistas sem diferenca projetada; revisar camera/projecao: " + json.dumps(duplicates, ensure_ascii=False))
