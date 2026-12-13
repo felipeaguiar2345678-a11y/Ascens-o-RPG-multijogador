@@ -46,7 +46,7 @@ jobs:
             godot/tools/blender/auditar_sentido_flexao_maos.py \
             godot/tools/blender/auditar_flexao_dedos_girush_innerscene.py \
             godot/tools/blender/renderizar_poses_completas_maos_candidatas.py \
-            godot/tools/blender/auditar_deformacao_por_dedo_maos.py
+            godot/tools/blender/auditar_deformacao_por_dedo_maos.py \
             godot/tools/blender/auditar_contato_empunhadura_maos.py
 
       - name: Inventariar cadeias e marcos de repouso
