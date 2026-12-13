@@ -105,25 +105,26 @@ jobs:
       - name: Renderizar poses integradas candidatas
         run: |
           set -euo pipefail
-          timeout 20m blender --background --python-exit-code 1 --python godot/tools/blender/renderizar_poses_completas_maos_candidatas.py -- --source godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb --male godot/assets/characters/innerscene/base_humanoide/base_masculina.glb --female godot/assets/characters/innerscene/base_humanoide/base_feminina.glb --candidates /tmp/hand-retarget-audit/candidatos_sentido_flexao.json --output /tmp/hand-retarget-audit/poses
+          timeout 20m blender --background --python-exit-code 1 --python godot/tools/blender/renderizar_poses_completas_maos_candidatas.py -- --source godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb --male godot/assets/characters/innerscene/base_humanoide/base_masculina.glb --female godot/assets/characters/innerscene/base_humanoide/base_feminina.glb --candidates /tmp/hand-retarget-audit/candidatos_sentido_flexao.json --opposition /tmp/hand-retarget-audit/candidatos_oposicao_polegar.json --output /tmp/hand-retarget-audit/poses
           python3 -c "import json; d=json.load(open('/tmp/hand-retarget-audit/poses/manifest_poses_completas.json')); assert d['purpose']=='integrated_hand_pose_candidate_visual_review' and d['total_images']==24; print('INTEGRATED_HAND_POSES_OK')"
 
       - name: Medir deformacao skinnada por dedo e lado
         run: |
           set -euo pipefail
-          timeout 20m blender --background --python godot/tools/blender/auditar_deformacao_por_dedo_maos.py -- --source godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb --male godot/assets/characters/innerscene/base_humanoide/base_masculina.glb --female godot/assets/characters/innerscene/base_humanoide/base_feminina.glb --candidates /tmp/hand-retarget-audit/candidatos_sentido_flexao.json --output /tmp/hand-retarget-audit/deformacao_por_dedo.json
+          timeout 20m blender --background --python godot/tools/blender/auditar_deformacao_por_dedo_maos.py -- --source godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb --male godot/assets/characters/innerscene/base_humanoide/base_masculina.glb --female godot/assets/characters/innerscene/base_humanoide/base_feminina.glb --candidates /tmp/hand-retarget-audit/candidatos_sentido_flexao.json --opposition /tmp/hand-retarget-audit/candidatos_oposicao_polegar.json --output /tmp/hand-retarget-audit/deformacao_por_dedo.json
           python3 -c "import json; d=json.load(open('/tmp/hand-retarget-audit/deformacao_por_dedo.json')); assert d['purpose']=='per_digit_skinning_deformation_audit' and d['rig_count']==3; assert len(d['results'])==3; print('PER_DIGIT_DEFORMATION_REPORT_OK')"
 
       - name: Auditar contato geometrico com cabo de referencia
         run: |
           set -euo pipefail
-          timeout 25m blender --background --python-exit-code 1 --python godot/tools/blender/auditar_contato_empunhadura_maos.py -- --source godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb --male godot/assets/characters/innerscene/base_humanoide/base_masculina.glb --female godot/assets/characters/innerscene/base_humanoide/base_feminina.glb --candidates /tmp/hand-retarget-audit/candidatos_sentido_flexao.json --output /tmp/hand-retarget-audit/empunhadura
+          timeout 25m blender --background --python-exit-code 1 --python godot/tools/blender/auditar_contato_empunhadura_maos.py -- --source godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb --male godot/assets/characters/innerscene/base_humanoide/base_masculina.glb --female godot/assets/characters/innerscene/base_humanoide/base_feminina.glb --candidates /tmp/hand-retarget-audit/candidatos_sentido_flexao.json --opposition /tmp/hand-retarget-audit/candidatos_oposicao_polegar.json --output /tmp/hand-retarget-audit/empunhadura
           python3 - <<'PY'
           import json
           from pathlib import Path
           root = Path("/tmp/hand-retarget-audit/empunhadura")
           data = json.loads((root / "manifest_contato_empunhadura.json").read_text(encoding="utf-8"))
           assert data["purpose"] == "temporary_cylinder_hand_grip_contact_audit"
+          assert "opposition_quaternion @ flexion_quaternion" in data.get("rotation_composition", "")
           assert data["rig_count"] == 3 and data["pose_count"] == 24
           assert data["approval"].startswith("none;")
           assert len(list(root.glob("*/*.png"))) == 24
@@ -186,6 +187,7 @@ jobs:
           assert poses.get("purpose") == "integrated_hand_pose_candidate_visual_review"
           assert poses.get("total_images") == 24
           assert poses.get("approval", "").startswith("none;")
+          assert "opposition_quaternion @ flexion_quaternion" in poses.get("rotation_composition", "")
           pose_results = poses.get("results", [])
           expected_labels = {"girush_source", "innerscene_masculina", "innerscene_feminina"}
           assert {item.get("rig") for item in pose_results} == expected_labels
