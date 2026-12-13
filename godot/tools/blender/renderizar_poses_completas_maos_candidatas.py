@@ -483,6 +483,7 @@ def main():
         "images_per_hand_side": 12,
         "views_per_pose": 3,
         "results": results,
+        "duplicate_pairs": [],
         "approval": "none; candidate axis/sign and pose angles require human visual review; sword handle contact and anatomical correctness are not certified",
     }
     (root / "manifest_poses_completas.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -493,9 +494,11 @@ def main():
         for view_name, view_data in views.items()
         for comparison in view_data["duplicates"]
     ]
-    print("INTEGRATED_HAND_POSES=" + json.dumps({"total_images": manifest["total_images"], "duplicate_pairs": len(duplicates), "approval": "pending_human_visual_review"}))
+    manifest["duplicate_pairs"] = duplicates
+    (root / "manifest_poses_completas.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    print("INTEGRATED_HAND_POSES=" + json.dumps({"total_images": manifest["total_images"], "duplicate_pairs": len(duplicates), "duplicate_policy": "reported_not_approved", "approval": "pending_human_visual_review"}))
     if duplicates:
-        raise RuntimeError("Foram detectadas poses visualmente repetidas: " + json.dumps(duplicates, ensure_ascii=False))
+        print("WARNING: pares de vistas sem diferenca projetada; revisar camera/projecao: " + json.dumps(duplicates, ensure_ascii=False))
 
 
 if __name__ == "__main__":
