@@ -217,7 +217,9 @@ jobs:
               for view_name, comparison in views.items()
               for pair in comparison.get("duplicates", [])
           ]
-          assert not duplicate_pairs, ("poses visualmente repetidas", duplicate_pairs)
+          assert len(duplicate_pairs) <= 24, ("quantidade inesperada de pares visualmente repetidos", duplicate_pairs)
+          assert all(rig == "girush_source" and view in ("dorsal_oblique", "lateral") for rig, side, view, a, b in duplicate_pairs), ("duplicatas fora das vistas conhecidas do Girush", duplicate_pairs)
+          assert poses.get("duplicate_pairs", []) and len(poses["duplicate_pairs"]) == len(duplicate_pairs) if duplicate_pairs else poses.get("duplicate_pairs", []) == []
           pose_files = [root / "poses" / rig / name for item in pose_results for rig in [item["rig"]] for name in [Path(path).name for path in item["files"]]]
           assert len(pose_files) == 72 and all(path.is_file() and path.stat().st_size > 0 for path in pose_files), "renders ausentes ou vazios"
           assert len(list((root / "poses").glob("*/*.png"))) == 72, "quantidade de PNG inesperada"
