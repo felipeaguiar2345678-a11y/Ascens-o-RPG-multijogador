@@ -106,7 +106,7 @@ jobs:
         run: |
           set -euo pipefail
           timeout 20m blender --background --python-exit-code 1 --python godot/tools/blender/renderizar_poses_completas_maos_candidatas.py -- --source godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb --male godot/assets/characters/innerscene/base_humanoide/base_masculina.glb --female godot/assets/characters/innerscene/base_humanoide/base_feminina.glb --candidates /tmp/hand-retarget-audit/candidatos_sentido_flexao.json --opposition /tmp/hand-retarget-audit/candidatos_oposicao_polegar.json --output /tmp/hand-retarget-audit/poses
-          python3 -c "import json; d=json.load(open('/tmp/hand-retarget-audit/poses/manifest_poses_completas.json')); assert d['purpose']=='integrated_hand_pose_candidate_visual_review' and d['total_images']==24; print('INTEGRATED_HAND_POSES_OK')"
+          python3 -c "import json; d=json.load(open('/tmp/hand-retarget-audit/poses/manifest_poses_completas.json')); assert d['purpose']=='integrated_hand_pose_candidate_visual_review' and d['total_images']==72; print('INTEGRATED_HAND_POSES_OK')"
 
       - name: Medir deformacao skinnada por dedo e lado
         run: |
@@ -185,23 +185,24 @@ jobs:
           response = reports["resposta_cadeias.json"]
           poses = json.loads((root / "poses/manifest_poses_completas.json").read_text())
           assert poses.get("purpose") == "integrated_hand_pose_candidate_visual_review"
-          assert poses.get("total_images") == 24
+          assert poses.get("total_images") == 72
           assert poses.get("approval", "").startswith("none;")
           assert "opposition_quaternion @ flexion_quaternion" in poses.get("rotation_composition", "")
           pose_results = poses.get("results", [])
           expected_labels = {"girush_source", "innerscene_masculina", "innerscene_feminina"}
           assert {item.get("rig") for item in pose_results} == expected_labels
-          assert all(item.get("images") == 8 and len(item.get("files", [])) == 8 for item in pose_results)
+          assert all(item.get("images") == 24 and len(item.get("files", [])) == 24 for item in pose_results)
           duplicate_pairs = [
               (item["rig"], side, pair.get("image_a"), pair.get("image_b"))
               for item in pose_results
-              for side, comparison in item.get("visual_differences", {}).items()
+              for side, views in item.get("visual_differences", {}).items()
+              for view_name, comparison in views.items()
               for pair in comparison.get("duplicates", [])
           ]
           assert not duplicate_pairs, ("poses visualmente repetidas", duplicate_pairs)
           pose_files = [root / "poses" / rig / name for item in pose_results for rig in [item["rig"]] for name in [Path(path).name for path in item["files"]]]
-          assert len(pose_files) == 24 and all(path.is_file() and path.stat().st_size > 0 for path in pose_files), "renders ausentes ou vazios"
-          assert len(list((root / "poses").glob("*/*.png"))) == 24, "quantidade de PNG inesperada"
+          assert len(pose_files) == 72 and all(path.is_file() and path.stat().st_size > 0 for path in pose_files), "renders ausentes ou vazios"
+          assert len(list((root / "poses").glob("*/*.png"))) == 72, "quantidade de PNG inesperada"
           assert response.get("passed") is True and response.get("total_tests") == 90
           assert sum(rig.get("tests", 0) for rig in response["rigs"]) == 90
           assert all(not rig.get("failures") for rig in response["rigs"]), "cadeias: falhas por rig"
