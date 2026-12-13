@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1600" viewBox="0 0 1200 1200">
+<defs>
+  <linearGradient id="grass" x2="0" y2="1"><stop stop-color="#9bbd72"/><stop offset="1" stop-color="#557b4c"/></linearGradient>
+  <linearGradient id="water" x2="0" y2="1"><stop stop-color="#8ed3d4"/><stop offset="1" stop-color="#287b91"/></linearGradient>
+  <pattern id="grassTexture" width="42" height="42" patternUnits="userSpaceOnUse"><path d="M5 35l4-8m3 10l3-6m18-13l3-7" stroke="#d0d99a" stroke-width="2" opacity=".3"/><circle cx="27" cy="31" r="2" fill="#e5d58a" opacity=".45"/></pattern>
+  <pattern id="forestTexture" width="46" height="42" patternUnits="userSpaceOnUse"><path d="M5 28l10-22 10 22z" fill="#315d3e"/><path d="M19 37l10-24 10 24z" fill="#3f7045"/><circle cx="15" cy="28" r="8" fill="#4f874f" opacity=".75"/></pattern>
+  <pattern id="stone" width="32" height="20" patternUnits="userSpaceOnUse"><path d="M0 0h32M0 10h32M16 0v10M6 10v10" stroke="#a18d70" stroke-width="2" opacity=".5"/></pattern>
+  <filter id="soft"><feGaussianBlur stdDeviation="16"/></filter>
+  <g id="tree"><circle r="16" fill="#315a3b"/><circle cx="-5" cy="-5" r="11" fill="#4d7d48"/><circle cx="7" cy="4" r="10" fill="#6b9850"/><circle cx="0" cy="0" r="4" fill="#77583d"/></g>
+  <g id="rock"><path d="M-18 8l5-19 17-9 16 13-4 19-19 7z" fill="#8d8c79" stroke="#5e6559" stroke-width="3"/><path d="M-8-7l13-8 7 9" fill="none" stroke="#c3c1a5" stroke-width="3"/></g>
+</defs>
+<rect width="1200" height="1200" fill="url(#grass)"/>
+<rect width="1200" height="1200" fill="url(#grassTexture)"/>
+<!-- relevo suave -->
+<g fill="none" stroke="#d5d39a" opacity=".38" stroke-width="4">
+ <path d="M30 140Q170 40 310 130T590 110T900 90T1180 160"/>
+ <path d="M10 190Q160 95 310 180T590 160T900 140T1190 210"/>
+ <path d="M30 930Q180 830 340 920T650 900T950 930T1190 870"/>
+ <path d="M20 990Q180 900 340 980T650 960T950 990T1190 930"/>
+ <path d="M740 50Q830 180 780 300T820 540T760 760"/>
+</g>
+<!-- matas contínuas e clareiras naturais -->
+<g opacity=".98">
+ <path d="M0 170Q160 80 310 190Q390 280 350 430Q300 560 390 700Q330 840 180 840Q30 760 0 610Z" fill="url(#forestTexture)" stroke="#315b3c" stroke-width="10"/>
+ <path d="M40 430Q180 350 310 450Q370 560 300 700Q180 780 50 680Z" fill="#6b9854" opacity=".45"/>
+ <path d="M650 190Q800 80 1010 170Q1170 260 1200 450L1200 760Q1080 820 960 720Q860 630 770 690Q680 610 720 460Z" fill="url(#forestTexture)" opacity=".95"/>
+ <path d="M760 780Q920 690 1090 780L1200 950L1200 1200H830Q740 1080 760 950Z" fill="url(#forestTexture)" opacity=".8"/>
+</g>
+<!-- bosque em manchas -->
+<g>
+ <use href="#tree" x="70" y="190"/><use href="#tree" x="145" y="145"/><use href="#tree" x="220" y="205"/><use href="#tree" x="285" y="155"/>
+ <use href="#tree" x="75" y="300"/><use href="#tree" x="160" y="270"/><use href="#tree" x="260" y="310"/><use href="#tree" x="330" y="250"/>
+ <use href="#tree" x="90" y="480"/><use href="#tree" x="175" y="430"/><use href="#tree" x="280" y="490"/><use href="#tree" x="340" y="570"/>
+ <use href="#tree" x="780" y="210"/><use href="#tree" x="870" y="150"/><use href="#tree" x="980" y="190"/><use href="#tree" x="1100" y="250"/>
+ <use href="#tree" x="820" y="360"/><use href="#tree" x="930" y="330"/><use href="#tree" x="1060" y="390"/><use href="#tree" x="1140" y="470"/>
+ <use href="#tree" x="870" y="600"/><use href="#tree" x="990" y="630"/><use href="#tree" x="1100" y="700"/>
+ <use href="#tree" x="890" y="860"/><use href="#tree" x="1010" y="900"/><use href="#tree" x="1120" y="980"/>
+</g>
+<!-- rio sinuoso, sem trilha rural -->
+<path d="M80 700C190 650 240 720 330 680S470 610 520 660S600 790 700 760S850 680 930 740" fill="none" stroke="#1e6578" stroke-width="38" opacity=".45"/>
+<path d="M80 700C190 650 240 720 330 680S470 610 520 660S600 790 700 760S850 680 930 740" fill="none" stroke="url(#water)" stroke-width="27"/>
+<path d="M80 695C190 645 240 715 330 675S470 605 520 655S600 785 700 755S850 675 930 735" fill="none" stroke="#c5f0e4" stroke-width="3" opacity=".7"/>
+<!-- clareiras e rochas -->
+<ellipse cx="595" cy="760" rx="105" ry="78" fill="#b7c987" opacity=".7" stroke="#8d9f67" stroke-width="5"/>
+<use href="#rock" x="500" y="730"/><use href="#rock" x="690" y="790"/><use href="#rock" x="720" y="650"/>
+<!-- acampamento da Clareira Inicial -->
+<g transform="translate(595 760)">
+ <circle r="22" fill="#d77c38" stroke="#7a4b2b" stroke-width="5"/><circle r="9" fill="#ffd27c"/>
+ <path d="M-62 35L-25 -22L15 35Z" fill="#c9a36d" stroke="#704e36" stroke-width="4"/>
+ <path d="M25 40L58 -8L90 40Z" fill="#9c714e" stroke="#704e36" stroke-width="4"/>
+ <rect x="-94" y="47" width="26" height="18" rx="3" fill="#76563e"/>
+ <text x="0" y="112" text-anchor="middle" font-family="Georgia" font-size="24" font-weight="bold" fill="#263d2c">CLAREIRA INICIAL</text>
+ <text x="0" y="139" text-anchor="middle" font-family="Georgia" font-size="15" fill="#263d2c">Acampamento e primeiro abrigo</text>
+</g>
+<!-- Aurélia: cidade murada com castelo central -->
+<g transform="translate(630 505)">
+ <ellipse rx="133" ry="112" fill="#d5c59b" stroke="#6d5940" stroke-width="9"/>
+ <ellipse rx="121" ry="101" fill="#b9a77f" stroke="#e8d8b0" stroke-width="5"/>
+ <ellipse rx="111" ry="91" fill="#c9b78d" stroke="#8c7858" stroke-width="4"/>
+ <g fill="#88785e" stroke="#554c3d" stroke-width="3">
+  <rect x="-138" y="-8" width="26" height="16"/><rect x="112" y="-8" width="26" height="16"/>
+  <rect x="-12" y="-121" width="24" height="22"/><rect x="-12" y="99" width="24" height="22"/>
+ </g>
+ <g fill="#8f4f42" stroke="#523b35" stroke-width="3">
+  <path d="M-12-113l12-26 12 26z"/><path d="M-12 115l12-26 12 26z"/>
+  <path d="M-145 0l25-12v24z"/><path d="M145 0l-25-12v24z"/>
+ </g>
+ <ellipse rx="69" ry="55" fill="#a99770" stroke="#806c4f" stroke-width="5"/>
+ <path d="M-54-10L0-65L54-10V32H-54Z" fill="#e0d4b4" stroke="#75644d" stroke-width="5"/>
+ <path d="M-38-12L0-50L38-12V-2H-38Z" fill="#8b4d43"/>
+ <path d="M-18-44L0-82L18-44Z" fill="#9a6846"/>
+ <rect x="-8" y="5" width="16" height="27" fill="#574632"/>
+ <text y="78" text-anchor="middle" font-family="Georgia" font-size="24" font-weight="bold" fill="#443b2d">AURÉLIA</text>
+ <text y="98" text-anchor="middle" font-family="Georgia" font-size="13" fill="#443b2d">Capital imperial</text>
+</g>
+<!-- setor de chegada e entrada orgânica pela mata -->
+<path d="M595 680Q580 620 610 595Q625 570 630 617" fill="none" stroke="#b6a27a" stroke-width="3" stroke-dasharray="2 12" opacity=".3"/>
+<!-- legendas -->
+<g font-family="Georgia" fill="#203a2b">
+ <text x="58" y="58" font-size="31" font-weight="bold">REGIÃO DE AURÉLIA</text>
+ <text x="58" y="88" font-size="17">Mapa-base regional • vista superior • geografia de produção</text>
+ <text x="70" y="1110" font-size="18" font-weight="bold">FLORESTA ARCANA</text>
+ <text x="70" y="1135" font-size="14">Bosques, clareiras ocultas, água e ruínas</text>
+ <text x="850" y="1090" font-size="18" font-weight="bold">BORDA SELVAGEM</text>
+ <text x="850" y="1115" font-size="14">Transição de habitat e relevo</text>
+</g>
+<g transform="translate(1050 80)" stroke="#263e31" fill="none" stroke-width="4"><path d="M0 45V0M-12 15L0 0L12 15"/><text x="0" y="70" text-anchor="middle" stroke="none" fill="#263e31" font-family="Georgia" font-size="20">N</text></g>
+<text x="600" y="1180" text-anchor="middle" font-family="Georgia" font-size="14" fill="#e9e2c4">Esquema regional de composição — não é ainda terreno 3D jogável</text>
+</svg>
