@@ -277,14 +277,27 @@ def main():
             pose_tool.reset_pose(arm)
             camera, camera_center, _ = pose_tool.configure_camera(arm, kind, side)
             camera.data.ortho_scale *= 0.92
+            # O cabo e calibrado uma unica vez na mao em repouso. Todas as
+            # poses deste lado sao comparadas contra a MESMA transformacao,
+            # evitando que o proprio teste reposicione o alvo para favorecer
+            # cada candidata.
+            pose_tool.reset_pose(arm)
+            rest_digit_data = digit_points(meshes, side, kind)
+            handle, center, axis, radius, hand_length, handle_length = make_handle(
+                arm, kind, side, rest_digit_data, meshes
+            )
+            add_handle_material(handle)
+            fixed_handle = {
+                "axis_world": [round(float(v), 7) for v in axis],
+                "center_world": [round(float(v), 7) for v in center],
+                "radius": round(radius, 7),
+                "length": round(handle_length, 7),
+                "calibration_pose": "rest_pose",
+            }
             for pose_name in pose_tool.POSES:
                 pose_tool.apply_pose(arm, kind, side, pose_name, by_label[label], opposition_by_label[label])
                 bpy.context.view_layer.update()
                 digit_data = digit_points(meshes, side, kind)
-                handle, center, axis, radius, hand_length, handle_length = make_handle(
-                    arm, kind, side, digit_data, meshes
-                )
-                add_handle_material(handle)
                 metrics = measure_contact(digit_data, center, axis, radius, hand_length, handle_length)
                 folder = root / label
                 folder.mkdir(parents=True, exist_ok=True)
@@ -292,17 +305,14 @@ def main():
                 render_snapshot(meshes, handle, output)
                 side_results.append({
                     "pose": pose_name,
-                    "handle_axis_world": [round(float(v), 7) for v in axis],
-                    "handle_center_world": [round(float(v), 7) for v in center],
-                    "handle_radius": round(radius, 7),
-                    "handle_length": round(handle_length, 7),
-                    "hand_length": round(hand_length, 7),
+                    "handle": fixed_handle,
+                    "hand_length_rest": round(hand_length, 7),
                     "contact_tolerance": round(hand_length * 0.035, 7),
                     "digits": metrics,
                     "render": str(output),
-                    "interpretation": "Surface gap to a temporary cylinder; negative gap indicates vertices inside the cylinder radius, not a certified physical collision or anatomically correct grasp."
+                    "interpretation": "All poses are measured against one fixed finite cylinder calibrated from the rest pose; negative gap indicates vertices inside the cylinder, not a certified physical collision or anatomically correct grasp."
                 })
-                bpy.data.objects.remove(handle, do_unlink=True)
+            bpy.data.objects.remove(handle, do_unlink=True)
             rig_results.append({"side": side, "poses": side_results})
             bpy.data.objects.remove(camera, do_unlink=True)
         all_results.append({"rig": label, "sides": rig_results})
@@ -310,8 +320,9 @@ def main():
         "purpose": "temporary_cylinder_hand_grip_contact_audit",
         "rig_count": len(all_results),
         "pose_count": sum(len(side["poses"]) for rig in all_results for side in rig["sides"]),
-        "handle_model": "temporary finite 48-sided cylinder with end caps, axis aligned to wrist-to-finger direction, radius 10.5% of measured hand length; center estimated from wrist and proximal/metacarpal finger-chain centroids",
-        "metric_definition": "Per-digit weighted signed distance to the finite capped cylinder, including end caps; near-contact threshold is 3.5% of measured hand length. This is a geometric screening metric, not a watertight collision test.",
+        "handle_model": "temporary finite 48-sided cylinder with end caps, calibrated once from the rest pose for each rig and side; axis aligned to wrist-to-finger direction, radius 10.5% of rest-pose hand length; center estimated from wrist and proximal/metacarpal finger-chain centroids",
+        "metric_definition": "Per-digit weighted signed distance to the same fixed finite capped cylinder across all poses for a given rig and side, including end caps; near-contact threshold is 3.5% of rest-pose hand length. This is a geometric screening metric, not a watertight collision test.",
+        "handle_calibration": "rest_pose_once_per_rig_and_side; never recomputed from posed finger positions",
         "rotation_composition": "thumb_root: opposition_quaternion @ flexion_quaternion; same composed pose as renderer",
         "results": all_results,
         "approval": "none; reference handle placement and contact require visual review; no anatomy or final weapon is approved"
