@@ -428,7 +428,6 @@ def main():
         for side in ("L", "R"):
             reset_pose(arm)
             baseline_geometry = evaluated_mesh_positions(meshes)
-            camera, _, _ = configure_camera(arm, kind, side)
             camera, camera_center, spread = configure_camera(arm, kind, side)
             base_direction = (camera.location - camera_center).normalized()
             view_distance = (camera.location - camera_center).length
@@ -483,7 +482,13 @@ def main():
         "approval": "none; candidate axis/sign and pose angles require human visual review; sword handle contact and anatomical correctness are not certified",
     }
     (root / "manifest_poses_completas.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    duplicates = [{"rig": item["rig"], "side": side, **comparison} for item in results for side, data in item["visual_differences"].items() for comparison in data["duplicates"]]
+    duplicates = [
+        {"rig": item["rig"], "side": side, "view": view_name, **comparison}
+        for item in results
+        for side, views in item["visual_differences"].items()
+        for view_name, view_data in views.items()
+        for comparison in view_data["duplicates"]
+    ]
     print("INTEGRATED_HAND_POSES=" + json.dumps({"total_images": manifest["total_images"], "duplicate_pairs": len(duplicates), "approval": "pending_human_visual_review"}))
     if duplicates:
         raise RuntimeError("Foram detectadas poses visualmente repetidas: " + json.dumps(duplicates, ensure_ascii=False))
