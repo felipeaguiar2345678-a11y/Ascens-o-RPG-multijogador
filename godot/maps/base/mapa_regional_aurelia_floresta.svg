@@ -74,8 +74,7 @@
  <text y="78" text-anchor="middle" font-family="Georgia" font-size="24" font-weight="bold" fill="#443b2d">AURÉLIA</text>
  <text y="98" text-anchor="middle" font-family="Georgia" font-size="13" fill="#443b2d">Capital imperial</text>
 </g>
-<!-- setor de chegada e entrada orgânica pela mata -->
-<path d="M595 680Q580 620 610 595Q625 570 630 617" fill="none" stroke="#b6a27a" stroke-width="3" stroke-dasharray="2 12" opacity=".3"/>
+<!-- sem trilha rural: conexão entre cidade e clareira é feita pela continuidade natural da mata -->
 <!-- legendas -->
 <g font-family="Georgia" fill="#203a2b">
  <text x="58" y="58" font-size="31" font-weight="bold">REGIÃO DE AURÉLIA</text>
