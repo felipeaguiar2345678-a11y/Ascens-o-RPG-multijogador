@@ -1,0 +1,96 @@
+name: Exportar e validar base Girush no Godot
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - reconstrucao-3d
+    paths:
+      - ".github/workflows/exportar-validar-girush-godot.yml"
+      - "godot/tools/blender/exportar_girush_validacao.py"
+      - "godot/tools/validar_girush_importado.gd"
+      - "godot/assets/characters/girush_stylized_humanoid/extracted/**"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: exportar-validar-girush
+  cancel-in-progress: false
+
+jobs:
+  exportar-validar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: reconstrucao-3d
+
+      - name: Instalar Blender e Godot 4.7.2
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+          curl -L --fail --retry 3 "https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip" -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.7.2-stable_linux.x86_64
+          sudo ln -sf /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 /usr/local/bin/godot
+          blender --version | head -n 2
+          godot --version
+
+      - name: Exportar cópia GLB sem alterar a origem
+        run: |
+          set -euo pipefail
+          blender --background --python godot/tools/blender/exportar_girush_validacao.py | tee /tmp/girush-export.log
+          test -s /tmp/girush_humanoide.glb
+          test -s /tmp/girush_manifest.json
+
+      - name: Validar importação, rig, materiais e animações no Godot
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/girush-godot
+          cp /tmp/girush_humanoide.glb /tmp/girush-godot/girush_humanoide.glb
+          cp godot/tools/validar_girush_importado.gd /tmp/girush-godot/validar_girush_importado.gd
+          cat > /tmp/girush-godot/project.godot <<'EOF'
+          config_version=5
+          [application]
+          config/name="Girush GLB Validation"
+          config/features=PackedStringArray("4.7", "GL Compatibility")
+          [rendering]
+          renderer/rendering_method="gl_compatibility"
+          EOF
+          godot --headless --editor --path /tmp/girush-godot --import --quit
+          godot --headless --path /tmp/girush-godot --script res://validar_girush_importado.gd | tee /tmp/girush-godot.log
+          grep -Fq "GIRUSH_GODOT_IMPORT_OK" /tmp/girush-godot.log
+
+      - name: Publicar artefato de auditoria
+        uses: actions/upload-artifact@v4
+        with:
+          name: girush-glb-godot-validation
+          path: |
+            /tmp/girush_humanoide.glb
+            /tmp/girush_manifest.json
+            /tmp/girush-export.log
+            /tmp/girush-godot.log
+          retention-days: 90
+
+      - name: Registrar GLB validado no repositório
+        run: |
+          set -euo pipefail
+          mkdir -p godot/assets/modelos/personagens/girush_humanoide
+          cp /tmp/girush_humanoide.glb godot/assets/modelos/personagens/girush_humanoide/modelo.glb
+          cp /tmp/girush_manifest.json godot/assets/modelos/personagens/girush_humanoide/manifest.json
+          cat > godot/assets/modelos/personagens/girush_humanoide/STATUS.md <<'EOF'
+          # Base Girush — exportação técnica
+
+          O GLB foi exportado de uma cópia do arquivo Blender original e passou pelo teste automatizado de importação do Godot 4.7.2, incluindo verificações de malhas, superfícies, materiais, texturas, esqueleto e AnimationPlayer/animações.
+
+          **Não é aprovação como avatar definitivo.** Ainda faltam inspeção visual em poses, retargeting para o contrato anatômico do jogo, avaliação de deformações, roupa em camadas, diversidade de biotipos e teste no dispositivo Android.
+
+          A origem, o pacote original, texturas e backups permanecem preservados separadamente.
+          EOF
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add godot/assets/modelos/personagens/girush_humanoide
+          git commit -m "Exportar e validar base Girush em GLB para avaliação"
+          git push origin HEAD:reconstrucao-3d
