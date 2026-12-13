@@ -1,0 +1,334 @@
+{
+  "source": "/home/runner/work/Ascens-o-RPG-multijogador/Ascens-o-RPG-multijogador/godot/assets/characters/girush_stylized_humanoid/extracted/baseMesh_A1_(human_YW)_by_Girush.blend",
+  "license": "CC0 declarado; ver ORIGEM_E_LICENCA.md",
+  "blender": "5.0.1",
+  "meshes": [
+    "baseMesh1_A1.001",
+    "body.001",
+    "eye.L",
+    "eye.R",
+    "hair"
+  ],
+  "armature": "Armature",
+  "bones": 65,
+  "actions": [
+    "-.008",
+    "NONE",
+    "PoseLib.001",
+    "run",
+    "run_armed",
+    "stand_free"
+  ],
+  "images": [
+    {
+      "file": "baseMesh_A1_body.png",
+      "exists": true,
+      "size": [
+        2048,
+        2048
+      ],
+      "packed": true
+    },
+    {
+      "file": "baseMesh_A1_face.png",
+      "exists": true,
+      "size": [
+        1024,
+        1024
+      ],
+      "packed": true
+    },
+    {
+      "file": "black_eye.png",
+      "exists": true,
+      "size": [
+        512,
+        512
+      ],
+      "packed": true
+    },
+    {
+      "file": "baseMesh_A1_body_paint.png",
+      "exists": true,
+      "size": [
+        2048,
+        2048
+      ],
+      "packed": true
+    }
+  ],
+  "material_repairs": [
+    {
+      "material": "body",
+      "texture": "baseMesh_A1_body.png",
+      "action": "imagem_conectada_ao_base_color"
+    },
+    {
+      "material": "head",
+      "texture": "baseMesh_A1_face.png",
+      "action": "imagem_conectada_ao_base_color"
+    },
+    {
+      "material": "mat_eye",
+      "texture": "black_eye.png",
+      "action": "imagem_conectada_ao_base_color"
+    },
+    {
+      "material": "mat_hair",
+      "texture": null,
+      "action": "preservado_sem_mapeamento_inequivoco"
+    },
+    {
+      "material": "Material.000",
+      "texture": "black_eye.png",
+      "action": "imagem_conectada_ao_base_color"
+    }
+  ],
+  "materials": [
+    {
+      "name": "body",
+      "nodes": [
+        {
+          "type": "FRAME",
+          "name": "Frame"
+        },
+        {
+          "type": "OUTPUT_MATERIAL",
+          "name": "Material Output"
+        },
+        {
+          "type": "BSDF_PRINCIPLED",
+          "name": "Principled BSDF"
+        },
+        {
+          "type": "OUTPUT_MATERIAL",
+          "name": "Material Output.001"
+        },
+        {
+          "type": "BSDF_DIFFUSE",
+          "name": "Diffuse BSDF"
+        },
+        {
+          "type": "TEX_IMAGE",
+          "name": "Image Texture",
+          "image": "baseMesh_A1_body.png",
+          "packed": true
+        }
+      ],
+      "links": [
+        {
+          "from": "Principled BSDF",
+          "from_socket": "BSDF",
+          "to": "Material Output",
+          "to_socket": "Surface"
+        },
+        {
+          "from": "Diffuse BSDF",
+          "from_socket": "BSDF",
+          "to": "Material Output.001",
+          "to_socket": "Surface"
+        },
+        {
+          "from": "Image Texture",
+          "from_socket": "Color",
+          "to": "Principled BSDF",
+          "to_socket": "Base Color"
+        }
+      ]
+    },
+    {
+      "name": "head",
+      "nodes": [
+        {
+          "type": "FRAME",
+          "name": "Frame"
+        },
+        {
+          "type": "OUTPUT_MATERIAL",
+          "name": "Material Output"
+        },
+        {
+          "type": "BSDF_PRINCIPLED",
+          "name": "Principled BSDF"
+        },
+        {
+          "type": "OUTPUT_MATERIAL",
+          "name": "Material Output.001"
+        },
+        {
+          "type": "BSDF_DIFFUSE",
+          "name": "Diffuse BSDF"
+        },
+        {
+          "type": "TEX_IMAGE",
+          "name": "Image Texture",
+          "image": "baseMesh_A1_face.png.001",
+          "packed": true
+        }
+      ],
+      "links": [
+        {
+          "from": "Principled BSDF",
+          "from_socket": "BSDF",
+          "to": "Material Output",
+          "to_socket": "Surface"
+        },
+        {
+          "from": "Diffuse BSDF",
+          "from_socket": "BSDF",
+          "to": "Material Output.001",
+          "to_socket": "Surface"
+        },
+        {
+          "from": "Image Texture",
+          "from_socket": "Color",
+          "to": "Principled BSDF",
+          "to_socket": "Base Color"
+        }
+      ]
+    },
+    {
+      "name": "mat_eye",
+      "nodes": [
+        {
+          "type": "FRAME",
+          "name": "Frame"
+        },
+        {
+          "type": "OUTPUT_MATERIAL",
+          "name": "Material Output"
+        },
+        {
+          "type": "BSDF_PRINCIPLED",
+          "name": "Principled BSDF"
+        },
+        {
+          "type": "OUTPUT_MATERIAL",
+          "name": "Material Output.001"
+        },
+        {
+          "type": "BSDF_DIFFUSE",
+          "name": "Diffuse BSDF"
+        },
+        {
+          "type": "TEX_IMAGE",
+          "name": "Image Texture",
+          "image": "black_eye.png",
+          "packed": true
+        }
+      ],
+      "links": [
+        {
+          "from": "Principled BSDF",
+          "from_socket": "BSDF",
+          "to": "Material Output",
+          "to_socket": "Surface"
+        },
+        {
+          "from": "Diffuse BSDF",
+          "from_socket": "BSDF",
+          "to": "Material Output.001",
+          "to_socket": "Surface"
+        },
+        {
+          "from": "Image Texture",
+          "from_socket": "Color",
+          "to": "Principled BSDF",
+          "to_socket": "Base Color"
+        }
+      ]
+    },
+    {
+      "name": "mat_hair",
+      "nodes": [
+        {
+          "type": "FRAME",
+          "name": "Frame"
+        },
+        {
+          "type": "OUTPUT_MATERIAL",
+          "name": "Material Output"
+        },
+        {
+          "type": "BSDF_PRINCIPLED",
+          "name": "Principled BSDF"
+        },
+        {
+          "type": "OUTPUT_MATERIAL",
+          "name": "Material Output.001"
+        },
+        {
+          "type": "BSDF_DIFFUSE",
+          "name": "Diffuse BSDF"
+        }
+      ],
+      "links": [
+        {
+          "from": "Principled BSDF",
+          "from_socket": "BSDF",
+          "to": "Material Output",
+          "to_socket": "Surface"
+        },
+        {
+          "from": "Diffuse BSDF",
+          "from_socket": "BSDF",
+          "to": "Material Output.001",
+          "to_socket": "Surface"
+        }
+      ]
+    },
+    {
+      "name": "Material.000",
+      "nodes": [
+        {
+          "type": "FRAME",
+          "name": "Frame"
+        },
+        {
+          "type": "OUTPUT_MATERIAL",
+          "name": "Material Output"
+        },
+        {
+          "type": "BSDF_PRINCIPLED",
+          "name": "Principled BSDF"
+        },
+        {
+          "type": "OUTPUT_MATERIAL",
+          "name": "Material Output.001"
+        },
+        {
+          "type": "BSDF_DIFFUSE",
+          "name": "Diffuse BSDF"
+        },
+        {
+          "type": "TEX_IMAGE",
+          "name": "Image Texture",
+          "image": "black_eye.png",
+          "packed": true
+        }
+      ],
+      "links": [
+        {
+          "from": "Principled BSDF",
+          "from_socket": "BSDF",
+          "to": "Material Output",
+          "to_socket": "Surface"
+        },
+        {
+          "from": "Diffuse BSDF",
+          "from_socket": "BSDF",
+          "to": "Material Output.001",
+          "to_socket": "Surface"
+        },
+        {
+          "from": "Image Texture",
+          "from_socket": "Color",
+          "to": "Principled BSDF",
+          "to_socket": "Base Color"
+        }
+      ]
+    }
+  ],
+  "glb_bytes": 3103504,
+  "status": "exportado_para_validacao_godot; nao_aprovado_como_avatar_final"
+}
