@@ -73,10 +73,10 @@ jobs:
       - name: Auditar eixos candidatos de oposicao do polegar
         run: |
           set -euo pipefail
-          blender --background --python-exit-code 1 --python godot/tools/blender/auditar_oposicao_polegar_maos.py -- \\
-            --source godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb \\
-            --male godot/assets/characters/innerscene/base_humanoide/base_masculina.glb \\
-            --female godot/assets/characters/innerscene/base_humanoide/base_feminina.glb \\
+          blender --background --python-exit-code 1 --python godot/tools/blender/auditar_oposicao_polegar_maos.py -- \
+            --source godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb \
+            --male godot/assets/characters/innerscene/base_humanoide/base_masculina.glb \
+            --female godot/assets/characters/innerscene/base_humanoide/base_feminina.glb \
             --output /tmp/hand-retarget-audit/candidatos_oposicao_polegar.json
           python3 - <<'PY'
           import json
