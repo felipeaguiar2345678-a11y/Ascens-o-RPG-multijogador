@@ -175,7 +175,7 @@ def configure_camera(arm, kind, side):
     data.clip_start = max(0.0001, extent * 0.001)
     data.clip_end = extent * 8.0
     bpy.context.scene.camera = camera
-    return camera, center, spread.normalized()
+    return camera, center, spread.normalized(), normal.normalized(), along.normalized()
 
 
 def validate_render_pixels(path, label):
@@ -428,13 +428,13 @@ def main():
         for side in ("L", "R"):
             reset_pose(arm)
             baseline_geometry = evaluated_mesh_positions(meshes)
-            camera, camera_center, spread = configure_camera(arm, kind, side)
+            camera, camera_center, spread, palm_normal, hand_axis = configure_camera(arm, kind, side)
             base_direction = (camera.location - camera_center).normalized()
             view_distance = (camera.location - camera_center).length
             view_directions = {
                 "palm_oblique": base_direction,
-                "dorsal_oblique": -base_direction,
-                "lateral": spread,
+                "dorsal_oblique": (-palm_normal * 0.82 + hand_axis * 0.57).normalized(),
+                "lateral": (spread * 0.68 + palm_normal * 0.48 + hand_axis * 0.55).normalized(),
             }
             side_paths_by_view = {name: [] for name in view_directions}
             pose_geometry = []
