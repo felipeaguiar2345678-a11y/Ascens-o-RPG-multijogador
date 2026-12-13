@@ -1,4 +1,4 @@
-"""Renderiza poses integradas candidatas das maos a partir da auditoria de flexao.
+"""Renderiza poses candidatas compondo flexao e oposicao do polegar.
 Nao altera GLBs nem declara anatomia aprovada; eixo/sinal sao candidatos mensurados.
 """
 import argparse
