@@ -79,7 +79,7 @@ POSES = {
 
 def parse_args():
     p = argparse.ArgumentParser()
-    for key in ("source", "male", "female", "candidates", "output"):
+    for key in ("source", "male", "female", "candidates", "opposition", "output"):
         p.add_argument("--" + key, required=True)
     return p.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else [])
 
@@ -331,7 +331,11 @@ def setup_render():
     scene.world.color = (0.035, 0.035, 0.035)
 
 
-def apply_pose(arm, kind, side, pose_name, candidate_rig):
+def apply_pose(arm, kind, side, pose_name, candidate_rig, opposition_rig=None):
+    """Compoe flexao e oposicao na raiz do polegar; candidata, nao pose aprovada.
+
+    Ordem local explicita: q_total = q_op @ q_flex (flexao primeiro).
+    """
     reset_pose(arm)
     branches = CHAINS[kind][side]
     candidate_side = candidate_rig["sides"][side]
@@ -351,7 +355,20 @@ def apply_pose(arm, kind, side, pose_name, candidate_rig):
                 raise RuntimeError("Eixo nao suportado: " + str(axis_name))
             angle = angles[min(index, len(angles) - 1)] * best["sign"]
             pb.rotation_mode = "QUATERNION"
-            pb.rotation_quaternion = Quaternion(axis, math.radians(angle))
+            flexion_q = Quaternion(axis, math.radians(angle))
+            if branch == "thumb_candidate" and index == 0 and opposition_rig is not None:
+                opposition = opposition_rig["sides"][side]["best_toward_index"]
+                opposition_axis = {
+                    "local_x": Vector((1, 0, 0)),
+                    "local_y": Vector((0, 1, 0)),
+                    "local_z": Vector((0, 0, 1)),
+                }.get(opposition["axis"])
+                if opposition_axis is None or opposition["sign"] not in (-1, 1):
+                    raise RuntimeError("Candidato de oposicao invalido: " + str(opposition))
+                opposition_q = Quaternion(opposition_axis, math.radians(opposition["degrees"] * opposition["sign"]))
+                pb.rotation_quaternion = opposition_q @ flexion_q
+            else:
+                pb.rotation_quaternion = flexion_q
     bpy.context.view_layer.update()
 
 
@@ -361,7 +378,20 @@ def main():
     if candidates.get("purpose") != "palm_directed_flexion_candidate_audit" or not candidates.get("completed"):
         raise RuntimeError("Relatorio de candidatos incompleto ou com finalidade incorreta")
     by_label = {rig["label"]: rig for rig in candidates["rigs"]}
+    opposition_data = json.loads(Path(args.opposition).read_text(encoding="utf-8"))
+    if opposition_data.get("purpose") != "thumb_opposition_axis_candidate_audit" or not opposition_data.get("completed"):
+        raise RuntimeError("Relatorio de oposicao ausente ou incompleto")
+    opposition_by_label = {rig["label"]: rig for rig in opposition_data["rigs"]}
     expected_labels = {"girush_source", "innerscene_masculina", "innerscene_feminina"}
+    if set(opposition_by_label) != expected_labels:
+        raise RuntimeError("Conjunto de rigs do relatorio de oposicao incorreto")
+    for label, rig in opposition_by_label.items():
+        if set(rig.get("sides", {})) != {"L", "R"}:
+            raise RuntimeError(label + ": lados de oposicao incompletos")
+        for side in ("L", "R"):
+            best = rig["sides"][side].get("best_toward_index", {})
+            if best.get("axis") not in ("local_x", "local_y", "local_z") or best.get("sign") not in (-1, 1) or best.get("degrees") not in (10, 20, 30):
+                raise RuntimeError(label + "/" + side + ": candidato de oposicao invalido")
     if set(by_label) != expected_labels:
         raise RuntimeError("Conjunto de rigs do relatorio nao corresponde aos tres modelos")
     for label, rig in by_label.items():
@@ -402,7 +432,7 @@ def main():
             side_paths = []
             pose_geometry = []
             for pose_name in POSES:
-                apply_pose(arm, kind, side, pose_name, by_label[label])
+                apply_pose(arm, kind, side, pose_name, by_label[label], opposition_by_label[label])
                 bpy.context.view_layer.update()
                 pose_geometry.append({
                     "pose": pose_name,
@@ -425,6 +455,11 @@ def main():
     manifest = {
         "purpose": "integrated_hand_pose_candidate_visual_review",
         "poses": list(POSES),
+        "rotation_composition": "thumb_root: opposition_quaternion @ flexion_quaternion; local-space candidate composition",
+        "opposition_candidates": {
+            rig["label"]: {side: rig["sides"][side]["best_toward_index"] for side in ("L", "R")}
+            for rig in opposition_data["rigs"]
+        },
         "views": ["left_hand_plane_camera", "right_hand_plane_camera"],
         "total_images": sum(item["images"] for item in results),
         "results": results,
