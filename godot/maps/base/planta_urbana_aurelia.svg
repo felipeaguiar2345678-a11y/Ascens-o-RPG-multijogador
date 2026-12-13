@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1300" viewBox="0 0 900 780">
+<defs>
+ <pattern id="cobble" width="28" height="18" patternUnits="userSpaceOnUse"><path d="M0 0h28M0 9h28M14 0v9M5 9v9" stroke="#9e927b" stroke-width="1.5" opacity=".5"/></pattern>
+ <pattern id="roof" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M0 0l8 8 8-8M0 8l8 8 8-8" fill="none" stroke="#593b35" stroke-width="2" opacity=".45"/></pattern>
+ <filter id="shadow"><feGaussianBlur stdDeviation="5"/></filter>
+ <g id="house"><rect x="-28" y="-20" width="56" height="40" rx="4" fill="#d7c49b" stroke="#65533e" stroke-width="3"/><path d="M-34-20L0-43L34-20Z" fill="#9b5545" stroke="#5c3a33" stroke-width="3"/><path d="M-34-20L0-43L34-20Z" fill="url(#roof)"/><rect x="-7" y="-2" width="14" height="22" fill="#634733"/><rect x="-23" y="-14" width="10" height="10" fill="#8ab0ac" stroke="#5e4c39" stroke-width="2"/><rect x="13" y="-14" width="10" height="10" fill="#8ab0ac" stroke="#5e4c39" stroke-width="2"/></g>
+ <g id="tower"><rect x="-11" y="-15" width="22" height="30" fill="#b9aa8d" stroke="#65563f" stroke-width="3"/><path d="M-16-15L0-38L16-15Z" fill="#8d4a3e" stroke="#55362f" stroke-width="3"/></g>
+</defs>
+<rect width="900" height="780" fill="#9caa7b"/>
+<rect width="900" height="780" fill="url(#cobble)" opacity=".24"/>
+<!-- bairros e muralhas -->
+<ellipse cx="450" cy="390" rx="350" ry="300" fill="#c6b58e" stroke="#655740" stroke-width="20"/>
+<ellipse cx="450" cy="390" rx="336" ry="286" fill="none" stroke="#e2d2aa" stroke-width="8"/>
+<ellipse cx="450" cy="390" rx="320" ry="270" fill="#d8c9a4" stroke="#8c7959" stroke-width="4"/>
+<!-- muralhas internas -->
+<ellipse cx="450" cy="385" rx="190" ry="165" fill="#c4b18a" stroke="#8b7858" stroke-width="9"/>
+<ellipse cx="450" cy="385" rx="180" ry="155" fill="none" stroke="#eee0bd" stroke-width="4"/>
+<!-- portões e torres -->
+<g fill="#8d4b3e" stroke="#53382e" stroke-width="4">
+ <path d="M410 682l40-55 40 55z"/><path d="M83 360l44-28 0 56z"/><path d="M817 360l-44-28v56z"/>
+</g>
+<g><use href="#tower" x="450" y="90"/><use href="#tower" x="450" y="690"/><use href="#tower" x="105" y="390"/><use href="#tower" x="795" y="390"/><use href="#tower" x="205" y="170"/><use href="#tower" x="695" y="170"/><use href="#tower" x="205" y="610"/><use href="#tower" x="695" y="610"/></g>
+<!-- praça e castelo-catedral -->
+<ellipse cx="450" cy="370" rx="125" ry="100" fill="#e8d9b7" stroke="#a28c68" stroke-width="7"/>
+<ellipse cx="450" cy="370" rx="108" ry="83" fill="url(#cobble)" stroke="#b49d73" stroke-width="3"/>
+<g transform="translate(450 340)">
+ <ellipse cx="0" cy="26" rx="72" ry="58" fill="#5c4938" opacity=".25" filter="url(#shadow)"/>
+ <path d="M-66 20L-66-16L-34-42L-34-12L0-76L34-12L34-42L66-16L66 20Z" fill="#d9d1b7" stroke="#665943" stroke-width="5"/>
+ <path d="M-51-13L-34-32L-18-13V20H-51Z" fill="#9d5145" stroke="#654238" stroke-width="3"/>
+ <path d="M18-13L34-32L51-13V20H18Z" fill="#9d5145" stroke="#654238" stroke-width="3"/>
+ <path d="M-18 20L0-24L18 20Z" fill="#a24f43" stroke="#634238" stroke-width="3"/>
+ <path d="M-10-24L0-92L10-24Z" fill="#b58a43" stroke="#65543b" stroke-width="3"/>
+ <path d="M-6-92L0-108L6-92Z" fill="#e0c36f"/>
+ <rect x="-10" y="0" width="20" height="36" fill="#5b4635"/>
+ <path d="M-6 12Q0 2 6 12V36H-6Z" fill="#b9a16e"/>
+ <g fill="#8f4b3e" stroke="#58382f" stroke-width="3">
+  <path d="M-77-18l20-38 20 38z"/><path d="M37-18l20-38 20 38z"/>
+ </g>
+</g>
+<text x="450" y="470" text-anchor="middle" font-family="Georgia" font-size="22" font-weight="bold" fill="#51432f">CASTELO-CATEDRAL</text>
+<text x="450" y="494" text-anchor="middle" font-family="Georgia" font-size="14" fill="#51432f">Núcleo imperial e cívico</text>
+<!-- corredor comercial sul -->
+<path d="M450 690V515" stroke="#b59d73" stroke-width="62"/><path d="M450 690V515" stroke="#e5d5b2" stroke-width="52"/><path d="M450 690V515" stroke="#c5b28c" stroke-width="2" stroke-dasharray="5 12"/>
+<g>
+ <use href="#house" x="350" y="560"/><use href="#house" x="550" y="560"/>
+ <use href="#house" x="350" y="625"/><use href="#house" x="550" y="625"/>
+ <use href="#house" x="365" y="490"/><use href="#house" x="535" y="490"/>
+</g>
+<!-- edifícios de serviço individualizados -->
+<g font-family="Georgia" font-size="16" font-weight="bold" text-anchor="middle" fill="#463a2b">
+ <rect x="282" y="530" width="105" height="54" rx="8" fill="#70483a" stroke="#422e27" stroke-width="4"/><path d="M276 530l58-28 59 28z" fill="#a94f3d" stroke="#422e27" stroke-width="4"/><text x="334" y="553" fill="#fff0d0">FERREIRO</text><text x="334" y="571" fill="#fff0d0" font-size="10">forja e bigorna</text>
+ <rect x="513" y="530" width="105" height="54" rx="8" fill="#a17b48" stroke="#5a4934" stroke-width="4"/><path d="M507 530l58-28 59 28z" fill="#c18c45" stroke="#5a4934" stroke-width="4"/><text x="565" y="553" fill="#fff2d4">MERCADO</text><text x="565" y="571" fill="#fff2d4" font-size="10">lojas e materiais</text>
+ <rect x="282" y="430" width="105" height="54" rx="8" fill="#6d6e58" stroke="#424735" stroke-width="4"/><path d="M276 430l58-28 59 28z" fill="#7b5545" stroke="#424735" stroke-width="4"/><text x="334" y="453" fill="#fff0d0">BIBLIOTECA</text><text x="334" y="471" fill="#fff0d0" font-size="10">classes e treino</text>
+ <rect x="513" y="430" width="105" height="54" rx="8" fill="#78523f" stroke="#4c352b" stroke-width="4"/><path d="M507 430l58-28 59 28z" fill="#9c5942" stroke="#4c352b" stroke-width="4"/><text x="565" y="453" fill="#fff0d0">ESTALAGEM</text><text x="565" y="471" fill="#fff0d0" font-size="10">descanso e buff</text>
+ <rect x="282" y="330" width="105" height="54" rx="8" fill="#8c7152" stroke="#594832" stroke-width="4"/><path d="M276 330l58-28 59 28z" fill="#a75a45" stroke="#594832" stroke-width="4"/><text x="334" y="353" fill="#fff0d0">CURANDEIRO</text><text x="334" y="371" fill="#fff0d0" font-size="10">poções e cura</text>
+ <rect x="513" y="330" width="105" height="54" rx="8" fill="#6c594c" stroke="#463a30" stroke-width="4"/><path d="M507 330l58-28 59 28z" fill="#8b4d42" stroke="#463a30" stroke-width="4"/><text x="565" y="353" fill="#fff0d0">TABERNA</text><text x="565" y="371" fill="#fff0d0" font-size="10">rumores e encontros</text>
+</g>
+<!-- distrito de aventureiros -->
+<rect x="388" y="580" width="124" height="60" rx="9" fill="#586b60" stroke="#3d4a40" stroke-width="4"/><path d="M382 580l68-34 68 34z" fill="#9b6d46" stroke="#3d4a40" stroke-width="4"/>
+<text x="450" y="606" text-anchor="middle" font-family="Georgia" font-size="15" font-weight="bold" fill="#fff0d0">AVENTUREIROS</text>
+<text x="450" y="624" text-anchor="middle" font-family="Georgia" font-size="10" fill="#fff0d0">missões e encontros</text>
+<!-- jardins e residências -->
+<g fill="#63834e" stroke="#3c5c3e" stroke-width="3">
+ <ellipse cx="215" cy="270" rx="65" ry="38"/><ellipse cx="685" cy="270" rx="65" ry="38"/>
+ <ellipse cx="220" cy="520" rx="50" ry="30"/><ellipse cx="680" cy="520" rx="50" ry="30"/>
+ <circle cx="215" cy="270" r="13" fill="#d7c28e"/><circle cx="685" cy="270" r="13" fill="#d7c28e"/>
+</g>
+<g><use href="#house" x="210" y="210"/><use href="#house" x="690" y="210"/><use href="#house" x="200" y="450"/><use href="#house" x="700" y="450"/><use href="#house" x="240" y="590"/><use href="#house" x="660" y="590"/></g>
+<!-- legenda e norte -->
+<g font-family="Georgia" fill="#42382b"><text x="450" y="30" text-anchor="middle" font-size="27" font-weight="bold">AURÉLIA — PLANTA URBANA</text><text x="450" y="55" text-anchor="middle" font-size="14">Castelo-catedral central • praça • corredor de ofícios e comércio</text><text x="450" y="755" text-anchor="middle" font-size="13">Portão sul e recepção dos viajantes • ruas internas da cidade</text></g>
+<g transform="translate(840 90)" stroke="#42382b" fill="none" stroke-width="4"><path d="M0 35V0M-10 12L0 0L10 12"/><text x="0" y="60" text-anchor="middle" stroke="none" fill="#42382b" font-family="Georgia" font-size="17">N</text></g>
+<text x="450" y="720" text-anchor="middle" font-family="Georgia" font-size="12" fill="#51432f">Esquema de implantação para construção 3D; não é fachada final nem cena jogável.</text>
+</svg>
