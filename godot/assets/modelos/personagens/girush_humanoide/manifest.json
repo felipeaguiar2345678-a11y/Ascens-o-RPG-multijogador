@@ -13,11 +13,16 @@
   "bones": 65,
   "actions": [
     "-.008",
-    "NONE",
     "PoseLib.001",
     "run",
     "run_armed",
     "stand_free"
+  ],
+  "excluded_actions_from_export_copy": [
+    {
+      "name": "NONE",
+      "reason": "fcurves_com_data_path_invalido_no_exportador_gltf"
+    }
   ],
   "images": [
     {
@@ -329,6 +334,6 @@
       ]
     }
   ],
-  "glb_bytes": 3103504,
+  "glb_bytes": 3059980,
   "status": "exportado_para_validacao_godot; nao_aprovado_como_avatar_final"
 }
