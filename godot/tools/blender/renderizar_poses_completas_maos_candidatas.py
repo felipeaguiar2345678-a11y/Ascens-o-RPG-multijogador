@@ -429,7 +429,15 @@ def main():
             reset_pose(arm)
             baseline_geometry = evaluated_mesh_positions(meshes)
             camera, _, _ = configure_camera(arm, kind, side)
-            side_paths = []
+            camera, camera_center, spread = configure_camera(arm, kind, side)
+            base_direction = (camera.location - camera_center).normalized()
+            view_distance = (camera.location - camera_center).length
+            view_directions = {
+                "palm_oblique": base_direction,
+                "dorsal_oblique": -base_direction,
+                "lateral": spread,
+            }
+            side_paths_by_view = {name: [] for name in view_directions}
             pose_geometry = []
             for pose_name in POSES:
                 apply_pose(arm, kind, side, pose_name, by_label[label], opposition_by_label[label])
@@ -441,14 +449,21 @@ def main():
                 })
                 folder = root / label
                 folder.mkdir(parents=True, exist_ok=True)
-                output = folder / (side + "_" + pose_name + ".png")
-                # Congelar a malha avaliada nesta pose antes do Workbench.
-                # Isso separa a verificacao visual da avaliacao do Armature modifier.
-                render_evaluated_mesh_snapshot(meshes, output)
-                validate_render_pixels(output, label + "/" + side + "/" + pose_name)
-                rig_results.append(str(output))
-                side_paths.append(output)
-            side_comparisons[side] = compare_pose_renders(side_paths, label + "/" + side)
+                for view_name, direction in view_directions.items():
+                    camera.location = camera_center + direction * view_distance
+                    camera.rotation_euler = (camera_center - camera.location).to_track_quat("-Z", "Y").to_euler()
+                    bpy.context.scene.camera = camera
+                    output = folder / (side + "_" + pose_name + "_" + view_name + ".png")
+                    # Cada pose e congelada e renderizada em tres vistas
+                    # independentes: face palmar obliqua, dorsal e lateral.
+                    render_evaluated_mesh_snapshot(meshes, output)
+                    validate_render_pixels(output, label + "/" + side + "/" + pose_name + "/" + view_name)
+                    rig_results.append(str(output))
+                    side_paths_by_view[view_name].append(output)
+            side_comparisons[side] = {
+                view_name: compare_pose_renders(paths, label + "/" + side + "/" + view_name)
+                for view_name, paths in side_paths_by_view.items()
+            }
             side_geometry[side] = pose_geometry
             bpy.data.objects.remove(camera, do_unlink=True)
         results.append({"rig": label, "images": len(rig_results), "files": rig_results, "visual_differences": side_comparisons, "geometry_differences": side_geometry})
@@ -460,8 +475,10 @@ def main():
             rig["label"]: {side: rig["sides"][side]["best_toward_index"] for side in ("L", "R")}
             for rig in opposition_data["rigs"]
         },
-        "views": ["left_hand_plane_camera", "right_hand_plane_camera"],
+        "views": ["palm_oblique", "dorsal_oblique", "lateral"],
         "total_images": sum(item["images"] for item in results),
+        "images_per_hand_side": 12,
+        "views_per_pose": 3,
         "results": results,
         "approval": "none; candidate axis/sign and pose angles require human visual review; sword handle contact and anatomical correctness are not certified",
     }
