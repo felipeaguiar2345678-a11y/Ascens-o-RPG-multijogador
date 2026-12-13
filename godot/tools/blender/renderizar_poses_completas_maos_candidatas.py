@@ -433,8 +433,12 @@ def main():
             view_distance = (camera.location - camera_center).length
             view_directions = {
                 "palm_oblique": base_direction,
-                "dorsal_oblique": (-palm_normal * 0.82 + hand_axis * 0.57).normalized(),
-                "lateral": (spread * 0.68 + palm_normal * 0.48 + hand_axis * 0.55).normalized(),
+                # A vista dorsal vem do lado oposto da palma e ligeiramente
+                # do lado do punho, para evitar alinhar a camera ao eixo de flexao.
+                "dorsal_oblique": (-palm_normal * 0.82 - hand_axis * 0.57).normalized(),
+                # A lateral prioriza o eixo radial/ulnar; reduz o componente
+                # longitudinal que ocultava a curvatura dos dedos no rig Girush.
+                "lateral": (spread * 0.92 + palm_normal * 0.25 + hand_axis * 0.12).normalized(),
             }
             side_paths_by_view = {name: [] for name in view_directions}
             pose_geometry = []
