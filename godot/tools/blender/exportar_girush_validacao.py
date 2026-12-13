@@ -9,66 +9,85 @@ rigs = [o for o in bpy.data.objects if o.type == "ARMATURE"]
 if not meshes or len(rigs) != 1:
     raise RuntimeError(f"Estrutura inesperada: {len(meshes)} malhas, {len(rigs)} armatures")
 
-images = []
-for img in bpy.data.images:
-    if img.source == "FILE":
-        try:
-            img.filepath = bpy.path.abspath(img.filepath)
-            img.reload()
-            exists = Path(img.filepath).is_file()
-            images.append({"name": img.name, "size": list(img.size), "exists": exists,
-                           "filepath": img.filepath, "users": img.users})
-            if exists:
-                img.pack()
-        except Exception as exc:
-            images.append({"name": img.name, "error": str(exc)})
+base = source.parent
+image_files = {
+    "baseMesh_A1_body.png": base / "baseMesh_A1_body.png",
+    "baseMesh_A1_face.png": base / "baseMesh_A1_face.png",
+    "black_eye.png": base / "black_eye.png",
+    "baseMesh_A1_body_paint.png": base / "baseMesh_A1_body_paint.png",
+}
+loaded = {}
+image_diagnostics = []
+for filename, filepath in image_files.items():
+    if not filepath.is_file():
+        image_diagnostics.append({"file": filename, "exists": False})
+        continue
+    img = bpy.data.images.load(str(filepath), check_existing=True)
+    img.pack()
+    loaded[filename] = img
+    image_diagnostics.append({"file": filename, "exists": True,
+                              "size": list(img.size), "packed": img.packed_file is not None})
 
-material_diagnostics = []
+# O .blend original contém materiais legados com shaders padrão, mas sem
+# conexões de imagem. Reconstituímos apenas associações inequívocas pelo
+# nome do material e pelas texturas presentes no pacote CC0.
+texture_map = {
+    "body": "baseMesh_A1_body.png",
+    "head": "baseMesh_A1_face.png",
+    "mat_eye": "black_eye.png",
+    "Material.000": "black_eye.png",
+}
+material_repairs = []
 for mat in bpy.data.materials:
-    entry = {
-        "name": mat.name,
-        "use_nodes": mat.use_nodes,
-        "node_tree_exists": bool(mat.node_tree),
-        "nodes": [],
-        "texture_slots": [],
-        "diffuse_color": list(mat.diffuse_color),
-    }
-    if mat.node_tree:
-        for node in mat.node_tree.nodes:
-            n = {"type": node.type, "name": node.name, "label": node.label}
-            if node.type == "TEX_IMAGE":
-                n.update({
-                    "image": node.image.name if node.image else None,
-                    "filepath": bpy.path.abspath(node.image.filepath) if node.image else None,
-                    "exists": bool(node.image and node.image.source == "FILE" and Path(bpy.path.abspath(node.image.filepath)).is_file())
-                })
-            if node.type == "BSDF_PRINCIPLED":
-                n["inputs"] = [socket.name for socket in node.inputs]
-            entry["nodes"].append(n)
-        entry["links"] = [
-            {"from_node": link.from_node.name, "from_socket": link.from_socket.name,
-             "to_node": link.to_node.name, "to_socket": link.to_socket.name}
-            for link in mat.node_tree.links
-        ]
-    slots = getattr(mat, "texture_slots", None)
-    if slots:
-        for slot in slots:
-            if slot and slot.texture:
-                tex = slot.texture
-                entry["texture_slots"].append({
-                    "texture": tex.name, "type": tex.type,
-                    "image": tex.image.name if getattr(tex, "image", None) else None,
-                    "use": slot.use
-                })
-    material_diagnostics.append(entry)
+    filename = texture_map.get(mat.name)
+    if not filename or filename not in loaded:
+        material_repairs.append({"material": mat.name, "texture": None,
+                                 "action": "preservado_sem_mapeamento_inequivoco"})
+        continue
+    mat.use_nodes = True
+    nodes = mat.node_tree.nodes
+    principled = next((n for n in nodes if n.type == "BSDF_PRINCIPLED"), None)
+    if principled is None:
+        principled = nodes.new("ShaderNodeBsdfPrincipled")
+    output = next((n for n in nodes if n.type == "OUTPUT_MATERIAL"), None)
+    if output is None:
+        output = nodes.new("ShaderNodeOutputMaterial")
+    if not any(l.from_node == principled and l.to_node == output for l in mat.node_tree.links):
+        mat.node_tree.links.new(principled.outputs["BSDF"], output.inputs["Surface"])
+    image_node = next((n for n in nodes if n.type == "TEX_IMAGE" and n.image == loaded[filename]), None)
+    if image_node is None:
+        image_node = nodes.new("ShaderNodeTexImage")
+        image_node.image = loaded[filename]
+    image_node.interpolation = "Linear"
+    image_node.label = "Textura original recuperada"
+    base_color = principled.inputs.get("Base Color")
+    if base_color is None:
+        raise RuntimeError(f"Material {mat.name} sem entrada Base Color.")
+    if not any(l.from_node == image_node and l.to_node == principled and l.to_socket == base_color for l in mat.node_tree.links):
+        mat.node_tree.links.new(image_node.outputs["Color"], base_color)
+    material_repairs.append({"material": mat.name, "texture": filename,
+                             "action": "imagem_conectada_ao_base_color"})
 
 for obj in meshes:
     for slot in obj.material_slots:
         if slot.material is None:
-            continue
-        for tex in getattr(slot.material, "texture_paint_images", []):
-            if tex:
-                pass
+            raise RuntimeError(f"Material vazio em {obj.name}.")
+
+material_diagnostics = []
+for mat in bpy.data.materials:
+    nodes_info = []
+    links_info = []
+    if mat.node_tree:
+        for node in mat.node_tree.nodes:
+            item = {"type": node.type, "name": node.name}
+            if node.type == "TEX_IMAGE":
+                item.update({"image": node.image.name if node.image else None,
+                             "packed": bool(node.image and node.image.packed_file)})
+            nodes_info.append(item)
+        links_info = [{"from": l.from_node.name, "from_socket": l.from_socket.name,
+                       "to": l.to_node.name, "to_socket": l.to_socket.name}
+                      for l in mat.node_tree.links]
+    material_diagnostics.append({"name": mat.name, "nodes": nodes_info, "links": links_info})
 
 bpy.ops.object.select_all(action="DESELECT")
 for obj in meshes + rigs:
@@ -92,10 +111,11 @@ manifest = {
     "armature": rigs[0].name,
     "bones": len(rigs[0].data.bones),
     "actions": [a.name for a in bpy.data.actions],
-    "images": images,
+    "images": image_diagnostics,
+    "material_repairs": material_repairs,
     "materials": material_diagnostics,
     "glb_bytes": dest.stat().st_size,
-    "status": "exportado_para_diagnostico_godot_nao_aprovado_como_avatar_final"
+    "status": "exportado_para_validacao_godot; nao_aprovado_como_avatar_final"
 }
 Path("/tmp/girush_manifest.json").write_text(
     json.dumps(manifest, ensure_ascii=False, indent=2) + "\n"
