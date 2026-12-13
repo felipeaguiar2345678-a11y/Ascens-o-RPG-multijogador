@@ -32,7 +32,7 @@ DIGIT_KEYS = {
 
 def parse_args():
     parser = argparse.ArgumentParser()
-    for key in ("source", "male", "female", "candidates", "output"):
+    for key in ("source", "male", "female", "candidates", "opposition", "output"):
         parser.add_argument("--" + key, required=True)
     return parser.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
 
@@ -241,9 +241,15 @@ def render_snapshot(meshes, handle, output):
 def main():
     args = parse_args()
     candidates = json.loads(Path(args.candidates).read_text(encoding="utf-8"))
+    opposition = json.loads(Path(args.opposition).read_text(encoding="utf-8"))
     if candidates.get("purpose") != "palm_directed_flexion_candidate_audit" or not candidates.get("completed"):
         raise RuntimeError("Relatorio de candidatos incompleto")
+    if opposition.get("purpose") != "thumb_opposition_axis_candidate_audit" or not opposition.get("completed"):
+        raise RuntimeError("Relatorio de oposicao incompleto")
     by_label = {item["label"]: item for item in candidates["rigs"]}
+    opposition_by_label = {item["label"]: item for item in opposition["rigs"]}
+    if set(opposition_by_label) != set(by_label):
+        raise RuntimeError("Rigs divergentes entre flexao e oposicao")
     if set(by_label) != {item[0] for item in SOURCES}:
         raise RuntimeError("Os tres rigs esperados nao estao presentes")
     source_paths = {
@@ -272,7 +278,7 @@ def main():
             camera, camera_center, _ = pose_tool.configure_camera(arm, kind, side)
             camera.data.ortho_scale *= 0.92
             for pose_name in pose_tool.POSES:
-                pose_tool.apply_pose(arm, kind, side, pose_name, by_label[label])
+                pose_tool.apply_pose(arm, kind, side, pose_name, by_label[label], opposition_by_label[label])
                 bpy.context.view_layer.update()
                 digit_data = digit_points(meshes, side, kind)
                 handle, center, axis, radius, hand_length, handle_length = make_handle(
@@ -306,6 +312,7 @@ def main():
         "pose_count": sum(len(side["poses"]) for rig in all_results for side in rig["sides"]),
         "handle_model": "temporary finite 48-sided cylinder with end caps, axis aligned to wrist-to-finger direction, radius 10.5% of measured hand length; center estimated from wrist and proximal/metacarpal finger-chain centroids",
         "metric_definition": "Per-digit weighted signed distance to the finite capped cylinder, including end caps; near-contact threshold is 3.5% of measured hand length. This is a geometric screening metric, not a watertight collision test.",
+        "rotation_composition": "thumb_root: opposition_quaternion @ flexion_quaternion; same composed pose as renderer",
         "results": all_results,
         "approval": "none; reference handle placement and contact require visual review; no anatomy or final weapon is approved"
     }
