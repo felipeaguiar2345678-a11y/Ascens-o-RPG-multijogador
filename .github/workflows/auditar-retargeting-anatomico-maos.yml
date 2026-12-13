@@ -102,7 +102,7 @@ jobs:
             --female godot/assets/characters/innerscene/base_humanoide/base_feminina.glb \
             --output /tmp/hand-retarget-audit/resposta_cadeias.json
 
-      - name: Renderizar poses integradas candidatas
+      - name: Renderizar poses com flexao e oposicao compostas
         run: |
           set -euo pipefail
           timeout 20m blender --background --python-exit-code 1 --python godot/tools/blender/renderizar_poses_completas_maos_candidatas.py -- --source godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb --male godot/assets/characters/innerscene/base_humanoide/base_masculina.glb --female godot/assets/characters/innerscene/base_humanoide/base_feminina.glb --candidates /tmp/hand-retarget-audit/candidatos_sentido_flexao.json --opposition /tmp/hand-retarget-audit/candidatos_oposicao_polegar.json --output /tmp/hand-retarget-audit/poses
