@@ -275,7 +275,7 @@ def main():
             side_results = []
             # A camera e calculada sobre a mao e permanece proxima para revelar contato.
             pose_tool.reset_pose(arm)
-            camera, camera_center, _ = pose_tool.configure_camera(arm, kind, side)
+            camera, camera_center, _spread, _palm_normal, _hand_axis = pose_tool.configure_camera(arm, kind, side)
             camera.data.ortho_scale *= 0.92
             # O cabo e calibrado uma unica vez na mao em repouso. Todas as
             # poses deste lado sao comparadas contra a MESMA transformacao,
