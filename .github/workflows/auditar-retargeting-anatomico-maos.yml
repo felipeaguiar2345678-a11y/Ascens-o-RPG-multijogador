@@ -13,6 +13,7 @@ on:
       - "godot/tools/blender/renderizar_poses_completas_maos_candidatas.py"
       - "godot/tools/blender/auditar_deformacao_por_dedo_maos.py"
       - "godot/tools/blender/auditar_contato_empunhadura_maos.py"
+      - "godot/tools/blender/auditar_transformacoes_e_outliers_maos.py"
       - "godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb"
       - "godot/assets/characters/innerscene/base_humanoide/*.glb"
 
@@ -49,7 +50,8 @@ jobs:
             godot/tools/blender/auditar_flexao_dedos_girush_innerscene.py \
             godot/tools/blender/renderizar_poses_completas_maos_candidatas.py \
             godot/tools/blender/auditar_deformacao_por_dedo_maos.py \
-            godot/tools/blender/auditar_contato_empunhadura_maos.py
+            godot/tools/blender/auditar_contato_empunhadura_maos.py \
+            godot/tools/blender/auditar_transformacoes_e_outliers_maos.py
 
       - name: Inventariar cadeias e marcos de repouso
         run: |
@@ -101,6 +103,22 @@ jobs:
             --male godot/assets/characters/innerscene/base_humanoide/base_masculina.glb \
             --female godot/assets/characters/innerscene/base_humanoide/base_feminina.glb \
             --output /tmp/hand-retarget-audit/resposta_cadeias.json
+
+      - name: Auditar transformacoes e vertices extremos das maos
+        run: |
+          set -euo pipefail
+          timeout 20m blender --background --python-exit-code 1 --python godot/tools/blender/auditar_transformacoes_e_outliers_maos.py -- --source godot/assets/characters/girush_stylized_humanoid/prepared/girush_human_yw.glb --male godot/assets/characters/innerscene/base_humanoide/base_masculina.glb --female godot/assets/characters/innerscene/base_humanoide/base_feminina.glb --candidates /tmp/hand-retarget-audit/candidatos_sentido_flexao.json --opposition /tmp/hand-retarget-audit/candidatos_oposicao_polegar.json --output /tmp/hand-retarget-audit/auditoria_transformacoes_outliers.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          d=json.loads(Path("/tmp/hand-retarget-audit/auditoria_transformacoes_outliers.json").read_text())
+          assert d["purpose"]=="hand_rig_transform_and_displacement_outlier_audit" and d["completed"]
+          assert {r["label"] for r in d["rigs"]}=={"girush_source","innerscene_masculina","innerscene_feminina"}
+          for rig in d["rigs"]:
+              assert set(rig["sides"])=={"L","R"}
+              assert all(len(side["poses"])==4 for side in rig["sides"].values())
+          print("HAND_RIG_TRANSFORM_OUTLIERS_VALIDATED")
+          PY
 
       - name: Renderizar poses com flexao e oposicao compostas
         run: |
