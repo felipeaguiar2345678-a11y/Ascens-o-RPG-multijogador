@@ -45,6 +45,7 @@ jobs:
           python3 -m py_compile \
             godot/tools/blender/auditar_maos_girush_innerscene.py \
             godot/tools/blender/auditar_sentido_flexao_maos.py \
+            godot/tools/blender/auditar_oposicao_polegar_maos.py \
             godot/tools/blender/auditar_flexao_dedos_girush_innerscene.py \
             godot/tools/blender/renderizar_poses_completas_maos_candidatas.py \
             godot/tools/blender/auditar_deformacao_por_dedo_maos.py \
