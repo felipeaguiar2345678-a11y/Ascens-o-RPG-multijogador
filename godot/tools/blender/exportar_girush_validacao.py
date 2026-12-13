@@ -89,6 +89,18 @@ for mat in bpy.data.materials:
                       for l in mat.node_tree.links]
     material_diagnostics.append({"name": mat.name, "nodes": nodes_info, "links": links_info})
 
+# A action "NONE" contém F-curves com data_path inválido (confirmado nos
+# logs do Blender 5.0.1). Excluímos somente essa ação da CÓPIA em memória
+# usada no GLB; o .blend original e todas as ações originais permanecem intactos.
+excluded_actions = []
+for action in list(bpy.data.actions):
+    if action.name == "NONE":
+        excluded_actions.append({
+            "name": action.name,
+            "reason": "fcurves_com_data_path_invalido_no_exportador_gltf"
+        })
+        bpy.data.actions.remove(action, do_unlink=True)
+
 bpy.ops.object.select_all(action="DESELECT")
 for obj in meshes + rigs:
     obj.select_set(True)
@@ -111,6 +123,7 @@ manifest = {
     "armature": rigs[0].name,
     "bones": len(rigs[0].data.bones),
     "actions": [a.name for a in bpy.data.actions],
+    "excluded_actions_from_export_copy": excluded_actions,
     "images": image_diagnostics,
     "material_repairs": material_repairs,
     "materials": material_diagnostics,
