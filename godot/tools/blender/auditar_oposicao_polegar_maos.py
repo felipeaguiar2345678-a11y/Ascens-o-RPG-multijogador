@@ -68,5 +68,5 @@ def main():
  for label,kind,prefix in RIGS:rigs.append(run(label,paths[label],kind,prefix,.01 if kind=="girush" else 1.))
  report={"purpose":"thumb_opposition_axis_candidate_audit","completed":len(rigs)==3,"rig_count":len(rigs),"sides_per_rig":2,"axes":list(AXES),"degrees":list(DEGREES),"rigs":rigs,"interpretation":"Candidatos de rotacao da raiz do polegar ordenados pelo deslocamento ponderado da malha em direcao a base do indicador. Triagem direcional; exige render e contato da mao inteira. Nenhum GLB ou pose de producao e alterado."}
  out=Path(a.output);out.parent.mkdir(parents=True,exist_ok=True);out.write_text(json.dumps(report,indent=2,ensure_ascii=False)+"\n")
- print("THUMB_OPPOSITION_AUDIT_OK rigs=3 sides=6 candidates=36")
+ print("THUMB_OPPOSITION_AUDIT_OK rigs=3 sides=6 candidates=108")
 if __name__=="__main__":main()
