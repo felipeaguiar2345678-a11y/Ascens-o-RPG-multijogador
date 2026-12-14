@@ -127,7 +127,7 @@ func _criar_ambiente() -> void:
 	configuracao.sky = ceu
 	configuracao.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	configuracao.ambient_light_color = Color(0.76, 0.80, 0.74)
-	configuracao.ambient_light_energy = 0.38
+	configuracao.ambient_light_energy = 0.30
 	# Névoa desativada nesta etapa: a densidade anterior cobria o solo
 	# inteiro no renderizador Compatibility e escondia o material do terreno.
 	configuracao.fog_enabled = false
@@ -138,7 +138,7 @@ func _criar_ambiente() -> void:
 	var sol := DirectionalLight3D.new()
 	sol.name = "LuzSolar"
 	sol.rotation_degrees = Vector3(-48.0, -32.0, 0.0)
-	sol.light_energy = 0.60
+	sol.light_energy = 0.48
 	sol.shadow_enabled = true
 	sol.directional_shadow_max_distance = 85.0
 	add_child(sol)
@@ -163,7 +163,7 @@ func _criar_terreno() -> void:
 	_material_terreno_3d = StandardMaterial3D.new()
 	_material_terreno_3d.albedo_texture = textura_solo
 	_material_terreno_3d.albedo_color = Color(1.04, 1.04, 1.0, 1.0)
-	_material_terreno_3d.uv1_scale = Vector3(0.035, 0.035, 1.0)
+	_material_terreno_3d.uv1_scale = Vector3(0.12, 0.12, 1.0)
 	_material_terreno_3d.roughness = 1.0
 	_material_terreno_3d.metallic = 0.0
 

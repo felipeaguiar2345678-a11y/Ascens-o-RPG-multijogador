@@ -43,7 +43,7 @@ func _testar() -> void:
 			else:
 				if not material_solo.albedo_texture.resource_path.ends_with("textura_solo_clareira.webp"):
 					falhas.append("Chunk não usa a textura de solo aprovada para o terreno: " + filho.name)
-				if not material_solo.uv1_scale.is_equal_approx(Vector3(0.035, 0.035, 1.0)):
+				if not material_solo.uv1_scale.is_equal_approx(Vector3(0.12, 0.12, 1.0)):
 					falhas.append("Escala UV da textura de terreno divergente: " + filho.name)
 			var arrays := malha.mesh.surface_get_arrays(0)
 			if arrays.size() <= Mesh.ARRAY_NORMAL:
