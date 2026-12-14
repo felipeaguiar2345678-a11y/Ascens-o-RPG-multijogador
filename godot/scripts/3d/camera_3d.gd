@@ -10,7 +10,7 @@ class_name CameraTerceiraPessoa3D
 @export var sensibilidade_toque: float = 0.008
 @export var sensibilidade_zoom: float = 0.8
 @export var sensibilidade_pinca: float = 0.012
-@export_range(-1.2, 0.8, 0.01) var inclinacao_inicial: float = -0.22
+@export_range(-1.2, 0.8, 0.01) var inclinacao_inicial: float = -0.42
 @export_flags_3d_physics var mascara_colisao_camera: int = 1
 @export var margem_colisao: float = 0.2
 @export var suavizacao_camera: float = 14.0
