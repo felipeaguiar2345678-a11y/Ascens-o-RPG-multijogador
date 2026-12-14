@@ -60,6 +60,33 @@ func _capturar() -> void:
 	await process_frame
 	await process_frame
 
+	# Diagnóstico de enquadramento: comprova se os raios da câmera atingem
+	# o terreno físico ou se a parte inferior da imagem é apenas o fundo do céu.
+	var pos_jogador_diag := jogador.global_position
+	var altura_solo_diag := float(mundo.call("altura_terreno", pos_jogador_diag.x, pos_jogador_diag.z))
+	var ponto_solo_tela := camera.unproject_position(Vector3(pos_jogador_diag.x, altura_solo_diag, pos_jogador_diag.z))
+	print("DIAG_JOGADOR=%s" % str(pos_jogador_diag))
+	print("DIAG_CAMERA=%s" % str(camera.global_position))
+	print("DIAG_PONTO_SOLO_TELA=%s" % str(ponto_solo_tela))
+	var consulta_solo := PhysicsRayQueryParameters3D.create(
+		Vector3(pos_jogador_diag.x, altura_solo_diag + 3.0, pos_jogador_diag.z),
+		Vector3(pos_jogador_diag.x, altura_solo_diag - 3.0, pos_jogador_diag.z)
+	)
+	consulta_solo.collision_mask = 1
+	consulta_solo.exclude = [jogador.get_rid()]
+	var acerto_solo: Dictionary = camera.get_world_3d().direct_space_state.intersect_ray(consulta_solo)
+	print("DIAG_RAY_VERTICAL=%s" % (str(acerto_solo.get("position")) if not acerto_solo.is_empty() else "SEM_COLISAO"))
+	var tamanho_tela := get_root().size
+	for fracao_y in [0.35, 0.55, 0.75, 0.90]:
+		var ponto_tela := Vector2(float(tamanho_tela.x) * 0.5, float(tamanho_tela.y) * fracao_y)
+		var origem_raio := camera.project_ray_origin(ponto_tela)
+		var fim_raio := origem_raio + camera.project_ray_normal(ponto_tela) * 120.0
+		var consulta_tela := PhysicsRayQueryParameters3D.create(origem_raio, fim_raio)
+		consulta_tela.collision_mask = 1
+		consulta_tela.exclude = [jogador.get_rid()]
+		var acerto_tela: Dictionary = camera.get_world_3d().direct_space_state.intersect_ray(consulta_tela)
+		print("DIAG_RAY_TELA_%d=%s" % [int(fracao_y * 100.0), str(acerto_tela.get("position")) if not acerto_tela.is_empty() else "SEM_COLISAO"])
+
 	var terreno := mundo.get_node_or_null("TerrenoNatural3D") as Node3D
 	var vegetacao := mundo.get_node_or_null("Vegetacao") as Node3D
 	var colisoes := mundo.get_node_or_null("ColisaoTerreno") as Node3D
