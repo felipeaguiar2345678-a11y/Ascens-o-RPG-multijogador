@@ -197,14 +197,16 @@ void fragment() {
 	vec2 p = posicao_mundo.xz;
 	// Paleta mais clara e legível: o solo precisa continuar verde mesmo
 	// sob o renderizador Compatibility usado nos celulares de entrada.
-	float macro = fbm(p * 0.12);
-	float micro = fbm(p * 1.55);
-	float manchas = fbm(p * 6.8);
-	vec3 solo_escuro = vec3(0.12, 0.22, 0.07);
-	vec3 solo_medio = vec3(0.27, 0.42, 0.14);
-	vec3 solo_claro = vec3(0.39, 0.54, 0.19);
-	vec3 cor = mix(solo_escuro, solo_medio, smoothstep(0.18, 0.80, macro));
-	cor = mix(cor, solo_claro, smoothstep(0.60, 0.88, micro) * 0.34);
+	float macro = fbm(p * 0.065);
+	float manchas_medias = fbm(p * 0.42 + vec2(18.3, 7.1));
+	float micro = fbm(p * 2.4);
+	float manchas = fbm(p * 8.2);
+	vec3 solo_escuro = vec3(0.22, 0.36, 0.10);
+	vec3 solo_medio = vec3(0.40, 0.58, 0.18);
+	vec3 solo_claro = vec3(0.54, 0.70, 0.27);
+	vec3 cor = mix(solo_escuro, solo_medio, smoothstep(0.24, 0.72, macro));
+	cor = mix(cor, solo_claro, smoothstep(0.52, 0.82, manchas_medias) * 0.32);
+	cor *= mix(0.88, 1.12, micro);
 
 	// Pequenas folhas ovais e manchas orgânicas, agora como detalhe sutil
 	// em vez de uma camada escura que fazia o chão parecer quase preto.
@@ -221,12 +223,14 @@ void fragment() {
 	);
 	float folha_forma = length(folha_local * vec2(1.0, 2.8));
 	float folha = (1.0 - smoothstep(0.105, 0.19, folha_forma)) * step(0.24, aleatorio);
-	vec3 folha_cor = mix(vec3(0.16, 0.29, 0.08), vec3(0.31, 0.43, 0.13), hash2(celula + 17.3));
-	cor = mix(cor, folha_cor, folha * 0.30);
+	vec3 folha_cor = mix(vec3(0.18, 0.32, 0.09), vec3(0.39, 0.52, 0.18), hash2(celula + 17.3));
+	cor = mix(cor, folha_cor, folha * 0.42);
 
-	float pontilhado = smoothstep(0.76, 0.94, manchas) * 0.12;
-	cor = mix(cor, vec3(0.34, 0.43, 0.16), pontilhado);
+	float pontilhado = smoothstep(0.72, 0.94, manchas) * 0.18;
+	cor = mix(cor, vec3(0.43, 0.55, 0.20), pontilhado);
 	ALBEDO = cor;
+	// Eleva sombras profundas sem transformar o solo em uma superfície emissiva.
+	EMISSION = cor * 0.10;
 	ROUGHNESS = 1.0;
 }
 """
@@ -353,7 +357,7 @@ func _criar_vegetacao() -> void:
 	while pontos_arvores.size() < 42 and tentativas < 1400:
 		tentativas += 1
 		var angulo := rng.randf_range(0.0, TAU)
-		var raio := rng.randf_range(13.0, 37.0)
+		var raio := rng.randf_range(16.0, 38.0)
 		var x := 40.0 + cos(angulo) * raio
 		var z := 40.0 + sin(angulo) * raio
 		if x < 2.0 or x > 78.0 or z < 2.0 or z > 78.0:
@@ -361,7 +365,7 @@ func _criar_vegetacao() -> void:
 		var altura := altura_terreno(x, z)
 		if absf(altura_terreno(x + 0.8, z) - altura) > 0.75 or absf(altura_terreno(x, z + 0.8) - altura) > 0.75:
 			continue
-		if Vector2(x - 40.0, z - 50.0).length() < 5.0:
+		if Vector2(x - 40.0, z - 50.0).length() < 12.5:
 			continue
 		if not _perto_de_arvore(pontos_arvores, x, z, 4.5):
 			pontos_arvores.append(Vector3(x, altura, z))
@@ -372,6 +376,9 @@ func _criar_vegetacao() -> void:
 	var pinheiro := _extrair_malha_gltf(CAMINHO_NATUREZA + "GiantPine_1.gltf")
 	var arbusto := _extrair_malha_gltf(CAMINHO_NATUREZA + "Bush_Large.gltf")
 	var grama := _extrair_malha_gltf(CAMINHO_NATUREZA + "Grass_Common_Tall.gltf")
+	var grama_baixa := _extrair_malha_gltf(CAMINHO_NATUREZA + "Grass_Common_Short.gltf")
+	var samambaia := _extrair_malha_gltf(CAMINHO_NATUREZA + "Fern_1.gltf")
+	var trevo := _extrair_malha_gltf(CAMINHO_NATUREZA + "Clover_1.gltf")
 	var flor := _extrair_malha_gltf(CAMINHO_NATUREZA + "Flower_1_Group.gltf")
 	var pedra := _extrair_malha_gltf(CAMINHO_NATUREZA + "Rock_Medium_2.gltf")
 	if comum == null or betula == null or pinheiro == null or arbusto == null or grama == null:
@@ -392,28 +399,64 @@ func _criar_vegetacao() -> void:
 	var pontos_arbustos: Array[Vector3] = []
 	for i in range(64):
 		var angulo := rng.randf_range(0.0, TAU)
-		var raio := rng.randf_range(9.0, 38.0)
+		var raio := rng.randf_range(10.0, 37.0)
 		var x := 40.0 + cos(angulo) * raio
 		var z := 40.0 + sin(angulo) * raio
 		if x < 1.0 or x > 79.0 or z < 1.0 or z > 79.0:
 			continue
-		if Vector2(x - 40.0, z - 50.0).length() < 4.5:
+		if Vector2(x - 40.0, z - 50.0).length() < 8.5:
 			continue
 		if _perto_de_arvore(pontos_arvores, x, z, 2.3):
 			continue
 		pontos_arbustos.append(Vector3(x, altura_terreno(x, z), z))
 
 	var pontos_grama: Array[Vector3] = []
-	for i in range(300):
+	for i in range(180):
 		var x := rng.randf_range(2.0, 78.0)
 		var z := rng.randf_range(2.0, 78.0)
 		if Vector2(x - 40.0, z - 40.0).length() > 35.0:
 			continue
-		if Vector2(x - 40.0, z - 50.0).length() < 3.8:
+		if Vector2(x - 40.0, z - 50.0).length() < 5.5:
 			continue
 		if _perto_de_arvore(pontos_arvores, x, z, 1.8):
 			continue
 		pontos_grama.append(Vector3(x, altura_terreno(x, z), z))
+
+	var pontos_grama_baixa: Array[Vector3] = []
+	for i in range(460):
+		var x := rng.randf_range(2.0, 78.0)
+		var z := rng.randf_range(2.0, 78.0)
+		if Vector2(x - 40.0, z - 40.0).length() > 35.0:
+			continue
+		if Vector2(x - 40.0, z - 50.0).length() < 5.0:
+			continue
+		if _perto_de_arvore(pontos_arvores, x, z, 1.5):
+			continue
+		pontos_grama_baixa.append(Vector3(x, altura_terreno(x, z), z))
+
+	var pontos_samambaias: Array[Vector3] = []
+	for i in range(48):
+		var angulo := rng.randf_range(0.0, TAU)
+		var raio := rng.randf_range(10.0, 37.0)
+		var x := 40.0 + cos(angulo) * raio
+		var z := 40.0 + sin(angulo) * raio
+		if x < 2.0 or x > 78.0 or z < 2.0 or z > 78.0:
+			continue
+		if Vector2(x - 40.0, z - 50.0).length() < 9.0:
+			continue
+		pontos_samambaias.append(Vector3(x, altura_terreno(x, z), z))
+
+	var pontos_trevos: Array[Vector3] = []
+	for i in range(90):
+		var x := rng.randf_range(2.0, 78.0)
+		var z := rng.randf_range(2.0, 78.0)
+		if Vector2(x - 40.0, z - 40.0).length() > 35.0:
+			continue
+		if Vector2(x - 40.0, z - 50.0).length() < 5.0:
+			continue
+		if _perto_de_arvore(pontos_arvores, x, z, 1.5):
+			continue
+		pontos_trevos.append(Vector3(x, altura_terreno(x, z), z))
 
 	var pontos_flores: Array[Vector3] = []
 	for i in range(24):
@@ -455,6 +498,9 @@ func _criar_vegetacao() -> void:
 				"pinheiros": _filtrar_pontos_chunk(pontos_pinheiros, coordenada),
 				"arbustos": _filtrar_pontos_chunk(pontos_arbustos, coordenada),
 				"grama": _filtrar_pontos_chunk(pontos_grama, coordenada),
+				"grama_baixa": _filtrar_pontos_chunk(pontos_grama_baixa, coordenada),
+				"samambaias": _filtrar_pontos_chunk(pontos_samambaias, coordenada),
+				"trevos": _filtrar_pontos_chunk(pontos_trevos, coordenada),
 				"flor": _filtrar_pontos_chunk(pontos_flores, coordenada),
 				"pedra": _filtrar_pontos_chunk(pontos_pedras, coordenada)
 			}
@@ -469,6 +515,12 @@ func _criar_vegetacao() -> void:
 		_malhas_vegetacao["flor"] = flor
 	if pedra != null:
 		_malhas_vegetacao["pedra"] = pedra
+	if grama_baixa != null:
+		_malhas_vegetacao["grama_baixa"] = grama_baixa
+	if samambaia != null:
+		_malhas_vegetacao["samambaia"] = samambaia
+	if trevo != null:
+		_malhas_vegetacao["trevo"] = trevo
 
 
 func _filtrar_pontos_chunk(pontos: Array[Vector3], coordenada: Vector2i) -> Array[Vector3]:
@@ -495,12 +547,15 @@ func _criar_vegetacao_chunk(coordenada: Vector2i) -> void:
 	_agrupador_colisoes_atual = colisao_chunk
 	var rng := RandomNumberGenerator.new()
 	rng.seed = SEMENTE_TERRENO + coordenada.x * 92821 + coordenada.y * 68917
-	_criar_multimesh("ArvoresComuns", _malhas_vegetacao.get("comum"), dados.get("comuns", []), rng, 0.85, 1.18)
-	_criar_multimesh("Betulas", _malhas_vegetacao.get("betula"), dados.get("betulas", []), rng, 0.9, 1.2)
-	_criar_multimesh("PinheirosAltos", _malhas_vegetacao.get("pinheiro"), dados.get("pinheiros", []), rng, 0.82, 1.08)
-	_criar_multimesh("Arbustos", _malhas_vegetacao.get("arbusto"), dados.get("arbustos", []), rng, 0.55, 0.88)
-	_criar_multimesh("GramaAlta", _malhas_vegetacao.get("grama"), dados.get("grama", []), rng, 0.42, 0.78)
-	_criar_multimesh("FloresDiscretas", _malhas_vegetacao.get("flor"), dados.get("flor", []), rng, 0.55, 0.8)
+	_criar_multimesh("ArvoresComuns", _malhas_vegetacao.get("comum"), dados.get("comuns", []), rng, 0.7, 0.96)
+	_criar_multimesh("Betulas", _malhas_vegetacao.get("betula"), dados.get("betulas", []), rng, 0.72, 0.96)
+	_criar_multimesh("PinheirosAltos", _malhas_vegetacao.get("pinheiro"), dados.get("pinheiros", []), rng, 0.68, 0.92)
+	_criar_multimesh("Arbustos", _malhas_vegetacao.get("arbusto"), dados.get("arbustos", []), rng, 0.5, 0.78)
+	_criar_multimesh("GramaAlta", _malhas_vegetacao.get("grama"), dados.get("grama", []), rng, 0.3, 0.52)
+	_criar_multimesh("GramaBaixa", _malhas_vegetacao.get("grama_baixa"), dados.get("grama_baixa", []), rng, 0.78, 1.12)
+	_criar_multimesh("Samambaias", _malhas_vegetacao.get("samambaia"), dados.get("samambaias", []), rng, 0.58, 0.82)
+	_criar_multimesh("Trevos", _malhas_vegetacao.get("trevo"), dados.get("trevos", []), rng, 0.68, 0.98)
+	_criar_multimesh("FloresDiscretas", _malhas_vegetacao.get("flor"), dados.get("flor", []), rng, 0.5, 0.74)
 	_criar_multimesh("Pedras", _malhas_vegetacao.get("pedra"), dados.get("pedra", []), rng, 0.55, 0.95)
 	_criar_colisoes_troncos(dados.get("arvores", []))
 	_chunks_vegetacao[coordenada] = {"visual": visual_chunk, "colisao": colisao_chunk}
