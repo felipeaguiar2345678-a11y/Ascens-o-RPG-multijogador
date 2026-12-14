@@ -128,9 +128,9 @@ func _criar_ambiente() -> void:
 	configuracao.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	configuracao.ambient_light_color = Color(0.78, 0.84, 0.73)
 	configuracao.ambient_light_energy = 1.0
-	configuracao.fog_enabled = true
-	configuracao.fog_light_color = Color(0.61, 0.74, 0.82)
-	configuracao.fog_density = 0.0045
+	# Névoa desativada nesta etapa: a densidade anterior cobria o solo
+	# inteiro no renderizador Compatibility e escondia o material do terreno.
+	configuracao.fog_enabled = false
 	configuracao.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	ambiente.environment = configuracao
 	add_child(ambiente)
