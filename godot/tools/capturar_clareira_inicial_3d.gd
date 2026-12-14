@@ -119,10 +119,19 @@ func _capturar() -> void:
 		quit(1)
 		return
 
-	# Exige chão verde na faixa inferior, não apenas o ground escuro do céu.
-	var amostra_solo := imagem.get_pixel(imagem.get_width() / 2, int(imagem.get_height() * 0.84))
-	if amostra_solo.g < 0.06 or amostra_solo.g < amostra_solo.r * 1.18:
-		push_error("O terreno não está visível na captura; amostra inferior=%s." % amostra_solo)
+	# Exige uma área contínua de chão verde na parte inferior/central.
+	# Uma única amostra poderia acertar por acaso uma folha ou um arbusto.
+	var amostras_solo := 0
+	var amostras_solo_verdes := 0
+	for y in range(int(imagem.get_height() * 0.58), int(imagem.get_height() * 0.94), 8):
+		for x in range(int(imagem.get_width() * 0.25), int(imagem.get_width() * 0.76), 8):
+			var pixel_solo := imagem.get_pixel(x, y)
+			amostras_solo += 1
+			if pixel_solo.g > 0.10 and pixel_solo.g > pixel_solo.r * 1.15:
+				amostras_solo_verdes += 1
+	var proporcao_solo_verde := float(amostras_solo_verdes) / float(maxi(1, amostras_solo))
+	if proporcao_solo_verde < 0.18:
+		push_error("O chão continua escuro ou encoberto; pixels verdes no campo inferior=%.1f%%." % (proporcao_solo_verde * 100.0))
 		quit(1)
 		return
 
