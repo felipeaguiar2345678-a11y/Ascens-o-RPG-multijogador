@@ -1,5 +1,6 @@
 extends SceneTree
 ## Renderiza a cena regional 3D real da Clareira Inicial em perspectiva de terceira pessoa.
+## O artefato é somente para revisão visual; não altera nem publica o jogo.
 ## Esta captura não usa o protótipo 2.5D ortográfico nem a cena legada 2D.
 
 func _initialize() -> void:
