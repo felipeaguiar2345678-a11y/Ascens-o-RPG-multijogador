@@ -127,7 +127,7 @@ func _criar_ambiente() -> void:
 	configuracao.sky = ceu
 	configuracao.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	configuracao.ambient_light_color = Color(0.78, 0.84, 0.73)
-	configuracao.ambient_light_energy = 1.0
+	configuracao.ambient_light_energy = 0.78
 	# Névoa desativada nesta etapa: a densidade anterior cobria o solo
 	# inteiro no renderizador Compatibility e escondia o material do terreno.
 	configuracao.fog_enabled = false
@@ -138,7 +138,7 @@ func _criar_ambiente() -> void:
 	var sol := DirectionalLight3D.new()
 	sol.name = "LuzSolar"
 	sol.rotation_degrees = Vector3(-48.0, -32.0, 0.0)
-	sol.light_energy = 1.25
+	sol.light_energy = 1.05
 	sol.shadow_enabled = true
 	sol.directional_shadow_max_distance = 85.0
 	add_child(sol)
@@ -197,16 +197,16 @@ void fragment() {
 	vec2 p = posicao_mundo.xz;
 	// Paleta mais clara e legível: o solo precisa continuar verde mesmo
 	// sob o renderizador Compatibility usado nos celulares de entrada.
-	float macro = fbm(p * 0.065);
-	float manchas_medias = fbm(p * 0.42 + vec2(18.3, 7.1));
-	float micro = fbm(p * 2.4);
-	float manchas = fbm(p * 8.2);
-	vec3 solo_escuro = vec3(0.22, 0.36, 0.10);
+	float macro = fbm(p * 0.085);
+	float manchas_medias = fbm(p * 0.55 + vec2(18.3, 7.1));
+	float micro = fbm(p * 3.7);
+	float manchas = fbm(p * 12.5);
+	vec3 solo_escuro = vec3(0.24, 0.38, 0.11);
 	vec3 solo_medio = vec3(0.40, 0.58, 0.18);
-	vec3 solo_claro = vec3(0.54, 0.70, 0.27);
-	vec3 cor = mix(solo_escuro, solo_medio, smoothstep(0.24, 0.72, macro));
-	cor = mix(cor, solo_claro, smoothstep(0.52, 0.82, manchas_medias) * 0.32);
-	cor *= mix(0.88, 1.12, micro);
+	vec3 solo_claro = vec3(0.56, 0.72, 0.28);
+	vec3 cor = mix(solo_escuro, solo_medio, smoothstep(0.22, 0.72, macro));
+	cor = mix(cor, solo_claro, smoothstep(0.48, 0.78, manchas_medias) * 0.46);
+	cor *= mix(0.68, 1.32, micro);
 
 	// Pequenas folhas ovais e manchas orgânicas, agora como detalhe sutil
 	// em vez de uma camada escura que fazia o chão parecer quase preto.
@@ -223,14 +223,14 @@ void fragment() {
 	);
 	float folha_forma = length(folha_local * vec2(1.0, 2.8));
 	float folha = (1.0 - smoothstep(0.105, 0.19, folha_forma)) * step(0.24, aleatorio);
-	vec3 folha_cor = mix(vec3(0.18, 0.32, 0.09), vec3(0.39, 0.52, 0.18), hash2(celula + 17.3));
-	cor = mix(cor, folha_cor, folha * 0.42);
+	vec3 folha_cor = mix(vec3(0.20, 0.34, 0.10), vec3(0.43, 0.56, 0.20), hash2(celula + 17.3));
+	cor = mix(cor, folha_cor, folha * 0.48);
 
-	float pontilhado = smoothstep(0.72, 0.94, manchas) * 0.18;
-	cor = mix(cor, vec3(0.43, 0.55, 0.20), pontilhado);
+	float pontilhado = smoothstep(0.62, 0.86, manchas) * 0.25;
+	cor = mix(cor, vec3(0.48, 0.60, 0.23), pontilhado);
 	ALBEDO = cor;
-	// Eleva sombras profundas sem transformar o solo em uma superfície emissiva.
-	EMISSION = cor * 0.10;
+	// Luz ambiente integrada ao material para evitar o piso quase preto no modo Compatibility.
+	EMISSION = cor * 0.30;
 	ROUGHNESS = 1.0;
 }
 """
@@ -471,12 +471,14 @@ func _criar_vegetacao() -> void:
 		pontos_flores.append(Vector3(x, altura_terreno(x, z) + 0.01, z))
 
 	var pontos_pedras: Array[Vector3] = []
-	for i in range(28):
-		var x := rng.randf_range(2.0, 78.0)
-		var z := rng.randf_range(2.0, 78.0)
-		if Vector2(x - 40.0, z - 40.0).length() > 37.0:
+	for i in range(18):
+		var angulo := rng.randf_range(0.0, TAU)
+		var raio := rng.randf_range(16.0, 36.0)
+		var x := 40.0 + cos(angulo) * raio
+		var z := 40.0 + sin(angulo) * raio
+		if x < 2.0 or x > 78.0 or z < 2.0 or z > 78.0:
 			continue
-		if Vector2(x - 40.0, z - 50.0).length() < 3.8:
+		if Vector2(x - 40.0, z - 50.0).length() < 12.0:
 			continue
 		pontos_pedras.append(Vector3(x, altura_terreno(x, z), z))
 
@@ -556,7 +558,7 @@ func _criar_vegetacao_chunk(coordenada: Vector2i) -> void:
 	_criar_multimesh("Samambaias", _malhas_vegetacao.get("samambaia"), dados.get("samambaias", []), rng, 0.58, 0.82)
 	_criar_multimesh("Trevos", _malhas_vegetacao.get("trevo"), dados.get("trevos", []), rng, 0.68, 0.98)
 	_criar_multimesh("FloresDiscretas", _malhas_vegetacao.get("flor"), dados.get("flor", []), rng, 0.5, 0.74)
-	_criar_multimesh("Pedras", _malhas_vegetacao.get("pedra"), dados.get("pedra", []), rng, 0.55, 0.95)
+	_criar_multimesh("Pedras", _malhas_vegetacao.get("pedra"), dados.get("pedra", []), rng, 0.28, 0.44)
 	_criar_colisoes_troncos(dados.get("arvores", []))
 	_chunks_vegetacao[coordenada] = {"visual": visual_chunk, "colisao": colisao_chunk}
 
