@@ -359,7 +359,8 @@ func _criar_vegetacao() -> void:
 			pontos_arvores.append(Vector3(x, altura, z))
 
 	var comum := _extrair_malha_gltf(CAMINHO_NATUREZA + "CommonTree_1.gltf")
-	var betula := _extrair_malha_gltf("res://assets/nature/quaternius/Birch_4GLB.glb")
+	# A bétula aparece branca por incompatibilidade de material; manter árvores verdes até corrigir o asset.
+	var betula := comum
 	var pinheiro := _extrair_malha_gltf(CAMINHO_NATUREZA + "GiantPine_1.gltf")
 	var arbusto := _extrair_malha_gltf(CAMINHO_NATUREZA + "Bush_Large.gltf")
 	var grama := _extrair_malha_gltf(CAMINHO_NATUREZA + "Grass_Common_Tall.gltf")
