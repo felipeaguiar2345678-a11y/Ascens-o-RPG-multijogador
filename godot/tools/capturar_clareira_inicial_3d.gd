@@ -72,7 +72,7 @@ func _capturar() -> void:
 	for chunk in vegetacao.get_children():
 		for visual in chunk.get_children():
 			if visual is MultiMeshInstance3D and visual.multimesh != null:
-				var quantidade := visual.multimesh.instance_count
+				var quantidade: int = visual.multimesh.instance_count
 				total_instancias += quantidade
 				if visual.name in ["ArvoresComuns", "Betulas", "PinheirosAltos"]:
 					arvores += quantidade
