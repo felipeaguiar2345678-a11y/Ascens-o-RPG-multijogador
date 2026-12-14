@@ -44,6 +44,8 @@ Requisitos de validação visual:
 - `gerenciador_areas_3d.gd` conhece oito interiores e a cena externa genérica; não possui catálogo nem fluxo de transição entre Clareira, Floresta e Aurélia.
 - O jogador transmite snapshots XYZ, mas o próprio controlador ainda documenta projeção/compatibilidade com consumidores legados Vector2 no servidor.
 - A cena 3D continua separada da cena principal de conexão em `project.godot`. A migração do fluxo principal ainda não foi demonstrada.
+- O servidor ainda valida snapshots com região fixa `clareira_inicial` e limites locais de 0 a 80 m; a confirmação autoritativa de mudança de região ainda não existe. Isso bloqueia a ativação segura de Floresta Arcana/Aurélia até a implementação de RPC de transição, validação por catálogo de regiões e persistência de `region_id`.
+- A nova cena `scenes/3d/regioes/clareira_inicial.tscn` é um invólucro regional que instancia o conteúdo 3D existente e atribui o ID correto ao jogador. Ela não amplia o terreno nem transforma o protótipo 80 × 80 em cenário final.
 - A posição legada padrão é convertida por `AdaptadorCoordenadas3D`; não se deve reinterpretar nem apagar coordenadas persistidas sem um adaptador explícito de região.
 - A captura antiga que exige câmera ortográfica está obsoleta para esta direção e não pode aprovar a Clareira.
 
@@ -69,6 +71,8 @@ Cada cena deve declarar:
 As cenas regionais não devem guardar inventário, equipamento, atributos, missões ou progresso como estado exclusivo da cena. Esses dados pertencem ao estado persistente do jogador/servidor.
 
 ## Fluxo de transição regional
+
+**Estado de implementação:** fluxo especificado, ainda não habilitado. O servidor atual rejeita qualquer snapshot cuja região não seja `clareira_inicial`; não disparar troca de cena regional até a validação autoritativa por região estar implementada e testada.
 
 1. O jogador entra no volume/portal de saída.
 2. O cliente envia uma solicitação de mudança com região de origem, destino, ponto de entrada e identificador da transição.
