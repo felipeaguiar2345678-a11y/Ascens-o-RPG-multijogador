@@ -36,6 +36,17 @@ func _testar() -> void:
 			var malha := filho.get_node_or_null("Malha") as MeshInstance3D
 			if malha == null or malha.mesh == null:
 				falhas.append("Chunk sem malha de terreno: " + filho.name)
+				continue
+			var material_solo := malha.mesh.surface_get_material(0) as ShaderMaterial
+			if material_solo == null or material_solo.shader == null:
+				falhas.append("Chunk sem material procedural de solo: " + filho.name)
+			else:
+				var codigo_shader := material_solo.shader.code
+				if not codigo_shader.contains("folha_forma") or not codigo_shader.contains("fbm"):
+					falhas.append("Material do solo não contém manchas orgânicas e detalhes de folhas: " + filho.name)
+			var arrays := malha.mesh.surface_get_arrays(0)
+			if arrays.size() <= Mesh.ARRAY_TEX_UV or (arrays[Mesh.ARRAY_TEX_UV] as PackedVector2Array).is_empty():
+				falhas.append("Chunk sem coordenadas UV para textura contínua: " + filho.name)
 		for filho in corpo.get_children():
 			var corpo_chunk := filho.get_node_or_null("Colisao") as StaticBody3D
 			var forma := corpo_chunk.get_node_or_null("Altimetria") as CollisionShape3D if corpo_chunk != null else null
