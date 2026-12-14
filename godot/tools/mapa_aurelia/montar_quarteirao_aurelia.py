@@ -102,12 +102,16 @@ def build_house(name, center, facade="plaster", prop=None):
     import_asset("Roof_RoundTiles_6x8.gltf", name+"_Telhado",
                  (cx, cy, 3.125 + 5.672/2))
     if prop == "blacksmith":
-        import_asset("Anvil.gltf", name+"_Bigorna", (cx-1.0, cy-1.0, 0.0))
-        import_asset("Workbench.gltf", name+"_Bancada", (cx+1.0, cy+1.0, 0.0))
+        obj, size = import_asset("Anvil.gltf", name+"_Bigorna", (cx-1.0, cy-1.0, 0.0))
+        obj.location.z = size.z * 0.5
+        obj, size = import_asset("Workbench.gltf", name+"_Bancada", (cx+1.0, cy+1.0, 0.0))
+        obj.location.z = size.z * 0.5
     elif prop == "library":
-        import_asset("Bookcase_2.gltf", name+"_Estante", (cx+2.4, cy+2.8, 0.0))
+        obj, size = import_asset("Bookcase_2.gltf", name+"_Estante", (cx+2.4, cy+2.8, 0.0))
+        obj.location.z = size.z * 0.5
     elif prop == "market":
-        import_asset("Stall_Empty.gltf", name+"_Banca", (cx, cy-1.5, 0.0))
+        obj, size = import_asset("Stall_Empty.gltf", name+"_Banca", (cx, cy-1.5, 0.0))
+        obj.location.z = size.z * 0.5
 
 def make_ground():
     bpy.ops.mesh.primitive_plane_add(size=90, location=(0, 0, -0.12))
