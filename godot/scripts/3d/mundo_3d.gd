@@ -207,8 +207,12 @@ void fragment() {
 	vec2 local = fract(grade) - 0.5;
 	float aleatorio = hash2(celula);
 	float angulo = aleatorio * 6.2831853;
-	mat2 giro = mat2(cos(angulo), -sin(angulo), sin(angulo), cos(angulo));
-	vec2 folha_local = giro * (local - (vec2(hash2(celula + 4.1), hash2(celula + 8.7)) - 0.5) * 0.42);
+	vec2 deslocamento_folha = (vec2(hash2(celula + 4.1), hash2(celula + 8.7)) - 0.5) * 0.42;
+	vec2 ponto_folha = local - deslocamento_folha;
+	vec2 folha_local = vec2(
+		cos(angulo) * ponto_folha.x - sin(angulo) * ponto_folha.y,
+		sin(angulo) * ponto_folha.x + cos(angulo) * ponto_folha.y
+	);
 	float folha_forma = length(folha_local * vec2(1.0, 2.8));
 	float folha = (1.0 - smoothstep(0.105, 0.19, folha_forma)) * step(0.24, aleatorio);
 	vec3 folha_cor = mix(vec3(0.12, 0.22, 0.045), vec3(0.34, 0.39, 0.095), hash2(celula + 17.3));
