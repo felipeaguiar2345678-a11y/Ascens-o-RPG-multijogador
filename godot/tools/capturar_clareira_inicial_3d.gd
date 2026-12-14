@@ -36,6 +36,29 @@ func _capturar() -> void:
 		push_error("A Clareira não instanciou Jogador3D.")
 		quit(1)
 		return
+
+	# A captura headless não possui sessão autenticada nem perfil de rede.
+	# Usa o mesmo catálogo e o mesmo avatar 3D do criador, apenas para compor
+	# a imagem de revisão. Em jogo, o perfil real recebido da rede prevalece.
+	var catalogo := load("res://scripts/catalogo_criacao_personagem.gd")
+	if catalogo == null:
+		push_error("Não foi possível carregar o catálogo do criador de personagem.")
+		quit(1)
+		return
+	var perfil_captura: Dictionary = catalogo.montar_perfil(
+		"masculino", "masc_cabelo_curto", "humano", "guerreiro"
+	)
+	if perfil_captura.is_empty():
+		push_error("O catálogo não conseguiu montar o perfil técnico de captura.")
+		quit(1)
+		return
+	mundo.call("configurar_perfil_personagem", perfil_captura)
+	for _i in range(4):
+		await process_frame
+	if jogador.get_node_or_null("VisualRoot/AvatarPersonagem3D/BaseHumanoide") == null:
+		push_error("O avatar real do criador não foi conectado ao jogador da Clareira.")
+		quit(1)
+		return
 	var rig := jogador.get_node_or_null("CameraRig")
 	var camera := jogador.get_node_or_null("CameraRig/Camera3D") as Camera3D
 	if rig == null or camera == null:
