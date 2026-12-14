@@ -37,28 +37,14 @@ func _capturar() -> void:
 		quit(1)
 		return
 
-	# A captura headless não possui sessão autenticada nem perfil de rede.
-	# Usa o mesmo catálogo e o mesmo avatar 3D do criador, apenas para compor
-	# a imagem de revisão. Em jogo, o perfil real recebido da rede prevalece.
-	var catalogo := load("res://scripts/catalogo_criacao_personagem.gd")
-	if catalogo == null:
-		push_error("Não foi possível carregar o catálogo do criador de personagem.")
-		quit(1)
-		return
-	var perfil_captura: Dictionary = catalogo.montar_perfil(
-		"masculino", "masc_cabelo_curto", "humano", "guerreiro"
-	)
-	if perfil_captura.is_empty():
-		push_error("O catálogo não conseguiu montar o perfil técnico de captura.")
-		quit(1)
-		return
-	mundo.call("configurar_perfil_personagem", perfil_captura)
-	for _i in range(4):
-		await process_frame
-	if jogador.get_node_or_null("VisualRoot/AvatarPersonagem3D/BaseHumanoide") == null:
-		push_error("O avatar real do criador não foi conectado ao jogador da Clareira.")
-		quit(1)
-		return
+	# Esta revisão é exclusiva do cenário: não carrega nem desenha avatar,
+	# perfil, joystick ou HUD. O jogador invisível só ancora a câmera real.
+	var raiz_visual := jogador.get_node_or_null("VisualRoot") as Node3D
+	if raiz_visual != null:
+		raiz_visual.visible = false
+	var controles := mundo.get_node_or_null("InterfaceControles3D") as CanvasLayer
+	if controles != null:
+		controles.visible = false
 	var rig := jogador.get_node_or_null("CameraRig")
 	var camera := jogador.get_node_or_null("CameraRig/Camera3D") as Camera3D
 	if rig == null or camera == null:
@@ -119,19 +105,22 @@ func _capturar() -> void:
 		quit(1)
 		return
 
-	# Exige uma área contínua de chão verde na parte inferior/central.
-	# Uma única amostra poderia acertar por acaso uma folha ou um arbusto.
+	# A validação olha o centro inferior, onde deve existir chão visível,
+	# e não aceita passar somente por folhas nas bordas da imagem.
 	var amostras_solo := 0
 	var amostras_solo_verdes := 0
-	for y in range(int(imagem.get_height() * 0.58), int(imagem.get_height() * 0.94), 8):
-		for x in range(int(imagem.get_width() * 0.25), int(imagem.get_width() * 0.76), 8):
+	var soma_verde := 0.0
+	for y in range(int(imagem.get_height() * 0.56), int(imagem.get_height() * 0.94), 8):
+		for x in range(int(imagem.get_width() * 0.22), int(imagem.get_width() * 0.78), 8):
 			var pixel_solo := imagem.get_pixel(x, y)
 			amostras_solo += 1
-			if pixel_solo.g > 0.10 and pixel_solo.g > pixel_solo.r * 1.15:
+			soma_verde += pixel_solo.g
+			if pixel_solo.g > 0.15 and pixel_solo.g > pixel_solo.r * 1.08 and pixel_solo.g > pixel_solo.b * 1.08:
 				amostras_solo_verdes += 1
 	var proporcao_solo_verde := float(amostras_solo_verdes) / float(maxi(1, amostras_solo))
-	if proporcao_solo_verde < 0.18:
-		push_error("O chão continua escuro ou encoberto; pixels verdes no campo inferior=%.1f%%." % (proporcao_solo_verde * 100.0))
+	var media_verde := soma_verde / float(maxi(1, amostras_solo))
+	if proporcao_solo_verde < 0.30 or media_verde < 0.16:
+		push_error("O chão central ainda está escuro ou encoberto; verde=%.1f%%, intensidade média=%.3f." % [proporcao_solo_verde * 100.0, media_verde])
 		quit(1)
 		return
 
@@ -167,5 +156,8 @@ func _capturar() -> void:
 	print("CHUNKS_TERRENO=%d" % terreno.get_child_count())
 	print("INSTANCIAS_VEGETACAO=%d" % total_instancias)
 	print("INSTANCIAS_ARVORES=%d" % arvores)
+	print("AVATAR_VISUAL=oculto")
+	print("CONTROLES=ocultos")
+	print("VERDE_CENTRAL=%.1f%%" % (proporcao_solo_verde * 100.0))
 	print("PIXELS_DIFERENTES=%d/%d" % [diferentes, amostrados])
 	quit(0)
