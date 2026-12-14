@@ -30,7 +30,7 @@ var _container_terreno_visual: Node3D
 var _container_terreno_colisao: Node3D
 var _chunks_terreno: Dictionary = {}
 var _chunk_central_terreno: Vector2i = Vector2i(-999, -999)
-var _material_terreno_3d: ShaderMaterial
+var _material_terreno_3d: StandardMaterial3D
 var _container_vegetacao: Node3D
 var _container_colisoes_vegetacao: Node3D
 var _agrupador_vegetacao_atual: Node3D
@@ -153,85 +153,19 @@ func _criar_terreno() -> void:
 	_container_terreno_colisao.name = "ColisaoTerreno"
 	add_child(_container_terreno_colisao)
 
-	_material_terreno_3d = ShaderMaterial.new()
-	var shader_solo := Shader.new()
-	shader_solo.code = """
-shader_type spatial;
-render_mode diffuse_burley, specular_disabled;
-
-float hash2(vec2 p) {
-	p = fract(p * vec2(123.34, 456.21));
-	p += dot(p, p + 45.32);
-	return fract(p.x * p.y);
-}
-
-float ruido2(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	float a = hash2(i);
-	float b = hash2(i + vec2(1.0, 0.0));
-	float c = hash2(i + vec2(0.0, 1.0));
-	float d = hash2(i + vec2(1.0, 1.0));
-	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
-}
-
-float fbm(vec2 p) {
-	float valor = 0.0;
-	float peso = 0.5;
-	for (int i = 0; i < 4; i++) {
-		valor += ruido2(p) * peso;
-		p *= 2.03;
-		peso *= 0.5;
-	}
-	return valor;
-}
-
-void fragment() {
-	// A malha já grava UVs em coordenadas contínuas do mundo (X/Z).
-	// Usá-las diretamente evita diferenças de matriz entre chunks e mantém
-	// a textura procedural alinhada nas emendas do streaming.
-	vec2 p = UV;
-	// Paleta mais clara e legível: o solo precisa continuar verde mesmo
-	// sob o renderizador Compatibility usado nos celulares de entrada.
-	float macro = fbm(p * 0.085);
-	float manchas_medias = fbm(p * 0.55 + vec2(18.3, 7.1));
-	float micro = fbm(p * 3.7);
-	float manchas = fbm(p * 12.5);
-	vec3 solo_escuro = vec3(0.24, 0.38, 0.11);
-	vec3 solo_medio = vec3(0.40, 0.58, 0.18);
-	vec3 solo_claro = vec3(0.56, 0.72, 0.28);
-	vec3 cor = mix(solo_escuro, solo_medio, smoothstep(0.22, 0.72, macro));
-	cor = mix(cor, solo_claro, smoothstep(0.48, 0.78, manchas_medias) * 0.46);
-	cor *= mix(0.68, 1.32, micro);
-
-	// Pequenas folhas ovais e manchas orgânicas, agora como detalhe sutil
-	// em vez de uma camada escura que fazia o chão parecer quase preto.
-	vec2 grade = p * 2.2;
-	vec2 celula = floor(grade);
-	vec2 local = fract(grade) - 0.5;
-	float aleatorio = hash2(celula);
-	float angulo = aleatorio * 6.2831853;
-	vec2 deslocamento_folha = (vec2(hash2(celula + 4.1), hash2(celula + 8.7)) - 0.5) * 0.42;
-	vec2 ponto_folha = local - deslocamento_folha;
-	vec2 folha_local = vec2(
-		cos(angulo) * ponto_folha.x - sin(angulo) * ponto_folha.y,
-		sin(angulo) * ponto_folha.x + cos(angulo) * ponto_folha.y
-	);
-	float folha_forma = length(folha_local * vec2(1.0, 2.8));
-	float folha = (1.0 - smoothstep(0.105, 0.19, folha_forma)) * step(0.24, aleatorio);
-	vec3 folha_cor = mix(vec3(0.20, 0.34, 0.10), vec3(0.43, 0.56, 0.20), hash2(celula + 17.3));
-	cor = mix(cor, folha_cor, folha * 0.48);
-
-	float pontilhado = smoothstep(0.62, 0.86, manchas) * 0.25;
-	cor = mix(cor, vec3(0.48, 0.60, 0.23), pontilhado);
-	ALBEDO = cor;
-	// Luz ambiente integrada ao material para evitar o piso quase preto no modo Compatibility.
-	EMISSION = cor * 0.30;
-	ROUGHNESS = 1.0;
-}
-"""
-	_material_terreno_3d.shader = shader_solo
+	# Textura de solo já criada para os biomas do projeto. O material padrão
+	# é mais previsível no renderizador Compatibility do que o shader procedural
+	# anterior, que estava produzindo uma superfície praticamente monocromática.
+	var textura_solo := load("res://assets/biomas/terreno_regiao_central.svg") as Texture2D
+	if textura_solo == null:
+		push_error("Não foi possível carregar a textura de solo da região central.")
+		return
+	_material_terreno_3d = StandardMaterial3D.new()
+	_material_terreno_3d.albedo_texture = textura_solo
+	_material_terreno_3d.albedo_color = Color(1.04, 1.04, 1.0, 1.0)
+	_material_terreno_3d.uv1_scale = Vector3(0.045, 0.045, 1.0)
+	_material_terreno_3d.roughness = 1.0
+	_material_terreno_3d.metallic = 0.0
 
 
 ## Mantém somente os chunks próximos ao jogador. O terreno inteiro é determinístico:
