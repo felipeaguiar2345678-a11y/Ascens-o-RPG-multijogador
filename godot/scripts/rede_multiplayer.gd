@@ -101,6 +101,7 @@ const REPOSITORIO_SERPENTE = preload("res://scripts/repositorio_serpente_mundo_s
 const SISTEMA_AJUDA_ALIMENTAR = preload("res://scripts/sistema_ajuda_alimentar.gd")
 const SISTEMA_VALIDACAO_MOVIMENTO = preload("res://scripts/sistema_validacao_movimento.gd")
 const CONTRATO_ESPACIAL_3D = preload("res://scripts/3d/contrato_espacial_3d.gd")
+const CATALOGO_REGIOES_3D = preload("res://scripts/3d/catalogo_regioes_3d.gd")
 const REGISTRO_INTERACOES_ESPACIAIS_3D = preload("res://scripts/3d/registro_interacoes_espaciais_3d.gd")
 const VALIDACAO_MOVIMENTO_3D = preload("res://scripts/3d/validacao_movimento_3d.gd")
 const ADAPTADOR_COORDENADAS_3D = preload("res://scripts/3d/adaptador_coordenadas_3d.gd")
@@ -4584,10 +4585,20 @@ func solicitar_snapshot_espacial(snapshot: Dictionary) -> void:
 	var velocidade_autorizada := ADAPTADOR_COORDENADAS_3D.velocidade_2d_para_3d(
 		VELOCIDADE_BASE_JOGADOR * (float(atributos_movimento.get("velocidadePercentual", 100)) / 100.0)
 	)
+	# O ID da região é herdado do último snapshot confirmado pelo servidor.
+	# Um cliente não pode trocar de região apenas alterando region_id no pacote.
+	var regiao_autorizada := str(anterior_snapshot.get("region_id", ""))
+	var definicao_regiao := CATALOGO_REGIOES_3D.obter(regiao_autorizada)
+	if definicao_regiao.is_empty() or not bool(definicao_regiao.get("ativa", false)):
+		_publicar_snapshot_espacial(peer_id, anterior_snapshot)
+		return
 	if not VALIDACAO_MOVIMENTO_3D.snapshot_valido(
-		anterior, snapshot, "clareira_inicial", decorrido_ms,
-		velocidade_autorizada, -8.0, 24.0,
-		Vector2.ZERO, Vector2(80.0, 80.0)
+		anterior, snapshot, regiao_autorizada, decorrido_ms,
+		velocidade_autorizada,
+		float(definicao_regiao.get("altura_minima", -8.0)),
+		float(definicao_regiao.get("altura_maxima", 24.0)),
+		definicao_regiao.get("limites_minimos", Vector2.ZERO),
+		definicao_regiao.get("limites_maximos", Vector2.ZERO)
 	):
 		_publicar_snapshot_espacial(peer_id, anterior_snapshot)
 		return
