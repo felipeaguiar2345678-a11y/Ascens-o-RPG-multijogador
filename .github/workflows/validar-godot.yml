@@ -1,4 +1,4 @@
-# Validação do projeto Godot 4.7.2 e da fundação do MMORPG 3D.
+# Validação do projeto Godot 4.7.2 e da fundação da reconstrução 3D.
 # Direção visual: regiões 3D independentes com câmera em terceira pessoa; UI pode permanecer em 2D.
 
 name: Validar projeto Godot
@@ -29,8 +29,8 @@ permissions:
   contents: read
 
 concurrency:
-  # Push e pull_request da mesma branch compartilham o grupo e não duplicam a bateria.
-  group: validar-godot-${{ github.event.pull_request.head.ref || github.ref }}
+  # github.ref_name normaliza push e pull_request para o mesmo nome de branch.
+  group: validar-godot-${{ github.event.pull_request.head.ref || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
