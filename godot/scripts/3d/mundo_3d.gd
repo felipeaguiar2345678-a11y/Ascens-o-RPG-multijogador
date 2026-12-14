@@ -30,7 +30,7 @@ var _container_terreno_visual: Node3D
 var _container_terreno_colisao: Node3D
 var _chunks_terreno: Dictionary = {}
 var _chunk_central_terreno: Vector2i = Vector2i(-999, -999)
-var _material_terreno_3d: StandardMaterial3D
+var _material_terreno_3d: ShaderMaterial
 var _container_vegetacao: Node3D
 var _container_colisoes_vegetacao: Node3D
 var _agrupador_vegetacao_atual: Node3D
@@ -150,10 +150,77 @@ func _criar_terreno() -> void:
 	_container_terreno_colisao.name = "ColisaoTerreno"
 	add_child(_container_terreno_colisao)
 
-	_material_terreno_3d = StandardMaterial3D.new()
-	_material_terreno_3d.albedo_color = Color(0.27, 0.36, 0.20)
-	_material_terreno_3d.roughness = 1.0
-	_material_terreno_3d.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_material_terreno_3d = ShaderMaterial.new()
+	var shader_solo := Shader.new()
+	shader_solo.code = """
+shader_type spatial;
+render_mode diffuse_burley, specular_disabled;
+
+varying vec3 posicao_mundo;
+
+float hash2(vec2 p) {
+	p = fract(p * vec2(123.34, 456.21));
+	p += dot(p, p + 45.32);
+	return fract(p.x * p.y);
+}
+
+float ruido2(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	float a = hash2(i);
+	float b = hash2(i + vec2(1.0, 0.0));
+	float c = hash2(i + vec2(0.0, 1.0));
+	float d = hash2(i + vec2(1.0, 1.0));
+	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
+float fbm(vec2 p) {
+	float valor = 0.0;
+	float peso = 0.5;
+	for (int i = 0; i < 4; i++) {
+		valor += ruido2(p) * peso;
+		p *= 2.03;
+		peso *= 0.5;
+	}
+	return valor;
+}
+
+void vertex() {
+	posicao_mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
+void fragment() {
+	vec2 p = posicao_mundo.xz;
+	float macro = fbm(p * 0.32);
+	float micro = fbm(p * 2.7);
+	float manchas = fbm(p * 7.0);
+	vec3 solo_escuro = vec3(0.075, 0.115, 0.045);
+	vec3 solo_medio = vec3(0.16, 0.235, 0.075);
+	vec3 solo_claro = vec3(0.27, 0.34, 0.105);
+	vec3 cor = mix(solo_escuro, solo_medio, smoothstep(0.22, 0.76, macro));
+	cor = mix(cor, solo_claro, smoothstep(0.61, 0.88, micro) * 0.42);
+
+	// Pequenas folhas ovais e manchas orgânicas repetidas em escala de chão.
+	vec2 grade = p * 2.2;
+	vec2 celula = floor(grade);
+	vec2 local = fract(grade) - 0.5;
+	float aleatorio = hash2(celula);
+	float angulo = aleatorio * 6.2831853;
+	mat2 giro = mat2(cos(angulo), -sin(angulo), sin(angulo), cos(angulo));
+	vec2 folha_local = giro * (local - (vec2(hash2(celula + 4.1), hash2(celula + 8.7)) - 0.5) * 0.42);
+	float folha_forma = length(folha_local * vec2(1.0, 2.8));
+	float folha = (1.0 - smoothstep(0.105, 0.19, folha_forma)) * step(0.24, aleatorio);
+	vec3 folha_cor = mix(vec3(0.12, 0.22, 0.045), vec3(0.34, 0.39, 0.095), hash2(celula + 17.3));
+	cor = mix(cor, folha_cor, folha * 0.82);
+
+	float pontilhado = smoothstep(0.76, 0.94, manchas) * 0.16;
+	cor = mix(cor, vec3(0.31, 0.34, 0.12), pontilhado);
+	ALBEDO = cor;
+	ROUGHNESS = 1.0;
+}
+"""
+	_material_terreno_3d.shader = shader_solo
 
 
 ## Mantém somente os chunks próximos ao jogador. O terreno inteiro é determinístico:
@@ -215,12 +282,10 @@ func _criar_chunk_terreno(coordenada: Vector2i) -> void:
 			var b := a + 1
 			var c := a + largura
 			var d := c + 1
-			ferramenta.add_vertex(vertices[a])
-			ferramenta.add_vertex(vertices[c])
-			ferramenta.add_vertex(vertices[b])
-			ferramenta.add_vertex(vertices[b])
-			ferramenta.add_vertex(vertices[c])
-			ferramenta.add_vertex(vertices[d])
+			for indice_vertice in [a, c, b, b, c, d]:
+				var vertice_local: Vector3 = vertices[indice_vertice]
+				ferramenta.set_uv(Vector2(origem_x + vertice_local.x, origem_z + vertice_local.z))
+				ferramenta.add_vertex(vertice_local)
 	ferramenta.generate_normals()
 	var malha := ferramenta.commit()
 	malha.surface_set_material(0, _material_terreno_3d)
