@@ -76,6 +76,35 @@ func _capturar() -> void:
 		quit(1)
 		return
 
+	# Registra textura e faixa UV do primeiro chunk para diagnosticar o piso.
+	var primeiro_chunk := terreno.get_child(0) as Node3D
+	var primeira_malha := primeiro_chunk.get_node_or_null("Malha") as MeshInstance3D
+	if primeira_malha == null or primeira_malha.mesh == null:
+		push_error("O primeiro chunk não possui malha de terreno.")
+		quit(1)
+		return
+	var material_solo := primeira_malha.mesh.surface_get_material(0) as StandardMaterial3D
+	if material_solo == null or material_solo.albedo_texture == null:
+		push_error("A malha do terreno não recebeu uma textura de solo real.")
+		quit(1)
+		return
+	var arrays_solo := primeira_malha.mesh.surface_get_arrays(0)
+	var uvs_solo := arrays_solo[Mesh.ARRAY_TEX_UV] as PackedVector2Array
+	if uvs_solo.is_empty():
+		push_error("A malha do terreno não tem coordenadas UV.")
+		quit(1)
+		return
+	var minimo_uv := Vector2(INF, INF)
+	var maximo_uv := Vector2(-INF, -INF)
+	for uv in uvs_solo:
+		minimo_uv.x = minf(minimo_uv.x, uv.x)
+		minimo_uv.y = minf(minimo_uv.y, uv.y)
+		maximo_uv.x = maxf(maximo_uv.x, uv.x)
+		maximo_uv.y = maxf(maximo_uv.y, uv.y)
+	print("TEXTURA_SOLO=%s" % material_solo.albedo_texture.resource_path)
+	print("UV_SOLO_MIN=%s" % str(minimo_uv))
+	print("UV_SOLO_MAX=%s" % str(maximo_uv))
+
 	var total_instancias := 0
 	var arvores := 0
 	for chunk in vegetacao.get_children():
@@ -125,17 +154,26 @@ func _capturar() -> void:
 	var amostras_solo := 0
 	var amostras_solo_verdes := 0
 	var soma_verde := 0.0
+	var soma_quadrado_verde := 0.0
 	for y in range(int(imagem.get_height() * 0.56), int(imagem.get_height() * 0.94), 8):
 		for x in range(int(imagem.get_width() * 0.22), int(imagem.get_width() * 0.78), 8):
 			var pixel_solo := imagem.get_pixel(x, y)
 			amostras_solo += 1
 			soma_verde += pixel_solo.g
+			soma_quadrado_verde += pixel_solo.g * pixel_solo.g
 			if pixel_solo.g > 0.15 and pixel_solo.g > pixel_solo.r * 1.08 and pixel_solo.g > pixel_solo.b * 1.08:
 				amostras_solo_verdes += 1
-	var proporcao_solo_verde := float(amostras_solo_verdes) / float(maxi(1, amostras_solo))
-	var media_verde := soma_verde / float(maxi(1, amostras_solo))
+	var divisor_solo := float(maxi(1, amostras_solo))
+	var proporcao_solo_verde := float(amostras_solo_verdes) / divisor_solo
+	var media_verde := soma_verde / divisor_solo
+	var variancia_verde := maxf(0.0, soma_quadrado_verde / divisor_solo - media_verde * media_verde)
+	var variacao_piso := sqrt(variancia_verde)
 	if proporcao_solo_verde < 0.30 or media_verde < 0.16:
 		push_error("O chão central ainda está escuro ou encoberto; verde=%.1f%%, intensidade média=%.3f." % [proporcao_solo_verde * 100.0, media_verde])
+		quit(1)
+		return
+	if variacao_piso < 0.007:
+		push_error("O piso continua praticamente uniforme; variação verde=%.4f. A textura não está aparecendo no render." % variacao_piso)
 		quit(1)
 		return
 
@@ -161,5 +199,6 @@ func _capturar() -> void:
 	print("AVATAR_VISUAL=oculto")
 	print("CONTROLES=ocultos")
 	print("VERDE_CENTRAL=%.1f%%" % (proporcao_solo_verde * 100.0))
+	print("VARIACAO_PISO_G=%.4f" % variacao_piso)
 	print("PIXELS_DIFERENTES=%d/%d" % [diferentes, amostrados])
 	quit(0)
