@@ -193,6 +193,24 @@ func _capturar() -> void:
 		quit(1)
 		return
 	print("CAPTURA_CLAREIRA_SEM_ILUMINACAO=%s" % destino_sem_luz)
+
+	# Teste exclusivo de culling: mantém o material sem iluminação e permite
+	# visualizar os dois lados da malha para identificar winding invertido.
+	var modo_culling_original := material_solo.cull_mode
+	material_solo.cull_mode = BaseMaterial3D.CULL_DISABLED
+	for _i in range(3):
+		await process_frame
+	var imagem_sem_culling := root.get_texture().get_image()
+	var destino_sem_culling := pasta.path_join("ascensao-clareira-inicial-3d-sem-culling.png")
+	var erro_sem_culling := imagem_sem_culling.save_png(destino_sem_culling)
+	if erro_sem_culling != OK:
+		push_error("Não foi possível salvar a captura diagnóstica sem culling.")
+		material_solo.cull_mode = modo_culling_original
+		material_solo.shading_mode = modo_sombreamento_original
+		quit(1)
+		return
+	print("CAPTURA_CLAREIRA_SEM_CULLING=%s" % destino_sem_culling)
+	material_solo.cull_mode = modo_culling_original
 	material_solo.shading_mode = modo_sombreamento_original
 	for _i in range(2):
 		await process_frame
