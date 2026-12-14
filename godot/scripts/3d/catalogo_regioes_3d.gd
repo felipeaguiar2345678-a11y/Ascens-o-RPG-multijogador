@@ -24,7 +24,8 @@ static func possui(regiao_id: String) -> bool:
 static func obter(regiao_id: String) -> Dictionary:
 	if not REGIOES.has(regiao_id):
 		return {}
-	return (REGIOES[regiao_id] as Dictionary).duplicate(true)
+	var definicao: Dictionary = REGIOES[regiao_id]
+	return definicao.duplicate(true)
 
 
 static func regiao_ativa(regiao_id: String) -> bool:
