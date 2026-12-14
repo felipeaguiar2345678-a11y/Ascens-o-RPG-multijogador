@@ -5,6 +5,12 @@ name: Validar projeto Godot
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - reconstrucao-3d
+    paths:
+      - "godot/**"
+      - ".github/workflows/**"
   push:
     branches:
       - main
@@ -107,6 +113,12 @@ jobs:
         run: |
           godot --headless --path godot --check-only --script res://scripts/3d/mundo_3d.gd
           timeout 90s godot --headless --path godot --script res://tests/teste_terreno_natural_3d.gd
+
+      - name: Validar catálogo regional e cena independente da Clareira
+        run: |
+          godot --headless --path godot --check-only --script res://scripts/3d/catalogo_regioes_3d.gd
+          timeout 60s godot --headless --path godot --script res://tests/teste_catalogo_regioes_3d.gd
+          timeout 120s godot --headless --path godot --script res://tests/teste_clareira_regional_3d.gd
 
       - name: Validar prévia 3D no criador de personagem
         run: timeout 60s godot --headless --path godot res://scenes/criacao_personagem.tscn --quit-after 2
