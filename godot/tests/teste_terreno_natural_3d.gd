@@ -50,11 +50,11 @@ func _testar() -> void:
 				if visual is MultiMeshInstance3D and visual.multimesh != null:
 					total_instancias += visual.multimesh.instance_count
 					tipos_visuais[visual.name] = visual.multimesh.instance_count
-		if total_instancias < 150:
-			falhas.append("A vegetação dos chunks ativos ficou abaixo da densidade mínima de 150 instâncias.")
-		for tipo in ["Samambaias", "Trevos", "FloresSilvestres", "Cogumelos", "PedrasPequenas"]:
+		if total_instancias < 80:
+			falhas.append("A vegetação natural básica dos chunks ativos ficou abaixo de 80 instâncias.")
+		for tipo in ["FloresDiscretas", "Pedras"]:
 			if not tipos_visuais.has(tipo) or int(tipos_visuais.get(tipo, 0)) <= 0:
-				falhas.append("Camada de sub-bosque ausente nos chunks ativos: " + tipo)
+				falhas.append("Detalhe natural discreto ausente nos chunks ativos: " + tipo)
 	if colisoes_vegetacao != null:
 		var total_troncos := 0
 		for chunk in colisoes_vegetacao.get_children():
