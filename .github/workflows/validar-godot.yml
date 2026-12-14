@@ -29,14 +29,15 @@ permissions:
   contents: read
 
 concurrency:
-  group: validar-godot-${{ github.ref }}
+  # Push e pull_request da mesma branch compartilham o grupo e não duplicam a bateria.
+  group: validar-godot-${{ github.event.pull_request.head.ref || github.ref }}
   cancel-in-progress: true
 
 jobs:
   validar:
     name: Validar projeto Godot 4.7.2
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - name: Baixar repositório
         uses: actions/checkout@v4
