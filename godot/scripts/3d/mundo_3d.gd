@@ -156,7 +156,7 @@ func _criar_terreno() -> void:
 	# Textura de solo já criada para os biomas do projeto. O material padrão
 	# é mais previsível no renderizador Compatibility do que o shader procedural
 	# anterior, que estava produzindo uma superfície praticamente monocromática.
-	var textura_solo := load("res://assets/biomas/textura_solo_clareira.svg") as Texture2D
+	var textura_solo := load("res://assets/biomas/textura_solo_clareira.webp") as Texture2D
 	if textura_solo == null:
 		push_error("Não foi possível carregar a textura de solo da região central.")
 		return

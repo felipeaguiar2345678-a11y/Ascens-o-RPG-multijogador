@@ -41,7 +41,7 @@ func _testar() -> void:
 			if material_solo == null or material_solo.albedo_texture == null:
 				falhas.append("Chunk sem textura de albedo real no solo: " + filho.name)
 			else:
-				if not material_solo.albedo_texture.resource_path.ends_with("textura_solo_clareira.svg"):
+				if not material_solo.albedo_texture.resource_path.ends_with("textura_solo_clareira.webp"):
 					falhas.append("Chunk não usa a textura de solo aprovada para o terreno: " + filho.name)
 				if not material_solo.uv1_scale.is_equal_approx(Vector3(0.035, 0.035, 1.0)):
 					falhas.append("Escala UV da textura de terreno divergente: " + filho.name)
