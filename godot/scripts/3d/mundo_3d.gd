@@ -412,24 +412,23 @@ func _criar_vegetacao() -> void:
 				"pedra": _filtrar_pontos_chunk(pontos_pedras, coordenada)
 			}
 			_dados_vegetacao_chunks[coordenada] = dados
-_malhas_vegetacao = {"comum": comum, "betula": betula, "pinheiro": pinheiro, "arbusto": arbusto, "grama": grama}
+	_malhas_vegetacao = {"comum": comum, "betula": betula, "pinheiro": pinheiro, "arbusto": arbusto, "grama": grama}
 	var samambaia := _extrair_malha_gltf(CAMINHO_NATUREZA + "Fern_1.gltf")
 	var trevo := _extrair_malha_gltf(CAMINHO_NATUREZA + "Clover_1.gltf")
 	var flor := _extrair_malha_gltf(CAMINHO_NATUREZA + "Flower_1_Group.gltf")
 	var cogumelo := _extrair_malha_gltf(CAMINHO_NATUREZA + "Mushroom_Common.gltf")
 	var pedra := _extrair_malha_gltf(CAMINHO_NATUREZA + "Rock_Medium_2.gltf")
 	var dados_extras := {
-		"samambaia": {"malha": samambaia, "pontos": pontos_samambaias},
-		"trevo": {"malha": trevo, "pontos": pontos_trevos},
-		"flor": {"malha": flor, "pontos": pontos_flores},
-		"cogumelo": {"malha": cogumelo, "pontos": pontos_cogumelos},
-		"pedra": {"malha": pedra, "pontos": pontos_pedras}
+		"samambaia": samambaia,
+		"trevo": trevo,
+		"flor": flor,
+		"cogumelo": cogumelo,
+		"pedra": pedra
 	}
 	for chave in dados_extras:
-		var item: Dictionary = dados_extras[chave]
-		if item.get("malha") != null:
-			_malhas_vegetacao[chave] = item["malha"]
-			_malhas_vegetacao[chave + "_pontos"] = item["pontos"]
+		var malha_extra: Variant = dados_extras[chave]
+		if malha_extra is Mesh:
+			_malhas_vegetacao[chave] = malha_extra
 
 
 
