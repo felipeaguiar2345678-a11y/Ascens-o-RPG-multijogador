@@ -44,6 +44,10 @@ func _testar() -> void:
 				var codigo_shader := material_solo.shader.code
 				if not codigo_shader.contains("folha_forma") or not codigo_shader.contains("fbm"):
 					falhas.append("Material do solo não contém manchas orgânicas e detalhes de folhas: " + filho.name)
+				if not codigo_shader.contains("solo_medio = vec3(0.27, 0.42, 0.14)"):
+					falhas.append("Paleta do solo não usa o verde médio mais claro aprovado: " + filho.name)
+				if codigo_shader.contains("shadows_disabled"):
+					falhas.append("Material do solo não deve desativar a recepção de sombras: " + filho.name)
 			var arrays := malha.mesh.surface_get_arrays(0)
 			if arrays.size() <= Mesh.ARRAY_TEX_UV or (arrays[Mesh.ARRAY_TEX_UV] as PackedVector2Array).is_empty():
 				falhas.append("Chunk sem coordenadas UV para textura contínua: " + filho.name)
