@@ -4620,7 +4620,7 @@ func solicitar_snapshot_espacial(snapshot: Dictionary) -> void:
 	var deslocamento := posicao_confirmada - anterior
 	var velocidade_servidor := deslocamento / (float(mini(decorrido_ms, 250)) / 1000.0)
 	var confirmado := CONTRATO_ESPACIAL_3D.criar_snapshot(
-		"clareira_inicial", posicao_confirmada,
+		regiao_autorizada, posicao_confirmada,
 		float(snapshot.get("rotation_y", 0.0)),
 		velocidade_servidor, bool(snapshot.get("grounded", false))
 	)
