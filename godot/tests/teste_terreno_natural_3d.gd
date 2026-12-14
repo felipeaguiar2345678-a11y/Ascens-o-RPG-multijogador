@@ -37,24 +37,31 @@ func _testar() -> void:
 			if malha == null or malha.mesh == null:
 				falhas.append("Chunk sem malha de terreno: " + filho.name)
 				continue
-			var material_solo := malha.mesh.surface_get_material(0) as ShaderMaterial
-			if material_solo == null or material_solo.shader == null:
-				falhas.append("Chunk sem material procedural de solo: " + filho.name)
+			var material_solo := malha.mesh.surface_get_material(0) as StandardMaterial3D
+			if material_solo == null or material_solo.albedo_texture == null:
+				falhas.append("Chunk sem textura de albedo real no solo: " + filho.name)
 			else:
-				var codigo_shader := material_solo.shader.code
-				if not codigo_shader.contains("vec2 p = UV;"):
-					falhas.append("Shader do terreno não usa coordenadas UV contínuas do mundo: " + filho.name)
-				if codigo_shader.contains("MODEL_MATRIX"):
-					falhas.append("Shader do terreno ainda depende da matriz do chunk: " + filho.name)
-				if not codigo_shader.contains("folha_forma") or not codigo_shader.contains("fbm"):
-					falhas.append("Material do solo não contém manchas orgânicas e detalhes de folhas: " + filho.name)
-				if not codigo_shader.contains("solo_medio = vec3(0.40, 0.58, 0.18)"):
-					falhas.append("Paleta do solo não usa o verde médio aprimorado: " + filho.name)
-				if codigo_shader.contains("shadows_disabled"):
-					falhas.append("Material do solo não deve desativar a recepção de sombras: " + filho.name)
+				if not material_solo.albedo_texture.resource_path.ends_with("terreno_regiao_central.svg"):
+					falhas.append("Chunk não usa a textura de solo aprovada para o terreno: " + filho.name)
+				if not material_solo.uv1_scale.is_equal_approx(Vector3(0.045, 0.045, 1.0)):
+					falhas.append("Escala UV da textura de terreno divergente: " + filho.name)
 			var arrays := malha.mesh.surface_get_arrays(0)
-			if arrays.size() <= Mesh.ARRAY_TEX_UV or (arrays[Mesh.ARRAY_TEX_UV] as PackedVector2Array).is_empty():
+			if arrays.size() <= Mesh.ARRAY_TEX_UV:
 				falhas.append("Chunk sem coordenadas UV para textura contínua: " + filho.name)
+			else:
+				var uvs := arrays[Mesh.ARRAY_TEX_UV] as PackedVector2Array
+				if uvs.is_empty():
+					falhas.append("Chunk sem coordenadas UV para textura contínua: " + filho.name)
+				else:
+					var minimo_uv := Vector2(INF, INF)
+					var maximo_uv := Vector2(-INF, -INF)
+					for uv in uvs:
+						minimo_uv.x = minf(minimo_uv.x, uv.x)
+						minimo_uv.y = minf(minimo_uv.y, uv.y)
+						maximo_uv.x = maxf(maximo_uv.x, uv.x)
+						maximo_uv.y = maxf(maximo_uv.y, uv.y)
+					if maximo_uv.x - minimo_uv.x < 19.0 or maximo_uv.y - minimo_uv.y < 19.0:
+						falhas.append("UVs do chunk não cobrem sua dimensão mundial de 20 m: " + filho.name)
 		for filho in corpo.get_children():
 			var corpo_chunk := filho.get_node_or_null("Colisao") as StaticBody3D
 			var forma := corpo_chunk.get_node_or_null("Altimetria") as CollisionShape3D if corpo_chunk != null else null
