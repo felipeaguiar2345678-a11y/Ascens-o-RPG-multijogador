@@ -159,8 +159,6 @@ func _criar_terreno() -> void:
 shader_type spatial;
 render_mode diffuse_burley, specular_disabled;
 
-varying vec3 posicao_mundo;
-
 float hash2(vec2 p) {
 	p = fract(p * vec2(123.34, 456.21));
 	p += dot(p, p + 45.32);
@@ -189,12 +187,11 @@ float fbm(vec2 p) {
 	return valor;
 }
 
-void vertex() {
-	posicao_mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-}
-
 void fragment() {
-	vec2 p = posicao_mundo.xz;
+	// A malha já grava UVs em coordenadas contínuas do mundo (X/Z).
+	// Usá-las diretamente evita diferenças de matriz entre chunks e mantém
+	// a textura procedural alinhada nas emendas do streaming.
+	vec2 p = UV;
 	// Paleta mais clara e legível: o solo precisa continuar verde mesmo
 	// sob o renderizador Compatibility usado nos celulares de entrada.
 	float macro = fbm(p * 0.085);
