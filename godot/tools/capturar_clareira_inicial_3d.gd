@@ -96,6 +96,13 @@ func _capturar() -> void:
 		quit(1)
 		return
 
+	# Exige chão verde na faixa inferior, não apenas o ground escuro do céu.
+	var amostra_solo := imagem.get_pixel(imagem.get_width() / 2, int(imagem.get_height() * 0.84))
+	if amostra_solo.g < 0.12 or amostra_solo.g < amostra_solo.r * 1.18:
+		push_error("O terreno não está visível na captura; amostra inferior=%s." % amostra_solo)
+		quit(1)
+		return
+
 	var cor_fundo := imagem.get_pixel(0, 0)
 	var diferentes := 0
 	var amostrados := 0
