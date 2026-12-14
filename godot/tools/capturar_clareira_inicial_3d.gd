@@ -176,6 +176,27 @@ func _capturar() -> void:
 		return
 	print("CAPTURA_CLAREIRA_3D=%s" % destino)
 
+	# Diagnóstico isolado do material: captura a mesma cena sem iluminação
+	# para distinguir falha de UV/textura de escurecimento por luz e sombras.
+	print("DIAG_TEXTURE_REPEAT=%s" % str(material_solo.texture_repeat))
+	print("DIAG_UV_SCALE=%s" % str(material_solo.uv1_scale))
+	var modo_sombreamento_original := material_solo.shading_mode
+	material_solo.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	for _i in range(3):
+		await process_frame
+	var imagem_sem_luz := root.get_texture().get_image()
+	var destino_sem_luz := pasta.path_join("ascensao-clareira-inicial-3d-sem-iluminacao.png")
+	var erro_sem_luz := imagem_sem_luz.save_png(destino_sem_luz)
+	if erro_sem_luz != OK:
+		push_error("Não foi possível salvar a captura diagnóstica sem iluminação.")
+		material_solo.shading_mode = modo_sombreamento_original
+		quit(1)
+		return
+	print("CAPTURA_CLAREIRA_SEM_ILUMINACAO=%s" % destino_sem_luz)
+	material_solo.shading_mode = modo_sombreamento_original
+	for _i in range(2):
+		await process_frame
+
 	# A validação olha o centro inferior, onde deve existir chão visível,
 	# e não aceita passar somente por folhas nas bordas da imagem.
 	var amostras_solo := 0
