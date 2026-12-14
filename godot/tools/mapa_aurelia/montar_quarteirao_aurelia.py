@@ -61,9 +61,12 @@ def import_asset(filename, name, location=(0, 0, 0), rotation=0.0):
         obj.matrix_world = world
     root.location = Vector(location)
     root.rotation_euler.z = rotation
-    # Center the assembly around its true imported bounds without scaling it.
+    bpy.context.view_layer.update()
+    # Convert the imported world-space bounds center into root-local space.
+    # This keeps rotated wall modules centered correctly, without rescaling.
+    local_center = root.matrix_world.inverted() @ center
     for obj in objects:
-        obj.location -= center
+        obj.location -= local_center
     bpy.context.view_layer.update()
     return root, (hi - lo)
 
