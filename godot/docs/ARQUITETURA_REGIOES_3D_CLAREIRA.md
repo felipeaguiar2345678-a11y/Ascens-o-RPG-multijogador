@@ -103,22 +103,19 @@ Enquanto os consumidores legados Vector2 existirem:
 - rejeitar snapshots de regiões desconhecidas ou transições não confirmadas;
 - migrar persistência por etapas, com leitura compatível e escrita versionada.
 
-## Escopo da Clareira Inicial — definição de “completa”
+## Escopo visual da Clareira Inicial — mínimo aprovado pelo usuário
 
-A Clareira não será aprovada apenas porque o terreno procedural aparece. Deve conter:
-- relevo natural amplo, com áreas planas para jogar e bordas de terreno orgânicas;
-- solo com variação visual coerente (grama, terra úmida, folhas, pedras e raízes), sem padrão repetitivo óbvio;
-- agrupamentos de árvores com espécies, alturas, copas e espaçamento variados;
-- arbustos, samambaias, flores, cogumelos, capim e pequenas plantas em densidade natural;
-- riacho/água com margens, leito e colisões/limites coerentes, se incluído no layout aprovado;
-- troncos caídos, rochas, clareiras menores e marcos naturais;
-- acampamento/ponto inicial com objetos interativos e leitura visual clara;
-- colisões físicas para terreno e objetos sólidos, sem bloquear indevidamente vegetação fina;
-- fauna com pontos de surgimento coerentes e ancorados ao relevo;
-- iluminação diurna, céu, sombras, vento, áudio ambiente e variações de clima;
-- personagem, controles móveis, câmera e HUD funcionais;
-- desempenho medido em Android, inclusive streaming e memória;
-- transições de entrada/saída preparadas para a futura Floresta, sem carregar a Floresta inteira junto.
+A referência visual é a simplicidade dos mapas de Toram Online, sem copiar sua identidade ou seus mapas. A Clareira deve conter somente cenário natural básico:
+- terreno verde em 3D, com relevo suave e variação natural;
+- árvores distribuídas organicamente, com variação moderada de espécie e altura;
+- grama, arbustos e pequenas plantas;
+- flores e pedras discretas, sem excesso;
+- água/riacho somente se fizer parte da composição natural aprovada;
+- céu, iluminação, sombras e vento naturais.
+
+**Não adicionar** construções, casas, castelos, ruínas, estradas, trilhas artificiais, pontes, acampamentos, placas, cercas, mobiliário, baús, monumentos, objetos decorativos ou pontos de interesse construídos. Não inventar elementos para “preencher” o mapa. A simplicidade é intencional.
+
+A câmera permanece em terceira pessoa, em perspectiva, atrás e um pouco acima do personagem. O cenário deve ser 3D jogável, com terreno e colisões; não é uma imagem de fundo nem um mapa visto de cima.
 
 ## Portões de aprovação
 
