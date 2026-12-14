@@ -156,7 +156,7 @@ func _criar_terreno() -> void:
 	# Textura de solo já criada para os biomas do projeto. O material padrão
 	# é mais previsível no renderizador Compatibility do que o shader procedural
 	# anterior, que estava produzindo uma superfície praticamente monocromática.
-	var textura_solo := load("res://assets/biomas/textura_solo_clareira.webp") as Texture2D
+	var textura_solo := load("res://assets/biomas/textura_solo_clareira_v2.svg") as Texture2D
 	if textura_solo == null:
 		push_error("Não foi possível carregar a textura de solo da região central.")
 		return
@@ -164,6 +164,7 @@ func _criar_terreno() -> void:
 	_material_terreno_3d.albedo_texture = textura_solo
 	_material_terreno_3d.albedo_color = Color(1.04, 0.78, 0.92, 1.0)
 	_material_terreno_3d.uv1_scale = Vector3(0.12, 0.12, 1.0)
+	_material_terreno_3d.texture_repeat = BaseMaterial3D.TEXTURE_REPEAT_ENABLED
 	_material_terreno_3d.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	_material_terreno_3d.roughness = 1.0
 	_material_terreno_3d.metallic = 0.0
