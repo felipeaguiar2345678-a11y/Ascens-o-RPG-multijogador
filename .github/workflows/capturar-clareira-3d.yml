@@ -10,6 +10,7 @@ on:
       - "godot/scripts/3d/**"
       - "godot/tools/capturar_clareira_inicial_3d.gd"
       - "godot/assets/nature/quaternius/**"
+      - "godot/assets/biomas/**"
       - ".github/workflows/capturar-clareira-3d.yml"
 
 concurrency:
