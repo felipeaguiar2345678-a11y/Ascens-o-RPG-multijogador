@@ -44,8 +44,8 @@ func _testar() -> void:
 				var codigo_shader := material_solo.shader.code
 				if not codigo_shader.contains("folha_forma") or not codigo_shader.contains("fbm"):
 					falhas.append("Material do solo não contém manchas orgânicas e detalhes de folhas: " + filho.name)
-				if not codigo_shader.contains("solo_medio = vec3(0.27, 0.42, 0.14)"):
-					falhas.append("Paleta do solo não usa o verde médio mais claro aprovado: " + filho.name)
+				if not codigo_shader.contains("solo_medio = vec3(0.40, 0.58, 0.18)"):
+					falhas.append("Paleta do solo não usa o verde médio aprimorado: " + filho.name)
 				if codigo_shader.contains("shadows_disabled"):
 					falhas.append("Material do solo não deve desativar a recepção de sombras: " + filho.name)
 			var arrays := malha.mesh.surface_get_arrays(0)
@@ -67,7 +67,7 @@ func _testar() -> void:
 					tipos_visuais[visual.name] = visual.multimesh.instance_count
 		if total_instancias < 80:
 			falhas.append("A vegetação natural básica dos chunks ativos ficou abaixo de 80 instâncias.")
-		for tipo in ["FloresDiscretas", "Pedras"]:
+		for tipo in ["FloresDiscretas", "Pedras", "GramaBaixa", "Samambaias", "Trevos"]:
 			if not tipos_visuais.has(tipo) or int(tipos_visuais.get(tipo, 0)) <= 0:
 				falhas.append("Detalhe natural discreto ausente nos chunks ativos: " + tipo)
 	if colisoes_vegetacao != null:
