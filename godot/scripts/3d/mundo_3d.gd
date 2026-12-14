@@ -154,7 +154,7 @@ func _criar_terreno() -> void:
 	var shader_solo := Shader.new()
 	shader_solo.code = """
 shader_type spatial;
-render_mode diffuse_burley, specular_disabled;
+render_mode diffuse_burley, specular_disabled, shadows_disabled;
 
 varying vec3 posicao_mundo;
 
@@ -355,6 +355,8 @@ func _criar_vegetacao() -> void:
 		var altura := altura_terreno(x, z)
 		if absf(altura_terreno(x + 0.8, z) - altura) > 0.75 or absf(altura_terreno(x, z + 0.8) - altura) > 0.75:
 			continue
+		if Vector2(x - 40.0, z - 50.0).length() < 5.0:
+			continue
 		if not _perto_de_arvore(pontos_arvores, x, z, 4.5):
 			pontos_arvores.append(Vector3(x, altura, z))
 
@@ -389,6 +391,8 @@ func _criar_vegetacao() -> void:
 		var z := 40.0 + sin(angulo) * raio
 		if x < 1.0 or x > 79.0 or z < 1.0 or z > 79.0:
 			continue
+		if Vector2(x - 40.0, z - 50.0).length() < 4.5:
+			continue
 		if _perto_de_arvore(pontos_arvores, x, z, 2.3):
 			continue
 		pontos_arbustos.append(Vector3(x, altura_terreno(x, z), z))
@@ -398,6 +402,8 @@ func _criar_vegetacao() -> void:
 		var x := rng.randf_range(2.0, 78.0)
 		var z := rng.randf_range(2.0, 78.0)
 		if Vector2(x - 40.0, z - 40.0).length() > 35.0:
+			continue
+		if Vector2(x - 40.0, z - 50.0).length() < 3.8:
 			continue
 		if _perto_de_arvore(pontos_arvores, x, z, 1.8):
 			continue
@@ -409,6 +415,8 @@ func _criar_vegetacao() -> void:
 		var z := rng.randf_range(3.0, 77.0)
 		if Vector2(x - 40.0, z - 40.0).length() > 32.0:
 			continue
+		if Vector2(x - 40.0, z - 50.0).length() < 3.5:
+			continue
 		if _perto_de_arvore(pontos_arvores, x, z, 2.0):
 			continue
 		pontos_flores.append(Vector3(x, altura_terreno(x, z) + 0.01, z))
@@ -418,6 +426,8 @@ func _criar_vegetacao() -> void:
 		var x := rng.randf_range(2.0, 78.0)
 		var z := rng.randf_range(2.0, 78.0)
 		if Vector2(x - 40.0, z - 40.0).length() > 37.0:
+			continue
+		if Vector2(x - 40.0, z - 50.0).length() < 3.8:
 			continue
 		pontos_pedras.append(Vector3(x, altura_terreno(x, z), z))
 
@@ -482,8 +492,8 @@ func _criar_vegetacao_chunk(coordenada: Vector2i) -> void:
 	_criar_multimesh("ArvoresComuns", _malhas_vegetacao.get("comum"), dados.get("comuns", []), rng, 0.85, 1.18)
 	_criar_multimesh("Betulas", _malhas_vegetacao.get("betula"), dados.get("betulas", []), rng, 0.9, 1.2)
 	_criar_multimesh("PinheirosAltos", _malhas_vegetacao.get("pinheiro"), dados.get("pinheiros", []), rng, 0.82, 1.08)
-	_criar_multimesh("Arbustos", _malhas_vegetacao.get("arbusto"), dados.get("arbustos", []), rng, 0.65, 1.15)
-	_criar_multimesh("GramaAlta", _malhas_vegetacao.get("grama"), dados.get("grama", []), rng, 0.72, 1.12)
+	_criar_multimesh("Arbustos", _malhas_vegetacao.get("arbusto"), dados.get("arbustos", []), rng, 0.55, 0.88)
+	_criar_multimesh("GramaAlta", _malhas_vegetacao.get("grama"), dados.get("grama", []), rng, 0.42, 0.78)
 	_criar_multimesh("FloresDiscretas", _malhas_vegetacao.get("flor"), dados.get("flor", []), rng, 0.55, 0.8)
 	_criar_multimesh("Pedras", _malhas_vegetacao.get("pedra"), dados.get("pedra", []), rng, 0.55, 0.95)
 	_criar_colisoes_troncos(dados.get("arvores", []))
