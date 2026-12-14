@@ -96,7 +96,7 @@ func _ready() -> void:
 func _configurar_ruido_terreno() -> void:
 	ruido_terreno.seed = SEMENTE_TERRENO
 	ruido_terreno.noise_type = FastNoiseLite.TYPE_SIMPLEX
-	ruido_terreno.frequency = 0.035
+	ruido_terreno.frequency = 0.045
 	ruido_terreno.fractal_octaves = 4
 	ruido_terreno.fractal_lacunarity = 2.0
 	ruido_terreno.fractal_gain = 0.42
@@ -106,10 +106,10 @@ func altura_terreno(x: float, z: float) -> float:
 	# Relevo baixo e caminhável na clareira; a borda sobe gradualmente
 	# para formar limites naturais sem desenhar estradas ou muros.
 	var distancia_centro := Vector2(x - 40.0, z - 40.0).length()
-	var ondulacao := ruido_terreno.get_noise_2d(x, z) * 1.05
+	var ondulacao := ruido_terreno.get_noise_2d(x, z) * 1.35
 	var borda := smoothstep(25.0, 56.0, distancia_centro)
-	var colinas := ruido_terreno.get_noise_2d(x * 0.42 + 91.0, z * 0.42 - 37.0) * 0.72
-	return ondulacao + borda * (0.25 + colinas)
+	var colinas := ruido_terreno.get_noise_2d(x * 0.42 + 91.0, z * 0.42 - 37.0) * 1.08
+	return ondulacao + borda * (0.38 + colinas)
 
 
 func _criar_ambiente() -> void:
@@ -121,13 +121,16 @@ func _criar_ambiente() -> void:
 	var material_ceu := ProceduralSkyMaterial.new()
 	material_ceu.sky_top_color = Color(0.12, 0.22, 0.34)
 	material_ceu.sky_horizon_color = Color(0.55, 0.65, 0.72)
-	material_ceu.ground_bottom_color = Color(0.08, 0.10, 0.08)
-	material_ceu.ground_horizon_color = Color(0.35, 0.40, 0.32)
+	material_ceu.ground_bottom_color = Color(0.14, 0.20, 0.13)
+	material_ceu.ground_horizon_color = Color(0.38, 0.47, 0.36)
 	ceu.sky_material = material_ceu
 	configuracao.sky = ceu
 	configuracao.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	configuracao.ambient_light_color = Color(0.62, 0.68, 0.72)
-	configuracao.ambient_light_energy = 0.7
+	configuracao.ambient_light_color = Color(0.78, 0.84, 0.73)
+	configuracao.ambient_light_energy = 1.0
+	configuracao.fog_enabled = true
+	configuracao.fog_light_color = Color(0.61, 0.74, 0.82)
+	configuracao.fog_density = 0.0045
 	configuracao.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	ambiente.environment = configuracao
 	add_child(ambiente)
@@ -135,7 +138,7 @@ func _criar_ambiente() -> void:
 	var sol := DirectionalLight3D.new()
 	sol.name = "LuzSolar"
 	sol.rotation_degrees = Vector3(-48.0, -32.0, 0.0)
-	sol.light_energy = 1.1
+	sol.light_energy = 1.25
 	sol.shadow_enabled = true
 	sol.directional_shadow_max_distance = 85.0
 	add_child(sol)
@@ -154,7 +157,7 @@ func _criar_terreno() -> void:
 	var shader_solo := Shader.new()
 	shader_solo.code = """
 shader_type spatial;
-render_mode diffuse_burley, specular_disabled, shadows_disabled;
+render_mode diffuse_burley, specular_disabled;
 
 varying vec3 posicao_mundo;
 
@@ -192,16 +195,19 @@ void vertex() {
 
 void fragment() {
 	vec2 p = posicao_mundo.xz;
-	float macro = fbm(p * 0.32);
-	float micro = fbm(p * 2.7);
-	float manchas = fbm(p * 7.0);
-	vec3 solo_escuro = vec3(0.075, 0.115, 0.045);
-	vec3 solo_medio = vec3(0.16, 0.235, 0.075);
-	vec3 solo_claro = vec3(0.27, 0.34, 0.105);
-	vec3 cor = mix(solo_escuro, solo_medio, smoothstep(0.22, 0.76, macro));
-	cor = mix(cor, solo_claro, smoothstep(0.61, 0.88, micro) * 0.42);
+	// Paleta mais clara e legível: o solo precisa continuar verde mesmo
+	// sob o renderizador Compatibility usado nos celulares de entrada.
+	float macro = fbm(p * 0.12);
+	float micro = fbm(p * 1.55);
+	float manchas = fbm(p * 6.8);
+	vec3 solo_escuro = vec3(0.12, 0.22, 0.07);
+	vec3 solo_medio = vec3(0.27, 0.42, 0.14);
+	vec3 solo_claro = vec3(0.39, 0.54, 0.19);
+	vec3 cor = mix(solo_escuro, solo_medio, smoothstep(0.18, 0.80, macro));
+	cor = mix(cor, solo_claro, smoothstep(0.60, 0.88, micro) * 0.34);
 
-	// Pequenas folhas ovais e manchas orgânicas repetidas em escala de chão.
+	// Pequenas folhas ovais e manchas orgânicas, agora como detalhe sutil
+	// em vez de uma camada escura que fazia o chão parecer quase preto.
 	vec2 grade = p * 2.2;
 	vec2 celula = floor(grade);
 	vec2 local = fract(grade) - 0.5;
@@ -215,11 +221,11 @@ void fragment() {
 	);
 	float folha_forma = length(folha_local * vec2(1.0, 2.8));
 	float folha = (1.0 - smoothstep(0.105, 0.19, folha_forma)) * step(0.24, aleatorio);
-	vec3 folha_cor = mix(vec3(0.12, 0.22, 0.045), vec3(0.34, 0.39, 0.095), hash2(celula + 17.3));
-	cor = mix(cor, folha_cor, folha * 0.82);
+	vec3 folha_cor = mix(vec3(0.16, 0.29, 0.08), vec3(0.31, 0.43, 0.13), hash2(celula + 17.3));
+	cor = mix(cor, folha_cor, folha * 0.30);
 
-	float pontilhado = smoothstep(0.76, 0.94, manchas) * 0.16;
-	cor = mix(cor, vec3(0.31, 0.34, 0.12), pontilhado);
+	float pontilhado = smoothstep(0.76, 0.94, manchas) * 0.12;
+	cor = mix(cor, vec3(0.34, 0.43, 0.16), pontilhado);
 	ALBEDO = cor;
 	ROUGHNESS = 1.0;
 }
