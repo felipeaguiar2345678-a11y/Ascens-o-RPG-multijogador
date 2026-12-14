@@ -42,6 +42,10 @@ func _testar() -> void:
 				falhas.append("Chunk sem material procedural de solo: " + filho.name)
 			else:
 				var codigo_shader := material_solo.shader.code
+				if not codigo_shader.contains("vec2 p = UV;"):
+					falhas.append("Shader do terreno não usa coordenadas UV contínuas do mundo: " + filho.name)
+				if codigo_shader.contains("MODEL_MATRIX"):
+					falhas.append("Shader do terreno ainda depende da matriz do chunk: " + filho.name)
 				if not codigo_shader.contains("folha_forma") or not codigo_shader.contains("fbm"):
 					falhas.append("Material do solo não contém manchas orgânicas e detalhes de folhas: " + filho.name)
 				if not codigo_shader.contains("solo_medio = vec3(0.40, 0.58, 0.18)"):
