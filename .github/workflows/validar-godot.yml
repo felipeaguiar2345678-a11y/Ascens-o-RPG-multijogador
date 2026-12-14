@@ -1,5 +1,5 @@
 # Validação do projeto Godot 4.7.2 e da fundação do MMORPG 3D.
-# Direção visual: mundo 3D com câmera oblíqua 2.5D; UI pode permanecer em 2D.
+# Direção visual: regiões 3D independentes com câmera em terceira pessoa; UI pode permanecer em 2D.
 
 name: Validar projeto Godot
 
@@ -10,6 +10,7 @@ on:
       - main
       - godot-migracao-definitiva
       - reconstrucao-3d
+      - clareira-3d-regioes
       - felipe-aguiar-multiplayer
       - lunp-mega-combate
     paths:
