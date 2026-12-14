@@ -44,7 +44,11 @@ Requisitos de validação visual:
 - `gerenciador_areas_3d.gd` conhece oito interiores e a cena externa genérica; não possui catálogo nem fluxo de transição entre Clareira, Floresta e Aurélia.
 - O jogador transmite snapshots XYZ, mas o próprio controlador ainda documenta projeção/compatibilidade com consumidores legados Vector2 no servidor.
 - A cena 3D continua separada da cena principal de conexão em `project.godot`. A migração do fluxo principal ainda não foi demonstrada.
-- O servidor ainda valida snapshots com região fixa `clareira_inicial` e limites locais de 0 a 80 m; a confirmação autoritativa de mudança de região ainda não existe. Isso bloqueia a ativação segura de Floresta Arcana/Aurélia até a implementação de RPC de transição, validação por catálogo de regiões e persistência de `region_id`.
+- A validação de snapshots no servidor usa o catálogo regional, mas a confirmação autoritativa de mudança de região ainda não existe. Isso bloqueia a ativação segura de Floresta Arcana/Aurélia até a implementação de RPC de transição e persistência de `region_id`.
+- Foi criado `scripts/3d/catalogo_regioes_3d.gd`: no momento, somente `clareira_inicial` está ativa, com limites locais 0..80 m e altura -8..24 m. Floresta Arcana e Aurélia permanecem ausentes/inativas até terem cenas e limites próprios.
+- A validação de snapshots no servidor agora consulta o catálogo usando o ID do último snapshot confirmado. O ID recebido do cliente precisa coincidir com esse ID; portanto, mudar `region_id` num pacote de movimento não efetua transição.
+- O snapshot confirmado mantém o ID regional autorizado em vez de reescrever sempre `clareira_inicial` no ponto de publicação.
+- Foi adicionado `tests/teste_catalogo_regioes_3d.gd` para verificar catálogo, regiões inativas e rejeição de tentativa de troca de ID por snapshot. O teste ainda precisa ser executado no Godot.
 - A nova cena `scenes/3d/regioes/clareira_inicial.tscn` é um invólucro regional que instancia o conteúdo 3D existente e atribui o ID correto ao jogador. Ela não amplia o terreno nem transforma o protótipo 80 × 80 em cenário final.
 - A posição legada padrão é convertida por `AdaptadorCoordenadas3D`; não se deve reinterpretar nem apagar coordenadas persistidas sem um adaptador explícito de região.
 - A captura antiga que exige câmera ortográfica está obsoleta para esta direção e não pode aprovar a Clareira.
@@ -72,7 +76,7 @@ As cenas regionais não devem guardar inventário, equipamento, atributos, miss�
 
 ## Fluxo de transição regional
 
-**Estado de implementação:** fluxo especificado, ainda não habilitado. O servidor atual rejeita qualquer snapshot cuja região não seja `clareira_inicial`; não disparar troca de cena regional até a validação autoritativa por região estar implementada e testada.
+**Estado de implementação:** fluxo especificado, ainda não habilitado. O catálogo atual só permite `clareira_inicial`; não disparar troca de cena regional até a RPC autoritativa, a validação de destino e a persistência de região estarem implementadas e testadas.
 
 1. O jogador entra no volume/portal de saída.
 2. O cliente envia uma solicitação de mudança com região de origem, destino, ponto de entrada e identificador da transição.
