@@ -629,6 +629,8 @@ func _criar_multimesh(nome: String, malha: Mesh, pontos: Array[Vector3], rng: Ra
 		amplitude_vento = 0.075
 	elif nome == "GramaAlta":
 		amplitude_vento = 0.12
+	elif nome == "GramaBaixa" or nome == "Samambaias":
+		amplitude_vento = 0.085
 	_vegetacao_animada.append({"visual": visual, "bases": transformacoes_base, "amplitude": amplitude_vento})
 
 
