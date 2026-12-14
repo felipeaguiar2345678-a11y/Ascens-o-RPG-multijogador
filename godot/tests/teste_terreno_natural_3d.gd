@@ -45,6 +45,8 @@ func _testar() -> void:
 					falhas.append("Chunk não usa a textura de solo aprovada para o terreno: " + filho.name)
 				if not material_solo.uv1_scale.is_equal_approx(Vector3(0.12, 0.12, 1.0)):
 					falhas.append("Escala UV da textura de terreno divergente: " + filho.name)
+				if material_solo.texture_filter != BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC:
+					falhas.append("Filtragem anisotrópica do solo divergente: " + filho.name)
 			var arrays := malha.mesh.surface_get_arrays(0)
 			if arrays.size() <= Mesh.ARRAY_NORMAL:
 				falhas.append("Chunk sem normais de superfície para a malha do terreno: " + filho.name)

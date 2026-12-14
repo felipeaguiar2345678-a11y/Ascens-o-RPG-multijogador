@@ -162,8 +162,9 @@ func _criar_terreno() -> void:
 		return
 	_material_terreno_3d = StandardMaterial3D.new()
 	_material_terreno_3d.albedo_texture = textura_solo
-	_material_terreno_3d.albedo_color = Color(1.04, 1.04, 1.0, 1.0)
+	_material_terreno_3d.albedo_color = Color(1.04, 0.78, 0.92, 1.0)
 	_material_terreno_3d.uv1_scale = Vector3(0.12, 0.12, 1.0)
+	_material_terreno_3d.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	_material_terreno_3d.roughness = 1.0
 	_material_terreno_3d.metallic = 0.0
 
