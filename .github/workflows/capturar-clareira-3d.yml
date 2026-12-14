@@ -50,6 +50,7 @@ jobs:
             --script res://tools/capturar_clareira_inicial_3d.gd
 
       - name: Publicar captura para revisão
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: ascensao-clareira-inicial-3d-perspectiva
