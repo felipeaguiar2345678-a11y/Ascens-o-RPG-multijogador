@@ -40,7 +40,7 @@ Requisitos de validação visual:
 
 ### Limitações confirmadas
 - `mundo_3d.gd` declara uma área de 80 × 80 m e quatro por quatro chunks possíveis.
-- A geração observada de vegetação começa com alvo de apenas 18 árvores, 28 arbustos e 72 pontos de grama. Isso é densidade de protótipo, não acabamento de floresta/clareira.
+- A distribuição procedural foi ampliada para tentar 54 árvores, 112 arbustos e 520 pontos de grama, além de samambaias, trevos, flores silvestres, cogumelos e pedras em MultiMesh. Os alvos são tentativas de geração, não garantias de quantidade: o relevo, as distâncias e os limites podem descartar pontos. A densidade e a presença das camadas extras agora são verificadas pelo teste de terreno.
 - `gerenciador_areas_3d.gd` conhece oito interiores e a cena externa genérica; não possui catálogo nem fluxo de transição entre Clareira, Floresta e Aurélia.
 - O jogador transmite snapshots XYZ, mas o próprio controlador ainda documenta projeção/compatibilidade com consumidores legados Vector2 no servidor.
 - A cena 3D continua separada da cena principal de conexão em `project.godot`. A migração do fluxo principal ainda não foi demonstrada.
@@ -49,6 +49,7 @@ Requisitos de validação visual:
 - A validação de snapshots no servidor agora consulta o catálogo usando o ID do último snapshot confirmado. O ID recebido do cliente precisa coincidir com esse ID; portanto, mudar `region_id` num pacote de movimento não efetua transição.
 - O snapshot confirmado mantém o ID regional autorizado em vez de reescrever sempre `clareira_inicial` no ponto de publicação.
 - Foi adicionado `tests/teste_catalogo_regioes_3d.gd` para verificar catálogo, regiões inativas e rejeição de tentativa de troca de ID por snapshot. O teste ainda precisa ser executado no Godot.
+- O workflow `validar-godot.yml` agora monitora a branch `clareira-3d-regioes`, também roda em pull requests para `reconstrucao-3d` e executa testes específicos do catálogo e da cena regional. A execução remota ainda precisa concluir para confirmar a compilação e os testes.
 - A nova cena `scenes/3d/regioes/clareira_inicial.tscn` é um invólucro regional que instancia o conteúdo 3D existente e atribui o ID correto ao jogador. Ela não amplia o terreno nem transforma o protótipo 80 × 80 em cenário final.
 - A posição legada padrão é convertida por `AdaptadorCoordenadas3D`; não se deve reinterpretar nem apagar coordenadas persistidas sem um adaptador explícito de região.
 - A captura antiga que exige câmera ortográfica está obsoleta para esta direção e não pode aprovar a Clareira.
