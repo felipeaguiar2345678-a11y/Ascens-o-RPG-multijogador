@@ -40,7 +40,7 @@ Requisitos de validação visual:
 
 ### Limitações confirmadas
 - `mundo_3d.gd` declara uma área de 80 × 80 m e quatro por quatro chunks possíveis.
-- A distribuição procedural foi ampliada para tentar 54 árvores, 112 arbustos e 520 pontos de grama, além de samambaias, trevos, flores silvestres, cogumelos e pedras em MultiMesh. Os alvos são tentativas de geração, não garantias de quantidade: o relevo, as distâncias e os limites podem descartar pontos. A densidade e a presença das camadas extras agora são verificadas pelo teste de terreno.
+- A distribuição procedural foi simplificada para tentar 42 árvores, 64 arbustos, 300 pontos de grama, 24 flores discretas e 28 pedras. Foram removidas as camadas adicionais de samambaias, trevos e cogumelos para evitar excesso visual. Os alvos são tentativas, não garantias: filtros de relevo e espaçamento podem descartar pontos. O teste verifica a presença das flores e pedras nos chunks ativos.
 - `gerenciador_areas_3d.gd` conhece oito interiores e a cena externa genérica; não possui catálogo nem fluxo de transição entre Clareira, Floresta e Aurélia.
 - O jogador transmite snapshots XYZ, mas o próprio controlador ainda documenta projeção/compatibilidade com consumidores legados Vector2 no servidor.
 - A cena 3D continua separada da cena principal de conexão em `project.godot`. A migração do fluxo principal ainda não foi demonstrada.
