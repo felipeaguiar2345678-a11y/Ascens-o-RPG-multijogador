@@ -46,6 +46,17 @@ func _testar() -> void:
 				if not material_solo.uv1_scale.is_equal_approx(Vector3(0.035, 0.035, 1.0)):
 					falhas.append("Escala UV da textura de terreno divergente: " + filho.name)
 			var arrays := malha.mesh.surface_get_arrays(0)
+			if arrays.size() <= Mesh.ARRAY_NORMAL:
+				falhas.append("Chunk sem normais de superfície para a malha do terreno: " + filho.name)
+			else:
+				var normais_solo := arrays[Mesh.ARRAY_NORMAL] as PackedVector3Array
+				if normais_solo.is_empty():
+					falhas.append("Chunk com normais vazias na malha do terreno: " + filho.name)
+				else:
+					for normal_solo in normais_solo:
+						if normal_solo.y <= 0.0:
+							falhas.append("Chunk com normal voltada para baixo; a face frontal deve apontar para cima: " + filho.name)
+							break
 			if arrays.size() <= Mesh.ARRAY_TEX_UV:
 				falhas.append("Chunk sem coordenadas UV para textura contínua: " + filho.name)
 			else:

@@ -227,11 +227,14 @@ func _criar_chunk_terreno(coordenada: Vector2i) -> void:
 			var b := a + 1
 			var c := a + largura
 			var d := c + 1
-			for indice_vertice in [a, c, b, b, c, d]:
+			# A ordem anterior gerava faces traseiras vistas pela câmera externa.
+			# Os triângulos passam a apontar a face frontal para cima; invertemos
+			# as normais calculadas para mantê-las alinhadas com +Y e a iluminação.
+			for indice_vertice in [a, b, c, b, d, c]:
 				var vertice_local: Vector3 = vertices[indice_vertice]
 				ferramenta.set_uv(Vector2(origem_x + vertice_local.x, origem_z + vertice_local.z))
 				ferramenta.add_vertex(vertice_local)
-	ferramenta.generate_normals()
+	ferramenta.generate_normals(true)
 	var malha := ferramenta.commit()
 	malha.surface_set_material(0, _material_terreno_3d)
 
