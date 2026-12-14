@@ -105,6 +105,21 @@ func _capturar() -> void:
 		quit(1)
 		return
 
+	# Salva a imagem antes dos portões de qualidade. Assim, uma captura reprovada
+	# também fica disponível para diagnóstico, em vez de desaparecer no CI.
+	var workspace := OS.get_environment("GITHUB_WORKSPACE")
+	if workspace.is_empty():
+		workspace = "artifacts"
+	var pasta := workspace.path_join("artifacts")
+	DirAccess.make_dir_recursive_absolute(pasta)
+	var destino := pasta.path_join("ascensao-clareira-inicial-3d-perspectiva.png")
+	var erro := imagem.save_png(destino)
+	if erro != OK:
+		push_error("Não foi possível salvar a captura da Clareira: %s." % erro)
+		quit(1)
+		return
+	print("CAPTURA_CLAREIRA_3D=%s" % destino)
+
 	# A validação olha o centro inferior, onde deve existir chão visível,
 	# e não aceita passar somente por folhas nas bordas da imagem.
 	var amostras_solo := 0
@@ -139,19 +154,6 @@ func _capturar() -> void:
 		quit(1)
 		return
 
-	var workspace := OS.get_environment("GITHUB_WORKSPACE")
-	if workspace.is_empty():
-		workspace = "artifacts"
-	var pasta := workspace.path_join("artifacts")
-	DirAccess.make_dir_recursive_absolute(pasta)
-	var destino := pasta.path_join("ascensao-clareira-inicial-3d-perspectiva.png")
-	var erro := imagem.save_png(destino)
-	if erro != OK:
-		push_error("Não foi possível salvar a captura da Clareira: %s." % erro)
-		quit(1)
-		return
-
-	print("CAPTURA_CLAREIRA_3D=%s" % destino)
 	print("CAMERA=perspectiva_terceira_pessoa")
 	print("CHUNKS_TERRENO=%d" % terreno.get_child_count())
 	print("INSTANCIAS_VEGETACAO=%d" % total_instancias)
