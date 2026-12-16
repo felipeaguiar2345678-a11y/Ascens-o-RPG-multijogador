@@ -349,7 +349,8 @@ func _criar_vegetacao() -> void:
 		var z := 40.0 + sin(angulo) * raio
 		if x < 1.0 or x > 79.0 or z < 1.0 or z > 79.0:
 			continue
-		if Vector2(x - 40.0, z - 50.0).length() < 8.5:
+		# Arbustos podem chegar mais perto do spawn, com limite irregular para evitar um anel vazio.
+		if Vector2(x - 40.0, z - 50.0).length() < rng.randf_range(5.2, 6.4):
 			continue
 		if _perto_de_arvore(pontos_arvores, x, z, 2.3):
 			continue
@@ -361,7 +362,8 @@ func _criar_vegetacao() -> void:
 		var z := rng.randf_range(2.0, 78.0)
 		if Vector2(x - 40.0, z - 40.0).length() > 35.0:
 			continue
-		if Vector2(x - 40.0, z - 50.0).length() < 5.5:
+		# Mantém o entorno caminhável, sem afastar toda a grama alta do primeiro plano.
+		if Vector2(x - 40.0, z - 50.0).length() < rng.randf_range(3.5, 4.3):
 			continue
 		if _perto_de_arvore(pontos_arvores, x, z, 1.8):
 			continue
@@ -377,7 +379,7 @@ func _criar_vegetacao() -> void:
 		var centro_z := 40.0 + sin(angulo_mancha) * raio_mancha
 		if centro_x < 2.0 or centro_x > 78.0 or centro_z < 2.0 or centro_z > 78.0:
 			continue
-		if Vector2(centro_x - 40.0, centro_z - 50.0).length() < 2.8:
+		if Vector2(centro_x - 40.0, centro_z - 50.0).length() < rng.randf_range(1.4, 2.0):
 			continue
 		if _perto_de_arvore(pontos_arvores, centro_x, centro_z, 1.8):
 			continue
@@ -390,7 +392,7 @@ func _criar_vegetacao() -> void:
 			var z := centro_z + sin(direcao_folha) * distancia_folha
 			if Vector2(x - 40.0, z - 40.0).length() > 35.0:
 				continue
-			if Vector2(x - 40.0, z - 50.0).length() < 2.8:
+			if Vector2(x - 40.0, z - 50.0).length() < rng.randf_range(1.1, 1.6):
 				continue
 			if _perto_de_arvore(pontos_arvores, x, z, 1.1):
 				continue
@@ -426,7 +428,7 @@ func _criar_vegetacao() -> void:
 		var z := rng.randf_range(3.0, 77.0)
 		if Vector2(x - 40.0, z - 40.0).length() > 32.0:
 			continue
-		if Vector2(x - 40.0, z - 50.0).length() < 3.5:
+		if Vector2(x - 40.0, z - 50.0).length() < rng.randf_range(2.6, 3.4):
 			continue
 		if _perto_de_arvore(pontos_arvores, x, z, 2.0):
 			continue
