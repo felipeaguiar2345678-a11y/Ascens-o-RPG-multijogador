@@ -49,7 +49,7 @@ func _testar() -> void:
 					falhas.append("Textura do solo precisa repetir sem emendas entre chunks: " + filho.name)
 				if not material_solo.detail_enabled or material_solo.detail_albedo == null:
 					falhas.append("A camada de microdetalhes do solo precisa estar ativa: " + filho.name)
-				elif not material_solo.detail_albedo.resource_path.ends_with("textura_detalhe_solo_clareira_v2.svg"):
+				elif not material_solo.detail_albedo.resource_path.ends_with("textura_detalhe_solo_clareira_v3.svg"):
 					falhas.append("Chunk não usa a textura secundária de microdetalhes aprovada: " + filho.name)
 				if material_solo.detail_uv_layer != BaseMaterial3D.DETAIL_UV_2:
 					falhas.append("A camada de microdetalhes precisa usar UV2 independente: " + filho.name)
