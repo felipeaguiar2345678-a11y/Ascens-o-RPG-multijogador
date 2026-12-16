@@ -358,17 +358,33 @@ func _criar_vegetacao() -> void:
 			continue
 		pontos_grama.append(Vector3(x, altura_terreno(x, z), z))
 
+	# Grama baixa nasce em manchas irregulares, não em pontos isolados.
+	# O centro de cada mancha respeita o espaço de spawn e a distância dos troncos.
 	var pontos_grama_baixa: Array[Vector3] = []
-	for i in range(460):
-		var x := rng.randf_range(2.0, 78.0)
-		var z := rng.randf_range(2.0, 78.0)
-		if Vector2(x - 40.0, z - 40.0).length() > 35.0:
+	for indice_mancha in range(42):
+		var angulo_mancha := rng.randf_range(0.0, TAU)
+		var raio_mancha := rng.randf_range(9.0, 33.5)
+		var centro_x := 40.0 + cos(angulo_mancha) * raio_mancha
+		var centro_z := 40.0 + sin(angulo_mancha) * raio_mancha
+		if centro_x < 2.0 or centro_x > 78.0 or centro_z < 2.0 or centro_z > 78.0:
 			continue
-		if Vector2(x - 40.0, z - 50.0).length() < 5.0:
+		if Vector2(centro_x - 40.0, centro_z - 50.0).length() < 7.0:
 			continue
-		if _perto_de_arvore(pontos_arvores, x, z, 1.5):
+		if _perto_de_arvore(pontos_arvores, centro_x, centro_z, 2.0):
 			continue
-		pontos_grama_baixa.append(Vector3(x, altura_terreno(x, z), z))
+		var folhas_na_mancha := rng.randi_range(12, 18)
+		for indice_folha in range(folhas_na_mancha):
+			var direcao_folha := rng.randf_range(0.0, TAU)
+			var distancia_folha := sqrt(rng.randf()) * rng.randf_range(1.0, 3.2)
+			var x := centro_x + cos(direcao_folha) * distancia_folha
+			var z := centro_z + sin(direcao_folha) * distancia_folha
+			if Vector2(x - 40.0, z - 40.0).length() > 35.0:
+				continue
+			if Vector2(x - 40.0, z - 50.0).length() < 6.0:
+				continue
+			if _perto_de_arvore(pontos_arvores, x, z, 1.2):
+				continue
+			pontos_grama_baixa.append(Vector3(x, altura_terreno(x, z), z))
 
 	var pontos_samambaias: Array[Vector3] = []
 	for i in range(48):
