@@ -163,7 +163,7 @@ func _criar_terreno() -> void:
 	if textura_solo == null:
 		push_error("Não foi possível carregar a textura de solo da região central.")
 		return
-	var textura_detalhe_solo := load("res://assets/biomas/textura_detalhe_solo_clareira_v5.svg") as Texture2D
+	var textura_detalhe_solo := load("res://assets/biomas/textura_detalhe_solo_clareira_v6.svg") as Texture2D
 	if textura_detalhe_solo == null:
 		push_error("Não foi possível carregar a camada de microdetalhes do solo.")
 		return
