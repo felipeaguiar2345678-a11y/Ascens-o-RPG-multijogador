@@ -398,6 +398,30 @@ func _criar_vegetacao() -> void:
 				continue
 			pontos_grama_baixa.append(Vector3(x, altura_terreno(x, z), z))
 
+	# Faixa de transição próxima ao spawn: manchas menores quebram o vazio do primeiro plano.
+	# O anel mantém o entorno imediato livre e evita uma concentração uniforme de grama.
+	for indice_mancha_transicao in range(32):
+		var angulo_transicao := rng.randf_range(0.0, TAU)
+		var raio_transicao := sqrt(rng.randf_range(4.2 * 4.2, 13.5 * 13.5))
+		var centro_x_transicao := 40.0 + cos(angulo_transicao) * raio_transicao
+		var centro_z_transicao := 50.0 + sin(angulo_transicao) * raio_transicao
+		if _perto_de_arvore(pontos_arvores, centro_x_transicao, centro_z_transicao, 1.8):
+			continue
+		var raio_local_transicao := rng.randf_range(1.6, 2.6)
+		var folhas_transicao := rng.randi_range(7, 11)
+		for indice_folha_transicao in range(folhas_transicao):
+			var direcao_folha_transicao := rng.randf_range(0.0, TAU)
+			var distancia_folha_transicao := sqrt(rng.randf()) * raio_local_transicao
+			var x_transicao := centro_x_transicao + cos(direcao_folha_transicao) * distancia_folha_transicao
+			var z_transicao := centro_z_transicao + sin(direcao_folha_transicao) * distancia_folha_transicao
+			if Vector2(x_transicao - 40.0, z_transicao - 50.0).length() < 3.5:
+				continue
+			if Vector2(x_transicao - 40.0, z_transicao - 40.0).length() > 35.0:
+				continue
+			if _perto_de_arvore(pontos_arvores, x_transicao, z_transicao, 1.1):
+				continue
+			pontos_grama_baixa.append(Vector3(x_transicao, altura_terreno(x_transicao, z_transicao), z_transicao))
+
 	var pontos_samambaias: Array[Vector3] = []
 	for i in range(48):
 		var angulo := rng.randf_range(0.0, TAU)

@@ -104,6 +104,23 @@ func _testar() -> void:
 		for tipo in ["FloresDiscretas", "Pedras", "GramaBaixa", "Samambaias", "Trevos"]:
 			if not tipos_visuais.has(tipo) or int(tipos_visuais.get(tipo, 0)) <= 0:
 				falhas.append("Detalhe natural discreto ausente nos chunks ativos: " + tipo)
+	# Verifica a cobertura da faixa de transição em torno do spawn, não apenas nas bordas.
+	var dados_vegetacao: Dictionary = mundo.get("_dados_vegetacao_chunks")
+	var total_grama_baixa_transicao := 0
+	var centro_spawn := Vector2(posicao_spawn_inicial.x, posicao_spawn_inicial.z)
+	for dados_chunk_variant in dados_vegetacao.values():
+		if not dados_chunk_variant is Dictionary:
+			continue
+		var dados_chunk: Dictionary = dados_chunk_variant
+		for ponto in dados_chunk.get("grama_baixa", []):
+			if not ponto is Vector3:
+				continue
+			var distancia_spawn := Vector2(ponto.x, ponto.z).distance_to(centro_spawn)
+			if distancia_spawn >= 3.5 and distancia_spawn <= 15.0:
+				total_grama_baixa_transicao += 1
+	if total_grama_baixa_transicao < 150:
+		falhas.append("A faixa de transição do spawn precisa ter ao menos 150 pontos de grama baixa; encontrados: %d." % total_grama_baixa_transicao)
+
 	if colisoes_vegetacao != null:
 		var total_troncos := 0
 		for chunk in colisoes_vegetacao.get_children():
