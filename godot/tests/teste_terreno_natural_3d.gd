@@ -50,6 +50,10 @@ func _testar() -> void:
 				if material_solo.texture_filter != BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC:
 					falhas.append("Filtragem anisotrópica do solo divergente: " + filho.name)
 			var arrays := malha.mesh.surface_get_arrays(0)
+			if arrays.size() > Mesh.ARRAY_VERTEX:
+				var vertices_terreno := arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
+				if vertices_terreno.size() < 6000:
+					falhas.append("Malha visual do chunk precisa preservar a nova resolução de relevo: " + filho.name)
 			if arrays.size() <= Mesh.ARRAY_NORMAL:
 				falhas.append("Chunk sem normais de superfície para a malha do terreno: " + filho.name)
 			else:
@@ -82,6 +86,8 @@ func _testar() -> void:
 			var forma := corpo_chunk.get_node_or_null("Altimetria") as CollisionShape3D if corpo_chunk != null else null
 			if forma == null or not (forma.shape is HeightMapShape3D):
 				falhas.append("Chunk sem colisão HeightMap: " + filho.name)
+			elif (forma.shape as HeightMapShape3D).map_width != 33 or (forma.shape as HeightMapShape3D).map_depth != 33:
+				falhas.append("Colisão do chunk não acompanha a nova resolução de 32 divisões: " + filho.name)
 
 	if vegetacao != null:
 		var total_instancias := 0

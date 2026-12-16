@@ -9,7 +9,7 @@ const FaunaEspacial3D = preload("res://scripts/3d/fauna_espacial_3d.gd")
 const TAMANHO_MUNDO_METROS: float = 80.0
 const SEGMENTOS_TERRENO: int = 80
 const TAMANHO_CHUNK_TERRENO: float = 20.0
-const SEGMENTOS_CHUNK_TERRENO: int = 20
+const SEGMENTOS_CHUNK_TERRENO: int = 32
 const RAIO_CHUNKS_TERRENO_ATIVOS: int = 1
 const SEMENTE_TERRENO: int = 73421
 const CAMINHO_NATUREZA := "res://assets/nature/quaternius/megakit/"
@@ -107,9 +107,12 @@ func altura_terreno(x: float, z: float) -> float:
 	# para formar limites naturais sem desenhar estradas ou muros.
 	var distancia_centro := Vector2(x - 40.0, z - 40.0).length()
 	var ondulacao := ruido_terreno.get_noise_2d(x, z) * 1.35
+	# Uma segunda escala cria lombadas e depressões suaves no piso,
+	# evitando a aparência de uma superfície grande e perfeitamente lisa.
+	var relevo_medio := ruido_terreno.get_noise_2d(x * 3.0 + 173.0, z * 3.0 - 97.0) * 0.22
 	var borda := smoothstep(25.0, 56.0, distancia_centro)
 	var colinas := ruido_terreno.get_noise_2d(x * 0.42 + 91.0, z * 0.42 - 37.0) * 1.08
-	return ondulacao + borda * (0.38 + colinas)
+	return ondulacao + relevo_medio + borda * (0.38 + colinas)
 
 
 func _criar_ambiente() -> void:
