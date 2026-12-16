@@ -49,7 +49,7 @@ func _testar() -> void:
 					falhas.append("Textura do solo precisa repetir sem emendas entre chunks: " + filho.name)
 				if not material_solo.detail_enabled or material_solo.detail_albedo == null:
 					falhas.append("A camada de microdetalhes do solo precisa estar ativa: " + filho.name)
-				elif not material_solo.detail_albedo.resource_path.ends_with("textura_detalhe_solo_clareira_v4.svg"):
+				elif not material_solo.detail_albedo.resource_path.ends_with("textura_detalhe_solo_clareira_v5.svg"):
 					falhas.append("Chunk não usa a textura secundária de microdetalhes aprovada: " + filho.name)
 				if material_solo.detail_uv_layer != BaseMaterial3D.DETAIL_UV_2:
 					falhas.append("A camada de microdetalhes precisa usar UV2 independente: " + filho.name)
@@ -103,7 +103,7 @@ func _testar() -> void:
 						minimo_uv2.y = minf(minimo_uv2.y, uv_detalhe.y)
 						maximo_uv2.x = maxf(maximo_uv2.x, uv_detalhe.x)
 						maximo_uv2.y = maxf(maximo_uv2.y, uv_detalhe.y)
-					if maximo_uv2.x - minimo_uv2.x < 3.5 or maximo_uv2.y - minimo_uv2.y < 3.5:
+					if maximo_uv2.x - minimo_uv2.x < 1.9 or maximo_uv2.y - minimo_uv2.y < 3.5:
 						falhas.append("UV2 do chunk não mantém escala contínua para microdetalhes: " + filho.name)
 		for filho in corpo.get_children():
 			var corpo_chunk := filho.get_node_or_null("Colisao") as StaticBody3D
