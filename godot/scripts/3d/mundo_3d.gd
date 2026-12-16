@@ -248,7 +248,7 @@ func _criar_chunk_terreno(coordenada: Vector2i) -> void:
 			for indice_vertice in [a, b, c, b, d, c]:
 				var vertice_local: Vector3 = vertices[indice_vertice]
 				ferramenta.set_uv(Vector2(origem_x + vertice_local.x, origem_z + vertice_local.z))
-				ferramenta.set_uv2(Vector2((origem_x + vertice_local.x) * 0.45, (origem_z + vertice_local.z) * 0.45))
+				ferramenta.set_uv2(Vector2((origem_x + vertice_local.x) * 0.18, (origem_z + vertice_local.z) * 0.18))
 				ferramenta.add_vertex(vertice_local)
 	ferramenta.generate_normals()
 	var malha := ferramenta.commit()
