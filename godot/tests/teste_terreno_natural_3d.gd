@@ -41,9 +41,9 @@ func _testar() -> void:
 			if material_solo == null or material_solo.albedo_texture == null:
 				falhas.append("Chunk sem textura de albedo real no solo: " + filho.name)
 			else:
-				if not material_solo.albedo_texture.resource_path.ends_with("textura_solo_clareira_v4.svg"):
+				if not material_solo.albedo_texture.resource_path.ends_with("textura_solo_clareira_v5.png"):
 					falhas.append("Chunk não usa a textura de solo aprovada para o terreno: " + filho.name)
-				if not material_solo.uv1_scale.is_equal_approx(Vector3(0.08, 0.08, 1.0)):
+				if not material_solo.uv1_scale.is_equal_approx(Vector3(0.12, 0.12, 1.0)):
 					falhas.append("Escala UV da textura de terreno divergente: " + filho.name)
 				if not material_solo.texture_repeat:
 					falhas.append("Textura do solo precisa repetir sem emendas entre chunks: " + filho.name)
@@ -96,9 +96,11 @@ func _testar() -> void:
 			for visual in chunk.get_children():
 				if visual is MultiMeshInstance3D and visual.multimesh != null:
 					total_instancias += visual.multimesh.instance_count
-					tipos_visuais[visual.name] = visual.multimesh.instance_count
+					tipos_visuais[visual.name] = int(tipos_visuais.get(visual.name, 0)) + visual.multimesh.instance_count
 		if total_instancias < 80:
 			falhas.append("A vegetação natural básica dos chunks ativos ficou abaixo de 80 instâncias.")
+		if int(tipos_visuais.get("GramaBaixa", 0)) < 180:
+			falhas.append("A cobertura de grama baixa no entorno da clareira ficou rarefeita.")
 		for tipo in ["FloresDiscretas", "Pedras", "GramaBaixa", "Samambaias", "Trevos"]:
 			if not tipos_visuais.has(tipo) or int(tipos_visuais.get(tipo, 0)) <= 0:
 				falhas.append("Detalhe natural discreto ausente nos chunks ativos: " + tipo)

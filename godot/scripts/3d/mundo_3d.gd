@@ -159,14 +159,14 @@ func _criar_terreno() -> void:
 	# Textura de solo já criada para os biomas do projeto. O material padrão
 	# é mais previsível no renderizador Compatibility do que o shader procedural
 	# anterior, que estava produzindo uma superfície praticamente monocromática.
-	var textura_solo := load("res://assets/biomas/textura_solo_clareira_v4.svg") as Texture2D
+	var textura_solo := load("res://assets/biomas/textura_solo_clareira_v5.png") as Texture2D
 	if textura_solo == null:
 		push_error("Não foi possível carregar a textura de solo da região central.")
 		return
 	_material_terreno_3d = StandardMaterial3D.new()
 	_material_terreno_3d.albedo_texture = textura_solo
 	_material_terreno_3d.albedo_color = Color(0.78, 0.84, 0.90, 1.0)
-	_material_terreno_3d.uv1_scale = Vector3(0.08, 0.08, 1.0)
+	_material_terreno_3d.uv1_scale = Vector3(0.12, 0.12, 1.0)
 	_material_terreno_3d.texture_repeat = true
 	_material_terreno_3d.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	_material_terreno_3d.roughness = 1.0
@@ -370,18 +370,18 @@ func _criar_vegetacao() -> void:
 	# Grama baixa em manchas orgânicas distribuídas por toda a clareira.
 	# O miolo recebe cobertura, preservando somente o espaço imediato do spawn.
 	var pontos_grama_baixa: Array[Vector3] = []
-	for indice_mancha in range(64):
+	for indice_mancha in range(72):
 		var angulo_mancha := rng.randf_range(0.0, TAU)
 		var raio_mancha := sqrt(rng.randf()) * 34.0
 		var centro_x := 40.0 + cos(angulo_mancha) * raio_mancha
 		var centro_z := 40.0 + sin(angulo_mancha) * raio_mancha
 		if centro_x < 2.0 or centro_x > 78.0 or centro_z < 2.0 or centro_z > 78.0:
 			continue
-		if Vector2(centro_x - 40.0, centro_z - 50.0).length() < 4.8:
+		if Vector2(centro_x - 40.0, centro_z - 50.0).length() < 2.8:
 			continue
 		if _perto_de_arvore(pontos_arvores, centro_x, centro_z, 1.8):
 			continue
-		var folhas_na_mancha := rng.randi_range(10, 15)
+		var folhas_na_mancha := rng.randi_range(12, 16)
 		for indice_folha in range(folhas_na_mancha):
 			var direcao_folha := rng.randf_range(0.0, TAU)
 			var distancia_folha := sqrt(rng.randf()) * 3.2
@@ -389,7 +389,7 @@ func _criar_vegetacao() -> void:
 			var z := centro_z + sin(direcao_folha) * distancia_folha
 			if Vector2(x - 40.0, z - 40.0).length() > 35.0:
 				continue
-			if Vector2(x - 40.0, z - 50.0).length() < 4.8:
+			if Vector2(x - 40.0, z - 50.0).length() < 2.8:
 				continue
 			if _perto_de_arvore(pontos_arvores, x, z, 1.1):
 				continue
