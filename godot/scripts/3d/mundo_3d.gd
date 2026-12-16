@@ -367,10 +367,10 @@ func _criar_vegetacao() -> void:
 			continue
 		pontos_grama.append(Vector3(x, altura_terreno(x, z), z))
 
-	# Grama baixa em manchas orgânicas mais densas, sem cobrir o chão por igual.
-	# Variação de raio e quantidade evita círculos uniformes e preserva o espaço do spawn.
+	# Grama baixa em manchas orgânicas mais frequentes para quebrar áreas grandes de solo exposto.
+	# A distribuição continua irregular e mantém livre o espaço imediato do spawn.
 	var pontos_grama_baixa: Array[Vector3] = []
-	for indice_mancha in range(96):
+	for indice_mancha in range(120):
 		var angulo_mancha := rng.randf_range(0.0, TAU)
 		var raio_mancha := sqrt(rng.randf()) * 34.0
 		var centro_x := 40.0 + cos(angulo_mancha) * raio_mancha
@@ -381,8 +381,8 @@ func _criar_vegetacao() -> void:
 			continue
 		if _perto_de_arvore(pontos_arvores, centro_x, centro_z, 1.8):
 			continue
-		var raio_local := rng.randf_range(2.6, 4.0)
-		var folhas_na_mancha := rng.randi_range(14, 18)
+		var raio_local := rng.randf_range(2.8, 4.2)
+		var folhas_na_mancha := rng.randi_range(16, 20)
 		for indice_folha in range(folhas_na_mancha):
 			var direcao_folha := rng.randf_range(0.0, TAU)
 			var distancia_folha := sqrt(rng.randf()) * raio_local
