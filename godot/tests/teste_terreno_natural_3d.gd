@@ -47,6 +47,14 @@ func _testar() -> void:
 					falhas.append("Escala UV da textura de terreno divergente: " + filho.name)
 				if not material_solo.texture_repeat:
 					falhas.append("Textura do solo precisa repetir sem emendas entre chunks: " + filho.name)
+				if not material_solo.detail_enabled or material_solo.detail_albedo == null:
+					falhas.append("A camada de microdetalhes do solo precisa estar ativa: " + filho.name)
+				elif not material_solo.detail_albedo.resource_path.ends_with("textura_detalhe_solo_clareira_v1.svg"):
+					falhas.append("Chunk não usa a textura secundária de microdetalhes aprovada: " + filho.name)
+				if material_solo.detail_uv_layer != BaseMaterial3D.DETAIL_UV_2:
+					falhas.append("A camada de microdetalhes precisa usar UV2 independente: " + filho.name)
+				if material_solo.detail_blend_mode != BaseMaterial3D.BLEND_MODE_MIX:
+					falhas.append("A mistura dos microdetalhes do solo diverge do modo MIX: " + filho.name)
 				if material_solo.texture_filter != BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC:
 					falhas.append("Filtragem anisotrópica do solo divergente: " + filho.name)
 			var arrays := malha.mesh.surface_get_arrays(0)
@@ -81,6 +89,22 @@ func _testar() -> void:
 						maximo_uv.y = maxf(maximo_uv.y, uv.y)
 					if maximo_uv.x - minimo_uv.x < 19.0 or maximo_uv.y - minimo_uv.y < 19.0:
 						falhas.append("UVs do chunk não cobrem sua dimensão mundial de 20 m: " + filho.name)
+			if arrays.size() <= Mesh.ARRAY_TEX_UV2:
+				falhas.append("Chunk sem UV2 para a camada de microdetalhes do solo: " + filho.name)
+			else:
+				var uvs_detalhe := arrays[Mesh.ARRAY_TEX_UV2] as PackedVector2Array
+				if uvs_detalhe.is_empty():
+					falhas.append("Chunk com UV2 vazia para a camada de microdetalhes: " + filho.name)
+				else:
+					var minimo_uv2 := Vector2(INF, INF)
+					var maximo_uv2 := Vector2(-INF, -INF)
+					for uv_detalhe in uvs_detalhe:
+						minimo_uv2.x = minf(minimo_uv2.x, uv_detalhe.x)
+						minimo_uv2.y = minf(minimo_uv2.y, uv_detalhe.y)
+						maximo_uv2.x = maxf(maximo_uv2.x, uv_detalhe.x)
+						maximo_uv2.y = maxf(maximo_uv2.y, uv_detalhe.y)
+					if maximo_uv2.x - minimo_uv2.x < 8.9 or maximo_uv2.y - minimo_uv2.y < 8.9:
+						falhas.append("UV2 do chunk não mantém escala contínua para microdetalhes: " + filho.name)
 		for filho in corpo.get_children():
 			var corpo_chunk := filho.get_node_or_null("Colisao") as StaticBody3D
 			var forma := corpo_chunk.get_node_or_null("Altimetria") as CollisionShape3D if corpo_chunk != null else null

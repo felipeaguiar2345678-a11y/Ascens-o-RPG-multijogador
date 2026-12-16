@@ -163,9 +163,18 @@ func _criar_terreno() -> void:
 	if textura_solo == null:
 		push_error("Não foi possível carregar a textura de solo da região central.")
 		return
+	var textura_detalhe_solo := load("res://assets/biomas/textura_detalhe_solo_clareira_v1.svg") as Texture2D
+	if textura_detalhe_solo == null:
+		push_error("Não foi possível carregar a camada de microdetalhes do solo.")
+		return
 	_material_terreno_3d = StandardMaterial3D.new()
 	_material_terreno_3d.albedo_texture = textura_solo
 	_material_terreno_3d.albedo_color = Color(0.78, 0.84, 0.90, 1.0)
+	# Segunda camada em UV2: fibras, musgo e grãos menores sem alterar a textura-base.
+	_material_terreno_3d.detail_enabled = true
+	_material_terreno_3d.detail_albedo = textura_detalhe_solo
+	_material_terreno_3d.detail_uv_layer = BaseMaterial3D.DETAIL_UV_2
+	_material_terreno_3d.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MIX
 	# Aumenta a definição aparente da fibra e do musgo no enquadramento de terceira pessoa.
 	_material_terreno_3d.uv1_scale = Vector3(0.12, 0.12, 1.0)
 	_material_terreno_3d.texture_repeat = true
@@ -239,6 +248,7 @@ func _criar_chunk_terreno(coordenada: Vector2i) -> void:
 			for indice_vertice in [a, b, c, b, d, c]:
 				var vertice_local: Vector3 = vertices[indice_vertice]
 				ferramenta.set_uv(Vector2(origem_x + vertice_local.x, origem_z + vertice_local.z))
+				ferramenta.set_uv2(Vector2((origem_x + vertice_local.x) * 0.45, (origem_z + vertice_local.z) * 0.45))
 				ferramenta.add_vertex(vertice_local)
 	ferramenta.generate_normals()
 	var malha := ferramenta.commit()
