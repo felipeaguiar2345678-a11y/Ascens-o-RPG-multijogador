@@ -166,7 +166,8 @@ func _criar_terreno() -> void:
 	_material_terreno_3d = StandardMaterial3D.new()
 	_material_terreno_3d.albedo_texture = textura_solo
 	_material_terreno_3d.albedo_color = Color(0.78, 0.84, 0.90, 1.0)
-	_material_terreno_3d.uv1_scale = Vector3(0.08, 0.08, 1.0)
+	# Aumenta a definição aparente da fibra e do musgo no enquadramento de terceira pessoa.
+	_material_terreno_3d.uv1_scale = Vector3(0.12, 0.12, 1.0)
 	_material_terreno_3d.texture_repeat = true
 	_material_terreno_3d.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	_material_terreno_3d.roughness = 1.0
