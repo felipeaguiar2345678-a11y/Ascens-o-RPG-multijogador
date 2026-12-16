@@ -308,11 +308,17 @@ func _criar_vegetacao() -> void:
 
 	var comum := _extrair_malha_gltf(CAMINHO_NATUREZA + "CommonTree_1.gltf")
 	# A bétula aparece branca por incompatibilidade de material; manter árvores verdes até corrigir o asset.
+	# A tonalidade é aplicada em cópias locais das malhas, sem alterar os GLTF originais.
+	comum = _tonalizar_superficie_vegetacao(comum, 1, Color(0.76, 0.80, 0.72, 1.0))
 	var betula := comum
 	var pinheiro := _extrair_malha_gltf(CAMINHO_NATUREZA + "GiantPine_1.gltf")
+	pinheiro = _tonalizar_superficie_vegetacao(pinheiro, 1, Color(0.76, 0.80, 0.72, 1.0))
 	var arbusto := _extrair_malha_gltf(CAMINHO_NATUREZA + "Bush_Large.gltf")
+	arbusto = _tonalizar_superficie_vegetacao(arbusto, 0, Color(0.78, 0.82, 0.74, 1.0))
 	var grama := _extrair_malha_gltf(CAMINHO_NATUREZA + "Grass_Common_Tall.gltf")
+	grama = _tonalizar_superficie_vegetacao(grama, 0, Color(0.76, 0.80, 0.74, 1.0))
 	var grama_baixa := _extrair_malha_gltf(CAMINHO_NATUREZA + "Grass_Common_Short.gltf")
+	grama_baixa = _tonalizar_superficie_vegetacao(grama_baixa, 0, Color(0.76, 0.80, 0.74, 1.0))
 	var samambaia := _extrair_malha_gltf(CAMINHO_NATUREZA + "Fern_1.gltf")
 	var trevo := _extrair_malha_gltf(CAMINHO_NATUREZA + "Clover_1.gltf")
 	var flor := _extrair_malha_gltf(CAMINHO_NATUREZA + "Flower_1_Group.gltf")
@@ -540,6 +546,23 @@ func _extrair_malha_gltf(caminho: String) -> Mesh:
 	var resultado: Mesh = encontrada.mesh if encontrada != null else null
 	instancia.free()
 	return resultado
+
+
+func _tonalizar_superficie_vegetacao(malha: Mesh, indice_superficie: int, tonalidade: Color) -> Mesh:
+	if malha == null or indice_superficie < 0 or indice_superficie >= malha.get_surface_count():
+		return malha
+	var copia := malha.duplicate() as Mesh
+	if copia == null:
+		return malha
+	var material_base := copia.surface_get_material(indice_superficie) as BaseMaterial3D
+	if material_base == null:
+		return copia
+	var material_tonalizado := material_base.duplicate() as BaseMaterial3D
+	if material_tonalizado == null:
+		return copia
+	material_tonalizado.albedo_color = material_tonalizado.albedo_color * tonalidade
+	copia.surface_set_material(indice_superficie, material_tonalizado)
+	return copia
 
 
 func _encontrar_malha(no: Node) -> MeshInstance3D:
