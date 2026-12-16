@@ -358,31 +358,31 @@ func _criar_vegetacao() -> void:
 			continue
 		pontos_grama.append(Vector3(x, altura_terreno(x, z), z))
 
-	# Grama baixa nasce em manchas irregulares, não em pontos isolados.
-	# O centro de cada mancha respeita o espaço de spawn e a distância dos troncos.
+	# Grama baixa em manchas orgânicas distribuídas por toda a clareira.
+	# O miolo recebe cobertura, preservando somente o espaço imediato do spawn.
 	var pontos_grama_baixa: Array[Vector3] = []
-	for indice_mancha in range(42):
+	for indice_mancha in range(64):
 		var angulo_mancha := rng.randf_range(0.0, TAU)
-		var raio_mancha := rng.randf_range(9.0, 33.5)
+		var raio_mancha := sqrt(rng.randf()) * 34.0
 		var centro_x := 40.0 + cos(angulo_mancha) * raio_mancha
 		var centro_z := 40.0 + sin(angulo_mancha) * raio_mancha
 		if centro_x < 2.0 or centro_x > 78.0 or centro_z < 2.0 or centro_z > 78.0:
 			continue
-		if Vector2(centro_x - 40.0, centro_z - 50.0).length() < 7.0:
+		if Vector2(centro_x - 40.0, centro_z - 50.0).length() < 4.8:
 			continue
-		if _perto_de_arvore(pontos_arvores, centro_x, centro_z, 2.0):
+		if _perto_de_arvore(pontos_arvores, centro_x, centro_z, 1.8):
 			continue
-		var folhas_na_mancha := rng.randi_range(12, 18)
+		var folhas_na_mancha := rng.randi_range(10, 15)
 		for indice_folha in range(folhas_na_mancha):
 			var direcao_folha := rng.randf_range(0.0, TAU)
-			var distancia_folha := sqrt(rng.randf()) * rng.randf_range(1.0, 3.2)
+			var distancia_folha := sqrt(rng.randf()) * 3.2
 			var x := centro_x + cos(direcao_folha) * distancia_folha
 			var z := centro_z + sin(direcao_folha) * distancia_folha
 			if Vector2(x - 40.0, z - 40.0).length() > 35.0:
 				continue
-			if Vector2(x - 40.0, z - 50.0).length() < 6.0:
+			if Vector2(x - 40.0, z - 50.0).length() < 4.8:
 				continue
-			if _perto_de_arvore(pontos_arvores, x, z, 1.2):
+			if _perto_de_arvore(pontos_arvores, x, z, 1.1):
 				continue
 			pontos_grama_baixa.append(Vector3(x, altura_terreno(x, z), z))
 
@@ -509,7 +509,7 @@ func _criar_vegetacao_chunk(coordenada: Vector2i) -> void:
 	_criar_multimesh("GramaBaixa", _malhas_vegetacao.get("grama_baixa"), dados.get("grama_baixa", []), rng, 0.78, 1.12)
 	_criar_multimesh("Samambaias", _malhas_vegetacao.get("samambaia"), dados.get("samambaias", []), rng, 0.58, 0.82)
 	_criar_multimesh("Trevos", _malhas_vegetacao.get("trevo"), dados.get("trevos", []), rng, 0.68, 0.98)
-	_criar_multimesh("FloresDiscretas", _malhas_vegetacao.get("flor"), dados.get("flor", []), rng, 0.5, 0.74)
+	_criar_multimesh("FloresDiscretas", _malhas_vegetacao.get("flor"), dados.get("flor", []), rng, 0.36, 0.56)
 	_criar_multimesh("Pedras", _malhas_vegetacao.get("pedra"), dados.get("pedra", []), rng, 0.28, 0.44)
 	_criar_colisoes_troncos(dados.get("arvores", []))
 	_chunks_vegetacao[coordenada] = {"visual": visual_chunk, "colisao": colisao_chunk}
