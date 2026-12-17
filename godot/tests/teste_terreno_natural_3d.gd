@@ -62,6 +62,21 @@ func _testar() -> void:
 				var vertices_terreno := arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
 				if vertices_terreno.size() < 6000:
 					falhas.append("Malha visual do chunk precisa preservar a nova resolução de relevo: " + filho.name)
+			if arrays.size() <= Mesh.ARRAY_COLOR:
+				falhas.append("Chunk sem cores de vértice para variação natural do solo: " + filho.name)
+			else:
+				var cores_solo := arrays[Mesh.ARRAY_COLOR] as PackedColorArray
+				if cores_solo.is_empty():
+					falhas.append("Chunk com cores de vértice vazias no terreno: " + filho.name)
+				else:
+					var primeira_cor_solo: Color = cores_solo[0]
+					var variacao_cor_solo := 0.0
+					for cor_solo in cores_solo:
+						variacao_cor_solo = maxf(variacao_cor_solo, absf(cor_solo.r - primeira_cor_solo.r))
+						variacao_cor_solo = maxf(variacao_cor_solo, absf(cor_solo.g - primeira_cor_solo.g))
+						variacao_cor_solo = maxf(variacao_cor_solo, absf(cor_solo.b - primeira_cor_solo.b))
+					if variacao_cor_solo < 0.08:
+						falhas.append("A cor do solo continua uniforme entre os vértices: " + filho.name)
 			if arrays.size() <= Mesh.ARRAY_NORMAL:
 				falhas.append("Chunk sem normais de superfície para a malha do terreno: " + filho.name)
 			else:
@@ -103,8 +118,8 @@ func _testar() -> void:
 						minimo_uv2.y = minf(minimo_uv2.y, uv_detalhe.y)
 						maximo_uv2.x = maxf(maximo_uv2.x, uv_detalhe.x)
 						maximo_uv2.y = maxf(maximo_uv2.y, uv_detalhe.y)
-					if maximo_uv2.x - minimo_uv2.x < 1.9 or maximo_uv2.y - minimo_uv2.y < 1.9:
-						falhas.append("UV2 do chunk não mantém escala contínua para microdetalhes: " + filho.name)
+					if maximo_uv2.x - minimo_uv2.x < 4.5 or maximo_uv2.y - minimo_uv2.y < 4.5:
+						falhas.append("UV2 do chunk precisa repetir os microdetalhes em escala adequada: " + filho.name)
 		for filho in corpo.get_children():
 			var corpo_chunk := filho.get_node_or_null("Colisao") as StaticBody3D
 			var forma := corpo_chunk.get_node_or_null("Altimetria") as CollisionShape3D if corpo_chunk != null else null

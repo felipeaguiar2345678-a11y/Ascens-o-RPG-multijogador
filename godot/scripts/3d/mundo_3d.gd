@@ -18,6 +18,8 @@ var jogador: JogadorMundo3D
 var perfil_personagem: Dictionary = {}
 var posicao_spawn_inicial_3d: Vector3 = Vector3.ZERO
 var ruido_terreno := FastNoiseLite.new()
+var ruido_cor_solo := FastNoiseLite.new()
+var ruido_fibra_solo := FastNoiseLite.new()
 var _tempo_vento: float = 0.0
 var _vegetacao_animada: Array[Dictionary] = []
 var _direcao_vento: Vector3 = Vector3(0.82, 0.0, 0.57).normalized()
@@ -101,6 +103,21 @@ func _configurar_ruido_terreno() -> void:
 	ruido_terreno.fractal_lacunarity = 2.0
 	ruido_terreno.fractal_gain = 0.42
 
+	# Ruídos visuais independentes do relevo: criam manchas de cor em escala
+	# natural e fibras menores sem alterar altura, colisão ou navegação.
+	ruido_cor_solo.seed = SEMENTE_TERRENO + 911
+	ruido_cor_solo.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	ruido_cor_solo.frequency = 0.16
+	ruido_cor_solo.fractal_octaves = 3
+	ruido_cor_solo.fractal_lacunarity = 2.0
+	ruido_cor_solo.fractal_gain = 0.45
+	ruido_fibra_solo.seed = SEMENTE_TERRENO + 1627
+	ruido_fibra_solo.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	ruido_fibra_solo.frequency = 0.78
+	ruido_fibra_solo.fractal_octaves = 2
+	ruido_fibra_solo.fractal_lacunarity = 2.0
+	ruido_fibra_solo.fractal_gain = 0.40
+
 
 func altura_terreno(x: float, z: float) -> float:
 	# Relevo baixo e caminhável na clareira; a borda sobe gradualmente
@@ -113,6 +130,21 @@ func altura_terreno(x: float, z: float) -> float:
 	var borda := smoothstep(25.0, 56.0, distancia_centro)
 	var colinas := ruido_terreno.get_noise_2d(x * 0.42 + 91.0, z * 0.42 - 37.0) * 1.08
 	return ondulacao + relevo_medio + borda * (0.38 + colinas)
+
+
+func _calcular_cor_visual_solo(x: float, z: float) -> Color:
+	var mancha := ruido_cor_solo.get_noise_2d(x, z)
+	var fibra := ruido_fibra_solo.get_noise_2d(x, z)
+	# Áreas mais secas ganham um leve tom terroso; áreas positivas ficam
+	# um pouco mais vivas. A transição é contínua, sem manchas circulares.
+	var terra := clampf((-mancha - 0.20) * 0.48, 0.0, 0.38)
+	var matiz := mancha * 0.055 + fibra * 0.025
+	return Color(
+		clampf(0.94 + matiz + terra * 0.10, 0.82, 1.0),
+		clampf(0.96 + matiz * 0.85 - terra * 0.22, 0.78, 1.0),
+		clampf(0.90 + matiz * 0.45 + terra * 0.08, 0.78, 1.0),
+		1.0
+	)
 
 
 func _criar_ambiente() -> void:
@@ -179,6 +211,7 @@ func _criar_terreno() -> void:
 	_material_terreno_3d.uv1_scale = Vector3(0.12, 0.12, 1.0)
 	_material_terreno_3d.texture_repeat = true
 	_material_terreno_3d.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	_material_terreno_3d.vertex_color_use_as_albedo = true
 	_material_terreno_3d.roughness = 1.0
 	_material_terreno_3d.metallic = 0.0
 
@@ -250,6 +283,7 @@ func _criar_chunk_terreno(coordenada: Vector2i) -> void:
 				ferramenta.set_uv(Vector2(origem_x + vertice_local.x, origem_z + vertice_local.z))
 				# Aumenta a frequência dos microdetalhes sem alterar a escala da textura base.
 				ferramenta.set_uv2(Vector2((origem_x + vertice_local.x) * 0.24, (origem_z + vertice_local.z) * 0.24))
+				ferramenta.set_color(_calcular_cor_visual_solo(origem_x + vertice_local.x, origem_z + vertice_local.z))
 				ferramenta.add_vertex(vertice_local)
 	ferramenta.generate_normals()
 	var malha := ferramenta.commit()
