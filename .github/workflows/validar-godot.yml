@@ -1,15 +1,22 @@
-# Validação do projeto Godot 4.7.2 e da fundação do MMORPG 3D.
-# Direção visual: mundo 3D com câmera oblíqua 2.5D; UI pode permanecer em 2D.
+# Validação do projeto Godot 4.7.2 e da fundação da reconstrução 3D.
+# Direção visual: regiões 3D independentes com câmera em terceira pessoa; UI pode permanecer em 2D.
 
 name: Validar projeto Godot
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - reconstrucao-3d
+    paths:
+      - "godot/**"
+      - ".github/workflows/**"
   push:
     branches:
       - main
       - godot-migracao-definitiva
       - reconstrucao-3d
+      - clareira-3d-regioes
       - felipe-aguiar-multiplayer
       - lunp-mega-combate
     paths:
@@ -22,14 +29,15 @@ permissions:
   contents: read
 
 concurrency:
-  group: validar-godot-${{ github.ref }}
+  # github.ref_name normaliza push e pull_request para o mesmo nome de branch.
+  group: validar-godot-${{ github.event.pull_request.head.ref || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
   validar:
     name: Validar projeto Godot 4.7.2
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - name: Baixar repositório
         uses: actions/checkout@v4
@@ -106,6 +114,12 @@ jobs:
         run: |
           godot --headless --path godot --check-only --script res://scripts/3d/mundo_3d.gd
           timeout 90s godot --headless --path godot --script res://tests/teste_terreno_natural_3d.gd
+
+      - name: Validar catálogo regional e cena independente da Clareira
+        run: |
+          godot --headless --path godot --check-only --script res://scripts/3d/catalogo_regioes_3d.gd
+          timeout 60s godot --headless --path godot --script res://tests/teste_catalogo_regioes_3d.gd
+          timeout 120s godot --headless --path godot --script res://tests/teste_clareira_regional_3d.gd
 
       - name: Validar prévia 3D no criador de personagem
         run: timeout 60s godot --headless --path godot res://scenes/criacao_personagem.tscn --quit-after 2

@@ -36,20 +36,130 @@ func _testar() -> void:
 			var malha := filho.get_node_or_null("Malha") as MeshInstance3D
 			if malha == null or malha.mesh == null:
 				falhas.append("Chunk sem malha de terreno: " + filho.name)
+				continue
+			var material_solo := malha.mesh.surface_get_material(0) as StandardMaterial3D
+			if material_solo == null or material_solo.albedo_texture == null:
+				falhas.append("Chunk sem textura de albedo real no solo: " + filho.name)
+			else:
+				if not material_solo.albedo_texture.resource_path.ends_with("textura_solo_clareira_v4.svg"):
+					falhas.append("Chunk não usa a textura de solo aprovada para o terreno: " + filho.name)
+				if not material_solo.uv1_scale.is_equal_approx(Vector3(0.12, 0.12, 1.0)):
+					falhas.append("Escala UV da textura de terreno divergente: " + filho.name)
+				if not material_solo.texture_repeat:
+					falhas.append("Textura do solo precisa repetir sem emendas entre chunks: " + filho.name)
+				if not material_solo.detail_enabled or material_solo.detail_albedo == null:
+					falhas.append("A camada de microdetalhes do solo precisa estar ativa: " + filho.name)
+				elif not material_solo.detail_albedo.resource_path.ends_with("textura_detalhe_solo_clareira_v6.svg"):
+					falhas.append("Chunk não usa a textura secundária de microdetalhes aprovada: " + filho.name)
+				if material_solo.detail_uv_layer != BaseMaterial3D.DETAIL_UV_2:
+					falhas.append("A camada de microdetalhes precisa usar UV2 independente: " + filho.name)
+				if material_solo.detail_blend_mode != BaseMaterial3D.BLEND_MODE_MIX:
+					falhas.append("A mistura dos microdetalhes do solo diverge do modo MIX: " + filho.name)
+				if material_solo.texture_filter != BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC:
+					falhas.append("Filtragem anisotrópica do solo divergente: " + filho.name)
+			var arrays := malha.mesh.surface_get_arrays(0)
+			if arrays.size() > Mesh.ARRAY_VERTEX:
+				var vertices_terreno := arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
+				if vertices_terreno.size() < 6000:
+					falhas.append("Malha visual do chunk precisa preservar a nova resolução de relevo: " + filho.name)
+			if arrays.size() <= Mesh.ARRAY_COLOR:
+				falhas.append("Chunk sem cores de vértice para variação natural do solo: " + filho.name)
+			else:
+				var cores_solo := arrays[Mesh.ARRAY_COLOR] as PackedColorArray
+				if cores_solo.is_empty():
+					falhas.append("Chunk com cores de vértice vazias no terreno: " + filho.name)
+				else:
+					var primeira_cor_solo: Color = cores_solo[0]
+					var variacao_cor_solo := 0.0
+					for cor_solo in cores_solo:
+						variacao_cor_solo = maxf(variacao_cor_solo, absf(cor_solo.r - primeira_cor_solo.r))
+						variacao_cor_solo = maxf(variacao_cor_solo, absf(cor_solo.g - primeira_cor_solo.g))
+						variacao_cor_solo = maxf(variacao_cor_solo, absf(cor_solo.b - primeira_cor_solo.b))
+					if variacao_cor_solo < 0.08:
+						falhas.append("A cor do solo continua uniforme entre os vértices: " + filho.name)
+			if arrays.size() <= Mesh.ARRAY_NORMAL:
+				falhas.append("Chunk sem normais de superfície para a malha do terreno: " + filho.name)
+			else:
+				var normais_solo := arrays[Mesh.ARRAY_NORMAL] as PackedVector3Array
+				if normais_solo.is_empty():
+					falhas.append("Chunk com normais vazias na malha do terreno: " + filho.name)
+				else:
+					for normal_solo in normais_solo:
+						if normal_solo.y <= 0.0:
+							falhas.append("Chunk com normal voltada para baixo; a face frontal deve apontar para cima: " + filho.name)
+							break
+			if arrays.size() <= Mesh.ARRAY_TEX_UV:
+				falhas.append("Chunk sem coordenadas UV para textura contínua: " + filho.name)
+			else:
+				var uvs := arrays[Mesh.ARRAY_TEX_UV] as PackedVector2Array
+				if uvs.is_empty():
+					falhas.append("Chunk sem coordenadas UV para textura contínua: " + filho.name)
+				else:
+					var minimo_uv := Vector2(INF, INF)
+					var maximo_uv := Vector2(-INF, -INF)
+					for uv in uvs:
+						minimo_uv.x = minf(minimo_uv.x, uv.x)
+						minimo_uv.y = minf(minimo_uv.y, uv.y)
+						maximo_uv.x = maxf(maximo_uv.x, uv.x)
+						maximo_uv.y = maxf(maximo_uv.y, uv.y)
+					if maximo_uv.x - minimo_uv.x < 19.0 or maximo_uv.y - minimo_uv.y < 19.0:
+						falhas.append("UVs do chunk não cobrem sua dimensão mundial de 20 m: " + filho.name)
+			if arrays.size() <= Mesh.ARRAY_TEX_UV2:
+				falhas.append("Chunk sem UV2 para a camada de microdetalhes do solo: " + filho.name)
+			else:
+				var uvs_detalhe := arrays[Mesh.ARRAY_TEX_UV2] as PackedVector2Array
+				if uvs_detalhe.is_empty():
+					falhas.append("Chunk com UV2 vazia para a camada de microdetalhes: " + filho.name)
+				else:
+					var minimo_uv2 := Vector2(INF, INF)
+					var maximo_uv2 := Vector2(-INF, -INF)
+					for uv_detalhe in uvs_detalhe:
+						minimo_uv2.x = minf(minimo_uv2.x, uv_detalhe.x)
+						minimo_uv2.y = minf(minimo_uv2.y, uv_detalhe.y)
+						maximo_uv2.x = maxf(maximo_uv2.x, uv_detalhe.x)
+						maximo_uv2.y = maxf(maximo_uv2.y, uv_detalhe.y)
+					if maximo_uv2.x - minimo_uv2.x < 4.5 or maximo_uv2.y - minimo_uv2.y < 4.5:
+						falhas.append("UV2 do chunk precisa repetir os microdetalhes em escala adequada: " + filho.name)
 		for filho in corpo.get_children():
 			var corpo_chunk := filho.get_node_or_null("Colisao") as StaticBody3D
 			var forma := corpo_chunk.get_node_or_null("Altimetria") as CollisionShape3D if corpo_chunk != null else null
 			if forma == null or not (forma.shape is HeightMapShape3D):
 				falhas.append("Chunk sem colisão HeightMap: " + filho.name)
+			elif (forma.shape as HeightMapShape3D).map_width != 33 or (forma.shape as HeightMapShape3D).map_depth != 33:
+				falhas.append("Colisão do chunk não acompanha a nova resolução de 32 divisões: " + filho.name)
 
 	if vegetacao != null:
 		var total_instancias := 0
+		var tipos_visuais: Dictionary = {}
 		for chunk in vegetacao.get_children():
 			for visual in chunk.get_children():
 				if visual is MultiMeshInstance3D and visual.multimesh != null:
 					total_instancias += visual.multimesh.instance_count
-		if total_instancias <= 0:
-			falhas.append("Os chunks ativos não instanciaram vegetação.")
+					tipos_visuais[visual.name] = int(tipos_visuais.get(visual.name, 0)) + visual.multimesh.instance_count
+		if total_instancias < 80:
+			falhas.append("A vegetação natural básica dos chunks ativos ficou abaixo de 80 instâncias.")
+		if int(tipos_visuais.get("GramaBaixa", 0)) < 180:
+			falhas.append("A cobertura de grama baixa no entorno da clareira ficou rarefeita.")
+		for tipo in ["FloresDiscretas", "Pedras", "GramaBaixa", "Samambaias", "Trevos"]:
+			if not tipos_visuais.has(tipo) or int(tipos_visuais.get(tipo, 0)) <= 0:
+				falhas.append("Detalhe natural discreto ausente nos chunks ativos: " + tipo)
+	# Verifica a cobertura da faixa de transição em torno do spawn, não apenas nas bordas.
+	var dados_vegetacao: Dictionary = mundo.get("_dados_vegetacao_chunks")
+	var total_grama_baixa_transicao := 0
+	var centro_spawn := Vector2(posicao_spawn_inicial.x, posicao_spawn_inicial.z)
+	for dados_chunk_variant in dados_vegetacao.values():
+		if not dados_chunk_variant is Dictionary:
+			continue
+		var dados_chunk: Dictionary = dados_chunk_variant
+		for ponto in dados_chunk.get("grama_baixa", []):
+			if not ponto is Vector3:
+				continue
+			var distancia_spawn := Vector2(ponto.x, ponto.z).distance_to(centro_spawn)
+			if distancia_spawn >= 3.5 and distancia_spawn <= 15.0:
+				total_grama_baixa_transicao += 1
+	if total_grama_baixa_transicao < 150:
+		falhas.append("A faixa de transição do spawn precisa ter ao menos 150 pontos de grama baixa; encontrados: %d." % total_grama_baixa_transicao)
+
 	if colisoes_vegetacao != null:
 		var total_troncos := 0
 		for chunk in colisoes_vegetacao.get_children():

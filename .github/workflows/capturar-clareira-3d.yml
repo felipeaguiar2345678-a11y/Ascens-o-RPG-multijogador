@@ -1,0 +1,60 @@
+name: Capturar Clareira 3D em perspectiva
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - clareira-3d-regioes
+    paths:
+      - "godot/scenes/3d/**"
+      - "godot/scripts/3d/**"
+      - "godot/tools/capturar_clareira_inicial_3d.gd"
+      - "godot/assets/nature/quaternius/**"
+      - "godot/assets/biomas/**"
+      - ".github/workflows/capturar-clareira-3d.yml"
+
+concurrency:
+  group: captura-clareira-3d-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  capturar:
+    name: Renderizar a Clareira Inicial real
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Instalar Godot 4.7.2
+        run: |
+          curl -L --fail --retry 3 \
+            "https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip" \
+            -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.7.2-stable_linux.x86_64
+
+      - name: Importar recursos do projeto
+        run: |
+          /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 \
+            --headless --editor --path godot --import --quit
+
+      - name: Renderizar e validar a Clareira 3D em terceira pessoa
+        run: |
+          mkdir -p artifacts
+          GODOT=/tmp/godot/Godot_v4.7.2-stable_linux.x86_64
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 GODOT_SILENCE_ROOT_WARNING=1 \
+            "$GODOT" --path godot \
+            --script res://tools/capturar_clareira_inicial_3d.gd
+
+      - name: Publicar captura para revisão
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ascensao-clareira-inicial-3d-perspectiva
+          path: artifacts/*.png
+          if-no-files-found: error
+          retention-days: 7
