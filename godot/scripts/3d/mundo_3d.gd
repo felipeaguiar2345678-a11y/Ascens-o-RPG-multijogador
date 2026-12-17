@@ -380,30 +380,35 @@ func _criar_vegetacao() -> void:
 			continue
 		pontos_grama.append(Vector3(x, altura_terreno(x, z), z))
 
-	# Grama baixa em manchas orgânicas mais frequentes para quebrar áreas grandes de solo exposto.
-	# A distribuição continua irregular e mantém livre o espaço imediato do spawn.
+	# Cobertura baixa em manchas de tamanhos e formatos diferentes.
+	# A elipse evita repetir círculos idênticos e cria transições menos artificiais
+	# entre solo aparente e vegetação, sem fechar o espaço caminhável do spawn.
 	var pontos_grama_baixa: Array[Vector3] = []
-	for indice_mancha in range(120):
+	for indice_mancha in range(145):
 		var angulo_mancha := rng.randf_range(0.0, TAU)
 		var raio_mancha := sqrt(rng.randf()) * 34.0
 		var centro_x := 40.0 + cos(angulo_mancha) * raio_mancha
 		var centro_z := 40.0 + sin(angulo_mancha) * raio_mancha
 		if centro_x < 2.0 or centro_x > 78.0 or centro_z < 2.0 or centro_z > 78.0:
 			continue
-		if Vector2(centro_x - 40.0, centro_z - 50.0).length() < rng.randf_range(1.4, 2.0):
+		if Vector2(centro_x - 40.0, centro_z - 50.0).length() < rng.randf_range(1.6, 2.2):
 			continue
 		if _perto_de_arvore(pontos_arvores, centro_x, centro_z, 1.8):
 			continue
-		var raio_local := rng.randf_range(2.8, 4.2)
-		var folhas_na_mancha := rng.randi_range(16, 20)
+		var raio_x_mancha := rng.randf_range(1.8, 4.8)
+		var raio_z_mancha := rng.randf_range(1.4, 3.9)
+		var rotacao_mancha := rng.randf_range(0.0, TAU)
+		var folhas_na_mancha := rng.randi_range(10, 24)
 		for indice_folha in range(folhas_na_mancha):
 			var direcao_folha := rng.randf_range(0.0, TAU)
-			var distancia_folha := sqrt(rng.randf()) * raio_local
-			var x := centro_x + cos(direcao_folha) * distancia_folha
-			var z := centro_z + sin(direcao_folha) * distancia_folha
+			var distancia_folha := sqrt(rng.randf())
+			var local_x := cos(direcao_folha) * distancia_folha * raio_x_mancha
+			var local_z := sin(direcao_folha) * distancia_folha * raio_z_mancha
+			var x := centro_x + local_x * cos(rotacao_mancha) - local_z * sin(rotacao_mancha)
+			var z := centro_z + local_x * sin(rotacao_mancha) + local_z * cos(rotacao_mancha)
 			if Vector2(x - 40.0, z - 40.0).length() > 35.0:
 				continue
-			if Vector2(x - 40.0, z - 50.0).length() < rng.randf_range(1.1, 1.6):
+			if Vector2(x - 40.0, z - 50.0).length() < rng.randf_range(1.2, 1.7):
 				continue
 			if _perto_de_arvore(pontos_arvores, x, z, 1.1):
 				continue
