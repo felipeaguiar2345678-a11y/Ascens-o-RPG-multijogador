@@ -248,7 +248,8 @@ func _criar_chunk_terreno(coordenada: Vector2i) -> void:
 			for indice_vertice in [a, b, c, b, d, c]:
 				var vertice_local: Vector3 = vertices[indice_vertice]
 				ferramenta.set_uv(Vector2(origem_x + vertice_local.x, origem_z + vertice_local.z))
-				ferramenta.set_uv2(Vector2((origem_x + vertice_local.x) * 0.10, (origem_z + vertice_local.z) * 0.10))
+				# Aumenta a frequência dos microdetalhes sem alterar a escala da textura base.
+				ferramenta.set_uv2(Vector2((origem_x + vertice_local.x) * 0.24, (origem_z + vertice_local.z) * 0.24))
 				ferramenta.add_vertex(vertice_local)
 	ferramenta.generate_normals()
 	var malha := ferramenta.commit()
