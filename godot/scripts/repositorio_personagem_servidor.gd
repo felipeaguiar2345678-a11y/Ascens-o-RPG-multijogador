@@ -1279,10 +1279,7 @@ func _snapshot_valido(d: Dictionary) -> bool:
 		if not CatalogoRegioes3D.regiao_ativa(regiao_espacial):
 			return false
 		var posicao_espacial := ContratoEspacial3D.posicao_de_snapshot(estado_espacial)
-		var definicao_espacial := CatalogoRegioes3D.obter(regiao_espacial)
-		var limites_minimos: Vector2 = definicao_espacial.get("limites_minimos", Vector2.ZERO)
-		var limites_maximos: Vector2 = definicao_espacial.get("limites_maximos", Vector2.ZERO)
-		if posicao_espacial.x < limites_minimos.x or posicao_espacial.x > limites_maximos.x or posicao_espacial.z < limites_minimos.y or posicao_espacial.z > limites_maximos.y:
+		if not CatalogoRegioes3D.posicao_dentro_dos_limites(regiao_espacial, posicao_espacial):
 			return false
 	var y_renascimento := float(d.get("yRenascimento", 1520.0))
 	if nivel < 1 or nivel > 10000 or experiencia < 0:
