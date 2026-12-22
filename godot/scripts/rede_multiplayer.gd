@@ -2178,10 +2178,27 @@ func _adicionar_jogador_autenticado(id_jogador: int) -> void:
 			})
 	_jogadores_no_mundo[id_jogador] = posicao
 	_ultimo_pacote_posicao_ms[id_jogador] = Time.get_ticks_msec()
-	var posicao_3d := Vector3(posicao.x / 30.0, 1.0, posicao.y / 30.0)
-	_posicoes_espaciais_peer[id_jogador] = CONTRATO_ESPACIAL_3D.criar_snapshot(
-		"clareira_inicial", posicao_3d, 0.0, Vector3.ZERO, false
-	)
+	var snapshot_salvo: Variant = perfil.get("estadoEspacial3D", null)
+	var snapshot_restaurado := false
+	if snapshot_salvo is Dictionary and CONTRATO_ESPACIAL_3D.validar_snapshot(snapshot_salvo):
+		var regiao_salva := str(snapshot_salvo.get("region_id", ""))
+		var definicao_salva := CATALOGO_REGIOES_3D.obter(regiao_salva)
+		var posicao_salva := CONTRATO_ESPACIAL_3D.posicao_de_snapshot(snapshot_salvo)
+		if not definicao_salva.is_empty() and bool(definicao_salva.get("ativa", false)):
+			var minimos: Vector2 = definicao_salva.get("limites_minimos", Vector2.ZERO)
+			var maximos: Vector2 = definicao_salva.get("limites_maximos", Vector2.ZERO)
+			if posicao_salva.x >= minimos.x and posicao_salva.x <= maximos.x and posicao_salva.z >= minimos.y and posicao_salva.z <= maximos.y:
+				_posicoes_espaciais_peer[id_jogador] = CONTRATO_ESPACIAL_3D.criar_snapshot(
+					regiao_salva, posicao_salva,
+					float(snapshot_salvo.get("rotation_y", 0.0)), Vector3.ZERO,
+					bool(snapshot_salvo.get("grounded", false))
+				)
+				snapshot_restaurado = true
+	if not snapshot_restaurado:
+		var posicao_3d := Vector3(posicao.x / 30.0, 1.0, posicao.y / 30.0)
+		_posicoes_espaciais_peer[id_jogador] = CONTRATO_ESPACIAL_3D.criar_snapshot(
+			"clareira_inicial", posicao_3d, 0.0, Vector3.ZERO, false
+		)
 	_ultimo_pacote_espacial_ms[id_jogador] = Time.get_ticks_msec()
 	await _registrar_visita_local_confirmada(id_jogador, posicao)
 	if not _sessao_autenticacao_ativa(id_jogador, uid_sessao, geracao_sessao):
@@ -4633,6 +4650,7 @@ func solicitar_snapshot_espacial(snapshot: Dictionary) -> void:
 		var perfil: Dictionary = _perfil_por_peer[peer_id]
 		perfil["x"] = posicao_2d_confirmada.x
 		perfil["y"] = posicao_2d_confirmada.y
+		perfil["estadoEspacial3D"] = confirmado.duplicate(true)
 		_perfil_por_peer[peer_id] = perfil
 	_publicar_snapshot_espacial(peer_id, confirmado)
 	# Mantém os clientes legados e os caches de cena sincronizados sem aceitar
@@ -8041,6 +8059,9 @@ func _salvar_perfil_jogador(id_jogador: int) -> bool:
 		var posicao: Vector2 = _jogadores_no_mundo[id_jogador]
 		perfil["x"] = posicao.x
 		perfil["y"] = posicao.y
+		var snapshot_espacial: Dictionary = _posicoes_espaciais_peer.get(id_jogador, {})
+		if CONTRATO_ESPACIAL_3D.validar_snapshot(snapshot_espacial):
+			perfil["estadoEspacial3D"] = snapshot_espacial.duplicate(true)
 	var uid := str(_uid_por_peer[id_jogador])
 	if _repositorio_perfis.salvar(uid, perfil):
 		_perfil_por_peer[id_jogador] = perfil
