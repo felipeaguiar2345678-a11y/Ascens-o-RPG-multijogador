@@ -55,6 +55,7 @@ func _executar() -> void:
 	var perfil_espacial_recuperado: Dictionary = repositorio.carregar_ou_criar(uid)
 	var estado_recuperado: Dictionary = perfil_espacial_recuperado.get("estadoEspacial3D", {})
 	if estado_recuperado != estado_espacial_teste:
+		print("DIAGNÓSTICO SNAPSHOT ESPACIAL: esperado=", JSON.stringify(estado_espacial_teste), " recuperado=", JSON.stringify(estado_recuperado), " perfil=", JSON.stringify(perfil_espacial_recuperado.get("estadoEspacial3D", null)))
 		_falhar("O snapshot espacial 3D não sobreviveu ao round-trip do repositório.")
 		return
 	var snapshot_regiao_desconhecida := perfil_espacial.duplicate(true)
