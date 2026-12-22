@@ -83,17 +83,6 @@ func _calcular_transform_vento(transform_base: Transform3D, indice: int, amplitu
 
 
 func _ready() -> void:
-	_conectar_rede_multiplayer()
-	_criar_container_jogadores_remotos()
-	_criar_ambiente()
-	_criar_terreno()
-	_criar_vegetacao()
-	# As âncoras da fauna consultam a altura do terreno; portanto, só podem
-	# ser criadas depois que o relevo e o ruído estiverem prontos.
-	_criar_integracao_fauna_3d()
-	_criar_jogador()
-	atualizar_streaming_terreno(true)
-
 
 	# Ruídos visuais independentes do relevo: criam manchas de cor em escala
 	# natural e fibras menores sem alterar altura, colisão ou navegação.
@@ -109,6 +98,17 @@ func _ready() -> void:
 	ruido_fibra_solo.fractal_octaves = 2
 	ruido_fibra_solo.fractal_lacunarity = 2.0
 	ruido_fibra_solo.fractal_gain = 0.40
+	_conectar_rede_multiplayer()
+	_criar_container_jogadores_remotos()
+	_criar_ambiente()
+	_criar_terreno()
+	_criar_vegetacao()
+	# As âncoras da fauna consultam a altura do terreno; portanto, só podem
+	# ser criadas depois que o relevo e o ruído estiverem prontos.
+	_criar_integracao_fauna_3d()
+	_criar_jogador()
+	atualizar_streaming_terreno(true)
+
 
 
 func altura_terreno(x: float, z: float) -> float:
