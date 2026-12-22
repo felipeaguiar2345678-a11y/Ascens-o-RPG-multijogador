@@ -40,7 +40,7 @@ func _executar() -> void:
 		_falhar("Perfil legado recebeu estado espacial 3D inesperadamente.")
 		return
 	var estado_espacial_teste := {
-		"schema_version": 1,
+		"schema_version": 1.0,
 		"region_id": "clareira_inicial",
 		"position": [42.5, 1.25, 37.75],
 		"rotation_y": 1.2,
