@@ -2180,23 +2180,19 @@ func _adicionar_jogador_autenticado(id_jogador: int) -> void:
 	var snapshot_restaurado := false
 	if snapshot_salvo is Dictionary and CONTRATO_ESPACIAL_3D.validar_snapshot(snapshot_salvo):
 		var regiao_salva := str(snapshot_salvo.get("region_id", ""))
-		var definicao_salva := CATALOGO_REGIOES_3D.obter(regiao_salva)
 		var posicao_salva := CONTRATO_ESPACIAL_3D.posicao_de_snapshot(snapshot_salvo)
-		if not definicao_salva.is_empty() and bool(definicao_salva.get("ativa", false)):
-			var minimos: Vector2 = definicao_salva.get("limites_minimos", Vector2.ZERO)
-			var maximos: Vector2 = definicao_salva.get("limites_maximos", Vector2.ZERO)
-			if posicao_salva.x >= minimos.x and posicao_salva.x <= maximos.x and posicao_salva.z >= minimos.y and posicao_salva.z <= maximos.y:
-				_posicoes_espaciais_peer[id_jogador] = CONTRATO_ESPACIAL_3D.criar_snapshot(
-					regiao_salva, posicao_salva,
-					float(snapshot_salvo.get("rotation_y", 0.0)), Vector3.ZERO,
-					bool(snapshot_salvo.get("grounded", false))
-				)
-				# Mantém a projeção legada sincronizada com o snapshot 3D restaurado.
-				# Sem isso, o cliente 2D/cache e os eventos de entrada receberiam a posição antiga.
-				posicao = Vector2(posicao_salva.x * 30.0, posicao_salva.z * 30.0)
-				perfil["x"] = posicao.x
-				perfil["y"] = posicao.y
-				snapshot_restaurado = true
+		if CATALOGO_REGIOES_3D.posicao_dentro_dos_limites(regiao_salva, posicao_salva):
+			_posicoes_espaciais_peer[id_jogador] = CONTRATO_ESPACIAL_3D.criar_snapshot(
+				regiao_salva, posicao_salva,
+				float(snapshot_salvo.get("rotation_y", 0.0)), Vector3.ZERO,
+				bool(snapshot_salvo.get("grounded", false))
+			)
+			# Mantém a projeção legada sincronizada com o snapshot 3D restaurado.
+			# Sem isso, o cliente 2D/cache e os eventos de entrada receberiam a posição antiga.
+			posicao = Vector2(posicao_salva.x * 30.0, posicao_salva.z * 30.0)
+			perfil["x"] = posicao.x
+			perfil["y"] = posicao.y
+			snapshot_restaurado = true
 	if not snapshot_restaurado:
 		var posicao_3d := Vector3(posicao.x / 30.0, 1.0, posicao.y / 30.0)
 		_posicoes_espaciais_peer[id_jogador] = CONTRATO_ESPACIAL_3D.criar_snapshot(
