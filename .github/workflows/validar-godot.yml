@@ -8,6 +8,7 @@ on:
   pull_request:
     branches:
       - reconstrucao-3d
+      - clareira-3d-regioes
     paths:
       - "godot/**"
       - ".github/workflows/**"
@@ -17,6 +18,7 @@ on:
       - godot-migracao-definitiva
       - reconstrucao-3d
       - clareira-3d-regioes
+      - feat/autoridade-terreno-3d
       - felipe-aguiar-multiplayer
       - lunp-mega-combate
     paths:
