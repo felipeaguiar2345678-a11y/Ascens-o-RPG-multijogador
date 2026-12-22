@@ -81,6 +81,8 @@ func _executar() -> void:
 	if repositorio.salvar(uid, snapshot_antigo):
 		_falhar("Aceitou snapshot com revisão antiga.")
 		return
+	# A gravação espacial acima avançou a revisão; continue a partir do perfil mais recente.
+	perfil = repositorio.carregar_ou_criar(uid)
 	perfil["x"] = 1300.0
 	if not repositorio.salvar(uid, perfil):
 		_falhar("Não salvou a segunda atualização.")
@@ -99,7 +101,7 @@ func _executar() -> void:
 	if not recuperado.get("missoes", {}).has("missao_teste_persistencia"):
 		_falhar("O backup não recuperou o progresso da missão opcional.")
 		return
-	if int(recuperado.get("revisaoServidor", 0)) != revisao_inicial + 1:
+	if int(recuperado.get("revisaoServidor", 0)) != revisao_inicial + 2:
 		_falhar("A revisão recuperada não corresponde ao backup esperado.")
 		return
 	var uid_novo := "ci_criacao_%s" % str(Time.get_ticks_usec())
