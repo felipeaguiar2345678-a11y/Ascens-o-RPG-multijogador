@@ -2176,8 +2176,6 @@ func _adicionar_jogador_autenticado(id_jogador: int) -> void:
 				"id": int(id_existente),
 				"snapshot": _posicoes_espaciais_peer[id_existente].duplicate(true)
 			})
-	_jogadores_no_mundo[id_jogador] = posicao
-	_ultimo_pacote_posicao_ms[id_jogador] = Time.get_ticks_msec()
 	var snapshot_salvo: Variant = perfil.get("estadoEspacial3D", null)
 	var snapshot_restaurado := false
 	if snapshot_salvo is Dictionary and CONTRATO_ESPACIAL_3D.validar_snapshot(snapshot_salvo):
@@ -2193,12 +2191,19 @@ func _adicionar_jogador_autenticado(id_jogador: int) -> void:
 					float(snapshot_salvo.get("rotation_y", 0.0)), Vector3.ZERO,
 					bool(snapshot_salvo.get("grounded", false))
 				)
+				# Mantém a projeção legada sincronizada com o snapshot 3D restaurado.
+				# Sem isso, o cliente 2D/cache e os eventos de entrada receberiam a posição antiga.
+				posicao = Vector2(posicao_salva.x * 30.0, posicao_salva.z * 30.0)
+				perfil["x"] = posicao.x
+				perfil["y"] = posicao.y
 				snapshot_restaurado = true
 	if not snapshot_restaurado:
 		var posicao_3d := Vector3(posicao.x / 30.0, 1.0, posicao.y / 30.0)
 		_posicoes_espaciais_peer[id_jogador] = CONTRATO_ESPACIAL_3D.criar_snapshot(
 			"clareira_inicial", posicao_3d, 0.0, Vector3.ZERO, false
 		)
+	_jogadores_no_mundo[id_jogador] = posicao
+	_ultimo_pacote_posicao_ms[id_jogador] = Time.get_ticks_msec()
 	_ultimo_pacote_espacial_ms[id_jogador] = Time.get_ticks_msec()
 	await _registrar_visita_local_confirmada(id_jogador, posicao)
 	if not _sessao_autenticacao_ativa(id_jogador, uid_sessao, geracao_sessao):
