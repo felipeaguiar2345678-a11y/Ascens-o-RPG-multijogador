@@ -5,6 +5,7 @@ const JOGADOR_CENA: PackedScene = preload("res://scenes/3d/jogador_mundo_3d.tscn
 const CONTROLES_CENA: PackedScene = preload("res://scenes/3d/controles_mundo_3d.tscn")
 const AVATAR_REMOTO_3D = preload("res://scripts/3d/avatar_personagem_3d.gd")
 const ContratoEspacial3D = preload("res://scripts/3d/contrato_espacial_3d.gd")
+const ModeloTerreno = preload("res://scripts/3d/modelo_terreno_clareira_3d.gd")
 const FaunaEspacial3D = preload("res://scripts/3d/fauna_espacial_3d.gd")
 const TAMANHO_MUNDO_METROS: float = 80.0
 const SEGMENTOS_TERRENO: int = 80
@@ -17,7 +18,7 @@ const CAMINHO_NATUREZA := "res://assets/nature/quaternius/megakit/"
 var jogador: JogadorMundo3D
 var perfil_personagem: Dictionary = {}
 var posicao_spawn_inicial_3d: Vector3 = Vector3.ZERO
-var ruido_terreno := FastNoiseLite.new()
+var _modelo_terreno := ModeloTerreno.new()
 var ruido_cor_solo := FastNoiseLite.new()
 var ruido_fibra_solo := FastNoiseLite.new()
 var _tempo_vento: float = 0.0
@@ -84,7 +85,6 @@ func _calcular_transform_vento(transform_base: Transform3D, indice: int, amplitu
 func _ready() -> void:
 	_conectar_rede_multiplayer()
 	_criar_container_jogadores_remotos()
-	_configurar_ruido_terreno()
 	_criar_ambiente()
 	_criar_terreno()
 	_criar_vegetacao()
@@ -94,14 +94,6 @@ func _ready() -> void:
 	_criar_jogador()
 	atualizar_streaming_terreno(true)
 
-
-func _configurar_ruido_terreno() -> void:
-	ruido_terreno.seed = SEMENTE_TERRENO
-	ruido_terreno.noise_type = FastNoiseLite.TYPE_SIMPLEX
-	ruido_terreno.frequency = 0.045
-	ruido_terreno.fractal_octaves = 4
-	ruido_terreno.fractal_lacunarity = 2.0
-	ruido_terreno.fractal_gain = 0.42
 
 	# Ruídos visuais independentes do relevo: criam manchas de cor em escala
 	# natural e fibras menores sem alterar altura, colisão ou navegação.
@@ -120,16 +112,7 @@ func _configurar_ruido_terreno() -> void:
 
 
 func altura_terreno(x: float, z: float) -> float:
-	# Relevo baixo e caminhável na clareira; a borda sobe gradualmente
-	# para formar limites naturais sem desenhar estradas ou muros.
-	var distancia_centro := Vector2(x - 40.0, z - 40.0).length()
-	var ondulacao := ruido_terreno.get_noise_2d(x, z) * 1.35
-	# Uma segunda escala cria lombadas e depressões suaves no piso,
-	# evitando a aparência de uma superfície grande e perfeitamente lisa.
-	var relevo_medio := ruido_terreno.get_noise_2d(x * 3.0 + 173.0, z * 3.0 - 97.0) * 0.32
-	var borda := smoothstep(25.0, 56.0, distancia_centro)
-	var colinas := ruido_terreno.get_noise_2d(x * 0.42 + 91.0, z * 0.42 - 37.0) * 1.08
-	return ondulacao + relevo_medio + borda * (0.38 + colinas)
+	return _modelo_terreno.altura(x, z)
 
 
 func _calcular_cor_visual_solo(x: float, z: float) -> Color:
