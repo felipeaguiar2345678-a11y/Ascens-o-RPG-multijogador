@@ -46,13 +46,20 @@ func _testar() -> void:
 		else:
 			var total_arvores_fundo := 0
 			var raizes_alinhadas := true
+			var maior_diferenca_raiz := 0.0
+			var primeira_raiz_divergente := Vector3.ZERO
 			for visual_fundo in floresta_fundo.get_children():
 				if visual_fundo is MultiMeshInstance3D and visual_fundo.multimesh != null:
 					total_arvores_fundo += visual_fundo.multimesh.instance_count
 					for indice_instancia in range(visual_fundo.multimesh.instance_count):
 						var raiz: Vector3 = visual_fundo.multimesh.get_instance_transform(indice_instancia).origin
-						if absf(raiz.y - mundo.altura_terreno(raiz.x, raiz.z)) > 0.001:
+						var diferenca_raiz := absf(raiz.y - mundo.altura_terreno(raiz.x, raiz.z))
+						if diferenca_raiz > maior_diferenca_raiz:
+							maior_diferenca_raiz = diferenca_raiz
+							primeira_raiz_divergente = raiz
+						if diferenca_raiz > 0.001:
 							raizes_alinhadas = false
+			print("DIAG_RAIZES_FLORESTA max_diff=%.6f ponto=%s" % [maior_diferenca_raiz, str(primeira_raiz_divergente)])
 			if total_arvores_fundo < 100:
 				falhas.append("A floresta decorativa não preenche o horizonte: %d árvores." % total_arvores_fundo)
 			if not raizes_alinhadas:
