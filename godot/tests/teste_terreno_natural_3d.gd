@@ -47,34 +47,40 @@ func _testar() -> void:
 			var total_arvores_fundo := 0
 			var raizes_alinhadas := true
 			var maior_diferenca_raiz := 0.0
-			var primeira_raiz_divergente_local := Vector3.ZERO
-			var primeira_raiz_divergente_global := Vector3.ZERO
-			var primeira_altura_esperada := 0.0
-			var primeira_malha_divergente := ""
-			var primeira_instancia_divergente := -1
 			for visual_fundo in floresta_fundo.get_children():
 				if visual_fundo is MultiMeshInstance3D and visual_fundo.multimesh != null:
-					total_arvores_fundo += visual_fundo.multimesh.instance_count
-					for indice_instancia in range(visual_fundo.multimesh.instance_count):
-						var transformacao_local: Transform3D = visual_fundo.multimesh.get_instance_transform(indice_instancia)
-						var raiz_local: Vector3 = transformacao_local.origin
+					var multi_fundo: MultiMesh = visual_fundo.multimesh
+					total_arvores_fundo += multi_fundo.instance_count
+					if multi_fundo.transform_format != MultiMesh.TRANSFORM_3D:
+						falhas.append("MultiMesh da floresta não usa transformações 3D: " + visual_fundo.name)
+					if multi_fundo.visible_instance_count != multi_fundo.instance_count:
+						falhas.append("MultiMesh da floresta não tornou todas as árvores visíveis: " + visual_fundo.name)
+
+					# A auditoria lê as posições de origem gravadas durante a montagem.
+					# get_instance_transform consulta o RenderingServer, que retorna dados
+					# fictícios em execução --headless e não serve para validar altimetria.
+					var raizes_variant: Variant = visual_fundo.get_meta("raizes_geradas", null)
+					if not raizes_variant is PackedVector3Array:
+						falhas.append("MultiMesh sem registro das raízes geradas: " + visual_fundo.name)
+						raizes_alinhadas = false
+						continue
+					var raizes: PackedVector3Array = raizes_variant
+					if raizes.size() != multi_fundo.instance_count:
+						falhas.append("Quantidade de raízes registradas diverge das instâncias: " + visual_fundo.name)
+						raizes_alinhadas = false
+						continue
+					for raiz_local in raizes:
 						var raiz_global: Vector3 = visual_fundo.global_transform * raiz_local
 						var altura_esperada := mundo.altura_terreno(raiz_global.x, raiz_global.z)
 						var diferenca_raiz := absf(raiz_global.y - altura_esperada)
-						if diferenca_raiz > maior_diferenca_raiz:
-							maior_diferenca_raiz = diferenca_raiz
-							primeira_raiz_divergente_local = raiz_local
-							primeira_raiz_divergente_global = raiz_global
-							primeira_altura_esperada = altura_esperada
-							primeira_malha_divergente = visual_fundo.name
-							primeira_instancia_divergente = indice_instancia
+						maior_diferenca_raiz = maxf(maior_diferenca_raiz, diferenca_raiz)
 						if diferenca_raiz > 0.001:
 							raizes_alinhadas = false
-			print("DIAG_RAIZES_FLORESTA max_diff=%.6f malha=%s instancia=%d local=%s global=%s altura_esperada=%.6f" % [maior_diferenca_raiz, primeira_malha_divergente, primeira_instancia_divergente, str(primeira_raiz_divergente_local), str(primeira_raiz_divergente_global), primeira_altura_esperada])
 			if total_arvores_fundo < 100:
 				falhas.append("A floresta decorativa não preenche o horizonte: %d árvores." % total_arvores_fundo)
 			if not raizes_alinhadas:
-				falhas.append("As raízes da floresta externa não acompanham a altimetria contínua do terreno.")
+				falhas.append("As raízes geradas da floresta externa não acompanham a altimetria contínua do terreno.")
+			print("DIAG_RAIZES_FLORESTA max_diff=%.6f total=%d" % [maior_diferenca_raiz, total_arvores_fundo])
 		if colinas == null or colinas.get_child_count() < 6:
 			falhas.append("O relevo de transição precisa apresentar pelo menos seis colinas.")
 		if cordilheira == null or cordilheira.get_child_count() < 6:
