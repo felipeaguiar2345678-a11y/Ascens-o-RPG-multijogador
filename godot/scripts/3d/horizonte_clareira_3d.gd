@@ -40,12 +40,12 @@ func construir(
 	_criar_camada_montanhas(
 		"ColinasDeTransicao",
 		[0.10, 0.88, 1.64, 2.43, 3.22, 4.02, 4.82, 5.61],
-		86.0, 54.0, 48.0, 60.0, 8.0, 13.0, false, 5
+		114.0, 54.0, 48.0, 60.0, 8.0, 13.0, false, 5
 	)
 	_criar_camada_montanhas(
 		"CordilheiraProxima",
 		[0.42, 1.18, 1.96, 2.72, 3.48, 4.25, 5.02, 5.78],
-		118.0, 70.0, 54.0, 68.0, 19.0, 29.0, false, 6
+		136.0, 70.0, 54.0, 68.0, 19.0, 29.0, false, 6
 	)
 	# A distribuição cobre o horizonte em intervalos sobrepostos e reserva
 	# um maciço frontal para a vista inicial da câmera voltada ao norte.
@@ -57,7 +57,7 @@ func construir(
 	_criar_camada_montanhas(
 		"EspigoesDoVale",
 		[0.36, 1.22, 2.08, 2.82, 3.71, 4.62, 5.46],
-		151.0, 82.0, 42.0, 61.0, 15.0, 27.0, false, 9
+		166.0, 82.0, 42.0, 61.0, 15.0, 27.0, false, 9
 	)
 	_criar_limites_naturais()
 
@@ -141,7 +141,7 @@ func _criar_floresta_transicao() -> void:
 	# Árvores decorativas continuam a mata para além dos limites do terreno.
 	# A faixa é irregular e assimétrica; não cria uma muralha circular repetitiva.
 	var tentativas := 0
-	while pontos_usados.size() < 132 and tentativas < 900:
+	while pontos_usados.size() < 112 and tentativas < 900:
 		tentativas += 1
 		var lado := rng.randi_range(0, 3)
 		var progresso := rng.randf_range(-14.0, 94.0)
@@ -198,9 +198,9 @@ func _criar_multimesh_fundo(
 	# por isso a validação do terreno não deve consultar get_instance_transform().
 	var raizes_geradas := PackedVector3Array()
 	for indice in range(pontos.size()):
-		var escala := rng.randf_range(0.78, 1.28)
+		var escala := rng.randf_range(0.66, 1.05)
 		if nome.ends_with("pinheiro"):
-			escala = rng.randf_range(0.92, 1.48)
+			escala = rng.randf_range(0.78, 1.22)
 		var rotacao := rng.randf_range(0.0, TAU)
 		var base := Basis(Vector3.UP, rotacao).scaled(Vector3.ONE * escala)
 		var posicao := pontos[indice] as Vector3
@@ -339,7 +339,7 @@ func _gerar_malha_relevo(
 	for z_indice in range(SEGMENTOS_Z - 1, 0, -1):
 		contorno.append(z_indice * (SEGMENTOS_X + 1))
 
-	var cor_parede := Color(0.13, 0.19, 0.18, 1.0)
+	var cor_parede := Color(0.20, 0.25, 0.21, 1.0)
 	for indice_borda in range(contorno.size()):
 		var indice_a: int = contorno[indice_borda]
 		var indice_b: int = contorno[(indice_borda + 1) % contorno.size()]
