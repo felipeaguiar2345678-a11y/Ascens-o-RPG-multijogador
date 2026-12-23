@@ -650,7 +650,7 @@ func _criar_vegetacao_chunk(coordenada: Vector2i) -> void:
 	_criar_multimesh("PinheirosAltos", _malhas_vegetacao.get("pinheiro"), dados.get("pinheiros", []), rng, 0.68, 0.92)
 	_criar_multimesh("Arbustos", _malhas_vegetacao.get("arbusto"), dados.get("arbustos", []), rng, 0.5, 0.78)
 	_criar_multimesh("GramaAlta", _malhas_vegetacao.get("grama"), dados.get("grama", []), rng, 0.26, 0.44)
-	_criar_multimesh("GramaBaixa", _malhas_vegetacao.get("grama_baixa"), dados.get("grama_baixa", []), rng, 0.78, 1.12)
+	_criar_multimesh("GramaBaixa", _malhas_vegetacao.get("grama_baixa"), dados.get("grama_baixa", []), rng, 0.60, 0.84)
 	_criar_multimesh("Samambaias", _malhas_vegetacao.get("samambaia"), dados.get("samambaias", []), rng, 0.58, 0.82)
 	_criar_multimesh("Trevos", _malhas_vegetacao.get("trevo"), dados.get("trevos", []), rng, 0.68, 0.98)
 	_criar_multimesh("FloresDiscretas", _malhas_vegetacao.get("flor"), dados.get("flor", []), rng, 0.36, 0.56)
