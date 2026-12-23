@@ -30,10 +30,12 @@ func construir(malhas_vegetacao: Dictionary) -> void:
 		[0.42, 1.18, 1.96, 2.72, 3.48, 4.25, 5.02, 5.78],
 		118.0, 70.0, 54.0, 68.0, 19.0, 29.0, false, 6
 	)
+	# A distribuição cobre o horizonte em intervalos sobrepostos e reserva
+	# um maciço frontal para a vista inicial da câmera voltada ao norte.
 	_criar_camada_montanhas(
 		"MontanhasDistantes",
-		[0.02, 0.91, 1.88, 2.91, 3.96, 4.94, 5.82],
-		192.0, 108.0, 78.0, 104.0, 34.0, 47.0, true, 8
+		[0.05, 0.69, 1.31, 1.93, 2.57, 3.17, 3.82, 4.45, 5.08, 5.70],
+		192.0, 108.0, 84.0, 116.0, 34.0, 49.0, true, 8
 	)
 	_criar_camada_montanhas(
 		"EspigoesDoVale",
@@ -234,6 +236,9 @@ func _gerar_malha_relevo(
 	material.albedo_color = Color.WHITE
 	material.roughness = 1.0
 	material.metallic = 0.0
+	# O horizonte é observado em ângulo baixo; as duas faces evitam sumir
+	# com encostas quando a câmera olha de dentro do vale.
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	malha.surface_set_material(0, material)
 	return malha
 
@@ -246,9 +251,11 @@ func _cor_da_montanha(altura: float, altura_maxima: float, ruido: float, distant
 	var media := Color(0.31, 0.36, 0.28)
 	var rocha := Color(0.48, 0.46, 0.39)
 	if distante:
-		baixa = Color(0.27, 0.35, 0.37)
-		media = Color(0.37, 0.44, 0.47)
-		rocha = Color(0.55, 0.59, 0.61)
+		# Tons frios mais claros preservam a leitura das montanhas sob a luz
+		# ambiente suave e criam separação atmosférica em relação à mata.
+		baixa = Color(0.32, 0.40, 0.42)
+		media = Color(0.44, 0.51, 0.54)
+		rocha = Color(0.62, 0.66, 0.68)
 	var cor := baixa.lerp(media, smoothstep(0.015, 0.43, proporcao))
 	cor = cor.lerp(rocha, smoothstep(0.42, 0.88, proporcao) * 0.88)
 	# Variações de musgo e estratos minerais dão leitura de escala às encostas.
