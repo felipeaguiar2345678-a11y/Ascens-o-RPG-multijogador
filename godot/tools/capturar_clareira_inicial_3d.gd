@@ -90,6 +90,31 @@ func _capturar() -> void:
 	var terreno := mundo.get_node_or_null("TerrenoNatural3D") as Node3D
 	var vegetacao := mundo.get_node_or_null("Vegetacao") as Node3D
 	var colisoes := mundo.get_node_or_null("ColisaoTerreno") as Node3D
+	var horizonte := mundo.get_node_or_null("HorizonteDistante") as Node3D
+	if horizonte == null:
+		push_error("A captura exige o horizonte de cenário da Clareira.")
+		quit(1)
+		return
+	var cordilheira := horizonte.get_node_or_null("CordilheiraProxima") as Node3D
+	var montanhas_distantes := horizonte.get_node_or_null("MontanhasDistantes") as Node3D
+	var floresta_fundo := horizonte.get_node_or_null("FlorestaDeTransicao") as Node3D
+	var terreno_exterior := horizonte.get_node_or_null("TerrenoTransicaoExterior") as MeshInstance3D
+	if cordilheira == null or cordilheira.get_child_count() < 6:
+		push_error("A captura exige a cordilheira próxima em 3D.")
+		quit(1)
+		return
+	if montanhas_distantes == null or montanhas_distantes.get_child_count() < 5:
+		push_error("A captura exige montanhas distantes no horizonte.")
+		quit(1)
+		return
+	if floresta_fundo == null or floresta_fundo.get_child_count() < 4:
+		push_error("A captura exige a faixa de floresta além da Clareira.")
+		quit(1)
+		return
+	if terreno_exterior == null or terreno_exterior.mesh == null:
+		push_error("A captura exige o terreno de transição que sustenta a floresta externa.")
+		quit(1)
+		return
 	if terreno == null or terreno.get_child_count() != 9:
 		push_error("A captura exige nove chunks visuais ativos de terreno.")
 		quit(1)
@@ -139,7 +164,7 @@ func _capturar() -> void:
 			if visual is MultiMeshInstance3D and visual.multimesh != null:
 				var quantidade: int = visual.multimesh.instance_count
 				total_instancias += quantidade
-				if visual.name in ["ArvoresComuns", "Betulas", "PinheirosAltos"]:
+				if visual.name in ["ArvoresComuns", "ArvoresVariadas", "ArvoresCopasLargas", "ArvoresCopasEsguias", "PinheirosAltos"]:
 					arvores += quantidade
 	if total_instancias < 80 or arvores <= 0:
 		push_error("A vegetação real não foi carregada: instâncias=%d, árvores=%d." % [total_instancias, arvores])

@@ -22,6 +22,101 @@ func _testar() -> void:
 	var corpo := mundo.get_node_or_null("ColisaoTerreno") as Node3D
 	var vegetacao := mundo.get_node_or_null("Vegetacao") as Node3D
 	var colisoes_vegetacao := mundo.get_node_or_null("ColisoesVegetacao") as Node3D
+	var horizonte := mundo.get_node_or_null("HorizonteDistante") as Node3D
+	if horizonte == null:
+		falhas.append("O horizonte de cenário não foi instanciado.")
+	else:
+		var floresta_fundo := horizonte.get_node_or_null("FlorestaDeTransicao") as Node3D
+		var terreno_exterior := horizonte.get_node_or_null("TerrenoTransicaoExterior") as MeshInstance3D
+		var colinas := horizonte.get_node_or_null("ColinasDeTransicao") as Node3D
+		var cordilheira := horizonte.get_node_or_null("CordilheiraProxima") as Node3D
+		var montanhas_distantes := horizonte.get_node_or_null("MontanhasDistantes") as Node3D
+		var limites := horizonte.get_node_or_null("LimitesNaturais") as Node3D
+		if terreno_exterior == null or terreno_exterior.mesh == null:
+			falhas.append("O horizonte precisa de uma malha de terreno decorativo contínua além do limite jogável.")
+		else:
+			var vertices_exteriores := terreno_exterior.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array
+			if vertices_exteriores.size() < 5000:
+				falhas.append("O terreno externo não possui resolução suficiente para sustentar a floresta de transição.")
+			var aabb_exterior := terreno_exterior.mesh.get_aabb()
+			if aabb_exterior.size.x < 150.0 or aabb_exterior.size.z < 150.0:
+				falhas.append("O cenário externo não cobre a faixa decorativa planejada.")
+		if floresta_fundo == null:
+			falhas.append("A faixa de floresta externa não foi criada.")
+		else:
+			var total_arvores_fundo := 0
+			var raizes_alinhadas := true
+			var maior_diferenca_raiz := 0.0
+			for visual_fundo in floresta_fundo.get_children():
+				if visual_fundo is MultiMeshInstance3D and visual_fundo.multimesh != null:
+					var multi_fundo: MultiMesh = visual_fundo.multimesh
+					total_arvores_fundo += multi_fundo.instance_count
+					if multi_fundo.transform_format != MultiMesh.TRANSFORM_3D:
+						falhas.append("MultiMesh da floresta não usa transformações 3D: " + visual_fundo.name)
+					if multi_fundo.visible_instance_count != multi_fundo.instance_count:
+						falhas.append("MultiMesh da floresta não tornou todas as árvores visíveis: " + visual_fundo.name)
+
+					# A auditoria lê as posições de origem gravadas durante a montagem.
+					# get_instance_transform consulta o RenderingServer, que retorna dados
+					# fictícios em execução --headless e não serve para validar altimetria.
+					var raizes_variant: Variant = visual_fundo.get_meta("raizes_geradas", null)
+					if not raizes_variant is PackedVector3Array:
+						falhas.append("MultiMesh sem registro das raízes geradas: " + visual_fundo.name)
+						raizes_alinhadas = false
+						continue
+					var raizes: PackedVector3Array = raizes_variant
+					if raizes.size() != multi_fundo.instance_count:
+						falhas.append("Quantidade de raízes registradas diverge das instâncias: " + visual_fundo.name)
+						raizes_alinhadas = false
+						continue
+					for raiz_local in raizes:
+						var raiz_global: Vector3 = visual_fundo.global_transform * raiz_local
+						var altura_esperada := mundo.altura_terreno(raiz_global.x, raiz_global.z)
+						var diferenca_raiz := absf(raiz_global.y - altura_esperada)
+						maior_diferenca_raiz = maxf(maior_diferenca_raiz, diferenca_raiz)
+						if diferenca_raiz > 0.001:
+							raizes_alinhadas = false
+			if total_arvores_fundo < 100:
+				falhas.append("A floresta decorativa não preenche o horizonte: %d árvores." % total_arvores_fundo)
+			if not raizes_alinhadas:
+				falhas.append("As raízes geradas da floresta externa não acompanham a altimetria contínua do terreno.")
+			print("DIAG_RAIZES_FLORESTA max_diff=%.6f total=%d" % [maior_diferenca_raiz, total_arvores_fundo])
+		if colinas == null or colinas.get_child_count() < 6:
+			falhas.append("O relevo de transição precisa apresentar pelo menos seis colinas.")
+		if cordilheira == null or cordilheira.get_child_count() < 6:
+			falhas.append("A cordilheira próxima precisa apresentar pelo menos seis maciços.")
+		if montanhas_distantes == null or montanhas_distantes.get_child_count() < 12:
+			falhas.append("O fundo distante precisa apresentar doze maciços sobrepostos para fechar o horizonte.")
+		else:
+			var macico_frontal_encontrado := false
+			var montanhas_com_duas_faces := true
+			for montanha in montanhas_distantes.get_children():
+				if not montanha is MeshInstance3D or montanha.mesh == null:
+					continue
+				var angulo_montanha := atan2(montanha.position.x - 40.0, montanha.position.z - 40.0)
+				var diferenca_angular := absf(wrapf(angulo_montanha - PI, -PI, PI))
+				if diferenca_angular < 0.25:
+					macico_frontal_encontrado = true
+				var material_montanha := montanha.mesh.surface_get_material(0) as StandardMaterial3D
+				if material_montanha == null or material_montanha.cull_mode != BaseMaterial3D.CULL_DISABLED:
+					montanhas_com_duas_faces = false
+				if montanha.mesh.get_aabb().size.x < 100.0:
+					falhas.append("Um maciço distante ficou estreito demais e pode abrir uma falha na silhueta.")
+				if montanha.mesh.get_aabb().position.y > -29.9:
+					falhas.append("A base do maciço distante continua exposta como uma placa horizontal.")
+			if not macico_frontal_encontrado:
+				falhas.append("A vista inicial precisa ter um maciço distante no setor frontal da câmera.")
+			if not montanhas_com_duas_faces:
+				falhas.append("As montanhas distantes precisam renderizar as duas faces das encostas.")
+		if limites == null or limites.get_child_count() != 4:
+			falhas.append("A borda natural precisa bloquear a saída pelos quatro lados.")
+		else:
+			for bloqueio in limites.get_children():
+				var colisao_limite := bloqueio.get_child(0) as CollisionShape3D if bloqueio.get_child_count() > 0 else null
+				if colisao_limite == null or not (colisao_limite.shape is BoxShape3D):
+					falhas.append("Um dos limites naturais não possui colisão física.")
+					break
+
 	if terreno == null or terreno.get_child_count() != 9:
 		falhas.append("O streaming precisa manter nove chunks visuais de terreno.")
 	if corpo == null or corpo.get_child_count() != 9:
@@ -127,6 +222,38 @@ func _testar() -> void:
 				falhas.append("Chunk sem colisão HeightMap: " + filho.name)
 			elif (forma.shape as HeightMapShape3D).map_width != 33 or (forma.shape as HeightMapShape3D).map_depth != 33:
 				falhas.append("Colisão do chunk não acompanha a nova resolução de 32 divisões: " + filho.name)
+
+	var malhas_vegetacao: Dictionary = mundo.get("_malhas_vegetacao")
+	var categorias_arvore := ["comum", "arvores_variadas", "arvores_copa_larga", "arvores_copa_esguia", "pinheiro"]
+	var identidades_malhas: Dictionary = {}
+	for categoria_arvore in categorias_arvore:
+		var malha_arvore: Mesh = malhas_vegetacao.get(categoria_arvore)
+		if malha_arvore == null:
+			falhas.append("Malha arbórea ausente: " + categoria_arvore)
+			continue
+		var id_malha := malha_arvore.get_instance_id()
+		if identidades_malhas.has(id_malha):
+			falhas.append("Duas categorias arbóreas reutilizam a mesma malha: " + categoria_arvore)
+		identidades_malhas[id_malha] = categoria_arvore
+	for arquivo_arvore in ["CommonTree_3.gltf", "CommonTree_4.gltf", "CommonTree_5.gltf"]:
+		if not ResourceLoader.exists("res://assets/nature/quaternius/megakit/" + arquivo_arvore):
+			falhas.append("O GLTF de uma silhueta adicional de árvore não está disponível: " + arquivo_arvore)
+
+	# A copa não deve formar um círculo perfeito ao redor do spawn.
+	# Exigimos presença em ao menos três quadrantes do mapa para preservar variedade espacial.
+	var contagem_quadrantes_arvores := [0, 0, 0, 0]
+	for dados_arvore_variant in mundo.get("_dados_vegetacao_chunks").values():
+		if not dados_arvore_variant is Dictionary:
+			continue
+		for ponto_arvore in dados_arvore_variant.get("arvores", []):
+			var quadrante := (1 if ponto_arvore.x >= 40.0 else 0) + (2 if ponto_arvore.z >= 40.0 else 0)
+			contagem_quadrantes_arvores[quadrante] += 1
+	var quadrantes_com_arvores := 0
+	for total_quadrante in contagem_quadrantes_arvores:
+		if total_quadrante >= 4:
+			quadrantes_com_arvores += 1
+	if quadrantes_com_arvores < 3:
+		falhas.append("Árvores concentradas demais: a mata precisa ocupar pelo menos três quadrantes.")
 
 	if vegetacao != null:
 		var total_instancias := 0
