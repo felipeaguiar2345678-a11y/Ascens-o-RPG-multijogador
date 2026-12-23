@@ -409,7 +409,7 @@ func _criar_vegetacao() -> void:
 		pontos_arbustos.append(Vector3(x, altura_terreno(x, z), z))
 
 	var pontos_grama: Array[Vector3] = []
-	for i in range(240):
+	for i in range(150):
 		var x := rng.randf_range(2.0, 78.0)
 		var z := rng.randf_range(2.0, 78.0)
 		# A densidade acompanha manchas de vegetação, preservando o corredor inicial.
@@ -425,7 +425,7 @@ func _criar_vegetacao() -> void:
 	# A elipse evita repetir círculos idênticos e cria transições menos artificiais
 	# entre solo aparente e vegetação, sem fechar o espaço caminhável do spawn.
 	var pontos_grama_baixa: Array[Vector3] = []
-	for indice_mancha in range(145):
+	for indice_mancha in range(90):
 		var angulo_mancha := rng.randf_range(0.0, TAU)
 		var raio_mancha := sqrt(rng.randf()) * 34.0
 		var centro_x := 40.0 + cos(angulo_mancha) * raio_mancha
@@ -439,7 +439,7 @@ func _criar_vegetacao() -> void:
 		var raio_x_mancha := rng.randf_range(1.8, 4.8)
 		var raio_z_mancha := rng.randf_range(1.4, 3.9)
 		var rotacao_mancha := rng.randf_range(0.0, TAU)
-		var folhas_na_mancha := rng.randi_range(10, 24)
+		var folhas_na_mancha := rng.randi_range(7, 16)
 		for indice_folha in range(folhas_na_mancha):
 			var direcao_folha := rng.randf_range(0.0, TAU)
 			var distancia_folha := sqrt(rng.randf())
