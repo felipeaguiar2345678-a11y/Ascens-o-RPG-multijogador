@@ -27,19 +27,36 @@ func _testar() -> void:
 		falhas.append("O horizonte de cenário não foi instanciado.")
 	else:
 		var floresta_fundo := horizonte.get_node_or_null("FlorestaDeTransicao") as Node3D
+		var terreno_exterior := horizonte.get_node_or_null("TerrenoTransicaoExterior") as MeshInstance3D
 		var colinas := horizonte.get_node_or_null("ColinasDeTransicao") as Node3D
 		var cordilheira := horizonte.get_node_or_null("CordilheiraProxima") as Node3D
 		var montanhas_distantes := horizonte.get_node_or_null("MontanhasDistantes") as Node3D
 		var limites := horizonte.get_node_or_null("LimitesNaturais") as Node3D
+		if terreno_exterior == null or terreno_exterior.mesh == null:
+			falhas.append("O horizonte precisa de uma malha de terreno decorativo contínua além do limite jogável.")
+		else:
+			var vertices_exteriores := terreno_exterior.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array
+			if vertices_exteriores.size() < 5000:
+				falhas.append("O terreno externo não possui resolução suficiente para sustentar a floresta de transição.")
+			var aabb_exterior := terreno_exterior.mesh.get_aabb()
+			if aabb_exterior.size.x < 150.0 or aabb_exterior.size.z < 150.0:
+				falhas.append("O cenário externo não cobre a faixa decorativa planejada.")
 		if floresta_fundo == null:
 			falhas.append("A faixa de floresta externa não foi criada.")
 		else:
 			var total_arvores_fundo := 0
+			var raizes_alinhadas := true
 			for visual_fundo in floresta_fundo.get_children():
 				if visual_fundo is MultiMeshInstance3D and visual_fundo.multimesh != null:
 					total_arvores_fundo += visual_fundo.multimesh.instance_count
+					for indice_instancia in range(visual_fundo.multimesh.instance_count):
+						var raiz := visual_fundo.multimesh.get_instance_transform(indice_instancia).origin
+						if absf(raiz.y - mundo.altura_terreno(raiz.x, raiz.z)) > 0.001:
+							raizes_alinhadas = false
 			if total_arvores_fundo < 100:
 				falhas.append("A floresta decorativa não preenche o horizonte: %d árvores." % total_arvores_fundo)
+			if not raizes_alinhadas:
+				falhas.append("As raízes da floresta externa não acompanham a altimetria contínua do terreno.")
 		if colinas == null or colinas.get_child_count() < 6:
 			falhas.append("O relevo de transição precisa apresentar pelo menos seis colinas.")
 		if cordilheira == null or cordilheira.get_child_count() < 6:
@@ -61,6 +78,8 @@ func _testar() -> void:
 					montanhas_com_duas_faces = false
 				if montanha.mesh.get_aabb().size.x < 100.0:
 					falhas.append("Um maciço distante ficou estreito demais e pode abrir uma falha na silhueta.")
+				if montanha.mesh.get_aabb().position.y > -29.9:
+					falhas.append("A base do maciço distante continua exposta como uma placa horizontal.")
 			if not macico_frontal_encontrado:
 				falhas.append("A vista inicial precisa ter um maciço distante no setor frontal da câmera.")
 			if not montanhas_com_duas_faces:
