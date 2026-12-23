@@ -32,8 +32,13 @@ func construir(malhas_vegetacao: Dictionary) -> void:
 	)
 	_criar_camada_montanhas(
 		"MontanhasDistantes",
-		[0.02, 1.02, 2.12, 3.17, 4.23, 5.28],
-		192.0, 108.0, 78.0, 104.0, 34.0, 47.0, true, 7
+		[0.02, 0.91, 1.88, 2.91, 3.96, 4.94, 5.82],
+		192.0, 108.0, 78.0, 104.0, 34.0, 47.0, true, 8
+	)
+	_criar_camada_montanhas(
+		"EspigoesDoVale",
+		[0.36, 1.22, 2.08, 2.82, 3.71, 4.62, 5.46],
+		151.0, 82.0, 42.0, 61.0, 15.0, 27.0, false, 9
 	)
 	_criar_limites_naturais()
 
@@ -173,12 +178,15 @@ func _gerar_malha_relevo(
 	rng.seed = semente + 71
 	var picos: Array[Dictionary] = []
 	for indice in range(quantidade_picos):
+		var fator_altura := rng.randf_range(0.54, 1.0)
+		if indice == 0:
+			fator_altura = rng.randf_range(0.88, 1.0)
 		picos.append({
-			"x": rng.randf_range(-largura * 0.38, largura * 0.38),
-			"z": rng.randf_range(-profundidade * 0.16, profundidade * 0.18),
-			"altura": rng.randf_range(altura_maxima * 0.62, altura_maxima),
-			"largura_x": rng.randf_range(largura * 0.13, largura * 0.23),
-			"largura_z": rng.randf_range(profundidade * 0.18, profundidade * 0.31)
+			"x": rng.randf_range(-largura * 0.43, largura * 0.43),
+			"z": rng.randf_range(-profundidade * 0.20, profundidade * 0.22),
+			"altura": altura_maxima * fator_altura,
+			"largura_x": rng.randf_range(largura * 0.085, largura * 0.19),
+			"largura_z": rng.randf_range(profundidade * 0.15, profundidade * 0.28)
 		})
 
 	const SEGMENTOS_X: int = 30
@@ -193,10 +201,14 @@ func _gerar_malha_relevo(
 			for pico in picos:
 				var dx := (x - float(pico["x"])) / float(pico["largura_x"])
 				var dz := (z - float(pico["z"])) / float(pico["largura_z"])
-				var contribuicao := float(pico["altura"]) * exp(-0.5 * (dx * dx + dz * dz))
+				var distancia_pico := sqrt(dx * dx + dz * dz)
+				# Perfis mais angulosos criam cristas e ombros rochosos,
+				# evitando a sequência de morros arredondados idênticos.
+				var contribuicao := float(pico["altura"]) * exp(-0.5 * pow(distancia_pico, 1.72))
 				envelope = maxf(envelope, contribuicao)
 			var rugosidade := ruido.get_noise_2d(x + float(semente) * 0.013, z - float(semente) * 0.019)
-			var altura := maxf(0.0, envelope + rugosidade * minf(1.8, envelope * 0.12))
+			var detalhe_rocha := ruido.get_noise_2d(x * 0.21 + float(semente), z * 0.17) * minf(2.8, envelope * 0.16)
+			var altura := maxf(0.0, envelope + rugosidade * minf(1.8, envelope * 0.10) + detalhe_rocha)
 			vertices.append(Vector3(x, altura, z))
 			cores.append(_cor_da_montanha(altura, altura_maxima, rugosidade, distante))
 
@@ -230,24 +242,24 @@ func _cor_da_montanha(altura: float, altura_maxima: float, ruido: float, distant
 	var proporcao := clampf(altura / maxf(altura_maxima, 0.001), 0.0, 1.0)
 	# A base mistura musgo, terra fria e rocha exposta; os picos ficam mais
 	# claros sem transformar toda a cordilheira numa faixa cinza uniforme.
-	var baixa := Color(0.19, 0.27, 0.17)
-	var media := Color(0.34, 0.37, 0.29)
-	var rocha := Color(0.49, 0.48, 0.42)
+	var baixa := Color(0.16, 0.25, 0.17)
+	var media := Color(0.31, 0.36, 0.28)
+	var rocha := Color(0.48, 0.46, 0.39)
 	if distante:
-		baixa = Color(0.29, 0.37, 0.38)
-		media = Color(0.39, 0.46, 0.48)
-		rocha = Color(0.56, 0.60, 0.60)
-	var cor := baixa.lerp(media, smoothstep(0.02, 0.48, proporcao))
-	cor = cor.lerp(rocha, smoothstep(0.48, 0.94, proporcao) * 0.82)
-	# Ruído de baixa amplitude quebra grandes superfícies planas; uma segunda
-	# oscilação ligada à altura cria faixas sutis de solo e rocha.
-	var variacao := ruido * 0.052
-	var estrato := sin(proporcao * 18.0 + ruido * 3.0) * 0.012
-	var distancia_atmosferica := 0.035 if distante else 0.0
+		baixa = Color(0.27, 0.35, 0.37)
+		media = Color(0.37, 0.44, 0.47)
+		rocha = Color(0.55, 0.59, 0.61)
+	var cor := baixa.lerp(media, smoothstep(0.015, 0.43, proporcao))
+	cor = cor.lerp(rocha, smoothstep(0.42, 0.88, proporcao) * 0.88)
+	# Variações de musgo e estratos minerais dão leitura de escala às encostas.
+	var variacao := ruido * 0.061
+	var estrato := sin(proporcao * 23.0 + ruido * 4.0) * 0.016
+	var faixa_mineral := smoothstep(0.55, 0.82, proporcao) * maxf(ruido, 0.0) * 0.025
+	var distancia_atmosferica := 0.045 if distante else 0.0
 	return Color(
-		clampf(cor.r + variacao + estrato + distancia_atmosferica, 0.0, 1.0),
-		clampf(cor.g + variacao + estrato + distancia_atmosferica, 0.0, 1.0),
-		clampf(cor.b + variacao + estrato + distancia_atmosferica, 0.0, 1.0),
+		clampf(cor.r + variacao + estrato + faixa_mineral + distancia_atmosferica, 0.0, 1.0),
+		clampf(cor.g + variacao + estrato + faixa_mineral + distancia_atmosferica, 0.0, 1.0),
+		clampf(cor.b + variacao + estrato + faixa_mineral + distancia_atmosferica, 0.0, 1.0),
 		1.0
 	)
 
