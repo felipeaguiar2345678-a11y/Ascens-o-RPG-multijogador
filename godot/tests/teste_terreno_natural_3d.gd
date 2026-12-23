@@ -47,19 +47,30 @@ func _testar() -> void:
 			var total_arvores_fundo := 0
 			var raizes_alinhadas := true
 			var maior_diferenca_raiz := 0.0
-			var primeira_raiz_divergente := Vector3.ZERO
+			var primeira_raiz_divergente_local := Vector3.ZERO
+			var primeira_raiz_divergente_global := Vector3.ZERO
+			var primeira_altura_esperada := 0.0
+			var primeira_malha_divergente := ""
+			var primeira_instancia_divergente := -1
 			for visual_fundo in floresta_fundo.get_children():
 				if visual_fundo is MultiMeshInstance3D and visual_fundo.multimesh != null:
 					total_arvores_fundo += visual_fundo.multimesh.instance_count
 					for indice_instancia in range(visual_fundo.multimesh.instance_count):
-						var raiz: Vector3 = visual_fundo.multimesh.get_instance_transform(indice_instancia).origin
-						var diferenca_raiz := absf(raiz.y - mundo.altura_terreno(raiz.x, raiz.z))
+						var transformacao_local: Transform3D = visual_fundo.multimesh.get_instance_transform(indice_instancia)
+						var raiz_local: Vector3 = transformacao_local.origin
+						var raiz_global: Vector3 = visual_fundo.global_transform * raiz_local
+						var altura_esperada := mundo.altura_terreno(raiz_global.x, raiz_global.z)
+						var diferenca_raiz := absf(raiz_global.y - altura_esperada)
 						if diferenca_raiz > maior_diferenca_raiz:
 							maior_diferenca_raiz = diferenca_raiz
-							primeira_raiz_divergente = raiz
+							primeira_raiz_divergente_local = raiz_local
+							primeira_raiz_divergente_global = raiz_global
+							primeira_altura_esperada = altura_esperada
+							primeira_malha_divergente = visual_fundo.name
+							primeira_instancia_divergente = indice_instancia
 						if diferenca_raiz > 0.001:
 							raizes_alinhadas = false
-			print("DIAG_RAIZES_FLORESTA max_diff=%.6f ponto=%s" % [maior_diferenca_raiz, str(primeira_raiz_divergente)])
+			print("DIAG_RAIZES_FLORESTA max_diff=%.6f malha=%s instancia=%d local=%s global=%s altura_esperada=%.6f" % [maior_diferenca_raiz, primeira_malha_divergente, primeira_instancia_divergente, str(primeira_raiz_divergente_local), str(primeira_raiz_divergente_global), primeira_altura_esperada])
 			if total_arvores_fundo < 100:
 				falhas.append("A floresta decorativa não preenche o horizonte: %d árvores." % total_arvores_fundo)
 			if not raizes_alinhadas:
