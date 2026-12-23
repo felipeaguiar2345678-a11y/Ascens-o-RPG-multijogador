@@ -24,4 +24,4 @@ script = ExtResource("2_camera")
 current = true
 projection = 0
 near = 0.1
-far = 180.0
+far = 420.0
