@@ -339,10 +339,11 @@ func _criar_vegetacao() -> void:
 			pontos_arvores.append(Vector3(x, altura, z))
 
 	var comum := _extrair_malha_gltf(CAMINHO_NATUREZA + "CommonTree_1.gltf")
-	# A bétula aparece branca por incompatibilidade de material; manter árvores verdes até corrigir o asset.
 	# A tonalidade é aplicada em cópias locais das malhas, sem alterar os GLTF originais.
 	comum = _tonalizar_superficie_vegetacao(comum, 1, Color(0.76, 0.80, 0.72, 1.0))
-	var betula := comum
+	# Segunda silhueta folhosa real: evita duplicar a mesma malha no grupo secundário.
+	var arvores_variadas := _extrair_malha_gltf(CAMINHO_NATUREZA + "CommonTree_3.gltf")
+	arvores_variadas = _tonalizar_superficie_vegetacao(arvores_variadas, 1, Color(0.76, 0.80, 0.72, 1.0))
 	var pinheiro := _extrair_malha_gltf(CAMINHO_NATUREZA + "GiantPine_1.gltf")
 	pinheiro = _tonalizar_superficie_vegetacao(pinheiro, 1, Color(0.76, 0.80, 0.72, 1.0))
 	var arbusto := _extrair_malha_gltf(CAMINHO_NATUREZA + "Bush_Large.gltf")
@@ -355,18 +356,18 @@ func _criar_vegetacao() -> void:
 	var trevo := _extrair_malha_gltf(CAMINHO_NATUREZA + "Clover_1.gltf")
 	var flor := _extrair_malha_gltf(CAMINHO_NATUREZA + "Flower_1_Group.gltf")
 	var pedra := _extrair_malha_gltf(CAMINHO_NATUREZA + "Rock_Medium_2.gltf")
-	if comum == null or betula == null or pinheiro == null or arbusto == null or grama == null:
+	if comum == null or arvores_variadas == null or pinheiro == null or arbusto == null or grama == null:
 		push_warning("Vegetação básica incompleta: confira os GLTF e os arquivos dependentes.")
 		return
 
 	var pontos_pinheiros: Array[Vector3] = []
-	var pontos_betulas: Array[Vector3] = []
+	var pontos_arvores_variadas: Array[Vector3] = []
 	var pontos_comuns: Array[Vector3] = []
 	for i in range(pontos_arvores.size()):
 		if i % 6 == 0:
 			pontos_pinheiros.append(pontos_arvores[i])
 		elif i % 4 == 0:
-			pontos_betulas.append(pontos_arvores[i])
+			pontos_arvores_variadas.append(pontos_arvores[i])
 		else:
 			pontos_comuns.append(pontos_arvores[i])
 
@@ -517,7 +518,7 @@ func _criar_vegetacao() -> void:
 			var coordenada := Vector2i(x, z)
 			_dados_vegetacao_chunks[coordenada] = {
 				"arvores": _filtrar_pontos_chunk(pontos_arvores, coordenada),
-				"betulas": _filtrar_pontos_chunk(pontos_betulas, coordenada),
+				"arvores_variadas": _filtrar_pontos_chunk(pontos_arvores_variadas, coordenada),
 				"comuns": _filtrar_pontos_chunk(pontos_comuns, coordenada),
 				"pinheiros": _filtrar_pontos_chunk(pontos_pinheiros, coordenada),
 				"arbustos": _filtrar_pontos_chunk(pontos_arbustos, coordenada),
@@ -530,7 +531,7 @@ func _criar_vegetacao() -> void:
 			}
 	_malhas_vegetacao = {
 		"comum": comum,
-		"betula": betula,
+		"arvores_variadas": arvores_variadas,
 		"pinheiro": pinheiro,
 		"arbusto": arbusto,
 		"grama": grama
@@ -572,7 +573,7 @@ func _criar_vegetacao_chunk(coordenada: Vector2i) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = SEMENTE_TERRENO + coordenada.x * 92821 + coordenada.y * 68917
 	_criar_multimesh("ArvoresComuns", _malhas_vegetacao.get("comum"), dados.get("comuns", []), rng, 0.7, 0.96)
-	_criar_multimesh("Betulas", _malhas_vegetacao.get("betula"), dados.get("betulas", []), rng, 0.72, 0.96)
+	_criar_multimesh("ArvoresVariadas", _malhas_vegetacao.get("arvores_variadas"), dados.get("arvores_variadas", []), rng, 0.72, 0.96)
 	_criar_multimesh("PinheirosAltos", _malhas_vegetacao.get("pinheiro"), dados.get("pinheiros", []), rng, 0.68, 0.92)
 	_criar_multimesh("Arbustos", _malhas_vegetacao.get("arbusto"), dados.get("arbustos", []), rng, 0.5, 0.78)
 	_criar_multimesh("GramaAlta", _malhas_vegetacao.get("grama"), dados.get("grama", []), rng, 0.3, 0.52)
