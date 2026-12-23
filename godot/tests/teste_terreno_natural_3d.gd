@@ -44,8 +44,8 @@ func _testar() -> void:
 			falhas.append("O relevo de transição precisa apresentar pelo menos seis colinas.")
 		if cordilheira == null or cordilheira.get_child_count() < 6:
 			falhas.append("A cordilheira próxima precisa apresentar pelo menos seis maciços.")
-		if montanhas_distantes == null or montanhas_distantes.get_child_count() < 8:
-			falhas.append("O fundo distante precisa apresentar uma cordilheira contínua com pelo menos oito maciços.")
+		if montanhas_distantes == null or montanhas_distantes.get_child_count() < 12:
+			falhas.append("O fundo distante precisa apresentar doze maciços sobrepostos para fechar o horizonte.")
 		else:
 			var macico_frontal_encontrado := false
 			var montanhas_com_duas_faces := true
@@ -59,6 +59,8 @@ func _testar() -> void:
 				var material_montanha := montanha.mesh.surface_get_material(0) as StandardMaterial3D
 				if material_montanha == null or material_montanha.cull_mode != BaseMaterial3D.CULL_DISABLED:
 					montanhas_com_duas_faces = false
+				if montanha.mesh.get_aabb().size.x < 100.0:
+					falhas.append("Um maciço distante ficou estreito demais e pode abrir uma falha na silhueta.")
 			if not macico_frontal_encontrado:
 				falhas.append("A vista inicial precisa ter um maciço distante no setor frontal da câmera.")
 			if not montanhas_com_duas_faces:
