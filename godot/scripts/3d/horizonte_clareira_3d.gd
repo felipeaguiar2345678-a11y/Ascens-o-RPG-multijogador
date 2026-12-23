@@ -6,6 +6,11 @@ class_name HorizonteClareira3D
 ## sem navegação, para que o horizonte pareça continuar muito além da Clareira.
 
 const SEMENTE_HORIZONTE: int = 73421
+const EXTENSAO_TERRENO_EXTERIOR: float = 36.0
+const PASSO_TERRENO_EXTERIOR: float = 4.0
+const ALTURA_TRANSICAO_BASE_MONTANHA: float = 5.0
+const FUNDO_MALHA_MONTANHA: float = -18.0
+const FUNDO_PAREDE_MONTANHA: float = -30.0
 const CATEGORIAS_ARVORES: Array[String] = [
 	"comum",
 	"arvores_variadas",
@@ -15,10 +20,22 @@ const CATEGORIAS_ARVORES: Array[String] = [
 ]
 
 var _malhas_vegetacao: Dictionary = {}
+var _altura_terreno: Callable
+var _cor_terreno: Callable
+var _material_terreno: StandardMaterial3D
 
 
-func construir(malhas_vegetacao: Dictionary) -> void:
+func construir(
+	malhas_vegetacao: Dictionary,
+	altura_terreno: Callable,
+	cor_terreno: Callable,
+	material_terreno: StandardMaterial3D
+) -> void:
 	_malhas_vegetacao = malhas_vegetacao.duplicate()
+	_altura_terreno = altura_terreno
+	_cor_terreno = cor_terreno
+	_material_terreno = material_terreno
+	_criar_terreno_transicao_exterior()
 	_criar_floresta_transicao()
 	_criar_camada_montanhas(
 		"ColinasDeTransicao",
@@ -43,6 +60,69 @@ func construir(malhas_vegetacao: Dictionary) -> void:
 		151.0, 82.0, 42.0, 61.0, 15.0, 27.0, false, 9
 	)
 	_criar_limites_naturais()
+
+
+## Continua visualmente o mesmo relevo para além do limite jogável.
+## A malha não recebe colisão, navegação nem amplia a região de 80 x 80 m.
+func _criar_terreno_transicao_exterior() -> void:
+	if not _altura_terreno.is_valid() or _material_terreno == null:
+		push_warning("Terreno decorativo externo não foi criado: callbacks ou material indisponíveis.")
+		return
+
+	var extensao_total := 80.0 + EXTENSAO_TERRENO_EXTERIOR * 2.0
+	var segmentos := int(round(extensao_total / PASSO_TERRENO_EXTERIOR))
+	var largura_vertices := segmentos + 1
+	var vertices := PackedVector3Array()
+	var cores := PackedColorArray()
+
+	for z_indice in range(largura_vertices):
+		var z := -EXTENSAO_TERRENO_EXTERIOR + float(z_indice) * PASSO_TERRENO_EXTERIOR
+		for x_indice in range(largura_vertices):
+			var x := -EXTENSAO_TERRENO_EXTERIOR + float(x_indice) * PASSO_TERRENO_EXTERIOR
+			var altura := float(_altura_terreno.call(x, z))
+			vertices.append(Vector3(x, altura, z))
+			var cor := Color.WHITE
+			if _cor_terreno.is_valid():
+				cor = _cor_terreno.call(x, z) as Color
+			cores.append(cor)
+
+	var ferramenta := SurfaceTool.new()
+	ferramenta.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var quadros_criados := 0
+	for z_indice in range(segmentos):
+		for x_indice in range(segmentos):
+			var x_centro := -EXTENSAO_TERRENO_EXTERIOR + (float(x_indice) + 0.5) * PASSO_TERRENO_EXTERIOR
+			var z_centro := -EXTENSAO_TERRENO_EXTERIOR + (float(z_indice) + 0.5) * PASSO_TERRENO_EXTERIOR
+			# O miolo 80 x 80 pertence exclusivamente ao terreno jogável.
+			if x_centro >= 0.0 and x_centro <= 80.0 and z_centro >= 0.0 and z_centro <= 80.0:
+				continue
+
+			var a := z_indice * largura_vertices + x_indice
+			var b := a + 1
+			var c := a + largura_vertices
+			var d := c + 1
+			for indice_vertice in [a, c, b, b, c, d]:
+				var vertice: Vector3 = vertices[indice_vertice]
+				ferramenta.set_uv(Vector2(vertice.x, vertice.z))
+				ferramenta.set_uv2(Vector2(vertice.x * 0.24, vertice.z * 0.24))
+				ferramenta.set_color(cores[indice_vertice])
+				ferramenta.add_vertex(vertice)
+			quadros_criados += 1
+
+	if quadros_criados == 0:
+		push_warning("Terreno decorativo externo ficou sem faces.")
+		return
+
+	ferramenta.generate_normals()
+	var malha := ferramenta.commit() as ArrayMesh
+	malha.surface_set_material(0, _material_terreno)
+
+	var visual := MeshInstance3D.new()
+	visual.name = "TerrenoTransicaoExterior"
+	visual.mesh = malha
+	visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	visual.extra_cull_margin = 80.0
+	add_child(visual)
 
 
 func _criar_floresta_transicao() -> void:
@@ -77,7 +157,8 @@ func _criar_floresta_transicao() -> void:
 				posicao = Vector3(-profundidade, 0.0, progresso)
 		if _perto_de_ponto(pontos_usados, posicao, 4.0):
 			continue
-		posicao.y = sin(posicao.x * 0.071 + posicao.z * 0.093) * 0.38
+		# As raízes usam exatamente a mesma altimetria da malha externa decorativa.
+		posicao.y = float(_altura_terreno.call(posicao.x, posicao.z)) if _altura_terreno.is_valid() else 0.0
 		pontos_usados.append(posicao)
 		var categoria: String = CATEGORIAS_ARVORES[rng.randi_range(0, CATEGORIAS_ARVORES.size() - 1)]
 		pontos_por_categoria[categoria].append(posicao)
@@ -211,9 +292,15 @@ func _gerar_malha_relevo(
 				envelope = maxf(envelope, contribuicao)
 			var rugosidade := ruido.get_noise_2d(x + float(semente) * 0.013, z - float(semente) * 0.019)
 			var detalhe_rocha := ruido.get_noise_2d(x * 0.21 + float(semente), z * 0.17) * minf(2.8, envelope * 0.16)
-			var altura := maxf(0.0, envelope + rugosidade * minf(1.8, envelope * 0.10) + detalhe_rocha)
-			vertices.append(Vector3(x, altura, z))
-			cores.append(_cor_da_montanha(altura, altura_maxima, rugosidade, distante))
+			var altura_bruta := maxf(0.0, envelope + rugosidade * minf(1.8, envelope * 0.10) + detalhe_rocha)
+			# O antigo valor zero criava uma grande placa horizontal na base das montanhas.
+			# A transição negativa enterra as bordas abaixo do horizonte e preserva os picos.
+			var altura_malha := altura_bruta
+			if altura_bruta < ALTURA_TRANSICAO_BASE_MONTANHA:
+				var progresso_base := smoothstep(0.0, ALTURA_TRANSICAO_BASE_MONTANHA, altura_bruta)
+				altura_malha = lerpf(FUNDO_MALHA_MONTANHA, ALTURA_TRANSICAO_BASE_MONTANHA, progresso_base)
+			vertices.append(Vector3(x, altura_malha, z))
+			cores.append(_cor_da_montanha(altura_bruta, altura_maxima, rugosidade, distante))
 
 	var ferramenta := SurfaceTool.new()
 	ferramenta.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -226,9 +313,35 @@ func _gerar_malha_relevo(
 			# A ordem mantém as faces voltadas para cima, visíveis da região jogável.
 			for indice_vertice in [a, c, b, b, c, d]:
 				var vertice: Vector3 = vertices[indice_vertice]
-				ferramenta.set_uv(Vector2(vertice.x / largura + 0.5, vertice.z / profundidade + 0.5))
-				ferramenta.set_color(cores[indice_vertice])
-				ferramenta.add_vertex(vertice)
+				_adicionar_vertice_montanha(ferramenta, vertice, cores[indice_vertice], largura, profundidade)
+
+	# Fecha as bordas inferiores com paredes rochosas enterradas, evitando faces
+	# finas e recortadas quando a câmera observa o horizonte em ângulo baixo.
+	var contorno: Array[int] = []
+	for x_indice in range(SEGMENTOS_X + 1):
+		contorno.append(x_indice)
+	for z_indice in range(1, SEGMENTOS_Z + 1):
+		contorno.append(z_indice * (SEGMENTOS_X + 1) + SEGMENTOS_X)
+	for x_indice in range(SEGMENTOS_X - 1, -1, -1):
+		contorno.append(SEGMENTOS_Z * (SEGMENTOS_X + 1) + x_indice)
+	for z_indice in range(SEGMENTOS_Z - 1, 0, -1):
+		contorno.append(z_indice * (SEGMENTOS_X + 1))
+
+	var cor_parede := Color(0.13, 0.19, 0.18, 1.0)
+	for indice_borda in range(contorno.size()):
+		var indice_a: int = contorno[indice_borda]
+		var indice_b: int = contorno[(indice_borda + 1) % contorno.size()]
+		var topo_a: Vector3 = vertices[indice_a]
+		var topo_b: Vector3 = vertices[indice_b]
+		var base_a := Vector3(topo_a.x, FUNDO_PAREDE_MONTANHA, topo_a.z)
+		var base_b := Vector3(topo_b.x, FUNDO_PAREDE_MONTANHA, topo_b.z)
+		_adicionar_vertice_montanha(ferramenta, topo_a, cores[indice_a], largura, profundidade)
+		_adicionar_vertice_montanha(ferramenta, base_a, cor_parede, largura, profundidade)
+		_adicionar_vertice_montanha(ferramenta, topo_b, cores[indice_b], largura, profundidade)
+		_adicionar_vertice_montanha(ferramenta, topo_b, cores[indice_b], largura, profundidade)
+		_adicionar_vertice_montanha(ferramenta, base_a, cor_parede, largura, profundidade)
+		_adicionar_vertice_montanha(ferramenta, base_b, cor_parede, largura, profundidade)
+
 	ferramenta.generate_normals()
 	var malha := ferramenta.commit() as ArrayMesh
 
@@ -242,6 +355,18 @@ func _gerar_malha_relevo(
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	malha.surface_set_material(0, material)
 	return malha
+
+
+func _adicionar_vertice_montanha(
+	ferramenta: SurfaceTool,
+	vertice: Vector3,
+	cor: Color,
+	largura: float,
+	profundidade: float
+) -> void:
+	ferramenta.set_uv(Vector2(vertice.x / largura + 0.5, vertice.z / profundidade + 0.5))
+	ferramenta.set_color(cor)
+	ferramenta.add_vertex(vertice)
 
 
 func _cor_da_montanha(altura: float, altura_maxima: float, ruido: float, distante: bool) -> Color:
