@@ -583,7 +583,12 @@ func _criar_horizonte() -> void:
 	var horizonte := HorizonteClareira3D.new()
 	horizonte.name = "HorizonteDistante"
 	add_child(horizonte)
-	horizonte.construir(_malhas_vegetacao)
+	horizonte.construir(
+		_malhas_vegetacao,
+		Callable(self, "altura_terreno"),
+		Callable(self, "_calcular_cor_visual_solo"),
+		_material_terreno_3d
+	)
 
 
 func _criar_identidade_visual_clareira() -> void:
