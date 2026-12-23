@@ -1,0 +1,281 @@
+extends Node3D
+class_name HorizonteClareira3D
+
+## Cenário decorativo além da região jogável.
+## Não amplia os 80 x 80 m do terreno: cria apenas floresta, colinas e montanhas
+## sem navegação, para que o horizonte pareça continuar muito além da Clareira.
+
+const SEMENTE_HORIZONTE: int = 73421
+const CATEGORIAS_ARVORES: Array[String] = [
+	"comum",
+	"arvores_variadas",
+	"arvores_copa_larga",
+	"arvores_copa_esguia",
+	"pinheiro"
+]
+
+var _malhas_vegetacao: Dictionary = {}
+
+
+func construir(malhas_vegetacao: Dictionary) -> void:
+	_malhas_vegetacao = malhas_vegetacao.duplicate()
+	_criar_floresta_transicao()
+	_criar_camada_montanhas(
+		"ColinasDeTransicao",
+		[0.10, 0.88, 1.64, 2.43, 3.22, 4.02, 4.82, 5.61],
+		86.0, 54.0, 48.0, 60.0, 8.0, 13.0, false, 5
+	)
+	_criar_camada_montanhas(
+		"CordilheiraProxima",
+		[0.42, 1.18, 1.96, 2.72, 3.48, 4.25, 5.02, 5.78],
+		118.0, 70.0, 54.0, 68.0, 19.0, 29.0, false, 6
+	)
+	_criar_camada_montanhas(
+		"MontanhasDistantes",
+		[0.02, 1.02, 2.12, 3.17, 4.23, 5.28],
+		192.0, 108.0, 78.0, 104.0, 34.0, 47.0, true, 7
+	)
+	_criar_limites_naturais()
+
+
+func _criar_floresta_transicao() -> void:
+	var floresta := Node3D.new()
+	floresta.name = "FlorestaDeTransicao"
+	add_child(floresta)
+
+	var rng := RandomNumberGenerator.new()
+	rng.seed = SEMENTE_HORIZONTE + 4409
+	var pontos_por_categoria: Dictionary = {}
+	for categoria in CATEGORIAS_ARVORES:
+		pontos_por_categoria[categoria] = []
+	var pontos_usados: Array[Vector3] = []
+
+	# Árvores decorativas continuam a mata para além dos limites do terreno.
+	# A faixa é irregular e assimétrica; não cria uma muralha circular repetitiva.
+	var tentativas := 0
+	while pontos_usados.size() < 132 and tentativas < 900:
+		tentativas += 1
+		var lado := rng.randi_range(0, 3)
+		var progresso := rng.randf_range(-14.0, 94.0)
+		var profundidade := rng.randf_range(3.0, 27.0)
+		var posicao := Vector3.ZERO
+		match lado:
+			0:
+				posicao = Vector3(progresso, 0.0, -profundidade)
+			1:
+				posicao = Vector3(80.0 + profundidade, 0.0, progresso)
+			2:
+				posicao = Vector3(progresso, 0.0, 80.0 + profundidade)
+			_:
+				posicao = Vector3(-profundidade, 0.0, progresso)
+		if _perto_de_ponto(pontos_usados, posicao, 4.0):
+			continue
+		posicao.y = sin(posicao.x * 0.071 + posicao.z * 0.093) * 0.38
+		pontos_usados.append(posicao)
+		var categoria: String = CATEGORIAS_ARVORES[rng.randi_range(0, CATEGORIAS_ARVORES.size() - 1)]
+		pontos_por_categoria[categoria].append(posicao)
+
+	for categoria in CATEGORIAS_ARVORES:
+		var malha := _malhas_vegetacao.get(categoria) as Mesh
+		var pontos: Array = pontos_por_categoria[categoria]
+		if malha == null or pontos.is_empty():
+			continue
+		_criar_multimesh_fundo(floresta, "ArvoresFundo_" + categoria, malha, pontos, rng)
+
+
+func _criar_multimesh_fundo(
+	agrupador: Node3D,
+	nome: String,
+	malha: Mesh,
+	pontos: Array,
+	rng: RandomNumberGenerator
+) -> void:
+	var multi := MultiMesh.new()
+	multi.transform_format = MultiMesh.TRANSFORM_3D
+	multi.mesh = malha
+	multi.custom_aabb = AABB(Vector3(-150.0, -8.0, -150.0), Vector3(300.0, 90.0, 300.0))
+	multi.instance_count = pontos.size()
+	for indice in range(pontos.size()):
+		var escala := rng.randf_range(0.78, 1.28)
+		if nome.ends_with("pinheiro"):
+			escala = rng.randf_range(0.92, 1.48)
+		var rotacao := rng.randf_range(0.0, TAU)
+		var base := Basis(Vector3.UP, rotacao).scaled(Vector3.ONE * escala)
+		multi.set_instance_transform(indice, Transform3D(base, pontos[indice]))
+
+	var visual := MultiMeshInstance3D.new()
+	visual.name = nome
+	visual.multimesh = multi
+	visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	visual.extra_cull_margin = 150.0
+	agrupador.add_child(visual)
+
+
+func _criar_camada_montanhas(
+	nome: String,
+	angulos: Array[float],
+	raio_centro: float,
+	profundidade: float,
+	largura_minima: float,
+	largura_maxima: float,
+	altura_minima: float,
+	altura_maxima: float,
+	distante: bool,
+	quantidade_picos: int
+) -> void:
+	var camada := Node3D.new()
+	camada.name = nome
+	add_child(camada)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = SEMENTE_HORIZONTE + nome.hash()
+
+	for indice in range(angulos.size()):
+		var angulo := angulos[indice] + rng.randf_range(-0.13, 0.13)
+		var raio := raio_centro + rng.randf_range(-8.0, 8.0)
+		var largura := rng.randf_range(largura_minima, largura_maxima)
+		var profundidade_local := profundidade + rng.randf_range(-8.0, 10.0)
+		var altura := rng.randf_range(altura_minima, altura_maxima)
+		var malha := _gerar_malha_relevo(
+			SEMENTE_HORIZONTE + indice * 193 + nome.hash(),
+			largura,
+			profundidade_local,
+			altura,
+			distante,
+			quantidade_picos
+		)
+		var montanha := MeshInstance3D.new()
+		montanha.name = "%s_%02d" % [nome, indice + 1]
+		montanha.mesh = malha
+		montanha.position = Vector3(40.0 + sin(angulo) * raio, 0.0, 40.0 + cos(angulo) * raio)
+		montanha.rotation.y = angulo
+		montanha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		montanha.extra_cull_margin = 100.0
+		camada.add_child(montanha)
+
+
+func _gerar_malha_relevo(
+	semente: int,
+	largura: float,
+	profundidade: float,
+	altura_maxima: float,
+	distante: bool,
+	quantidade_picos: int
+) -> ArrayMesh:
+	var ruido := FastNoiseLite.new()
+	ruido.seed = semente
+	ruido.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	ruido.frequency = 0.075 if not distante else 0.045
+	ruido.fractal_octaves = 3
+	ruido.fractal_lacunarity = 2.0
+	ruido.fractal_gain = 0.44
+
+	var rng := RandomNumberGenerator.new()
+	rng.seed = semente + 71
+	var picos: Array[Dictionary] = []
+	for indice in range(quantidade_picos):
+		picos.append({
+			"x": rng.randf_range(-largura * 0.38, largura * 0.38),
+			"z": rng.randf_range(-profundidade * 0.16, profundidade * 0.18),
+			"altura": rng.randf_range(altura_maxima * 0.62, altura_maxima),
+			"largura_x": rng.randf_range(largura * 0.13, largura * 0.23),
+			"largura_z": rng.randf_range(profundidade * 0.18, profundidade * 0.31)
+		})
+
+	const SEGMENTOS_X: int = 30
+	const SEGMENTOS_Z: int = 22
+	var vertices := PackedVector3Array()
+	var cores := PackedColorArray()
+	for z_indice in range(SEGMENTOS_Z + 1):
+		var z := lerpf(-profundidade * 0.5, profundidade * 0.5, float(z_indice) / float(SEGMENTOS_Z))
+		for x_indice in range(SEGMENTOS_X + 1):
+			var x := lerpf(-largura * 0.5, largura * 0.5, float(x_indice) / float(SEGMENTOS_X))
+			var envelope := 0.0
+			for pico in picos:
+				var dx := (x - float(pico["x"])) / float(pico["largura_x"])
+				var dz := (z - float(pico["z"])) / float(pico["largura_z"])
+				var contribuicao := float(pico["altura"]) * exp(-0.5 * (dx * dx + dz * dz))
+				envelope = maxf(envelope, contribuicao)
+			var rugosidade := ruido.get_noise_2d(x + float(semente) * 0.013, z - float(semente) * 0.019)
+			var altura := maxf(0.0, envelope + rugosidade * minf(1.8, envelope * 0.12))
+			vertices.append(Vector3(x, altura, z))
+			cores.append(_cor_da_montanha(altura, altura_maxima, rugosidade, distante))
+
+	var ferramenta := SurfaceTool.new()
+	ferramenta.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for z_indice in range(SEGMENTOS_Z):
+		for x_indice in range(SEGMENTOS_X):
+			var a := z_indice * (SEGMENTOS_X + 1) + x_indice
+			var b := a + 1
+			var c := a + SEGMENTOS_X + 1
+			var d := c + 1
+			# A ordem mantém as faces voltadas para cima, visíveis da região jogável.
+			for indice_vertice in [a, c, b, b, c, d]:
+				var vertice: Vector3 = vertices[indice_vertice]
+				ferramenta.set_uv(Vector2(vertice.x / largura + 0.5, vertice.z / profundidade + 0.5))
+				ferramenta.set_color(cores[indice_vertice])
+				ferramenta.add_vertex(vertice)
+	ferramenta.generate_normals()
+	var malha := ferramenta.commit() as ArrayMesh
+
+	var material := StandardMaterial3D.new()
+	material.vertex_color_use_as_albedo = true
+	material.albedo_color = Color.WHITE
+	material.roughness = 1.0
+	material.metallic = 0.0
+	malha.surface_set_material(0, material)
+	return malha
+
+
+func _cor_da_montanha(altura: float, altura_maxima: float, ruido: float, distante: bool) -> Color:
+	var proporcao := clampf(altura / maxf(altura_maxima, 0.001), 0.0, 1.0)
+	var baixa := Color(0.22, 0.30, 0.20)
+	var media := Color(0.34, 0.38, 0.32)
+	var alta := Color(0.52, 0.54, 0.51)
+	if distante:
+		baixa = Color(0.31, 0.39, 0.43)
+		media = Color(0.40, 0.48, 0.54)
+		alta = Color(0.57, 0.63, 0.68)
+	var cor := baixa.lerp(media, smoothstep(0.04, 0.56, proporcao))
+	if proporcao > 0.50:
+		cor = media.lerp(alta, smoothstep(0.50, 1.0, proporcao))
+	var variacao := ruido * 0.025
+	return Color(
+		clampf(cor.r + variacao, 0.0, 1.0),
+		clampf(cor.g + variacao, 0.0, 1.0),
+		clampf(cor.b + variacao, 0.0, 1.0),
+		1.0
+	)
+
+
+func _criar_limites_naturais() -> void:
+	var limites := Node3D.new()
+	limites.name = "LimitesNaturais"
+	add_child(limites)
+
+	# Colisões discretas ficam escondidas na mata de transição.
+	# O jogador não cai para fora do terreno quando chega à borda da região.
+	var definicoes: Array[Dictionary] = [
+		{"nome": "Norte", "posicao": Vector3(40.0, 1.5, 1.2), "tamanho": Vector3(78.0, 8.0, 1.2)},
+		{"nome": "Sul", "posicao": Vector3(40.0, 1.5, 78.8), "tamanho": Vector3(78.0, 8.0, 1.2)},
+		{"nome": "Oeste", "posicao": Vector3(1.2, 1.5, 40.0), "tamanho": Vector3(1.2, 8.0, 78.0)},
+		{"nome": "Leste", "posicao": Vector3(78.8, 1.5, 40.0), "tamanho": Vector3(1.2, 8.0, 78.0)}
+	]
+	for definicao in definicoes:
+		var corpo := StaticBody3D.new()
+		corpo.name = "Bloqueio" + str(definicao["nome"])
+		corpo.collision_layer = 1
+		corpo.collision_mask = 0
+		corpo.position = definicao["posicao"]
+		var colisao := CollisionShape3D.new()
+		var caixa := BoxShape3D.new()
+		caixa.size = definicao["tamanho"]
+		colisao.shape = caixa
+		corpo.add_child(colisao)
+		limites.add_child(corpo)
+
+
+func _perto_de_ponto(pontos: Array[Vector3], posicao: Vector3, distancia: float) -> bool:
+	for ponto in pontos:
+		if Vector2(ponto.x, ponto.z).distance_to(Vector2(posicao.x, posicao.z)) < distancia:
+			return true
+	return false
