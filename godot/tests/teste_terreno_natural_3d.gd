@@ -129,12 +129,36 @@ func _testar() -> void:
 				falhas.append("Colisão do chunk não acompanha a nova resolução de 32 divisões: " + filho.name)
 
 	var malhas_vegetacao: Dictionary = mundo.get("_malhas_vegetacao")
-	if malhas_vegetacao.get("comum") == null or malhas_vegetacao.get("arvores_variadas") == null:
-		falhas.append("As duas malhas de árvores folhosas precisam ser carregadas.")
-	elif malhas_vegetacao.get("comum") == malhas_vegetacao.get("arvores_variadas"):
-		falhas.append("A categoria secundária de árvores está reutilizando a malha comum em vez de uma silhueta distinta.")
-	if not ResourceLoader.exists("res://assets/nature/quaternius/megakit/CommonTree_3.gltf"):
-		falhas.append("O GLTF da segunda silhueta de árvore não está disponível.")
+	var categorias_arvore := ["comum", "arvores_variadas", "arvores_copa_larga", "arvores_copa_esguia", "pinheiro"]
+	var identidades_malhas: Dictionary = {}
+	for categoria_arvore in categorias_arvore:
+		var malha_arvore: Mesh = malhas_vegetacao.get(categoria_arvore)
+		if malha_arvore == null:
+			falhas.append("Malha arbórea ausente: " + categoria_arvore)
+			continue
+		var id_malha := malha_arvore.get_instance_id()
+		if identidades_malhas.has(id_malha):
+			falhas.append("Duas categorias arbóreas reutilizam a mesma malha: " + categoria_arvore)
+		identidades_malhas[id_malha] = categoria_arvore
+	for arquivo_arvore in ["CommonTree_3.gltf", "CommonTree_4.gltf", "CommonTree_5.gltf"]:
+		if not ResourceLoader.exists("res://assets/nature/quaternius/megakit/" + arquivo_arvore):
+			falhas.append("O GLTF de uma silhueta adicional de árvore não está disponível: " + arquivo_arvore)
+
+	# A copa não deve formar um círculo perfeito ao redor do spawn.
+	# Exigimos presença em ao menos três quadrantes do mapa para preservar variedade espacial.
+	var contagem_quadrantes_arvores := [0, 0, 0, 0]
+	for dados_arvore_variant in mundo.get("_dados_vegetacao_chunks").values():
+		if not dados_arvore_variant is Dictionary:
+			continue
+		for ponto_arvore in dados_arvore_variant.get("arvores", []):
+			var quadrante := (1 if ponto_arvore.x >= 40.0 else 0) + (2 if ponto_arvore.z >= 40.0 else 0)
+			contagem_quadrantes_arvores[quadrante] += 1
+	var quadrantes_com_arvores := 0
+	for total_quadrante in contagem_quadrantes_arvores:
+		if total_quadrante >= 4:
+			quadrantes_com_arvores += 1
+	if quadrantes_com_arvores < 3:
+		falhas.append("Árvores concentradas demais: a mata precisa ocupar pelo menos três quadrantes.")
 
 	if vegetacao != null:
 		var total_instancias := 0
