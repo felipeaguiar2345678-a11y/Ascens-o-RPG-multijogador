@@ -34,8 +34,8 @@ func construir(malhas_vegetacao: Dictionary) -> void:
 	# um maciço frontal para a vista inicial da câmera voltada ao norte.
 	_criar_camada_montanhas(
 		"MontanhasDistantes",
-		[0.05, 0.69, 1.31, 1.93, 2.57, 3.17, 3.82, 4.45, 5.08, 5.70],
-		192.0, 108.0, 84.0, 116.0, 34.0, 49.0, true, 8
+		[0.02, 0.55, 1.08, 1.61, 2.14, 2.67, 3.20, 3.73, 4.26, 4.79, 5.32, 5.85],
+		192.0, 108.0, 112.0, 148.0, 34.0, 49.0, true, 8
 	)
 	_criar_camada_montanhas(
 		"EspigoesDoVale",
@@ -137,7 +137,8 @@ func _criar_camada_montanhas(
 	rng.seed = SEMENTE_HORIZONTE + nome.hash()
 
 	for indice in range(angulos.size()):
-		var angulo := angulos[indice] + rng.randf_range(-0.13, 0.13)
+		var variacao_angular := 0.13 if not distante else 0.045
+		var angulo := angulos[indice] + rng.randf_range(-variacao_angular, variacao_angular)
 		var raio := raio_centro + rng.randf_range(-8.0, 8.0)
 		var largura := rng.randf_range(largura_minima, largura_maxima)
 		var profundidade_local := profundidade + rng.randf_range(-8.0, 10.0)
