@@ -90,6 +90,26 @@ func _capturar() -> void:
 	var terreno := mundo.get_node_or_null("TerrenoNatural3D") as Node3D
 	var vegetacao := mundo.get_node_or_null("Vegetacao") as Node3D
 	var colisoes := mundo.get_node_or_null("ColisaoTerreno") as Node3D
+	var horizonte := mundo.get_node_or_null("HorizonteDistante") as Node3D
+	if horizonte == null:
+		push_error("A captura exige o horizonte de cenário da Clareira.")
+		quit(1)
+		return
+	var cordilheira := horizonte.get_node_or_null("CordilheiraProxima") as Node3D
+	var montanhas_distantes := horizonte.get_node_or_null("MontanhasDistantes") as Node3D
+	var floresta_fundo := horizonte.get_node_or_null("FlorestaDeTransicao") as Node3D
+	if cordilheira == null or cordilheira.get_child_count() < 6:
+		push_error("A captura exige a cordilheira próxima em 3D.")
+		quit(1)
+		return
+	if montanhas_distantes == null or montanhas_distantes.get_child_count() < 5:
+		push_error("A captura exige montanhas distantes no horizonte.")
+		quit(1)
+		return
+	if floresta_fundo == null or floresta_fundo.get_child_count() < 4:
+		push_error("A captura exige a faixa de floresta além da Clareira.")
+		quit(1)
+		return
 	if terreno == null or terreno.get_child_count() != 9:
 		push_error("A captura exige nove chunks visuais ativos de terreno.")
 		quit(1)
