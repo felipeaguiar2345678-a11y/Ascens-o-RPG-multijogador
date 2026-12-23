@@ -8,6 +8,7 @@ const ContratoEspacial3D = preload("res://scripts/3d/contrato_espacial_3d.gd")
 const ModeloTerreno = preload("res://scripts/3d/modelo_terreno_clareira_3d.gd")
 const FaunaEspacial3D = preload("res://scripts/3d/fauna_espacial_3d.gd")
 const HorizonteClareira3D = preload("res://scripts/3d/horizonte_clareira_3d.gd")
+const ContextoEntradaMundo3D = preload("res://scripts/3d/contexto_entrada_mundo_3d.gd")
 const TAMANHO_MUNDO_METROS: float = 80.0
 const SEGMENTOS_TERRENO: int = 80
 const TAMANHO_CHUNK_TERRENO: float = 20.0
