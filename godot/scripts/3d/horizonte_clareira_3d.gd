@@ -228,21 +228,26 @@ func _gerar_malha_relevo(
 
 func _cor_da_montanha(altura: float, altura_maxima: float, ruido: float, distante: bool) -> Color:
 	var proporcao := clampf(altura / maxf(altura_maxima, 0.001), 0.0, 1.0)
-	var baixa := Color(0.22, 0.30, 0.20)
-	var media := Color(0.34, 0.38, 0.32)
-	var alta := Color(0.52, 0.54, 0.51)
+	# A base mistura musgo, terra fria e rocha exposta; os picos ficam mais
+	# claros sem transformar toda a cordilheira numa faixa cinza uniforme.
+	var baixa := Color(0.19, 0.27, 0.17)
+	var media := Color(0.34, 0.37, 0.29)
+	var rocha := Color(0.49, 0.48, 0.42)
 	if distante:
-		baixa = Color(0.31, 0.39, 0.43)
-		media = Color(0.40, 0.48, 0.54)
-		alta = Color(0.57, 0.63, 0.68)
-	var cor := baixa.lerp(media, smoothstep(0.04, 0.56, proporcao))
-	if proporcao > 0.50:
-		cor = media.lerp(alta, smoothstep(0.50, 1.0, proporcao))
-	var variacao := ruido * 0.025
+		baixa = Color(0.29, 0.37, 0.38)
+		media = Color(0.39, 0.46, 0.48)
+		rocha = Color(0.56, 0.60, 0.60)
+	var cor := baixa.lerp(media, smoothstep(0.02, 0.48, proporcao))
+	cor = cor.lerp(rocha, smoothstep(0.48, 0.94, proporcao) * 0.82)
+	# Ruído de baixa amplitude quebra grandes superfícies planas; uma segunda
+	# oscilação ligada à altura cria faixas sutis de solo e rocha.
+	var variacao := ruido * 0.052
+	var estrato := sin(proporcao * 18.0 + ruido * 3.0) * 0.012
+	var distancia_atmosferica := 0.035 if distante else 0.0
 	return Color(
-		clampf(cor.r + variacao, 0.0, 1.0),
-		clampf(cor.g + variacao, 0.0, 1.0),
-		clampf(cor.b + variacao, 0.0, 1.0),
+		clampf(cor.r + variacao + estrato + distancia_atmosferica, 0.0, 1.0),
+		clampf(cor.g + variacao + estrato + distancia_atmosferica, 0.0, 1.0),
+		clampf(cor.b + variacao + estrato + distancia_atmosferica, 0.0, 1.0),
 		1.0
 	)
 
