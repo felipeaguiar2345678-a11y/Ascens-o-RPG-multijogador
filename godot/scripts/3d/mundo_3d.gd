@@ -120,14 +120,15 @@ func altura_terreno(x: float, z: float) -> float:
 func _calcular_cor_visual_solo(x: float, z: float) -> Color:
 	var mancha := ruido_cor_solo.get_noise_2d(x, z)
 	var fibra := ruido_fibra_solo.get_noise_2d(x, z)
-	# Áreas mais secas ganham um leve tom terroso; áreas positivas ficam
-	# um pouco mais vivas. A transição é contínua, sem manchas circulares.
-	var terra := clampf((-mancha - 0.08) * 0.68, 0.0, 0.48)
-	var matiz := mancha * 0.065 + fibra * 0.035
+	# Variação mais legível na câmera elevada: manchas largas de musgo e
+	# terra seca se misturam gradualmente, sem círculos ou bordas artificiais.
+	var terra := clampf((-mancha - 0.015) * 0.92, 0.0, 0.62)
+	var musgo := clampf((mancha - 0.04) * 0.42, 0.0, 0.34)
+	var micro := fibra * 0.045
 	return Color(
-		clampf(0.93 + matiz + terra * 0.18, 0.78, 1.0),
-		clampf(0.97 + matiz * 0.75 - terra * 0.34, 0.68, 1.0),
-		clampf(0.91 + matiz * 0.40 - terra * 0.18, 0.72, 1.0),
+		clampf(0.91 + micro + terra * 0.16 - musgo * 0.035, 0.72, 1.0),
+		clampf(0.96 + micro * 0.72 - terra * 0.36 + musgo * 0.035, 0.62, 1.0),
+		clampf(0.88 + micro * 0.38 - terra * 0.20 - musgo * 0.08, 0.66, 1.0),
 		1.0
 	)
 
