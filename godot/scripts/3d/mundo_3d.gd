@@ -8,6 +8,7 @@ const ContratoEspacial3D = preload("res://scripts/3d/contrato_espacial_3d.gd")
 const ModeloTerreno = preload("res://scripts/3d/modelo_terreno_clareira_3d.gd")
 const FaunaEspacial3D = preload("res://scripts/3d/fauna_espacial_3d.gd")
 const HorizonteClareira3D = preload("res://scripts/3d/horizonte_clareira_3d.gd")
+const IdentidadeClareira3D = preload("res://scripts/3d/identidade_clareira_3d.gd")
 const TAMANHO_MUNDO_METROS: float = 80.0
 const SEGMENTOS_TERRENO: int = 80
 const TAMANHO_CHUNK_TERRENO: float = 20.0
@@ -105,6 +106,7 @@ func _ready() -> void:
 	_criar_terreno()
 	_criar_vegetacao()
 	_criar_horizonte()
+	_criar_identidade_visual_clareira()
 	# As âncoras da fauna consultam a altura do terreno; portanto, só podem
 	# ser criadas depois que o relevo e o ruído estiverem prontos.
 	_criar_integracao_fauna_3d()
@@ -581,6 +583,13 @@ func _criar_horizonte() -> void:
 	horizonte.name = "HorizonteDistante"
 	add_child(horizonte)
 	horizonte.construir(_malhas_vegetacao)
+
+
+func _criar_identidade_visual_clareira() -> void:
+	var identidade := IdentidadeClareira3D.new()
+	identidade.name = "IdentidadeAmbientalClareira"
+	add_child(identidade)
+	identidade.construir(Callable(self, "altura_terreno"))
 
 
 ## Reforça a mata dentro do perímetro jogável: árvores irregulares escondem
