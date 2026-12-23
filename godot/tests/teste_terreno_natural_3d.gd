@@ -50,7 +50,7 @@ func _testar() -> void:
 				if visual_fundo is MultiMeshInstance3D and visual_fundo.multimesh != null:
 					total_arvores_fundo += visual_fundo.multimesh.instance_count
 					for indice_instancia in range(visual_fundo.multimesh.instance_count):
-						var raiz := visual_fundo.multimesh.get_instance_transform(indice_instancia).origin
+						var raiz: Vector3 = visual_fundo.multimesh.get_instance_transform(indice_instancia).origin
 						if absf(raiz.y - mundo.altura_terreno(raiz.x, raiz.z)) > 0.001:
 							raizes_alinhadas = false
 			if total_arvores_fundo < 100:
