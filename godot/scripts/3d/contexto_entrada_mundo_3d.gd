@@ -14,7 +14,7 @@ static func resolver(perfil: Dictionary) -> Dictionary:
 	if not CATALOGO.regiao_ativa(regiao):
 		regiao = REGIAO_PADRAO
 
-	var posicao := _ler_posicao_espacial(perfil)
+	var posicao: Variant = _ler_posicao_espacial(perfil)
 	var restaurada := posicao != null
 	if posicao == null:
 		var legado := _ler_posicao_legada(perfil)
