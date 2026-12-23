@@ -128,6 +128,14 @@ func _testar() -> void:
 			elif (forma.shape as HeightMapShape3D).map_width != 33 or (forma.shape as HeightMapShape3D).map_depth != 33:
 				falhas.append("Colisão do chunk não acompanha a nova resolução de 32 divisões: " + filho.name)
 
+	var malhas_vegetacao: Dictionary = mundo.get("_malhas_vegetacao")
+	if malhas_vegetacao.get("comum") == null or malhas_vegetacao.get("arvores_variadas") == null:
+		falhas.append("As duas malhas de árvores folhosas precisam ser carregadas.")
+	elif malhas_vegetacao.get("comum") == malhas_vegetacao.get("arvores_variadas"):
+		falhas.append("A categoria secundária de árvores está reutilizando a malha comum em vez de uma silhueta distinta.")
+	if not ResourceLoader.exists("res://assets/nature/quaternius/megakit/CommonTree_3.gltf"):
+		falhas.append("O GLTF da segunda silhueta de árvore não está disponível.")
+
 	if vegetacao != null:
 		var total_instancias := 0
 		var tipos_visuais: Dictionary = {}
