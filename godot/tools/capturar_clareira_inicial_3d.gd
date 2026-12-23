@@ -139,7 +139,7 @@ func _capturar() -> void:
 			if visual is MultiMeshInstance3D and visual.multimesh != null:
 				var quantidade: int = visual.multimesh.instance_count
 				total_instancias += quantidade
-				if visual.name in ["ArvoresComuns", "Betulas", "PinheirosAltos"]:
+				if visual.name in ["ArvoresComuns", "ArvoresVariadas", "PinheirosAltos"]:
 					arvores += quantidade
 	if total_instancias < 80 or arvores <= 0:
 		push_error("A vegetação real não foi carregada: instâncias=%d, árvores=%d." % [total_instancias, arvores])
