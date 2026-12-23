@@ -997,10 +997,12 @@ func _criar_jogador() -> void:
 		var perfil_recebido: Variant = rede.get("perfil_personagem_atual")
 		if perfil_recebido is Dictionary:
 			perfil_rede = perfil_recebido.duplicate(true)
-	var posicao_legada := _obter_posicao_legada_perfil(perfil_rede)
-	var posicao_inicial := AdaptadorCoordenadas3D.mundo_2d_para_3d(posicao_legada)
+	var contexto_entrada := ContextoEntradaMundo3D.resolver(perfil_rede)
+	var posicao_inicial: Vector3 = contexto_entrada.get("position", Vector3(39.67, 0.0, 50.67))
 	posicao_spawn_inicial_3d = Vector3(posicao_inicial.x, altura_terreno(posicao_inicial.x, posicao_inicial.z) + 0.03, posicao_inicial.z)
 	jogador.position = posicao_spawn_inicial_3d
+	jogador.rotation.y = float(contexto_entrada.get("rotation_y", 0.0))
+	jogador.regiao_atual = str(contexto_entrada.get("region_id", "clareira_inicial"))
 	add_child(jogador)
 	if not perfil_rede.is_empty():
 		configurar_perfil_personagem(perfil_rede)
