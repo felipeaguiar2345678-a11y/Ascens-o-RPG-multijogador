@@ -83,7 +83,8 @@ func _criar_terreno_transicao_exterior() -> void:
 			vertices.append(Vector3(x, altura, z))
 			var cor := Color.WHITE
 			if _cor_terreno.is_valid():
-				cor = _cor_terreno.call(x, z) as Color
+				var cor_calculada: Color = _cor_terreno.call(x, z)
+				cor = cor_calculada
 			cores.append(cor)
 
 	var ferramenta := SurfaceTool.new()
