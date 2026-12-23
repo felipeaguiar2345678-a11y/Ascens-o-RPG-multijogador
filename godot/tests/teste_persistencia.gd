@@ -34,6 +34,45 @@ func _executar() -> void:
 	if not perfil_com_missao.get("missoes", {}).has("missao_teste_persistencia"):
 		_falhar("Não persistiu o estado da missão opcional do mundo.")
 		return
+
+	# Perfis legados sem snapshot 3D continuam válidos; o novo campo faz round-trip.
+	if perfil_com_missao.has("estadoEspacial3D"):
+		_falhar("Perfil legado recebeu estado espacial 3D inesperadamente.")
+		return
+	var estado_espacial_teste := {
+		"schema_version": 1.0,
+		"region_id": "clareira_inicial",
+		"position": [42.5, 1.25, 37.75],
+		"rotation_y": 1.2,
+		"velocity": [0.0, 0.0, 0.0],
+		"grounded": true
+	}
+	var perfil_espacial := perfil_com_missao.duplicate(true)
+	perfil_espacial["estadoEspacial3D"] = estado_espacial_teste
+	if not repositorio.salvar(uid, perfil_espacial):
+		_falhar("Não salvou um snapshot espacial 3D válido.")
+		return
+	var perfil_espacial_recuperado: Dictionary = repositorio.carregar_ou_criar(uid)
+	var estado_recuperado: Dictionary = perfil_espacial_recuperado.get("estadoEspacial3D", {})
+	if estado_recuperado != estado_espacial_teste:
+		print("DIAGNÓSTICO SNAPSHOT ESPACIAL: esperado=", JSON.stringify(estado_espacial_teste), " recuperado=", JSON.stringify(estado_recuperado), " perfil=", JSON.stringify(perfil_espacial_recuperado.get("estadoEspacial3D", null)))
+		_falhar("O snapshot espacial 3D não sobreviveu ao round-trip do repositório.")
+		return
+	var snapshot_regiao_desconhecida := perfil_espacial.duplicate(true)
+	snapshot_regiao_desconhecida["estadoEspacial3D"]["region_id"] = "regiao_inexistente"
+	if repositorio.salvar(uid, snapshot_regiao_desconhecida):
+		_falhar("Aceitou snapshot espacial de região desconhecida.")
+		return
+	var snapshot_altura_invalida := perfil_espacial.duplicate(true)
+	snapshot_altura_invalida["estadoEspacial3D"]["position"][1] = 24.1
+	if repositorio.salvar(uid, snapshot_altura_invalida):
+		_falhar("Aceitou snapshot espacial acima da altura máxima da região.")
+		return
+	var snapshot_limite_invalido := perfil_espacial.duplicate(true)
+	snapshot_limite_invalido["estadoEspacial3D"]["position"][0] = 80.1
+	if repositorio.salvar(uid, snapshot_limite_invalido):
+		_falhar("Aceitou snapshot espacial fora dos limites horizontais da região.")
+		return
 	var estado_missao_invalido := perfil.duplicate(true)
 	estado_missao_invalido["missoes"]["missao_teste_persistencia"]["status"] = "concluida_pelo_cliente"
 	if repositorio.salvar(uid, estado_missao_invalido):
@@ -42,6 +81,8 @@ func _executar() -> void:
 	if repositorio.salvar(uid, snapshot_antigo):
 		_falhar("Aceitou snapshot com revisão antiga.")
 		return
+	# A gravação espacial acima avançou a revisão; continue a partir do perfil mais recente.
+	perfil = repositorio.carregar_ou_criar(uid)
 	perfil["x"] = 1300.0
 	if not repositorio.salvar(uid, perfil):
 		_falhar("Não salvou a segunda atualização.")
@@ -60,7 +101,7 @@ func _executar() -> void:
 	if not recuperado.get("missoes", {}).has("missao_teste_persistencia"):
 		_falhar("O backup não recuperou o progresso da missão opcional.")
 		return
-	if int(recuperado.get("revisaoServidor", 0)) != revisao_inicial + 1:
+	if int(recuperado.get("revisaoServidor", 0)) != revisao_inicial + 2:
 		_falhar("A revisão recuperada não corresponde ao backup esperado.")
 		return
 	var uid_novo := "ci_criacao_%s" % str(Time.get_ticks_usec())

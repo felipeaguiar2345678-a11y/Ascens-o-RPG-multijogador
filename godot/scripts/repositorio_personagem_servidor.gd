@@ -10,6 +10,8 @@ const SistemaDrops = preload("res://scripts/sistema_drops.gd")
 const SistemaEquipamentos = preload("res://scripts/sistema_equipamentos.gd")
 const CatalogoArmasOnePiece = preload("res://scripts/catalogo_armas_one_piece.gd")
 const SistemaMigracao = preload("res://scripts/sistema_migracao_coordenadas.gd")
+const ContratoEspacial3D = preload("res://scripts/3d/contrato_espacial_3d.gd")
+const CatalogoRegioes3D = preload("res://scripts/3d/catalogo_regioes_3d.gd")
 const SistemaHabilidadeInicial = preload("res://scripts/sistema_habilidade_inicial.gd")
 const SistemaInvocacoes = preload("res://scripts/sistema_invocacoes.gd")
 const SistemaMoedas = preload("res://scripts/sistema_moedas.gd")
@@ -256,7 +258,7 @@ func salvar(uid: String, snapshot: Dictionary) -> bool:
 	# Somente campos conhecidos são persistidos; a revisão é controlada aqui.
 	var revisao := revisao_atual + 1
 	var salvo := atual.duplicate(true)
-	for chave in ["nome", "personagemCriado", "sexo", "racaId", "racaNome", "classeId", "classeNome", "descricaoRaca", "descricaoClasse", "afinidadesFisicas", "afinidadesMagicas", "anatomiaRacial", "nivel", "experiencia", "vida", "vidaMaxima", "mana", "manaMaxima", "forca", "inteligencia", "agilidade", "vitalidade", "espirito", "pontoMundoId", "x", "y", "pontoRenascimentoId", "xRenascimento", "yRenascimento", "aparenciaId", "camadaBase", "vestimentaInicial", "inventario", "coletaRecursos", "moedas", "missoes", "missoesConcluidas", "equipamentos", "habilidades", "habilidadeInicialId", "habilidadesIniciaisGeradas", "invocacoes", "invocacaoInicialId", "invocacaoAtivaId", "invocacaoInicialGerada", "tentativasDomesticacao", "encontrosRecompensados", "derrotasCooperativasProcessadas", "maestriaArmas"]:
+	for chave in ["nome", "personagemCriado", "sexo", "racaId", "racaNome", "classeId", "classeNome", "descricaoRaca", "descricaoClasse", "afinidadesFisicas", "afinidadesMagicas", "anatomiaRacial", "nivel", "experiencia", "vida", "vidaMaxima", "mana", "manaMaxima", "forca", "inteligencia", "agilidade", "vitalidade", "espirito", "pontoMundoId", "x", "y", "estadoEspacial3D", "pontoRenascimentoId", "xRenascimento", "yRenascimento", "aparenciaId", "camadaBase", "vestimentaInicial", "inventario", "coletaRecursos", "moedas", "missoes", "missoesConcluidas", "equipamentos", "habilidades", "habilidadeInicialId", "habilidadesIniciaisGeradas", "invocacoes", "invocacaoInicialId", "invocacaoAtivaId", "invocacaoInicialGerada", "tentativasDomesticacao", "encontrosRecompensados", "derrotasCooperativasProcessadas", "maestriaArmas"]:
 		if snapshot.has(chave):
 			salvo[chave] = snapshot[chave]
 	salvo["uid"] = uid
@@ -1269,6 +1271,16 @@ func _snapshot_valido(d: Dictionary) -> bool:
 	var y := float(d.get("y", -1.0))
 	var ponto_renascimento_id := str(d.get("pontoRenascimentoId", "clareira_inicial"))
 	var x_renascimento := float(d.get("xRenascimento", 1190.0))
+	var estado_espacial: Variant = d.get("estadoEspacial3D", null)
+	if estado_espacial != null:
+		if not (estado_espacial is Dictionary) or not ContratoEspacial3D.validar_snapshot(estado_espacial):
+			return false
+		var regiao_espacial := str(estado_espacial.get("region_id", ""))
+		if not CatalogoRegioes3D.regiao_ativa(regiao_espacial):
+			return false
+		var posicao_espacial := ContratoEspacial3D.posicao_de_snapshot(estado_espacial)
+		if not CatalogoRegioes3D.posicao_dentro_dos_limites(regiao_espacial, posicao_espacial):
+			return false
 	var y_renascimento := float(d.get("yRenascimento", 1520.0))
 	if nivel < 1 or nivel > 10000 or experiencia < 0:
 		return false

@@ -22,6 +22,39 @@ func _testar() -> void:
 	var corpo := mundo.get_node_or_null("ColisaoTerreno") as Node3D
 	var vegetacao := mundo.get_node_or_null("Vegetacao") as Node3D
 	var colisoes_vegetacao := mundo.get_node_or_null("ColisoesVegetacao") as Node3D
+	var horizonte := mundo.get_node_or_null("HorizonteDistante") as Node3D
+	if horizonte == null:
+		falhas.append("O horizonte de cenário não foi instanciado.")
+	else:
+		var floresta_fundo := horizonte.get_node_or_null("FlorestaDeTransicao") as Node3D
+		var colinas := horizonte.get_node_or_null("ColinasDeTransicao") as Node3D
+		var cordilheira := horizonte.get_node_or_null("CordilheiraProxima") as Node3D
+		var montanhas_distantes := horizonte.get_node_or_null("MontanhasDistantes") as Node3D
+		var limites := horizonte.get_node_or_null("LimitesNaturais") as Node3D
+		if floresta_fundo == null:
+			falhas.append("A faixa de floresta externa não foi criada.")
+		else:
+			var total_arvores_fundo := 0
+			for visual_fundo in floresta_fundo.get_children():
+				if visual_fundo is MultiMeshInstance3D and visual_fundo.multimesh != null:
+					total_arvores_fundo += visual_fundo.multimesh.instance_count
+			if total_arvores_fundo < 100:
+				falhas.append("A floresta decorativa não preenche o horizonte: %d árvores." % total_arvores_fundo)
+		if colinas == null or colinas.get_child_count() < 6:
+			falhas.append("O relevo de transição precisa apresentar pelo menos seis colinas.")
+		if cordilheira == null or cordilheira.get_child_count() < 6:
+			falhas.append("A cordilheira próxima precisa apresentar pelo menos seis maciços.")
+		if montanhas_distantes == null or montanhas_distantes.get_child_count() < 5:
+			falhas.append("O fundo distante precisa apresentar pelo menos cinco montanhas.")
+		if limites == null or limites.get_child_count() != 4:
+			falhas.append("A borda natural precisa bloquear a saída pelos quatro lados.")
+		else:
+			for bloqueio in limites.get_children():
+				var colisao_limite := bloqueio.get_child(0) as CollisionShape3D if bloqueio.get_child_count() > 0 else null
+				if colisao_limite == null or not (colisao_limite.shape is BoxShape3D):
+					falhas.append("Um dos limites naturais não possui colisão física.")
+					break
+
 	if terreno == null or terreno.get_child_count() != 9:
 		falhas.append("O streaming precisa manter nove chunks visuais de terreno.")
 	if corpo == null or corpo.get_child_count() != 9:
@@ -127,6 +160,38 @@ func _testar() -> void:
 				falhas.append("Chunk sem colisão HeightMap: " + filho.name)
 			elif (forma.shape as HeightMapShape3D).map_width != 33 or (forma.shape as HeightMapShape3D).map_depth != 33:
 				falhas.append("Colisão do chunk não acompanha a nova resolução de 32 divisões: " + filho.name)
+
+	var malhas_vegetacao: Dictionary = mundo.get("_malhas_vegetacao")
+	var categorias_arvore := ["comum", "arvores_variadas", "arvores_copa_larga", "arvores_copa_esguia", "pinheiro"]
+	var identidades_malhas: Dictionary = {}
+	for categoria_arvore in categorias_arvore:
+		var malha_arvore: Mesh = malhas_vegetacao.get(categoria_arvore)
+		if malha_arvore == null:
+			falhas.append("Malha arbórea ausente: " + categoria_arvore)
+			continue
+		var id_malha := malha_arvore.get_instance_id()
+		if identidades_malhas.has(id_malha):
+			falhas.append("Duas categorias arbóreas reutilizam a mesma malha: " + categoria_arvore)
+		identidades_malhas[id_malha] = categoria_arvore
+	for arquivo_arvore in ["CommonTree_3.gltf", "CommonTree_4.gltf", "CommonTree_5.gltf"]:
+		if not ResourceLoader.exists("res://assets/nature/quaternius/megakit/" + arquivo_arvore):
+			falhas.append("O GLTF de uma silhueta adicional de árvore não está disponível: " + arquivo_arvore)
+
+	# A copa não deve formar um círculo perfeito ao redor do spawn.
+	# Exigimos presença em ao menos três quadrantes do mapa para preservar variedade espacial.
+	var contagem_quadrantes_arvores := [0, 0, 0, 0]
+	for dados_arvore_variant in mundo.get("_dados_vegetacao_chunks").values():
+		if not dados_arvore_variant is Dictionary:
+			continue
+		for ponto_arvore in dados_arvore_variant.get("arvores", []):
+			var quadrante := (1 if ponto_arvore.x >= 40.0 else 0) + (2 if ponto_arvore.z >= 40.0 else 0)
+			contagem_quadrantes_arvores[quadrante] += 1
+	var quadrantes_com_arvores := 0
+	for total_quadrante in contagem_quadrantes_arvores:
+		if total_quadrante >= 4:
+			quadrantes_com_arvores += 1
+	if quadrantes_com_arvores < 3:
+		falhas.append("Árvores concentradas demais: a mata precisa ocupar pelo menos três quadrantes.")
 
 	if vegetacao != null:
 		var total_instancias := 0

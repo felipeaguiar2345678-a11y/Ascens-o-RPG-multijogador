@@ -19,6 +19,14 @@ func _executar() -> void:
 	assert(clareira.get("limites_minimos") == Vector2.ZERO)
 	assert(clareira.get("limites_maximos") == Vector2(80.0, 80.0))
 	assert(CATALOGO.ids_ativos() == ["clareira_inicial"])
+	assert(CATALOGO.posicao_dentro_dos_limites("clareira_inicial", Vector3(40.0, 0.0, 40.0)))
+	assert(CATALOGO.posicao_dentro_dos_limites("clareira_inicial", Vector3(0.0, -8.0, 80.0)))
+	assert(CATALOGO.posicao_dentro_dos_limites("clareira_inicial", Vector3(80.0, 24.0, 0.0)))
+	assert(not CATALOGO.posicao_dentro_dos_limites("clareira_inicial", Vector3(40.0, 24.1, 40.0)))
+	assert(not CATALOGO.posicao_dentro_dos_limites("clareira_inicial", Vector3(40.0, -8.1, 40.0)))
+	assert(not CATALOGO.posicao_dentro_dos_limites("clareira_inicial", Vector3(80.1, 0.0, 40.0)))
+	assert(not CATALOGO.posicao_dentro_dos_limites("floresta_arcana", Vector3(40.0, 0.0, 40.0)))
+	assert(not CATALOGO.posicao_dentro_dos_limites("clareira_inicial", Vector3(INF, 0.0, 40.0)))
 
 	var snapshot_clareira := CONTRATO.criar_snapshot(
 		"clareira_inicial", Vector3(40.0, 0.0, 40.0), 0.0, Vector3.ZERO, true

@@ -104,6 +104,7 @@ const CONTRATO_ESPACIAL_3D = preload("res://scripts/3d/contrato_espacial_3d.gd")
 const CATALOGO_REGIOES_3D = preload("res://scripts/3d/catalogo_regioes_3d.gd")
 const REGISTRO_INTERACOES_ESPACIAIS_3D = preload("res://scripts/3d/registro_interacoes_espaciais_3d.gd")
 const VALIDACAO_MOVIMENTO_3D = preload("res://scripts/3d/validacao_movimento_3d.gd")
+const MODELO_TERRENO_CLAREIRA_3D = preload("res://scripts/3d/modelo_terreno_clareira_3d.gd")
 const ADAPTADOR_COORDENADAS_3D = preload("res://scripts/3d/adaptador_coordenadas_3d.gd")
 const SISTEMA_COLISOES_MUNDO = preload("res://scripts/sistema_colisoes_mundo.gd")
 const REPOSITORIO_RECURSOS_ECOLOGICOS = preload("res://scripts/repositorio_recursos_ecologicos_servidor.gd")
@@ -140,6 +141,7 @@ const POSICAO_CABECA_SERPENTE := Vector2(1200.0, 80.0)
 const CUSTO_MAGIA_SERPENTE := 10
 
 var _registro_interacoes_espaciais_3d = REGISTRO_INTERACOES_ESPACIAIS_3D.new()
+var _modelo_terreno_clareira_3d = MODELO_TERRENO_CLAREIRA_3D.new()
 var estado: EstadoConexao = EstadoConexao.DESCONECTADO
 var endereco_servidor: String = ""
 var token_firebase: String = ""
@@ -1392,18 +1394,7 @@ func _solicitar_acao_missao_npc(npc_id: String, missao_id: String, acao: String)
 ## Reproduz no servidor a mesma função determinística de altura usada pelo terreno 3D.
 ## O alvo nunca herda a altura enviada pelo jogador: isso impediria validar desníveis.
 func _altura_terreno_clareira_servidor(x: float, z: float) -> float:
-	var ruido := FastNoiseLite.new()
-	ruido.seed = 73421
-	ruido.noise_type = FastNoiseLite.TYPE_SIMPLEX
-	ruido.frequency = 0.035
-	ruido.fractal_octaves = 4
-	ruido.fractal_lacunarity = 2.0
-	ruido.fractal_gain = 0.42
-	var distancia_centro := Vector2(x - 40.0, z - 40.0).length()
-	var ondulacao := ruido.get_noise_2d(x, z) * 1.05
-	var borda := smoothstep(25.0, 56.0, distancia_centro)
-	var colinas := ruido.get_noise_2d(x * 0.42 + 91.0, z * 0.42 - 37.0) * 0.72
-	return ondulacao + borda * (0.25 + colinas)
+	return _modelo_terreno_clareira_3d.altura(x, z)
 
 
 func _peer_pode_interagir_com_viajante_clareira(peer_id: int) -> bool:
@@ -2185,12 +2176,30 @@ func _adicionar_jogador_autenticado(id_jogador: int) -> void:
 				"id": int(id_existente),
 				"snapshot": _posicoes_espaciais_peer[id_existente].duplicate(true)
 			})
+	var snapshot_salvo: Variant = perfil.get("estadoEspacial3D", null)
+	var snapshot_restaurado := false
+	if snapshot_salvo is Dictionary and CONTRATO_ESPACIAL_3D.validar_snapshot(snapshot_salvo):
+		var regiao_salva := str(snapshot_salvo.get("region_id", ""))
+		var posicao_salva := CONTRATO_ESPACIAL_3D.posicao_de_snapshot(snapshot_salvo)
+		if CATALOGO_REGIOES_3D.posicao_dentro_dos_limites(regiao_salva, posicao_salva):
+			_posicoes_espaciais_peer[id_jogador] = CONTRATO_ESPACIAL_3D.criar_snapshot(
+				regiao_salva, posicao_salva,
+				float(snapshot_salvo.get("rotation_y", 0.0)), Vector3.ZERO,
+				bool(snapshot_salvo.get("grounded", false))
+			)
+			# Mantém a projeção legada sincronizada com o snapshot 3D restaurado.
+			# Sem isso, o cliente 2D/cache e os eventos de entrada receberiam a posição antiga.
+			posicao = Vector2(posicao_salva.x * 30.0, posicao_salva.z * 30.0)
+			perfil["x"] = posicao.x
+			perfil["y"] = posicao.y
+			snapshot_restaurado = true
+	if not snapshot_restaurado:
+		var posicao_3d := Vector3(posicao.x / 30.0, 1.0, posicao.y / 30.0)
+		_posicoes_espaciais_peer[id_jogador] = CONTRATO_ESPACIAL_3D.criar_snapshot(
+			"clareira_inicial", posicao_3d, 0.0, Vector3.ZERO, false
+		)
 	_jogadores_no_mundo[id_jogador] = posicao
 	_ultimo_pacote_posicao_ms[id_jogador] = Time.get_ticks_msec()
-	var posicao_3d := Vector3(posicao.x / 30.0, 1.0, posicao.y / 30.0)
-	_posicoes_espaciais_peer[id_jogador] = CONTRATO_ESPACIAL_3D.criar_snapshot(
-		"clareira_inicial", posicao_3d, 0.0, Vector3.ZERO, false
-	)
 	_ultimo_pacote_espacial_ms[id_jogador] = Time.get_ticks_msec()
 	await _registrar_visita_local_confirmada(id_jogador, posicao)
 	if not _sessao_autenticacao_ativa(id_jogador, uid_sessao, geracao_sessao):
@@ -4603,6 +4612,14 @@ func solicitar_snapshot_espacial(snapshot: Dictionary) -> void:
 		_publicar_snapshot_espacial(peer_id, anterior_snapshot)
 		return
 	var posicao_confirmada := CONTRATO_ESPACIAL_3D.posicao_de_snapshot(snapshot)
+	# Altura calculada pelo mesmo modelo que gera o chão visível; Y do cliente não é autoridade.
+	if regiao_autorizada == "clareira_inicial":
+		var altura_solo := _modelo_terreno_clareira_3d.altura(posicao_confirmada.x, posicao_confirmada.z)
+		if not VALIDACAO_MOVIMENTO_3D.altura_compativel_com_terreno(
+			posicao_confirmada, altura_solo, bool(snapshot.get("grounded", false))
+		):
+			_publicar_snapshot_espacial(peer_id, anterior_snapshot)
+			return
 	var posicao_2d_anterior: Vector2 = _jogadores_no_mundo[peer_id]
 	var posicao_2d_confirmada := ADAPTADOR_COORDENADAS_3D.mundo_3d_para_2d(posicao_confirmada)
 	# A autoridade 3D também respeita colisões e zonas bloqueadas já usadas
@@ -4634,6 +4651,7 @@ func solicitar_snapshot_espacial(snapshot: Dictionary) -> void:
 		var perfil: Dictionary = _perfil_por_peer[peer_id]
 		perfil["x"] = posicao_2d_confirmada.x
 		perfil["y"] = posicao_2d_confirmada.y
+		perfil["estadoEspacial3D"] = confirmado.duplicate(true)
 		_perfil_por_peer[peer_id] = perfil
 	_publicar_snapshot_espacial(peer_id, confirmado)
 	# Mantém os clientes legados e os caches de cena sincronizados sem aceitar
@@ -8042,6 +8060,9 @@ func _salvar_perfil_jogador(id_jogador: int) -> bool:
 		var posicao: Vector2 = _jogadores_no_mundo[id_jogador]
 		perfil["x"] = posicao.x
 		perfil["y"] = posicao.y
+		var snapshot_espacial: Dictionary = _posicoes_espaciais_peer.get(id_jogador, {})
+		if CONTRATO_ESPACIAL_3D.validar_snapshot(snapshot_espacial):
+			perfil["estadoEspacial3D"] = snapshot_espacial.duplicate(true)
 	var uid := str(_uid_por_peer[id_jogador])
 	if _repositorio_perfis.salvar(uid, perfil):
 		_perfil_por_peer[id_jogador] = perfil

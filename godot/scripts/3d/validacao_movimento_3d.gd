@@ -65,3 +65,24 @@ static func _vetor_finito(valor: Vector3) -> bool:
 
 static func _vetor_finito_2d(valor: Vector2) -> bool:
 	return is_finite(valor.x) and is_finite(valor.y)
+
+## Impede caminhar abaixo do solo ou declarar grounded longe da superfície.
+## Jogadores no ar podem ficar acima do terreno; velocidade e deslocamento continuam validados.
+static func altura_compativel_com_terreno(
+	posicao: Vector3,
+	altura_solo: float,
+	no_chao: bool,
+	tolerancia_solo: float = 0.75,
+	tolerancia_subsolo: float = 0.35
+) -> bool:
+	if not _vetor_finito(posicao) or not is_finite(altura_solo):
+		return false
+	if not is_finite(tolerancia_solo) or not is_finite(tolerancia_subsolo):
+		return false
+	if tolerancia_solo < 0.0 or tolerancia_subsolo < 0.0:
+		return false
+	if posicao.y < altura_solo - tolerancia_subsolo:
+		return false
+	if no_chao and absf(posicao.y - altura_solo) > tolerancia_solo:
+		return false
+	return true

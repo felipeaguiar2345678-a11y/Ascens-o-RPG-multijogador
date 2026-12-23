@@ -83,6 +83,26 @@ func _executar() -> void:
 	if is_equal_approx(float(rig.get("_yaw")), yaw_antes):
 		falhas.append("Arrasto horizontal não rotacionou a câmera.")
 
+	# A câmera deve encurtar a distância quando um obstáculo ocupa a linha de visão.
+	var obstaculo := StaticBody3D.new()
+	obstaculo.name = "ObstaculoCameraTeste"
+	obstaculo.collision_layer = 1
+	var forma_obstaculo := CollisionShape3D.new()
+	var caixa_obstaculo := BoxShape3D.new()
+	caixa_obstaculo.size = Vector3(3.0, 3.0, 0.5)
+	forma_obstaculo.shape = caixa_obstaculo
+	obstaculo.add_child(forma_obstaculo)
+	obstaculo.position = Vector3(0.0, 2.5, 2.5)
+	mundo.add_child(obstaculo)
+	rig.set("_yaw", 0.0)
+	rig.set("_pitch", -0.62)
+	rig.set("distancia", 6.0)
+	await physics_frame
+	rig.call("_atualizar_camera", true, 0.016)
+	var distancia_camera_obstaculo: float = camera.global_position.distance_to(rig.global_position + Vector3.UP)
+	if distancia_camera_obstaculo >= 5.8:
+		falhas.append("A câmera atravessou um obstáculo em vez de encurtar sua distância.")
+
 	if not falhas.is_empty():
 		for falha in falhas:
 			push_error(falha)
