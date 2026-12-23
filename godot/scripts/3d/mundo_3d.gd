@@ -7,6 +7,7 @@ const AVATAR_REMOTO_3D = preload("res://scripts/3d/avatar_personagem_3d.gd")
 const ContratoEspacial3D = preload("res://scripts/3d/contrato_espacial_3d.gd")
 const ModeloTerreno = preload("res://scripts/3d/modelo_terreno_clareira_3d.gd")
 const FaunaEspacial3D = preload("res://scripts/3d/fauna_espacial_3d.gd")
+const HorizonteClareira3D = preload("res://scripts/3d/horizonte_clareira_3d.gd")
 const TAMANHO_MUNDO_METROS: float = 80.0
 const SEGMENTOS_TERRENO: int = 80
 const TAMANHO_CHUNK_TERRENO: float = 20.0
@@ -103,6 +104,7 @@ func _ready() -> void:
 	_criar_ambiente()
 	_criar_terreno()
 	_criar_vegetacao()
+	_criar_horizonte()
 	# As âncoras da fauna consultam a altura do terreno; portanto, só podem
 	# ser criadas depois que o relevo e o ruído estiverem prontos.
 	_criar_integracao_fauna_3d()
@@ -345,6 +347,8 @@ func _criar_vegetacao() -> void:
 		if not _perto_de_arvore(pontos_arvores, x, z, 4.2):
 			pontos_arvores.append(Vector3(x, altura, z))
 
+	_adicionar_arvores_perimetrais(pontos_arvores, rng)
+
 	var comum := _extrair_malha_gltf(CAMINHO_NATUREZA + "CommonTree_1.gltf")
 	# A tonalidade é aplicada em cópias locais das malhas, sem alterar os GLTF originais.
 	comum = _tonalizar_superficie_vegetacao(comum, 1, Color(0.76, 0.80, 0.72, 1.0))
@@ -569,6 +573,39 @@ func _criar_vegetacao() -> void:
 		_malhas_vegetacao["samambaia"] = samambaia
 	if trevo != null:
 		_malhas_vegetacao["trevo"] = trevo
+
+
+func _criar_horizonte() -> void:
+	var horizonte := HorizonteClareira3D.new()
+	horizonte.name = "HorizonteDistante"
+	add_child(horizonte)
+	horizonte.construir(_malhas_vegetacao)
+
+
+## Reforça a mata dentro do perímetro jogável: árvores irregulares escondem
+## a transição para a floresta decorativa sem fechar o espaço inicial do spawn.
+func _adicionar_arvores_perimetrais(pontos: Array[Vector3], rng: RandomNumberGenerator) -> void:
+	for lado in range(4):
+		for indice in range(6):
+			var progresso := 7.0 + float(indice) * 13.0 + rng.randf_range(-3.2, 3.2)
+			var margem := rng.randf_range(3.0, 7.0)
+			var x := progresso
+			var z := margem
+			match lado:
+				0:
+					z = margem
+				1:
+					x = 80.0 - margem
+					z = progresso
+				2:
+					x = progresso
+					z = 80.0 - margem
+				_:
+					x = margem
+					z = progresso
+			if _perto_de_arvore(pontos, x, z, 4.0):
+				continue
+			pontos.append(Vector3(x, altura_terreno(x, z), z))
 
 
 func _filtrar_pontos_chunk(pontos: Array[Vector3], coordenada: Vector2i) -> Array[Vector3]:
