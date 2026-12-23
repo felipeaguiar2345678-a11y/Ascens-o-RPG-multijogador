@@ -39,11 +39,12 @@ func _executar() -> void:
 	segundo.pressed = true
 	rig.call("_processar_toque", segundo)
 
+	var distancia_antes_pinca: float = rig.get("distancia")
 	var arrasto := InputEventScreenDrag.new()
 	arrasto.index = 2
 	arrasto.position = Vector2(750.0, 300.0)
 	rig.call("_processar_arrasto_toque", arrasto)
-	if float(rig.get("distancia")) >= 6.0:
+	if float(rig.get("distancia")) >= distancia_antes_pinca:
 		falhas.append("Abrir os dedos não aproximou a câmera.")
 
 	# Ao soltar um dedo durante a pinça, o dedo restante deve continuar
