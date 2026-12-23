@@ -22,6 +22,39 @@ func _testar() -> void:
 	var corpo := mundo.get_node_or_null("ColisaoTerreno") as Node3D
 	var vegetacao := mundo.get_node_or_null("Vegetacao") as Node3D
 	var colisoes_vegetacao := mundo.get_node_or_null("ColisoesVegetacao") as Node3D
+	var horizonte := mundo.get_node_or_null("HorizonteDistante") as Node3D
+	if horizonte == null:
+		falhas.append("O horizonte de cenário não foi instanciado.")
+	else:
+		var floresta_fundo := horizonte.get_node_or_null("FlorestaDeTransicao") as Node3D
+		var colinas := horizonte.get_node_or_null("ColinasDeTransicao") as Node3D
+		var cordilheira := horizonte.get_node_or_null("CordilheiraProxima") as Node3D
+		var montanhas_distantes := horizonte.get_node_or_null("MontanhasDistantes") as Node3D
+		var limites := horizonte.get_node_or_null("LimitesNaturais") as Node3D
+		if floresta_fundo == null:
+			falhas.append("A faixa de floresta externa não foi criada.")
+		else:
+			var total_arvores_fundo := 0
+			for visual_fundo in floresta_fundo.get_children():
+				if visual_fundo is MultiMeshInstance3D and visual_fundo.multimesh != null:
+					total_arvores_fundo += visual_fundo.multimesh.instance_count
+			if total_arvores_fundo < 100:
+				falhas.append("A floresta decorativa não preenche o horizonte: %d árvores." % total_arvores_fundo)
+		if colinas == null or colinas.get_child_count() < 6:
+			falhas.append("O relevo de transição precisa apresentar pelo menos seis colinas.")
+		if cordilheira == null or cordilheira.get_child_count() < 6:
+			falhas.append("A cordilheira próxima precisa apresentar pelo menos seis maciços.")
+		if montanhas_distantes == null or montanhas_distantes.get_child_count() < 5:
+			falhas.append("O fundo distante precisa apresentar pelo menos cinco montanhas.")
+		if limites == null or limites.get_child_count() != 4:
+			falhas.append("A borda natural precisa bloquear a saída pelos quatro lados.")
+		else:
+			for bloqueio in limites.get_children():
+				var colisao_limite := bloqueio.get_child(0) as CollisionShape3D if bloqueio.get_child_count() > 0 else null
+				if colisao_limite == null or not (colisao_limite.shape is BoxShape3D):
+					falhas.append("Um dos limites naturais não possui colisão física.")
+					break
+
 	if terreno == null or terreno.get_child_count() != 9:
 		falhas.append("O streaming precisa manter nove chunks visuais de terreno.")
 	if corpo == null or corpo.get_child_count() != 9:
