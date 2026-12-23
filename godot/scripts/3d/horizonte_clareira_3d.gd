@@ -184,13 +184,6 @@ func _criar_multimesh_fundo(
 	multi.mesh = malha
 	multi.custom_aabb = AABB(Vector3(-150.0, -8.0, -150.0), Vector3(300.0, 90.0, 300.0))
 	multi.instance_count = pontos.size()
-	for indice in range(pontos.size()):
-		var escala := rng.randf_range(0.78, 1.28)
-		if nome.ends_with("pinheiro"):
-			escala = rng.randf_range(0.92, 1.48)
-		var rotacao := rng.randf_range(0.0, TAU)
-		var base := Basis(Vector3.UP, rotacao).scaled(Vector3.ONE * escala)
-		multi.set_instance_transform(indice, Transform3D(base, pontos[indice]))
 
 	var visual := MultiMeshInstance3D.new()
 	visual.name = nome
@@ -198,6 +191,24 @@ func _criar_multimesh_fundo(
 	visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	visual.extra_cull_margin = 150.0
 	agrupador.add_child(visual)
+
+	# Preenche as transformações depois de anexar o MultiMesh à cena.
+	# Assim validamos o mesmo recurso que será consultado pelo mundo e pelo teste.
+	for indice in range(pontos.size()):
+		var escala := rng.randf_range(0.78, 1.28)
+		if nome.ends_with("pinheiro"):
+			escala = rng.randf_range(0.92, 1.48)
+		var rotacao := rng.randf_range(0.0, TAU)
+		var base := Basis(Vector3.UP, rotacao).scaled(Vector3.ONE * escala)
+		var transformacao := Transform3D(base, pontos[indice])
+		multi.set_instance_transform(indice, transformacao)
+		if indice == 0:
+			var transformacao_verificada := multi.get_instance_transform(indice)
+			if not transformacao_verificada.origin.is_equal_approx(pontos[indice]):
+				push_error(
+					"MultiMesh %s não armazenou a transformação inicial: esperado=%s recebido=%s"
+					% [nome, str(pontos[indice]), str(transformacao_verificada.origin)]
+				)
 
 
 func _criar_camada_montanhas(
