@@ -120,12 +120,12 @@ func _calcular_cor_visual_solo(x: float, z: float) -> Color:
 	var fibra := ruido_fibra_solo.get_noise_2d(x, z)
 	# Áreas mais secas ganham um leve tom terroso; áreas positivas ficam
 	# um pouco mais vivas. A transição é contínua, sem manchas circulares.
-	var terra := clampf((-mancha - 0.20) * 0.48, 0.0, 0.38)
-	var matiz := mancha * 0.055 + fibra * 0.025
+	var terra := clampf((-mancha - 0.08) * 0.68, 0.0, 0.48)
+	var matiz := mancha * 0.065 + fibra * 0.035
 	return Color(
-		clampf(0.94 + matiz + terra * 0.10, 0.82, 1.0),
-		clampf(0.96 + matiz * 0.85 - terra * 0.22, 0.78, 1.0),
-		clampf(0.90 + matiz * 0.45 + terra * 0.08, 0.78, 1.0),
+		clampf(0.93 + matiz + terra * 0.18, 0.78, 1.0),
+		clampf(0.97 + matiz * 0.75 - terra * 0.34, 0.68, 1.0),
+		clampf(0.91 + matiz * 0.40 - terra * 0.18, 0.72, 1.0),
 		1.0
 	)
 
@@ -145,7 +145,7 @@ func _criar_ambiente() -> void:
 	configuracao.sky = ceu
 	configuracao.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	configuracao.ambient_light_color = Color(0.76, 0.80, 0.74)
-	configuracao.ambient_light_energy = 0.30
+	configuracao.ambient_light_energy = 0.42
 	# Névoa desativada nesta etapa: a densidade anterior cobria o solo
 	# inteiro no renderizador Compatibility e escondia o material do terreno.
 	configuracao.fog_enabled = false
@@ -156,7 +156,7 @@ func _criar_ambiente() -> void:
 	var sol := DirectionalLight3D.new()
 	sol.name = "LuzSolar"
 	sol.rotation_degrees = Vector3(-48.0, -32.0, 0.0)
-	sol.light_energy = 0.48
+	sol.light_energy = 0.56
 	sol.shadow_enabled = true
 	sol.directional_shadow_max_distance = 85.0
 	add_child(sol)
@@ -320,22 +320,29 @@ func _criar_vegetacao() -> void:
 	# A distribuição é determinística e evita formar fileiras ou caminhos artificiais.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = SEMENTE_TERRENO + 1907
+	var ruido_distribuicao_mata := FastNoiseLite.new()
+	ruido_distribuicao_mata.seed = SEMENTE_TERRENO + 2713
+	ruido_distribuicao_mata.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	ruido_distribuicao_mata.frequency = 0.052
+	ruido_distribuicao_mata.fractal_octaves = 3
+	ruido_distribuicao_mata.fractal_lacunarity = 2.0
+	ruido_distribuicao_mata.fractal_gain = 0.45
 	var pontos_arvores: Array[Vector3] = []
 	var tentativas := 0
-	while pontos_arvores.size() < 42 and tentativas < 1400:
+	# Árvores surgem em manchas naturais pelo terreno inteiro, não em um anel
+	# ao redor do centro. A clareira do spawn continua aberta, mas a borda fica irregular.
+	while pontos_arvores.size() < 48 and tentativas < 2200:
 		tentativas += 1
-		var angulo := rng.randf_range(0.0, TAU)
-		var raio := rng.randf_range(16.0, 38.0)
-		var x := 40.0 + cos(angulo) * raio
-		var z := 40.0 + sin(angulo) * raio
-		if x < 2.0 or x > 78.0 or z < 2.0 or z > 78.0:
+		var x := rng.randf_range(3.0, 77.0)
+		var z := rng.randf_range(3.0, 77.0)
+		if Vector2(x - 40.0, z - 50.0).length() < 9.5:
+			continue
+		if ruido_distribuicao_mata.get_noise_2d(x, z) < -0.18:
 			continue
 		var altura := altura_terreno(x, z)
 		if absf(altura_terreno(x + 0.8, z) - altura) > 0.75 or absf(altura_terreno(x, z + 0.8) - altura) > 0.75:
 			continue
-		if Vector2(x - 40.0, z - 50.0).length() < 12.5:
-			continue
-		if not _perto_de_arvore(pontos_arvores, x, z, 4.5):
+		if not _perto_de_arvore(pontos_arvores, x, z, 4.2):
 			pontos_arvores.append(Vector3(x, altura, z))
 
 	var comum := _extrair_malha_gltf(CAMINHO_NATUREZA + "CommonTree_1.gltf")
@@ -344,6 +351,10 @@ func _criar_vegetacao() -> void:
 	# Segunda silhueta folhosa real: evita duplicar a mesma malha no grupo secundário.
 	var arvores_variadas := _extrair_malha_gltf(CAMINHO_NATUREZA + "CommonTree_3.gltf")
 	arvores_variadas = _tonalizar_superficie_vegetacao(arvores_variadas, 1, Color(0.76, 0.80, 0.72, 1.0))
+	var arvores_copa_larga := _extrair_malha_gltf(CAMINHO_NATUREZA + "CommonTree_4.gltf")
+	arvores_copa_larga = _tonalizar_superficie_vegetacao(arvores_copa_larga, 1, Color(0.78, 0.82, 0.74, 1.0))
+	var arvores_copa_esguia := _extrair_malha_gltf(CAMINHO_NATUREZA + "CommonTree_5.gltf")
+	arvores_copa_esguia = _tonalizar_superficie_vegetacao(arvores_copa_esguia, 1, Color(0.74, 0.79, 0.71, 1.0))
 	var pinheiro := _extrair_malha_gltf(CAMINHO_NATUREZA + "GiantPine_1.gltf")
 	pinheiro = _tonalizar_superficie_vegetacao(pinheiro, 1, Color(0.76, 0.80, 0.72, 1.0))
 	var arbusto := _extrair_malha_gltf(CAMINHO_NATUREZA + "Bush_Large.gltf")
@@ -356,44 +367,48 @@ func _criar_vegetacao() -> void:
 	var trevo := _extrair_malha_gltf(CAMINHO_NATUREZA + "Clover_1.gltf")
 	var flor := _extrair_malha_gltf(CAMINHO_NATUREZA + "Flower_1_Group.gltf")
 	var pedra := _extrair_malha_gltf(CAMINHO_NATUREZA + "Rock_Medium_2.gltf")
-	if comum == null or arvores_variadas == null or pinheiro == null or arbusto == null or grama == null:
+	if comum == null or arvores_variadas == null or arvores_copa_larga == null or arvores_copa_esguia == null or pinheiro == null or arbusto == null or grama == null:
 		push_warning("Vegetação básica incompleta: confira os GLTF e os arquivos dependentes.")
 		return
 
 	var pontos_pinheiros: Array[Vector3] = []
 	var pontos_arvores_variadas: Array[Vector3] = []
+	var pontos_arvores_copa_larga: Array[Vector3] = []
+	var pontos_arvores_copa_esguia: Array[Vector3] = []
 	var pontos_comuns: Array[Vector3] = []
 	for i in range(pontos_arvores.size()):
-		if i % 6 == 0:
-			pontos_pinheiros.append(pontos_arvores[i])
-		elif i % 4 == 0:
-			pontos_arvores_variadas.append(pontos_arvores[i])
-		else:
-			pontos_comuns.append(pontos_arvores[i])
+		match i % 10:
+			0:
+				pontos_pinheiros.append(pontos_arvores[i])
+			1, 5:
+				pontos_arvores_copa_larga.append(pontos_arvores[i])
+			2, 7:
+				pontos_arvores_copa_esguia.append(pontos_arvores[i])
+			3, 8:
+				pontos_arvores_variadas.append(pontos_arvores[i])
+			_:
+				pontos_comuns.append(pontos_arvores[i])
 
 	var pontos_arbustos: Array[Vector3] = []
-	for i in range(64):
-		var angulo := rng.randf_range(0.0, TAU)
-		var raio := rng.randf_range(10.0, 37.0)
-		var x := 40.0 + cos(angulo) * raio
-		var z := 40.0 + sin(angulo) * raio
-		if x < 1.0 or x > 79.0 or z < 1.0 or z > 79.0:
+	for i in range(104):
+		var x := rng.randf_range(2.0, 78.0)
+		var z := rng.randf_range(2.0, 78.0)
+		if Vector2(x - 40.0, z - 50.0).length() < rng.randf_range(5.6, 7.0):
 			continue
-		# Arbustos podem chegar mais perto do spawn, com limite irregular para evitar um anel vazio.
-		if Vector2(x - 40.0, z - 50.0).length() < rng.randf_range(5.2, 6.4):
+		if ruido_distribuicao_mata.get_noise_2d(x + 19.0, z - 23.0) < -0.24:
 			continue
-		if _perto_de_arvore(pontos_arvores, x, z, 2.3):
+		if _perto_de_arvore(pontos_arvores, x, z, 2.6):
 			continue
 		pontos_arbustos.append(Vector3(x, altura_terreno(x, z), z))
 
 	var pontos_grama: Array[Vector3] = []
-	for i in range(180):
+	for i in range(240):
 		var x := rng.randf_range(2.0, 78.0)
 		var z := rng.randf_range(2.0, 78.0)
-		if Vector2(x - 40.0, z - 40.0).length() > 35.0:
+		# A densidade acompanha manchas de vegetação, preservando o corredor inicial.
+		if ruido_distribuicao_mata.get_noise_2d(x - 31.0, z + 47.0) < -0.30:
 			continue
-		# Mantém o entorno caminhável, sem afastar toda a grama alta do primeiro plano.
-		if Vector2(x - 40.0, z - 50.0).length() < rng.randf_range(3.5, 4.3):
+		if Vector2(x - 40.0, z - 50.0).length() < rng.randf_range(3.4, 4.1):
 			continue
 		if _perto_de_arvore(pontos_arvores, x, z, 1.8):
 			continue
@@ -458,14 +473,14 @@ func _criar_vegetacao() -> void:
 			pontos_grama_baixa.append(Vector3(x_transicao, altura_terreno(x_transicao, z_transicao), z_transicao))
 
 	var pontos_samambaias: Array[Vector3] = []
-	for i in range(48):
-		var angulo := rng.randf_range(0.0, TAU)
-		var raio := rng.randf_range(10.0, 37.0)
-		var x := 40.0 + cos(angulo) * raio
-		var z := 40.0 + sin(angulo) * raio
-		if x < 2.0 or x > 78.0 or z < 2.0 or z > 78.0:
+	for i in range(64):
+		var x := rng.randf_range(2.0, 78.0)
+		var z := rng.randf_range(2.0, 78.0)
+		if Vector2(x - 40.0, z - 50.0).length() < 7.5:
 			continue
-		if Vector2(x - 40.0, z - 50.0).length() < 9.0:
+		if ruido_distribuicao_mata.get_noise_2d(x + 37.0, z + 11.0) < -0.12:
+			continue
+		if _perto_de_arvore(pontos_arvores, x, z, 1.7):
 			continue
 		pontos_samambaias.append(Vector3(x, altura_terreno(x, z), z))
 
@@ -494,14 +509,18 @@ func _criar_vegetacao() -> void:
 		pontos_flores.append(Vector3(x, altura_terreno(x, z) + 0.01, z))
 
 	var pontos_pedras: Array[Vector3] = []
-	for i in range(18):
-		var angulo := rng.randf_range(0.0, TAU)
-		var raio := rng.randf_range(16.0, 36.0)
-		var x := 40.0 + cos(angulo) * raio
-		var z := 40.0 + sin(angulo) * raio
-		if x < 2.0 or x > 78.0 or z < 2.0 or z > 78.0:
+	for i in range(42):
+		if pontos_pedras.size() >= 20:
+			break
+		var x := rng.randf_range(2.0, 78.0)
+		var z := rng.randf_range(2.0, 78.0)
+		if Vector2(x - 40.0, z - 50.0).length() < 8.2:
 			continue
-		if Vector2(x - 40.0, z - 50.0).length() < 12.0:
+		if ruido_distribuicao_mata.get_noise_2d(x - 13.0, z + 29.0) < -0.20:
+			continue
+		if _perto_de_arvore(pontos_arvores, x, z, 2.4):
+			continue
+		if _perto_de_arvore(pontos_pedras, x, z, 2.2):
 			continue
 		pontos_pedras.append(Vector3(x, altura_terreno(x, z), z))
 
@@ -519,6 +538,8 @@ func _criar_vegetacao() -> void:
 			_dados_vegetacao_chunks[coordenada] = {
 				"arvores": _filtrar_pontos_chunk(pontos_arvores, coordenada),
 				"arvores_variadas": _filtrar_pontos_chunk(pontos_arvores_variadas, coordenada),
+				"arvores_copa_larga": _filtrar_pontos_chunk(pontos_arvores_copa_larga, coordenada),
+				"arvores_copa_esguia": _filtrar_pontos_chunk(pontos_arvores_copa_esguia, coordenada),
 				"comuns": _filtrar_pontos_chunk(pontos_comuns, coordenada),
 				"pinheiros": _filtrar_pontos_chunk(pontos_pinheiros, coordenada),
 				"arbustos": _filtrar_pontos_chunk(pontos_arbustos, coordenada),
@@ -532,6 +553,8 @@ func _criar_vegetacao() -> void:
 	_malhas_vegetacao = {
 		"comum": comum,
 		"arvores_variadas": arvores_variadas,
+		"arvores_copa_larga": arvores_copa_larga,
+		"arvores_copa_esguia": arvores_copa_esguia,
 		"pinheiro": pinheiro,
 		"arbusto": arbusto,
 		"grama": grama
@@ -574,6 +597,8 @@ func _criar_vegetacao_chunk(coordenada: Vector2i) -> void:
 	rng.seed = SEMENTE_TERRENO + coordenada.x * 92821 + coordenada.y * 68917
 	_criar_multimesh("ArvoresComuns", _malhas_vegetacao.get("comum"), dados.get("comuns", []), rng, 0.7, 0.96)
 	_criar_multimesh("ArvoresVariadas", _malhas_vegetacao.get("arvores_variadas"), dados.get("arvores_variadas", []), rng, 0.72, 0.96)
+	_criar_multimesh("ArvoresCopasLargas", _malhas_vegetacao.get("arvores_copa_larga"), dados.get("arvores_copa_larga", []), rng, 0.70, 0.96)
+	_criar_multimesh("ArvoresCopasEsguias", _malhas_vegetacao.get("arvores_copa_esguia"), dados.get("arvores_copa_esguia", []), rng, 0.70, 0.96)
 	_criar_multimesh("PinheirosAltos", _malhas_vegetacao.get("pinheiro"), dados.get("pinheiros", []), rng, 0.68, 0.92)
 	_criar_multimesh("Arbustos", _malhas_vegetacao.get("arbusto"), dados.get("arbustos", []), rng, 0.5, 0.78)
 	_criar_multimesh("GramaAlta", _malhas_vegetacao.get("grama"), dados.get("grama", []), rng, 0.3, 0.52)
