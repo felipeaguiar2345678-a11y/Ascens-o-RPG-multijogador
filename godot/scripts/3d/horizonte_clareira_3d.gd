@@ -179,8 +179,6 @@ func _criar_multimesh_fundo(
 	pontos: Array,
 	rng: RandomNumberGenerator
 ) -> void:
-	# Configura o recurso diretamente na propriedade do nó que o desenha.
-	# A ordem segue o fluxo oficial do Godot: formato, malha, quantidade e transforms.
 	var visual := MultiMeshInstance3D.new()
 	visual.name = nome
 	agrupador.add_child(visual)
@@ -195,6 +193,10 @@ func _criar_multimesh_fundo(
 	visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	visual.extra_cull_margin = 150.0
 
+	# Guarda as origens usadas na montagem para auditoria estrutural.
+	# Em --headless, getters do RenderingServer devolvem valores fictícios;
+	# por isso a validação do terreno não deve consultar get_instance_transform().
+	var raizes_geradas := PackedVector3Array()
 	for indice in range(pontos.size()):
 		var escala := rng.randf_range(0.78, 1.28)
 		if nome.ends_with("pinheiro"):
@@ -204,23 +206,10 @@ func _criar_multimesh_fundo(
 		var posicao := pontos[indice] as Vector3
 		var transformacao := Transform3D(base, posicao)
 		multi.set_instance_transform(indice, transformacao)
-		if indice == 0:
-			var transformacao_verificada := multi.get_instance_transform(indice)
-			if not transformacao_verificada.origin.is_equal_approx(posicao):
-				push_error(
-					"MultiMesh %s não armazenou a transformação inicial: esperado=%s recebido=%s"
-					% [nome, str(posicao), str(transformacao_verificada.origin)]
-				)
+		raizes_geradas.append(posicao)
 
-	# Confere também a instância final, evitando validar apenas a primeira.
-	if pontos.size() > 1:
-		var ultima_posicao: Vector3 = pontos[pontos.size() - 1]
-		var ultima_transformacao := multi.get_instance_transform(pontos.size() - 1)
-		if not ultima_transformacao.origin.is_equal_approx(ultima_posicao):
-			push_error(
-				"MultiMesh %s não armazenou a transformação final: esperado=%s recebido=%s"
-				% [nome, str(ultima_posicao), str(ultima_transformacao.origin)]
-			)
+	visual.set_meta("raizes_geradas", raizes_geradas)
+
 
 func _criar_camada_montanhas(
 	nome: String,
