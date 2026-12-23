@@ -23,7 +23,7 @@ func _executar() -> void:
 		return
 
 	var falhas: Array[String] = []
-	var nomes := ["ArvoresComuns", "Betulas", "PinheirosAltos", "Arbustos", "GramaAlta"]
+	var nomes := ["ArvoresComuns", "ArvoresVariadas", "PinheirosAltos", "Arbustos", "GramaAlta"]
 	# A vegetação é carregada por streaming: o primeiro raio de chunks não
 	# precisa conter todas as categorias. O teste percorre os 16 chunks para
 	# validar o catálogo completo sem exigir que tudo fique carregado em jogo.
