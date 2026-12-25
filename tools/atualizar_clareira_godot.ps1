@@ -6,9 +6,14 @@ param(
 $ErrorActionPreference = "Stop"
 $Branch = "feature/clareira-plato-cachoeiras"
 $Repositorio = Split-Path -Parent $PSScriptRoot
-$ArquivoRelativo = "projetos/AscensaoDoSoberano3D/scripts/3d/geografia_plato_clareira_3d.gd"
-$Origem = Join-Path $Repositorio $ArquivoRelativo
-$Destino = Join-Path $ProjetoPrincipal "scripts/3d/geografia_plato_clareira_3d.gd"
+$ArquivosRelativos = @(
+    "projetos/AscensaoDoSoberano3D/scripts/3d/geografia_plato_clareira_3d.gd",
+    "projetos/AscensaoDoSoberano3D/scripts/3d/horizonte_clareira_3d.gd"
+)
+$Arquivos = @(
+    @{ Relativo = $ArquivosRelativos[0]; Destino = (Join-Path $ProjetoPrincipal "scripts/3d/geografia_plato_clareira_3d.gd") },
+    @{ Relativo = $ArquivosRelativos[1]; Destino = (Join-Path $ProjetoPrincipal "scripts/3d/horizonte_clareira_3d.gd") }
+)
 $ProjetoGodot = Join-Path $ProjetoPrincipal "project.godot"
 $ReferenciaRemota = "refs/remotes/origin/$Branch"
 $Refspec = "+refs/heads/" + $Branch + ":" + $ReferenciaRemota
@@ -34,19 +39,25 @@ if ($LASTEXITCODE -ne 0) { throw "Falha ao criar/atualizar a branch local $Branc
 # e o checkout acima usa diretamente refs/remotes/origin/$Branch.
 # Isso tambem evita falhas em clones com referencias remotas nao convencionais.
 
-if (-not (Test-Path $Origem)) { throw "Arquivo de origem nao encontrado: $Origem" }
-$PastaDestino = Split-Path -Parent $Destino
-if (-not (Test-Path $PastaDestino)) { throw "Pasta scripts/3d nao encontrada no projeto principal: $PastaDestino" }
+foreach ($Arquivo in $Arquivos) {
+    $Origem = Join-Path $Repositorio $Arquivo.Relativo
+    $Destino = $Arquivo.Destino
+    if (-not (Test-Path $Origem)) { throw "Arquivo de origem nao encontrado: $Origem" }
+    $PastaDestino = Split-Path -Parent $Destino
+    if (-not (Test-Path $PastaDestino)) { throw "Pasta de destino nao encontrada: $PastaDestino" }
 
-Copy-Item -LiteralPath $Origem -Destination $Destino -Force
-$HashOrigem = (Get-FileHash -LiteralPath $Origem -Algorithm SHA256).Hash
-$HashDestino = (Get-FileHash -LiteralPath $Destino -Algorithm SHA256).Hash
-if ($HashOrigem -ne $HashDestino) { throw "Falha na verificacao SHA256. Confira os arquivos antes de executar o jogo." }
+    Copy-Item -LiteralPath $Origem -Destination $Destino -Force
+    $HashOrigem = (Get-FileHash -LiteralPath $Origem -Algorithm SHA256).Hash
+    $HashDestino = (Get-FileHash -LiteralPath $Destino -Algorithm SHA256).Hash
+    if ($HashOrigem -ne $HashDestino) { throw "Falha na verificacao SHA256 para $Destino." }
+
+    Write-Host "Verificado: $Destino" -ForegroundColor Green
+    Write-Host "SHA256: $HashDestino"
+}
 
 Write-Host ""
 Write-Host "ATUALIZACAO CONCLUIDA E VERIFICADA!" -ForegroundColor Green
 Write-Host "Projeto Godot: $ProjetoGodot"
-Write-Host "Arquivo: $Destino"
-Write-Host "SHA256: $HashDestino"
+Write-Host "Arquivos atualizados: $($Arquivos.Count)"
 Write-Host ""
 Write-Host "Abra exatamente o project.godot acima no Godot 4.7.2."
