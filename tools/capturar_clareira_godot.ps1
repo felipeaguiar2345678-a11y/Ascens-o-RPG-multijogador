@@ -17,11 +17,11 @@ $PastaCapturas = Join-Path $Repositorio "_capturas"
 New-Item -ItemType Directory -Path $PastaCapturas -Force | Out-Null
 $Captura = Join-Path $PastaCapturas "clareira-atual.png"
 Add-Type -AssemblyName System.Drawing
-if (-not ([System.Management.Automation.PSTypeName]'AscensaoWin32').Type) {
+if (-not ([System.Management.Automation.PSTypeName]'AscensaoWin32V2').Type) {
     Add-Type @"
 using System;
 using System.Runtime.InteropServices;
-public static class AscensaoWin32 {
+public static class AscensaoWin32V2 {
     [StructLayout(LayoutKind.Sequential)]
     public struct RECT { public int Left; public int Top; public int Right; public int Bottom; }
     [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr hWnd, out RECT rect);
@@ -45,30 +45,30 @@ do {
 if ($Processo.MainWindowHandle -eq 0) { throw "A janela do Godot nao apareceu em 30 segundos. Processo: $($Processo.Id)" }
 
 $Janela = $Processo.MainWindowHandle
-[void][AscensaoWin32]::ShowWindow($Janela, 9)
-[void][AscensaoWin32]::BringWindowToTop($Janela)
-[void][AscensaoWin32]::SetForegroundWindow($Janela)
+[void][AscensaoWin32V2]::ShowWindow($Janela, 9)
+[void][AscensaoWin32V2]::BringWindowToTop($Janela)
+[void][AscensaoWin32V2]::SetForegroundWindow($Janela)
 
 # Aguarda a janela ser realmente a janela ativa. Se outra janela continuar na frente,
 # aborta em vez de enviar uma captura contaminada por outro aplicativo.
 $LimiteFoco = (Get-Date).AddSeconds(12)
-while ([AscensaoWin32]::GetForegroundWindow() -ne $Janela -and (Get-Date) -lt $LimiteFoco) {
-    [void][AscensaoWin32]::BringWindowToTop($Janela)
-    [void][AscensaoWin32]::SetForegroundWindow($Janela)
+while ([AscensaoWin32V2]::GetForegroundWindow() -ne $Janela -and (Get-Date) -lt $LimiteFoco) {
+    [void][AscensaoWin32V2]::BringWindowToTop($Janela)
+    [void][AscensaoWin32V2]::SetForegroundWindow($Janela)
     Start-Sleep -Milliseconds 400
 }
-if ([AscensaoWin32]::GetForegroundWindow() -ne $Janela) {
+if ([AscensaoWin32V2]::GetForegroundWindow() -ne $Janela) {
     throw "O Windows nao trouxe o Godot para primeiro plano. Nenhuma captura foi enviada; feche/minimize janelas sobrepostas e tente novamente."
 }
 Start-Sleep -Seconds $TempoEstabilizacao
 
 # Captura somente a area cliente do Godot, sem barra de titulo nem pixels de janelas vizinhas.
-$Cliente = New-Object AscensaoWin32+RECT
-if (-not [AscensaoWin32]::GetClientRect($Janela, [ref]$Cliente)) { throw "Nao foi possivel obter a area cliente do Godot." }
-$Ponto = New-Object AscensaoWin32+POINT
+$Cliente = New-Object AscensaoWin32V2+RECT
+if (-not [AscensaoWin32V2]::GetClientRect($Janela, [ref]$Cliente)) { throw "Nao foi possivel obter a area cliente do Godot." }
+$Ponto = New-Object AscensaoWin32V2+POINT
 $Ponto.X = 0
 $Ponto.Y = 0
-if (-not [AscensaoWin32]::ClientToScreen($Janela, [ref]$Ponto)) { throw "Nao foi possivel converter as coordenadas da janela." }
+if (-not [AscensaoWin32V2]::ClientToScreen($Janela, [ref]$Ponto)) { throw "Nao foi possivel converter as coordenadas da janela." }
 $Largura = $Cliente.Right - $Cliente.Left
 $Altura = $Cliente.Bottom - $Cliente.Top
 if ($Largura -lt 320 -or $Altura -lt 240) { throw "A area cliente retornou dimensoes invalidas: $($Largura)x$($Altura)" }
