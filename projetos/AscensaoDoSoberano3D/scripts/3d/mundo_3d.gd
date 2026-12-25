@@ -379,18 +379,38 @@ func _criar_vegetacao() -> void:
 	var pontos_arvores_copa_larga: Array[Vector3] = []
 	var pontos_arvores_copa_esguia: Array[Vector3] = []
 	var pontos_comuns: Array[Vector3] = []
-	for i in range(pontos_arvores.size()):
-		match i % 10:
-			0:
-				pontos_pinheiros.append(pontos_arvores[i])
-			1, 5:
-				pontos_arvores_copa_larga.append(pontos_arvores[i])
-			2, 7:
-				pontos_arvores_copa_esguia.append(pontos_arvores[i])
-			3, 8:
-				pontos_arvores_variadas.append(pontos_arvores[i])
-			_:
-				pontos_comuns.append(pontos_arvores[i])
+
+	# A espécie acompanha manchas espaciais contínuas, não a ordem aleatória
+	# em que os pontos foram encontrados. Isso forma pequenos bosques coerentes.
+	var ruido_bioma_arvores := FastNoiseLite.new()
+	ruido_bioma_arvores.seed = SEMENTE_TERRENO + 3907
+	ruido_bioma_arvores.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	ruido_bioma_arvores.frequency = 0.075
+	ruido_bioma_arvores.fractal_octaves = 2
+	ruido_bioma_arvores.fractal_lacunarity = 2.0
+	ruido_bioma_arvores.fractal_gain = 0.42
+
+	var ruido_pinheiros := FastNoiseLite.new()
+	ruido_pinheiros.seed = SEMENTE_TERRENO + 4211
+	ruido_pinheiros.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	ruido_pinheiros.frequency = 0.052
+	ruido_pinheiros.fractal_octaves = 2
+	ruido_pinheiros.fractal_lacunarity = 2.0
+	ruido_pinheiros.fractal_gain = 0.40
+
+	for ponto in pontos_arvores:
+		var clima_local := ruido_bioma_arvores.get_noise_2d(ponto.x, ponto.z)
+		var mancha_coniferas := ruido_pinheiros.get_noise_2d(ponto.x, ponto.z)
+		if mancha_coniferas > 0.38:
+			pontos_pinheiros.append(ponto)
+		elif clima_local > 0.24:
+			pontos_arvores_copa_larga.append(ponto)
+		elif clima_local < -0.34:
+			pontos_arvores_copa_esguia.append(ponto)
+		elif clima_local > -0.08:
+			pontos_arvores_variadas.append(ponto)
+		else:
+			pontos_comuns.append(ponto)
 
 	var pontos_arbustos: Array[Vector3] = []
 	for i in range(104):
