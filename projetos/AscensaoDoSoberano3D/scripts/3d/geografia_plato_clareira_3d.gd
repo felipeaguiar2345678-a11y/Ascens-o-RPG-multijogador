@@ -25,7 +25,6 @@ func construir(altura_terreno: Callable) -> void:
 	_criar_escarpa_rochosa()
 	_criar_cortina_principal()
 	_criar_filetes_dagua()
-	_criar_colisao_escarpa()
 
 
 ## A rocha dá contexto e profundidade à queda. É uma malha opaca decorativa,
@@ -131,21 +130,6 @@ func _criar_cortina_principal() -> void:
 	agua.extra_cull_margin = 40.0
 	add_child(agua)
 
-
-func _criar_colisao_escarpa() -> void:
-	# A colisão acompanha a cortina rochosa: topo acima do terreno e base
-	# abaixo do fim visível da queda. Não há parede invisível separada no centro.
-	var corpo := StaticBody3D.new()
-	corpo.name = "ColisaoEscarpa_Norte"
-	corpo.collision_layer = 1
-	corpo.collision_mask = 0
-	corpo.position = Vector3(CENTRO_X, -13.25, -0.15)
-	var colisao := CollisionShape3D.new()
-	var caixa := BoxShape3D.new()
-	caixa.size = Vector3(LARGURA_ROCHA, 33.5, 0.8)
-	colisao.shape = caixa
-	corpo.add_child(colisao)
-	add_child(corpo)
 
 
 ## Três filetes estreitos quebram a borda inferior e dão variação à queda.
