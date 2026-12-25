@@ -33,37 +33,21 @@ Isso mantém os bloqueios e a área explorável sem alterações. O cenário ext
 
 ## Atualizar a pasta principal do Godot
 
-Execute no PowerShell:
+Foi adicionado um atualizador reutilizável em `tools/atualizar_clareira_godot.ps1`. Ele faz fetch, seleciona a branch desta implementação, executa pull fast-forward, copia o script para a pasta principal e compara SHA256.
+
+No PowerShell, dentro da pasta do clone temporário que contém o repositório, execute:
 
 ```powershell
-$repo = Get-ChildItem $env:TEMP -Directory -Filter "AscensaoDoSoberano3D-git-*" |
-    Sort-Object LastWriteTime -Descending |
-    Select-Object -First 1
-
-if (-not $repo) { throw "Clone temporario do publicador nao encontrado." }
-
-git -C $repo.FullName fetch origin feature/clareira-plato-cachoeiras
-if ($LASTEXITCODE -ne 0) { throw "Falha no fetch." }
-git -C $repo.FullName checkout feature/clareira-plato-cachoeiras
-if ($LASTEXITCODE -ne 0) { throw "Falha ao trocar de branch." }
-git -C $repo.FullName pull --ff-only origin feature/clareira-plato-cachoeiras
-if ($LASTEXITCODE -ne 0) { throw "Falha no pull." }
-
-$origem = Join-Path $repo.FullName "projetos/AscensaoDoSoberano3D/scripts/3d/geografia_plato_clareira_3d.gd"
-$destino = "C:\Users\user\Documents\AscensaoDoSoberano3D\scripts\3d\geografia_plato_clareira_3d.gd"
-
-if (-not (Test-Path "C:\Users\user\Documents\AscensaoDoSoberano3D\project.godot")) {
-    throw "Projeto principal nao encontrado. Nada foi copiado."
-}
-if (-not (Test-Path $origem)) { throw "Script atualizado nao encontrado." }
-
-Copy-Item -LiteralPath $origem -Destination $destino -Force
-$h1 = (Get-FileHash -LiteralPath $origem).Hash
-$h2 = (Get-FileHash -LiteralPath $destino).Hash
-if ($h1 -ne $h2) { throw "Os hashes nao conferem." }
-
-Write-Host "Cachoeira atualizada na pasta principal. Hashes conferem." -ForegroundColor Green
+.\tools\atualizar_clareira_godot.ps1
 ```
+
+O destino padrão é `C:\Users\user\Documents\AscensaoDoSoberano3D`. Se o projeto principal estiver em outro lugar, informe o caminho:
+
+```powershell
+.\tools\atualizar_clareira_godot.ps1 -ProjetoPrincipal "D:\Jogos\AscensaoDoSoberano3D"
+```
+
+O script aborta se não encontrar o projeto, o clone Git ou o arquivo de origem. Só copia depois que o pull termina sem erro e confirma os hashes SHA256.
 
 ## Validação no Godot
 
