@@ -17,58 +17,86 @@ $PastaCapturas = Join-Path $Repositorio "_capturas"
 New-Item -ItemType Directory -Path $PastaCapturas -Force | Out-Null
 $Captura = Join-Path $PastaCapturas "clareira-atual.png"
 Add-Type -AssemblyName System.Drawing
-if (-not ([System.Management.Automation.PSTypeName]'AscensaoWin32V2').Type) {
+if (-not ([System.Management.Automation.PSTypeName]'AscensaoWin32V3').Type) {
     Add-Type @"
 using System;
+using System.Text;
 using System.Runtime.InteropServices;
-public static class AscensaoWin32V2 {
+public static class AscensaoWin32V3 {
     [StructLayout(LayoutKind.Sequential)]
     public struct RECT { public int Left; public int Top; public int Right; public int Bottom; }
-    [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr hWnd, out RECT rect);
-    [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr hWnd, ref POINT point);
     [StructLayout(LayoutKind.Sequential)]
     public struct POINT { public int X; public int Y; }
+    public delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+    [DllImport("user32.dll")] public static extern bool EnumWindows(EnumWindowsProc callback, IntPtr lParam);
+    [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hWnd);
+    [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
+    [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetWindowText(IntPtr hWnd, StringBuilder text, int count);
+    [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr hWnd, out RECT rect);
+    [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr hWnd, ref POINT point);
     [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
     [DllImport("user32.dll")] public static extern bool BringWindowToTop(IntPtr hWnd);
     [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+    public static IntPtr FindVisibleWindow(uint targetPid) {
+        IntPtr found = IntPtr.Zero;
+        EnumWindows(delegate(IntPtr hWnd, IntPtr lParam) {
+            uint pid;
+            GetWindowThreadProcessId(hWnd, out pid);
+            if (pid == targetPid && IsWindowVisible(hWnd)) { found = hWnd; return false; }
+            return true;
+        }, IntPtr.Zero);
+        return found;
+    }
+    public static string GetTitle(IntPtr hWnd) {
+        StringBuilder b = new StringBuilder(512);
+        GetWindowText(hWnd, b, b.Capacity);
+        return b.ToString();
+    }
 }
 "@
 }
 Write-Host "Abrindo a Clareira Inicial para captura..." -ForegroundColor Cyan
 $Processo = Start-Process -FilePath $GodotExe -ArgumentList @("--path", $ProjetoPrincipal, "--scene", $Cena, "--windowed", "--resolution", "1600x900") -WorkingDirectory $ProjetoPrincipal -PassThru
-$Limite = (Get-Date).AddSeconds(30)
+$Limite = (Get-Date).AddSeconds(45)
+$Janela = [IntPtr]::Zero
 do {
     Start-Sleep -Milliseconds 500
-    $Processo.Refresh()
-} while ($Processo.MainWindowHandle -eq 0 -and (Get-Date) -lt $Limite)
-if ($Processo.MainWindowHandle -eq 0) { throw "A janela do Godot nao apareceu em 30 segundos. Processo: $($Processo.Id)" }
+    $Janela = [AscensaoWin32V3]::FindVisibleWindow([uint32]$Processo.Id)
+} while ($Janela -eq [IntPtr]::Zero -and (Get-Date) -lt $Limite)
+if ($Janela -eq [IntPtr]::Zero) {
+    throw "Nenhuma janela visivel pertencente ao processo Godot (PID $($Processo.Id)) apareceu em 45 segundos. A captura foi cancelada."
+}
+$TituloJanela = [AscensaoWin32V3]::GetTitle($Janela)
+$DonoJanela = [uint32]0
+[void][AscensaoWin32V3]::GetWindowThreadProcessId($Janela, [ref]$DonoJanela)
+if ($DonoJanela -ne [uint32]$Processo.Id) {
+    throw "A janela localizada nao pertence ao processo Godot. Captura cancelada."
+}
+Write-Host "Janela Godot identificada: $TituloJanela (PID $DonoJanela)" -ForegroundColor Green
+[void][AscensaoWin32V3]::ShowWindow($Janela, 9)
+[void][AscensaoWin32V3]::BringWindowToTop($Janela)
+[void][AscensaoWin32V3]::SetForegroundWindow($Janela)
 
-$Janela = $Processo.MainWindowHandle
-[void][AscensaoWin32V2]::ShowWindow($Janela, 9)
-[void][AscensaoWin32V2]::BringWindowToTop($Janela)
-[void][AscensaoWin32V2]::SetForegroundWindow($Janela)
-
-# Aguarda a janela ser realmente a janela ativa. Se outra janela continuar na frente,
-# aborta em vez de enviar uma captura contaminada por outro aplicativo.
+# Confirma que a janela ativa e exatamente a janela pertencente ao processo Godot.
 $LimiteFoco = (Get-Date).AddSeconds(12)
-while ([AscensaoWin32V2]::GetForegroundWindow() -ne $Janela -and (Get-Date) -lt $LimiteFoco) {
-    [void][AscensaoWin32V2]::BringWindowToTop($Janela)
-    [void][AscensaoWin32V2]::SetForegroundWindow($Janela)
+while ([AscensaoWin32V3]::GetForegroundWindow() -ne $Janela -and (Get-Date) -lt $LimiteFoco) {
+    [void][AscensaoWin32V3]::BringWindowToTop($Janela)
+    [void][AscensaoWin32V3]::SetForegroundWindow($Janela)
     Start-Sleep -Milliseconds 400
 }
-if ([AscensaoWin32V2]::GetForegroundWindow() -ne $Janela) {
-    throw "O Windows nao trouxe o Godot para primeiro plano. Nenhuma captura foi enviada; feche/minimize janelas sobrepostas e tente novamente."
+if ([AscensaoWin32V3]::GetForegroundWindow() -ne $Janela) {
+    throw "O Windows nao trouxe a janela real do Godot para primeiro plano. Nenhuma captura foi enviada."
 }
 Start-Sleep -Seconds $TempoEstabilizacao
 
 # Captura somente a area cliente do Godot, sem barra de titulo nem pixels de janelas vizinhas.
 $Cliente = New-Object AscensaoWin32V2+RECT
-if (-not [AscensaoWin32V2]::GetClientRect($Janela, [ref]$Cliente)) { throw "Nao foi possivel obter a area cliente do Godot." }
+if (-not [AscensaoWin32V3]::GetClientRect($Janela, [ref]$Cliente)) { throw "Nao foi possivel obter a area cliente do Godot." }
 $Ponto = New-Object AscensaoWin32V2+POINT
 $Ponto.X = 0
 $Ponto.Y = 0
-if (-not [AscensaoWin32V2]::ClientToScreen($Janela, [ref]$Ponto)) { throw "Nao foi possivel converter as coordenadas da janela." }
+if (-not [AscensaoWin32V3]::ClientToScreen($Janela, [ref]$Ponto)) { throw "Nao foi possivel converter as coordenadas da janela." }
 $Largura = $Cliente.Right - $Cliente.Left
 $Altura = $Cliente.Bottom - $Cliente.Top
 if ($Largura -lt 320 -or $Altura -lt 240) { throw "A area cliente retornou dimensoes invalidas: $($Largura)x$($Altura)" }
