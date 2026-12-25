@@ -4,13 +4,13 @@ class_name GeografiaPlatoClareira3D
 ## Geografia decorativa da borda externa norte do horizonte da Clareira.
 ## O horizonte decorativo estende-se 36 m para fora da área jogável de 80 x 80 m.
 ## Não cria colisões, navegação nem altera o terreno jogável.
-const LADO_NORTE: float = -36.0
+const LADO_NORTE: float = 0.0
 const CENTRO_X: float = 40.0
-const LARGURA_ROCHA: float = 35.0
-const LARGURA_AGUA: float = 27.0
+const LARGURA_ROCHA: float = 40.0
+const LARGURA_AGUA: float = 32.0
 const ALTURA_BASE: float = -27.0
-const PROFUNDIDADE_ROCHA: float = -37.35
-const PROFUNDIDADE_AGUA: float = -36.55
+const PROFUNDIDADE_ROCHA: float = -0.9
+const PROFUNDIDADE_AGUA: float = 0.15
 const SEGMENTOS_X: int = 40
 const SEGMENTOS_Y: int = 20
 
@@ -39,9 +39,9 @@ func _criar_escarpa_rochosa() -> void:
 			var x := CENTRO_X + (u - 0.5) * LARGURA_ROCHA
 			var topo := float(_altura_terreno.call(x, LADO_NORTE))
 			var y := lerpf(topo + 0.12, ALTURA_BASE - 1.5, v)
-			var irregularidade := sin(u * TAU * 3.0 + 0.4) * 0.55
-			irregularidade += sin(u * TAU * 7.0 + 1.7) * 0.22
-			var z := PROFUNDIDADE_ROCHA + irregularidade + sin(v * 9.0 + u * 5.0) * 0.16
+			var irregularidade := sin(u * TAU * 3.0 + 0.4) * 0.24
+			irregularidade += sin(u * TAU * 7.0 + 1.7) * 0.10
+			var z := PROFUNDIDADE_ROCHA + irregularidade + sin(v * 9.0 + u * 5.0) * 0.08
 			var altura_cor := 0.5 + 0.5 * sin(u * 15.0 + v * 8.0)
 			var cor := Color(0.17, 0.22, 0.18).lerp(Color(0.34, 0.34, 0.29), altura_cor * 0.55)
 			if v < 0.12:
@@ -89,8 +89,8 @@ func _criar_cortina_principal() -> void:
 			var topo := float(_altura_terreno.call(x, LADO_NORTE))
 			var recorte_borda := sin(u * TAU * 2.6 + 0.7) * 0.65
 			var y := lerpf(topo + recorte_borda, ALTURA_BASE, v)
-			var ondulacao := sin(u * TAU * 2.2 + v * 7.0) * 0.34
-			ondulacao += sin(u * TAU * 5.1 - v * 4.0) * 0.12
+			var ondulacao := sin(u * TAU * 2.2 + v * 7.0) * 0.12
+			ondulacao += sin(u * TAU * 5.1 - v * 4.0) * 0.05
 			var z := PROFUNDIDADE_AGUA + ondulacao
 			var faixa := 0.5 + 0.5 * sin(u * 83.0 + sin(v * 12.0) * 2.2)
 			var brilho := 0.5 + 0.5 * sin(u * 31.0 - v * 15.0)
@@ -131,6 +131,7 @@ func _criar_cortina_principal() -> void:
 	add_child(agua)
 
 
+
 ## Três filetes estreitos quebram a borda inferior e dão variação à queda.
 func _criar_filetes_dagua() -> void:
 	var definicoes: Array[Dictionary] = [
@@ -151,7 +152,7 @@ func _criar_filetes_dagua() -> void:
 				x += sin(v * 8.0 + float(definicao["fase"])) * 0.28
 				var topo := float(_altura_terreno.call(x, LADO_NORTE))
 				var y := lerpf(topo, ALTURA_BASE + 1.5, v)
-				var z := PROFUNDIDADE_AGUA - 0.42 + sin(v * 6.0 + u * 5.0) * 0.18
+				var z := PROFUNDIDADE_AGUA + 0.24 + sin(v * 6.0 + u * 5.0) * 0.08
 				var alpha := 0.24 + 0.25 * (1.0 - v)
 				ferramenta.set_color(Color(0.72, 0.91, 0.96, alpha))
 				ferramenta.set_uv(Vector2(u, v * 2.0))

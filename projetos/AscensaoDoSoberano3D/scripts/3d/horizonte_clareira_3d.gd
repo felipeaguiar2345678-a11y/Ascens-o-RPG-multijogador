@@ -107,6 +107,10 @@ func _criar_terreno_transicao_exterior() -> void:
 			# O miolo 80 x 80 pertence exclusivamente ao terreno jogável.
 			if x_centro >= 0.0 and x_centro <= 80.0 and z_centro >= 0.0 and z_centro <= 80.0:
 				continue
+			# Abre um corredor alinhado à grade de 4 m para a queda norte.
+			# As células removidas cobrem x=20..60 e z=-36..0.
+			if z_centro < 0.0 and x_centro >= 20.0 and x_centro <= 60.0:
+				continue
 
 			var a := z_indice * largura_vertices + x_indice
 			var b := a + 1
@@ -166,10 +170,14 @@ func _criar_floresta_transicao() -> void:
 				posicao = Vector3(progresso, 0.0, 80.0 + profundidade)
 			_:
 				posicao = Vector3(-profundidade, 0.0, progresso)
+		# Não posiciona árvores dentro do corredor visual da cachoeira norte.
+		if lado == 0 and posicao.x >= 18.0 and posicao.x <= 62.0:
+			continue
 		if _perto_de_ponto(pontos_usados, posicao, 4.0):
 			continue
-		# As raízes usam exatamente a mesma altimetria da malha externa decorativa.
-		posicao.y = float(_altura_terreno.call(posicao.x, posicao.z)) if _altura_terreno.is_valid() else 0.0
+		# A malha exterior usa triângulos de 4 m, não a altura contínua exata.
+		# Amostrar o mesmo triângulo evita raízes suspensas ou enterradas.
+		posicao.y = _altura_malha_exterior(posicao.x, posicao.z)
 		pontos_usados.append(posicao)
 		var categoria: String = CATEGORIAS_ARVORES[rng.randi_range(0, CATEGORIAS_ARVORES.size() - 1)]
 		pontos_por_categoria[categoria].append(posicao)
@@ -180,6 +188,29 @@ func _criar_floresta_transicao() -> void:
 		if malha == null or pontos.is_empty():
 			continue
 		_criar_multimesh_fundo(floresta, "ArvoresFundo_" + categoria, malha, pontos, rng)
+
+
+func _altura_malha_exterior(x: float, z: float) -> float:
+	if not _altura_terreno.is_valid():
+		return 0.0
+	var segmentos := int(round((80.0 + EXTENSAO_TERRENO_EXTERIOR * 2.0) / PASSO_TERRENO_EXTERIOR))
+	var maximo_indice := segmentos - 1
+	var x_limitado := clampf(x, -EXTENSAO_TERRENO_EXTERIOR, 80.0 + EXTENSAO_TERRENO_EXTERIOR)
+	var z_limitado := clampf(z, -EXTENSAO_TERRENO_EXTERIOR, 80.0 + EXTENSAO_TERRENO_EXTERIOR)
+	var x_indice := clampi(int(floor((x_limitado + EXTENSAO_TERRENO_EXTERIOR) / PASSO_TERRENO_EXTERIOR)), 0, maximo_indice)
+	var z_indice := clampi(int(floor((z_limitado + EXTENSAO_TERRENO_EXTERIOR) / PASSO_TERRENO_EXTERIOR)), 0, maximo_indice)
+	var x0 := -EXTENSAO_TERRENO_EXTERIOR + float(x_indice) * PASSO_TERRENO_EXTERIOR
+	var z0 := -EXTENSAO_TERRENO_EXTERIOR + float(z_indice) * PASSO_TERRENO_EXTERIOR
+	var u := clampf((x_limitado - x0) / PASSO_TERRENO_EXTERIOR, 0.0, 1.0)
+	var v := clampf((z_limitado - z0) / PASSO_TERRENO_EXTERIOR, 0.0, 1.0)
+	var altura_a := float(_altura_terreno.call(x0, z0))
+	var altura_b := float(_altura_terreno.call(x0 + PASSO_TERRENO_EXTERIOR, z0))
+	var altura_c := float(_altura_terreno.call(x0, z0 + PASSO_TERRENO_EXTERIOR))
+	var altura_d := float(_altura_terreno.call(x0 + PASSO_TERRENO_EXTERIOR, z0 + PASSO_TERRENO_EXTERIOR))
+	# A superfície foi triangulada como [a,c,b] e [b,c,d].
+	if u + v <= 1.0:
+		return altura_a + u * (altura_b - altura_a) + v * (altura_c - altura_a)
+	return altura_b * (1.0 - v) + altura_c * (1.0 - u) + altura_d * (u + v - 1.0)
 
 
 func _criar_multimesh_fundo(
@@ -424,10 +455,12 @@ func _criar_limites_naturais() -> void:
 	limites.name = "LimitesNaturais"
 	add_child(limites)
 
-	# Colisões discretas ficam escondidas na mata de transição.
-	# O jogador não cai para fora do terreno quando chega à borda da região.
+	# As laterais, o sul e os flancos continuam protegidos por colisões discretas.
+	# O corredor norte central (x=20..60) fica intencionalmente aberto para a queda.
 	var definicoes: Array[Dictionary] = [
-		{"nome": "Norte", "posicao": Vector3(40.0, 1.5, 1.2), "tamanho": Vector3(78.0, 8.0, 1.2)},
+		# Estes dois segmentos preservam os cantos norte sem fechar a passagem central.
+		{"nome": "NorteOeste", "posicao": Vector3(10.0, 1.5, 0.0), "tamanho": Vector3(20.0, 8.0, 1.2)},
+		{"nome": "NorteLeste", "posicao": Vector3(70.0, 1.5, 0.0), "tamanho": Vector3(20.0, 8.0, 1.2)},
 		{"nome": "Sul", "posicao": Vector3(40.0, 1.5, 78.8), "tamanho": Vector3(78.0, 8.0, 1.2)},
 		{"nome": "Oeste", "posicao": Vector3(1.2, 1.5, 40.0), "tamanho": Vector3(1.2, 8.0, 78.0)},
 		{"nome": "Leste", "posicao": Vector3(78.8, 1.5, 40.0), "tamanho": Vector3(1.2, 8.0, 78.0)}
