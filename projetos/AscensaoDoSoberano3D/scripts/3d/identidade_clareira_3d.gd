@@ -13,10 +13,12 @@ const FIM_CORREGO: float = 74.0
 const PASSOS_CORREGO: int = 84
 
 var _altura_terreno: Callable
+var _malha_rocha: Mesh
 
 
-func construir(altura_terreno: Callable) -> void:
+func construir(altura_terreno: Callable, malha_rocha: Mesh = null) -> void:
 	_altura_terreno = altura_terreno
+	_malha_rocha = malha_rocha
 	_criar_corrego_da_fenda()
 	_criar_afloramentos()
 	_criar_troncos_caidos()
@@ -84,11 +86,13 @@ func _adicionar_triangulo(
 func _criar_afloramentos() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = SEMENTE
-	var pedra := SphereMesh.new()
-	pedra.radius = 1.0
-	pedra.height = 1.7
-	pedra.radial_segments = 10
-	pedra.rings = 6
+	# Reutiliza a rocha natural do pacote Quaternius já carregado pelo mundo.
+	# A esfera de baixa resolução fica apenas como fallback se o asset falhar.
+	var pedra_fallback := SphereMesh.new()
+	pedra_fallback.radius = 1.0
+	pedra_fallback.height = 1.7
+	pedra_fallback.radial_segments = 8
+	pedra_fallback.rings = 5
 	var material_rocha := StandardMaterial3D.new()
 	material_rocha.albedo_color = Color(0.34, 0.36, 0.31)
 	material_rocha.roughness = 1.0
@@ -106,8 +110,9 @@ func _criar_afloramentos() -> void:
 			var z := z_centro + rng.randf_range(-1.8, 1.8)
 			var rocha := MeshInstance3D.new()
 			rocha.name = "RochaMargem_%02d_%02d" % [grupo, indice]
-			rocha.mesh = pedra
-			rocha.material_override = material_rocha if rng.randf() < 0.72 else material_rocha_clara
+			rocha.mesh = _malha_rocha if _malha_rocha != null else pedra_fallback
+			if _malha_rocha == null:
+				rocha.material_override = material_rocha if rng.randf() < 0.72 else material_rocha_clara
 			rocha.position = Vector3(x, float(_altura_terreno.call(x, z)) + rng.randf_range(0.12, 0.34), z)
 			rocha.scale = Vector3(rng.randf_range(0.45, 1.05), rng.randf_range(0.28, 0.72), rng.randf_range(0.48, 1.12))
 			rocha.rotation = Vector3(rng.randf_range(-0.18, 0.18), rng.randf_range(0.0, TAU), rng.randf_range(-0.16, 0.16))
