@@ -60,6 +60,14 @@ func construir(
 		166.0, 82.0, 42.0, 61.0, 15.0, 27.0, false, 9
 	)
 	_criar_limites_naturais()
+	_criar_geografia_plato_prototipo()
+
+
+func _criar_geografia_plato_prototipo() -> void:
+	var geografia := GeografiaPlatoClareira3D.new()
+	geografia.name = "GeografiaPlatoPrototipo"
+	add_child(geografia)
+	geografia.construir(_altura_terreno)
 
 
 ## Continua visualmente o mesmo relevo para além do limite jogável.
