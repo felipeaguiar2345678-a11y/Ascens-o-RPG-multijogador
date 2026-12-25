@@ -10,20 +10,28 @@ $ArquivoRelativo = "projetos/AscensaoDoSoberano3D/scripts/3d/geografia_plato_cla
 $Origem = Join-Path $Repositorio $ArquivoRelativo
 $Destino = Join-Path $ProjetoPrincipal "scripts/3d/geografia_plato_clareira_3d.gd"
 $ProjetoGodot = Join-Path $ProjetoPrincipal "project.godot"
+$ReferenciaRemota = "refs/remotes/origin/$Branch"
+$Refspec = "+refs/heads/" + $Branch + ":" + $ReferenciaRemota
 
 if (-not (Test-Path (Join-Path $Repositorio ".git"))) { throw "Raiz Git nao encontrada em: $Repositorio" }
 if (-not (Test-Path $ProjetoGodot)) { throw "Projeto principal nao encontrado em: $ProjetoGodot. Informe -ProjetoPrincipal com a pasta correta." }
 
 Write-Host "Atualizando branch $Branch..." -ForegroundColor Cyan
-git -C $Repositorio fetch origin ("+refs/heads/{0}:refs/remotes/origin/{0}" -f $Branch)
-if ($LASTEXITCODE -ne 0) { throw "Falha no fetch da branch no GitHub." }
 
-# Cria ou atualiza a branch local a partir da referencia remota explicita.
-git -C $Repositorio switch -C $Branch --track "origin/$Branch"
-if ($LASTEXITCODE -ne 0) { throw "Falha ao selecionar/criar a branch local $Branch." }
+# Busca explicitamente a branch remota e grava a referencia local origin/...
+& git -C $Repositorio fetch --no-tags origin $Refspec
+if ($LASTEXITCODE -ne 0) { throw "Falha ao buscar a branch no GitHub." }
 
-git -C $Repositorio pull --ff-only origin $Branch
-if ($LASTEXITCODE -ne 0) { throw "Falha no pull. Nenhum arquivo foi copiado." }
+# Confirma que a referencia remota foi realmente criada/atualizada.
+& git -C $Repositorio rev-parse --verify "$ReferenciaRemota^{commit}" *> $null
+if ($LASTEXITCODE -ne 0) { throw "A referencia remota $ReferenciaRemota nao foi criada pelo fetch." }
+
+# Recria a branch local diretamente a partir da referencia remota.
+& git -C $Repositorio checkout -B $Branch $ReferenciaRemota
+if ($LASTEXITCODE -ne 0) { throw "Falha ao criar/atualizar a branch local $Branch." }
+
+& git -C $Repositorio branch --set-upstream-to="origin/$Branch" $Branch
+if ($LASTEXITCODE -ne 0) { throw "A branch foi selecionada, mas nao foi possivel configurar o rastreamento remoto." }
 
 if (-not (Test-Path $Origem)) { throw "Arquivo de origem nao encontrado: $Origem" }
 $PastaDestino = Split-Path -Parent $Destino
