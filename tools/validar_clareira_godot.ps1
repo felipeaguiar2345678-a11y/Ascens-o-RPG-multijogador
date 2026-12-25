@@ -38,13 +38,13 @@ Write-Host "Executavel: $GodotExe" -ForegroundColor Cyan
 Write-Host "Cena isolada: $Cena" -ForegroundColor Cyan
 Write-Host "A cena principal e o project.godot nao serao alterados." -ForegroundColor Yellow
 
-$Argumentos = @("--headless", "--path", $ProjetoPrincipal, "--scene", $Cena, "--quit-after", "120", "--log-file", $Log)
+$Argumentos = @("--headless", "--verbose", "--path", $ProjetoPrincipal, "--scene", $Cena, "--quit-after", "120", "--log-file", $Log)
 $Processo = Start-Process -FilePath $GodotExe -ArgumentList $Argumentos -WorkingDirectory $ProjetoPrincipal -Wait -PassThru -NoNewWindow
 $Conteudo = ""
-if (Test-Path $Log) { $Conteudo = Get-Content -LiteralPath $Log -Raw }
+if (-not (Test-Path $Log)) { throw "O Godot terminou sem gerar o arquivo de log esperado: $Log" }
+$Conteudo = Get-Content -LiteralPath $Log -Raw
 
 $Erros = [regex]::Matches($Conteudo, '(?im)(SCRIPT ERROR|Parse Error|ERROR:|Failed to load)')
-$CenaCarregada = $Conteudo -match [regex]::Escape("mundo_3d.tscn")
 $Resultado = @(
     "ASCENSAO DO SOBERANO 3D - VALIDACAO DA CLAREIRA",
     "Data: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')",
@@ -52,7 +52,6 @@ $Resultado = @(
     "Executavel: $GodotExe",
     "Cena: $Cena",
     "Codigo de saida: $($Processo.ExitCode)",
-    "Referencia da cena no log: $CenaCarregada",
     "Ocorrencias de erro detectadas: $($Erros.Count)",
     "Log: $Log",
     "",
