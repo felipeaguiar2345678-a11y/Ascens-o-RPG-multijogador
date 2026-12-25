@@ -1,0 +1,32 @@
+RECUPERACAO DA CLAREIRA INICIAL - ASCENSAO DO SOBERANO
+
+O QUE ESTE PACOTE FAZ
+- Recupera do GitHub os scripts, cenas e dependencias reais da Clareira 3D.
+- Usa o commit fixo cb9124bdf17727795b55e94611712a397325a305, para nao misturar versoes.
+- Coloca os arquivos em Atualizacao\arquivos, no formato esperado pelo atualizador que ja foi instalado.
+- NAO substitui arquivos do projeto.
+- NAO altera project.godot nem a cena principal.
+- NAO executa APK, publicacao ou merge.
+
+COMO USAR
+1. Extraia o conteudo deste ZIP diretamente na raiz:
+   C:\Users\user\Documents\AscensaoDoSoberano3D
+2. Abra RECUPERAR_CLAREIRA.bat com duplo clique.
+3. Aguarde terminar. O script informa quantos arquivos foram baixados.
+4. Confira MANIFESTO_RECUPERACAO_CLAREIRA.txt.
+5. Nao aplique nada ainda: o proximo passo e simular com o atualizador que ja esta na pasta do projeto.
+
+IMPORTANTE
+- Se houver qualquer falha no download, NAO execute a aplicacao da atualizacao.
+- A pasta/ZIP antigo e a PR do GitHub permanecem intactos.
+- A cena principal do projeto novo permanece intacta.
+- Os modelos Innerscene do avatar original sao recuperados junto com os assets Quaternius.
+- Os assets Quaternius incluem o arquivo de creditos CC0 recuperado do mesmo commit.
+
+FONTE
+Repositorio: https://github.com/felipeaguiar2345678-a11y/Ascens-o-RPG-multijogador
+Branch de origem: feat/autoridade-terreno-3d
+Commit fixado: cb9124bdf17727795b55e94611712a397325a305
+PR #12 permanece aberta, em rascunho e sem merge no momento da auditoria.
+
+Quantidade de arquivos previstos: 57

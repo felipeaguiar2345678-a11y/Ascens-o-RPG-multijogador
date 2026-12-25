@@ -1,0 +1,9 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/3d/regiao_externa_3d.gd" id="1_regiao"]
+[ext_resource type="PackedScene" path="res://scenes/3d/mundo_3d.tscn" id="2_conteudo"]
+
+[node name="ClareiraInicial" type="Node3D"]
+script = ExtResource("1_regiao")
+region_id = "clareira_inicial"
+cena_conteudo = ExtResource("2_conteudo")

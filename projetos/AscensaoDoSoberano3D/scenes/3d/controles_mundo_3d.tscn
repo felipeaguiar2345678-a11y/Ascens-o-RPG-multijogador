@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/3d/controle_toque_3d.gd" id="1_controle"]
+
+[node name="ControlesMundo3D" type="CanvasLayer"]
+
+[node name="Joystick" type="Control" parent="."]
+mouse_filter = 2
+script = ExtResource("1_controle")

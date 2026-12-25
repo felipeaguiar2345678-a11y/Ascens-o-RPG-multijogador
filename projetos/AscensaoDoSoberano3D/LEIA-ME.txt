@@ -1,0 +1,18 @@
+ATUALIZADOR DO ASCENSAO DO SOBERANO 3D
+
+INSTALACAO INICIAL:
+1. Extraia o conteudo deste ZIP diretamente em C:\Users\user\Documents\AscensaoDoSoberano3D.
+2. Se o Windows perguntar sobre mesclar pastas, permita. Nao substitua project.godot.
+3. O script deve ficar ao lado de project.godot.
+
+USO:
+1. Coloque os arquivos de uma atualizacao dentro de Atualizacao\arquivos, preservando a estrutura de pastas.
+2. Execute aplicar_atualizacao.ps1 com PowerShell.
+3. Confira a lista e digite APLICAR somente quando reconhecer a atualizacao.
+
+SEGURANCA:
+- Faz backup dos arquivos que serao substituidos.
+- Nao apaga arquivos antigos que nao estejam na atualizacao.
+- Nao altera .godot nem project.godot automaticamente.
+- Nao substitui nada sem confirmacao digitada.
+- Ainda nao foi executado no seu computador; este pacote e a ferramenta inicial.

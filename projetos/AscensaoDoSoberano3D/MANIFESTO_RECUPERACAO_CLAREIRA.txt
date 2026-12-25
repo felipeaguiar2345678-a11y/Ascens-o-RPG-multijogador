@@ -1,0 +1,66 @@
+﻿ASCENSAO DO SOBERANO - RECUPERACAO DA CLAREIRA INICIAL
+Repositorio: felipeaguiar2345678-a11y/Ascens-o-RPG-multijogador
+Commit: cb9124bdf17727795b55e94611712a397325a305
+Concluidos: 57
+Falhas: 0
+
+ARQUIVOS BAIXADOS:
+godot/scripts/3d/mundo_3d.gd
+godot/scripts/3d/modelo_terreno_clareira_3d.gd
+godot/scripts/3d/identidade_clareira_3d.gd
+godot/scripts/3d/horizonte_clareira_3d.gd
+godot/scripts/3d/jogador_3d.gd
+godot/scripts/3d/avatar_personagem_3d.gd
+godot/scripts/3d/camera_3d.gd
+godot/scripts/3d/controle_toque_3d.gd
+godot/scripts/3d/contrato_espacial_3d.gd
+godot/scripts/3d/fauna_espacial_3d.gd
+godot/scripts/3d/adaptador_coordenadas_3d.gd
+godot/scripts/3d/catalogo_regioes_3d.gd
+godot/scripts/3d/validacao_movimento_3d.gd
+godot/scripts/3d/regiao_externa_3d.gd
+godot/scenes/3d/mundo_3d.tscn
+godot/scenes/3d/jogador_mundo_3d.tscn
+godot/scenes/3d/controles_mundo_3d.tscn
+godot/scenes/3d/regioes/clareira_inicial.tscn
+godot/assets/biomas/textura_solo_clareira_v4.svg
+godot/assets/biomas/textura_detalhe_solo_clareira_v6.svg
+godot/assets/characters/innerscene/base_humanoide/base_masculina.glb
+godot/assets/characters/innerscene/base_humanoide/base_feminina.glb
+godot/assets/nature/quaternius/megakit/CommonTree_1.gltf
+godot/assets/nature/quaternius/megakit/CommonTree_1.bin
+godot/assets/nature/quaternius/megakit/CommonTree_3.gltf
+godot/assets/nature/quaternius/megakit/CommonTree_3.bin
+godot/assets/nature/quaternius/megakit/CommonTree_4.gltf
+godot/assets/nature/quaternius/megakit/CommonTree_4.bin
+godot/assets/nature/quaternius/megakit/CommonTree_5.gltf
+godot/assets/nature/quaternius/megakit/CommonTree_5.bin
+godot/assets/nature/quaternius/megakit/GiantPine_1.gltf
+godot/assets/nature/quaternius/megakit/GiantPine_1.bin
+godot/assets/nature/quaternius/megakit/Bush_Large.gltf
+godot/assets/nature/quaternius/megakit/Bush_Large.bin
+godot/assets/nature/quaternius/megakit/Grass_Common_Tall.gltf
+godot/assets/nature/quaternius/megakit/Grass_Common_Tall.bin
+godot/assets/nature/quaternius/megakit/Grass_Common_Short.gltf
+godot/assets/nature/quaternius/megakit/Grass_Common_Short.bin
+godot/assets/nature/quaternius/megakit/Fern_1.gltf
+godot/assets/nature/quaternius/megakit/Fern_1.bin
+godot/assets/nature/quaternius/megakit/Clover_1.gltf
+godot/assets/nature/quaternius/megakit/Clover_1.bin
+godot/assets/nature/quaternius/megakit/Flower_1_Group.gltf
+godot/assets/nature/quaternius/megakit/Flower_1_Group.bin
+godot/assets/nature/quaternius/megakit/Rock_Medium_2.gltf
+godot/assets/nature/quaternius/megakit/Rock_Medium_2.bin
+godot/assets/nature/quaternius/megakit/Bark_NormalTree_Normal.png
+godot/assets/nature/quaternius/megakit/Bark_NormalTree.png
+godot/assets/nature/quaternius/megakit/Leaves_NormalTree_C.png
+godot/assets/nature/quaternius/megakit/Bark_PineTree_Normal.png
+godot/assets/nature/quaternius/megakit/Bark_PineTree.png
+godot/assets/nature/quaternius/megakit/Leaves_GiantPine_C.png
+godot/assets/nature/quaternius/megakit/Grass.png
+godot/assets/nature/quaternius/megakit/Leaves.png
+godot/assets/nature/quaternius/megakit/Flowers.png
+godot/assets/nature/quaternius/megakit/Rocks_Diffuse.png
+godot/assets/nature/quaternius/megakit/CREDITOS_CC0.md
+
+ARQUIVOS COM FALHA:
