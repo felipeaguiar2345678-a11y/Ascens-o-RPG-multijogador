@@ -33,6 +33,7 @@ public static class AscensaoWin32V4 {
     [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
     [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetWindowText(IntPtr hWnd, StringBuilder text, int count);
     [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr hWnd, out RECT rect);
+    [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);
     [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr hWnd, ref POINT point);
     [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
@@ -106,38 +107,28 @@ if ([AscensaoWin32V4]::GetForegroundWindow() -ne $Janela) {
 }
 Start-Sleep -Seconds $TempoEstabilizacao
 
-# Aguarda a viewport real do jogo adquirir dimensoes validas; nunca captura janela 0x0.
+# Usa GetWindowRect, validado no teste direto com a janela real do Godot.
 $LimiteViewport = (Get-Date).AddSeconds(20)
-$Cliente = New-Object AscensaoWin32V4+RECT
+$JanelaRect = New-Object AscensaoWin32V4+RECT
+$Largura = 0
+$Altura = 0
 do {
-    if (-not [AscensaoWin32V4]::GetClientRect($Janela, [ref]$Cliente)) {
-        Start-Sleep -Milliseconds 500
-        continue
+    if ([AscensaoWin32V4]::GetWindowRect($Janela, [ref]$JanelaRect)) {
+        $Largura = $JanelaRect.Right - $JanelaRect.Left
+        $Altura = $JanelaRect.Bottom - $JanelaRect.Top
+        if ($Largura -ge 320 -and $Altura -ge 240) { break }
     }
-    $Largura = $Cliente.Right - $Cliente.Left
-    $Altura = $Cliente.Bottom - $Cliente.Top
-    if ($Largura -ge 320 -and $Altura -ge 240) { break }
     Start-Sleep -Milliseconds 500
 } while ((Get-Date) -lt $LimiteViewport)
 if ($Largura -lt 320 -or $Altura -lt 240) {
-    throw "A janela principal do Godot nao apresentou viewport valida apos 20 segundos. Captura cancelada."
+    throw "A janela principal do Godot nao apresentou dimensoes validas apos 20 segundos. Captura cancelada."
 }
-
-# Captura somente a area cliente do Godot, sem barra de titulo nem pixels de janelas vizinhas.
-$Cliente = New-Object AscensaoWin32V4+RECT
-if (-not [AscensaoWin32V4]::GetClientRect($Janela, [ref]$Cliente)) { throw "Nao foi possivel obter a area cliente do Godot." }
-$Ponto = New-Object AscensaoWin32V4+POINT
-$Ponto.X = 0
-$Ponto.Y = 0
-if (-not [AscensaoWin32V4]::ClientToScreen($Janela, [ref]$Ponto)) { throw "Nao foi possivel converter as coordenadas da janela." }
-$Largura = $Cliente.Right - $Cliente.Left
-$Altura = $Cliente.Bottom - $Cliente.Top
-if ($Largura -lt 320 -or $Altura -lt 240) { throw "A area cliente retornou dimensoes invalidas: $($Largura)x$($Altura)" }
+Write-Host "Area da janela validada: ${Largura}x${Altura}" -ForegroundColor Green
 
 $Bitmap = New-Object System.Drawing.Bitmap($Largura, $Altura)
 $Graphics = [System.Drawing.Graphics]::FromImage($Bitmap)
 try {
-    $Graphics.CopyFromScreen($Ponto.X, $Ponto.Y, 0, 0, $Bitmap.Size)
+    $Graphics.CopyFromScreen($JanelaRect.Left, $JanelaRect.Top, 0, 0, $Bitmap.Size)
     $Bitmap.Save($Captura, [System.Drawing.Imaging.ImageFormat]::Png)
 }
 finally { $Graphics.Dispose(); $Bitmap.Dispose() }
