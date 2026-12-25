@@ -91,9 +91,9 @@ if ([AscensaoWin32V3]::GetForegroundWindow() -ne $Janela) {
 Start-Sleep -Seconds $TempoEstabilizacao
 
 # Captura somente a area cliente do Godot, sem barra de titulo nem pixels de janelas vizinhas.
-$Cliente = New-Object AscensaoWin32V2+RECT
+$Cliente = New-Object AscensaoWin32V3+RECT
 if (-not [AscensaoWin32V3]::GetClientRect($Janela, [ref]$Cliente)) { throw "Nao foi possivel obter a area cliente do Godot." }
-$Ponto = New-Object AscensaoWin32V2+POINT
+$Ponto = New-Object AscensaoWin32V3+POINT
 $Ponto.X = 0
 $Ponto.Y = 0
 if (-not [AscensaoWin32V3]::ClientToScreen($Janela, [ref]$Ponto)) { throw "Nao foi possivel converter as coordenadas da janela." }
