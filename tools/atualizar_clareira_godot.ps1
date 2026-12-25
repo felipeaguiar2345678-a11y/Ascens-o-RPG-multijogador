@@ -9,12 +9,14 @@ $Repositorio = Split-Path -Parent $PSScriptRoot
 $ArquivosRelativos = @(
     "projetos/AscensaoDoSoberano3D/scripts/3d/geografia_plato_clareira_3d.gd",
     "projetos/AscensaoDoSoberano3D/scripts/3d/horizonte_clareira_3d.gd",
-    "tools/validar_clareira_godot.ps1"
+    "tools/validar_clareira_godot.ps1",
+    "projetos/AscensaoDoSoberano3D/tools/inspecionar_clareira.gd"
 )
 $Arquivos = @(
     @{ Relativo = $ArquivosRelativos[0]; Destino = (Join-Path $ProjetoPrincipal "scripts/3d/geografia_plato_clareira_3d.gd") },
     @{ Relativo = $ArquivosRelativos[1]; Destino = (Join-Path $ProjetoPrincipal "scripts/3d/horizonte_clareira_3d.gd") },
-    @{ Relativo = $ArquivosRelativos[2]; Destino = (Join-Path $ProjetoPrincipal "tools/validar_clareira_godot.ps1") }
+    @{ Relativo = $ArquivosRelativos[2]; Destino = (Join-Path $ProjetoPrincipal "tools/validar_clareira_godot.ps1") },
+    @{ Relativo = $ArquivosRelativos[3]; Destino = (Join-Path $ProjetoPrincipal "tools/inspecionar_clareira.gd") }
 )
 $ProjetoGodot = Join-Path $ProjetoPrincipal "project.godot"
 $ReferenciaRemota = "refs/remotes/origin/$Branch"
