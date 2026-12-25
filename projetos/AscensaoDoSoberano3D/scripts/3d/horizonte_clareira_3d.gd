@@ -66,7 +66,7 @@ func construir(
 
 
 func _criar_geografia_plato_prototipo() -> void:
-	var geografia := GeografiaPlatoScript.new() as Node3D
+	var geografia = GeografiaPlatoScript.new()
 	geografia.name = "GeografiaPlatoPrototipo"
 	add_child(geografia)
 	geografia.construir(_altura_terreno)
