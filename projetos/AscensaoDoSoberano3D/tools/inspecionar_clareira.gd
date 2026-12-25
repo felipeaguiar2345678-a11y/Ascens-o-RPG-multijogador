@@ -1,7 +1,7 @@
 extends SceneTree
 
 const CENA_MUNDO := "res://scenes/3d/mundo_3d.tscn"
-const PASTA_SAIDA := "user://capturas_inspecao"
+const PASTA_SAIDA := "res://_capturas_inspecao"
 
 var _mundo: Node3D
 var _camera: Camera3D
