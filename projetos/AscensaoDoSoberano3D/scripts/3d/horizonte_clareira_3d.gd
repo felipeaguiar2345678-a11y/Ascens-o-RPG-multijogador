@@ -1,6 +1,8 @@
 extends Node3D
 class_name HorizonteClareira3D
 
+const GeografiaPlatoScript = preload("res://scripts/3d/geografia_plato_clareira_3d.gd")
+
 ## Cenário decorativo além da região jogável.
 ## Não amplia os 80 x 80 m do terreno: cria apenas floresta, colinas e montanhas
 ## sem navegação, para que o horizonte pareça continuar muito além da Clareira.
@@ -64,7 +66,7 @@ func construir(
 
 
 func _criar_geografia_plato_prototipo() -> void:
-	var geografia := GeografiaPlatoClareira3D.new()
+	var geografia := GeografiaPlatoScript.new() as Node3D
 	geografia.name = "GeografiaPlatoPrototipo"
 	add_child(geografia)
 	geografia.construir(_altura_terreno)
