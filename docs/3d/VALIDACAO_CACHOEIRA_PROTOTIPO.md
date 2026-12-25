@@ -1,81 +1,69 @@
-# Validação — primeira cachoeira da Clareira
+# Validação — cachoeira de prova da Clareira
 
 **Branch:** `feature/clareira-plato-cachoeiras`  
-**Estado:** implementação enviada para validação local no Godot; ainda não declarada testada.
+**Estado:** segunda iteração publicada; precisa ser executada no Godot 4.7.2 antes de aprovar ou replicar.
 
-## O que entrou nesta etapa
+## O que mudou após a primeira captura
 
-- Novo script `projetos/AscensaoDoSoberano3D/scripts/3d/geografia_plato_clareira_3d.gd`.
-- Integração explícita no horizonte em `horizonte_clareira_3d.gd`.
-- Uma cortina de água de prova no lado norte, com um véu secundário.
-- Malhas procedurais leves, sem texturas externas, sem colisões e sem navegação.
-- A altura superior da queda consulta a mesma função de altimetria usada pelo horizonte.
+A primeira versão apareceu como uma fita azul estreita, sem contexto geológico. A segunda iteração procura corrigir isso com:
 
-## Como atualizar a cópia local
+- Escarpa rochosa opaca atrás da água, com relevo e variação de cor por vértice.
+- Cortina principal ampliada de 19 m para 27 m, com bordas irregulares.
+- Variação de cor e opacidade ao longo da superfície da água.
+- Três filetes secundários estreitos, separados da cortina principal.
+- Todas as malhas continuam decorativas: sem colisão e sem navegação.
 
-A partir da pasta extraída do pacote, abrir PowerShell e executar:
+## Arquivo alterado
+
+`projetos/AscensaoDoSoberano3D/scripts/3d/geografia_plato_clareira_3d.gd`
+
+A integração em `horizonte_clareira_3d.gd` permanece igual. Não é necessário copiar esse segundo arquivo nesta iteração, a menos que ele também tenha recebido alterações locais.
+
+## Atualizar a pasta principal do Godot
+
+Use a cópia do repositório temporário já atualizada e copie o script diretamente para a pasta principal do projeto:
 
 ```powershell
-$branch = "feature/clareira-plato-cachoeiras"
 $repo = Get-ChildItem $env:TEMP -Directory -Filter "AscensaoDoSoberano3D-git-*" |
     Sort-Object LastWriteTime -Descending |
     Select-Object -First 1
 
 if (-not $repo) { throw "Clone temporario do publicador nao encontrado." }
 
-git -C $repo.FullName fetch origin $branch
-if ($LASTEXITCODE -ne 0) { throw "Falha ao buscar a branch." }
+$origem = Join-Path $repo.FullName "projetos/AscensaoDoSoberano3D/scripts/3d/geografia_plato_clareira_3d.gd"
+$destino = "C:\Users\user\Documents\AscensaoDoSoberano3D\scripts\3d\geografia_plato_clareira_3d.gd"
 
-git -C $repo.FullName checkout $branch
-if ($LASTEXITCODE -ne 0) { throw "Falha ao selecionar a branch." }
-
-git -C $repo.FullName pull --ff-only origin $branch
-if ($LASTEXITCODE -ne 0) { throw "Falha ao atualizar o clone." }
-
-$origem = Join-Path $repo.FullName "projetos/AscensaoDoSoberano3D"
-$destino = Join-Path $PWD "AscensaoDoSoberano3D"
-
-if (-not (Test-Path (Join-Path $destino "project.godot"))) {
-    throw "Abra o PowerShell na pasta do pacote que contem AscensaoDoSoberano3D."
+if (-not (Test-Path "C:\Users\user\Documents\AscensaoDoSoberano3D\project.godot")) {
+    throw "A pasta principal do projeto nao foi encontrada. Nada foi copiado."
 }
+if (-not (Test-Path $origem)) { throw "Script atualizado nao encontrado na origem." }
 
-$arquivos = @(
-    "scripts/3d/geografia_plato_clareira_3d.gd",
-    "scripts/3d/horizonte_clareira_3d.gd"
-)
+Copy-Item -LiteralPath $origem -Destination $destino -Force
 
-foreach ($arquivo in $arquivos) {
-    $fonte = Join-Path $origem $arquivo
-    $alvo = Join-Path $destino $arquivo
-    $pasta = Split-Path $alvo -Parent
-    New-Item -ItemType Directory -Force -Path $pasta | Out-Null
-    Copy-Item -LiteralPath $fonte -Destination $alvo -Force
-}
+$hashOrigem = (Get-FileHash -LiteralPath $origem).Hash
+$hashDestino = (Get-FileHash -LiteralPath $destino).Hash
+if ($hashOrigem -ne $hashDestino) { throw "Os hashes nao conferem." }
 
-Write-Host "Scripts atualizados. Abra o projeto no Godot 4.7.2." -ForegroundColor Green
+Write-Host "Script atualizado na pasta principal. Hashes conferem." -ForegroundColor Green
 ```
 
-O script copia somente os dois arquivos alterados para a pasta extraída do pacote. Não substitui cenas, assets, configurações ou outros scripts.
+## Validação obrigatória
 
-## Verificação no Godot 4.7.2
+1. Abra `C:\Users\user\Documents\AscensaoDoSoberano3D\project.godot`.
+2. Aguarde a importação.
+3. Execute a cena principal e observe a borda norte.
+4. Gire a câmera para observar a escarpa e a água de mais de um ângulo.
+5. Confirme que a escarpa não invade a área caminhável.
+6. Confirme que o bloqueio da borda continua funcionando.
+7. Confira Output e Debugger para erros de parser ou renderização.
 
-1. Abrir `project.godot` no projeto atualizado.
-2. Aguardar a importação e verificar a aba **Output** e **Debugger**.
-3. Executar a cena principal normalmente.
-4. Observar a vista norte da Clareira: a cortina deve surgir fora da borda jogável, centrada aproximadamente no lado norte.
-5. Girar a câmera para confirmar que a malha não desaparece por causa de culling.
-6. Caminhar até a borda norte: a colisão existente deve continuar bloqueando o personagem.
-7. Confirmar que o terreno, spawn, riacho, vegetação e dimensão explorável continuam iguais.
+## O que ainda não está incluído
 
-## Critérios para aprovar ou corrigir
+A água ainda não tem animação real de fluxo, espuma de impacto, névoa inferior, nuvens abaixo do platô ou iluminação volumétrica. A escarpa é uma primeira malha de apoio, não uma formação rochosa final. Não replicar nos outros três lados antes de avaliar esta captura no Godot.
 
-- Nenhum erro de parser ou recurso ausente.
-- Cachoeira visível, sem cobrir a superfície caminhável.
-- Topo da água acompanha a altimetria da borda.
-- A queda não altera o movimento nem as colisões.
-- Transparência aceitável no renderizador Mobile/Compatibility.
-- Sem queda perceptível de desempenho.
+## Critérios para aprovar
 
-## Limite desta entrega
-
-Esta é uma prova geométrica estática. Ainda não inclui animação de fluxo, espuma de impacto, nuvens inferiores, escarpa rochosa completa ou as outras três laterais. Esses elementos só entram depois de revisar uma captura real do Godot.
+- A cortina deve ler como água caindo, não como fita plana.
+- A rocha deve dar escala e profundidade sem parecer uma parede reta.
+- A transparência não deve criar artefatos graves no renderizador utilizado.
+- O terreno, spawn, riacho, vegetação, limites e dimensão explorável devem permanecer inalterados.
