@@ -64,7 +64,7 @@ func _executar() -> void:
     _camera = Camera3D.new()
     _camera.name = "CameraInspecaoAutomatica"
     _camera.current = true
-    _camera.fov = 58.0
+    _camera.fov = 62.0
     _mundo.add_child(_camera)
 
     var pasta_absoluta := ProjectSettings.globalize_path(PASTA_SAIDA)
@@ -77,17 +77,34 @@ func _executar() -> void:
     _camera.look_at(_alvo, Vector3.FORWARD)
     await _salvar_vista(pasta_absoluta, "01_aerea_completa.png")
 
+    # Vistas de borda corrigidas: a camera fica FORA do platô, mais alta,
+    # e mira a queda. Isso evita o enquadramento quase horizontal da versao anterior.
     _camera.projection = Camera3D.PROJECTION_PERSPECTIVE
-    _camera.fov = 62.0
     var vistas := [
-        {"nome": "02_norte.png", "pos": Vector3(40.0, altura_centro + 24.0, -66.0)},
-        {"nome": "03_sul.png", "pos": Vector3(40.0, altura_centro + 24.0, 146.0)},
-        {"nome": "04_leste.png", "pos": Vector3(146.0, altura_centro + 24.0, 40.0)},
-        {"nome": "05_oeste.png", "pos": Vector3(-66.0, altura_centro + 24.0, 40.0)}
+        {
+            "nome": "02_norte.png",
+            "pos": Vector3(40.0, altura_centro + 42.0, -82.0),
+            "alvo": Vector3(40.0, -11.0, -36.0)
+        },
+        {
+            "nome": "03_sul.png",
+            "pos": Vector3(40.0, altura_centro + 42.0, 162.0),
+            "alvo": Vector3(40.0, -11.0, 80.0)
+        },
+        {
+            "nome": "04_leste.png",
+            "pos": Vector3(162.0, altura_centro + 42.0, 40.0),
+            "alvo": Vector3(80.0, -11.0, 40.0)
+        },
+        {
+            "nome": "05_oeste.png",
+            "pos": Vector3(-82.0, altura_centro + 42.0, 40.0),
+            "alvo": Vector3(0.0, -11.0, 40.0)
+        }
     ]
     for vista in vistas:
         _camera.global_position = vista["pos"]
-        _camera.look_at(_alvo, Vector3.UP)
+        _camera.look_at(vista["alvo"], Vector3.UP)
         await _salvar_vista(pasta_absoluta, vista["nome"])
 
     # Perspectiva baixa no centro para avaliar a escala percebida pelo jogador.
