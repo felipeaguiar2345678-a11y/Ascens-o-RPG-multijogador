@@ -5,7 +5,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $Branch = "feature/clareira-plato-cachoeiras"
-$Repositorio = $PSScriptRoot
+$Repositorio = Split-Path -Parent $PSScriptRoot
 $ArquivoRelativo = "projetos/AscensaoDoSoberano3D/scripts/3d/geografia_plato_clareira_3d.gd"
 $Origem = Join-Path $Repositorio $ArquivoRelativo
 $Destino = Join-Path $ProjetoPrincipal "scripts/3d/geografia_plato_clareira_3d.gd"
