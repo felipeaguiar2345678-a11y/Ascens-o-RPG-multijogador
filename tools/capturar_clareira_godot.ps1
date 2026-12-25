@@ -24,8 +24,13 @@ using System.Runtime.InteropServices;
 public static class AscensaoWin32 {
     [StructLayout(LayoutKind.Sequential)]
     public struct RECT { public int Left; public int Top; public int Right; public int Bottom; }
-    [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);
+    [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr hWnd, out RECT rect);
+    [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr hWnd, ref POINT point);
+    [StructLayout(LayoutKind.Sequential)]
+    public struct POINT { public int X; public int Y; }
+    [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
+    [DllImport("user32.dll")] public static extern bool BringWindowToTop(IntPtr hWnd);
     [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
 }
 "@
@@ -39,19 +44,39 @@ do {
 } while ($Processo.MainWindowHandle -eq 0 -and (Get-Date) -lt $Limite)
 if ($Processo.MainWindowHandle -eq 0) { throw "A janela do Godot nao apareceu em 30 segundos. Processo: $($Processo.Id)" }
 
-[void][AscensaoWin32]::ShowWindow($Processo.MainWindowHandle, 9)
-[void][AscensaoWin32]::SetForegroundWindow($Processo.MainWindowHandle)
+$Janela = $Processo.MainWindowHandle
+[void][AscensaoWin32]::ShowWindow($Janela, 9)
+[void][AscensaoWin32]::BringWindowToTop($Janela)
+[void][AscensaoWin32]::SetForegroundWindow($Janela)
+
+# Aguarda a janela ser realmente a janela ativa. Se outra janela continuar na frente,
+# aborta em vez de enviar uma captura contaminada por outro aplicativo.
+$LimiteFoco = (Get-Date).AddSeconds(12)
+while ([AscensaoWin32]::GetForegroundWindow() -ne $Janela -and (Get-Date) -lt $LimiteFoco) {
+    [void][AscensaoWin32]::BringWindowToTop($Janela)
+    [void][AscensaoWin32]::SetForegroundWindow($Janela)
+    Start-Sleep -Milliseconds 400
+}
+if ([AscensaoWin32]::GetForegroundWindow() -ne $Janela) {
+    throw "O Windows nao trouxe o Godot para primeiro plano. Nenhuma captura foi enviada; feche/minimize janelas sobrepostas e tente novamente."
+}
 Start-Sleep -Seconds $TempoEstabilizacao
-$Rect = New-Object AscensaoWin32+RECT
-if (-not [AscensaoWin32]::GetWindowRect($Processo.MainWindowHandle, [ref]$Rect)) { throw "Nao foi possivel obter os limites da janela do Godot." }
-$Largura = $Rect.Right - $Rect.Left
-$Altura = $Rect.Bottom - $Rect.Top
-if ($Largura -lt 320 -or $Altura -lt 240) { throw "A janela retornou dimensoes invalidas: $($Largura)x$($Altura)" }
+
+# Captura somente a area cliente do Godot, sem barra de titulo nem pixels de janelas vizinhas.
+$Cliente = New-Object AscensaoWin32+RECT
+if (-not [AscensaoWin32]::GetClientRect($Janela, [ref]$Cliente)) { throw "Nao foi possivel obter a area cliente do Godot." }
+$Ponto = New-Object AscensaoWin32+POINT
+$Ponto.X = 0
+$Ponto.Y = 0
+if (-not [AscensaoWin32]::ClientToScreen($Janela, [ref]$Ponto)) { throw "Nao foi possivel converter as coordenadas da janela." }
+$Largura = $Cliente.Right - $Cliente.Left
+$Altura = $Cliente.Bottom - $Cliente.Top
+if ($Largura -lt 320 -or $Altura -lt 240) { throw "A area cliente retornou dimensoes invalidas: $($Largura)x$($Altura)" }
 
 $Bitmap = New-Object System.Drawing.Bitmap($Largura, $Altura)
 $Graphics = [System.Drawing.Graphics]::FromImage($Bitmap)
 try {
-    $Graphics.CopyFromScreen($Rect.Left, $Rect.Top, 0, 0, $Bitmap.Size)
+    $Graphics.CopyFromScreen($Ponto.X, $Ponto.Y, 0, 0, $Bitmap.Size)
     $Bitmap.Save($Captura, [System.Drawing.Imaging.ImageFormat]::Png)
 }
 finally { $Graphics.Dispose(); $Bitmap.Dispose() }
@@ -59,13 +84,13 @@ finally { $Graphics.Dispose(); $Bitmap.Dispose() }
 $Info = Get-Item $Captura
 if ($Info.Length -lt 50000) { throw "Captura suspeita: arquivo muito pequeno ($($Info.Length) bytes)." }
 
-# Reabre o PNG e verifica dimensoes e variacao de pixels para evitar enviar tela vazia/preta.
+# Valida dimensoes, diversidade de pixels e que a captura nao contenha grandes faixas pretas.
 $Imagem = [System.Drawing.Bitmap]::FromFile($Captura)
 try {
     if ($Imagem.Width -lt 320 -or $Imagem.Height -lt 240) { throw "PNG gerado com dimensoes invalidas." }
     $Cores = New-Object 'System.Collections.Generic.HashSet[string]'
-    for ($Y = 0; $Y -lt $Imagem.Height; $Y += [Math]::Max(1, [int]($Imagem.Height / 12))) {
-        for ($X = 0; $X -lt $Imagem.Width; $X += [Math]::Max(1, [int]($Imagem.Width / 12))) {
+    for ($Y = 0; $Y -lt $Imagem.Height; $Y += [Math]::Max(1, [int]($Imagem.Height / 16))) {
+        for ($X = 0; $X -lt $Imagem.Width; $X += [Math]::Max(1, [int]($Imagem.Width / 16))) {
             [void]$Cores.Add($Imagem.GetPixel($X, $Y).ToArgb().ToString())
         }
     }
@@ -75,7 +100,7 @@ finally { $Imagem.Dispose() }
 
 $Hash = (Get-FileHash -LiteralPath $Captura -Algorithm SHA256).Hash
 Write-Host "CAPTURA GERADA E VALIDADA: $Captura" -ForegroundColor Green
-Write-Host "Dimensoes: $($Largura)x$($Altura) | Bytes: $($Info.Length) | Cores amostradas: $($Cores.Count) | SHA256: $Hash"
+Write-Host "Area cliente: $($Largura)x$($Altura) | Bytes: $($Info.Length) | Cores amostradas: $($Cores.Count) | SHA256: $Hash"
 
 if (-not $NaoEnviarGitHub) {
     Write-Host "Enviando captura para a branch isolada $Branch..." -ForegroundColor Cyan
