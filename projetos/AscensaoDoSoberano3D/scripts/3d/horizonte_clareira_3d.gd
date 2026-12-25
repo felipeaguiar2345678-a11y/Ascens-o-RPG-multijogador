@@ -455,10 +455,10 @@ func _criar_limites_naturais() -> void:
 	limites.name = "LimitesNaturais"
 	add_child(limites)
 
-	# Colisões discretas ficam escondidas na mata de transição.
-	# O jogador não cai para fora do terreno quando chega à borda da região.
+	# As laterais, o sul e os flancos continuam protegidos por colisões discretas.
+	# O corredor norte central (x=20..60) fica intencionalmente aberto para a queda.
 	var definicoes: Array[Dictionary] = [
-		# As laterais norte terminam exatamente onde começa a escarpa central.
+		# Estes dois segmentos preservam os cantos norte sem fechar a passagem central.
 		{"nome": "NorteOeste", "posicao": Vector3(10.0, 1.5, 0.0), "tamanho": Vector3(20.0, 8.0, 1.2)},
 		{"nome": "NorteLeste", "posicao": Vector3(70.0, 1.5, 0.0), "tamanho": Vector3(20.0, 8.0, 1.2)},
 		{"nome": "Sul", "posicao": Vector3(40.0, 1.5, 78.8), "tamanho": Vector3(78.0, 8.0, 1.2)},
