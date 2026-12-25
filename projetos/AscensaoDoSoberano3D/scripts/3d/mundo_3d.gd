@@ -611,7 +611,10 @@ func _criar_identidade_visual_clareira() -> void:
 	var identidade := IdentidadeClareira3D.new()
 	identidade.name = "IdentidadeAmbientalClareira"
 	add_child(identidade)
-	identidade.construir(Callable(self, "altura_terreno"))
+	identidade.construir(
+		Callable(self, "altura_terreno"),
+		_malhas_vegetacao.get("pedra") as Mesh
+	)
 
 
 ## Reforça a mata dentro do perímetro jogável: árvores irregulares escondem
