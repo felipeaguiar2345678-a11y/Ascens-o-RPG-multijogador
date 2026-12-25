@@ -8,11 +8,13 @@ $Branch = "feature/clareira-plato-cachoeiras"
 $Repositorio = Split-Path -Parent $PSScriptRoot
 $ArquivosRelativos = @(
     "projetos/AscensaoDoSoberano3D/scripts/3d/geografia_plato_clareira_3d.gd",
-    "projetos/AscensaoDoSoberano3D/scripts/3d/horizonte_clareira_3d.gd"
+    "projetos/AscensaoDoSoberano3D/scripts/3d/horizonte_clareira_3d.gd",
+    "tools/validar_clareira_godot.ps1"
 )
 $Arquivos = @(
     @{ Relativo = $ArquivosRelativos[0]; Destino = (Join-Path $ProjetoPrincipal "scripts/3d/geografia_plato_clareira_3d.gd") },
-    @{ Relativo = $ArquivosRelativos[1]; Destino = (Join-Path $ProjetoPrincipal "scripts/3d/horizonte_clareira_3d.gd") }
+    @{ Relativo = $ArquivosRelativos[1]; Destino = (Join-Path $ProjetoPrincipal "scripts/3d/horizonte_clareira_3d.gd") },
+    @{ Relativo = $ArquivosRelativos[2]; Destino = (Join-Path $ProjetoPrincipal "tools/validar_clareira_godot.ps1") }
 )
 $ProjetoGodot = Join-Path $ProjetoPrincipal "project.godot"
 $ReferenciaRemota = "refs/remotes/origin/$Branch"
@@ -44,7 +46,7 @@ foreach ($Arquivo in $Arquivos) {
     $Destino = $Arquivo.Destino
     if (-not (Test-Path $Origem)) { throw "Arquivo de origem nao encontrado: $Origem" }
     $PastaDestino = Split-Path -Parent $Destino
-    if (-not (Test-Path $PastaDestino)) { throw "Pasta de destino nao encontrada: $PastaDestino" }
+    if (-not (Test-Path $PastaDestino)) { New-Item -ItemType Directory -Path $PastaDestino -Force | Out-Null }
 
     Copy-Item -LiteralPath $Origem -Destination $Destino -Force
     $HashOrigem = (Get-FileHash -LiteralPath $Origem -Algorithm SHA256).Hash
