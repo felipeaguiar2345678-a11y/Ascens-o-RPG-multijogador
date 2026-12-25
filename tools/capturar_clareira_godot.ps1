@@ -40,10 +40,23 @@ public static class AscensaoWin32V3 {
     [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
     public static IntPtr FindVisibleWindow(uint targetPid) {
         IntPtr found = IntPtr.Zero;
+        long bestArea = 0;
         EnumWindows(delegate(IntPtr hWnd, IntPtr lParam) {
             uint pid;
             GetWindowThreadProcessId(hWnd, out pid);
-            if (pid == targetPid && IsWindowVisible(hWnd)) { found = hWnd; return false; }
+            if (pid == targetPid && IsWindowVisible(hWnd)) {
+                RECT r;
+                if (GetClientRect(hWnd, out r)) {
+                    long w = r.Right - r.Left;
+                    long h = r.Bottom - r.Top;
+                    long area = w * h;
+                    // Ignore console/auxiliary/initializing windows; prefer the largest real viewport.
+                    if (w >= 320 && h >= 240 && area > bestArea) {
+                        bestArea = area;
+                        found = hWnd;
+                    }
+                }
+            }
             return true;
         }, IntPtr.Zero);
         return found;
@@ -89,6 +102,23 @@ if ([AscensaoWin32V3]::GetForegroundWindow() -ne $Janela) {
     throw "O Windows nao trouxe a janela real do Godot para primeiro plano. Nenhuma captura foi enviada."
 }
 Start-Sleep -Seconds $TempoEstabilizacao
+
+# Aguarda a viewport real do jogo adquirir dimensoes validas; nunca captura janela 0x0.
+$LimiteViewport = (Get-Date).AddSeconds(20)
+$Cliente = New-Object AscensaoWin32V3+RECT
+do {
+    if (-not [AscensaoWin32V3]::GetClientRect($Janela, [ref]$Cliente)) {
+        Start-Sleep -Milliseconds 500
+        continue
+    }
+    $Largura = $Cliente.Right - $Cliente.Left
+    $Altura = $Cliente.Bottom - $Cliente.Top
+    if ($Largura -ge 320 -and $Altura -ge 240) { break }
+    Start-Sleep -Milliseconds 500
+} while ((Get-Date) -lt $LimiteViewport)
+if ($Largura -lt 320 -or $Altura -lt 240) {
+    throw "A janela principal do Godot nao apresentou viewport valida apos 20 segundos. Captura cancelada."
+}
 
 # Captura somente a area cliente do Godot, sem barra de titulo nem pixels de janelas vizinhas.
 $Cliente = New-Object AscensaoWin32V3+RECT
