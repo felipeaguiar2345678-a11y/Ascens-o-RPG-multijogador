@@ -30,8 +30,9 @@ if ($LASTEXITCODE -ne 0) { throw "A referencia remota $ReferenciaRemota nao foi 
 & git -C $Repositorio checkout -B $Branch $ReferenciaRemota
 if ($LASTEXITCODE -ne 0) { throw "Falha ao criar/atualizar a branch local $Branch." }
 
-& git -C $Repositorio branch --set-upstream-to="origin/$Branch" $Branch
-if ($LASTEXITCODE -ne 0) { throw "A branch foi selecionada, mas nao foi possivel configurar o rastreamento remoto." }
+# O rastreamento upstream nao e necessario: o fetch usa refspec explicito,
+# e o checkout acima usa diretamente refs/remotes/origin/$Branch.
+# Isso tambem evita falhas em clones com referencias remotas nao convencionais.
 
 if (-not (Test-Path $Origem)) { throw "Arquivo de origem nao encontrado: $Origem" }
 $PastaDestino = Split-Path -Parent $Destino
