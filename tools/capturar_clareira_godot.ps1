@@ -74,11 +74,14 @@ $Processo = Start-Process -FilePath $GodotExe -ArgumentList @("--path", $Projeto
 $Limite = (Get-Date).AddSeconds(45)
 $Janela = [IntPtr]::Zero
 do {
-    Start-Sleep -Milliseconds 500
-    $Janela = [AscensaoWin32V4]::FindVisibleWindow([uint32]$Processo.Id)
+    # Usa o handle principal informado pelo proprio processo Godot.
+    # Isso evita selecionar janelas auxiliares ou handles transitorios via EnumWindows.
+    $Processo.Refresh()
+    $Janela = [IntPtr]$Processo.MainWindowHandle
+    if ($Janela -eq [IntPtr]::Zero) { Start-Sleep -Milliseconds 500 }
 } while ($Janela -eq [IntPtr]::Zero -and (Get-Date) -lt $Limite)
 if ($Janela -eq [IntPtr]::Zero) {
-    throw "Nenhuma janela visivel pertencente ao processo Godot (PID $($Processo.Id)) apareceu em 45 segundos. A captura foi cancelada."
+    throw "O processo Godot (PID $($Processo.Id)) nao disponibilizou MainWindowHandle em 45 segundos. A captura foi cancelada."
 }
 $TituloJanela = [AscensaoWin32V4]::GetTitle($Janela)
 $DonoJanela = [uint32]0
