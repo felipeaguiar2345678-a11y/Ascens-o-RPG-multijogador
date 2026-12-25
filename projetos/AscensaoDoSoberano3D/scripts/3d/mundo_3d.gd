@@ -189,7 +189,8 @@ func _criar_terreno() -> void:
 		return
 	_material_terreno_3d = StandardMaterial3D.new()
 	_material_terreno_3d.albedo_texture = textura_solo
-	_material_terreno_3d.albedo_color = Color(0.78, 0.84, 0.90, 1.0)
+	# Mantém a textura base com cores naturais; evita o véu frio/azulado no solo.
+	_material_terreno_3d.albedo_color = Color(0.94, 0.96, 0.90, 1.0)
 	# Segunda camada em UV2: fibras finas, grãos minerais e manchas irregulares ampliadas de terra e musgo.
 	_material_terreno_3d.detail_enabled = true
 	_material_terreno_3d.detail_albedo = textura_detalhe_solo
