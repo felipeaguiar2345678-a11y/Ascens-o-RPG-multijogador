@@ -17,12 +17,12 @@ $PastaCapturas = Join-Path $Repositorio "_capturas"
 New-Item -ItemType Directory -Path $PastaCapturas -Force | Out-Null
 $Captura = Join-Path $PastaCapturas "clareira-atual.png"
 Add-Type -AssemblyName System.Drawing
-if (-not ([System.Management.Automation.PSTypeName]'AscensaoWin32V4').Type) {
+if (-not ([System.Management.Automation.PSTypeName]'AscensaoWin32V5').Type) {
     Add-Type @"
 using System;
 using System.Text;
 using System.Runtime.InteropServices;
-public static class AscensaoWin32V4 {
+public static class AscensaoWin32V5 {
     [StructLayout(LayoutKind.Sequential)]
     public struct RECT { public int Left; public int Top; public int Right; public int Bottom; }
     [StructLayout(LayoutKind.Sequential)]
@@ -84,36 +84,36 @@ do {
 if ($Janela -eq [IntPtr]::Zero) {
     throw "O processo Godot (PID $($Processo.Id)) nao disponibilizou MainWindowHandle em 45 segundos. A captura foi cancelada."
 }
-$TituloJanela = [AscensaoWin32V4]::GetTitle($Janela)
+$TituloJanela = [AscensaoWin32V5]::GetTitle($Janela)
 $DonoJanela = [uint32]0
-[void][AscensaoWin32V4]::GetWindowThreadProcessId($Janela, [ref]$DonoJanela)
+[void][AscensaoWin32V5]::GetWindowThreadProcessId($Janela, [ref]$DonoJanela)
 if ($DonoJanela -ne [uint32]$Processo.Id) {
     throw "A janela localizada nao pertence ao processo Godot. Captura cancelada."
 }
 Write-Host "Janela Godot identificada: $TituloJanela (PID $DonoJanela)" -ForegroundColor Green
-[void][AscensaoWin32V4]::ShowWindow($Janela, 9)
-[void][AscensaoWin32V4]::BringWindowToTop($Janela)
-[void][AscensaoWin32V4]::SetForegroundWindow($Janela)
+[void][AscensaoWin32V5]::ShowWindow($Janela, 9)
+[void][AscensaoWin32V5]::BringWindowToTop($Janela)
+[void][AscensaoWin32V5]::SetForegroundWindow($Janela)
 
 # Confirma que a janela ativa e exatamente a janela pertencente ao processo Godot.
 $LimiteFoco = (Get-Date).AddSeconds(12)
-while ([AscensaoWin32V4]::GetForegroundWindow() -ne $Janela -and (Get-Date) -lt $LimiteFoco) {
-    [void][AscensaoWin32V4]::BringWindowToTop($Janela)
-    [void][AscensaoWin32V4]::SetForegroundWindow($Janela)
+while ([AscensaoWin32V5]::GetForegroundWindow() -ne $Janela -and (Get-Date) -lt $LimiteFoco) {
+    [void][AscensaoWin32V5]::BringWindowToTop($Janela)
+    [void][AscensaoWin32V5]::SetForegroundWindow($Janela)
     Start-Sleep -Milliseconds 400
 }
-if ([AscensaoWin32V4]::GetForegroundWindow() -ne $Janela) {
+if ([AscensaoWin32V5]::GetForegroundWindow() -ne $Janela) {
     throw "O Windows nao trouxe a janela real do Godot para primeiro plano. Nenhuma captura foi enviada."
 }
 Start-Sleep -Seconds $TempoEstabilizacao
 
 # Usa GetWindowRect, validado no teste direto com a janela real do Godot.
 $LimiteViewport = (Get-Date).AddSeconds(20)
-$JanelaRect = New-Object AscensaoWin32V4+RECT
+$JanelaRect = New-Object AscensaoWin32V5+RECT
 $Largura = 0
 $Altura = 0
 do {
-    if ([AscensaoWin32V4]::GetWindowRect($Janela, [ref]$JanelaRect)) {
+    if ([AscensaoWin32V5]::GetWindowRect($Janela, [ref]$JanelaRect)) {
         $Largura = $JanelaRect.Right - $JanelaRect.Left
         $Altura = $JanelaRect.Bottom - $JanelaRect.Top
         if ($Largura -ge 320 -and $Altura -ge 240) { break }
