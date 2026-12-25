@@ -6,7 +6,7 @@ param(
     [switch]$NaoEnviarGitHub
 )
 $ErrorActionPreference = "Stop"
-$Branch = "feature/clareira-plato-cachoeiras"
+$Branch = "capturas/clareira-inicial"
 $Cena = "res://scenes/3d/mundo_3d.tscn"
 $Repositorio = Split-Path -Parent $PSScriptRoot
 if (-not (Test-Path (Join-Path $ProjetoPrincipal "project.godot"))) { throw "Projeto Godot nao encontrado: $ProjetoPrincipal" }
@@ -63,7 +63,7 @@ Write-Host "CAPTURA GERADA: $Captura" -ForegroundColor Green
 Write-Host "Dimensoes: $($Largura)x$($Altura) | Bytes: $($Info.Length) | SHA256: $Hash"
 
 if (-not $NaoEnviarGitHub) {
-    Write-Host "Enviando captura para a branch $Branch..." -ForegroundColor Cyan
+    Write-Host "Enviando captura para a branch isolada $Branch..." -ForegroundColor Cyan
     & git -C $Repositorio add -- "_capturas/clareira-atual.png"
     if ($LASTEXITCODE -ne 0) { throw "Falha ao adicionar a captura ao Git." }
     & git -C $Repositorio diff --cached --quiet
