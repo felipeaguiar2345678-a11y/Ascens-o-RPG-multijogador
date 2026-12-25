@@ -87,7 +87,7 @@ if (-not $NaoEnviarGitHub) {
     } else {
         & git -C $Repositorio commit -m "Captura visual automatica da Clareira Inicial"
         if ($LASTEXITCODE -ne 0) { throw "Falha ao criar commit da captura." }
-        & git -C $Repositorio push origin "HEAD:refs/heads/$Branch"
+        & git -C $Repositorio push --force origin "HEAD:refs/heads/$Branch"
         if ($LASTEXITCODE -ne 0) { throw "Commit criado, mas o envio ao GitHub falhou. Execute git push novamente." }
         Write-Host "CAPTURA ENVIADA AO GITHUB!" -ForegroundColor Green
     }
