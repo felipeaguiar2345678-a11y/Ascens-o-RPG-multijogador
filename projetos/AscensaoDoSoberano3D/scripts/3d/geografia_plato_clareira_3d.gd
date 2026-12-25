@@ -1,15 +1,16 @@
 extends Node3D
 class_name GeografiaPlatoClareira3D
 
-## Geografia decorativa da borda norte da Clareira.
+## Geografia decorativa da borda externa norte do horizonte da Clareira.
+## O horizonte decorativo estende-se 36 m para fora da área jogável de 80 x 80 m.
 ## Não cria colisões, navegação nem altera o terreno jogável.
-const LADO_NORTE: float = 0.0
+const LADO_NORTE: float = -36.0
 const CENTRO_X: float = 40.0
 const LARGURA_ROCHA: float = 35.0
 const LARGURA_AGUA: float = 27.0
 const ALTURA_BASE: float = -27.0
-const PROFUNDIDADE_ROCHA: float = -3.1
-const PROFUNDIDADE_AGUA: float = -1.45
+const PROFUNDIDADE_ROCHA: float = -37.35
+const PROFUNDIDADE_AGUA: float = -36.55
 const SEGMENTOS_X: int = 40
 const SEGMENTOS_Y: int = 20
 
@@ -31,9 +32,6 @@ func construir(altura_terreno: Callable) -> void:
 func _criar_escarpa_rochosa() -> void:
 	var ferramenta := SurfaceTool.new()
 	ferramenta.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 73421
-
 	for y_indice in range(SEGMENTOS_Y + 1):
 		var v := float(y_indice) / float(SEGMENTOS_Y)
 		for x_indice in range(SEGMENTOS_X + 1):
