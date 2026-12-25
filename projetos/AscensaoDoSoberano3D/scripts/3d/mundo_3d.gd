@@ -246,14 +246,12 @@ func _criar_chunk_terreno(coordenada: Vector2i) -> void:
 	var origem_z := float(coordenada.y) * TAMANHO_CHUNK_TERRENO
 	var largura := SEGMENTOS_CHUNK_TERRENO + 1
 	var vertices := PackedVector3Array()
-	var alturas := PackedFloat32Array()
 	for z in range(largura):
 		for x in range(largura):
 			var px := float(x) * TAMANHO_CHUNK_TERRENO / SEGMENTOS_CHUNK_TERRENO
 			var pz := float(z) * TAMANHO_CHUNK_TERRENO / SEGMENTOS_CHUNK_TERRENO
 			var altura := altura_terreno(origem_x + px, origem_z + pz)
 			vertices.append(Vector3(px, altura, pz))
-			alturas.append(altura)
 
 	var ferramenta := SurfaceTool.new()
 	ferramenta.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -293,13 +291,11 @@ func _criar_chunk_terreno(coordenada: Vector2i) -> void:
 	corpo.collision_layer = 1
 	corpo.collision_mask = 0
 	var forma := CollisionShape3D.new()
-	forma.name = "Altimetria"
-	var mapa := HeightMapShape3D.new()
-	mapa.map_width = largura
-	mapa.map_depth = largura
-	mapa.map_data = alturas
-	forma.shape = mapa
-	forma.position = Vector3(TAMANHO_CHUNK_TERRENO * 0.5, 0.0, TAMANHO_CHUNK_TERRENO * 0.5)
+	forma.name = "SuperficieExata"
+	# A colisão trimesh reutiliza os mesmos triângulos da malha visual.
+	# Isso mantém a borda física exatamente nos 20 m do chunk, sem a
+	# extensão extra que o HeightMapShape3D introduzia neste espaçamento.
+	forma.shape = malha.create_trimesh_shape()
 	corpo.add_child(forma)
 	corpo_chunk.add_child(corpo)
 	corpo_chunk.position = Vector3(origem_x, 0.0, origem_z)
