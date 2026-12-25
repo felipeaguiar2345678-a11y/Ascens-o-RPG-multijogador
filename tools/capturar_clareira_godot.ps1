@@ -58,9 +58,24 @@ finally { $Graphics.Dispose(); $Bitmap.Dispose() }
 
 $Info = Get-Item $Captura
 if ($Info.Length -lt 50000) { throw "Captura suspeita: arquivo muito pequeno ($($Info.Length) bytes)." }
+
+# Reabre o PNG e verifica dimensoes e variacao de pixels para evitar enviar tela vazia/preta.
+$Imagem = [System.Drawing.Bitmap]::FromFile($Captura)
+try {
+    if ($Imagem.Width -lt 320 -or $Imagem.Height -lt 240) { throw "PNG gerado com dimensoes invalidas." }
+    $Cores = New-Object 'System.Collections.Generic.HashSet[string]'
+    for ($Y = 0; $Y -lt $Imagem.Height; $Y += [Math]::Max(1, [int]($Imagem.Height / 12))) {
+        for ($X = 0; $X -lt $Imagem.Width; $X += [Math]::Max(1, [int]($Imagem.Width / 12))) {
+            [void]$Cores.Add($Imagem.GetPixel($X, $Y).ToArgb().ToString())
+        }
+    }
+    if ($Cores.Count -lt 8) { throw "Captura parece vazia ou quase toda uniforme: apenas $($Cores.Count) cores amostradas." }
+}
+finally { $Imagem.Dispose() }
+
 $Hash = (Get-FileHash -LiteralPath $Captura -Algorithm SHA256).Hash
-Write-Host "CAPTURA GERADA: $Captura" -ForegroundColor Green
-Write-Host "Dimensoes: $($Largura)x$($Altura) | Bytes: $($Info.Length) | SHA256: $Hash"
+Write-Host "CAPTURA GERADA E VALIDADA: $Captura" -ForegroundColor Green
+Write-Host "Dimensoes: $($Largura)x$($Altura) | Bytes: $($Info.Length) | Cores amostradas: $($Cores.Count) | SHA256: $Hash"
 
 if (-not $NaoEnviarGitHub) {
     Write-Host "Enviando captura para a branch isolada $Branch..." -ForegroundColor Cyan
