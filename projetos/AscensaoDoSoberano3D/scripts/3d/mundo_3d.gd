@@ -124,13 +124,15 @@ func _calcular_cor_visual_solo(x: float, z: float) -> Color:
 	var fibra := ruido_fibra_solo.get_noise_2d(x, z)
 	# Variação mais legível na câmera elevada: manchas largas de musgo e
 	# terra seca se misturam gradualmente, sem círculos ou bordas artificiais.
-	var terra := clampf((-mancha - 0.015) * 0.92, 0.0, 0.62)
-	var musgo := clampf((mancha - 0.04) * 0.42, 0.0, 0.34)
-	var micro := fibra * 0.045
+	var terra := clampf((-mancha - 0.005) * 1.18, 0.0, 0.72)
+	var musgo := clampf((mancha - 0.025) * 0.58, 0.0, 0.42)
+	var micro := fibra * 0.060
+	# Contraste cromático moderado: o chão ganha manchas legíveis sem virar
+	# mosaico ou alterar a altura física do terreno.
 	return Color(
-		clampf(0.91 + micro + terra * 0.16 - musgo * 0.035, 0.72, 1.0),
-		clampf(0.96 + micro * 0.72 - terra * 0.36 + musgo * 0.035, 0.62, 1.0),
-		clampf(0.88 + micro * 0.38 - terra * 0.20 - musgo * 0.08, 0.66, 1.0),
+		clampf(0.96 + micro + terra * 0.17 - musgo * 0.075, 0.70, 1.0),
+		clampf(0.98 + micro * 0.72 - terra * 0.40 + musgo * 0.055, 0.60, 1.0),
+		clampf(0.92 + micro * 0.38 - terra * 0.24 - musgo * 0.12, 0.62, 1.0),
 		1.0
 	)
 
@@ -189,14 +191,14 @@ func _criar_terreno() -> void:
 		return
 	_material_terreno_3d = StandardMaterial3D.new()
 	_material_terreno_3d.albedo_texture = textura_solo
-	_material_terreno_3d.albedo_color = Color(0.78, 0.84, 0.90, 1.0)
+	_material_terreno_3d.albedo_color = Color(1.0, 1.0, 1.0, 1.0)
 	# Segunda camada em UV2: fibras finas, grãos minerais e manchas irregulares ampliadas de terra e musgo.
 	_material_terreno_3d.detail_enabled = true
 	_material_terreno_3d.detail_albedo = textura_detalhe_solo
 	_material_terreno_3d.detail_uv_layer = BaseMaterial3D.DETAIL_UV_2
 	_material_terreno_3d.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MIX
 	# Aumenta a definição aparente da fibra e do musgo no enquadramento de terceira pessoa.
-	_material_terreno_3d.uv1_scale = Vector3(0.12, 0.12, 1.0)
+	_material_terreno_3d.uv1_scale = Vector3(0.15, 0.15, 1.0)
 	_material_terreno_3d.texture_repeat = true
 	_material_terreno_3d.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	_material_terreno_3d.vertex_color_use_as_albedo = true
