@@ -25,6 +25,7 @@ func construir(altura_terreno: Callable) -> void:
 	_criar_escarpa_rochosa()
 	_criar_cortina_principal()
 	_criar_filetes_dagua()
+	_criar_cachoeiras_perimetrais()
 
 
 ## A rocha dá contexto e profundidade à queda. É uma malha opaca decorativa,
@@ -180,3 +181,100 @@ func _criar_filetes_dagua() -> void:
 		filete.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		filete.extra_cull_margin = 40.0
 		add_child(filete)
+
+
+
+## Quedas secundárias quebram a continuidade das bordas sem repetir a cortina norte.
+## Cada lado recebe quedas menores, com larguras e posições diferentes.
+func _criar_cachoeiras_perimetrais() -> void:
+	var quedas: Array[Dictionary] = [
+		{"nome": "Sul_Esquerda", "lado": 0, "centro": 18.0, "largura": 5.0, "fase": 0.7, "fundo": -24.0},
+		{"nome": "Sul_Central", "lado": 0, "centro": 43.0, "largura": 3.4, "fase": 2.2, "fundo": -27.0},
+		{"nome": "Sul_Direita", "lado": 0, "centro": 66.0, "largura": 5.8, "fase": 4.1, "fundo": -25.0},
+		{"nome": "Leste_Norte", "lado": 1, "centro": 21.0, "largura": 4.6, "fase": 1.4, "fundo": -26.0},
+		{"nome": "Leste_Sul", "lado": 1, "centro": 56.0, "largura": 3.8, "fase": 3.7, "fundo": -23.0},
+		{"nome": "Oeste_Norte", "lado": 2, "centro": 30.0, "largura": 4.2, "fase": 2.6, "fundo": -25.0},
+		{"nome": "Oeste_Sul", "lado": 2, "centro": 63.0, "largura": 5.2, "fase": 5.0, "fundo": -27.0}
+	]
+	for queda in quedas:
+		_criar_queda_lateral(
+			str(queda["nome"]),
+			int(queda["lado"]),
+			float(queda["centro"]),
+			float(queda["largura"]),
+			float(queda["fase"]),
+			float(queda["fundo"])
+		)
+
+
+func _criar_queda_lateral(
+	nome: String,
+	lado: int,
+	centro: float,
+	largura: float,
+	fase: float,
+	altura_fundo: float
+) -> void:
+	const SEGMENTOS_LARGURA: int = 8
+	const SEGMENTOS_ALTURA: int = 20
+	var ferramenta := SurfaceTool.new()
+	ferramenta.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for y_indice in range(SEGMENTOS_ALTURA + 1):
+		var v := float(y_indice) / float(SEGMENTOS_ALTURA)
+		for x_indice in range(SEGMENTOS_LARGURA + 1):
+			var u := float(x_indice) / float(SEGMENTOS_LARGURA)
+			var progresso := centro + (u - 0.5) * largura
+			var x := progresso
+			var z := 0.0
+			match lado:
+				0:
+					z = 79.82 + sin(u * TAU * 1.8 + fase) * 0.10
+				1:
+					x = 79.82 + sin(u * TAU * 1.8 + fase) * 0.10
+					z = progresso
+				_:
+				x = 0.18 + sin(u * TAU * 1.8 + fase) * 0.10
+				z = progresso
+			var x_borda := progresso if lado == 0 else (80.0 if lado == 1 else 0.0)
+			var z_borda := 80.0 if lado == 0 else progresso
+			var topo := float(_altura_terreno.call(x_borda, z_borda))
+			var recorte := sin(u * TAU * 1.35 + fase) * 0.34
+			var y := lerpf(topo + recorte, altura_fundo, v)
+			var ondulacao := sin(u * TAU * 2.1 + v * 8.0 + fase) * 0.055
+			if lado == 0:
+				z += ondulacao
+			else:
+				x += ondulacao
+			var faixa := 0.5 + 0.5 * sin(u * 37.0 + v * 11.0 + fase)
+			var brilho := 0.5 + 0.5 * sin(u * 17.0 - v * 13.0 + fase)
+			var cor := Color(0.20, 0.49, 0.58).lerp(Color(0.69, 0.86, 0.91), faixa * 0.30 + brilho * 0.18)
+			var alpha := lerpf(0.72, 0.90, faixa * 0.55 + brilho * 0.30)
+			if v > 0.90:
+				alpha *= 0.72
+			ferramenta.set_color(Color(cor.r, cor.g, cor.b, alpha))
+			ferramenta.set_uv(Vector2(u * 2.0, v * 2.0))
+			ferramenta.add_vertex(Vector3(x, y, z))
+	for y_indice in range(SEGMENTOS_ALTURA):
+		for x_indice in range(SEGMENTOS_LARGURA):
+			var a := y_indice * (SEGMENTOS_LARGURA + 1) + x_indice
+			var b := a + 1
+			var c := a + SEGMENTOS_LARGURA + 1
+			var d := c + 1
+			for indice in [a, c, b, b, c, d]:
+				ferramenta.add_index(indice)
+	ferramenta.generate_normals()
+	var malha := ferramenta.commit() as ArrayMesh
+	var material := StandardMaterial3D.new()
+	material.vertex_color_use_as_albedo = true
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	material.roughness = 0.24
+	malha.surface_set_material(0, material)
+	var agua := MeshInstance3D.new()
+	agua.name = "Cachoeira_" + nome
+	agua.mesh = malha
+	agua.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	agua.extra_cull_margin = 40.0
+	add_child(agua)
