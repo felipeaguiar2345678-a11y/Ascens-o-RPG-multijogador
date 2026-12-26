@@ -111,6 +111,13 @@ func _criar_terreno_transicao_exterior() -> void:
 			# As células removidas cobrem x=20..60 e z=-36..0.
 			if z_centro < 0.0 and x_centro >= 20.0 and x_centro <= 60.0:
 				continue
+			# Canais externos reservados às quedas menores do sul, leste e oeste.
+			if z_centro > 80.0 and ((x_centro >= 14.0 and x_centro <= 22.0) or (x_centro >= 40.0 and x_centro <= 46.0) or (x_centro >= 62.0 and x_centro <= 70.0)):
+				continue
+			if x_centro > 80.0 and ((z_centro >= 18.0 and z_centro <= 24.0) or (z_centro >= 52.0 and z_centro <= 60.0)):
+				continue
+			if x_centro < 0.0 and ((z_centro >= 27.0 and z_centro <= 33.0) or (z_centro >= 60.0 and z_centro <= 66.0)):
+				continue
 
 			var a := z_indice * largura_vertices + x_indice
 			var b := a + 1
@@ -172,6 +179,13 @@ func _criar_floresta_transicao() -> void:
 				posicao = Vector3(-profundidade, 0.0, progresso)
 		# Não posiciona árvores dentro do corredor visual da cachoeira norte.
 		if lado == 0 and posicao.x >= 18.0 and posicao.x <= 62.0:
+			continue
+		# Mantém livres os canais das quedas secundárias para não criar árvores suspensas.
+		if lado == 2 and ((posicao.x >= 14.0 and posicao.x <= 22.0) or (posicao.x >= 40.0 and posicao.x <= 46.0) or (posicao.x >= 62.0 and posicao.x <= 70.0)):
+			continue
+		if lado == 1 and ((posicao.z >= 18.0 and posicao.z <= 24.0) or (posicao.z >= 52.0 and posicao.z <= 60.0)):
+			continue
+		if lado == 3 and ((posicao.z >= 27.0 and posicao.z <= 33.0) or (posicao.z >= 60.0 and posicao.z <= 66.0)):
 			continue
 		if _perto_de_ponto(pontos_usados, posicao, 4.0):
 			continue
