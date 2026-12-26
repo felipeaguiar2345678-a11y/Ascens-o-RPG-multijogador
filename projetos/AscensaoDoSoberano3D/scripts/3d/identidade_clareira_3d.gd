@@ -113,7 +113,8 @@ func _criar_afloramentos() -> void:
 			rocha.mesh = _malha_rocha if _malha_rocha != null else pedra_fallback
 			if _malha_rocha == null:
 				rocha.material_override = material_rocha if rng.randf() < 0.72 else material_rocha_clara
-			rocha.position = Vector3(x, float(_altura_terreno.call(x, z)) + rng.randf_range(0.12, 0.34), z)
+			# Enterra parcialmente a base para integrar a rocha ao barranco e à margem.
+			rocha.position = Vector3(x, float(_altura_terreno.call(x, z)) + rng.randf_range(-0.08, 0.16), z)
 			rocha.scale = Vector3(rng.randf_range(0.45, 1.05), rng.randf_range(0.28, 0.72), rng.randf_range(0.48, 1.12))
 			rocha.rotation = Vector3(rng.randf_range(-0.18, 0.18), rng.randf_range(0.0, TAU), rng.randf_range(-0.16, 0.16))
 			rocha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
